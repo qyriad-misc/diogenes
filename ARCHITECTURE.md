@@ -406,8 +406,8 @@ Gaps, with the provisional choice:
 - **G2.** `SettingId` and `ObservableId` are used by 0002 but missing from
   its list of id families; both are added.
 - **G3.** Types named without a shape (`ActionContext`, `DocumentId`,
-  `PromptId`, `JobRequest`, `ParamValue`, and those in 0002 A, G3) get
-  minimal shapes in M0, each marked.
+  `PromptId`, `JobRequest`, `ParamValue`, and those listed in 0002's
+  amendments) get minimal shapes in the roadmap's M0, each marked.
 - **G4.** 0006 D1.2's "abstraction crate" is two crates:
   `DocumentCommitPolicy` in ui-model; `DocumentLocation`, `OpenDisposition`,
   `OpenOrigin`, `DocumentFileEvent` in the store.
