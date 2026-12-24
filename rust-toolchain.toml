@@ -1,0 +1,9 @@
+# The one toolchain pin for every host: rustup reads this on Linux (inside or
+# outside the Nix dev shell), macOS and Windows alike. Cross-compilation
+# targets get added to `targets` here when that work starts, so that
+# "which std do I have" is answered in one place.
+#
+# Why rustup and not a Nixpkgs rustc: see docs/research/linux-dev-environment.md.
+[toolchain]
+channel = "1.97.0"
+profile = "default"
