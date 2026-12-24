@@ -1,0 +1,611 @@
+# Decision 0003: A UI-thread store over identity-keyed immutable snapshots
+
+## Status
+
+Decided 2026-12-24; litigated.
+Motion: `motions/03-state-and-data-flow.md`. Briefs: `briefs/03-for.md`, `briefs/03-against.md`.
+Outcome: **synthesis**. The *for* side wins the threading question (one writer, on the UI
+thread). The *against* side wins the shape of the collection contract (identity is the key,
+immutable versioned snapshots, the realiser holds the snapshot it is showing and is handed
+the transition to the next one, reads are possible from any thread, and the reducer is kept
+away from document-sized data by the API and not by a rule).
+
+Decision 0008 (job engine) landed while this was being judged. It binds this record and
+does not conflict with it; D1.3, D3, D4.5 and D8.2 are written in its types. What 0008 calls
+"the realiser's UiWaker (motion 03)" is `UiThreadWaker` below. `docs/research/` was empty
+when the briefs were written; what has landed since (`abstract-ui-prior-art.md`,
+`windows.md`, `macos.md`) was read and contradicts nothing here.
+
+## Decision
+
+Constants named below are fields of one `StoreTuning` struct with these values as documented
+defaults: they are defaults, not ceilings.
+
+### D1. Ownership and threading
+
+1. There is **one `Store` per process, confined to the UI thread** (`!Send`, constructed
+   there). It holds application state and, keyed by `DocumentId`, the state of every open
+   document. There is no per-document writer thread.
+2. **Only `update` mutates state**:
+
+   ```rust
+   /// No I/O, no toolkit, no threads, no clock. A plain function to test.
+   fn update(state: &mut AppState, input: StoreInput, changed: &mut ChangeSet) -> Vec<Effect>;
+
+   #[derive(Debug)]
+   pub enum StoreInput {
+       Intent(Intent),                                   // a user gesture, from a realiser
+       Message(Message),                                 // from a worker, via the inbox
+       Remote { intent: Intent, reply: ReplySlot },      // from an automation thread, via the inbox
+   }
+   ```
+
+3. **Effects are data.** The store hands them to an `EffectExecutor` supplied at
+   construction, whose only permitted behaviour is to enqueue work elsewhere and return.
+   Tests supply a recording executor.
+
+   ```rust
+   #[derive(Debug)]
+   pub enum Effect {
+       /// Not yet a `JobSpec`: 0008 wants the selection "as DATA", and turning a
+       /// `SelectionRef` into entry ids is O(selected). The executor resolves it on a
+       /// worker thread, builds the `JobSpec`, then calls `JobHost::start`.
+       StartJob(JobRequest),
+       CommandJob { job: JobId, command: JobCommand },   // Pause | Resume | Cancel | Answer
+       Derive(DerivationRequest),                        // D7
+   }
+   ```
+
+4. Rejected as the contract: an async executor inside the store; native-binding MVVM; a
+   serialised view model. (A realiser may use its toolkit's bindings *internally* where that
+   is the idiom. What runs behind the inbox is Decision 0008's business, not the store's.)
+
+### D2. The bounded-state rule (what makes D1 safe)
+
+1. State inside the store is **bounded by the central definition and by the user's gestures,
+   never by the size of a document**: declared observable keys, prompts, job summaries, sort
+   and filter specs, the expanded set, selection *as ranges*, and `Arc`s to snapshots.
+2. Document-sized data lives only in immutable values built by workers and shared by `Arc`:
+   `EntryTable` (the listing) and `CollectionSnapshot` (one derived presentation of it).
+3. `update` reaches a collection **only** through `CollectionSnapshot`, whose API (D5) has
+   no O(n) method and no iterator. Iteration over an `EntryTable` is exposed only in the
+   module the derivation workers use. An identity *set* of selected entries is never
+   materialised on the UI thread; it is resolved on a worker from a `SelectionRef` (D6).
+4. Enablement predicates and status texts that depend on the selection read only
+   `SelectionSummary { rows, directories, bytes }`, kept current in O(1) per edited range
+   through `CollectionSnapshot::summarise`.
+5. **Budgets, measured not assumed.** `UPDATE_BUDGET` = 2 ms per input, `TURN_BUDGET` = 4 ms
+   per turn (release builds). Every `update` call is timed in every build. Exceeding the
+   budget writes a diagnostic naming the input (its `Debug`), the elapsed time and the
+   budget. A **required scale test** in the store crate drives a scripted session (list,
+   select all, sort, filter, invoke an action on the selection, answer a prompt) over a
+   synthetic 10⁶-entry document with a recording executor and fails if any `update` exceeds
+   `UPDATE_BUDGET`. It is platform-neutral, so one run in the Linux sandbox covers all four
+   frontends.
+6. The store crate has no platform dependencies and denies `std::fs`, `std::net` and blocking
+   waits through clippy's `disallowed-methods`/`disallowed-types`.
+
+### D3. Inputs
+
+```rust
+#[derive(Debug)]
+pub enum Intent {
+    ActionInvoked    { action: ActionId, context: ActionContext },
+    PromptAnswered   { prompt: PromptId, answer: PromptAnswer },
+    SortRequested    { collection: CollectionId, sort: SortSpec },
+    FilterEdited     { collection: CollectionId, filter: FilterSpec },
+    SelectionEdited  { collection: CollectionId, generation: SnapshotGeneration, edit: SelectionEdit },
+    ExpansionChanged { collection: CollectionId, entry: EntryId, expanded: bool },
+}
+
+#[derive(Debug)]
+pub enum Message {
+    /// 0008's discrete events, FIFO, never coalesced: `Hosted`, `Planned`, `StateChanged`,
+    /// `PromptRaised`, `PromptWithdrawn`, `Diagnostic`, `Entries`, `Finished`.
+    JobEvent        { job: JobId, event: JobEvent },
+    /// 0008's only lossy variant. Latest-wins: delivered from a per-job slot, not the queue.
+    JobProgressed   { job: JobId, progress: JobProgressSnapshot },
+    JobEnded        { job: JobId, end: JobEnd },
+    SnapshotDerived { collection: CollectionId, epoch: DerivationEpoch, derived: DerivedSnapshot },
+}
+```
+
+`update` does not look inside `JobEvent::Entries(JobEntryBatch)`: it moves the batch into
+`Effect::Derive(DerivationRequest::Ingest { document, batch })`, which is O(1).
+
+Motion 02 may add intents (navigation, for one); the shape is fixed: an intent is a `Debug`
+value that names what the user did, never a closure.
+
+### D4. The loop primitive and the turn
+
+```rust
+/// The one thing a platform must supply to the store.
+/// Callable from any thread, *including the UI thread*. Must return without running the
+/// callback: the callback runs later, on the UI thread, from the loop.
+pub trait UiThreadWaker: Send + Sync + Debug { fn wake(&self); }
+
+/// `Send + Sync + Clone`. What workers and automation threads hold.
+#[derive(Debug, Clone)]
+pub struct StoreInbox { /* queue, AtomicBool wake_pending, Arc<dyn UiThreadWaker>, publications */ }
+impl StoreInbox {
+    pub fn post(&self, message: Message);                                    // FIFO
+    pub fn post_latest_progress(&self, job: JobId, progress: JobProgressSnapshot); // one slot per job, overwritten
+    pub fn request(&self, intent: Intent) -> PendingOutcome;                 // D8
+    pub fn publication(&self, document: DocumentId) -> Option<Arc<DocumentPublication>>; // D8
+}
+
+/// What realisers hold. `Rc` inside, so it cannot leave the UI thread.
+#[derive(Debug, Clone)]
+pub struct StoreHandle { /* Rc<RefCell<Store>>, deferred intents */ }
+impl StoreHandle {
+    pub fn dispatch(&self, intent: Intent);
+    pub fn read<T>(&self, key: Observable<T>) -> T;
+    pub fn with<R>(&self, read: impl FnOnce(&Store) -> R) -> R;
+    pub fn run_turn(&self, sink: &mut dyn ChangeSink);   // the wake callback
+}
+
+pub trait ChangeSink: Debug { fn apply(&mut self, store: &Store, turn: &StoreTurn); }
+
+#[derive(Debug)]
+pub struct StoreTurn {
+    pub changed: ChangeSet,                        // bitset over declared `Observable` keys
+    pub transitions: Vec<CollectionTransition>,    // at most one per collection (D5)
+    pub selections_set_by_store: Vec<CollectionId>,
+}
+```
+
+1. Coalescing lives in shared code: `post` sets `wake_pending` and calls the platform
+   `wake()` only on the false→true edge; `run_turn` clears the flag before draining. A flood
+   of messages costs one pending wake.
+2. `dispatch` applies `update` **immediately** (a synchronous read straight after sees the
+   new state), hands effects to the executor, and requests a wake. Widgets are updated in
+   the turn, not in `dispatch`.
+3. `run_turn` drains the inbox through `update` until it is empty or `TURN_BUDGET` is spent
+   (then it re-wakes), builds one `StoreTurn`, and calls `sink.apply` with the store borrowed
+   **shared**. Toolkit callbacks that fire re-entrantly during `apply` may read; a
+   `dispatch` made then is queued and applied after `apply` returns, followed by another
+   turn if anything changed. `dispatch` never panics on re-entry.
+4. "Run this closure on the UI thread" is not a primitive. Where a realiser wants it, it is a
+   convenience built on the waker inside that realiser.
+5. The store crate provides the one `JobObserver` (0008 §3) the app uses. It is
+   `Send + Sync`, may be called from any thread, and does nothing but forward: `progress` →
+   `post_latest_progress`, `event` → `post(Message::JobEvent)`, `ended` →
+   `post(Message::JobEnded)`. This is how "the waker is the only thing the job host needs
+   from a toolkit" (0008) is met.
+
+### D5. The collection contract
+
+```rust
+/// Who an entry *is*, for the life of one open document. Never reused within it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct EntryId(u32);
+
+/// Where a row *sits* among its parent's children, in exactly one `CollectionSnapshot`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub struct SnapshotRow(u32);
+
+/// Unique per process; increases with every snapshot of a collection.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct SnapshotGeneration(u64);
+
+/// Immutable, `Send + Sync`. Built on a worker; read anywhere without locks.
+/// A forest: `parent == None` is the root. A flat presentation is a snapshot whose rows are
+/// all children of the root. Children are present whether or not their parent is expanded.
+#[derive(Debug)]
+pub struct CollectionSnapshot { /* generation, Arc<EntryTable>, per-parent order, inverse map, prefix columns */ }
+
+impl CollectionSnapshot {
+    // Every method is O(1) or O(log n). There is deliberately no O(n) call and no iterator.
+    pub fn generation(&self) -> SnapshotGeneration;
+    pub fn sort(&self) -> &SortSpec;
+    pub fn filter(&self) -> &FilterSpec;
+    pub fn child_count(&self, parent: Option<EntryId>) -> u32;
+    pub fn child_at(&self, parent: Option<EntryId>, row: SnapshotRow) -> EntryId;
+    /// `None`: the entry is not in this snapshot (filtered out, or removed).
+    pub fn locate(&self, entry: EntryId) -> Option<(Option<EntryId>, SnapshotRow)>;
+    pub fn is_expandable(&self, entry: EntryId) -> bool;
+    pub fn cell(&self, entry: EntryId, column: ColumnId) -> CellValue<'_>;
+    pub fn summarise(&self, parent: Option<EntryId>, rows: Range<SnapshotRow>) -> RangeSummary;
+}
+
+/// How the snapshot an adapter is showing relates to the next one. Exactly one claim.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CollectionChange {
+    /// Same structure; positions are valid in both snapshots; these cells differ.
+    CellsChanged(Vec<CellSpan>),          // CellSpan { parent, rows: Range<SnapshotRow>, columns: ColumnSet }
+    /// At most ONE splice per parent. Outside the splices, identity and order are unchanged.
+    Spliced(Vec<Splice>),
+    /// Under every parent: the same members in a new order.
+    Permuted,
+    /// None of the above is claimed. Positions carry nothing; identities carry everything
+    /// (translate through `locate`).
+    Rebuilt,
+}
+
+/// Rows `at .. at+removed` of the old snapshot were replaced by rows `at .. at+inserted` of
+/// the new one. An append is `(old_len, 0, k)`. Scattered inserts under one parent are one
+/// *covering* splice from the first changed row to the last.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Splice { pub parent: Option<EntryId>, pub at: SnapshotRow, pub removed: u32, pub inserted: u32 }
+
+#[derive(Debug)]
+pub struct CollectionTransition {
+    pub collection: CollectionId,
+    pub from: SnapshotGeneration,
+    pub to: Arc<CollectionSnapshot>,
+    pub change: CollectionChange,
+}
+```
+
+1. **Row index or identity? Both, as separate types.** Toolkits are answered by position
+   (`SnapshotRow`) inside one snapshot. Everything that must outlive a snapshot (selection,
+   expansion, focus, scroll anchor, action targets, automation references) is carried by
+   `EntryId`. A `SnapshotRow` is never stored across a transition.
+2. **The adapter owns `shown`.** Each collection adapter holds the `Arc<CollectionSnapshot>`
+   it is currently answering from. The store never mutates a model under a toolkit. On a
+   transition the adapter answers from `shown` until the point its toolkit's protocol calls
+   for the new state, replaces `shown` with `to`, and finishes. A `CollectionId` has exactly
+   one adapter.
+3. **At most one transition per collection per turn.** If several are pending the store
+   composes them: `Permuted∘Permuted = Permuted`; `CellsChanged∘CellsChanged = CellsChanged`
+   (union); anything else is `Rebuilt` from the first `from` to the last `to`.
+4. An adapter that receives `from != shown.generation()` treats the change as `Rebuilt` and
+   writes a diagnostic (collection, both generations). It does not guess.
+5. **Cells are typed values** (`CellValue<'snapshot>`: text, byte count, timestamp, kind,
+   absent; the variant set follows the column types Motion 02 declares). The realiser formats
+   them with its platform's formatters, for visible cells only. The core never preformats.
+6. Per-item toolkit objects (a `GObject` per GTK row, an item object per `NSOutlineView`
+   node) are created lazily by the adapter, cached by `EntryId`, and never for all rows.
+   The core creates none.
+
+### D6. Selection, expansion, focus
+
+```rust
+/// Sorted, disjoint, coalesced half-open ranges. O(log r) membership. Must stay correct and
+/// fast at 10⁵–10⁶ ranges: a sorted 500 000-row selection fragments (see "What was checked").
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RowRanges { /* Vec<Range<SnapshotRow>> */ }
+
+#[derive(Debug, Clone)]
+pub struct CollectionSelection {
+    pub generation: SnapshotGeneration,                       // the snapshot these rows index
+    pub by_parent: Arc<BTreeMap<Option<EntryId>, RowRanges>>, // copy-on-write
+    pub revision: SelectionRevision,
+    pub summary: SelectionSummary,
+}
+
+#[derive(Debug)]
+pub enum SelectionEdit {
+    ReplaceAll(BTreeMap<Option<EntryId>, RowRanges>),
+    Add    { parent: Option<EntryId>, rows: Range<SnapshotRow> },
+    Remove { parent: Option<EntryId>, rows: Range<SnapshotRow> },
+}
+
+/// What an action or a job is given: O(1) to make, resolved to `EntryId`s on a worker.
+#[derive(Debug, Clone)]
+pub struct SelectionRef { pub snapshot: Arc<CollectionSnapshot>, pub by_parent: Arc<BTreeMap<Option<EntryId>, RowRanges>> }
+```
+
+1. **The toolkit owns gestures; the store owns the fact.** Shift-click, rubber band,
+   type-select, the anchor, and native Select All are the toolkit's. The adapter reports the
+   result positionally as `SelectionEdited` against `shown.generation()`; the store applies
+   it verbatim, synchronously, and does not echo it back.
+2. Where the toolkit lets the model side own selection (a custom `GtkSelectionModel`;
+   WinUI `ISelectionInfo`), the adapter answers `is_selected`-style questions **from the
+   store**, with no second copy. Where the toolkit owns it (`QItemSelectionModel`,
+   `NSTableView.selectedRowIndexes`), the adapter mirrors edits into the store and applies
+   `selections_set_by_store` back to the toolkit.
+3. **Across a transition the selection is projected by the worker** that derived the new
+   snapshot and arrives with it (`DerivedSnapshot { snapshot, change, selection, from_revision }`).
+   Entries absent from the new snapshot leave the selection: what cannot be seen is not
+   selected, so a destructive action never applies to rows a filter is hiding.
+4. If the user edited the selection while the derivation was in flight
+   (`from_revision` is stale): with at most `SYNC_PROJECTION_LIMIT` = 4096 selected rows the
+   store re-projects inline through `locate`; otherwise it keeps the old snapshot shown,
+   holds the new one, issues `Effect::Derive(ProjectSelection)` and installs both when that
+   returns current. A snapshot is never installed with a selection from another revision.
+5. A `SelectionEdited` whose generation is not the store's current one (possible only for a
+   queued re-entrant intent) is dropped, recorded in the diagnostic log, and the collection
+   is added to `selections_set_by_store` so the toolkit is resynchronised.
+6. While an adapter is applying a transition it does not report the selection and expansion
+   changes its own toolkit emits as a side effect.
+7. **Expansion is a set of `EntryId` in the store**, changed by `ExpansionChanged`. It is
+   not an input to derivation. Adapters re-assert it whenever their toolkit loses it.
+8. **Keyboard focus and scroll anchor are the adapter's**, carried across a transition by
+   converting to `EntryId` on `shown` before and to a row on `to` after. They are not store
+   state.
+
+### D7. Small state, derivations, I/O
+
+1. **Small state is both pushed and pulled, and the axis is not size.** Each datum is an
+   `Observable<T>` key declared by the central definition. Toolkits that are *told*
+   (`QAction::setEnabled`, `g_simple_action_set_enabled`, `IsEnabled`) are served by
+   `StoreTurn::changed`; toolkits that *ask* (`validateMenuItem(_:)`) are served by
+   `StoreHandle::read`. There is no general reactive graph.
+2. **Sort and filter**: `SortRequested`/`FilterEdited` record the spec (the sort indicator
+   flips in this turn), bump the collection's `DerivationEpoch` and return `Effect::Derive`.
+   The old snapshot keeps answering pulls. A result whose epoch is stale is dropped. A sort
+   arrives as `Permuted`; a filter as `Spliced` or `Rebuilt`.
+3. Derivations run on a derivation executor separate from job I/O workers, at most one in
+   flight per collection; a newer request cancels the older through a flag the worker polls.
+4. A streamed listing arrives as `JobEvent::Entries` batches from a `List` job (0008: at
+   most 4096 entries or 50 ms each); the deriver emits at most one transition per
+   `LISTING_CADENCE` = 250 ms, as `Spliced` (covering splices where the sort order
+   interleaves new rows with old).
+5. **No blocking call on the UI thread**, `stat` on a network mount included. Anything that
+   touches an archive or a destination is a job (0008 §1.4; device probes happen in its
+   `Planning` state). A blocking question that is not a job becomes a new `Effect` variant
+   answered by a `Message`; it is never called.
+
+### D8. Reads and requests from other threads (automation, tests)
+
+1. On every install the store publishes
+   `DocumentPublication { document, revision, entries: Arc<EntryTable>, browser: Arc<CollectionSnapshot>, selection: SelectionRef }`,
+   readable from any thread through `StoreInbox::publication` (a lock held only to clone an
+   `Arc`). **Bulk reads from a D-Bus, COM or scripting thread use the publication and never
+   reach the UI thread.**
+2. A verb from another thread is `StoreInbox::request(intent)`. It enters `update` as
+   `StoreInput::Remote`; `update` completes the `ReplySlot` at once for a state change and on
+   `Message::JobEnded` for a verb that starts a job (started with
+   `JobPromptRoute::Unattended`, per 0008). `PendingOutcome::wait` blocks the *calling*
+   thread and asserts that it is not the UI thread.
+3. An automation endpoint that its platform delivers *on* the UI thread calls the
+   `StoreHandle` directly and uses the platform's deferred-reply facility for anything that
+   awaits a job. Nothing waits on the UI thread, ever.
+
+### D9. The per-platform primitive set
+
+Each realiser supplies exactly: (1) a `UiThreadWaker`; (2) a `ChangeSink`; (3) one collection
+adapter per item-view family it uses, named with the platform prefix as the canonical
+declaration (`GnomeCollectionAdapter`, `KdeCollectionAdapter`, `MacosCollectionAdapter`,
+`WindowsCollectionAdapter`); (4) optionally a `TextCollation` (see Deferred), for which the
+core has a portable default.
+
+Starting choreography (the realiser motions own the detail; each row must be verified by
+running, and the macOS and Windows rows are unverified):
+
+| Change | KDE `QAbstractItemModel` | GNOME custom `GListModel` + `GtkSelectionModel` | macOS data source | Windows `ListView` source |
+|---|---|---|---|---|
+| `CellsChanged` | `dataChanged` per span | notify the cached row objects' properties | `reloadData(forRowIndexes:columnIndexes:)` | property change on the row object |
+| `Spliced` | per parent: `beginRemoveRows`/`end…`, `beginInsertRows`/`end…`, switching that parent from `shown` to `to` between begin and end | per parent model: `items-changed(at, removed, inserted)` | `removeItems`/`insertItems` (outline) or `removeRows`/`insertRows` (table) inside `beginUpdates`/`endUpdates` | collection `Remove`/`Add` |
+| `Permuted` | `layoutAboutToBeChanged(…, VerticalSortHint)`; `changePersistentIndexList` through `locate`; `layoutChanged` | `items-changed(0, n, n)` per parent model; re-expand from the store | `reloadData()`; reselect from the store | collection `Reset` |
+| `Rebuilt` | `beginResetModel`/`endResetModel`; re-expand and reselect from the store | as `Permuted` | as `Permuted`, re-expanding where items are new | collection `Reset` |
+
+## Why
+
+**The principle.** State belongs on the thread where it must be consistent with something
+else *synchronously*. For document-sized data that is no thread in particular, which is why
+it is immutable and shared. For view state (selection, expansion, enablement, prompts) it
+is the UI thread, because all four toolkits ask about it or edit it there, at input rate,
+and want the answer before they return: `validateMenuItem(_:)` returns a `Bool` now;
+a custom `GtkSelectionModel` must answer `is_selected` inside the call that changed it;
+`ISelectionInfo`, `QItemSelectionModel` and `NSTableView` are the same.
+
+**Why the writer is not off-thread.** The *against* brief is right that a UI-thread reducer
+turns "never freeze a window" into something a contributor can break. But its remedy moves
+the writer away from the state the toolkits edit synchronously, and the brief itself prices
+that: "No read-your-writes on the UI thread … real, permanent care in every realiser",
+with an `applied_through` sequence number to stop a stale echo stomping a widget the user
+just changed. That is an optimistic mirror of view state plus reconciliation, written four
+times, in the four places that differ most, and two of the four (macOS, Windows) cannot be
+run by the agents who build them. Done properly it is a UI-thread store for view state in
+each realiser. This ruling has exactly one such store, in the platform-neutral crate, where
+a headless test in the Linux sandbox exercises the logic all four frontends share. That is
+the larger share of shared code and the smaller share of unverifiable code, which is what
+VISION.md asks for.
+
+**Why that is safe enough.** The hazard the *against* brief measured is real and I
+reproduced it: naive O(n) steps over 1.1 × 10⁶ entries cost 47–195 ms each. Every one of
+them needs document-sized data. D2 removes that data from the reducer's reach by API
+(the same device the *against* brief uses on its own snapshot: "there is no O(n) call to
+make"), keeps selection as ranges so Select All is one range, and makes the remainder a
+failing test instead of a comment. With prefix columns, the summary of a 500 000-row
+selection held as 1000 ranges took 0.017 ms. What is left for `update` is state-machine
+work that does not grow with the archive. This is weaker than a guarantee by construction
+and is recorded as such below.
+
+**What an off-thread writer would not have fixed.** The O(n) costs most likely to reach the
+UI thread sit in the toolkits and adapters, under either design: stock `GtkMultiSelection`
+fetches an object per toggled row and re-finds parked selections by pointer after
+`items-changed`; `QItemSelectionModel` keeps one persistent index per selected row across a
+sort unless the whole table is selected (both verified in source). The remedy for those is
+the collection contract (D5, D6), which both briefs converge on.
+
+**Why snapshots-plus-transition and not a mutable model with deltas.** Qt's bracket protocol
+needs the old state before `begin…` and the new one after; GTK needs the model already in
+its new state when `items-changed` is emitted; AppKit and WinUI reload. One `Arc` per state
+and one statement of how they relate lets each adapter speak its own protocol. `Permuted` is
+its own claim because Qt can carry selection, current item and expansion across a
+`layoutChanged` but loses all three on a reset (`QTreeView::reset()` clears
+`expandedIndexes`). One splice per parent, because every toolkit can state one splice per
+list without presenting intermediate states, and any change under one parent has a covering
+splice.
+
+**Why not the others.** Crux's serialised view model exists to cross a language boundary
+this project does not have, and costs seconds per render at 10⁶ rows; its pure
+`update → effects` is adopted. Xi's retrospective is evidence about asynchrony between a UI
+and the state it displays ("adding async made everything more complicated"; "if we just had
+the text available as an in-process data structure for the UI to query"), and both briefs
+honour it for collections; only the UI-thread store honours it for small state too. Native
+MVVM is four reflective projections in four object systems, which is platform-language glue
+VISION.md says must be justified each time, and it does nothing for large collections. An
+async core needs the waker anyway and hides the intermediate states that messages name.
+
+## What was checked
+
+All on 2026-12-24. Experiments ran in a 4-vCPU Linux sandbox, rustc 1.97.0 `-O`, single run.
+
+- **`GtkMultiSelection` re-finds by pointer and fetches per row** (*against*, confirmed).
+  `gtk_multi_selection_items_changed_cb` parks selected items in a hash table and calls
+  `g_list_model_get_item` for each added position until all are re-found;
+  `gtk_multi_selection_toggle_selection` calls `g_list_model_get_item` once per changed
+  position. GTK `main`, <https://gitlab.gnome.org/GNOME/gtk/-/blob/main/gtk/gtkmultiselection.c>.
+- **`GtkTreeListModel` loses expansion across a child-model replace** (*for* flagged this as
+  unverified; now settled by source). `gtk_tree_list_model_items_changed_cb` removes the
+  nodes in the removed range and inserts fresh nodes, expanded only under `autoexpand`.
+  <https://gitlab.gnome.org/GNOME/gtk/-/blob/main/gtk/gtktreelistmodel.c>. Hence D6.7.
+- **GListModel**: "may create objects lazily, but must take care to return the same object
+  for a given position until all references to it are gone"; "intended only to be used from
+  a single thread". <https://docs.gtk.org/gio/iface.ListModel.html>. `GtkSelectionModel` is
+  implementable "if you want detailed control about how selections should be handled".
+  <https://docs.gtk.org/gtk4/iface.SelectionModel.html>. `GtkColumnViewSorter:primary-sort-column`
+  is since 4.10. <https://docs.gtk.org/gtk4/property.ColumnViewSorter.primary-sort-column.html>.
+- **Qt reset and layout change** (both briefs, confirmed): "the current item and any selected
+  items will become invalid"; `VerticalSortHint` exists.
+  <https://doc.qt.io/qt-6/qabstractitemmodel.html>. `QTreeView::reset()` begins
+  `d->expandedIndexes.clear()`. qtbase `dev`, `src/widgets/itemviews/qtreeview.cpp`.
+- **Qt selection across a sort is O(selected rows) on the UI thread** (neither brief; found
+  while checking). `QItemSelectionModelPrivate::layoutAboutToBeChanged` keeps one
+  `QPersistentModelIndex` per selected row under `VerticalSortHint`, except when a single
+  range covers the whole table. qtbase `dev`, `src/corelib/itemmodels/qitemselectionmodel.cpp`.
+- **AppKit**: "you must always return the same object for an item"
+  (<https://developer.apple.com/documentation/appkit/nsoutlineviewdatasource>); "The data
+  source typically sorts and reloads the data, and adjusts the selections accordingly"
+  (<https://developer.apple.com/documentation/appkit/nstableviewdatasource/tableview(_:sortdescriptorsdidchange:)>).
+- **Windows**: index ranges "avoid item pointers, which may not be correct or stable";
+  `ISelectionInfo` and `IItemsRangeInfo` are optional interfaces of a `ListView` source
+  (<https://learn.microsoft.com/en-us/windows/apps/develop/performance/listview-and-gridview-data-optimization>).
+  An STA call "is received as a window message"
+  (<https://learn.microsoft.com/en-us/windows/win32/com/single-threaded-apartments>).
+  Not responding = no `PeekMessage` "within the internal timeout period of 5 seconds"
+  (<https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-ishungappwindow>).
+- **Xi and Crux quotations** in both briefs match the sources
+  (<https://raphlinus.github.io/xi/2020/06/27/xi-retrospective.html>,
+  <https://github.com/redbadger/crux/blob/master/README.md>). **Ark**: `Archive::Entry` is a
+  `QObject` with `Q_PROPERTY`s and `ArchiveSortFilterModel` is a `QSortFilterProxyModel`
+  (<https://invent.kde.org/utilities/ark>, `kerfuffle/archiveentry.h`,
+  `part/archivesortfiltermodel.h`).
+- **Magnitudes** (verified by experiment:
+  `/tmp/claude-0/s/696068242576/scratchpad/litigation/m03judge/exp/bench.rs`, 1.1 × 10⁶
+  synthetic entries; the scratch directory may not survive). Naive UI-thread steps:
+  select-all identity `HashSet` 47 ms, sum of sizes over it 188 ms, count of directories in
+  it 195 ms. Worker steps: sort by size 155 ms, by name (bytewise) 452 ms, prefix sums 31 ms,
+  inverse map plus projection of a 500 000-row selection 27 ms. UI-thread steps under this
+  ruling: summary of 1000 ranges 0.017 ms; inline projection of 4096 rows 0.047 ms. Both
+  briefs' own figures are of the same order.
+- **Selection ranges fragment under a sort**: the 500 000 rows above, held as 1000 ranges
+  before the sort, became 272 569 ranges after it. Ranges are compact for gestures, not for
+  projections.
+
+**Corrections to the briefs.**
+
+- *For*, §4 table: `g_main_context_invoke` is not a valid waker. "If context is owned by the
+  current thread, function is called directly"
+  (<https://docs.gtk.org/glib/method.MainContext.invoke.html>), so a wake requested from the
+  UI thread would re-enter the store inside `dispatch`. Use an idle or default-priority
+  source. Likewise `QMetaObject::invokeMethod(context, fn)` defaults to `Qt::AutoConnection`:
+  "invoked synchronously if obj lives in the same thread as the caller"
+  (<https://doc.qt.io/qt-6/qmetaobject.html>); the KDE waker must pass
+  `Qt::QueuedConnection`.
+- *For*, §4 table: `ISelectionInfo` and `IKeyIndexMapping` are listed together as Windows
+  identity hooks. They belong to different controls: `IKeyIndexMapping` is honoured by
+  `ItemsRepeater`, while `ISelectionInfo` and `IItemsRangeInfo` "currently have no effect on
+  an ItemsRepeater". The same page says a `Reset` rebuilds "from the beginning at scroll
+  position 0" unless the key mapping is present
+  (<https://learn.microsoft.com/en-us/windows/apps/develop/ui/controls/items-repeater>).
+- *Both*: "selection as ranges" was presented as compact. It is not after a permutation
+  (above).
+- No misstatement was found in the *against* brief's citations.
+
+**Not verified:** anything on a real macOS or Windows machine; `NSOutlineView`'s eagerness
+with a very large parent; GTK scroll and focus behaviour across `items-changed(0, n, n)`;
+whether WinUI 3 honours `ISelectionInfo` for a source implemented from Rust.
+
+## What the losing side got right
+
+*Against* lost the threading question. Its strongest points, to revisit first if this goes
+badly:
+
+- **By construction beats by discipline.** Under this ruling a slow `update` freezes every
+  window; under an off-thread writer it would delay a label. D2 narrows the hazard and tests
+  for it but does not remove it, and a reducer can still be written badly.
+- **"An actor in everything but thread."** Once every document-sized derivation is on a
+  worker with epochs to drop stale results, the UI-thread store mostly relays. If that
+  relay grows its own reconciliation logic, the argument for keeping it on the UI thread
+  weakens.
+- **Per-document isolation.** One busy document's messages share a turn budget with every
+  other window.
+- **Automation as a peer, not a guest.** D8 answers the read path fully and the write path
+  adequately; a transaction of several reads that must be mutually consistent with
+  *small* state is still only available on the UI thread.
+- Adopted outright from *against*: identity as the key; snapshots plus a stated relation in
+  place of a mutable model with deltas; the adapter holding `shown`; core-held selection and
+  expansion; positional intents pinned to a generation; no O(n) method on the snapshot; "by
+  size" being the wrong axis for push versus pull.
+
+*For* lost the notification shape (`Inserted`/`Removed`/`Changed` on a store-owned model
+became transitions between adapter-held snapshots) and two of its waker choices. Its point
+that fine-grained diffs for small collections can be added later without changing the
+contract still holds: they are more precise `Spliced` values.
+
+## Consequences for other areas
+
+- **Motion 01 / 02 (definition and vocabulary).** Observable keys, columns and enablement
+  predicates are declared centrally. A predicate may read small state and
+  `SelectionSummary` only; it cannot iterate entries. Columns declare a value type, a sort
+  key, and whether they are summable. Prompts are store state answered by an intent.
+- **Motion 07 (backends).** A listing is delivered as `JobEntryBatch`es to a derivation
+  worker that builds the `EntryTable` and assigns `EntryId`s, stable for the document's
+  life. The `EntryTable` must map an `EntryId` to whatever entry reference a `JobSpec`
+  carries. More than 2³² − 1 entries is refused with a message that says so.
+- **Decision 0008 (jobs).** No change asked of it. The store is one more `JobObserver`;
+  `JobSpec`s are built off the UI thread from `JobRequest`s (D1.3); derivation is in-process
+  CPU work on its own executor and is not a job.
+- **Motions 04 / 05 / 06 (frontends).** Each supplies D9's set. The waker must never run
+  inline. The main collection may not be routed through `QSortFilterProxyModel`,
+  `GtkSortListModel`/`GtkFilterListModel`, stock `GtkMultiSelection`, Cocoa bindings or an
+  `ObservableCollection` of per-row objects: sort, filter and selection are the core's.
+  On Windows, wanting `ISelectionInfo` means `ListView`, not `ItemsRepeater`.
+- **Automation.** Off-UI-thread endpoints read `DocumentPublication`; verbs go through
+  `StoreInbox::request`; UI-thread endpoints use deferred replies.
+- **Motion 09 (layout).** The store crate is platform-free, carries the clippy deny-list,
+  and its scale test is part of the default test run.
+- **Research.** This record was not permitted to write elsewhere. The facts under "What was
+  checked" belong in `docs/research/` (item views; main-loop wakers), dated and sourced.
+
+## Deferred / open
+
+Each with what settles it and what to do until then.
+
+1. **Platform collation.** Name order should be each platform's own. A comparator called
+   through FFI ~2 × 10⁷ times per sort is too slow, so the contract is a sort *key*:
+   `TextCollation: Send + Sync + Debug { fn sort_key(&self, text: &str, key: &mut Vec<u8>); }`,
+   computed on workers. Open: whether each platform can supply true keys matching its file
+   manager. Settled by a per-platform experiment comparing key order against that file
+   manager on a fixed name corpus. Until then: a portable natural-order key in the core.
+2. **`NSOutlineView` with a very large parent.** Settled by a run on a Mac counting
+   `outlineView(_:child:ofItem:)` calls after `reloadData()` with 10⁶ root children. Until
+   then: flat presentations on macOS use `NSTableView`; `NSOutlineView` only where the
+   presentation is hierarchical.
+3. **GNOME `Permuted` as `items-changed(0, n, n)`**: scroll position, focus and re-expansion
+   cost at 10⁶. Settled in the sandbox (screenshot plus accessibility-tree dump before and
+   after a sort). Until then: implement as in D9 and restore focus and scroll by `EntryId`.
+4. **KDE sort with a large partial selection.** Settled in the sandbox by timing
+   `layoutChanged` with 5 × 10⁵ selected rows. If it exceeds 100 ms: clear Qt's selection
+   before the layout change and re-apply the store's projected ranges after; measure that
+   too. Until then: the plain protocol in D9.
+5. **WinUI 3 `ISelectionInfo`/`IItemsRangeInfo` from a Rust-implemented source, and a
+   hierarchical presentation on Windows.** Needs a Windows run; Motion 05 owns it. Until
+   then: Windows presents folder-at-a-time in a `ListView`.
+6. **Prefix columns.** `summarise` needs per-parent prefix sums (about 12 MB per snapshot at
+   10⁶ for `bytes` and `directories`). If memory matters more than the O(1) summary, derive
+   `SelectionSummary` on a worker and show the previous one until it arrives. Start with
+   prefix columns.
+
+## Revisit if
+
+- The scale test, or diagnostics from real use, show `update` over budget from a third
+  distinct cause that cannot be fixed by moving data behind a snapshot. Then move the writer
+  off the UI thread. The door is kept open on purpose: realisers touch only `StoreHandle`,
+  `StoreTurn`, snapshots and transitions, and `update` is already a pure function.
+- A turn regularly exhausts `TURN_BUDGET` on *message volume* with two or more documents
+  open (one document delaying another).
+- The store grows reconciliation logic of its own (sequence numbers, echo suppression
+  beyond D6.5–6.6): that is the cost this ruling was meant to avoid.
+- An automation surface needs consistent multi-read transactions over small state from a
+  non-UI thread.
+- Two adapters cannot express `Spliced` or `Permuted` without flicker or lost scroll
+  position after experiments 3–5: reconsider the change vocabulary (finer splices, or a
+  per-parent permutation span) before reconsidering the threading.
+- Two adapters independently grow the same `EntryId → toolkit object` cache or the same
+  focus-carrying code: hoist it into shared code.

@@ -1,0 +1,634 @@
+# Decision 0008: Job engine — blocking thread pipelines, hosted in a supervised worker process per job, behind a data-only contract
+
+## Status
+
+Decided 2026-12-24; litigated (briefs: `briefs/08-for.md`, `briefs/08-against.md`).
+Outcome: **synthesis**. The proposition's execution model is adopted (neither
+side defended an async runtime); the opposition's container and contract shape
+are adopted; the proposition's brief supplies most of the contract's content.
+
+No earlier ruling existed, so nothing is contradicted. Motions 03, 07 and 09
+are unruled; what this decision requires of them is under "Consequences".
+
+## Decision
+
+### 1. Execution model
+
+1. **Threads and blocking I/O. No async runtime in the core's contract.** A job
+   is an explicit state machine driving named OS threads
+   (`job-<id>/control`, `/sampler`, `/read`, `/decode`, `/write-<n>`,
+   `/close-<n>`). An event-loop-shaped backend (KIO, GIO, a D-Bus service) is
+   adapted *behind a blocking stage* and owns its loop on its own thread; that
+   is an edge, not the contract.
+2. **The engine is one function**, `run_job(spec, link) -> JobOutcome`, which
+   knows nothing about where it runs.
+3. **The default venue is one supervised worker process per job**
+   (`diogenes-job`, no GUI toolkit linked). The same `run_job` also runs on a
+   thread in the app (`InProcessJobHost`). Both hosts are built in the first
+   milestone and both are run against the same transcripts in CI
+   ("host-equivalence": same `JobSpec` and fixture ⇒ same discrete-event
+   sequence).
+4. **Everything that reads archive bytes or touches a destination is a job**:
+   `List`, `Extract`, `Add`, `Delete`, `Test`. Preview and open-in-place are
+   `Extract` jobs to a temporary destination. The UI process parses no archive
+   bytes by default.
+5. **Isolation is a recorded, overridable choice**, not a constant:
+
+   ```rust
+   pub enum JobIsolation { WorkerProcess, InProcess }
+   pub enum JobIsolationReason {
+       DefaultPolicy, CallerOverride,
+       WorkerUnavailable { error: JobStartError },      // loud fallback, see below
+       PlatformRule { rule: String },                   // e.g. "macos-app-sandbox-no-grant-handoff"
+   }
+   ```
+
+   Default `WorkerProcess` on all four platforms. `JobSpec.isolation:
+   Option<JobIsolation>` overrides per job; `JobHostConfig.isolation_policy`
+   overrides per app. If the worker cannot be started, the host's
+   `on_worker_unavailable` policy applies: default `InProcessWithDiagnostic`
+   (the job runs in-process and a `JobDiagnostic` says so and why);
+   alternative `Refuse`. The chosen isolation and reason are always the first
+   discrete event (`JobEvent::Hosted`).
+
+### 2. Crates and dependency rules
+
+Names are provisional on motion 09; the dependency rules are not.
+
+| Crate | Contains | May depend on |
+|---|---|---|
+| `diogenes-job-proto` | every type that crosses the boundary | `serde`, std. No I/O, no threads. |
+| `diogenes-job-engine` | `run_job`, pipeline, planner, commit primitives, `JobStageContext` | proto, archive backends. No toolkit, no host. |
+| `diogenes-job-host` | `JobHost`, `WorkerProcessJobHost`, `InProcessJobHost`, `JobStagingJournal` | proto; engine only for `InProcessJobHost`. No toolkit. |
+| `diogenes-job` (bin) | worker `main`; also the headless/CI entry point | proto, engine. No GUI toolkit. |
+
+Wire: child stdin (commands) / stdout (events), frames of `u32` LE length +
+`postcard` (1.2.0) body, 16 MiB frame cap, first frame each way a
+`JobHello { build_id }`; mismatched build ⇒ `JobStartError::BuildMismatch`.
+There is no protocol versioning: the worker ships with the app. The worker's
+stderr is captured; its last 64 lines travel in `JobEnd::WorkerDied`. For
+headless use the same binary accepts `--spec-json <file> --events json-lines`
+(serde gives both encodings; the JSON form is for people, scripts and remote
+verification on machines the agents cannot see).
+
+### 3. The contract (all `Debug + Clone + Serialize + Deserialize`; no closures, no `Arc`, no `Instant`)
+
+```rust
+// ---- diogenes-job-proto ---------------------------------------------------
+pub struct JobId(pub u128);                 // random; unique across app instances
+pub struct JobPromptId(pub u64);
+
+/// Lossless on every platform; never a lossy String.
+pub struct JobWirePath { pub os: JobWireOsString, pub access_grant: Option<JobAccessGrant> }
+pub enum   JobWireOsString { Unix(Vec<u8>), Windows(Vec<u16>) }
+pub struct JobAccessGrant(pub Vec<u8>);     // opaque platform token (macOS bookmark data); None elsewhere
+
+pub struct JobSpec {
+    pub id: JobId,
+    pub kind: JobKind,                       // List | Extract | Add | Delete | Test, each with its payload:
+                                             //   archive: JobWirePath, fingerprint: JobArchiveFingerprint,
+                                             //   selection as DATA (entry ids / glob set), destination
+    pub backend: BackendChoice,              // motion 07's planner output, with its reasons
+    pub plan_overrides: JobPlanOverrides,    // every JobExecutionPlan field as Option<_>
+    pub staging: JobStagingPlan,             // staging directory path(s); named and journalled by the host BEFORE start
+    pub conflicts: JobConflictPolicy,        // Ask | Skip | Overwrite | KeepBoth
+    pub prompts: JobPromptRoute,             // Interactive | Unattended
+    pub isolation: Option<JobIsolation>,
+    pub on_supervisor_loss: JobOnSupervisorLoss,   // AbortAndClean (v1: the only implemented value) | FinishHeadless
+    pub tuning: JobTuning,                   // progress_cadence 100 ms, stall_after 5 s, cancel_grace 3 s,
+                                             // max_staged_uncommitted { bytes: 256 MiB, entries: 10_000 }
+}
+/// size + mtime + (for zip) central-directory offset/len. A worker that finds a different
+/// archive than the one listed fails with JobError::ArchiveChangedSinceListed, never guesses.
+pub struct JobArchiveFingerprint { /* … */ }
+
+pub enum JobCommand { Pause, Resume, Cancel, Answer { prompt: JobPromptId, answer: JobPromptAnswer } }
+
+pub enum JobEvent {
+    Hosted { isolation: JobIsolation, reason: JobIsolationReason },       // from the host
+    Planned { backend: BackendId, plan: JobExecutionPlan },               // why this shape: inspectable
+    StateChanged(JobState),
+    Progress(JobProgressSnapshot),                                        // the ONLY lossy variant
+    PromptRaised(JobPrompt), PromptWithdrawn(JobPromptId),
+    Diagnostic(JobDiagnostic),                                            // fallbacks, degraded guarantees, skipped entries
+    Entries(JobEntryBatch),                                               // List: <= 4096 entries or 50 ms per batch
+    Finished(JobOutcome),
+}
+
+pub enum JobState {
+    Queued { reason: JobQueueReason }, Planning, Running,
+    Paused { by: JobPauseOrigin },
+    AwaitingDecision { prompts: Vec<JobPromptId> },
+    Stalled { site: JobSyscallSite, stalled_for: Duration },   // e.g. Write on /mnt/nas/…
+    Cancelling, Committing, CleaningUp,
+}
+
+pub struct JobProgressSnapshot {
+    pub bytes: JobAmount,                    // uncompressed payload bytes (written on extract, consumed on add)
+    pub entries: JobAmount,                  // entries whose processing has ended (committed, skipped or failed)
+    pub current_entry: Option<EntryPath>,    // a sample, not a log
+    pub bytes_per_second: Option<u64>,       // engine-smoothed; time-remaining is the realiser's idiom
+}
+pub struct JobAmount { pub done: u64, pub total: JobTotal }
+pub enum   JobTotal  { Known(u64), AtLeast(u64), Unknown }
+
+/// What the engine says about itself.
+pub enum JobOutcome {
+    Completed { committed: JobCommitReport, diagnostics: Vec<JobDiagnostic> },
+    Cancelled { committed: JobCommitReport, abandoned: Vec<JobAbandonedWorker>, debris: Vec<JobWirePath> },
+    Failed    { error: JobError, committed: JobCommitReport, abandoned: Vec<JobAbandonedWorker>, debris: Vec<JobWirePath> },
+}
+/// What the host concludes: a superset of what any worker can say.
+pub enum JobEnd {
+    Reported(JobOutcome),
+    NotStarted { error: JobStartError },
+    WorkerDied { exit: JobWorkerExit, backend: BackendId, last_entry: Option<EntryPath>, stderr_tail: String },
+    Killed { waited: Duration, why: JobKillReason, staging_left: Option<JobStagingDebt> },
+}
+
+// ---- diogenes-job-engine --------------------------------------------------
+pub trait JobLink: Debug {                   // the engine's only view of its venue
+    fn emit(&mut self, event: JobEvent);
+    fn poll(&mut self) -> Option<JobCommand>;
+}
+pub fn run_job(spec: JobSpec, link: &mut dyn JobLink) -> JobOutcome;
+
+impl JobStageContext {                       // the only way a stage talks to the engine; stages share no locks with it
+    pub fn checkpoint(&self) -> Result<(), JobCancelled>;   // between chunks (<= 1 MiB) or entries; blocks while paused
+    pub fn add_bytes(&self, n: u64);  pub fn add_entry(&self);          // atomics; no message, no allocation
+    pub fn entering(&self, site: JobSyscallSite) -> JobSyscallGuard<'_>; // marks a call that may never return
+    pub fn ask(&self, q: JobPromptQuestion) -> Result<JobPromptAnswer, JobCancelled>;
+    pub fn note(&self, d: JobDiagnostic);
+}
+
+// ---- diogenes-job-host ----------------------------------------------------
+pub trait JobHost: Debug + Send + Sync {
+    /// Performs NO I/O on the calling thread (the journal may live on a slow home). Failures arrive as JobEnd::NotStarted.
+    fn start(&self, spec: JobSpec, observer: Arc<dyn JobObserver>) -> JobHandle;
+}
+pub trait JobObserver: Debug + Send + Sync {         // called via the realiser's UiWaker (motion 03)
+    fn progress(&self, snap: &JobProgressSnapshot);  // latest-wins: at most one wake pending, never a queue
+    fn event(&self, event: &JobEvent);               // FIFO, never coalesced, never dropped
+    fn ended(&self, end: &JobEnd);                   // exactly once, last
+}
+impl JobHandle {
+    pub fn id(&self) -> JobId;
+    pub fn progress(&self) -> JobProgressSnapshot;   // pull: always the latest
+    pub fn pause(&self);  pub fn resume(&self);  pub fn cancel(&self);
+    pub fn answer(&self, prompt: JobPromptId, answer: JobPromptAnswer);
+    pub fn wait(&self) -> JobEnd;                    // blocking: CLI, automation verbs, tests. Never on the UI thread.
+}
+```
+
+**Progress.** Workers bump atomics. The engine's sampler emits a snapshot at
+most once per `progress_cadence` and only if something changed; one final
+snapshot always precedes `Finished`. Bytes *and* entries, always both.
+
+**Pause** is cooperative only (`checkpoint` blocks). The host never suspends a
+process that holds file handles.
+
+**Cancel ladder** (each rung is recorded in the outcome):
+1. Token: `checkpoint()` returns `Err` — normally sufficient, within one chunk
+   or entry.
+2. Windows only, at `cancel_grace / 2`: the engine's watchdog calls
+   `CancelSynchronousIo` on each thread still inside a `JobSyscallGuard`.
+3. At `cancel_grace`: remaining threads are listed as `JobAbandonedWorker
+   { thread, site, for_ }`; the engine reports `Cancelled { abandoned, .. }`.
+   In a worker process it then exits without joining them.
+4. Host: if the worker process is still alive 2 s after rung 3 was due, kill
+   it (`SIGKILL` / `TerminateProcess`) ⇒ `JobEnd::Killed`.
+5. Host removes the job's staging directory on a host thread (never the UI
+   thread; the volume may be the thing that is dead). If that does not finish,
+   `staging_left: Some(JobStagingDebt)` names the path; the journal keeps it.
+
+In `InProcess` isolation rung 4 does not exist: abandoned threads leak until
+their syscall returns, are capped at 4 per device (a further job to that
+device is refused with a message naming the stuck one), and are reported.
+
+**Stall.** A job in which no worker has progressed for `stall_after` and at
+least one is inside a `JobSyscallGuard` enters `Stalled { site, .. }`. The
+engine invents no timeout of its own: if the device comes back, the job
+resumes.
+
+**Prompts** are typed questions (`Conflict { existing, incoming }`,
+`Password { for_entry, attempt }`, `EntryFailed { error }`), answered with a
+choice and a scope (`ThisOne | AllOfThisKind`). The password type has a
+redacting hand-written `Debug`.
+- A conflict gates the *commit* of an entry, not its extraction: the entry is
+  staged, the no-replace commit fails with "exists", the worker raises the
+  prompt and moves on. Later conflicts queue behind the same prompt.
+- Only when staged-but-uncommitted data exceeds `max_staged_uncommitted` does
+  the job park (`AwaitingDecision`). Other jobs never notice.
+- A password gates decoding: independent-entry formats defer the affected
+  entries; sequential formats park.
+- `JobPromptRoute::Unattended` (automation, CLI): `Ask` resolves as `Skip`
+  with a `JobDiagnostic`; a needed password fails those entries with
+  `PasswordRequired`. A script never hangs on a dialog nobody can see.
+- A dismissed prompt is the least destructive answer: skip.
+
+**Host scheduling.** At most 4 jobs run at once; at most 1 per destination
+device whose seek penalty is `Yes` or `Unknown`; the rest are
+`Queued { reason }`. Both numbers live in `JobHostConfig`.
+
+### 4. Many-small versus one-huge
+
+The plan is data with reasons, computed by the engine in `Planning` (device
+probes are blocking I/O and so do not belong in the UI process), reported in
+`JobEvent::Planned`, every field overridable through `JobPlanOverrides`:
+
+```rust
+pub struct JobExecutionPlan {
+    pub shape: JobPipelineShape,     // PerEntryFanOut { workers, closers } | SequentialDecode { writers }
+    pub stream_threshold: u64,       // entries at least this large use the stream lane; default 64 MiB
+    pub chunk: u32, pub depth: u32,  // 1 MiB x 8: memory per stream lane is flat at 8 MiB
+    pub commit: JobCommitUnit,       // StagedRoot | PerFile | WholeArchive | InPlaceBestEffort
+    pub durability: JobDurability,   // None | SyncOnCommit | SyncEveryFile
+    pub reasons: Vec<JobPlanReason>, // "2 writers: destination seek penalty unknown"
+}
+pub trait JobExecutionPlanner: Debug { fn plan(&self, facts: &JobPlanFacts) -> JobExecutionPlan; }
+// JobPlanFacts: format EntryIndependence (Independent | SolidBlocks | Sequential), entry-size
+// histogram, JobDeviceFacts for source and destination (seek_penalty / remote / atomic_no_replace:
+// each Yes | No | Unknown).
+```
+
+| | Rule (initial defaults; to be measured, see Deferred) |
+|---|---|
+| Independent entries (zip), extract | `PerEntryFanOut`: each worker owns its own archive handle and takes an entry end to end (decode, write staged, close, commit). |
+| Workers `W` from the destination | seek penalty `Yes` → 1, in archive-offset order; remote → 4; `Unknown` → 2; local without seek penalty → `min(cores, 8)`. |
+| Close pool | Windows: `2 × W` threads that only close handles (that is where scanner latency lands); elsewhere close inline. |
+| Entry ≥ `stream_threshold` | Stream lane: read → decode+CRC → write on three threads joined by bounded channels of pooled chunks; one lane at a time per job; space reserved up front where the OS can do it without zero-filling, so `ENOSPC` arrives in second 1. `checkpoint` per chunk. |
+| Solid / sequential formats | `SequentialDecode`: one decoder in archive order → bounded channel → `min(W, 4)` writers. |
+| Directories | Skeleton created once, up front, sorted, by one thread, directly under final names. On cancel the engine removes those it created that are still empty. |
+| Add | `min(cores, 8)` reader/compressor threads (capped by the *source* device rule above) → **one** archive writer, entries written in spec order through a bounded reorder window so output is deterministic. Always `WholeArchive`. |
+
+### 5. Crash safety: what is promised
+
+Staging has one shape. For each job and each destination directory the host
+names **one staging directory**, a sibling on the same volume:
+`<destination>/.diogenes-staging-<job-id-hex>` (plus `FILE_ATTRIBUTE_HIDDEN`
+on Windows). Every partial byte the job writes lives inside it, mirroring
+relative paths. The commit unit decides how content leaves it:
+
+| `JobCommitUnit` | When | Commit |
+|---|---|---|
+| `StagedRoot` | job creates one new top-level folder | one no-replace rename of the staged root; cancel = delete the staging directory |
+| `PerFile` | merging into an existing tree | one no-replace rename per file out of staging |
+| `WholeArchive` | add / delete / update | replace-rename of the staged archive over the original |
+| `InPlaceBestEffort` | staging impossible (see G4) | write under final names; **G1 does not hold**; says so |
+
+- **G1 Name atomicity.** At every instant, including a crash of the worker,
+  the app or the machine, a final name is absent, or the old thing, or the
+  complete new thing.
+- **G2 Debris is findable and has an owner.** Before a worker exists the host
+  writes `<state-dir>/jobs/<job-id>.journal` (staging paths, worker pid,
+  build id) and holds an OS advisory lock on it while it lives. Worker dies ⇒
+  host cleans now. Host dies ⇒ worker sees EOF on its control pipe, cancels,
+  removes its staging, exits. Both die ⇒ at next launch any instance sweeps
+  journals whose lock is free, off the UI thread, and *reports* what it
+  removed or could not. An automation verb lists and clears debris.
+- **G3 Durability is a separate, stated level.** Default `None` for
+  extraction. `SyncOnCommit` whenever an existing archive is replaced: flush
+  the staged file (`F_FULLFSYNC` on macOS, `FlushFileBuffers` on Windows,
+  `fsync` elsewhere), rename, then sync the directory on Unix.
+- **G4 Degradation is loud.** If the destination cannot do an atomic
+  no-replace rename, or staging would cross volumes, the plan says so in
+  `reasons` and a `JobDiagnostic`; never silently.
+- **Not promised:** power-loss durability beyond the stated level; removal of
+  debris on a volume that is unreachable (it becomes a `JobStagingDebt`); and
+  that the worker is a *security* boundary (it runs with the user's full
+  privilege; it contains crashes and hangs, not exploits).
+
+Commit primitives live in one engine module, not in `std::fs::rename`:
+- *no-replace:* Linux `renameat2(RENAME_NOREPLACE)`; on `EINVAL` (the
+  filesystem lacks the flag — NFS is not among those listed as supporting it)
+  fall back to `link` + `unlink`; if that is also refused, degrade per G4.
+  macOS `renamex_np(RENAME_EXCL)`. Windows `MoveFileExW` without
+  `MOVEFILE_REPLACE_EXISTING`.
+- *replace an archive:* `rename` on Unix. Windows `ReplaceFileW` (keeps the
+  original's creation time, DACLs, named streams); on failure, the documented
+  `ERROR_UNABLE_TO_MOVE_REPLACEMENT*` states are mapped to distinct
+  `JobError`s that say which name now holds which file.
+
+### 6. Platform job facilities are views
+
+`NSProgress`, a shim `KJob` registered with `KUiServerV2JobTracker`,
+`ITaskbarList3`, the GNOME in-window progress bar and `GNotification` are
+attached by the realisers to a `JobHandle` and forward their cancel/pause
+affordances to it. None of them executes anything. Each realiser holds a
+sleep inhibitor while any job is `Running`.
+
+## Why
+
+**Both briefs agree on the execution model, and they are right.** Archive work
+bottoms out in blocking calls; the format crates are `Read + Seek`; a runtime
+adds a second cancellation model without removing the first; and the core
+must not bring a fifth event loop to four toolkits. That part of the motion
+was effectively uncontested.
+
+**The live dispute was the container, and the deciding fact is which choice
+is cheap to reverse.** With a data-only contract and both hosts built, the
+default venue is one line of policy per platform. A contract that has grown a
+closure, an `Arc<Mutex<_>>` shared with the UI, or a staging scheme only the
+engine knows, cannot be given a process boundary later without rewriting its
+callers. So the contract is ruled in the opposition's shape now. The
+proposition's own brief concedes the point of principle ("isolation is a
+venue, not a concurrency model"; "`JobHandle`/`JobEvent` are
+venue-agnostic") but its sketch was not yet venue-agnostic: observers as
+trait objects were the only delivery path, `JobState` carried an `Instant`,
+and the plan was computed by a trait object the caller holds.
+
+**Why the default is the worker process and not merely "possible later":**
+
+- *The dead mount.* On Linux the only thing that releases a thread in a hard
+  NFS wait is a fatal signal, which is process-wide. In-process, "cancel"
+  means "leak, and say so". In a worker, it means the job is actually gone.
+- *The parser.* An infallible allocation or a stack overflow in a job thread
+  takes the whole process down through `catch_unwind` (reproduced), and one
+  process owns every window on GNOME and macOS. The specific `zip` advisory is
+  fixed in what we would ship, but the class is not, and motion 07
+  contemplates C/C++ platform backends.
+- *One boundary instead of two.* If motion 07 isolates platform backends, a
+  per-backend helper either pipes 50 GB of payload to the app or becomes a
+  second job engine with its own progress, cancel and prompt paths. Cutting
+  at the job means no payload byte ever crosses.
+- *There is always a survivor who knows what to delete,* because the staging
+  name is fixed before the worker exists.
+- *It helps the part of this project that is hardest to verify.* A
+  toolkit-free binary that speaks a framed protocol can be driven on macOS
+  and Windows in CI and its transcript compared with Linux's, by agents who
+  cannot see those desktops.
+
+**Why this does not weaken the experiment.** The engine is shared either way;
+the process boundary uses only `std::process` and pipes. The costs fall on
+packaging (motion 09) and are mechanical. Where a platform makes the worker
+unworkable, the fallback is the same engine in-process, recorded — the
+owner's "a default is not a ceiling" applied to the venue.
+
+**What is taken from the proposition's brief,** because it is better than
+what the opposition offered: two outbound channels with different loss
+semantics; `Stalled` with a named syscall site; abandonment as a reported
+outcome rather than a euphemism; the commit unit chosen per job; durability
+as its own level; conflict prompts that gate commit rather than extraction;
+the plan as inspectable data with reasons; dedicated commit primitives.
+
+## What was checked
+
+Experiments (Linux 6.18, rustc 1.97.0, std only; scratch files under
+`/tmp/claude-0/s/696068242576/scratchpad/litigation/m08-judge/`, which will
+not persist):
+
+- Rebuilt and reran the opposition's experiment. In-process: a
+  `Vec::with_capacity(1 << 46)` under `ulimit -v`, and a stack overflow, each
+  inside `catch_unwind` on a spawned thread, end the whole process with
+  SIGABRT. The same faults in a child leave the parent running. Spawn + exit +
+  wait: median 1.6 ms, p95 1.9 ms. 500 000 length-prefixed 100-byte records
+  over a pipe: 32 ms. Kill of a hung worker plus staging removal: 1.0 ms. A
+  worker whose parent `abort()`ed saw stdin EOF and removed its own staging.
+  All as the brief reports.
+- The proposition's experiment file no longer exists: both briefs cite
+  `…/litigation/m08/exp.rs`, and the file there is the opposition's. I wrote
+  an independent reproduction (`judge_exp.rs`): a thread blocked in `open(2)`
+  on a reader-less FIFO was declared abandoned at 300 ms; 4 workers over
+  500 000 simulated entries with a 10 Hz sampler delivered 15 snapshots in
+  1.43 s; the process exited 0 with the blocked thread never joined. The
+  mechanism holds; the brief's exact figure (4 snapshots in 0.31 s) could not
+  be rechecked.
+
+Sources read on 2026-12-24:
+
+- `zip` advisory GHSA-q7v9-x93c-xqv3: real; affects `>= 1.3.0, < 9.0.0`,
+  patched in 9.0.0; "A 112-byte archive terminates the extracting process
+  with `SIGABRT`"; not caught by `catch_unwind`.
+  <https://github.com/advisories/GHSA-q7v9-x93c-xqv3>. Current `zip` is
+  9.10.1 (crates.io API), so the shipped floor is not affected by this one.
+- `zip` 9.10.1 has `par_extract_with_reader_factory` (rayon feature; a reader
+  per worker) and no async API.
+  <https://docs.rs/zip/latest/zip/read/struct.ZipArchive.html>
+- tokio 1.55.0: "tasks spawned using `spawn_blocking` cannot be aborted";
+  shutdown "will wait indefinitely" for started ones.
+  <https://docs.rs/tokio/latest/tokio/task/fn.spawn_blocking.html>. Tutorial,
+  "When not to use Tokio": "Reading a lot of files … no advantage here
+  compared to an ordinary threadpool." <https://tokio.rs/tokio/tutorial>
+- Windows: "any write operation to a file that extends its length will be
+  synchronous" (also NTFS compression and encryption).
+  <https://learn.microsoft.com/en-us/troubleshoot/windows/win32/asynchronous-disk-io-synchronous>
+- `CancelSynchronousIo`: per-thread, needs `THREAD_TERMINATE`; "Most types of
+  operations can be canceled immediately; other operations can continue
+  toward completion"; the call may complete normally, with
+  `ERROR_OPERATION_ABORTED`, or with another error.
+  <https://learn.microsoft.com/en-us/windows/win32/api/ioapiset/nf-ioapiset-cancelsynchronousio>
+- `TerminateProcess`: "requests cancellation of all pending I/O. The
+  terminated process cannot exit until all pending I/O has been completed or
+  canceled"; asynchronous.
+  <https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-terminateprocess>
+- `ReplaceFileW`: preserves creation time, short name, object identifier,
+  DACLs, encryption, compression, named streams; all three files must be on
+  one volume; `REPLACEFILE_WRITE_THROUGH` "is not supported"; three distinct
+  partial-failure codes.
+  <https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-replacefilew>
+- NFS: `hard` is the default, "NFS requests are retried indefinitely"; `intr`
+  "is ignored after kernel 2.6.25" <https://man7.org/linux/man-pages/man5/nfs.5.html>;
+  older text "Only SIGKILL can interrupt a pending NFS operation on these
+  kernels" <https://linux.die.net/man/5/nfs>; TASK_KILLABLE "fatal signals
+  will interrupt the sleep", merged in 2.6.25 <https://lwn.net/Articles/288056/>.
+  Not tested on a real dead mount.
+- `renameat2`: "`RENAME_NOREPLACE` requires support from the underlying
+  filesystem"; `EINVAL` otherwise; the list of supporting filesystems does not
+  include NFS; `EXDEV` across mounts.
+  <https://man7.org/linux/man-pages/man2/rename.2.html>
+- Ark `kerfuffle/jobs.cpp` (master): `class Job::Private : public QThread`;
+  `setCapabilities(KJob::Killable)`; `doKill()` requests interruption, waits
+  1000 ms, ignores the result and returns `true`.
+  <https://invent.kde.org/utilities/ark/-/blob/master/kerfuffle/jobs.cpp>
+- Nautilus `src/nautilus-file-operations.c` (main; fetched from the GitHub
+  mirror, 8112 lines): `g_task_run_in_thread (task, extract_task_thread_func)`
+  at line 7706, `compress_task_thread_func` at 8111, `inhibit_power_manager`
+  before each, `autoar_extractor_new` / `autoar_compressor_new` inside.
+  <https://github.com/GNOME/nautilus/blob/main/src/nautilus-file-operations.c>
+- 7-Zip `CompressCall.cpp`: `#define k7zGui "7zG.exe"`; `Call7zGui` creates
+  that process for add, extract, test, hash and benchmark.
+  <https://github.com/ip7z/7zip/blob/main/CPP/7zip/UI/Common/CompressCall.cpp>
+- KIO: 5000 × 4 KB files, `cp -r` 81 ms, KIO 6.28.0 1616 ms, 6.29-dev 396 ms
+  (in-memory transport replacing the socketpair for in-process workers),
+  + batch-copy 88 ms (under review, not released). `file` worker in-process
+  since Frameworks 5.95; "other protocols stay out-of-process for robustness".
+  <https://blogs.kde.org/2026/07/28/making-kio-copy-many-files-fast/>
+- Chromium Rule of 2: "Pick no more than 2 of" untrustworthy inputs, unsafe
+  implementation language, high privilege; lists Rust as memory-safe; names a
+  *sandboxed* utility process (Safe Browsing's ZIP analyzer) as the remedy.
+  <https://chromium.googlesource.com/chromium/src/+/main/docs/security/rule-of-2.md>
+- **macOS App Sandbox.** A child "always inherits its sandbox from the
+  parent"; the helper needs exactly `app-sandbox` + `inherit`
+  <https://developer.apple.com/forums/thread/706390>. Apple's entitlement
+  reference: inheritance gives the child "*only* the static rights defined in
+  the main app's entitlements file, *not* any rights added to your sandbox
+  after launch (such as PowerBox access to files) … you must either pass the
+  data to the helper or pass a bookmark to the child process"
+  <https://developer.apple.com/library/archive/documentation/Miscellaneous/Reference/EntitlementKeyReference/Chapters/EnablingAppSandbox.html>,
+  quoted by Apple DTS as the explanation for a helper that could not open a
+  dropped file <https://developer.apple.com/forums/thread/111125>. Archived
+  documentation; not tested on a current macOS.
+- macOS bundle layout: "help app, helper tool" → `Contents/MacOS/` or
+  `Contents/Helpers/`.
+  <https://developer.apple.com/documentation/bundleresources/placing-content-in-a-bundle>
+- `postcard` 1.2.0, updated 2026-12-13 (crates.io API). `bincode` is
+  unmaintained (RUSTSEC-2025-0141), which is why it was not chosen.
+
+Corrections to the briefs:
+
+1. *Against*, on the macOS sandbox, hoped that "per-job spawning happens
+   after the grant" would carry an open-panel grant into the child, and
+   flagged it as unverified. Apple's documentation says it does not: the
+   child gets static rights only. This is the largest fact against the
+   opposition's own side and is why `JobWirePath` carries an access grant and
+   why sandboxed macOS starts in-process (see Deferred).
+2. *Against* invokes the Rule of 2 against the native-Rust floor. By that
+   rule's own terms Rust is the memory-safe leg, so the floor already passes;
+   and the remedy the rule names is a *sandboxed* process, which the proposed
+   worker is not. The rule supports isolating C/C++ platform backends and
+   supports a later sandbox; what the worker buys today is availability.
+3. *Against* describes the 88 ms KIO result as "the fix"; it is a change under
+   review. The released improvement (1616 → 396 ms) came from removing
+   serialisation over a socket for an in-process worker, which is evidence
+   about per-item boundary cost that the brief reports fairly but should be
+   read as such.
+4. *For* says the stuck-syscall case "is not solved by any runtime's
+   cancellation" and offers abandonment on all platforms. On Windows the OS
+   provides per-thread cancellation (`CancelSynchronousIo`); the opposition
+   caught this. It is rung 2 of the ladder.
+5. *For*'s experiment cannot be rerun from the path cited (overwritten by the
+   other advocate's file). Reproduced independently, above.
+6. *For* cites man7 `nfs(5)` for what interrupts a hard mount; that page says
+   only that `intr` is ignored. The claim itself is right, on the LWN and
+   older man-page text.
+
+## What the losing side got right
+
+The proposition did not lose its model; it lost the default venue and the
+shape of the handle. Its strongest points, to be revisited first if this
+goes badly:
+
+- **"Isolation is a venue, not a concurrency model."** True, and this ruling
+  depends on it: if the two hosts ever stop being interchangeable, the
+  in-process one is the one that matches Ark and Nautilus, which both ship
+  threads behind their platform job objects.
+- **A helper binary is a cost paid four times,** twice on platforms the
+  agents cannot see: nested signing on macOS, sandbox entitlements, MSIX
+  layout, console-window suppression on Windows. The proposition would have
+  had none of it on day one.
+- **Kill is not magic.** A local-disk uninterruptible wait ignores SIGKILL
+  until the I/O returns, and a terminated Windows process "cannot exit until
+  all pending I/O has been completed or canceled". For those waits the
+  process model's only gain is that the stuck thing is not the app.
+- **Every job re-opens and re-parses its archive.** In-process, an open
+  document could keep its index warm; here a double-click on one entry in a
+  500 000-entry archive pays spawn plus a central-directory parse.
+- **Debuggability and intent.** One process, named threads, a state you can
+  read in a debugger. Two processes is harder, and
+  `InProcessJobHost` exists partly because of that.
+- **KDE moved its local-file worker in-process for speed.** A boundary crossed
+  per item is ruinous; this design survives only as long as traffic stays
+  independent of entry count.
+
+The opposition's point that did not carry: that the proposition "never
+mentions" a journal. The motion did not; the proposition's brief did.
+
+## Consequences for other areas
+
+- **Motion 03 (state and data flow).** The realiser's single "run this on the
+  UI thread" waker is the only thing the job host needs from a toolkit. Job
+  progress is pushed small state with latest-wins delivery; discrete job
+  events are messages. An archive's listing reaches the store as
+  `JobEntryBatch`es from a `List` job, so the store builds its row snapshot
+  from data it is handed, off the UI thread. `JobHandle::wait` is forbidden
+  on the UI thread.
+- **Motion 07 (backends).** Backend traits are blocking. Backends execute
+  inside `run_job`, therefore inside the worker by default: isolation of
+  platform backends is provided **at job granularity by the job host**, and
+  motion 07 must not add a second, per-backend helper protocol that carries
+  payload. Entry metadata, entry identity, entry selection (including
+  predicates) and `BackendChoice` must be `serde` data, and entry identity
+  must survive re-opening an unchanged archive. `JobEnd::WorkerDied
+  { backend, .. }` is an input to backend health. Self-tests that load
+  non-Rust code run under the job host, not in the UI process.
+- **Motion 09 (build and layout).** One more binary per platform closure,
+  with no GUI toolkit linked (non-GUI platform libraries such as QtCore/KIO
+  core, GLib/GIO, Foundation are allowed). Placement: macOS
+  `Contents/Helpers/diogenes-job`, signed inside-out before the app; Windows
+  beside the `.exe` (inside the package if packaged); Linux
+  `libexecdir`. The host resolves it relative to the running executable, with
+  `DIOGENES_JOB_WORKER` as a development override. The Windows host spawns
+  with `CREATE_NO_WINDOW`. `xtask` test targets must run the host-equivalence
+  suite on every platform it can reach, including under Wine.
+- **Motions 04 / 05 / 06 and the GNOME realiser.** Platform job facilities are
+  views (§6). What happens when the user quits with jobs running is a
+  per-platform idiom decision made there; the engine's answer to supervisor
+  loss is abort-and-clean. How `Stalled`, `WorkerDied` and debris reports are
+  shown is idiom too, but they must be shown.
+- **Motion 02 (vocabulary).** "Job" and "prompt" are nouns of the central
+  definition; prompts are questions, not dialogs. Automation surfaces expose
+  jobs as objects backed by this contract and supply `JobConflictPolicy` and
+  `JobPromptRoute::Unattended` up front.
+- **macOS distribution.** If the app is sandboxed, every path in a `JobSpec`
+  must carry bookmark data in `access_grant`, and the worker must resolve it
+  through Foundation before touching the path.
+
+## Deferred / open
+
+1. **macOS App Sandbox hand-off.** Settled by: on a real Mac, a sandboxed
+   build whose worker (`app-sandbox` + `inherit`) receives a bookmark in
+   `access_grant`, resolves it, and extracts into a folder chosen in an open
+   panel; result recorded in `docs/research/macos.md`. Until then: a
+   sandboxed macOS build uses `InProcess` with
+   `PlatformRule { rule: "macos-app-sandbox-no-grant-handoff" }`; an
+   unsandboxed build uses the worker.
+2. **Windows behaviour of the ladder.** Settled by a run on real Windows 11:
+   spawn latency (p50/p95, Defender on), `CancelSynchronousIo` against a
+   paused SMB share, `TerminateProcess` against the same. Until then the
+   defaults stand and Wine results are labelled as Wine.
+3. **Warm per-document worker.** Settled by measuring single-entry extract
+   (double-click to file on disk) from the 500 000-entry fixture on each
+   platform. If p50 exceeds 150 ms anywhere, add a long-lived read-only
+   worker per open archive that accepts further specs. This is host policy;
+   the contract does not change. Until then: one cold process per job.
+4. **Parallelism numbers.** Settled by the two fixtures (500 000 tiny, one
+   50 GB) on SSD, spinning disk and a network mount per platform; results in
+   `docs/research/`. Until then the §4 table is the default and every plan
+   states its reasons.
+5. **Unix in-process interruption** (a no-`SA_RESTART` signal aimed at the
+   stuck thread, as an analogue of rung 2 for interruptible waits such as
+   FUSE). Needs the engine's own syscall wrappers, since std retries `EINTR`
+   in places. Not in v1.
+6. **Sandboxing the worker** (seccomp/Landlock, AppContainer,
+   `sandbox_init`) so that it becomes the security boundary the Rule of 2
+   asks for. Not promised; revisit when a C/C++ backend lands.
+7. **`FinishHeadless`** and orphan control (Windows job objects,
+   `PR_SET_PDEATHSIG`): the field exists; v1 implements `AbortAndClean` via
+   control-pipe EOF only.
+8. **Completion-based I/O** (io_uring batched writer) remains an additive
+   stage behind `JobStageContext` if measurement earns it.
+9. **TCC attribution on unsandboxed macOS** (that a child's access to
+   Documents, Downloads, network and removable volumes prompts as the app):
+   believed, not checked. Check alongside item 1.
+
+## Revisit if
+
+- The worker cannot be shipped or started on a platform's real packaging
+  (MSIX, Flatpak, notarised `.app`) after one honest attempt: flip that
+  platform's default to `InProcess`, record it here, keep the contract.
+- Item 1's experiment fails (bookmarks do not give an inheriting child
+  access): macOS needs an XPC service or stays in-process; reopen with the
+  macOS frontend decision.
+- The `InProcessWithDiagnostic` fallback fires in normal use on any platform.
+- Per-job overhead is felt: item 3's threshold is crossed and a warm worker
+  does not fix it.
+- Motion 07 rules out C/C++ platform backends in-process with the engine, or
+  isolates them by a different mechanism (for example a D-Bus service): the
+  "one boundary" argument weakens and the default should be re-argued.
+- The contract starts wanting something that is not data (a callback, a
+  shared handle, a borrowed archive index). That is the signal the boundary
+  is in the wrong place, not a reason to smuggle the thing across.
+- Boundary traffic stops being independent of entry count (per-entry events
+  appear on the wire): KIO's 1616 ms is what that looks like.
+- The two hosts diverge in the equivalence suite more than once: one of them
+  is carrying behaviour the engine should own.
