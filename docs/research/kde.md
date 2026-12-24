@@ -1,0 +1,1208 @@
+# KDE: a "KDE-assed" frontend in Rust, D-Bus automation, and KDE archive facilities
+
+**As of 2026-12-24.** Researched from an Ubuntu 24.04 sandbox with Nix. Unlike
+most of the platform research, **part of this file was verified by running the
+real, current KDE stack** (Ark 26.12.0, KDE Frameworks 6.33.0, Qt 6.12.1,
+KWin 6.8.4, substituted from the nixpkgs-unstable binary cache) headlessly.
+Those entries are marked **[ran]**, and §9 lists exactly what was run so the
+next reader can repeat or falsify it. Nothing was run inside a real Plasma
+session, and no Rust code was built against Qt.
+
+Versions this was checked against:
+
+| Thing | Version | Date | Source |
+|---|---|---|---|
+| KDE Frameworks | 6.33.0 | 2026-12-11 | <https://kde.org/announcements/frameworks/6/6.33.0/> |
+| Plasma | 6.8 (6.8.4 in nixpkgs); Wayland-only session | 2026-10-14 | <https://phoronix.com/news/KDE-Plasma-6.8-Released> (press; kde.org page not fetched) |
+| KDE Gear (Ark, Dolphin, kio-extras) | 26.12.0 | 2026-12-10 | <https://phoronix.com/news/KDE-Gear-26.12> (press), nixpkgs `kdePackages.ark.version` |
+| Qt | 6.12 LTS (6.12.1 in nixpkgs) | 2026-09-30 | <https://www.qt.io/blog/all> listing; nixpkgs eval |
+| nixpkgs used for experiments | `27.05pre1143916.23bf3288d87f` (nixos-unstable) | 2026-12-24 | `https://channels.nixos.org/nixos-unstable/nixexprs.tar.xz` |
+| `cxx-qt`, `cxx-qt-lib`, `cxx-qt-build`, `cxx-qt-gen`, `cxx-qt-lib-extras`, `qt-build-utils` | 0.10.0 | 2026-08-24 | crates.io API |
+| `cxx` | 1.0.206 | 2026-12-10 | crates.io API |
+| `qtbridge` (Qt Group's "Qt Bridge for Rust") | 0.4.1 | 2026-10-29 | crates.io API |
+| `cxx-kde-frameworks` | 0.1.0, **git only, not on crates.io** | last commit 2026-11-29 | <https://invent.kde.org/libraries/cxx-kde-frameworks> |
+| `cmake-package` | 0.3.1 | 2026-11-14 | crates.io API |
+| `qmetaobject` | 0.2.10 | 2023-11-03 | crates.io API |
+| `qt_widgets` (ritual) | 0.5.0 | 2020-03-21 | crates.io API |
+| `rust_qt_binding_generator` | 0.3.6 | 2021-04-04 | crates.io API |
+| MIQT (Go bindings with a C ABI layer) | master `54a952d` | 2026-12-12 | <https://github.com/mappu/miqt> |
+| libqt6c (C bindings for Qt 6 **and KDE Frameworks**, derived from MIQT) | 6.8.2 rev96 | 2026-12-18 | <https://github.com/rcalixte/libqt6c> |
+| selenium-webdriver-at-spi | master `7048cac` | 2026-12-08 | <https://invent.kde.org/sdk/selenium-webdriver-at-spi> |
+| `zbus` | 6.8.0 | 2026-12-19 | crates.io API |
+| `atspi` (pure-Rust AT-SPI client) | 0.30.0 | 2026-05-06 | crates.io API |
+
+Source trees read (shallow clones of `master` on 2026-12-24; short commit ids):
+ark `b13fe14`, kxmlgui `6fd10a5`, kio `11e71c7`, dolphin `ca0bbaa`,
+kdbusaddons `ac20a7f`, kjobwidgets `90b3e13`, kconfigwidgets `eedc5f2`,
+kiconthemes `8b9a4b6`, plasma-integration `a5184d3`, karchive `5fe6943`,
+kio-extras `21309c7`, cxx-qt `9cfa8ab`, cxx-kde-frameworks `092cf13`,
+qmetaobject-rs `1f4d09a`, ritual `51b38ca`.
+
+Confidence tags: **[ran]** verified by experiment today (see §9); **[high]**
+primary source (code, API docs, release page) read today; **[medium]** primary
+source partly read, or a good secondary source, or strong prior knowledge with
+a URL not re-fetched; **[low]** press, search snippet, or inference;
+**[unknown]** could not determine. "By inspection" means I read the file in
+the clone named above. File paths below are relative to
+`https://invent.kde.org/<group>/<repo>/-/blob/master/`.
+
+---
+
+## 0. The things to know before reading the rest
+
+1. **The KDE apps the owner named (Ark, Dolphin) are QtWidgets + KXmlGui**, and
+   so is nearly every KDE file-management/utility app in Gear 26.12. Their
+   menus, toolbars and context menu are not built in code: they are an XML
+   `.rc` document naming actions, which KXMLGUI turns into widgets and lets the
+   user re-arrange. That document is a natural *output format* for a central
+   UI definition. [high, by inspection; [ran] for Ark]
+2. **KDE's stated recommendation for *new* apps is the opposite: QtQuick +
+   Kirigami.** The HIG says so in one sentence. KDE's own tracking issue lists
+   what QML desktop apps still lack compared to KXmlGui: customizable toolbars,
+   dockable panels, the standard file view, recent files. [high]
+3. **No maintained Rust crate binds QtWidgets, and neither first-party-ish
+   project intends to.** cxx-qt (KDAB) says QWidgets is "limited" and that its
+   plan is models in Rust, widgets in C++; Qt Group's new Qt Bridge for Rust is
+   QML-only by design. `cxx-kde-frameworks` covers six frameworks, none of them
+   KXmlGui or KIO. [high]
+4. **A machine-generated C ABI for all of QtWidgets *and most of KDE
+   Frameworks* exists and is actively maintained: libqt6c** (MIT, derived from
+   MIQT's generator). It includes `KXmlGuiWindow`, `KActionCollection`,
+   `KStandardAction`, `KHamburgerMenu`, `KConfigDialog`, `KJob`, the KIO jobs,
+   `KArchive`, and subclassing of `QAbstractItemModel` through C callbacks,
+   with **no moc**. Nobody has published Rust bindings over it. Its supported
+   build system is Zig. [high for existence and coverage; [unknown] for how
+   well it works from Rust]
+5. **A KDE app gets a real D-Bus surface for free, but a shallow one.** Ark
+   26.12 exposes window, toolbar and 18 housekeeping actions, plus two bespoke
+   interfaces for drag-and-drop/clipboard extraction. Its actual verbs
+   (extract, add, delete) are *not* callable over D-Bus. [ran]
+6. **Dolphin and Plasma have Ark's drag-out protocol hard-coded in KIO.**
+   Any app that offers the two `application/x-kde-ark-dndextract-*` MIME types
+   and implements `org.kde.ark.DndExtract` gets lazy drag-to-extract into
+   Dolphin and the desktop. [high, by inspection]
+7. **Headless verification works, with one trap:** `QT_QPA_PLATFORM=offscreen`
+   gives D-Bus but **no accessibility tree**; Xvfb (xcb) and
+   `kwin_wayland --virtual` give both. With `XDG_CURRENT_DESKTOP=KDE` and
+   plasma-integration + Breeze on the plugin path, an Xvfb screenshot is
+   visibly real Breeze. [ran]
+8. **KDE's platform archive facilities are read-mostly.** The KIO archive
+   workers (`zip:`, `tar:`, `sevenz:`, `ar:`) are read-only; KArchive can write
+   ZIP/TAR/7z but is a synchronous C++ API; Ark's own backend library
+   (kerfuffle) is private. [high; KIO read-only is [ran]]
+
+---
+
+## 1. What makes an app KDE-assed in late 2026
+
+### 1.1 The idioms and the frameworks that provide them
+
+"By inspection" rows were confirmed in Ark's or Dolphin's source today; the
+rest are from framework headers read today unless tagged otherwise.
+
+| Idiom a Plasma user expects | Framework / class | How Ark or Dolphin does it | Conf. |
+|---|---|---|---|
+| Main window whose menubar, toolbars and context menus come from an XML `.rc` file; state (size, toolbar positions, statusbar) auto-saved | KXmlGui: `KXmlGuiWindow`, `KXMLGUIClient`, `setupGUI()` | Ark: `KParts::MainWindow` (a `KXmlGuiWindow`), `setupGUI(ToolBar \| Keys \| Save)`, `app/arkui.rc` + `part/ark_part.rc`. Dolphin: `class DolphinMainWindow : public KXmlGuiWindow`. After a run, `~/.config/arkrc` contains a `[MainWindow]` group written by the framework. | [high]/[ran] |
+| Named actions as the unit of UI; standard actions with standard names, icons, shortcuts | `KActionCollection`, `KStandardAction` (QtWidgets) / `KStandardActions` (KConfigGui, used inside KXmlGui itself) | `KStandardAction::openNew/open/quit/preferences/showMenubar/hamburgerMenu` in `app/mainwindow.cpp` | [high]; which library hosts the newer `KStandardActions` namespace is [medium] |
+| **Settings ▸ Configure Keyboard Shortcuts…** (with schemes) and **Configure Toolbars…** | KXmlGui `KShortcutsDialog`, `KEditToolBar`; free with `setupGUI(Keys \| ToolBar)` | Both present in Ark's action list (`options_configure_keybinding`, `options_configure_toolbars`); the shortcuts dialog opened and rendered in the Xvfb run | [ran] |
+| Command bar (Ctrl+Alt+I) listing every action | `KCommandBar` (KConfigWidgets); `KXmlGuiWindow` creates one by default (`kxmlguiwindow.cpp` sets `Qt::CTRL \| Qt::ALT \| Qt::Key_I`) | Ark action `open_kcommand_bar` | [high]/[ran] |
+| Hamburger menu that appears only when the menubar is hidden | `KHamburgerMenu` (KConfigWidgets): "The added menu button will only be visible when the QMenuBar is hidden" | Ark: `<Action name="hamburger_menu"/>` at the end of `mainToolBar`, menubar **visible by default**. Dolphin: same mechanism, `if (firstRun) { menuBar()->setVisible(false); …` (`dolphinmainwindow.cpp:229`) | [high]/[ran] |
+| Help menu: Handbook, What's This, Report Bug, Switch Application Language, About App, About KDE, Donate | `KHelpMenu`, `KAboutData`, `KAboutApplicationDialog`, `KBugReport`, `KSwitchLanguageDialog` — all automatic from `KAboutData` | Ark actions `help_contents … help_donate` | [ran] |
+| Settings dialog with pages, Apply/Defaults, bound to config keys | `KConfigDialog` + `KConfigSkeleton` (usually generated by `kconfig_compiler` from `.kcfg`/`.kcfgc`: "KConfigXT") | `kerfuffle/ark.kcfg`, `settings.kcfgc`, `KConfigDialog::showDialog("settings")` | [high] |
+| Network-transparent URLs; open/save dialogs that are the KDE file dialog | KIO; the dialog comes from the **platform theme** (`plasma-integration`: `kdeplatformfiledialoghelper.cpp`), so plain `QFileDialog` is already correct | Ark uses plain `QFileDialog` (`app/mainwindow.cpp:372`) | [high] |
+| "Open With…", open in default app, "Open Containing Folder"/highlight in file manager, move to Trash | `KIO::ApplicationLauncherJob`, `KIO::OpenUrlJob`, `KOpenWithDialog`, `KIO::highlightInFileManager`, `KIO::trash` | all used in Ark (`part/arkviewer.cpp`, `app/batchextract.cpp`, `app/extractfileitemaction.cpp`) | [high] |
+| Long jobs show in Plasma's notification area with progress, pause, cancel; system does not sleep mid-job | `KJob` registered with `KIO::getJobTracker()`, which fans out to `KUiServerV2JobTracker`, `KWidgetJobTracker` (fallback window) and `KInhibitionJobTracker` | `KIO::getJobTracker()->registerJob(job)` in `part/part.cpp` and `app/batchextract.cpp` | [high] |
+| Crash handler (DrKonqi) | `KCrash::initialize()` | `app/main.cpp:109` | [high] |
+| Single-instance / D-Bus activation / `org.freedesktop.Application` | `KDBusService` | Ark: `KDBusService(Multiple \| NoExitOnFailure)` (one process per window) | [high]/[ran] |
+| Translations | KI18n (gettext catalogs; `KLocalizedString::setApplicationDomain`). KXMLGUI translates `<text>` in the `.rc` at runtime with `i18nd(translationDomain, …)` (`kxmlguibuilder.cpp`) | `setApplicationDomain("ark")` | [high] |
+| Colours, style, icons follow System Settings | Platform theme `plasma-integration` (Qt plugin key `"kde"`), Breeze widget style, Breeze icons through `QIcon::fromTheme`. Outside Plasma: `KStyleManager::initStyle()` and `KIconTheme::initTheme()` (both since KF 6.3) force Breeze | Ark does neither call; it relies on the platform theme | [high]/[ran] |
+| Session restore | `KMainWindow::restore()` / `canBeRestored()`; on Wayland this depends on the new session-management protocol (KWin gained it in spring 2026; app-side coverage is still uneven) | `app/main.cpp:166` | [high] for API; [low] for Wayland state (<https://blogs.kde.org/2026/04/18/this-week-in-plasma-per-screen-virtual-desktops-and-wayland-session-restore/>) |
+| Inline, dismissible messages instead of modal boxes | `KMessageWidget` (KWidgetsAddons) | `part/part.cpp:134` | [high] |
+| Recent files | `KRecentFilesMenu` / `KRecentFilesAction` | `app/mainwindow.cpp:279` | [high] |
+| Notifications | KNotifications (`KNotification`, a `.notifyrc` file) | Dolphin depends on it; Ark does not | [high] |
+| Tray icon | `KStatusNotifierItem` | not used by Ark or Dolphin; not an archive-manager idiom | [medium] |
+| Share menu, KRunner, Baloo | Purpose, KRunner, Baloo | none used by Ark (Gwenview uses Purpose; Dolphin uses Baloo). Not part of the Ark/Dolphin feel for this app | [high] for Ark's deps |
+
+Sources: Ark `CMakeLists.txt` (KF6 components: Config, Crash, DBusAddons,
+FileMetaData, I18n, KIO, Service, Parts, WidgetsAddons, WindowSystem,
+IconThemes, Pty; Qt6: Concurrent, Core, Gui, Widgets; required LibArchive ≥
+3.3.3, optional LibZip ≥ 1.3.0); `frameworks/kxmlgui/src/*`;
+`frameworks/kconfigwidgets/src/khamburgermenu.h`, `kstylemanager.h`,
+`kcommandbar.h`; `frameworks/kiconthemes/src/kicontheme.h`;
+`frameworks/kio/src/widgets/kdynamicjobtracker.cpp`;
+`plasma/plasma-integration/qt6/src/platformtheme/`.
+
+### 1.2 What the `.rc` file is, and one trap in generating it
+
+Ark's whole menu/toolbar/context-menu structure is 16 named actions in
+`part/ark_part.rc` merged into `app/arkui.rc`, on top of KXmlGui's
+`ui_standards.rc` (which defines where `file_open`, `edit_copy`,
+`options_configure` etc. go so that every KDE app agrees). Example, verbatim:
+
+```xml
+<ToolBar name="mainToolBar">
+	<text>Main Toolbar</text>
+	<Action name="extract"/>
+	<Action name="add"/>
+	<Action name="edit_find"/>
+	<Separator/>
+	<Action name="preview"/>
+	<Action name="openfile"/>
+	<Action name="deletefile"/>
+        <Spacer/>
+        <Action name="hamburger_menu" />
+</ToolBar>
+<Menu name="context_menu"> … </Menu>
+<ActionProperties scheme="Default">
+	<Action priority="0" name="show-infopanel"/>
+</ActionProperties>
+```
+
+Facts that matter for generating this from a central definition:
+
+- The file is found by name under the Qt resource path
+  `:/kxmlgui5/<component>/<file>.rc` or on disk under
+  `<datadir>/kxmlgui5/<component>/` (`kxmlguiclient.h`, `setXMLFile` docs;
+  note the directory is still `kxmlgui5` in KF6). The disk route needs no
+  `rcc`. [high]
+- The user's toolbar edits are written to
+  `~/.local/share/kxmlgui5/<component>/<file>.rc` and win when their
+  `version=` attribute is not older than the shipped one. [high for the path:
+  `kxmlguiclient.cpp:160`; [medium] for the version rule]
+- **Trap:** `KXMLGUIClient::setXML(QString)` and `setDOMDocument()` exist, so
+  the XML *can* be handed over at runtime, but the header warns: "Many code
+  paths lead to reloading from the XML file on disk. And editing toolbars
+  requires that the result is written to disk anyway, and loaded from there
+  the next time." A generated `.rc` should therefore be a real file (or
+  resource) with a stable name and a bumped `version`, not a string built at
+  startup. [high: `kxmlguiclient.h` lines ~395–420]
+- `<Action priority="0">` is KXMLGUI's "show icon only when the toolbar is
+  'text beside icons'" knob: a per-platform importance hint that already
+  exists in the format. [medium]
+
+### 1.3 What Ark itself is
+
+Layout of <https://invent.kde.org/utilities/ark> (by inspection; line counts
+are `.cpp`+`.h`):
+
+| Directory | What | Size |
+|---|---|---|
+| `app/` | `main.cpp` (CLI, `KAboutData`, `KCrash`, `KDBusService`), `MainWindow` (hosts the part), `BatchExtract`, welcome view, and **three plugins loaded by other processes** (below) | 2,303 lines |
+| `part/` | `Part : KParts::ReadWritePart` (the actual UI: `ArchiveModel : QAbstractItemModel`, `ArchiveView : QTreeView`, `ArchiveSortFilterModel`, info panel, viewer window, job tracker widget, D-Bus adaptors) | 4,435 lines |
+| `kerfuffle/` | backend library: `Archive`, `ReadOnlyArchiveInterface`, jobs (`KJob` subclasses), `CliInterface`, plugin manager, dialogs, settings pages | 9,749 lines |
+| `plugins/` | backends: `libarchive` (read-write and read-only variants), `libzipplugin`, `clizipplugin`, `cli7zplugin`, `clirarplugin`, `cliunarchiverplugin`, `cliarjplugin` | 5,628 lines |
+
+So the *UI* of KDE's archive manager is roughly 6,700 lines of C++ plus four
+`.ui` files; that is the scale the frontend replaces.
+
+Things Ark does that reach outside its own window:
+
+- **Dolphin context-menu entries** ("Compress ▸", "Extract ▸") are C++ Qt
+  plugins, `compressfileitemaction` and `extractfileitemaction`, subclasses of
+  `KAbstractFileItemActionPlugin` installed to `kf6/kfileitemaction`. They are
+  loaded into *Dolphin's process* and run Ark's own `BatchExtract` /
+  `AddToArchive` jobs there (`extractfileitemaction.cpp:115`,
+  `compressfileitemaction.cpp:129`), linking the private kerfuffle library;
+  they do not launch `ark`. [high]
+  The no-code alternative is a `.desktop` service menu
+  (`Type=Service`, `MimeType=`, `Actions=`, `Exec=app --flag %U`) in
+  `<datadir>/kio/servicemenus/`; static, but needs no C++ in someone else's
+  process. <https://develop.kde.org/docs/apps/dolphin/service-menus/> [high]
+- **"Extract here" when an archive file is dropped onto a folder**:
+  `extracthere`, a `KIO::DndPopupMenuPlugin` installed to `kf6/kio_dnd`. [high]
+- **Dragging entries out of Ark into Dolphin or the desktop.** Ark does *not*
+  extract to a temp dir and offer URLs. `ArchiveModel::mimeData()` offers
+  `application/x-kde-ark-dndextract-service` (Ark's unique bus name) and
+  `application/x-kde-ark-dndextract-path` (an object path,
+  `/DndExtract/<n>`). The drop target calls
+  `org.kde.ark.DndExtract.extractSelectedFilesTo(path)` on that object and
+  Ark extracts straight to the destination. Both MIME type strings and the
+  call are hard-coded in **KIO** (`src/widgets/dropjob.cpp`) and Dolphin
+  (`src/views/draganddrophelper.cpp`). [high]
+- **Copy in Ark, paste in Dolphin**: same pattern, new in 2026:
+  `application/x-kde-ark-clipboardextract-{service,path}` and
+  `org.kde.ark.ClipboardExtract.pasteFilesTo(destination_path, a{sv})`
+  (`part/clipboarddbusinterface.xml`, dated 2026; consumer in KIO
+  `src/widgets/pastejob.cpp`, which passes an `activation_token`). [high]
+- **Batch mode from the command line**: `ark --batch --autodestination
+  --autosubfolder <files>` ("Archive contents will be read, and if detected to
+  not be a single-folder archive, a subfolder … will be created": this is
+  Ark's "smart extract"), `--add`, `--add-to`, `--dialog`, `--mimetypes`
+  (23 MIME types listed in the test environment). [ran]
+- **Opening an entry**: preview in an embedded viewer KPart
+  (`KParts::PartLoader`), or `ApplicationLauncherJob` on a temp file with
+  `DeleteTemporaryFiles`; the temp file is watched and a change leads to a
+  message box about updating the archive (`Part::slotWatchedFileModified` in
+  `part/part.cpp`). This is Ark's "open in place". [high for the mechanism;
+  [medium] for the exact prompt, which I did not read to the end]
+
+### 1.4 What needs a C++ plugin and what does not
+
+A point that bears directly on "mostly Rust": several KDE integration points
+are *Qt plugins loaded into another process* (Dolphin, the file dialog,
+Plasma). Those are shared objects exporting Qt plugin metadata and
+subclassing a C++ interface:
+
+| Integration | Mechanism | Needs a C++-ABI plugin? |
+|---|---|---|
+| Dolphin context menu, static entries | `.desktop` in `kio/servicemenus` | no |
+| Dolphin context menu, dynamic entries | `KAbstractFileItemActionPlugin` | yes |
+| "Extract here" on drop | `KIO::DndPopupMenuPlugin` | yes |
+| Embeddable viewer (Ark part inside Konqueror etc.) | KPart | yes |
+| KIO worker (`myproto:`) | `KIO::WorkerBase` plugin | yes |
+| Drag-out / clipboard extraction | MIME types + a D-Bus interface | no (pure D-Bus) |
+| Job progress in Plasma | D-Bus `org.kde.JobViewServerV2` (see §4.4) | no (pure D-Bus possible) |
+| Activation, "Open" from launcher | `org.freedesktop.Application` on D-Bus | no |
+
+[high for the mechanisms; the "pure D-Bus possible" entries are my reading of
+the XML interfaces, not something I ran]
+
+---
+
+## 2. QtWidgets + KXmlGui versus QML + Kirigami
+
+### 2.1 What KDE's own apps use (Gear 26.12 / Plasma 6.8 `master`, by inspection of each `CMakeLists.txt` on 2026-12-24)
+
+| QtWidgets (+ KXmlGui or KParts) | QtQuick + Kirigami | Hybrid |
+|---|---|---|
+| **Dolphin**, **Ark**, Konsole, Gwenview, KCalc, KFind, KDE Partition Manager, KSystemLog, KolourPaint, KCharSelect, KRDC, KTorrent, KWalletManager, KHelpCenter, Sweeper, KBackup, KTeaTime, ISO Image Writer; Kate [medium: not confirmed from its top-level CMake] | **Filelight** (Qt Quick + `org.kde.kirigami`), Discover, Elisa, Plasma System Monitor, KDE Connect app, Haruna, **Dragon Player** (now `Quick` + `Kirigami`), KClock, NeoChat, Keysmith, KWeather, Francis, Kongress, KJournald browser, KRecorder, Koko, Kamoso | System Settings (Widgets shell, `QuickWidgets` pages); Okular (KXmlGui/KParts desktop UI and a separate Kirigami UI); Spectacle; Kdenlive (KXmlGui with Qt Quick panels) |
+
+[high for the listed dependencies; the classification into columns is mine]
+
+The pattern: file management, archives, terminals, document/image viewers
+with dense toolbars are QtWidgets/KXmlGui. Newer, simpler, or
+mobile-convergent apps are Kirigami. Two former widget utilities, Filelight
+and Dragon Player, have been ported to QML.
+
+### 2.2 What KDE says about direction: both sides
+
+**For QML/Kirigami:**
+
+- HIG, "What makes a KDE app a KDE app?": "KDE recommends using QtQuick with
+  Kirigami when writing a new application." QtWidgets is described as "the
+  original way", QtQuick + Kirigami as "the modern way".
+  <https://develop.kde.org/hig/kde_app_design/> [high]
+- KDE's Rust documentation and tutorial are entirely Kirigami/QML via cxx-qt;
+  QtWidgets is not mentioned.
+  <https://develop.kde.org/docs/getting-started/rust/> [high]
+- KDE goal issue "Close the gap between QtWidgets and QML" (N. Fella,
+  2024-10-05): "Realistically neither is going to go away any time soon, but
+  it's clear that there is more momentum behind QML, for good reasons."
+  <https://invent.kde.org/teams/goals/streamlined-application-development-experience/-/issues/12> [high]
+- Work to close the gap is active: Kirigami Addons "StatefulApp"
+  (`AbstractKirigamiApplication`, `KirigamiActionCollection`: shortcut editor
+  and command bar for QML apps, since Kirigami Addons 1.4, 2024), and in May
+  2026 a new `kirigami-app-components` library with a QML-declared
+  `ActionCollection`, intended for Frameworks.
+  <https://planet.kde.org/marco-martin-2026-05-20-kirigami-app-components/> [high for existence; maturity is "standalone release … for testing purposes"]
+- Union, the CSS-based style engine meant to style QtQuick and QtWidgets from
+  one source, first shipped in Plasma 6.7 as a tech preview; as of August 2026
+  "for widgets, we forward the styling to the Breeze style still".
+  <https://planet.kde.org/arjen-hiemstra-2026-08-05-union-summer-2026-update/> [medium: search summary of the post]
+
+**For QtWidgets/KXmlGui (for this kind of app):**
+
+- The same goal issue: "We will continue using both where suitable, and I'm
+  wary about 'Port app xy to QML' ports." [high]
+- Kirigami issue #81, "Missing functionality for writing powerful QtQuick
+  apps": "we haven't really seen much adoption for the biggest and most
+  powerful apps". Still **unchecked** on 2026-12-24: customizable toolbars
+  (the KXmlGui feature), dockable panels, a standard file view (KDirOperator),
+  recent files, named pixel metrics. Checked: configurable shortcuts, standard
+  shortcuts and actions in QML, window size/position restore.
+  <https://invent.kde.org/frameworks/kirigami/-/issues/81> [high]
+- The HIG itself, for layout: "In a QtWidgets app, KDE's basic GUI layout
+  library in KXmlGui is recommended", "Sidebars can be implemented using
+  QDockWidget", and "In a QtWidgets app, use KHamburgerMenu to give a
+  medium-to-large app both a menu bar and a hamburger menu."
+  <https://develop.kde.org/hig/layout_and_nav/> [high]
+- The owner's stated reference points for "KDE-assed" are Ark and Dolphin
+  (`docs/decisions/motions/04-kde-frontend.md`), both KXmlGui.
+
+### 2.3 What the HIG says about menubar, hamburger menu, toolbar
+
+From <https://develop.kde.org/hig/layout_and_nav/> [high]:
+
+| Item | Desktop/widescreen | Mobile/narrow |
+|---|---|---|
+| Toolbar | Above the content area | Below the content area |
+| Sidebar | Leading the content area | On demand, or first page of a page stack |
+| Contextual preview/tool view | Trailing the content area | On demand, trailing |
+| Menubar | Above the toolbar | Hamburger menu button on the toolbar |
+| Status bar | Below the content area | Omitted |
+
+- "the menubar shows all possible actions in the app, so users can access any
+  of them at any time."
+- "Small or focused apps often need no menu structures at all"; "In small- and
+  medium-sized apps, it's common for a curated set of globally-scoped actions
+  to be visible in a 'hamburger menu.'"
+- "Only show a hamburger menu by default if its contents can be kept to about
+  15 items or fewer. If you are tempted to add more than this, a hamburger
+  menu is the wrong UI element for your app; instead place a real menubar
+  between the titlebar and toolbar." "Don't put standard app and window
+  management actions like 'Quit' and 'Minimize' in a hamburger menu."
+- Both menus are static: "contextually irrelevant items disabled rather than
+  being hidden."
+- For QtWidgets: "Choose a curated list of the most important actions for the
+  hamburger menu, which will appear when the menubar is hidden."
+- The older HIG's dedicated menubar page (no more than nine top-level menus;
+  do not hide the menubar by default) is gone:
+  `develop.kde.org/hig/components/navigation/menubar/` returns 404 today, and
+  the current HIG has no such rule. Treat those two rules as historical. [high
+  for the 404; [low] for the old wording, seen only through a search summary]
+
+These quotations were checked verbatim against the live page with `curl`.
+
+Observed practice differs between the two reference apps: Ark 26.12 starts
+with the menubar **shown** (Archive, File, Settings, Help) [ran]; Dolphin
+starts with it **hidden** and a hamburger button [high, by inspection]. Both
+are within the HIG because `KHamburgerMenu` makes the choice the user's.
+
+---
+
+## 3. Driving Qt 6 / KF6 from Rust, as of December 2026
+
+### 3.1 Summary table
+
+| Project | Version / last release | Alive? | QtWidgets API from Rust | KXmlGuiWindow | Rust-backed `QAbstractItemModel` | Hand-written C++ needed | Cargo-only build | Conf. |
+|---|---|---|---|---|---|---|---|---|
+| **cxx-qt** (KDAB) | 0.10.0, 2026-08-24; repo commit 2026-12-18 | yes | **not bound.** You declare each class and method yourself in `extern "C++Qt"` blocks; the book's example is `QPushButton` | declare it yourself | **yes**: `#[base = QAbstractItemModel]`, `#[cxx_override]`, `#[inherit]` for `beginInsertRows` etc. | small: cxx cannot call constructors or pass most Qt value types by value, so each widget class needs a few lines of C++ factory/helper; plus the Rust-side declarations | yes (`cxx-qt-build` runs moc and `cc`; finds Qt by running `qmake`, env `QMAKE`/`QT_VERSION_MAJOR`) | [high] |
+| **cxx-kde-frameworks** (KDE) | 0.1.0, git-only; commit 2026-11-29 | slowly ("(very) slowly", its author) | n/a | **no** | n/a | none for what it covers | yes, with `cmake` installed (uses the `cmake-package` crate to find `KF6*`) | [high] |
+| **Qt Bridge for Rust** (Qt Group) | 0.4.1, 2026-10-29; "technology preview" | yes | **out of scope by design** | no | hand-designed `QListModel` trait (`len`/`get`/`push`); no `QModelIndex` exposed | none | yes (uses cxx-qt's build utilities; needs Qt ≥ 6.10) | [high] |
+| **qmetaobject-rs** (Woboq) | 0.2.10, 2023-11-03; repo commit 2026-04-12 | barely | no (QML only) | no | yes (`QAbstractListModel`/`ItemModel` traits) | none (`cpp!` macro inline) | yes | [high] for dates; [medium] for rest |
+| **ritual** `qt_widgets` | 0.5.0, 2020-03-21; repo last commit 2021-05-18 | **dead** (Qt 5 only) | yes, all `unsafe` | no | awkward (no virtual overrides without extra C++) | — | — | [high] |
+| `qt_widgets_5` 0.6.0 | 2026-05-22, 75 downloads, repository field points at the dead ritual repo | [unknown] provenance | — | — | — | — | — | [low] |
+| **rust-qt-binding-generator** (KDE) | 0.3.6, 2021-04-04; repo activity 2024-09 | unmaintained | no (generates model/object glue; UI stays C++/QML) | no | yes (its purpose) | the whole UI | no (CMake) | [high] |
+| **MIQT** (Go) | master 2026-12-12 | yes | complete, via a generated C ABI consumed by cgo | not in MIQT itself | yes (subclassing support) | none | Go toolchain | [high] |
+| **libqt6c** (C; MIQT-derived) | 6.8.2 rev96, 2026-12-18; regenerated for Qt 6.12 on 2026-10-02 | yes (one maintainer; ~monthly revisions, several marked **BREAKING**) | complete: `q_widget_show(void*)`, `q_pushbutton_set_text(void*, const char*)` | **yes**: `k_xmlguiwindow_new`, `k_xmlguiwindow_setup_g_u_i*`, `k_xmlguiclient_set_x_m_l` | **yes**: `q_abstractitemmodel_on_data(self, QVariant* (*)(const void*, const void*, int))` etc. | **none** | **Zig** is the supported build; "In theory, any build system that supports both C and C++ should work. However, this has only been lightly tested" | [high] |
+| seaqt (Nim + C; MIQT-derived) | repo shows a single 2025-03-04 commit in a depth-1 clone | [unknown] | — | — | — | — | — | [low] |
+| Slint | n/a | — | not a Qt binding: renders its own widgets (optionally through a Qt *style*). Excluded by VISION ("no custom-drawn lookalike widgets") | — | — | — | — | [medium] |
+
+Third-party hand-written QtWidgets wrappers on crates.io exist but are small,
+new and not KDE-aware: `qtrs` 0.5.9 (2026-10-04, first release 2026-07-04, 926
+downloads, cxx-based builder API), `yse-ui` 0.1.0 (2026-08-11). [high for the
+metadata; I did not evaluate them]
+
+One real, large Rust + QtWidgets application exists: RPFM (Rusted PackFile
+Manager). Its `rpfm_ui` still depends on ritual's `qt_core`/`qt_widgets`,
+carries a vendored copy of ritual under `3rdparty/src/ritual`, and a C++
+library `qt_rpfm_extensions` for everything ritual cannot express (item
+delegates, custom widgets). It is evidence that the approach scales and that
+it ended up maintaining its own binding generator fork.
+<https://github.com/Frodo45127/rpfm> (commit 2026-12-06) [high, by inspection of the tree]
+
+### 3.2 cxx-qt in detail
+
+- README comparison table, verbatim row: `CXX-Qt | ✔ | ✔ | ✔ | limited² | ✔`
+  under the columns "Integrate into C++ codebase | Safe Rust | QML | QWidgets
+  | Maintained", with footnote 2: "CXX-Qt and Rust Qt Binding Generator can be
+  used to implement custom QObjects subclasses in Rust. C++ bindings for these
+  QObject subclasses can be used in QWidgets applications, but these projects
+  do not provide Rust bindings for QWidgets APIs."
+  <https://github.com/KDAB/cxx-qt/blob/main/README.md> [high]
+- Maintainers on widgets (issue #143): "we don't plan to bind those numerous
+  QWidget APIs. Our plan for how CXX-Qt could be used with QWidgets would be
+  implementing models in Rust, but leaving the rest to C++."
+  <https://github.com/KDAB/cxx-qt/issues/143> [medium: read through a search
+  summary; the discussion dates from about 2022]
+- What *is* provided: `cxx-qt-lib` binds QtCore value types (`QString`,
+  `QUrl`, `QVariant`, `QModelIndex`, `QPersistentModelIndex`, `QHash`,
+  `QList`, `QDateTime`, JSON types, …), QtGui (`QColor`, `QImage`, `QFont`,
+  `QPainter`, `QGuiApplication`), QML engine types; `cxx-qt-lib-extras` adds
+  `QApplication`, `QCommandLineParser`, `QEventLoop`. No `QWidget`, `QAction`,
+  `QIcon`, `QMenu`, `QTreeView`. [high, by listing `crates/cxx-qt-lib/src`]
+- Subclassing any C++ QObject class from Rust: `#[base = …]` with the class
+  declared in `extern "C++Qt"`; overriding virtuals with `#[cxx_override]`;
+  calling protected base methods with `#[inherit]`. The worked example is a
+  `QAbstractListModel`; nothing restricts it to list models.
+  `book/src/concepts/inheritance.md` [high]
+- Threading: `impl cxx_qt::Threading for T {}` gives `qt_thread()`, a
+  `Send` handle whose `.queue(|pinned_self| …)` runs a closure on the Qt
+  thread. `examples/qml_features/rust/src/custom_base_class.rs` [high]
+- Build: `CxxQtBuilder` in `build.rs` generates C++, runs moc, compiles with
+  `cc`; `.qt_module("Widgets")` links extra Qt modules; `.cpp_file()` adds
+  hand-written C++. Unreleased `main` additionally defines `QT_NO_DEBUG`
+  properly in release builds and fixes reproducibility. An optional
+  "Qt Minimal" feature downloads a Qt build at compile time but "does not
+  provide all Qt features or modules and is primarily designed for Qt QML
+  usage". `CHANGELOG.md`, `book/src/getting-started/6-cargo-qt-minimal.md` [high]
+- Stability: 0.8.0 (2025-12-18) → 0.9.0 (2026-06-23) → 0.10.0 (2026-08-24):
+  three minor (breaking-capable) releases in a year; README still says early
+  development. [high for dates]
+
+### 3.3 Qt Bridge for Rust (new in 2026; changes the landscape for QML only)
+
+- Public beta 2026-07-01; 0.3 on 2026-09-23 moved onto cxx-qt's types
+  internally; 0.4 is called a technology preview. Licensed
+  `LicenseRef-Qt-Commercial OR LGPL-3.0-only` (crates.io metadata), unlike
+  cxx-qt's MIT/Apache-2.0.
+  <https://www.qt.io/blog/qt-bridges-public-beta-for-rust>,
+  <https://www.qt.io/blog/qt-bridge-for-rust-0.3-cxx-qt-compatibility-and-soundness> [high]
+- Qt's own positioning (2026-11-24): "Qt Bridge favors simplicity and
+  productivity over C++ interoperability"; use CXX-Qt when you need "every C++
+  Qt class" or Qt Widgets; "Qt Bridge doesn't generate any C++ code, so it
+  isn't yet compatible with" qmlls/qmlcachegen.
+  <https://www.qt.io/blog/rust-bindings-cxx-qt-vs-qt-bridge> [high]
+- KDE's reading (D. Phaldesai, 2026-01-18): "The focus is purely on QML.
+  QWidgets is out of scope and is not available in any form", and because the
+  bridge exposes few Qt core classes, "the strategy of `cxx-kde-frameworks`
+  won't work here."
+  <https://invent.kde.org/teams/goals/streamlined-application-development-experience/-/issues/33> [high]
+- Feature list includes "Build and interact with the QML object tree from
+  Rust", i.e. QML objects without `.qml` files. I did not test what that
+  covers. [low]
+
+### 3.4 cxx-kde-frameworks
+
+Whole repository: about 2,300 lines of `.rs`/`.cpp`/`.h` including two
+examples. Bound today (`cxx-kde-frameworks/build_files.rs`): KCoreAddons
+(`KAboutData`, `KFormat`, `KPluginMetaData`), KI18n (`KLocalizedString`,
+QML context setup), KCrash, KIconThemes (`KIconTheme`), KConfigWidgets
+(`KStyleManager` only), KCMUtils (`KQuickConfigModule`). **Not bound:**
+KXmlGui, KIO, KConfig, KJobWidgets, KNotifications, KDBusAddons, KArchive.
+Its workspace already depends on `qtbridge = "0.4.1"` next to
+`cxx-qt = "0.10.0"`; KDE's tutorial warns the bindings may change
+significantly because of Qt Bridges. Examples: `simplemdviewer` and
+`kontrast` (a Rust port of KDE's Kontrast, Kirigami UI, uses `zbus`). [high]
+
+How it finds KF6 is the reusable part:
+
+```rust
+match cmake_package::find_package(*name).find() {       // e.g. "KF6CoreAddons"
+    Ok(package) => { let t = package.target("KF6::CoreAddons").unwrap();
+                     t.link(); include_dirs.extend(t.include_directories); }
+```
+
+`cmake-package` (by KDE developer Dan Vrátil, MIT, 301,752 downloads) shells
+out to CMake to resolve an installed package's imported targets. This matters
+because **KF6 modules ship CMake config files and, mostly, no pkg-config
+files**: in nixpkgs' KF 6.33 `-dev` outputs, KXmlGui, KIO and KConfig have
+only `lib/cmake/KF6*`; KArchive additionally has `KF6Archive.pc`; Qt 6 ships
+`Qt6*.pc`. [ran: `find … -name '*.pc'` on the store paths]
+
+### 3.5 MIQT and libqt6c: a generated C ABI
+
+- MIQT (MIT) generates, from Qt headers, per-class C++ translation units that
+  export plain `extern "C"` functions, plus `Virtual*` subclasses so virtual
+  methods can be overridden by callbacks. Signals are connected with
+  functor-based `QObject::connect` in the generated C++. **No moc is
+  involved**: the generated subclasses carry no `Q_OBJECT`. [high: read
+  `src/libqpushbutton.cpp`, `src/libqabstractbutton.cpp` in libqt6c]
+- libqt6c re-targets that generator at C and adds libraries. Present under
+  `src/` today: all of QtCore/Gui/Widgets, QtDBus (`posix-extras-dbus`), and
+  KDE Frameworks as `extras-*`: karchive, kbookmarks, kcodecs, kcolorscheme,
+  kcompletion, kconfig, kconfigwidgets, kcoreaddons, kcrash, kfilemetadata,
+  kguiaddons, ki18n, kiconthemes, kio, kirigami, kitemmodels, kitemviews,
+  kjobwidgets, knewstuff, knotifications, kparts, kservice,
+  kstatusnotifieritem, ksyntaxhighlighting, ktexteditor, ktextwidgets,
+  kwidgetsaddons, kxmlgui, solid, sonnet; plus `foss-extras-kglobalaccel`,
+  `-kwindowsystem`. **Absent: KDBusAddons** (`KDBusService`). [high]
+- Spot checks of the declarations a KDE frontend needs (all found):
+  `k_job_new`, `k_job_on_start`, `k_job_on_do_kill`, `k_job_set_percent`,
+  `k_job_emit_result`; `k_actioncollection_add_action(self, name, action)`,
+  `k_actioncollection_set_default_shortcut`;
+  `k_standardaction_hamburger_menu`, `…_preferences`, `…_key_bindings`;
+  `kuiserverv2jobtracker`, `kconfigdialog`, `kcommandbar`, `kfilewidget`,
+  `openurljob`, `applicationlauncherjob`, `openfilemanagerwindowjob`,
+  `kzip`, `k7zip`, `ktar`; `q_abstractitemmodel_begin_insert_rows`,
+  `…_create_index`, `…_on_fetch_more`, `…_on_mime_data`. [high]
+- Shape of the API, which a Rust layer would have to live with [high]:
+  - objects are `void*`; strings are UTF-8 `char*` converted with
+    `QString::fromUtf8` per call; lists are `libqt_list`;
+  - value types returned by value are heap-allocated and owned by the caller;
+  - **override callbacks receive `self` but no user-data pointer**, so
+    per-instance Rust state needs a side table keyed by object address (or a
+    dynamic property);
+  - "For certain methods, even with the override set, the base class
+    implementation can still be called by Qt internally";
+  - "Some C++ idioms that were difficult to project were omitted".
+- Scale and churn: 1,672 `.cpp` files under `src/`; the header for
+  `KXmlGuiWindow` alone is 7,401 lines because inherited methods are
+  re-projected per class. README: first full build "should take less than 30
+  minutes", a hello-world linking only what it needs "under 30 seconds".
+  Changelog for Q4 2026 has three **BREAKING** entries (Qt 6.12 update, Zig
+  0.17, string projections). [high]
+- Build: `build.zig` finds Qt via pkg-config dirs and hard-coded prefixes such
+  as `/usr/include/KF6`. Using it from Cargo means compiling the needed
+  subset of its `.cpp` files with the `cc` crate and running `bindgen` on the
+  headers. No crate on crates.io does this (searches for `miqt`, `libqt6c`,
+  `seaqt` return nothing). [high for the facts; whether it works is [unknown]]
+
+### 3.6 KDE's own Rust, for calibration
+
+- Rust inside shipped KDE software today is library-level: Angelfish's ad
+  blocker (<https://community.kde.org/Rust>), and Union's CSS parsing through
+  `libraries/cxx-rust-cssparser` (repo activity 2026-12-22). [high]/[medium]
+- KDE goal "Streamlined Application Development Experience" has open tasks
+  "Rust support in KDE", "Creating KIO workers using Rust", "Creating KCM
+  using Rust", "Creating thumbnailers in Rust", and since January 2026
+  "Bridging KDE Libraries to other languages (Qt Bridges)", which says it
+  "supersedes the existing Python and Rust goals in a way". [high]
+- I found **no shipped KDE application whose UI logic is Rust.** [medium: an
+  absence, from the project search on invent.kde.org and the wiki]
+
+### 3.7 Can Rust serve 100k+ rows to a `QTreeView`?
+
+Nothing here was measured. What the sources establish:
+
+- All three viable bindings (cxx-qt, libqt6c, a hand-written shim) can put a
+  Rust implementation behind `QAbstractItemModel`'s virtuals. [high]
+- Qt item views are virtualised by design: `data()` is called for visible
+  cells. Ark itself is a plain `QTreeView` over a `QAbstractItemModel` with a
+  `QSortFilterProxyModel` in front (`part/archivemodel.h`,
+  `archivesortfiltermodel.h`). [high]
+- Costs to design around [inference, to be measured]: every `data()` call
+  crosses FFI and, in libqt6c, heap-allocates a `QVariant` and converts a
+  string; a proxy model sorting 100k rows calls back into Rust O(n log n)
+  times, so sorting in Rust and emitting `layoutChanged` is likely better
+  than `QSortFilterProxyModel`; `QTreeView::setUniformRowHeights(true)` is the
+  documented switch that keeps layout from querying every row.
+- Accessibility cost [ran]: Qt's AT-SPI bridge exposed every cell of Ark's
+  tree as a `table cell` child of the `tree` object; a client that walks the
+  whole tree will force all rows.
+
+---
+
+## 4. Automation and inspection on KDE
+
+### 4.1 What a KXmlGui app exposes for free [ran, Ark 26.12.0, `QT_QPA_PLATFORM=offscreen`]
+
+`qdbus` (Qt 6.12.1; packaged as `qdbus6` on some distros) on a private
+session bus, Ark started with one zip file:
+
+```
+org.kde.ark-13926                 ← bus name: reversed organizationDomain + app name + "-<pid>"
+/MainApplication                  ← QApplication: org.qtproject.Qt.QCoreApplication.quit(), …
+/org/kde/ark                      ← org.freedesktop.Application {Activate, Open, ActivateAction}
+                                    org.kde.KDBusService.CommandLine(as, s, a{sv}) → i
+/ark/MainWindow_1                 ← the window
+/ark/MainWindow_1/actions/<name>  ← one QAction per window-level action
+/DndExtract/1                     ← org.kde.ark.DndExtract.extractSelectedFilesTo(s)
+```
+
+- Name and paths come from `KDBusService` (`kdbusservice.cpp`: reversed
+  `organizationDomain()` + `applicationName()`; `Multiple` appends `-<pid>`,
+  or `.kdbus-<unique>` inside Flatpak) and `KMainWindow`
+  (`"/" + applicationName + "/" + objectName`, registered with
+  `ExportScriptableSlots | ExportScriptableProperties |
+  ExportNonScriptableSlots | ExportNonScriptableProperties | ExportAdaptors`;
+  `KXmlGuiWindow` then registers `…/actions` with `ExportChildObjects`). [high]
+- `/ark/MainWindow_1` carries `org.kde.KMainWindow` =
+  `{actions() → as, activateAction(s) → b, enableAction, disableAction,
+  actionIsEnabled, actionToolTip, winId, grabWindowToClipBoard}`, plus every
+  slot/property of the class chain under generated interface names
+  (`org.kde.ark.MainWindow.*`, `org.kde.ark.KXmlGuiWindow.setToolBarVisible`,
+  `org.kde.ark.KMainWindow.setCaption`, 67 `org.qtproject.Qt.QWidget.*`
+  members such as `show`, `close`, `setWindowTitle`). [ran]
+- Each `…/actions/<name>` object is a `QAction`: properties `enabled`,
+  `checked`, `text`, `shortcut`, `visible` (read-write) and methods
+  `trigger()`, `toggle()`, `setEnabled(b)`, `setChecked(b)`. Calling
+  `org.qtproject.Qt.QAction.trigger` on `options_show_menubar` flipped its
+  `checked` from `true` to `false`. `/MainApplication
+  org.qtproject.Qt.QCoreApplication.quit` made Ark exit. [ran]
+- The `qdbus` CLI cannot construct an `a{sv}` argument ("Sorry, can't pass
+  arg of type 'QVariantMap'"), so `org.freedesktop.Application.Open` has to
+  be exercised with `gdbus`, `busctl` or a real client. [ran]
+- **Limits observed:**
+  - `actions()` returned 18 names: `open_kcommand_bar`, `ark_file_new`,
+    `ark_file_open`, `ark_quit`, `ark_file_open_recent`, `options_configure`,
+    `help_welcome_page`, `options_show_menubar`, `ark_lock_sidebar`,
+    `options_configure_keybinding`, `options_configure_toolbars`, and the
+    seven help actions. **`extract`, `add`, `deletefile`, `preview` are
+    absent**: they live in the KPart's action collection, which is not the
+    one exported. Ark's real verbs are reachable only through the CLI and the
+    two extract interfaces.
+  - `activateAction("options_configure_keybinding")` opened the dialog (seen
+    in a screenshot) and the D-Bus call then failed with
+    `org.freedesktop.DBus.Error.NoReply`: an action that opens a modal dialog
+    blocks its caller until the dialog closes.
+  - This surface is Qt meta-object reflection, not a designed API: names
+    follow C++ class names and change when the class hierarchy does.
+
+### 4.2 Conventions
+
+- Well-known name: reverse-DNS of `organizationDomain` + application name
+  (`org.kde.<app>` for KDE's own); the same string is the desktop file id
+  (`org.kde.ark.desktop`), the AppStream id and the Wayland app id.
+  `KAboutData::setDesktopFileName` / `QGuiApplication::desktopFileName` ties
+  them; `KUiServerV2JobTracker` refuses to register a job without it
+  ("Cannot register a job with KUiServerV2JobTracker without
+  QGuiApplication::desktopFileName"). [high]
+- `KDBusService::Unique` makes a second launch call
+  `org.kde.KDBusService.CommandLine` on the first instance and exit;
+  `activateRequested(arguments, workingDirectory)` is emitted there, with the
+  XDG activation token placed in `XDG_ACTIVATION_TOKEN`. [high]
+- D-Bus activation: `DBusActivatable=true` in the desktop file plus a
+  `<datadir>/dbus-1/services/<name>.service` file; the launcher then calls
+  `org.freedesktop.Application.Activate/Open/ActivateAction`. For
+  multi-instance apps (Ark's model) `KDBusService` gains an `Activatable`
+  flag "since 6.34", i.e. the *next* Frameworks release. [high]
+- Custom interfaces: Ark writes introspection XML
+  (`part/dnddbusinterface.xml`), generates a `QDBusAbstractAdaptor` with
+  `qt_add_dbus_adaptor`, and registers an object path per window. From Rust
+  the same interface can be served without QtDBus by `zbus` on its own
+  connection; whether to share Qt's connection or open a second one is a
+  design choice with a consequence: Ark puts **its unique bus name** in the
+  drag MIME data, so the object must live on a connection whose unique name
+  is what the app advertises. [high for Ark; the zbus remark is inference]
+- Sandboxing: inside Flatpak the platform theme switches the file dialog and
+  "Open With" to xdg-desktop-portal (`qxdgdesktopportalfiledialog.cpp`,
+  `kioopenwithxdp.cpp` in plasma-integration), and `KDBusService` changes its
+  naming. A D-Bus surface beyond the app's own name needs
+  `--talk-name`/`--own-name` permissions. [medium]
+- Not relevant here: KWin scripting (window management, not app automation);
+  `kdialog` (shell-script dialogs).
+
+### 4.3 Accessibility (AT-SPI) and what it gives for testing [ran]
+
+- Qt's AT-SPI bridge is part of Qt on Linux; there is no separate
+  `qt-at-spi` package for Qt 6. Qt documents that it activates when
+  `org.a11y.Status` reports a screen reader, or when
+  `QT_LINUX_ACCESSIBILITY_ALWAYS_ON` is set.
+  <https://doc.qt.io/qt-6/qaccessible.html> [medium: via search summary]
+- **Under `QT_QPA_PLATFORM=offscreen` Ark did not register on the
+  accessibility bus at all** (empty desktop in `pyatspi`). Under `xcb` (Xvfb)
+  and under `wayland` (`kwin_wayland --virtual`) it registered as
+  `toolkit=Qt 6.12.1`. The bridge is evidently created by the xcb and wayland
+  platform plugins, not by QtGui generally. [ran; mechanism is inference]
+- The tree is rich and has **stable ids derived from object names**. Excerpt:
+
+  ```
+  [frame | test.zip — Ark] id='QApplication.MainWindow#1'
+    [tree | ] actions=[Set Focus] id='….QSplitter.QSplitter.ArchiveView'
+      [table column header | Name] … [table cell | f1.txt] actions=[Toggle]
+    [menu bar | ] id='QApplication.MainWindow#1.QMenuBar'
+      [menu item | Archive] actions=[Show Menu] id='….QMenuBar.archive'
+        [menu item | Open…] actions=[Press] id='….QMenuBar.archive.archive.ark_file_open'
+        [menu item | Add Files…] actions=[Press] id='….archive.archive.add'
+  ```
+
+  KXMLGUI sets each menu item's object name to the **action name**, so the
+  action names of the central definition become accessibility ids for free.
+  Widgets without an object name fall back to their class name
+  (`QStackedWidget`, `QSplitter`), which is why naming widgets matters.
+- Tools: `accerciser` (GNOME's AT-SPI inspector, recommended by KDE's own
+  docs), `pyatspi`, and the Rust crate `atspi` 0.30.0 for a client without
+  Python.
+
+### 4.4 Job progress is a small D-Bus protocol
+
+`KUiServerV2JobTracker` talks to service `org.kde.JobViewServer`, object
+`/JobViewServer`:
+`org.kde.JobViewServerV2.requestView(desktopEntry: s, capabilities: i,
+hints: a{sv}) → o`, then on the returned object `org.kde.JobViewV3.update(a{sv})`
+and `terminate(errorCode: u, errorMessage: s, hints: a{sv})`, with signals
+`suspendRequested`, `resumeRequested`, `cancelRequested`
+(`kjobwidgets/src/dbus/*.xml`). Capabilities: `0x1` cancel, `0x2`
+suspend/resume. [high] The property names inside `update` are in
+`kuiserverv2jobtracker.cpp`; I did not transcribe them.
+
+Two ways to appear in Plasma's job list therefore exist: wrap the Rust job
+in a `KJob` (the idiom; also gets the fallback progress window and sleep
+inhibition through `KIO::getJobTracker()`), or speak the protocol directly.
+
+### 4.5 selenium-webdriver-at-spi
+
+- What it is: a WebDriver (Appium/Selenium protocol) server implemented as a
+  Flask app over `pyatspi`, by Harald Sitter, used for KDE's GUI tests.
+  README: it lets tests "manipulate the UI through the accessibility API …
+  while also not relying on pixmap comparision like openqa".
+  <https://invent.kde.org/sdk/selenium-webdriver-at-spi>,
+  <https://community.kde.org/Selenium>,
+  <https://develop.kde.org/docs/apps/tests/appium/> [high]
+- **It is used on QtWidgets apps in KDE CI.** Dolphin has `appiumtests/`
+  (`locationbartest.py`, `columnsviewtest.py`, `searchbartest.py`,
+  `filterbartest.py`) and lists `sdk/selenium-webdriver-at-spi` as a runtime
+  dependency in `.kde-ci.yml`; the project's own example drives KCalc. Ark has
+  none. [high]
+- How a run is assembled (`run.rb`, installed as
+  `selenium-webdriver-at-spi-run <test.py>`):
+  1. re-exec inside `dbus-run-session` unless an a11y bus already exists
+     (`USE_CUSTOM_BUS`);
+  2. start `at-spi-bus-launcher --launch-immediately` and `at-spi2-registryd`;
+  3. re-exec inside a nested compositor:
+     `kwin_wayland --no-lockscreen [--virtual] [--width=… --height=…]
+     [--xwayland] --no-global-shortcuts --exit-with-session "<self>"`,
+     with `KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1`,
+     `KWIN_WAYLAND_NO_PERMISSION_CHECKS=1`, `QT_QPA_PLATFORM=wayland`.
+     `--virtual` is added when `LIBGL_ALWAYS_SOFTWARE` is set (CI);
+     `TEST_WITH_KWIN_WAYLAND=0` skips the compositor;
+  4. start the Flask server on `127.0.0.1:4723`, optionally a PipeWire video
+     recorder, then run the test.
+- The app under test is launched by desktop file id or command line through
+  `Gio.AppLaunchContext` with `QT_ACCESSIBILITY=1` and
+  `QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1`.
+- Locators: `name`, `description`, `accessibility id` (suffix match on the
+  id shown in §4.3), `class name` (the pyatspi string `"[role | name]"`),
+  `xpath` over a generated XML dump. Operations: click (AT-SPI action),
+  text, value, clear, `enabled`/`displayed`/`selected`, key and pointer
+  input through a helper (`inputsynth`) using KWin's fake-input, clipboard,
+  screenshot (helper `screenshotter` over KWin's ScreenShot2), and Appium
+  image comparison (`compare_images`; needs numpy/OpenCV-style deps).
+- Costs: Python (`Appium-Python-Client==4.5.1`, `selenium==4.29.0`, Flask,
+  PyGObject, lxml, numpy), Ruby for the launcher, and a C++ build needing
+  KWayland, KPipeWire, PlasmaWaylandProtocols. KDE's recommended install is
+  `kde-builder selenium-webdriver-at-spi`. Whether it is packaged in nixpkgs
+  I did not check. [high for the dependency list; packaging [unknown]]
+- Assessment for this project [inference]: it is the KDE-endorsed way to
+  drive a KDE app headlessly and would make our KDE tests look like KDE's.
+  The same accessibility tree can be reached with far fewer moving parts
+  from Rust (`atspi` crate) or `pyatspi`, as §9 did; what the driver adds is
+  the nested-KWin harness, input synthesis and the Selenium API.
+
+---
+
+## 5. KDE archive facilities usable as a backend
+
+### 5.1 KArchive (KDE Frameworks, tier 1: depends only on QtCore)
+
+- Classes: `KZip`, `KTar`, `K7Zip`, `KAr`, `KRcc` (all `KArchive`), and
+  `KCompressionDevice`, a `QIODevice` filter for GZip, BZip2, Xz, Zstd (since
+  5.82) and Lz (since 6.15). Build options `WITH_BZIP2`, `WITH_LIBLZMA`,
+  `WITH_OPENSSL`, `WITH_LIBZSTD`. <https://invent.kde.org/frameworks/karchive> [high]
+- Model: opening an archive read-only builds a full in-memory directory tree
+  (`KArchiveDirectory` / `KArchiveFile`); `KArchiveFile::createDevice()`
+  gives a `QIODevice` positioned on one entry, which for ZIP is random access
+  by entry. TAR and 7z-solid are inherently sequential. [medium]
+- Writing: `KZip` supports `WriteOnly` and `ReadWrite`; in `ReadWrite`,
+  appending a file whose name already exists leaves the old data in place and
+  repoints the directory ("just read the contents of the appended zip file
+  and write it to a new one in QIODevice::WriteOnly mode" is the documented
+  way to reclaim space). There is no delete-entry API. [high: `kzip.h`]
+- ZIP64 read and write are implemented (`kzip.cpp`). Passwords: `K7Zip` has
+  `setPassword`/`passwordNeeded`; I found no password API on `KZip`. [high]
+- The API is synchronous and blocking; there is no progress or cancellation.
+  A caller wanting a responsive UI runs it on its own thread. [high]
+- From Rust: it is a small, Qt-Core-only C++ API, so a shim is modest, and
+  libqt6c already projects it (`extras-karchive`: `k7zip kar karchive
+  karchivedirectory karchiveentry karchivefile kcompressiondevice kfilterbase
+  krcc ktar kzip kzipfileentry`). KArchive is the one framework checked that
+  also ships a pkg-config file. [high]
+- What it offers over a native Rust ZIP/TAR crate: agreement with what the
+  rest of KDE reads and writes, and nothing a user would notice. It is a
+  *probe-able alternative*, not a capability gain. [inference]
+
+### 5.2 KIO archive workers (kio-extras 26.12)
+
+`archive/archive.json` declares four protocols, all backed by KArchive:
+
+| Protocol | MIME types | reading | writing | deleting | makedir |
+|---|---|---|---|---|---|
+| `zip` | `application/zip` | true | **false** | false | false |
+| `tar` | tar, +gz, +bz2, +lzma, +xz, +zstd, `x-webarchive` | true | **false** | false | false |
+| `sevenz` | `application/x-7z-compressed` | true | **false** | false | false |
+| `ar` | `application/x-archive` | true | **false** | false | false |
+
+[high] Note the scheme is **`sevenz:`**, not `7z:`.
+
+Run against a test zip with `kioclient` (kde-cli-tools 6.8.4,
+`QT_QPA_PLATFORM=offscreen`) [ran]:
+
+```
+$ kioclient ls   'zip:/abs/path/test.zip/dir/'          →  f1.txt f2.txt f3.txt
+$ kioclient cat  'zip:/abs/path/test.zip/dir/f2.txt'    →  file 2
+$ kioclient stat 'zip:/abs/path/test.zip/dir/f2.txt'    →  NAME, SIZE 7, FILE_TYPE 0100000, MIME_TYPE text/plain, ACCESS 0644, MODIFICATION_TIME …
+$ kioclient --noninteractive copy 'zip:/…/test.zip/dir' 'file:///…/out/'   →  extracted 3 files
+$ kioclient --noninteractive copy 'file:///…/new.txt' 'zip:/…/test.zip/new.txt'
+kioclient: Writing to zip is not supported.
+$ kioclient ls 'tar:/…/t.tar.gz/dir/'                    →  works
+```
+
+So KIO-over-archives gives listing, stat, read and recursive copy-out with
+KIO's own progress and conflict dialogs, as real `KIO::Job`s, and nothing
+else. Each `get` re-opens through the worker process; I did not measure
+behaviour on large archives. [ran]/[unknown]
+
+### 5.3 Ark's kerfuffle and its plugins
+
+- `libkerfuffle` is installed with `NAMELINK_SKIP` and no headers
+  (`kerfuffle/CMakeLists.txt`): a private library, not an API. [high]
+- Its plugin metadata is nonetheless a worked design for *runtime backend
+  discovery*: each plugin declares MIME types, a priority, whether it is
+  read-write, and the executables it needs.
+
+  | Plugin | Priority | MIME types (abridged) | Read-only needs | Read-write needs |
+  |---|---|---|---|---|
+  | `cli7z` | 180 | 7z, zip | `7z` | `7z` |
+  | `clizip` | 160 | zip, jar | `zipinfo`, `unzip` | `zip` |
+  | `clirar` | 120 | rar | `unrar` | `rar` |
+  | `libarchive` | 100 | tar.* (gz, bz2, xz, zstd, lz4, lzip, lrzip, lzo), 7z | — | — |
+  | `cliunarchiver` | 100 | rar | `lsar`, `unar` | (read-only) |
+  | `cliarj` | 100 | arj | `arj` | `arj` |
+  | `libzip` | (not parsed) | zip | — | — |
+
+  [high; from the `kerfuffle_*.json.cmake` files] `README.packagers` states
+  libarchive is the only required backend and lists which CLI tools are
+  "RECOMMENDED". Ark's settings have a page to enable/disable and re-order
+  plugins (`pluginsettingspage.*`): precedent for "heuristic, but
+  overridable".
+- `ark --mimetypes` prints what the installed combination supports (23 types
+  in the test environment, where `7z`, `unrar` etc. were not installed). [ran]
+
+### 5.4 Probing at runtime
+
+| Facility | Probe | Conf. |
+|---|---|---|
+| KIO worker for a MIME type | `KProtocolManager::protocolForArchiveMimetype(mime)` (returns e.g. `"zip"`), `KProtocolInfo::isKnownProtocol(scheme)`, `KProtocolInfo::archiveMimetypes(scheme)`; capability flags via `KProtocolManager::supportsWriting(url)` etc. Then a real `KIO::stat` on the root to confirm it *works* on this file | [high] for the API names (`kio/src/core/kprotocolmanager.h`, `kprotocolinfo.h`); the capability-flag functions are [medium] |
+| KArchive | link-time: it is a library; presence is a build decision. Working-ness per file: `open(QIODevice::ReadOnly)` and `errorString()` | [high] |
+| Ark | `ark --mimetypes`, exit status; `ark --batch` as an external extractor | [ran] |
+| CLI tools | `QStandardPaths::findExecutable`, as kerfuffle does | [high] |
+
+### 5.5 KArchive via a shim, or KIO via its job API?
+
+They answer different needs [inference from the above]:
+
+- **KIO** is the facility a KDE user *sees*: URLs in the location bar, jobs in
+  the notification area, the standard overwrite/skip dialogs. It is the right
+  backend for "copy these entries out to this (possibly remote) URL" and for
+  reading an archive that itself lives on `sftp:` or `smb:`. It cannot
+  create, add, delete or test.
+- **KArchive** is a plain library. It can create and append, but offers
+  nothing over a Rust ZIP/TAR implementation except shared behaviour with
+  KDE, and it blocks.
+- Extraction *destinations* are where KIO earns its place regardless of who
+  decodes the archive: writing through `KIO::put`/`KIO::copy` makes
+  network destinations work the way they do in Ark and Dolphin.
+
+---
+
+## 6. Headless testing and cross-compiling
+
+### 6.1 Three ways to run headless, compared [ran unless tagged]
+
+| Mode | D-Bus surface | AT-SPI tree | Screenshot | Looks like Plasma | Notes |
+|---|---|---|---|---|---|
+| `QT_QPA_PLATFORM=offscreen` | yes | **no** | only from inside the process (`QWidget::grab()`; not tried) | style/theme load [not verified visually] | cheapest; good for D-Bus-driven tests |
+| Xvfb + `QT_QPA_PLATFORM=xcb` | yes | yes | yes: `magick import -display :N -window root out.png` | **yes** with the env below; no window decorations (no WM) | X11 is no longer a Plasma *session* (6.8) but Qt's xcb plugin still works for apps |
+| `kwin_wayland --virtual --width W --height H --no-lockscreen --no-global-shortcuts --exit-with-session "<cmd>"` | yes | yes | via `org.kde.KWin.ScreenShot2` (needs working software GL) | yes, with real KWin decorations [not seen: see below] | what KDE's CI uses; flags confirmed by `kwin_wayland --help` on 6.8.4 |
+
+In the sandbox, KWin 6.8.4 started in `--virtual` mode, served Ark as a
+Wayland client (`platformName` = `wayland`), and the AT-SPI tree was
+readable; but KWin reported "Compositing is not active" and **segfaulted
+when `ScreenShot2.CaptureWorkspace` was called**. I attribute this to the
+missing GL stack for Nix-built Mesa on a non-NixOS host and did not
+diagnose further. A screenshot under nested KWin is therefore **not
+verified here**. [ran]
+
+### 6.2 Getting a Plasma-looking window without a Plasma session [ran]
+
+With these on `QT_PLUGIN_PATH` / `XDG_DATA_DIRS`: plasma-integration 6.8.4
+(platform theme plugin, key `"kde"`), Breeze 6.8.4 (widget style), Breeze
+icons 6.33.0, qtsvg (Breeze icons are SVG), and
+
+```
+XDG_CURRENT_DESKTOP=KDE  KDE_FULL_SESSION=true  KDE_SESSION_VERSION=6
+```
+
+Ark under Xvfb rendered with the Breeze style, Breeze metrics, Breeze icons
+and no mnemonic underlines. Unsetting those three variables, same plugin
+path, produced the Fusion style (smaller rows, underlined mnemonics,
+different header and toolbar). I set all three together and did not isolate
+which one Qt keys on; `QT_QPA_PLATFORMTHEME=kde` is the explicit override
+and was set in the offscreen run. Fonts and colours come from `kdeglobals`
+in `XDG_CONFIG_HOME`; an empty config gave Breeze Light defaults.
+
+What the platform theme reads (`khintssettings.cpp`): `kdeglobals` group
+`KDE` key `widgetStyle` (default `breeze`, then `oxygen`, `fusion`,
+`windows`), group `Icons` key `Theme` (default `breeze`), colour scheme,
+toolbar button style, fonts. [high] A test can therefore pin the look by
+writing a `kdeglobals` into a scratch `XDG_CONFIG_HOME`.
+
+Where the platform theme is unavailable (other desktops, Windows, macOS),
+KDE apps call `KIconTheme::initTheme()` before creating the application and
+`KStyleManager::initStyle()` after; both are documented no-ops when the KDE
+platform theme is active. [high]
+
+Practical requirements that bit during the experiments [ran]:
+`dbus-run-session` needs a session config file (Nix's dbus does not find
+`/etc/dbus-1/session.conf` on Ubuntu: pass `--config-file`); a private
+`XDG_RUNTIME_DIR` with mode 0700; `HOME`/`XDG_CONFIG_HOME`/`XDG_CACHE_HOME`
+pointed at a scratch dir so runs do not share state.
+
+### 6.3 Cross-compiling a Qt 6 / KF6 app for Linux from macOS or Windows
+
+Stated frankly: **nobody in KDE does this, there is no supported path, and
+every option that puts C++ in the build inherits Qt's cross-compilation
+requirements.** What those are:
+
+- Qt's rule: build-time tools (`moc`, `rcc`, `uic`, and for KDE
+  `kconfig_compiler`, `qdbusxml2cpp`) must run on the *host* and match the
+  *target* Qt version; CMake needs `QT_HOST_PATH` pointing at a host Qt, a
+  toolchain file, and a target sysroot containing Qt and KF6 headers and
+  libraries. <https://doc.qt.io/qt-6/cross-compiling-qt.html>,
+  <https://doc.qt.io/qt-6/cmake-variable-qt-host-path.html> [high]
+- So from macOS you need: a macOS build of Qt's host tools at the target's
+  exact Qt version; a Linux sysroot (a distro's `-dev` packages unpacked, or a
+  Nix closure) for each target architecture; a cross C++ compiler and linker
+  (clang + lld with `--target` and `--sysroot`, or `zig c++`); and the
+  discovery step (`qmake -query`, CMake config files) made to answer for the
+  target rather than the host. [inference from Qt's rule]
+- How each binding copes:
+  - cxx-qt finds Qt by running `qmake`; its source comments describe the
+    Yocto pattern (a host-runnable `qmake` configured for the target sysroot).
+    Workable, but you must manufacture that `qmake`. It always needs `moc`.
+    [high for the mechanism: `crates/qt-build-utils/src/installation/qmake.rs`]
+  - `cmake-package` (KF6 discovery) runs CMake; whether it honours a
+    toolchain file/sysroot is [unknown].
+  - A MIQT-style or hand-written shim that avoids `Q_OBJECT` needs **no moc
+    and no rcc**: only a cross C++ compiler and the sysroot. That is the
+    smallest host-tool footprint of the C++ options. [high that no moc is
+    needed: libqt6c's generated code; the rest is inference]
+- Nix: `pkgsCross` for Qt 6 / kdePackages is not something to rely on. A
+  nixpkgs KDE maintainer's commit message says CMake cross-compilation
+  "continues to be very scuffed"; cross builds wire `QT_HOST_PATH` by hand.
+  [low: undated commit messages seen through a search]. From macOS, Nix's
+  practical answer is a Linux builder VM, which is native compilation in a VM.
+- Containers: a Linux container on macOS (Apple silicon → `aarch64-linux`
+  natively, `x86_64-linux` under emulation) or Windows (WSL2) builds the KDE
+  frontend natively. This is what works today. It is not cross-compilation in
+  the sense the brief hopes for, and should be reported as such.
+- A structural mitigation worth litigating [design observation, not a
+  finding]: if every line of C++ lives in one separately built shared library
+  with a pure C ABI, the Rust crate graph has no C++ in it and cross-compiles
+  to `*-unknown-linux-gnu` like any Rust program; only the shim needs a real
+  Qt toolchain, and it can be built once per architecture in a container (Qt
+  6 and KF6 promise backward binary compatibility within the major version
+  [medium]). The KDE frontend then *links* against a `.so` it does not
+  build. Cost: a second artifact and a version contract between the two.
+- The KDE direction of travel is the reverse (build KDE apps *for* Windows,
+  macOS, Android with Craft, natively on those hosts). [medium]
+
+Also relevant to "is it a citizen": the things a KDE app *installs* besides
+its binary are `org.<domain>.<app>.desktop`, AppStream metainfo, icons,
+`.rc` under `kxmlgui5/<app>/` (or in a Qt resource), gettext `.mo`
+catalogs, optional `kio/servicemenus/*.desktop`, optional D-Bus `.service`,
+optional `.notifyrc`, and any plugins of §1.4. KDE projects get these from
+ECM's CMake modules (`KDEInstallDirs`, `ki18n_install`, `ecm_install_icons`).
+A Cargo-driven build has to reproduce the install layout itself. [high for
+the list (Ark's `app/CMakeLists.txt`); the last sentence is inference]
+
+---
+
+## 7. Options for the KDE frontend
+
+No winner is picked here; `docs/decisions/motions/04-kde-frontend.md` is the
+place. Estimates of C++/QML volume are **my estimates**, given with their
+basis, and should be treated as [low] until someone builds a spike.
+
+Common to A, B, C: QtWidgets + KXmlGui, the `.rc` generated from the central
+definition as a file, actions as `QAction`s in a `KActionCollection`, a
+Rust-backed `QAbstractItemModel` under a `QTreeView`, Rust jobs wrapped as
+`KJob`s, D-Bus either through QtDBus or `zbus`. These are what Ark and
+Dolphin are.
+
+### Option A: hand-written, generic C++ shim with a C ABI
+
+A small C++ library exposing *semantic* entry points (create a KXmlGui
+window from an rc path; register an action with name/text/icon/shortcut and
+a callback; a model class whose virtuals forward to a Rust vtable; start a
+`KJob` proxy; run a `KConfigDialog` from a schema).
+
+- **C++ volume:** estimate 1,500–4,000 lines. Basis: Ark's whole UI is about
+  6,700 lines; libqt6c's generated wrapper for `QAbstractItemModel` alone is
+  4,104 lines but projects every method, where a semantic shim projects a
+  dozen. No QML.
+- **Build:** `cc` crate from `build.rs`, or CMake. If the shim avoids
+  `Q_OBJECT` (functor connects, plain virtual overrides, as MIQT proves is
+  sufficient) it needs no moc. KF6 discovery needs CMake config files:
+  `cmake-package`, a CMake-built shim, or hard-coded
+  `include/KF6/<Module>` + library names.
+- **For:** smallest FFI surface; each crossing can be shaped for Rust
+  (user-data pointers, bulk row fetches, UTF-16 without re-encoding); no
+  dependency on a binding project's churn; makes the "one prebuilt `.so`"
+  cross-compilation mitigation of §6.3 natural; nothing forces a C++ type
+  into Rust signatures.
+- **Against:** it is hand-written platform-language code, the thing VISION
+  says must be "justified each time and kept generic"; the line between a
+  generic shim and UI logic in C++ will be under constant pressure (dialogs
+  are where it will leak: extraction dialog, properties, settings pages);
+  every new widget the realiser wants is a shim change; memory-ownership
+  rules across the boundary are ours to get right and nobody else tests them.
+- **Risks:** shim growth; Qt object lifetime (parent ownership vs Rust
+  ownership) bugs that only show at teardown.
+
+### Option B: machine-generated C ABI (libqt6c, or MIQT's generator run by us) + `bindgen`
+
+Rust calls the generated C functions for Qt and KF6 directly; the "shim" is
+generated, not written.
+
+- **C++ volume:** zero hand-written for everything libqt6c covers (which
+  includes KXmlGui, KConfigWidgets, KIO, KJobWidgets, KArchive, QtDBus). A
+  gap list is small today: `KDBusService` (replaceable by a few D-Bus calls
+  from Rust). Generated C++ compiled: only the classes used.
+- **Build:** not Cargo-native today. Vendoring a pinned libqt6c revision and
+  compiling a selected subset of its `.cpp` files with `cc`, plus `bindgen`
+  over the matching headers, is plausible and untested. Its own build is Zig.
+- **For:** the closest thing to "AppKit from Rust via the Objective-C
+  runtime" that Qt has: the full toolkit, no platform-language code written
+  by us, no moc, and the realiser can use any widget without a shim change;
+  MIT; actively maintained and tracking Qt 6.12; the upstream generator
+  (`cmd/genbindings`) can be pointed at additional libraries.
+- **Against:** the API is C-shaped and low-level (`void*` everywhere,
+  per-call UTF-8↔`QString` conversion, heap-allocated return values, no
+  user-data in override callbacks); a safe Rust layer over it is real work
+  and is, in effect, writing the missing `qt_widgets` crate for the subset we
+  use; one maintainer; three breaking revisions in the last quarter;
+  compile time and binary size of generated wrappers; "even with the
+  override set, the base class implementation can still be called by Qt
+  internally" and "some C++ idioms … were omitted" are unquantified.
+- **Risks:** bus factor; a needed method turns out to be among the omitted
+  ones (mitigation: a tiny hand-written supplement, converging on A); FFI
+  chattiness in the item model hot path; whether generated code builds
+  cleanly against the KF 6.33/Qt 6.12 a given distro ships is [unknown].
+- **Variant B′:** fork/run the MIQT generator ourselves to emit exactly the
+  classes we want with a Rust-friendlier projection (user-data pointers,
+  UTF-16). More control, more to own.
+
+### Option C: cxx-qt for QtWidgets + KXmlGui
+
+Use cxx-qt's `extern "C++Qt"` to declare the widget and KDE classes we need,
+`#[base = QAbstractItemModel]` for the model, `cxx-kde-frameworks` for
+`KAboutData`/`KCrash`/`KI18n`.
+
+- **C++ volume:** estimate 300–1,000 lines of helper headers (constructors
+  and by-value Qt types that cxx cannot express, e.g. `QIcon`,
+  `QKeySequence`, `QAction` creation, `QList<QAction*>`), plus Rust bridge
+  declarations for every method used, which are not C++ but are per-method
+  boilerplate. No QML.
+- **Build:** Cargo-only, well trodden (`cxx-qt-build` handles moc, linking,
+  Qt discovery through `qmake`); KF6 via `cmake-package` as
+  `cxx-kde-frameworks` already does.
+- **For:** type-safe bridge checked at compile time on both sides; signals,
+  properties, QObject subclassing and cross-thread queuing are solved and
+  maintained by KDAB; it is what KDE's own Rust documentation and
+  `cxx-kde-frameworks` use, so KDE-side work (if it grows KXmlGui/KIO
+  bindings) would be directly usable; the model story is exactly its
+  maintainers' stated use case.
+- **Against:** its maintainers explicitly do not want to bind widgets, so
+  that half is ours and off the project's tested path; cxx's restrictions
+  (no constructors, opaque types behind `Pin`/`UniquePtr`) make widget-heavy
+  code verbose; pre-1.0 with three breaking releases in twelve months; moc
+  is always in the build (host-tool requirement for cross-compiling); KDE
+  itself notes the Rust/KDE binding strategy may be reshaped by Qt Bridges.
+- **Risks:** API churn; accumulating a private widgets binding that
+  duplicates what Option B gets generated.
+
+### Option D: QML + Kirigami, QML generated from the central definition
+
+Rust exposes models and actions as QObjects (cxx-qt, or Qt Bridge for Rust);
+the realiser emits QML text (Kirigami `ApplicationWindow`, pages, actions).
+
+- **C++/QML volume:** C++ near zero; QML is generated, but generated QML is
+  still UI definition in the platform's language, and hand-written QML
+  delegates for the entry list are likely (estimate: a few hundred lines).
+- **Build:** Cargo-only is the documented path for both cxx-qt and Qt Bridge.
+- **For:** it is what KDE recommends for new apps and where KDE's Rust effort
+  is pointed; least C++; both binding projects treat it as their primary use
+  case; a QML realiser has the least friction with a declarative central
+  definition; convergent/mobile comes along.
+- **Against:** it is **not what Ark and Dolphin are**, which is the owner's
+  stated reference. As of today a Kirigami app lacks, by KDE's own tracking
+  issue, user-customizable toolbars, dockable panels, the standard file view
+  and recent files; the command bar and shortcut editor exist only via
+  Kirigami Addons/`kirigami-app-components`, which are new. Kirigami desktop
+  apps do not present the traditional menubar structure, so "feels like
+  Dolphin" is at risk in exactly the corners a long-time user pokes at. The
+  free D-Bus surface of §4.1 (KMainWindow, action objects) and the
+  action-name accessibility ids come from KXmlGui and would not exist.
+  Whether Qt Quick's `TreeView`/`TableView` matches `QTreeView` for a
+  100k-row multi-column tree with keyboard navigation, column resizing and
+  type-ahead is [unknown] and would need a spike.
+- **Risks:** building on Kirigami pieces that are explicitly experimental;
+  ending up Kirigami-assed rather than Dolphin-assed.
+
+### Cross-cutting observations (not a recommendation)
+
+- The `.rc` format, `KStandardAction` names and `ui_standards.rc` are a
+  ready-made *target vocabulary* for the abstract definition on this
+  platform, whichever of A/B/C is chosen.
+- A, B and C are not exclusive along the boundary: e.g. cxx-qt for the model
+  only, a C-ABI for the rest; or B with a few hand-written supplements.
+- Several KDE integrations need no Qt at all and can be pure Rust over
+  D-Bus (`zbus`): `org.freedesktop.Application`, the Ark drag/clipboard
+  extract interfaces, the job view protocol.
+
+---
+
+## 8. Unknowns and things to falsify
+
+- Whether libqt6c's generated C++ compiles and links against KF 6.33 / Qt
+  6.12 as distros ship them, from a Cargo `build.rs`, and what a
+  hello-`KXmlGuiWindow` costs in build time and binary size. **The single
+  most decision-relevant spike.**
+- Real cost of `QAbstractItemModel::data()` across each FFI style at 100k and
+  1M rows, with and without a proxy model.
+- Whether `QT_QPA_PLATFORM=offscreen` + `QT_QPA_PLATFORMTHEME=kde` actually
+  applies Breeze (I confirmed the app runs and answers D-Bus, not what it
+  drew). `QWidget::grab()` from inside our app would settle it.
+- A working nested-KWin screenshot (failed here for GL reasons).
+- Which env var makes Qt select the `kde` platform theme (I set three).
+- `Q_MOC_OUTPUT_REVISION` stability across Qt 6 minors, i.e. whether
+  checked-in moc output is viable. Not researched.
+- Whether `cmake-package` supports cross builds.
+- The property keys of `org.kde.JobViewV3.update`.
+- Wayland session restore for a KXmlGui app on Plasma 6.8: what, if
+  anything, the app must do beyond `KMainWindow::restore()`.
+- The current HIG text on menubar visibility defaults (seen only second-hand).
+- nixpkgs packaging status of selenium-webdriver-at-spi.
+- Qt Quick `TreeView` behaviour at scale, and what Kirigami Addons' table
+  components offer.
+- I did not verify cxx-qt issue #143's wording first-hand (GitHub's web UI was
+  reachable only through a search summary; the README footnote, which says the
+  same thing, was read directly).
+
+---
+
+## 9. What was run (so it can be repeated)
+
+Environment: Ubuntu 24.04 container, root, no display, no GPU. Packages
+substituted (not built) from the nixpkgs-unstable cache at the revision in
+the table: `kdePackages.{ark,kcalc,kwin,breeze,breeze-icons,
+plasma-integration,qttools,kio,kio-extras,kde-cli-tools,qtwayland,qtsvg,
+karchive,kiconthemes,qtbase}`, `at-spi2-core`, `dbus`, `xorg.xvfb`,
+`imagemagick`, `python3Packages.{pyatspi,pygobject3}`, `mesa`. `PATH`,
+`XDG_DATA_DIRS` and `QT_PLUGIN_PATH` were assembled by hand from the store
+paths (local Nix *builds* fail in this sandbox, so no `buildEnv`).
+
+Common prelude for every run:
+
+```sh
+export HOME=$PWD/home XDG_RUNTIME_DIR=$PWD/run            # run/ is mode 0700
+export XDG_CONFIG_HOME=$HOME/.config XDG_CACHE_HOME=$HOME/.cache
+dbus-run-session --config-file=<dbus>/share/dbus-1/session.conf -- bash script.sh
+```
+
+1. **D-Bus surface (§4.1).** `QT_QPA_PLATFORM=offscreen XDG_CURRENT_DESKTOP=KDE
+   KDE_FULL_SESSION=true KDE_SESSION_VERSION=6 QT_QPA_PLATFORMTHEME=kde
+   ark data/test.zip &` then `qdbus`, `qdbus org.kde.ark-$PID`,
+   `qdbus org.kde.ark-$PID /ark/MainWindow_1`, `… org.kde.KMainWindow.actions`,
+   `qdbus org.kde.ark-$PID /org/kde/ark`, `… /DndExtract/1`,
+   `… /ark/MainWindow_1/actions/options_configure_toolbars`.
+2. **Screenshots (§6.2).** `Xvfb :77 -screen 0 1280x800x24 &`,
+   `DISPLAY=:77 QT_QPA_PLATFORM=xcb` + the three KDE variables, `ark
+   data/test.zip &`, `magick import -display :77 -window root a.png`; then
+   `qdbus … org.kde.KMainWindow.activateAction options_configure_keybinding`
+   (timed out with `NoReply`; second screenshot shows the shortcuts dialog).
+   Repeated with the three KDE variables unset: Fusion style.
+3. **AT-SPI (§4.3).** `<at-spi2-core>/libexec/at-spi-bus-launcher
+   --launch-immediately &`, app started with
+   `QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1`, then a 25-line `pyatspi` script
+   walking `pyatspi.Registry.getDesktop(0)` printing role, name, action
+   names and `accessibleId`. Offscreen: 0 applications. xcb: 197 lines to
+   depth 9. Wayland under KWin: application present.
+4. **Nested KWin (§6.1).** `KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1
+   KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 LIBGL_ALWAYS_SOFTWARE=1 kwin_wayland
+   --virtual --width 1280 --height 800 --no-lockscreen --no-global-shortcuts
+   --exit-with-session "bash inner.sh"`; inner script ran Ark with
+   `QT_QPA_PLATFORM=wayland`, read `platformName` and
+   `org.kde.KWin /KWin supportInformation`, and (in a separate run) called
+   `org.kde.KWin.ScreenShot2.CaptureWorkspace` with a pipe fd from Python/Gio,
+   at which point KWin segfaulted (with and without `KWIN_COMPOSE=Q`, with and
+   without Nix Mesa's EGL vendor file exported).
+5. **KIO archive workers (§5.2)** and **Ark CLI (§1.3)**: the `kioclient`
+   commands quoted there; `ark --help`, `ark --mimetypes`.
+6. **pkg-config vs CMake (§3.4).** `find <kxmlgui|kio|karchive|kconfig -dev
+   outputs> -name '*.pc'`.
+7. **Registry metadata.** `curl https://crates.io/api/v1/crates/<name>` for
+   every crate version and date quoted; `https://invent.kde.org/api/v4/…` for
+   project and issue metadata; `kwin_wayland --help`.
