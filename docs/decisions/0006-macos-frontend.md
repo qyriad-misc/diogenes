@@ -602,3 +602,85 @@ Each with what settles it and what to do until then.
 - The owner wants BetterZip-style deferred commit as the macOS idiom: Deferred 1 becomes a
   motion, and `NSDocument` stops being a shell.
 - A release is ever cut without `--require shortcuts`.
+
+## Amendments
+
+Appended 2026-12-24 by the consolidation pass, the first reading of 0001–0009 together.
+Nothing above this heading was changed; any "Spike results" section belongs to the
+spike effort and is left alone. Each item says what changed and names the ruling and
+section that changed it. Items under "Provisional" are **not rulings**: they are what
+`ARCHITECTURE.md` adopts so that work is not blocked, under the same identifier there.
+
+### By later rulings
+
+1. **D6.1 and D6.3, the realiser crate is respelled.** `crates/diogenes-macos/` named the
+   realiser; it is `crates/diogenes-realise-macos/` (0009 D4.1). The paths become
+   `crates/diogenes-realise-macos/swift/DiogenesIntentsRuntime.swift`,
+   `crates/diogenes-realise-macos/swift/include/diogenes_intents.h` and
+   `crates/diogenes-realise-macos/src/intents_abi.rs` (0009 "Consequences", 0006). The
+   composition root is `archiver-macos` in `apps/archiver/macos/`, installed as
+   `Diogenes.app/Contents/MacOS/diogenes` (0009 D4.2).
+2. **D6.2, where Swift is compiled.** In `apps/archiver/macos/build.rs`, through
+   `diogenes_buildkit::swift::compile_static_library`; the realiser crate publishes the
+   location of the runtime and header through `links = "diogenes_intents_runtime"`
+   metadata (0009 D3).
+3. **D6.4, the flag.** `cargo xtask bundle --require shortcuts` is
+   `cargo xtask package macos-aarch64 --require shortcuts`; the old spelling is an alias.
+   `ShortcutsSupport::NotBuilt` is one case of a general mechanism: the capability
+   `BuildCapability::Shortcuts` resolving to a hole, printed by the build, compiled in,
+   and readable at run time (0009 D6, D8).
+4. **D4, "the generator that writes `Info.plist` and the sdef [and] the list of names".**
+   It is `cargo xtask plan`. Those three are emitted from `MacosPlan` by pure functions in
+   `diogenes-idiom-macos` and checked in under `plans/macos/` (0001 D6.1, "Consequences",
+   0006).
+5. **D6.1, the generated intent declarations.** Still never committed, as ruled here. What
+   0001 adds: their emitter is a pure function in `diogenes-idiom-macos` whose input is
+   the checked-in `MACOS_PLAN`; the macOS build takes `archiver-plans` and the emitter as
+   build-dependencies and nothing is re-resolved. What is reviewed is the plan's intents
+   section (0001 D6.1).
+6. **"Consequences", Motion 01 / 02: "Rename, Move To and the title-bar affordances are
+   macOS-realiser additions".** Refined: a realiser adds nothing on its own judgement, so
+   these are catalog nodes that `resolve_macos` puts in `MacosPlan` with a
+   `Because::Rule`, plan items with no action behind them. They remain non-central and
+   AppKit-implemented (0001 D4.6, "Consequences", 0006 (b); 0002 D3.4).
+7. **D5.1 and D6.3, verbs.** A verb's stable string id is its `OperationId`. Apple event
+   codes are stated in `OperationScripting::Scripted { apple_event, in_shortcuts }` and
+   in `AutomationDeclaration`; `in_shortcuts` marks the verbs offered as App Intents
+   (0002 D2, "Consequences", 0006). What `MacosScriptCommand` and
+   `diogenes_intents_invoke` send for a verb is `Intent::OperationRequested`
+   (0002 D7.5). Toolbar item identifiers are wire ids and must stay stable across
+   releases (0001 "Consequences", 0006).
+8. **D1.3, "motion 02 names them finally".** 0002 renamed nothing: the three intents and
+   `Message::DocumentFile` stand as written here and are recorded in 0003's amendments.
+   "The document scene declares content types and a commit policy" is met through
+   `BrowserSceneDeclaration::document` → `DocumentKindDeclaration` (0002 "Consequences",
+   0006).
+9. **D4, `CFBundleTypeRole`.** A format is `Editor` iff some *floor* backend declares
+   `rewrite_carrying_over` for it, decided at generation time (0007 D2, use 3). In a
+   sandboxed build jobs run `InProcess`, so `libarchive` refuses with
+   `NeedsWorkerIsolation`; App Store builds exclude it by `Distribution`
+   (0007 "Consequences", 0006).
+10. **Committed binaries.** `Assets.car` is committed, with the hash of its inputs beside
+    it (0009 D12.1). Deferred 4's cache of Mac-built Swift artefacts, if it comes, enters
+    as a `Fetched` input (0009 "Consequences", 0006).
+
+### Notes (not rulings)
+
+- **D7's "M0"** is this record's own label for building the window controller without
+  `NSDocument`. It is not milestone M0 of `docs/roadmap.md`.
+- **S1–S3.** `docs/research/hosted-runners.md` confirms by experiment that `macos-latest`
+  is macOS 26.7 on arm64 with Xcode 26.6, an Aqua session, and working `screencapture`.
+
+### Provisional, pending a ruling
+
+- **G4.** "The abstraction crate" (D1.2) is two crates. `DocumentCommitPolicy` is placed
+  in `diogenes-ui-model`, because 0002 D1 uses it in const data. `DocumentLocation`,
+  `OpenDisposition`, `OpenOrigin` and `DocumentFileEvent` are placed in `diogenes-store`,
+  because they name `EntryId`, `DocumentId` and `PathBuf`.
+- **C7.** D1.3's `OpenOrigin::Automation` and 0002 D7.5's `Intent::OperationRequested`
+  can both carry an automation "open".
+
+### Owed to research
+
+The presenter queue, the Downloads lock, the close order, the open funnel and BetterZip's
+six actions have not yet been written into `docs/research/macos.md`.

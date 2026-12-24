@@ -711,3 +711,71 @@ Each with what settles it and what to do until then.
   evidence about Windows: the verification split has failed at its purpose.
 - Microsoft documents hosting an HWND in a WinUI window, or documents Win32 dark mode: each
   removes one reason for a choice made here.
+
+## Amendments
+
+Appended 2026-12-24 by the consolidation pass, the first reading of 0001–0009 together.
+Nothing above this heading was changed; any "Spike results" section belongs to the
+spike effort and is left alone. Each item says what changed and names the ruling and
+section that changed it. Items under "Provisional" are **not rulings**: they are what
+`ARCHITECTURE.md` adopts so that work is not blocked, under the same identifier there.
+
+### By later rulings
+
+1. **Names.** The crates of D9 are final as written (0009 D4, "Consequences", 0005). The
+   composition root, which this record did not name, is `archiver-windows` in
+   `apps/archiver/windows/`; its Cargo bin target is `archiver-windows` and `xtask stage`
+   installs it as `diogenes.exe` (0009 D4.1–D4.2). D8's `Diogenes/` directory is the
+   staged tree `target/stage/<target>/Diogenes/` (0009 D7.1).
+2. **D8 and "Consequences", Motion 09: the exe manifest.** "The exe manifest is generated
+   (reg-free WinRT entries come from the staged package)" is narrowed: the reg-free WinRT
+   activatable-class list is **checked-in data** written by `xtask stage-winappsdk
+   --write`, because a build script may neither fetch nor read a staged directory. The
+   manifest and resources are embedded by `apps/archiver/windows/build.rs` as linker
+   arguments. The staged runtime files are a `Fetched` input of the Windows targets
+   (0009 D2, D3, "Consequences", 0005).
+3. **D9, `xtask verify-windows`** is the tier-2 driver of `cargo xtask verify windows-*`;
+   the old spelling stays as an alias. `stage-winappsdk` and `windows-identity` are
+   unchanged (0009 D8).
+4. **D8.4 and D11 (W0), the triple.** The shipped triple is `*-pc-windows-gnullvm` on
+   every host, including a Windows host (llvm-mingw's Windows-hosted toolchain), subject
+   to W0. A `*-pc-windows-msvc` build is a development and comparison build and is stamped
+   as such (0009 D10, "Consequences", 0005). Which gnullvm toolchain the Linux row uses
+   (fetched llvm-mingw or the nixpkgs one) is to be compared as part of W0
+   (0009 Deferred 3). Wine and Xvfb for tier 1 go into the dev shell (0009 D11.1).
+5. **D5, what `WindowsPlan` must additionally be able to say** (0002 "Consequences",
+   0005): a gathering node per asking action; a consequence node per destructive action;
+   a node per scene part, realised or `NotRealisedHere` with its `Because`; job surfaces
+   including the case where no scene of the document is open. D5.5's three properties
+   stand beside 0002's C6–C12.
+6. **D1 and D4, folder-at-a-time.** A hierarchical collection must declare a
+   `LocationPart` (0002 D5.3); the "location/breadcrumb" of D1's command island is its
+   realisation, and going elsewhere is `Intent::LocationRequested` (0002 D5.6).
+7. **"Consequences", 0007: the backends page.** 0002's vocabulary cannot yet express it
+   (0002 Deferred 8): backend order and enablement are stored settings reachable through
+   automation and the CLI, and no page shows them on any platform until that is decided.
+8. **Whether a `.tlb` is committed** for the automation server is 0009 D12.1 and
+   0009 Deferred 6.
+9. **The amendments this record made to 0003** (the Windows column of D9; the branch of
+   D6.2; Deferred 5; the prefix search) are recorded in 0003's amendments.
+
+### Notes from later evidence (not rulings)
+
+- **D10, tier 2.** `docs/research/hosted-runners.md` confirms by experiment that
+  `windows-latest` is the `windows-2025-vs2026` image (Windows Server 2025, 10.0.26100,
+  an interactive session that can be screenshotted, no Windows App Runtime 2.x
+  installed). It is not a Windows 11 client, as this record already says.
+
+### Provisional, pending a ruling
+
+- **C8.** D6.6's taskbar progress is a view of job state read from the store, and its
+  cancel affordance dispatches an intent; the realiser holds no `JobHandle`.
+- **D4, `WindowsArchiveDragObject`.** "Streams are fed by an 0008 job" is read with
+  0008's rule that no payload crosses the job boundary: the job is an `Extract` to a
+  temporary destination (0008 §1.4) and the stream reads the extracted file. W3 decides
+  whether that meets "contents requested only on drop".
+
+### Owed to research
+
+#10025, the islands page's requirements, the surrogate-server registration and the
+owner-data list-view facts have not yet been written into `docs/research/windows.md`.
