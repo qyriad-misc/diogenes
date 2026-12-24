@@ -1,0 +1,137 @@
+# Runs the Windows spikes of decision 0005 (D11: W0-W5) on a hosted runner and
+# uploads what they did: screenshots, UI Automation dumps, logs, exit codes.
+#
+# The development sandbox is Linux; `windows-latest` (Windows Server 2025,
+# build 26100, with an interactive desktop) is the only Windows these spikes
+# can be launched and looked at on. See docs/research/windows-spikes.md for
+# results and spikes/windows/README.md for what each spike asks.
+#
+# Manual only: the repository is private and Windows minutes are metered at
+# twice the Linux rate, so nothing here runs on push.
+name: spike-windows
+on:
+  workflow_dispatch:
+    inputs:
+      spike:
+        description: "Spikes to run: 'all', or a space-separated list of w0 w1 w2 w3 w4 w5"
+        required: true
+        default: all
+
+env:
+  CARGO_TERM_COLOR: never
+  # The toolchain pinned in rust-toolchain.toml, installed with the minimal
+  # profile (rustc, cargo, std): the default profile's docs take minutes to
+  # unpack on Windows and nothing here uses them.
+  SPIKE_TOOLCHAIN: "1.97.0"
+  LLVM_MINGW: llvm-mingw-20261215-ucrt-ubuntu-22.04-x86_64
+  LLVM_MINGW_SHA256: 7f4e94c4c3a22644d55d161c15c3c0cb4aae2373a83af87e460bb8c0af7058be
+
+jobs:
+  # W0 asks whether an exe cross-built on Linux for *-windows-gnullvm launches
+  # on real Windows. This job is that cross-build, the way the sandbox does it.
+  cross-gnullvm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain and llvm-mingw
+        run: |
+          rustup toolchain install "$SPIKE_TOOLCHAIN" --profile minimal --no-self-update --target x86_64-pc-windows-gnullvm
+          curl --fail --silent --show-error --location --output llvm-mingw.tar.xz \
+            "https://github.com/mstorsjo/llvm-mingw/releases/download/20261215/$LLVM_MINGW.tar.xz"
+          echo "$LLVM_MINGW_SHA256  llvm-mingw.tar.xz" | sha256sum --check
+          tar -xf llvm-mingw.tar.xz -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/$LLVM_MINGW/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            spikes/windows/target
+          key: spike-gnullvm-${{ env.SPIKE_TOOLCHAIN }}-${{ hashFiles('spikes/windows/Cargo.lock') }}
+      - name: Cross-build the spikes for x86_64-pc-windows-gnullvm
+        working-directory: spikes/windows
+        env:
+          # Static CRT: otherwise the exe imports llvm-mingw's libunwind.dll,
+          # which no Windows machine has.
+          RUSTFLAGS: -C target-feature=+crt-static
+        run: |
+          cargo build --locked --release -p spike --target x86_64-pc-windows-gnullvm
+          mkdir -p gnullvm-exes
+          cp target/x86_64-pc-windows-gnullvm/release/*.exe gnullvm-exes/
+          ls -l gnullvm-exes
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gnullvm-exes
+          path: spikes/windows/gnullvm-exes
+          retention-days: 3
+
+  windows:
+    needs: cross-gnullvm
+    # A failed cross-build must not hide the MSVC results; the driver records
+    # the gnullvm run as skipped when the executables are absent.
+    if: ${{ !cancelled() }}
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: spikes/windows
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: rustup toolchain install $env:SPIKE_TOOLCHAIN --profile minimal --no-self-update
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            spikes/windows/target
+            spikes/windows/.winappsdk/nupkg
+          key: spike-msvc-${{ env.SPIKE_TOOLCHAIN }}-${{ hashFiles('spikes/windows/Cargo.lock') }}
+      - name: Build spikes, driver and tools (MSVC)
+        run: cargo build --locked --release -p spike -p spike-driver -p spike-tools
+      - name: Stage the Windows App Runtime
+        run: cargo run --locked --release -p spike-tools --bin stage-winappsdk -- --runtime-out .winappsdk/runtime-x64
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: gnullvm-exes
+          path: spikes/windows/gnullvm-exes
+      - name: Record the machine
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          & {
+            Get-ComputerInfo | Select-Object OsName, OsVersion, OsBuildNumber, WindowsUBR | Format-List
+            "UserInteractive: $([Environment]::UserInteractive)"
+            "Personalize:"
+            Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -ErrorAction SilentlyContinue | Format-List AppsUseLightTheme, SystemUsesLightTheme, EnableTransparency
+            "Registered Windows App Runtime packages:"
+            Get-AppxPackage -Name 'Microsoft.WindowsAppRuntime*' | Select-Object Name, Version | Format-Table
+            "Input languages:"
+            Get-WinUserLanguageList | Format-List LanguageTag, InputMethodTips
+            "rustc: $(rustc --version)"
+          } *>&1 | Out-File -Encoding utf8 out/environment.txt
+          Get-Content out/environment.txt
+      - name: Run the spikes
+        run: |
+          $requested = '${{ inputs.spike }}'
+          $spikes = if ($requested -eq 'all') { 'w0','w1','w2','w3','w4','w5' } else { $requested -split '\s+' | Where-Object { $_ } }
+          $failed = @()
+          foreach ($spike in $spikes) {
+            Write-Host "::group::$spike"
+            & target/release/spike-driver.exe $spike --msvc target/release --gnullvm gnullvm-exes --runtime .winappsdk/runtime-x64 --out "out/$spike"
+            if ($LASTEXITCODE -ne 0) { $failed += "$spike (driver exit $LASTEXITCODE)" }
+            Write-Host "::endgroup::"
+          }
+          if ($failed) { Write-Host "::warning::driver reported problems: $($failed -join ', ')" }
+          # The job stays green: a spike that fails is a result, and the
+          # artifact is how it is read.
+          exit 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: spike-windows-out
+          path: |
+            spikes/windows/out
+            !spikes/windows/out/_stage
+          retention-days: 14
