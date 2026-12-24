@@ -874,15 +874,38 @@ They answer different needs [inference from the above]:
 |---|---|---|---|---|---|
 | `QT_QPA_PLATFORM=offscreen` | yes | **no** | only from inside the process (`QWidget::grab()`; not tried) | style/theme load [not verified visually] | cheapest; good for D-Bus-driven tests |
 | Xvfb + `QT_QPA_PLATFORM=xcb` | yes | yes | yes: `magick import -display :N -window root out.png` | **yes** with the env below; no window decorations (no WM) | X11 is no longer a Plasma *session* (6.8) but Qt's xcb plugin still works for apps |
-| `kwin_wayland --virtual --width W --height H --no-lockscreen --no-global-shortcuts --exit-with-session "<cmd>"` | yes | yes | via `org.kde.KWin.ScreenShot2` (needs working software GL) | yes, with real KWin decorations [not seen: see below] | what KDE's CI uses; flags confirmed by `kwin_wayland --help` on 6.8.4 |
+| `kwin_wayland --virtual --width W --height H --no-lockscreen --no-global-shortcuts --exit-with-session "<cmd>"` | yes | yes | via `org.kde.KWin.ScreenShot2` (KWin ≥ 6.8 needs a render device: a DRM node or `/dev/udmabuf`; see the correction below) | yes, with real KWin decorations [not seen: see below] | what KDE's CI uses; flags confirmed by `kwin_wayland --help` on 6.8.4 |
 
 In the sandbox, KWin 6.8.4 started in `--virtual` mode, served Ark as a
 Wayland client (`platformName` = `wayland`), and the AT-SPI tree was
 readable; but KWin reported "Compositing is not active" and **segfaulted
-when `ScreenShot2.CaptureWorkspace` was called**. I attribute this to the
-missing GL stack for Nix-built Mesa on a non-NixOS host and did not
-diagnose further. A screenshot under nested KWin is therefore **not
-verified here**. [ran]
+when `ScreenShot2.CaptureWorkspace` was called**. [ran]
+
+> **Correction, 2026-12-24.** This paragraph originally went on: "I attribute
+> this to the missing GL stack for Nix-built Mesa on a non-NixOS host and did
+> not diagnose further. A screenshot under nested KWin is therefore not
+> verified here." Both halves are superseded by
+> `linux-dev-environment.md` §6.3, which diagnosed it from KWin's source at
+> v6.8.4 and a gdb backtrace:
+>
+> - **The cause is not Mesa.** KWin 6.8 composites with OpenGL only (the
+>   QPainter backends were removed at v6.8.0), and it creates a render device
+>   only from a DRM render node or, for software rendering, from
+>   `/dev/udmabuf`. The sandbox kernel has neither (`# CONFIG_UDMABUF is not
+>   set`, no `/dev/dri`, no module loading), so no KWin ≥ 6.8 can composite
+>   there whatever Mesa is installed. The segfault is `ScreenShot2`
+>   dereferencing the missing render device without a null check.
+> - **A screenshot under nested KWin is now verified**, with an older KWin:
+>   KWin 6.6.6 (which still has the QPainter backend, `KWIN_COMPOSE=Q`) nested
+>   in sway gives the application a real Breeze title bar, and
+>   `tools/headless-run --desktop kde` does exactly that. What is borrowed
+>   from the older release is the decoration's look and KWin's behaviour, not
+>   the application's Qt or Frameworks.
+> - Still unverified anywhere: KWin ≥ 6.8 on a machine with a GPU or udmabuf,
+>   and the `ScreenShot2` route.
+>
+> Where the two files disagree about the headless session,
+> `linux-dev-environment.md` is the later and better-evidenced one.
 
 ### 6.2 Getting a Plasma-looking window without a Plasma session [ran]
 
@@ -1135,7 +1158,11 @@ the realiser emits QML text (Kirigami `ApplicationWindow`, pages, actions).
 - Whether `QT_QPA_PLATFORM=offscreen` + `QT_QPA_PLATFORMTHEME=kde` actually
   applies Breeze (I confirmed the app runs and answers D-Bus, not what it
   drew). `QWidget::grab()` from inside our app would settle it.
-- A working nested-KWin screenshot (failed here for GL reasons).
+- ~~A working nested-KWin screenshot (failed here for GL reasons).~~ Settled
+  2026-12-24, and the stated reason was wrong: see the correction in §6.1
+  and `linux-dev-environment.md` §6.3 (KWin ≥ 6.8 needs a DRM node or
+  `/dev/udmabuf`; KWin 6.6 nested in sway works and is what
+  `tools/headless-run --desktop kde` uses).
 - Which env var makes Qt select the `kde` platform theme (I set three).
 - `Q_MOC_OUTPUT_REVISION` stability across Qt 6 minors, i.e. whether
   checked-in moc output is viable. Not researched.
