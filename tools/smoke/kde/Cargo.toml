@@ -1,0 +1,19 @@
+# ENVIRONMENT SMOKE TEST, not product code.
+#
+# Proves that C++ written against Qt 6 and KDE Frameworks 6 can be compiled
+# and linked from a cargo build script, with a Rust `main`. See build.rs for
+# how Qt and KF6 are found, and docs/research/linux-dev-environment.md for why.
+[package]
+name = "diogenes-smoke-kde"
+version = "0.0.0"
+edition = "2024"
+publish = false
+build = "build.rs"
+
+[build-dependencies]
+cmake = "0.1"
+serde_json = "1"
+
+# Deliberately its own workspace, so that a future root workspace does not
+# absorb it.
+[workspace]

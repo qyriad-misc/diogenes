@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+# ENVIRONMENT SMOKE TEST, not product code.
+#
+# Rebuilds both smoke-test applications and regenerates everything under
+# tools/smoke/out/. If this passes and the two screenshots look like a GNOME
+# window and a KDE window, the Linux dev shell and tools/headless-run work.
+#
+#   tools/smoke/run            # both
+#   tools/smoke/run gnome      # one of: gnome, kde
+
+set -euo pipefail
+
+readonly smoke_dir="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
+readonly repo_root="$(dirname "$(dirname "$smoke_dir")")"
+readonly headless_run="$repo_root/tools/headless-run"
+readonly out="$smoke_dir/out"
+
+if [[ -z "${DIOGENES_DEVSHELL:-}" ]]; then
+	exec nix develop "$repo_root" --command "$0" "$@"
+fi
+
+which=("$@")
+((${#which[@]})) || which=(gnome kde)
+mkdir -p "$out"
+
+smoke_gnome() {
+	echo "== GNOME: gtk4-rs + libadwaita, built by cargo"
+	(cd "$smoke_dir/gnome" && cargo build)
+
+	"$headless_run" --desktop gnome \
+		--screenshot "$out/gnome.png" \
+		--a11y-dump "$out/gnome-a11y.txt" \
+		--dbus-dump "$out/gnome-dbus.txt" \
+		-- "$smoke_dir/gnome/target/debug/diogenes-smoke-gnome"
+
+	# The same things the dump shows, in the tools a person would reach for.
+	"$headless_run" --desktop gnome --keep-running \
+		-- "$smoke_dir/gnome/target/debug/diogenes-smoke-gnome" > "$out/gnome-session.log" 2>&1 &
+	local wrapper=$!
+	local session
+	session="$(wait_for_session "$out/gnome-session.log")"
+	{
+		echo '$ busctl --user tree org.example.DiogenesSmokeGnome'
+		"$headless_run" --attach "$session" -- busctl --user tree org.example.DiogenesSmokeGnome
+		echo '$ gdbus call ... org.gtk.Actions.List (window actions)'
+		"$headless_run" --attach "$session" -- gdbus call --session \
+			--dest org.example.DiogenesSmokeGnome \
+			--object-path /org/example/DiogenesSmokeGnome/window/1 \
+			--method org.gtk.Actions.List
+	} > "$out/gnome-busctl.txt" 2>&1
+	"$headless_run" --stop "$session"
+	wait "$wrapper" || true
+}
+
+smoke_kde() {
+	echo "== KDE: KF6 C++, built by CMake + ECM"
+	cmake -S "$smoke_dir/kde/cpp" -B "$smoke_dir/kde/target/cmake" -G Ninja -DCMAKE_BUILD_TYPE=Debug
+	cmake --build "$smoke_dir/kde/target/cmake"
+
+	"$headless_run" --desktop kde \
+		--screenshot "$out/kde.png" \
+		--a11y-dump "$out/kde-a11y.txt" \
+		--dbus-dump "$out/kde-dbus.txt" \
+		-- "$smoke_dir/kde/target/cmake/bin/diogenes-smoke-kde-cpp"
+
+	echo "== KDE: the same C++, compiled and linked from a cargo build script"
+	(cd "$smoke_dir/kde" && cargo build)
+
+	"$headless_run" --desktop kde \
+		--screenshot "$out/kde-from-cargo.png" \
+		-- "$smoke_dir/kde/target/debug/diogenes-smoke-kde"
+
+	if cmp -s "$out/kde.png" "$out/kde-from-cargo.png"; then
+		echo "the CMake-built and the cargo-built binaries render pixel-identically"
+	else
+		echo "WARNING: the CMake-built and the cargo-built binaries render differently:" >&2
+		echo "  $out/kde.png vs $out/kde-from-cargo.png" >&2
+	fi
+
+	"$headless_run" --desktop kde --keep-running \
+		-- "$smoke_dir/kde/target/debug/diogenes-smoke-kde" > "$out/kde-session.log" 2>&1 &
+	local wrapper=$!
+	local session
+	session="$(wait_for_session "$out/kde-session.log")"
+	{
+		echo '$ busctl --user tree org.example.diogenes-smoke-kde'
+		"$headless_run" --attach "$session" -- busctl --user tree org.example.diogenes-smoke-kde
+		echo '$ qdbus org.example.diogenes-smoke-kde /diogenes_smoke_kde/MainWindow_1 actions'
+		"$headless_run" --attach "$session" -- qdbus org.example.diogenes-smoke-kde \
+			/diogenes_smoke_kde/MainWindow_1 actions
+	} > "$out/kde-busctl.txt" 2>&1
+	"$headless_run" --stop "$session"
+	wait "$wrapper" || true
+}
+
+# Prints the session directory once `headless-run --keep-running` announces it.
+wait_for_session() {
+	local log="$1" line
+	for _ in $(seq 300); do
+		if line="$(grep -m1 '^headless-run: session ' "$log" 2>/dev/null)"; then
+			echo "${line#headless-run: session }"
+			return 0
+		fi
+		sleep 0.1
+	done
+	echo "tools/smoke/run: no session was announced within 30 seconds; see $log" >&2
+	return 1
+}
+
+for desktop in "${which[@]}"; do
+	case "$desktop" in
+		gnome) smoke_gnome ;;
+		kde) smoke_kde ;;
+		*) echo "tools/smoke/run: unknown smoke test '$desktop' (expected gnome or kde)" >&2; exit 2 ;;
+	esac
+done
+
+echo "== done; outputs in $out"
+ls -l "$out"

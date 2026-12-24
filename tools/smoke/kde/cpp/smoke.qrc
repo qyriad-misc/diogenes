@@ -1,0 +1,8 @@
+<!DOCTYPE RCC>
+<RCC version="1.0">
+	<!-- KXmlGui looks for ":/kxmlgui5/<component name>/<file>" before it
+	     looks on disk, so the smoke test needs no install step. -->
+	<qresource prefix="/kxmlgui5/diogenes-smoke-kde">
+		<file>diogenes-smoke-kdeui.rc</file>
+	</qresource>
+</RCC>

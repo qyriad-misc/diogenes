@@ -1,0 +1,20 @@
+# ENVIRONMENT SMOKE TEST, not product code.
+#
+# Proves that the dev shell can build a gtk4-rs + libadwaita program and that
+# it renders like a real GNOME application when run headlessly. See
+# docs/research/linux-dev-environment.md.
+[package]
+name = "diogenes-smoke-gnome"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+# The feature flags are the assertion: this does not compile unless the
+# environment provides at least GTK 4.18 and libadwaita 1.7.
+gtk = { package = "gtk4", version = "0.11", features = ["v4_18"] }
+adw = { package = "libadwaita", version = "0.9", features = ["v1_7"] }
+
+# Deliberately its own workspace, so that a future root workspace does not
+# absorb it.
+[workspace]
