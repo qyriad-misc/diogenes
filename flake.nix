@@ -1,10 +1,17 @@
 {
 	inputs = {
-		# Not a flake input in the evaluation sense: the flake only locks the
-		# revision, and evaluation goes through plain `import` so that
+		# Not flake inputs in the evaluation sense: the flake only locks the
+		# revisions, and evaluation goes through plain `import` so that
 		# default.nix, shell.nix and the flake cannot drift apart.
 		nixpkgs = {
 			url = "github:NixOS/nixpkgs/nixos-unstable";
+			flake = false;
+		};
+
+		# Only for a KWin that composites without a GPU; see default.nix.
+		# Do not move this past 26.05.
+		nixpkgs-kwin-qpainter = {
+			url = "github:NixOS/nixpkgs/nixos-26.05";
 			flake = false;
 		};
 	};
@@ -12,6 +19,7 @@
 	outputs = {
 		self,
 		nixpkgs,
+		nixpkgs-kwin-qpainter,
 	}: let
 		lib = import (nixpkgs + "/lib");
 
@@ -22,12 +30,15 @@
 			"aarch64-linux"
 		];
 
+		importFor = system: path: import path {
+			inherit system;
+			config = import ./nix/nixpkgs-config.nix;
+			overlays = [ ];
+		};
+
 		perSystem = system: import ./default.nix {
-			pkgs = import nixpkgs {
-				inherit system;
-				config = import ./nix/nixpkgs-config.nix;
-				overlays = [ ];
-			};
+			pkgs = importFor system nixpkgs;
+			pkgsWithQPainterKWin = importFor system nixpkgs-kwin-qpainter;
 		};
 
 	in {

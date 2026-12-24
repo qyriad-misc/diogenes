@@ -24,17 +24,21 @@ Run a GUI program in a throwaway headless desktop session, and look at it.
   tools/headless-run --attach <session-dir> [capture options] [-- <command...>]
   tools/headless-run --stop <session-dir>
 
-A session is: a private D-Bus session bus, AT-SPI (activated on demand), a
-headless Wayland compositor (sway on wlroots' headless backend, software
-rendering), and the environment that makes a toolkit look and behave as it
-does on the chosen desktop. XDG config/cache/data/state directories are
+A session is: a private D-Bus session bus, the AT-SPI bus, a headless Wayland
+compositor (sway on wlroots' headless backend, software rendering; for KDE,
+KWin nested inside it), and the environment that makes a toolkit look and
+behave as it does on the chosen desktop. XDG config/cache/data/state directories are
 private to the session, so nothing leaks in from or out to your real ones.
 HOME is left alone so that cargo and rustup keep working.
 
 Session options:
   --desktop gnome|kde     Which desktop's environment to present (default: gnome).
                           gnome: Adwaita fonts and icons, settings portal, GTK on
-                          Wayland. kde: Breeze, Plasma platform theme, Noto Sans.
+                          Wayland. kde: Breeze, Plasma platform theme, Noto Sans,
+                          and the window inside a nested KWin, so that it gets
+                          KWin's real decoration.
+  --no-kwin               With --desktop kde: put the window directly on sway. No
+                          title bar, just the window's own content; starts faster.
   --size WxH              Size of the virtual output in logical pixels, the unit
                           window sizes are in (default: 1280x800).
   --scale N               Output scale factor, for HiDPI rendering (default: 1).
@@ -51,8 +55,9 @@ Session options:
 Capture options (also valid with --attach; each may be given once):
   --screenshot FILE.png   Screenshot after the window has appeared and settled.
   --capture window|screen What the screenshot shows (default: window). `window`
-                          crops to the focused toplevel's geometry; popups that
-                          extend beyond the window are cut off, use `screen`.
+                          crops to the active toplevel's frame (with KWin: title
+                          bar included, shadow excluded); popups that extend
+                          beyond the window are cut off, use `screen`.
   --a11y-dump FILE.txt    AT-SPI accessibility tree of every application in the session.
   --dbus-dump FILE.txt    Objects and interfaces exported on the session bus by
                           the command (and its children).
@@ -70,7 +75,8 @@ after the captures and the exit status reflects whether the captures worked.
 
 --attach runs captures, and then the optional command, inside an existing
 session: `--attach DIR -- busctl --user tree org.example.App`,
-`--attach DIR -- swaymsg -t get_tree`, `--attach DIR -- gsettings set ...`.
+`--attach DIR -- gsettings set org.gnome.desktop.interface color-scheme prefer-dark`,
+`--attach DIR -- swaymsg -t get_tree` (window geometry; without KWin).
 
 Everything this script starts carries DIOGENES_HEADLESS_SESSION=<session-dir>
 in its environment. Cleanup kills exactly the processes carrying that marker.
@@ -100,6 +106,7 @@ desktop=gnome
 output_size=1280x800
 output_scale=1
 dark=false
+use_kwin=true
 session_dir=
 session_dir_is_temporary=false
 keep_running=false
@@ -119,6 +126,7 @@ while (($#)); do
 		--size) output_size="${2:?--size needs WxH}"; shift 2 ;;
 		--scale) output_scale="${2:?--scale needs a number}"; shift 2 ;;
 		--dark) dark=true; shift ;;
+		--no-kwin) use_kwin=false; shift ;;
 		--session-dir) session_dir="${2:?--session-dir needs a directory}"; shift 2 ;;
 		--keep-running) keep_running=true; shift ;;
 		--screenshot) screenshot="${2:?--screenshot needs a file}"; shift 2 ;;
@@ -186,8 +194,54 @@ fi
 # Captures (shared by run and attach; need the session environment)
 # --------------------------------------------------------------------------
 
-# Prints "x,y WxH" of the focused toplevel, as `grim -g` wants it.
+# With KWin nested in sway there are two Wayland displays: the application is
+# on KWin's, and the pixels are on sway's, which is where grim must look.
+screenshot_tool() {
+	WAYLAND_DISPLAY="${DIOGENES_HEADLESS_SWAY_DISPLAY:-$WAYLAND_DISPLAY}" grim "$@"
+}
+
+# Asks KWin for its active window's frame geometry by running a small KWin
+# script. KWin has no D-Bus call that returns window geometry without user
+# interaction; scripts can read it, and what a script print()s lands in
+# KWin's log (logging category "js"). Prints "x,y WxH" in logical pixels,
+# which are also sway's because KWin's output fills sway's at the same scale.
+kwin_active_window_geometry() {
+	local token="DIOGENES-GEOMETRY-$$-$RANDOM"
+	local script="$XDG_RUNTIME_DIR/$token.js"
+	{
+		echo 'const w = workspace.activeWindow;'
+		echo 'const g = w ? w.frameGeometry : null;'
+		echo "print(\"$token \" + (g ? JSON.stringify({x: g.x, y: g.y, width: g.width, height: g.height}) : \"null\"));"
+	} > "$script"
+
+	local reply line=
+	if reply="$(busctl --user call org.kde.KWin /Scripting org.kde.kwin.Scripting loadScript ss "$script" "$token" 2>/dev/null)"; then
+		busctl --user call org.kde.KWin "/Scripting/Script${reply#i }" org.kde.kwin.Script run >/dev/null 2>&1 || true
+		# print() is delivered from KWin's event loop, a moment later.
+		for _ in $(seq 40); do
+			line="$(grep -F -- "$token " "$DIOGENES_HEADLESS_KWIN_LOG" | tail -n 1 || true)"
+			[[ -n "$line" ]] && break
+			sleep 0.05
+		done
+		busctl --user call org.kde.KWin /Scripting org.kde.kwin.Scripting unloadScript s "$token" >/dev/null 2>&1 || true
+	fi
+	rm -f -- "$script"
+
+	local json="${line#*"$token "}"
+	[[ -n "$line" && "$json" != null ]] || return 1
+	python3 -c '
+import json, sys
+g = json.loads(sys.argv[1])
+print("{},{} {}x{}".format(*(round(g[k]) for k in ("x", "y", "width", "height"))))
+' "$json"
+}
+
+# Prints "x,y WxH" of the active toplevel, as `grim -g` wants it.
 focused_window_geometry() {
+	if [[ -n "${DIOGENES_HEADLESS_KWIN_LOG:-}" ]]; then
+		kwin_active_window_geometry
+		return
+	fi
 	swaymsg -t get_tree | python3 -c '
 import json, sys
 
@@ -207,6 +261,11 @@ print("{},{} {}x{}".format(rect["x"], rect["y"], rect["width"], rect["height"]))
 }
 
 window_count() {
+	if [[ -n "${DIOGENES_HEADLESS_KWIN_LOG:-}" ]]; then
+		# sway only sees KWin's one window; ask KWin whether it has any.
+		if kwin_active_window_geometry >/dev/null; then echo 1; else echo 0; fi
+		return
+	fi
 	swaymsg -t get_tree 2>/dev/null | python3 -c '
 import json, sys
 
@@ -230,7 +289,7 @@ run_captures() {
 				geometry=
 			fi
 		fi
-		if grim ${geometry:+-g "$geometry"} "$screenshot"; then
+		if screenshot_tool ${geometry:+-g "$geometry"} "$screenshot"; then
 			note "wrote $screenshot (${geometry:-whole screen})"
 		else
 			note "screenshot failed (grim exited with $?)"
@@ -424,6 +483,7 @@ unset DISPLAY WAYLAND_DISPLAY SWAYSOCK DBUS_SESSION_BUS_ADDRESS AT_SPI_BUS_ADDRE
 
 case "$desktop" in
 	gnome)
+		use_kwin=false
 		export XDG_CURRENT_DESKTOP=GNOME
 		export XDG_SESSION_DESKTOP=gnome
 		export FONTCONFIG_FILE="$DIOGENES_GNOME_FONTS_CONF"
@@ -462,6 +522,11 @@ case "$desktop" in
 		# so the portal runs with no backend at all.
 		mkdir -p "$XDG_CONFIG_HOME/xdg-desktop-portal"
 		printf '[preferred]\ndefault=none\n' > "$XDG_CONFIG_HOME/xdg-desktop-portal/portals.conf"
+
+		if [[ "$use_kwin" == true && -z "${DIOGENES_KWIN_NESTED_PREFIX:-}" ]]; then
+			note "this dev shell was built without a nested KWin (kwinNestedPrefix = null); KDE windows will have no title bar"
+			use_kwin=false
+		fi
 
 		# The Plasma platform theme (plasma-integration) is picked because
 		# XDG_CURRENT_DESKTOP is KDE. A stray override would defeat it.
@@ -506,17 +571,23 @@ wait_for "the session bus" 10 test -S "$XDG_RUNTIME_DIR/bus"
 
 # ---- Compositor ----------------------------------------------------------
 
+if [[ "$use_kwin" == true ]]; then
+	# sway only carries KWin's output window, tiled so that it fills the output.
+	sway_window_rules=""
+else
+	# Behave like a stacking desktop: windows get the size they ask for.
+	sway_window_rules='for_window [app_id=".*"] floating enable
+for_window [title=".*"] floating enable'
+fi
+
 cat > "$session_dir/sway.conf" <<EOF
 # Written by tools/headless-run.
 output HEADLESS-1 mode ${output_mode} scale ${output_scale} bg #ffffff solid_color
+${sway_window_rules}
 
-# Behave like a stacking desktop: windows get the size they ask for.
-for_window [app_id=".*"] floating enable
-for_window [title=".*"] floating enable
-
-# No compositor-drawn frame. GNOME windows draw their own; KDE windows would
-# get theirs from KWin, which cannot run here, and a sway title bar on a KDE
-# window would only mislead.
+# sway never draws a frame. GNOME windows draw their own; KDE windows get
+# theirs from the nested KWin, or with --no-kwin from nobody, because a sway
+# title bar on a KDE window would only mislead.
 default_border none
 default_floating_border none
 
@@ -551,6 +622,54 @@ export WAYLAND_DISPLAY
 # compositor too; they inherit the bus daemon's environment, not ours.
 dbus-update-activation-environment WAYLAND_DISPLAY SWAYSOCK >>"$logs/dbus-daemon.log" 2>&1
 
+# ---- KWin, nested in sway ------------------------------------------------
+
+if [[ "$use_kwin" == true ]]; then
+	kwin_prefix="$DIOGENES_KWIN_NESTED_PREFIX"
+	kwin_home="$session_dir/kwin"
+	mkdir -p "$kwin_home/config" "$kwin_home/cache"
+
+	if [[ "$dark" == true ]]; then
+		# KWin paints the title bar from its own kdeglobals.
+		cat "$kwin_prefix/share/color-schemes/BreezeDark.colors" > "$kwin_home/config/kdeglobals"
+	fi
+
+	export DIOGENES_HEADLESS_SWAY_DISPLAY="$WAYLAND_DISPLAY"
+	export DIOGENES_HEADLESS_KWIN_LOG="$logs/kwin.log"
+
+	# This KWin is older than everything else in the shell and links its own
+	# Qt and KF6, so it gets its own plugin, data and config paths; the
+	# shell's would hand it plugins built for a newer Qt.
+	#   KWIN_COMPOSE=Q    composite with QPainter into shared memory (no GPU)
+	#   QT_LOGGING_RULES  make script print() output reach the log
+	# KWin is given the same scale as the sway output it fills, so that its
+	# buffers map one to one onto device pixels and its logical coordinates
+	# are sway's logical coordinates.
+	env \
+		-u QML2_IMPORT_PATH -u QML_IMPORT_PATH -u NIXPKGS_QT6_QML_IMPORT_PATH \
+		QT_PLUGIN_PATH="$kwin_prefix/lib/qt-6/plugins" \
+		XDG_DATA_DIRS="$kwin_prefix/share" \
+		XDG_CONFIG_DIRS="$kwin_prefix/etc/xdg" \
+		XDG_CONFIG_HOME="$kwin_home/config" \
+		XDG_CACHE_HOME="$kwin_home/cache" \
+		KWIN_COMPOSE=Q \
+		QT_LOGGING_RULES="js.debug=true;kwin_scripting.debug=true" \
+		"$kwin_prefix/bin/kwin_wayland" \
+			--wayland-display "$WAYLAND_DISPLAY" \
+			--width "${output_size%x*}" --height "${output_size#*x}" --scale "$output_scale" \
+			--socket wayland-kwin \
+			--no-lockscreen --no-global-shortcuts --no-kactivities \
+		>"$logs/kwin.log" 2>&1 &
+
+	kwin_is_up() {
+		[[ -S "$XDG_RUNTIME_DIR/wayland-kwin" ]] && busctl --user status org.kde.KWin >/dev/null 2>&1
+	}
+	wait_for "KWin (nested in sway)" 20 kwin_is_up
+
+	export WAYLAND_DISPLAY=wayland-kwin
+	dbus-update-activation-environment WAYLAND_DISPLAY >>"$logs/dbus-daemon.log" 2>&1
+fi
+
 # ---- Accessibility bus ---------------------------------------------------
 
 # A real session starts the AT-SPI bus at login. Qt only looks for it when the
@@ -571,7 +690,8 @@ fi
 		LANG XDG_SESSION_TYPE XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP KDE_FULL_SESSION KDE_SESSION_VERSION \
 		FONTCONFIG_FILE GDK_BACKEND QT_QPA_PLATFORM GDK_PIXBUF_MODULE_FILE GSETTINGS_BACKEND XDG_DESKTOP_PORTAL_DIR \
 		GSK_RENDERER QT_QUICK_BACKEND LIBGL_ALWAYS_SOFTWARE QT_FORCE_STDERR_LOGGING QT_LINUX_ACCESSIBILITY_ALWAYS_ON \
-		DBUS_SESSION_BUS_ADDRESS SWAYSOCK WAYLAND_DISPLAY
+		DBUS_SESSION_BUS_ADDRESS SWAYSOCK WAYLAND_DISPLAY \
+		DIOGENES_HEADLESS_SWAY_DISPLAY DIOGENES_HEADLESS_KWIN_LOG
 	do
 		if [[ -n "${!name:-}" ]]; then
 			printf 'export %s=%q\n' "$name" "${!name}"

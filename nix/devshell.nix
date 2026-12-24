@@ -57,16 +57,17 @@
 
 	# Headless display and capture.
 	sway,
-	labwc,
 	grim,
-	weston,
-	wlr-randr,
 	xorg-server,
 	xwd,
 	xprop,
-	xdotool,
 	imagemagick,
-	mesa,
+
+	/** The result of `./kwin-nested.nix`, built from an older Nixpkgs; or
+	null, in which case tools/headless-run shows KDE windows without window
+	decorations.
+	*/
+	kwinNestedPrefix ? null,
 }: let
 
 	inherit (qt6)
@@ -102,9 +103,7 @@
 		breeze
 		breeze-icons
 		frameworkintegration
-		kdecoration
 		kimageformats
-		kwin
 		plasma-integration
 	;
 
@@ -168,9 +167,7 @@
 		breeze
 		breeze-icons
 		frameworkintegration
-		kdecoration
 		kimageformats
-		kwin
 		plasma-integration
 	];
 
@@ -285,17 +282,14 @@ in (mkShell.override { inherit stdenv; }) {
 		pythonForInspection
 		busctlOnly
 
+		# The headless session is sway + grim. Xvfb and friends are here
+		# for comparing against X11, which tools/headless-run does not use.
 		sway
-		labwc
 		grim
-		weston
-		wlr-randr
 		xorg-server
 		xwd
 		xprop
-		xdotool
 		imagemagick
-		kwin
 	];
 
 	buildInputs = gnomeLibs ++ kdeLibs;
@@ -327,10 +321,11 @@ in (mkShell.override { inherit stdenv; }) {
 		# NixOS generates. The stock one searches XDG_DATA_DIRS for services.
 		DIOGENES_DBUS_SESSION_CONF = "${dbus}/share/dbus-1/session.conf";
 		DIOGENES_AT_SPI_BUS_LAUNCHER = "${at-spi2-core}/libexec/at-spi-bus-launcher";
-		DIOGENES_MESA = mesa;
 		# Qt's own tools (moc, rcc, uic) live in libexec, not bin. CMake finds
 		# them through Qt6CoreTools; this is for humans and for scripts.
 		DIOGENES_QT_LIBEXEC = "${qtbase}/libexec";
+	} // lib.optionalAttrs (kwinNestedPrefix != null) {
+		DIOGENES_KWIN_NESTED_PREFIX = kwinNestedPrefix;
 	};
 
 	shellHook = ''
