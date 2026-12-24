@@ -14,7 +14,7 @@
 	mkShell,
 	stdenv,
 	buildEnv,
-	makeFontsConf,
+	fontconfig,
 	runCommand,
 	writeText,
 
@@ -195,16 +195,64 @@
 		ignoreCollisions = true;
 	};
 
-	/** Fonts are pinned per desktop so that screenshots do not depend on what
-	the host happens to have in /usr/share/fonts. GNOME's interface font
-	is Adwaita Sans (Cantarell before GNOME 48); Plasma's is Noto Sans
-	with Hack for monospace.
+	/** A fontconfig configuration that knows exactly the given fonts.
+
+	Not `makeFontsConf`: outside NixOS that also searches /usr/share/fonts,
+	the Nix profiles and the host's /etc/fonts/conf.d, so that what
+	"sans-serif" or "monospace" resolves to, and with it every screenshot,
+	depends on the machine. Here the only inputs are fontconfig's own
+	default rules and the fonts named.
 	*/
-	fontsConfFor = fonts: makeFontsConf {
-		fontDirectories = fonts;
+	fontsConfFor = {
+		desktop,
+		fonts,
+		sansSerif,
+		serif,
+		monospace,
+	}: let
+		prefer = generic: family: ''
+			<alias binding="same">
+				<family>${generic}</family>
+				<prefer><family>${family}</family></prefer>
+			</alias>
+		'';
+	# No `<?xml ...?>` line: it would have to be the very first bytes of the
+	# file, and Nix strips spaces, not tabs, from an indented string.
+	in writeText "diogenes-${desktop}-fonts.conf" ''
+		<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+		<fontconfig>
+			<description>Pinned fonts for a headless ${desktop} session</description>
+			${lib.concatMapStrings (font: "<dir>${font}</dir>\n") fonts}
+			<cachedir prefix="xdg">fontconfig</cachedir>
+			<!-- Before the include: each rule inserts its family in front of
+			     the generic name, so the first rule to run ends up first. -->
+			${prefer "sans-serif" sansSerif}
+			${prefer "sans" sansSerif}
+			${prefer "system-ui" sansSerif}
+			${prefer "serif" serif}
+			${prefer "monospace" monospace}
+			<include ignore_missing="yes">${fontconfig.out}/etc/fonts/conf.d</include>
+		</fontconfig>
+	'';
+
+	# GNOME's interface, document and monospace fonts since GNOME 48
+	# (Cantarell before that; kept for applications that still name it).
+	gnomeFontsConf = fontsConfFor {
+		desktop = "gnome";
+		fonts = [ adwaita-fonts cantarell-fonts noto-fonts noto-fonts-color-emoji ];
+		sansSerif = "Adwaita Sans";
+		serif = "Noto Serif";
+		monospace = "Adwaita Mono";
 	};
-	gnomeFontsConf = fontsConfFor [ adwaita-fonts cantarell-fonts noto-fonts-color-emoji ];
-	kdeFontsConf = fontsConfFor [ noto-fonts hack-font noto-fonts-color-emoji ];
+
+	# Plasma's defaults: Noto Sans for everything, Hack for fixed width.
+	kdeFontsConf = fontsConfFor {
+		desktop = "kde";
+		fonts = [ noto-fonts hack-font noto-fonts-color-emoji ];
+		sansSerif = "Noto Sans";
+		serif = "Noto Serif";
+		monospace = "Hack";
+	};
 
 	pythonForInspection = python3.withPackages (pyPkgs: [
 		pyPkgs.pygobject3
