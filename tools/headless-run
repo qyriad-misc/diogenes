@@ -1,0 +1,637 @@
+#!/usr/bin/env bash
+# Run a GUI program in a throwaway headless desktop session, and look at it.
+#
+#   tools/headless-run [--desktop gnome|kde] [--screenshot out.png]
+#                      [--a11y-dump out.txt] [--dbus-dump out.txt]
+#                      [--settle-seconds N] [--keep-running] -- <command...>
+#   tools/headless-run --attach <session-dir> [capture options] [-- <command...>]
+#   tools/headless-run --stop <session-dir>
+#
+# `tools/headless-run --help` has the full story. Why each piece is here is
+# recorded in docs/research/linux-dev-environment.md.
+
+set -euo pipefail
+
+readonly script_path="$(readlink -f "${BASH_SOURCE[0]}")"
+readonly tools_dir="$(dirname "$script_path")"
+readonly repo_root="$(dirname "$tools_dir")"
+
+usage() {
+	cat <<'EOF'
+Run a GUI program in a throwaway headless desktop session, and look at it.
+
+  tools/headless-run [options] -- <command...>
+  tools/headless-run --attach <session-dir> [capture options] [-- <command...>]
+  tools/headless-run --stop <session-dir>
+
+A session is: a private D-Bus session bus, AT-SPI (activated on demand), a
+headless Wayland compositor (sway on wlroots' headless backend, software
+rendering), and the environment that makes a toolkit look and behave as it
+does on the chosen desktop. XDG config/cache/data/state directories are
+private to the session, so nothing leaks in from or out to your real ones.
+HOME is left alone so that cargo and rustup keep working.
+
+Session options:
+  --desktop gnome|kde     Which desktop's environment to present (default: gnome).
+                          gnome: Adwaita fonts and icons, settings portal, GTK on
+                          Wayland. kde: Breeze, Plasma platform theme, Noto Sans.
+  --size WxH              Size of the virtual output in logical pixels, the unit
+                          window sizes are in (default: 1280x800).
+  --scale N               Output scale factor, for HiDPI rendering (default: 1).
+                          Screenshots are in device pixels: --size times --scale.
+  --dark                  Ask for the dark colour scheme the way that desktop does.
+  --session-dir DIR       Keep session state (config, logs) in DIR instead of a
+                          temporary directory that is deleted afterwards. Reusing
+                          a DIR is how to test state that persists across runs.
+  --keep-running          After the captures, leave everything running and wait
+                          for the command to exit or for `--stop`. Prints
+                          "headless-run: session <dir>" once the session is usable.
+                          Use `--attach <dir>` from another shell meanwhile.
+
+Capture options (also valid with --attach; each may be given once):
+  --screenshot FILE.png   Screenshot after the window has appeared and settled.
+  --capture window|screen What the screenshot shows (default: window). `window`
+                          crops to the focused toplevel's geometry; popups that
+                          extend beyond the window are cut off, use `screen`.
+  --a11y-dump FILE.txt    AT-SPI accessibility tree of every application in the session.
+  --dbus-dump FILE.txt    Objects and interfaces exported on the session bus by
+                          the command (and its children).
+  --settle-seconds N      Wait N seconds after the first window appears before
+                          capturing (default: 2). With --attach: wait before capturing
+                          (default: 0).
+  --window-timeout N      Give up if no window appears within N seconds (default: 30).
+
+Without any capture option and without --keep-running, the command simply runs
+inside the session until it exits, and its exit status is returned. That makes
+`tools/headless-run --desktop kde -- cargo test` work for tests that open windows.
+
+With captures and without --keep-running, the command is terminated (SIGTERM)
+after the captures and the exit status reflects whether the captures worked.
+
+--attach runs captures, and then the optional command, inside an existing
+session: `--attach DIR -- busctl --user tree org.example.App`,
+`--attach DIR -- swaymsg -t get_tree`, `--attach DIR -- gsettings set ...`.
+
+Everything this script starts carries DIOGENES_HEADLESS_SESSION=<session-dir>
+in its environment. Cleanup kills exactly the processes carrying that marker.
+EOF
+}
+
+# Set when the session or a capture failed, as opposed to the command merely
+# exiting non-zero; decides whether a temporary session's logs are kept.
+session_failed=false
+
+die() {
+	echo "headless-run: $*" >&2
+	session_failed=true
+	exit 2
+}
+
+note() {
+	echo "headless-run: $*" >&2
+}
+
+# --------------------------------------------------------------------------
+# Arguments
+# --------------------------------------------------------------------------
+
+mode=run
+desktop=gnome
+output_size=1280x800
+output_scale=1
+dark=false
+session_dir=
+session_dir_is_temporary=false
+keep_running=false
+screenshot=
+capture=window
+a11y_dump=
+dbus_dump=
+settle_seconds=
+window_timeout=30
+command=()
+
+original_args=("$@")
+
+while (($#)); do
+	case "$1" in
+		--desktop) desktop="${2:?--desktop needs gnome or kde}"; shift 2 ;;
+		--size) output_size="${2:?--size needs WxH}"; shift 2 ;;
+		--scale) output_scale="${2:?--scale needs a number}"; shift 2 ;;
+		--dark) dark=true; shift ;;
+		--session-dir) session_dir="${2:?--session-dir needs a directory}"; shift 2 ;;
+		--keep-running) keep_running=true; shift ;;
+		--screenshot) screenshot="${2:?--screenshot needs a file}"; shift 2 ;;
+		--capture) capture="${2:?--capture needs window or screen}"; shift 2 ;;
+		--a11y-dump) a11y_dump="${2:?--a11y-dump needs a file}"; shift 2 ;;
+		--dbus-dump) dbus_dump="${2:?--dbus-dump needs a file}"; shift 2 ;;
+		--settle-seconds) settle_seconds="${2:?--settle-seconds needs a number}"; shift 2 ;;
+		--window-timeout) window_timeout="${2:?--window-timeout needs a number}"; shift 2 ;;
+		--attach) mode=attach; session_dir="${2:?--attach needs the session directory}"; shift 2 ;;
+		--stop) mode=stop; session_dir="${2:?--stop needs the session directory}"; shift 2 ;;
+		-h|--help) usage; exit 0 ;;
+		--) shift; command=("$@"); break ;;
+		*) die "unknown option '$1' (the command to run goes after '--'; see --help)" ;;
+	esac
+done
+
+case "$desktop" in
+	gnome|kde) ;;
+	*) die "--desktop must be 'gnome' or 'kde', not '$desktop'" ;;
+esac
+case "$capture" in
+	window|screen) ;;
+	*) die "--capture must be 'window' or 'screen', not '$capture'" ;;
+esac
+[[ "$output_scale" =~ ^[0-9]+(\.[0-9]+)?$ ]] || die "--scale must be a number such as 1, 2 or 1.5, not '$output_scale'"
+[[ "$output_size" =~ ^([0-9]+)x([0-9]+)$ ]] || die "--size must look like 1280x800, not '$output_size'"
+# The compositor wants the mode in device pixels.
+output_mode="$(awk -v w="${BASH_REMATCH[1]}" -v h="${BASH_REMATCH[2]}" -v s="$output_scale" \
+	'BEGIN { printf "%dx%d", int(w * s + 0.5), int(h * s + 0.5) }')"
+
+wants_capture=false
+if [[ -n "$screenshot" || -n "$a11y_dump" || -n "$dbus_dump" ]]; then
+	wants_capture=true
+fi
+
+# Output files are relative to where the caller is, not to anything we cd to.
+absolute() {
+	[[ -z "$1" ]] && return
+	realpath -m -- "$1"
+}
+screenshot="$(absolute "$screenshot")"
+a11y_dump="$(absolute "$a11y_dump")"
+dbus_dump="$(absolute "$dbus_dump")"
+[[ -n "$session_dir" ]] && session_dir="$(absolute "$session_dir")"
+
+# --------------------------------------------------------------------------
+# The tools come from the dev shell.
+# --------------------------------------------------------------------------
+
+if [[ -z "${DIOGENES_DEVSHELL:-}" ]]; then
+	command -v nix >/dev/null || die "not inside the dev shell and 'nix' is not on PATH; enter it with 'nix develop' in $repo_root"
+	exec nix develop "$repo_root" --command "$script_path" "${original_args[@]}"
+fi
+
+# Seen twice in the cloud sandbox (running as root): /dev/null replaced by an
+# ordinary file. Everything keeps "working" while output meant to be discarded
+# piles up in it, and Nix sandbox builds fail with "/dev/null: Permission
+# denied". The cause was not found; see docs/research/linux-dev-environment.md.
+if [[ ! -c /dev/null ]]; then
+	note "WARNING: /dev/null is not a character device any more. Repair it (as root) with:"
+	note "    mknod -m 666 /dev/null.new c 1 3 && mv -f /dev/null.new /dev/null"
+fi
+
+# --------------------------------------------------------------------------
+# Captures (shared by run and attach; need the session environment)
+# --------------------------------------------------------------------------
+
+# Prints "x,y WxH" of the focused toplevel, as `grim -g` wants it.
+focused_window_geometry() {
+	swaymsg -t get_tree | python3 -c '
+import json, sys
+
+def views(node):
+	if node.get("pid") and node.get("type") in ("con", "floating_con"):
+		yield node
+	for child in node.get("nodes", []) + node.get("floating_nodes", []):
+		yield from views(child)
+
+found = list(views(json.load(sys.stdin)))
+if not found:
+	sys.exit(1)
+view = next((v for v in found if v.get("focused")), found[-1])
+rect = view["rect"]
+print("{},{} {}x{}".format(rect["x"], rect["y"], rect["width"], rect["height"]))
+'
+}
+
+window_count() {
+	swaymsg -t get_tree 2>/dev/null | python3 -c '
+import json, sys
+
+def count(node):
+	own = 1 if node.get("pid") and node.get("type") in ("con", "floating_con") else 0
+	return own + sum(count(c) for c in node.get("nodes", []) + node.get("floating_nodes", []))
+
+print(count(json.load(sys.stdin)))
+' 2>/dev/null || echo 0
+}
+
+run_captures() {
+	local failed=0
+
+	if [[ -n "$screenshot" ]]; then
+		mkdir -p "$(dirname "$screenshot")"
+		local geometry=
+		if [[ "$capture" == window ]]; then
+			if ! geometry="$(focused_window_geometry)"; then
+				note "no window is mapped, so there is nothing to crop to; capturing the whole screen instead"
+				geometry=
+			fi
+		fi
+		if grim ${geometry:+-g "$geometry"} "$screenshot"; then
+			note "wrote $screenshot (${geometry:-whole screen})"
+		else
+			note "screenshot failed (grim exited with $?)"
+			failed=1
+		fi
+	fi
+
+	if [[ -n "$a11y_dump" ]]; then
+		mkdir -p "$(dirname "$a11y_dump")"
+		if python3 "$tools_dir/headless/a11y-dump.py" "$a11y_dump"; then
+			note "wrote $a11y_dump"
+		else
+			note "accessibility dump failed or found no applications; see $a11y_dump"
+			failed=1
+		fi
+	fi
+
+	if [[ -n "$dbus_dump" ]]; then
+		mkdir -p "$(dirname "$dbus_dump")"
+		local owner_args=()
+		if [[ -n "${DIOGENES_HEADLESS_COMMAND_PID:-}" ]]; then
+			owner_args=(--pid-tree "$DIOGENES_HEADLESS_COMMAND_PID")
+		fi
+		if python3 "$tools_dir/headless/dbus-dump.py" "${owner_args[@]}" "$dbus_dump"; then
+			note "wrote $dbus_dump"
+		else
+			note "session-bus dump failed or found no names; see $dbus_dump"
+			failed=1
+		fi
+	fi
+
+	return "$failed"
+}
+
+# --------------------------------------------------------------------------
+# --attach and --stop
+# --------------------------------------------------------------------------
+
+require_live_session() {
+	[[ -f "$session_dir/env.sh" ]] || die "'$session_dir' is not a running headless-run session (no env.sh in it)"
+	local pid
+	pid="$(cat "$session_dir/wrapper.pid" 2>/dev/null || true)"
+	if [[ -z "$pid" ]] || ! kill -0 "$pid" 2>/dev/null; then
+		die "the session in '$session_dir' is no longer running"
+	fi
+}
+
+if [[ "$mode" == stop ]]; then
+	require_live_session
+	wrapper_pid="$(cat "$session_dir/wrapper.pid")"
+	kill -TERM "$wrapper_pid"
+	for _ in $(seq 100); do
+		kill -0 "$wrapper_pid" 2>/dev/null || exit 0
+		sleep 0.1
+	done
+	die "the session wrapper (pid $wrapper_pid) did not exit within 10 seconds of SIGTERM"
+fi
+
+if [[ "$mode" == attach ]]; then
+	require_live_session
+	# shellcheck disable=SC1091
+	source "$session_dir/env.sh"
+	status=0
+	if [[ "$wants_capture" == true ]]; then
+		sleep "${settle_seconds:-0}"
+		run_captures || status=1
+	fi
+	if ((${#command[@]})); then
+		"${command[@]}" || status=$?
+	fi
+	exit "$status"
+fi
+
+# --------------------------------------------------------------------------
+# A new session
+# --------------------------------------------------------------------------
+
+((${#command[@]})) || die "no command given (it goes after '--'; see --help)"
+settle_seconds="${settle_seconds:-2}"
+
+if [[ -z "$session_dir" ]]; then
+	session_dir="$(mktemp -d "${TMPDIR:-/tmp}/diogenes-headless.XXXXXX")"
+	session_dir_is_temporary=true
+else
+	mkdir -p "$session_dir"
+	if [[ -f "$session_dir/wrapper.pid" ]] && kill -0 "$(cat "$session_dir/wrapper.pid")" 2>/dev/null; then
+		die "a session is already running in '$session_dir' (stop it with --stop)"
+	fi
+fi
+readonly session_dir
+
+export DIOGENES_HEADLESS_SESSION="$session_dir"
+echo "$$" > "$session_dir/wrapper.pid"
+
+logs="$session_dir/logs"
+mkdir -p "$logs"
+
+cleanup() {
+	local status=$?
+	trap - EXIT INT TERM
+
+	# Everything started from here inherited the marker, including services
+	# that the bus activated on its own. Kill those, and nothing else.
+	local marker="DIOGENES_HEADLESS_SESSION=$session_dir"
+	marked_pids() {
+		local environ pid
+		for environ in /proc/[0-9]*/environ; do
+			pid="${environ#/proc/}"
+			pid="${pid%/environ}"
+			[[ "$pid" == "$$" || "$pid" == "$BASHPID" ]] && continue
+			# Kernel threads and processes that have just exited have no
+			# readable environment; that is not an error. (Not a pipeline
+			# into `grep -q`: under pipefail, grep leaving early on a match
+			# makes the writer die of SIGPIPE and the match count as failure.)
+			if grep -qzxF -- "$marker" "$environ" 2>/dev/null; then
+				echo "$pid"
+			fi
+		done
+	}
+
+	local pids
+	pids="$(marked_pids)"
+	if [[ -n "$pids" ]]; then
+		# shellcheck disable=SC2086
+		kill -TERM $pids 2>/dev/null || true
+		for _ in $(seq 30); do
+			pids="$(marked_pids)"
+			[[ -z "$pids" ]] && break
+			sleep 0.1
+		done
+		if [[ -n "$pids" ]]; then
+			# shellcheck disable=SC2086
+			kill -KILL $pids 2>/dev/null || true
+		fi
+	fi
+
+	rm -f -- "$session_dir/wrapper.pid" "$session_dir/env.sh"
+	if [[ "$session_dir_is_temporary" == true ]]; then
+		if [[ "$session_failed" == true ]]; then
+			note "session logs kept in $logs because of the failure"
+		else
+			rm -rf -- "$session_dir"
+		fi
+	fi
+	exit "$status"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+# ---- Directories private to the session ----------------------------------
+
+export XDG_RUNTIME_DIR="$session_dir/runtime"
+export XDG_CONFIG_HOME="$session_dir/config"
+export XDG_CACHE_HOME="$session_dir/cache"
+export XDG_DATA_HOME="$session_dir/data"
+export XDG_STATE_HOME="$session_dir/state"
+mkdir -p "$XDG_RUNTIME_DIR" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME" "$XDG_DATA_HOME" "$XDG_STATE_HOME"
+chmod 700 "$XDG_RUNTIME_DIR"
+
+# ---- Environment common to both desktops ---------------------------------
+
+# Qt insists on a UTF-8 locale; the sandbox default is plain "C".
+export LANG="${LANG:-C.UTF-8}"
+[[ "$LANG" == C || "$LANG" == POSIX ]] && export LANG=C.UTF-8
+
+export XDG_SESSION_TYPE=wayland
+
+# No GPU here. wlroots composites with pixman; GTK draws with cairo; Qt
+# Widgets are raster anyway and Qt Quick is told to stay off OpenGL.
+export WLR_BACKENDS=headless
+export WLR_RENDERER=pixman
+export WLR_LIBINPUT_NO_DEVICES=1
+export WLR_HEADLESS_OUTPUTS=1
+export GSK_RENDERER=cairo
+export QT_QUICK_BACKEND=software
+export LIBGL_ALWAYS_SOFTWARE=1
+
+# Nixpkgs builds Qt with journald support, and Qt then sends warnings to the
+# journal whenever stderr is not a terminal. Keep them where we can read them.
+export QT_FORCE_STDERR_LOGGING=1
+
+# Qt only builds its accessibility tree when a screen reader announces
+# itself on org.a11y.Status. GTK needs no such prodding.
+export QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1
+
+# An inherited X display would let toolkits quietly fall back to it.
+unset DISPLAY WAYLAND_DISPLAY SWAYSOCK DBUS_SESSION_BUS_ADDRESS AT_SPI_BUS_ADDRESS
+
+# ---- Environment that makes it the chosen desktop ------------------------
+
+case "$desktop" in
+	gnome)
+		export XDG_CURRENT_DESKTOP=GNOME
+		export XDG_SESSION_DESKTOP=gnome
+		export FONTCONFIG_FILE="$DIOGENES_GNOME_FONTS_CONF"
+		export GDK_BACKEND=wayland
+		export QT_QPA_PLATFORM=wayland
+		export GDK_PIXBUF_MODULE_FILE="$DIOGENES_GDK_PIXBUF_MODULE_FILE"
+
+		# dconf wants a daemon. The keyfile backend gives the same thing,
+		# settings shared between processes and changeable from outside
+		# with `gsettings set`, as a file in the session's config directory.
+		export GSETTINGS_BACKEND=keyfile
+
+		# GTK reads desktop settings only through the Settings portal.
+		export XDG_DESKTOP_PORTAL_DIR="$DIOGENES_RUNTIME_PREFIX/share/xdg-desktop-portal/portals"
+		mkdir -p "$XDG_CONFIG_HOME/xdg-desktop-portal"
+		printf '[preferred]\ndefault=gtk\n' > "$XDG_CONFIG_HOME/xdg-desktop-portal/portals.conf"
+
+		if [[ "$dark" == true ]]; then
+			mkdir -p "$XDG_CONFIG_HOME/glib-2.0/settings"
+			printf '[org/gnome/desktop/interface]\ncolor-scheme=%s\n' "'prefer-dark'" \
+				> "$XDG_CONFIG_HOME/glib-2.0/settings/keyfile"
+		fi
+		;;
+	kde)
+		export XDG_CURRENT_DESKTOP=KDE
+		export XDG_SESSION_DESKTOP=KDE
+		export KDE_FULL_SESSION=true
+		export KDE_SESSION_VERSION=6
+		export FONTCONFIG_FILE="$DIOGENES_KDE_FONTS_CONF"
+		export QT_QPA_PLATFORM=wayland
+		export GDK_BACKEND=wayland
+
+		# Qt registers with the desktop portal at startup, which makes the bus
+		# start one. Plasma's backend (xdg-desktop-portal-kde) is not in the
+		# shell, and the GTK one answering in a KDE session would be a lie,
+		# so the portal runs with no backend at all.
+		mkdir -p "$XDG_CONFIG_HOME/xdg-desktop-portal"
+		printf '[preferred]\ndefault=none\n' > "$XDG_CONFIG_HOME/xdg-desktop-portal/portals.conf"
+
+		# The Plasma platform theme (plasma-integration) is picked because
+		# XDG_CURRENT_DESKTOP is KDE. A stray override would defeat it.
+		unset QT_QPA_PLATFORMTHEME QT_STYLE_OVERRIDE
+
+		if [[ "$dark" == true && ! -f "$XDG_CONFIG_HOME/kdeglobals" ]]; then
+			# What System Settings does when Breeze Dark is chosen: it copies
+			# the scheme's colour groups into kdeglobals. Naming the scheme
+			# alone (ColorScheme=BreezeDark) is not enough: the platform theme
+			# builds the QPalette from the named file, but KColorScheme reads
+			# the groups from kdeglobals, and with those missing it falls back
+			# to Breeze Light for everything the palette does not cover
+			# (dark text on the dark menu bar and toolbar).
+			{
+				cat "$DIOGENES_RUNTIME_PREFIX/share/color-schemes/BreezeDark.colors"
+				printf '\n[KDE]\nLookAndFeelPackage=org.kde.breezedark.desktop\n'
+			} > "$XDG_CONFIG_HOME/kdeglobals"
+		fi
+		;;
+esac
+
+# ---- Session bus ---------------------------------------------------------
+
+export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+dbus-daemon \
+	--config-file="$DIOGENES_DBUS_SESSION_CONF" \
+	--address="$DBUS_SESSION_BUS_ADDRESS" \
+	--nofork --nopidfile \
+	>"$logs/dbus-daemon.log" 2>&1 &
+
+wait_for() {
+	local what="$1" seconds="$2"
+	shift 2
+	local deadline=$((SECONDS + seconds))
+	until "$@" 2>/dev/null; do
+		((SECONDS < deadline)) || die "$what did not come up within $seconds seconds; logs are in $logs"
+		sleep 0.05
+	done
+}
+
+wait_for "the session bus" 10 test -S "$XDG_RUNTIME_DIR/bus"
+
+# ---- Compositor ----------------------------------------------------------
+
+cat > "$session_dir/sway.conf" <<EOF
+# Written by tools/headless-run.
+output HEADLESS-1 mode ${output_mode} scale ${output_scale} bg #ffffff solid_color
+
+# Behave like a stacking desktop: windows get the size they ask for.
+for_window [app_id=".*"] floating enable
+for_window [title=".*"] floating enable
+
+# No compositor-drawn frame. GNOME windows draw their own; KDE windows would
+# get theirs from KWin, which cannot run here, and a sway title bar on a KDE
+# window would only mislead.
+default_border none
+default_floating_border none
+
+focus_follows_mouse no
+xwayland disable
+EOF
+
+sway --config "$session_dir/sway.conf" >"$logs/sway.log" 2>&1 &
+
+# Prints the first existing path matching the glob in "$1". (Not `compgen -G`:
+# Nixpkgs' non-interactive bash is built without programmable completion.)
+first_match() {
+	local candidate
+	for candidate in $1; do
+		if [[ -e "$candidate" && "$candidate" != *.lock ]]; then
+			echo "$candidate"
+			return 0
+		fi
+	done
+	return 1
+}
+sway_is_up() {
+	first_match "$XDG_RUNTIME_DIR/sway-ipc.*.sock" >/dev/null && first_match "$XDG_RUNTIME_DIR/wayland-*" >/dev/null
+}
+wait_for "the compositor (sway)" 15 sway_is_up
+SWAYSOCK="$(first_match "$XDG_RUNTIME_DIR/sway-ipc.*.sock")"
+export SWAYSOCK
+WAYLAND_DISPLAY="$(basename "$(first_match "$XDG_RUNTIME_DIR/wayland-*")")"
+export WAYLAND_DISPLAY
+
+# Services that the bus starts later (the portal, AT-SPI) must find the
+# compositor too; they inherit the bus daemon's environment, not ours.
+dbus-update-activation-environment WAYLAND_DISPLAY SWAYSOCK >>"$logs/dbus-daemon.log" 2>&1
+
+# ---- Accessibility bus ---------------------------------------------------
+
+# A real session starts the AT-SPI bus at login. Qt only looks for it when the
+# application starts and does not ask the session bus to activate it, so an
+# application that got there first would stay invisible to AT-SPI.
+if ! gdbus call --session --dest org.a11y.Bus --object-path /org/a11y/bus \
+	--method org.a11y.Bus.GetAddress >"$logs/at-spi-bus-address.log" 2>&1
+then
+	die "the accessibility bus (org.a11y.Bus) could not be started; see $logs/at-spi-bus-address.log"
+fi
+
+# ---- For --attach --------------------------------------------------------
+
+{
+	echo "# Written by tools/headless-run; sourced by --attach."
+	for name in \
+		DIOGENES_HEADLESS_SESSION XDG_RUNTIME_DIR XDG_CONFIG_HOME XDG_CACHE_HOME XDG_DATA_HOME XDG_STATE_HOME \
+		LANG XDG_SESSION_TYPE XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP KDE_FULL_SESSION KDE_SESSION_VERSION \
+		FONTCONFIG_FILE GDK_BACKEND QT_QPA_PLATFORM GDK_PIXBUF_MODULE_FILE GSETTINGS_BACKEND XDG_DESKTOP_PORTAL_DIR \
+		GSK_RENDERER QT_QUICK_BACKEND LIBGL_ALWAYS_SOFTWARE QT_FORCE_STDERR_LOGGING QT_LINUX_ACCESSIBILITY_ALWAYS_ON \
+		DBUS_SESSION_BUS_ADDRESS SWAYSOCK WAYLAND_DISPLAY
+	do
+		if [[ -n "${!name:-}" ]]; then
+			printf 'export %s=%q\n' "$name" "${!name}"
+		fi
+	done
+	echo "unset DISPLAY AT_SPI_BUS_ADDRESS"
+} > "$session_dir/env.sh"
+
+# ---- The command ---------------------------------------------------------
+
+"${command[@]}" &
+command_pid=$!
+export DIOGENES_HEADLESS_COMMAND_PID="$command_pid"
+printf 'export DIOGENES_HEADLESS_COMMAND_PID=%q\n' "$command_pid" >> "$session_dir/env.sh"
+
+command_is_running() {
+	kill -0 "$command_pid" 2>/dev/null
+}
+
+if [[ "$wants_capture" == false && "$keep_running" == false ]]; then
+	# Nothing to look at: the session is only an environment for the command.
+	status=0
+	wait "$command_pid" || status=$?
+	exit "$status"
+fi
+
+deadline=$((SECONDS + window_timeout))
+while [[ "$(window_count)" -eq 0 ]]; do
+	if ! command_is_running; then
+		status=0
+		wait "$command_pid" || status=$?
+		note "the command exited with status $status before it showed a window"
+		session_failed=true
+		[[ "$status" -ne 0 ]] && exit "$status"
+		exit 1
+	fi
+	if ((SECONDS >= deadline)); then
+		note "no window appeared within $window_timeout seconds (raise --window-timeout if the program is just slow)"
+		session_failed=true
+		exit 1
+	fi
+	sleep 0.1
+done
+sleep "$settle_seconds"
+
+capture_status=0
+if [[ "$wants_capture" == true ]]; then
+	if ! run_captures; then
+		capture_status=1
+		session_failed=true
+	fi
+fi
+
+if [[ "$keep_running" == true ]]; then
+	echo "headless-run: session $session_dir"
+	status=0
+	wait "$command_pid" || status=$?
+	note "the command exited with status $status; ending the session"
+	[[ "$capture_status" -ne 0 ]] && exit "$capture_status"
+	exit "$status"
+fi
+
+exit "$capture_status"
