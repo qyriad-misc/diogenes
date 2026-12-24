@@ -14,6 +14,12 @@ definition. Rationale: the KDE apps this app sits beside (Dolphin, Ark, Kate)
 are QtWidgets/KXmlGui, and their user-configurable toolbars and shortcuts,
 command bar, and menu structure *are* the KDE idiom.
 
+## Input from the project owner (2026-12-24)
+Asked which they consider the KDE-assed ideal, the owner (a daily Plasma
+user) answered: "For KDE, we think of Ark and Dolphin, primarily." This is
+evidence about what the target *is*, not a ruling on how to build it; the
+binding strategy and the tolerated amount of C++ remain fully open.
+
 ## Alternatives the opposition may champion
 - **QML + Kirigami**, with the QML *generated* from the central definition and
   Rust exposed through cxx-qt (models as QAbstractItemModel subclasses): no

@@ -11,6 +11,12 @@ automation object model and shell integration. Rationale: WinUI is what
 "a current first-party Windows 11 app" means in 2026, and building the tree in
 code is what a runtime realiser does anyway.
 
+## Input from the project owner (2026-12-24)
+The owner has no Windows machine in regular use (a dual-boot exists but is
+rarely booted). Verification of the Windows frontend will therefore lean on
+hosted CI runners far more than on a person looking at it; weigh routes by
+how well they can be verified that way.
+
 ## Alternatives the opposition may champion
 - **Win32 + common controls**, modernised (dark mode, Mica via DWM, per-monitor
   DPI): ships in the OS, excellent Rust bindings, what 7-Zip/NanaZip-style

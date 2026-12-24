@@ -1,6 +1,10 @@
 # Vision
 
-> Working name: **Diogenes** (provisional; the name is the project owner's call).
+> **Diogenes**: a genus of hermit crab — a crab that lives in whatever shell
+> the local shore provides — named for the philosopher who lived in a storage
+> jar and who answered a checklist definition of "man" with a plucked chicken.
+> *Behold: a native GUI toolkit.*
+>
 > This file is the *why*. Read it before doing anything in this repository.
 > Decisions that follow from it live in `docs/decisions/`; the evidence they
 > rest on lives in `docs/research/`.
