@@ -1,0 +1,103 @@
+# Runs the macOS spikes that decision 0006 says gate further work (S1-S3).
+#
+# The development sandbox is Linux and cannot run macOS, so this hosted
+# runner is where the spike apps are built, launched and looked at. Every
+# run uploads its evidence (screenshots, accessibility dumps, logs, the
+# built bundles) as one artifact; what was learned from the runs is written
+# up in docs/research/macos-spikes.md.
+#
+# Manual only: it answers questions, it does not gate changes. The
+# repository is private and macOS minutes are billed at a multiple, so one
+# job builds once and runs the chosen spikes one after another.
+name: spike-macos
+on:
+  workflow_dispatch:
+    inputs:
+      spike:
+        description: "Which spikes to run: all, or any of s1 s2 s3 (space-separated)"
+        required: true
+        default: all
+        type: string
+
+jobs:
+  spike:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: spikes/macos
+    env:
+      SPIKE_OUT: ${{ github.workspace }}/spikes/macos/out
+      SPIKE_BUILD: ${{ github.workspace }}/spikes/macos/build
+      CARGO_TERM_COLOR: never
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache cargo registry and the spike build tree
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            spikes/macos/target
+          key: spike-macos-${{ runner.arch }}-${{ hashFiles('rust-toolchain.toml', 'spikes/macos/Cargo.lock') }}
+
+      - name: What this machine is
+        run: |
+          mkdir -p "$SPIKE_OUT"
+          {
+            sw_vers
+            uname -m
+            xcodebuild -version
+            echo "SDK $(xcrun --show-sdk-version)"
+            swift --version 2>&1
+            rustc --version
+            cargo --version
+            echo "csrutil: $(csrutil status 2>&1)"
+            echo "launchctl managername: $(launchctl managername)"
+            echo "NSQuitAlwaysKeepsWindows (global): $(defaults read -g NSQuitAlwaysKeepsWindows 2>&1 | tail -n 1)"
+            echo "bash: $BASH_VERSION; /bin/bash: $(/bin/bash -c 'echo $BASH_VERSION')"
+            system_profiler SPDisplaysDataType 2>/dev/null | grep -E "Resolution|Chipset|Display Type" || true
+          } | tee "$SPIKE_OUT/machine.txt"
+          screencapture -x "$SPIKE_OUT/desktop-before.png" || true
+
+      - name: S1 build
+        if: ${{ !cancelled() && (inputs.spike == 'all' || contains(inputs.spike, 's1')) }}
+        run: scripts/build.sh s1
+      - name: S1 run (the NSDocument shell)
+        if: ${{ !cancelled() && (inputs.spike == 'all' || contains(inputs.spike, 's1')) }}
+        timeout-minutes: 12
+        run: scripts/s1.sh
+
+      - name: S2 build
+        if: ${{ !cancelled() && (inputs.spike == 'all' || contains(inputs.spike, 's2')) }}
+        run: scripts/build.sh s2
+      - name: S2 run (Cocoa Scripting)
+        if: ${{ !cancelled() && (inputs.spike == 'all' || contains(inputs.spike, 's2')) }}
+        timeout-minutes: 12
+        run: scripts/s2.sh
+
+      - name: S3 build
+        if: ${{ !cancelled() && (inputs.spike == 'all' || contains(inputs.spike, 's3')) }}
+        run: scripts/build.sh s3
+      - name: S3 run (App Intents)
+        if: ${{ !cancelled() && (inputs.spike == 'all' || contains(inputs.spike, 's3')) }}
+        timeout-minutes: 8
+        run: scripts/s3.sh
+
+      - name: Pack the built bundles
+        if: ${{ always() }}
+        run: |
+          screencapture -x "$SPIKE_OUT/desktop-after.png" || true
+          if ls "$SPIKE_BUILD"/*.app > /dev/null 2>&1; then
+            (cd "$SPIKE_BUILD" && tar czf "$SPIKE_OUT/bundles.tgz" *.app)
+          fi
+          [ -d "$SPIKE_BUILD/s3" ] && mkdir -p "$SPIKE_OUT/s3/build" && cp "$SPIKE_BUILD"/s3/*.txt "$SPIKE_BUILD"/s3/*.log "$SPIKE_OUT/s3/build/" 2>/dev/null
+          du -sh "$SPIKE_OUT" || true
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: spike-macos-evidence
+          path: spikes/macos/out
+          retention-days: 14

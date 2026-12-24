@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE dictionary SYSTEM "file://localhost/System/Library/DTDs/sdef.dtd">
+<!--
+  Written by hand for spike S2; in the product this file is generated from
+  the central automation model (decision 0006 D5.1).
+
+  The Standard Suite is NOT pulled in by XInclude of CocoaStandard.sdef:
+  that file binds "document" to NSDocument, and D5.2 wants "document" to be
+  our own class so that documents without a file are scriptable too. So the
+  standard terms and codes that are used are restated here.
+
+  Four-character codes: Apple reserves codes made only of lower-case letters
+  and spaces. Standard things reuse Apple's codes; ours carry capitals.
+-->
+<dictionary title="Diogenes Spike S2 Terminology">
+
+	<suite name="Standard Suite" code="????" description="Common classes and commands for all applications.">
+
+		<command name="count" code="corecnte" description="Return the number of elements of a particular class within an object.">
+			<cocoa class="NSCountCommand"/>
+			<direct-parameter type="specifier" description="The objects to be counted."/>
+			<parameter name="each" code="kocl" type="type" optional="yes" description="The class of objects to be counted." hidden="yes">
+				<cocoa key="ObjectClass"/>
+			</parameter>
+			<result type="integer" description="The count."/>
+		</command>
+
+		<command name="exists" code="coredoex" description="Verify that an object exists.">
+			<cocoa class="NSExistsCommand"/>
+			<direct-parameter type="any" description="The object(s) to check."/>
+			<result type="boolean" description="Did the object(s) exist?"/>
+		</command>
+
+		<command name="quit" code="aevtquit" description="Quit the application.">
+			<cocoa class="NSQuitCommand"/>
+		</command>
+
+		<class name="application" code="capp" description="The application's top-level scripting object.">
+			<cocoa class="NSApplication"/>
+			<property name="name" code="pnam" type="text" access="r" description="The name of the application."/>
+			<property name="frontmost" code="pisf" type="boolean" access="r" description="Is this the active application?">
+				<cocoa key="isActive"/>
+			</property>
+			<property name="version" code="vers" type="text" access="r" description="The version number of the application."/>
+			<!-- Served by the app delegate from the store, not by NSDocumentController. -->
+			<element type="document">
+				<cocoa key="scriptDocuments"/>
+			</element>
+			<responds-to command="quit">
+				<cocoa method="handleQuitScriptCommand:"/>
+			</responds-to>
+		</class>
+
+		<class name="document" code="docu" description="An open archive." plural="documents">
+			<cocoa class="DiogenesSpikeScriptDocument"/>
+			<property name="name" code="pnam" type="text" access="r" description="Its name."/>
+			<property name="id" code="ID  " type="text" access="r" description="The unique identifier of the document.">
+				<cocoa key="uniqueID"/>
+			</property>
+			<property name="entry count" code="DgEc" type="integer" access="r" description="How many entries the archive has.">
+				<cocoa key="entryCount"/>
+			</property>
+			<element type="entry">
+				<cocoa key="entries"/>
+			</element>
+		</class>
+
+	</suite>
+
+	<suite name="Diogenes Suite" code="DgNs" description="Archives and what can be done with them.">
+
+		<class name="entry" code="DgEn" description="A file or folder inside an archive." plural="entries">
+			<cocoa class="DiogenesSpikeScriptEntry"/>
+			<property name="name" code="pnam" type="text" access="r" description="Its path inside the archive."/>
+			<property name="id" code="ID  " type="text" access="r" description="The unique identifier of the entry within its document.">
+				<cocoa key="uniqueID"/>
+			</property>
+			<property name="size" code="DgSz" type="integer" access="r" description="Its uncompressed size in bytes."/>
+		</class>
+
+		<command name="test archive" code="DgNsTest" description="Test an archive for damage. Starts a job and answers when it ends.">
+			<cocoa class="DiogenesSpikeScriptCommand"/>
+			<direct-parameter type="document" description="The archive to test."/>
+			<result type="text" description="What the test found."/>
+		</command>
+
+		<command name="count matching" code="DgNsCntM" description="Count the entries whose name ends with some text.">
+			<cocoa class="DiogenesSpikeScriptCommand"/>
+			<direct-parameter type="document" description="The archive to look in."/>
+			<parameter name="suffix" code="DgSx" type="text" description="The text an entry's name must end with.">
+				<cocoa key="suffix"/>
+			</parameter>
+			<result type="integer" description="How many entries matched."/>
+		</command>
+
+		<command name="fail deliberately" code="DgNsFail" description="Always fails, to show what a script sees when a request is refused.">
+			<cocoa class="DiogenesSpikeScriptCommand"/>
+			<result type="text"/>
+		</command>
+
+	</suite>
+
+</dictionary>
