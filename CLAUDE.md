@@ -1,8 +1,10 @@
 # Working in this repository
 
 **Read `VISION.md` first.** It is short, and everything here assumes it.
+Then read `ARCHITECTURE.md`, the map of what was decided and how the crates
+fit together, and find your work in `docs/roadmap.md`.
 Then read whichever of `docs/decisions/*.md` touch the area you are working
-in: those decisions were litigated (advocate for, advocate against, neutral
+in (including each record's appended "Amendments"): those decisions were litigated (advocate for, advocate against, neutral
 judge) and are not to be silently contradicted. If you think one is wrong,
 say so explicitly and say why; do not quietly route around it.
 
