@@ -543,3 +543,101 @@ Of the ***against* brief**, where it was not adopted:
 - The accessibility-dump comparison of open item 1 needs per-control special cases on two
   platforms. The "oracle" argument for this ruling is then weaker than claimed and the
   cost comparison with run-time resolution should be redone.
+
+## Amendments
+
+Appended 2026-12-24 by the consolidation pass, the first reading of 0001–0009 together.
+Nothing above this heading was changed. Each item says what changed and names the ruling
+and section that changed it. Items under "Provisional" are **not rulings**: they are what
+`ARCHITECTURE.md` adopts so that work is not blocked, under the same identifier there.
+
+### By later rulings
+
+1. **D1.1, the `AppDefinition` listing.** The fields sketched here ("observables, settings,
+   collections, scenes, prompts, verbs") are superseded by the full struct in 0002 D1.
+   There is no `prompts` and no `verbs` field: prompts are derived or are `questions`
+   (0002 D7), and verbs are the operations whose `scripting` is `Scripted` (0002 D2.4).
+2. **D1.1, well-formedness.** `assert_well_formed` is extended, and the same checks also
+   exist as `AppDefinition::problems()` with full diagnostics, run by `xtask plan --check`
+   (0002 D10.5).
+3. **D2.1, identifier families.** The list is closed by 0002 D1: `ActionId`, `OperationId`,
+   `ParamId`, `ActionGroupId`, `SceneId`, `PartId`, `CollectionId`, `ColumnId`,
+   `FactSheetId`, `FactId`, `QuestionId`, `ChoiceId`, `DocumentKindId`, `SettingsPageId`,
+   `PhraseKey`, plus the typed handles `Observable<T>` and `Setting<T>`. The app owns a
+   `closed_keys!` enum for actions, operations, questions and choices; other families may
+   be plain consts.
+4. **D2.2, where the exhaustive *handling* match is.** It moves from the app's action enum
+   to the app's **operation** enum (0002 "Consequences", 0001 (b); 0002 D7.2). Store
+   library code turns `Intent::ActionInvoked` into gather, consequence and an operation
+   call; `update` matches `ArchiverOperation::from_id(..)` exhaustively. The sample line
+   `match ArchiverAction::from_id(action) { … }` in D2.2 is therefore no longer what
+   `update` does. Actions keep the exhaustive *declaring* match of D2.1.
+5. **D3.4, commands.** `--explain <platform> <wire-id>` accepts an id of any family
+   (0002 D10.1). `--report` also counts parts planned `NotRealisedHere` and plan items
+   with no action behind them (0002 D10.3). `xtask package` running `plan --check` first
+   is the `CheckPlans` build step (0009 D6, "Consequences", 0001).
+6. **D3.6, conformance properties.** This record's five stand (0002 D10.4 calls them
+   "0001's five"; read C1–C5 in the order D3.6 lists them). 0002 D10.4 adds C6–C12.
+   0005 D5.5 adds three for Windows only (every offered action is in `classic_menu_bar`;
+   standard editing chords have `yields_to_text_input`; no shared chord, and no shared
+   access key within one surface).
+7. **D4.1, realiser entry points.** `realise_kde` is as written here (0004 D5).
+   `realise_windows` takes a fourth parameter `options: WindowsRealiseOptions` and returns
+   `Result<WindowsRealisedApp, WindowsRuntimeProblem>` (0005 D5.3), as D4.1 allows.
+8. **D4.4, the hint types.** `Importance`, `SemanticGroup` and `ActionConsequence` were
+   placeholders. The list is 0002 D9. There is no importance on an action: prominence is
+   stated per context as `ActionRelevance { action, prominence }` (0002 D4.1).
+9. **D5.2, what an override names.** `<P>Override { action: ActionId, … }` becomes
+   `<P>Override { subject: DeclaredRef, … }`, where `DeclaredRef` is
+   `Action | Operation | Param | Group | Scene | Part | Question | Setting`
+   (0002 "Consequences", 0001 (a); 0002 D10.2).
+10. **D5, layer 4, and where collection adapters live.** The stock collection adapter of
+    each platform is app-independent and lives in that platform's realiser crate; what the
+    binary crate may hand in is a *different* one, through a slot (0005 D5.4, which records
+    how this record's D5.4 and 0003 D9 are read together; 0004 D5.2 places
+    `KdeCollectionAdapter` in `diogenes-realise-kde` likewise). The centrally declared slot
+    for a hand-written region is `HandWrittenPart`; a platform on which one is offered and
+    no code is registered fails at start-up, naming the part (0002 D5, D5.5).
+11. **D6.1, each frontend's artifact list.** KDE: the `.rc`, the D-Bus introspection XML
+    for the designed interface, `.desktop`, metainfo (0004 D1.3, D5.5, "Consequences").
+    Windows: identity manifest extensions, App Actions definition, registry verbs, the
+    automation DISPID table (0005 D9). macOS: as listed here. The reg-free WinRT class
+    list is *not* a plan artifact; it is checked-in data written by
+    `xtask stage-winappsdk --write` (0009 "Consequences", 0005).
+12. **D6.4, the KDE `.rc`.** The conditional in "Consequences" ("If the ruling is
+    QML/Kirigami instead … the `.rc` clause is void") did not fire: 0004 D1 rules
+    QtWidgets + KXmlGui, so D6.4 stands. Two details are narrowed by 0004: the file is
+    loaded by passing its **relative** name to `setupGUI` (0004 D1.3), and "or a Qt
+    resource" is not available on KDE, because no Qt host tool runs in the build
+    (0004 D2.2). The emitter must not place actions that `ui_standards.rc` already places
+    (0004 "Consequences").
+13. **D7, names and enforcement.** Every name is final (0009 D4). Locations:
+    `crates/diogenes-*` for the library; `apps/archiver/definition` and
+    `apps/archiver/idiom` for `archiver-definition` and `archiver-idiom`; `plans/` at the
+    repository root for `archiver-plans`; `xtask/`. "per-platform binary" is
+    `archiver-<platform>` in `apps/archiver/<platform>/`, whose Cargo bin target is named
+    `archiver-<platform>` and is installed as `diogenes` at staging (0009 D4.1–D4.2).
+    One app crate is added to the table: `archiver-core` (this app's state, `update`,
+    effect wiring; 0009 D4). The rules of D7 and the bans of D4.4 are enforced by
+    `cargo xtask layout --check` from `cargo metadata` and per-crate
+    `[package.metadata.diogenes]` (0009 D4.4); D4.4's own mechanism is kept, not
+    substituted.
+14. **"Consequences", Decision 0006.** Both points of contact are recorded in 0006's
+    amendments; nothing changes here.
+15. **Deferred 3 (labels and translation)** is answered for v1 by 0002 D8 (English only;
+    the catalogue is `AppDefinition::phrases`; `render_label` is the one shared function).
+    **Deferred 5 (committed binaries)** is answered by 0009 D12.1.
+
+### Provisional, pending a ruling
+
+- **G2.** 0002 uses `SettingId` and `ObservableId` without listing them among the
+  families of item 3. They are treated as wire-id families.
+- **G5.** `DeclaredRef` (item 9) and `render_label` (item 15) have no ruled crate.
+  Provisionally `diogenes-ui-model` and `diogenes-plan`.
+- **C6.** How store library code reaches the app's `update` (item 4) has no ruled
+  signature.
+
+### Owed to research
+
+`docs/research/kde.md` §1.2 has not yet been given the three details this record asked for
+(strict `>`, start at 1, user toolbars replace shipped ones).

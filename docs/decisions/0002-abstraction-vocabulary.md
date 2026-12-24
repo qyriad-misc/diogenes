@@ -788,3 +788,58 @@ Each with what settles it and what to do until then.
 - An author asks "what will this do?" and the honest answer is "regenerate and read four
   files" more often than the plan diff answers it unasked: reconsider the thicker model
   for the surfaces concerned.
+
+## Amendments
+
+Appended 2026-12-24 by the consolidation pass, the first reading of 0001–0009 together.
+Nothing above this heading was changed. Each item says what changed and names the ruling
+and section that changed it. Items under "Provisional" are **not rulings**: they are what
+`ARCHITECTURE.md` adopts so that work is not blocked, under the same identifier there.
+
+### By later rulings
+
+1. **Names.** `diogenes-ui-model` and `diogenes-ui-hints` are final, and no crate is added
+   for the vocabulary. `PromptQuestion`, `PromptAnswer` and `ParamValue` live in
+   `diogenes-store` (0009 D4; this record's "Consequences", Motion 09).
+2. **Conformance.** 0005 D5.5 adds three Windows-only properties beside C1–C12.
+3. **Settings on KDE.** No `.kcfg` and no `.ui` exist (0004 D2.2), so everything a
+   `KConfigSkeleton` item needs (group, key, type, default) must be derivable from the
+   settings declarations, and every dialog is built from plan data (0004 "Consequences",
+   0002; 0004 D5.6). No vocabulary change follows: group and key are `KdePlan` content
+   derived from the declared ids.
+4. **The intents 0006 left to this motion to name.** 0006 D1.3 said this motion "names
+   them finally". This record named none, so `Intent::OpenRequested`,
+   `Intent::CloseRequested`, `Intent::QuitRequested` and `Message::DocumentFile` stand as
+   0006 wrote them, and `DocumentLocation` gained no variant here.
+5. **Deferred 7 (a Windows menu bar)** is unchanged: 0005 D5.1 holds.
+
+### Requests this record made, and where they are recorded
+
+- The two amendments asked of 0001 (overrides name any declared thing; the exhaustive
+  handling match is on operations): 0001 "Amendments" items 9 and 4.
+- The additions asked of 0003 (`Intent::LocationRequested`, `Intent::OperationRequested`,
+  the prompt types, the action-to-operation plumbing): 0003 "Amendments".
+- What `WindowsPlan` must additionally say: 0005 "Amendments".
+- The deferral of 0007's "backends" page (Deferred 8): 0007 "Amendments".
+
+### Provisional, pending a ruling
+
+- **G2.** `SettingId` (D2 `ParamDefault::FromSetting`, D6 `SettingDeclaration::id`) and
+  `ObservableId` (D5 `HandWrittenPart::reads`) are used but are not in D1's list of
+  identifier families. They are treated as wire-id families: the erased ids under
+  `Setting<T>` and `Observable<T>` (0001 D2.3).
+- **G3.** Types this record names without giving a shape (`ObservableDeclaration`,
+  `ParamConstant`, `ContentTypeDeclaration`, `AppIdentityDeclaration`,
+  `AutomationDeclaration`, `NounPhrase`, `TextRule`, `ShortcutKey`, `PhraseArguments`,
+  `CellValueType`, `ColumnSort`, `DragOutDeclaration`, `DropInDeclaration`) get the
+  smallest shape their one-line description allows when the seam types land, each marked
+  as not fixed by a ruling.
+- **C6.** D7.2's "the app's operation handler" has no ruled signature.
+- **C7.** D7.5's `Intent::OperationRequested` and 0006 D1.3's `Intent::OpenRequested`
+  can both carry "open this, asked by automation".
+
+### Owed to research
+
+`docs/research/kde.md` §1.3 (Ark's Archive / File(=entry) menu bar; the info panel's
+fallback) and `docs/research/gnome.md` §1.2 (the "intensive content management" condition)
+have not yet been updated as this record asked.

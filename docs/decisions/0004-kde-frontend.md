@@ -581,3 +581,77 @@ Xvfb with the three KDE variables; `dbus-run-session`.
 - Dolphin or Ark ports to QtQuick, or Kirigami issue 81's toolbar and recent-files boxes
   are ticked: reopen D1.
 - KDE or Qt ships maintained Rust bindings that cover KXmlGui and QtWidgets: reopen D2.
+
+## Amendments
+
+Appended 2026-12-24 by the consolidation pass, the first reading of 0001–0009 together.
+Nothing above this heading was changed. Each item says what changed and names the ruling
+and section that changed it. Items under "Provisional" are **not rulings**: they are what
+`ARCHITECTURE.md` adopts so that work is not blocked, under the same identifier there.
+
+### By later rulings
+
+1. **D2.3, the binary crate is respelled.** `crates/diogenes-kde/` ("binary: composition
+   root") is `archiver-kde`, in `apps/archiver/kde/`. Its Cargo bin target is named
+   `archiver-kde` and `xtask stage` installs it as `bin/diogenes` (0009 D4.1–D4.2). The
+   other four names in D2.3 (`diogenes-kde-qt6c-sys`, `diogenes-kde-toolkit`,
+   `diogenes-realise-kde`, `diogenes-kde-gallery`) are final and stay under `crates/`.
+2. **D1.3, the staging path is respelled.** `target/kde-stage/share/kxmlgui5/<component>/`
+   is `target/stage/<target>/share/kxmlgui5/<component>/` (0009 D7.1). `cargo xtask stage
+   kde`, with a platform where a target is expected, means this host's development target
+   for KDE: `kde-nix-<arch>` inside the dev shell, otherwise a synthesised host target;
+   the command prints which (0009 D5.2).
+3. **D6, discovery when `xtask` drives.** `xtask` writes the `DIOGENES_KDE_SDK` manifest
+   from the target description (the Nix shell may also); the probe order is unchanged, and
+   a bare `cargo build` still probes, loudly, and is stamped a host build
+   (0009 D2, "Consequences", 0004).
+4. **D3, two additions to `diogenes-kde-toolkit`.** It must reference `qt_version_tag` on
+   its initialisation path (rustc's `--gc-sections` otherwise drops Qt's version
+   requirement from the binary), and at start-up it must compare the Qt and KF versions it
+   was built against (from `BuildProvenance`) with the running ones and report a mismatch
+   in words before any other Qt call (0009 "Consequences", 0004; 0009 "What was checked").
+5. **D6 and Deferred 6, the floor.** The experiment must include `org.kde.Sdk//6.11`
+   (Qt 6.11, KF 6.33): the provisional floor of Qt 6.12 excludes every KDE runtime on
+   Flathub today. Under 0009 D5.3 the floor of a Linux platform is the `[runtime]` of its
+   `-flatpak` target, "subject to 0004 Deferred 6"; until 0009 Deferred 2 has run, this
+   record's provisional floor (Qt 6.12, KF 6.33) stands and the `kde-flatpak-x86_64`
+   target is `Claimed`.
+6. **"Consequences", Motion 09: a prebuilt `.so` per architecture.** No (0009 D12.3).
+7. **D2.8, who enables `core` alone.** The worker `diogenes-job` has exactly one Cargo
+   feature, `kde-kio-archive`; it pulls in `diogenes-backend-kde-kio-archive`, which links
+   this `-sys` crate with `core` only. One Cargo invocation per product binary keeps `gui`
+   out of the worker, and the linked closure is checked on the artefact
+   (0009 D4.3, D7.2, D7.4).
+8. **The new `xtask` subcommands** (`kde-vendor --check`, `kde-bindings --check`,
+   `kde-check`) are part of `cargo xtask check` (0009 D8).
+9. **D5.4 refines 0008 §6** (the sleep inhibitor on KDE); recorded in 0008's amendments.
+   **D5.3 replaces a sentence of 0003**; recorded in 0003's amendments.
+
+### Notes from later evidence (not rulings)
+
+- **D7 and Deferred 8, the headless rig.** `docs/research/linux-dev-environment.md` now
+  exists. The session `xtask verify` drives (0009 D1.4) is `tools/headless-run --desktop
+  kde`: sway's headless backend with KWin 6.6 nested in it, so a KDE window gets a real
+  Breeze decoration, with AT-SPI and D-Bus dumps. That supersedes "Xvfb +
+  `QT_QPA_PLATFORM=xcb`" as the default and settles the nested-KWin half of Deferred 8
+  (with an older KWin; the cause of the earlier failure is corrected in `kde.md` §6.1).
+  A real Plasma session remains unverified.
+- **D6, "the probe order should be re-examined when it does [exist]".** Re-examined:
+  §7 of that file found pkg-config insufficient for KF6 (four `KF6*.pc` files; none for
+  KXmlGui or KIO) and CMake's own resolution reliable under Nix. Nothing contradicts D6's
+  order: the manifest probe is first, and the `PkgConfigAndLayout` probe already finds
+  KF6 by directory layout, not by pkg-config. No change.
+
+### Provisional, pending a ruling
+
+- **C8.** D5.4's `KdeJobView` forwards `JobCommand`s. It does so by dispatching an intent,
+  not by holding a `JobHandle`.
+- **G7.** D7's gallery has "its own `AppDefinition` and `KdePlan`"; `xtask plan` is
+  app-specific (0001 D7, 0009 D4), so who resolves the gallery's plan is not ruled.
+- **C5.** The gallery's one job view is the test of whether job vocabulary must be split
+  from archive vocabulary (0009 "Consequences", 0003).
+
+### Owed to research
+
+`docs/research/kde.md` §8, §3.5 and §3.7 have not yet been given this record's findings;
+nor the `qt_version_tag` finding and Flathub runtime counts from 0009.

@@ -698,3 +698,56 @@ Each side lost something; these are the first things to revisit.
 - Flathub's policy on AI-assisted manifests changes, or the owner decides to submit: D9.1.
 - `layout --report` shows the shared fraction falling release over release: the experiment's
   own measure is failing, whatever the build does.
+
+## Consolidation notes
+
+Appended 2026-12-24 by the consolidation pass, the first reading of 0001–0009 together.
+Nothing above this heading was changed. No later ruling amends this record, so this is not
+an "Amendments" section: it records one citation correction, what the respellings touched,
+and what this record's layout rules ran into. Items under "Provisional" are **not
+rulings**: they are what `ARCHITECTURE.md` adopts so that work is not blocked, under the
+same identifier there.
+
+### Corrections of reference
+
+- D4.4 and "Consequences", 0003, give "0003 D5" as the source of the
+  `diogenes-store → diogenes-job-proto` edge and of the store's `JobObserver`. The
+  observer is 0003 **D4.5**; the job types also appear in 0003 D3's `Message`.
+
+### Where each respelling is recorded
+
+`diogenes-kde` → `archiver-kde` and `target/kde-stage` → `target/stage/<target>/`: 0004
+"Amendments" 1–2. `diogenes-macos` → `diogenes-realise-macos` and the Swift paths: 0006
+"Amendments" 1–2. `bundle --require shortcuts` → `package macos-aarch64 --require
+shortcuts`: 0006 "Amendments" 3. `verify-windows` → `verify windows-*`: 0005 "Amendments"
+3. The data crate → `diogenes-archive-model`, and backends as crates: 0007 "Amendments"
+1–2. The final names of 0001 D7, and the added `archiver-core`: 0001 "Amendments" 13.
+
+### Provisional, pending a ruling
+
+- **C1, C2.** With the crates as named in D4, the types as written in 0007 and 0008 form
+  two dependency cycles (`diogenes-archive-model` ↔ `diogenes-job-proto` through
+  `JobWirePath` and `JobArchiveFingerprint`; `diogenes-archive` ↔ `diogenes-job-engine`
+  through `JobStageContext`). Each is broken by declaring the shared type in the lower
+  crate under its ruled name.
+- **C3.** D4.3 has `diogenes-job` take the backends; 0008 §2 has the engine depend on
+  them; neither says how `run_job` receives them, nor how `InProcessJobHost` in the app's
+  process gets the floor.
+- **C4.** D4.4's allow-list has one edge, `diogenes-store → diogenes-job-proto`. For the
+  store to implement `JobObserver` (0003 D4.5) under that list, the trait declaration is
+  treated as living in `diogenes-job-proto`.
+- **C5.** The tension this record surfaced under "Consequences", 0003 (the UI library
+  transitively depends on archive vocabulary) stays as this record left it: on the
+  allow-list, visible in `layout --report`, to be tested by 0004 D7's gallery.
+- **G1.** "The GNOME frontend (not yet ruled)" is still not ruled, and no motion for it
+  exists. The first milestone needs it.
+- **G6.** No crate in D4 is the command-line interface that 0002 D2 and 0005 D8.2 assume.
+- **G8.** D4.4's `layer` is not stated for every crate (the gallery, the Windows
+  automation and shell-extension crates, the `-sys` crates, the archive crates). The
+  assignments `ARCHITECTURE.md` makes are marked there.
+
+### Owed to research
+
+The `qt_version_tag` finding and the Flathub runtime counts (for `kde.md`), and namespaces,
+Flathub reachability and the nixpkgs gnullvm cross examples (for
+`linux-dev-environment.md`), have not yet been written there.

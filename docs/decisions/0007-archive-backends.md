@@ -644,3 +644,77 @@ From the opposition (not adopted):
   worker): D7 and the `NeedsWorkerIsolation` rule follow it.
 - Any platform frontend finds it cannot explain a backend choice in one sentence from
   `BackendResolution`. That is the test the design is meant to pass.
+
+## Amendments
+
+Appended 2026-12-24 by the consolidation pass, the first reading of 0001–0009 together.
+Nothing above this heading was changed. Each item says what changed and names the ruling
+and section that changed it. Items under "Provisional" are **not rulings**: they are what
+`ARCHITECTURE.md` adopts so that work is not blocked, under the same identifier there.
+
+### By later rulings
+
+1. **Names (0009 D4, "Consequences", 0007).** "The data crate" is
+   `diogenes-archive-model` (serde + std). "An archive crate the engine depends on"
+   (traits and resolution) is `diogenes-archive`. Each backend is a **crate**, not a
+   feature, named `diogenes-backend-<id>` with this record's id verbatim (`-rust-zip`,
+   `-rust-tar`, `-libarchive`, `-kde-kio-archive`, `-gnome-autoar`, `-macos-ditto`,
+   `-windows-tar-exe`; `-rust-7z` by the same rule when it is added).
+2. **Which closure links which backend (0009 D4.3).** `diogenes-job` takes the macOS and
+   Windows backends as `cfg(target_os)` dependencies, the `dlopen` backends on every
+   Linux build (this record's per-platform candidate table, not the link, decides whether
+   they are consulted), and has exactly one Cargo feature, `kde-kio-archive`.
+   `diogenes-backend-kde-kio-archive` links `diogenes-kde-qt6c-sys` with its `core`
+   feature only (0004 D2.8).
+3. **Deferred 1 (which codecs join the floor) is settled.** The floor's codecs are pure
+   Rust. A crate that compiles C is admitted when a recorded run shows it building in
+   the Linux → Windows and Linux → macOS rows with no input beyond those targets' pins;
+   until such a record exists, none is (0009 D12.2).
+4. **Targets must account for candidates.** `xtask check` fails when a candidate declared
+   for a platform names a facility that a target of that platform neither `provides` nor
+   lists under `absent_by_decision` with a reason. In particular the GNOME Flatpak target
+   must say whether `gnome-autoar` is bundled as a module or absent by decision: it is
+   not in the GNOME SDK (0009 D5.4, "Consequences", 0007).
+5. **"Consequences", Frontends: the "backends" page.** Not expressible in the vocabulary
+   yet (0002 Deferred 8). Until the decision that designs that page: backend order and
+   enablement are stored settings of type `Text`, reachable through automation and the
+   CLI, and no page shows them. The other things every frontend must show (which backend
+   and why, the passed-over list, delegate terms, name-decoding guesses) are unaffected.
+6. **"Consequences", Motions 01 / 02.** Met in kind: "backend", "backend rule" and "name
+   encoding" are `SettingDeclaration`s and automation properties; a per-job backend
+   override is a `ParamDeclaration` of type `Text(Identifier)` on the scriptable
+   operations, validated against the probe report at run time
+   (0002 "Consequences", 0007).
+7. **Capability reaches the UI as observables.** Per-archive capability (can it be
+   modified, does it carry a comment) is declared `Observable<bool>`s that actions are
+   `enabled` by and notices are `shown_when` (0002 "Consequences", Backends and the UI).
+8. **The corpus and the host-equivalence suite** run under `cargo xtask verify` wherever
+   a target can be launched, including under Wine (0009 "Consequences", 0008).
+9. **The four refinements this record asked of 0008** are recorded in 0008's amendments.
+
+### Notes (not rulings)
+
+- **D8's "M1", "M2", "M3"** are this record's own build order. `docs/roadmap.md` keeps the
+  order and spreads it over its own milestones.
+
+### Provisional, pending a ruling
+
+- **C1.** D2, D3 and D5 put `JobWirePath` and `JobArchiveFingerprint` inside types of the
+  data crate; 0008 §3 declares both in `diogenes-job-proto`; 0009 has
+  `diogenes-job-proto` depend on `diogenes-archive-model`. That is a cycle. The path and
+  fingerprint types (and `EntryIndependence`) are treated as declared in
+  `diogenes-archive-model` under their ruled names and re-exported by
+  `diogenes-job-proto`.
+- **C2.** D3's traits take `&JobStageContext`; 0008 §3 lists `JobStageContext` under
+  `diogenes-job-engine`, which depends on the trait crate. That is a second cycle.
+  `JobStageContext` is treated as declared in `diogenes-archive`, which depends on
+  `diogenes-job-proto` for the data it mentions.
+- **C3.** "Every registered candidate" (D4.7) has no registration mechanism, and 0008's
+  `run_job(spec, link)` has nowhere to receive one.
+- **Where `DestinationApplier` implementations live**, and where the health ledger's
+  storage sits between "the host side" (D4.6) and the store that uses it, are not ruled.
+
+### Owed to research
+
+`docs/research/archive-backends.md` does not exist yet; the fixture table, the `zip`
+crate's duplicate collapse and libarchive's `mac-ext` default belong in it.

@@ -609,3 +609,99 @@ Each with what settles it and what to do until then.
   per-parent permutation span) before reconsidering the threading.
 - Two adapters independently grow the same `EntryId → toolkit object` cache or the same
   focus-carrying code: hoist it into shared code.
+
+## Amendments
+
+Appended 2026-12-24 by the consolidation pass, the first reading of 0001–0009 together.
+Nothing above this heading was changed. Each item says what changed and names the ruling
+and section that changed it. Items under "Provisional" are **not rulings**: they are what
+`ARCHITECTURE.md` adopts so that work is not blocked, under the same identifier there.
+
+### By later rulings
+
+1. **D3, `Intent` gains five variants.**
+   `LocationRequested { collection: CollectionId, parent: Option<EntryId> }` (0002 D5.6);
+   `OperationRequested { operation: OperationId, document: Option<DocumentId>, arguments: Vec<(ParamId, ParamValue)> }`
+   (0002 D7.5: what an automation endpoint sends through `StoreInbox::request`; it raises
+   neither `Gather` nor `Consequence`);
+   `OpenRequested { location, origin: OpenOrigin }`, `CloseRequested { document }` and
+   `QuitRequested` (0006 D1.3).
+2. **D3, `Message` gains one variant.**
+   `DocumentFile { document: DocumentId, event: DocumentFileEvent }` (0006 D1.3). `update`
+   treats the event as a hint and verifies by job (0006 "Consequences").
+3. **D3, the prompt types.** `PromptQuestion` and `PromptAnswer` are defined by 0002 D7
+   and live in this crate, with `ParamValue`.
+4. **D1.2 and D3, what happens to `ActionInvoked`.** Store *library* code looks up the
+   declaration, raises `Gather` if the action asks, raises `Consequence` if the operation
+   is `Destructive` and a person invoked it, then calls the app's operation handler
+   (0002 D7.2). This plumbing falls under `UPDATE_BUDGET`; resolving `CurrentSelection`
+   to data stays off the UI thread, per D1.3 (0002 "Consequences").
+5. **D5, `CollectionSnapshot` gains a prefix search**: (parent, start row, wrap) → row,
+   for `LVN_ODFINDITEM` and for GNOME's and KDE's type-ahead (0005 "Consequences", (e)).
+   0005 gives no complexity; D2.3 still binds it (no O(n) method). How that is met when
+   the sort order is not by name is open; see `ARCHITECTURE.md`, "Known unknowns".
+6. **D5.5, cell values.** `CellValue`'s variants are the ones `CellValueType` names
+   (0002 D1). Fact values are small state (0002 D1).
+7. **D6.2, Windows changes branch.** Windows moves from the first branch (the model side
+   owns selection) to the second (the toolkit owns it; mirror edits into the store and
+   apply `selections_set_by_store` back), as for Qt and AppKit (0005 "Consequences", (b)).
+8. **D9, the Windows column of the choreography table is replaced** by the table in
+   0005 D4 (0005 "Consequences", (a)). The adapter is over comctl32's virtual list-view,
+   behind `WindowsCollectionSurface`. "On Windows, wanting `ISelectionInfo` means
+   `ListView`" stands and matters only under 0005's F1 or graduation ((d)).
+9. **Deferred 5 is superseded.** There is no WinUI collection source in v1; Windows
+   presents folder-at-a-time (0005 "Consequences", (c)).
+10. **"Corrections to the briefs", the KDE waker.** "The KDE waker must pass
+    `Qt::QueuedConnection`" is replaced: that functor overload is not in the generated
+    ABI, and `QCoreApplication::postEvent` to a plain `QObject` with an overridden
+    `event()` is ruled to satisfy D4 (0004 D5.3). The requirement itself (never inline,
+    from any thread) is unchanged.
+11. **D9, the wakers and adapters as ruled by the frontends.** KDE: `internalId()` is
+    `EntryId + 1`; selection edits are read as ranges through supplement entry S2
+    (0004 D5.2, D4). Windows: the waker is `PostMessageW` to a message-only window, a
+    *window* message so that it survives modal loops (0005 D2). macOS: file-presenter
+    callbacks post from other threads through `StoreInbox` only (0006 D3).
+12. **Deferred 4 (KDE sort with a large partial selection).** To be run with a real
+    fragmented `QItemSelectionModel` selection; about 0.8 µs per persistent index is
+    inside Qt whatever the binding, so the remedy (clear, permute, re-apply) is likely to
+    be needed (0004 "Consequences", 0003).
+13. **D8 and start-up.** The store exposes a synchronous "document for this location"
+    read, and the `StoreInbox` exists before the platform run loop starts
+    (0006 "Consequences"; 0006 D4, row 1; D6.3).
+14. **From backends (0007 "Consequences", 0003; 0007 D5).** `EntryTable` maps
+    `EntryId → EntryRef`. `JobEntryBatch` is `Vec<EntryRecord>`. The store keeps
+    `ArchiveSessionFacts`, the listing seal and the last `BackendResolution` per document
+    as small state that enablement predicates read. It owns the *use* of the health
+    ledger (building exclusions; re-requesting a `List` after a worker death). Contiguous
+    selections become `EntrySelection::OrdinalRanges`; anything that may be handed off
+    must be `Refs`. Hiding companion entries is a derived presentation, per platform.
+15. **Names and layout (0009 D4, "Consequences", 0003).** The crate is `diogenes-store`,
+    layer `store`, in `default-members`; the scale test runs in a bare `cargo test`. This
+    app's state, `update` and effect wiring are in `archiver-core`. The dependency
+    `diogenes-store → diogenes-job-proto` is on `layout --check`'s allow-list with its
+    reason. (0009 cites the source of that edge as "0003 D5"; it is D4.5 and D3.)
+
+### Provisional, pending a ruling
+
+- **C4.** D4.5 has this crate provide the one `JobObserver`; 0008 §3 declares that trait
+  in `diogenes-job-host`; 0009 D4.4 allows this crate to depend only on
+  `diogenes-job-proto`. The trait declaration is treated as living in
+  `diogenes-job-proto`.
+- **C5.** Through `diogenes-job-proto` this crate, and so every realiser, depends on
+  archive vocabulary (0009 "Consequences", 0003). Kept, on the allow-list, until the KDE
+  gallery's job view shows whether a split is needed.
+- **C6.** The signature by which this crate calls the app's `update` is not ruled.
+- **C7.** `OpenRequested` and `OperationRequested` overlap for an automation "open".
+- **C8.** 0008 §6 has realisers attach job facilities to a `JobHandle`; D1.3 routes
+  commands through `Effect::CommandJob` and 0009 D4.4 keeps realisers off
+  `diogenes-job-host`. An intent carrying a `JobCommand` is added provisionally.
+- **G3, G4.** `DocumentId`, `PromptId`, `ActionContext`, `JobRequest`,
+  `DerivationRequest`, `ReplySlot` and `PendingOutcome` are named here without a shape.
+  0006 D1.2's `DocumentLocation`, `OpenDisposition`, `OpenOrigin` and `DocumentFileEvent`
+  are placed in this crate (they name `EntryId`, `DocumentId` and `PathBuf`);
+  `DocumentCommitPolicy` is placed in `diogenes-ui-model` (0002 D1 uses it in const data).
+
+### Owed to research
+
+The facts under "What was checked" have not yet been written into `docs/research/`
+(item views; main-loop wakers), as this record asked.

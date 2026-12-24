@@ -632,3 +632,87 @@ mentions" a journal. The motion did not; the proposition's brief did.
   appear on the wire): KIO's 1616 ms is what that looks like.
 - The two hosts diverge in the equivalence suite more than once: one of them
   is carrying behaviour the engine should own.
+
+## Amendments
+
+Appended 2026-12-24 by the consolidation pass, the first reading of 0001–0009 together.
+Nothing above this heading was changed. Each item says what changed and names the ruling
+and section that changed it. Items under "Provisional" are **not rulings**: they are what
+`ARCHITECTURE.md` adopts so that work is not blocked, under the same identifier there.
+
+### By later rulings
+
+1. **§2, names.** `diogenes-job-proto`, `diogenes-job-engine`, `diogenes-job-host` and
+   `diogenes-job` are final (0009 D4).
+2. **§3, four additive refinements (0007 "Consequences", 0008).**
+   (1) `JobKind` gains `ProbeBackends` (0007 D4.7).
+   (2) `JobEvent::Planned` gains `resolution: BackendResolution`; `backend: BackendId`
+   stays and names the chosen candidate.
+   (3) `JobPlanFacts.independence` is taken from `ArchiveSessionFacts`, per archive.
+   (4) `JobDiagnostic` gains `BackendAttempting`, `BackendPassedOver`, `BackendHandedOff`,
+   `DelegateTerms`, `DestinationNameChanged` and `ApplierResult`.
+3. **§3–§5, also required of the engine by 0007 "Consequences".** An apply stage between
+   staged write and commit (0007 D6). Vetting of every staged tree, delegates' included,
+   for traversal and symlink escape before commit. `JobStageContext` lets a stage register
+   a child process so that cancel and worker death kill it; this pulls part of Deferred 7
+   forward for subprocess delegates. An optional pre-compression hook on `ArchiveWriter`
+   for §4's Add row (0007 Deferred 4).
+4. **§3, the types this record left to Motion 07.** `BackendChoice` is 0007 D4;
+   `BackendId` is 0007 D2; `EntryPath` is 0007 D6; `JobEntryBatch` is `Vec<EntryRecord>`
+   (0007 D5); "selection as DATA (entry ids / glob set)" is `EntrySelection` (0007 D5);
+   `JobArchiveFingerprint` is a field of `ArchiveListingSeal` (0007 D5).
+5. **§3, the observer and the waker.** "The realiser's UiWaker (motion 03)" is
+   `UiThreadWaker` (0003 "Status", D4). The app's one `JobObserver` is provided by the
+   store and only forwards to `StoreInbox` (0003 D4.5). A `JobSpec` is built off the UI
+   thread from a `JobRequest` before `JobHost::start` (0003 D1.3).
+6. **§6, the sleep inhibitor on KDE.** "Each realiser holds a sleep inhibitor while any
+   job is `Running`" is refined for KDE: the job view is a generated-ABI `KJob` registered
+   with `KIO::getJobTracker()`, which brings `KUiServerV2JobTracker`, KDE's fallback
+   window and sleep inhibition, and the realiser takes **no second** inhibitor unless
+   0004 Deferred 2 shows that tracker does not inhibit (0004 D5.4). A job's destination
+   must be available to the realiser as a URL when the job is attached
+   (0004 "Consequences", 0008).
+7. **§3, `JobEnd` of a committing job** must carry the new archive's modification time,
+   as part of `JobArchiveFingerprint`, so that the macOS shell needs no `stat`
+   (0006 D2.4, "Consequences", 0008). What the core does when a file is moved while a
+   mutating job runs on it is 0006 Deferred 6.
+8. **"Consequences", Motion 09: placement and checks (0009 D7.4, D7.6,
+   "Consequences", 0008).** One worker per target. Its path relative to the executable is
+   an input of the build (`InstallLayout`): `LIBDIR/libexec` for KDE, `libexec` for GNOME,
+   `../Helpers` on macOS, the same directory on Windows; a bare `cargo build` uses "beside
+   the executable"; `DIOGENES_JOB_WORKER` overrides as ruled here. "No GUI toolkit linked"
+   is checked on the artefact by reading its linked closure. The host-equivalence suite
+   runs under `cargo xtask verify` wherever a target can be launched, including Wine.
+9. **§2, the worker's features.** `diogenes-job` has exactly one Cargo feature,
+   `kde-kio-archive`; backends are crates (0009 D4.3).
+10. **Deferred 6 and 0007.** Foreign parsers now run in the worker (0007 D7); the
+    condition this record set for revisiting the sandbox question ("when a C/C++ backend
+    lands") is met when `libarchive` lands.
+
+### Provisional, pending a ruling
+
+- **C1.** `JobWirePath`, `JobWireOsString`, `JobAccessGrant`, `JobArchiveFingerprint` and
+  `EntryIndependence` are named inside 0007's data-crate types, and this crate depends on
+  that one (0009). They are treated as declared in `diogenes-archive-model` under these
+  names and re-exported from `diogenes-job-proto`.
+- **C2.** `JobStageContext` appears in 0007 D3's trait signatures, in the crate the
+  engine depends on. It is treated as declared in `diogenes-archive` and constructed by
+  the engine.
+- **C3.** `run_job(spec, link)` has no way to receive the registered backends, and §2
+  ("engine: proto, archive backends") and 0009 D4.3 ("`diogenes-job` takes the …
+  backends") name different crates as the one that links them. A third parameter
+  carrying the registered candidates is added provisionally.
+- **C4.** `JobObserver` is listed here under `diogenes-job-host`; 0003 D4.5 has
+  `diogenes-store` implement it; 0009 D4.4 lets the store depend only on
+  `diogenes-job-proto`. The trait declaration is treated as living in
+  `diogenes-job-proto`, re-exported by `diogenes-job-host`.
+- **C5.** `diogenes-job-proto` names archive vocabulary, and the store and every realiser
+  depend on it (0009 "Consequences", 0003). Kept until the KDE gallery's job view tests it.
+- **C8.** §6 has realisers attach platform facilities "to a `JobHandle`". Under 0003 D1.3
+  commands are `Effect::CommandJob`, and under 0009 D4.4 a realiser may not depend on
+  `diogenes-job-host`. A platform job facility is treated as a view of job state held by
+  the store, whose cancel and pause dispatch an intent.
+- **§1.3, "both hosts are built in the first milestone".** `docs/roadmap.md` lists a zip
+  through `InProcessJobHost` alone in its M1 and builds the worker host, the wire and the
+  host-equivalence suite in its M2. "The first milestone" is read as the first milestone
+  of the job engine.
