@@ -76,8 +76,12 @@ A scar that lives only in a commit message or a chat transcript is lost.
   a small generic shim or a recorded limitation — not a web view, not a
   custom-drawn widget, not a generic cross-platform toolkit.
 - **Commits** are atomic and explain intent: what changed and why, in the
-  body, not just what. `git add` only the paths you changed (other agents may
-  be working in the tree at the same time; never `git add -A`). End every
+  body, not just what. Other agents work in this tree at the same time and
+  share its index: `git add` only the paths you changed (never `git add -A`),
+  and commit with the paths named (`git commit -F msg -- <paths>`) so that you
+  do not sweep up files someone else has staged. Push with
+  `git push origin main` after committing; if the push is rejected because the
+  remote moved, `git pull --rebase origin main` and push again. End every
   commit message with exactly these two trailer lines:
 
   ```
