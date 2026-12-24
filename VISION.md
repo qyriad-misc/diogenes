@@ -1,9 +1,10 @@
 # Vision
 
 > **Diogenes**: a genus of hermit crab — a crab that lives in whatever shell
-> the local shore provides — named for the philosopher who lived in a storage
-> jar and who answered a checklist definition of "man" with a plucked chicken.
-> *Behold: a native GUI toolkit.*
+> the local shore provides — sharing its name with the philosopher who lived
+> in a storage jar and who answered a checklist definition of "man" with a
+> plucked chicken. *Behold: a native GUI toolkit.*
+> (What is and is not documented about the name: `docs/research/name.md`.)
 >
 > This file is the *why*. Read it before doing anything in this repository.
 > Decisions that follow from it live in `docs/decisions/`; the evidence they
