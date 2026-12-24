@@ -1,0 +1,104 @@
+// What the spikes call in the Windows App SDK. One selection per line; a bare
+// type selects all of its members, and types that only appear in signatures
+// are pulled in as name-only declarations (windows-bindgen 0.104 filter rules).
+//
+// Regenerate with: cargo run -p spike-tools --bin gen-bindings
+
+// --- thread and process bootstrap (decision 0005 D2 step 4) ---
+Microsoft.UI.Dispatching.DispatcherQueueController
+Microsoft.UI.Dispatching.DispatcherQueue
+Microsoft.UI.Dispatching.DispatcherQueueHandler
+Microsoft.UI.Dispatching.DispatcherQueuePriority
+Microsoft.UI.Xaml.Application
+Microsoft.UI.Xaml.IApplicationOverrides
+Microsoft.UI.Xaml.ApplicationTheme
+Microsoft.UI.Xaml.DispatcherShutdownMode
+Microsoft.UI.Xaml.LaunchActivatedEventArgs::{}
+Microsoft.UI.Xaml.UnhandledExceptionEventHandler
+Microsoft.UI.Xaml.UnhandledExceptionEventArgs
+Microsoft.UI.Xaml.Markup.IXamlMetadataProvider
+Microsoft.UI.Xaml.Markup.XamlReader
+Microsoft.UI.Xaml.XamlTypeInfo.XamlControlsXamlMetaDataProvider
+Microsoft.UI.Xaml.Controls.XamlControlsResources
+Microsoft.UI.Xaml.ResourceDictionary
+Microsoft.UI.Xaml.Hosting.WindowsXamlManager
+
+// --- islands ---
+Microsoft.UI.WindowId
+Windows.Foundation.IClosable
+Windows.Graphics.RectInt32
+Windows.Foundation.Size
+Windows.Foundation.Rect
+Windows.Foundation.Point
+Microsoft.UI.Xaml.Hosting.DesktopWindowXamlSource
+Microsoft.UI.Xaml.Hosting.DesktopWindowXamlSourceGotFocusEventArgs
+Microsoft.UI.Xaml.Hosting.DesktopWindowXamlSourceTakeFocusRequestedEventArgs
+Microsoft.UI.Xaml.Hosting.XamlSourceFocusNavigationRequest
+Microsoft.UI.Xaml.Hosting.XamlSourceFocusNavigationResult
+Microsoft.UI.Xaml.Hosting.XamlSourceFocusNavigationReason
+Microsoft.UI.Content.DesktopChildSiteBridge
+Microsoft.UI.Content.DesktopSiteBridge
+Microsoft.UI.Content.ContentSizePolicy
+Microsoft.UI.Content.ContentIsland
+Microsoft.UI.Xaml.Media.SystemBackdrop::{}
+Microsoft.UI.Xaml.Media.MicaBackdrop
+Microsoft.UI.Composition.SystemBackdrops.MicaKind
+
+// --- element tree ---
+Microsoft.UI.Xaml.DependencyObject
+Microsoft.UI.Xaml.UIElement
+Microsoft.UI.Xaml.FrameworkElement
+Microsoft.UI.Xaml.XamlRoot
+Microsoft.UI.Xaml.ElementTheme
+Microsoft.UI.Xaml.FocusState
+Microsoft.UI.Xaml.Visibility
+Microsoft.UI.Xaml.Thickness
+Microsoft.UI.Xaml.ThicknessHelper
+Microsoft.UI.Xaml.HorizontalAlignment
+Microsoft.UI.Xaml.VerticalAlignment
+Microsoft.UI.Xaml.TextWrapping
+Microsoft.UI.Xaml.RoutedEventHandler
+Microsoft.UI.Xaml.RoutedEventArgs
+Microsoft.UI.Xaml.Automation.AutomationProperties
+Microsoft.UI.Xaml.Input.FocusManager
+Microsoft.UI.Xaml.Input.KeyEventHandler
+Microsoft.UI.Xaml.Input.KeyRoutedEventArgs
+Microsoft.UI.Xaml.Input.FocusNavigationDirection
+Microsoft.UI.Xaml.Media.Brush::{}
+Microsoft.UI.Xaml.Media.SolidColorBrush
+
+// --- controls the spikes compose ---
+Microsoft.UI.Xaml.Controls.Control
+Microsoft.UI.Xaml.Controls.ContentControl
+Microsoft.UI.Xaml.Controls.Panel
+Microsoft.UI.Xaml.Controls.UIElementCollection
+Microsoft.UI.Xaml.Controls.Grid
+Microsoft.UI.Xaml.Controls.StackPanel
+Microsoft.UI.Xaml.Controls.Orientation
+Microsoft.UI.Xaml.Controls.Border
+Microsoft.UI.Xaml.Controls.TextBlock
+Microsoft.UI.Xaml.Controls.TextBox
+Microsoft.UI.Xaml.Controls.PasswordBox
+Microsoft.UI.Xaml.Controls.Button
+Microsoft.UI.Xaml.Controls.Primitives.ButtonBase
+Microsoft.UI.Xaml.Controls.CommandBar
+Microsoft.UI.Xaml.Controls.CommandBarDefaultLabelPosition
+Microsoft.UI.Xaml.Controls.CommandBarOverflowButtonVisibility
+Microsoft.UI.Xaml.Controls.ICommandBarElement::{}
+Microsoft.UI.Xaml.Controls.AppBar
+Microsoft.UI.Xaml.Controls.AppBarButton
+Microsoft.UI.Xaml.Controls.AppBarSeparator
+Microsoft.UI.Xaml.Controls.IconElement::{}
+Microsoft.UI.Xaml.Controls.SymbolIcon
+Microsoft.UI.Xaml.Controls.Symbol
+Microsoft.UI.Xaml.Controls.InfoBar
+Microsoft.UI.Xaml.Controls.InfoBarSeverity
+
+// --- exclusions ---
+// The output is one flat module, so a name may be selected from one namespace
+// only. The SDK repeats OS names (Microsoft.UI.Composition.Visual and
+// Windows.UI.Composition.Visual, Microsoft.UI.Dispatching.DispatcherQueue and
+// Windows.System.DispatcherQueue); the OS ones arrive as signature
+// dependencies of interop members the spikes do not call.
+!Windows.UI.Composition
+!Windows.System.DispatcherQueue

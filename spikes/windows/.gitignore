@@ -1,0 +1,5 @@
+/target/
+# Downloaded NuGet packages, extracted metadata and the staged runtime:
+# reproducible with `cargo run -p spike-tools --bin stage-winappsdk`.
+/.winappsdk/
+/out/

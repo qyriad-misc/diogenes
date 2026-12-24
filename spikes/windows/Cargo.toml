@@ -1,0 +1,23 @@
+# Throwaway experiments for decision 0005 (docs/decisions/0005-windows-frontend.md, D11).
+#
+# This is its own workspace on purpose: nothing here is product code, and the
+# `[workspace]` table keeps Cargo from ever attaching these crates to the
+# product workspace above it. See README.md for what each spike asks.
+[workspace]
+resolver = "3"
+members = ["tools", "winui-sys", "spike", "driver"]
+
+[workspace.package]
+edition = "2024"
+publish = false
+license = "MIT OR Apache-2.0"
+
+[workspace.dependencies]
+windows-core = "0.101"
+windows-collections = "0.101"
+windows-future = "0.101"
+windows-numerics = "0.101"
+windows = "0.101"
+
+[profile.release]
+debug = "line-tables-only"
