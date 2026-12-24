@@ -1,0 +1,297 @@
+# callPackage-style: `pkgs.callPackage ./nix/devshell.nix { }`.
+#
+# The Linux development environment for both Linux frontends (GNOME and KDE
+# Plasma are separate platforms; see VISION.md), plus everything needed to run
+# and inspect them without a display: session bus, AT-SPI, headless
+# compositors, screenshot tools. `tools/headless-run` is the consumer of the
+# `DIOGENES_*` variables exported at the bottom.
+#
+# There is no `package.nix` yet. When there is, this function becomes its
+# `passthru.mkDevShell` (with `inputsFrom = [ self ]`), per the usual
+# default.nix / shell.nix / flake.nix trio.
+{
+	lib,
+	mkShell,
+	stdenv,
+	buildEnv,
+	makeFontsConf,
+	runCommand,
+	writeText,
+
+	# Build tools.
+	pkg-config,
+	cmake,
+	ninja,
+	gettext,
+	gdb,
+	rustup,
+
+	# GNOME platform.
+	glib,
+	gtk4,
+	libadwaita,
+	gnome-autoar,
+	libarchive,
+	gsettings-desktop-schemas,
+	adwaita-icon-theme,
+	hicolor-icon-theme,
+	adwaita-fonts,
+	cantarell-fonts,
+	librsvg,
+	gobject-introspection,
+	xdg-desktop-portal,
+	xdg-desktop-portal-gtk,
+
+	# KDE platform.
+	qt6,
+	kdePackages,
+	noto-fonts,
+	noto-fonts-color-emoji,
+	hack-font,
+
+	# Session plumbing and inspection.
+	dbus,
+	at-spi2-core,
+	python3,
+	systemdMinimal,
+
+	# Headless display and capture.
+	sway,
+	labwc,
+	grim,
+	weston,
+	wlr-randr,
+	xorg-server,
+	xwd,
+	xprop,
+	xdotool,
+	imagemagick,
+	mesa,
+}: let
+
+	inherit (qt6)
+		qtbase
+		qtsvg
+		qtwayland
+		qttools
+	;
+
+	inherit (kdePackages)
+		extra-cmake-modules
+		karchive
+		kcolorscheme
+		kcompletion
+		kconfig
+		kconfigwidgets
+		kcoreaddons
+		kcrash
+		kdbusaddons
+		kguiaddons
+		ki18n
+		kiconthemes
+		kio
+		kitemviews
+		kjobwidgets
+		knotifications
+		kservice
+		kwidgetsaddons
+		kwindowsystem
+		kxmlgui
+		solid
+
+		breeze
+		breeze-icons
+		frameworkintegration
+		kdecoration
+		kimageformats
+		kwin
+		plasma-integration
+	;
+
+	/** Libraries the two Linux frontends compile and link against. */
+	gnomeLibs = [
+		glib
+		gtk4
+		libadwaita
+		gnome-autoar
+		libarchive
+		gsettings-desktop-schemas
+	];
+
+	kdeLibs = [
+		qtbase
+		qtsvg
+		qtwayland
+		karchive
+		kcolorscheme
+		kcompletion
+		kconfig
+		kconfigwidgets
+		kcoreaddons
+		kcrash
+		kdbusaddons
+		kguiaddons
+		ki18n
+		kiconthemes
+		kio
+		kitemviews
+		kjobwidgets
+		knotifications
+		kservice
+		kwidgetsaddons
+		kwindowsystem
+		kxmlgui
+		solid
+	];
+
+	/** Things that are never linked but that a real session has installed:
+	themes, icons, platform plugins, the compositor. Without these the
+	toolkits fall back to unstyled defaults, which defeats the purpose of
+	looking at a screenshot.
+	*/
+	gnomeRuntime = [
+		adwaita-icon-theme
+		hicolor-icon-theme
+		librsvg
+		at-spi2-core
+		gobject-introspection
+		# GTK on Wayland takes its desktop settings (titlebar button layout,
+		# fonts, colour scheme) from the Settings portal and from nowhere
+		# else, so a GNOME-looking window needs a portal in the session.
+		# GNOME proper uses xdg-desktop-portal-gnome, which needs a running
+		# gnome-shell; the GTK backend serves the same GSettings keys.
+		xdg-desktop-portal
+		xdg-desktop-portal-gtk
+	];
+
+	kdeRuntime = [
+		breeze
+		breeze-icons
+		frameworkintegration
+		kdecoration
+		kimageformats
+		kwin
+		plasma-integration
+	];
+
+	/** One merged prefix, the way a NixOS system profile merges
+	`/run/current-system/sw`. Every KF6 module lives in its own store path;
+	Qt finds plugins, KDE finds `ui_standards.rc` and colour schemes, GTK
+	finds icon themes, and D-Bus finds service files by searching a small
+	number of prefixes, so they need one.
+	*/
+	runtimePrefix = buildEnv {
+		name = "diogenes-linux-runtime-prefix";
+		paths = map lib.getLib (gnomeLibs ++ kdeLibs)
+			++ map (pkg: pkg.out) (gnomeLibs ++ kdeLibs ++ gnomeRuntime ++ kdeRuntime)
+			++ [ dbus.out ];
+		pathsToLink = [
+			"/share"
+			"/etc/xdg"
+			"/lib/girepository-1.0"
+			"/${qtbase.qtPluginPrefix}"
+			"/${qtbase.qtQmlPrefix}"
+		];
+		ignoreCollisions = true;
+	};
+
+	/** Fonts are pinned per desktop so that screenshots do not depend on what
+	the host happens to have in /usr/share/fonts. GNOME's interface font
+	is Adwaita Sans (Cantarell before GNOME 48); Plasma's is Noto Sans
+	with Hack for monospace.
+	*/
+	fontsConfFor = fonts: makeFontsConf {
+		fontDirectories = fonts;
+	};
+	gnomeFontsConf = fontsConfFor [ adwaita-fonts cantarell-fonts noto-fonts-color-emoji ];
+	kdeFontsConf = fontsConfFor [ noto-fonts hack-font noto-fonts-color-emoji ];
+
+	pythonForInspection = python3.withPackages (pyPkgs: [
+		pyPkgs.pygobject3
+		pyPkgs.pyatspi
+	]);
+
+	/** Only `busctl`: putting all of systemd on PATH would shadow the host's
+	`systemctl` and friends for no benefit.
+	*/
+	busctlOnly = runCommand "busctl-only" { } ''
+		mkdir -p "$out/bin"
+		ln -s ${lib.getExe' systemdMinimal "busctl"} "$out/bin/busctl"
+	'';
+
+in (mkShell.override { inherit stdenv; }) {
+	name = "diogenes-linux-devshell";
+
+	nativeBuildInputs = [
+		pkg-config
+		cmake
+		ninja
+		gettext
+		gdb
+		rustup
+		extra-cmake-modules
+		qttools
+
+		dbus
+		at-spi2-core
+		pythonForInspection
+		busctlOnly
+
+		sway
+		labwc
+		grim
+		weston
+		wlr-randr
+		xorg-server
+		xwd
+		xprop
+		xdotool
+		imagemagick
+		kwin
+	];
+
+	buildInputs = gnomeLibs ++ kdeLibs;
+
+	# This is a shell, not a package: nothing gets wrapped. Applications run
+	# from here find their plugins and data through the environment below.
+	dontWrapQtApps = true;
+
+	env = lib.optionalAttrs stdenv.hostPlatform.isx86_64 {
+		# rustup's rustc links with its bundled rust-lld by default on
+		# x86_64 Linux. That bypasses the Nixpkgs linker wrapper, which is the
+		# thing that records the store paths of GTK, Qt and friends as
+		# RUNPATH; the result links fine and then fails to start with
+		# "libadwaita-1.so.0: cannot open shared object file". Hand linking
+		# back to the wrapped `cc`.
+		#
+		# Scoped to the host triple so that cross targets are unaffected.
+		# Cargo ignores this if RUSTFLAGS is set; then pass the flag there.
+		"CARGO_TARGET_${stdenv.hostPlatform.rust.cargoEnvVarTarget}_RUSTFLAGS" = "-Clinker-features=-lld";
+	} // {
+		DIOGENES_DEVSHELL = "1";
+		DIOGENES_RUNTIME_PREFIX = runtimePrefix;
+		DIOGENES_GNOME_FONTS_CONF = gnomeFontsConf;
+		DIOGENES_KDE_FONTS_CONF = kdeFontsConf;
+		# librsvg's loader cache lists the stock loaders plus SVG, which is
+		# what icon themes need.
+		DIOGENES_GDK_PIXBUF_MODULE_FILE = "${librsvg}/lib/gdk-pixbuf-2.0/2.10.0/loaders.cache";
+		# Nixpkgs' dbus-daemon looks for /etc/dbus-1/session.conf, which only
+		# NixOS generates. The stock one searches XDG_DATA_DIRS for services.
+		DIOGENES_DBUS_SESSION_CONF = "${dbus}/share/dbus-1/session.conf";
+		DIOGENES_AT_SPI_BUS_LAUNCHER = "${at-spi2-core}/libexec/at-spi-bus-launcher";
+		DIOGENES_MESA = mesa;
+		# Qt's own tools (moc, rcc, uic) live in libexec, not bin. CMake finds
+		# them through Qt6CoreTools; this is for humans and for scripts.
+		DIOGENES_QT_LIBEXEC = "${qtbase}/libexec";
+	};
+
+	shellHook = ''
+		# GSETTINGS_SCHEMAS_PATH is filled in by glib's setup hook with the
+		# per-package schema directories that Nixpkgs moves out of share/.
+		export XDG_DATA_DIRS="$DIOGENES_RUNTIME_PREFIX/share''${GSETTINGS_SCHEMAS_PATH:+:$GSETTINGS_SCHEMAS_PATH}''${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}"
+		export XDG_CONFIG_DIRS="$DIOGENES_RUNTIME_PREFIX/etc/xdg''${XDG_CONFIG_DIRS:+:$XDG_CONFIG_DIRS}"
+		export QT_PLUGIN_PATH="$DIOGENES_RUNTIME_PREFIX/${qtbase.qtPluginPrefix}''${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
+		export QML2_IMPORT_PATH="$DIOGENES_RUNTIME_PREFIX/${qtbase.qtQmlPrefix}''${QML2_IMPORT_PATH:+:$QML2_IMPORT_PATH}"
+		export GI_TYPELIB_PATH="$DIOGENES_RUNTIME_PREFIX/lib/girepository-1.0''${GI_TYPELIB_PATH:+:$GI_TYPELIB_PATH}"
+	'';
+}
