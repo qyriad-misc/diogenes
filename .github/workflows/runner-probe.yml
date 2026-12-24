@@ -1,0 +1,61 @@
+# Records what the hosted macOS and Windows runners actually provide.
+#
+# The macOS and Windows frontends cannot be run in the Linux development
+# sandbox, so hosted runners are where they get launched and looked at
+# (decisions 0005 and 0006). Before relying on that, this job writes down the
+# facts the spikes depend on: OS build, toolchains, and whether a GUI session
+# exists that can be screenshotted.
+#
+# Manual only: it exists to answer a question, not to gate changes.
+name: runner-probe
+on:
+  workflow_dispatch:
+
+jobs:
+  macos:
+    runs-on: macos-latest
+    steps:
+      - name: Platform and toolchains
+        run: |
+          sw_vers
+          uname -m
+          xcodebuild -version || true
+          xcrun --show-sdk-version || true
+          swift --version || true
+          rustc --version || true
+          ls /Applications | grep -i xcode || true
+      - name: Is there a GUI session that can be captured?
+        run: |
+          mkdir -p out
+          screencapture -x out/macos-screen.png && sips -g pixelWidth -g pixelHeight out/macos-screen.png || echo "screencapture failed"
+          launchctl managername || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-probe
+          path: out
+  windows:
+    runs-on: windows-latest
+    steps:
+      - name: Platform and toolchains
+        shell: pwsh
+        run: |
+          Get-ComputerInfo | Select-Object OsName, OsVersion, OsBuildNumber | Format-List
+          rustc --version
+          rustup target list --installed
+          Get-AppxPackage -Name 'Microsoft.WindowsAppRuntime*' | Select-Object Name, Version | Format-Table
+          [Environment]::UserInteractive
+      - name: Is there a desktop session that can be captured?
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $bmp.Save("out/windows-screen.png")
+          "$($b.Width)x$($b.Height)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-probe
+          path: out
