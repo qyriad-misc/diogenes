@@ -1,0 +1,1097 @@
+# GNOME: what "GNOME-assed" means, Rust bindings, automation, archive facilities, cross-compiling
+
+**As of 2026-12-24.** Checked against: GNOME 51.x (51.0 released 2026-09-16),
+libadwaita 1.10.0, GTK 4.24.x stable (4.25.x is the development series),
+GLib 2.90, gtk4-rs 0.11.5, libadwaita-rs 0.9.2, File Roller 44.8,
+gnome-autoar 0.5.2, GVfs 1.62.0, Nautilus 51.x / `main` (52.alpha).
+
+**How this was researched.** Almost everything below was read from primary
+sources fetched today: raw files from `gitlab.gnome.org` (NEWS files, C
+sources, the HIG's reStructuredText, D-Bus XML), the crates.io API, distro
+package APIs (Arch, Debian, Fedora mdapi/Bodhi, Launchpad, nixpkgs raw files,
+Homebrew, MSYS2, Flathub). **No GTK code was run.** Nothing here is "verified
+by experiment"; where a claim needs an experiment to be trusted, it says so.
+This sandbox (Ubuntu 24.04.5) has no GTK 4 or Mutter installed, but does have
+`nix`, `cargo`, `dbus-run-session` and `Xvfb`.
+
+**Confidence scale.** *High*: read in the primary source today.
+*Medium*: inferred from primary source, or one good secondary source.
+*Low*: secondary sources only, or my own inference. *Unknown*: said so.
+
+> **The brief's premise is one release stale.** The task asked about
+> "GNOME 49/50 and libadwaita 1.8/1.9". Current stable is **GNOME 51 /
+> libadwaita 1.10 / GTK 4.24**. GNOME 52 is due March 2027 and Nautilus `main`
+> already requires `libadwaita >= 1.11.alpha` and `gtk4 >= 4.24.0`.
+> Sources: <https://discourse.gnome.org/t/gnome-51-released/38820>,
+> <https://gitlab.gnome.org/GNOME/libadwaita/-/raw/main/NEWS>,
+> <https://gitlab.gnome.org/GNOME/gtk/-/raw/main/NEWS>,
+> <https://gitlab.gnome.org/GNOME/nautilus/-/raw/main/meson.build>. (High)
+
+---
+
+## 0. Version ground truth
+
+### Upstream timeline
+
+| GNOME | Date | GTK | libadwaita | GLib | What landed that we care about |
+|---|---|---|---|---|---|
+| 47 | 2024-09 | 4.16 | 1.6 | 2.82 | `AdwBottomSheet`, `AdwSpinner`; `AdwAboutWindow`/`AdwMessageDialog`/`AdwPreferencesWindow` deprecated |
+| 48 | 2025-03 | 4.18 | 1.7 | 2.84 | `AdwToggleGroup`, `AdwWrapBox`; **`GtkShortcutsWindow` deprecated**; X11 + Broadway GDK backends deprecated; AccessKit backend merged |
+| 49 | 2025-09 | 4.20 | 1.8 | 2.86 | **`AdwShortcutsDialog`**, `AdwShortcutLabel`; CSS media queries; X11 session off by default |
+| 50 | 2026-03 | 4.22 | 1.9 | 2.88 | **`AdwSidebar`**, `AdwViewSwitcherSidebar`; native `GtkSvg`; reduced-motion; X11 session removed |
+| **51** | **2026-09-16** | **4.24** | **1.10** | 2.90 | `AdwCssClassBinding`; `GtkEnumList`; frame-clock rework; list-view allocation fixes; `GtkSvgWidget` |
+| 52 | 2027-03 (planned) | 4.26 | 1.11 | 2.92 | session save/restore (deferred twice, now targeted at 4.26) |
+
+Sources: libadwaita NEWS (per-version "Add Adw…" lines), GTK NEWS (overview
+blocks for 4.17.3 "Deprecations: GtkShortcutsWindow", 4.17.5 "Deprecations: The
+x11 backend, The Broadway backend", 4.23.3 "Session save/restore functionality
+has been deferred to 4.26"), gtk4-rs `gnome_NN` feature map in
+<https://raw.githubusercontent.com/gtk-rs/gtk4-rs/main/gtk4/Cargo.toml>,
+<https://release.gnome.org/51/developers/>, <https://release.gnome.org/50/developers/>.
+X11 removal: <https://blogs.gnome.org/alatiera/2025/06/> and press coverage of
+GNOME 50. (High for the table; Medium for the 52 row, which is a plan.)
+
+Consequence worth stating once: **GNOME is Wayland-only since 50.** Anything
+that depended on X11 semantics (XDS drag-save, global coordinates, `xdotool`)
+is gone on this platform, not merely discouraged.
+
+### What distros ship (queried 2026-12-24)
+
+| Distro | GTK 4 | libadwaita | gnome-autoar | File Roller | blueprint-compiler | rustc |
+|---|---|---|---|---|---|---|
+| Ubuntu 24.04 LTS (noble) | 4.14.5 | 1.5.0 | 0.4.4 | 44.3 | 0.12.0 | 1.75 |
+| Debian 13 (trixie) | 4.18.6 | 1.7.6 | 0.4.5 | 44.5 | 0.16.0 | 1.85 (backports: 1.99) |
+| Fedora 43 (appears EOL: gone from mdapi) | 4.20.4 | 1.8.8 | — | 44.6 | — | — |
+| Ubuntu 26.04 LTS (resolute) | 4.22.4 | 1.9.1 | 0.4.5 | 44.6 | 0.19.0 | — |
+| Fedora 44 | 4.22.5 | 1.9.4 | 0.4.5 | 44.8 | 0.20.4 | 1.100.1 |
+| Fedora 45 | 4.24.1 | 1.10.0 | 0.4.5 | 44.8 | 0.22.2 | 1.100.1 |
+| Ubuntu 26.10 (stonking) | 4.24.1 | 1.10.0 | 0.4.5 | 44.7 | 0.20.4 | — |
+| Debian forky/sid | 4.24.1 | 1.10.0 | 0.5.2 | 44.8 | 0.22.2 | 1.99.1 |
+| Arch (extra) | 4.24.2 | 1.10.0 | 0.5.2 | 44.8 | 0.22.2 | 1.100.1 |
+| nixpkgs `nixos-unstable` (and `nixos-26.11`) | 4.24.1 | 1.10.0 | 0.5.2 | 44.7 | 0.22.2 | — |
+| Homebrew (macOS) | 4.24.2 | 1.10.0 | | | | |
+| MSYS2 (mingw-w64) | | 1.10.0-2 | | | | |
+| Flathub `org.gnome.Platform//51` | 4.24 | 1.10 | | | | |
+
+Sources: `https://archlinux.org/packages/search/json/?name=…`,
+`https://sources.debian.org/api/src/…/`, `https://mdapi.fedoraproject.org/{f44,f45,rawhide}/pkg/…`,
+`https://bodhi.fedoraproject.org/updates/?packages=…&releases=F43`,
+`https://api.launchpad.net/1.0/ubuntu/+archive/primary?ws.op=getPublishedSources&source_name=…`,
+`https://raw.githubusercontent.com/NixOS/nixpkgs/nixos-unstable/pkgs/by-name/…/package.nix`,
+`https://formulae.brew.sh/api/formula/{gtk4,libadwaita}.json`,
+`https://packages.msys2.org/api/search?query=libadwaita`. (High. "—" = not queried
+or the endpoint did not answer; blank = not applicable.)
+
+Flathub runtime adoption today (`https://flathub.org/api/v2/runtimes`):
+`org.gnome.Platform` **49: 95 apps, 50: 416 apps, 51: 59 apps**. Three months
+after release most GNOME apps on Flathub are still on the *previous* runtime.
+Flathub requires the latest runtime only "at that time of submission"
+(<https://docs.flathub.org/docs/for-app-authors/requirements>). (High)
+
+---
+
+## 1. What concretely makes an app GNOME-assed
+
+### 1.1 The checklist GNOME itself reviews against
+
+The formal criteria are in
+<https://gitlab.gnome.org/Teams/Releng/AppOrganization/-/blob/main/AppCriteria.md>
+(last changed 2026-12-22). The parts that bind us (High, quoted from the file):
+
+- **Technology basis:** "Uses GTK 4 + Libadwaita"; "Uses the GNOME runtime on Flathub".
+- **Design:** "Follows the Human Interface Guidelines"; dark mode works, "No white
+  surfaces".
+- **Accessibility:** "Can navigate to all elements via keyboard and use them";
+  "Uses standard keyboard shortcuts"; high-contrast and large-text modes work;
+  "Works with Orca"; "Image buttons have a tooltip".
+- **Metadata:** valid AppStream metainfo, app name and icon per HIG, `.doap` file,
+  hardware-support and content-rating info.
+- **Circle specifically:** on Flathub for **x86_64 and aarch64**; no GNOME branding;
+  app ID must *not* be `org.gnome.*`; i18n connected to a translation platform.
+- **Core specifically:** "Follows the GNOME release schedule and versioning
+  scheme", translated on l10n.gnome.org, dependencies approved by the Release Team.
+- Recommended: "Build system is Meson, Automake, or CMake"; "Builds Flatpak in
+  Builder out of the box".
+
+The review procedure
+(<https://gitlab.gnome.org/Teams/Circle/-/blob/main/review_procedure.md>) names
+three criteria as wide in scope and "at the sole discretion of the reviewer":
+*basic features work*, *easy to get started on first run*, *follows the HIG*.
+
+**Two policy facts that affect this project directly** (High; both are recent
+and both surprised me):
+
+1. **Circle is closed to new submissions**, and the Circle criteria list as
+   *out of scope* any app whose "development appears to rely primarily on LLMs".
+   Sources: Circle README ("Submissions are currently closed"), AppCriteria.md
+   "Out of Scope" (added 2026-12-09),
+   <https://blogs.gnome.org/sophieh/2026/05/29/updates-from-the-circle-committee/>.
+2. **Flathub's Generative AI policy**: "Submitters must disclose any AI-generated
+   code, documentation, packaging, or other material"; "Flathub manifests must
+   not contain AI-generated or AI-assisted content"; "AI tools or agents must not
+   open or automate Flathub submission pull requests."
+   Source: <https://docs.flathub.org/docs/for-app-authors/requirements>.
+
+So "Circle-quality" is a *bar to measure against*, not a programme this project
+can join as built; and a Flathub manifest and submission would have to be
+written and filed by the owner by hand, with the AI provenance of the rest
+disclosed. Self-hosted Flatpak bundles/remotes are unaffected by Flathub policy.
+
+### 1.2 Structure of a current GNOME app (what Nautilus, Loupe, Papers do today)
+
+| Concern | The idiom in GNOME 51 | Since | Source | Conf. |
+|---|---|---|---|---|
+| Application object | `AdwApplication` (auto-loads `style.css`, and since 1.8 auto-installs `app.shortcuts` if `shortcuts-dialog.ui` is in resources) | 1.0 / 1.8 | libadwaita NEWS 1.8.alpha "Automatically set up app.shortcuts action if shortcuts-dialog.ui is present" | High |
+| Window | `AdwApplicationWindow`, content = `AdwToolbarView` with `AdwHeaderBar` as top bar | 1.4 | <https://gnome.pages.gitlab.gnome.org/libadwaita/doc/1-latest/adaptive-layouts.html> | High |
+| Menus | **No menubar.** One *primary menu* (`open-menu-symbolic`, tooltip "Main Menu") at the header bar's end; optional *secondary menus*; context menus | — | HIG `patterns/controls/menus.rst` | High |
+| Primary-menu tail | "Preferences", "Keyboard Shortcuts", "Help", "About *App*", in a group at the end. **No Close/Quit items.** | — | same | High |
+| Header bar | few controls; icon buttons with tooltips; avoid text-only, suggested/destructive and linked buttons in a primary window's header; update contents with view/mode | — | HIG `patterns/containers/header-bars.rst` | High |
+| Adaptive layout | `AdwBreakpoint` on the window; `AdwNavigationSplitView` / `AdwOverlaySplitView`; since 1.9 `AdwSidebar`. Must work at 1024×600 desktop minimum; phone target is 360×294 | 1.4 / 1.9 | HIG `guidelines/adaptive.rst`; libadwaita NEWS | High |
+| Destructive actions | "undo is typically a better option than a confirmation dialog": `AdwToastOverlay` + `AdwToast` with an Undo button; confirm only when undo is impossible | — | HIG `patterns/feedback/dialogs.rst`, `toasts.rst` | High |
+| Dialogs | `AdwDialog` family (presented inside the window; become bottom sheets when narrow): `AdwAlertDialog`, `AdwPreferencesDialog`, `AdwAboutDialog`. The `*Window` predecessors are deprecated since 1.6 | 1.5 | libadwaita NEWS 1.5.beta, 1.6.alpha; <https://gnome.pages.gitlab.gnome.org/libadwaita/doc/1-latest/migrating-to-adaptive-dialogs.html> | High |
+| Dialog buttons | cancel first, affirmative last; affirmative labelled with a specific verb; Return = affirmative unless destructive; Esc = cancel | — | HIG dialogs | High |
+| Shortcuts help | **`AdwShortcutsDialog`** (1.8) replaces `GtkShortcutsWindow` (deprecated in GTK 4.18). Nautilus ships `shortcuts-dialog.blp` with `Adw.ShortcutsDialog { Adw.ShortcutsSection { Adw.ShortcutsItem {…}}}` | 1.8 | GTK NEWS 4.17.3; libadwaita NEWS 1.8.alpha; <https://gitlab.gnome.org/GNOME/nautilus/-/raw/main/src/resources/ui/shortcuts-dialog.blp> | High |
+| Empty states | `AdwStatusPage`: illustration style for the app's initial empty view, symbolic style for empty folders/search results; may carry a suggested-action button | — | HIG `patterns/feedback/placeholders.rst` | High |
+| Persistent state messages | `AdwBanner` ("Working offline", read-only document). Not for events | 1.3 | HIG `patterns/feedback/banners.rst` | High |
+| Actions | `GAction`s in `app.` and `win.` groups, accelerators via `gtk_application_set_accels_for_action`; menus are `GMenuModel`s that *name* actions | — | <https://developer.gnome.org/documentation/tutorials/actions.html> | High |
+| Standard accelerators | Ctrl+W close window, Ctrl+Q quit, F10 menu, Ctrl+? shortcuts, Ctrl+, preferences, F1 help, Ctrl+N/O/S, Alt+Return properties, Ctrl+Z / Shift+Ctrl+Z | — | HIG `reference/keyboard.rst` | High |
+| Settings | GSettings schema whose id is the app ID; in Flatpak no direct dconf access is needed on current runtimes | — | <https://docs.flatpak.org/en/latest/sandbox-permissions.html> | High |
+| Icons | full-colour app icon drawn in a 128×128 area, plus a **symbolic** variant; nightly variant recommended; UI icons symbolic. "Reusing existing icons for app identities is strongly discouraged" | — | HIG `guidelines/app-icons.rst` | High |
+| Symbolic icon format | GTK 4.22+ renders SVG natively (`GtkSvg`, no librsvg); symbolic PNGs phased out and `gtk4-encode-symbolic` dropped in 4.23: ship symbolic SVGs | 4.22 | GTK NEWS 4.21.5, 4.23.0 | High |
+| File dialogs | `GtkFileDialog` (async, portal-backed when sandboxed); `GtkFileLauncher` for "open with default app" / "open containing folder" | 4.10 | <https://docs.gtk.org/gtk4/class.FileDialog.html>, <https://docs.gtk.org/gtk4/class.FileLauncher.html> | High |
+| Notifications | `GNotification` via `g_application_send_notification`; default action should raise the relevant window; up to three buttons; "Don't rely solely on notifications" | — | HIG `patterns/feedback/notifications.rst` | High |
+| Windows | Primary windows independent of each other; viewer/editor apps commonly allow several; all resizable; Ctrl+W closes | — | HIG `patterns/containers/windows.rst` | High |
+| i18n | gettext; Meson `i18n` module; `po/POTFILES.in`, `LINGUAS` | — | <https://gtk-rs.org/gtk4-rs/stable/latest/book/> (i18n chapter) | High |
+
+Notes that are easy to get wrong:
+
+- **The HIG lags libadwaita.** The HIG text still says "About Windows" and
+  "Preferences Windows" and its API references still link `AdwAboutWindow` /
+  `AdwPreferencesWindow`, both deprecated since libadwaita 1.6. The HIG repo's
+  last activity is 2026-08-18. Where HIG prose and current core apps disagree,
+  core apps (Nautilus, Loupe) are the better oracle. (High that the lag exists;
+  the "follow core apps" advice is my judgement.)
+- **Selection mode has a threshold.** HIG: use it "only … when there are a range
+  of actions that can be taken on selected items (at least three)"; when active
+  the header bar shows a cancel button and a count, and an action bar at the
+  bottom shows the actions. Source: HIG `patterns/containers/selection-mode.rst`. (High)
+- **Pointer rules that constrain a file list:** "Pointer hover should not be
+  relied upon for revealing actions"; "Actions which are physically challenging
+  to accomplish, such as double-clicking or chording … should be avoided";
+  secondary click shows a context menu and must have a keyboard equivalent;
+  middle button not recommended. Source: HIG `guidelines/pointer-touch.rst`.
+  Nautilus nevertheless defaults to double-click-to-open with a click-policy
+  setting (`nautilus-list-base.c`, `single_click_mode`). (High)
+
+### 1.3 Long-running jobs
+
+HIG `patterns/feedback/progress-bars.rst` (High, quoted):
+
+- Progress bars for tasks "over 30 seconds"; spinners for shorter.
+- The bar should show time remaining, with text such as "13 of 19 images
+  rotated" or "About 3 minutes left".
+- "Where possible, progress bars should be displayed inline, and should have a
+  close visual relationship with the content items or controls which represent
+  the ongoing task."
+- "**progress windows are not recommended**, since the consequence of closing the
+  window can be unclear".
+- A thin progress bar "attached to the bottom of the header bar" exists for
+  background tasks.
+- Several simultaneous subtasks: generally one combined bar.
+
+What Nautilus does: a "Show File Operations" `GtkMenuButton` whose popover holds
+a list of operations (`nautilus-progress-indicator.blp`), plus a `GNotification`
+titled "File Operations" with a "Show Details" button when the window is not
+there to show it (`nautilus-progress-persistence-handler.c`).
+Sources: <https://gitlab.gnome.org/GNOME/nautilus/-/raw/main/src/resources/ui/nautilus-progress-indicator.blp>,
+<https://gitlab.gnome.org/GNOME/nautilus/-/raw/main/src/nautilus-progress-persistence-handler.c>. (High)
+
+What File Roller does: its D-Bus methods take a `use_progress_dialog` flag,
+i.e. it still uses a separate progress dialog, which the HIG now advises
+against. (High, see §3.4.)
+
+There is **no tray, and no dock progress in upstream GNOME Shell**. The
+`com.canonical.Unity.LauncherEntry` progress/badge API is implemented by the
+Dash-to-Dock / Ubuntu Dock *extensions*
+(<https://sources.debian.org/src/gnome-shell-extension-dashtodock/65-1/launcherAPI.js>,
+<https://bugs.launchpad.net/bugs/1713712>); I found no evidence stock GNOME
+Shell implements it. (Medium: absence of evidence; the upstream request I
+found, GNOME bug 781368, dates from 2017.)
+
+### 1.4 Large lists: `GtkColumnView` at 100k+ rows
+
+What the toolkit promises (High, quoted from
+<https://gitlab.gnome.org/GNOME/gtk/-/raw/main/docs/reference/gtk/section-list-widget.md>):
+
+- Lists "generally scale to millions of items".
+- Views "only create a limited amount of listitems and recycle them".
+- "`GListStore` is backed by a balanced tree … works reasonably well for dataset
+  sizes in the 1,000,000 range".
+- "If these models don't fit your use case or scalability requirements, you
+  should make a custom `GListModel` implementation. It is a small interface and
+  not very hard to implement."
+
+And from `gtksortlistmodel.c`'s class docs (High): "`GtkSortListModel` is a
+generic model and because of that it cannot take advantage of any external
+knowledge when sorting. **If you run into performance issues with
+`GtkSortListModel`, it is strongly recommended that you write your own sorting
+list model.**" It offers `:incremental` sorting "so that sorting long lists
+doesn't block the UI".
+
+What actually costs (the reality behind the promise):
+
+| Cost | Evidence | Conf. |
+|---|---|---|
+| Every item is a **GObject**. 100k rows through `GListStore` means 100k live GObjects. A custom model can create the item object lazily in `get_item()` | Interface definition; `ListModelImpl::item(&self, position) -> Option<glib::Object>` | High |
+| A list view instantiates up to **200 rows of widgets** regardless of how many fit on screen (`#define GTK_LIST_VIEW_MAX_LIST_ITEMS 200` in `gtklistbase.c`), so a column view builds 200 × columns cells up front | <https://gitlab.gnome.org/GNOME/gtk/-/raw/main/gtk/gtklistbase.c>; maintainer comment in <https://discourse.gnome.org/t/gtk4-columnview-performance-problem/33271> | High |
+| Column cells were re-created excessively on model changes (≈600 cells per reset in the report). Issue open from 2024-03 until **closed 2026-11-10**, i.e. fixed only in the 4.25 development series | <https://gitlab.gnome.org/GNOME/gtk/-/issues/6557> | High (state); Medium (which release carries the fix) |
+| Bulk add/remove on a `GListStore` under a column view stalls the UI (issue open since 2022) | <https://gitlab.gnome.org/GNOME/gtk/-/issues/4951> | Medium (report, not re-measured) |
+| Tooltips on cells "severely impact scrolling performance" (open) | <https://gitlab.gnome.org/GNOME/gtk/-/issues/5954> | Medium |
+| GTK 4.23.2: "A number of GtkList/Grid/ColumnView size allocation issues have been addressed"; 4.25.0/4.25.1: "Performance improvements in list views, accessibility, actions…", flatten-model and listbase fixes | GTK NEWS | High |
+
+What Nautilus does (High; `nautilus-view-model.c` header comment, verbatim structure):
+
+```
+selection_model : GtkMultiSelection
+ +-- sort_model : GtkSortListModel (also GtkSectionModel)
+      +-- tree_model : GtkTreeListModel<GtkTreeListRow<NautilusViewItem>>
+           +-- root_filter_model : GtkFilterListModel
+           |    +-- GListStore<NautilusViewItem>
+           +-- (0..n) GtkFilterListModel per expanded subdirectory
+                +-- GListStore<NautilusViewItem>
+```
+
+displayed by a `GtkColumnView` (`nautilus-list-view.c`). So the reference
+GNOME file list uses the *stock* wrapping models, not a custom model. Nautilus
+NEWS has a performance line in nearly every release since the GTK 4 port
+("Performance enhancements for search and sorting", "Rework and speedup adding
+of files to view", "Optimize view performance when selecting or removing many
+items"), and the 42.alpha notes (the GTK 4 port) list "poor performance for
+large directories in grid view" as a known regression. Source:
+<https://gitlab.gnome.org/GNOME/nautilus/-/raw/main/NEWS>. (High)
+
+**I do not have a measured number for 100k rows × N columns on GTK 4.24.**
+`gtk4-demo` ships list demos with "between 100k and millions of items"
+(maintainer, <https://discourse.gnome.org/t/gtk4-efficient-listview/31450>),
+which is the cheapest first experiment. (Unknown until measured.)
+
+File Roller is *not* a model to copy here: 44.8 still uses the deprecated
+`GtkTreeView` (84 references in `fr-window.c`, zero to `GtkColumnView`/`GtkListView`).
+Source: <https://gitlab.gnome.org/GNOME/file-roller/-/raw/master/src/fr-window.c>. (High)
+
+### 1.5 Drag-and-drop out of an archive: is promise-style DnD possible?
+
+Short answer: **the API allows a lazy provider; the dominant drop target defeats
+it; there is no Wayland protocol for "tell me where you dropped it".**
+
+1. *The API.* A `GdkContentProvider` subclass may implement
+   `write_mime_type_async` and produce bytes only when a destination asks
+   (<https://docs.gtk.org/gdk4/vfunc.ContentProvider.write_mime_type_async.html>).
+   On Wayland GTK calls it from `data_source_send`, i.e. whenever the
+   *destination* calls `wl_data_offer.receive`
+   (<https://gitlab.gnome.org/GNOME/gtk/-/raw/main/gdk/wayland/gdkdrag-wayland.c>).
+   gtk4-rs exposes this as `ContentProviderImpl::write_mime_type_future`
+   (<https://raw.githubusercontent.com/gtk-rs/gtk4-rs/main/gdk4/src/subclass/content_provider.rs>). (High)
+2. *When the destination asks is the destination's choice.* `GtkDropTarget` has
+   a `preload` property (default FALSE "to avoid downloading huge amounts of
+   data by accident"). **Nautilus sets `gtk_drop_target_set_preload (drop_target, TRUE)`**
+   on its view cells and view (`nautilus-list-base.c` lines 891 and 1390 on
+   `main`). So dragging over a Nautilus window *requests the data on hover*. A
+   provider that extracts inside `write_mime_type_async` would start extracting
+   the moment the pointer crosses a Files window, before any drop.
+   Sources: <https://gitlab.gnome.org/GNOME/gtk/-/raw/main/gtk/gtkdroptarget.c>,
+   <https://gitlab.gnome.org/GNOME/nautilus/-/raw/main/src/nautilus-list-base.c>. (High)
+3. *Files across sandboxes go through the FileTransfer portal.* GTK serialises
+   `GdkFileList` to `application/vnd.portal.filetransfer` by calling
+   `StartTransfer` + `AddFiles` with **file descriptors**, so the files must
+   exist before the key can be handed over
+   (<https://gitlab.gnome.org/GNOME/gtk/-/raw/main/gdk/filetransferportal.c>,
+   <https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.FileTransfer.html>). (High)
+4. *There is no successor to XDS.* The X11 XdndDirectSave protocol let the
+   target tell the source a destination path. On Wayland that channel does not
+   exist: <https://gitlab.freedesktop.org/wayland/wayland-protocols/-/issues/89>
+   ("wayland-protocols needs replacement for XDS", opened 2022, still open,
+   last touched 2025-01). (High)
+5. *File Roller's state proves the point.* Drag-out extraction has been broken
+   on Wayland since 2018 (<https://gitlab.gnome.org/GNOME/file-roller/-/issues/4>,
+   still open); the GTK 4 port (44) dropped it on X11 too
+   (<https://gitlab.gnome.org/GNOME/file-roller/-/issues/241>); the drag-source
+   setup in `fr-window.c` is commented out; a draft MR notes "files must be
+   prepared before the drop"
+   (<https://gitlab.gnome.org/GNOME/file-roller/-/merge_requests/111>). (High)
+
+What remains possible (Medium; none of it tested):
+
+- Extract the dragged entries to a private temp directory *at drag-begin or on
+  first data request*, then offer a `GdkFileList` of those paths. Works with
+  every target and the portal, costs an eager extraction (fine for a few small
+  files; needs a size threshold and visible progress for big ones).
+- Make "Extract to…" the first-class path for large selections and treat DnD as
+  the convenience path for small ones.
+- Unknown: whether a drag can be kept alive while a slow
+  `write_mime_type_async` completes without the compositor or target timing
+  out. Needs an experiment against Nautilus 51.
+
+### 1.6 Flatpak-first: what the sandbox does to an archive manager
+
+- Flathub: "Static permissions must be kept to an absolute minimum"; where a
+  portal exists "using the portal becomes mandatory instead of static
+  permissions," with case-by-case exceptions.
+  (<https://docs.flathub.org/docs/for-app-authors/requirements>) (High)
+- With portal-only access, a file chosen in `GtkFileDialog` is exposed to the
+  app through the Documents portal; the app gets *that file*, not its
+  directory. `OpenFile` has a `directory` option (FileChooser v3+) and
+  `SaveFiles` asks for a folder to write named files into.
+  (<https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.FileChooser.html>,
+  interface version 4) (High for the options; Medium for "not its directory",
+  which the page does not state outright and I assert from the Documents portal
+  design.)
+- Consequences for *our* features (Medium, reasoning from the above):
+  - **Smart extract / "extract here"** needs write access to the archive's
+    *parent directory*. Portal-only, that means asking for a folder every time.
+  - **Compress in place** has the same problem in reverse.
+  - **Multi-volume archives** (`.z01`, `.r00`, `.7z.001`) need the siblings.
+  - **Opening an entry "in place"** means extracting to a location another app
+    can read: use `GtkFileLauncher` (portal OpenURI, which 4.21+ can grant
+    *writable* access: GTK NEWS 4.21.0 "GtkFileLauncher can provide writable
+    access to files when used in a flatpak").
+- What existing apps do (High, from Flathub's API on 2026-12-24):
+  - **File Roller**: `--filesystem=home`, `--own-name=org.gnome.ArchiveManager1`,
+    runtime 50 (<https://flathub.org/api/v2/summary/org.gnome.FileRoller>).
+  - **Akizip** (`top.akizip.akizip`, a third-party GTK 4 + libadwaita 7-Zip
+    front-end in Python, v0.4.4 2026-10-30, ~3.2k installs/month, *not* Circle):
+    **no filesystem permission at all**, portal-only
+    (<https://flathub.org/api/v2/summary/top.akizip.akizip>,
+    <https://github.com/AkiZip/AkiZip>).
+- A Flatpak cannot install a Nautilus extension (extensions are shared objects
+  under the host's `${libdir}/nautilus/extensions-4`,
+  <https://gitlab.gnome.org/GNOME/nautilus/-/raw/main/libnautilus-extension/meson.build>). (Medium: path is High, "cannot" is inference.)
+- GVfs in the sandbox needs `--talk-name=org.gtk.vfs.*` and
+  `--filesystem=xdg-run/gvfsd` (Flatpak sandbox-permissions page). (High)
+- D-Bus: a sandboxed app may own `$FLATPAK_ID` and its sub-names by default;
+  any other name needs `--own-name` (same page). (High)
+
+### 1.7 What is the GNOME-idiomatic "smart extract"?
+
+It is **what Files does**, and Files delegates the policy to gnome-autoar.
+
+- Nautilus lists the archive MIME types in *its own* desktop file. If Nautilus
+  is the default handler for the type, **activating an archive extracts it**;
+  otherwise it opens in the default app. (`get_activation_action`:
+  `nautilus_file_is_archive (file) && nautilus_mime_file_defaults_to_nautilus (file)`
+  → `ACTIVATION_ACTION_EXTRACT`.)
+  Sources: <https://gitlab.gnome.org/GNOME/nautilus/-/raw/main/src/nautilus-mime-actions.c>,
+  <https://gitlab.gnome.org/GNOME/nautilus/-/raw/main/data/org.gnome.Nautilus.desktop.in.in>. (High)
+- Context menu items are exactly **"Extract"** (`view.extract-here`),
+  **"Extract to…"** (`view.extract-to`) and **"Compress…"** (`view.compress`).
+  Source: <https://gitlab.gnome.org/GNOME/nautilus/-/raw/main/src/resources/menu/nautilus-files-view-context-menus.ui>. (High)
+- The extraction rule (gnome-autoar `AutoarExtractor` docs, quoted): "By default,
+  it will only create one file or directory in the output directory. … If the
+  archive contains only one file with the same name as the source archive
+  without the extension, the file will be extracted to the output directory.
+  Otherwise the files will be extracted in a directory having the same name as
+  the source archive, except the extension." Name conflicts are surfaced through
+  the `decide-destination` signal for the caller to resolve.
+  Source: <https://gitlab.gnome.org/GNOME/gnome-autoar/-/raw/main/gnome-autoar/autoar-extractor.c>. (High)
+- "Compress…" offers exactly four choices: **ZIP (.zip), Encrypted ZIP (.zip),
+  TAR (.tar.xz), 7Z (.7z)**, remembers the last one in GSettings
+  (`org.gnome.nautilus.compression default-compression-format`), and asks for a
+  passphrase twice for the encrypted case.
+  Sources: <https://gitlab.gnome.org/GNOME/nautilus/-/raw/main/src/nautilus-compress-dialog.c>,
+  <https://gitlab.gnome.org/GNOME/nautilus/-/raw/main/data/org.gnome.nautilus.gschema.xml>. (High)
+- File Roller's equivalent is `--extract-here`: "Extract an archive in its
+  parent folder creating a subfolder if the archive contains more than one top
+  level object (that is avoiding the tar-bombing)."
+  Source: <https://gitlab.gnome.org/GNOME/file-roller/-/raw/master/README_COMMANDLINE>. (High)
+
+The division of labour in GNOME is explicit: a Files developer says Files
+offers plain compress and extract and "is not an archive manager, nor it is
+trying to be one"
+(<https://discourse.gnome.org/t/expanding-nautilus-functionality-as-an-archive-manager/21784/4>). (Medium: one developer's forum post.)
+A GNOME archive manager therefore lives in the space Files leaves: *browsing*,
+*partial* extraction, *modifying*, formats/options beyond the four.
+
+### 1.8 File Roller today
+
+- Version **44.8** (2026-11-15). Still numbered 44: it has not followed the
+  GNOME version scheme since the GTK 4 port in 44.alpha (2024-02-18, "Ported to
+  GTK4"). (High; NEWS)
+- Build requirements: `gtk4 >= 4.8.1`, `libadwaita-1 >= 1.2`. Uses libadwaita
+  sparingly (11 `adw_` calls in `fr-window.c`: an `AdwStatusPage` "No Archive
+  Opened", `AdwButtonContent`, `AdwClamp`) and still `GtkTreeView`. (High)
+- Backends: libarchive in-process plus ~20 command-line wrappers
+  (`fr-command-7z.c`, `-rar`, `-zip`, `-tar`, `-unarchiver`, …). (High; `src/` tree)
+- So File Roller is "GTK 4, lightly Adwaita", *not* a showcase of current HIG.
+  It is the functional reference and the automation precedent (§3.4), not the
+  visual one. (My judgement.)
+
+I found **no archive manager in GNOME Circle**. Flathub searches for
+archive/zip/extract/compress return File Roller, Akizip, and Qt/KDE apps (Ark,
+PeaZip, CoreArchiver). (Medium: search-based; the Circle app list itself was
+not enumerated.)
+
+---
+
+## 2. Rust bindings
+
+### 2.1 Crates (crates.io API, 2026-12-24)
+
+| Crate | Latest | Released | MSRV | Notes |
+|---|---|---|---|---|
+| `gtk4` | **0.11.5** | 2026-09-20 | 1.92 | features `v4_2`…`v4_24`, `gnome_42`…`gnome_50`, `blueprint`, `xml_validation`, `unsafe-assume-initialized`. `main` is 0.12.0-alpha and adds `v4_26`, `gnome_51` |
+| `libadwaita` | **0.9.2** | 2026-07-07 | (unset) | features `v1_1`…`v1_10`, `gtk_v4_*`; depends on `gtk4 ^0.11`, `glib ^0.22`. `main` adds `v1_11`. (0.9.0 was yanked.) |
+| `glib`, `gio` | 0.22.11 | 2026-11-14 | 1.92 | features up to `v2_92` |
+| `gtk4-macros` | 0.11.5 | 2026-09-20 | | `CompositeTemplate`, `template_callbacks` |
+| `glib-build-tools` | 0.22.8 | 2026-06-29 | | `compile_resources` for build.rs |
+| `relm4` | 0.11.0 | 2026-04-08 | 1.93 | Elm-style framework over gtk4-rs. **Not used here** (it is a framework that owns app structure); listed so nobody mistakes it for a binding |
+| `zbus` | 6.8.0 | 2026-12-19 | 1.89 | pure-Rust D-Bus |
+| `ashpd` | 0.14.3 | 2026-11-21 | 1.89 | XDG portals over zbus (includes file-transfer, open-uri) |
+| `search-provider` | 0.13.0 | 2026-02-21 | | wrapper for `org.gnome.Shell.SearchProvider2` |
+| `atspi` | 0.30.0 | 2026-05-06 | | pure-Rust AT-SPI client (for tests/inspection) |
+| `gettext-rs` | 0.9.0 | 2026-11-29 | | |
+| `system-deps` | 10.0.0 | 2026-12-04 | | how every `-sys` crate finds C libs (pkg-config) |
+
+Feature gating is by *API level*, and features are additive: enabling `v4_24`
+makes the binary require GTK ≥ 4.24 at build and run time. The `gnome_NN`
+features bundle the versions in that GNOME SDK
+(`gnome_50 = ["v4_22", "gio/v2_88", "gnome_49"]`). (High; Cargo.toml above)
+
+What a current Rust **core** app pins (Loupe, GNOME's image viewer, `main`):
+`libadwaita 0.9.0` with `v1_8`, `gtk4 0.11.0` with `v4_24` and `xml_validation`,
+`gio 0.22` with `v2_74`, `ashpd 0.13`, `async-channel 2`, `gettext-rs 0.8`.
+Source: <https://gitlab.gnome.org/GNOME/loupe/-/raw/main/Cargo.toml>. (High)
+Rust with gtk4-rs is therefore a first-class way to write a GNOME core app, not
+an outsider's route.
+
+MSRV 1.92 is newer than Debian 13's rustc (1.85) and Ubuntu 24.04's (1.75), so
+building from distro packages there needs rustup or backports. (High)
+
+### 2.2 UI definition: templates, Blueprint, or code
+
+- **Composite templates**: `#[derive(CompositeTemplate)]` + `#[template(resource = "…")]`
+  / `file` / `string`, with `#[template_child]` fields. The `.ui` XML is bound at
+  compile time; `xml_validation` checks child names. Book chapter "Composite
+  Templates". (High)
+- **Blueprint**: `gtk4`'s `blueprint` feature "Adds blueprint usage support in
+  `#[template(string = "")]`" (gtk4-macros README) and needs `blueprint-compiler`
+  at build time. Blueprint now lives at `GNOME/blueprint-compiler` (0.22.2), and
+  **Nautilus has moved every UI file to `.blp`** (34 files under
+  `src/resources/ui/`). It has become the mainstream GNOME authoring format.
+  Sources: <https://raw.githubusercontent.com/gtk-rs/gtk4-rs/main/gtk4-macros/README.md>,
+  <https://gitlab.gnome.org/GNOME/nautilus/-/tree/main/src/resources/ui>,
+  <https://gnome.pages.gitlab.gnome.org/blueprint-compiler/>. (High)
+- **Code-built UI**: every widget has a builder (`gtk::Button::builder()…build()`);
+  nothing in GTK requires templates. `gtk::Builder::from_string` loads XML at
+  *runtime*. (High)
+- For menus specifically, `gio::Menu` is a data model built in code or XML and
+  it references actions by *name*. That is already a "semantic action tree →
+  presentation" split inside the platform. (High)
+
+Relevance to this project (my reading, not a decision): a centrally defined UI
+can reach GTK three ways: build widgets in Rust at runtime; generate
+`.ui`/`.blp` at build time and bind with templates; or generate `.ui` and load
+with `GtkBuilder` at runtime. All three are things real GNOME apps do.
+
+### 2.3 Subclassing ergonomics
+
+- Pattern: `mod imp { #[derive(Default)] pub struct Foo {…}  #[glib::object_subclass] impl ObjectSubclass for Foo {…}  impl ObjectImpl for Foo {}  impl WidgetImpl for Foo {} … }`
+  plus `glib::wrapper! { pub struct Foo(ObjectSubclass<imp::Foo>) @extends …, @implements …; }`.
+  Book chapter "Subclassing". (High)
+- Properties: `#[derive(glib::Properties)]` with `#[property(get, set)]` on
+  fields and `#[glib::derived_properties] impl ObjectImpl`. Book chapter
+  "Properties". (High)
+- Cost, honestly: two types per class, an `imp` module, explicit parent-chain
+  trait impls (`ObjectImpl`, `WidgetImpl`, `ApplicationImpl`, …), interior
+  mutability (`RefCell`/`Cell`) for all state, and weak-reference discipline in
+  closures (`glib::clone!`). It is boilerplate-heavy but regular, which suits
+  generated or macro-assisted code. (Medium: characterisation is mine.)
+- The house rule "every type implements `Debug`" needs care: `glib::wrapper!`
+  types get `Debug`; `imp` structs need a derive or manual impl. (Medium;
+  not checked against 0.22's macro output.)
+
+### 2.4 A custom `GListModel` over a Rust `Vec`
+
+The trait (High; <https://raw.githubusercontent.com/gtk-rs/gtk-rs-core/main/gio/src/subclass/list_model.rs>):
+
+```rust
+pub trait ListModelImpl: ObjectImpl + ObjectSubclass<Type: IsA<ListModel>> {
+    fn item_type(&self) -> glib::Type;
+    fn n_items(&self) -> u32;
+    fn item(&self, position: u32) -> Option<glib::Object>;
+}
+```
+
+Also implementable from Rust: `SectionModelImpl::section(&self, position) -> (u32, u32)`
+and `SelectionModelImpl` (`is_selected`, `selection_in_range`, `select_range`,
+`set_selection`, …) in `gtk4/src/subclass/`. (High)
+
+So a `Vec<Entry>`-backed model is ~30 lines: return a small GObject wrapper
+from `item()` (created on demand; the view only asks for ~200 at a time), and
+call `items_changed(position, removed, added)` after mutating the `Vec`. Sorting
+and filtering can then be done on the `Vec` in Rust (off the main thread, with
+domain knowledge such as "directories first") and announced with one
+`items_changed(0, n, n)`, which is exactly what the `GtkSortListModel` docs
+recommend when the generic sorter is too slow. Positions are `u32`: 4 billion
+row ceiling. (High for the API; Medium for the performance expectation, which
+is unmeasured.)
+
+Trade-off to record: a hand-rolled sort/selection model must also reproduce
+what the stock models give for free (stable selection across re-sorts,
+`GtkSectionModel` sections, column-header sorter wiring via
+`gtk_column_view_get_sorter`). Nautilus chose the stock models. (High that
+Nautilus did; the cost assessment is mine.)
+
+### 2.5 Threading and async
+
+From the gtk4-rs book, "The Main Event Loop" (High;
+<https://raw.githubusercontent.com/gtk-rs/gtk4-rs/main/book/src/main_event_loop.md>):
+
+- GTK objects are main-thread only (not `Send`).
+- `gio::spawn_blocking(move || …)` runs a closure on a thread pool and returns a
+  future for its result.
+- `glib::spawn_future_local(async move { … })` runs an async block on the main
+  loop; `glib::spawn_future` does so from another thread for `Send` futures.
+- Channels: the book uses the **`async-channel`** crate (`send_blocking` from
+  the worker, `recv().await` on the main loop). The old
+  `glib::MainContext::channel` is no longer the documented path.
+- Tokio-dependent crates need a separate runtime in a static; do not
+  `block_on` on the main thread.
+
+For an archive job this gives a clean shape: the backend runs under
+`spawn_blocking` (or its own thread), pushes progress through a *bounded*
+`async-channel` (back-pressure so a fast extractor cannot flood the UI), and a
+`spawn_future_local` task applies updates. `gio::Cancellable` is the platform's
+cancellation token. (Medium: design reading, not tested.)
+
+### 2.6 Minimum version to target: the actual trade
+
+| Floor | Gains | Loses |
+|---|---|---|
+| GTK 4.14 / Adw 1.5 (Ubuntu 24.04) | runs on the oldest supported LTS natively | no `AdwShortcutsDialog`, `AdwSidebar`, `AdwToggleGroup`, `AdwSpinner`, bottom sheets; old list-view bugs |
+| GTK 4.18 / Adw 1.7 (Debian 13) | `AdwToggleGroup`, `AdwWrapBox`, `AdwSpinner`, AccessKit-era a11y fixes | must fall back to deprecated `GtkShortcutsWindow`; no `AdwSidebar` |
+| GTK 4.20 / Adw 1.8 (GNOME 49) | **`AdwShortcutsDialog`**, CSS media queries | no stable distro left on it (Fedora 43 appears EOL) |
+| GTK 4.22 / Adw 1.9 (Ubuntu 26.04 LTS, Fedora 44) | `AdwSidebar`, native SVG icons, reduced motion | excludes Debian 13 and Ubuntu 24.04 native packages |
+| GTK 4.24 / Adw 1.10 (GNOME 51: Fedora 45, Ubuntu 26.10, Arch, nixpkgs) | frame-clock and list-view allocation fixes; what core apps build against | only rolling/latest distros natively |
+
+With Flatpak the floor is whatever runtime we choose, independent of the host;
+the floor only bites for native packages (which, for the owner's NixOS machines,
+means nixpkgs: currently 4.24.1 / 1.10.0). (High for versions; the framing is mine.)
+
+---
+
+## 3. Automation and inspection
+
+### 3.1 What a `GApplication` exports for free
+
+All verified in source (High):
+<https://gitlab.gnome.org/GNOME/glib/-/raw/main/gio/gapplicationimpl-dbus.c>,
+<https://gitlab.gnome.org/GNOME/glib/-/raw/main/gio/gactiongroupexporter.c>,
+<https://gitlab.gnome.org/GNOME/gtk/-/raw/main/gtk/gtkapplication-dbus.c>.
+
+A registered `GApplication` with ID `org.example.App` owns that bus name on the
+session bus and exports at `/org/example/App`:
+
+| Interface | Members |
+|---|---|
+| `org.freedesktop.Application` | `Activate(a{sv} platform-data)`, `Open(as uris, a{sv})`, `ActivateAction(s action-name, av parameter, a{sv})` |
+| `org.gtk.Application` | `Activate(a{sv})`, `Open(as uris, s hint, a{sv})`, `CommandLine(o path, aay arguments, a{sv}) → i exit-status`, property `Busy` (b) |
+| `org.gtk.Actions` (the **`app.`** group) | `List() → as`, `Describe(s) → (bgav)`, `DescribeAll() → a{s(bgav)}`, `Activate(s, av, a{sv})`, `SetState(s, v, a{sv})`, signal `Changed(as removals, a{sb} enable_changes, a{sv} state_changes, a{s(bgav)} additions)` |
+
+`GtkApplication` additionally exports, for every `GtkApplicationWindow`:
+
+| Path | Interface | Content |
+|---|---|---|
+| `/org/example/App/window/<id>` | `org.gtk.Actions` | that window's **`win.`** group |
+| `/org/example/App/menus/menubar` (if a menubar model is set) | `org.gtk.Menus` | the `GMenuModel` |
+
+`(bgav)` = enabled, parameter type signature, current state (0 or 1 element).
+So every action's name, enabledness, parameter type and state is remotely
+introspectable and observable, and every action is remotely invocable, **with
+no code written for it**. GLib calls the `org.gtk.Actions` wire format "a
+private implementation detail" and points clients at `GDBusActionGroup`; the
+format is nevertheless documented at
+<https://wiki.gnome.org/Projects/GLib/GApplication/DBusAPI> and has been stable
+in practice. (High for the interface; Medium for "stable in practice".)
+
+Limits (High unless noted):
+
+- Only *actions* are exposed. There is no object model: no "list the entries of
+  the archive in window 3". Queries need a custom interface (§3.3).
+- Action parameters and state are single `GVariant`s; results are not returned
+  (actions are fire-and-forget; state changes are the only feedback).
+- Window IDs are small integers assigned at runtime; a script must discover them
+  (introspect the `/window` subtree).
+- Under Flatpak the same names are owned inside the sandbox policy; other
+  *sandboxed* apps cannot talk to us without `--talk-name`. (Medium)
+
+### 3.2 D-Bus activation, `gapplication`, `gdbus`
+
+- A desktop file with `DBusActivatable=true` plus a
+  `org.example.App.service` file (`Name=`, `Exec=… --gapplication-service`)
+  makes launchers start the app by calling `org.freedesktop.Application`
+  instead of exec'ing it. Spec:
+  <https://specifications.freedesktop.org/desktop-entry-spec/latest/dbus.html>;
+  GNOME guidance: <https://developer.gnome.org/documentation/guidelines/maintainer/integrating.html>.
+  Nautilus sets `DBusActivatable=true`; **File Roller does not** (its desktop
+  file has `Exec=file-roller %U` and no `DBusActivatable`), though it installs
+  service files for both `org.gnome.FileRoller` and `org.gnome.ArchiveManager1`
+  running `file-roller --service`. (High; desktop and service files read today)
+- `gapplication` (ships with GLib) subcommands, from
+  <https://gitlab.gnome.org/GNOME/glib/-/raw/main/gio/gapplication-tool.c> (High):
+  `list-apps` ("List the installed D-Bus activatable applications"),
+  `launch APPID [FILE…]`, `action APPID ACTION [PARAMETER]` (parameter "in
+  GVariant format"), `list-actions APPID` ("static actions … from .desktop
+  file"), `help`, `version`. It talks to `org.freedesktop.Application`, so it
+  reaches **`app.` actions only** and only for D-Bus-activatable apps.
+- Window actions and live introspection need `gdbus`/`busctl`, e.g.
+  `gdbus call --session --dest org.example.App --object-path /org/example/App/window/1 --method org.gtk.Actions.Activate extract-selection '[]' '{}'`
+  and `…org.gtk.Actions.DescribeAll`. (High for the method signatures; the exact
+  command line is untested.)
+- Desktop `Actions=` entries (`[Desktop Action new-window]`) are the "static
+  actions" `gapplication list-actions` shows and what GNOME Shell offers in the
+  app's context menu; for a D-Bus-activatable app they are delivered via
+  `ActivateAction`. (High)
+
+### 3.3 Exporting our own interface
+
+- **On GApplication's connection** (same bus name, same object path tree):
+  override `ApplicationImpl::dbus_register(&self, connection, object_path)` /
+  `dbus_unregister` and call `DBusConnection::register_object`, which in
+  gtk-rs-core 0.22 is a builder (`RegistrationBuilder`) with `method_call`,
+  `typed_method_call::<T: DBusMethodCall>`, `property`, `set_property` closures.
+  Sources: <https://raw.githubusercontent.com/gtk-rs/gtk-rs-core/main/gio/src/subclass/application.rs>,
+  <https://raw.githubusercontent.com/gtk-rs/gtk-rs-core/main/gio/src/dbus_connection.rs>. (High)
+- **With zbus**: ergonomic `#[interface]` macros, but zbus opens its *own*
+  connection with a different unique name. Objects served there are not
+  reachable at the name GApplication owns unless that connection requests a
+  *second* well-known name (e.g. `org.example.App.Automation`, which Flatpak
+  permits as a sub-name). (Medium: follows from how D-Bus names bind to
+  connections; not tested with current zbus.)
+- This is the same choice File Roller made: it calls `g_bus_own_name` for
+  `org.gnome.ArchiveManager1` separately from its application ID
+  (`fr-application.c`), and its Flatpak carries `--own-name=org.gnome.ArchiveManager1`. (High)
+
+### 3.4 File Roller's `org.gnome.ArchiveManager1`
+
+Bus name `org.gnome.ArchiveManager1`, object `/org/gnome/ArchiveManager1`,
+D-Bus-activated by `file-roller --service` (in service mode it holds the
+application for `SERVICE_TIMEOUT` = 10 seconds and then releases it, so it
+exits when idle; `fr-application.c`). Verbatim from
+<https://gitlab.gnome.org/GNOME/file-roller/-/raw/master/data/org.gnome.ArchiveManager1.xml> (High):
+
+| Member | Signature | Meaning |
+|---|---|---|
+| `GetSupportedTypes(s action) → aa{ss} types` | action ∈ `create`, `create_single_file`, `extract`; each dict has `mime-type`, `default-extension`, `description` | capability query |
+| `AddToArchive(s archive, as files, b use_progress_dialog)` | URIs | add/update; creates the archive if missing |
+| `Compress(as files, s destination, b use_progress_dialog)` | URIs; destination optional | *interactive*: "The user is asked to enter an archive name, archive type and other options" |
+| `Extract(s archive, s destination, b use_progress_dialog)` | URIs | extract to a location |
+| `ExtractHere(s archive, b use_progress_dialog)` | URI | extract in the archive's folder (smart sub-folder rule, §1.7) |
+| signal `Progress(d fraction, s details)` | "number from 0.0 to 100.0" | progress |
+
+Observations (High):
+
+- It is a **verb interface, not an object model**: no listing, no per-entry
+  extraction, no completion/error signal, no job handle, no cancel. A caller
+  learns of completion only by `Progress` reaching 100 or the method returning.
+- "Fraction" is documented as 0–100, i.e. a percentage. A trap for clients.
+- It is a de-facto GNOME-wide name ("ArchiveManager1" is generic, not
+  "FileRoller"). An app that *also* implements it could be a drop-in provider,
+  and an app that *calls* it gets File Roller's command-line backends (rar, ace,
+  …) for free. But only one process can own the name at a time.
+
+File Roller's own Nautilus extension does not use D-Bus at all: it spawns
+`file-roller --extract-here --notify …` / `--default-dir=… --extract`
+(<https://gitlab.gnome.org/GNOME/file-roller/-/raw/master/nautilus/nautilus-fileroller.c>),
+and only for "mime-types which aren't supported by nautilus itself". (High)
+
+### 3.5 GNOME Shell search provider
+
+Interface `org.gnome.Shell.SearchProvider2`: `GetInitialResultSet(as terms) → as`,
+`GetSubsearchResultSet(as previous_results, as terms) → as`,
+`GetResultMetas(as identifiers) → aa{sv}`,
+`ActivateResult(s identifier, as terms, u timestamp)`,
+`LaunchSearch(as terms, u timestamp)`. Registered by a key file in
+`$(datadir)/gnome-shell/search-providers/` with `DesktopId`, `BusName`,
+`ObjectPath`, `Version=2`; the app should be D-Bus activatable. Users toggle
+providers in Settings. Source:
+<https://developer.gnome.org/documentation/tutorials/search-provider.html>. (High)
+The `search-provider` crate (0.13.0) wraps it. Whether an archive manager has
+anything worth surfacing there (recent archives?) is a product question, not a
+platform one.
+
+### 3.6 Integration points with Files (Nautilus)
+
+| Mechanism | What it gives | Limits | Conf. |
+|---|---|---|---|
+| Desktop file `MimeType=` | "Open With <App>"; becoming the *default* handler turns double-click from "extract" into "open in our app" (§1.7) | changing the default changes a behaviour GNOME users rely on | High |
+| `libnautilus-extension-4` (`NautilusMenuProvider`) | context-menu items | C shared object in host libdir; no GTK widgets since 43 ("Remove GTK-dependent API from libnautilus-extension"); not shippable from Flatpak | High / Medium |
+| nautilus-python 4.1.0 | same, in Python | API broke between Nautilus 48 and 49 (`gi.require_version('Nautilus', '4.1')`; <https://bugzilla.redhat.com/show_bug.cgi?id=2414234>) | Medium |
+| `org.freedesktop.FileManager1` (`ShowItems`) / `GtkFileLauncher.open_containing_folder` | "Show in Files" after extracting | — | High (Nautilus ships the service file) |
+| Scripts in `~/.local/share/nautilus/scripts` | user-installed menu entries | user-managed, not an app integration | Low (not re-verified today) |
+
+### 3.7 Accessibility and its use as a test surface
+
+- On Linux GTK 4 speaks **AT-SPI** by default. The **AccessKit** backend merged
+  in 4.18 and is the backend on Windows and macOS; on Linux it is opt-in via
+  `GTK_A11Y=accesskit`. `GTK_A11Y` accepts `atspi`, `accesskit`, `test`, `none`,
+  `help`; "The `test` accessibility backend is recommended for test suites and
+  remote continuous integration pipelines."
+  Source: <https://gitlab.gnome.org/GNOME/gtk/-/raw/main/docs/reference/gtk/running.md>. (High)
+- **State of AccessKit in GTK (Feb 2026 hackfest):** maintainers are "somewhat
+  worried about the state of AccessKit … there has been no movement in the GTK
+  implementation"; "GTK still defaults to the AT-SPI backend on Linux".
+  Source: <https://blogs.gnome.org/gtk/2026/02/06/gtk-hackfest-2026-edition/>. (High)
+- **Newton** (Wayland-native accessibility built on AccessKit) remained an
+  unmerged prototype as of its last write-ups (<https://blogs.gnome.org/a11y/>,
+  2024). I found nothing newer. (Unknown for late 2026.)
+- Recent a11y work relevant to a file list: 4.21 "Accessibility for dropdowns,
+  list widgets, switches and entries has been improved"; sortable
+  `GtkColumnView` headers exposed no AT-SPI action until fixed
+  (<https://gitlab.gnome.org/GNOME/gtk/-/issues/8354>, in the 4.24.0/4.25.0 fix
+  lists); 4.25.1 "a11y: index accessible widget children"; 4.24 AccessKit
+  backend "Expose GActions as custom actions". (High; GTK NEWS)
+- Using only stock widgets means we inherit all of this; the project rule "must
+  not be broken by how we use it" reduces to: give icon-only buttons tooltips
+  and accessible labels, keep everything keyboard-reachable, and do not build
+  custom-drawn rows.
+
+### 3.8 Headless testing tools
+
+| Tool | Version / date | What it does | Catches | Conf. |
+|---|---|---|---|---|
+| `mutter --headless --wayland --no-x11 --virtual-monitor WxH[@R]` | Mutter 51 | real GNOME compositor, no display. Options verified in <https://gitlab.gnome.org/GNOME/mutter/-/raw/main/src/core/meta-context-main.c>: `--headless`, `--virtual-monitor`, `--wayland-display`, `--devkit`, hidden `--unsafe-mode`, `--debug-control` | needs a D-Bus session; input via Mutter's RemoteDesktop D-Bus API | High (options) |
+| **dogtail 2.1.2** (2026-10-26) with `dogtail.hermetic.HermeticSession` | PyPI | "boots a private D-Bus, a private a11y bus and a bare `mutter` with a virtual monitor … a CI container with no graphics session is enough"; GTK 3 and GTK 4 both tested | **Wayland clients do not know their position**, so coordinate clicks only work on a fullscreen window (`CoordinatesUnavailable` otherwise); prefer `do_action_named()`; one session per process; "screenshots: no, use `dump_tree(node)`"; GTK 4 puts a same-named label inside each button, so pin `role_name`; disable window shadows via CSS for coordinate work | High (<https://gitlab.com/dogtail/dogtail/-/raw/master/HERMETIC.md>) |
+| dogtail on a real session | same | needs `gnome-ponytail-daemon` (ScreenCast + RemoteDesktop + Shell Introspect) | a logged-in GNOME session | High |
+| `waydriver` + `waydriver-compositor-mutter` 0.3.10 (2026-07-03) | crates.io | Rust: "Headless GUI testing for Wayland applications via AT-SPI accessibility APIs and PipeWire screen capture", Mutter headless backend | young (≈3k downloads); not evaluated | Low |
+| `atspi` 0.30.0 | crates.io | write our own tree dump / action invoker in Rust | — | Medium |
+| GTK's own: `gtk_test_init`, `gtk_test_widget_wait_for_draw`, `gtk_test_accessible_assert_*`, `GTK_A11Y=test` | GTK 4 | in-process widget and a11y-state assertions without any bus | not an end-to-end test | High (docs.gtk.org) |
+| In-process screenshot: `GtkWidgetPaintable` → `GskRenderer::render_texture` → `GdkTexture::save_to_png` | GTK 4 | the app renders its own window to a PNG; works under any compositor including headless | shows the client area as GTK draws it, not compositor effects | Medium (APIs exist; pipeline untested) |
+| `weston --backend=headless` / sway + `grim` | — | generic Wayland compositor for screenshots | not GNOME's compositor; no GNOME portals/settings unless provided | Low (not checked today) |
+| `gnome-shell --headless` | — | full shell; needs mocks for accountsservice, UPower, etc.; `org.gnome.Shell.Screenshot` is restricted to allow-listed callers since GNOME 41 | heavy | Low (<https://bugzilla.mozilla.org/show_bug.cgi?id=1835707>) |
+| Mutter Devkit (`--devkit`) | GNOME 50+ | nested dev compositor with HiDPI/fractional scaling and multiple virtual displays, for eyeballing | interactive, not CI | Medium (<https://release.gnome.org/50/developers/>) |
+| Broadway (`gtk4-broadwayd`) | deprecated since GTK 4.18 | GTK in a browser | on the removal path for GTK 5; do not build on it | High |
+| D-Bus itself (`gdbus`, `busctl`) under `dbus-run-session` | — | drive every `GAction`, read every action state (§3.1) | no pixels, no widget tree | High |
+
+A plausible "verify by running" recipe for this project (untested; each step is
+individually sourced above): `dbus-run-session` → at-spi bus → headless Mutter →
+launch the app with `GDK_BACKEND=wayland GTK_A11Y=atspi` → (a) dump the AT-SPI
+tree, (b) call `org.gtk.Actions.DescribeAll` on the app and window paths,
+(c) have the app write a PNG of itself. dogtail's `HermeticSession` packages the
+first four steps. In this sandbox the GNOME stack would have to come from Nix.
+
+---
+
+## 4. GNOME archive facilities as backends
+
+### 4.1 gnome-autoar
+
+- **0.5.2** (2026-09-02); 0.5.0 (2026-08-27) "Add zstd to supported formats",
+  "Remove gnome-autoar-gtk", moved docs to gi-docgen. Before that the last
+  release was 0.4.5 (2024-08-30). Fedora 44/45 and Ubuntu up to 26.10 still
+  ship 0.4.5. `main` is 0.6.0-dev.
+  Source: <https://gitlab.gnome.org/GNOME/gnome-autoar/-/raw/main/NEWS>. (High)
+- API (High; headers under <https://gitlab.gnome.org/GNOME/gnome-autoar/-/tree/main/gnome-autoar>):
+  - `AutoarExtractor`: `new(source_file, output_file)`, `start(cancellable)`,
+    `start_async`, `set_output_is_dest`, `set_delete_after_extraction`,
+    `set_notify_interval`, `set_passphrase`; getters for total/completed size
+    and file counts. Signals: `scanned`, `decide-destination`, `progress`,
+    `conflict`, `request-passphrase`, `cancelled`, `completed`, `error`.
+    One-shot: "An AutoarExtractor object can only be used once".
+  - `AutoarCompressor`: `new(source_files, output_file, format, filter, create_top_level_directory)`,
+    `start`, `start_async`, `set_passphrase`, `set_multithreaded`,
+    `set_output_is_dest`, progress getters.
+  - `AutoarFormat`: ZIP, TAR (pax restricted), CPIO (odc), 7ZIP, AR_BSD,
+    AR_SVR4, CPIO_NEWC, GNUTAR, ISO9660, PAX, USTAR, XAR.
+  - `AutoarFilter`: NONE, COMPRESS, GZIP, BZIP2, XZ, LZMA, LZIP, LZOP, GRZIP,
+    LRZIP, ZSTD.
+  - `autoar_check_mime_type_supported()` over a fixed list of 24 MIME types
+    (zip, 7z, tar and its gz/bz2/xz/lzma/lzip/zstd/Z variants, cpio, lha, xar,
+    `application/vnd.rar`, bare gzip/bzip2/xz/lzma/lzip/zstd).
+- **What it cannot do** (High, from the header surface): no "list entries", no
+  "extract these entries only", no "add to/delete from existing archive", no
+  random access. It is whole-archive extract and whole-set compress. It is the
+  right backend for *"Extract Here" that behaves exactly like Files*, and for
+  nothing that an archive *browser* needs.
+- Security history worth knowing if we mirror its policy: CVE-2020-36241
+  (extraction outside destination), CVE-2021-28650 (symlinks in parents). (High; NEWS)
+- **Rust bindings: none on crates.io** (searched "autoar", "gnome-autoar"
+  today; no relevant hits). The library is GObject-introspected (`gnome.generate_gir`
+  in its Meson build; namespace `GnomeAutoar`, version `0.1`; library name
+  `gnome-autoar-0`), so bindings can be generated with
+  `gir` the way `libadwaita-rs` is, or a ~15-function `extern "C"` block can be
+  written by hand. (High that none exist; Medium on effort.)
+
+### 4.2 libarchive directly
+
+- libarchive is what gnome-autoar, GVfs's archive backend and File Roller's
+  in-process backend all wrap. Distro versions today: 3.7.4 (Debian 13),
+  3.8.10–3.8.12 (nixpkgs, Arch).
+- Read formats in `archive.h` on master: 7zip, ar, cab, cpio, gnutar, iso9660,
+  lha, mtree, rar, rar5, raw, tar, warc, xar, zip (streamable and seekable).
+  Write formats: 7zip, ar, cpio variants, gnutar, iso9660, mtree, pax, raw,
+  shar, ustar, v7tar, warc, xar, zip. **No RAR writing.**
+  Source: <https://raw.githubusercontent.com/libarchive/libarchive/master/libarchive/archive.h>. (High)
+- Runtime capability probes in the same header: `archive_version_number()`,
+  `archive_version_details()`, and per-dependency `archive_zlib_version()`,
+  `archive_liblzma_version()`, `archive_bzlib_version()`,
+  `archive_liblz4_version()`, `archive_libzstd_version()` (NULL when not linked);
+  `archive_read_format_capabilities()`, `archive_read_has_encrypted_entries()`,
+  `archive_read_add_passphrase()`. (High)
+- Structural limits that matter to a browser UI (Medium; general libarchive
+  design, not re-read today): it is a *streaming* API. Listing a solid
+  `.tar.xz` means decompressing all of it; extracting one late entry means
+  reading everything before it; in-place modification is not offered (rewrite
+  the archive). ZIP has a seekable reader.
+- Rust crates:
+
+  | Crate | Latest | Released | State |
+  |---|---|---|---|
+  | `compress-tools` | 0.16.2 | 2026-12-07 | maintained; high-level (list, uncompress file/dir, async variants) over system libarchive |
+  | `libarchive2` / `libarchive2-sys` | 0.2.1 / 0.2.0 | 2025-11-18 / 2025-10-16 | bindings "for libarchive v3.8.1"; ~28k downloads |
+  | `libarchive` | 0.1.1 | 2016-03-22 | abandoned |
+  | `libarchive3-sys` | 0.1.2 | 2016-06-29 | abandoned |
+
+  (High; crates.io API.) A hand-written `dlopen` binding to the dozen functions
+  we need is also a real option, since probing wants `dlopen` anyway.
+
+### 4.3 GVfs `archive://`
+
+- Backend: `gvfsd-archive`, mount type `archive`, `Scheme=archive`,
+  `AutoMount=false`; mount spec keys `host` (the escaped URI of the archive
+  file) and `file`. It implements only `mount`, `unmount`, `open_for_read`,
+  `read`, `close_read`, `enumerate`, `query_info`, `query_fs_info`:
+  **read-only**, via `archive_read_support_format_all`.
+  Sources: <https://gitlab.gnome.org/GNOME/gvfs/-/raw/master/daemon/archive.mount.in>,
+  <https://gitlab.gnome.org/GNOME/gvfs/-/raw/master/daemon/gvfsbackendarchive.c>. (High)
+- **It is deprecated and off by default.** GVfs 1.61.1 (the GNOME 51 cycle):
+  "build: Mark AFP and archive backends as deprecated"; `meson_options.txt` now
+  reads `option('archive', type: 'boolean', value: false, …, deprecated: true)`.
+  Fedora rawhide's spec has `Obsoletes: gvfs-archive < 1.61.1-1`; Arch's
+  PKGBUILD and nixpkgs' expression pass no `-Darchive=true`, so with 1.62.0 they
+  no longer build it.
+  Sources: <https://gitlab.gnome.org/GNOME/gvfs/-/raw/master/NEWS>,
+  <https://gitlab.gnome.org/GNOME/gvfs/-/raw/master/meson_options.txt>,
+  <https://src.fedoraproject.org/rpms/gvfs/raw/rawhide/f/gvfs.spec>,
+  <https://gitlab.archlinux.org/archlinux/packaging/packages/gvfs/-/raw/main/PKGBUILD>. (High for upstream and Fedora; Medium for Arch/Nix, inferred from the default.)
+- Long-standing gaps: no write support (<https://gitlab.gnome.org/GNOME/gvfs/-/issues/103>),
+  no seeking (<https://gitlab.gnome.org/GNOME/gvfs/-/issues/213>, open since 2013). (High)
+- So on GNOME 51-era systems a runtime probe will usually find `archive://`
+  **absent**, and on older LTS systems present. It is a textbook case for
+  "backends are discovered, not assumed", and a poor one to depend on.
+
+### 4.4 File Roller as a backend
+
+Calling `org.gnome.ArchiveManager1` (§3.4) delegates a whole operation to
+File Roller, including its UI (progress dialog, password prompts, the
+interactive `Compress`). It brings formats only its command-line wrappers reach
+(rar via `unrar`/`unar`, ace, arj, lha, …). It cannot serve a browsing UI: no
+listing API. `GetSupportedTypes` is the capability probe. (High)
+
+### 4.5 How to probe each at runtime
+
+| Facility | Presence probe | "Working" probe | Notes | Conf. |
+|---|---|---|---|---|
+| libarchive | `dlopen("libarchive.so.13")` | `archive_version_number()`; `archive_*_version()` non-NULL per codec; then actually open a tiny in-memory archive | soname 13 has been stable across 3.x; in Flatpak it is whatever the runtime ships | Medium (soname from memory, not re-checked) |
+| gnome-autoar | `dlopen("libgnome-autoar-0.so.0")` | `autoar_check_mime_type_supported(mime)` | 0.4.x vs 0.5.x differ (zstd) | Medium (soname inferred from the pkg-config name `gnome-autoar-0`) |
+| GVfs archive | `g_vfs_get_supported_uri_schemes()` contains `"archive"` | attempt `g_file_mount_enclosing_volume` on an `archive://` URI | needs gvfsd running; in Flatpak needs `--talk-name=org.gtk.vfs.*` | Medium |
+| File Roller service | `org.freedesktop.DBus.ListActivatableNames` / `NameHasOwner("org.gnome.ArchiveManager1")` | call `GetSupportedTypes("extract")` (this will D-Bus-activate it) | in Flatpak needs `--talk-name=org.gnome.ArchiveManager1` | High |
+| Nautilus-as-extractor | default app for the MIME type is `org.gnome.Nautilus.desktop` | — | this is how to predict what double-click will do, not a callable backend | High |
+
+A probe that only checks presence will lie: a libarchive built without liblzma
+loads fine and fails on `.tar.xz`. Each backend needs a per-format capability
+answer, and a failed fallback must be recorded (project rule), not swallowed.
+
+---
+
+## 5. Cross-compiling a gtk4-rs / libadwaita app
+
+No experiments were run for this section. Treat every "works" as "is reported
+or designed to work" unless marked High.
+
+### 5.1 Where the difficulty is
+
+- The Rust code cross-compiles like any Rust code. The difficulty is that every
+  `*-sys` crate resolves its C library through `system-deps` → **pkg-config**,
+  and the final link needs a **target sysroot** holding GTK 4, libadwaita and
+  their transitive closure (GLib, Pango, Cairo, HarfBuzz, graphene, Wayland,
+  xkbcommon, fontconfig, …: dozens of shared libraries). (High for the
+  mechanism; <https://crates.io/crates/system-deps>)
+- pkg-config must be told it is cross-compiling: `PKG_CONFIG_ALLOW_CROSS=1`,
+  `PKG_CONFIG_SYSROOT_DIR`, `PKG_CONFIG_LIBDIR` (or the per-target variants
+  `PKG_CONFIG_SYSROOT_DIR_aarch64_unknown_linux_gnu`). Without it the build
+  stops with "pkg-config has not been configured to support cross-compilation".
+  (Medium: <https://discourse.gnome.org/t/cross-compile-linux-windows-gtk-rs/27318>,
+  <https://gitlab.freedesktop.org/gstreamer/gstreamer-rs/issues/130>)
+- Build-time *host* tools are separate and easy: `glib-compile-resources`,
+  `glib-compile-schemas`, `msgfmt`, `blueprint-compiler` (Python). They run on
+  the build machine and produce architecture-independent output. (High)
+- GObject-introspection is **not** needed to build a gtk4-rs app (bindings are
+  pre-generated), which removes the classic GNOME cross-compilation blocker.
+  It *would* be needed to generate gnome-autoar bindings, once, on any machine.
+  (High)
+
+### 5.2 Approaches, with frank cost
+
+| Approach | From Linux to other Linux arch | From macOS / Windows to Linux | Pain |
+|---|---|---|---|
+| **Debian/Ubuntu multiarch sysroot** in a container: `dpkg --add-architecture arm64`, install `libgtk-4-dev:arm64 libadwaita-1-dev:arm64`, `gcc-aarch64-linux-gnu`, set the pkg-config variables | the well-trodden C route; pins you to that distro's GTK/libadwaita versions (table in §0) | run the same container in Docker Desktop / Lima / WSL2 | moderate; hours to set up, then stable |
+| **Flatpak SDK** (`org.gnome.Sdk//51` + `org.freedesktop.Sdk.Extension.rust-stable`), `flatpak-builder --arch=aarch64` under qemu-user-static | works by *emulating* the target; slow (Christian Hergert calls qemu "a worst-case fallback", <https://blogs.gnome.org/chergert/?p=12802>) | via a Linux VM | low effort, high build time; Flathub itself builds x86_64 and aarch64 natively, so for Flathub delivery cross-compiling is unnecessary |
+| **Nix `pkgsCross`** | nixpkgs' `gtk4` has explicit cross support (`mesonEmulatorHook`, `stdenv.hostPlatform.emulatorAvailable buildPackages`; <https://raw.githubusercontent.com/NixOS/nixpkgs/master/pkgs/by-name/gt/gtk4/package.nix>). Whether the whole closure down to libadwaita currently builds for a given target is **unknown** (not checked on Hydra) | the NixOS wiki describes macOS→Linux cross as "somewhat broken" (<https://wiki.nixos.org/wiki/Cross_compiling>); the practical route on a Mac is nix-darwin's Linux builder VM, i.e. a native Linux build | potentially the cleanest given the owner's Nix fluency; real risk of one broken package in the closure costing days |
+| **`cross`** (cross-rs) | crates.io release is 0.2.5 from **2023-02-04**; images are generic and contain no GTK, so you write a custom image with the multiarch packages anyway | same, needs Docker | it becomes "approach 1 with extra indirection" |
+| **`cargo-zigbuild`** 0.25.1 (2026-12-19) | zig as cross linker with selectable glibc version; still needs the target's GTK `.so`/`.pc` sysroot | the one route to a *true* macOS/Windows-hosted cross link without a VM | sysroot assembly is on you; untested for a GTK-sized closure |
+| **Native build on the target arch** (aarch64 CI runner, Apple-silicon Linux VM) | not cross at all | Apple-silicon Macs run aarch64 Linux VMs at native speed | lowest risk; what most GNOME projects actually do |
+
+My honest summary: cross-compiling *the Rust* is easy; cross-compiling *against
+GTK* is a sysroot-provisioning problem that every approach solves by borrowing
+a distro's or SDK's prebuilt target libraries. From macOS or Windows hosts,
+every practical route today goes through a Linux container or VM. "Easy
+cross-compilation" for the GNOME frontend most plausibly means "one command
+that runs the build in a pinned container/Nix environment", not a host-native
+cross toolchain. (Medium; judgement from the sources above.)
+
+### 5.3 GTK 4 + libadwaita natively on macOS and Windows (dev convenience only)
+
+Not a shipping target for us (GTK-on-Mac and GTK-on-Windows are excluded by the
+vision), but useful for eyeballing the GNOME frontend from another machine:
+
+- macOS: `brew install gtk4 libadwaita` gives **GTK 4.24.2 and libadwaita
+  1.10.0** today; the gtk4-rs book documents exactly this. libadwaita upstream
+  does macOS-specific work (1.8 "Add support for native window controls in
+  macOS", 1.10 "Improve key labels on macOS"). (High;
+  <https://formulae.brew.sh/api/formula/gtk4.json>,
+  <https://raw.githubusercontent.com/gtk-rs/gtk4-rs/main/book/src/installation_macos.md>)
+- Windows: MSYS2 `mingw-w64-libadwaita` 1.10.0-2 (GNU toolchain) or `gvsbuild
+  build gtk4 libadwaita librsvg` (MSVC); the book documents both. (High)
+- What it will *not* show: portals, D-Bus activation, GNotification, the
+  search provider, AT-SPI, Wayland DnD semantics, GNOME's fonts and settings.
+  It shows layout and widget structure, nothing about being a GNOME citizen.
+  (Medium; follows from those being Linux session services.)
+
+---
+
+## 6. Things I looked for and did not find, or could not verify
+
+- A measured scroll/populate benchmark for `GtkColumnView` at 100k+ rows on
+  GTK 4.24. (§1.4)
+- Whether a slow `write_mime_type_async` survives a real drop onto Nautilus 51
+  without a timeout. (§1.5)
+- Whether stock GNOME Shell 51 implements any launcher-progress API. (§1.3)
+- The current state of Newton / Wayland-native accessibility. (§3.7)
+- Whether nixpkgs `pkgsCross.*.libadwaita` builds today. (§5.2)
+- A dedicated libadwaita 1.10 or gtk4-rs 0.11 announcement post; I used NEWS
+  files and Cargo manifests instead. The gtk-rs blog's newest release post is
+  from 2024-07 (<https://gtk-rs.org/blog/>).
+- File Roller MR and issue *discussions* (GitLab notes need authentication);
+  only titles, descriptions and states were read.
+- Exact sonames of libarchive and gnome-autoar on current distros. (§4.5)
+- Whether `xgettext` in the distros' gettext extracts from Rust sources
+  directly, or whether a keyword/`--language` workaround is still needed.
+
+---
+
+## 7. Options and open risks for the GNOME frontend
+
+No winners picked here. Each option is stated with what speaks for and against
+it, for the adversarial review to litigate.
+
+### 7.1 How the central UI definition becomes GTK
+
+| Option | For | Against |
+|---|---|---|
+| **A. Build widgets in Rust at runtime** from the central definition (builders, `gio::Menu`, `gio::SimpleAction`) | no generated artefacts; adaptation can depend on runtime facts (libadwaita version, window width, portal availability); one language | no `.ui`/`.blp` for a designer or GTK Inspector workflow; adaptive breakpoints and templates are more verbose in code; diverges from how GNOME apps are usually read |
+| **B. Generate `.ui` XML or Blueprint at build time**, bind via composite templates | output looks like an ordinary GNOME app's source, reviewable against Nautilus/Loupe; `xml_validation` catches drift; Blueprint is now mainstream (Nautilus) | a generator is a second product to maintain; templates are static, so runtime adaptation must be expressed in GTK's own terms (breakpoints, property bindings); adds `blueprint-compiler` as a build dependency if Blueprint |
+| **C. Generate `.ui` at build time, load with `GtkBuilder` at runtime** | static artefact *and* late binding; no proc-macro coupling | loses compile-time child checking; signal/closure wiring by name |
+| **D. Hybrid**: actions, menus, shortcuts dialog and settings generated; window chrome hand-written per platform | plays to the platform (GAction/GMenu are already semantic); least generator work | "hand-written per platform" is the thing the experiment is trying to minimise; needs a clear rule for what is allowed to be hand-written |
+
+Platform fact that bears on all four: **GAction + GMenuModel is already a
+semantic action layer** with remote export, enabled-state, typed parameters and
+state, and accelerators attached by action name. The central definition's
+"actions" map onto it almost one-to-one; the non-trivial mapping is *placement*
+(header-bar button vs primary menu vs secondary menu vs context menu vs action
+bar in selection mode), which is HIG policy (§1.2).
+
+### 7.2 List model for the archive view
+
+| Option | For | Against |
+|---|---|---|
+| **Stock stack** (`GListStore` → `GtkFilterListModel` → `GtkTreeListModel` → `GtkSortListModel` → `GtkMultiSelection`), as Nautilus | proven in the reference app; selection, sections, sorting, tree expansion free; column-header sorting wired by GTK | one GObject per entry up front; generic sorter cannot use domain knowledge; GTK's own docs say to replace it if slow; Nautilus needed years of perf work |
+| **Custom Rust `GListModel`** over a `Vec`, sorting/filtering in Rust | items created lazily; sort off-thread; shared with other frontends' models; explicitly endorsed by GTK docs | must re-implement selection stability, sections, tree flattening; more room for `items-changed` bugs (which GTK punishes with criticals) |
+| **Custom store, stock wrappers** (custom `GListModel` at the bottom only) | lazy items with stock sort/selection | `GtkSortListModel` still pulls every item to sort, defeating laziness |
+| Flat directory view vs expandable tree | flat matches Nautilus's default and avoids `GtkTreeListModel` | File Roller users expect a folder sidebar/tree; needs a navigation model instead |
+
+Unknown that should be measured before deciding: populate and scroll cost of a
+`GtkColumnView` with ~5 columns at 100k and 1M rows on GTK 4.24, both stacks.
+
+### 7.3 Minimum platform version
+
+See §2.6. The live tension: **`AdwShortcutsDialog` (1.8) and `AdwSidebar` (1.9)
+are what current core apps use**, while Debian 13 has 1.7 and Ubuntu 24.04 has
+1.5. Options: (a) target 1.10 and deliver via Flatpak/Nix only; (b) target 1.9
+(Ubuntu 26.04 LTS) natively; (c) lower floor with feature-gated fallbacks to
+deprecated widgets. (c) costs a second code path that is by definition *not*
+the current idiom.
+
+### 7.4 Sandbox posture
+
+| Option | For | Against |
+|---|---|---|
+| Portal-only (Akizip's choice) | what Flathub asks for; least permission | "extract here", "compress in place", multi-volume and sibling access all need a folder prompt; DnD-out needs FileTransfer |
+| `--filesystem=home` (File Roller's choice) or `host` | smart operations work as on other platforms | needs Flathub justification; `home` excludes removable media and `/tmp`; reviewers may push back |
+| Not Flatpak at all (native/Nix only) | no sandbox constraints; no Flathub AI-policy question | fails the "Flatpak-first" expectation of a GNOME-assed app and the Circle/Core criteria |
+
+Independent of the choice: Flathub's AI policy (§1.1) makes a Flathub listing a
+human-authored-manifest, human-submitted, disclosed affair. That is the
+owner's call and cannot be done by an agent.
+
+### 7.5 Automation surface
+
+| Option | For | Against |
+|---|---|---|
+| **Free surface only** (`org.freedesktop.Application`, `org.gtk.Actions` on app and windows) | zero code; every central action is automatically scriptable and observable; `gapplication action` works for `app.` actions | verbs only: no queries, no results, no job handles; `org.gtk.Actions` is nominally private |
+| **Own interface on the GApplication connection** (`dbus_register` + `register_object`) | one bus name, one object tree; pure gio | gio's builder API is lower-level than zbus's macros |
+| **Own interface via zbus on a second name** | best ergonomics; could be generated from the central definition | second connection and second well-known name; ordering/races between two connections |
+| **Implement `org.gnome.ArchiveManager1`** | de-facto GNOME interface; existing callers work | name conflict with File Roller if both installed; inherits a weak contract (no completion/error, `fraction` 0–100) |
+| **Call** `org.gnome.ArchiveManager1` as a backend | extra formats for free | hands the user to another app's UI mid-operation |
+
+### 7.6 Platform archive backend(s)
+
+| Candidate | Fit | Risk |
+|---|---|---|
+| libarchive (dlopen or `compress-tools`) | the only platform facility that can *list* and *selectively extract*; present on every GNOME system | streaming-only; solid archives make random access expensive; per-build codec differences |
+| gnome-autoar | exactly reproduces Files' "Extract" and "Compress…" behaviour | whole-archive only; no Rust bindings; 0.4.5 vs 0.5.x in the wild |
+| GVfs `archive://` | file-like read access through GIO | **deprecated upstream, disabled by default since 1.61.1, dropped by Fedora** |
+| File Roller D-Bus | formats needing external tools | UI handoff; no listing |
+
+### 7.7 Open risks (unordered)
+
+1. **Drag-out is structurally compromised on GNOME** (§1.5): no XDS successor,
+   Nautilus preloads on hover, File Roller itself has not solved it in eight
+   years. Any design promising Finder-style promised-file drags here will not
+   deliver.
+2. **List performance is unmeasured** for our shape of data (§1.4), and the
+   reference app's architecture is the one GTK's docs suggest replacing when
+   slow.
+3. **The platform moves every six months and deprecates aggressively**
+   (`GtkShortcutsWindow`, `Adw*Window`, `AdwEnumListModel`, symbolic PNGs, X11
+   and Broadway backends, GVfs archive, session APIs added then removed in one
+   cycle). "GNOME-assed as of 51" has a shelf life; the abstraction's GNOME
+   adapter needs a stated version policy.
+4. **The HIG is behind the code** (§1.2), so "HIG-faithful" needs a tie-break
+   rule (proposed above: current core apps win), and that rule needs a decision
+   record.
+5. **Accessibility backend uncertainty** (§3.7): AT-SPI is the default but
+   lacks "proper feature negotiation"; AccessKit-in-GTK is stalled; Newton is
+   unknown. Test tooling built on AT-SPI is the safe bet today and may need
+   re-plumbing later (dogtail 2.x says it was refactored to "prepare for future
+   accessibility backends").
+6. **Headless verification on Wayland has sharp edges** (§3.8): no global
+   coordinates, one AT-SPI session per process, no compositor screenshots
+   without extra plumbing. Budget for an in-app "render myself to PNG" hook.
+7. **Circle/Flathub policy** (§1.1) limits how far "would pass Circle review"
+   can be more than a self-assessed bar for an LLM-built project.
+8. **Becoming the default handler changes Files' behaviour** (§1.7): if our app
+   takes `application/zip`, double-click in Files stops meaning "extract". A
+   GNOME-assed app should probably *not* grab the default silently.
+9. **MSRV 1.92** (§2.1) is ahead of stable Debian and Ubuntu LTS toolchains.
+10. **Cross-compiling the GNOME frontend** (§5) is a sysroot problem with no
+    host-native answer on macOS/Windows; scope "easy" accordingly.
