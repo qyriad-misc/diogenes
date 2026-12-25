@@ -17,6 +17,7 @@
 
 #ifdef __cplusplus
 class KDBusService;
+class QAbstractItemModel;
 class QAction;
 class QItemSelection;
 class QMenu;
@@ -24,6 +25,7 @@ class QObject;
 extern "C" {
 #else
 typedef struct KDBusService KDBusService;
+typedef struct QAbstractItemModel QAbstractItemModel;
 typedef struct QAction QAction;
 typedef struct QItemSelection QItemSelection;
 typedef struct QMenu QMenu;
@@ -58,6 +60,11 @@ void dio_kde_item_selection_ranges(const QItemSelection* self, void* user, DioKd
 // S3: the menu of a QAction.
 
 void dio_kde_action_set_menu(QAction* self, QMenu* menu);
+
+// S4: a table's parent(). Shaped, on a measurement (0004 D4): Qt asks for the parent of
+// a painted cell once for every selected range.
+
+QAbstractItemModel* dio_kde_flat_item_model_new(void);
 
 #ifdef __cplusplus
 }

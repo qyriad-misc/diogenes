@@ -69,6 +69,7 @@ mod linux {
         ("window-closed-when-its-dialog-is-answered", window_closed_when_its_dialog_is_answered, Survives),
         ("menu-deleted-under-its-hamburger", menu_deleted_under_its_hamburger, Survives),
         ("widget-put-inside-itself", widget_put_inside_itself, Survives),
+        ("flat-model-whose-rows-have-rows", flat_model_whose_rows_have_rows, Survives),
         ("handler-panics", handler_panics, AbortsSaying("the slot of QAction::triggered")),
     ];
 
@@ -603,6 +604,22 @@ mod linux {
         // A second layout would own nothing that is put in it.
         refused(&|| _ = lay_out_as_column(ui, &whole().0));
         refused(&|| _ = lay_out_as_column(ui, &new_stacked_widget(ui)));
+    }
+
+    /// Qt is told that no row has a parent, and must not be shown one that has.
+    fn flat_model_whose_rows_have_rows(ui: KdeUiThread) {
+        let rows = Rows::new([(0, vec![1, 2]), (1, vec![3, 4])]);
+        let model = KdeItemModel::new_flat(ui, Rc::clone(&rows) as Rc<dyn KdeItemModelSource>);
+        let view = view_of(ui, &model);
+        assert_eq!(model.row_count_qt_sees(ui, KdeRowId(1)), 0);
+        view.set_expanded(ui, &model, KdeRowId(1), true).unwrap();
+        view.select_row(ui, &model, KdeRowId(3), true).unwrap();
+        assert_eq!(view.selected_rows(ui).unwrap(), []);
+        view.select_all(ui).unwrap();
+        model.permute_rows(ui, || rows.edit(ROOT, |rows| rows.reverse()));
+        model.remove_rows(ui, ROOT, 0, 0, || rows.edit(ROOT, |rows| _ = rows.remove(0)));
+        assert_eq!(view.selected_rows(ui).unwrap().len(), 1);
+        KdeApplication::process_events(ui);
     }
 
     fn handler_panics(ui: KdeUiThread) {

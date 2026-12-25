@@ -43,6 +43,7 @@ mod linux {
             ("a tree has the snapshot's rows after every change", a_tree_has_the_snapshots_rows_after_every_change),
             ("a selection reaches the store as ranges, once", a_selection_reaches_the_store_as_ranges_once),
             ("a selection the store has set reaches the view", a_selection_the_store_has_set_reaches_the_view),
+            ("a large selection goes through a sort, and is not an edit", a_large_selection_goes_through_a_sort),
             ("a header asks the store to sort, and sorts nothing", a_header_asks_the_store_to_sort),
             ("opening a row selects it and invokes the planned action", opening_a_row_selects_it_and_invokes_the_planned_action),
             ("the current row and the place stay with their entries", the_current_row_and_the_place_stay_with_their_entries),
@@ -197,6 +198,28 @@ mod linux {
         stage.step(&SyntheticStep::Reverse);
         stage.check_against_snapshot();
         assert_eq!(selected_in_the_store(&stage), [(70, 70), (81, 90)]);
+    }
+
+    /// Taken off and put back, where Qt would carry a small one.
+    fn a_large_selection_goes_through_a_sort(ui: KdeUiThread) {
+        let stage = stage(ui, 5000);
+        let (view, model) = (stage.adapter.view(), stage.adapter.model());
+        let rows = |top, bottom| KdeSelectedRows { parent: KdeRowId::ROOT, top, bottom };
+        view.select_only_rows(ui, model, &[rows(0, 1999), rows(3000, 3000)]).unwrap();
+        view.set_current_row(ui, model, at_the_root(&stage, 7)).unwrap();
+        let current = view.current_row(ui).unwrap();
+        stage.turn();
+
+        let revision = || stage.view(|view| view.collection_selection(stage.document, DECLARATION.id).unwrap().revision);
+        let before = revision();
+        stage.step(&SyntheticStep::Reverse);
+        assert_eq!(revision(), before);
+        assert_eq!(selected_in_the_store(&stage), [(1999, 1999), (3000, 4999)]);
+        let mut in_the_view = view.selected_rows(ui).unwrap();
+        in_the_view.sort_by_key(|rows| rows.top);
+        assert_eq!(in_the_view, [rows(1999, 1999), rows(3000, 4999)]);
+        assert_eq!(view.current_row(ui).unwrap(), current);
+        stage.check_against_snapshot();
     }
 
     fn a_header_asks_the_store_to_sort(ui: KdeUiThread) {

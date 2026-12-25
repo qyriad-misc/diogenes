@@ -3,6 +3,9 @@
 #include "dio_kde_supplement.h"
 
 #include <KDBusService>
+#include <QAbstractItemModel>
+#include <QAbstractListModel>
+#include <QAbstractTableModel>
 #include <QAction>
 #include <QItemSelection>
 #include <QList>
@@ -10,6 +13,9 @@
 #include <QString>
 #include <QStringList>
 #include <QUrl>
+
+// The generated subclass, which every generated function on a model wants.
+#include <libqabstractitemmodel.hxx>
 
 #include <cstdlib>
 #include <cstring>
@@ -38,6 +44,12 @@ QList<libqt_string> borrowed(const QList<QByteArray>& utf8) {
 	}
 	return views;
 }
+
+/// What `QAbstractTableModel::parent` says, on the class the generated ABI is written for.
+class FlatItemModel final : public VirtualQAbstractItemModel {
+public:
+	QModelIndex parent(const QModelIndex&) const override { return QModelIndex(); }
+};
 
 } // namespace
 
@@ -86,4 +98,8 @@ void dio_kde_item_selection_ranges(const QItemSelection* self, void* user, DioKd
 
 void dio_kde_action_set_menu(QAction* self, QMenu* menu) {
 	self->setMenu(menu);
+}
+
+QAbstractItemModel* dio_kde_flat_item_model_new() {
+	return new FlatItemModel();
 }

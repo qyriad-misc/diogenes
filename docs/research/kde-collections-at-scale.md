@@ -82,3 +82,79 @@ reads in code without a name, which is the regular expressions of the MIME datab
   access; 11,760 bytes lost, in KDE's file dialog, About box, Solid and fontconfig.
 
 Not run: AddressSanitizer, for this package.
+
+## Review, 2026-12-25: the slow scroll, and the two seconds
+
+Same versions and machine, the same example; three runs each. Where this disagrees with what
+is above, this is newer.
+
+### The one slow scroll was ours
+
+It was always the **fourth** of the 200, and also with `--no-kwin`, so it was no compositor's
+doing. `strace` showed what the time went on: some 9,500 different paths tried with `access`, all
+for the picture `inode-symlink`. The fourth scroll shows the first link, and we asked for its
+picture by the MIME type's name first. Breeze has none of that name, and `KIconLoader` looks in every
+directory and size of the theme and of hicolor, with four endings, before it says so. Offscreen the
+KDE platform theme is not loaded, which is why it was fast there. The emblem that Breeze does have is
+asked for first now.
+
+| slowest of 200 scrolls | before | after |
+|---|---|---|
+| offscreen | 11–13 ms | 14–17 ms |
+| KWin | 42–67 ms, once 160 ms | 14–21 ms |
+
+What is left over 16 ms is the very first scroll, or one that comes when other work has the
+machine. **Any picture that a theme lacks costs those 40 ms, once**, or again after five seconds
+(`KIconLoader` checks anew, read some time ago and not measured here). A file whose type has no
+picture of its own in Breeze meets the same; so it does in Dolphin.
+
+### The parent of a cell
+
+The two seconds of a repaint under 272,000 ranges were for the most part the crossing into Rust.
+`QItemSelectionModel::isSelected` calls `range.contains(index)` for each range, and that is
+`contains(index.row(), index.column(), index.parent())`: **the parent is asked for each range, before
+the rows are compared** (`qitemselectionmodel.h`, 6.12.1). 272,000 ranges and some hundred cells are 27
+million calls of the model's `parent()`, at 70 ns.
+
+| `parent()` answered by | painted |
+|---|---|
+| Rust, from the snapshot (as it was) | 1.8 s |
+| Rust, "none" without looking | 0.79 s |
+| C++, "none": S4, `KdeItemModel::new_flat` | **0.34 s** |
+
+A flat list uses the last. This is the measurement that 0004 D4 wants of a shaped function of the
+supplement: at 10,000 ranges the generated way needs some 66 ms for a repaint and this one some 13,
+and D5.2's budget is 16. A tree still asks Rust.
+
+### A sort with a selection
+
+0003 Deferred 4 expected that taking the selection off before a sort and putting it back after would
+be needed. What is said against it above holds for everything selected, which Qt has a quick way for.
+For any other large selection it does not: Qt carries a selection by one persistent index for each
+selected **row**, however few ranges those are in. So the adapter leaves everything, and up to 1,000 rows, to
+Qt, and does the rest itself.
+
+| sorted and painted, 10⁶ rows | Qt carries it | off and on again |
+|---|---|---|
+| all selected | 0.09 s | (0.31 s, above) |
+| half of them, in one range | 1.1 s | **0.11 s** |
+| 544,000 in 272,000 ranges | 2.1 s | **1.2–1.5 s** |
+
+### What it costs now
+
+| 272,000 ranges of two rows | offscreen | KWin |
+|---|---|---|
+| Qt's selection is set to them, and the store told | 0.40–0.56 s | 0.74–1.2 s |
+| painted | 0.38–0.49 s | 0.27–0.40 s |
+| one more row with Ctrl | 0.10–0.11 s | 0.10–0.15 s |
+| a sort, painted | 1.2–1.5 s | 1.7–1.9 s |
+| a far scroll, painted | **0.27–0.39 s** (was 2.1–2.5) | **0.20–0.21 s** (was 1.4) |
+
+**A known limit, with a number:** a repaint costs about 1.2 ms for every 1,000 ranges on top of the 6 that
+it takes anyway, so past some 8,000 ranges scrolling is over its budget. To get there one selects
+tens of thousands of rows and sorts them by something else. What is left is Qt's own loop, and
+`isSelected` is not virtual. The way out would be to give Qt only the ranges near what is
+visible, which gives up that the view has the whole selection (0003 D6.2), and is not worth it now.
+
+Not explained: a sort with everything selected takes 0.09 s offscreen and 0.3 s in a Wayland session, with
+accessibility off as well.

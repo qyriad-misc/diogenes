@@ -62,4 +62,5 @@ unsafe extern "C" {
         sink: DioKdeSelectionRangeSink,
     );
     pub fn dio_kde_action_set_menu(self_: *mut QAction, menu: *mut QMenu);
+    pub fn dio_kde_flat_item_model_new() -> *mut QAbstractItemModel;
 }

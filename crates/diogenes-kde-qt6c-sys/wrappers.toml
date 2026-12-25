@@ -21,7 +21,7 @@
 [supplement]
 links   = ["KF6DBusAddons", "Qt6Widgets", "Qt6Gui", "Qt6Core"]
 feature = "gui"
-because = "KDBusService (S1), QItemSelection's ranges (S2) and a QAction's menu (S3); only the application uses any of them, never the job worker"
+because = "KDBusService (S1), QItemSelection's ranges (S2), a QAction's menu (S3) and a flat model's parent (S4); only the application uses any of them, never the job worker"
 
 [[wrapper]]
 unit      = "libqobject"

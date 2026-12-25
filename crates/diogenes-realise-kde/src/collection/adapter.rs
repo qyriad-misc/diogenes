@@ -20,6 +20,9 @@ use super::KdeCellFormat;
 use super::columns::KdeCollectionColumns;
 use super::rows::{KdeCollectionRows, entry_of, row_id};
 
+/// Below this either way of sorting with a selection takes a few milliseconds.
+const MOST_ROWS_QT_CARRIES: u64 = 1_000;
+
 /// What an adapter is made from.
 #[derive(Debug)]
 pub struct KdeCollectionAdapterParts<'a> {
@@ -50,8 +53,8 @@ pub struct KdeCollectionAdapterParts<'a> {
 /// D6.8). That is what a covering splice does to a row that it takes out and brings
 /// back, and a reset to everything.
 ///
-/// A sort has Qt carry the selection. Taking it off before and putting it back after,
-/// which 0003 Deferred 4 expected to be needed, was tried and is slower
+/// A sort has Qt carry a small selection, and one of everything. Any other is taken off
+/// before and put back after, as 0003 Deferred 4 expected
 /// (`docs/research/kde-collections-at-scale.md`).
 #[derive(Debug)]
 pub struct KdeCollectionAdapter {
@@ -111,7 +114,11 @@ impl KdeCollectionAdapter {
         }
 
         let rows = Rc::new(KdeCollectionRows::new(shown, declaration, &plan.columns, phrases, KdeCellFormat::new(ui)));
-        let model = KdeItemModel::new(ui, Rc::clone(&rows) as Rc<dyn KdeItemModelSource>);
+        let source = Rc::clone(&rows) as Rc<dyn KdeItemModelSource>;
+        let model = match plan.shows {
+            KdeCollectionExtent::Flat => KdeItemModel::new_flat(ui, source),
+            KdeCollectionExtent::Tree | KdeCollectionExtent::OneFolder => KdeItemModel::new(ui, source),
+        };
 
         let view = new_tree_view(ui);
         // What `KdeTreeViewPlan` says of every one of its kind.
@@ -260,7 +267,7 @@ impl KdeAdapterState {
         let transition = transition.filter(|next| self.rows.shown().generation() != next.to.generation());
         if let Some(transition) = transition {
             self.replaying.set(true);
-            let replayed = self.replay(ui, transition);
+            let replayed = self.replay(ui, store, transition);
             self.replaying.set(false);
             replayed?;
         }
@@ -271,7 +278,7 @@ impl KdeAdapterState {
         self.show_requested_sort(ui, store)
     }
 
-    fn replay(&self, ui: KdeUiThread, transition: &CollectionTransition) -> Result<(), KdeQtObjectGone> {
+    fn replay(&self, ui: KdeUiThread, store: &Store, transition: &CollectionTransition) -> Result<(), KdeQtObjectGone> {
         let CollectionTransition { from, to, change, .. } = transition;
         let shown = self.rows.shown();
         let change = if shown.generation() == *from {
@@ -304,6 +311,9 @@ impl KdeAdapterState {
             }
             CollectionChange::Permuted => {
                 let place = self.place(ui, &shown)?;
+                if self.is_slow_for_qt_to_carry(store, to) {
+                    self.view.select_only_rows(ui, &self.model, &[])?;
+                }
                 self.model.permute_rows(ui, || self.rows.show(Arc::clone(to)));
                 // Sorted anew, the row that was at the top means nothing any more; the
                 // one the keyboard is on does.
@@ -315,6 +325,16 @@ impl KdeAdapterState {
                 self.return_to(ui, place, to)
             }
         }
+    }
+
+    /// Qt carries a selection through a sort one row at a time, by making a persistent
+    /// index of each. Off before and back on after costs what the *ranges* cost instead;
+    /// the caller of `replay` puts it back. All selected is a case Qt has thought of.
+    fn is_slow_for_qt_to_carry(&self, store: &Store, shown: &CollectionSnapshot) -> bool {
+        let Some(selection) = store.view().collection_selection(self.document, self.declaration.id) else { return false };
+        let selected: u64 = selection.by_parent.values().map(RowRanges::row_count).sum();
+        let everything = selection.by_parent.iter().all(|(parent, rows)| rows.row_count() == u64::from(shown.child_count(*parent)));
+        selected > MOST_ROWS_QT_CARRIES && !everything
     }
 
     fn splice(&self, ui: KdeUiThread, splice: Splice) {

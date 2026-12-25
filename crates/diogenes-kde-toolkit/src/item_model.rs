@@ -143,18 +143,59 @@ fn in_one_change(change: impl FnOnce()) {
     CHANGING.set(false);
 }
 
+/// A source of which only the rows below the root count.
+#[derive(Debug)]
+struct FlatSource(Rc<dyn KdeItemModelSource>);
+
+impl KdeItemModelSource for FlatSource {
+    fn row_count(&self, parent: KdeRowId) -> usize {
+        if parent == KdeRowId::ROOT { self.0.row_count(parent) } else { 0 }
+    }
+    fn column_count(&self) -> usize {
+        self.0.column_count()
+    }
+    fn row_at(&self, parent: KdeRowId, row: usize) -> Option<KdeRowId> {
+        (parent == KdeRowId::ROOT).then(|| self.0.row_at(parent, row))?
+    }
+    fn place_of(&self, row: KdeRowId) -> Option<KdeRowPlace> {
+        self.0.place_of(row).filter(|place| place.parent == KdeRowId::ROOT)
+    }
+    fn cell(&self, row: KdeRowId, column: usize, role: sys::Qt__ItemDataRole) -> KdeCellValue {
+        self.0.cell(row, column, role)
+    }
+    fn heading(&self, column: usize, role: sys::Qt__ItemDataRole) -> KdeCellValue {
+        self.0.heading(column, role)
+    }
+}
+
 impl KdeItemModel {
+    /// A tree, or a list.
     pub fn new(ui: KdeUiThread, source: Rc<dyn KdeItemModelSource>) -> Self {
-        // SAFETY: a new object without a parent, which we keep.
-        let model: KdeQtOwned<sys::QAbstractItemModel> = unsafe { KdeQtOwned::from_raw_object(ui, sys::QAbstractItemModel_New()) };
+        // SAFETY: a new object without a parent.
+        Self::over(ui, unsafe { sys::QAbstractItemModel_New() }, source)
+    }
+
+    /// A list: what `source` has below its rows is not there.
+    ///
+    /// For a source that has nothing there anyway, this is the same model as
+    /// [`KdeItemModel::new`]'s and faster (S4): Qt asks for the parent of every cell it
+    /// paints once for each range of the selection, and here Qt's own code answers.
+    pub fn new_flat(ui: KdeUiThread, source: Rc<dyn KdeItemModelSource>) -> Self {
+        // SAFETY: a new object without a parent.
+        Self::over(ui, unsafe { sys::dio_kde_flat_item_model_new() }, Rc::new(FlatSource(source)))
+    }
+
+    /// `raw` is a new model that nothing else has, of the overridable subclass.
+    fn over(ui: KdeUiThread, raw: *mut sys::QAbstractItemModel, source: Rc<dyn KdeItemModelSource>) -> Self {
+        // SAFETY: as said above, for both callers.
+        let model: KdeQtOwned<sys::QAbstractItemModel> = unsafe { KdeQtOwned::from_raw_object(ui, raw) };
         // Before the overrides: from the first of them on, Qt may ask.
         callback::table(&SOURCES)
             .insert(ui, &model, ModelState { source: Rc::clone(&source) })
             .expect("an owned object is there");
 
         let raw = model.as_ptr();
-        // SAFETY: alive, on its thread, and constructed by
-        // `QAbstractItemModel_New`, which makes the overridable subclass.
+        // SAFETY: alive, on its thread, and constructed as the overridable subclass.
         // Unset, each of the first five ends the process ("pure virtual").
         unsafe {
             sys::QAbstractItemModel_OnIndex(raw, model_index);

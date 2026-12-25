@@ -135,6 +135,11 @@ mod linux {
         stage.settle();
         step("sorted, everything selected", SyntheticStep::Reverse);
 
+        let half = [diogenes_kde_toolkit::KdeSelectedRows { parent: KdeRowId::ROOT, top: 0, bottom: count as usize / 2 }];
+        view.select_only_rows(ui, model, &half).expect("the window is open");
+        stage.settle();
+        step("sorted, half of it selected in one range", SyntheticStep::Reverse);
+
         // As a sort leaves half a million selected rows (0003 "What was checked").
         let many = 272_000.min(count / 3);
         let ranges = || RowRanges::from_ranges((0..many).map(|nth| row(nth * 3)..row(nth * 3 + 2)));

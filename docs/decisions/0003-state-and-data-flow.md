@@ -815,3 +815,12 @@ Appended after 0020 (gaps found by the first realiser) was decided. Nothing abov
 43. **D9, the GNOME column, `Spliced`:** two signals above 100 000 inserted rows, if any are
     removed (0020 item 4).
 44. **D5.5, text** that came from outside is shown as `legible_text` makes it (0020 item 6).
+
+### 2026-12-25: by the review of the KDE frontend
+
+45. **Deferred 4 and item 12 (KDE, a sort with a large partial selection).** Run with a real
+    `QItemSelectionModel` over 10⁶ rows. The remedy expected there, to clear, permute and apply
+    again, is needed and applied, except where everything is selected or no more than 1,000 rows are:
+    those Qt carries as fast or faster. Half of the rows in one range: 0.11 s against 1.1 s. What
+    the engineer had measured the other way round was for everything selected, and for fragments
+    while another cost hid the difference (`docs/research/kde-collections-at-scale.md`, "Review").
