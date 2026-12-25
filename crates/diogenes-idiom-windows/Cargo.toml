@@ -5,6 +5,7 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
+license.workspace = true
 
 # What this crate is, checked by `cargo xtask layout --check` (0009 D4.4).
 [package.metadata.diogenes]

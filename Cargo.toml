@@ -113,6 +113,9 @@ edition = "2024"
 # this new, and Cargo enforces that lower bound (0009 D11.3).
 rust-version = "1.97.0"
 publish = false
+# The owner's choice (2026-12-25). Third-party code vendored into a crate keeps
+# its own licence, stated in that crate (the generated Qt/KF6 C ABI is MIT).
+license = "EUPL-1.2"
 
 # Lint levels are stated here once; every member has `[lints] workspace = true`
 # (`layout --check` fails for one that does not).
