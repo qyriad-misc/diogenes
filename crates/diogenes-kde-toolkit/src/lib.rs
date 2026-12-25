@@ -26,7 +26,8 @@
 //! undefined behaviour, and most of it ends the process with a sentence
 //! (`tests/hazards_of_safe_code.rs` does each):
 //!
-//! - use the toolkit from a [`KdeItemModelSource`], which may only answer;
+//! - use the toolkit from a [`KdeItemModelSource`], which may only answer
+//!   ([`KdeLocaleFormat`] and [`KdeMimeDatabase`] are there for that);
 //! - change a model, or give a view another, from a callback that runs while
 //!   a model is being changed: a selection callback does, when a selected row
 //!   is removed. Wake a [`KdeUiThreadWaker`] and do it then;
@@ -47,6 +48,7 @@ mod application;
 mod bus;
 mod callback;
 mod class;
+mod format;
 mod item_model;
 mod lifetime;
 mod list;
@@ -54,6 +56,7 @@ mod ownership;
 mod runtime_versions;
 mod string;
 mod thread;
+mod tree_columns;
 mod tree_view;
 mod upcasts;
 mod waker;
@@ -65,13 +68,15 @@ pub use application::{KdeApplication, KdeApplicationIdentity, KdeStartError};
 pub use bus::{KdeActivation, KdeBusError, KdeBusHandlers, KdeBusName, KdeInstancePolicy};
 pub use callback::KdeCallbackTable;
 pub use class::{KdeQtClass, KdeQtDeletable, KdeUpcastsTo};
+pub use format::{KdeLocaleFormat, KdeMimeDatabase, KdeMimeType};
 pub use item_model::{KdeCellValue, KdeItemModel, KdeItemModelSource, KdeRowId, KdeRowPlace};
 pub use list::{KdeReturnedList, KdeReturnedValues};
 pub use ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtOwned, KdeQtParented};
 pub use runtime_versions::{KdeRuntimeVersions, KdeVersionMismatch};
 pub use string::KdeReturnedString;
 pub use thread::KdeUiThread;
-pub use tree_view::{KdeSelectedRows, KdeTreeViewMethods, new_tree_view};
+pub use tree_columns::{KdeSortOrder, KdeTreeViewColumnMethods};
+pub use tree_view::{KdeRowGesture, KdeSelectedRows, KdeTreeViewMethods, new_tree_view};
 pub use waker::KdeUiThreadWaker;
 pub use widget::KdeWidgetMethods;
 pub use window::{KdeMainWindowMethods, KdeStandardWindowOptions, KdeXmlGuiWindowMethods, new_xml_gui_window};

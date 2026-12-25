@@ -20,8 +20,9 @@ mod linux {
     use std::rc::Rc;
 
     use diogenes_kde_toolkit::{
-        KdeActionCollectionMethods, KdeActionMethods, KdeApplication, KdeItemModel, KdeItemModelSource, KdeMainWindowMethods, KdeRowId,
-        KdeSelectedRows, KdeStandardWindowOptions, KdeStartError, KdeTreeViewMethods, KdeUiThread, KdeUiThreadWaker,
+        KdeActionCollectionMethods, KdeActionMethods, KdeApplication, KdeCellValue, KdeItemModel, KdeItemModelSource, KdeMainWindowMethods,
+        KdeMimeDatabase, KdeRowGesture, KdeRowId, KdeRowPlace, KdeSelectedRows, KdeSortOrder, KdeStandardWindowOptions, KdeStartError,
+        KdeTreeViewColumnMethods, KdeTreeViewMethods, KdeUiThread, KdeUiThreadWaker,
         KdeWidgetMethods, KdeXmlGuiWindowMethods, new_tree_view, new_xml_gui_window, qt,
     };
 
@@ -46,6 +47,9 @@ mod linux {
             ("select all is one range", select_all_is_one_range),
             ("rows come and go, and the selection stays with its rows", rows_come_and_go),
             ("a sort carries selection with the rows", a_sort_carries_selection),
+            ("a view says when it is resized, asked to sort and opened", a_view_says_what_was_done_to_it),
+            ("a selection is replaced by ranges, and the current row stays", a_selection_is_replaced_by_ranges),
+            ("a name with any character in it crosses whole", a_name_with_any_character_crosses_whole),
             ("a model may be dropped before its view", a_model_may_be_dropped_before_its_view),
         ];
         for (name, test) in tests {
@@ -164,6 +168,91 @@ mod linux {
             KdeSelectedRows { parent: ROOT, top: 7, bottom: 7 },
             KdeSelectedRows { parent: KdeRowId(5), top: 2, bottom: 2 },
         ]);
+    }
+
+    /// `QTreeView::resizeEvent` is an override (0004 D3.6: each is counted by a test).
+    fn a_view_says_what_was_done_to_it(ui: KdeUiThread) {
+        let rows = Rows::new([(0, vec![1, 2, 3])]);
+        let model = KdeItemModel::new(ui, Rc::clone(&rows) as Rc<dyn KdeItemModelSource>);
+        let view = view_of(ui, &model);
+
+        let resized = Rc::new(Cell::new(0));
+        view.on_viewport_resized(ui, counting(&resized)).unwrap();
+        view.resize(ui, 300, 200).unwrap();
+        assert_eq!(resized.get(), 1);
+        assert!(view.viewport_width(ui).unwrap() > 0, "the overridden function still does its work");
+
+        let asked = Rc::new(Cell::new(None));
+        view.on_sort_asked(ui, { let asked = Rc::clone(&asked); move |_ui, column, order| asked.set(Some((column, order))) }).unwrap();
+        view.set_sort_indicator(ui, 1, KdeSortOrder::Descending).unwrap();
+        assert_eq!(asked.get(), Some((1, KdeSortOrder::Descending)));
+        assert_eq!(view.sort_indicator(ui).unwrap(), Some((1, KdeSortOrder::Descending)));
+
+        let opened = Rc::new(Cell::new(None));
+        view.on_row_activated(ui, KdeRowGesture::AsTheUserHasSet, { let opened = Rc::clone(&opened); move |_ui, row| opened.set(Some(row)) }).unwrap();
+        view.activate_row(ui, &model, KdeRowId(2)).unwrap();
+        assert_eq!(opened.take(), Some(KdeRowId(2)));
+        view.activate_row(ui, &model, KdeRowId(99)).unwrap();
+        assert_eq!(opened.take(), None);
+    }
+
+    fn a_selection_is_replaced_by_ranges(ui: KdeUiThread) {
+        let rows = Rows::new([(0, (1..=20).collect())]);
+        let model = KdeItemModel::new(ui, Rc::clone(&rows) as Rc<dyn KdeItemModelSource>);
+        let view = view_of(ui, &model);
+        view.set_current_row(ui, &model, KdeRowId(7)).unwrap();
+        assert!(view.selected_rows(ui).unwrap().is_empty(), "the keyboard's place selects nothing");
+
+        let ranges = [KdeSelectedRows { parent: KdeRowId::ROOT, top: 1, bottom: 3 }, KdeSelectedRows { parent: KdeRowId::ROOT, top: 9, bottom: 9 }];
+        view.select_only_rows(ui, &model, &ranges).unwrap();
+        assert_eq!(view.selected_rows(ui).unwrap(), ranges);
+        view.select_only_rows(ui, &model, &ranges[1..]).unwrap();
+        assert_eq!(view.selected_rows(ui).unwrap(), ranges[1..]);
+        assert_eq!(view.current_row(ui).unwrap(), Some(KdeRowId(7)));
+        view.select_only_rows(ui, &model, &[]).unwrap();
+        assert!(view.selected_rows(ui).unwrap().is_empty());
+    }
+
+    /// An archive names its entries as it likes. A NUL, which ends a C string, is one
+    /// character of a `QString`, whose length crosses with it.
+    fn a_name_with_any_character_crosses_whole(ui: KdeUiThread) {
+        const NAME: &str = "a\0b\n\u{202e}gpj.exe \u{fffd}\u{10ffff} &c";
+        #[derive(Debug)]
+        struct Named;
+        impl KdeItemModelSource for Named {
+            fn row_count(&self, parent: KdeRowId) -> usize {
+                usize::from(parent == KdeRowId::ROOT)
+            }
+            fn column_count(&self) -> usize {
+                1
+            }
+            fn row_at(&self, _parent: KdeRowId, row: usize) -> Option<KdeRowId> {
+                (row == 0).then_some(KdeRowId(1))
+            }
+            fn place_of(&self, row: KdeRowId) -> Option<KdeRowPlace> {
+                (row == KdeRowId(1)).then_some(KdeRowPlace { parent: KdeRowId::ROOT, row: 0 })
+            }
+            fn cell(&self, _row: KdeRowId, _column: usize, role: qt::Qt__ItemDataRole) -> KdeCellValue {
+                match role {
+                    qt::QT_ITEMDATAROLE_DISPLAYROLE => KdeCellValue::Text(NAME.to_owned()),
+                    qt::QT_ITEMDATAROLE_DECORATIONROLE => KdeCellValue::ThemeIconOr { name: NAME.to_owned(), otherwise: NAME.to_owned() },
+                    _ => KdeCellValue::Unset,
+                }
+            }
+            fn heading(&self, _column: usize, _role: qt::Qt__ItemDataRole) -> KdeCellValue {
+                KdeCellValue::Text(NAME.to_owned())
+            }
+        }
+        let model = KdeItemModel::new(ui, Rc::new(Named));
+        view_of(ui, &model);
+        assert_eq!(model.row_qt_sees(ui, KdeRowId::ROOT, 0, 0), Some((KdeRowId(1), NAME.to_owned())));
+
+        let types = KdeMimeDatabase::new(ui);
+        assert!(!types.type_of_name(NAME).icon.is_empty());
+        let window = new_xml_gui_window(ui);
+        window.set_window_title(ui, NAME).unwrap();
+        let action = window.action_collection(ui).unwrap().add_action(ui, "named").unwrap();
+        action.set_text(ui, NAME).unwrap();
     }
 
     fn a_model_may_be_dropped_before_its_view(ui: KdeUiThread) {

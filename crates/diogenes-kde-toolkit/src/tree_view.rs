@@ -73,6 +73,21 @@ pub trait KdeTreeViewMethods: KdeQtHandle<Class = sys::QTreeView> {
         Ok(())
     }
 
+    /// `setAlternatingRowColors(bool)`
+    fn set_alternating_row_colors(&self, ui: KdeUiThread, alternating: bool) -> Result<(), KdeQtObjectGone> {
+        // SAFETY: alive, on its thread; a QTreeView starts with its QAbstractItemView (upcasts.rs).
+        unsafe { sys::QAbstractItemView_SetAlternatingRowColors(self.raw(ui)?.as_ptr().cast(), alternating) };
+        Ok(())
+    }
+
+    /// `setAllColumnsShowFocus(bool)`: whether the frame of the current row goes
+    /// across all of it, or around one cell.
+    fn set_all_columns_show_focus(&self, ui: KdeUiThread, all: bool) -> Result<(), KdeQtObjectGone> {
+        // SAFETY: alive, on its thread.
+        unsafe { sys::QTreeView_SetAllColumnsShowFocus(self.raw(ui)?.as_ptr(), all) };
+        Ok(())
+    }
+
     /// `setExpanded(index, bool)`. Nothing happens if the view shows another
     /// model, or the row does not exist.
     fn set_expanded(&self, ui: KdeUiThread, model: &KdeItemModel, row: KdeRowId, expanded: bool) -> Result<(), KdeQtObjectGone> {
@@ -102,15 +117,87 @@ pub trait KdeTreeViewMethods: KdeQtHandle<Class = sys::QTreeView> {
         Ok(())
     }
 
+    /// Selects exactly these rows, whole. For what somebody else keeps: the current
+    /// row stays, and the cost is the number of ranges. Runs what
+    /// [`on_selection_changed`](Self::on_selection_changed) registered.
+    /// Nothing happens if the view shows another model.
+    ///
+    /// `clearSelection()`, then `select(QItemSelection, Select)`. In one call, with
+    /// `ClearAndSelect`, Qt would compare every range with every one before. With
+    /// `Rows`, it would widen the ranges to whole rows, which these are, by comparing
+    /// each with all the others: 272,000 ranges had not ended after eight minutes.
+    fn select_only_rows(&self, ui: KdeUiThread, model: &KdeItemModel, rows: &[KdeSelectedRows]) -> Result<(), KdeQtObjectGone> {
+        // SAFETY: alive, on its thread; a QTreeView starts with its QAbstractItemView (upcasts.rs).
+        let shown = unsafe { sys::QAbstractItemView_Model(self.raw(ui)?.as_ptr().cast()) };
+        if shown != model.raw(ui)?.as_ptr() {
+            return Ok(());
+        }
+        let Some(selected) = selection_model(ui, self)? else {
+            return Ok(());
+        };
+
+        // SAFETY: a new value for us to delete.
+        let selection: KdeQtOwned<sys::QItemSelection> = unsafe { KdeQtOwned::from_raw(sys::QItemSelection_New()) };
+        for range in rows {
+            if let Some((top, bottom)) = model.corners_of(ui, range.parent, range.top, range.bottom) {
+                // SAFETY: all three are alive; the indexes are copied.
+                unsafe { sys::QItemSelection_Select(selection.as_ptr(), top.as_ptr(), bottom.as_ptr()) };
+            }
+        }
+
+        const SELECT: c_int = sys::QITEMSELECTIONMODEL_SELECTIONFLAG_SELECT as c_int;
+        // SAFETY: alive, on its thread; the selection is copied.
+        unsafe {
+            sys::QItemSelectionModel_ClearSelection(selected.raw(ui)?.as_ptr());
+            // Clearing ran a callback, which may have ended it all.
+            sys::QItemSelectionModel_Select2(selected.raw(ui)?.as_ptr(), selection.as_ptr(), SELECT);
+        }
+        Ok(())
+    }
+
+    /// `currentIndex()`: the row the keyboard acts on. `None`: none is.
+    fn current_row(&self, ui: KdeUiThread) -> Result<Option<KdeRowId>, KdeQtObjectGone> {
+        // SAFETY: alive, on its thread; returns a value for us to delete.
+        let index = unsafe { KdeQtOwned::from_raw(sys::QAbstractItemView_CurrentIndex(self.raw(ui)?.as_ptr().cast())) };
+        Ok(item_model::row_named_by(&index))
+    }
+
+    /// `selectionModel()->setCurrentIndex(index, NoUpdate)`: moves the keyboard's
+    /// place and selects nothing. Nothing happens if the row does not exist.
+    fn set_current_row(&self, ui: KdeUiThread, model: &KdeItemModel, row: KdeRowId) -> Result<(), KdeQtObjectGone> {
+        const NO_UPDATE: c_int = sys::QITEMSELECTIONMODEL_SELECTIONFLAG_NOUPDATE as c_int;
+        let index = model.index_of(ui, row, 0);
+        if let (Some(_), Some(selection)) = (item_model::row_named_by(&index), selection_model(ui, self)?) {
+            // SAFETY: alive, on its thread; the index is alive.
+            unsafe { sys::QItemSelectionModel_SetCurrentIndex(selection.raw(ui)?.as_ptr(), index.as_ptr(), NO_UPDATE) };
+        }
+        Ok(())
+    }
+
+    /// `indexAt(QPoint(0, 0))`: the first row that can be seen, if only in part.
+    fn row_at_top(&self, ui: KdeUiThread) -> Result<Option<KdeRowId>, KdeQtObjectGone> {
+        // QPoint(int xpos, int ypos)
+        // SAFETY: a new value for us to delete; alive, on its thread; returns
+        // another for us to delete.
+        let index = unsafe {
+            let corner: KdeQtOwned<sys::QPoint> = KdeQtOwned::from_raw(sys::QPoint_New4(0, 0));
+            KdeQtOwned::from_raw(sys::QTreeView_IndexAt(self.raw(ui)?.as_ptr(), corner.as_ptr()))
+        };
+        Ok(item_model::row_named_by(&index))
+    }
+
     /// `scrollTo(index, EnsureVisible)`: as little as shows the row, whose
     /// parents are expanded for it. Nothing happens if the view shows another
     /// model, or the row does not exist.
     fn scroll_to_row(&self, ui: KdeUiThread, model: &KdeItemModel, row: KdeRowId) -> Result<(), KdeQtObjectGone> {
-        let index = model.index_of(ui, row, 0);
-        let hint = c_int::try_from(sys::QABSTRACTITEMVIEW_SCROLLHINT_ENSUREVISIBLE).expect("ScrollHint's values are small");
-        // SAFETY: both alive, on their thread.
-        unsafe { sys::QTreeView_ScrollTo(self.raw(ui)?.as_ptr(), index.as_ptr(), hint) };
-        Ok(())
+        scroll_to(ui, self, model, row, sys::QABSTRACTITEMVIEW_SCROLLHINT_ENSUREVISIBLE)
+    }
+
+    /// `scrollTo(index, PositionAtTop)`: so that the row is the first that can be
+    /// seen, if there are enough below it. Otherwise as
+    /// [`scroll_to_row`](Self::scroll_to_row).
+    fn scroll_row_to_top(&self, ui: KdeUiThread, model: &KdeItemModel, row: KdeRowId) -> Result<(), KdeQtObjectGone> {
+        scroll_to(ui, self, model, row, sys::QABSTRACTITEMVIEW_SCROLLHINT_POSITIONATTOP)
     }
 
     /// `selectAll()`
@@ -157,9 +244,61 @@ pub trait KdeTreeViewMethods: KdeQtHandle<Class = sys::QTreeView> {
         }
         Ok(())
     }
+
+    /// Emits `activated(index)`: as if the user had opened the row. Nothing happens if
+    /// it does not exist.
+    fn activate_row(&self, ui: KdeUiThread, model: &KdeItemModel, row: KdeRowId) -> Result<(), KdeQtObjectGone> {
+        let index = model.index_of(ui, row, 0);
+        if item_model::row_named_by(&index).is_some() {
+            // SAFETY: alive, on its thread, and starts with its QAbstractItemView
+            // (upcasts.rs); the index is alive.
+            unsafe { sys::QAbstractItemView_Activated(self.raw(ui)?.as_ptr().cast(), index.as_ptr()) };
+        }
+        Ok(())
+    }
+
+    /// Runs `activated` when a row is opened by the gesture given. A view has
+    /// one such function; another replaces the first.
+    fn on_row_activated(&self, ui: KdeUiThread, gesture: KdeRowGesture, activated: impl Fn(KdeUiThread, KdeRowId) + 'static) -> Result<(), KdeQtObjectGone> {
+        let raw = self.raw(ui)?.as_ptr();
+        let table = callback::table(&ROW_ACTIVATED);
+        let already_connected = table.get::<sys::QTreeView>(raw).is_some();
+        table.insert(ui, self, OnRowActivated { gesture, activated: Box::new(activated) })?;
+        if !already_connected {
+            // SAFETY: alive, on its thread, and starts with its QAbstractItemView
+            // (upcasts.rs); the slots capture nothing.
+            unsafe {
+                sys::QAbstractItemView_Connect_Activated(raw.cast(), row_activated);
+                sys::QAbstractItemView_Connect_DoubleClicked(raw.cast(), row_double_clicked);
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Which click opens a row.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KdeRowGesture {
+    /// `QAbstractItemView::activated`: a single or a double click, as the user has
+    /// it in System Settings, and Return.
+    AsTheUserHasSet,
+    /// `QAbstractItemView::doubleClicked`, whatever the setting. Return then does
+    /// nothing.
+    DoubleClick,
 }
 
 impl<H: KdeQtHandle<Class = sys::QTreeView>> KdeTreeViewMethods for H {}
+
+fn scroll_to<H>(ui: KdeUiThread, view: &H, model: &KdeItemModel, row: KdeRowId, hint: sys::QAbstractItemView__ScrollHint) -> Result<(), KdeQtObjectGone>
+where
+    H: KdeQtHandle<Class = sys::QTreeView> + ?Sized,
+{
+    let index = model.index_of(ui, row, 0);
+    let hint = c_int::try_from(hint).expect("ScrollHint's values are small");
+    // SAFETY: both alive, on their thread.
+    unsafe { sys::QTreeView_ScrollTo(view.raw(ui)?.as_ptr(), index.as_ptr(), hint) };
+    Ok(())
+}
 
 /// `selectionModel()`; none until the view has a model.
 fn selection_model<H>(ui: KdeUiThread, view: &H) -> Result<Option<KdeQtParented<sys::QItemSelectionModel>>, KdeQtObjectGone>
@@ -193,7 +332,19 @@ impl fmt::Debug for OnSelectionChanged {
     }
 }
 
+struct OnRowActivated {
+    gesture: KdeRowGesture,
+    activated: Box<dyn Fn(KdeUiThread, KdeRowId)>,
+}
+
+impl fmt::Debug for OnRowActivated {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("OnRowActivated").field("gesture", &self.gesture).finish_non_exhaustive()
+    }
+}
+
 thread_local! {
+    static ROW_ACTIVATED: KdeCallbackState<OnRowActivated> = const { KdeCallbackState::new() };
     static SELECTION_CHANGED: KdeCallbackState<OnSelectionChanged> = const { KdeCallbackState::new() };
 }
 
@@ -205,4 +356,31 @@ unsafe extern "C" fn selection_changed(model: *mut sys::QItemSelectionModel, _se
             (changed.0)(ui);
         }
     });
+}
+
+unsafe extern "C" fn row_activated(view: *mut sys::QAbstractItemView, index: *mut sys::QModelIndex) {
+    callback::enter("the slot of QAbstractItemView::activated", |ui| {
+        // SAFETY: Qt lends a live index for the call.
+        unsafe { opened(ui, KdeRowGesture::AsTheUserHasSet, view, index) };
+    });
+}
+
+unsafe extern "C" fn row_double_clicked(view: *mut sys::QAbstractItemView, index: *mut sys::QModelIndex) {
+    callback::enter("the slot of QAbstractItemView::doubleClicked", |ui| {
+        // SAFETY: Qt lends a live index for the call.
+        unsafe { opened(ui, KdeRowGesture::DoubleClick, view, index) };
+    });
+}
+
+/// # Safety
+///
+/// `index` points to an index that is alive during the call.
+unsafe fn opened(ui: KdeUiThread, gesture: KdeRowGesture, view: *mut sys::QAbstractItemView, index: *const sys::QModelIndex) {
+    // The address a QTreeView is registered under is its QAbstractItemView's too (upcasts.rs).
+    let registered = callback::state_of::<sys::QTreeView, _>(&ROW_ACTIVATED, view.cast()).filter(|registered| registered.gesture == gesture);
+    // SAFETY: the caller's promise.
+    let row = unsafe { item_model::row_of(index) };
+    if let Some(registered) = registered.filter(|_| row != KdeRowId::ROOT) {
+        (registered.activated)(ui, row);
+    }
 }

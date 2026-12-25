@@ -1,0 +1,261 @@
+#pragma once
+#ifndef LIBQABSTRACTSCROLLAREA_HPP
+#define LIBQABSTRACTSCROLLAREA_HPP
+
+#include <stdbool.h>
+#include <stddef.h>
+
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+
+#include "qtlibc.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#ifdef __cplusplus
+#else
+typedef struct QAbstractScrollArea QAbstractScrollArea;
+typedef struct QActionEvent QActionEvent;
+typedef struct QChildEvent QChildEvent;
+typedef struct QCloseEvent QCloseEvent;
+typedef struct QContextMenuEvent QContextMenuEvent;
+typedef struct QDragEnterEvent QDragEnterEvent;
+typedef struct QDragLeaveEvent QDragLeaveEvent;
+typedef struct QDragMoveEvent QDragMoveEvent;
+typedef struct QDropEvent QDropEvent;
+typedef struct QEnterEvent QEnterEvent;
+typedef struct QEvent QEvent;
+typedef struct QFocusEvent QFocusEvent;
+typedef struct QFrame QFrame;
+typedef struct QHideEvent QHideEvent;
+typedef struct QInputMethodEvent QInputMethodEvent;
+typedef struct QKeyEvent QKeyEvent;
+typedef struct QMargins QMargins;
+typedef struct QMetaMethod QMetaMethod;
+typedef struct QMetaObject QMetaObject;
+typedef struct QMouseEvent QMouseEvent;
+typedef struct QMoveEvent QMoveEvent;
+typedef struct QObject QObject;
+typedef struct QPaintDevice QPaintDevice;
+typedef struct QPaintEngine QPaintEngine;
+typedef struct QPaintEvent QPaintEvent;
+typedef struct QPainter QPainter;
+typedef struct QPoint QPoint;
+typedef struct QResizeEvent QResizeEvent;
+typedef struct QScrollBar QScrollBar;
+typedef struct QShowEvent QShowEvent;
+typedef struct QSize QSize;
+typedef struct QStyleOptionFrame QStyleOptionFrame;
+typedef struct QTabletEvent QTabletEvent;
+typedef struct QTimerEvent QTimerEvent;
+typedef struct QVariant QVariant;
+typedef struct QWheelEvent QWheelEvent;
+typedef struct QWidget QWidget;
+#endif
+
+QAbstractScrollArea* QAbstractScrollArea_New(QWidget* parent);
+QAbstractScrollArea* QAbstractScrollArea_New2();
+QMetaObject* QAbstractScrollArea_MetaObject(const QAbstractScrollArea* self);
+void* QAbstractScrollArea_Metacast(QAbstractScrollArea* self, const char* param1);
+int QAbstractScrollArea_Metacall(QAbstractScrollArea* self, int param1, int param2, void** param3);
+int QAbstractScrollArea_VerticalScrollBarPolicy(const QAbstractScrollArea* self);
+void QAbstractScrollArea_SetVerticalScrollBarPolicy(QAbstractScrollArea* self, int verticalScrollBarPolicy);
+QScrollBar* QAbstractScrollArea_VerticalScrollBar(const QAbstractScrollArea* self);
+void QAbstractScrollArea_SetVerticalScrollBar(QAbstractScrollArea* self, QScrollBar* scrollbar);
+int QAbstractScrollArea_HorizontalScrollBarPolicy(const QAbstractScrollArea* self);
+void QAbstractScrollArea_SetHorizontalScrollBarPolicy(QAbstractScrollArea* self, int horizontalScrollBarPolicy);
+QScrollBar* QAbstractScrollArea_HorizontalScrollBar(const QAbstractScrollArea* self);
+void QAbstractScrollArea_SetHorizontalScrollBar(QAbstractScrollArea* self, QScrollBar* scrollbar);
+QWidget* QAbstractScrollArea_CornerWidget(const QAbstractScrollArea* self);
+void QAbstractScrollArea_SetCornerWidget(QAbstractScrollArea* self, QWidget* widget);
+void QAbstractScrollArea_AddScrollBarWidget(QAbstractScrollArea* self, QWidget* widget, int alignment);
+libqt_list /* of QWidget* */ QAbstractScrollArea_ScrollBarWidgets(QAbstractScrollArea* self, int alignment);
+QWidget* QAbstractScrollArea_Viewport(const QAbstractScrollArea* self);
+void QAbstractScrollArea_SetViewport(QAbstractScrollArea* self, QWidget* widget);
+QSize* QAbstractScrollArea_MaximumViewportSize(const QAbstractScrollArea* self);
+QSize* QAbstractScrollArea_MinimumSizeHint(const QAbstractScrollArea* self);
+QSize* QAbstractScrollArea_SizeHint(const QAbstractScrollArea* self);
+void QAbstractScrollArea_SetupViewport(QAbstractScrollArea* self, QWidget* viewport);
+int QAbstractScrollArea_SizeAdjustPolicy(const QAbstractScrollArea* self);
+void QAbstractScrollArea_SetSizeAdjustPolicy(QAbstractScrollArea* self, int policy);
+bool QAbstractScrollArea_EventFilter(QAbstractScrollArea* self, QObject* param1, QEvent* param2);
+bool QAbstractScrollArea_Event(QAbstractScrollArea* self, QEvent* param1);
+bool QAbstractScrollArea_ViewportEvent(QAbstractScrollArea* self, QEvent* param1);
+void QAbstractScrollArea_ResizeEvent(QAbstractScrollArea* self, QResizeEvent* param1);
+void QAbstractScrollArea_PaintEvent(QAbstractScrollArea* self, QPaintEvent* param1);
+void QAbstractScrollArea_MousePressEvent(QAbstractScrollArea* self, QMouseEvent* param1);
+void QAbstractScrollArea_MouseReleaseEvent(QAbstractScrollArea* self, QMouseEvent* param1);
+void QAbstractScrollArea_MouseDoubleClickEvent(QAbstractScrollArea* self, QMouseEvent* param1);
+void QAbstractScrollArea_MouseMoveEvent(QAbstractScrollArea* self, QMouseEvent* param1);
+void QAbstractScrollArea_WheelEvent(QAbstractScrollArea* self, QWheelEvent* param1);
+void QAbstractScrollArea_ContextMenuEvent(QAbstractScrollArea* self, QContextMenuEvent* param1);
+void QAbstractScrollArea_DragEnterEvent(QAbstractScrollArea* self, QDragEnterEvent* param1);
+void QAbstractScrollArea_DragMoveEvent(QAbstractScrollArea* self, QDragMoveEvent* param1);
+void QAbstractScrollArea_DragLeaveEvent(QAbstractScrollArea* self, QDragLeaveEvent* param1);
+void QAbstractScrollArea_DropEvent(QAbstractScrollArea* self, QDropEvent* param1);
+void QAbstractScrollArea_KeyPressEvent(QAbstractScrollArea* self, QKeyEvent* param1);
+void QAbstractScrollArea_ScrollContentsBy(QAbstractScrollArea* self, int dx, int dy);
+QSize* QAbstractScrollArea_ViewportSizeHint(const QAbstractScrollArea* self);
+void QAbstractScrollArea_OnMetaObject(QAbstractScrollArea* self, intptr_t slot);
+QMetaObject* QAbstractScrollArea_SuperMetaObject(const QAbstractScrollArea* self);
+void QAbstractScrollArea_OnMetacast(QAbstractScrollArea* self, intptr_t slot);
+void* QAbstractScrollArea_SuperMetacast(QAbstractScrollArea* self, const char* param1);
+void QAbstractScrollArea_OnMetacall(QAbstractScrollArea* self, intptr_t slot);
+int QAbstractScrollArea_SuperMetacall(QAbstractScrollArea* self, int param1, int param2, void** param3);
+void QAbstractScrollArea_OnMinimumSizeHint(QAbstractScrollArea* self, intptr_t slot);
+QSize* QAbstractScrollArea_SuperMinimumSizeHint(const QAbstractScrollArea* self);
+void QAbstractScrollArea_OnSizeHint(QAbstractScrollArea* self, intptr_t slot);
+QSize* QAbstractScrollArea_SuperSizeHint(const QAbstractScrollArea* self);
+void QAbstractScrollArea_OnSetupViewport(QAbstractScrollArea* self, intptr_t slot);
+void QAbstractScrollArea_SuperSetupViewport(QAbstractScrollArea* self, QWidget* viewport);
+void QAbstractScrollArea_OnEventFilter(QAbstractScrollArea* self, intptr_t slot);
+bool QAbstractScrollArea_SuperEventFilter(QAbstractScrollArea* self, QObject* param1, QEvent* param2);
+void QAbstractScrollArea_OnEvent(QAbstractScrollArea* self, intptr_t slot);
+bool QAbstractScrollArea_SuperEvent(QAbstractScrollArea* self, QEvent* param1);
+void QAbstractScrollArea_OnViewportEvent(QAbstractScrollArea* self, intptr_t slot);
+bool QAbstractScrollArea_SuperViewportEvent(QAbstractScrollArea* self, QEvent* param1);
+void QAbstractScrollArea_OnResizeEvent(QAbstractScrollArea* self, intptr_t slot);
+void QAbstractScrollArea_SuperResizeEvent(QAbstractScrollArea* self, QResizeEvent* param1);
+void QAbstractScrollArea_OnPaintEvent(QAbstractScrollArea* self, intptr_t slot);
+void QAbstractScrollArea_SuperPaintEvent(QAbstractScrollArea* self, QPaintEvent* param1);
+void QAbstractScrollArea_OnMousePressEvent(QAbstractScrollArea* self, intptr_t slot);
+void QAbstractScrollArea_SuperMousePressEvent(QAbstractScrollArea* self, QMouseEvent* param1);
+void QAbstractScrollArea_OnMouseReleaseEvent(QAbstractScrollArea* self, intptr_t slot);
+void QAbstractScrollArea_SuperMouseReleaseEvent(QAbstractScrollArea* self, QMouseEvent* param1);
+void QAbstractScrollArea_OnMouseDoubleClickEvent(QAbstractScrollArea* self, intptr_t slot);
+void QAbstractScrollArea_SuperMouseDoubleClickEvent(QAbstractScrollArea* self, QMouseEvent* param1);
+void QAbstractScrollArea_OnMouseMoveEvent(QAbstractScrollArea* self, intptr_t slot);
+void QAbstractScrollArea_SuperMouseMoveEvent(QAbstractScrollArea* self, QMouseEvent* param1);
+void QAbstractScrollArea_OnWheelEvent(QAbstractScrollArea* self, intptr_t slot);
+void QAbstractScrollArea_SuperWheelEvent(QAbstractScrollArea* self, QWheelEvent* param1);
+void QAbstractScrollArea_OnContextMenuEvent(QAbstractScrollArea* self, intptr_t slot);
+void QAbstractScrollArea_SuperContextMenuEvent(QAbstractScrollArea* self, QContextMenuEvent* param1);
+void QAbstractScrollArea_OnDragEnterEvent(QAbstractScrollArea* self, intptr_t slot);
+void QAbstractScrollArea_SuperDragEnterEvent(QAbstractScrollArea* self, QDragEnterEvent* param1);
+void QAbstractScrollArea_OnDragMoveEvent(QAbstractScrollArea* self, intptr_t slot);
+void QAbstractScrollArea_SuperDragMoveEvent(QAbstractScrollArea* self, QDragMoveEvent* param1);
+void QAbstractScrollArea_OnDragLeaveEvent(QAbstractScrollArea* self, intptr_t slot);
+void QAbstractScrollArea_SuperDragLeaveEvent(QAbstractScrollArea* self, QDragLeaveEvent* param1);
+void QAbstractScrollArea_OnDropEvent(QAbstractScrollArea* self, intptr_t slot);
+void QAbstractScrollArea_SuperDropEvent(QAbstractScrollArea* self, QDropEvent* param1);
+void QAbstractScrollArea_OnKeyPressEvent(QAbstractScrollArea* self, intptr_t slot);
+void QAbstractScrollArea_SuperKeyPressEvent(QAbstractScrollArea* self, QKeyEvent* param1);
+void QAbstractScrollArea_OnScrollContentsBy(QAbstractScrollArea* self, intptr_t slot);
+void QAbstractScrollArea_SuperScrollContentsBy(QAbstractScrollArea* self, int dx, int dy);
+void QAbstractScrollArea_OnViewportSizeHint(QAbstractScrollArea* self, intptr_t slot);
+QSize* QAbstractScrollArea_SuperViewportSizeHint(const QAbstractScrollArea* self);
+void QAbstractScrollArea_ChangeEvent(QAbstractScrollArea* self, QEvent* param1);
+void QAbstractScrollArea_OnChangeEvent(QAbstractScrollArea* self, intptr_t slot);
+void QAbstractScrollArea_SuperChangeEvent(QAbstractScrollArea* self, QEvent* param1);
+void QAbstractScrollArea_InitStyleOption(const QAbstractScrollArea* self, QStyleOptionFrame* option);
+void QAbstractScrollArea_OnInitStyleOption(QAbstractScrollArea* self, intptr_t slot);
+void QAbstractScrollArea_SuperInitStyleOption(const QAbstractScrollArea* self, QStyleOptionFrame* option);
+int QAbstractScrollArea_DevType(const QAbstractScrollArea* self);
+void QAbstractScrollArea_OnDevType(QAbstractScrollArea* self, intptr_t slot);
+int QAbstractScrollArea_SuperDevType(const QAbstractScrollArea* self);
+void QAbstractScrollArea_SetVisible(QAbstractScrollArea* self, bool visible);
+void QAbstractScrollArea_OnSetVisible(QAbstractScrollArea* self, intptr_t slot);
+void QAbstractScrollArea_SuperSetVisible(QAbstractScrollArea* self, bool visible);
+int QAbstractScrollArea_HeightForWidth(const QAbstractScrollArea* self, int param1);
+void QAbstractScrollArea_OnHeightForWidth(QAbstractScrollArea* self, intptr_t slot);
+int QAbstractScrollArea_SuperHeightForWidth(const QAbstractScrollArea* self, int param1);
+bool QAbstractScrollArea_HasHeightForWidth(const QAbstractScrollArea* self);
+void QAbstractScrollArea_OnHasHeightForWidth(QAbstractScrollArea* self, intptr_t slot);
+bool QAbstractScrollArea_SuperHasHeightForWidth(const QAbstractScrollArea* self);
+QPaintEngine* QAbstractScrollArea_PaintEngine(const QAbstractScrollArea* self);
+void QAbstractScrollArea_OnPaintEngine(QAbstractScrollArea* self, intptr_t slot);
+QPaintEngine* QAbstractScrollArea_SuperPaintEngine(const QAbstractScrollArea* self);
+void QAbstractScrollArea_KeyReleaseEvent(QAbstractScrollArea* self, QKeyEvent* event);
+void QAbstractScrollArea_OnKeyReleaseEvent(QAbstractScrollArea* self, intptr_t slot);
+void QAbstractScrollArea_SuperKeyReleaseEvent(QAbstractScrollArea* self, QKeyEvent* event);
+void QAbstractScrollArea_FocusInEvent(QAbstractScrollArea* self, QFocusEvent* event);
+void QAbstractScrollArea_OnFocusInEvent(QAbstractScrollArea* self, intptr_t slot);
+void QAbstractScrollArea_SuperFocusInEvent(QAbstractScrollArea* self, QFocusEvent* event);
+void QAbstractScrollArea_FocusOutEvent(QAbstractScrollArea* self, QFocusEvent* event);
+void QAbstractScrollArea_OnFocusOutEvent(QAbstractScrollArea* self, intptr_t slot);
+void QAbstractScrollArea_SuperFocusOutEvent(QAbstractScrollArea* self, QFocusEvent* event);
+void QAbstractScrollArea_EnterEvent(QAbstractScrollArea* self, QEnterEvent* event);
+void QAbstractScrollArea_OnEnterEvent(QAbstractScrollArea* self, intptr_t slot);
+void QAbstractScrollArea_SuperEnterEvent(QAbstractScrollArea* self, QEnterEvent* event);
+void QAbstractScrollArea_LeaveEvent(QAbstractScrollArea* self, QEvent* event);
+void QAbstractScrollArea_OnLeaveEvent(QAbstractScrollArea* self, intptr_t slot);
+void QAbstractScrollArea_SuperLeaveEvent(QAbstractScrollArea* self, QEvent* event);
+void QAbstractScrollArea_MoveEvent(QAbstractScrollArea* self, QMoveEvent* event);
+void QAbstractScrollArea_OnMoveEvent(QAbstractScrollArea* self, intptr_t slot);
+void QAbstractScrollArea_SuperMoveEvent(QAbstractScrollArea* self, QMoveEvent* event);
+void QAbstractScrollArea_CloseEvent(QAbstractScrollArea* self, QCloseEvent* event);
+void QAbstractScrollArea_OnCloseEvent(QAbstractScrollArea* self, intptr_t slot);
+void QAbstractScrollArea_SuperCloseEvent(QAbstractScrollArea* self, QCloseEvent* event);
+void QAbstractScrollArea_TabletEvent(QAbstractScrollArea* self, QTabletEvent* event);
+void QAbstractScrollArea_OnTabletEvent(QAbstractScrollArea* self, intptr_t slot);
+void QAbstractScrollArea_SuperTabletEvent(QAbstractScrollArea* self, QTabletEvent* event);
+void QAbstractScrollArea_ActionEvent(QAbstractScrollArea* self, QActionEvent* event);
+void QAbstractScrollArea_OnActionEvent(QAbstractScrollArea* self, intptr_t slot);
+void QAbstractScrollArea_SuperActionEvent(QAbstractScrollArea* self, QActionEvent* event);
+void QAbstractScrollArea_ShowEvent(QAbstractScrollArea* self, QShowEvent* event);
+void QAbstractScrollArea_OnShowEvent(QAbstractScrollArea* self, intptr_t slot);
+void QAbstractScrollArea_SuperShowEvent(QAbstractScrollArea* self, QShowEvent* event);
+void QAbstractScrollArea_HideEvent(QAbstractScrollArea* self, QHideEvent* event);
+void QAbstractScrollArea_OnHideEvent(QAbstractScrollArea* self, intptr_t slot);
+void QAbstractScrollArea_SuperHideEvent(QAbstractScrollArea* self, QHideEvent* event);
+bool QAbstractScrollArea_NativeEvent(QAbstractScrollArea* self, const libqt_string eventType, void* message, intptr_t* result);
+void QAbstractScrollArea_OnNativeEvent(QAbstractScrollArea* self, intptr_t slot);
+bool QAbstractScrollArea_SuperNativeEvent(QAbstractScrollArea* self, const libqt_string eventType, void* message, intptr_t* result);
+int QAbstractScrollArea_Metric(const QAbstractScrollArea* self, int param1);
+void QAbstractScrollArea_OnMetric(QAbstractScrollArea* self, intptr_t slot);
+int QAbstractScrollArea_SuperMetric(const QAbstractScrollArea* self, int param1);
+void QAbstractScrollArea_InitPainter(const QAbstractScrollArea* self, QPainter* painter);
+void QAbstractScrollArea_OnInitPainter(QAbstractScrollArea* self, intptr_t slot);
+void QAbstractScrollArea_SuperInitPainter(const QAbstractScrollArea* self, QPainter* painter);
+QPaintDevice* QAbstractScrollArea_Redirected(const QAbstractScrollArea* self, QPoint* offset);
+void QAbstractScrollArea_OnRedirected(QAbstractScrollArea* self, intptr_t slot);
+QPaintDevice* QAbstractScrollArea_SuperRedirected(const QAbstractScrollArea* self, QPoint* offset);
+QPainter* QAbstractScrollArea_SharedPainter(const QAbstractScrollArea* self);
+void QAbstractScrollArea_OnSharedPainter(QAbstractScrollArea* self, intptr_t slot);
+QPainter* QAbstractScrollArea_SuperSharedPainter(const QAbstractScrollArea* self);
+void QAbstractScrollArea_InputMethodEvent(QAbstractScrollArea* self, QInputMethodEvent* param1);
+void QAbstractScrollArea_OnInputMethodEvent(QAbstractScrollArea* self, intptr_t slot);
+void QAbstractScrollArea_SuperInputMethodEvent(QAbstractScrollArea* self, QInputMethodEvent* param1);
+QVariant* QAbstractScrollArea_InputMethodQuery(const QAbstractScrollArea* self, int param1);
+void QAbstractScrollArea_OnInputMethodQuery(QAbstractScrollArea* self, intptr_t slot);
+QVariant* QAbstractScrollArea_SuperInputMethodQuery(const QAbstractScrollArea* self, int param1);
+bool QAbstractScrollArea_FocusNextPrevChild(QAbstractScrollArea* self, bool next);
+void QAbstractScrollArea_OnFocusNextPrevChild(QAbstractScrollArea* self, intptr_t slot);
+bool QAbstractScrollArea_SuperFocusNextPrevChild(QAbstractScrollArea* self, bool next);
+void QAbstractScrollArea_TimerEvent(QAbstractScrollArea* self, QTimerEvent* event);
+void QAbstractScrollArea_OnTimerEvent(QAbstractScrollArea* self, intptr_t slot);
+void QAbstractScrollArea_SuperTimerEvent(QAbstractScrollArea* self, QTimerEvent* event);
+void QAbstractScrollArea_ChildEvent(QAbstractScrollArea* self, QChildEvent* event);
+void QAbstractScrollArea_OnChildEvent(QAbstractScrollArea* self, intptr_t slot);
+void QAbstractScrollArea_SuperChildEvent(QAbstractScrollArea* self, QChildEvent* event);
+void QAbstractScrollArea_CustomEvent(QAbstractScrollArea* self, QEvent* event);
+void QAbstractScrollArea_OnCustomEvent(QAbstractScrollArea* self, intptr_t slot);
+void QAbstractScrollArea_SuperCustomEvent(QAbstractScrollArea* self, QEvent* event);
+void QAbstractScrollArea_ConnectNotify(QAbstractScrollArea* self, const QMetaMethod* signal);
+void QAbstractScrollArea_OnConnectNotify(QAbstractScrollArea* self, intptr_t slot);
+void QAbstractScrollArea_SuperConnectNotify(QAbstractScrollArea* self, const QMetaMethod* signal);
+void QAbstractScrollArea_DisconnectNotify(QAbstractScrollArea* self, const QMetaMethod* signal);
+void QAbstractScrollArea_OnDisconnectNotify(QAbstractScrollArea* self, intptr_t slot);
+void QAbstractScrollArea_SuperDisconnectNotify(QAbstractScrollArea* self, const QMetaMethod* signal);
+void QAbstractScrollArea_SetViewportMargins(QAbstractScrollArea* self, int left, int top, int right, int bottom);
+void QAbstractScrollArea_SetViewportMargins2(QAbstractScrollArea* self, const QMargins* margins);
+QMargins* QAbstractScrollArea_ViewportMargins(const QAbstractScrollArea* self);
+void QAbstractScrollArea_DrawFrame(QAbstractScrollArea* self, QPainter* param1);
+void QAbstractScrollArea_UpdateMicroFocus(QAbstractScrollArea* self);
+void QAbstractScrollArea_Create(QAbstractScrollArea* self);
+void QAbstractScrollArea_Destroy(QAbstractScrollArea* self);
+bool QAbstractScrollArea_FocusNextChild(QAbstractScrollArea* self);
+bool QAbstractScrollArea_FocusPreviousChild(QAbstractScrollArea* self);
+QObject* QAbstractScrollArea_Sender(const QAbstractScrollArea* self);
+int QAbstractScrollArea_SenderSignalIndex(const QAbstractScrollArea* self);
+int QAbstractScrollArea_Receivers(const QAbstractScrollArea* self, const char* signal);
+bool QAbstractScrollArea_IsSignalConnected(const QAbstractScrollArea* self, const QMetaMethod* signal);
+double QAbstractScrollArea_GetDecodedMetricF(const QAbstractScrollArea* self, int metricA, int metricB);
+void QAbstractScrollArea_Delete(QAbstractScrollArea* self);
+
+#ifdef __cplusplus
+} /* extern C */
+#endif
+
+#endif

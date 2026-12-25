@@ -82,3 +82,48 @@ unsafe extern "C" {
     /// Casts its slot to `void (*)(QItemSelectionModel*, QItemSelection*, QItemSelection*)`.
     pub fn QItemSelectionModel_Connect_SelectionChanged(self_: *mut QItemSelectionModel, slot: QItemSelectionModel_Connect_SelectionChanged_Callback);
 }
+
+/// `void (*)(QAbstractItemView*, QModelIndex*)`
+#[cfg(feature = "gui")]
+pub type QAbstractItemView_Connect_Activated_Callback = unsafe extern "C" fn(*mut QAbstractItemView, *mut QModelIndex);
+#[cfg(feature = "gui")]
+unsafe extern "C" {
+    /// Casts its slot to `void (*)(QAbstractItemView*, QModelIndex*)`.
+    pub fn QAbstractItemView_Connect_Activated(self_: *mut QAbstractItemView, slot: QAbstractItemView_Connect_Activated_Callback);
+}
+
+/// `void (*)(QAbstractItemView*, QModelIndex*)`
+#[cfg(feature = "gui")]
+pub type QAbstractItemView_Connect_DoubleClicked_Callback = unsafe extern "C" fn(*mut QAbstractItemView, *mut QModelIndex);
+#[cfg(feature = "gui")]
+unsafe extern "C" {
+    /// Casts its slot to `void (*)(QAbstractItemView*, QModelIndex*)`.
+    pub fn QAbstractItemView_Connect_DoubleClicked(self_: *mut QAbstractItemView, slot: QAbstractItemView_Connect_DoubleClicked_Callback);
+}
+
+/// `void (*)(QTreeView*, QResizeEvent*)`
+#[cfg(feature = "gui")]
+pub type QTreeView_ResizeEvent_Callback = unsafe extern "C" fn(*mut QTreeView, *mut QResizeEvent);
+#[cfg(feature = "gui")]
+unsafe extern "C" {
+    /// Casts its slot to `void (*)(QTreeView*, QResizeEvent*)`.
+    pub fn QTreeView_OnResizeEvent(self_: *mut QTreeView, slot: QTreeView_ResizeEvent_Callback);
+}
+
+/// `void (*)(QHeaderView*, int, int)`
+#[cfg(feature = "gui")]
+pub type QHeaderView_Connect_SortIndicatorChanged_Callback = unsafe extern "C" fn(*mut QHeaderView, c_int, c_int);
+#[cfg(feature = "gui")]
+unsafe extern "C" {
+    /// Casts its slot to `void (*)(QHeaderView*, int, int)`.
+    pub fn QHeaderView_Connect_SortIndicatorChanged(self_: *mut QHeaderView, slot: QHeaderView_Connect_SortIndicatorChanged_Callback);
+}
+
+/// `void (*)(QHeaderView*, int, int, int)`
+#[cfg(feature = "gui")]
+pub type QHeaderView_Connect_SectionResized_Callback = unsafe extern "C" fn(*mut QHeaderView, c_int, c_int, c_int);
+#[cfg(feature = "gui")]
+unsafe extern "C" {
+    /// Casts its slot to `void (*)(QHeaderView*, int, int, int)`.
+    pub fn QHeaderView_Connect_SectionResized(self_: *mut QHeaderView, slot: QHeaderView_Connect_SectionResized_Callback);
+}

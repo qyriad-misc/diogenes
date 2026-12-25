@@ -51,6 +51,7 @@ primary_base_chains! {
     QAbstractScrollArea => QFrame => QWidget => QObject;
     QAbstractItemView => QAbstractScrollArea => QFrame => QWidget => QObject;
     QTreeView => QAbstractItemView => QAbstractScrollArea => QFrame => QWidget => QObject;
+    QHeaderView => QAbstractItemView => QAbstractScrollArea => QFrame => QWidget => QObject;
 
     QAbstractItemModel => QObject;
     QItemSelectionModel => QObject;

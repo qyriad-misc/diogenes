@@ -14,7 +14,7 @@ use diogenes_kde_qt6c_sys as sys;
 use crate::callback::{self, KdeCallbackState};
 use crate::list::KdeReturnedValues;
 use crate::ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtOwned};
-use crate::string::lent;
+use crate::string::{KdeReturnedString, lent};
 use crate::thread::KdeUiThread;
 
 /// What a row is called: the `internalId` of its `QModelIndex`. The invisible
@@ -44,6 +44,8 @@ pub enum KdeCellValue {
     Text(String),
     /// A freedesktop icon name, for the decoration role.
     ThemeIcon(String),
+    /// The first of these that the user's icon theme has.
+    ThemeIconOr { name: String, otherwise: String },
     /// Alignment, check state and other enums; also numbers a delegate formats.
     Integer(i32),
 }
@@ -59,7 +61,9 @@ pub enum KdeCellValue {
 /// It may only answer. A method that calls the toolkit (a handle's method, a
 /// change of a model, `process_events`) ends the process, with a sentence:
 /// Qt asks from the middle of loops over what such a call changes. Waking a
-/// `KdeUiThreadWaker` and dropping things are allowed.
+/// `KdeUiThreadWaker`, dropping things, and formatting a value with a
+/// [`KdeLocaleFormat`](crate::KdeLocaleFormat) or a
+/// [`KdeMimeDatabase`](crate::KdeMimeDatabase) are allowed.
 ///
 /// What it answers has to change only inside a change of the model that shows
 /// it ([`KdeItemModel::insert_rows`] and its neighbours).
@@ -344,18 +348,50 @@ impl KdeItemModel {
 
     /// The cells of rows `first..=last` below `parent` now answer
     /// differently; the rows are the same.
-    pub fn cells_changed(&self, _ui: KdeUiThread, parent: KdeRowId, first: usize, last: usize) {
+    pub fn cells_changed(&self, ui: KdeUiThread, parent: KdeRowId, first: usize, last: usize) {
         callback::refuse_while_answering();
         if first > last {
             return;
         }
-        let last_column = self.source.column_count().saturating_sub(1);
-        let corner = |row: usize, column: usize| self.source.row_at(parent, row).map(|id| new_index(self.model.as_ptr(), to_int(row), to_int(column), id));
         // A row that is not there has nothing on screen to refresh.
-        if let (Some(top_left), Some(bottom_right)) = (corner(first, 0), corner(last, last_column)) {
+        if let Some((top_left, bottom_right)) = self.corners_of(ui, parent, first, last) {
             // SAFETY: our model, on its thread; both indexes are alive.
             unsafe { sys::QAbstractItemModel_DataChanged(self.model.as_ptr(), top_left.as_ptr(), bottom_right.as_ptr()) };
         }
+    }
+
+    /// `rowCount(parent)`, asked as a view asks it: across the ABI and back.
+    pub fn row_count_qt_sees(&self, ui: KdeUiThread, parent: KdeRowId) -> usize {
+        callback::refuse_while_answering();
+        let parent = self.index_of(ui, parent, 0);
+        // SAFETY: our model, on its thread; the index is alive.
+        let count = unsafe { sys::QAbstractItemModel_RowCount(self.model.as_ptr(), parent.as_ptr()) };
+        usize::try_from(count).unwrap_or(0)
+    }
+
+    /// `data(index(row, column, parent), DisplayRole).toString()`, asked as a view asks
+    /// it, with who the row then is. `None` if Qt gets no index for that place.
+    pub fn row_qt_sees(&self, ui: KdeUiThread, parent: KdeRowId, row: usize, column: usize) -> Option<(KdeRowId, String)> {
+        callback::refuse_while_answering();
+        const DISPLAY: c_int = sys::QT_ITEMDATAROLE_DISPLAYROLE as c_int;
+        let parent = self.index_of(ui, parent, 0);
+        // SAFETY: our model, on its thread; every index is alive for the call it is
+        // given to, and each returned value or string is ours to delete.
+        unsafe {
+            let index = KdeQtOwned::from_raw(sys::QAbstractItemModel_Index(self.model.as_ptr(), to_int(row), to_int(column), parent.as_ptr()));
+            let found = row_named_by(&index)?;
+            let value: KdeQtOwned<sys::QVariant> = KdeQtOwned::from_raw(sys::QAbstractItemModel_Data(self.model.as_ptr(), index.as_ptr(), DISPLAY));
+            let text = KdeReturnedString::from_raw(sys::QVariant_ToString(value.as_ptr()));
+            Some((found, text.as_str().into_owned()))
+        }
+    }
+
+    /// The first cell of the row `top` and the last one of the row `bottom`. `None`
+    /// if either does not exist.
+    pub(crate) fn corners_of(&self, _ui: KdeUiThread, parent: KdeRowId, top: usize, bottom: usize) -> Option<(KdeQtOwned<sys::QModelIndex>, KdeQtOwned<sys::QModelIndex>)> {
+        let last_column = self.source.column_count().checked_sub(1)?;
+        let corner = |row: usize, column: usize| Some(new_index(self.model.as_ptr(), to_int(row), to_int(column), self.source.row_at(parent, row)?));
+        Some((corner(top, 0)?, corner(bottom, last_column)?))
     }
 
     /// The index of `row` where the source now says it is; an invalid one,
@@ -412,6 +448,12 @@ fn variant(value: KdeCellValue) -> KdeQtOwned<sys::QVariant> {
                 let icon: KdeQtOwned<sys::QIcon> = KdeQtOwned::from_raw(sys::QIcon_FromTheme(lent(&name)));
                 sys::QIcon_ToQVariant(icon.as_ptr())
             }
+            KdeCellValue::ThemeIconOr { name, otherwise } => {
+                // fromTheme(const QString& name, const QIcon& fallback)
+                let otherwise: KdeQtOwned<sys::QIcon> = KdeQtOwned::from_raw(sys::QIcon_FromTheme(lent(&otherwise)));
+                let icon: KdeQtOwned<sys::QIcon> = KdeQtOwned::from_raw(sys::QIcon_FromTheme2(lent(&name), otherwise.as_ptr()));
+                sys::QIcon_ToQVariant(icon.as_ptr())
+            }
         })
     }
 }
@@ -421,11 +463,17 @@ fn variant(value: KdeCellValue) -> KdeQtOwned<sys::QVariant> {
 /// # Safety
 ///
 /// `index` points to an index that is alive during the call.
-unsafe fn row_of(index: *const sys::QModelIndex) -> KdeRowId {
+pub(crate) unsafe fn row_of(index: *const sys::QModelIndex) -> KdeRowId {
     // SAFETY: the caller's promise.
     unsafe {
         if sys::QModelIndex_IsValid(index) { KdeRowId(sys::QModelIndex_InternalId(index)) } else { KdeRowId::ROOT }
     }
+}
+
+/// The row an index is about; `None` for an invalid one.
+pub(crate) fn row_named_by(index: &KdeQtOwned<sys::QModelIndex>) -> Option<KdeRowId> {
+    // SAFETY: alive as long as `index` is.
+    Some(unsafe { row_of(index.as_ptr()) }).filter(|&row| row != KdeRowId::ROOT)
 }
 
 /// The state of the model a callback is for. It is there from before the

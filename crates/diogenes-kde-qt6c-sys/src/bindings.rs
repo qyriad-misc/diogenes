@@ -224,6 +224,11 @@ pub struct KCoreAddons {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct KFormat {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct KLocalizedString {
     _unused: [u8; 0],
 }
@@ -249,6 +254,11 @@ pub struct QBitArray {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct QCalendar {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct QChar {
     _unused: [u8; 0],
 }
@@ -270,6 +280,16 @@ pub struct QDateTime {
 #[repr(C)]
 #[derive(Debug)]
 pub struct QEasingCurve {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QFileInfo {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QIODevice {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -339,6 +359,16 @@ pub struct QMimeData {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct QMimeDatabase {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QMimeType {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct QModelIndex {
     _unused: [u8; 0],
 }
@@ -395,6 +425,11 @@ pub struct QSizeF {
 #[repr(C)]
 #[derive(Debug)]
 pub struct QTime {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QTimeZone {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -649,6 +684,14 @@ pub const QITEMSELECTIONMODEL_SELECTIONFLAG_SELECTCURRENT: QItemSelectionModel__
 pub const QITEMSELECTIONMODEL_SELECTIONFLAG_TOGGLECURRENT: QItemSelectionModel__SelectionFlag = 24;
 pub const QITEMSELECTIONMODEL_SELECTIONFLAG_CLEARANDSELECT: QItemSelectionModel__SelectionFlag = 3;
 pub type QItemSelectionModel__SelectionFlag = ::std::os::raw::c_uint;
+pub const QLOCALE_FORMATTYPE_LONGFORMAT: QLocale__FormatType = 0;
+pub const QLOCALE_FORMATTYPE_SHORTFORMAT: QLocale__FormatType = 1;
+pub const QLOCALE_FORMATTYPE_NARROWFORMAT: QLocale__FormatType = 2;
+pub type QLocale__FormatType = ::std::os::raw::c_uint;
+pub const QMIMEDATABASE_MATCHMODE_MATCHDEFAULT: QMimeDatabase__MatchMode = 0;
+pub const QMIMEDATABASE_MATCHMODE_MATCHEXTENSION: QMimeDatabase__MatchMode = 1;
+pub const QMIMEDATABASE_MATCHMODE_MATCHCONTENT: QMimeDatabase__MatchMode = 2;
+pub type QMimeDatabase__MatchMode = ::std::os::raw::c_uint;
 unsafe extern "C" {
     pub fn qobject_QFindChildrenHelper(
         parent: *const QObject,
@@ -3880,6 +3923,1472 @@ unsafe extern "C" {
         result: *mut QItemSelection,
     );
     pub fn QItemSelection_Delete(self_: *mut QItemSelection);
+    pub fn QPoint_New(other: *const QPoint) -> *mut QPoint;
+    pub fn QPoint_New2(other: *mut QPoint) -> *mut QPoint;
+    pub fn QPoint_New3() -> *mut QPoint;
+    pub fn QPoint_New4(
+        xpos: ::std::os::raw::c_int,
+        ypos: ::std::os::raw::c_int,
+    ) -> *mut QPoint;
+    pub fn QPoint_New5(param1: *const QPoint) -> *mut QPoint;
+    pub fn QPoint_CopyAssign(self_: *mut QPoint, other: *mut QPoint);
+    pub fn QPoint_MoveAssign(self_: *mut QPoint, other: *mut QPoint);
+    pub fn QPoint_IsNull(self_: *const QPoint) -> bool;
+    pub fn QPoint_X(self_: *const QPoint) -> ::std::os::raw::c_int;
+    pub fn QPoint_Y(self_: *const QPoint) -> ::std::os::raw::c_int;
+    pub fn QPoint_SetX(self_: *mut QPoint, x: ::std::os::raw::c_int);
+    pub fn QPoint_SetY(self_: *mut QPoint, y: ::std::os::raw::c_int);
+    pub fn QPoint_ManhattanLength(self_: *const QPoint) -> ::std::os::raw::c_int;
+    pub fn QPoint_Transposed(self_: *const QPoint) -> *mut QPoint;
+    pub fn QPoint_Rx(self_: *mut QPoint) -> *mut ::std::os::raw::c_int;
+    pub fn QPoint_Ry(self_: *mut QPoint) -> *mut ::std::os::raw::c_int;
+    pub fn QPoint_OperatorPlusAssign(
+        self_: *mut QPoint,
+        p: *const QPoint,
+    ) -> *mut QPoint;
+    pub fn QPoint_OperatorMinusAssign(
+        self_: *mut QPoint,
+        p: *const QPoint,
+    ) -> *mut QPoint;
+    pub fn QPoint_OperatorMultiplyAssign(self_: *mut QPoint, factor: f32) -> *mut QPoint;
+    pub fn QPoint_OperatorMultiplyAssign2(
+        self_: *mut QPoint,
+        factor: f64,
+    ) -> *mut QPoint;
+    pub fn QPoint_OperatorMultiplyAssign3(
+        self_: *mut QPoint,
+        factor: ::std::os::raw::c_int,
+    ) -> *mut QPoint;
+    pub fn QPoint_OperatorDivideAssign(self_: *mut QPoint, divisor: f64) -> *mut QPoint;
+    pub fn QPoint_DotProduct(
+        p1: *const QPoint,
+        p2: *const QPoint,
+    ) -> ::std::os::raw::c_int;
+    pub fn QPoint_ToPointF(self_: *const QPoint) -> *mut QPointF;
+    pub fn QPoint_Delete(self_: *mut QPoint);
+    pub fn qpoint_QHash(key: *mut QPoint, seed: usize) -> usize;
+    pub fn QPointF_New(other: *const QPointF) -> *mut QPointF;
+    pub fn QPointF_New2(other: *mut QPointF) -> *mut QPointF;
+    pub fn QPointF_New3() -> *mut QPointF;
+    pub fn QPointF_New4(p: *const QPoint) -> *mut QPointF;
+    pub fn QPointF_New5(xpos: f64, ypos: f64) -> *mut QPointF;
+    pub fn QPointF_New6(param1: *const QPointF) -> *mut QPointF;
+    pub fn QPointF_CopyAssign(self_: *mut QPointF, other: *mut QPointF);
+    pub fn QPointF_MoveAssign(self_: *mut QPointF, other: *mut QPointF);
+    pub fn QPointF_ManhattanLength(self_: *const QPointF) -> f64;
+    pub fn QPointF_IsNull(self_: *const QPointF) -> bool;
+    pub fn QPointF_X(self_: *const QPointF) -> f64;
+    pub fn QPointF_Y(self_: *const QPointF) -> f64;
+    pub fn QPointF_SetX(self_: *mut QPointF, x: f64);
+    pub fn QPointF_SetY(self_: *mut QPointF, y: f64);
+    pub fn QPointF_Transposed(self_: *const QPointF) -> *mut QPointF;
+    pub fn QPointF_Rx(self_: *mut QPointF) -> *mut f64;
+    pub fn QPointF_Ry(self_: *mut QPointF) -> *mut f64;
+    pub fn QPointF_OperatorPlusAssign(
+        self_: *mut QPointF,
+        p: *const QPointF,
+    ) -> *mut QPointF;
+    pub fn QPointF_OperatorMinusAssign(
+        self_: *mut QPointF,
+        p: *const QPointF,
+    ) -> *mut QPointF;
+    pub fn QPointF_OperatorMultiplyAssign(self_: *mut QPointF, c: f64) -> *mut QPointF;
+    pub fn QPointF_OperatorDivideAssign(self_: *mut QPointF, c: f64) -> *mut QPointF;
+    pub fn QPointF_DotProduct(p1: *const QPointF, p2: *const QPointF) -> f64;
+    pub fn QPointF_ToPoint(self_: *const QPointF) -> *mut QPoint;
+    pub fn QPointF_Delete(self_: *mut QPointF);
+    pub fn KFormat_New() -> *mut KFormat;
+    pub fn KFormat_New2(other: *const KFormat) -> *mut KFormat;
+    pub fn KFormat_New3(locale: *const QLocale) -> *mut KFormat;
+    pub fn KFormat_OperatorAssign(self_: *mut KFormat, other: *const KFormat);
+    pub fn KFormat_FormatByteSize(self_: *const KFormat, size: f64) -> libqt_string;
+    pub fn KFormat_FormatDuration(
+        self_: *const KFormat,
+        msecs: ::std::os::raw::c_ulonglong,
+    ) -> libqt_string;
+    pub fn KFormat_FormatDecimalDuration(
+        self_: *const KFormat,
+        msecs: ::std::os::raw::c_ulonglong,
+    ) -> libqt_string;
+    pub fn KFormat_FormatSpelloutDuration(
+        self_: *const KFormat,
+        msecs: ::std::os::raw::c_ulonglong,
+    ) -> libqt_string;
+    pub fn KFormat_FormatRelativeDate(
+        self_: *const KFormat,
+        date: *const QDate,
+        format: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn KFormat_FormatRelativeDateTime(
+        self_: *const KFormat,
+        dateTime: *const QDateTime,
+        format: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn KFormat_FormatValue(
+        self_: *const KFormat,
+        value: f64,
+        unit: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn KFormat_FormatValue2(
+        self_: *const KFormat,
+        value: f64,
+        unit: libqt_string,
+    ) -> libqt_string;
+    pub fn KFormat_FormatValue3(
+        self_: *const KFormat,
+        value: f64,
+        unit: libqt_string,
+        precision: ::std::os::raw::c_int,
+        prefix: ::std::os::raw::c_int,
+        dialect: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn KFormat_FormatDistance(self_: *const KFormat, distance: f64) -> libqt_string;
+    pub fn KFormat_FormatByteSize2(
+        self_: *const KFormat,
+        size: f64,
+        precision: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn KFormat_FormatByteSize3(
+        self_: *const KFormat,
+        size: f64,
+        precision: ::std::os::raw::c_int,
+        dialect: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn KFormat_FormatByteSize4(
+        self_: *const KFormat,
+        size: f64,
+        precision: ::std::os::raw::c_int,
+        dialect: ::std::os::raw::c_int,
+        units: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn KFormat_FormatDuration2(
+        self_: *const KFormat,
+        msecs: ::std::os::raw::c_ulonglong,
+        options: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn KFormat_FormatDecimalDuration2(
+        self_: *const KFormat,
+        msecs: ::std::os::raw::c_ulonglong,
+        decimalPlaces: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn KFormat_FormatValue32(
+        self_: *const KFormat,
+        value: f64,
+        unit: ::std::os::raw::c_int,
+        precision: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn KFormat_FormatValue4(
+        self_: *const KFormat,
+        value: f64,
+        unit: ::std::os::raw::c_int,
+        precision: ::std::os::raw::c_int,
+        prefix: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn KFormat_FormatValue5(
+        self_: *const KFormat,
+        value: f64,
+        unit: ::std::os::raw::c_int,
+        precision: ::std::os::raw::c_int,
+        prefix: ::std::os::raw::c_int,
+        dialect: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn KFormat_FormatValue33(
+        self_: *const KFormat,
+        value: f64,
+        unit: libqt_string,
+        precision: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn KFormat_FormatValue42(
+        self_: *const KFormat,
+        value: f64,
+        unit: libqt_string,
+        precision: ::std::os::raw::c_int,
+        prefix: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn KFormat_FormatDistance2(
+        self_: *const KFormat,
+        distance: f64,
+        param2: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn KFormat_Delete(self_: *mut KFormat);
+    pub fn qlocale_QHash(key: *const QLocale, seed: usize) -> usize;
+    pub fn QLocale_New() -> *mut QLocale;
+    pub fn QLocale_New2(name: libqt_string) -> *mut QLocale;
+    pub fn QLocale_New3(name: libqt_string) -> *mut QLocale;
+    pub fn QLocale_New4(language: u16, territory: u16) -> *mut QLocale;
+    pub fn QLocale_New5(language: u16) -> *mut QLocale;
+    pub fn QLocale_New6(other: *const QLocale) -> *mut QLocale;
+    pub fn QLocale_New7(language: u16, script: u16) -> *mut QLocale;
+    pub fn QLocale_New8(language: u16, script: u16, territory: u16) -> *mut QLocale;
+    pub fn QLocale_OperatorAssign(self_: *mut QLocale, other: *const QLocale);
+    pub fn QLocale_Swap(self_: *mut QLocale, other: *mut QLocale);
+    pub fn QLocale_Language(self_: *const QLocale) -> u16;
+    pub fn QLocale_Script(self_: *const QLocale) -> u16;
+    pub fn QLocale_Territory(self_: *const QLocale) -> u16;
+    pub fn QLocale_Country(self_: *const QLocale) -> u16;
+    pub fn QLocale_Name(self_: *const QLocale) -> libqt_string;
+    pub fn QLocale_Bcp47Name(self_: *const QLocale) -> libqt_string;
+    pub fn QLocale_NativeLanguageName(self_: *const QLocale) -> libqt_string;
+    pub fn QLocale_NativeTerritoryName(self_: *const QLocale) -> libqt_string;
+    pub fn QLocale_NativeCountryName(self_: *const QLocale) -> libqt_string;
+    pub fn QLocale_ToShort(self_: *const QLocale, s: libqt_string) -> i16;
+    pub fn QLocale_ToUShort(self_: *const QLocale, s: libqt_string) -> u16;
+    pub fn QLocale_ToInt(
+        self_: *const QLocale,
+        s: libqt_string,
+    ) -> ::std::os::raw::c_int;
+    pub fn QLocale_ToUInt(
+        self_: *const QLocale,
+        s: libqt_string,
+    ) -> ::std::os::raw::c_uint;
+    pub fn QLocale_ToLong(
+        self_: *const QLocale,
+        s: libqt_string,
+    ) -> ::std::os::raw::c_long;
+    pub fn QLocale_ToULong(
+        self_: *const QLocale,
+        s: libqt_string,
+    ) -> ::std::os::raw::c_ulong;
+    pub fn QLocale_ToLongLong(
+        self_: *const QLocale,
+        s: libqt_string,
+    ) -> ::std::os::raw::c_longlong;
+    pub fn QLocale_ToULongLong(
+        self_: *const QLocale,
+        s: libqt_string,
+    ) -> ::std::os::raw::c_ulonglong;
+    pub fn QLocale_ToFloat(self_: *const QLocale, s: libqt_string) -> f32;
+    pub fn QLocale_ToDouble(self_: *const QLocale, s: libqt_string) -> f64;
+    pub fn QLocale_ToShort2(self_: *const QLocale, s: libqt_string) -> i16;
+    pub fn QLocale_ToUShort2(self_: *const QLocale, s: libqt_string) -> u16;
+    pub fn QLocale_ToInt2(
+        self_: *const QLocale,
+        s: libqt_string,
+    ) -> ::std::os::raw::c_int;
+    pub fn QLocale_ToUInt2(
+        self_: *const QLocale,
+        s: libqt_string,
+    ) -> ::std::os::raw::c_uint;
+    pub fn QLocale_ToLong2(
+        self_: *const QLocale,
+        s: libqt_string,
+    ) -> ::std::os::raw::c_long;
+    pub fn QLocale_ToULong2(
+        self_: *const QLocale,
+        s: libqt_string,
+    ) -> ::std::os::raw::c_ulong;
+    pub fn QLocale_ToLongLong2(
+        self_: *const QLocale,
+        s: libqt_string,
+    ) -> ::std::os::raw::c_longlong;
+    pub fn QLocale_ToULongLong2(
+        self_: *const QLocale,
+        s: libqt_string,
+    ) -> ::std::os::raw::c_ulonglong;
+    pub fn QLocale_ToFloat2(self_: *const QLocale, s: libqt_string) -> f32;
+    pub fn QLocale_ToDouble2(self_: *const QLocale, s: libqt_string) -> f64;
+    pub fn QLocale_ToString(
+        self_: *const QLocale,
+        i: ::std::os::raw::c_longlong,
+    ) -> libqt_string;
+    pub fn QLocale_ToString2(
+        self_: *const QLocale,
+        i: ::std::os::raw::c_ulonglong,
+    ) -> libqt_string;
+    pub fn QLocale_ToString3(
+        self_: *const QLocale,
+        i: ::std::os::raw::c_long,
+    ) -> libqt_string;
+    pub fn QLocale_ToString4(
+        self_: *const QLocale,
+        i: ::std::os::raw::c_ulong,
+    ) -> libqt_string;
+    pub fn QLocale_ToString5(self_: *const QLocale, i: i16) -> libqt_string;
+    pub fn QLocale_ToString6(self_: *const QLocale, i: u16) -> libqt_string;
+    pub fn QLocale_ToString7(
+        self_: *const QLocale,
+        i: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QLocale_ToString8(
+        self_: *const QLocale,
+        i: ::std::os::raw::c_uint,
+    ) -> libqt_string;
+    pub fn QLocale_ToString9(self_: *const QLocale, f: f64) -> libqt_string;
+    pub fn QLocale_ToString10(self_: *const QLocale, f: f32) -> libqt_string;
+    pub fn QLocale_ToString11(
+        self_: *const QLocale,
+        date: *mut QDate,
+        format: libqt_string,
+    ) -> libqt_string;
+    pub fn QLocale_ToString12(
+        self_: *const QLocale,
+        time: *mut QTime,
+        format: libqt_string,
+    ) -> libqt_string;
+    pub fn QLocale_ToString13(
+        self_: *const QLocale,
+        dateTime: *const QDateTime,
+        format: libqt_string,
+    ) -> libqt_string;
+    pub fn QLocale_ToString14(
+        self_: *const QLocale,
+        date: *mut QDate,
+        format: libqt_string,
+    ) -> libqt_string;
+    pub fn QLocale_ToString15(
+        self_: *const QLocale,
+        time: *mut QTime,
+        format: libqt_string,
+    ) -> libqt_string;
+    pub fn QLocale_ToString16(
+        self_: *const QLocale,
+        dateTime: *const QDateTime,
+        format: libqt_string,
+    ) -> libqt_string;
+    pub fn QLocale_ToString17(self_: *const QLocale, date: *mut QDate) -> libqt_string;
+    pub fn QLocale_ToString18(self_: *const QLocale, time: *mut QTime) -> libqt_string;
+    pub fn QLocale_ToString19(
+        self_: *const QLocale,
+        dateTime: *const QDateTime,
+    ) -> libqt_string;
+    pub fn QLocale_ToString20(
+        self_: *const QLocale,
+        date: *mut QDate,
+        format: libqt_string,
+        cal: *mut QCalendar,
+    ) -> libqt_string;
+    pub fn QLocale_ToString21(
+        self_: *const QLocale,
+        date: *mut QDate,
+        format: ::std::os::raw::c_int,
+        cal: *mut QCalendar,
+    ) -> libqt_string;
+    pub fn QLocale_ToString22(
+        self_: *const QLocale,
+        dateTime: *const QDateTime,
+        format: ::std::os::raw::c_int,
+        cal: *mut QCalendar,
+    ) -> libqt_string;
+    pub fn QLocale_ToString23(
+        self_: *const QLocale,
+        dateTime: *const QDateTime,
+        format: libqt_string,
+        cal: *mut QCalendar,
+    ) -> libqt_string;
+    pub fn QLocale_DateFormat(self_: *const QLocale) -> libqt_string;
+    pub fn QLocale_TimeFormat(self_: *const QLocale) -> libqt_string;
+    pub fn QLocale_DateTimeFormat(self_: *const QLocale) -> libqt_string;
+    pub fn QLocale_ToTime(self_: *const QLocale, string: libqt_string) -> *mut QTime;
+    pub fn QLocale_ToTime2(
+        self_: *const QLocale,
+        string: libqt_string,
+        format: libqt_string,
+    ) -> *mut QTime;
+    pub fn QLocale_ToDate(self_: *const QLocale, string: libqt_string) -> *mut QDate;
+    pub fn QLocale_ToDate2(
+        self_: *const QLocale,
+        string: libqt_string,
+        format: libqt_string,
+    ) -> *mut QDate;
+    pub fn QLocale_ToDateTime(
+        self_: *const QLocale,
+        string: libqt_string,
+    ) -> *mut QDateTime;
+    pub fn QLocale_ToDateTime2(
+        self_: *const QLocale,
+        string: libqt_string,
+        format: libqt_string,
+    ) -> *mut QDateTime;
+    pub fn QLocale_ToDate3(
+        self_: *const QLocale,
+        string: libqt_string,
+        format: ::std::os::raw::c_int,
+        cal: *mut QCalendar,
+    ) -> *mut QDate;
+    pub fn QLocale_ToDate4(
+        self_: *const QLocale,
+        string: libqt_string,
+        format: libqt_string,
+        cal: *mut QCalendar,
+    ) -> *mut QDate;
+    pub fn QLocale_ToDateTime3(
+        self_: *const QLocale,
+        string: libqt_string,
+        format: ::std::os::raw::c_int,
+        cal: *mut QCalendar,
+    ) -> *mut QDateTime;
+    pub fn QLocale_ToDateTime4(
+        self_: *const QLocale,
+        string: libqt_string,
+        format: libqt_string,
+        cal: *mut QCalendar,
+    ) -> *mut QDateTime;
+    pub fn QLocale_DecimalPoint(self_: *const QLocale) -> libqt_string;
+    pub fn QLocale_GroupSeparator(self_: *const QLocale) -> libqt_string;
+    pub fn QLocale_Percent(self_: *const QLocale) -> libqt_string;
+    pub fn QLocale_ZeroDigit(self_: *const QLocale) -> libqt_string;
+    pub fn QLocale_NegativeSign(self_: *const QLocale) -> libqt_string;
+    pub fn QLocale_PositiveSign(self_: *const QLocale) -> libqt_string;
+    pub fn QLocale_Exponential(self_: *const QLocale) -> libqt_string;
+    pub fn QLocale_MonthName(
+        self_: *const QLocale,
+        param1: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QLocale_StandaloneMonthName(
+        self_: *const QLocale,
+        param1: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QLocale_DayName(
+        self_: *const QLocale,
+        param1: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QLocale_StandaloneDayName(
+        self_: *const QLocale,
+        param1: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QLocale_FirstDayOfWeek(self_: *const QLocale) -> ::std::os::raw::c_int;
+    pub fn QLocale_Weekdays(self_: *const QLocale) -> libqt_list;
+    pub fn QLocale_AmText(self_: *const QLocale) -> libqt_string;
+    pub fn QLocale_PmText(self_: *const QLocale) -> libqt_string;
+    pub fn QLocale_MeasurementSystem(self_: *const QLocale) -> ::std::os::raw::c_int;
+    pub fn QLocale_Collation(self_: *const QLocale) -> *mut QLocale;
+    pub fn QLocale_TextDirection(self_: *const QLocale) -> ::std::os::raw::c_int;
+    pub fn QLocale_ToUpper(self_: *const QLocale, str_: libqt_string) -> libqt_string;
+    pub fn QLocale_ToLower(self_: *const QLocale, str_: libqt_string) -> libqt_string;
+    pub fn QLocale_CurrencySymbol(self_: *const QLocale) -> libqt_string;
+    pub fn QLocale_ToCurrencyString(
+        self_: *const QLocale,
+        param1: ::std::os::raw::c_longlong,
+    ) -> libqt_string;
+    pub fn QLocale_ToCurrencyString2(
+        self_: *const QLocale,
+        param1: ::std::os::raw::c_ulonglong,
+    ) -> libqt_string;
+    pub fn QLocale_ToCurrencyString3(self_: *const QLocale, i: i16) -> libqt_string;
+    pub fn QLocale_ToCurrencyString4(self_: *const QLocale, i: u16) -> libqt_string;
+    pub fn QLocale_ToCurrencyString5(
+        self_: *const QLocale,
+        i: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QLocale_ToCurrencyString6(
+        self_: *const QLocale,
+        i: ::std::os::raw::c_uint,
+    ) -> libqt_string;
+    pub fn QLocale_ToCurrencyString7(self_: *const QLocale, param1: f64) -> libqt_string;
+    pub fn QLocale_ToCurrencyString8(self_: *const QLocale, i: f32) -> libqt_string;
+    pub fn QLocale_FormattedDataSize(
+        self_: *const QLocale,
+        bytes: ::std::os::raw::c_longlong,
+    ) -> libqt_string;
+    pub fn QLocale_UiLanguages(self_: *const QLocale) -> libqt_list;
+    pub fn QLocale_LanguageToCode(language: u16) -> libqt_string;
+    pub fn QLocale_CodeToLanguage(languageCode: libqt_string) -> u16;
+    pub fn QLocale_TerritoryToCode(territory: u16) -> libqt_string;
+    pub fn QLocale_CodeToTerritory(territoryCode: libqt_string) -> u16;
+    pub fn QLocale_CountryToCode(country: u16) -> libqt_string;
+    pub fn QLocale_CodeToCountry(countryCode: libqt_string) -> u16;
+    pub fn QLocale_ScriptToCode(script: u16) -> libqt_string;
+    pub fn QLocale_CodeToScript(scriptCode: libqt_string) -> u16;
+    pub fn QLocale_LanguageToString(language: u16) -> libqt_string;
+    pub fn QLocale_TerritoryToString(territory: u16) -> libqt_string;
+    pub fn QLocale_CountryToString(country: u16) -> libqt_string;
+    pub fn QLocale_ScriptToString(script: u16) -> libqt_string;
+    pub fn QLocale_SetDefault(locale: *const QLocale);
+    pub fn QLocale_C() -> *mut QLocale;
+    pub fn QLocale_System() -> *mut QLocale;
+    pub fn QLocale_MatchingLocales(
+        language: u16,
+        script: u16,
+        territory: u16,
+    ) -> libqt_list;
+    pub fn QLocale_CountriesForLanguage(lang: u16) -> libqt_list;
+    pub fn QLocale_SetNumberOptions(self_: *mut QLocale, options: ::std::os::raw::c_int);
+    pub fn QLocale_NumberOptions(self_: *const QLocale) -> ::std::os::raw::c_int;
+    pub fn QLocale_QuoteString(
+        self_: *const QLocale,
+        str_: libqt_string,
+    ) -> libqt_string;
+    pub fn QLocale_QuoteString2(
+        self_: *const QLocale,
+        str_: libqt_string,
+    ) -> libqt_string;
+    pub fn QLocale_CreateSeparatedList(
+        self_: *const QLocale,
+        strl: libqt_list,
+    ) -> libqt_string;
+    pub fn QLocale_Name1(
+        self_: *const QLocale,
+        separator: ::std::os::raw::c_char,
+    ) -> libqt_string;
+    pub fn QLocale_Bcp47Name1(
+        self_: *const QLocale,
+        separator: ::std::os::raw::c_char,
+    ) -> libqt_string;
+    pub fn QLocale_ToShort22(
+        self_: *const QLocale,
+        s: libqt_string,
+        ok: *mut bool,
+    ) -> i16;
+    pub fn QLocale_ToUShort22(
+        self_: *const QLocale,
+        s: libqt_string,
+        ok: *mut bool,
+    ) -> u16;
+    pub fn QLocale_ToInt22(
+        self_: *const QLocale,
+        s: libqt_string,
+        ok: *mut bool,
+    ) -> ::std::os::raw::c_int;
+    pub fn QLocale_ToUInt22(
+        self_: *const QLocale,
+        s: libqt_string,
+        ok: *mut bool,
+    ) -> ::std::os::raw::c_uint;
+    pub fn QLocale_ToLong22(
+        self_: *const QLocale,
+        s: libqt_string,
+        ok: *mut bool,
+    ) -> ::std::os::raw::c_long;
+    pub fn QLocale_ToULong22(
+        self_: *const QLocale,
+        s: libqt_string,
+        ok: *mut bool,
+    ) -> ::std::os::raw::c_ulong;
+    pub fn QLocale_ToLongLong22(
+        self_: *const QLocale,
+        s: libqt_string,
+        ok: *mut bool,
+    ) -> ::std::os::raw::c_longlong;
+    pub fn QLocale_ToULongLong22(
+        self_: *const QLocale,
+        s: libqt_string,
+        ok: *mut bool,
+    ) -> ::std::os::raw::c_ulonglong;
+    pub fn QLocale_ToFloat22(
+        self_: *const QLocale,
+        s: libqt_string,
+        ok: *mut bool,
+    ) -> f32;
+    pub fn QLocale_ToDouble22(
+        self_: *const QLocale,
+        s: libqt_string,
+        ok: *mut bool,
+    ) -> f64;
+    pub fn QLocale_ToShort23(
+        self_: *const QLocale,
+        s: libqt_string,
+        ok: *mut bool,
+    ) -> i16;
+    pub fn QLocale_ToUShort23(
+        self_: *const QLocale,
+        s: libqt_string,
+        ok: *mut bool,
+    ) -> u16;
+    pub fn QLocale_ToInt23(
+        self_: *const QLocale,
+        s: libqt_string,
+        ok: *mut bool,
+    ) -> ::std::os::raw::c_int;
+    pub fn QLocale_ToUInt23(
+        self_: *const QLocale,
+        s: libqt_string,
+        ok: *mut bool,
+    ) -> ::std::os::raw::c_uint;
+    pub fn QLocale_ToLong23(
+        self_: *const QLocale,
+        s: libqt_string,
+        ok: *mut bool,
+    ) -> ::std::os::raw::c_long;
+    pub fn QLocale_ToULong23(
+        self_: *const QLocale,
+        s: libqt_string,
+        ok: *mut bool,
+    ) -> ::std::os::raw::c_ulong;
+    pub fn QLocale_ToLongLong23(
+        self_: *const QLocale,
+        s: libqt_string,
+        ok: *mut bool,
+    ) -> ::std::os::raw::c_longlong;
+    pub fn QLocale_ToULongLong23(
+        self_: *const QLocale,
+        s: libqt_string,
+        ok: *mut bool,
+    ) -> ::std::os::raw::c_ulonglong;
+    pub fn QLocale_ToFloat23(
+        self_: *const QLocale,
+        s: libqt_string,
+        ok: *mut bool,
+    ) -> f32;
+    pub fn QLocale_ToDouble23(
+        self_: *const QLocale,
+        s: libqt_string,
+        ok: *mut bool,
+    ) -> f64;
+    pub fn QLocale_ToString24(
+        self_: *const QLocale,
+        f: f64,
+        format: ::std::os::raw::c_char,
+    ) -> libqt_string;
+    pub fn QLocale_ToString32(
+        self_: *const QLocale,
+        f: f64,
+        format: ::std::os::raw::c_char,
+        precision: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QLocale_ToString25(
+        self_: *const QLocale,
+        f: f32,
+        format: ::std::os::raw::c_char,
+    ) -> libqt_string;
+    pub fn QLocale_ToString33(
+        self_: *const QLocale,
+        f: f32,
+        format: ::std::os::raw::c_char,
+        precision: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QLocale_ToString26(
+        self_: *const QLocale,
+        date: *mut QDate,
+        format: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QLocale_ToString27(
+        self_: *const QLocale,
+        time: *mut QTime,
+        format: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QLocale_ToString28(
+        self_: *const QLocale,
+        dateTime: *const QDateTime,
+        format: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QLocale_DateFormat1(
+        self_: *const QLocale,
+        format: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QLocale_TimeFormat1(
+        self_: *const QLocale,
+        format: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QLocale_DateTimeFormat1(
+        self_: *const QLocale,
+        format: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QLocale_ToTime22(
+        self_: *const QLocale,
+        string: libqt_string,
+        param2: ::std::os::raw::c_int,
+    ) -> *mut QTime;
+    pub fn QLocale_ToDate22(
+        self_: *const QLocale,
+        string: libqt_string,
+        param2: ::std::os::raw::c_int,
+    ) -> *mut QDate;
+    pub fn QLocale_ToDate32(
+        self_: *const QLocale,
+        string: libqt_string,
+        param2: ::std::os::raw::c_int,
+        baseYear: ::std::os::raw::c_int,
+    ) -> *mut QDate;
+    pub fn QLocale_ToDate33(
+        self_: *const QLocale,
+        string: libqt_string,
+        format: libqt_string,
+        baseYear: ::std::os::raw::c_int,
+    ) -> *mut QDate;
+    pub fn QLocale_ToDateTime22(
+        self_: *const QLocale,
+        string: libqt_string,
+        format: ::std::os::raw::c_int,
+    ) -> *mut QDateTime;
+    pub fn QLocale_ToDateTime32(
+        self_: *const QLocale,
+        string: libqt_string,
+        format: ::std::os::raw::c_int,
+        baseYear: ::std::os::raw::c_int,
+    ) -> *mut QDateTime;
+    pub fn QLocale_ToDateTime33(
+        self_: *const QLocale,
+        string: libqt_string,
+        format: libqt_string,
+        baseYear: ::std::os::raw::c_int,
+    ) -> *mut QDateTime;
+    pub fn QLocale_ToDate42(
+        self_: *const QLocale,
+        string: libqt_string,
+        format: ::std::os::raw::c_int,
+        cal: *mut QCalendar,
+        baseYear: ::std::os::raw::c_int,
+    ) -> *mut QDate;
+    pub fn QLocale_ToDate43(
+        self_: *const QLocale,
+        string: libqt_string,
+        format: libqt_string,
+        cal: *mut QCalendar,
+        baseYear: ::std::os::raw::c_int,
+    ) -> *mut QDate;
+    pub fn QLocale_ToDateTime42(
+        self_: *const QLocale,
+        string: libqt_string,
+        format: ::std::os::raw::c_int,
+        cal: *mut QCalendar,
+        baseYear: ::std::os::raw::c_int,
+    ) -> *mut QDateTime;
+    pub fn QLocale_ToDateTime43(
+        self_: *const QLocale,
+        string: libqt_string,
+        format: libqt_string,
+        cal: *mut QCalendar,
+        baseYear: ::std::os::raw::c_int,
+    ) -> *mut QDateTime;
+    pub fn QLocale_MonthName2(
+        self_: *const QLocale,
+        param1: ::std::os::raw::c_int,
+        format: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QLocale_StandaloneMonthName2(
+        self_: *const QLocale,
+        param1: ::std::os::raw::c_int,
+        format: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QLocale_DayName2(
+        self_: *const QLocale,
+        param1: ::std::os::raw::c_int,
+        format: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QLocale_StandaloneDayName2(
+        self_: *const QLocale,
+        param1: ::std::os::raw::c_int,
+        format: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QLocale_CurrencySymbol1(
+        self_: *const QLocale,
+        param1: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QLocale_ToCurrencyString22(
+        self_: *const QLocale,
+        param1: ::std::os::raw::c_longlong,
+        symbol: libqt_string,
+    ) -> libqt_string;
+    pub fn QLocale_ToCurrencyString23(
+        self_: *const QLocale,
+        param1: ::std::os::raw::c_ulonglong,
+        symbol: libqt_string,
+    ) -> libqt_string;
+    pub fn QLocale_ToCurrencyString24(
+        self_: *const QLocale,
+        i: i16,
+        symbol: libqt_string,
+    ) -> libqt_string;
+    pub fn QLocale_ToCurrencyString25(
+        self_: *const QLocale,
+        i: u16,
+        symbol: libqt_string,
+    ) -> libqt_string;
+    pub fn QLocale_ToCurrencyString26(
+        self_: *const QLocale,
+        i: ::std::os::raw::c_int,
+        symbol: libqt_string,
+    ) -> libqt_string;
+    pub fn QLocale_ToCurrencyString27(
+        self_: *const QLocale,
+        i: ::std::os::raw::c_uint,
+        symbol: libqt_string,
+    ) -> libqt_string;
+    pub fn QLocale_ToCurrencyString28(
+        self_: *const QLocale,
+        param1: f64,
+        symbol: libqt_string,
+    ) -> libqt_string;
+    pub fn QLocale_ToCurrencyString32(
+        self_: *const QLocale,
+        param1: f64,
+        symbol: libqt_string,
+        precision: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QLocale_ToCurrencyString29(
+        self_: *const QLocale,
+        i: f32,
+        symbol: libqt_string,
+    ) -> libqt_string;
+    pub fn QLocale_ToCurrencyString33(
+        self_: *const QLocale,
+        i: f32,
+        symbol: libqt_string,
+        precision: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QLocale_FormattedDataSize2(
+        self_: *const QLocale,
+        bytes: ::std::os::raw::c_longlong,
+        precision: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QLocale_FormattedDataSize3(
+        self_: *const QLocale,
+        bytes: ::std::os::raw::c_longlong,
+        precision: ::std::os::raw::c_int,
+        format: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QLocale_UiLanguages1(
+        self_: *const QLocale,
+        separator: ::std::os::raw::c_char,
+    ) -> libqt_list;
+    pub fn QLocale_LanguageToCode2(
+        language: u16,
+        codeTypes: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QLocale_CodeToLanguage2(
+        languageCode: libqt_string,
+        codeTypes: ::std::os::raw::c_int,
+    ) -> u16;
+    pub fn QLocale_QuoteString22(
+        self_: *const QLocale,
+        str_: libqt_string,
+        style: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QLocale_QuoteString23(
+        self_: *const QLocale,
+        str_: libqt_string,
+        style: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QLocale_Delete(self_: *mut QLocale);
+    pub fn QDate_New(other: *const QDate) -> *mut QDate;
+    pub fn QDate_New2(other: *mut QDate) -> *mut QDate;
+    pub fn QDate_New3() -> *mut QDate;
+    pub fn QDate_New4(
+        y: ::std::os::raw::c_int,
+        m: ::std::os::raw::c_int,
+        d: ::std::os::raw::c_int,
+    ) -> *mut QDate;
+    pub fn QDate_New5(
+        y: ::std::os::raw::c_int,
+        m: ::std::os::raw::c_int,
+        d: ::std::os::raw::c_int,
+        cal: *mut QCalendar,
+    ) -> *mut QDate;
+    pub fn QDate_New6(param1: *const QDate) -> *mut QDate;
+    pub fn QDate_CopyAssign(self_: *mut QDate, other: *mut QDate);
+    pub fn QDate_MoveAssign(self_: *mut QDate, other: *mut QDate);
+    pub fn QDate_IsNull(self_: *const QDate) -> bool;
+    pub fn QDate_IsValid(self_: *const QDate) -> bool;
+    pub fn QDate_Year(self_: *const QDate) -> ::std::os::raw::c_int;
+    pub fn QDate_Month(self_: *const QDate) -> ::std::os::raw::c_int;
+    pub fn QDate_Day(self_: *const QDate) -> ::std::os::raw::c_int;
+    pub fn QDate_DayOfWeek(self_: *const QDate) -> ::std::os::raw::c_int;
+    pub fn QDate_DayOfYear(self_: *const QDate) -> ::std::os::raw::c_int;
+    pub fn QDate_DaysInMonth(self_: *const QDate) -> ::std::os::raw::c_int;
+    pub fn QDate_DaysInYear(self_: *const QDate) -> ::std::os::raw::c_int;
+    pub fn QDate_WeekNumber(self_: *const QDate) -> ::std::os::raw::c_int;
+    pub fn QDate_Year2(
+        self_: *const QDate,
+        cal: *mut QCalendar,
+    ) -> ::std::os::raw::c_int;
+    pub fn QDate_Month2(
+        self_: *const QDate,
+        cal: *mut QCalendar,
+    ) -> ::std::os::raw::c_int;
+    pub fn QDate_Day2(self_: *const QDate, cal: *mut QCalendar) -> ::std::os::raw::c_int;
+    pub fn QDate_DayOfWeek2(
+        self_: *const QDate,
+        cal: *mut QCalendar,
+    ) -> ::std::os::raw::c_int;
+    pub fn QDate_DayOfYear2(
+        self_: *const QDate,
+        cal: *mut QCalendar,
+    ) -> ::std::os::raw::c_int;
+    pub fn QDate_DaysInMonth2(
+        self_: *const QDate,
+        cal: *mut QCalendar,
+    ) -> ::std::os::raw::c_int;
+    pub fn QDate_DaysInYear2(
+        self_: *const QDate,
+        cal: *mut QCalendar,
+    ) -> ::std::os::raw::c_int;
+    pub fn QDate_StartOfDay(
+        self_: *const QDate,
+        spec: ::std::os::raw::c_int,
+    ) -> *mut QDateTime;
+    pub fn QDate_EndOfDay(
+        self_: *const QDate,
+        spec: ::std::os::raw::c_int,
+    ) -> *mut QDateTime;
+    pub fn QDate_StartOfDay2(
+        self_: *const QDate,
+        zone: *const QTimeZone,
+    ) -> *mut QDateTime;
+    pub fn QDate_EndOfDay2(
+        self_: *const QDate,
+        zone: *const QTimeZone,
+    ) -> *mut QDateTime;
+    pub fn QDate_StartOfDay3(self_: *const QDate) -> *mut QDateTime;
+    pub fn QDate_EndOfDay3(self_: *const QDate) -> *mut QDateTime;
+    pub fn QDate_ToString(self_: *const QDate) -> libqt_string;
+    pub fn QDate_ToString2(self_: *const QDate, format: libqt_string) -> libqt_string;
+    pub fn QDate_ToString3(
+        self_: *const QDate,
+        format: libqt_string,
+        cal: *mut QCalendar,
+    ) -> libqt_string;
+    pub fn QDate_ToString4(self_: *const QDate, format: libqt_string) -> libqt_string;
+    pub fn QDate_ToString5(
+        self_: *const QDate,
+        format: libqt_string,
+        cal: *mut QCalendar,
+    ) -> libqt_string;
+    pub fn QDate_SetDate(
+        self_: *mut QDate,
+        year: ::std::os::raw::c_int,
+        month: ::std::os::raw::c_int,
+        day: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QDate_SetDate2(
+        self_: *mut QDate,
+        year: ::std::os::raw::c_int,
+        month: ::std::os::raw::c_int,
+        day: ::std::os::raw::c_int,
+        cal: *mut QCalendar,
+    ) -> bool;
+    pub fn QDate_GetDate(
+        self_: *const QDate,
+        year: *mut ::std::os::raw::c_int,
+        month: *mut ::std::os::raw::c_int,
+        day: *mut ::std::os::raw::c_int,
+    );
+    pub fn QDate_AddDays(
+        self_: *const QDate,
+        days: ::std::os::raw::c_longlong,
+    ) -> *mut QDate;
+    pub fn QDate_AddMonths(
+        self_: *const QDate,
+        months: ::std::os::raw::c_int,
+    ) -> *mut QDate;
+    pub fn QDate_AddYears(
+        self_: *const QDate,
+        years: ::std::os::raw::c_int,
+    ) -> *mut QDate;
+    pub fn QDate_AddMonths2(
+        self_: *const QDate,
+        months: ::std::os::raw::c_int,
+        cal: *mut QCalendar,
+    ) -> *mut QDate;
+    pub fn QDate_AddYears2(
+        self_: *const QDate,
+        years: ::std::os::raw::c_int,
+        cal: *mut QCalendar,
+    ) -> *mut QDate;
+    pub fn QDate_DaysTo(
+        self_: *const QDate,
+        d: *mut QDate,
+    ) -> ::std::os::raw::c_longlong;
+    pub fn QDate_CurrentDate() -> *mut QDate;
+    pub fn QDate_FromString(string: libqt_string) -> *mut QDate;
+    pub fn QDate_FromString2(string: libqt_string) -> *mut QDate;
+    pub fn QDate_FromString3(
+        string: libqt_string,
+        format: libqt_string,
+        cal: *mut QCalendar,
+    ) -> *mut QDate;
+    pub fn QDate_FromString4(
+        string: libqt_string,
+        format: libqt_string,
+        cal: *mut QCalendar,
+    ) -> *mut QDate;
+    pub fn QDate_FromString5(
+        string: libqt_string,
+        format: libqt_string,
+        cal: *mut QCalendar,
+    ) -> *mut QDate;
+    pub fn QDate_FromString6(string: libqt_string, format: libqt_string) -> *mut QDate;
+    pub fn QDate_FromString7(
+        string: libqt_string,
+        format: libqt_string,
+        baseYear: ::std::os::raw::c_int,
+        cal: *mut QCalendar,
+    ) -> *mut QDate;
+    pub fn QDate_FromString8(string: libqt_string, format: libqt_string) -> *mut QDate;
+    pub fn QDate_FromString9(
+        string: libqt_string,
+        format: libqt_string,
+        baseYear: ::std::os::raw::c_int,
+        cal: *mut QCalendar,
+    ) -> *mut QDate;
+    pub fn QDate_FromString10(string: libqt_string, format: libqt_string) -> *mut QDate;
+    pub fn QDate_FromString11(
+        string: libqt_string,
+        format: libqt_string,
+        baseYear: ::std::os::raw::c_int,
+        cal: *mut QCalendar,
+    ) -> *mut QDate;
+    pub fn QDate_IsValid2(
+        y: ::std::os::raw::c_int,
+        m: ::std::os::raw::c_int,
+        d: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QDate_IsLeapYear(year: ::std::os::raw::c_int) -> bool;
+    pub fn QDate_FromJulianDay(jd_: ::std::os::raw::c_longlong) -> *mut QDate;
+    pub fn QDate_ToJulianDay(self_: *const QDate) -> ::std::os::raw::c_longlong;
+    pub fn QDate_WeekNumber1(
+        self_: *const QDate,
+        yearNum: *mut ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QDate_StartOfDay22(
+        self_: *const QDate,
+        spec: ::std::os::raw::c_int,
+        offsetSeconds: ::std::os::raw::c_int,
+    ) -> *mut QDateTime;
+    pub fn QDate_EndOfDay22(
+        self_: *const QDate,
+        spec: ::std::os::raw::c_int,
+        offsetSeconds: ::std::os::raw::c_int,
+    ) -> *mut QDateTime;
+    pub fn QDate_ToString1(
+        self_: *const QDate,
+        format: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QDate_FromString22(
+        string: libqt_string,
+        format: ::std::os::raw::c_int,
+    ) -> *mut QDate;
+    pub fn QDate_FromString23(
+        string: libqt_string,
+        format: ::std::os::raw::c_int,
+    ) -> *mut QDate;
+    pub fn QDate_FromString32(
+        string: libqt_string,
+        format: libqt_string,
+        baseYear: ::std::os::raw::c_int,
+    ) -> *mut QDate;
+    pub fn QDate_FromString33(
+        string: libqt_string,
+        format: libqt_string,
+        baseYear: ::std::os::raw::c_int,
+    ) -> *mut QDate;
+    pub fn QDate_FromString34(
+        string: libqt_string,
+        format: libqt_string,
+        baseYear: ::std::os::raw::c_int,
+    ) -> *mut QDate;
+    pub fn QDate_Delete(self_: *mut QDate);
+    pub fn QTime_New(other: *const QTime) -> *mut QTime;
+    pub fn QTime_New2(other: *mut QTime) -> *mut QTime;
+    pub fn QTime_New3() -> *mut QTime;
+    pub fn QTime_New4(h: ::std::os::raw::c_int, m: ::std::os::raw::c_int) -> *mut QTime;
+    pub fn QTime_New5(param1: *const QTime) -> *mut QTime;
+    pub fn QTime_New6(
+        h: ::std::os::raw::c_int,
+        m: ::std::os::raw::c_int,
+        s: ::std::os::raw::c_int,
+    ) -> *mut QTime;
+    pub fn QTime_New7(
+        h: ::std::os::raw::c_int,
+        m: ::std::os::raw::c_int,
+        s: ::std::os::raw::c_int,
+        ms: ::std::os::raw::c_int,
+    ) -> *mut QTime;
+    pub fn QTime_CopyAssign(self_: *mut QTime, other: *mut QTime);
+    pub fn QTime_MoveAssign(self_: *mut QTime, other: *mut QTime);
+    pub fn QTime_IsNull(self_: *const QTime) -> bool;
+    pub fn QTime_IsValid(self_: *const QTime) -> bool;
+    pub fn QTime_Hour(self_: *const QTime) -> ::std::os::raw::c_int;
+    pub fn QTime_Minute(self_: *const QTime) -> ::std::os::raw::c_int;
+    pub fn QTime_Second(self_: *const QTime) -> ::std::os::raw::c_int;
+    pub fn QTime_Msec(self_: *const QTime) -> ::std::os::raw::c_int;
+    pub fn QTime_ToString(self_: *const QTime) -> libqt_string;
+    pub fn QTime_ToString2(self_: *const QTime, format: libqt_string) -> libqt_string;
+    pub fn QTime_ToString3(self_: *const QTime, format: libqt_string) -> libqt_string;
+    pub fn QTime_SetHMS(
+        self_: *mut QTime,
+        h: ::std::os::raw::c_int,
+        m: ::std::os::raw::c_int,
+        s: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QTime_AddSecs(self_: *const QTime, secs: ::std::os::raw::c_int) -> *mut QTime;
+    pub fn QTime_SecsTo(self_: *const QTime, t: *mut QTime) -> ::std::os::raw::c_int;
+    pub fn QTime_AddMSecs(self_: *const QTime, ms: ::std::os::raw::c_int) -> *mut QTime;
+    pub fn QTime_MsecsTo(self_: *const QTime, t: *mut QTime) -> ::std::os::raw::c_int;
+    pub fn QTime_FromMSecsSinceStartOfDay(msecs: ::std::os::raw::c_int) -> *mut QTime;
+    pub fn QTime_MsecsSinceStartOfDay(self_: *const QTime) -> ::std::os::raw::c_int;
+    pub fn QTime_CurrentTime() -> *mut QTime;
+    pub fn QTime_FromString(string: libqt_string) -> *mut QTime;
+    pub fn QTime_FromString2(string: libqt_string, format: libqt_string) -> *mut QTime;
+    pub fn QTime_FromString3(string: libqt_string, format: libqt_string) -> *mut QTime;
+    pub fn QTime_FromString4(string: libqt_string) -> *mut QTime;
+    pub fn QTime_FromString5(string: libqt_string, format: libqt_string) -> *mut QTime;
+    pub fn QTime_IsValid2(
+        h: ::std::os::raw::c_int,
+        m: ::std::os::raw::c_int,
+        s: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QTime_ToString1(
+        self_: *const QTime,
+        f: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QTime_SetHMS4(
+        self_: *mut QTime,
+        h: ::std::os::raw::c_int,
+        m: ::std::os::raw::c_int,
+        s: ::std::os::raw::c_int,
+        ms: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QTime_FromString22(
+        string: libqt_string,
+        format: ::std::os::raw::c_int,
+    ) -> *mut QTime;
+    pub fn QTime_FromString23(
+        string: libqt_string,
+        format: ::std::os::raw::c_int,
+    ) -> *mut QTime;
+    pub fn QTime_IsValid4(
+        h: ::std::os::raw::c_int,
+        m: ::std::os::raw::c_int,
+        s: ::std::os::raw::c_int,
+        ms: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QTime_Delete(self_: *mut QTime);
+    pub fn QDateTime_New() -> *mut QDateTime;
+    pub fn QDateTime_New2(
+        date: *mut QDate,
+        time: *mut QTime,
+        spec: ::std::os::raw::c_int,
+    ) -> *mut QDateTime;
+    pub fn QDateTime_New3(
+        date: *mut QDate,
+        time: *mut QTime,
+        timeZone: *const QTimeZone,
+    ) -> *mut QDateTime;
+    pub fn QDateTime_New4(date: *mut QDate, time: *mut QTime) -> *mut QDateTime;
+    pub fn QDateTime_New5(other: *const QDateTime) -> *mut QDateTime;
+    pub fn QDateTime_New6(
+        date: *mut QDate,
+        time: *mut QTime,
+        spec: ::std::os::raw::c_int,
+        offsetSeconds: ::std::os::raw::c_int,
+    ) -> *mut QDateTime;
+    pub fn QDateTime_New7(
+        date: *mut QDate,
+        time: *mut QTime,
+        timeZone: *const QTimeZone,
+        resolve: ::std::os::raw::c_int,
+    ) -> *mut QDateTime;
+    pub fn QDateTime_New8(
+        date: *mut QDate,
+        time: *mut QTime,
+        resolve: ::std::os::raw::c_int,
+    ) -> *mut QDateTime;
+    pub fn QDateTime_OperatorAssign(self_: *mut QDateTime, other: *const QDateTime);
+    pub fn QDateTime_Swap(self_: *mut QDateTime, other: *mut QDateTime);
+    pub fn QDateTime_IsNull(self_: *const QDateTime) -> bool;
+    pub fn QDateTime_IsValid(self_: *const QDateTime) -> bool;
+    pub fn QDateTime_Date(self_: *const QDateTime) -> *mut QDate;
+    pub fn QDateTime_Time(self_: *const QDateTime) -> *mut QTime;
+    pub fn QDateTime_TimeSpec(self_: *const QDateTime) -> ::std::os::raw::c_int;
+    pub fn QDateTime_OffsetFromUtc(self_: *const QDateTime) -> ::std::os::raw::c_int;
+    pub fn QDateTime_TimeRepresentation(self_: *const QDateTime) -> *mut QTimeZone;
+    pub fn QDateTime_TimeZone(self_: *const QDateTime) -> *mut QTimeZone;
+    pub fn QDateTime_TimeZoneAbbreviation(self_: *const QDateTime) -> libqt_string;
+    pub fn QDateTime_IsDaylightTime(self_: *const QDateTime) -> bool;
+    pub fn QDateTime_ToMSecsSinceEpoch(
+        self_: *const QDateTime,
+    ) -> ::std::os::raw::c_longlong;
+    pub fn QDateTime_ToSecsSinceEpoch(
+        self_: *const QDateTime,
+    ) -> ::std::os::raw::c_longlong;
+    pub fn QDateTime_SetDate(self_: *mut QDateTime, date: *mut QDate);
+    pub fn QDateTime_SetTime(self_: *mut QDateTime, time: *mut QTime);
+    pub fn QDateTime_SetTimeSpec(self_: *mut QDateTime, spec: ::std::os::raw::c_int);
+    pub fn QDateTime_SetOffsetFromUtc(
+        self_: *mut QDateTime,
+        offsetSeconds: ::std::os::raw::c_int,
+    );
+    pub fn QDateTime_SetTimeZone(self_: *mut QDateTime, toZone: *const QTimeZone);
+    pub fn QDateTime_SetMSecsSinceEpoch(
+        self_: *mut QDateTime,
+        msecs: ::std::os::raw::c_longlong,
+    );
+    pub fn QDateTime_SetSecsSinceEpoch(
+        self_: *mut QDateTime,
+        secs: ::std::os::raw::c_longlong,
+    );
+    pub fn QDateTime_ToString(self_: *const QDateTime) -> libqt_string;
+    pub fn QDateTime_ToString2(
+        self_: *const QDateTime,
+        format: libqt_string,
+    ) -> libqt_string;
+    pub fn QDateTime_ToString3(
+        self_: *const QDateTime,
+        format: libqt_string,
+        cal: *mut QCalendar,
+    ) -> libqt_string;
+    pub fn QDateTime_ToString4(
+        self_: *const QDateTime,
+        format: libqt_string,
+    ) -> libqt_string;
+    pub fn QDateTime_ToString5(
+        self_: *const QDateTime,
+        format: libqt_string,
+        cal: *mut QCalendar,
+    ) -> libqt_string;
+    pub fn QDateTime_AddDays(
+        self_: *const QDateTime,
+        days: ::std::os::raw::c_longlong,
+    ) -> *mut QDateTime;
+    pub fn QDateTime_AddMonths(
+        self_: *const QDateTime,
+        months: ::std::os::raw::c_int,
+    ) -> *mut QDateTime;
+    pub fn QDateTime_AddYears(
+        self_: *const QDateTime,
+        years: ::std::os::raw::c_int,
+    ) -> *mut QDateTime;
+    pub fn QDateTime_AddSecs(
+        self_: *const QDateTime,
+        secs: ::std::os::raw::c_longlong,
+    ) -> *mut QDateTime;
+    pub fn QDateTime_AddMSecs(
+        self_: *const QDateTime,
+        msecs: ::std::os::raw::c_longlong,
+    ) -> *mut QDateTime;
+    pub fn QDateTime_AddDuration(self_: *const QDateTime, msecs: i64) -> *mut QDateTime;
+    pub fn QDateTime_ToTimeSpec(
+        self_: *const QDateTime,
+        spec: ::std::os::raw::c_int,
+    ) -> *mut QDateTime;
+    pub fn QDateTime_ToLocalTime(self_: *const QDateTime) -> *mut QDateTime;
+    pub fn QDateTime_ToUTC(self_: *const QDateTime) -> *mut QDateTime;
+    pub fn QDateTime_ToOffsetFromUtc(
+        self_: *const QDateTime,
+        offsetSeconds: ::std::os::raw::c_int,
+    ) -> *mut QDateTime;
+    pub fn QDateTime_ToTimeZone(
+        self_: *const QDateTime,
+        toZone: *const QTimeZone,
+    ) -> *mut QDateTime;
+    pub fn QDateTime_DaysTo(
+        self_: *const QDateTime,
+        param1: *const QDateTime,
+    ) -> ::std::os::raw::c_longlong;
+    pub fn QDateTime_SecsTo(
+        self_: *const QDateTime,
+        param1: *const QDateTime,
+    ) -> ::std::os::raw::c_longlong;
+    pub fn QDateTime_MsecsTo(
+        self_: *const QDateTime,
+        param1: *const QDateTime,
+    ) -> ::std::os::raw::c_longlong;
+    pub fn QDateTime_CurrentDateTime(zone: *const QTimeZone) -> *mut QDateTime;
+    pub fn QDateTime_CurrentDateTime2() -> *mut QDateTime;
+    pub fn QDateTime_CurrentDateTimeUtc() -> *mut QDateTime;
+    pub fn QDateTime_FromString(string: libqt_string) -> *mut QDateTime;
+    pub fn QDateTime_FromString2(string: libqt_string) -> *mut QDateTime;
+    pub fn QDateTime_FromString3(
+        string: libqt_string,
+        format: libqt_string,
+        cal: *mut QCalendar,
+    ) -> *mut QDateTime;
+    pub fn QDateTime_FromString4(
+        string: libqt_string,
+        format: libqt_string,
+        cal: *mut QCalendar,
+    ) -> *mut QDateTime;
+    pub fn QDateTime_FromString5(
+        string: libqt_string,
+        format: libqt_string,
+        cal: *mut QCalendar,
+    ) -> *mut QDateTime;
+    pub fn QDateTime_FromString6(
+        string: libqt_string,
+        format: libqt_string,
+    ) -> *mut QDateTime;
+    pub fn QDateTime_FromString7(
+        string: libqt_string,
+        format: libqt_string,
+        baseYear: ::std::os::raw::c_int,
+        cal: *mut QCalendar,
+    ) -> *mut QDateTime;
+    pub fn QDateTime_FromString8(
+        string: libqt_string,
+        format: libqt_string,
+    ) -> *mut QDateTime;
+    pub fn QDateTime_FromString9(
+        string: libqt_string,
+        format: libqt_string,
+        baseYear: ::std::os::raw::c_int,
+        cal: *mut QCalendar,
+    ) -> *mut QDateTime;
+    pub fn QDateTime_FromString10(
+        string: libqt_string,
+        format: libqt_string,
+    ) -> *mut QDateTime;
+    pub fn QDateTime_FromString11(
+        string: libqt_string,
+        format: libqt_string,
+        baseYear: ::std::os::raw::c_int,
+        cal: *mut QCalendar,
+    ) -> *mut QDateTime;
+    pub fn QDateTime_FromMSecsSinceEpoch(
+        msecs: ::std::os::raw::c_longlong,
+        spec: ::std::os::raw::c_int,
+    ) -> *mut QDateTime;
+    pub fn QDateTime_FromSecsSinceEpoch(
+        secs: ::std::os::raw::c_longlong,
+        spec: ::std::os::raw::c_int,
+    ) -> *mut QDateTime;
+    pub fn QDateTime_FromMSecsSinceEpoch2(
+        msecs: ::std::os::raw::c_longlong,
+        timeZone: *const QTimeZone,
+    ) -> *mut QDateTime;
+    pub fn QDateTime_FromSecsSinceEpoch2(
+        secs: ::std::os::raw::c_longlong,
+        timeZone: *const QTimeZone,
+    ) -> *mut QDateTime;
+    pub fn QDateTime_FromMSecsSinceEpoch3(
+        msecs: ::std::os::raw::c_longlong,
+    ) -> *mut QDateTime;
+    pub fn QDateTime_FromSecsSinceEpoch3(
+        secs: ::std::os::raw::c_longlong,
+    ) -> *mut QDateTime;
+    pub fn QDateTime_CurrentMSecsSinceEpoch() -> ::std::os::raw::c_longlong;
+    pub fn QDateTime_CurrentSecsSinceEpoch() -> ::std::os::raw::c_longlong;
+    pub fn QDateTime_OperatorPlusAssign(
+        self_: *mut QDateTime,
+        duration: i64,
+    ) -> *mut QDateTime;
+    pub fn QDateTime_OperatorMinusAssign(
+        self_: *mut QDateTime,
+        duration: i64,
+    ) -> *mut QDateTime;
+    pub fn QDateTime_SetDate2(
+        self_: *mut QDateTime,
+        date: *mut QDate,
+        resolve: ::std::os::raw::c_int,
+    );
+    pub fn QDateTime_SetTime2(
+        self_: *mut QDateTime,
+        time: *mut QTime,
+        resolve: ::std::os::raw::c_int,
+    );
+    pub fn QDateTime_SetTimeZone2(
+        self_: *mut QDateTime,
+        toZone: *const QTimeZone,
+        resolve: ::std::os::raw::c_int,
+    );
+    pub fn QDateTime_ToString1(
+        self_: *const QDateTime,
+        format: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QDateTime_FromString22(
+        string: libqt_string,
+        format: ::std::os::raw::c_int,
+    ) -> *mut QDateTime;
+    pub fn QDateTime_FromString23(
+        string: libqt_string,
+        format: ::std::os::raw::c_int,
+    ) -> *mut QDateTime;
+    pub fn QDateTime_FromString32(
+        string: libqt_string,
+        format: libqt_string,
+        baseYear: ::std::os::raw::c_int,
+    ) -> *mut QDateTime;
+    pub fn QDateTime_FromString33(
+        string: libqt_string,
+        format: libqt_string,
+        baseYear: ::std::os::raw::c_int,
+    ) -> *mut QDateTime;
+    pub fn QDateTime_FromString34(
+        string: libqt_string,
+        format: libqt_string,
+        baseYear: ::std::os::raw::c_int,
+    ) -> *mut QDateTime;
+    pub fn QDateTime_FromMSecsSinceEpoch32(
+        msecs: ::std::os::raw::c_longlong,
+        spec: ::std::os::raw::c_int,
+        offsetFromUtc: ::std::os::raw::c_int,
+    ) -> *mut QDateTime;
+    pub fn QDateTime_FromSecsSinceEpoch32(
+        secs: ::std::os::raw::c_longlong,
+        spec: ::std::os::raw::c_int,
+        offsetFromUtc: ::std::os::raw::c_int,
+    ) -> *mut QDateTime;
+    pub fn QDateTime_Delete(self_: *mut QDateTime);
+    pub fn qdatetime_QHash(key: *const QDateTime, seed: usize) -> usize;
+    pub fn qdatetime_QHash2(key: *mut QDate, seed: usize) -> usize;
+    pub fn qdatetime_QHash3(key: *mut QTime, seed: usize) -> usize;
+    pub fn QMimeDatabase_New() -> *mut QMimeDatabase;
+    pub fn QMimeDatabase_MimeTypeForName(
+        self_: *const QMimeDatabase,
+        nameOrAlias: libqt_string,
+    ) -> *mut QMimeType;
+    pub fn QMimeDatabase_MimeTypeForFile(
+        self_: *const QMimeDatabase,
+        fileName: libqt_string,
+    ) -> *mut QMimeType;
+    pub fn QMimeDatabase_MimeTypeForFile2(
+        self_: *const QMimeDatabase,
+        fileInfo: *const QFileInfo,
+    ) -> *mut QMimeType;
+    pub fn QMimeDatabase_MimeTypesForFileName(
+        self_: *const QMimeDatabase,
+        fileName: libqt_string,
+    ) -> libqt_list;
+    pub fn QMimeDatabase_MimeTypeForData(
+        self_: *const QMimeDatabase,
+        data: libqt_string,
+    ) -> *mut QMimeType;
+    pub fn QMimeDatabase_MimeTypeForData2(
+        self_: *const QMimeDatabase,
+        device: *mut QIODevice,
+    ) -> *mut QMimeType;
+    pub fn QMimeDatabase_MimeTypeForUrl(
+        self_: *const QMimeDatabase,
+        url: *const QUrl,
+    ) -> *mut QMimeType;
+    pub fn QMimeDatabase_MimeTypeForFileNameAndData(
+        self_: *const QMimeDatabase,
+        fileName: libqt_string,
+        device: *mut QIODevice,
+    ) -> *mut QMimeType;
+    pub fn QMimeDatabase_MimeTypeForFileNameAndData2(
+        self_: *const QMimeDatabase,
+        fileName: libqt_string,
+        data: libqt_string,
+    ) -> *mut QMimeType;
+    pub fn QMimeDatabase_SuffixForFileName(
+        self_: *const QMimeDatabase,
+        fileName: libqt_string,
+    ) -> libqt_string;
+    pub fn QMimeDatabase_AllMimeTypes(self_: *const QMimeDatabase) -> libqt_list;
+    pub fn QMimeDatabase_MimeTypeForFile22(
+        self_: *const QMimeDatabase,
+        fileName: libqt_string,
+        mode: ::std::os::raw::c_int,
+    ) -> *mut QMimeType;
+    pub fn QMimeDatabase_MimeTypeForFile23(
+        self_: *const QMimeDatabase,
+        fileInfo: *const QFileInfo,
+        mode: ::std::os::raw::c_int,
+    ) -> *mut QMimeType;
+    pub fn QMimeDatabase_Delete(self_: *mut QMimeDatabase);
+    pub fn qmimetype_QHash(key: *const QMimeType, seed: usize) -> usize;
+    pub fn QMimeType_New() -> *mut QMimeType;
+    pub fn QMimeType_New2(other: *const QMimeType) -> *mut QMimeType;
+    pub fn QMimeType_OperatorAssign(self_: *mut QMimeType, other: *const QMimeType);
+    pub fn QMimeType_Swap(self_: *mut QMimeType, other: *mut QMimeType);
+    pub fn QMimeType_IsValid(self_: *const QMimeType) -> bool;
+    pub fn QMimeType_IsDefault(self_: *const QMimeType) -> bool;
+    pub fn QMimeType_Name(self_: *const QMimeType) -> libqt_string;
+    pub fn QMimeType_Comment(self_: *const QMimeType) -> libqt_string;
+    pub fn QMimeType_GenericIconName(self_: *const QMimeType) -> libqt_string;
+    pub fn QMimeType_IconName(self_: *const QMimeType) -> libqt_string;
+    pub fn QMimeType_GlobPatterns(self_: *const QMimeType) -> libqt_list;
+    pub fn QMimeType_ParentMimeTypes(self_: *const QMimeType) -> libqt_list;
+    pub fn QMimeType_AllAncestors(self_: *const QMimeType) -> libqt_list;
+    pub fn QMimeType_Aliases(self_: *const QMimeType) -> libqt_list;
+    pub fn QMimeType_Suffixes(self_: *const QMimeType) -> libqt_list;
+    pub fn QMimeType_PreferredSuffix(self_: *const QMimeType) -> libqt_string;
+    pub fn QMimeType_Inherits(
+        self_: *const QMimeType,
+        mimeTypeName: libqt_string,
+    ) -> bool;
+    pub fn QMimeType_FilterString(self_: *const QMimeType) -> libqt_string;
+    pub fn QMimeType_Delete(self_: *mut QMimeType);
 }
 
 /// The units that link a GUI library (0004 D2.8).
@@ -4241,6 +5750,11 @@ pub struct QScreen {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct QScrollBar {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct QShowEvent {
     _unused: [u8; 0],
 }
@@ -4262,6 +5776,11 @@ pub struct QStyle {
 #[repr(C)]
 #[derive(Debug)]
 pub struct QStyleOptionFrame {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QStyleOptionHeader {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -4415,6 +5934,12 @@ pub const QABSTRACTITEMVIEW_EDITTRIGGER_EDITKEYPRESSED: QAbstractItemView__EditT
 pub const QABSTRACTITEMVIEW_EDITTRIGGER_ANYKEYPRESSED: QAbstractItemView__EditTrigger = 16;
 pub const QABSTRACTITEMVIEW_EDITTRIGGER_ALLEDITTRIGGERS: QAbstractItemView__EditTrigger = 31;
 pub type QAbstractItemView__EditTrigger = ::std::os::raw::c_uint;
+pub const QHEADERVIEW_RESIZEMODE_INTERACTIVE: QHeaderView__ResizeMode = 0;
+pub const QHEADERVIEW_RESIZEMODE_STRETCH: QHeaderView__ResizeMode = 1;
+pub const QHEADERVIEW_RESIZEMODE_FIXED: QHeaderView__ResizeMode = 2;
+pub const QHEADERVIEW_RESIZEMODE_RESIZETOCONTENTS: QHeaderView__ResizeMode = 3;
+pub const QHEADERVIEW_RESIZEMODE_CUSTOM: QHeaderView__ResizeMode = 2;
+pub type QHeaderView__ResizeMode = ::std::os::raw::c_uint;
 unsafe extern "C" {
     pub fn KAboutPerson_New() -> *mut KAboutPerson;
     pub fn KAboutPerson_New2(other: *const KAboutPerson) -> *mut KAboutPerson;
@@ -9619,5 +11144,1435 @@ unsafe extern "C" {
         metricB: ::std::os::raw::c_int,
     ) -> f64;
     pub fn QTreeView_Delete(self_: *mut QTreeView);
+    pub fn QAbstractScrollArea_New(parent: *mut QWidget) -> *mut QAbstractScrollArea;
+    pub fn QAbstractScrollArea_New2() -> *mut QAbstractScrollArea;
+    pub fn QAbstractScrollArea_MetaObject(
+        self_: *const QAbstractScrollArea,
+    ) -> *mut QMetaObject;
+    pub fn QAbstractScrollArea_Metacast(
+        self_: *mut QAbstractScrollArea,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QAbstractScrollArea_Metacall(
+        self_: *mut QAbstractScrollArea,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractScrollArea_VerticalScrollBarPolicy(
+        self_: *const QAbstractScrollArea,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractScrollArea_SetVerticalScrollBarPolicy(
+        self_: *mut QAbstractScrollArea,
+        verticalScrollBarPolicy: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractScrollArea_VerticalScrollBar(
+        self_: *const QAbstractScrollArea,
+    ) -> *mut QScrollBar;
+    pub fn QAbstractScrollArea_SetVerticalScrollBar(
+        self_: *mut QAbstractScrollArea,
+        scrollbar: *mut QScrollBar,
+    );
+    pub fn QAbstractScrollArea_HorizontalScrollBarPolicy(
+        self_: *const QAbstractScrollArea,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractScrollArea_SetHorizontalScrollBarPolicy(
+        self_: *mut QAbstractScrollArea,
+        horizontalScrollBarPolicy: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractScrollArea_HorizontalScrollBar(
+        self_: *const QAbstractScrollArea,
+    ) -> *mut QScrollBar;
+    pub fn QAbstractScrollArea_SetHorizontalScrollBar(
+        self_: *mut QAbstractScrollArea,
+        scrollbar: *mut QScrollBar,
+    );
+    pub fn QAbstractScrollArea_CornerWidget(
+        self_: *const QAbstractScrollArea,
+    ) -> *mut QWidget;
+    pub fn QAbstractScrollArea_SetCornerWidget(
+        self_: *mut QAbstractScrollArea,
+        widget: *mut QWidget,
+    );
+    pub fn QAbstractScrollArea_AddScrollBarWidget(
+        self_: *mut QAbstractScrollArea,
+        widget: *mut QWidget,
+        alignment: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractScrollArea_ScrollBarWidgets(
+        self_: *mut QAbstractScrollArea,
+        alignment: ::std::os::raw::c_int,
+    ) -> libqt_list;
+    pub fn QAbstractScrollArea_Viewport(
+        self_: *const QAbstractScrollArea,
+    ) -> *mut QWidget;
+    pub fn QAbstractScrollArea_SetViewport(
+        self_: *mut QAbstractScrollArea,
+        widget: *mut QWidget,
+    );
+    pub fn QAbstractScrollArea_MaximumViewportSize(
+        self_: *const QAbstractScrollArea,
+    ) -> *mut QSize;
+    pub fn QAbstractScrollArea_MinimumSizeHint(
+        self_: *const QAbstractScrollArea,
+    ) -> *mut QSize;
+    pub fn QAbstractScrollArea_SizeHint(self_: *const QAbstractScrollArea) -> *mut QSize;
+    pub fn QAbstractScrollArea_SetupViewport(
+        self_: *mut QAbstractScrollArea,
+        viewport: *mut QWidget,
+    );
+    pub fn QAbstractScrollArea_SizeAdjustPolicy(
+        self_: *const QAbstractScrollArea,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractScrollArea_SetSizeAdjustPolicy(
+        self_: *mut QAbstractScrollArea,
+        policy: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractScrollArea_EventFilter(
+        self_: *mut QAbstractScrollArea,
+        param1: *mut QObject,
+        param2: *mut QEvent,
+    ) -> bool;
+    pub fn QAbstractScrollArea_Event(
+        self_: *mut QAbstractScrollArea,
+        param1: *mut QEvent,
+    ) -> bool;
+    pub fn QAbstractScrollArea_ViewportEvent(
+        self_: *mut QAbstractScrollArea,
+        param1: *mut QEvent,
+    ) -> bool;
+    pub fn QAbstractScrollArea_ResizeEvent(
+        self_: *mut QAbstractScrollArea,
+        param1: *mut QResizeEvent,
+    );
+    pub fn QAbstractScrollArea_PaintEvent(
+        self_: *mut QAbstractScrollArea,
+        param1: *mut QPaintEvent,
+    );
+    pub fn QAbstractScrollArea_MousePressEvent(
+        self_: *mut QAbstractScrollArea,
+        param1: *mut QMouseEvent,
+    );
+    pub fn QAbstractScrollArea_MouseReleaseEvent(
+        self_: *mut QAbstractScrollArea,
+        param1: *mut QMouseEvent,
+    );
+    pub fn QAbstractScrollArea_MouseDoubleClickEvent(
+        self_: *mut QAbstractScrollArea,
+        param1: *mut QMouseEvent,
+    );
+    pub fn QAbstractScrollArea_MouseMoveEvent(
+        self_: *mut QAbstractScrollArea,
+        param1: *mut QMouseEvent,
+    );
+    pub fn QAbstractScrollArea_WheelEvent(
+        self_: *mut QAbstractScrollArea,
+        param1: *mut QWheelEvent,
+    );
+    pub fn QAbstractScrollArea_ContextMenuEvent(
+        self_: *mut QAbstractScrollArea,
+        param1: *mut QContextMenuEvent,
+    );
+    pub fn QAbstractScrollArea_DragEnterEvent(
+        self_: *mut QAbstractScrollArea,
+        param1: *mut QDragEnterEvent,
+    );
+    pub fn QAbstractScrollArea_DragMoveEvent(
+        self_: *mut QAbstractScrollArea,
+        param1: *mut QDragMoveEvent,
+    );
+    pub fn QAbstractScrollArea_DragLeaveEvent(
+        self_: *mut QAbstractScrollArea,
+        param1: *mut QDragLeaveEvent,
+    );
+    pub fn QAbstractScrollArea_DropEvent(
+        self_: *mut QAbstractScrollArea,
+        param1: *mut QDropEvent,
+    );
+    pub fn QAbstractScrollArea_KeyPressEvent(
+        self_: *mut QAbstractScrollArea,
+        param1: *mut QKeyEvent,
+    );
+    pub fn QAbstractScrollArea_ScrollContentsBy(
+        self_: *mut QAbstractScrollArea,
+        dx: ::std::os::raw::c_int,
+        dy: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractScrollArea_ViewportSizeHint(
+        self_: *const QAbstractScrollArea,
+    ) -> *mut QSize;
+    pub fn QAbstractScrollArea_SuperMetaObject(
+        self_: *const QAbstractScrollArea,
+    ) -> *mut QMetaObject;
+    pub fn QAbstractScrollArea_SuperMetacast(
+        self_: *mut QAbstractScrollArea,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QAbstractScrollArea_SuperMetacall(
+        self_: *mut QAbstractScrollArea,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractScrollArea_SuperMinimumSizeHint(
+        self_: *const QAbstractScrollArea,
+    ) -> *mut QSize;
+    pub fn QAbstractScrollArea_SuperSizeHint(
+        self_: *const QAbstractScrollArea,
+    ) -> *mut QSize;
+    pub fn QAbstractScrollArea_SuperSetupViewport(
+        self_: *mut QAbstractScrollArea,
+        viewport: *mut QWidget,
+    );
+    pub fn QAbstractScrollArea_SuperEventFilter(
+        self_: *mut QAbstractScrollArea,
+        param1: *mut QObject,
+        param2: *mut QEvent,
+    ) -> bool;
+    pub fn QAbstractScrollArea_SuperEvent(
+        self_: *mut QAbstractScrollArea,
+        param1: *mut QEvent,
+    ) -> bool;
+    pub fn QAbstractScrollArea_SuperViewportEvent(
+        self_: *mut QAbstractScrollArea,
+        param1: *mut QEvent,
+    ) -> bool;
+    pub fn QAbstractScrollArea_SuperResizeEvent(
+        self_: *mut QAbstractScrollArea,
+        param1: *mut QResizeEvent,
+    );
+    pub fn QAbstractScrollArea_SuperPaintEvent(
+        self_: *mut QAbstractScrollArea,
+        param1: *mut QPaintEvent,
+    );
+    pub fn QAbstractScrollArea_SuperMousePressEvent(
+        self_: *mut QAbstractScrollArea,
+        param1: *mut QMouseEvent,
+    );
+    pub fn QAbstractScrollArea_SuperMouseReleaseEvent(
+        self_: *mut QAbstractScrollArea,
+        param1: *mut QMouseEvent,
+    );
+    pub fn QAbstractScrollArea_SuperMouseDoubleClickEvent(
+        self_: *mut QAbstractScrollArea,
+        param1: *mut QMouseEvent,
+    );
+    pub fn QAbstractScrollArea_SuperMouseMoveEvent(
+        self_: *mut QAbstractScrollArea,
+        param1: *mut QMouseEvent,
+    );
+    pub fn QAbstractScrollArea_SuperWheelEvent(
+        self_: *mut QAbstractScrollArea,
+        param1: *mut QWheelEvent,
+    );
+    pub fn QAbstractScrollArea_SuperContextMenuEvent(
+        self_: *mut QAbstractScrollArea,
+        param1: *mut QContextMenuEvent,
+    );
+    pub fn QAbstractScrollArea_SuperDragEnterEvent(
+        self_: *mut QAbstractScrollArea,
+        param1: *mut QDragEnterEvent,
+    );
+    pub fn QAbstractScrollArea_SuperDragMoveEvent(
+        self_: *mut QAbstractScrollArea,
+        param1: *mut QDragMoveEvent,
+    );
+    pub fn QAbstractScrollArea_SuperDragLeaveEvent(
+        self_: *mut QAbstractScrollArea,
+        param1: *mut QDragLeaveEvent,
+    );
+    pub fn QAbstractScrollArea_SuperDropEvent(
+        self_: *mut QAbstractScrollArea,
+        param1: *mut QDropEvent,
+    );
+    pub fn QAbstractScrollArea_SuperKeyPressEvent(
+        self_: *mut QAbstractScrollArea,
+        param1: *mut QKeyEvent,
+    );
+    pub fn QAbstractScrollArea_SuperScrollContentsBy(
+        self_: *mut QAbstractScrollArea,
+        dx: ::std::os::raw::c_int,
+        dy: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractScrollArea_SuperViewportSizeHint(
+        self_: *const QAbstractScrollArea,
+    ) -> *mut QSize;
+    pub fn QAbstractScrollArea_ChangeEvent(
+        self_: *mut QAbstractScrollArea,
+        param1: *mut QEvent,
+    );
+    pub fn QAbstractScrollArea_SuperChangeEvent(
+        self_: *mut QAbstractScrollArea,
+        param1: *mut QEvent,
+    );
+    pub fn QAbstractScrollArea_InitStyleOption(
+        self_: *const QAbstractScrollArea,
+        option: *mut QStyleOptionFrame,
+    );
+    pub fn QAbstractScrollArea_SuperInitStyleOption(
+        self_: *const QAbstractScrollArea,
+        option: *mut QStyleOptionFrame,
+    );
+    pub fn QAbstractScrollArea_DevType(
+        self_: *const QAbstractScrollArea,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractScrollArea_SuperDevType(
+        self_: *const QAbstractScrollArea,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractScrollArea_SetVisible(
+        self_: *mut QAbstractScrollArea,
+        visible: bool,
+    );
+    pub fn QAbstractScrollArea_SuperSetVisible(
+        self_: *mut QAbstractScrollArea,
+        visible: bool,
+    );
+    pub fn QAbstractScrollArea_HeightForWidth(
+        self_: *const QAbstractScrollArea,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractScrollArea_SuperHeightForWidth(
+        self_: *const QAbstractScrollArea,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractScrollArea_HasHeightForWidth(
+        self_: *const QAbstractScrollArea,
+    ) -> bool;
+    pub fn QAbstractScrollArea_SuperHasHeightForWidth(
+        self_: *const QAbstractScrollArea,
+    ) -> bool;
+    pub fn QAbstractScrollArea_PaintEngine(
+        self_: *const QAbstractScrollArea,
+    ) -> *mut QPaintEngine;
+    pub fn QAbstractScrollArea_SuperPaintEngine(
+        self_: *const QAbstractScrollArea,
+    ) -> *mut QPaintEngine;
+    pub fn QAbstractScrollArea_KeyReleaseEvent(
+        self_: *mut QAbstractScrollArea,
+        event: *mut QKeyEvent,
+    );
+    pub fn QAbstractScrollArea_SuperKeyReleaseEvent(
+        self_: *mut QAbstractScrollArea,
+        event: *mut QKeyEvent,
+    );
+    pub fn QAbstractScrollArea_FocusInEvent(
+        self_: *mut QAbstractScrollArea,
+        event: *mut QFocusEvent,
+    );
+    pub fn QAbstractScrollArea_SuperFocusInEvent(
+        self_: *mut QAbstractScrollArea,
+        event: *mut QFocusEvent,
+    );
+    pub fn QAbstractScrollArea_FocusOutEvent(
+        self_: *mut QAbstractScrollArea,
+        event: *mut QFocusEvent,
+    );
+    pub fn QAbstractScrollArea_SuperFocusOutEvent(
+        self_: *mut QAbstractScrollArea,
+        event: *mut QFocusEvent,
+    );
+    pub fn QAbstractScrollArea_EnterEvent(
+        self_: *mut QAbstractScrollArea,
+        event: *mut QEnterEvent,
+    );
+    pub fn QAbstractScrollArea_SuperEnterEvent(
+        self_: *mut QAbstractScrollArea,
+        event: *mut QEnterEvent,
+    );
+    pub fn QAbstractScrollArea_LeaveEvent(
+        self_: *mut QAbstractScrollArea,
+        event: *mut QEvent,
+    );
+    pub fn QAbstractScrollArea_SuperLeaveEvent(
+        self_: *mut QAbstractScrollArea,
+        event: *mut QEvent,
+    );
+    pub fn QAbstractScrollArea_MoveEvent(
+        self_: *mut QAbstractScrollArea,
+        event: *mut QMoveEvent,
+    );
+    pub fn QAbstractScrollArea_SuperMoveEvent(
+        self_: *mut QAbstractScrollArea,
+        event: *mut QMoveEvent,
+    );
+    pub fn QAbstractScrollArea_CloseEvent(
+        self_: *mut QAbstractScrollArea,
+        event: *mut QCloseEvent,
+    );
+    pub fn QAbstractScrollArea_SuperCloseEvent(
+        self_: *mut QAbstractScrollArea,
+        event: *mut QCloseEvent,
+    );
+    pub fn QAbstractScrollArea_TabletEvent(
+        self_: *mut QAbstractScrollArea,
+        event: *mut QTabletEvent,
+    );
+    pub fn QAbstractScrollArea_SuperTabletEvent(
+        self_: *mut QAbstractScrollArea,
+        event: *mut QTabletEvent,
+    );
+    pub fn QAbstractScrollArea_ActionEvent(
+        self_: *mut QAbstractScrollArea,
+        event: *mut QActionEvent,
+    );
+    pub fn QAbstractScrollArea_SuperActionEvent(
+        self_: *mut QAbstractScrollArea,
+        event: *mut QActionEvent,
+    );
+    pub fn QAbstractScrollArea_ShowEvent(
+        self_: *mut QAbstractScrollArea,
+        event: *mut QShowEvent,
+    );
+    pub fn QAbstractScrollArea_SuperShowEvent(
+        self_: *mut QAbstractScrollArea,
+        event: *mut QShowEvent,
+    );
+    pub fn QAbstractScrollArea_HideEvent(
+        self_: *mut QAbstractScrollArea,
+        event: *mut QHideEvent,
+    );
+    pub fn QAbstractScrollArea_SuperHideEvent(
+        self_: *mut QAbstractScrollArea,
+        event: *mut QHideEvent,
+    );
+    pub fn QAbstractScrollArea_NativeEvent(
+        self_: *mut QAbstractScrollArea,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn QAbstractScrollArea_SuperNativeEvent(
+        self_: *mut QAbstractScrollArea,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn QAbstractScrollArea_Metric(
+        self_: *const QAbstractScrollArea,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractScrollArea_SuperMetric(
+        self_: *const QAbstractScrollArea,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractScrollArea_InitPainter(
+        self_: *const QAbstractScrollArea,
+        painter: *mut QPainter,
+    );
+    pub fn QAbstractScrollArea_SuperInitPainter(
+        self_: *const QAbstractScrollArea,
+        painter: *mut QPainter,
+    );
+    pub fn QAbstractScrollArea_Redirected(
+        self_: *const QAbstractScrollArea,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn QAbstractScrollArea_SuperRedirected(
+        self_: *const QAbstractScrollArea,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn QAbstractScrollArea_SharedPainter(
+        self_: *const QAbstractScrollArea,
+    ) -> *mut QPainter;
+    pub fn QAbstractScrollArea_SuperSharedPainter(
+        self_: *const QAbstractScrollArea,
+    ) -> *mut QPainter;
+    pub fn QAbstractScrollArea_InputMethodEvent(
+        self_: *mut QAbstractScrollArea,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn QAbstractScrollArea_SuperInputMethodEvent(
+        self_: *mut QAbstractScrollArea,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn QAbstractScrollArea_InputMethodQuery(
+        self_: *const QAbstractScrollArea,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QAbstractScrollArea_SuperInputMethodQuery(
+        self_: *const QAbstractScrollArea,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QAbstractScrollArea_FocusNextPrevChild(
+        self_: *mut QAbstractScrollArea,
+        next: bool,
+    ) -> bool;
+    pub fn QAbstractScrollArea_SuperFocusNextPrevChild(
+        self_: *mut QAbstractScrollArea,
+        next: bool,
+    ) -> bool;
+    pub fn QAbstractScrollArea_TimerEvent(
+        self_: *mut QAbstractScrollArea,
+        event: *mut QTimerEvent,
+    );
+    pub fn QAbstractScrollArea_SuperTimerEvent(
+        self_: *mut QAbstractScrollArea,
+        event: *mut QTimerEvent,
+    );
+    pub fn QAbstractScrollArea_ChildEvent(
+        self_: *mut QAbstractScrollArea,
+        event: *mut QChildEvent,
+    );
+    pub fn QAbstractScrollArea_SuperChildEvent(
+        self_: *mut QAbstractScrollArea,
+        event: *mut QChildEvent,
+    );
+    pub fn QAbstractScrollArea_CustomEvent(
+        self_: *mut QAbstractScrollArea,
+        event: *mut QEvent,
+    );
+    pub fn QAbstractScrollArea_SuperCustomEvent(
+        self_: *mut QAbstractScrollArea,
+        event: *mut QEvent,
+    );
+    pub fn QAbstractScrollArea_ConnectNotify(
+        self_: *mut QAbstractScrollArea,
+        signal: *const QMetaMethod,
+    );
+    pub fn QAbstractScrollArea_SuperConnectNotify(
+        self_: *mut QAbstractScrollArea,
+        signal: *const QMetaMethod,
+    );
+    pub fn QAbstractScrollArea_DisconnectNotify(
+        self_: *mut QAbstractScrollArea,
+        signal: *const QMetaMethod,
+    );
+    pub fn QAbstractScrollArea_SuperDisconnectNotify(
+        self_: *mut QAbstractScrollArea,
+        signal: *const QMetaMethod,
+    );
+    pub fn QAbstractScrollArea_SetViewportMargins(
+        self_: *mut QAbstractScrollArea,
+        left: ::std::os::raw::c_int,
+        top: ::std::os::raw::c_int,
+        right: ::std::os::raw::c_int,
+        bottom: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractScrollArea_SetViewportMargins2(
+        self_: *mut QAbstractScrollArea,
+        margins: *const QMargins,
+    );
+    pub fn QAbstractScrollArea_ViewportMargins(
+        self_: *const QAbstractScrollArea,
+    ) -> *mut QMargins;
+    pub fn QAbstractScrollArea_DrawFrame(
+        self_: *mut QAbstractScrollArea,
+        param1: *mut QPainter,
+    );
+    pub fn QAbstractScrollArea_UpdateMicroFocus(self_: *mut QAbstractScrollArea);
+    pub fn QAbstractScrollArea_Create(self_: *mut QAbstractScrollArea);
+    pub fn QAbstractScrollArea_Destroy(self_: *mut QAbstractScrollArea);
+    pub fn QAbstractScrollArea_FocusNextChild(self_: *mut QAbstractScrollArea) -> bool;
+    pub fn QAbstractScrollArea_FocusPreviousChild(
+        self_: *mut QAbstractScrollArea,
+    ) -> bool;
+    pub fn QAbstractScrollArea_Sender(self_: *const QAbstractScrollArea) -> *mut QObject;
+    pub fn QAbstractScrollArea_SenderSignalIndex(
+        self_: *const QAbstractScrollArea,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractScrollArea_Receivers(
+        self_: *const QAbstractScrollArea,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractScrollArea_IsSignalConnected(
+        self_: *const QAbstractScrollArea,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn QAbstractScrollArea_GetDecodedMetricF(
+        self_: *const QAbstractScrollArea,
+        metricA: ::std::os::raw::c_int,
+        metricB: ::std::os::raw::c_int,
+    ) -> f64;
+    pub fn QAbstractScrollArea_Delete(self_: *mut QAbstractScrollArea);
+    pub fn QHeaderView_New(orientation: ::std::os::raw::c_int) -> *mut QHeaderView;
+    pub fn QHeaderView_New2(
+        orientation: ::std::os::raw::c_int,
+        parent: *mut QWidget,
+    ) -> *mut QHeaderView;
+    pub fn QHeaderView_MetaObject(self_: *const QHeaderView) -> *mut QMetaObject;
+    pub fn QHeaderView_Metacast(
+        self_: *mut QHeaderView,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QHeaderView_Metacall(
+        self_: *mut QHeaderView,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_SetModel(self_: *mut QHeaderView, model: *mut QAbstractItemModel);
+    pub fn QHeaderView_Orientation(self_: *const QHeaderView) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_Offset(self_: *const QHeaderView) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_Length(self_: *const QHeaderView) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_SizeHint(self_: *const QHeaderView) -> *mut QSize;
+    pub fn QHeaderView_SetVisible(self_: *mut QHeaderView, v: bool);
+    pub fn QHeaderView_SectionSizeHint(
+        self_: *const QHeaderView,
+        logicalIndex: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_VisualIndexAt(
+        self_: *const QHeaderView,
+        position: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_LogicalIndexAt(
+        self_: *const QHeaderView,
+        position: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_LogicalIndexAt2(
+        self_: *const QHeaderView,
+        x: ::std::os::raw::c_int,
+        y: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_LogicalIndexAt3(
+        self_: *const QHeaderView,
+        pos: *const QPoint,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_SectionSize(
+        self_: *const QHeaderView,
+        logicalIndex: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_SectionPosition(
+        self_: *const QHeaderView,
+        logicalIndex: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_SectionViewportPosition(
+        self_: *const QHeaderView,
+        logicalIndex: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_MoveSection(
+        self_: *mut QHeaderView,
+        from: ::std::os::raw::c_int,
+        to: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_SwapSections(
+        self_: *mut QHeaderView,
+        first: ::std::os::raw::c_int,
+        second: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_ResizeSection(
+        self_: *mut QHeaderView,
+        logicalIndex: ::std::os::raw::c_int,
+        size: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_ResizeSections(
+        self_: *mut QHeaderView,
+        mode: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_IsSectionHidden(
+        self_: *const QHeaderView,
+        logicalIndex: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QHeaderView_SetSectionHidden(
+        self_: *mut QHeaderView,
+        logicalIndex: ::std::os::raw::c_int,
+        hide: bool,
+    );
+    pub fn QHeaderView_HiddenSectionCount(
+        self_: *const QHeaderView,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_HideSection(
+        self_: *mut QHeaderView,
+        logicalIndex: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_ShowSection(
+        self_: *mut QHeaderView,
+        logicalIndex: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_Count(self_: *const QHeaderView) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_VisualIndex(
+        self_: *const QHeaderView,
+        logicalIndex: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_LogicalIndex(
+        self_: *const QHeaderView,
+        visualIndex: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_SetSectionsMovable(self_: *mut QHeaderView, movable: bool);
+    pub fn QHeaderView_SectionsMovable(self_: *const QHeaderView) -> bool;
+    pub fn QHeaderView_SetFirstSectionMovable(self_: *mut QHeaderView, movable: bool);
+    pub fn QHeaderView_IsFirstSectionMovable(self_: *const QHeaderView) -> bool;
+    pub fn QHeaderView_SetSectionsClickable(self_: *mut QHeaderView, clickable: bool);
+    pub fn QHeaderView_SectionsClickable(self_: *const QHeaderView) -> bool;
+    pub fn QHeaderView_SetHighlightSections(self_: *mut QHeaderView, highlight: bool);
+    pub fn QHeaderView_HighlightSections(self_: *const QHeaderView) -> bool;
+    pub fn QHeaderView_SectionResizeMode(
+        self_: *const QHeaderView,
+        logicalIndex: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_SetSectionResizeMode(
+        self_: *mut QHeaderView,
+        mode: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_SetSectionResizeMode2(
+        self_: *mut QHeaderView,
+        logicalIndex: ::std::os::raw::c_int,
+        mode: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_SetResizeContentsPrecision(
+        self_: *mut QHeaderView,
+        precision: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_ResizeContentsPrecision(
+        self_: *const QHeaderView,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_StretchSectionCount(
+        self_: *const QHeaderView,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_SetSortIndicatorShown(self_: *mut QHeaderView, show: bool);
+    pub fn QHeaderView_IsSortIndicatorShown(self_: *const QHeaderView) -> bool;
+    pub fn QHeaderView_SetSortIndicator(
+        self_: *mut QHeaderView,
+        logicalIndex: ::std::os::raw::c_int,
+        order: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_SortIndicatorSection(
+        self_: *const QHeaderView,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_SortIndicatorOrder(
+        self_: *const QHeaderView,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_SetSortIndicatorClearable(
+        self_: *mut QHeaderView,
+        clearable: bool,
+    );
+    pub fn QHeaderView_IsSortIndicatorClearable(self_: *const QHeaderView) -> bool;
+    pub fn QHeaderView_StretchLastSection(self_: *const QHeaderView) -> bool;
+    pub fn QHeaderView_SetStretchLastSection(self_: *mut QHeaderView, stretch: bool);
+    pub fn QHeaderView_CascadingSectionResizes(self_: *const QHeaderView) -> bool;
+    pub fn QHeaderView_SetCascadingSectionResizes(self_: *mut QHeaderView, enable: bool);
+    pub fn QHeaderView_DefaultSectionSize(
+        self_: *const QHeaderView,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_SetDefaultSectionSize(
+        self_: *mut QHeaderView,
+        size: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_ResetDefaultSectionSize(self_: *mut QHeaderView);
+    pub fn QHeaderView_MinimumSectionSize(
+        self_: *const QHeaderView,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_SetMinimumSectionSize(
+        self_: *mut QHeaderView,
+        size: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_MaximumSectionSize(
+        self_: *const QHeaderView,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_SetMaximumSectionSize(
+        self_: *mut QHeaderView,
+        size: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_DefaultAlignment(
+        self_: *const QHeaderView,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_SetDefaultAlignment(
+        self_: *mut QHeaderView,
+        alignment: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_DoItemsLayout(self_: *mut QHeaderView);
+    pub fn QHeaderView_SectionsMoved(self_: *const QHeaderView) -> bool;
+    pub fn QHeaderView_SectionsHidden(self_: *const QHeaderView) -> bool;
+    pub fn QHeaderView_SaveState(self_: *const QHeaderView) -> libqt_string;
+    pub fn QHeaderView_RestoreState(
+        self_: *mut QHeaderView,
+        state: libqt_string,
+    ) -> bool;
+    pub fn QHeaderView_Reset(self_: *mut QHeaderView);
+    pub fn QHeaderView_SetOffset(self_: *mut QHeaderView, offset: ::std::os::raw::c_int);
+    pub fn QHeaderView_SetOffsetToSectionPosition(
+        self_: *mut QHeaderView,
+        visualIndex: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_SetOffsetToLastSection(self_: *mut QHeaderView);
+    pub fn QHeaderView_HeaderDataChanged(
+        self_: *mut QHeaderView,
+        orientation: ::std::os::raw::c_int,
+        logicalFirst: ::std::os::raw::c_int,
+        logicalLast: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_SectionMoved(
+        self_: *mut QHeaderView,
+        logicalIndex: ::std::os::raw::c_int,
+        oldVisualIndex: ::std::os::raw::c_int,
+        newVisualIndex: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_SectionResized(
+        self_: *mut QHeaderView,
+        logicalIndex: ::std::os::raw::c_int,
+        oldSize: ::std::os::raw::c_int,
+        newSize: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_SectionPressed(
+        self_: *mut QHeaderView,
+        logicalIndex: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_SectionClicked(
+        self_: *mut QHeaderView,
+        logicalIndex: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_SectionEntered(
+        self_: *mut QHeaderView,
+        logicalIndex: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_SectionDoubleClicked(
+        self_: *mut QHeaderView,
+        logicalIndex: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_SectionCountChanged(
+        self_: *mut QHeaderView,
+        oldCount: ::std::os::raw::c_int,
+        newCount: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_SectionHandleDoubleClicked(
+        self_: *mut QHeaderView,
+        logicalIndex: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_GeometriesChanged(self_: *mut QHeaderView);
+    pub fn QHeaderView_SortIndicatorChanged(
+        self_: *mut QHeaderView,
+        logicalIndex: ::std::os::raw::c_int,
+        order: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_SortIndicatorClearableChanged(
+        self_: *mut QHeaderView,
+        clearable: bool,
+    );
+    pub fn QHeaderView_CurrentChanged(
+        self_: *mut QHeaderView,
+        current: *const QModelIndex,
+        old: *const QModelIndex,
+    );
+    pub fn QHeaderView_Event(self_: *mut QHeaderView, e: *mut QEvent) -> bool;
+    pub fn QHeaderView_PaintEvent(self_: *mut QHeaderView, e: *mut QPaintEvent);
+    pub fn QHeaderView_MousePressEvent(self_: *mut QHeaderView, e: *mut QMouseEvent);
+    pub fn QHeaderView_MouseMoveEvent(self_: *mut QHeaderView, e: *mut QMouseEvent);
+    pub fn QHeaderView_MouseReleaseEvent(self_: *mut QHeaderView, e: *mut QMouseEvent);
+    pub fn QHeaderView_MouseDoubleClickEvent(
+        self_: *mut QHeaderView,
+        e: *mut QMouseEvent,
+    );
+    pub fn QHeaderView_ViewportEvent(self_: *mut QHeaderView, e: *mut QEvent) -> bool;
+    pub fn QHeaderView_PaintSection(
+        self_: *const QHeaderView,
+        painter: *mut QPainter,
+        rect: *const QRect,
+        logicalIndex: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_SectionSizeFromContents(
+        self_: *const QHeaderView,
+        logicalIndex: ::std::os::raw::c_int,
+    ) -> *mut QSize;
+    pub fn QHeaderView_HorizontalOffset(
+        self_: *const QHeaderView,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_VerticalOffset(
+        self_: *const QHeaderView,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_UpdateGeometries(self_: *mut QHeaderView);
+    pub fn QHeaderView_ScrollContentsBy(
+        self_: *mut QHeaderView,
+        dx: ::std::os::raw::c_int,
+        dy: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_DataChanged(
+        self_: *mut QHeaderView,
+        topLeft: *const QModelIndex,
+        bottomRight: *const QModelIndex,
+        roles: libqt_list,
+    );
+    pub fn QHeaderView_RowsInserted(
+        self_: *mut QHeaderView,
+        parent: *const QModelIndex,
+        start: ::std::os::raw::c_int,
+        end: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_VisualRect(
+        self_: *const QHeaderView,
+        index: *const QModelIndex,
+    ) -> *mut QRect;
+    pub fn QHeaderView_ScrollTo(
+        self_: *mut QHeaderView,
+        index: *const QModelIndex,
+        hint: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_IndexAt(
+        self_: *const QHeaderView,
+        p: *const QPoint,
+    ) -> *mut QModelIndex;
+    pub fn QHeaderView_IsIndexHidden(
+        self_: *const QHeaderView,
+        index: *const QModelIndex,
+    ) -> bool;
+    pub fn QHeaderView_MoveCursor(
+        self_: *mut QHeaderView,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+    ) -> *mut QModelIndex;
+    pub fn QHeaderView_SetSelection(
+        self_: *mut QHeaderView,
+        rect: *const QRect,
+        flags: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_VisualRegionForSelection(
+        self_: *const QHeaderView,
+        selection: *const QItemSelection,
+    ) -> *mut QRegion;
+    pub fn QHeaderView_InitStyleOptionForIndex(
+        self_: *const QHeaderView,
+        option: *mut QStyleOptionHeader,
+        logicalIndex: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_InitStyleOption(
+        self_: *const QHeaderView,
+        option: *mut QStyleOptionHeader,
+    );
+    pub fn QHeaderView_SuperMetaObject(self_: *const QHeaderView) -> *mut QMetaObject;
+    pub fn QHeaderView_SuperMetacast(
+        self_: *mut QHeaderView,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QHeaderView_SuperMetacall(
+        self_: *mut QHeaderView,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_SuperSetModel(
+        self_: *mut QHeaderView,
+        model: *mut QAbstractItemModel,
+    );
+    pub fn QHeaderView_SuperSizeHint(self_: *const QHeaderView) -> *mut QSize;
+    pub fn QHeaderView_SuperSetVisible(self_: *mut QHeaderView, v: bool);
+    pub fn QHeaderView_SuperDoItemsLayout(self_: *mut QHeaderView);
+    pub fn QHeaderView_SuperReset(self_: *mut QHeaderView);
+    pub fn QHeaderView_SuperCurrentChanged(
+        self_: *mut QHeaderView,
+        current: *const QModelIndex,
+        old: *const QModelIndex,
+    );
+    pub fn QHeaderView_SuperEvent(self_: *mut QHeaderView, e: *mut QEvent) -> bool;
+    pub fn QHeaderView_SuperPaintEvent(self_: *mut QHeaderView, e: *mut QPaintEvent);
+    pub fn QHeaderView_SuperMousePressEvent(
+        self_: *mut QHeaderView,
+        e: *mut QMouseEvent,
+    );
+    pub fn QHeaderView_SuperMouseMoveEvent(self_: *mut QHeaderView, e: *mut QMouseEvent);
+    pub fn QHeaderView_SuperMouseReleaseEvent(
+        self_: *mut QHeaderView,
+        e: *mut QMouseEvent,
+    );
+    pub fn QHeaderView_SuperMouseDoubleClickEvent(
+        self_: *mut QHeaderView,
+        e: *mut QMouseEvent,
+    );
+    pub fn QHeaderView_SuperViewportEvent(
+        self_: *mut QHeaderView,
+        e: *mut QEvent,
+    ) -> bool;
+    pub fn QHeaderView_SuperPaintSection(
+        self_: *const QHeaderView,
+        painter: *mut QPainter,
+        rect: *const QRect,
+        logicalIndex: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_SuperSectionSizeFromContents(
+        self_: *const QHeaderView,
+        logicalIndex: ::std::os::raw::c_int,
+    ) -> *mut QSize;
+    pub fn QHeaderView_SuperHorizontalOffset(
+        self_: *const QHeaderView,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_SuperVerticalOffset(
+        self_: *const QHeaderView,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_SuperUpdateGeometries(self_: *mut QHeaderView);
+    pub fn QHeaderView_SuperScrollContentsBy(
+        self_: *mut QHeaderView,
+        dx: ::std::os::raw::c_int,
+        dy: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_SuperDataChanged(
+        self_: *mut QHeaderView,
+        topLeft: *const QModelIndex,
+        bottomRight: *const QModelIndex,
+        roles: libqt_list,
+    );
+    pub fn QHeaderView_SuperRowsInserted(
+        self_: *mut QHeaderView,
+        parent: *const QModelIndex,
+        start: ::std::os::raw::c_int,
+        end: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_SuperVisualRect(
+        self_: *const QHeaderView,
+        index: *const QModelIndex,
+    ) -> *mut QRect;
+    pub fn QHeaderView_SuperScrollTo(
+        self_: *mut QHeaderView,
+        index: *const QModelIndex,
+        hint: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_SuperIndexAt(
+        self_: *const QHeaderView,
+        p: *const QPoint,
+    ) -> *mut QModelIndex;
+    pub fn QHeaderView_SuperIsIndexHidden(
+        self_: *const QHeaderView,
+        index: *const QModelIndex,
+    ) -> bool;
+    pub fn QHeaderView_SuperMoveCursor(
+        self_: *mut QHeaderView,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+    ) -> *mut QModelIndex;
+    pub fn QHeaderView_SuperSetSelection(
+        self_: *mut QHeaderView,
+        rect: *const QRect,
+        flags: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_SuperVisualRegionForSelection(
+        self_: *const QHeaderView,
+        selection: *const QItemSelection,
+    ) -> *mut QRegion;
+    pub fn QHeaderView_SuperInitStyleOptionForIndex(
+        self_: *const QHeaderView,
+        option: *mut QStyleOptionHeader,
+        logicalIndex: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_SuperInitStyleOption(
+        self_: *const QHeaderView,
+        option: *mut QStyleOptionHeader,
+    );
+    pub fn QHeaderView_SetSelectionModel(
+        self_: *mut QHeaderView,
+        selectionModel: *mut QItemSelectionModel,
+    );
+    pub fn QHeaderView_SuperSetSelectionModel(
+        self_: *mut QHeaderView,
+        selectionModel: *mut QItemSelectionModel,
+    );
+    pub fn QHeaderView_KeyboardSearch(self_: *mut QHeaderView, search: libqt_string);
+    pub fn QHeaderView_SuperKeyboardSearch(
+        self_: *mut QHeaderView,
+        search: libqt_string,
+    );
+    pub fn QHeaderView_SizeHintForRow(
+        self_: *const QHeaderView,
+        row: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_SuperSizeHintForRow(
+        self_: *const QHeaderView,
+        row: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_SizeHintForColumn(
+        self_: *const QHeaderView,
+        column: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_SuperSizeHintForColumn(
+        self_: *const QHeaderView,
+        column: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_ItemDelegateForIndex(
+        self_: *const QHeaderView,
+        index: *const QModelIndex,
+    ) -> *mut QAbstractItemDelegate;
+    pub fn QHeaderView_SuperItemDelegateForIndex(
+        self_: *const QHeaderView,
+        index: *const QModelIndex,
+    ) -> *mut QAbstractItemDelegate;
+    pub fn QHeaderView_InputMethodQuery(
+        self_: *const QHeaderView,
+        query: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QHeaderView_SuperInputMethodQuery(
+        self_: *const QHeaderView,
+        query: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QHeaderView_SetRootIndex(self_: *mut QHeaderView, index: *const QModelIndex);
+    pub fn QHeaderView_SuperSetRootIndex(
+        self_: *mut QHeaderView,
+        index: *const QModelIndex,
+    );
+    pub fn QHeaderView_SelectAll(self_: *mut QHeaderView);
+    pub fn QHeaderView_SuperSelectAll(self_: *mut QHeaderView);
+    pub fn QHeaderView_RowsAboutToBeRemoved(
+        self_: *mut QHeaderView,
+        parent: *const QModelIndex,
+        start: ::std::os::raw::c_int,
+        end: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_SuperRowsAboutToBeRemoved(
+        self_: *mut QHeaderView,
+        parent: *const QModelIndex,
+        start: ::std::os::raw::c_int,
+        end: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_SelectionChanged(
+        self_: *mut QHeaderView,
+        selected: *const QItemSelection,
+        deselected: *const QItemSelection,
+    );
+    pub fn QHeaderView_SuperSelectionChanged(
+        self_: *mut QHeaderView,
+        selected: *const QItemSelection,
+        deselected: *const QItemSelection,
+    );
+    pub fn QHeaderView_UpdateEditorData(self_: *mut QHeaderView);
+    pub fn QHeaderView_SuperUpdateEditorData(self_: *mut QHeaderView);
+    pub fn QHeaderView_UpdateEditorGeometries(self_: *mut QHeaderView);
+    pub fn QHeaderView_SuperUpdateEditorGeometries(self_: *mut QHeaderView);
+    pub fn QHeaderView_VerticalScrollbarAction(
+        self_: *mut QHeaderView,
+        action: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_SuperVerticalScrollbarAction(
+        self_: *mut QHeaderView,
+        action: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_HorizontalScrollbarAction(
+        self_: *mut QHeaderView,
+        action: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_SuperHorizontalScrollbarAction(
+        self_: *mut QHeaderView,
+        action: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_VerticalScrollbarValueChanged(
+        self_: *mut QHeaderView,
+        value: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_SuperVerticalScrollbarValueChanged(
+        self_: *mut QHeaderView,
+        value: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_HorizontalScrollbarValueChanged(
+        self_: *mut QHeaderView,
+        value: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_SuperHorizontalScrollbarValueChanged(
+        self_: *mut QHeaderView,
+        value: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_CloseEditor(
+        self_: *mut QHeaderView,
+        editor: *mut QWidget,
+        hint: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_SuperCloseEditor(
+        self_: *mut QHeaderView,
+        editor: *mut QWidget,
+        hint: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_CommitData(self_: *mut QHeaderView, editor: *mut QWidget);
+    pub fn QHeaderView_SuperCommitData(self_: *mut QHeaderView, editor: *mut QWidget);
+    pub fn QHeaderView_EditorDestroyed(self_: *mut QHeaderView, editor: *mut QObject);
+    pub fn QHeaderView_SuperEditorDestroyed(
+        self_: *mut QHeaderView,
+        editor: *mut QObject,
+    );
+    pub fn QHeaderView_SelectedIndexes(self_: *const QHeaderView) -> libqt_list;
+    pub fn QHeaderView_SuperSelectedIndexes(self_: *const QHeaderView) -> libqt_list;
+    pub fn QHeaderView_Edit2(
+        self_: *mut QHeaderView,
+        index: *const QModelIndex,
+        trigger: ::std::os::raw::c_int,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QHeaderView_SuperEdit2(
+        self_: *mut QHeaderView,
+        index: *const QModelIndex,
+        trigger: ::std::os::raw::c_int,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QHeaderView_SelectionCommand(
+        self_: *const QHeaderView,
+        index: *const QModelIndex,
+        event: *const QEvent,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_SuperSelectionCommand(
+        self_: *const QHeaderView,
+        index: *const QModelIndex,
+        event: *const QEvent,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_StartDrag(
+        self_: *mut QHeaderView,
+        supportedActions: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_SuperStartDrag(
+        self_: *mut QHeaderView,
+        supportedActions: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_InitViewItemOption(
+        self_: *const QHeaderView,
+        option: *mut QStyleOptionViewItem,
+    );
+    pub fn QHeaderView_SuperInitViewItemOption(
+        self_: *const QHeaderView,
+        option: *mut QStyleOptionViewItem,
+    );
+    pub fn QHeaderView_FocusNextPrevChild(self_: *mut QHeaderView, next: bool) -> bool;
+    pub fn QHeaderView_SuperFocusNextPrevChild(
+        self_: *mut QHeaderView,
+        next: bool,
+    ) -> bool;
+    pub fn QHeaderView_DragEnterEvent(
+        self_: *mut QHeaderView,
+        event: *mut QDragEnterEvent,
+    );
+    pub fn QHeaderView_SuperDragEnterEvent(
+        self_: *mut QHeaderView,
+        event: *mut QDragEnterEvent,
+    );
+    pub fn QHeaderView_DragMoveEvent(
+        self_: *mut QHeaderView,
+        event: *mut QDragMoveEvent,
+    );
+    pub fn QHeaderView_SuperDragMoveEvent(
+        self_: *mut QHeaderView,
+        event: *mut QDragMoveEvent,
+    );
+    pub fn QHeaderView_DragLeaveEvent(
+        self_: *mut QHeaderView,
+        event: *mut QDragLeaveEvent,
+    );
+    pub fn QHeaderView_SuperDragLeaveEvent(
+        self_: *mut QHeaderView,
+        event: *mut QDragLeaveEvent,
+    );
+    pub fn QHeaderView_DropEvent(self_: *mut QHeaderView, event: *mut QDropEvent);
+    pub fn QHeaderView_SuperDropEvent(self_: *mut QHeaderView, event: *mut QDropEvent);
+    pub fn QHeaderView_FocusInEvent(self_: *mut QHeaderView, event: *mut QFocusEvent);
+    pub fn QHeaderView_SuperFocusInEvent(
+        self_: *mut QHeaderView,
+        event: *mut QFocusEvent,
+    );
+    pub fn QHeaderView_FocusOutEvent(self_: *mut QHeaderView, event: *mut QFocusEvent);
+    pub fn QHeaderView_SuperFocusOutEvent(
+        self_: *mut QHeaderView,
+        event: *mut QFocusEvent,
+    );
+    pub fn QHeaderView_KeyPressEvent(self_: *mut QHeaderView, event: *mut QKeyEvent);
+    pub fn QHeaderView_SuperKeyPressEvent(
+        self_: *mut QHeaderView,
+        event: *mut QKeyEvent,
+    );
+    pub fn QHeaderView_ResizeEvent(self_: *mut QHeaderView, event: *mut QResizeEvent);
+    pub fn QHeaderView_SuperResizeEvent(
+        self_: *mut QHeaderView,
+        event: *mut QResizeEvent,
+    );
+    pub fn QHeaderView_TimerEvent(self_: *mut QHeaderView, event: *mut QTimerEvent);
+    pub fn QHeaderView_SuperTimerEvent(self_: *mut QHeaderView, event: *mut QTimerEvent);
+    pub fn QHeaderView_InputMethodEvent(
+        self_: *mut QHeaderView,
+        event: *mut QInputMethodEvent,
+    );
+    pub fn QHeaderView_SuperInputMethodEvent(
+        self_: *mut QHeaderView,
+        event: *mut QInputMethodEvent,
+    );
+    pub fn QHeaderView_EventFilter(
+        self_: *mut QHeaderView,
+        object: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QHeaderView_SuperEventFilter(
+        self_: *mut QHeaderView,
+        object: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QHeaderView_ViewportSizeHint(self_: *const QHeaderView) -> *mut QSize;
+    pub fn QHeaderView_SuperViewportSizeHint(self_: *const QHeaderView) -> *mut QSize;
+    pub fn QHeaderView_MinimumSizeHint(self_: *const QHeaderView) -> *mut QSize;
+    pub fn QHeaderView_SuperMinimumSizeHint(self_: *const QHeaderView) -> *mut QSize;
+    pub fn QHeaderView_SetupViewport(self_: *mut QHeaderView, viewport: *mut QWidget);
+    pub fn QHeaderView_SuperSetupViewport(
+        self_: *mut QHeaderView,
+        viewport: *mut QWidget,
+    );
+    pub fn QHeaderView_WheelEvent(self_: *mut QHeaderView, param1: *mut QWheelEvent);
+    pub fn QHeaderView_SuperWheelEvent(
+        self_: *mut QHeaderView,
+        param1: *mut QWheelEvent,
+    );
+    pub fn QHeaderView_ContextMenuEvent(
+        self_: *mut QHeaderView,
+        param1: *mut QContextMenuEvent,
+    );
+    pub fn QHeaderView_SuperContextMenuEvent(
+        self_: *mut QHeaderView,
+        param1: *mut QContextMenuEvent,
+    );
+    pub fn QHeaderView_ChangeEvent(self_: *mut QHeaderView, param1: *mut QEvent);
+    pub fn QHeaderView_SuperChangeEvent(self_: *mut QHeaderView, param1: *mut QEvent);
+    pub fn QHeaderView_DevType(self_: *const QHeaderView) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_SuperDevType(self_: *const QHeaderView) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_HeightForWidth(
+        self_: *const QHeaderView,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_SuperHeightForWidth(
+        self_: *const QHeaderView,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_HasHeightForWidth(self_: *const QHeaderView) -> bool;
+    pub fn QHeaderView_SuperHasHeightForWidth(self_: *const QHeaderView) -> bool;
+    pub fn QHeaderView_PaintEngine(self_: *const QHeaderView) -> *mut QPaintEngine;
+    pub fn QHeaderView_SuperPaintEngine(self_: *const QHeaderView) -> *mut QPaintEngine;
+    pub fn QHeaderView_KeyReleaseEvent(self_: *mut QHeaderView, event: *mut QKeyEvent);
+    pub fn QHeaderView_SuperKeyReleaseEvent(
+        self_: *mut QHeaderView,
+        event: *mut QKeyEvent,
+    );
+    pub fn QHeaderView_EnterEvent(self_: *mut QHeaderView, event: *mut QEnterEvent);
+    pub fn QHeaderView_SuperEnterEvent(self_: *mut QHeaderView, event: *mut QEnterEvent);
+    pub fn QHeaderView_LeaveEvent(self_: *mut QHeaderView, event: *mut QEvent);
+    pub fn QHeaderView_SuperLeaveEvent(self_: *mut QHeaderView, event: *mut QEvent);
+    pub fn QHeaderView_MoveEvent(self_: *mut QHeaderView, event: *mut QMoveEvent);
+    pub fn QHeaderView_SuperMoveEvent(self_: *mut QHeaderView, event: *mut QMoveEvent);
+    pub fn QHeaderView_CloseEvent(self_: *mut QHeaderView, event: *mut QCloseEvent);
+    pub fn QHeaderView_SuperCloseEvent(self_: *mut QHeaderView, event: *mut QCloseEvent);
+    pub fn QHeaderView_TabletEvent(self_: *mut QHeaderView, event: *mut QTabletEvent);
+    pub fn QHeaderView_SuperTabletEvent(
+        self_: *mut QHeaderView,
+        event: *mut QTabletEvent,
+    );
+    pub fn QHeaderView_ActionEvent(self_: *mut QHeaderView, event: *mut QActionEvent);
+    pub fn QHeaderView_SuperActionEvent(
+        self_: *mut QHeaderView,
+        event: *mut QActionEvent,
+    );
+    pub fn QHeaderView_ShowEvent(self_: *mut QHeaderView, event: *mut QShowEvent);
+    pub fn QHeaderView_SuperShowEvent(self_: *mut QHeaderView, event: *mut QShowEvent);
+    pub fn QHeaderView_HideEvent(self_: *mut QHeaderView, event: *mut QHideEvent);
+    pub fn QHeaderView_SuperHideEvent(self_: *mut QHeaderView, event: *mut QHideEvent);
+    pub fn QHeaderView_NativeEvent(
+        self_: *mut QHeaderView,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn QHeaderView_SuperNativeEvent(
+        self_: *mut QHeaderView,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn QHeaderView_Metric(
+        self_: *const QHeaderView,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_SuperMetric(
+        self_: *const QHeaderView,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_InitPainter(self_: *const QHeaderView, painter: *mut QPainter);
+    pub fn QHeaderView_SuperInitPainter(
+        self_: *const QHeaderView,
+        painter: *mut QPainter,
+    );
+    pub fn QHeaderView_Redirected(
+        self_: *const QHeaderView,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn QHeaderView_SuperRedirected(
+        self_: *const QHeaderView,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn QHeaderView_SharedPainter(self_: *const QHeaderView) -> *mut QPainter;
+    pub fn QHeaderView_SuperSharedPainter(self_: *const QHeaderView) -> *mut QPainter;
+    pub fn QHeaderView_ChildEvent(self_: *mut QHeaderView, event: *mut QChildEvent);
+    pub fn QHeaderView_SuperChildEvent(self_: *mut QHeaderView, event: *mut QChildEvent);
+    pub fn QHeaderView_CustomEvent(self_: *mut QHeaderView, event: *mut QEvent);
+    pub fn QHeaderView_SuperCustomEvent(self_: *mut QHeaderView, event: *mut QEvent);
+    pub fn QHeaderView_ConnectNotify(
+        self_: *mut QHeaderView,
+        signal: *const QMetaMethod,
+    );
+    pub fn QHeaderView_SuperConnectNotify(
+        self_: *mut QHeaderView,
+        signal: *const QMetaMethod,
+    );
+    pub fn QHeaderView_DisconnectNotify(
+        self_: *mut QHeaderView,
+        signal: *const QMetaMethod,
+    );
+    pub fn QHeaderView_SuperDisconnectNotify(
+        self_: *mut QHeaderView,
+        signal: *const QMetaMethod,
+    );
+    pub fn QHeaderView_UpdateSection(
+        self_: *mut QHeaderView,
+        logicalIndex: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_ResizeSections2(self_: *mut QHeaderView);
+    pub fn QHeaderView_SectionsInserted(
+        self_: *mut QHeaderView,
+        parent: *const QModelIndex,
+        logicalFirst: ::std::os::raw::c_int,
+        logicalLast: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_SectionsAboutToBeRemoved(
+        self_: *mut QHeaderView,
+        parent: *const QModelIndex,
+        logicalFirst: ::std::os::raw::c_int,
+        logicalLast: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_Initialize(self_: *mut QHeaderView);
+    pub fn QHeaderView_InitializeSections(self_: *mut QHeaderView);
+    pub fn QHeaderView_InitializeSections2(
+        self_: *mut QHeaderView,
+        start: ::std::os::raw::c_int,
+        end: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_State(self_: *const QHeaderView) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_SetState(self_: *mut QHeaderView, state: ::std::os::raw::c_int);
+    pub fn QHeaderView_ScheduleDelayedItemsLayout(self_: *mut QHeaderView);
+    pub fn QHeaderView_ExecuteDelayedItemsLayout(self_: *mut QHeaderView);
+    pub fn QHeaderView_SetDirtyRegion(self_: *mut QHeaderView, region: *const QRegion);
+    pub fn QHeaderView_ScrollDirtyRegion(
+        self_: *mut QHeaderView,
+        dx: ::std::os::raw::c_int,
+        dy: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_DirtyRegionOffset(self_: *const QHeaderView) -> *mut QPoint;
+    pub fn QHeaderView_StartAutoScroll(self_: *mut QHeaderView);
+    pub fn QHeaderView_StopAutoScroll(self_: *mut QHeaderView);
+    pub fn QHeaderView_DoAutoScroll(self_: *mut QHeaderView);
+    pub fn QHeaderView_DropIndicatorPosition(
+        self_: *const QHeaderView,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_SetViewportMargins(
+        self_: *mut QHeaderView,
+        left: ::std::os::raw::c_int,
+        top: ::std::os::raw::c_int,
+        right: ::std::os::raw::c_int,
+        bottom: ::std::os::raw::c_int,
+    );
+    pub fn QHeaderView_ViewportMargins(self_: *const QHeaderView) -> *mut QMargins;
+    pub fn QHeaderView_DrawFrame(self_: *mut QHeaderView, param1: *mut QPainter);
+    pub fn QHeaderView_UpdateMicroFocus(self_: *mut QHeaderView);
+    pub fn QHeaderView_Create(self_: *mut QHeaderView);
+    pub fn QHeaderView_Destroy(self_: *mut QHeaderView);
+    pub fn QHeaderView_FocusNextChild(self_: *mut QHeaderView) -> bool;
+    pub fn QHeaderView_FocusPreviousChild(self_: *mut QHeaderView) -> bool;
+    pub fn QHeaderView_Sender(self_: *const QHeaderView) -> *mut QObject;
+    pub fn QHeaderView_SenderSignalIndex(
+        self_: *const QHeaderView,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_Receivers(
+        self_: *const QHeaderView,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHeaderView_IsSignalConnected(
+        self_: *const QHeaderView,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn QHeaderView_GetDecodedMetricF(
+        self_: *const QHeaderView,
+        metricA: ::std::os::raw::c_int,
+        metricB: ::std::os::raw::c_int,
+    ) -> f64;
+    pub fn QHeaderView_Delete(self_: *mut QHeaderView);
 }
 }

@@ -169,11 +169,65 @@ callbacks = ["QItemSelectionModel_Connect_SelectionChanged"]
 unit    = "libqabstractitemview"
 links   = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
 feature = "gui"
-because = "selection mode and the selection model of the tree view"
+because = "selection mode and the selection model of the tree view; which row was activated"
 enums   = ["QAbstractItemView__SelectionMode", "QAbstractItemView__EditTrigger", "QAbstractItemView__ScrollHint"]
+callbacks = ["QAbstractItemView_Connect_Activated", "QAbstractItemView_Connect_DoubleClicked"]
 
 [[wrapper]]
-unit    = "libqtreeview"
+unit      = "libqtreeview"
+links     = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature   = "gui"
+because   = "the entry list; a table is one without children (0004 D5.2)"
+callbacks = ["QTreeView_OnResizeEvent"]
+
+[[wrapper]]
+unit    = "libqabstractscrollarea"
 links   = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
 feature = "gui"
-because = "the entry list; a table is one without children (0004 D5.2)"
+because = "how much room a view's columns have: its viewport"
+
+[[wrapper]]
+unit      = "libqheaderview"
+links     = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature   = "gui"
+because   = "column widths, and the click that asks for another order (0003 D7.2)"
+enums     = ["QHeaderView__ResizeMode"]
+callbacks = ["QHeaderView_Connect_SortIndicatorChanged", "QHeaderView_Connect_SectionResized"]
+
+[[wrapper]]
+unit    = "libqpoint"
+links   = ["Qt6Core"]
+feature = "core"
+because = "which row is at the top of a view: `indexAt`"
+
+[[wrapper]]
+unit    = "extras-kcoreaddons/libkformat"
+links   = ["KF6CoreAddons", "Qt6Core"]
+feature = "core"
+because = "sizes as KDE writes them (0003 D5.5)"
+
+[[wrapper]]
+unit    = "libqlocale"
+links   = ["Qt6Core"]
+feature = "core"
+because = "dates and numbers as the user's locale writes them (0003 D5.5)"
+enums   = ["QLocale__FormatType"]
+
+[[wrapper]]
+unit    = "libqdatetime"
+links   = ["Qt6Core"]
+feature = "core"
+because = "the instant QLocale is given"
+
+[[wrapper]]
+unit    = "libqmimedatabase"
+links   = ["Qt6Core"]
+feature = "core"
+because = "what sort of file a name is"
+enums   = ["QMimeDatabase__MatchMode"]
+
+[[wrapper]]
+unit    = "libqmimetype"
+links   = ["Qt6Core"]
+feature = "core"
+because = "its icon, and its name in words"

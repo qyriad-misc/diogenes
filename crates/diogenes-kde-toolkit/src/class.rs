@@ -102,4 +102,11 @@ qt_classes! {
     QAbstractScrollArea;
     QAbstractItemView;
     QTreeView, delete_object QTreeView_Delete;
+    QHeaderView;
+    QPoint, delete_value QPoint_Delete;
+    KFormat, delete_value KFormat_Delete;
+    QLocale, delete_value QLocale_Delete;
+    QDateTime, delete_value QDateTime_Delete;
+    QMimeDatabase, delete_value QMimeDatabase_Delete;
+    QMimeType, delete_value QMimeType_Delete;
 }
