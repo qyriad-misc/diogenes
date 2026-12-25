@@ -73,5 +73,7 @@ const IDENTITY: AppIdentityDeclaration = AppIdentityDeclaration {
     issue_tracker: "https://github.com/qyriad-misc/diogenes/issues",
     copyright: "© 2026 The Diogenes contributors",
     licence: "EUPL-1.2",
+    // The one name, by the owner's direction (0019 D9). No other is added by agents.
+    credits: &["Qyriad"],
     ..AppIdentityDeclaration::new("me.qyriad.Diogenes")
 };
