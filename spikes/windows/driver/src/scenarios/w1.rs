@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::HiDpi::GetDpiForWindow;
-use windows::Win32::UI::Input::KeyboardAndMouse::{VK_A, VK_CONTROL, VK_DELETE, VK_E, VK_ESCAPE, VK_F5, VK_F10, VK_MENU, VK_SHIFT, VK_TAB, VIRTUAL_KEY};
+use windows::Win32::UI::Input::KeyboardAndMouse::{VK_A, VK_CONTROL, VK_D, VK_DELETE, VK_E, VK_ESCAPE, VK_F5, VK_F10, VK_MENU, VK_SHIFT, VK_TAB, VIRTUAL_KEY};
 
 use crate::harness::{Options, Session, Spike, foreground, nudge_display_scale, set_apps_theme, window_rect};
 use crate::input;
@@ -134,7 +134,7 @@ fn pass(session: &Session, dir: &std::path::Path, tag: &str, args: &[&str], whic
                 session.note(&format!("{tag}: => {n} line(s)"));
                 session.shot(&format!("{tag}-text-box"));
             }
-            None => session.note(&format!("{tag}: UIA DID NOT FIND id=filter")),
+            None => session.note(&format!("{tag}: UIA found no id=filter with a non-empty rectangle")),
         }
     }
 
@@ -155,10 +155,19 @@ fn pass(session: &Session, dir: &std::path::Path, tag: &str, args: &[&str], whic
 
         seam.click_list();
         seam.press("F10 with focus in the list (the ruling's fallback)", &[VK_F10], FOCUS);
+        seam.press("Esc", &[VK_ESCAPE], FOCUS);
+
+        // Now with focus genuinely inside the command island (Shift+Tab from
+        // the list lands on its last control, the filter box).
+        seam.click_list();
+        seam.press("Shift+Tab (into the command island)", &[VK_SHIFT, VK_TAB], FOCUS);
         seam.press("Alt tapped with focus in the command island", &[VK_MENU], &["FOCUS", "SEAM", "CLICK"]);
         sleep(Duration::from_millis(500));
         session.shot(&format!("{tag}-alt-from-island"));
         let n = seam.press("E after Alt, focus in the command island", &[VK_E], &["CLICK"]);
+        session.note(&format!("{tag}: => {n} CLICK line(s)"));
+        seam.press("Esc", &[VK_ESCAPE], FOCUS);
+        let n = seam.press("Alt+D as a chord with focus in the command island", &[VK_MENU, VK_D], &["CLICK"]);
         session.note(&format!("{tag}: => {n} CLICK line(s)"));
         seam.press("Esc", &[VK_ESCAPE], FOCUS);
     }

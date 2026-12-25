@@ -9,7 +9,7 @@ use windows::Win32::Foundation::{LPARAM, WPARAM};
 use windows::Win32::UI::Input::KeyboardAndMouse::{VK_A, VK_CONTROL, VK_END, VK_HOME, VK_SHIFT};
 use windows::Win32::UI::WindowsAndMessaging::{PostMessageW, WM_APP};
 
-use crate::harness::{Options, Session, Spike, foreground, window_rect};
+use crate::harness::{Options, Session, Spike, foreground, set_apps_theme, window_rect};
 use crate::input;
 use crate::uia::{self, WalkLimits};
 
@@ -94,11 +94,16 @@ pub fn run(session: &Session, options: &Options) -> Result<(), String> {
     let (x, y) = row(5);
     input::click(x, y);
     input::key_up(VK_SHIFT);
+    // With the system's app mode set to dark, as it would be when an app goes
+    // dark: some theme classes render dark only then.
+    set_apps_theme(session, true);
+    sleep(Duration::from_millis(800));
     for (index, name) in [(1usize, "DarkMode_Explorer"), (2, "DarkMode_ItemsView"), (3, "DarkMode_DarkTheme"), (4, "colours-only"), (0, "light-again"), (5, "undocumented-full")] {
         _ = unsafe { PostMessageW(Some(hwnd), WM_APP_THEME, WPARAM(index), LPARAM(0)) };
         sleep(Duration::from_millis(700));
         session.shot(&format!("w2-theme-{name}"));
     }
+    set_apps_theme(session, false);
     spike.echo(session, "SetWindowTheme");
     spike.echo(session, "uxtheme");
     spike.echo(session, "subclassed");

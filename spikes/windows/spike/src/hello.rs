@@ -143,6 +143,10 @@ pub fn run(options: HelloOptions) -> i32 {
                     state.layout(hwnd);
                     Some(LRESULT(0))
                 }
+                crate::island::WM_APP_ISLAND_CONTENT_CHANGED => {
+                    state.layout(hwnd);
+                    Some(LRESULT(0))
+                }
                 WM_NOTIFY => state.list.borrow().as_ref().and_then(|list| list.on_notify(lparam)),
                 WM_SETFOCUS => {
                     // The frame itself never keeps focus; the collection is the default band.
@@ -177,7 +181,10 @@ pub fn run(options: HelloOptions) -> i32 {
                 }
                 WM_DESTROY => {
                     // Islands close before the XAML manager does.
-                    if let Some(island) = state.island.borrow_mut().take() {
+                    // Taken out first: closing an island that has focus sends
+                    // WM_SETFOCUS to this frame while Close is still running.
+                    let island = state.island.borrow_mut().take();
+                    if let Some(island) = island {
                         island.close();
                     }
                     unsafe { PostQuitMessage(0) };

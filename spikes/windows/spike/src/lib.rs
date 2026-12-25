@@ -7,6 +7,7 @@
 #![cfg(windows)]
 
 pub mod crash;
+pub mod drag;
 pub mod frame;
 pub mod island;
 pub mod listbench;

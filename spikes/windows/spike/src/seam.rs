@@ -25,7 +25,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{GetFocus, GetKeyState, SetFocu
 use windows::Win32::UI::WindowsAndMessaging::{
     ACCEL, CreateAcceleratorTableW, DestroyWindow, DispatchMessageW, FCONTROL, FVIRTKEY, GetMessageW, HACCEL, MSG, MoveWindow, PostQuitMessage, SW_SHOW,
     SWP_NOACTIVATE, SWP_NOZORDER, SetTimer, SetWindowPos, ShowWindow, TranslateAcceleratorW, TranslateMessage, WM_COMMAND, WM_DESTROY, WM_DPICHANGED,
-    WM_KEYDOWN, WM_NOTIFY, WM_PAINT, WM_SETFOCUS, WM_SETTINGCHANGE, WM_SIZE, WM_SYSKEYDOWN, WM_TIMER, WS_OVERLAPPEDWINDOW,
+    WM_KEYDOWN, WM_NOTIFY, WM_PAINT, WM_SETFOCUS, WM_SETTINGCHANGE, WM_SIZE, WM_SYSCOMMAND, WM_SYSKEYDOWN, WM_TIMER, WS_OVERLAPPEDWINDOW, SC_KEYMENU,
 };
 use windows_core::Interface;
 
@@ -62,6 +62,7 @@ struct SeamState {
     list: RefCell<Option<Rc<VirtualList>>>,
     ready: Cell<bool>,
     extended_over: Cell<i32>,
+    alt_forward: Cell<bool>,
 }
 
 impl std::fmt::Debug for SeamState {
@@ -241,6 +242,7 @@ pub fn run() -> i32 {
         list: RefCell::new(None),
         ready: Cell::new(false),
         extended_over: Cell::new(-1),
+        alt_forward: Cell::new(alt_forward),
     });
     let proc_state = state.clone();
     let hwnd = frame::create_frame(
@@ -256,8 +258,15 @@ pub fn run() -> i32 {
         Rc::new(move |hwnd, message, wparam: WPARAM, lparam: LPARAM| -> Option<LRESULT> {
             let state = &proc_state;
             match message {
-                WM_SIZE => {
+                WM_SIZE | crate::island::WM_APP_ISLAND_CONTENT_CHANGED => {
                     state.layout();
+                    Some(LRESULT(0))
+                }
+                // With no menu bar, Alt alone (SC_KEYMENU, lParam 0) would put
+                // the frame into the system's menu mode. When Alt is being
+                // forwarded to the command island, that must not happen.
+                WM_SYSCOMMAND if state.alt_forward.get() && wparam.0 & 0xFFF0 == SC_KEYMENU as usize && lparam.0 == 0 => {
+                    say!("SEAM swallowed SC_KEYMENU (Alt alone) on the frame");
                     Some(LRESULT(0))
                 }
                 WM_NOTIFY => {
@@ -331,7 +340,9 @@ pub fn run() -> i32 {
                 }
                 WM_DESTROY => {
                     for island in [&state.commands, &state.status] {
-                        if let Some(island) = island.borrow_mut().take() {
+                        // Taken out first: Close re-enters this procedure with WM_SETFOCUS.
+                        let island = island.borrow_mut().take();
+                        if let Some(island) = island {
                             island.close();
                         }
                     }
@@ -403,7 +414,8 @@ pub fn run() -> i32 {
             state.focus_band(SeamState::next_band(Band::List, forward), forward);
             continue;
         }
-        if in_list && message.message == WM_KEYDOWN && message.wParam.0 == VK_F10.0 as usize {
+        // F10 arrives as WM_SYSKEYDOWN, not WM_KEYDOWN (run 51762847987 found out).
+        if in_list && message.message == WM_SYSKEYDOWN && message.wParam.0 == VK_F10.0 as usize {
             // The ruling's stated fallback: F10 moves focus into the command island.
             state.focus_band(Band::Commands, true);
             continue;

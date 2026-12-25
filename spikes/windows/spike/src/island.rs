@@ -10,6 +10,12 @@ use crate::winui::{
     IUIElement, MicaBackdrop, RectInt32, Size, SystemBackdrop, UIElement, WindowId, XamlSourceFocusNavigationReason, XamlSourceFocusNavigationRequest,
 };
 
+/// Posted to the island's parent frame when the content has loaded or changed
+/// size, so the frame can lay its bands out again. XAML measures nothing
+/// before the content is loaded: a band sized from `desired_height` at
+/// creation is one pixel tall (run 51762847987).
+pub const WM_APP_ISLAND_CONTENT_CHANGED: u32 = windows::Win32::UI::WindowsAndMessaging::WM_APP + 20;
+
 /// What is behind an island's content.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum IslandBackdrop {
@@ -63,6 +69,13 @@ impl Island {
         bridge.cast::<IDesktopChildSiteBridge>()?.SetResizePolicy(ContentSizePolicy::ResizeContentToParentWindow)?;
         let bridge_hwnd = HWND(bridge.cast::<IDesktopSiteBridge>()?.WindowId()?.value as usize as *mut _);
         say!("island: created; bridge HWND {bridge_hwnd:?} under {parent:?}");
+        let parent_value = parent.0 as isize;
+        let notify = move || {
+            _ = unsafe { windows::Win32::UI::WindowsAndMessaging::PostMessageW(Some(HWND(parent_value as *mut _)), WM_APP_ISLAND_CONTENT_CHANGED, Default::default(), Default::default()) };
+        };
+        let framework = content.cast::<IFrameworkElement>()?;
+        std::mem::forget(framework.Loaded(crate::ui_thread::routed(notify))?);
+        std::mem::forget(framework.SizeChanged(crate::ui_thread::handler::<windows_core::IInspectable, crate::winui::SizeChangedEventArgs, _>(move |_, _| notify()))?);
         Ok(Self { source, bridge_hwnd, content: content.clone() })
     }
 

@@ -38,7 +38,7 @@ const WM_APP_PROMPT_ANSWER: u32 = WM_APP + 4;
 /// How focus is put into the prompt when it opens.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum OpenFocus {
-    /// `DesktopWindowXamlSource.NavigateFocus(First)`: the seam's own entry.
+    /// `DesktopWindowXamlSource.NavigateFocus(First)` after the island loads: the seam's own entry.
     Navigate,
     /// `PasswordBox.Focus(FocusState.Programmatic)` after the island loads.
     ElementFocus,
@@ -189,7 +189,11 @@ fn open_prompt(state: &Rc<PromptState>) {
                     // Order matters: enable the owner before the prompt goes
                     // away, or Windows activates some other application's window.
                     _ = unsafe { EnableWindow(state.owner, true) };
-                    if let Some(island) = state.island.borrow_mut().take() {
+                    // Taken out first: closing an island that has focus re-enters
+                    // this procedure (WM_SETFOCUS) while Close is still running,
+                    // and a RefCell still borrowed then is a panic (run 51762847987).
+                    let island = state.island.borrow_mut().take();
+                    if let Some(island) = island {
                         island.close();
                     }
                     *state.password.borrow_mut() = None;
@@ -213,13 +217,23 @@ fn open_prompt(state: &Rc<PromptState>) {
     state.prompt_hwnd.set(prompt);
     let built = (|| -> windows_core::Result<()> {
         let (content, password) = build_prompt(prompt)?;
-        if state.open_focus == OpenFocus::ElementFocus {
-            let target = password.clone();
-            xaml::keep(password.cast::<IFrameworkElement>()?.Loaded(ui_thread::routed(move || {
+        // Either way, only once the content has loaded: before that the island
+        // takes Win32 focus when the frame is activated but no element has it,
+        // and typing goes nowhere (run 51762847987).
+        let target = password.clone();
+        let open_focus = state.open_focus;
+        let navigate_state = Rc::downgrade(state);
+        xaml::keep(password.cast::<IFrameworkElement>()?.Loaded(ui_thread::routed(move || match open_focus {
+            OpenFocus::ElementFocus => {
                 let focused = target.cast::<IUIElement>().and_then(|element| element.Focus(FocusState::Programmatic));
                 say!("prompt: PasswordBox Loaded; Focus(Programmatic) -> {focused:?}");
-            })))?;
-        }
+            }
+            OpenFocus::Navigate => {
+                let Some(state) = navigate_state.upgrade() else { return };
+                let moved = state.island.borrow().as_ref().map(|island| island.navigate_focus(XamlSourceFocusNavigationReason::First));
+                say!("prompt: PasswordBox Loaded; NavigateFocus(First) -> {moved:?}");
+            }
+        })))?;
         let island = Island::new(prompt, &content, IslandBackdrop::ShowParent)?;
         let (width, height) = frame::client_size(prompt);
         island.move_and_resize(0, 0, width, height);

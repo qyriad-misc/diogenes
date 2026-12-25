@@ -60,6 +60,7 @@ pub fn main() -> ExitCode {
         "w0" => scenarios::w0::run(&session, &options),
         "w1" => scenarios::w1::run(&session, &options),
         "w2" => scenarios::w2::run(&session, &options),
+        "w3" => scenarios::w3::run(&session, &options),
         "w4" => scenarios::w4::run(&session, &options),
         other => Err(format!("unknown scenario {other:?}")),
     };
