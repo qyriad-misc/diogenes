@@ -63,7 +63,8 @@ pub trait JobStageControl: Debug + Send + Sync {
     /// See [`JobStageContext::note`].
     fn note(&self, diagnostic: JobDiagnostic);
     /// A process that must die when the job is cancelled or its worker dies
-    /// (0008 A3).
+    /// (0008 A3). If the job is cancelled already, end it now: the cancel may have
+    /// come between the spawning and this.
     fn child_started(&self, pid: u32) -> JobChildToken;
     /// That process was waited for, and its pid may now be anybody's. Called
     /// once for each token, also while unwinding, so it must not panic.
@@ -105,10 +106,10 @@ impl JobStageContext {
     /// no message, no allocation, so it may be called for every chunk (0008
     /// §3).
     ///
-    /// Each byte is counted by one party. No ruling says which; the reading
-    /// here is that whoever consumes the data counts it: on extract the engine,
-    /// which writes the files, and on add the [`ArchiveWriter`](crate::ArchiveWriter).
-    /// A delegate counts if its terms say it reports bytes.
+    /// The engine counts, in both directions: what it writes on extract, and on
+    /// add what a writer takes from the reader the engine gave it. A backend
+    /// never does. A delegate does if its terms say it reports bytes, because the
+    /// engine sees none of them (0016 item 9).
     pub fn add_bytes(&self, n: u64) {
         self.counters.bytes.fetch_add(n, Ordering::Relaxed);
     }
@@ -152,6 +153,10 @@ impl JobStageContext {
     /// straight after spawning; wait for the child, then drop the guard. The
     /// guard deregisters on drop, so a cancel after the child was reaped cannot
     /// signal a reused pid (0012 C2).
+    ///
+    /// The engine ends the child when the job is cancelled, so waiting for it is
+    /// all there is to do; then [`checkpoint`](Self::checkpoint) tells a child
+    /// that was ended from one that failed.
     pub fn register_child(&self, pid: u32) -> JobChildGuard<'_> {
         JobChildGuard { control: &*self.control, token: self.control.child_started(pid) }
     }

@@ -10,7 +10,9 @@ use diogenes_archive_model::{
     BackendSelfTestReport, EntryRecord, EntryRef,
 };
 
-use crate::{ArchiveError, ArchiveRewriter, ArchiveSecrets, ArchiveSink, ArchiveSource, ArchiveWriter, JobStageContext};
+use crate::{
+    ArchiveError, ArchiveRewriter, ArchiveSecrets, ArchiveSink, ArchiveSource, ArchiveWriter, BackendAttemptError, JobStageContext,
+};
 
 /// Opens an archive into a session that can list and read entries; may create
 /// and rewrite (0007 D1).
@@ -40,60 +42,63 @@ pub trait ArchiveBackend: Debug + Send + Sync {
     ///
     /// Read as much as it takes to fill in
     /// [`ArchiveSessionFacts`](ArchiveSession::facts) truthfully, and no more.
-    /// The session may outlive `source` and `cx`: take a reader from the one and
-    /// clone the other.
+    /// For some facts that is much: which local names disagree takes a read per
+    /// entry of a zip, and a compressed tar knows its duplicates only at its
+    /// end. Whether facts about entries belong here at all is open (0016
+    /// Deferred 1). The session may outlive `source` and `cx`: take a reader from
+    /// the one and clone the other.
     ///
     /// # Refusing
     ///
     /// Any refusal lets the next candidate try (0007 D4.2). `NotThisFormat`: it
     /// does not look like one. `Malformed`: it does, and is broken; whoever
     /// accepts it later is recorded as lenient. `Unsupported`: a sound archive
-    /// that needs something this backend lacks. Say which in the archive's
-    /// terms: the text is shown when nothing opens it.
+    /// that needs something this backend lacks. `Failed`: the backend's own
+    /// trouble. Say which in the archive's terms: the text is shown when nothing
+    /// opens it.
     ///
-    /// If the archive's directory is encrypted, [`ask`](JobStageContext::ask)
-    /// for the password (`for_entry: None`, `attempt` from 1 and rising), since
-    /// this method is given no [`ArchiveSecrets`]; if the answer is `Dismissed`,
-    /// refuse with `Unsupported(Encryption(EncryptedHeaders))`.
+    /// The other variants of [`BackendAttemptError`] stop the chain (0007 D4.2;
+    /// 0016 item 1). What is returned is believed: the engine does not look
+    /// behind it.
     ///
-    /// # What stops the chain
+    /// # An encrypted directory
     ///
-    /// Three things must stop it instead (0007 D4.2) and have no variant: an
-    /// I/O error on the source, a cancelled job, and a password nobody gave. The
-    /// engine sees each for itself, since the readers of `source` and the
-    /// answers of `cx` are its own, and looks at those before it believes a
-    /// refusal. So on any of them return at once: for an I/O error `Malformed`
-    /// with the error's text, for a cancel any refusal. (No ruling says how;
-    /// this is the reading that leaves 0007's signature as it is. It cannot see
-    /// an I/O error met through `local_path`.)
-    fn open(&self, source: &dyn ArchiveSource, options: &ArchiveOpenOptions, cx: &JobStageContext) -> Result<Box<dyn ArchiveSession>, BackendRefusal>;
+    /// [`ask`](JobStageContext::ask) for the password (`for_entry: None`,
+    /// `attempt` from 1 and rising until one fits), since this method is given no
+    /// [`ArchiveSecrets`]; if the answer is `Dismissed`, return
+    /// [`PasswordRequired`](BackendAttemptError::PasswordRequired). The session
+    /// keeps a password that fitted and tries it on locked entries while
+    /// `secrets` is `NotAsked`, so that nobody is asked twice for one thing.
+    fn open(&self, source: &dyn ArchiveSource, options: &ArchiveOpenOptions, cx: &JobStageContext) -> Result<Box<dyn ArchiveSession>, BackendAttemptError>;
 
     /// Starts a new archive of `sink.format`. Called only for a format whose
     /// offer has `create`.
     ///
     /// Refuse an option that cannot be honoured, with `Unsupported`; never
-    /// replace it in silence. An I/O error is not a refusal: keep it and return
-    /// it from the first `add` or `finish`. If `options.encryption` is set, ask
-    /// for the password as in [`open`](Self::open).
+    /// replace it in silence. The staged file may be made here or by the first
+    /// `add`; another candidate's attempt may have left one, so
+    /// [`ArchiveSink::open`] empties it. If `options.encryption` is set, ask for
+    /// the password as in [`open`](Self::open).
     ///
     /// By default declines: `NotOffered` (0007 D3).
-    fn create(&self, sink: &ArchiveSink, options: &ArchiveCreateOptions, cx: &JobStageContext) -> Result<Box<dyn ArchiveWriter>, BackendRefusal> {
+    fn create(&self, sink: &ArchiveSink, options: &ArchiveCreateOptions, cx: &JobStageContext) -> Result<Box<dyn ArchiveWriter>, BackendAttemptError> {
         let _ = (options, cx);
-        Err(BackendRefusal::NotOffered { verb: ArchiveVerb::Create, format: sink.format.clone() })
+        Err(BackendRefusal::NotOffered { verb: ArchiveVerb::Create, format: sink.format.clone() }.into())
     }
 
     /// Embedded fixtures per offered format: open, list, read one entry,
-    /// compare (0007 D3). For a `create` offer: write, then read back.
+    /// compare (0007 D3).
     ///
     /// Report each format as passed or failed; leave out one that was not
     /// tested, which is a different thing (0014 item 1). A failure is a finding
     /// and not an error, so there is no `Result`; if `cx` says the job is
-    /// cancelled, return what is known. Writing needs a file: use one of a
-    /// unique name in the system's temporary directory and remove it.
+    /// cancelled, return what is known.
     ///
-    /// 0007 D3 has what was written read back "with a floor backend". A backend
-    /// cannot name one (0012 "The crates"), so it reads back with itself, which
-    /// does not notice an error it makes both ways.
+    /// Do not test writing. Reading back what one wrote oneself does not notice
+    /// an error made both ways, and a backend cannot name another (0012 "The
+    /// crates"). The engine can: a probe job has every backend that offers
+    /// `create` write an archive through this trait, and another read it (0016
+    /// item 2).
     fn self_test(&self, cx: &JobStageContext) -> BackendSelfTestReport;
 }
 
@@ -115,13 +120,15 @@ pub trait ArchiveSession: Debug + Send {
     ///
     /// Ordinals count from 0 in that order. Hand each record over as soon as it
     /// is known and keep none: a million of them are most of a gigabyte (0014).
-    /// Checkpoint between entries. May be called again.
+    /// Checkpoint between entries. May be called again. `sink` may take its time
+    /// (the job is paused, a pipe is full), so hold no lock across it that
+    /// another session of the archive needs.
     ///
     /// The result seals what was sent; fold it with
-    /// [`ArchiveListingDigest`](crate::ArchiveListingDigest). In
-    /// `archive`, give the size and, for a zip, where its directory is; leave
-    /// `modified` as `None`, because a source does not say and the engine, which
-    /// opened the file, fills it in (no ruling says who does).
+    /// [`ArchiveListingDigest`](crate::ArchiveListingDigest). `archive` is the
+    /// source's [`len`](crate::ArchiveSource::len) and
+    /// [`modified`](crate::ArchiveSource::modified), kept since `open`, and, for a
+    /// zip, where its directory is.
     ///
     /// If `sink` answers `Break`, return
     /// [`ListingStopped`](ArchiveError::ListingStopped): there is no seal for
@@ -140,6 +147,11 @@ pub trait ArchiveSession: Debug + Send {
     /// (0008 §4's `PerEntryFanOut`), with the same facts and ordinals and
     /// nothing else in common. Do not parse the archive again: share what was
     /// learnt and [`reopen`](crate::ArchiveSourceReader::reopen) the reader.
+    ///
+    /// Called only if [`indexed`](Self::indexed) is `Some`: threads have no use
+    /// for several handles that can each only read everything in turn. A session
+    /// that has no index and cannot do this returns
+    /// [`Unsupported`](ArchiveError::Unsupported).
     fn try_clone(&self) -> Result<Box<dyn ArchiveSession>, ArchiveError>;
 
     /// One forward pass in archive order. Every session can do this; it uses
@@ -152,7 +164,7 @@ pub trait ArchiveSession: Debug + Send {
     /// None`. As for refusals and errors, see [`ArchiveBackend::create`].
     ///
     /// The new archive holds only what is added and carried over. `sink` is
-    /// never the archive being read.
+    /// never the archive being read, and its format is this session's.
     ///
     /// By default declines: `NotOffered`.
     fn begin_rewrite<'s>(
@@ -160,20 +172,27 @@ pub trait ArchiveSession: Debug + Send {
         sink: &ArchiveSink,
         options: &ArchiveCreateOptions,
         cx: &JobStageContext,
-    ) -> Result<Box<dyn ArchiveRewriter + 's>, BackendRefusal> {
+    ) -> Result<Box<dyn ArchiveRewriter + 's>, BackendAttemptError> {
         let _ = (sink, options, cx);
-        Err(BackendRefusal::NotOffered { verb: ArchiveVerb::Rewrite, format: self.facts().format.clone() })
+        Err(BackendRefusal::NotOffered { verb: ArchiveVerb::Rewrite, format: self.facts().format.clone() }.into())
     }
 }
 
 /// Reads entries in any order (0007 D3).
+///
+/// Both methods first verify `entry`: there is an entry of that ordinal here
+/// and its check is the same, or else
+/// [`EntryDoesNotMatch`](ArchiveError::EntryDoesNotMatch). Never look for a
+/// better match (0007 D5).
 pub trait ArchiveIndexedReader: Debug + Send {
+    /// What [`ArchiveSession::list`] says of one entry, without listing the
+    /// others: a job that has only an `EntryRef` must know what the entry is
+    /// called and whether it is a file before it asks for any data. In constant
+    /// time, since one entry of a large archive is opened with a double click
+    /// (0016 item 9).
+    fn record(&mut self, entry: &EntryRef) -> Result<EntryRecord, ArchiveError>;
+
     /// The data of one entry, decoded and decrypted, from its start.
-    ///
-    /// First verify `entry`: there is an entry of that ordinal here and its
-    /// check is the same, or else
-    /// [`EntryDoesNotMatch`](ArchiveError::EntryDoesNotMatch). Never look for a
-    /// better match (0007 D5).
     ///
     /// The reader ends after the last byte, and its last read compares the
     /// checksum if the archive has one: a difference is
@@ -186,6 +205,9 @@ pub trait ArchiveIndexedReader: Debug + Send {
     /// reads, so a single `read` must not decode without bound; a solid block
     /// that has to be skipped through is the exception, and there use the clone
     /// of the context the session was opened with.
+    ///
+    /// Only the data: what a named attribute or stream of the entry *holds* has
+    /// no way out of a backend yet, nor into a writer (0016 Deferred 2).
     fn open_entry(&mut self, entry: &EntryRef, secrets: &ArchiveSecrets) -> Result<Box<dyn Read + Send + '_>, ArchiveError>;
 }
 
@@ -196,7 +218,8 @@ pub trait ArchiveSequentialReader: Debug + Send {
     /// stated in the signature (0007 D3).
     ///
     /// The records are those [`ArchiveSession::list`] gives, in the same order.
-    /// Data that was not read is skipped. As for the reader, see
+    /// Data that was not read is skipped, checkpointing with a clone of the
+    /// context the session was opened with, since skipping may mean decoding. As for the reader, see
     /// [`ArchiveIndexedReader::open_entry`].
     ///
     /// # A locked entry

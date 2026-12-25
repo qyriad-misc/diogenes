@@ -30,10 +30,15 @@ impl ArchiveListingDigest {
     /// Folds in the next record. In listing order: another order is another
     /// digest.
     pub fn add(&mut self, record: &EntryRecord) {
-        let EntryCheck { stored_name_hash, size, checksum, data_offset } = &record.check;
+        self.add_check(record.ordinal, &record.check);
+    }
+
+    /// All of a record that goes in.
+    fn add_check(&mut self, ordinal: u64, check: &EntryCheck) {
+        let EntryCheck { stored_name_hash, size, checksum, data_offset } = check;
 
         self.entries += 1;
-        self.hash.write(&record.ordinal.to_le_bytes());
+        self.hash.write(&ordinal.to_le_bytes());
         self.hash.write(&stored_name_hash.to_le_bytes());
         self.reported(size, |hash, size| hash.write(&size.to_le_bytes()));
         self.reported(checksum, |hash, checksum| match checksum {
@@ -99,5 +104,23 @@ impl Fnv1a64 {
 
     pub(crate) fn finish(&self) -> u64 {
         self.0
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The bytes are this crate's own choice, so a change to them has to be
+    /// noticed. The number was computed apart from this code, from the layout
+    /// written above.
+    #[test]
+    fn the_digest_is_of_the_documented_bytes() {
+        let check = |size, checksum, data_offset| EntryCheck { stored_name_hash: 0x0102_0304_0506_0708, size, checksum, data_offset };
+        let mut digest = ArchiveListingDigest::new();
+        digest.add_check(0, &check(ArchiveReported::Reported(5), ArchiveReported::Reported(EntryChecksum::Crc32(0xdead_beef)), ArchiveReported::NotStored));
+        let other = EntryChecksum::Other { algorithm: "ab".to_owned(), value: vec![9, 8, 7] };
+        digest.add_check(1, &check(ArchiveReported::NotReportedByBackend, ArchiveReported::Reported(other), ArchiveReported::Reported(258)));
+        assert_eq!((digest.entries(), digest.digest()), (2, 0x1475_461a_add7_d1f2));
     }
 }

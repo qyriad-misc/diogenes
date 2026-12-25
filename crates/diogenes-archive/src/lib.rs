@@ -13,10 +13,16 @@
 //!
 //! 1. [`presence`](ArchiveBackend::presence) says what the backend could do
 //!    and [`open`](ArchiveBackend::open) tries it on one file. Together with
-//!    [`ArchiveSession::list`] that is a listing.
+//!    [`ArchiveSession::list`] that is a listing. What every backend must say
+//!    alike has one function in `diogenes-archive-model`: an entry's name is
+//!    `decode_entry_name`'s and its hazards `entry_path_hazards`', its check holds
+//!    `stored_name_hash`, and what is a companion is `classify_entry_companion`'s
+//!    to say.
 //! 2. [`ArchiveSession::into_sequential`] reads every entry once, which any
 //!    format allows; [`ArchiveSession::indexed`] and
 //!    [`try_clone`](ArchiveSession::try_clone) read any entry, in parallel.
+//!    The readers are owned and not borrowed: a decoder takes a
+//!    [`reopen`](ArchiveSourceReader::reopen)ed reader for its own.
 //! 3. [`ArchiveBackend::create`] and [`ArchiveSession::begin_rewrite`] write.
 //!    Both have a default that declines.
 //!
@@ -35,10 +41,10 @@
 //!   time and may be moved between them.
 //! - **Stopping.** Call [`JobStageContext::checkpoint`] between chunks of at
 //!   most 1 MiB and between entries. It blocks while the job is paused; when it
-//!   answers `Err` the job is cancelled, so return
-//!   [`ArchiveError::Cancelled`] at once and clean nothing up: what was staged
-//!   is the engine's to remove (0008 §3). A method that is not handed a context
-//!   uses a clone of the one its object was made with.
+//!   answers `Err` the job is cancelled, so return `Cancelled` at once (`?`
+//!   does) and clean nothing up: what was staged is the engine's to remove (0008
+//!   §3). A method that is not handed a context uses a clone of the one its
+//!   object was made with.
 //! - **Calls that may never return** (a dead network share) are made inside a
 //!   [`JobStageContext::entering`] guard, by whoever makes the call.
 //! - **Readers carry typed errors.** Every `Read` that crosses this interface,
@@ -76,7 +82,7 @@ pub use applier::{ArchiveSourceMarker, DestinationApplier, DestinationApplierPla
 pub use backend::{ArchiveBackend, ArchiveIndexedReader, ArchiveSequentialReader, ArchiveSession};
 pub use candidates::{ArchiveCandidateLinkage, ArchiveCandidateRow, ArchiveCandidateSet, ArchiveCandidateSetProblem};
 pub use delegate::{ArchiveDelegateReport, ArchiveOperationDelegate, ArchiveWholeVerb};
-pub use error::{ArchiveEntryMismatch, ArchiveError};
+pub use error::{ArchiveEntryMismatch, ArchiveError, BackendAttemptError};
 pub use listing::ArchiveListingDigest;
 pub use secrets::ArchiveSecrets;
 pub use source::{ArchiveSource, ArchiveSourceReader};

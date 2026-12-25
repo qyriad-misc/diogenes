@@ -5,21 +5,22 @@ use std::io::{self, Read, Seek, SeekFrom};
 use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use diogenes_archive::testing::{ToyArchive, ToyArchiveBackend, ToyArchiveDelegate, ToyArchiveSource, ToyCompanionSource, ToyDestinationApplier, toy_format};
 use diogenes_archive::{
     ArchiveBackend, ArchiveError, ArchiveIndexedReader, ArchiveListingDigest, ArchiveOperationDelegate, ArchiveRewriter, ArchiveSecrets,
     ArchiveSequentialReader, ArchiveSession, ArchiveSink, ArchiveSource, ArchiveSourceReader, ArchiveWholeVerb, ArchiveWriter,
-    DestinationApplier, JobCancelled, JobChildToken, JobStageContext, JobStageControl, JobStageCounters, JobSyscallToken,
+    BackendAttemptError, DestinationApplier, JobCancelled, JobChildToken, JobStageContext, JobStageControl, JobStageCounters, JobSyscallToken,
 };
 use diogenes_archive_model::{
-    ArchiveAnomaly, ArchiveCreateOptions, ArchiveEncryptionScheme, ArchiveFeature, ArchiveListingSeal, ArchiveOpenOptions, ArchiveReported,
+    ArchiveAnomaly, ArchiveCreateOptions, ArchiveEncryptionExtent, ArchiveEncryptionScheme, ArchiveFeature, ArchiveListingSeal,
+    ArchiveModifiability, ArchiveOpenOptions, ArchiveReported,
     ArchiveVerb, BackendRefusal, EntryCompanionRole, EntryIndependence, EntryMetadataFacet, EntryMetadataSurface, EntryRecord, EntryRef,
     EntryUnixAttributes,
 };
 use diogenes_job_model::{
-    JobPassword, JobPromptAnswer, JobPromptQuestion, JobSyscall, JobSyscallSite, JobWireOsString, JobWirePath,
+    JobPassword, JobPromptAnswer, JobPromptQuestion, JobPromptScope, JobSyscall, JobSyscallSite, JobTimestamp, JobWireOsString, JobWirePath,
 };
 use diogenes_job_proto::{DestinationApplied, JobDiagnostic, JobStagingPlan};
 
@@ -95,8 +96,10 @@ fn a_refusal_says_whether_it_is_not_this_format_or_a_broken_one() {
     }
 }
 
+/// 0007 D4.2, 0016 item 1: a dead disk stops the chain and is not a refusal, and
+/// certainly not one that calls the archive damaged.
 #[test]
-fn an_error_of_the_source_reaches_the_refusal_in_its_own_words() {
+fn an_error_of_the_source_is_not_a_refusal() {
     #[derive(Debug)]
     struct DeadShare;
     impl ArchiveSource for DeadShare {
@@ -108,6 +111,9 @@ fn an_error_of_the_source_reaches_the_refusal_in_its_own_words() {
         }
         fn len(&self) -> u64 {
             1000
+        }
+        fn modified(&self) -> Option<JobTimestamp> {
+            None
         }
     }
     #[derive(Debug)]
@@ -129,9 +135,36 @@ fn an_error_of_the_source_reaches_the_refusal_in_its_own_words() {
         }
     }
 
-    let refused = ToyArchiveBackend::new("toy").open(&DeadShare, &ArchiveOpenOptions::default(), &JobStageContext::detached()).unwrap_err();
-    let BackendRefusal::Malformed { what, at: None } = refused else { panic!("{refused:?}") };
-    assert_eq!(what, "Read failed on “/mnt/nas/a.toy”: host is down");
+    let failed = ToyArchiveBackend::new("toy").open(&DeadShare, &ArchiveOpenOptions::default(), &JobStageContext::detached()).unwrap_err();
+    let BackendAttemptError::Io { site, error } = failed else { panic!("{failed:?}") };
+    assert_eq!((site.call, site.path, error.as_str()), (JobSyscall::Read, wire("/mnt/nas/a.toy".as_ref()), "host is down"));
+}
+
+/// A seal says of the archive what the source said, its time included, so that
+/// nobody has to correct one afterwards (0016 item 9).
+#[test]
+fn a_seal_has_the_archives_time_from_the_source() {
+    #[derive(Debug)]
+    struct Dated(ToyArchiveSource);
+    impl ArchiveSource for Dated {
+        fn open_seekable(&self) -> io::Result<Box<dyn ArchiveSourceReader>> {
+            self.0.open_seekable()
+        }
+        fn local_path(&self) -> Option<&Path> {
+            None
+        }
+        fn len(&self) -> u64 {
+            self.0.len()
+        }
+        fn modified(&self) -> Option<JobTimestamp> {
+            Some(JobTimestamp { seconds: 1_766_660_000, nanos: 5 })
+        }
+    }
+
+    let source = Dated(ToyArchiveSource::new(ToyArchive::independent().file("a", "").to_bytes()));
+    let mut session = ToyArchiveBackend::new("toy").open(&source, &ArchiveOpenOptions::default(), &JobStageContext::detached()).unwrap();
+    let (_, seal) = list(&mut *session);
+    assert_eq!((seal.archive.size, seal.archive.modified), (source.len(), source.modified()));
 }
 
 /// 0007 D3 gives `create` and `begin_rewrite` defaults; they name the format.
@@ -163,7 +196,7 @@ fn a_backend_that_only_reads_declines_to_write_by_default() {
         fn presence(&self) -> Result<diogenes_archive_model::BackendPresence, BackendRefusal> {
             self.0.presence()
         }
-        fn open(&self, source: &dyn ArchiveSource, options: &ArchiveOpenOptions, cx: &JobStageContext) -> Result<Box<dyn ArchiveSession>, BackendRefusal> {
+        fn open(&self, source: &dyn ArchiveSource, options: &ArchiveOpenOptions, cx: &JobStageContext) -> Result<Box<dyn ArchiveSession>, BackendAttemptError> {
             Ok(Box::new(ReadsOnlySession(self.0.open(source, options, cx)?)))
         }
         fn self_test(&self, cx: &JobStageContext) -> diogenes_archive_model::BackendSelfTestReport {
@@ -179,12 +212,12 @@ fn a_backend_that_only_reads_declines_to_write_by_default() {
     let options = ArchiveCreateOptions::default();
 
     let declined = backend.create(&sink, &options, &cx).unwrap_err();
-    assert_eq!(declined, BackendRefusal::NotOffered { verb: ArchiveVerb::Create, format: toy_format() });
+    assert_eq!(declined, BackendRefusal::NotOffered { verb: ArchiveVerb::Create, format: toy_format() }.into());
 
     let source = ToyArchiveSource::new(ToyArchive::independent().to_bytes());
     let mut session = backend.open(&source, &ArchiveOpenOptions::default(), &cx).unwrap();
     let declined = session.begin_rewrite(&sink, &options, &cx).unwrap_err();
-    assert_eq!(declined, BackendRefusal::NotOffered { verb: ArchiveVerb::Rewrite, format: toy_format() });
+    assert_eq!(declined, BackendRefusal::NotOffered { verb: ArchiveVerb::Rewrite, format: toy_format() }.into());
 }
 
 // ---- reading -------------------------------------------------------------------
@@ -197,6 +230,21 @@ fn entries_are_read_in_any_order_and_by_ordinal_not_by_name() {
     assert_eq!(read(reader, &refs[1], &ArchiveSecrets::NotAsked).unwrap(), b"new");
     assert_eq!(read(reader, &refs[0], &ArchiveSecrets::NotAsked).unwrap(), b"old");
     assert_eq!(read(reader, &refs[1], &ArchiveSecrets::NotAsked).unwrap(), b"new", "repeatedly");
+}
+
+/// 0016 item 9: a job that was given one `EntryRef` learns what the entry is
+/// without a listing.
+#[test]
+fn an_entrys_record_is_the_one_the_listing_gave() {
+    let mut session = open(&ToyArchive::independent().file("same", "old").folder("d/").file("same", "new").to_bytes());
+    let (records, _) = list(&mut *session);
+    for record in &records {
+        let wanted = EntryRef { ordinal: record.ordinal, check: record.check.clone() };
+        assert_eq!(session.indexed().unwrap().record(&wanted).as_ref(), Ok(record));
+    }
+
+    let swapped = EntryRef { ordinal: 0, check: records[2].check.clone() };
+    assert!(matches!(session.indexed().unwrap().record(&swapped), Err(ArchiveError::EntryDoesNotMatch(_))));
 }
 
 #[test]
@@ -269,6 +317,19 @@ fn an_error_from_a_decoder_is_damage_and_a_typed_one_is_itself() {
     assert_eq!(ArchiveError::from_read_error(ArchiveError::Cancelled.into()), ArchiveError::Cancelled);
 }
 
+/// A decoder may wrap what it was given. A cancel or a dead disk inside must not
+/// come out as a damaged archive.
+#[test]
+fn what_a_decoder_wrapped_is_found() {
+    let wrapped = |inside: io::Error| io::Error::new(io::ErrorKind::InvalidData, io::Error::other(inside));
+    assert_eq!(ArchiveError::from_read_error(wrapped(ArchiveError::Cancelled.into())), ArchiveError::Cancelled);
+
+    for from_the_system in [io::Error::from_raw_os_error(5), wrapped(io::Error::from_raw_os_error(5))] {
+        let error = ArchiveError::from_read_error(from_the_system);
+        assert!(matches!(error, ArchiveError::FacilityFailed { .. }), "{error:?}");
+    }
+}
+
 // ---- passwords -------------------------------------------------------------------
 
 #[test]
@@ -305,6 +366,38 @@ fn a_sequential_reader_waits_at_a_locked_entry_until_there_is_an_answer() {
     assert_eq!((record.ordinal, io::read_to_string(data).unwrap()), (2, "three".to_owned()));
 }
 
+/// 0007 D4.2: an archive whose names are locked asks while it is opened, and
+/// stops the chain if nobody answers.
+#[test]
+fn an_archive_locked_as_a_whole_asks_before_it_opens() {
+    let archive = ToyArchive::independent().file("a", "one").locked_file("b", "two", "k");
+    let locked = archive.locked_as_a_whole("k");
+    let source = ToyArchiveSource::new(locked.as_slice());
+    let opened = |answers: &[&str]| {
+        let asked = Arc::new(Answers { left: answers.iter().rev().map(|answer| (*answer).to_owned()).collect::<Vec<_>>().into(), attempts: Vec::new().into() });
+        let cx = JobStageContext::new(Arc::default(), asked.clone());
+        let opened = ToyArchiveBackend::new("toy").open(&source, &ArchiveOpenOptions::default(), &cx);
+        (opened, asked.attempts.lock().unwrap().clone())
+    };
+
+    assert_eq!(opened(&[]).0.err(), Some(BackendAttemptError::PasswordRequired), "dismissed");
+    assert_eq!(opened(&["wrong"]).0.err(), Some(BackendAttemptError::PasswordRequired), "wrong, then dismissed");
+
+    let (session, attempts) = opened(&["wrong", "k"]);
+    assert_eq!(attempts, [1, 2]);
+    let mut session = session.unwrap();
+    assert_eq!(session.facts().encryption, ArchiveReported::Reported(ArchiveEncryptionExtent::Headers));
+    assert!(matches!(session.facts().modifiability, ArchiveModifiability::None { .. }));
+    let (records, seal) = list(&mut *session);
+    assert_eq!(records.iter().map(|record| record.metadata.path.decoded.as_str()).collect::<Vec<_>>(), ["a", "b"]);
+    assert_eq!(seal.archive.size, locked.len() as u64, "the size of the file, not of what is inside");
+
+    // The same password opens the entry, so nobody is asked for it again.
+    let refs = refs(&mut *session);
+    let mut clone = session.try_clone().unwrap();
+    assert_eq!(read(clone.indexed().unwrap(), &refs[1], &ArchiveSecrets::NotAsked).unwrap(), b"two");
+}
+
 #[test]
 fn a_password_is_never_in_a_debug_form() {
     assert_eq!(format!("{:?}", password("hunter2")), "ArchiveSecrets::Password(<redacted>)");
@@ -316,12 +409,11 @@ fn a_password_is_never_in_a_debug_form() {
 fn a_new_archive_reads_back_and_says_what_it_could_not_store() {
     let folder = Folder::new();
     let (cx, counters) = counting();
-    let mut metadata = list(&mut *open(&ToyArchive::independent().file("a", "").file("b", "").to_bytes())).0;
+    let mut metadata = list(&mut *open(&ToyArchive::independent().file("a", "one").file("b", "three").to_bytes())).0;
     metadata[1].metadata.unix = ArchiveReported::Reported(EntryUnixAttributes { mode: Some(0o644), ..Default::default() });
 
     let sink = folder.sink("new.toy");
     let mut writer = ToyArchiveBackend::new("toy").create(&sink, &ArchiveCreateOptions::default(), &cx).unwrap();
-    // The size in the metadata is 0: the data is what counts.
     let first = writer.add(&metadata[0].metadata, &mut &b"one"[..], &cx).unwrap();
     let second = writer.add(&metadata[1].metadata, &mut &b"three"[..], &cx).unwrap();
     let report = writer.finish().unwrap();
@@ -330,8 +422,19 @@ fn a_new_archive_reads_back_and_says_what_it_could_not_store() {
     assert_eq!(second.not_stored, EntryMetadataSurface(vec![EntryMetadataFacet::UnixMode]));
     assert_eq!(report.not_stored, second.not_stored);
     assert!(report.used.method.is_some(), "the backend chose, and says what");
-    assert_eq!(counters.bytes.load(Ordering::Relaxed), 8);
+    assert_eq!(counters.bytes.load(Ordering::Relaxed), 0, "the engine counts, in the reader it hands over");
     assert_eq!(contents(&folder.0.join("new.toy")), [("a".to_owned(), b"one".to_vec()), ("b".to_owned(), b"three".to_vec())]);
+}
+
+/// 0016 item 9. A real format may have written the size by then, so whoever
+/// drives the writer must not get it wrong unnoticed.
+#[test]
+fn a_file_of_another_length_than_was_promised_is_not_added() {
+    let folder = Folder::new();
+    let cx = JobStageContext::detached();
+    let meta = list(&mut *open(&ToyArchive::independent().file("a", "one").to_bytes())).0.remove(0).metadata;
+    let mut writer = ToyArchiveBackend::new("toy").create(&folder.sink("new.toy"), &ArchiveCreateOptions::default(), &cx).unwrap();
+    assert!(matches!(writer.add(&meta, &mut &b"grown"[..], &cx), Err(ArchiveError::FacilityFailed { .. })));
 }
 
 #[test]
@@ -340,7 +443,7 @@ fn an_option_that_cannot_be_honoured_is_refused() {
     let options = ArchiveCreateOptions { encryption: Some(scheme.clone()), ..Default::default() };
     let sink = ArchiveSink { archive: wire("/nowhere".as_ref()), format: toy_format() };
     let refused = ToyArchiveBackend::new("toy").create(&sink, &options, &JobStageContext::detached()).unwrap_err();
-    assert_eq!(refused, BackendRefusal::Unsupported(ArchiveFeature::Encryption(scheme)));
+    assert_eq!(refused, BackendRefusal::Unsupported(ArchiveFeature::Encryption(scheme)).into());
 }
 
 #[test]
@@ -360,14 +463,14 @@ fn a_rewrite_carries_entries_over_without_opening_them() {
     let (cx, counters) = counting();
     let mut session = open(&ToyArchive::independent().file("gone", "x").locked_file("kept", "secret", "k").file("same", "s").to_bytes());
     let refs = refs(&mut *session);
-    let added = list(&mut *open(&ToyArchive::independent().file("added", "").to_bytes())).0.remove(0).metadata;
+    let added = list(&mut *open(&ToyArchive::independent().file("added", "new").to_bytes())).0.remove(0).metadata;
 
     let mut rewriter = session.begin_rewrite(&folder.sink("new.toy"), &ArchiveCreateOptions::default(), &cx).unwrap();
     rewriter.carry_over(&refs[1]).unwrap();
     rewriter.carry_over(&refs[2]).unwrap();
     rewriter.add(&added, &mut &b"new"[..], &cx).unwrap();
     rewriter.finish().unwrap();
-    assert_eq!(counters.bytes.load(Ordering::Relaxed), 3);
+    assert_eq!(counters.bytes.load(Ordering::Relaxed), 0);
 
     let mut rewritten = open(&std::fs::read(folder.0.join("new.toy")).unwrap());
     let (records, _) = list(&mut *rewritten);
@@ -393,7 +496,7 @@ fn a_cancelled_job_stops_every_long_operation() {
     assert_eq!(session.list(&mut |_| ControlFlow::Continue(()), &cancelled()), Err(ArchiveError::Cancelled));
 
     let refused = ToyArchiveBackend::new("toy").open(&ToyArchiveSource::new(archive.to_bytes()), &ArchiveOpenOptions::default(), &cancelled());
-    assert!(refused.is_err(), "any refusal: the engine looks at the context first");
+    assert_eq!(refused.err(), Some(BackendAttemptError::Cancelled));
 
     let refs = refs(&mut *session);
     let mut rewriter = session.begin_rewrite(&folder.sink("new.toy"), &ArchiveCreateOptions::default(), &cancelled()).unwrap();
@@ -420,7 +523,7 @@ fn the_self_test_passes_for_every_format_offered() {
 fn a_backend_told_to_refuse_fails_its_self_test_with_the_reason() {
     let refusing = ToyArchiveBackend::new("toy").refusing(BackendRefusal::NeedsLocalPath);
     let report = refusing.self_test(&JobStageContext::detached());
-    assert_eq!(report.formats[0].failure.as_deref(), Some("NeedsLocalPath"));
+    assert_eq!(report.formats[0].failure.as_deref(), Some("Refused(NeedsLocalPath)"));
 }
 
 // ---- delegates and appliers ----------------------------------------------------------------
@@ -493,10 +596,13 @@ fn open(archive: &[u8]) -> Box<dyn ArchiveSession> {
 }
 
 fn refusal(archive: &[u8]) -> BackendRefusal {
-    try_open(archive).unwrap_err()
+    match try_open(archive).unwrap_err() {
+        BackendAttemptError::Refused(refusal) => refusal,
+        other => panic!("not a refusal: {other:?}"),
+    }
 }
 
-fn try_open(archive: &[u8]) -> Result<Box<dyn ArchiveSession>, BackendRefusal> {
+fn try_open(archive: &[u8]) -> Result<Box<dyn ArchiveSession>, BackendAttemptError> {
     ToyArchiveBackend::new("toy").open(&ToyArchiveSource::new(archive), &ArchiveOpenOptions::default(), &JobStageContext::detached())
 }
 
@@ -551,6 +657,36 @@ impl JobStageControl for CancelsAfter {
     fn left(&self, _: JobSyscallToken) {}
     fn ask(&self, _: JobPromptQuestion) -> Result<JobPromptAnswer, JobCancelled> {
         Ok(JobPromptAnswer::Dismissed)
+    }
+    fn note(&self, _: JobDiagnostic) {}
+    fn child_started(&self, _: u32) -> JobChildToken {
+        JobChildToken(0)
+    }
+    fn child_reaped(&self, _: JobChildToken) {}
+}
+
+/// Gives these passwords, last first, and then dismisses.
+#[derive(Debug)]
+struct Answers {
+    left: Mutex<Vec<String>>,
+    attempts: Mutex<Vec<u32>>,
+}
+
+impl JobStageControl for Answers {
+    fn checkpoint(&self) -> Result<(), JobCancelled> {
+        Ok(())
+    }
+    fn entering(&self, _: JobSyscallSite) -> JobSyscallToken {
+        JobSyscallToken(0)
+    }
+    fn left(&self, _: JobSyscallToken) {}
+    fn ask(&self, question: JobPromptQuestion) -> Result<JobPromptAnswer, JobCancelled> {
+        let JobPromptQuestion::Password { for_entry: None, attempt } = question else { panic!("{question:?}") };
+        self.attempts.lock().unwrap().push(attempt);
+        Ok(match self.left.lock().unwrap().pop() {
+            Some(password) => JobPromptAnswer::Password { password: JobPassword(password), scope: JobPromptScope::ThisOne },
+            None => JobPromptAnswer::Dismissed,
+        })
     }
     fn note(&self, _: JobDiagnostic) {}
     fn child_started(&self, _: u32) -> JobChildToken {

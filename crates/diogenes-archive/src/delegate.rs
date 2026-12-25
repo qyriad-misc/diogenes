@@ -39,7 +39,9 @@ pub trait ArchiveOperationDelegate: Debug + Send + Sync {
     /// lies in staging after an error is the engine's to remove.
     ///
     /// Keep to the terms: report with `add_bytes` or `add_entry` exactly what
-    /// `progress` says, and end when `cx` is cancelled. A child process is
+    /// `progress` says, and end when `cx` is cancelled. One that is `Cooperative`
+    /// checkpoints, which is also how the job is paused; one that is `KillOnly`
+    /// cannot be paused. A child process is
     /// [registered](JobStageContext::register_child) so that it dies with the
     /// job, and its failure is
     /// [`FacilityFailed`](ArchiveError::FacilityFailed) with its own words. Not

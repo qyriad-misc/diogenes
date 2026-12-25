@@ -1,19 +1,78 @@
-//! What can go wrong once an archive is open.
+//! What can go wrong: before there is anything to work with, and after.
 
 use std::fmt;
 use std::io;
 
-use diogenes_archive_model::{ArchiveFeature, EntryCheck, EntryPath, EntryRef};
+use diogenes_archive_model::{ArchiveFeature, BackendRefusal, EntryCheck, EntryPath, EntryRef};
 use diogenes_job_model::JobSyscallSite;
 use serde::{Deserialize, Serialize};
 
 use crate::JobCancelled;
 
+/// Why a backend did not give the session, writer or rewriter it was asked for
+/// ([`ArchiveBackend::open`](crate::ArchiveBackend::open),
+/// [`create`](crate::ArchiveBackend::create),
+/// [`begin_rewrite`](crate::ArchiveSession::begin_rewrite)).
+///
+/// The question it answers is whether to try another candidate. After
+/// `Refused`, yes. After the others, no: 0007 D4.2's three things that stop the
+/// chain, since no other candidate would fare better, and since a job that went
+/// on would call a sound archive on a dead disk damaged (0016 item 1).
+///
+/// `?` makes one from a [`BackendRefusal`], from a [`JobCancelled`] and from an
+/// [`ArchiveError`], so reading the source while opening is
+/// `reader.read_exact(&mut header).map_err(ArchiveError::from_read_error)?`.
+///
+/// It has no `Display`: a refusal is put in words in one place, by
+/// `JobEnd::failure`, and the rest becomes a `JobError` that is too.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum BackendAttemptError {
+    /// This candidate will not do. The next is tried, and this is recorded.
+    Refused(BackendRefusal),
+    /// The job was cancelled. Not a failure.
+    Cancelled,
+    /// The operating system refused something about a *file*: the archive being
+    /// read, or the one being written. As in [`ArchiveError::Io`].
+    Io { site: JobSyscallSite, error: String },
+    /// The archive as a whole needs a password, and nobody gave one that opens
+    /// it: the question was dismissed, or there was nobody to ask.
+    PasswordRequired,
+}
+
+impl From<BackendRefusal> for BackendAttemptError {
+    fn from(refusal: BackendRefusal) -> Self {
+        Self::Refused(refusal)
+    }
+}
+
+impl From<JobCancelled> for BackendAttemptError {
+    fn from(JobCancelled: JobCancelled) -> Self {
+        Self::Cancelled
+    }
+}
+
+/// The same trouble, met before there was anything to work with. Damage is then
+/// this candidate's opinion, and another may differ.
+impl From<ArchiveError> for BackendAttemptError {
+    fn from(error: ArchiveError) -> Self {
+        Self::Refused(match error {
+            ArchiveError::Cancelled => return Self::Cancelled,
+            ArchiveError::Io { site, error } => return Self::Io { site, error },
+            ArchiveError::PasswordRequired { .. } => return Self::PasswordRequired,
+            ArchiveError::Damaged { what } => BackendRefusal::Malformed { what, at: None },
+            ArchiveError::Unsupported(feature) => BackendRefusal::Unsupported(feature),
+            ArchiveError::FacilityFailed { what } => BackendRefusal::Failed { what },
+            // Nothing that opens an archive has reason to say these.
+            other @ (ArchiveError::EntryDoesNotMatch(_) | ArchiveError::ListingStopped) => BackendRefusal::Failed { what: other.to_string() },
+        })
+    }
+}
+
 /// Why something asked of an open archive, a writer, a delegate or an applier
 /// was not done (0007 D3, which names the type; no ruling fixes its shape).
 ///
-/// Not a `BackendRefusal`: that says a candidate will not do, before any work,
-/// and the chain goes on. This happens in the middle, and what becomes of the
+/// Not a [`BackendAttemptError`]: that is about whether to try another
+/// candidate, before any work. This happens in the middle, and what becomes of the
 /// entry or the job is the engine's decision. The variants are the cases the
 /// engine must treat differently; each has a `JobError` or a `JobDiagnostic` it
 /// turns into, so a text here is written for a person to read.
@@ -22,7 +81,8 @@ pub enum ArchiveError {
     /// [`JobStageContext::checkpoint`](crate::JobStageContext::checkpoint) or
     /// `ask` said so. Not a failure.
     Cancelled,
-    /// The operating system refused something. `error` is its own text.
+    /// The operating system refused something, whoever asked it: the engine's
+    /// reader, or a facility that was given a name. `error` is its own text.
     Io { site: JobSyscallSite, error: String },
     /// The archive is not what its format says it should be, further in than
     /// opening it could tell: data that does not decode, or whose checksum
@@ -65,13 +125,33 @@ impl ArchiveError {
     ///
     /// `Read` can only say `io::Error`. A reader that knows more puts an
     /// `ArchiveError` inside it (there is a `From`), and this takes it out
-    /// again. In particular a reader that does I/O wraps the system's error
-    /// with the site it happened at. So an error with nothing inside comes from
-    /// a decoder: the data ended early or made no sense, which is `Damaged`.
+    /// again, also from inside what a decoder wrapped around it. In particular a
+    /// reader that does I/O wraps the system's error with the site it happened
+    /// at. So an error with nothing inside comes from a decoder: the data ended
+    /// early or made no sense, which is `Damaged`.
+    ///
+    /// A bare error *of the system's* is a reader's mistake, there being no site.
+    /// It becomes `FacilityFailed`: a dead disk must not be reported as a damaged
+    /// archive.
     pub fn from_read_error(error: io::Error) -> Self {
-        match error.downcast::<Self>() {
-            Ok(carried) => carried,
-            Err(bare) => Self::Damaged { what: bare.to_string() },
+        let mut layer = &error;
+        loop {
+            if layer.raw_os_error().is_some() {
+                return Self::FacilityFailed { what: format!("reading failed: {error}") };
+            }
+
+            let mut inside = layer.get_ref().map(|inside| inside as &(dyn std::error::Error + 'static));
+            layer = loop {
+                let Some(found) = inside else { return Self::Damaged { what: error.to_string() } };
+                if let Some(carried) = found.downcast_ref::<Self>() {
+                    return carried.clone();
+                }
+                // Not by `source`: an `io::Error` leaves out what it holds.
+                if let Some(wrapped) = found.downcast_ref::<io::Error>() {
+                    break wrapped;
+                }
+                inside = found.source();
+            };
         }
     }
 }

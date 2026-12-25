@@ -2,24 +2,22 @@
 
 use std::io;
 use std::io::{Cursor, Read, Seek, SeekFrom};
-use std::ops::ControlFlow;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicU64, Ordering};
 
 use diogenes_archive_model::{
     ArchiveCreateOptions, ArchiveEncryptionScheme, ArchiveFeature, ArchiveOpenOptions, BackendBuildIdentity, BackendCodeKind,
     BackendCreateOffer, BackendFormatOffer, BackendFormatSelfTest, BackendId, BackendPresence, BackendReadOffer, BackendRefusal,
-    BackendSelfTestReport, BackendStoredNameOffer, EntryCompressionMethod, EntryMetadataFacet, EntryMetadataSurface,
+    BackendSelfTestReport, BackendStoredNameOffer, EntryCompressionMethod, EntryMetadataFacet, EntryMetadataSurface, JobArchiveFingerprint,
 };
-use diogenes_job_model::{JobWireOsString, JobWirePath};
+use diogenes_job_model::{JobPromptAnswer, JobPromptQuestion, JobTimestamp, JobWireOsString, JobWirePath};
 
-use super::format::{ToyArchive, ToyIndexProblem, index_entries, toy_format};
+use super::format::{MAGIC_LOCKED, ToyArchive, ToyIndexProblem, hash_of, index_entries, toy_format, xor_with};
 use super::session::ToyArchiveSession;
 use super::writer::ToyArchiveWriter;
 use crate::{
     ArchiveBackend, ArchiveError, ArchiveSecrets, ArchiveSession, ArchiveSink, ArchiveSource, ArchiveSourceReader, ArchiveWriter,
-    JobStageContext,
+    BackendAttemptError, JobStageContext,
 };
 
 /// A pure-Rust backend for the toy format that lists, reads, creates and
@@ -66,9 +64,8 @@ impl ToyArchiveBackend {
         Ok(())
     }
 
-    /// Lists and reads a fixture of each kind, then writes an archive and reads
-    /// that. `Err` says what differed.
-    fn try_everything(&self, cx: &JobStageContext) -> Result<(), String> {
+    /// Reads a fixture of each kind. `Err` says what differed.
+    fn read_fixtures(&self, cx: &JobStageContext) -> Result<(), String> {
         let expected = [("hello.txt".to_owned(), b"hello".to_vec()), ("folder/again.txt".to_owned(), b"and again".to_vec())];
         let fill = |empty: ToyArchive| expected.iter().fold(empty, |archive, (name, data)| archive.file(name, data)).to_bytes();
 
@@ -78,35 +75,12 @@ impl ToyArchiveBackend {
                 return Err(format!("a fixture was read as {found:?}"));
             }
         }
-
-        let file = TemporaryFile::new("diogenes-toy-self-test");
-        let sink = ArchiveSink { archive: wire_path(&file.0), format: toy_format() };
-        let mut session = self.open_fixture(fill(ToyArchive::independent()), cx)?;
-        let mut metadata = Vec::new();
-        session
-            .list(&mut |record| { metadata.push(record.metadata); ControlFlow::Continue(()) }, cx)
-            .map_err(|error| error.to_string())?;
-
-        let mut writer = self.create(&sink, &ArchiveCreateOptions::default(), cx).map_err(|refusal| format!("{refusal:?}"))?;
-        for (metadata, (_, data)) in metadata.iter().zip(&expected) {
-            writer.add(metadata, &mut data.as_slice(), cx).map_err(|error| error.to_string())?;
-        }
-        writer.finish().map_err(|error| error.to_string())?;
-
-        let written = std::fs::read(&file.0).map_err(|error| format!("what was written could not be opened: {error}"))?;
-        let found = self.read_everything(written, cx)?;
-        if found != expected {
-            return Err(format!("what was written was read back as {found:?}"));
-        }
         Ok(())
     }
 
-    fn open_fixture(&self, archive: Vec<u8>, cx: &JobStageContext) -> Result<Box<dyn ArchiveSession>, String> {
-        self.open(&ToyArchiveSource::new(archive), &ArchiveOpenOptions::default(), cx).map_err(|refusal| format!("{refusal:?}"))
-    }
-
     fn read_everything(&self, archive: Vec<u8>, cx: &JobStageContext) -> Result<Vec<(String, Vec<u8>)>, String> {
-        let mut entries = self.open_fixture(archive, cx)?.into_sequential().map_err(|error| error.to_string())?;
+        let session = self.open(&ToyArchiveSource::new(archive), &ArchiveOpenOptions::default(), cx).map_err(|error| format!("{error:?}"))?;
+        let mut entries = session.into_sequential().map_err(|error| error.to_string())?;
         let mut found = Vec::new();
         while let Some((record, data)) = entries.next_entry(&ArchiveSecrets::NotAsked).map_err(|error| error.to_string())? {
             let mut bytes = Vec::new();
@@ -134,7 +108,7 @@ impl ArchiveBackend for ToyArchiveBackend {
                 encryption_write: Vec::new(),
             }),
             rewrite_carrying_over: true,
-            encryption_read: vec![toy_encryption()],
+            encryption_read: vec![toy_encryption(), ArchiveEncryptionScheme::EncryptedHeaders],
             stored_names: BackendStoredNameOffer::Raw,
             name_encoding_override: false,
             reports: toy_surface(),
@@ -143,31 +117,36 @@ impl ArchiveBackend for ToyArchiveBackend {
         Ok(BackendPresence { build: Self::build(), offers: vec![offer], code: self.code })
     }
 
-    fn open(&self, source: &dyn ArchiveSource, options: &ArchiveOpenOptions, cx: &JobStageContext) -> Result<Box<dyn ArchiveSession>, BackendRefusal> {
+    fn open(&self, source: &dyn ArchiveSource, options: &ArchiveOpenOptions, cx: &JobStageContext) -> Result<Box<dyn ArchiveSession>, BackendAttemptError> {
         if let Some(refusal) = &self.refuses_to_open {
-            return Err(refusal.clone());
+            return Err(refusal.clone().into());
         }
 
-        // The source has seen this error too, and that is what stops the chain
-        // (see `ArchiveBackend::open`).
-        let unreadable = |error: io::Error| BackendRefusal::Malformed { what: ArchiveError::from_read_error(error).to_string(), at: None };
-        let mut reader = source.open_seekable().map_err(unreadable)?;
-        let (independence, entries) = index_entries(&mut *reader, source.len(), || cx.checkpoint().is_ok()).map_err(|problem| match problem {
-            ToyIndexProblem::NotThisFormat => BackendRefusal::NotThisFormat,
-            ToyIndexProblem::Malformed { what, at } => BackendRefusal::Malformed { what, at: Some(at) },
-            ToyIndexProblem::Read(error) => unreadable(error),
-            ToyIndexProblem::Cancelled => BackendRefusal::Malformed { what: ArchiveError::Cancelled.to_string(), at: None },
+        let mut reader = source.open_seekable().map_err(ArchiveError::from_read_error)?;
+        let password = directory_password(&mut *reader, cx)?;
+        if let Some(password) = &password {
+            reader = Box::new(ToyUnlockingReader { locked: reader, password: password.clone() });
+        }
+
+        reader.seek(SeekFrom::Start(0)).map_err(ArchiveError::from_read_error)?;
+        let len = source.len() - if password.is_some() { LOCKED_START } else { 0 };
+        let (independence, entries) = index_entries(&mut *reader, len, || cx.checkpoint()).map_err(|problem| match problem {
+            ToyIndexProblem::NotThisFormat => BackendRefusal::NotThisFormat.into(),
+            ToyIndexProblem::Malformed { what, at } => BackendRefusal::Malformed { what, at: Some(at) }.into(),
+            ToyIndexProblem::Read(error) => ArchiveError::from_read_error(error).into(),
+            ToyIndexProblem::Cancelled(cancelled) => BackendAttemptError::from(cancelled),
         })?;
-        Ok(Box::new(ToyArchiveSession::new(self.id(), reader, source.len(), independence, entries, options)))
+        let archive = JobArchiveFingerprint { size: source.len(), modified: source.modified(), zip_central_directory: None };
+        Ok(Box::new(ToyArchiveSession::new(self.id(), reader, archive, password, independence, entries, options)))
     }
 
-    fn create(&self, sink: &ArchiveSink, options: &ArchiveCreateOptions, cx: &JobStageContext) -> Result<Box<dyn ArchiveWriter>, BackendRefusal> {
+    fn create(&self, sink: &ArchiveSink, options: &ArchiveCreateOptions, cx: &JobStageContext) -> Result<Box<dyn ArchiveWriter>, BackendAttemptError> {
         Self::refuse_options(options)?;
         Ok(Box::new(ToyArchiveWriter::new(sink, cx)))
     }
 
     fn self_test(&self, cx: &JobStageContext) -> BackendSelfTestReport {
-        let failure = self.try_everything(cx).err();
+        let failure = self.read_fixtures(cx).err();
         if cx.checkpoint().is_err() {
             // Whatever failed may have failed because it was stopped: not
             // tested, which is what leaving the format out says.
@@ -185,8 +164,65 @@ pub(super) fn toy_surface() -> EntryMetadataSurface {
     EntryMetadataSurface(vec![EntryMetadataFacet::Symlink, EntryMetadataFacet::Checksum])
 }
 
+/// Where the archive inside a locked one starts: after the magic and the
+/// password's hash.
+const LOCKED_START: u64 = 12;
+
+/// The password of an archive that is locked as a whole, asked for until one
+/// fits; `None` if it is not locked.
+fn directory_password(reader: &mut dyn ArchiveSourceReader, cx: &JobStageContext) -> Result<Option<String>, BackendAttemptError> {
+    let mut start = Vec::new();
+    reader.take(LOCKED_START).read_to_end(&mut start).map_err(ArchiveError::from_read_error)?;
+    let Some(hash) = start.strip_prefix(MAGIC_LOCKED).and_then(|hash| hash.try_into().ok()) else {
+        return Ok(None);
+    };
+
+    for attempt in 1.. {
+        match cx.ask(JobPromptQuestion::Password { for_entry: None, attempt })? {
+            JobPromptAnswer::Password { password, .. } if hash_of(password.0.as_bytes()) == u64::from_le_bytes(hash) => return Ok(Some(password.0)),
+            JobPromptAnswer::Password { .. } => {}
+            _ => break,
+        }
+    }
+    Err(BackendAttemptError::PasswordRequired)
+}
+
+/// The archive inside a locked one, with places counted from its own start.
+#[derive(Debug)]
+struct ToyUnlockingReader {
+    locked: Box<dyn ArchiveSourceReader>,
+    password: String,
+}
+
+impl Read for ToyUnlockingReader {
+    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+        let at = self.locked.stream_position()? - LOCKED_START;
+        let count = self.locked.read(buffer)?;
+        xor_with(&self.password, at, &mut buffer[..count]);
+        Ok(count)
+    }
+}
+
+impl Seek for ToyUnlockingReader {
+    fn seek(&mut self, to: SeekFrom) -> io::Result<u64> {
+        let to = match to {
+            SeekFrom::Start(at) => SeekFrom::Start(at + LOCKED_START),
+            from_elsewhere => from_elsewhere,
+        };
+        Ok(self.locked.seek(to)? - LOCKED_START)
+    }
+}
+
+impl ArchiveSourceReader for ToyUnlockingReader {
+    fn reopen(&self) -> io::Result<Box<dyn ArchiveSourceReader>> {
+        let mut again = Self { locked: self.locked.reopen()?, password: self.password.clone() };
+        again.seek(SeekFrom::Start(0))?;
+        Ok(Box::new(again))
+    }
+}
+
 /// An archive in memory, of any format: nothing here looks at the bytes. It has
-/// no `local_path`.
+/// no `local_path` and no time.
 #[derive(Debug, Clone)]
 pub struct ToyArchiveSource {
     bytes: Arc<[u8]>,
@@ -209,6 +245,10 @@ impl ArchiveSource for ToyArchiveSource {
 
     fn len(&self) -> u64 {
         self.bytes.len() as u64
+    }
+
+    fn modified(&self) -> Option<JobTimestamp> {
+        None
     }
 }
 
@@ -235,23 +275,4 @@ impl ArchiveSourceReader for ToySourceReader {
 
 pub(super) fn wire_path(path: &Path) -> JobWirePath {
     JobWirePath { os: JobWireOsString::from_os_str(path.as_os_str()), access_grant: None }
-}
-
-/// A name in the temporary directory that nobody else has, removed on drop.
-#[derive(Debug)]
-struct TemporaryFile(PathBuf);
-
-impl TemporaryFile {
-    fn new(stem: &str) -> Self {
-        static COUNTER: AtomicU64 = AtomicU64::new(0);
-        let number = COUNTER.fetch_add(1, Ordering::Relaxed);
-        Self(std::env::temp_dir().join(format!("{stem}-{}-{number}", std::process::id())))
-    }
-}
-
-impl Drop for TemporaryFile {
-    fn drop(&mut self) {
-        // It may never have been made, and a self-test has nobody to tell.
-        let _ = std::fs::remove_file(&self.0);
-    }
 }

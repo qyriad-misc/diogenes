@@ -5,6 +5,7 @@ use std::io::{Read, Seek, SeekFrom};
 
 use diogenes_archive_model::{ArchiveContainer, ArchiveFormat, EntryIndependence};
 
+use crate::JobCancelled;
 use crate::listing::Fnv1a64;
 
 /// What the toy backend calls its format: a container of the name "toy", and
@@ -49,6 +50,14 @@ impl ToyArchive {
         self.entry(ToyEntryKind::Link, name.as_ref(), target.as_ref(), None)
     }
 
+    /// This archive, locked as a whole: even its entries' names need `password`,
+    /// so opening it asks for one.
+    pub fn locked_as_a_whole(&self, password: &str) -> Vec<u8> {
+        let mut inside = self.to_bytes();
+        xor_with(password, 0, &mut inside);
+        [MAGIC_LOCKED.as_slice(), &hash_of(password.as_bytes()).to_le_bytes(), &inside].concat()
+    }
+
     /// The finished archive. Cut some off its end, or change some of it, for a
     /// damaged one.
     pub fn to_bytes(&self) -> Vec<u8> {
@@ -65,6 +74,8 @@ impl ToyArchive {
 
 pub(super) const MAGIC_INDEPENDENT: &[u8; 4] = b"TOYI";
 pub(super) const MAGIC_SEQUENTIAL: &[u8; 4] = b"TOYS";
+/// The rest is a password's hash and a whole archive, locked with it.
+pub(super) const MAGIC_LOCKED: &[u8; 4] = b"TOYL";
 /// Where the next entry would start: there is none.
 pub(super) const END: u8 = b'.';
 /// An entry's bytes before its name.
@@ -143,14 +154,14 @@ pub(super) enum ToyIndexProblem {
     Malformed { what: String, at: u64 },
     /// From the source, and not about the format.
     Read(io::Error),
-    Cancelled,
+    Cancelled(JobCancelled),
 }
 
 /// Reads every header and skips the data. `go_on` is asked before each entry.
 pub(super) fn index_entries(
     reader: &mut (impl Read + Seek + ?Sized),
     len: u64,
-    mut go_on: impl FnMut() -> bool,
+    mut go_on: impl FnMut() -> Result<(), JobCancelled>,
 ) -> Result<(EntryIndependence, Vec<ToyEntry>), ToyIndexProblem> {
     let mut magic = [0; 4];
     match reader.read_exact(&mut magic) {
@@ -167,9 +178,7 @@ pub(super) fn index_entries(
     let mut entries = Vec::new();
     let mut offset = magic.len() as u64;
     loop {
-        if !go_on() {
-            return Err(ToyIndexProblem::Cancelled);
-        }
+        go_on().map_err(ToyIndexProblem::Cancelled)?;
 
         let malformed = |what: &str| ToyIndexProblem::Malformed { what: what.to_owned(), at: offset };
         let cut_short = |error: io::Error, what: &str| match error.kind() {

@@ -5,6 +5,8 @@ use std::io;
 use std::io::{Read, Seek};
 use std::path::Path;
 
+use diogenes_job_model::JobTimestamp;
+
 /// The archive a job reads (0007 D3). Made by the engine; v1 has only local
 /// files. A backend opens it as often as it likes, from any thread, and never
 /// learns a password or a selection from it.
@@ -13,19 +15,28 @@ pub trait ArchiveSource: Debug + Send + Sync {
     /// A new reader, at the start, with a position of its own.
     ///
     /// Prefer this to [`local_path`](Self::local_path): these readers mark
-    /// their system calls and report their errors with the file's name, and the
-    /// engine sees an I/O error that a backend can only call a refusal (see
-    /// [`ArchiveBackend::open`](crate::ArchiveBackend::open)). An `Err` holds an
-    /// [`ArchiveError`](crate::ArchiveError), as the reader's own do.
+    /// their system calls and report their errors with the file's name. An `Err`
+    /// holds an [`ArchiveError`](crate::ArchiveError), as the reader's own do.
     fn open_seekable(&self) -> io::Result<Box<dyn ArchiveSourceReader>>;
 
     /// The file, for a facility that can only be given a name. `None`: there is
     /// no such file, and a candidate that needs one refuses with
     /// `NeedsLocalPath` (0007 D3).
+    ///
+    /// Whoever uses it does the I/O, so it is also theirs to mark the calls and
+    /// to tell a file that cannot be read from an archive that makes no sense. A
+    /// facility that does not say which it was gets `BackendRefusal::Failed`: if
+    /// it was the file, the next candidate that reads through
+    /// [`open_seekable`](Self::open_seekable) finds out (0016 item 1).
     fn local_path(&self) -> Option<&Path>;
 
     /// Its length in bytes, as it was when the job opened it.
     fn len(&self) -> u64;
+
+    /// When the file was last changed, as it was when the job opened it. `None`:
+    /// the file system would not say. For a listing's seal, which without it
+    /// would say something its maker does not know (0016 item 9).
+    fn modified(&self) -> Option<JobTimestamp>;
 }
 
 /// An open archive file, to read from anywhere in it.

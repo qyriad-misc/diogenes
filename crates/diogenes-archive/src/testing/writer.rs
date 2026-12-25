@@ -55,7 +55,14 @@ impl ArchiveWriter for ToyArchiveWriter {
                         break;
                     }
                     contents.extend_from_slice(&chunk[..count]);
-                    cx.add_bytes(count as u64);
+                }
+                // The caller promised (`ArchiveWriter::add`). The toy format could
+                // do without, and tar could not.
+                if let ArchiveReported::Reported(promised) = meta.size
+                    && promised != contents.len() as u64
+                {
+                    let what = format!("“{}” was to be {promised} bytes long and is {}", meta.path.decoded, contents.len());
+                    return Err(ArchiveError::FacilityFailed { what });
                 }
                 ToyEntryKind::File
             }

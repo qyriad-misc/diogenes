@@ -41,6 +41,10 @@
 //! | | the name: UTF-8, or it is reported as lossy |
 //! | | the data; locked, each byte xor the password's, over and over |
 //!
+//! `TOYL` is an archive locked as a whole, as a 7z with encrypted headers is: then
+//! come 8 bytes, the password's hash, and an archive as above, each byte xor the
+//! password's.
+//!
 //! Integers are little-endian. This protects nothing and is not meant to.
 
 mod backend;

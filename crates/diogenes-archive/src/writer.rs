@@ -51,12 +51,17 @@ pub trait ArchiveWriter: Debug + Send {
     /// `data` to its end.
     ///
     /// The name is `meta.path.stored` if that is reported, and otherwise
-    /// `decoded`. `size` is what the file was when it was looked at, so count
-    /// `data` and believe the count. A folder or a link has no data. Read in
-    /// chunks of at most 1 MiB, with a
-    /// [`checkpoint`](JobStageContext::checkpoint) and
-    /// [`add_bytes`](JobStageContext::add_bytes) for each; an error from `data`
-    /// goes through [`ArchiveError::from_read_error`].
+    /// `decoded`. A folder or a link has no data. Read in chunks of at most 1
+    /// MiB, with a [`checkpoint`](JobStageContext::checkpoint) for each; an error
+    /// from `data` goes through [`ArchiveError::from_read_error`]. Do not count
+    /// the bytes: `data` is the engine's reader, and it does.
+    ///
+    /// If `meta.size` is reported, `data` holds exactly that many bytes or fails.
+    /// The caller sees to it, also for a file that is being written to meanwhile,
+    /// so that a format which stores the size *before* the data, like tar, needs
+    /// neither to go back nor to hold an entry in memory (0016 item 9). If it is
+    /// not reported, such a format returns
+    /// [`Unsupported`](ArchiveError::Unsupported).
     fn add(&mut self, meta: &EntryMetadata, data: &mut dyn Read, cx: &JobStageContext) -> Result<EntryWritten, ArchiveError>;
 
     /// Writes what comes after the last entry, and hands all of it to the

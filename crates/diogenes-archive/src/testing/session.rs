@@ -7,9 +7,10 @@ use std::sync::Arc;
 
 use diogenes_archive_model::{
     ArchiveAnomaly, ArchiveAppleDoublePresence, ArchiveCreateOptions, ArchiveEncryptionExtent, ArchiveListingSeal, ArchiveMethodUse,
-    ArchiveModifiability, ArchiveOpenOptions, ArchiveReported, ArchiveSessionFacts, BackendId, BackendRefusal, EntryCheck, EntryChecksum,
+    ArchiveModifiability, ArchiveOpenOptions, ArchiveReported, ArchiveSessionFacts, BackendId, EntryCheck, EntryChecksum,
     EntryCompressionMethod, EntryEncryption, EntryIndependence, EntryKind, EntryMetadata, EntryNameDecoding, EntryNameDecodingBasis,
-    EntryNameEncoding, EntryNameUnits, EntryPath, EntryPathHazard, EntryRecord, EntryRef, EntryStoredName, JobArchiveFingerprint, stored_name_hash,
+    EntryNameEncoding, EntryNameUnits, EntryPath, EntryRecord, EntryRef, EntryStoredName, JobArchiveFingerprint, entry_path_hazards,
+    stored_name_hash,
 };
 
 use super::backend::{ToyArchiveBackend, toy_encryption, toy_surface};
@@ -18,7 +19,7 @@ use super::writer::ToyArchiveRewriter;
 use crate::listing::Fnv1a64;
 use crate::{
     ArchiveEntryMismatch, ArchiveError, ArchiveIndexedReader, ArchiveListingDigest, ArchiveRewriter, ArchiveSecrets,
-    ArchiveSequentialReader, ArchiveSession, ArchiveSink, ArchiveSourceReader, JobStageContext,
+    ArchiveSequentialReader, ArchiveSession, ArchiveSink, ArchiveSourceReader, BackendAttemptError, JobStageContext,
 };
 
 #[derive(Debug)]
@@ -31,8 +32,10 @@ pub(super) struct ToyArchiveSession {
 #[derive(Debug)]
 struct ToyArchiveLearnt {
     backend: BackendId,
-    len: u64,
+    archive: JobArchiveFingerprint,
     options: ArchiveOpenOptions,
+    /// The one that opened an archive locked as a whole.
+    password: Option<String>,
     entries: Vec<ToyEntry>,
     facts: ArchiveSessionFacts,
 }
@@ -41,13 +44,14 @@ impl ToyArchiveSession {
     pub(super) fn new(
         backend: BackendId,
         reader: Box<dyn ArchiveSourceReader>,
-        len: u64,
+        archive: JobArchiveFingerprint,
+        password: Option<String>,
         independence: EntryIndependence,
         entries: Vec<ToyEntry>,
         options: &ArchiveOpenOptions,
     ) -> Self {
-        let facts = facts_of(independence, &entries);
-        Self { reader, learnt: Arc::new(ToyArchiveLearnt { backend, len, options: options.clone(), entries, facts }) }
+        let facts = facts_of(independence, &entries, password.is_some());
+        Self { reader, learnt: Arc::new(ToyArchiveLearnt { backend, archive, options: options.clone(), password, entries, facts }) }
     }
 
     /// The entry `wanted` names, if it is still that entry.
@@ -88,7 +92,7 @@ impl ArchiveSession for ToyArchiveSession {
             backend: learnt.backend.clone(),
             build: ToyArchiveBackend::build(),
             options: learnt.options.clone(),
-            archive: JobArchiveFingerprint { size: learnt.len, modified: None, zip_central_directory: None },
+            archive: learnt.archive.clone(),
             entries: digest.entries(),
             digest: digest.digest(),
         })
@@ -115,16 +119,20 @@ impl ArchiveSession for ToyArchiveSession {
         sink: &ArchiveSink,
         options: &ArchiveCreateOptions,
         cx: &JobStageContext,
-    ) -> Result<Box<dyn ArchiveRewriter + 's>, BackendRefusal> {
+    ) -> Result<Box<dyn ArchiveRewriter + 's>, BackendAttemptError> {
         ToyArchiveBackend::refuse_options(options)?;
         Ok(Box::new(ToyArchiveRewriter::new(self, sink, cx)))
     }
 }
 
 impl ArchiveIndexedReader for ToyArchiveSession {
+    fn record(&mut self, wanted: &EntryRef) -> Result<EntryRecord, ArchiveError> {
+        Ok(record_of(wanted.ordinal, self.verified(wanted)?))
+    }
+
     fn open_entry(&mut self, wanted: &EntryRef, secrets: &ArchiveSecrets) -> Result<Box<dyn Read + Send + '_>, ArchiveError> {
         let entry = self.verified(wanted)?;
-        let password = unlock(entry, secrets)?;
+        let password = self.learnt.unlock(entry, secrets)?;
         let data_offset = entry.data_offset;
         let data = ToyEntryData::Open(ToyEntryProgress::new(entry, password));
 
@@ -147,7 +155,7 @@ impl ArchiveSequentialReader for ToySequentialReader {
         let Some(entry) = self.learnt.entries.get(self.next) else {
             return Ok(None);
         };
-        self.current = match unlock(entry, secrets) {
+        self.current = match self.learnt.unlock(entry, secrets) {
             Ok(password) => ToyEntryData::Open(ToyEntryProgress::new(entry, password)),
             Err(locked) if *secrets == ArchiveSecrets::Declined => ToyEntryData::Locked(locked),
             Err(locked) => return Err(locked),
@@ -243,16 +251,25 @@ impl ToyEntryData {
     }
 }
 
-/// The password to read `entry` with, or `None` if it needs none.
-fn unlock(entry: &ToyEntry, secrets: &ArchiveSecrets) -> Result<Option<String>, ArchiveError> {
-    match (entry.password_hash, secrets) {
-        (None, _) => Ok(None),
-        (Some(expected), ArchiveSecrets::Password(password)) if hash_of(password.0.as_bytes()) == expected => Ok(Some(password.0.clone())),
-        (Some(_), _) => Err(ArchiveError::PasswordRequired { for_entry: Some(Box::new(path_of(&entry.name))) }),
+impl ToyArchiveLearnt {
+    /// The password to read `entry` with, or `None` if it needs none.
+    fn unlock(&self, entry: &ToyEntry, secrets: &ArchiveSecrets) -> Result<Option<String>, ArchiveError> {
+        let Some(expected) = entry.password_hash else {
+            return Ok(None);
+        };
+        let known = match secrets {
+            ArchiveSecrets::NotAsked => self.password.as_ref(),
+            ArchiveSecrets::Password(password) => Some(&password.0),
+            ArchiveSecrets::Declined => None,
+        };
+        match known {
+            Some(password) if hash_of(password.as_bytes()) == expected => Ok(Some(password.clone())),
+            _ => Err(ArchiveError::PasswordRequired { for_entry: Some(Box::new(path_of(&entry.name))) }),
+        }
     }
 }
 
-fn facts_of(independence: EntryIndependence, entries: &[ToyEntry]) -> ArchiveSessionFacts {
+fn facts_of(independence: EntryIndependence, entries: &[ToyEntry], locked_as_a_whole: bool) -> ArchiveSessionFacts {
     let mut names: Vec<&[u8]> = entries.iter().map(|entry| entry.name.as_slice()).collect();
     names.sort_unstable();
     let duplicates: usize = names.chunk_by(|a, b| a == b).map(<[_]>::len).filter(|same| *same > 1).sum();
@@ -261,8 +278,17 @@ fn facts_of(independence: EntryIndependence, entries: &[ToyEntry]) -> ArchiveSes
     ArchiveSessionFacts {
         format: toy_format(),
         independence,
-        modifiability: ArchiveModifiability::CarryOverRewrite,
-        encryption: ArchiveReported::Reported(if locked { ArchiveEncryptionExtent::SomeEntries } else { ArchiveEncryptionExtent::NoEntries }),
+        modifiability: match locked_as_a_whole {
+            // The writer cannot lock what it writes, and carrying entries over
+            // would unlock them in silence.
+            true => ArchiveModifiability::None { because: "the archive is locked as a whole, and this backend cannot write one that is".to_owned() },
+            false => ArchiveModifiability::CarryOverRewrite,
+        },
+        encryption: ArchiveReported::Reported(match (locked_as_a_whole, locked) {
+            (true, _) => ArchiveEncryptionExtent::Headers,
+            (false, true) => ArchiveEncryptionExtent::SomeEntries,
+            (false, false) => ArchiveEncryptionExtent::NoEntries,
+        }),
         methods: vec![ArchiveMethodUse { method: EntryCompressionMethod::Stored, entries: entries.len() as u64, readable_here: true }],
         anomalies: if duplicates > 0 { vec![ArchiveAnomaly::DuplicateNames { count: duplicates as u64 }] } else { Vec::new() },
         // The toy format says there is none; a real backend asks
@@ -320,26 +346,7 @@ fn path_of(name: &[u8]) -> EntryPath {
     let decoded = String::from_utf8_lossy(name).into_owned();
     let lossy = std::str::from_utf8(name).is_err();
 
-    let mut hazards = Vec::new();
-    if decoded.starts_with('/') {
-        hazards.push(EntryPathHazard::Absolute);
-    }
-    if decoded.split('/').any(|component| component == "..") {
-        hazards.push(EntryPathHazard::ParentRef);
-    }
-    if decoded.contains('\\') {
-        hazards.push(EntryPathHazard::Backslash);
-    }
-    if matches!(decoded.as_bytes(), [letter, b':', ..] if letter.is_ascii_alphabetic()) {
-        hazards.push(EntryPathHazard::DriveLetter);
-    }
-    if decoded.contains('\0') {
-        hazards.push(EntryPathHazard::Nul);
-    }
-    if decoded.trim_matches('/').split('/').any(str::is_empty) {
-        hazards.push(EntryPathHazard::EmptyComponent);
-    }
-
+    let hazards = entry_path_hazards(&decoded);
     EntryPath {
         stored: ArchiveReported::Reported(if lossy { EntryStoredName::Bytes(name.to_vec()) } else { EntryStoredName::Utf8SameAsDecoded }),
         alternates: Vec::new(),

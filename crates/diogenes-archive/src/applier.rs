@@ -33,7 +33,9 @@ pub trait DestinationApplier: Debug + Send + Sync {
     /// not be (0007 D3); nothing, if this applier has nothing to do with the
     /// file. Concurrent for different files.
     ///
-    /// `staged` is complete and closed, and is the only thing to change. `entry`
+    /// `staged` is complete and closed, and is the only thing to change. It may
+    /// be a link: then act on the link itself or not at all, and never on what it
+    /// points to, which can be any file the person owns (0016 item 3). `entry`
     /// is what the backend said; a fact it did not report is not applied and is
     /// not an error.
     ///
