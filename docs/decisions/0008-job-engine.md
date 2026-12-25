@@ -773,3 +773,18 @@ Appended after 0014 (gaps in the archive and job data) was decided. Numbering co
     (0014 item 5).
 25. **§2, the 16 MiB frame** does not hold every legal value. M2.A settles what then
     (0014 Deferred 1).
+
+### 2026-12-25: by 0010
+
+Appended after 0010 (the GNOME frontend) was decided. Numbering continues.
+
+26. **§5, "one staging directory".** `WholeArchive` may stage as a **sibling file** where a
+    sibling directory is refused, as the document portal refuses one beside a single granted
+    file. The host journals both names before start: `.diogenes-staging-<job-id-hex>` as a
+    directory, and the same name with `.part` as a file. The worker tries the directory; on
+    `EPERM` or `EACCES`, and only for `WholeArchive`, it uses the file and emits a
+    `JobDiagnostic`. G1 then holds, and `InPlaceBestEffort` is not to be used where this
+    works (0010 "Consequences"). Not verified on a real portal (0010 Deferred 4).
+27. **"Consequences", quitting with jobs running, "a per-platform idiom decision".** What
+    happens on GNOME when the last window closes while jobs run is not ruled. 0010
+    Deferred 5 says what to do until it is.

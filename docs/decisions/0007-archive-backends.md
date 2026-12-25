@@ -774,3 +774,13 @@ Appended after 0015 (gaps in the vocabulary) was decided. Numbering continues.
     reached through properties of the application's class, which scripts can also set. Those
     no page can show yet (order and enablement) are declared in
     `SettingsDeclaration::without_page` (0015 D3).
+
+### 2026-12-25: by 0010
+
+Appended after 0010 (the GNOME frontend) was decided. Numbering continues.
+
+24. **Item 4, `gnome-autoar` in the GNOME Flatpak,** is `absent_by_decision` in
+    `gnome-flatpak-*`: it is not in the runtime, works only on whole archives, and no shipped
+    rule prefers it. It remains a selectable delegate where the host has it. Every other
+    facility this record names for GNOME is checked against the runtime when that target is
+    written (0010 D7.4, "Consequences").

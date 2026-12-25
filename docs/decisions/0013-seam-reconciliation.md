@@ -416,3 +416,16 @@ archivers do on double-click; the real types and the real session, which do not 
 - A realiser's automation endpoint needs a job fact that `StoreJobEnding` lacks more than
   once: the D-Bus and scripting interfaces want a richer ending, designed as a whole.
 - The two scale sessions make plain `cargo test` slow enough that people stop running it.
+
+## Amendments
+
+Nothing above this heading was changed. Each item says what changed and names the ruling and
+section that changed it.
+
+### 2026-12-25: by 0010
+
+Appended after 0010 (the GNOME frontend) was decided.
+
+1. **C9, `RequestOrigin`** gains `Clipboard`, `Attended` (0010 D5.4, "Consequences").
+2. **"The `OpenDisposition` policy", the table.** `Clipboard` is in the last row, with
+   `DragAndDrop`: `Browse`, `PlainOpen` (0010 "Consequences").

@@ -897,3 +897,15 @@ Appended after 0015 (gaps in the vocabulary) was decided. Numbering continues th
     implementation adds beyond the rulings are listed in 0015 "Consequences".
 20. **Deferred 6, gathering for "New Archive"**, waits also on 0015 Deferred 2: a parameter
     can be neither absent nor dependent on another.
+
+### 2026-12-25: by 0010
+
+Appended after 0010 (the GNOME frontend) was decided. Numbering continues.
+
+21. **D5, `drag_out`: what the operation must do.** The operation a drag performs must place
+    entries relative to the folder shown, so that dragging `a/b/c.txt` out of `a/b` yields
+    `c.txt`. This holds on every platform that offers a drag (0010 "Consequences").
+22. **D5, `drag_out` on GNOME** is realised twice, as a drag and as a "Copy" in the
+    collection's context menu, both performing the declared operation. The "Copy" is a
+    catalog node of the plan; the app still declares no `Copy` action, and a ruling on the
+    clipboard (0015 Deferred 5) replaces it (0010 D5, D5.9).

@@ -764,3 +764,24 @@ Appended after 0015 (gaps in the vocabulary) was decided. Numbering continues.
 29. **D5.5, `CellValue`** also has `Count(u64)`, `Ratio { part: u64, whole: u64 }` and
     `Flag(bool)`. A ratio is carried as its two integers, compared by cross-multiplying, and
     is `Absent` when `whole` is 0 (0015 D4).
+
+### 2026-12-25: by 0010
+
+Appended after 0010 (the GNOME frontend) was decided. Numbering continues.
+
+30. **D9, the GNOME column, `Permuted` and `Rebuilt`,** is replaced by two signals: switch
+    the model to empty and emit `items_changed(0, old, 0)`; install the new snapshot with its
+    projected selection and emit `items_changed(0, 0, new)`. Between the two the model is
+    empty, and the adapter reports neither selection nor focus to the store (D6.6). The
+    adapter then restores scroll and, if the list had it, focus (0010 D4.4, D4.5).
+31. **D9, the GNOME column, "per parent model" and "re-expand from the store".** There is one
+    model, which shows one folder at a time, so a model position is a `SnapshotRow` and
+    nothing is expanded (0010 D4.2).
+32. **Deferred 3 (GNOME `Permuted`).** Its cost is answered by item 30. What a screen reader
+    says when a sort empties and refills the list is open (0010 Deferred 3).
+33. **D8.2, `PendingOutcome` (G3)** must be `Send`, and must reveal the `JobId` once a job
+    has started, so that a drag that dies can cancel its job. An endpoint never calls `wait`
+    on the thread that serves its other callers (0010 D3.5, "Consequences").
+34. **D3, `Message`** gains `DocumentReach { document: DocumentId, reach: DocumentReach }`.
+    The type `DocumentReach` is this crate's: `FolderReachable` or `SingleFileGrant` (0010
+    D7.3, "Consequences").

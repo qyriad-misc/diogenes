@@ -646,3 +646,14 @@ Appended after 0014 (gaps in the archive and job data) was decided. Numbering co
    still one stream and one FIFO, which is what C5 rules (0014 item 1).
 8. **C5.2, "`JobEnd::WorkerDied` keeps `backend: BackendId`".** It has
    `candidate: Option<BackendCandidate>` (0014 item 2).
+
+### 2026-12-25: by 0010
+
+Appended after 0010 (the GNOME frontend) was decided. Numbering continues.
+
+9. **C7, `RequestOrigin`** gains `Clipboard`, which is `Attended`. It is separate from
+   `DragAndDrop` because a paste may come long after the copy, and a diagnostic should say
+   which it was (0010 D5.4, "Consequences").
+10. **C7.1, which intent.** Files dragged or pasted out of a GNOME window are an
+    `OperationRequested` for the operation `drag_out` names, with origin `DragAndDrop` or
+    `Clipboard`. A drop *into* a window is `OpenRequested`, as ruled here (0010 D5.4).

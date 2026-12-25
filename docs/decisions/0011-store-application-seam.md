@@ -616,3 +616,11 @@ Appended after 0015 (gaps in the vocabulary) was decided. Numbering continues.
     `Observable<bool>` is declared `Flag` (0015 D4.4).
 12. **D5, `PhraseArguments`** are the arguments of a message too: a declared question's body
     is a `MessageKey`. An argument is a value, never a sentence (0015 D2.5).
+
+### 2026-12-25: by 0010
+
+Appended after 0010 (the GNOME frontend) was decided. Numbering continues.
+
+13. **"Status", "there is no Decision 0010 yet".** There is; it changes nothing ruled here.
+14. **D3, a remote caller's `PendingOutcome` (G3)** must be `Send` and must reveal the
+    `JobId` once a job has started (0010 "Consequences"). What `wait` returns is unchanged.

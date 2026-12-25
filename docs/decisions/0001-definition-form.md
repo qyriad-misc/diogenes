@@ -672,3 +672,19 @@ Appended after 0015 (gaps in the vocabulary) was decided. Numbering continues.
 20. **D1.1 and item 2, the compile error.** It names the offending id: it is the first
     problem's whole diagnostic (0015 D1).
 21. **Item 3, the id families.** `MessageKey` is added (0015 D2).
+
+### 2026-12-25: by 0010
+
+Appended after 0010 (the GNOME frontend) was decided. Numbering continues.
+
+22. **D6.1, GNOME's artifact list** (item 11 gives the other platforms'): `plan.rs`, the
+    `.desktop` file, the D-Bus activation `.service`, the AppStream metainfo, the
+    `.gschema.xml` and the introspection XML of the designed interface, and nothing else. A
+    file is emitted only if something other than our own process reads it, so menus and
+    widgets are built in Rust from the plan (0010 D1.2, D2.2, D8).
+23. **D6.3, "an XML comment, a key".** For the GSettings schema it must be a key,
+    `plan-digest`: a comment does not survive `glib-compile-schemas`, and the compiled file
+    is what is installed (0010 D6.2).
+24. **D4.5 and "Consequences", GNOME frontend.** What is looked for before `gio::Settings`
+    is constructed is the schema itself. If it is missing the app runs on the definition's
+    defaults, refuses writes and says what to reinstall (0010 D6.1).

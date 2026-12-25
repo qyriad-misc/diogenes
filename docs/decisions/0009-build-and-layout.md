@@ -790,3 +790,13 @@ Appended after 0013 (the seam reconciliation) was decided. Numbering continues.
    `cargo test`. `archiver-plans` stays out (0013, "Where the app's scale session runs").
 8. **D4.4.** The engine-layer edges `layout --check` permits include, for every such crate
    and `diogenes-job`, the data crates it names (0013, "The engine's crate edges").
+
+### 2026-12-25: by 0010
+
+Appended after 0010 (the GNOME frontend) was decided. Numbering continues.
+
+9. **"Consequences", "The GNOME frontend (not yet ruled)".** It is ruled: 0010. This settles
+   **G1** under "Provisional". The sandbox permissions are 0010 D7.2; the floor is the
+   GNOME 51 runtime (0010 D7.1).
+10. **D5.4, the GNOME Flatpak target** lists `gnome-autoar` under `absent_by_decision`, with
+    0010 D7.4's reason.
