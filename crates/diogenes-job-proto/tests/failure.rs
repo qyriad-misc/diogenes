@@ -7,7 +7,7 @@ mod samples;
 
 use std::time::Duration;
 
-use diogenes_archive_model::ArchiveDelegateId;
+use diogenes_archive_model::{ArchiveDelegateId, ArchiveVerb, BackendRefusal};
 use diogenes_job_model::{JobFailure, JobId, JobItemLabel, JobStartError, JobSyscall, JobSyscallSite, JobWireOsString, JobWirePath};
 use diogenes_job_proto::{JobCommitReport, JobEnd, JobError, JobKillReason, JobOutcome, JobStagingDebt, JobWorkerExit};
 
@@ -163,6 +163,46 @@ fn when_nothing_opens_it_every_refusal_is_told() {
     }
 
     failure_of(&failed(JobError::NoBackendAccepted { archive: path("a.rar"), passed_over: Vec::new() }));
+}
+
+/// Three people with three things to do: one opened the wrong file, one has half
+/// of it, one needs another app.
+#[test]
+fn when_nothing_opens_it_the_advice_fits_the_refusals() {
+    let refused = |refusals: Vec<BackendRefusal>| {
+        let passed_over = refusals.into_iter().map(|refusal| (samples::backend(), refusal)).collect();
+        failure_of(&failed(JobError::NoBackendAccepted { archive: path("a"), passed_over }))
+    };
+    let not_offered = |verb| BackendRefusal::NotOffered { verb, format: samples::tar_zst() };
+
+    let wrong_file = refused(vec![BackendRefusal::NotThisFormat, BackendRefusal::NotThisFormat]);
+    assert!(wrong_file.what.contains("does not look like an archive"), "{wrong_file:?}");
+    assert!(wrong_file.remedy.unwrap().contains("the file you meant"));
+
+    let damaged = refused(vec![BackendRefusal::NotThisFormat, BackendRefusal::Malformed { what: "cut short".to_owned(), at: None }]);
+    assert!(damaged.what.contains("cut short"), "{damaged:?}");
+    assert!(damaged.remedy.unwrap().contains("get it again"));
+
+    for another_kind in [refused(vec![]), refused(vec![not_offered(ArchiveVerb::List)])] {
+        assert!(another_kind.what.contains("this kind of archive"), "{another_kind:?}");
+        assert!(another_kind.remedy.unwrap().contains("Another app"));
+    }
+    // It opened, and is of a kind that can.
+    let cannot_change_it = refused(vec![not_offered(ArchiveVerb::Rewrite)]);
+    assert!(!cannot_change_it.what.contains("this kind of archive"), "{cannot_change_it:?}");
+}
+
+#[test]
+fn a_file_that_cannot_be_opened_says_what_to_look_at() {
+    let failure = |call| {
+        let site = JobSyscallSite { call, path: path("/mnt/nas/a.zip") };
+        failure_of(&failed(JobError::Io { site, error: "No such file or directory (os error 2)".to_owned() }))
+    };
+    let missing = failure(JobSyscall::Open);
+    assert!(missing.what.contains("No such file"), "{missing:?}");
+    assert_eq!(missing.to, label("/mnt/nas/a.zip"));
+    assert!(missing.remedy.is_some());
+    assert_eq!(failure(JobSyscall::Read).remedy, None, "nothing that would surely help");
 }
 
 #[test]

@@ -104,21 +104,9 @@ fn of_error(error: &JobError) -> JobFailure {
             to: Some(label_of_path(archive)),
             remedy: Some("Reload the archive and try again.".to_owned()),
         },
-        JobError::NoBackendAccepted { archive, passed_over } if passed_over.is_empty() => JobFailure {
-            what: "There is nothing here that can open this kind of archive.".to_owned(),
-            to: Some(label_of_path(archive)),
-            remedy: None,
-        },
         JobError::NoBackendAccepted { archive, passed_over } => {
-            let refusals: Vec<String> = passed_over
-                .iter()
-                .map(|(candidate, refusal)| format!("{}: {}", name_of(candidate), refusal_in_words(refusal)))
-                .collect();
-            JobFailure {
-                what: format!("Nothing here could do this with the archive. {}.", refusals.join("; ")),
-                to: Some(label_of_path(archive)),
-                remedy: None,
-            }
+            let (what, remedy) = of_refusals(passed_over);
+            JobFailure { what, to: Some(label_of_path(archive)), remedy: remedy.map(str::to_owned) }
         }
         JobError::HandOffNotVerified { from, why, to, entry, matches } => JobFailure {
             what: format!(
@@ -149,9 +137,15 @@ fn of_error(error: &JobError) -> JobFailure {
             to: Some(label_of_path(archive)),
             remedy: Some("If it was downloaded or copied, get it again.".to_owned()),
         },
-        JobError::Io { site, error } => {
-            JobFailure { what: format!("The job stopped while {}: {error}", site_in_words(site)), to: Some(label_of_path(&site.path)), remedy: None }
-        }
+        JobError::Io { site, error } => JobFailure {
+            what: format!("The job stopped while {}: {error}", site_in_words(site)),
+            to: Some(label_of_path(&site.path)),
+            // For opening alone, where one of three things is nearly always wrong,
+            // whether the file was to be read or made. A disk that is full, or
+            // fails half way, wants other advice, and `error` is only words.
+            remedy: (site.call == JobSyscall::Open)
+                .then(|| "Check that this place exists, that you are allowed to use it, and that the disk it is on is connected.".to_owned()),
+        },
         JobError::ReplaceLeftOriginal { archive, staged, error } => JobFailure {
             what: format!("The changed archive could not be put in place of the original, which is untouched: {error}"),
             to: Some(label_of_path(archive)),
@@ -170,6 +164,29 @@ fn of_error(error: &JobError) -> JobFailure {
             }),
         },
     }
+}
+
+/// What to say when no candidate did it, and what to do. Every refusal is told
+/// (0007 D4.2), and the sentence before them says what they come to: whoever opened
+/// the wrong file, a damaged one and one of a kind that is not supported has three
+/// different things to do next.
+fn of_refusals(passed_over: &[(BackendCandidate, BackendRefusal)]) -> (String, Option<&'static str>) {
+    let refusals: Vec<String> =
+        passed_over.iter().map(|(candidate, refusal)| format!("{}: {}", name_of(candidate), refusal_in_words(refusal))).collect();
+    let all = |fits: fn(&BackendRefusal) -> bool| passed_over.iter().all(|(_, refusal)| fits(refusal));
+    let is_damaged = passed_over.iter().any(|(_, refusal)| matches!(refusal, BackendRefusal::Malformed { .. }));
+
+    let (what, remedy) = if all(|refusal| matches!(refusal, BackendRefusal::NotOffered { verb: ArchiveVerb::List, .. })) {
+        // Also when nobody was asked, because no rule speaks of its format.
+        ("There is nothing here that can open this kind of archive.", Some("Another app may be able to open it."))
+    } else if all(|refusal| matches!(refusal, BackendRefusal::NotThisFormat)) {
+        let remedy = "Check that it is the file you meant. If it was downloaded or copied, get it again.";
+        ("This does not look like an archive: nothing here recognises it.", Some(remedy))
+    } else {
+        ("Nothing here could do this with the archive.", is_damaged.then_some("If it was downloaded or copied, get it again."))
+    };
+    let what = if refusals.is_empty() { what.to_owned() } else { format!("{what} {}.", refusals.join("; ")) };
+    (what, remedy)
 }
 
 fn of_left_behind(places: &[JobWirePath]) -> String {
