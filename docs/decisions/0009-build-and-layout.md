@@ -751,3 +751,32 @@ shortcuts`: 0006 "Amendments" 3. `verify-windows` → `verify windows-*`: 0005 "
 The `qt_version_tag` finding and the Flathub runtime counts (for `kde.md`), and namespaces,
 Flathub reachability and the nixpkgs gnullvm cross examples (for
 `linux-dev-environment.md`), have not yet been written there.
+
+## Amendments
+
+Appended 2026-12-25, after 0011 (the store-application seam) and 0012 (the consolidation
+conflicts) were decided. Nothing above this heading was changed; "No later ruling amends
+this record" under "Consolidation notes" was true when written. Where an item settles an
+entry under "Provisional" there, that entry is history.
+
+1. **D4, two crates are added**, both layer `engine`: `diogenes-job-model` and
+   `diogenes-archive-candidates` (0012 "The crates"). `diogenes-archive-model` is serde +
+   std + `diogenes-job-model`. This settles **C1** and, with `JobStageContext` in
+   `diogenes-archive`, **C2**.
+2. **D4.3, who takes the backends.** The `cfg` rows and the feature `kde-kio-archive` live
+   in `diogenes-archive-candidates`. `diogenes-job` keeps exactly one feature of that name,
+   which forwards; `archiver-kde` depends on the crate and enables it directly (0012 C3).
+   This settles **C3**.
+3. **D4.4, the allow-list** has five edges, each with its reason: the store to job-model,
+   job-proto and archive-model; the gallery to job-model and job-proto (0012 E3). This
+   settles **C4** and **C5**.
+4. **D4.4, what `layout --check` enforces** gains 0012's E1–E5 (no re-exports in the engine
+   layer; job-model has no workspace dependency; the allow-list; the store's `src/job.rs`;
+   `src/job_view.rs` and `PromptQuestion`), and the comparison of
+   `apps/archiver/core/clippy.toml` with the store's (0011 D8.5).
+5. **D4, "`update`" in the description of `archiver-core`** is
+   `impl StoreApplication for ArchiverApplication`; nothing in an app crate is named
+   `update` (0011 D1).
+6. **G6.** Whatever is ruled for the command line must let it state its `RequestOrigin` and
+   must have a spelling that invokes an action; a bare path is `OpenRequested`
+   (0012 "For other areas").

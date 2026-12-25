@@ -555,3 +555,32 @@ input (scenario B).
   default confuses a tool or a reader), or 0001 D2.2's reading above is rejected. Fall back
   to `update(store: &mut StoreState, application: &mut dyn StoreApplication, input, changed)`
   and amend 0003 D1.2's parameter list; nothing else in this record changes.
+
+## Amendments
+
+Appended 2026-12-25 by the consolidation pass, the first reading of 0011 and 0012 together.
+Nothing above this heading was changed.
+
+### By later rulings
+
+1. **D3, D5, `OpenOrigin`** is `RequestOrigin`, variants unchanged (0012 C7).
+2. **Deferred 4, "settled by Motion 12".** It was not: 0012 C7.4 rules that one library
+   function is the only caller of the disposition policy, and C7.3 that an unattended `Ask`
+   is `Browse`, but not the policy. "Until then: `Browse`" stands.
+
+### Provisional, pending a ruling
+
+Not rulings: what `ARCHITECTURE.md`, "Unresolved conflicts", adopts under the same
+identifiers so that work is not blocked.
+
+- **C9.** D3's `OperationOrigin::Automation`, and D5.4's forced `Unattended`, do not fit
+  0012 C7.2–C7.4, where an `OperationRequested` may come from an attended origin. Treated as
+  `Requested(RequestOrigin)`, with the route taken from its attendance.
+- **C10.** D5's `open_document(location, origin)` lacks 0012 C7.4's
+  `asked: Option<OpenDisposition>`. It is added.
+- **C11.** D3's `OperationCompletion::JobEnded(JobEnd)` hands a realiser's automation
+  endpoint a type 0012 E3–E5 keep from it. It carries `StoreJobEnding`.
+- **C12.** D5's `JobSummary` is 0012 C8's `StoreJobState`; `JobWork` states the `operation`
+  that type needs.
+- **C13.** 0012 ("For other areas", Motion 11) expects unconsumed `JobEvent`s to reach the
+  app's handler. D4.6 is followed: they do not.

@@ -718,3 +718,28 @@ and section that changed it. Items under "Provisional" are **not rulings**: they
 
 `docs/research/archive-backends.md` does not exist yet; the fixture table, the `zip`
 crate's duplicate collapse and libarchive's `mac-ext` default belong in it.
+
+### 2026-12-25: by 0011 and 0012
+
+Appended after 0011 (the store-application seam) and 0012 (the consolidation conflicts)
+were decided. Numbering continues the list under "By later rulings". Where an item settles
+an entry under "Provisional" above, that entry is history.
+
+10. **D2, "the data crate"** (item 1: serde + std) is serde + std + `diogenes-job-model`,
+    where `JobWirePath`, `JobWireOsString` and `JobAccessGrant` are declared.
+    `JobArchiveFingerprint` and `EntryIndependence` are declared here; nothing is re-exported
+    (0012 C1, E1). This settles **C1**.
+11. **D3, `JobStageContext`** is declared in `diogenes-archive`, with the trait
+    `JobStageControl` that the engine implements; `register_child` returns a guard
+    (0012 C2). This settles **C2**.
+12. **D4, `BackendRefusal`** gains `NotInThisBuild { because: String }`. `Absent` keeps its
+    meaning: looked for on this machine and not found (0012 C3).
+13. **D4.7, "every registered candidate"** is every row of the `ArchiveCandidateSet`; the
+    set a build carries is `linked_archive_candidates()`, and D6's appliers are in it, in
+    D6's order (0012 C3). This settles **C3**. Which crate *implements* each
+    `DestinationApplier` is still not ruled.
+14. **Item 2, which closure links which backend.** The `cfg` rows and the feature
+    `kde-kio-archive` move from `diogenes-job` to `diogenes-archive-candidates`; the
+    worker's one feature forwards (0012 C3, "Consequences", 0009 D4.3).
+15. **D6, progress samples** carry a `JobItemLabel` taken from `EntryPath.decoded`;
+    `WorkerDied.last_entry` is still an `EntryPath` (0012 C5.2, "Consequences").

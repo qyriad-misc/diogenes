@@ -655,3 +655,22 @@ and section that changed it. Items under "Provisional" are **not rulings**: they
 
 `docs/research/kde.md` §8, §3.5 and §3.7 have not yet been given this record's findings;
 nor the `qt_version_tag` finding and Flathub runtime counts from 0009.
+
+### 2026-12-25: by 0011 and 0012
+
+Appended after 0011 (the store-application seam) and 0012 (the consolidation conflicts)
+were decided. Numbering continues the list under "By later rulings". Where an item settles
+an entry under "Provisional" above, that entry is history.
+
+10. **D5.4, "`doKill`/`doSuspend`/`doResume` forward `JobCommand`s".** They dispatch
+    `Intent::JobControlRequested` and forward no `JobCommand` (0012 C8, "Consequences").
+    What `doKill` returns is 0012 Deferred 3; until settled, true. This settles **C8**.
+11. **D7, the gallery.** Its edges are the store, its KDE crates, and, allow-listed,
+    `diogenes-job-model` and `diogenes-job-proto`; it has none to `diogenes-archive-model`.
+    0012 C5.5 lists the states, controls, prompts and ends its job view must be driven
+    through. If that needs an archive type, the remedy is 0012 Deferred 1, not the edge. The
+    split this test was to decide is made already; the test now guards it. This settles
+    **C5**.
+12. **D7, the gallery's behaviour.** It writes its own `impl StoreApplication`, the second
+    implementor, and does not reuse `RecordingApplication` (0011 D7.4, "Consequences",
+    0004 D7).

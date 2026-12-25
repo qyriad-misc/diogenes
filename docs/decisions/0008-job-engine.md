@@ -716,3 +716,38 @@ and section that changed it. Items under "Provisional" are **not rulings**: they
   through `InProcessJobHost` alone in its M1 and builds the worker host, the wire and the
   host-equivalence suite in its M2. "The first milestone" is read as the first milestone
   of the job engine.
+
+### 2026-12-25: by 0011 and 0012
+
+Appended after 0011 (the store-application seam) and 0012 (the consolidation conflicts)
+were decided. Numbering continues the list under "By later rulings". Where an item settles
+an entry under "Provisional" above, that entry is history.
+
+11. **§2, the crate table.** Two rows are added, `diogenes-job-model` and
+    `diogenes-archive-candidates`. Proto depends on the two data crates. The engine's
+    "archive backends" is `diogenes-archive` and `diogenes-archive-candidates`. "Every type
+    that crosses the boundary" now describes proto for the specification, the event stream
+    and the outcome only (0012 "The crates").
+12. **§3, where each type lives.** 0012's table replaces the listing's crate headings: ids,
+    wire paths, `JobCommand`, `JobState`, progress, isolation, prompts, `JobConflictPolicy`
+    and `JobPromptRoute` are in `diogenes-job-model`; `JobStageContext` is in
+    `diogenes-archive`; `JobObserver` is in `diogenes-job-proto`. Nothing is re-exported
+    (0012 C1, C2, C4, E1). This settles **C1**, **C2** and **C4**.
+13. **§3, `JobProgressSnapshot.current_entry`** is `Option<JobItemLabel>`, not
+    `Option<EntryPath>`. The prompt operands are `JobFileFacts`, `JobItemLabel` and
+    `JobFailure`. `JobEvent` keeps its nine variants (0012 C5.2). This settles **C5**.
+14. **§3, additions.** `JobControl` (0012 C8); `JobEnd::failure`, the one place a typed end
+    becomes words (0012 C5.2); `run_job_among`. `run_job(spec, link)` keeps the signature
+    written here and runs among `linked_archive_candidates()` (0012 C3). This settles **C3**.
+15. **§6, "attached … to a `JobHandle`"** is replaced: the facilities "are views of the
+    job's state in the store, and forward their cancel, pause and resume affordances as
+    `Intent::JobControlRequested`" (0012 C8). This settles **C8**.
+16. **§3, "`JobPromptRoute::Unattended` (automation, CLI)".** The route follows from the
+    request's `RequestOrigin`; a command line is `Automation` unless it says otherwise
+    (0012 C7.2–C7.3).
+17. **Item 7, the new archive's modification time** reaches the macOS realiser as document
+    state in the store, not by reading `JobEnd` (0012 "For other areas").
+18. **§3, "unique across app instances".** A `JobId` is the store's `StoreInstanceNonce` in
+    the high 64 bits and a counter in the low; the store assigns it (0011 D1, D5).
+19. **Item 9, the worker's one feature** forwards to `diogenes-archive-candidates`
+    (0012 C3).

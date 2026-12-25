@@ -705,3 +705,34 @@ and section that changed it. Items under "Provisional" are **not rulings**: they
 
 The facts under "What was checked" have not yet been written into `docs/research/`
 (item views; main-loop wakers), as this record asked.
+
+### 2026-12-25: by 0011 and 0012
+
+Appended after 0011 (the store-application seam) and 0012 (the consolidation conflicts)
+were decided. Numbering continues the list under "By later rulings". Where an item settles
+an entry under "Provisional" above, that entry is history.
+
+16. **D3, `Intent`.** Twelve variants. Added: `JobControlRequested { job: JobId, control:
+    JobControl }` (0012 C8). `OperationRequested` (item 1) gains `origin: RequestOrigin`, and
+    `OpenRequested`'s `origin` is a `RequestOrigin`: `OpenOrigin` renamed, variants unchanged
+    (0012 C7). This settles **C7** and **C8**.
+17. **D8.2, "started with `JobPromptRoute::Unattended`".** A job started by a remote request
+    takes its prompt route from the origin on the intent, not from having arrived as
+    `StoreInput::Remote` (0012 C7.3, "Consequences").
+18. **D1.2, `update` and `AppState`.** The signature stands verbatim. `AppState` gets a body,
+    `AppState<A: ?Sized = dyn StoreApplication> { store: StoreState, application: A }`, and
+    `update` is public library code (0011 D1). This settles **C6**.
+19. **Item 15, "this app's state, `update` and effect wiring are in `archiver-core`".** Read
+    "this app's state, its `StoreApplication`, and effect wiring" (0011 D1). The allow-list
+    has three edges from this crate: to `diogenes-job-model`, `diogenes-job-proto` and
+    `diogenes-archive-model` (0012 E3). This settles **C5** as far as this record goes.
+20. **D2.5, the scale test** is `testing::run_scale_session(definition, application,
+    tuning)`, run here with `RecordingApplication` and in `archiver-core` with
+    `ArchiverApplication`. The one budget covers the application's share and the diagnostic
+    attributes it (0011 D8).
+21. **D4.5, `JobObserver`** is declared in `diogenes-job-proto` and not re-exported
+    (0012 C4). This settles **C4**.
+22. **D8.2, `ReplySlot`s** are parked and completed by library code only (0011 D4.3–D4.4,
+    "Consequences", 0003).
+23. **D2.1, what the store keeps per job** is `StoreJobState`, whose `ending` is a
+    `StoreJobEnding`; both contain job-model, ui-model and store types only (0012 C8, E5).

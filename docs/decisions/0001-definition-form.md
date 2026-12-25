@@ -641,3 +641,22 @@ and section that changed it. Items under "Provisional" are **not rulings**: they
 
 `docs/research/kde.md` §1.2 has not yet been given the three details this record asked for
 (strict `>`, start at 1, user toolbars replace shipped ones).
+
+### 2026-12-25: by 0011 and 0012
+
+Appended after 0011 (the store-application seam) and 0012 (the consolidation conflicts)
+were decided. Numbering continues the list under "By later rulings". Where an item settles
+an entry under "Provisional" above, that entry is history.
+
+16. **D2.2, "library code … not generic over the app's enum"**, is read as being about ids,
+    which stay erased. `AppState<A>` and `Store::new<A>` are generic over the application's
+    *type*; no realiser, plan or `ChangeSink` signature gains a parameter (0011
+    "Consequences", 0001; if that reading is rejected, 0011 "Revisit if" has the fallback).
+17. **Item 4, "`update` matches `ArchiverOperation::from_id(..)` exhaustively", and item 13,
+    "this app's state, `update`".** The one function named `update` is the library's. The
+    app's half of it is `impl StoreApplication for ArchiverApplication` in `archiver-core`,
+    and the exhaustive match is the first statement of its `perform` (0011 D1, D2). This
+    settles **C6**.
+18. **D1.1, "no closures, no function pointers, no trait objects".** Unchanged. The behaviour
+    the definition may not contain is what the four methods of `StoreApplication` supply
+    (0011 D2).

@@ -779,3 +779,18 @@ section that changed it. Items under "Provisional" are **not rulings**: they are
 
 #10025, the islands page's requirements, the surrogate-server registration and the
 owner-data list-view facts have not yet been written into `docs/research/windows.md`.
+
+### 2026-12-25: by 0011 and 0012
+
+Appended after 0011 (the store-application seam) and 0012 (the consolidation conflicts)
+were decided. Numbering continues the list under "By later rulings". Where an item settles
+an entry under "Provisional" above, that entry is history.
+
+10. **D6.6, taskbar progress** is a view of `StoreJobState`; its controls dispatch
+    `Intent::JobControlRequested` (0012 C8). This settles **C8**.
+11. **D8.2, file-manager verbs delivered through the command line** state
+    `RequestOrigin::FileManager`, so the person at Explorer can be asked. One that must
+    gather or confirm is bound to an action, not to an operation (0012 C7.2, C7.5, "Why").
+12. **Pickers and `Gather::initial`.** The initial value is data. Whether a computed
+    directory is applied with `SetFolder` or `SetDefaultFolder` is `WindowsPlan`'s decision;
+    Microsoft advises against the first (0011 "Consequences", 0005, "What was checked").

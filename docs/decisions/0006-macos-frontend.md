@@ -684,3 +684,23 @@ section that changed it. Items under "Provisional" are **not rulings**: they are
 
 The presenter queue, the Downloads lock, the close order, the open funnel and BetterZip's
 six actions have not yet been written into `docs/research/macos.md`.
+
+### 2026-12-25: by 0011 and 0012
+
+Appended after 0011 (the store-application seam) and 0012 (the consolidation conflicts)
+were decided. Numbering continues the list under "By later rulings". Where an item settles
+an entry under "Provisional" above, that entry is history.
+
+11. **D1.3, `OpenOrigin`** is `RequestOrigin`; variants unchanged. It rides on
+    `OperationRequested` too (0012 C7, "Consequences"). `Automation` on `OpenRequested` is
+    AppleScript's standard `open`; a designed verb is `OperationRequested` (0012 C7.1). This
+    settles **C7** and respells the type in **G4**.
+12. **D1.3, "the store chooses the `OpenDisposition`".** One library function admits every
+    open and is the only caller of that policy (0012 C7.4). The policy itself is not ruled;
+    until it is, `Browse` (0011 Deferred 4).
+13. **D5, D6, a verb that awaits a job.** `MacosScriptCommand` dispatches
+    `OperationRequested` through `StoreHandle`; its deferred reply waits on
+    `OperationOutcome::AwaitsJob` (0011 "Consequences", 0006).
+14. **Job facilities.** `NSProgress.cancellationHandler` may run on any queue, so it uses
+    `StoreInbox::request` with `Intent::JobControlRequested` and drops the `PendingOutcome`
+    (0012 C8).

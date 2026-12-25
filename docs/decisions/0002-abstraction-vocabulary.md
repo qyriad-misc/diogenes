@@ -843,3 +843,28 @@ and section that changed it. Items under "Provisional" are **not rulings**: they
 `docs/research/kde.md` §1.3 (Ark's Archive / File(=entry) menu bar; the info panel's
 fallback) and `docs/research/gnome.md` §1.2 (the "intensive content management" condition)
 have not yet been updated as this record asked.
+
+### 2026-12-25: by 0011 and 0012
+
+Appended after 0011 (the store-application seam) and 0012 (the consolidation conflicts)
+were decided. Numbering continues the list under "By later rulings". Where an item settles
+an entry under "Provisional" above, that entry is history.
+
+6. **D7.5, `Intent::OperationRequested`** gains `origin: RequestOrigin`. "Raises neither
+   `Gather` nor `Consequence`" stands for every origin, so a file manager's verb may be an
+   operation only if it is `Benign` and supplies every `Required` parameter; otherwise it is
+   an action (0012 C7, C7.5). This settles **C7**.
+7. **D7.2, "the app's operation handler"** is `StoreApplication::perform`; 0011 D4 places
+   each crossing in D7.2's flow. This settles **C6**.
+8. **D2.1, "`update` computes the value"** is `update` calling
+   `StoreApplication::compute_param` (0011 D2, "Consequences", 0002).
+9. **D7, `Gather::initial`** is each asked parameter's default, `Computed` included
+   (0011 D4.1b).
+10. **D7, `PromptQuestion::Job` "0008's question, verbatim"** stands; `JobPromptQuestion` is
+    now a type of `diogenes-job-model`, made of presentation values (0012 C5.2–C5.3).
+11. **D3, `ActionEffect::Toggles`, and `ObservableDeclaration` (G3).** An observable a
+    `Toggles` names is stored by the library; every other declared one is derived by the
+    app. The declaration must let the library tell them apart (0011 D5.3).
+12. **D2.3, "a script is never asked anything".** Whether a person is there follows from the
+    request's origin alone, not from its having arrived as `OperationRequested`
+    (0012 C7.3).
