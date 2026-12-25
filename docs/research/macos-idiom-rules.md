@@ -16,7 +16,7 @@ Preview, Mail or TextEdit is from memory unless it has a source.
 
 ## The archive manager on macOS
 
-The whole plan is `apps/archiver/idiom/tests/snapshots/macos_plan.txt`, with the
+The whole plan is `plans/macos/outline.txt` (`plan.rs` beside it has the citations), with the
 reason on every node. In short, `[…]` being what AppKit adds by itself:
 
 ```text

@@ -14,7 +14,7 @@ everything below is a judgement of a description.
 
 ## The archive manager on GNOME
 
-The whole plan is `apps/archiver/idiom/tests/snapshots/gnome_plan.txt`, with the
+The whole plan is `plans/gnome/outline.txt` (`plan.rs` beside it has the citations), with the
 reason on every node. In short, labels as they are shown (`_` marks the access key):
 
 ```text

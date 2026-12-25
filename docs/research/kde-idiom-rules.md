@@ -14,7 +14,7 @@ what the plan says of the parts of the window has not been seen.
 
 ## The archive manager on KDE
 
-The whole plan is `apps/archiver/idiom/tests/snapshots/kde_plan.txt`, with the
+The whole plan is `plans/kde/outline.txt` (`plan.rs` beside it has the citations), with the
 reason on every node. In short (S: a `KStandardAction`; H: made by KDE's Help menu;
 W: by the window; the rest is ours):
 
@@ -55,7 +55,7 @@ jobs                         Plasma's notifications, and the bottom of the windo
 D-Bus                        io.github.qyriad.Diogenes, object /Diogenes, method open
 ```
 
-The file, `apps/archiver/idiom/tests/snapshots/kde_diogenesui.rc`. It is short because
+The file, `plans/kde/diogenesui.rc`. It is short because
 KDE's own file places everything but two things:
 
 ```xml

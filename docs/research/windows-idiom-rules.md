@@ -21,7 +21,7 @@ Explorer, Photos, Edge and 7-Zip is from memory.
 
 ## The archive manager on Windows
 
-The whole plan is `apps/archiver/idiom/tests/snapshots/windows_plan.txt`, with the
+The whole plan is `plans/windows/outline.txt` (`plan.rs` beside it has the citations), with the
 reason on every node. In short (`&` marks the access key):
 
 ```text
