@@ -32,6 +32,7 @@ pub static HERBARIUM_APP: AppDefinition = AppDefinition {
         ..AppIdentityDeclaration::new("org.example.Herbarium")
     },
     phrases: PHRASES,
+    messages: MESSAGES,
     observables: OBSERVABLES,
     documents: &[DocumentKindDeclaration {
         noun: NounPhrase { one: PHRASE_HERBARIUM, many: PHRASE_HERBARIA },
@@ -440,14 +441,14 @@ const BROWSER: BrowserSceneDeclaration = BrowserSceneDeclaration {
     placeholders: &[PlaceholderPart {
         shown_when: NOTHING_OPEN,
         heading: PhraseKey("nothing-open"),
-        explanation: Some(PhraseKey("nothing-open-explanation")),
+        explanation: Some(MessageKey("nothing-open")),
         icon: SemanticIcon::Container,
         way_out: Some(HerbariumAction::Open.id()),
         ..PlaceholderPart::new(PART_NOTHING_OPEN)
     }],
     notices: &[NoticePart {
         shown_when: LOCKED,
-        message: PhraseKey("herbarium-is-locked"),
+        message: MessageKey("herbarium-is-locked"),
         remedy: Some(HerbariumAction::Unlock.id()),
         ..NoticePart::new(PART_LOCKED)
     }],
@@ -480,8 +481,8 @@ impl HerbariumQuestion {
     pub const fn declaration(self) -> QuestionDeclaration {
         match self {
             Self::UnknownSpecies => QuestionDeclaration {
-                heading: PhraseKey("unknown-species"),
-                body: Some(PhraseKey("unknown-species-body")),
+                heading: PhraseKey("keep-unknown-species"),
+                body: Some(MessageKey("unknown-species")),
                 choices: const { &[
                     QuestionChoiceDeclaration {
                         label: PhraseKey("keep-as-unknown"),
@@ -515,7 +516,7 @@ const EXPORT_PAGE: SettingsPageDeclaration = SettingsPageDeclaration {
             settings: &[
                 SettingDeclaration {
                     label: PhraseKey("resolution"),
-                    explanation: Some(PhraseKey("resolution-explanation")),
+                    explanation: Some(MessageKey("resolution")),
                     value: SettingType::Number { min: 72, max: 1200 },
                     default: ParamConstant::Number(300),
                     ..SettingDeclaration::new(SETTING_RESOLUTION.id())
@@ -623,7 +624,6 @@ const PHRASES: &[PhraseDeclaration] = &[
     phrase("labels-only", "Labels Only", "Labels only"),
     phrase("label", "Label", "Label"),
     phrase("resolution", "Resolution", "Resolution"),
-    phrase("resolution-explanation", "Dots per Inch", "Dots per inch"),
     phrase("with-notes", "Include Field Notes", "Include field notes"),
     phrase("password", "Password", "Password"),
     PhraseDeclaration { access_key: Some('a'), ..phrase("add-specimens", "Add Specimens", "Add specimens") },
@@ -633,11 +633,19 @@ const PHRASES: &[PhraseDeclaration] = &[
     phrase("unlock", "Unlock", "Unlock"),
     phrase("show-details", "Show Details", "Show details"),
     phrase("nothing-open", "No Herbarium Open", "No herbarium open"),
-    phrase("nothing-open-explanation", "Open One to See Its Specimens", "Open one to see its specimens"),
-    phrase("herbarium-is-locked", "{herbarium} Is Locked", "{herbarium} is locked"),
-    phrase("unknown-species", "Unknown Species", "Unknown species"),
-    phrase("unknown-species-body", "{count} Specimens Match No Known Species", "{count} specimens match no known species"),
+    phrase("keep-unknown-species", "Keep Unknown Species?", "Keep unknown species?"),
     phrase("keep-as-unknown", "Keep as Unknown", "Keep as unknown"),
     phrase("drop-specimens", "Drop Specimens", "Drop specimens"),
     phrase("cancel-adding", "Cancel", "Cancel"),
+];
+
+const fn message(key: &'static str, text: &'static str) -> MessageDeclaration {
+    MessageDeclaration { text, ..MessageDeclaration::new(MessageKey(key)) }
+}
+
+const MESSAGES: &[MessageDeclaration] = &[
+    message("nothing-open", "Open a herbarium to see its specimens."),
+    MessageDeclaration { note: "{herbarium}: the document's name", ..message("herbarium-is-locked", "{herbarium} is locked.") },
+    message("unknown-species", "{count} specimens match no known species. You can name them later."),
+    message("resolution", "In dots per inch."),
 ];

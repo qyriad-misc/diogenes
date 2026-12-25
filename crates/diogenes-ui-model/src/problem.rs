@@ -4,7 +4,7 @@ use std::fmt;
 
 use diogenes_ui_hints::StandardActionRole;
 
-use crate::{ActionId, CollectionId, ObservableId, ParamConstant, PartId, PhraseKey, Platform, PlatformSet, QuestionId, SceneId, SettingId, WireIdFamily};
+use crate::{ActionId, CollectionId, MessageKey, ObservableId, ParamConstant, PartId, PhraseKey, Platform, PlatformSet, QuestionId, SceneId, SettingId, WireIdFamily};
 
 /// Something that makes a definition ill-formed: what is wrong, with which
 /// declared thing, and what to do about it.
@@ -99,6 +99,21 @@ pub enum DefinitionProblem {
         style: PhraseStyle,
         /// What is wrong with it.
         breach: PhraseBreach,
+    },
+    /// A phrase ends in a question mark, and is used as something other than a
+    /// question's heading (0015 D2).
+    QuestionUsedAsLabel {
+        /// The phrase.
+        phrase: PhraseKey,
+        /// What uses it.
+        from: DefinitionSite,
+    },
+    /// A message is not written as whole sentences (0015 D2).
+    MessageBreach {
+        /// The message.
+        message: MessageKey,
+        /// What is wrong with it.
+        breach: MessageBreach,
     },
     /// Dismissing a question never does the destructive thing (0002 D7.3).
     DismissalIsDestructive {
@@ -288,8 +303,21 @@ pub enum PhraseBreach {
     /// It has a `&` or `_` directly before a letter or digit, which toolkits
     /// read as "this is the access key".
     MnemonicMarker,
-    /// It ends in `.`, `,`, `:`, `;`, `!` or `?`.
+    /// It ends in `.`, `,`, `:`, `;` or `!`. A question mark is not one of
+    /// them: it is part of a question's heading (0015 D2).
     TrailingPunctuation,
+    /// It ends in a question mark and the other casing does not, so the two do
+    /// not say the same thing (0015 D2).
+    QuestionInOneCasing,
+}
+
+/// What a message lacks (0015 D2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MessageBreach {
+    /// Nothing is written.
+    NotWritten,
+    /// Its last sentence does not end in `.`, `!` or `?`.
+    LastSentenceOpen,
 }
 
 impl fmt::Display for DefinitionProblem {
@@ -428,6 +456,7 @@ const fn where_declared(family: WireIdFamily) -> &'static str {
         WireIdFamily::SettingsPage | WireIdFamily::Setting => "`AppDefinition::settings`",
         WireIdFamily::Observable => "`AppDefinition::observables`",
         WireIdFamily::Phrase => "`AppDefinition::phrases`",
+        WireIdFamily::Message => "`AppDefinition::messages`",
     }
 }
 
@@ -537,7 +566,32 @@ impl DefinitionProblem {
                         " has a `&` or `_` directly before a letter or digit, which toolkits read as an access key. Remove it, and state \
                          the letter in `access_key`."
                     }
-                    PhraseBreach::TrailingPunctuation => " ends in punctuation. Remove it: whether a label or sentence ends in any is the platform's convention.",
+                    PhraseBreach::TrailingPunctuation => {
+                        " ends in punctuation. A phrase is what something is called: remove it, or, if this is a sentence the user is \
+                         told, declare it in `AppDefinition::messages`."
+                    }
+                    PhraseBreach::QuestionInOneCasing => {
+                        " ends in a question mark, and the other casing does not. Write it in both: it is part of the question, not of \
+                         the style."
+                    }
+                });
+            }
+            Self::QuestionUsedAsLabel { phrase, from } => {
+                text.say_site(from);
+                text.say(" is ");
+                text.say_id("phrase", phrase.0);
+                text.say(
+                    ", which ends in a question mark. Only the `heading` of a question may: remove the mark, or name a phrase without one.",
+                );
+            }
+            Self::MessageBreach { message, breach } => {
+                text.say_id("message", message.0);
+                text.say(match breach {
+                    MessageBreach::NotWritten => " is empty. Write its `text`, in whole sentences.",
+                    MessageBreach::LastSentenceOpen => {
+                        " does not end in `.`, `!` or `?`. Write every sentence out, its full stop included: a platform that shows none \
+                         there leaves it out."
+                    }
                 });
             }
             Self::DismissalIsDestructive { question, choice } => {

@@ -17,7 +17,8 @@
 //! | what a document holds | a [`CollectionDeclaration`], or a [`FactSheetDeclaration`] |
 //! | that there is a window for it | a [`SceneDeclaration`], whose slots are parts |
 //! | when something holds | an [`Observable<bool>`](Observable) and its [`ObservableDeclaration`] |
-//! | what the user reads | a [`PhraseDeclaration`], referred to by [`PhraseKey`] |
+//! | what something is called | a [`PhraseDeclaration`], referred to by [`PhraseKey`] |
+//! | what the user is told, in sentences | a [`MessageDeclaration`], referred to by [`MessageKey`] |
 //! | what the user can set | a [`SettingDeclaration`] |
 //! | what a script can look at | an [`AutomationClassDeclaration`] |
 //!
@@ -85,18 +86,18 @@ pub use collection::{
 };
 pub use document::{ContentTypeDeclaration, DocumentCommitPolicy, DocumentKindDeclaration};
 pub use ids::{
-    ActionGroupId, ActionId, ChoiceId, CollectionId, ColumnId, DeclaredRef, DocumentKindId, FactId, FactSheetId, Observable, ObservableId,
-    OperationId, ParamId, PartId, PhraseKey, QuestionId, SceneId, Setting, SettingId, SettingsPageId, WireIdFamily,
+    ActionGroupId, ActionId, ChoiceId, CollectionId, ColumnId, DeclaredRef, DocumentKindId, FactId, FactSheetId, MessageKey, Observable,
+    ObservableId, OperationId, ParamId, PartId, PhraseKey, QuestionId, SceneId, Setting, SettingId, SettingsPageId, WireIdFamily,
 };
 pub use operation::{
     AppleEventCode, ChoiceDeclaration, OperationDeclaration, OperationRuns, OperationScripting, OperationTarget, ParamConstant,
     ParamDeclaration, ParamDefault, ParamType, TextRule,
 };
-pub use phrase::{NounPhrase, PhraseDeclaration};
+pub use phrase::{MessageDeclaration, NounPhrase, PhraseDeclaration};
 pub use platform::{Platform, PlatformSet};
 pub use problem::{
-    ColumnClaim, ConstantTaken, DeclaredName, DeclaredWithin, DefinitionHolder, DefinitionProblem, DefinitionSite, PhraseBreach,
-    PhraseStyle, SuppliedValue,
+    ColumnClaim, ConstantTaken, DeclaredName, DeclaredWithin, DefinitionHolder, DefinitionProblem, DefinitionSite, MessageBreach,
+    PhraseBreach, PhraseStyle, SuppliedValue,
 };
 pub use question::{QuestionChoiceDeclaration, QuestionDeclaration};
 pub use scene::{

@@ -2,7 +2,7 @@
 
 use diogenes_ui_hints::QuestionChoiceRole;
 
-use crate::{ChoiceId, PhraseKey, PlatformSet, QuestionId};
+use crate::{ChoiceId, MessageKey, PhraseKey, PlatformSet, QuestionId};
 
 /// A question only this app would think to ask.
 ///
@@ -16,10 +16,12 @@ use crate::{ChoiceId, PhraseKey, PlatformSet, QuestionId};
 pub struct QuestionDeclaration {
     /// Which question this is.
     pub id: QuestionId,
-    /// The question.
+    /// The question, or the matter it is about: "Unknown Species". Where it is
+    /// worded as a question it ends in its question mark, in both casings:
+    /// "Replace File?" (0015 D2).
     pub heading: PhraseKey,
     /// What the user needs to know to answer it.
-    pub body: Option<PhraseKey>,
+    pub body: Option<MessageKey>,
     /// The answers. Their order on screen is the platform's, from their roles.
     pub choices: &'static [QuestionChoiceDeclaration],
     /// What closing the question without answering means: one of the choices,

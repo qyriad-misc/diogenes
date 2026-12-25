@@ -2,7 +2,7 @@
 
 use diogenes_ui_hints::SemanticIcon;
 
-use crate::{ChoiceDeclaration, ParamConstant, PhraseKey, PlatformSet, SettingId, SettingsPageId};
+use crate::{ChoiceDeclaration, MessageKey, ParamConstant, PhraseKey, PlatformSet, SettingId, SettingsPageId};
 
 /// Everything the user can set, as a schema.
 ///
@@ -62,7 +62,7 @@ pub struct SettingDeclaration {
     /// What the user reads beside it.
     pub label: PhraseKey,
     /// What it changes, where the label does not say it.
-    pub explanation: Option<PhraseKey>,
+    pub explanation: Option<MessageKey>,
     /// What it can be set to.
     pub value: SettingType,
     /// What it is until the user sets it.

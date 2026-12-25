@@ -3,7 +3,7 @@
 
 use crate::{
     ActionDeclaration, ActionGroupDeclaration, ActionRelevance, AutomationDeclaration, CellValueType, CollectionDeclaration,
-    DocumentKindDeclaration, FactSheetDeclaration, ObservableId, OperationDeclaration, PhraseDeclaration, PlatformSet, QuestionDeclaration,
+    DocumentKindDeclaration, FactSheetDeclaration, MessageDeclaration, ObservableId, OperationDeclaration, PhraseDeclaration, PlatformSet, QuestionDeclaration,
     SceneDeclaration, SettingsDeclaration,
 };
 
@@ -37,8 +37,10 @@ pub struct AppDefinition {
     pub component: &'static str,
     /// What the app says about itself.
     pub identity: AppIdentityDeclaration,
-    /// Every wording the app uses.
+    /// What everything is called.
     pub phrases: &'static [PhraseDeclaration],
+    /// What the user is told, in whole sentences (0015 D2).
+    pub messages: &'static [MessageDeclaration],
     /// The small run-time state the interface follows.
     pub observables: &'static [ObservableDeclaration],
     /// The kinds of document the app works on.

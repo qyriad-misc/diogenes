@@ -14,7 +14,7 @@
 use diogenes_ui_hints::{CollectionShape, ColumnStanding, DetailSubject, QuestionChoiceRole, StandardActionRole};
 
 use crate::{
-    ActionAvailability, ActionDeclaration, ActionEffect, ActionGroupDeclaration, ActionGroupId, ActionId, ActionNaming, ActionRelevance, AppDefinition, AutomationClassDeclaration, AutomationPropertySource, AutomationSubject, BrowserSceneDeclaration, CellValueType, ChoiceDeclaration, CollectionDeclaration, CollectionId, CollectionPart, ColumnClaim, ColumnId, ColumnSort, ConstantTaken, DeclaredName, DeclaredWithin, DefinitionHolder, DefinitionProblem, DefinitionSite, DetailPart, DocumentKindDeclaration, DocumentKindId, DragOutDeclaration, DropInDeclaration, FactId, FactSheetDeclaration, FactSheetId, NounPhrase, Observable, ObservableDeclaration, ObservableId, ObservableSource, ObservableValueType, OperationDeclaration, OperationId, OperationRuns, OperationScripting, OperationTarget, ParamBinding, ParamBindingEntry, ParamConstant, ParamDeclaration, ParamDefault, ParamId, ParamType, PartId, PhraseBreach, PhraseDeclaration, PhraseKey, PhraseStyle, PlatformSet, Presentable, QuestionDeclaration, SceneDeclaration, SceneId, SettingDeclaration, SettingId, SettingType, SettingsPageDeclaration, SuppliedValue, TextRule, WireIdFamily,
+    ActionAvailability, ActionDeclaration, ActionEffect, ActionGroupDeclaration, ActionGroupId, ActionId, ActionNaming, ActionRelevance, AppDefinition, AutomationClassDeclaration, AutomationPropertySource, AutomationSubject, BrowserSceneDeclaration, CellValueType, ChoiceDeclaration, CollectionDeclaration, CollectionId, CollectionPart, ColumnClaim, ColumnId, ColumnSort, ConstantTaken, DeclaredName, DeclaredWithin, DefinitionHolder, DefinitionProblem, DefinitionSite, DetailPart, DocumentKindDeclaration, DocumentKindId, DragOutDeclaration, DropInDeclaration, FactId, FactSheetDeclaration, FactSheetId, MessageBreach, MessageDeclaration, MessageKey, NounPhrase, Observable, ObservableDeclaration, ObservableId, ObservableSource, ObservableValueType, OperationDeclaration, OperationId, OperationRuns, OperationScripting, OperationTarget, ParamBinding, ParamBindingEntry, ParamConstant, ParamDeclaration, ParamDefault, ParamId, ParamType, PartId, PhraseBreach, PhraseDeclaration, PhraseKey, PhraseStyle, PlatformSet, Presentable, QuestionDeclaration, SceneDeclaration, SceneId, SettingDeclaration, SettingId, SettingType, SettingsPageDeclaration, SuppliedValue, TextRule, WireIdFamily,
 };
 
 impl AppDefinition {
@@ -158,6 +158,7 @@ impl ProblemSearch<'_> {
         self.check_ids_unique_and_well_spelt();
 
         for_each!(phrase in definition.phrases => { self.check_phrase(phrase); });
+        for_each!(message in definition.messages => { self.check_message(message); });
         for_each!(document in definition.documents => {
             let name = declared(WireIdFamily::DocumentKind, document.id.0);
             offered!(self on document.offered_on => {
@@ -211,6 +212,7 @@ impl ProblemSearch<'_> {
         let definition = self.definition;
 
         check_ids!(self, Phrase, DeclaredWithin::Definition, definition.phrases, phrase => phrase.key.0);
+        check_ids!(self, Message, DeclaredWithin::Definition, definition.messages, message => message.key.0);
         check_ids!(self, Observable, DeclaredWithin::Definition, definition.observables, observable => observable.id.0);
         check_ids!(self, DocumentKind, DeclaredWithin::Definition, definition.documents, document => document.id.0);
         check_ids!(self, Collection, DeclaredWithin::Definition, definition.collections, collection => collection.id.0);
@@ -311,14 +313,42 @@ impl ProblemSearch<'_> {
         self.report(DefinitionProblem::UnresolvedReference { to, from });
     }
 
+    /// A phrase used as anything but a question's heading.
     const fn phrase_resolves(&mut self, key: PhraseKey, from: DefinitionSite) {
+        if let Some(phrase) = self.heading_resolves(key, from)
+            && (ends_in_question_mark(phrase.title_style) || ends_in_question_mark(phrase.sentence_style))
+        {
+            self.report(DefinitionProblem::QuestionUsedAsLabel { phrase: key, from });
+        }
+    }
+
+    const fn heading_resolves(&mut self, key: PhraseKey, from: DefinitionSite) -> Option<&'static PhraseDeclaration> {
+        let name = declared(WireIdFamily::Phrase, key.0);
         for_each!(phrase in self.definition.phrases => {
             if same(phrase.key.0, key.0) {
-                self.exists_where_needed(phrase.offered_on, declared(WireIdFamily::Phrase, key.0), from);
+                self.exists_where_needed(phrase.offered_on, name, from);
+                return Some(phrase);
+            }
+        });
+        self.unresolved(name, from);
+        None
+    }
+
+    const fn message_resolves(&mut self, key: MessageKey, from: DefinitionSite) {
+        let name = declared(WireIdFamily::Message, key.0);
+        for_each!(message in self.definition.messages => {
+            if same(message.key.0, key.0) {
+                self.exists_where_needed(message.offered_on, name, from);
                 return;
             }
         });
-        self.unresolved(declared(WireIdFamily::Phrase, key.0), from);
+        self.unresolved(name, from);
+    }
+
+    const fn optional_message_resolves(&mut self, key: Option<MessageKey>, from: DefinitionSite) {
+        if let Some(key) = key {
+            self.message_resolves(key, from);
+        }
     }
 
     const fn optional_phrase_resolves(&mut self, key: Option<PhraseKey>, from: DefinitionSite) {
@@ -479,6 +509,23 @@ impl ProblemSearch<'_> {
     const fn check_phrase(&mut self, phrase: &PhraseDeclaration) {
         self.check_phrase_style(phrase.key, PhraseStyle::Title, phrase.title_style);
         self.check_phrase_style(phrase.key, PhraseStyle::Sentence, phrase.sentence_style);
+
+        let style = match (ends_in_question_mark(phrase.title_style), ends_in_question_mark(phrase.sentence_style)) {
+            (true, false) => PhraseStyle::Title,
+            (false, true) => PhraseStyle::Sentence,
+            (true, true) | (false, false) => return,
+        };
+        self.report(DefinitionProblem::PhraseBreach { phrase: phrase.key, style, breach: PhraseBreach::QuestionInOneCasing });
+    }
+
+    /// 0015 D2.
+    const fn check_message(&mut self, message: &MessageDeclaration) {
+        let breach = match message.text.as_bytes() {
+            [] => MessageBreach::NotWritten,
+            [.., b'.' | b'!' | b'?'] => return,
+            _ => MessageBreach::LastSentenceOpen,
+        };
+        self.report(DefinitionProblem::MessageBreach { message: message.key, breach });
     }
 
     /// 0002 D8.1.
@@ -766,7 +813,7 @@ impl ProblemSearch<'_> {
             offered!(self on placeholder.offered_on => {
                 self.flag_resolves(placeholder.shown_when, at(part, "shown_when"));
                 self.phrase_resolves(placeholder.heading, at(part, "heading"));
-                self.optional_phrase_resolves(placeholder.explanation, at(part, "explanation"));
+                self.optional_message_resolves(placeholder.explanation, at(part, "explanation"));
                 self.optional_action_resolves(placeholder.way_out, at(part, "way_out"));
             });
         });
@@ -774,7 +821,7 @@ impl ProblemSearch<'_> {
             let part = declared(WireIdFamily::Part, notice.id.0);
             offered!(self on notice.offered_on => {
                 self.flag_resolves(notice.shown_when, at(part, "shown_when"));
-                self.phrase_resolves(notice.message, at(part, "message"));
+                self.message_resolves(notice.message, at(part, "message"));
                 self.optional_action_resolves(notice.remedy, at(part, "remedy"));
             });
         });
@@ -837,8 +884,8 @@ impl ProblemSearch<'_> {
 
     const fn check_question(&mut self, question: &QuestionDeclaration) {
         let name = declared(WireIdFamily::Question, question.id.0);
-        self.phrase_resolves(question.heading, at(name, "heading"));
-        self.optional_phrase_resolves(question.body, at(name, "body"));
+        self.heading_resolves(question.heading, at(name, "heading"));
+        self.optional_message_resolves(question.body, at(name, "body"));
 
         let mut dismissal_resolves = false;
         for_each!(choice in question.choices => {
@@ -875,7 +922,7 @@ impl ProblemSearch<'_> {
     const fn check_setting(&mut self, setting: &SettingDeclaration) {
         let name = declared(WireIdFamily::Setting, setting.id.0);
         self.phrase_resolves(setting.label, at(name, "label"));
-        self.optional_phrase_resolves(setting.explanation, at(name, "explanation"));
+        self.optional_message_resolves(setting.explanation, at(name, "explanation"));
 
         // A setting's types are a parameter's, but for the folder, whose only
         // constant is "none chosen yet".
@@ -1174,7 +1221,11 @@ const fn has_ellipsis(text: &str) -> bool {
 }
 
 const fn ends_in_punctuation(text: &str) -> bool {
-    matches!(text.as_bytes(), [.., b'.' | b',' | b':' | b';' | b'!' | b'?'])
+    matches!(text.as_bytes(), [.., b'.' | b',' | b':' | b';' | b'!'])
+}
+
+const fn ends_in_question_mark(text: &str) -> bool {
+    matches!(text.as_bytes(), [.., b'?'])
 }
 
 /// A `&` or `_` directly before a letter or digit, outside an argument's

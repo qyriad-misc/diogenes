@@ -7,6 +7,7 @@ pub const EMPTY: AppDefinition = AppDefinition {
     component: "empty",
     identity: AppIdentityDeclaration::new("org.example.Empty"),
     phrases: &[],
+    messages: &[],
     observables: &[],
     documents: &[],
     collections: &[],

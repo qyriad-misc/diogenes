@@ -3,7 +3,7 @@
 use diogenes_ui_hints::{DetailSubject, SemanticIcon};
 
 use crate::{
-    ActionId, ActionRelevance, CollectionId, DocumentKindId, FactSheetId, Observable, ObservableId, OperationId, ParamId, PartId, PhraseKey,
+    ActionId, ActionRelevance, CollectionId, DocumentKindId, FactSheetId, MessageKey, Observable, ObservableId, OperationId, ParamId, PartId, PhraseKey,
     PlatformSet, SceneId,
 };
 
@@ -269,7 +269,7 @@ pub struct PlaceholderPart {
     /// What is missing.
     pub heading: PhraseKey,
     /// What that means, or what to do, where the heading does not say it.
-    pub explanation: Option<PhraseKey>,
+    pub explanation: Option<MessageKey>,
     /// What its picture should make a user think of.
     pub icon: SemanticIcon,
     /// The one action that gets the user out of here. This is where an action
@@ -304,7 +304,7 @@ pub struct NoticePart {
     /// While the condition lasts.
     pub shown_when: Observable<bool>,
     /// What the condition is.
-    pub message: PhraseKey,
+    pub message: MessageKey,
     /// The one action that would end it, if there is one (0002 D4.1).
     pub remedy: Option<ActionId>,
     /// Where the part exists at all (0001 D1.3).
@@ -318,7 +318,7 @@ impl NoticePart {
         Self {
             id,
             shown_when: Observable::new(ObservableId::UNSTATED),
-            message: PhraseKey::UNSTATED,
+            message: MessageKey::UNSTATED,
             remedy: None,
             offered_on: PlatformSet::ALL,
         }

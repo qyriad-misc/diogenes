@@ -104,9 +104,14 @@ wire_id_families! {
     /// ([`ObservableDeclaration`](crate::ObservableDeclaration)). The erased
     /// id under [`Observable<T>`].
     ObservableId = Observable, "observable";
-    /// Names a piece of wording ([`PhraseDeclaration`](crate::PhraseDeclaration)).
-    /// Everything a user reads is referred to by one of these.
+    /// Names what something is called
+    /// ([`PhraseDeclaration`](crate::PhraseDeclaration)): every label, title and
+    /// heading is referred to by one of these.
     PhraseKey = Phrase, "phrase";
+    /// Names something the user is told, in whole sentences
+    /// ([`MessageDeclaration`](crate::MessageDeclaration)). A family of its own,
+    /// so that a sentence cannot be put where a label goes (0015 D2).
+    MessageKey = Message, "message";
 }
 
 /// Declares a typed handle over an erased id. `T` appears in no bound: a

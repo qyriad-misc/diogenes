@@ -123,6 +123,7 @@ fn a_duplicate_id_in_every_family() {
     let toy = HERBARIUM_APP;
     let cases = [
         (AppDefinition { phrases: twice(toy.phrases), ..toy }, "phrase `herbarium`"),
+        (AppDefinition { messages: twice(toy.messages), ..toy }, "message `nothing-open`"),
         (AppDefinition { observables: twice(toy.observables), ..toy }, "observable `nothing-open`"),
         (AppDefinition { documents: twice(toy.documents), ..toy }, "document kind `herbarium`"),
         (AppDefinition { operations: twice(toy.operations), ..toy }, "operation `open`"),
@@ -440,13 +441,13 @@ fn a_dangling_reference_from_every_field_of_scenes() {
     };
     assert_dangles(placeholder(|part| part.shown_when = NOWHERE), "`shown_when` of scene part `nothing-open`", "observable `missing`");
     assert_dangles(placeholder(|part| part.heading = PhraseKey("missing")), "`heading` of scene part `nothing-open`", "phrase `missing`");
-    assert_dangles(placeholder(|part| part.explanation = Some(PhraseKey("missing"))), "`explanation` of scene part `nothing-open`", "phrase `missing`");
+    assert_dangles(placeholder(|part| part.explanation = Some(MessageKey("missing"))), "`explanation` of scene part `nothing-open`", "message `missing`");
     assert_dangles(placeholder(|part| part.way_out = Some(ActionId("missing"))), "`way_out` of scene part `nothing-open`", "action `missing`");
 
     let notice =
         |change: fn(&mut NoticePart)| with_browser(|browser| browser.notices = changed(browser.notices, |parts| change(&mut parts[0])));
     assert_dangles(notice(|part| part.shown_when = NOWHERE), "`shown_when` of scene part `locked`", "observable `missing`");
-    assert_dangles(notice(|part| part.message = PhraseKey("missing")), "`message` of scene part `locked`", "phrase `missing`");
+    assert_dangles(notice(|part| part.message = MessageKey("missing")), "`message` of scene part `locked`", "message `missing`");
     assert_dangles(notice(|part| part.remedy = Some(ActionId("missing"))), "`remedy` of scene part `locked`", "action `missing`");
 
     let region = |change: fn(&mut HandWrittenPart)| {
@@ -477,7 +478,7 @@ fn a_dangling_reference_from_every_field_of_questions_settings_and_automation() 
     let missing = PhraseKey("missing");
 
     assert_dangles(with_question(|question| question.heading = missing), "`heading` of question `unknown-species`", "phrase `missing`");
-    assert_dangles(with_question(|question| question.body = Some(missing)), "`body` of question `unknown-species`", "phrase `missing`");
+    assert_dangles(with_question(|question| question.body = Some(MessageKey("missing"))), "`body` of question `unknown-species`", "message `missing`");
     assert_dangles(
         with_question(|question| question.choices = changed(question.choices, |choices| choices[0].label = missing)),
         "`label` of choice `keep-as-unknown` of question `unknown-species`",
@@ -497,9 +498,9 @@ fn a_dangling_reference_from_every_field_of_questions_settings_and_automation() 
     );
     assert_dangles(with_setting(0, 1, |notes| notes.label = missing), "`label` of setting `export-with-notes`", "phrase `missing`");
     assert_dangles(
-        with_setting(0, 1, |notes| notes.explanation = Some(missing)),
+        with_setting(0, 1, |notes| notes.explanation = Some(MessageKey("missing"))),
         "`explanation` of setting `export-with-notes`",
-        "phrase `missing`",
+        "message `missing`",
     );
     assert_dangles(
         with_setting(1, 0, |content| {
@@ -964,7 +965,7 @@ fn a_phrase_that_carries_what_a_platform_adds() {
     assert_eq!(breaches("&Export"), [PhraseBreach::MnemonicMarker]);
     assert_eq!(breaches("E_xport"), [PhraseBreach::MnemonicMarker]);
     assert_eq!(breaches("&Export…"), [PhraseBreach::Ellipsis, PhraseBreach::MnemonicMarker]);
-    for ending in ["Done.", "Name:", "Drop them?", "Done!", "First,", "First;"] {
+    for ending in ["Done.", "Name:", "Done!", "First,", "First;"] {
         assert_eq!(breaches(ending), [PhraseBreach::TrailingPunctuation], "{ending}");
     }
 
@@ -994,9 +995,51 @@ fn a_phrase_breach_says_which_casing_and_what_to_do() {
     );
     assert_only_problem(
         phrase("Export All", "Export all."),
-        "the `sentence_style` of phrase `export-all` ends in punctuation. Remove it: whether a label or sentence ends in any is the \
-         platform's convention.",
+        "the `sentence_style` of phrase `export-all` ends in punctuation. A phrase is what something is called: remove it, or, if this is \
+         a sentence the user is told, declare it in `AppDefinition::messages`.",
     );
+}
+
+/// 0015 D2: the toy's question has a heading with a question mark, which is
+/// fine there and nowhere else.
+#[test]
+fn a_question_mark_anywhere_but_in_a_questions_heading() {
+    let heading = with_question(|_| {}).questions[0].heading;
+    assert_only_problem(
+        with_question(|question| question.choices = changed(question.choices, |choices| choices[0].label = heading)),
+        "the `label` of choice `keep-as-unknown` of question `unknown-species` is phrase `keep-unknown-species`, which ends in a question \
+         mark. Only the `heading` of a question may: remove the mark, or name a phrase without one.",
+    );
+    assert_only_problem(
+        with_phrase(PhraseDeclaration {
+            title_style: "Keep Them?",
+            sentence_style: "Keep them",
+            ..PhraseDeclaration::new(PhraseKey("keep-them"))
+        }),
+        "the `title_style` of phrase `keep-them` ends in a question mark, and the other casing does not. Write it in both: it is part of \
+         the question, not of the style.",
+    );
+}
+
+#[test]
+fn a_message_that_is_not_whole_sentences() {
+    let with_message = |text| AppDefinition {
+        messages: changed(HERBARIUM_APP.messages, |messages| {
+            messages.push(MessageDeclaration { text, ..MessageDeclaration::new(MessageKey("under-test")) });
+        }),
+        ..HERBARIUM_APP
+    };
+    assert_only_problem(with_message(""), "message `under-test` is empty. Write its `text`, in whole sentences.");
+    for open in ["It is locked", "Working…", "It is locked:"] {
+        assert_only_problem(
+            with_message(open),
+            "message `under-test` does not end in `.`, `!` or `?`. Write every sentence out, its full stop included: a platform that shows \
+             none there leaves it out.",
+        );
+    }
+    for whole in ["It is locked.", "Ferns & mosses only. Is that all?", "{herbarium} is locked!"] {
+        assert_eq!(with_message(whole).problems().count(), 0, "{whole}");
+    }
 }
 
 /// The check at compile time is the same check with the same words.
