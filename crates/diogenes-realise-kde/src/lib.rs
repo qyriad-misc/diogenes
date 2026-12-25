@@ -11,9 +11,11 @@
 //! (0004 D2.3), so that every Qt object the realiser holds is held under the
 //! toolkit crate's ownership and threading rules (0004 D3).
 //!
-//! Nothing is implemented here yet: roadmap package M1.N, M1.O
-//! (`docs/roadmap.md`).
+//! [`collection`] shows a collection of a document; the shell around it is roadmap
+//! package M1.N's (`docs/roadmap.md`).
 
 // Empty when built for another OS, so that a whole-workspace check is clean
 // on any host (0009 D4.5).
 #![cfg(target_os = "linux")]
+
+pub mod collection;

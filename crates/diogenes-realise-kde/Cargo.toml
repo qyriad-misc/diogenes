@@ -26,3 +26,12 @@ diogenes-kde-toolkit = { workspace = true }
 # (0009 D4.5) and must build there with nothing installed. `cargo xtask layout
 # --check` holds it to that.
 [target.'cfg(target_os = "linux")'.dependencies]
+
+# One process, one QApplication, on the main thread: what Rust's test harness
+# does not give a test.
+[[test]]
+name = "collection"
+harness = false
+
+[[example]]
+name = "kde-collection-at-scale"
