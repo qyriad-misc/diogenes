@@ -909,3 +909,16 @@ Appended after 0010 (the GNOME frontend) was decided. Numbering continues.
     collection's context menu, both performing the declared operation. The "Copy" is a
     catalog node of the plan; the app still declares no `Copy` action, and a ruling on the
     clipboard (0015 Deferred 5) replaces it (0010 D5, D5.9).
+
+### 2026-12-25: by 0017
+
+Appended after 0017 (gaps in the store's contract) was decided. Numbering continues.
+
+23. **D7.2, "the operation is `Destructive`"** is read by the store from
+    `OperationDeclaration::is_destructive` (0017 item 3).
+24. **D3, `Presents` and `RoleDefined`.** The store checks the action and passes it to the
+    platform as `StorePlatformRequest::CarryOut`; the plan's node says what is done
+    (0017 item 4).
+25. **D5.6, `Intent::LocationRequested`** also carries `document: DocumentId` (0017 item 1).
+26. **D1, "fact values are 0003 small state".** Who gives them, and of which document, waits
+    for a motion; until then no detail part is declared (0017 items 2, 4).

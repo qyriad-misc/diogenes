@@ -193,7 +193,8 @@ toolkit (0009 D8).
 3. **Realised action.** `realise_kde(&KDE_PLAN, &ARCHIVER, store)` creates a
    `QAction` in the window's own `KActionCollection`; `setupGUI` places it
    from the `.rc`. `QAction::setEnabled` follows `StoreTurn::changed`
-   (0004 D1.2–D1.3, D5.1; 0003 D7.1).
+   (0004 D1.2–D1.3, D5.1; 0003 D7.1). One value per observable, whatever the
+   number of documents, is provisional (0017 item 2).
 4. **Intent.** `triggered` calls
    `StoreHandle::dispatch(Intent::ActionInvoked { action, context })`
    (0004 D5.1; 0003 D3, D4.2).
@@ -207,6 +208,9 @@ toolkit (0009 D8).
    `StoreUpdateScope::start_job(JobWork)`, which assigns the `JobId` and
    pushes `Effect::StartJob(JobRequest)` holding a `SelectionRef`; the arm
    returns `OperationOutcome::AwaitsJob` (0002 D7.2; 0011 D2–D5; 0001 A4).
+   An action that shows something (About) or has a role's own effect (Quit)
+   comes back in the turn instead, as a `StorePlatformRequest`, and the realiser
+   does what its plan says (0017 item 4).
 6. **Job request.** The `EffectExecutor`, off the UI thread, resolves the
    `SelectionRef` through the `EntryTable` to `EntryRef`s in an
    `EntrySelection`, fills `JobSpec.backend` with `BackendChoice::Pinned
@@ -416,8 +420,8 @@ other documents cite these ids.
 | G1 | the GNOME frontend. New against the provisional choice: drag-out is offered | 0010 |
 
 Gaps found while writing the archive and job data are settled by 0014, in the
-vocabulary by 0015, and in the archive traits by 0016; the records they change
-have amendments.
+vocabulary by 0015, in the archive traits by 0016, and in the store's contract
+by 0017; the records they change have amendments.
 
 ## Unresolved conflicts
 
@@ -519,3 +523,6 @@ The deferred items that most threaten the design, with what settles each.
 20. **Which facts about an archive are known when it is opened.** All of them, as
     ruled, which costs a compressed tar a full decode in every job (0016 Deferred 1).
     A candidate for a litigated motion, wanted before M6.A.
+21. **Which document an observable or a fact is about** when several are open. Needs a
+    litigated motion (0017, "Motion A"), before M2.H for observables and M3.C for facts.
+    Until then: one value, derived from the only open document; no detail part.

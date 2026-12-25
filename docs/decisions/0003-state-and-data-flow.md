@@ -785,3 +785,21 @@ Appended after 0010 (the GNOME frontend) was decided. Numbering continues.
 34. **D3, `Message`** gains `DocumentReach { document: DocumentId, reach: DocumentReach }`.
     The type `DocumentReach` is this crate's: `FolderReachable` or `SingleFileGrant` (0010
     D7.3, "Consequences").
+
+### 2026-12-25: by 0017
+
+Appended after 0017 (gaps in the store's contract) was decided. Numbering continues.
+
+35. **D3, D4, D5, what names a collection** also names its document: `SortRequested`,
+    `FilterEdited`, `SelectionEdited`, `ExpansionChanged`, `LocationRequested`,
+    `SnapshotDerived`, `CollectionTransition`, and each element of
+    `StoreTurn::selections_set_by_store` (0017 item 1).
+36. **D4, `StoreTurn`** gains `platform_requests` (0017 item 4).
+37. **D7.1, observables.** One value for each key, provisionally; which document one is about
+    waits for a motion (0017 item 2).
+38. **D3, "moves the batch into `Ingest { document, batch }`".** `Ingest` carries a
+    `DerivationBasis` and the listing job; so, but for the job, do the other requests
+    (0017 item 6).
+39. **D2.5, "naming the input (its `Debug`)"** is the input's name (0017 item 8).
+40. **D8.2, when a remote caller is answered:** after the input's effects and publications
+    (0017 item 8).

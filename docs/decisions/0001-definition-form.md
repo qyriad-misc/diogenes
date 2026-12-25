@@ -688,3 +688,12 @@ Appended after 0010 (the GNOME frontend) was decided. Numbering continues.
 24. **D4.5 and "Consequences", GNOME frontend.** What is looked for before `gio::Settings`
     is constructed is the schema itself. If it is missing the app runs on the definition's
     defaults, refuses writes and says what to reinstall (0010 D6.1).
+
+### 2026-12-25: by 0017
+
+Appended after 0017 (gaps in the store's contract) was decided. It changes nothing ruled here.
+
+- **D1.3, `offered_on`** is also checked at run time, by the store, which is told its
+  platform (0017 item 5).
+- **D4.4, the hint types.** The store reads the one hint it needs at run time through
+  `OperationDeclaration::is_destructive`, not by naming a hint (0017 item 3).

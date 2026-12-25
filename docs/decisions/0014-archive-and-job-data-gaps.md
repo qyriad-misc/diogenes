@@ -270,3 +270,9 @@ heading was changed.
    writing to the same report (0016 item 2).
 2. **"Consequences", M0.3c, "a trait method that returns `BackendRefusal`".** Those that open or
    create return `BackendAttemptError`, which needs no `Box` either (0016 item 1).
+
+### 2026-12-25: by 0017
+
+Appended after 0017 (gaps in the store's contract) was decided.
+
+- **Item 6, `backend_rule_platform`.** Its argument is `StoreView::platform` (0017 item 5).

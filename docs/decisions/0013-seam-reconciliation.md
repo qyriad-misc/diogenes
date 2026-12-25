@@ -429,3 +429,10 @@ Appended after 0010 (the GNOME frontend) was decided.
 1. **C9, `RequestOrigin`** gains `Clipboard`, `Attended` (0010 D5.4, "Consequences").
 2. **"The `OpenDisposition` policy", the table.** `Clipboard` is in the last row, with
    `DragAndDrop`: `Browse`, `PlainOpen` (0010 "Consequences").
+
+### 2026-12-25: by 0017
+
+Appended after 0017 (gaps in the store's contract) was decided. Numbering continues.
+
+3. **"The `OpenDisposition` policy", "`Browse` (bring it forward)".** The platform is told by
+   `StorePlatformRequest::BringForward` (0017 item 4).

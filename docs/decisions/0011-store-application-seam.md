@@ -624,3 +624,19 @@ Appended after 0010 (the GNOME frontend) was decided. Numbering continues.
 13. **"Status", "there is no Decision 0010 yet".** There is; it changes nothing ruled here.
 14. **D3, a remote caller's `PendingOutcome` (G3)** must be `Send` and must reveal the
     `JobId` once a job has started (0010 "Consequences"). What `wait` returns is unchanged.
+
+### 2026-12-25: by 0017
+
+Appended after 0017 (gaps in the store's contract) was decided. Numbering continues.
+
+15. **D1, `StoreState::new(definition, platform, instance)`** (0017 item 5).
+16. **D6, `Store::new`** takes a `StoreInbox`, which holds the waker. **D3,
+    `OperationArguments`** also holds its operation and has `entries_or_all`. **D7.2,
+    `calls`** is a type that compares with a list (0017 item 8).
+17. **D3, "every declared parameter is present".** Every one offered on this platform
+    (0017 item 5).
+18. **D4.1d, "if the operation is `Destructive`"**: `is_destructive()` (0017 item 3).
+    **D4.6, `Presents` and `RoleDefined`** are the library's, by way of
+    `StorePlatformRequest::CarryOut` (0017 item 4).
+19. **D2, `derive_observables`, and D5, `StoreView::get`** know no document, provisionally;
+    `StoreView::only_document` is what an app derives from meanwhile (0017 item 2).
