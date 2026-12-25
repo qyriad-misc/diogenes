@@ -15,9 +15,9 @@ use diogenes_ui_model::{
 use super::{CountingWaker, RecordingExecutor, RecordingSink, entry_records};
 use crate::collection::{CollectionPresenter, EntryFact, EntryListing, EntryPresentation, carried_over};
 use crate::job::JobId;
-use crate::store::{MeasuredUpdate, StoreThreadClock, StoreThreadShare, StoreThreadTimes};
+use crate::store::{MeasuredUpdate, MeasuredUpdates, StoreThreadClock, StoreThreadShare, StoreThreadTimes};
 use crate::{
-    ActionContext, AppState, ApplicationShare, DerivationBasis, DerivationRequest, DocumentId, DocumentLocation, Effect, Intent, JobWorkEntries,
+    ActionContext, AppState, ApplicationShare, DerivationBasis, DerivationRequest, DocumentId, DocumentLocation, DocumentReach, Effect, Intent, JobWorkEntries,
     JobWorkKind, Message, ParamValue, PromptAnswer, PromptQuestion, RequestOrigin, RowRanges, SelectionEdit, SnapshotGeneration, SnapshotRow,
     SortSpec, Store, StoreApplication, StoreDiagnostic, StoreHandle, StoreInbox, StoreInstanceNonce, StoreState, StoreTuning,
 };
@@ -121,27 +121,102 @@ pub fn run_scale_session<A: StoreApplication>(definition: &'static AppDefinition
 
     session.store.with(|store| {
         let measured = store.measured();
-        let (over, excused): (Vec<_>, Vec<_>) = measured.over_budget.iter().partition(|update| update.its_own() > budget);
-        let over: Vec<_> = over
-            .into_iter()
-            .map(|&MeasuredUpdate { input, took, taken_away, waits, application }| {
-                let said = StoreDiagnostic::UpdateOverBudget { input, took, application, budget };
-                format!("{said} (for {taken_away:?} of it the machine ran something else, which is not counted; it stopped {waits} times to wait for something, such as a lock)")
-            })
-            .collect();
-        assert!(over.is_empty(), "over the budget of {budget:?} with {ENTRIES} entries:\n{}", over.join("\n"));
-        let slowest = measured.slowest.unwrap_or_else(|| unreachable!("a session has updates"));
+        let (slowest, excused) = none_over_budget(measured, budget, &format!("{ENTRIES} entries"));
         ScaleSessionReport {
             slowest: slowest.input,
             took: slowest.its_own(),
             taken_away: slowest.taken_away,
             application: slowest.application,
             updates: measured.updates,
-            excused: excused.len(),
+            excused,
             knows_what_is_taken_away: session.knows_what_is_taken_away,
             table_bytes_per_entry: bytes.0,
             snapshot_bytes_per_entry: bytes.1,
         }
+    })
+}
+
+/// The slowest, and how many went over the budget by the clock on the wall alone.
+///
+/// # Panics
+///
+/// If any went over by its own doing, with every one that did.
+fn none_over_budget(measured: &MeasuredUpdates, budget: Duration, with: &str) -> (MeasuredUpdate, usize) {
+    let (over, excused): (Vec<_>, Vec<_>) = measured.over_budget.iter().partition(|update| update.its_own() > budget);
+    let over: Vec<_> = over
+        .into_iter()
+        .map(|&MeasuredUpdate { input, took, taken_away, waits, application }| {
+            let said = StoreDiagnostic::UpdateOverBudget { input, took, application, budget };
+            format!("{said} (for {taken_away:?} of it the machine ran something else, which is not counted; it stopped {waits} times to wait for something, such as a lock)")
+        })
+        .collect();
+    assert!(over.is_empty(), "over the budget of {budget:?} with {with}:\n{}", over.join("\n"));
+    (measured.slowest.unwrap_or_else(|| unreachable!("a session has updates")), excused.len())
+}
+
+/// What a session of many documents measured. No ruling fixes this shape.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ManyDocumentsReport {
+    /// How long the slowest `update` took, without what the machine took away.
+    pub took: Duration,
+    /// How much of that was the application's.
+    pub application: ApplicationShare,
+    /// How many there were, those that opened the documents included.
+    pub updates: u64,
+    /// As in [`ScaleSessionReport::excused`].
+    pub excused: usize,
+    /// As in [`ScaleSessionReport::knows_what_is_taken_away`].
+    pub knows_what_is_taken_away: bool,
+}
+
+/// Opens `documents` documents, one input each, and then dispatches `inputs` more that are about
+/// the first of them (0025 item 2, "Cost"). What is measured is what every input costs because
+/// all the documents are restated, so what `application` derives is the point.
+///
+/// What counts against the budget is what counts in [`run_scale_session`]. Put the test in a test
+/// binary of its own.
+///
+/// # Panics
+///
+/// If an `update` is over budget, with every one that was.
+pub fn run_many_documents_session<A: StoreApplication>(
+    definition: &'static AppDefinition,
+    application: A,
+    tuning: StoreTuning,
+    documents: usize,
+    inputs: usize,
+) -> ManyDocumentsReport {
+    let tuning = StoreTuning { diagnostics_kept: 100_000, ..tuning };
+    let budget = tuning.update_budget;
+    let state = AppState { store: StoreState::new(definition, Platform::Gnome, StoreInstanceNonce(0)), application };
+    let inbox = StoreInbox::new(Arc::new(CountingWaker::default()));
+    let mut store = Store::new(state, Box::new(RecordingExecutor::default()), inbox, tuning);
+    let knows_what_is_taken_away = the_thread_clock_is_prompt();
+    if knows_what_is_taken_away {
+        store.measure_what_is_taken_away(StoreThreadClock { start: thread_times, share: thread_share });
+    }
+    let store = StoreHandle::new(store);
+
+    for document in 0..documents {
+        let locations = vec![DocumentLocation::File(format!("/{document}.zip").into())];
+        store.dispatch(Intent::OpenRequested { locations, origin: RequestOrigin::FileManager, beside: None });
+    }
+    let first = store.with(|store| {
+        assert_eq!(store.view().documents().count(), documents, "the application's policy shows what is opened");
+        store.view().documents().next()
+    });
+    let document = first.expect("a session of many documents has one");
+    for input in 0..inputs {
+        // The least there is to do, so that what is measured is the rest.
+        let reach = if input % 2 == 0 { DocumentReach::SingleFileGrant } else { DocumentReach::FolderReachable };
+        store.inbox().post(Message::DocumentReach { document, reach });
+        store.run_turn(&mut RecordingSink::default());
+    }
+
+    store.with(|store| {
+        let measured = store.measured();
+        let (slowest, excused) = none_over_budget(measured, budget, &format!("{documents} documents"));
+        ManyDocumentsReport { took: slowest.its_own(), application: slowest.application, updates: measured.updates, excused, knows_what_is_taken_away }
     })
 }
 
