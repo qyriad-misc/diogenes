@@ -1,0 +1,482 @@
+//! What holds for every KDE plan, whoever's app it is and whatever the rules and
+//! overrides were (0001 D3.6; 0002 D10.4).
+
+use std::fmt;
+
+use diogenes_plan::kde::{
+    KdeActionMaker, KdeActionName, KdeBeforeConsequence, KdeCatalogActionMaker, KdeFormRow, KdeGatheringDialog, KdeHamburgerMenuItem, KdeMenuItem,
+    KdeMenuPlan, KdeMessageBoxAnswer, KdeMessageBoxPlan, KdeMessageBoxPosition, KdePartRealisation, KdePlan, KdeStandardAction, KdeToolBarItem,
+    KdeWindowFrame, KdeXmlGuiPlan,
+};
+use diogenes_ui_hints::QuestionChoiceRole;
+use diogenes_ui_model::{
+    ActionDeclaration, ActionEffect, ActionId, ActionRelevance, AppDefinition, OperationDeclaration, OperationRuns, OperationScripting, ParamBinding,
+    ParamDefault, ParamId, PartId, SceneDeclaration,
+};
+
+use crate::resolve::is_offered;
+use crate::rules::{KdeIdiomRules, standard_action_name};
+
+/// Something every plan has to satisfy and this one does not.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KdeConformanceFailure {
+    /// Which property: "C2", as `docs/decisions/0002-abstraction-vocabulary.md`
+    /// D10.4 counts them, or "KDE" for what only a KDE plan can get wrong.
+    pub property: &'static str,
+    /// What is wrong with what.
+    pub problem: String,
+}
+
+impl fmt::Display for KdeConformanceFailure {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}: {}", self.property, self.problem)
+    }
+}
+
+/// Everything about `plan` that no KDE plan of `definition` may have. Empty when
+/// all is well.
+///
+/// C5, that every override applied and changed something, is not here: it is what
+/// `resolve_kde`'s diagnostics say. C6 and half of C7 are about the definition;
+/// they are here because what they protect against is an action that no plan can
+/// offer.
+pub fn kde_conformance(plan: &KdePlan, definition: &AppDefinition) -> Vec<KdeConformanceFailure> {
+    let mut check = Check { plan, definition, failures: Vec::new() };
+    check.c1_everything_named_is_offered();
+    check.c2_every_action_can_be_reached_by_keyboard();
+    check.c3_the_tool_bar_is_never_the_only_way();
+    check.c4_nothing_destructive_is_a_default();
+    check.c6_every_action_is_relevant_somewhere();
+    check.c7_every_parameter_has_a_value();
+    check.c8_every_destructive_action_has_a_consequence();
+    check.c9_every_verb_is_scripted_or_says_why_not();
+    check.c10_every_part_has_a_node();
+    check.c11_every_job_shows_somewhere();
+    check.c12_every_question_can_be_answered();
+    check.kde_no_name_and_no_key_is_given_twice();
+    check.kde_nothing_is_placed_twice();
+    check.kde_a_standard_action_has_its_standard_name();
+    check.failures
+}
+
+#[derive(Debug)]
+struct Check<'a> {
+    plan: &'a KdePlan,
+    definition: &'a AppDefinition,
+    failures: Vec<KdeConformanceFailure>,
+}
+
+impl<'a> Check<'a> {
+    fn fail(&mut self, property: &'static str, problem: String) {
+        self.failures.push(KdeConformanceFailure { property, problem });
+    }
+
+    fn offered_actions(&self) -> impl Iterator<Item = &'a ActionDeclaration> + use<'a> {
+        self.definition.actions.iter().filter(|action| is_offered(action.offered_on))
+    }
+
+    fn offered_operations(&self) -> impl Iterator<Item = &'a OperationDeclaration> + use<'a> {
+        self.definition.operations.iter().filter(|operation| is_offered(operation.offered_on))
+    }
+
+    fn performed_by(&self, action: &ActionDeclaration) -> Option<&'a OperationDeclaration> {
+        let ActionEffect::Performs { operation, .. } = action.effect else { return None };
+        self.offered_operations().find(|declared| declared.id == operation)
+    }
+
+    /// The parts offered in the scenes that are.
+    fn offered_parts(&self) -> Vec<PartId> {
+        let mut parts = Vec::new();
+        for scene in self.definition.scenes.iter().filter(|scene| is_offered(scene.offered_on())) {
+            match scene {
+                SceneDeclaration::FactSheet(sheet) => parts.push((sheet.detail.id, sheet.detail.offered_on)),
+                SceneDeclaration::Browser(browser) => {
+                    parts.push((browser.collection.id, browser.collection.offered_on));
+                    parts.extend(browser.location.map(|part| (part.id, part.offered_on)));
+                    parts.extend(browser.filter.map(|part| (part.id, part.offered_on)));
+                    parts.extend(browser.detail.map(|part| (part.id, part.offered_on)));
+                    parts.extend(browser.placeholders.iter().map(|part| (part.id, part.offered_on)));
+                    parts.extend(browser.notices.iter().map(|part| (part.id, part.offered_on)));
+                    parts.extend(browser.hand_written.iter().map(|part| (part.id, part.offered_on)));
+                }
+            }
+        }
+        parts.into_iter().filter(|(_, offered_on)| is_offered(*offered_on)).map(|(part, _)| part).collect()
+    }
+
+    fn planned_parts(&self) -> Vec<PartId> {
+        self.plan.windows.iter().flat_map(|window| window.parts.iter()).map(|part| part.part).collect()
+    }
+
+    fn windows_with_menus(&self) -> impl Iterator<Item = &'a KdeXmlGuiPlan> + use<'a> {
+        self.plan.windows.iter().filter_map(|window| match &window.frame {
+            KdeWindowFrame::XmlGuiWindow(gui) => Some(gui),
+            KdeWindowFrame::Dialog { .. } => None,
+        })
+    }
+
+    fn context_menus(&self) -> impl Iterator<Item = &'a KdeMenuPlan> + use<'a> {
+        self.plan.windows.iter().flat_map(|window| window.parts.iter()).filter_map(|part| match &part.realised_as {
+            KdePartRealisation::TreeView(view) => view.context_menu.as_ref(),
+            _ => None,
+        })
+    }
+
+    fn in_the_menu_bar(&self) -> Vec<&'a KdeActionName> {
+        self.windows_with_menus().flat_map(|gui| gui.menu_bar.iter()).flat_map(actions_in).collect()
+    }
+
+    fn on_a_tool_bar(&self) -> Vec<&'a KdeActionName> {
+        let entries = self.windows_with_menus().flat_map(|gui| gui.tool_bars.iter()).flat_map(|bar| bar.entries.iter());
+        entries
+            .filter_map(|entry| match &entry.item {
+                KdeToolBarItem::Action { name, .. } => Some(name),
+                KdeToolBarItem::Separator | KdeToolBarItem::Spacer => None,
+            })
+            .collect()
+    }
+
+    /// The names of actions any surface or part refers to.
+    fn referred_to(&self) -> Vec<&'a KdeActionName> {
+        let mut names = self.in_the_menu_bar();
+        names.extend(self.on_a_tool_bar());
+        names.extend(self.context_menus().flat_map(actions_in));
+        names.extend(self.windows_with_menus().flat_map(|gui| gui.hamburger_menu.items.iter()).filter_map(|item| match item {
+            KdeHamburgerMenuItem::Action(name) => Some(name),
+            KdeHamburgerMenuItem::Separator | KdeHamburgerMenuItem::MenuOfMenuBar(_) => None,
+        }));
+        for part in self.plan.windows.iter().flat_map(|window| window.parts.iter()) {
+            match &part.realised_as {
+                KdePartRealisation::WelcomePage(page) => names.extend(&page.button),
+                KdePartRealisation::MessageWidget(widget) => names.extend(&widget.button),
+                _ => {}
+            }
+        }
+        names
+    }
+
+    fn is_in_the_collection(&self, name: &KdeActionName) -> bool {
+        self.plan.actions.iter().any(|action| action.name == *name) || self.plan.catalog_actions.iter().any(|action| action.name == *name)
+    }
+
+    /// The ids of actions any node names.
+    fn named_actions(&self) -> Vec<ActionId> {
+        let plan = self.plan;
+        let mut named: Vec<ActionId> = plan.actions.iter().map(|action| action.action).collect();
+        named.extend(plan.gathering.iter().map(|gathering| gathering.action));
+        named.extend(plan.consequences.iter().map(|consequence| consequence.action));
+        named.extend(plan.windows.iter().flat_map(|window| window.parts.iter()).filter_map(|part| match &part.realised_as {
+            KdePartRealisation::TreeView(view) => Some(view.activation),
+            _ => None,
+        }));
+        named
+    }
+
+    fn c1_everything_named_is_offered(&mut self) {
+        for action in self.named_actions() {
+            if !self.offered_actions().any(|declared| declared.id == action) {
+                self.fail("C1", format!("the plan names the action `{}`, which is not offered on KDE", action.0));
+            }
+        }
+        for name in self.referred_to() {
+            if !self.is_in_the_collection(name) {
+                self.fail("C1", format!("the plan refers to `{}`, and the window's collection has no action of that name", name.0));
+            }
+        }
+        for gui in self.windows_with_menus() {
+            for item in gui.hamburger_menu.items.iter() {
+                if let KdeHamburgerMenuItem::MenuOfMenuBar(menu) = item
+                    && !gui.menu_bar.iter().any(|other| other.name == *menu)
+                {
+                    self.fail("C1", format!("the hamburger menu has the menu `{menu}`, which the menu bar has not"));
+                }
+            }
+        }
+        let offered = self.offered_parts();
+        for part in self.planned_parts() {
+            if !offered.contains(&part) {
+                self.fail("C1", format!("the plan has the part `{}`, which no scene offered on KDE has", part.0));
+            }
+        }
+        let scenes: Vec<_> = self.definition.scenes.iter().filter(|scene| is_offered(scene.offered_on())).map(SceneDeclaration::id).collect();
+        for scene in self.plan.windows.iter().map(|window| window.scene).chain([self.plan.empty_start.window]) {
+            if !scenes.contains(&scene) {
+                self.fail("C1", format!("the plan has a window for the scene `{}`, which is not offered on KDE", scene.0));
+            }
+        }
+        let operations: Vec<_> = self.offered_operations().map(|operation| operation.id).collect();
+        let named = self.plan.jobs.iter().map(|job| job.operation).chain(self.plan.automation.methods.iter().map(|method| method.operation));
+        for operation in named {
+            if !operations.contains(&operation) {
+                self.fail("C1", format!("the plan names the operation `{}`, which is not offered on KDE", operation.0));
+            }
+        }
+        for question in self.plan.questions.iter().map(|question| question.question) {
+            if !self.definition.questions.iter().any(|declared| declared.id == question && is_offered(declared.offered_on)) {
+                self.fail("C1", format!("the plan puts the question `{}`, which is not offered on KDE", question.0));
+            }
+        }
+    }
+
+    /// "The menubar shows all possible actions in the app, so users can access any of
+    /// them at any time" (<https://develop.kde.org/hig/layout_and_nav/#menus>). A
+    /// shortcut is not enough, and nor is the command bar, which one must know of.
+    fn c2_every_action_can_be_reached_by_keyboard(&mut self) {
+        let in_the_menu_bar = self.in_the_menu_bar();
+        for action in self.plan.actions.iter() {
+            if !in_the_menu_bar.contains(&&action.name) {
+                self.fail("C2", format!("the action `{}` is not in the menu bar", action.action.0));
+            }
+        }
+        for declared in self.offered_actions() {
+            if !self.plan.actions.iter().any(|action| action.action == declared.id) {
+                self.fail("C2", format!("the action `{}` is offered on KDE and is not in the plan", declared.id.0));
+            }
+        }
+    }
+
+    /// A user who has changed a toolbar keeps their version, and never sees what is
+    /// added to ours later (0001, "What was checked").
+    fn c3_the_tool_bar_is_never_the_only_way(&mut self) {
+        let hamburger = standard_action_name(KdeStandardAction::HamburgerMenu);
+        let in_the_menu_bar = self.in_the_menu_bar();
+        for name in self.on_a_tool_bar() {
+            if name.0 != hamburger && !in_the_menu_bar.contains(&name) {
+                self.fail("C3", format!("the action `{}` is on a toolbar and in no menu", name.0));
+            }
+        }
+    }
+
+    /// Return presses the primary button, unless the box is `dangerous`.
+    fn c4_nothing_destructive_is_a_default(&mut self) {
+        for consequence in self.plan.consequences.iter() {
+            if let KdeBeforeConsequence::Ask(message_box) = &consequence.before
+                && !message_box.dangerous
+            {
+                self.fail("C4", format!("Return destroys something in the message box for `{}`", consequence.action.0));
+            }
+        }
+        for planned in self.plan.questions.iter() {
+            let Some(question) = self.definition.questions.iter().find(|question| question.id == planned.question) else { continue };
+            let destroys = |answer: KdeMessageBoxAnswer| {
+                question.choices.iter().any(|choice| answer == KdeMessageBoxAnswer::Choose(choice.id) && choice.role == QuestionChoiceRole::ProceedDestructively)
+            };
+            let message_box = &planned.message_box;
+            let primary = message_box.buttons.iter().find(|button| button.position == KdeMessageBoxPosition::Primary);
+            if primary.is_some_and(|button| destroys(button.answer)) && !message_box.dangerous {
+                self.fail("C4", format!("Return destroys something in the message box for `{}`", planned.question.0));
+            }
+        }
+    }
+
+    fn message_boxes(&self) -> Vec<(&'static str, &'a KdeMessageBoxPlan)> {
+        let questions = self.plan.questions.iter().map(|question| (question.question.0, &question.message_box));
+        let consequences = self.plan.consequences.iter().filter_map(|consequence| match &consequence.before {
+            KdeBeforeConsequence::Ask(message_box) => Some((consequence.action.0, message_box)),
+            KdeBeforeConsequence::ProceedWithoutAsking => None,
+        });
+        questions.chain(consequences).collect()
+    }
+
+    fn c6_every_action_is_relevant_somewhere(&mut self) {
+        let mut relevant: Vec<ActionId> = Vec::new();
+        let ids = |relevances: &[ActionRelevance]| relevances.iter().map(|relevance| relevance.action).collect::<Vec<_>>();
+        relevant.extend(ids(self.definition.app_actions));
+        for scene in self.definition.scenes.iter().filter(|scene| is_offered(scene.offered_on())) {
+            match scene {
+                SceneDeclaration::FactSheet(sheet) => relevant.extend(ids(sheet.actions)),
+                SceneDeclaration::Browser(browser) => {
+                    relevant.extend(ids(browser.actions));
+                    relevant.extend(ids(browser.collection.selection_actions));
+                    relevant.push(browser.collection.activation);
+                    relevant.extend(browser.placeholders.iter().filter(|part| is_offered(part.offered_on)).filter_map(|part| part.way_out));
+                    relevant.extend(browser.notices.iter().filter(|part| is_offered(part.offered_on)).filter_map(|part| part.remedy));
+                }
+            }
+        }
+        for action in self.offered_actions().filter(|action| !relevant.contains(&action.id)) {
+            self.fail("C6", format!("the action `{}` is offered on KDE and relevant nowhere there", action.id.0));
+        }
+    }
+
+    fn c7_every_parameter_has_a_value(&mut self) {
+        for action in self.offered_actions() {
+            let Some(operation) = self.performed_by(action) else { continue };
+            let ActionEffect::Performs { bindings, .. } = action.effect else { continue };
+            let gathered: Vec<ParamId> = self
+                .plan
+                .gathering
+                .iter()
+                .filter(|gathering| gathering.action == action.id)
+                .flat_map(|gathering| params_of(&gathering.dialog))
+                .collect();
+
+            for param in operation.params.iter().filter(|param| is_offered(param.offered_on)) {
+                let binding = bindings.iter().find(|entry| entry.param == param.id).map(|entry| entry.binding);
+                let has_a_value = !matches!(binding, None | Some(ParamBinding::Default)) || param.default != ParamDefault::Required;
+                if !has_a_value {
+                    self.fail("C7", format!("the action `{}` leaves the required parameter `{}` without a value", action.id.0, param.id.0));
+                }
+                if binding == Some(ParamBinding::Ask) && !gathered.contains(&param.id) {
+                    self.fail("C7", format!("the action `{}` asks for `{}`, and nothing in the plan does", action.id.0, param.id.0));
+                }
+            }
+        }
+    }
+
+    fn c8_every_destructive_action_has_a_consequence(&mut self) {
+        for action in self.offered_actions() {
+            let is_destructive = self.performed_by(action).is_some_and(OperationDeclaration::is_destructive);
+            let is_planned = self.plan.consequences.iter().any(|consequence| consequence.action == action.id);
+            if is_destructive && !is_planned {
+                self.fail("C8", format!("the action `{}` destroys something, and the plan does not say what precedes that", action.id.0));
+            }
+        }
+    }
+
+    fn c9_every_verb_is_scripted_or_says_why_not(&mut self) {
+        for operation in self.offered_operations() {
+            let is_planned = self.plan.automation.methods.iter().any(|method| method.operation == operation.id && !method.member.is_empty());
+            match operation.scripting {
+                OperationScripting::Scripted { .. } if !is_planned => {
+                    self.fail("C9", format!("the operation `{}` is scripted, and no D-Bus method performs it", operation.id.0));
+                }
+                OperationScripting::NotScripted { reason: "" } => {
+                    self.fail("C9", format!("the operation `{}` is not scripted and does not say why", operation.id.0));
+                }
+                OperationScripting::NotScripted { .. } if is_planned => {
+                    self.fail("C9", format!("the operation `{}` is not scripted, and a D-Bus method performs it", operation.id.0));
+                }
+                _ => {}
+            }
+        }
+    }
+
+    fn c10_every_part_has_a_node(&mut self) {
+        let planned = self.planned_parts();
+        for part in self.offered_parts() {
+            if !planned.contains(&part) {
+                self.fail("C10", format!("the plan says nothing of the part `{}`", part.0));
+            }
+        }
+    }
+
+    fn c11_every_job_shows_somewhere(&mut self) {
+        for operation in self.offered_operations().filter(|operation| matches!(operation.runs, OperationRuns::AsJob { .. })) {
+            match self.plan.jobs.iter().find(|job| job.operation == operation.id) {
+                None => self.fail("C11", format!("the operation `{}` runs as a job, and the plan does not say where that shows", operation.id.0)),
+                Some(job) if job.with_window.is_empty() || job.without_window.is_empty() => {
+                    self.fail("C11", format!("the job of `{}` shows nowhere, with a window or without one", operation.id.0));
+                }
+                Some(_) => {}
+            }
+        }
+    }
+
+    fn c12_every_question_can_be_answered(&mut self) {
+        for question in self.definition.questions.iter().filter(|question| is_offered(question.offered_on)) {
+            let Some(planned) = self.plan.questions.iter().find(|planned| planned.question == question.id) else {
+                self.fail("C12", format!("the plan does not say how the question `{}` is put", question.id.0));
+                continue;
+            };
+            for choice in question.choices.iter().filter(|choice| is_offered(choice.offered_on)) {
+                if !planned.message_box.buttons.iter().any(|button| button.answer == KdeMessageBoxAnswer::Choose(choice.id)) {
+                    self.fail("C12", format!("the choice `{}` of the question `{}` has no button", choice.id.0, question.id.0));
+                }
+            }
+            // `questionTwoActions` answers "secondary" for Escape, and the others
+            // "cancel".
+            let when_dismissed = [KdeMessageBoxPosition::Cancel, KdeMessageBoxPosition::Secondary]
+                .into_iter()
+                .find_map(|position| planned.message_box.buttons.iter().find(|button| button.position == position));
+            if when_dismissed.map(|button| button.answer) != Some(KdeMessageBoxAnswer::Choose(question.if_dismissed)) {
+                self.fail("C12", format!("Escape does not choose `{}` in the message box for `{}`", question.if_dismissed.0, question.id.0));
+            }
+        }
+        for (whose, message_box) in self.message_boxes() {
+            for position in [KdeMessageBoxPosition::Primary, KdeMessageBoxPosition::Secondary, KdeMessageBoxPosition::Cancel] {
+                let count = message_box.buttons.iter().filter(|button| button.position == position).count();
+                if count > 1 || (count == 0 && position == KdeMessageBoxPosition::Primary) {
+                    self.fail("C12", format!("the message box for `{whose}` has {count} buttons in the position {position:?}"));
+                }
+            }
+        }
+    }
+
+    fn kde_no_name_and_no_key_is_given_twice(&mut self) {
+        let (actions, catalog) = (&self.plan.actions, &self.plan.catalog_actions);
+        let names: Vec<&KdeActionName> = actions.iter().map(|action| &action.name).chain(catalog.iter().map(|action| &action.name)).collect();
+        for (index, name) in names.iter().enumerate() {
+            if names[..index].contains(name) {
+                self.fail("KDE", format!("two actions are named `{}`, and a collection keeps only the later", name.0));
+            }
+        }
+
+        // What KDE's own actions are bound to is the user's to change; by default it
+        // is in the table.
+        let taken = &KdeIdiomRules::STANDARD.taken_shortcuts.taken;
+        let mut keys: Vec<&str> = Vec::new();
+        for action in actions.iter() {
+            let KdeActionMaker::Custom(custom) = &action.made_by else { continue };
+            for shortcut in custom.default_shortcuts.iter() {
+                if keys.contains(&&*shortcut.0) || taken.iter().any(|(taken, _)| *taken == shortcut.0) {
+                    self.fail("KDE", format!("the keys {} of `{}` mean something else already", shortcut.0, action.name.0));
+                }
+                keys.push(&shortcut.0);
+            }
+        }
+    }
+
+    /// 0004 "Consequences": our file must not place what KDE's places already. In one
+    /// menu or toolbar an action is once; and in only one menu of the menu bar.
+    fn kde_nothing_is_placed_twice(&mut self) {
+        let mut containers: Vec<(&str, Vec<&KdeActionName>)> = vec![("the menu bar", self.in_the_menu_bar()), ("the toolbar", self.on_a_tool_bar())];
+        containers.extend(self.context_menus().map(|menu| ("the context menu", actions_in(menu))));
+        for (container, names) in containers {
+            for (index, name) in names.iter().enumerate() {
+                if names[..index].contains(name) {
+                    self.fail("KDE", format!("`{}` is in {container} twice", name.0));
+                }
+            }
+        }
+    }
+
+    /// Or `ui_standards.rc` does not know it.
+    fn kde_a_standard_action_has_its_standard_name(&mut self) {
+        let declared = self.plan.actions.iter().filter_map(|action| match action.made_by {
+            KdeActionMaker::KStandardAction(is) => Some((&action.name, is)),
+            KdeActionMaker::HelpMenu | KdeActionMaker::Custom(_) => None,
+        });
+        let supplied = self.plan.catalog_actions.iter().filter_map(|action| match action.made_by {
+            KdeCatalogActionMaker::KStandardAction(is) => Some((&action.name, is)),
+            _ => None,
+        });
+        let misnamed: Vec<_> = declared.chain(supplied).filter(|(name, is)| name.0 != standard_action_name(*is)).collect();
+        for (name, is) in misnamed {
+            self.fail("KDE", format!("the standard action {is:?} is named `{}` and not `{}`", name.0, standard_action_name(is)));
+        }
+    }
+}
+
+/// The actions of a menu and of those in it, from top to bottom.
+fn actions_in(menu: &KdeMenuPlan) -> Vec<&KdeActionName> {
+    let mut names = Vec::new();
+    for entry in menu.entries.iter() {
+        match &entry.item {
+            KdeMenuItem::Action(name) => names.push(name),
+            KdeMenuItem::Separator => {}
+            KdeMenuItem::Submenu(submenu) => names.extend(actions_in(submenu)),
+        }
+    }
+    names
+}
+
+fn params_of(dialog: &KdeGatheringDialog) -> Vec<ParamId> {
+    let of_rows = |rows: &[KdeFormRow]| rows.iter().map(|row| row.param).collect::<Vec<_>>();
+    match dialog {
+        KdeGatheringDialog::FileDialog(file) => vec![file.param],
+        KdeGatheringDialog::FileWidgetWithOptions { file, options } => [vec![file.param], of_rows(options)].concat(),
+        KdeGatheringDialog::PasswordDialog { param, .. } => vec![*param],
+        KdeGatheringDialog::FormDialog { rows, .. } => of_rows(rows),
+    }
+}

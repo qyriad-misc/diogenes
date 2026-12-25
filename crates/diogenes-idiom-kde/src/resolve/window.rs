@@ -1,0 +1,483 @@
+//! Windows: their menus, toolbar and parts.
+
+use std::borrow::Cow;
+
+use diogenes_plan::kde::{
+    KdeActionName, KdeActionPlan, KdeCatalogActionPlan, KdeCollectionExtent, KdeColumnPlan, KdeColumnWidth, KdeHamburgerMenuItem, KdeHamburgerMenuPlan,
+    KdeActionMaker, KdeIconName, KdeMenuEntry, KdeMenuItem, KdeMenuPlan, KdeMessageWidgetPlan, KdePartPlan, KdePartRealisation, KdePlan, KdePlanCondition, KdeRcFile,
+    KdeToolBarEntry, KdeToolBarItem, KdeToolBarPlan, KdeToolBarPriority, KdeTreeViewPlan, KdeWelcomePagePlan, KdeWindowFrame, KdeWindowPlan,
+    KdeXmlGuiPlan,
+};
+use diogenes_plan::{Because, PlanLabel, render_label};
+use diogenes_ui_hints::{CollectionShape, StandardActionRole};
+use diogenes_ui_model::{
+    ActionEffect, ActionGroupDeclaration, ActionId, ActionRelevance, BrowserSceneDeclaration, CollectionDeclaration, CollectionPart, ColumnDeclaration,
+    DeclaredRef, FactSheetSceneDeclaration, PartId, Presentable, SceneDeclaration,
+};
+
+use super::{KdeResolver, collection_of, is_offered, role_of};
+use crate::rules::KdeRule;
+use crate::standards::{KdeRowEntry, merge, tidy};
+use crate::wording;
+
+/// The `name` of the context menu in the `.rc`: Ark's.
+const CONTEXT_MENU: &str = "context_menu";
+
+impl<'a> KdeResolver<'a> {
+    pub(super) fn windows(&mut self, actions: &[KdeActionPlan], catalog: &[KdeCatalogActionPlan]) -> Vec<KdeWindowPlan> {
+        for browser in self.browsers().skip(1) {
+            self.unanswered(
+                DeclaredRef::Scene(browser.id),
+                "it is a second kind of window with menus, and there is one `.rc` for each component: withhold it here until two can be emitted",
+            );
+        }
+        let mut windows = Vec::new();
+        for scene in self.definition.scenes.iter().filter(|scene| is_offered(scene.offered_on())) {
+            windows.push(match scene {
+                SceneDeclaration::Browser(browser) => self.browser_window(browser, actions, catalog),
+                SceneDeclaration::FactSheet(sheet) => self.fact_sheet_window(sheet, actions),
+            });
+        }
+        windows
+    }
+
+    fn browser_window(&mut self, scene: &'a BrowserSceneDeclaration, actions: &[KdeActionPlan], catalog: &[KdeCatalogActionPlan]) -> KdeWindowPlan {
+        let subject = DeclaredRef::Scene(scene.id);
+        let (window, setup_gui, menu_bar_at_first) = (self.rules.browser_window, self.rules.setup_gui, self.rules.menu_bar_at_first);
+        for rule in [window.rule, setup_gui.rule, menu_bar_at_first.rule] {
+            self.record(subject, &rule);
+        }
+
+        let collection = collection_of(actions, catalog);
+        let own_menus = self.own_menus(actions);
+        let menu_bar = self.rules.standards.merged_menu_bar(&own_menus, &collection);
+        for action in actions.iter().filter(|action| self.rules.standards.puts_in_a_menu(&action.name)) {
+            let rule = self.rules.standards.placed;
+            self.record(DeclaredRef::Action(action.action), &rule);
+        }
+
+        let gui = KdeXmlGuiPlan {
+            xml_file: format!("{}ui.rc", self.definition.component).into(),
+            setup_gui: setup_gui.options,
+            menu_bar_initially_visible: menu_bar_at_first.is_visible,
+            // Again once the overrides are in: `settle_hamburger_menus`.
+            hamburger_menu: self.hamburger_menu(scene, actions, &menu_bar),
+            menu_bar: menu_bar.into(),
+            tool_bars: vec![self.tool_bar(scene, actions, &collection)].into(),
+            because: setup_gui.rule.because(),
+        };
+        KdeWindowPlan {
+            scene: scene.id,
+            frame: KdeWindowFrame::XmlGuiWindow(gui),
+            default_width: window.width,
+            default_height: window.height,
+            parts: self.browser_parts(scene, actions).into(),
+            because: window.rule.because(),
+        }
+    }
+
+    // ---- the menu bar ----------------------------------------------------------------
+
+    /// The menus our file adds to or makes: every action KXmlGui does not place by
+    /// itself, by group.
+    fn own_menus(&mut self, actions: &[KdeActionPlan]) -> Vec<KdeMenuPlan> {
+        let mut menus: Vec<KdeMenuPlan> = Vec::new();
+        for group in self.definition.groups.iter().filter(|group| is_offered(group.offered_on)) {
+            let members: Vec<&KdeActionPlan> = actions
+                .iter()
+                .filter(|planned| self.action(planned.action).is_some_and(|declared| declared.group == group.id))
+                .filter(|planned| !self.rules.standards.puts_in_a_menu(&planned.name))
+                .collect();
+            if members.is_empty() {
+                continue;
+            }
+            let Some((name, title, rule)) = self.menu_of(group) else { continue };
+
+            let entries = members.iter().map(|planned| {
+                self.record(DeclaredRef::Action(planned.action), &rule);
+                our_menu_entry(planned.name.clone(), rule.because())
+            });
+            let entries: Vec<KdeMenuEntry> = entries.collect();
+            match menus.iter_mut().find(|menu| menu.name == name) {
+                Some(menu) => {
+                    menu.entries.to_mut().push(KdeMenuEntry::separator(KdeRcFile::Ours, self.rules.groups_apart.because()));
+                    menu.entries.to_mut().extend(entries);
+                }
+                None => menus.push(KdeMenuPlan { name: name.into(), title, entries: entries.into(), because: rule.because() }),
+            }
+        }
+        menus
+    }
+
+    /// The name and title of the menu a group is in; no title for one of KDE's.
+    fn menu_of(&mut self, group: &ActionGroupDeclaration) -> Option<(&'static str, Option<PlanLabel>, KdeRule)> {
+        let subject = DeclaredRef::Group(group.id);
+        let Some(row) = self.rules.groups.iter().find(|row| row.about == group.about).copied() else {
+            self.unanswered(subject, "the table of groups has no row for what it is about, so its actions are in no menu: restore the row");
+            return None;
+        };
+        let mut rule = row.rule;
+        if let Some(noun) = group.noun.filter(|_| row.own_menu_if_noun) {
+            let title = self.title(noun);
+            let text = render_label(&title, self.definition.phrases);
+            if self.rules.standards.menu(group.id.0).is_some() {
+                self.unanswered(subject, "its wire id is the name of one of KDE's menus, which its own menu would be merged into: give it another");
+            } else if self.rules.standards.menus.iter().any(|menu| menu.title == text) {
+                rule = self.rules.own_title_is_taken;
+            } else {
+                self.record(subject, &row.own_menu);
+                return Some((group.id.0, Some(title), row.own_menu));
+            }
+        }
+        self.record(subject, &rule);
+        Some((row.menu, None, rule))
+    }
+
+    // ---- the toolbar and the hamburger menu ---------------------------------------------
+
+    /// What matters in this window, in order: for the app and the scene, and to the
+    /// selection.
+    fn relevances(&self, scene: &BrowserSceneDeclaration) -> [Vec<ActionRelevance>; 2] {
+        let mut seen: Vec<ActionId> = Vec::new();
+        let mut first_mentions = |relevances: &mut dyn Iterator<Item = &ActionRelevance>| {
+            let mut kept = Vec::new();
+            for relevance in relevances {
+                if self.action(relevance.action).is_some() && !seen.contains(&relevance.action) {
+                    seen.push(relevance.action);
+                    kept.push(*relevance);
+                }
+            }
+            kept
+        };
+        let of_the_window = first_mentions(&mut self.definition.app_actions.iter().chain(scene.actions));
+        let shows_a_list = is_offered(scene.collection.offered_on);
+        let to_the_selection = first_mentions(&mut scene.collection.selection_actions.iter().filter(|_| shows_a_list));
+        [of_the_window, to_the_selection]
+    }
+
+    fn tool_bar(&mut self, scene: &BrowserSceneDeclaration, actions: &[KdeActionPlan], collection: &[KdeActionName]) -> KdeToolBarPlan {
+        let [of_the_window, to_the_selection] = self.relevances(scene);
+        let placed_by_kde = self.rules.standards.placed;
+
+        let mut ours: Vec<KdeToolBarEntry> = Vec::new();
+        // KDE's file puts some actions here whether or not they matter; how much
+        // they do still says whether they have text.
+        let mut priorities: Vec<(KdeActionName, KdeToolBarPriority)> = Vec::new();
+        for (relevances, set_off) in [(of_the_window, false), (to_the_selection, true)] {
+            if set_off {
+                ours.push(KdeToolBarEntry::separator(KdeRcFile::Ours, self.rules.tool_bar_selection.because()));
+            }
+            for relevance in relevances {
+                let subject = DeclaredRef::Action(relevance.action);
+                let Some(planned) = actions.iter().find(|planned| planned.action == relevance.action) else { continue };
+                let Some(row) = self.rules.tool_bar.iter().find(|row| row.prominence == relevance.prominence).copied() else {
+                    self.unanswered(subject, "the table of prominences has no row for how much it matters: restore the row");
+                    continue;
+                };
+                self.record(subject, &row.rule);
+                if let Some(priority) = row.on_tool_bar {
+                    priorities.push((planned.name.clone(), priority));
+                    if !self.rules.standards.puts_on_the_tool_bar(&planned.name) {
+                        ours.push(our_tool_bar_action(planned.name.clone(), priority, row.rule.because()));
+                    }
+                }
+            }
+        }
+        ours = tidy(ours);
+        ours.extend(self.hamburger_button(collection));
+
+        let mut entries = merge(&self.rules.standards.tool_bar, &ours, collection, placed_by_kde.because());
+        for entry in entries.iter_mut().filter(|entry| entry.placed_by == KdeRcFile::Standards) {
+            if let KdeToolBarItem::Action { name, priority } = &mut entry.item {
+                *priority = priorities.iter().find(|(other, _)| other == name).map_or(KdeToolBarPriority::Normal, |(_, wanted)| *wanted);
+                if let Some(planned) = actions.iter().find(|planned| planned.name == *name) {
+                    self.record(DeclaredRef::Action(planned.action), &placed_by_kde);
+                }
+            }
+        }
+        KdeToolBarPlan {
+            name: self.rules.standards.tool_bar.name.into(),
+            title: None,
+            entries: entries.into(),
+            because: placed_by_kde.because(),
+        }
+    }
+
+    fn hamburger_button(&self, collection: &[KdeActionName]) -> Vec<KdeToolBarEntry> {
+        let because = self.rules.tool_bar_hamburger.because();
+        let name = KdeActionName(Cow::Borrowed("hamburger_menu"));
+        if !collection.contains(&name) {
+            return Vec::new();
+        }
+        vec![
+            KdeToolBarEntry { item: KdeToolBarItem::Spacer, placed_by: KdeRcFile::Ours, shown_when: KdePlanCondition::Always, because },
+            KdeToolBarEntry {
+                shown_when: KdePlanCondition::MenuBarHidden,
+                // `KStandardAction` makes it so: three lines need no text.
+                ..our_tool_bar_action(name, KdeToolBarPriority::Low, because)
+            },
+        ]
+    }
+
+    /// Makes the hamburger menus once more, now that the menu bar is final. One in a
+    /// window that was written by hand is left alone.
+    pub(crate) fn settle_hamburger_menus(&mut self, plan: &mut KdePlan) {
+        for window in plan.windows.to_mut() {
+            let is_by_hand = matches!(window.because, Because::Authored { .. });
+            let Some(scene) = self.browsers().find(|browser| browser.id == window.scene).filter(|_| !is_by_hand) else { continue };
+            if let KdeWindowFrame::XmlGuiWindow(gui) = &mut window.frame {
+                gui.hamburger_menu = self.hamburger_menu(scene, &plan.actions, &gui.menu_bar);
+            }
+        }
+    }
+
+    /// What would be on the toolbar, for when the toolbar is not there; then the
+    /// app's own menus and Settings.
+    fn hamburger_menu(&mut self, scene: &BrowserSceneDeclaration, actions: &[KdeActionPlan], menu_bar: &[KdeMenuPlan]) -> KdeHamburgerMenuPlan {
+        let rule = &self.rules.hamburger_menu;
+        let [of_the_window, _] = self.relevances(scene);
+        let mut items: Vec<KdeHamburgerMenuItem> = Vec::new();
+        for relevance in of_the_window {
+            let matters = self.rules.tool_bar.iter().any(|row| row.prominence == relevance.prominence && row.on_tool_bar.is_some());
+            let is_omitted = self.action(relevance.action).and_then(role_of).is_some_and(|role| rule.omits.contains(&role));
+            if matters && !is_omitted {
+                items.extend(actions.iter().find(|planned| planned.action == relevance.action).map(|planned| KdeHamburgerMenuItem::Action(planned.name.clone())));
+            }
+        }
+        let menus: Vec<_> = menu_bar
+            .iter()
+            .filter(|menu| self.rules.standards.menu(&menu.name).is_none() || rule.standard_menus.contains(&&*menu.name))
+            .map(|menu| KdeHamburgerMenuItem::MenuOfMenuBar(menu.name.clone()))
+            .collect();
+        if !items.is_empty() && !menus.is_empty() {
+            items.push(KdeHamburgerMenuItem::Separator);
+        }
+        items.extend(menus);
+        self.record(DeclaredRef::Scene(scene.id), &rule.rule);
+        KdeHamburgerMenuPlan { items: items.into(), because: rule.rule.because() }
+    }
+
+    // ---- the context menu ------------------------------------------------------------------
+
+    /// Opening by itself, and then the rest in the definition's order.
+    fn context_menu(&mut self, part: &CollectionPart, actions: &[KdeActionPlan]) -> Option<KdeMenuPlan> {
+        let (mut opening, mut rest) = (Vec::new(), Vec::new());
+        for relevance in part.selection_actions {
+            let Some(planned) = actions.iter().find(|planned| planned.action == relevance.action) else { continue };
+            let (section, rule) = if planned.action == part.activation {
+                (&mut opening, self.rules.context_activation_first)
+            } else {
+                (&mut rest, self.rules.context_by_relevance)
+            };
+            section.push(our_menu_entry(planned.name.clone(), rule.because()));
+            self.record(DeclaredRef::Action(planned.action), &rule);
+        }
+        let line = KdeMenuEntry::separator(KdeRcFile::Ours, self.rules.context_activation_first.because());
+        let entries = tidy(opening.into_iter().chain([line]).chain(rest).collect());
+        if entries.is_empty() {
+            return None;
+        }
+        let rule = self.rules.context_menu;
+        self.record(DeclaredRef::Part(part.id), &rule);
+        Some(KdeMenuPlan { name: CONTEXT_MENU.into(), title: None, entries: entries.into(), because: rule.because() })
+    }
+
+    // ---- the parts of a browser ------------------------------------------------------------
+
+    fn browser_parts(&mut self, scene: &'a BrowserSceneDeclaration, actions: &[KdeActionPlan]) -> Vec<KdePartPlan> {
+        let mut parts = Vec::new();
+        let collection = self.definition.collections.iter().find(|collection| collection.id == scene.collection.collection);
+        let shows = collection.map_or(KdeCollectionExtent::Flat, |collection| self.extent(collection));
+
+        if is_offered(scene.collection.offered_on) {
+            match collection {
+                Some(collection) => parts.push(self.collection_part(scene, collection, shows, actions)),
+                None => self.unanswered(DeclaredRef::Part(scene.collection.id), "the collection it shows is not declared: declare it"),
+            }
+        }
+        if let Some(location) = scene.location.filter(|part| is_offered(part.offered_on)) {
+            // A tree shows where everything is, and in a flat list there is nowhere
+            // else to be.
+            let realised_as = if shows == KdeCollectionExtent::OneFolder { KdePartRealisation::Breadcrumb } else { KdePartRealisation::NotRealisedHere };
+            parts.push(self.part(location.id, realised_as, self.rules.location));
+        }
+        if let Some(filter) = scene.filter.filter(|part| is_offered(part.offered_on)) {
+            let rule = self.rules.filter;
+            parts.push(self.part(filter.id, KdePartRealisation::FilterBar { placeholder: wording::words(rule.placeholder) }, rule.rule));
+        }
+        if let Some(detail) = scene.detail.filter(|part| is_offered(part.offered_on)) {
+            let rule = self.rules.detail_in_browser;
+            parts.push(self.part(detail.id, KdePartRealisation::InfoPanel { host: rule.host, title: wording::words(rule.title) }, rule.rule));
+        }
+        for placeholder in scene.placeholders.iter().filter(|part| is_offered(part.offered_on)) {
+            let icon = self.icon(DeclaredRef::Part(placeholder.id), placeholder.icon).unwrap_or_default();
+            let button = placeholder.way_out.and_then(|action| {
+                let rule = self.rules.placeholder.way_out;
+                self.record(DeclaredRef::Action(action), &rule);
+                name_of(actions, action)
+            });
+            let page = KdeWelcomePagePlan {
+                shown_when: placeholder.shown_when.id(),
+                icon: KdeIconName(icon.into()),
+                heading: PlanLabel::phrase(placeholder.heading, self.rules.wording.labels.0),
+                explanation: placeholder.explanation.map(wording::told),
+                button,
+            };
+            parts.push(self.part(placeholder.id, KdePartRealisation::WelcomePage(page), self.rules.placeholder.page));
+        }
+        for notice in scene.notices.iter().filter(|part| is_offered(part.offered_on)) {
+            let rule = self.rules.notice;
+            let widget = KdeMessageWidgetPlan {
+                shown_when: notice.shown_when.id(),
+                message_type: rule.message_type,
+                text: wording::told(notice.message),
+                closable: rule.closable,
+                button: notice.remedy.and_then(|action| name_of(actions, action)),
+            };
+            parts.push(self.part(notice.id, KdePartRealisation::MessageWidget(widget), rule.rule));
+        }
+        for region in scene.hand_written.iter().filter(|part| is_offered(part.offered_on)) {
+            parts.push(KdePartPlan {
+                part: region.id,
+                realised_as: KdePartRealisation::HandWritten,
+                because: Because::Authored { reason: region.purpose },
+            });
+        }
+        parts
+    }
+
+    fn part(&mut self, part: PartId, realised_as: KdePartRealisation, rule: KdeRule) -> KdePartPlan {
+        self.record(DeclaredRef::Part(part), &rule);
+        KdePartPlan { part, realised_as, because: rule.because() }
+    }
+
+    fn extent(&self, collection: &CollectionDeclaration) -> KdeCollectionExtent {
+        match collection.shape {
+            CollectionShape::Flat => KdeCollectionExtent::Flat,
+            CollectionShape::Hierarchical => self.rules.hierarchy.shows,
+        }
+    }
+
+    fn collection_part(
+        &mut self,
+        scene: &BrowserSceneDeclaration,
+        collection: &CollectionDeclaration,
+        shows: KdeCollectionExtent,
+        actions: &[KdeActionPlan],
+    ) -> KdePartPlan {
+        let part = &scene.collection;
+        let subject = DeclaredRef::Part(part.id);
+        self.record(subject, &self.rules.activation.rule);
+        if collection.shape == CollectionShape::Hierarchical {
+            self.record(subject, &self.rules.hierarchy.rule);
+        }
+        let columns: Vec<_> =
+            collection.columns.iter().filter(|column| is_offered(column.offered_on)).filter_map(|column| self.column(subject, column)).collect();
+        let view = KdeTreeViewPlan {
+            collection: collection.id,
+            shows,
+            columns: columns.into(),
+            activation: part.activation,
+            activation_gesture: self.rules.activation.gesture,
+            context_menu: self.context_menu(part, actions),
+        };
+        self.part(part.id, KdePartRealisation::TreeView(view), self.rules.collection)
+    }
+
+    /// `list` is the part the column is in: a column is no subject of its own.
+    fn column(&mut self, list: DeclaredRef, column: &ColumnDeclaration) -> Option<KdeColumnPlan> {
+        let Some(row) = self.rules.columns.iter().find(|row| row.standing == column.standing).copied() else {
+            self.unanswered(list, "the table of columns has no row for how much one of its columns matters: restore the row");
+            return None;
+        };
+        let width = if row.takes_the_rest {
+            KdeColumnWidth::Remaining
+        } else {
+            match self.rules.column_widths.iter().find(|width| width.value == column.value) {
+                Some(width) => width.width,
+                None => {
+                    self.unanswered(list, "the table of column widths has no row for what one of its columns holds: restore the row");
+                    KdeColumnWidth::Remaining
+                }
+            }
+        };
+        // The width is all that is decided about a column that is simply shown.
+        let is_plain = !row.takes_the_rest && row.initially_visible;
+        let rule = if is_plain { self.rules.column_width } else { row.rule };
+        self.record(list, &rule);
+        Some(KdeColumnPlan {
+            column: column.id,
+            title: self.plain_title(column.title),
+            width,
+            shows_icon: row.shows_icon,
+            initially_visible: row.initially_visible,
+            because: rule.because(),
+        })
+    }
+
+    // ---- fact sheets ----------------------------------------------------------------------------
+
+    fn fact_sheet_window(&mut self, scene: &FactSheetSceneDeclaration, actions: &[KdeActionPlan]) -> KdeWindowPlan {
+        // A dialog has a Close button and no menu. Anything else it lists has to be
+        // in a window with menus, or there is no way to it.
+        if self.browsers().next().is_none() {
+            for relevance in scene.actions {
+                let Some(declared) = self.action(relevance.action) else { continue };
+                if role_of(declared) != Some(StandardActionRole::Close) {
+                    self.unanswered(
+                        DeclaredRef::Action(declared.id),
+                        "it is relevant only in a fact sheet scene, which on KDE is a dialog without menus: \
+                         offer a browser scene as well, or withhold it here",
+                    );
+                }
+            }
+        }
+
+        // "If the dialog was opened from a button or menu item, echo its label"
+        // (text_and_labels, "Window titles"). Else it is called after the document.
+        let presenter = self.offered_actions().find(|action| action.effect == ActionEffect::Presents(Presentable::Scene(scene.id)));
+        let title = presenter
+            .and_then(|declared| actions.iter().find(|planned| planned.action == declared.id))
+            .and_then(|planned| match &planned.made_by {
+                KdeActionMaker::Custom(custom) => Some(wording::without_ellipsis(&custom.label)),
+                _ => None,
+            })
+            .or_else(|| {
+                let kind = self.definition.documents.iter().find(|kind| kind.id == scene.document)?;
+                Some(self.plain_title(kind.noun.one))
+            })
+            .unwrap_or_else(|| wording::words(self.definition.identity.display_name));
+
+        let window = self.rules.fact_sheet_window;
+        self.record(DeclaredRef::Scene(scene.id), &window.rule);
+        let mut parts = Vec::new();
+        if is_offered(scene.detail.offered_on) {
+            parts.push(self.part(scene.detail.id, KdePartRealisation::FormRows, self.rules.detail_in_fact_sheet));
+        }
+        KdeWindowPlan {
+            scene: scene.id,
+            frame: KdeWindowFrame::Dialog { title },
+            default_width: window.width,
+            default_height: window.height,
+            parts: parts.into(),
+            because: window.rule.because(),
+        }
+    }
+}
+
+pub(crate) fn our_menu_entry(name: KdeActionName, because: Because) -> KdeMenuEntry {
+    KdeMenuEntry { item: KdeMenuItem::Action(name), placed_by: KdeRcFile::Ours, because }
+}
+
+pub(crate) fn our_tool_bar_action(name: KdeActionName, priority: KdeToolBarPriority, because: Because) -> KdeToolBarEntry {
+    KdeToolBarEntry {
+        item: KdeToolBarItem::Action { name, priority },
+        placed_by: KdeRcFile::Ours,
+        shown_when: KdePlanCondition::Always,
+        because,
+    }
+}
+
+fn name_of(actions: &[KdeActionPlan], id: ActionId) -> Option<KdeActionName> {
+    actions.iter().find(|planned| planned.action == id).map(|planned| planned.name.clone())
+}

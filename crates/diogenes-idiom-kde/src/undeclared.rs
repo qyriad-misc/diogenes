@@ -1,0 +1,119 @@
+//! Every label and message of a plan, to find the ones whose words nobody wrote.
+
+use diogenes_plan::kde::{
+    KdeActionMaker, KdeBeforeConsequence, KdeFormRow, KdeGatheringDialog, KdeGuiItem, KdeMenuItem, KdeMenuPlan, KdeMessageBoxPlan, KdeMessageBoxText,
+    KdePartRealisation, KdePlan, KdeWindowFrame,
+};
+use diogenes_plan::{IdiomDiagnostic, PlanLabel, PlanMessage};
+use diogenes_ui_model::AppDefinition;
+
+/// A diagnostic for each phrase and message that is named and not declared.
+pub(crate) fn wording_in(plan: &KdePlan, definition: &AppDefinition) -> Vec<IdiomDiagnostic> {
+    let mut said = Said::default();
+    said.collect(plan);
+    let phrases = said.labels.iter().filter_map(|label| label.undeclared_phrase(definition.phrases)).map(|key| IdiomDiagnostic::UndeclaredPhrase { key });
+    let messages =
+        said.messages.iter().filter_map(|told| told.undeclared_message(definition.messages)).map(|key| IdiomDiagnostic::UndeclaredMessage { key });
+
+    let mut missing = Vec::new();
+    for diagnostic in phrases.chain(messages) {
+        if !missing.contains(&diagnostic) {
+            missing.push(diagnostic);
+        }
+    }
+    missing
+}
+
+#[derive(Debug, Default)]
+struct Said<'a> {
+    labels: Vec<&'a PlanLabel>,
+    messages: Vec<&'a PlanMessage>,
+}
+
+impl<'a> Said<'a> {
+    fn collect(&mut self, plan: &'a KdePlan) {
+        self.labels.extend(plan.actions.iter().filter_map(|action| match &action.made_by {
+            KdeActionMaker::Custom(custom) => Some(&custom.label),
+            KdeActionMaker::KStandardAction(_) | KdeActionMaker::HelpMenu => None,
+        }));
+        self.labels.extend(plan.jobs.iter().map(|job| &job.activity));
+
+        for window in plan.windows.iter() {
+            match &window.frame {
+                KdeWindowFrame::Dialog { title } => self.labels.push(title),
+                KdeWindowFrame::XmlGuiWindow(gui) => {
+                    gui.menu_bar.iter().for_each(|menu| self.menu(menu));
+                    self.labels.extend(gui.tool_bars.iter().filter_map(|bar| bar.title.as_ref()));
+                }
+            }
+            for part in window.parts.iter() {
+                self.part(&part.realised_as);
+            }
+        }
+
+        for gathering in plan.gathering.iter() {
+            match &gathering.dialog {
+                KdeGatheringDialog::FileDialog(file) => self.labels.push(&file.title),
+                KdeGatheringDialog::FileWidgetWithOptions { file, options } => {
+                    self.labels.push(&file.title);
+                    self.rows(options);
+                }
+                KdeGatheringDialog::PasswordDialog { prompt, .. } => self.labels.push(prompt),
+                KdeGatheringDialog::FormDialog { title, rows, accept_label } => {
+                    self.labels.extend([title, accept_label]);
+                    self.rows(rows);
+                }
+            }
+        }
+
+        for consequence in plan.consequences.iter() {
+            match &consequence.before {
+                KdeBeforeConsequence::Ask(message_box) => self.message_box(message_box),
+                KdeBeforeConsequence::ProceedWithoutAsking => {}
+            }
+        }
+        plan.questions.iter().for_each(|question| self.message_box(&question.message_box));
+    }
+
+    fn menu(&mut self, menu: &'a KdeMenuPlan) {
+        self.labels.extend(&menu.title);
+        for entry in menu.entries.iter() {
+            if let KdeMenuItem::Submenu(submenu) = &entry.item {
+                self.menu(submenu);
+            }
+        }
+    }
+
+    fn rows(&mut self, rows: &'a [KdeFormRow]) {
+        self.labels.extend(rows.iter().map(|row| &row.label));
+    }
+
+    fn part(&mut self, part: &'a KdePartRealisation) {
+        match part {
+            KdePartRealisation::TreeView(view) => {
+                self.labels.extend(view.columns.iter().map(|column| &column.title));
+                view.context_menu.iter().for_each(|menu| self.menu(menu));
+            }
+            KdePartRealisation::FilterBar { placeholder } => self.labels.push(placeholder),
+            KdePartRealisation::InfoPanel { title, .. } => self.labels.push(title),
+            KdePartRealisation::WelcomePage(page) => {
+                self.labels.push(&page.heading);
+                self.messages.extend(&page.explanation);
+            }
+            KdePartRealisation::MessageWidget(widget) => self.messages.push(&widget.text),
+            KdePartRealisation::Breadcrumb | KdePartRealisation::FormRows | KdePartRealisation::HandWritten | KdePartRealisation::NotRealisedHere => {}
+        }
+    }
+
+    fn message_box(&mut self, message_box: &'a KdeMessageBoxPlan) {
+        self.labels.push(&message_box.title);
+        match &message_box.text {
+            KdeMessageBoxText::Message(message) => self.messages.push(message),
+            KdeMessageBoxText::Heading(heading) => self.labels.push(heading),
+        }
+        self.labels.extend(message_box.buttons.iter().filter_map(|button| match &button.gui_item {
+            KdeGuiItem::Custom { label, .. } => Some(label),
+            KdeGuiItem::StandardDelete | KdeGuiItem::StandardCancel => None,
+        }));
+    }
+}

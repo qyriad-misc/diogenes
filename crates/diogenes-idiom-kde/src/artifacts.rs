@@ -4,9 +4,14 @@
 //! `plans/kde/plan.rs` from the same plan in memory (0001 D6.1). The one a
 //! realiser loads, the KXMLGUI file, carries its own digest (0018 item 5).
 
-use diogenes_plan::PlanSealedArtifact;
-use diogenes_plan::kde::KdePlan;
-use diogenes_ui_model::AppDefinition;
+use diogenes_plan::kde::{
+    KdeActionName, KdeMenuItem, KdeMenuPlan, KdePartRealisation, KdePlan, KdeToolBarItem, KdeToolBarPlan, KdeToolBarPriority, KdeWindowFrame,
+    KdeXmlGuiPlan,
+};
+use diogenes_plan::{PlanDigest, PlanLabel, PlanMnemonicMarker, PlanSealedArtifact, render_label_with_mnemonic};
+use diogenes_ui_model::{AppDefinition, PhraseDeclaration};
+
+use crate::standards::{our_menus, our_tool_bar_entries};
 
 /// `<component>ui.rc`: the menus and toolbars that KXmlGui merges into its own.
 ///
@@ -24,12 +29,139 @@ use diogenes_ui_model::AppDefinition;
 /// The digest is in [`PlanDigest::XML_COMMENT`](diogenes_plan::PlanDigest::XML_COMMENT), put there by [`seal`](diogenes_plan::PlanDigest::seal),
 /// so the realiser finds it with [`found_in_xml`](diogenes_plan::PlanDigest::found_in_xml).
 ///
-/// # Panics
-///
-/// Always, until roadmap package M1.C writes it.
+/// A second window with menus is not in the file: there is one for each component,
+/// and `resolve_kde` reports that.
 pub fn emit_kde_xmlgui_rc(plan: &KdePlan, definition: &AppDefinition, version: u32) -> PlanSealedArtifact {
-    let _ = (plan, definition, version);
-    unimplemented!("`emit_kde_xmlgui_rc` is not written yet: roadmap package M1.C (docs/roadmap.md)")
+    PlanDigest::seal(&KdeRcWriter::new(definition.phrases).file(plan, definition.component, version))
+}
+
+/// Writes the file. The form is Ark's and Dolphin's: a `DOCTYPE`, a tab for each
+/// level (<https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/ark_part.rc>).
+#[derive(Debug)]
+struct KdeRcWriter {
+    phrases: &'static [PhraseDeclaration],
+    lines: String,
+    depth: usize,
+}
+
+impl KdeRcWriter {
+    fn new(phrases: &'static [PhraseDeclaration]) -> Self {
+        Self { phrases, lines: String::new(), depth: 0 }
+    }
+
+    fn file(mut self, plan: &KdePlan, component: &str, version: u32) -> String {
+        let window = plan.windows.iter().find_map(|window| match &window.frame {
+            KdeWindowFrame::XmlGuiWindow(gui) => Some((window, gui)),
+            KdeWindowFrame::Dialog { .. } => None,
+        });
+
+        self.line(r#"<?xml version="1.0" encoding="UTF-8"?>"#);
+        self.line(r#"<!DOCTYPE gui SYSTEM "kpartgui.dtd">"#);
+        self.line("<!-- Generated from the application's definition by `cargo xtask plan`. Do not edit. -->");
+        self.line(PlanDigest::XML_COMMENT);
+        self.open(&format!(r#"gui name="{}" version="{version}""#, escaped(component)));
+        if let Some((window, gui)) = window {
+            let menus = our_menus(gui);
+            if !menus.is_empty() {
+                self.open("MenuBar");
+                menus.iter().for_each(|menu| self.menu(menu));
+                self.close("MenuBar");
+            }
+            for bar in gui.tool_bars.iter() {
+                self.tool_bar(bar);
+            }
+            for part in window.parts.iter() {
+                if let KdePartRealisation::TreeView(view) = &part.realised_as {
+                    view.context_menu.iter().for_each(|menu| self.menu(menu));
+                }
+            }
+            self.action_properties(gui);
+        }
+        self.close("gui");
+        self.lines
+    }
+
+    fn line(&mut self, text: &str) {
+        self.lines.extend(std::iter::repeat_n('\t', self.depth));
+        self.lines.push_str(text);
+        self.lines.push('\n');
+    }
+
+    fn open(&mut self, element: &str) {
+        self.line(&format!("<{element}>"));
+        self.depth += 1;
+    }
+
+    fn close(&mut self, element: &str) {
+        self.depth -= 1;
+        self.line(&format!("</{element}>"));
+    }
+
+    fn title(&mut self, title: Option<&PlanLabel>) {
+        if let Some(title) = title {
+            let text = render_label_with_mnemonic(title, self.phrases, PlanMnemonicMarker::Ampersand);
+            self.line(&format!("<text>{}</text>", escaped(&text)));
+        }
+    }
+
+    fn menu(&mut self, menu: &KdeMenuPlan) {
+        self.open(&format!(r#"Menu name="{}""#, escaped(&menu.name)));
+        self.title(menu.title.as_ref());
+        for entry in menu.entries.iter() {
+            match &entry.item {
+                KdeMenuItem::Action(name) => self.action(name),
+                KdeMenuItem::Separator => self.line("<Separator/>"),
+                KdeMenuItem::Submenu(submenu) => self.menu(submenu),
+            }
+        }
+        self.close("Menu");
+    }
+
+    fn action(&mut self, name: &KdeActionName) {
+        self.line(&format!(r#"<Action name="{}"/>"#, escaped(&name.0)));
+    }
+
+    fn tool_bar(&mut self, bar: &KdeToolBarPlan) {
+        let ours = our_tool_bar_entries(&bar.entries);
+        if ours.is_empty() {
+            return;
+        }
+        self.open(&format!(r#"ToolBar name="{}""#, escaped(&bar.name)));
+        self.title(bar.title.as_ref());
+        for entry in &ours {
+            match &entry.item {
+                KdeToolBarItem::Action { name, .. } => self.action(name),
+                KdeToolBarItem::Separator => self.line("<Separator/>"),
+                KdeToolBarItem::Spacer => self.line("<Spacer/>"),
+            }
+        }
+        self.close("ToolBar");
+    }
+
+    /// `priority="0"` is `QAction::LowPriority`. Said of KDE's placements too: it is
+    /// a property of the action, wherever it is.
+    fn action_properties(&mut self, gui: &KdeXmlGuiPlan) {
+        let entries = gui.tool_bars.iter().flat_map(|bar| bar.entries.iter());
+        let of_low_priority: Vec<&KdeActionName> = entries
+            .filter_map(|entry| match &entry.item {
+                KdeToolBarItem::Action { name, priority: KdeToolBarPriority::Low } => Some(name),
+                _ => None,
+            })
+            .collect();
+        if of_low_priority.is_empty() {
+            return;
+        }
+        self.open(r#"ActionProperties scheme="Default""#);
+        for name in of_low_priority {
+            self.line(&format!(r#"<Action name="{}" priority="0"/>"#, escaped(&name.0)));
+        }
+        self.close("ActionProperties");
+    }
+}
+
+/// A text as it is written between tags or in a quoted attribute.
+fn escaped(text: &str) -> String {
+    text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
 }
 
 /// The introspection XML of the designed D-Bus interface, which a

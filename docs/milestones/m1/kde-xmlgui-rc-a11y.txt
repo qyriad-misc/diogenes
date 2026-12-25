@@ -1,0 +1,40 @@
+# application "diogenes" toolkit=Qt 6.12.1
+application "diogenes" {Application}
+  frame "Diogenes" [active] @0,0 846x558
+    menu bar @0,0 846x30
+      menu item "File" (Show Menu) @0,0 41x30
+        popup menu [not-showing] @0,0 0x0
+          menu item "Open…" [not-showing] (Press) @4,4 151x29
+          separator [not-showing,insensitive] @4,33 151x5
+          menu item "Quit" [not-showing] (Press) @4,38 151x29
+      menu item "Edit" (Show Menu) @41,0 44x30
+        popup menu [not-showing] @0,0 0x0
+          menu item "Open" [not-showing] (Press) @4,4 86x29
+      menu item "Settings" (Show Menu) @85,0 70x30
+        popup menu [not-showing] @0,0 0x0
+          menu item "Show Menubar" [checked,not-showing] (Press) @4,4 340x29
+          menu item "Show Toolbar" [checked,not-showing] (Press) @4,33 340x29
+          separator [not-showing,insensitive] @4,62 340x5
+          menu item "Configure Language…" [not-showing] (Press) @4,67 340x29
+          menu item "Configure Keyboard Shortcuts…" [not-showing] (Press) @4,96 340x29
+          menu item "Configure Toolbars…" [not-showing] (Press) @4,125 340x29
+      separator [insensitive]
+      menu item "Help" (Show Menu) @155,0 49x30
+        popup menu [not-showing] @0,0 0x0
+          menu item "Diogenes Handbook" [not-showing] (Press) @4,4 250x29
+          menu item "What's This?" [not-showing] (Press) @4,33 250x29
+          menu item "Find Action…" [not-showing] (Press) @4,62 250x29
+          separator [not-showing,insensitive] @4,91 250x5
+          menu item "Report Bug…" [not-showing] (Press) @4,96 250x29
+          separator [not-showing,insensitive] @4,125 250x5
+          menu item "About Diogenes" [not-showing] (Press) @4,130 250x29
+          menu item "About KDE" [not-showing] (Press) @4,159 250x29
+    label "(stand-in for the parts of the scene)" @0,76 846x482
+    tool bar "Main Toolbar" @0,30 846x46
+      check box [not-showing] (Toggle,Press) @0,0 0x0
+      button "Open" desc='Open an existing document' [focused,focusable] @6,36 78x34
+      filler @84,36 8x34
+      filler @92,36 748x34
+      push button menu "Open Menu" desc='Open Menu' @840,53 0x0
+    filler [not-showing] @0,0 0x0
+

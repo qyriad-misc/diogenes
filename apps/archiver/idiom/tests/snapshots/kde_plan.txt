@@ -1,0 +1,888 @@
+KdePlan {
+    actions: [
+        KdeActionPlan {
+            action: ActionId(
+                "open",
+            ),
+            name: KdeActionName(
+                "file_open",
+            ),
+            made_by: KStandardAction(
+                Open,
+            ),
+            effect: StoreOnly,
+            because: Rule {
+                rule: IdiomRuleId(
+                    "kde.action.role-open",
+                ),
+                cites: "https://invent.kde.org/frameworks/kconfig/-/blob/v6.33.0/src/gui/kstandardactions_p.h",
+            },
+        },
+        KdeActionPlan {
+            action: ActionId(
+                "open-entry",
+            ),
+            name: KdeActionName(
+                "open-entry",
+            ),
+            made_by: Custom(
+                KdeCustomAction {
+                    label: PlanLabel {
+                        text: Phrase {
+                            key: PhraseKey(
+                                "open-entry",
+                            ),
+                            casing: Title,
+                        },
+                        ellipsis: false,
+                        access_key: Some(
+                            'o',
+                        ),
+                    },
+                    icon: Some(
+                        KdeIconName(
+                            "document-preview",
+                        ),
+                    ),
+                    default_shortcuts: [],
+                },
+            ),
+            effect: StoreOnly,
+            because: Rule {
+                rule: IdiomRuleId(
+                    "kde.action.named",
+                ),
+                cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/part.cpp",
+            },
+        },
+        KdeActionPlan {
+            action: ActionId(
+                "about",
+            ),
+            name: KdeActionName(
+                "help_about_app",
+            ),
+            made_by: HelpMenu,
+            effect: FrameworkHandles,
+            because: Rule {
+                rule: IdiomRuleId(
+                    "kde.action.role-about",
+                ),
+                cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/khelpmenu.cpp",
+            },
+        },
+        KdeActionPlan {
+            action: ActionId(
+                "quit",
+            ),
+            name: KdeActionName(
+                "file_quit",
+            ),
+            made_by: KStandardAction(
+                Quit,
+            ),
+            effect: Quit,
+            because: Rule {
+                rule: IdiomRuleId(
+                    "kde.action.role-quit",
+                ),
+                cites: "https://invent.kde.org/frameworks/kconfig/-/blob/v6.33.0/src/gui/kstandardactions_p.h",
+            },
+        },
+    ],
+    catalog_actions: [
+        KdeCatalogActionPlan {
+            name: KdeActionName(
+                "options_show_menubar",
+            ),
+            made_by: KStandardAction(
+                ShowMenubar,
+            ),
+            because: Rule {
+                rule: IdiomRuleId(
+                    "kde.catalog.show-menubar",
+                ),
+                cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/app/mainwindow.cpp",
+            },
+        },
+        KdeCatalogActionPlan {
+            name: KdeActionName(
+                "hamburger_menu",
+            ),
+            made_by: KStandardAction(
+                HamburgerMenu,
+            ),
+            because: Rule {
+                rule: IdiomRuleId(
+                    "kde.catalog.hamburger-menu",
+                ),
+                cites: "https://develop.kde.org/hig/layout_and_nav/#menus",
+            },
+        },
+        KdeCatalogActionPlan {
+            name: KdeActionName(
+                "options_configure_keybinding",
+            ),
+            made_by: SetupGuiKeys,
+            because: Rule {
+                rule: IdiomRuleId(
+                    "kde.catalog.main-window",
+                ),
+                cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/kxmlguiwindow.cpp",
+            },
+        },
+        KdeCatalogActionPlan {
+            name: KdeActionName(
+                "options_configure_toolbars",
+            ),
+            made_by: SetupGuiToolBar,
+            because: Rule {
+                rule: IdiomRuleId(
+                    "kde.catalog.main-window",
+                ),
+                cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/kxmlguiwindow.cpp",
+            },
+        },
+        KdeCatalogActionPlan {
+            name: KdeActionName(
+                "open_kcommand_bar",
+            ),
+            made_by: MainWindow,
+            because: Rule {
+                rule: IdiomRuleId(
+                    "kde.catalog.main-window",
+                ),
+                cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/kxmlguiwindow.cpp",
+            },
+        },
+        KdeCatalogActionPlan {
+            name: KdeActionName(
+                "help_contents",
+            ),
+            made_by: HelpMenu,
+            because: Rule {
+                rule: IdiomRuleId(
+                    "kde.catalog.help-menu",
+                ),
+                cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/khelpmenu.cpp",
+            },
+        },
+        KdeCatalogActionPlan {
+            name: KdeActionName(
+                "help_whats_this",
+            ),
+            made_by: HelpMenu,
+            because: Rule {
+                rule: IdiomRuleId(
+                    "kde.catalog.help-menu",
+                ),
+                cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/khelpmenu.cpp",
+            },
+        },
+        KdeCatalogActionPlan {
+            name: KdeActionName(
+                "help_report_bug",
+            ),
+            made_by: HelpMenu,
+            because: Rule {
+                rule: IdiomRuleId(
+                    "kde.catalog.help-menu",
+                ),
+                cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/khelpmenu.cpp",
+            },
+        },
+        KdeCatalogActionPlan {
+            name: KdeActionName(
+                "switch_application_language",
+            ),
+            made_by: HelpMenu,
+            because: Rule {
+                rule: IdiomRuleId(
+                    "kde.catalog.help-menu",
+                ),
+                cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/khelpmenu.cpp",
+            },
+        },
+        KdeCatalogActionPlan {
+            name: KdeActionName(
+                "help_about_kde",
+            ),
+            made_by: HelpMenu,
+            because: Rule {
+                rule: IdiomRuleId(
+                    "kde.catalog.help-menu",
+                ),
+                cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/khelpmenu.cpp",
+            },
+        },
+    ],
+    windows: [
+        KdeWindowPlan {
+            scene: SceneId(
+                "browser",
+            ),
+            frame: XmlGuiWindow(
+                KdeXmlGuiPlan {
+                    xml_file: "diogenesui.rc",
+                    setup_gui: KdeSetupGuiOptions {
+                        tool_bar: true,
+                        keys: true,
+                        status_bar: false,
+                        save: true,
+                        create: true,
+                    },
+                    menu_bar_initially_visible: false,
+                    hamburger_menu: KdeHamburgerMenuPlan {
+                        items: [
+                            Action(
+                                KdeActionName(
+                                    "file_open",
+                                ),
+                            ),
+                            Separator,
+                            MenuOfMenuBar(
+                                "settings",
+                            ),
+                        ],
+                        because: Rule {
+                            rule: IdiomRuleId(
+                                "kde.hamburger.what-matters",
+                            ),
+                            cites: "https://develop.kde.org/hig/layout_and_nav/#menus",
+                        },
+                    },
+                    menu_bar: [
+                        KdeMenuPlan {
+                            name: "file",
+                            title: None,
+                            entries: [
+                                KdeMenuEntry {
+                                    item: Action(
+                                        KdeActionName(
+                                            "file_open",
+                                        ),
+                                    ),
+                                    placed_by: Standards,
+                                    because: Rule {
+                                        rule: IdiomRuleId(
+                                            "kde.standards.places-by-name",
+                                        ),
+                                        cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/ui_standards.rc",
+                                    },
+                                },
+                                KdeMenuEntry {
+                                    item: Separator,
+                                    placed_by: Standards,
+                                    because: Rule {
+                                        rule: IdiomRuleId(
+                                            "kde.standards.places-by-name",
+                                        ),
+                                        cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/ui_standards.rc",
+                                    },
+                                },
+                                KdeMenuEntry {
+                                    item: Action(
+                                        KdeActionName(
+                                            "file_quit",
+                                        ),
+                                    ),
+                                    placed_by: Standards,
+                                    because: Rule {
+                                        rule: IdiomRuleId(
+                                            "kde.standards.places-by-name",
+                                        ),
+                                        cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/ui_standards.rc",
+                                    },
+                                },
+                            ],
+                            because: Rule {
+                                rule: IdiomRuleId(
+                                    "kde.standards.places-by-name",
+                                ),
+                                cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/ui_standards.rc",
+                            },
+                        },
+                        KdeMenuPlan {
+                            name: "edit",
+                            title: None,
+                            entries: [
+                                KdeMenuEntry {
+                                    item: Action(
+                                        KdeActionName(
+                                            "open-entry",
+                                        ),
+                                    ),
+                                    placed_by: Ours,
+                                    because: Rule {
+                                        rule: IdiomRuleId(
+                                            "kde.menu.own-title-is-taken",
+                                        ),
+                                        cites: "no source found; two menus with one title cannot be told apart. Ark has the same clash and gets out of it by leaving the standard File menu empty and calling its own \"Archive\", which 0004 D1.2 does not let us do (docs/research/kde-idiom-rules.md)",
+                                    },
+                                },
+                            ],
+                            because: Rule {
+                                rule: IdiomRuleId(
+                                    "kde.standards.places-by-name",
+                                ),
+                                cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/ui_standards.rc",
+                            },
+                        },
+                        KdeMenuPlan {
+                            name: "settings",
+                            title: None,
+                            entries: [
+                                KdeMenuEntry {
+                                    item: Action(
+                                        KdeActionName(
+                                            "options_show_menubar",
+                                        ),
+                                    ),
+                                    placed_by: Standards,
+                                    because: Rule {
+                                        rule: IdiomRuleId(
+                                            "kde.standards.places-by-name",
+                                        ),
+                                        cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/ui_standards.rc",
+                                    },
+                                },
+                                KdeMenuEntry {
+                                    item: Separator,
+                                    placed_by: Standards,
+                                    because: Rule {
+                                        rule: IdiomRuleId(
+                                            "kde.standards.places-by-name",
+                                        ),
+                                        cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/ui_standards.rc",
+                                    },
+                                },
+                                KdeMenuEntry {
+                                    item: Action(
+                                        KdeActionName(
+                                            "switch_application_language",
+                                        ),
+                                    ),
+                                    placed_by: Standards,
+                                    because: Rule {
+                                        rule: IdiomRuleId(
+                                            "kde.standards.places-by-name",
+                                        ),
+                                        cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/ui_standards.rc",
+                                    },
+                                },
+                                KdeMenuEntry {
+                                    item: Action(
+                                        KdeActionName(
+                                            "options_configure_keybinding",
+                                        ),
+                                    ),
+                                    placed_by: Standards,
+                                    because: Rule {
+                                        rule: IdiomRuleId(
+                                            "kde.standards.places-by-name",
+                                        ),
+                                        cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/ui_standards.rc",
+                                    },
+                                },
+                                KdeMenuEntry {
+                                    item: Action(
+                                        KdeActionName(
+                                            "options_configure_toolbars",
+                                        ),
+                                    ),
+                                    placed_by: Standards,
+                                    because: Rule {
+                                        rule: IdiomRuleId(
+                                            "kde.standards.places-by-name",
+                                        ),
+                                        cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/ui_standards.rc",
+                                    },
+                                },
+                            ],
+                            because: Rule {
+                                rule: IdiomRuleId(
+                                    "kde.standards.places-by-name",
+                                ),
+                                cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/ui_standards.rc",
+                            },
+                        },
+                        KdeMenuPlan {
+                            name: "help",
+                            title: None,
+                            entries: [
+                                KdeMenuEntry {
+                                    item: Action(
+                                        KdeActionName(
+                                            "help_contents",
+                                        ),
+                                    ),
+                                    placed_by: Standards,
+                                    because: Rule {
+                                        rule: IdiomRuleId(
+                                            "kde.standards.places-by-name",
+                                        ),
+                                        cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/ui_standards.rc",
+                                    },
+                                },
+                                KdeMenuEntry {
+                                    item: Action(
+                                        KdeActionName(
+                                            "help_whats_this",
+                                        ),
+                                    ),
+                                    placed_by: Standards,
+                                    because: Rule {
+                                        rule: IdiomRuleId(
+                                            "kde.standards.places-by-name",
+                                        ),
+                                        cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/ui_standards.rc",
+                                    },
+                                },
+                                KdeMenuEntry {
+                                    item: Action(
+                                        KdeActionName(
+                                            "open_kcommand_bar",
+                                        ),
+                                    ),
+                                    placed_by: Standards,
+                                    because: Rule {
+                                        rule: IdiomRuleId(
+                                            "kde.standards.places-by-name",
+                                        ),
+                                        cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/ui_standards.rc",
+                                    },
+                                },
+                                KdeMenuEntry {
+                                    item: Separator,
+                                    placed_by: Standards,
+                                    because: Rule {
+                                        rule: IdiomRuleId(
+                                            "kde.standards.places-by-name",
+                                        ),
+                                        cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/ui_standards.rc",
+                                    },
+                                },
+                                KdeMenuEntry {
+                                    item: Action(
+                                        KdeActionName(
+                                            "help_report_bug",
+                                        ),
+                                    ),
+                                    placed_by: Standards,
+                                    because: Rule {
+                                        rule: IdiomRuleId(
+                                            "kde.standards.places-by-name",
+                                        ),
+                                        cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/ui_standards.rc",
+                                    },
+                                },
+                                KdeMenuEntry {
+                                    item: Separator,
+                                    placed_by: Standards,
+                                    because: Rule {
+                                        rule: IdiomRuleId(
+                                            "kde.standards.places-by-name",
+                                        ),
+                                        cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/ui_standards.rc",
+                                    },
+                                },
+                                KdeMenuEntry {
+                                    item: Action(
+                                        KdeActionName(
+                                            "help_about_app",
+                                        ),
+                                    ),
+                                    placed_by: Standards,
+                                    because: Rule {
+                                        rule: IdiomRuleId(
+                                            "kde.standards.places-by-name",
+                                        ),
+                                        cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/ui_standards.rc",
+                                    },
+                                },
+                                KdeMenuEntry {
+                                    item: Action(
+                                        KdeActionName(
+                                            "help_about_kde",
+                                        ),
+                                    ),
+                                    placed_by: Standards,
+                                    because: Rule {
+                                        rule: IdiomRuleId(
+                                            "kde.standards.places-by-name",
+                                        ),
+                                        cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/ui_standards.rc",
+                                    },
+                                },
+                            ],
+                            because: Rule {
+                                rule: IdiomRuleId(
+                                    "kde.standards.places-by-name",
+                                ),
+                                cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/ui_standards.rc",
+                            },
+                        },
+                    ],
+                    tool_bars: [
+                        KdeToolBarPlan {
+                            name: "mainToolBar",
+                            title: None,
+                            entries: [
+                                KdeToolBarEntry {
+                                    item: Action {
+                                        name: KdeActionName(
+                                            "file_open",
+                                        ),
+                                        priority: Normal,
+                                    },
+                                    placed_by: Standards,
+                                    shown_when: Always,
+                                    because: Rule {
+                                        rule: IdiomRuleId(
+                                            "kde.standards.places-by-name",
+                                        ),
+                                        cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/ui_standards.rc",
+                                    },
+                                },
+                                KdeToolBarEntry {
+                                    item: Separator,
+                                    placed_by: Standards,
+                                    shown_when: Always,
+                                    because: Rule {
+                                        rule: IdiomRuleId(
+                                            "kde.standards.places-by-name",
+                                        ),
+                                        cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/ui_standards.rc",
+                                    },
+                                },
+                                KdeToolBarEntry {
+                                    item: Spacer,
+                                    placed_by: Ours,
+                                    shown_when: Always,
+                                    because: Rule {
+                                        rule: IdiomRuleId(
+                                            "kde.toolbar.hamburger-last",
+                                        ),
+                                        cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/ark_part.rc",
+                                    },
+                                },
+                                KdeToolBarEntry {
+                                    item: Action {
+                                        name: KdeActionName(
+                                            "hamburger_menu",
+                                        ),
+                                        priority: Low,
+                                    },
+                                    placed_by: Ours,
+                                    shown_when: MenuBarHidden,
+                                    because: Rule {
+                                        rule: IdiomRuleId(
+                                            "kde.toolbar.hamburger-last",
+                                        ),
+                                        cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/ark_part.rc",
+                                    },
+                                },
+                            ],
+                            because: Rule {
+                                rule: IdiomRuleId(
+                                    "kde.standards.places-by-name",
+                                ),
+                                cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/ui_standards.rc",
+                            },
+                        },
+                    ],
+                    because: Rule {
+                        rule: IdiomRuleId(
+                            "kde.window.setup-gui",
+                        ),
+                        cites: "docs/decisions/0018-plan-type-gaps.md item 2",
+                    },
+                },
+            ),
+            default_width: 846,
+            default_height: 558,
+            parts: [
+                KdePartPlan {
+                    part: PartId(
+                        "entry-list",
+                    ),
+                    realised_as: TreeView(
+                        KdeTreeViewPlan {
+                            collection: CollectionId(
+                                "entries",
+                            ),
+                            shows: Flat,
+                            columns: [
+                                KdeColumnPlan {
+                                    column: ColumnId(
+                                        "name",
+                                    ),
+                                    title: PlanLabel {
+                                        text: Phrase {
+                                            key: PhraseKey(
+                                                "name",
+                                            ),
+                                            casing: Title,
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    width: Remaining,
+                                    shows_icon: true,
+                                    initially_visible: true,
+                                    because: Rule {
+                                        rule: IdiomRuleId(
+                                            "kde.column.identifying-takes-the-rest",
+                                        ),
+                                        cites: "no source found; that the name is first and has the icon is so in Ark and Dolphin. That it takes the rest is our own choice, because it is the longest and the one that says which row this is",
+                                    },
+                                },
+                                KdeColumnPlan {
+                                    column: ColumnId(
+                                        "size",
+                                    ),
+                                    title: PlanLabel {
+                                        text: Phrase {
+                                            key: PhraseKey(
+                                                "size",
+                                            ),
+                                            casing: Title,
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    width: Pixels(
+                                        100,
+                                    ),
+                                    shows_icon: false,
+                                    initially_visible: true,
+                                    because: Rule {
+                                        rule: IdiomRuleId(
+                                            "kde.column.width-by-value",
+                                        ),
+                                        cites: "no source found; the widths are our own, enough for such values in Breeze's font. Ark's follow the contents (`ResizeToContents`), which would have to look at every row",
+                                    },
+                                },
+                                KdeColumnPlan {
+                                    column: ColumnId(
+                                        "modified",
+                                    ),
+                                    title: PlanLabel {
+                                        text: Phrase {
+                                            key: PhraseKey(
+                                                "modified",
+                                            ),
+                                            casing: Title,
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    width: Pixels(
+                                        150,
+                                    ),
+                                    shows_icon: false,
+                                    initially_visible: true,
+                                    because: Rule {
+                                        rule: IdiomRuleId(
+                                            "kde.column.width-by-value",
+                                        ),
+                                        cites: "no source found; the widths are our own, enough for such values in Breeze's font. Ark's follow the contents (`ResizeToContents`), which would have to look at every row",
+                                    },
+                                },
+                            ],
+                            activation: ActionId(
+                                "open-entry",
+                            ),
+                            activation_gesture: SystemSetting,
+                            context_menu: None,
+                        },
+                    ),
+                    because: Rule {
+                        rule: IdiomRuleId(
+                            "kde.part.collection",
+                        ),
+                        cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/archiveview.cpp",
+                    },
+                },
+                KdePartPlan {
+                    part: PartId(
+                        "nothing-open",
+                    ),
+                    realised_as: WelcomePage(
+                        KdeWelcomePagePlan {
+                            shown_when: ObservableId(
+                                "nothing-open",
+                            ),
+                            icon: KdeIconName(
+                                "package-x-generic",
+                            ),
+                            heading: PlanLabel {
+                                text: Phrase {
+                                    key: PhraseKey(
+                                        "no-archive-open",
+                                    ),
+                                    casing: Sentence,
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            explanation: Some(
+                                PlanMessage {
+                                    text: Declared(
+                                        MessageKey(
+                                            "no-archive-open",
+                                        ),
+                                    ),
+                                    shows_final_full_stop: true,
+                                },
+                            ),
+                            button: Some(
+                                KdeActionName(
+                                    "file_open",
+                                ),
+                            ),
+                        },
+                    ),
+                    because: Rule {
+                        rule: IdiomRuleId(
+                            "kde.part.placeholder",
+                        ),
+                        cites: "https://develop.kde.org/hig/simple_by_default/#be-welcoming-not-demanding-or-baffling",
+                    },
+                },
+            ],
+            because: Rule {
+                rule: IdiomRuleId(
+                    "kde.window.browser",
+                ),
+                cites: "https://develop.kde.org/hig/layout_and_nav/#spacings-and-sizes",
+            },
+        },
+    ],
+    empty_start: KdeEmptyStartPlan {
+        window: SceneId(
+            "browser",
+        ),
+        because: Rule {
+            rule: IdiomRuleId(
+                "kde.start.browser-with-placeholder",
+            ),
+            cites: "https://develop.kde.org/hig/simple_by_default/#be-welcoming-not-demanding-or-baffling",
+        },
+    },
+    gathering: [
+        KdeGatheringPlan {
+            action: ActionId(
+                "open",
+            ),
+            dialog: FileDialog(
+                KdeFileDialogPlan {
+                    param: ParamId(
+                        "archive",
+                    ),
+                    mode: ExistingFile,
+                    offers: Documents(
+                        [
+                            DocumentKindId(
+                                "archive",
+                            ),
+                        ],
+                    ),
+                    title: PlanLabel {
+                        text: Platform {
+                            text: "Open Archive",
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                },
+            ),
+            because: Rule {
+                rule: IdiomRuleId(
+                    "kde.gather.file-dialog",
+                ),
+                cites: "https://develop.kde.org/hig/getting_input/",
+            },
+        },
+    ],
+    consequences: [],
+    questions: [],
+    jobs: [
+        KdeJobPlan {
+            operation: OperationId(
+                "open",
+            ),
+            activity: PlanLabel {
+                text: Phrase {
+                    key: PhraseKey(
+                        "opening",
+                    ),
+                    casing: Title,
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            with_window: [
+                KioJobTracker,
+                WindowJobTracker,
+            ],
+            without_window: [
+                KioJobTracker,
+            ],
+            reports_progress_immediately: false,
+            because: Rule {
+                rule: IdiomRuleId(
+                    "kde.job.both-trackers",
+                ),
+                cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/part.cpp",
+            },
+        },
+        KdeJobPlan {
+            operation: OperationId(
+                "open-entry",
+            ),
+            activity: PlanLabel {
+                text: Phrase {
+                    key: PhraseKey(
+                        "opening",
+                    ),
+                    casing: Title,
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            with_window: [
+                KioJobTracker,
+                WindowJobTracker,
+            ],
+            without_window: [
+                KioJobTracker,
+            ],
+            reports_progress_immediately: false,
+            because: Rule {
+                rule: IdiomRuleId(
+                    "kde.job.both-trackers",
+                ),
+                cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/part.cpp",
+            },
+        },
+    ],
+    automation: KdeAutomationPlan {
+        interface: "io.github.qyriad.Diogenes",
+        object_path: "/Diogenes",
+        methods: [
+            KdeDbusMethod {
+                operation: OperationId(
+                    "open",
+                ),
+                member: "open",
+            },
+        ],
+        because: Rule {
+            rule: IdiomRuleId(
+                "kde.automation.dbus-names",
+            ),
+            cites: "docs/decisions/0004-kde-frontend.md D5.5",
+        },
+    },
+}

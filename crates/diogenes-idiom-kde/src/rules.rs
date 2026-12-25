@@ -1,20 +1,602 @@
-//! The rule tables.
+//! The shape of the rule tables. What is in them is in `standard.rs`.
+
+use std::borrow::Cow;
+
+use diogenes_plan::kde::{
+    KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeFileDialogMode, KdeFormControl, KdeJobSurface, KdeMessageType,
+    KdePanelHost, KdeSetupGuiOptions, KdeStandardAction, KdeToolBarPriority,
+};
+use diogenes_plan::{Because, IdiomRuleId, PlanCasing};
+use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole};
+use diogenes_ui_model::CellValueType;
+
+/// What every row has: a name, and what shows that KDE does this.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KdeRule {
+    /// `kde.<surface>.<rule>`.
+    pub id: IdiomRuleId,
+    /// A URL, a section of a `docs/research` or `docs/decisions` file, or "verified
+    /// by experiment: …". A row that nothing was found for begins with
+    /// [`NO_SOURCE`](Self::NO_SOURCE) and says what it follows instead.
+    pub cites: &'static str,
+}
+
+impl KdeRule {
+    /// How the citation of a row begins for which no source was found.
+    pub const NO_SOURCE: &'static str = "no source found; ";
+
+    /// A row's name and citation.
+    pub const fn new(id: &'static str, cites: &'static str) -> Self {
+        Self { id: IdiomRuleId(id), cites }
+    }
+
+    /// Whether something shows it, or it is our own choice.
+    ///
+    /// What Ark or Dolphin does is a source here, and not a makeshift: the owner
+    /// named those two as what "KDE" means, and the guidelines are written for
+    /// Kirigami and silent about most of this.
+    pub fn is_sourced(&self) -> bool {
+        !self.cites.starts_with(Self::NO_SOURCE)
+    }
+
+    /// The reason on a node that this row decided.
+    pub const fn because(&self) -> Because {
+        Because::Rule { rule: self.id, cites: self.cites }
+    }
+}
+
+/// A table: borrowed in [`KdeIdiomRules::STANDARD`], owned where a caller has
+/// altered it.
+pub type KdeRuleTable<Row> = Cow<'static, [Row]>;
 
 /// Every rule KDE Plasma's resolver applies, as data (0001 D3.1).
 ///
-/// Tables keyed by role, prominence, group and consequence, in which every row
-/// has an [`IdiomRuleId`](diogenes_plan::IdiomRuleId) and cites what shows that
-/// the platform does this; not solvers, and never a heuristic on a label. A
-/// parameter of the resolver and not a constant inside it, so that a caller who
-/// knows better can pass altered tables.
+/// Tables keyed by a hint (role, prominence, what a group is about, reversal, …),
+/// and single rows where there is nothing to key by. No solver, and no heuristic
+/// on a label. A parameter of the resolver and not a constant inside it, so that a
+/// caller who knows better can take [`STANDARD`](Self::STANDARD), change a field
+/// and pass that.
 ///
-/// It has no tables yet. Roadmap package M1.C adds them as public fields, and
-/// their shapes with them.
+/// A table that has lost a row is not completed by the resolver: it reports
+/// [`Unanswered`](diogenes_plan::IdiomDiagnostic::Unanswered).
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
-pub struct KdeIdiomRules {}
+pub struct KdeIdiomRules {
+    /// Which of KDE's own actions each role is.
+    pub roles: KdeRuleTable<KdeRoleRule>,
+    /// What removes something is another action where it can be got back.
+    pub delete_to_trash: KdeRule,
+    /// An action the app names.
+    pub named_action: KdeRule,
+    /// Which icon conveys each intent.
+    pub icons: KdeRuleTable<KdeIconRule>,
+    /// Keys that mean something else in every KDE app, and so are not given to an
+    /// app's own action whatever its author had in mind.
+    pub taken_shortcuts: KdeTakenShortcutsRule,
+    /// A function key alone is not a shortcut to give away.
+    pub no_bare_function_keys: KdeRule,
+    /// How labels are written.
+    pub wording: KdeWordingRules,
+
+    /// The commands KDE supplies, and the ones it could and does not.
+    pub catalog: KdeRuleTable<KdeCatalogRule>,
+
+    /// What KXmlGui's own file places, and where.
+    pub standards: KdeStandardsFile,
+    /// Which menu a group is in, by what it is about.
+    pub groups: KdeRuleTable<KdeGroupRule>,
+    /// A group's own menu may not have the title of a standard one. It is then
+    /// where a group without a noun is.
+    pub own_title_is_taken: KdeRule,
+    /// Several groups in one menu are kept apart by a line.
+    pub groups_apart: KdeRule,
+
+    /// What a prominence is worth on the main toolbar.
+    pub tool_bar: KdeRuleTable<KdeProminenceRule>,
+    /// What is done to the selection comes after the rest, set off.
+    pub tool_bar_selection: KdeRule,
+    /// The hamburger button is the last thing on the toolbar, at the far end.
+    pub tool_bar_hamburger: KdeRule,
+    /// What the hamburger button opens.
+    pub hamburger_menu: KdeHamburgerRule,
+
+    /// A list has a context menu, if there is anything to do with what is selected.
+    pub context_menu: KdeRule,
+    /// Opening comes first, by itself.
+    pub context_activation_first: KdeRule,
+    /// The rest is in the definition's order.
+    pub context_by_relevance: KdeRule,
+
+    /// What `setupGUI` is told.
+    pub setup_gui: KdeSetupGuiRule,
+    /// Whether the menu bar is there before the user has said.
+    pub menu_bar_at_first: KdeMenuBarRule,
+    /// The window of a browser scene.
+    pub browser_window: KdeWindowRule,
+    /// The window of a fact sheet scene: a dialog.
+    pub fact_sheet_window: KdeWindowRule,
+    /// Which window shows when there is nothing to open.
+    pub empty_start: KdeRule,
+
+    /// A collection is a `QTreeView`.
+    pub collection: KdeRule,
+    /// How one that has folders shows them.
+    pub hierarchy: KdeHierarchyRule,
+    /// Which gesture opens an item.
+    pub activation: KdeActivationRule,
+    /// Where a column stands, by how much it matters.
+    pub columns: KdeRuleTable<KdeColumnRule>,
+    /// How wide a column is that does not take what is left, by what it holds.
+    pub column_widths: KdeRuleTable<KdeColumnWidthRule>,
+    /// Where those widths are from.
+    pub column_width: KdeRule,
+    /// Where in a hierarchy the view is.
+    pub location: KdeRule,
+    /// Narrowing the list by typing.
+    pub filter: KdeFilterRule,
+    /// Facts beside a list.
+    pub detail_in_browser: KdePanelRule,
+    /// Facts by themselves.
+    pub detail_in_fact_sheet: KdeRule,
+    /// What stands in for a list that is not there.
+    pub placeholder: KdePlaceholderRule,
+    /// A lasting condition.
+    pub notice: KdeNoticeRule,
+
+    /// How each kind of parameter is asked for.
+    pub gathering: KdeRuleTable<KdeGatheringRule>,
+    /// Everything an action asks is asked at once.
+    pub one_dialog: KdeRule,
+    /// A file dialog for "Open" lists the app's documents, and any other lists
+    /// everything.
+    pub open_lists_documents: KdeRule,
+    /// Whether somebody is asked before something is destroyed.
+    pub consequences: KdeRuleTable<KdeConsequenceRule>,
+    /// The order in which the choices of a question take its buttons.
+    pub choices: KdeRuleTable<KdeChoiceRule>,
+    /// How a question is laid out.
+    pub question: KdeRule,
+
+    /// Where a job shows.
+    pub jobs: KdeJobRule,
+    /// What scripts call things.
+    pub automation: KdeRule,
+}
+
+/// What a standard role is on KDE.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KdeRoleRule {
+    /// The role.
+    pub role: StandardActionRole,
+    /// Who makes it, and so who names, draws and binds it.
+    pub is: KdeRoleAction,
+    /// The role's verb by itself, for the title of a dialog it opens and for the
+    /// question asked before it.
+    pub verb: &'static str,
+    /// Why.
+    pub rule: KdeRule,
+}
+
+/// Who makes the action of a standard role.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KdeRoleAction {
+    /// `KStandardAction::create`.
+    KStandardAction(KdeStandardAction),
+    /// `KHelpMenu`, under this name.
+    HelpMenu(&'static str),
+    /// KDE has no such action. It is one of ours, with what KDE's apps give it.
+    Ours {
+        /// What it is called.
+        words: &'static str,
+        /// The letter that invokes it.
+        access_key: char,
+        /// Its icon.
+        icon: &'static str,
+        /// Its shortcuts.
+        shortcuts: &'static [&'static str],
+    },
+}
+
+/// The name `KStandardAction` gives an action (`KStandardAction::name`). It is a
+/// fact and not a choice, so it is no row; `ui_standards.rc` places by it.
+pub const fn standard_action_name(action: KdeStandardAction) -> &'static str {
+    match action {
+        KdeStandardAction::New => "file_new",
+        KdeStandardAction::Open => "file_open",
+        KdeStandardAction::OpenRecent => "file_open_recent",
+        KdeStandardAction::Close => "file_close",
+        KdeStandardAction::Quit => "file_quit",
+        KdeStandardAction::Cut => "edit_cut",
+        KdeStandardAction::Copy => "edit_copy",
+        KdeStandardAction::Paste => "edit_paste",
+        KdeStandardAction::SelectAll => "edit_select_all",
+        KdeStandardAction::Find => "edit_find",
+        KdeStandardAction::ShowMenubar => "options_show_menubar",
+        KdeStandardAction::Preferences => "options_configure",
+        KdeStandardAction::HelpContents => "help_contents",
+        KdeStandardAction::DeleteFile => "deletefile",
+        KdeStandardAction::RenameFile => "renamefile",
+        KdeStandardAction::MoveToTrash => "movetotrash",
+        KdeStandardAction::HamburgerMenu => "hamburger_menu",
+    }
+}
+
+/// What an icon intent is on KDE.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KdeIconRule {
+    /// The intent.
+    pub intent: SemanticIcon,
+    /// The icon's name in the theme.
+    pub icon: &'static str,
+    /// Why.
+    pub rule: KdeRule,
+}
+
+/// Keys that are spoken for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KdeTakenShortcutsRule {
+    /// The keys, as [`KdeKeySequence`](diogenes_plan::kde::KdeKeySequence) writes
+    /// them, and what `KStandardShortcut` calls what they do.
+    pub taken: KdeRuleTable<(&'static str, &'static str)>,
+    /// Why.
+    pub rule: KdeRule,
+}
+
+/// How things are worded. These rows speak for every label, and none of them is a
+/// node's `because`: the plan states the outcome in the label.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KdeWordingRules {
+    /// Commands, menus, column headers, titles and buttons are written like this.
+    pub titles: (PlanCasing, KdeRule),
+    /// What stands in front of a control, and what stands in an empty view, is
+    /// written like this.
+    pub labels: (PlanCasing, KdeRule),
+    /// A command that always needs an answer before it is done ends in "…".
+    pub ellipsis: KdeRule,
+    /// An author's access key is passed on, and the toolkit finds the others.
+    pub access_keys: KdeRule,
+}
+
+/// A command that KDE has and nobody declared.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KdeCatalogRule {
+    /// Its name in the collection.
+    pub name: &'static str,
+    /// Who makes it.
+    pub made_by: KdeCatalogActionMaker,
+    /// When there is one, unless a declared action has that name.
+    pub supplied: KdeCatalogOccasion,
+    /// Why.
+    pub rule: KdeRule,
+}
+
+/// When there is a command that nobody declared.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KdeCatalogOccasion {
+    /// In every window with menus.
+    Always,
+    /// If the app says where its bugs are reported.
+    WithAnIssueTracker,
+    /// Never: only if it is declared. The row is there because the absence is a
+    /// decision too, which a caller may change.
+    OnlyIfDeclared,
+}
+
+/// `ui_standards.rc`, as far as it is about the containers our actions go in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KdeStandardsFile {
+    /// Its menus, in the order of the menu bar.
+    pub menus: KdeRuleTable<KdeStandardContainer>,
+    /// The menu in front of which it lets an app put menus of its own: the unnamed
+    /// `<MergeLocal/>` of its `<MenuBar>`.
+    pub own_menus_before: &'static str,
+    /// Its `mainToolBar`.
+    pub tool_bar: KdeStandardContainer,
+    /// That a standard action is where this file puts it.
+    pub placed: KdeRule,
+}
+
+/// A `<Menu>` or `<ToolBar>` of `ui_standards.rc`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KdeStandardContainer {
+    /// Its `name`.
+    pub name: &'static str,
+    /// Its title, without the marker of the access key.
+    pub title: &'static str,
+    /// What is in it. Named `<MergeLocal>`s, which we do not use, are left out.
+    pub entries: &'static [KdeStandardEntry],
+}
+
+/// What a container of `ui_standards.rc` holds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KdeStandardEntry {
+    /// `<Action name="…"/>`: there if the window's collection has one of that name.
+    Action(&'static str),
+    /// `<Separator/>`: there if something is on both sides of it.
+    Separator,
+    /// The unnamed `<MergeLocal/>`: where the app's own entries go.
+    OwnEntries,
+}
+
+/// Which menu a group is in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KdeGroupRule {
+    /// What the group is about.
+    pub about: ActionGroupAbout,
+    /// The standard menu for that, by its `name`.
+    pub menu: &'static str,
+    /// Whether it has a menu of its own instead, titled with its noun, if it has a
+    /// noun.
+    pub own_menu_if_noun: bool,
+    /// Why it is in the standard menu.
+    pub rule: KdeRule,
+    /// Why it has its own.
+    pub own_menu: KdeRule,
+}
+
+/// What a prominence is worth on the main toolbar.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KdeProminenceRule {
+    /// The prominence.
+    pub prominence: ActionProminence,
+    /// Its priority there; `None` if it is not there on our account.
+    pub on_tool_bar: Option<KdeToolBarPriority>,
+    /// Why.
+    pub rule: KdeRule,
+}
+
+/// What is in the hamburger menu.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KdeHamburgerRule {
+    /// After what matters and the app's own menus: these menus of the menu bar, if
+    /// they are there.
+    pub standard_menus: KdeRuleTable<&'static str>,
+    /// What does not belong there however much it matters.
+    pub omits: KdeRuleTable<StandardActionRole>,
+    /// Why.
+    pub rule: KdeRule,
+}
+
+/// What `setupGUI` is told.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KdeSetupGuiRule {
+    /// Its first argument.
+    pub options: KdeSetupGuiOptions,
+    /// Why.
+    pub rule: KdeRule,
+}
+
+/// Whether the menu bar is there at first.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KdeMenuBarRule {
+    /// Whether it is.
+    pub is_visible: bool,
+    /// Why.
+    pub rule: KdeRule,
+}
+
+/// A window and its size.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KdeWindowRule {
+    /// Its width at first.
+    pub width: u32,
+    /// Its height at first.
+    pub height: u32,
+    /// Why.
+    pub rule: KdeRule,
+}
+
+/// How folders are shown.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KdeHierarchyRule {
+    /// Like this.
+    pub shows: KdeCollectionExtent,
+    /// Why.
+    pub rule: KdeRule,
+}
+
+/// The gesture that opens an item.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KdeActivationRule {
+    /// The gesture.
+    pub gesture: KdeActivationGesture,
+    /// Why.
+    pub rule: KdeRule,
+}
+
+/// What a column's standing makes of it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KdeColumnRule {
+    /// The standing.
+    pub standing: ColumnStanding,
+    /// Whether it takes the width the others leave.
+    pub takes_the_rest: bool,
+    /// Whether it has the item's icon.
+    pub shows_icon: bool,
+    /// Whether it is there at first.
+    pub initially_visible: bool,
+    /// Why.
+    pub rule: KdeRule,
+}
+
+/// How wide a column of such values is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KdeColumnWidthRule {
+    /// The kind of value.
+    pub value: CellValueType,
+    /// The width.
+    pub width: KdeColumnWidth,
+}
+
+/// The line one types in to narrow a list.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KdeFilterRule {
+    /// Its placeholder text.
+    pub placeholder: &'static str,
+    /// Why.
+    pub rule: KdeRule,
+}
+
+/// Facts beside a list.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KdePanelRule {
+    /// What holds them.
+    pub host: KdePanelHost,
+    /// The panel's title.
+    pub title: &'static str,
+    /// Why.
+    pub rule: KdeRule,
+}
+
+/// What stands in for content.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KdePlaceholderRule {
+    /// That there is a page, and what is on it.
+    pub page: KdeRule,
+    /// The button on it.
+    pub way_out: KdeRule,
+}
+
+/// A lasting condition.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KdeNoticeRule {
+    /// How serious it looks.
+    pub message_type: KdeMessageType,
+    /// Whether it can be closed while the condition lasts.
+    pub closable: bool,
+    /// Why.
+    pub rule: KdeRule,
+}
+
+/// The kinds of value a person can be asked for: `ParamType` without what is
+/// particular to one parameter.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KdeAskedValue {
+    /// A file there is.
+    ExistingFile,
+    /// Files there are.
+    ExistingFiles,
+    /// A folder to put something in.
+    DestinationDirectory,
+    /// A file there will be.
+    NewFile,
+    /// Items of a collection.
+    Entries,
+    /// Yes or no.
+    Flag,
+    /// One of a few.
+    Choice,
+    /// A number.
+    Number,
+    /// Some text.
+    Text,
+    /// A password.
+    Secret,
+}
+
+/// How one kind of value is asked for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KdeGatheringRule {
+    /// The kind of value.
+    pub asked: KdeAskedValue,
+    /// How.
+    pub by: KdeGatheringMeans,
+    /// Why.
+    pub rule: KdeRule,
+}
+
+/// The ways of asking.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KdeGatheringMeans {
+    /// KDE's file dialog, or its file widget where there is more to ask.
+    File(KdeFileDialogMode),
+    /// A `KPasswordDialog`, or this row where there is more to ask.
+    Password(KdeFormControl),
+    /// A row in a form.
+    Row(KdeFormControl),
+    /// Not at all: KDE has no idiom for it.
+    NoIdiom,
+}
+
+/// What precedes something destructive.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KdeConsequenceRule {
+    /// Whether it can be got back, and how.
+    pub reversal: OperationReversal,
+    /// What the message box says it costs, after its question; `None` if there is
+    /// no message box.
+    pub asks: Option<&'static str>,
+    /// Why.
+    pub rule: KdeRule,
+}
+
+/// What a choice of a question becomes. The table's order is that in which the
+/// choices that go on take the primary and then the secondary button.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KdeChoiceRule {
+    /// What it means.
+    pub role: QuestionChoiceRole,
+    /// Whether KDE words it, with `KStandardGuiItem::cancel()`.
+    pub is_worded_by_kde: bool,
+    /// Its icon otherwise.
+    pub icon: Option<&'static str>,
+}
+
+/// Where jobs show.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KdeJobRule {
+    /// While a window of the document is open.
+    pub with_window: KdeRuleTable<KdeJobSurface>,
+    /// While none is.
+    pub without_window: KdeRuleTable<KdeJobSurface>,
+    /// Whether the tracker shows it at once.
+    pub reports_progress_immediately: bool,
+    /// Why.
+    pub rule: KdeRule,
+}
 
 impl KdeIdiomRules {
-    /// KDE Plasma as it is: the default.
-    pub const STANDARD: Self = Self {};
+    /// Every row, whatever its table: what a check of the citations goes through.
+    pub fn every_rule(&self) -> Vec<KdeRule> {
+        // Without `..`, so that a new field cannot be left out.
+        let Self {
+            roles, delete_to_trash, named_action, icons, taken_shortcuts, no_bare_function_keys, wording, catalog,
+            standards, groups, own_title_is_taken, groups_apart,
+            tool_bar, tool_bar_selection, tool_bar_hamburger, hamburger_menu,
+            context_menu, context_activation_first, context_by_relevance,
+            setup_gui, menu_bar_at_first, browser_window, fact_sheet_window, empty_start,
+            collection, hierarchy, activation, columns, column_widths: _, column_width,
+            location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, notice,
+            gathering, one_dialog, open_lists_documents, consequences, choices: _, question, jobs, automation,
+        } = self;
+
+        let mut every = vec![
+            *delete_to_trash, *named_action, taken_shortcuts.rule, *no_bare_function_keys,
+            wording.titles.1, wording.labels.1, wording.ellipsis, wording.access_keys,
+            standards.placed, *own_title_is_taken, *groups_apart,
+            *tool_bar_selection, *tool_bar_hamburger, hamburger_menu.rule,
+            *context_menu, *context_activation_first, *context_by_relevance,
+            setup_gui.rule, menu_bar_at_first.rule, browser_window.rule, fact_sheet_window.rule, *empty_start,
+            *collection, hierarchy.rule, activation.rule, *column_width,
+            *location, filter.rule, detail_in_browser.rule, *detail_in_fact_sheet, placeholder.page, placeholder.way_out, notice.rule,
+            *one_dialog, *open_lists_documents, *question, jobs.rule, *automation,
+        ];
+        every.extend(roles.iter().map(|row| row.rule));
+        every.extend(icons.iter().map(|row| row.rule));
+        every.extend(catalog.iter().map(|row| row.rule));
+        every.extend(groups.iter().flat_map(|row| [row.rule, row.own_menu]));
+        every.extend(tool_bar.iter().map(|row| row.rule));
+        every.extend(columns.iter().map(|row| row.rule));
+        every.extend(gathering.iter().map(|row| row.rule));
+        every.extend(consequences.iter().map(|row| row.rule));
+
+        // Several rows of one table may be one rule: every icon is.
+        let mut distinct: Vec<KdeRule> = Vec::new();
+        for rule in every {
+            if !distinct.contains(&rule) {
+                distinct.push(rule);
+            }
+        }
+        distinct
+    }
 }

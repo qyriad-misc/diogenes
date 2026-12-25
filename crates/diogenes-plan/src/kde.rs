@@ -292,10 +292,11 @@ pub struct KdeXmlGuiPlan {
     pub xml_file: Cow<'static, str>,
     /// The first argument of `setupGUI`.
     pub setup_gui: KdeSetupGuiOptions,
-    /// Whether somebody who has not chosen yet sees the menu bar. If not, it has to
-    /// be hidden *after* `setupGUI`, and only while the configuration has no
-    /// `MenuBar` entry: with `Save`, `setupGUI` shows it again, as happens to Ark
-    /// (`docs/research/kde-idiom-rules.md`).
+    /// Whether somebody who starts the app for the first time sees the menu bar. If
+    /// not, it has to be hidden *after* `setupGUI`, which with `Save` shows it again,
+    /// and only then: Dolphin notes in its own configuration that it has run.
+    /// KDE's `MenuBar` entry does not say, because it is removed when the user shows
+    /// the menu bar (`docs/research/kde-idiom-rules.md`, "For the realiser").
     pub menu_bar_initially_visible: bool,
     /// What the button on the toolbar opens while the menu bar is hidden.
     pub hamburger_menu: KdeHamburgerMenuPlan,

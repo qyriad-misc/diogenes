@@ -30,29 +30,36 @@ pub struct KdeOverride {
 ///
 /// All of it is arrangement. Nothing here can declare an action or take an
 /// offered one off the platform: that is `offered_on`, in the definition.
+#[expect(clippy::large_enum_variant, reason = "overrides are a few constants, and a constant cannot hold a box")]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum KdeOverrideChange {
-    /// Put an action on this surface: move it, reorder it, or add it there.
+    /// Put an action on this surface: move it, reorder it, or add it there. It
+    /// leaves the surface where the superseded rule had put it. If that rule had
+    /// left it out, it is added and stays where it otherwise is.
+    ///
+    /// Only what our `.rc` places can be moved, in all of these: a standard action
+    /// is where KXmlGui's `ui_standards.rc` puts it.
     Place {
         /// Where.
         on: KdeSurface,
-        /// In front of this one; at the end if `None`.
+        /// In front of this one; at the end of the app's own if `None`.
         before: Option<ActionId>,
     },
     /// Keep an action off this surface. It must still be in a menu (0001 D3.6).
     WithholdFrom(KdeSurface),
     /// Give a group a menu of its own in the menu bar, titled so: how Ark's
     /// "Archive" and "File" come about without an authored menu bar
-    /// (0002 "Consequences").
+    /// (0002 "Consequences"). Its standard actions stay where KDE has them, so of
+    /// Ark's two only one can be had so (`docs/research/kde-idiom-rules.md`).
     TopLevelMenu {
         /// The menu's `name` in the `.rc`. In files users keep.
         name: &'static str,
         /// Its title.
         title: PlanLabel,
     },
-    /// Call the subject this.
+    /// Call the subject this. Not a standard action: KDE names it.
     Relabel(PlanLabel),
-    /// Give an action these default shortcuts.
+    /// Give an action these default shortcuts. Not a standard action: KDE binds it.
     DefaultShortcuts(Cow<'static, [KdeKeySequence]>),
     /// Let an action keep or lose its text on toolbars.
     ToolBarPriority(KdeToolBarPriority),

@@ -1,0 +1,589 @@
+//! The resolver, tried on the toy definition, which uses every kind of declaration
+//! there is. What it makes of the archive manager is pinned in
+//! `apps/archiver/idiom/tests/kde_plan.rs`.
+
+#[path = "../../diogenes-ui-model/tests/toy/mod.rs"]
+mod toy;
+
+use std::borrow::Cow;
+
+use diogenes_idiom_kde::{
+    KdeAuthoredFragment, KdeIdiomRules, KdeOverride, KdeOverrideChange, KdeSurface, kde_conformance, resolve_kde,
+};
+use diogenes_plan::kde::*;
+use diogenes_plan::{Because, IdiomDiagnostic, IdiomRuleId, PlanLabel, PlanMessageText, render_label};
+use diogenes_ui_hints::{OperationConsequence, OperationReversal, QuestionChoiceRole, ShortcutIntent, ShortcutKey, StandardActionRole};
+use diogenes_ui_model::*;
+use toy::HERBARIUM_APP;
+use toy::ids::*;
+
+fn resolved(overrides: &[KdeOverride]) -> diogenes_plan::IdiomResolution<KdePlan> {
+    resolve_kde(&HERBARIUM_APP, &KdeIdiomRules::STANDARD, overrides)
+}
+
+fn plan() -> KdePlan {
+    resolved(&[]).plan
+}
+
+fn change(subject: DeclaredRef, supersedes: &'static str, change: KdeOverrideChange) -> KdeOverride {
+    KdeOverride { subject, supersedes: IdiomRuleId(supersedes), change, reason: "a test", cites: "a test" }
+}
+
+/// Something done to a value by a test, and what it is called.
+type Change<T> = (&'static str, fn(&mut T));
+
+fn of_action(action: HerbariumAction) -> DeclaredRef {
+    DeclaredRef::Action(action.id())
+}
+
+fn action(plan: &KdePlan, id: HerbariumAction) -> &KdeActionPlan {
+    plan.actions.iter().find(|action| action.action == id.id()).expect("the action is in the plan")
+}
+
+fn custom(plan: &KdePlan, id: HerbariumAction) -> &KdeCustomAction {
+    match &action(plan, id).made_by {
+        KdeActionMaker::Custom(custom) => custom,
+        other => panic!("{id:?} is made by {other:?}"),
+    }
+}
+
+fn said(label: &PlanLabel) -> String {
+    render_label(label, HERBARIUM_APP.phrases)
+}
+
+fn gui(plan: &KdePlan) -> &KdeXmlGuiPlan {
+    match &plan.windows[0].frame {
+        KdeWindowFrame::XmlGuiWindow(gui) => gui,
+        KdeWindowFrame::Dialog { .. } => panic!("the first window has menus"),
+    }
+}
+
+/// The names in a menu, with `----` for a line.
+fn entries(menu: &KdeMenuPlan) -> Vec<&str> {
+    menu.entries
+        .iter()
+        .map(|entry| match &entry.item {
+            KdeMenuItem::Action(name) => &*name.0,
+            KdeMenuItem::Separator => "----",
+            KdeMenuItem::Submenu(menu) => &*menu.name,
+        })
+        .collect()
+}
+
+fn menu<'a>(plan: &'a KdePlan, name: &str) -> Vec<&'a str> {
+    entries(gui(plan).menu_bar.iter().find(|menu| menu.name == name).unwrap_or_else(|| panic!("there is no menu `{name}`")))
+}
+
+fn menu_bar(plan: &KdePlan) -> Vec<&str> {
+    gui(plan).menu_bar.iter().map(|menu| &*menu.name).collect()
+}
+
+/// The names on the toolbar, one without text in brackets.
+fn tool_bar(plan: &KdePlan) -> Vec<String> {
+    let name = |entry: &KdeToolBarEntry| {
+        match &entry.item {
+            KdeToolBarItem::Action { name, priority: KdeToolBarPriority::Normal } => name.0.to_string(),
+            KdeToolBarItem::Action { name, priority: KdeToolBarPriority::Low } => format!("({})", name.0),
+            KdeToolBarItem::Separator => "----".to_owned(),
+            KdeToolBarItem::Spacer => "<->".to_owned(),
+        }
+    };
+    gui(plan).tool_bars[0].entries.iter().map(name).collect()
+}
+
+fn list(plan: &KdePlan) -> &KdeTreeViewPlan {
+    match &plan.windows[0].parts[0].realised_as {
+        KdePartRealisation::TreeView(view) => view,
+        other => panic!("the collection is {other:?}"),
+    }
+}
+
+/// The toy with something changed about one of its actions.
+fn with_action(changed: HerbariumAction, change: impl Fn(&mut ActionDeclaration)) -> AppDefinition {
+    let mut actions = HERBARIUM_APP.actions.to_vec();
+    actions.iter_mut().filter(|action| action.id == changed.id()).for_each(change);
+    AppDefinition { actions: actions.leak(), ..HERBARIUM_APP }
+}
+
+/// The toy, whose Delete can be undone or not.
+fn with_discard(reversal: OperationReversal) -> AppDefinition {
+    let mut operations = HERBARIUM_APP.operations.to_vec();
+    for operation in operations.iter_mut().filter(|operation| operation.id == HerbariumOperation::Discard.id()) {
+        operation.consequence = OperationConsequence::Destructive { reversal };
+    }
+    AppDefinition { operations: operations.leak(), ..HERBARIUM_APP }
+}
+
+fn standard(definition: &AppDefinition) -> KdePlan {
+    assert_eq!(definition.problems().count(), 0);
+    let resolution = resolve_kde(definition, &KdeIdiomRules::STANDARD, &[]);
+    assert_eq!(resolution.diagnostics, []);
+    assert_eq!(kde_conformance(&resolution.plan, definition), []);
+    resolution.plan
+}
+
+#[test]
+fn the_toy_has_an_answer_for_everything_and_a_conformant_plan() {
+    let resolution = resolved(&[]);
+    assert_eq!(resolution.diagnostics, []);
+    assert_eq!(kde_conformance(&resolution.plan, &HERBARIUM_APP), []);
+}
+
+#[test]
+fn the_same_arguments_give_the_same_plan() {
+    assert_eq!(plan(), plan());
+}
+
+// ---- the menu bar and the toolbar ------------------------------------------------------
+
+/// A window was opened with the file of this plan, and had these menus in this order
+/// (`docs/research/kde-idiom-rules.md`, "Tried").
+#[test]
+fn the_menu_bar_is_what_a_window_made_of_it() {
+    let plan = plan();
+    assert_eq!(menu_bar(&plan), ["file", "edit", "view", "herbarium", "specimen", "settings", "help"]);
+    assert_eq!(menu(&plan, "file"), ["file_open", "file_open_recent", "----", "file_close", "----", "file_quit"]);
+    assert_eq!(menu(&plan, "herbarium"), ["add-specimens", "unlock", "properties"]);
+    // KDE's file knows no place for deleting, though KDE makes the action.
+    assert_eq!(menu(&plan, "specimen"), ["export-to", "export-here", "view-specimen", "deletefile"]);
+    assert_eq!(
+        menu(&plan, "settings"),
+        ["options_show_menubar", "----", "switch_application_language", "options_configure_keybinding", "options_configure_toolbars", "options_configure"],
+    );
+}
+
+#[test]
+fn the_tool_bar_holds_what_matters_and_ends_in_the_hamburger() {
+    let plan = plan();
+    let expected = [
+        "file_open", "----", "(edit_find)", "----", "(file_open_recent)", "add-specimens", "----", "view-specimen", "(export-to)", "<->", "(hamburger_menu)",
+    ];
+    assert_eq!(tool_bar(&plan), expected);
+    assert_eq!(gui(&plan).tool_bars[0].entries.last().map(|entry| entry.shown_when), Some(KdePlanCondition::MenuBarHidden));
+}
+
+#[test]
+fn the_hamburger_menu_is_what_matters_and_the_apps_own_menus() {
+    let plan = plan();
+    let items: Vec<String> = gui(&plan)
+        .hamburger_menu
+        .items
+        .iter()
+        .map(|item| match item {
+            KdeHamburgerMenuItem::Action(name) => name.0.to_string(),
+            KdeHamburgerMenuItem::Separator => "----".to_owned(),
+            KdeHamburgerMenuItem::MenuOfMenuBar(name) => format!("{name} >"),
+        })
+        .collect();
+    assert_eq!(items, ["file_open", "file_open_recent", "add-specimens", "edit_find", "----", "herbarium >", "specimen >", "settings >"]);
+}
+
+#[test]
+fn the_context_menu_begins_with_opening() {
+    let plan = plan();
+    let context_menu = list(&plan).context_menu.as_ref().expect("the list has a context menu");
+    assert_eq!(entries(context_menu), ["view-specimen", "----", "export-to", "export-here", "deletefile"]);
+}
+
+/// Two menus called "File" would be the archiver's lot: a file is what is in it.
+#[test]
+fn a_group_whose_noun_kde_has_taken_goes_to_the_menu_for_its_subject() {
+    let mut phrases = HERBARIUM_APP.phrases.to_vec();
+    phrases.iter_mut().filter(|phrase| phrase.key == PHRASE_SPECIMEN).for_each(|phrase| phrase.title_style = "File");
+    let definition = AppDefinition { phrases: phrases.leak(), ..HERBARIUM_APP };
+
+    let plan = standard(&definition);
+    assert_eq!(menu_bar(&plan), ["file", "edit", "view", "herbarium", "settings", "help"]);
+    assert_eq!(menu(&plan, "edit"), ["edit_find", "----", "export-to", "export-here", "view-specimen", "deletefile"]);
+}
+
+// ---- actions -------------------------------------------------------------------------------
+
+#[test]
+fn what_kde_knows_is_kdes() {
+    let plan = plan();
+    let open = action(&plan, HerbariumAction::Open);
+    assert_eq!((&*open.name.0, &open.made_by), ("file_open", &KdeActionMaker::KStandardAction(KdeStandardAction::Open)));
+    let about = action(&plan, HerbariumAction::About);
+    assert_eq!((&*about.name.0, &about.made_by, about.effect), ("help_about_app", &KdeActionMaker::HelpMenu, KdeActionEffect::FrameworkHandles));
+    // KDE has no such action, and Ark's has these.
+    let properties = custom(&plan, HerbariumAction::Properties);
+    assert_eq!((said(&properties.label).as_str(), &*properties.default_shortcuts[0].0), ("Properties", "Alt+Return"));
+    // What `createGUI` makes is not a second one of what is declared.
+    assert!(!plan.catalog_actions.iter().any(|action| action.name.0 == "help_about_app"));
+}
+
+/// 0018: KDE makes it only for an app whose bugs go to KDE.
+#[test]
+fn nobody_is_asked_to_donate_to_kde_for_this() {
+    assert!(!format!("{:?}", plan()).contains("help_donate"));
+}
+
+#[test]
+fn bugs_can_be_reported_if_there_is_somewhere_to() {
+    let definition = AppDefinition { identity: AppIdentityDeclaration { issue_tracker: "", ..HERBARIUM_APP.identity }, ..HERBARIUM_APP };
+    let has_it = |plan: &KdePlan| plan.catalog_actions.iter().any(|action| action.name.0 == "help_report_bug");
+    assert!(has_it(&plan()));
+    assert!(!has_it(&resolve_kde(&definition, &KdeIdiomRules::STANDARD, &[]).plan));
+}
+
+/// Ark has none. An app that wants one declares it, as the toy does.
+#[test]
+fn a_window_has_no_close_action_that_was_not_declared() {
+    let definition = with_action(HerbariumAction::Close, |action| action.offered_on = PlatformSet::ALL.without(Platform::Kde));
+    let plan = standard(&definition);
+    assert_eq!(menu(&plan, "file"), ["file_open", "file_open_recent", "----", "file_quit"]);
+}
+
+/// "Delete" is for good and asks first. "Move to Trash" is not, and does not.
+#[test]
+fn what_can_be_got_back_is_moved_to_the_trash() {
+    let is = |definition: &AppDefinition| {
+        let plan = standard(definition);
+        (action(&plan, HerbariumAction::Discard).name.0.to_string(), matches!(plan.consequences[0].before, KdeBeforeConsequence::Ask(_)))
+    };
+    assert_eq!(is(&with_discard(OperationReversal::Irreversible)), ("deletefile".to_owned(), true));
+    assert_eq!(is(&with_discard(OperationReversal::RecoverableFromTrash)), ("movetotrash".to_owned(), false));
+}
+
+#[test]
+fn keys_that_mean_something_else_on_kde_are_not_given_away() {
+    // The author had Ctrl+Shift+A in mind, which is "Deselect".
+    let plan = plan();
+    assert_eq!(*custom(&plan, HerbariumAction::AddSpecimens).default_shortcuts, []);
+    assert!(matches!(action(&plan, HerbariumAction::AddSpecimens).because, Because::Rule { rule: IdiomRuleId("kde.action.shortcut-is-taken"), .. }));
+
+    let keys_for = |intent: ShortcutIntent| {
+        let definition = with_action(HerbariumAction::AddSpecimens, |action| {
+            if let ActionNaming::Named { shortcut, .. } = &mut action.naming {
+                *shortcut = Some(intent);
+            }
+        });
+        let plan = standard(&definition);
+        custom(&plan, HerbariumAction::AddSpecimens).default_shortcuts.iter().map(|keys| keys.0.to_string()).collect::<Vec<_>>()
+    };
+    let plain = ShortcutIntent { primary: false, shift: false, alternate: false, key: ShortcutKey::Function(7) };
+    assert_eq!(keys_for(plain), [""; 0], "never just a function key");
+    // Ark's Add is Alt+A.
+    assert_eq!(keys_for(ShortcutIntent { alternate: true, key: ShortcutKey::Character('a'), ..plain }), ["Alt+A"]);
+}
+
+// ---- asking ------------------------------------------------------------------------------------
+
+#[test]
+fn irreversible_destruction_is_asked_about() {
+    let plan = plan();
+    let KdeBeforeConsequence::Ask(message_box) = &plan.consequences[0].before else { panic!("nobody is asked") };
+    assert_eq!(said(&message_box.title), "Delete Specimens");
+    let KdeMessageBoxText::Message(text) = &message_box.text else { panic!("it is a sentence") };
+    assert_eq!(text.text, PlanMessageText::Platform { text: "Delete specimens? This cannot be undone.".into() });
+    assert!(message_box.dangerous);
+    assert_eq!(message_box.buttons[0].gui_item, KdeGuiItem::StandardDelete);
+}
+
+#[test]
+fn everything_an_action_asks_is_in_one_dialog() {
+    let asks_all = |action: HerbariumAction| {
+        let definition = with_action(action, |action| {
+            if let ActionEffect::Performs { operation, bindings } = &mut action.effect {
+                let declared = HERBARIUM_APP.operations.iter().find(|declared| declared.id == *operation).unwrap();
+                let asked = |param: &ParamDeclaration| !matches!(param.value, ParamType::Entries { .. });
+                let ask = |param: &ParamDeclaration| ParamBindingEntry {
+                    param: param.id,
+                    binding: if asked(param) { ParamBinding::Ask } else { ParamBinding::CurrentSelection },
+                };
+                *bindings = declared.params.iter().map(ask).collect::<Vec<_>>().leak();
+            }
+        });
+        let plan = standard(&definition);
+        plan.gathering.iter().find(|gathering| gathering.action == action.id()).expect("it asks").dialog.clone()
+    };
+
+    // Ark's Extract dialog: a file widget, and options beside it.
+    let KdeGatheringDialog::FileWidgetWithOptions { file, options } = asks_all(HerbariumAction::ExportTo) else { panic!("it asks for a folder and more") };
+    assert_eq!(file.mode, KdeFileDialogMode::Directory);
+    let controls: Vec<_> = options.iter().map(|row| row.control).collect();
+    assert_eq!(controls, [KdeFormControl::ComboBox, KdeFormControl::SpinBox, KdeFormControl::CheckBox]);
+
+    assert!(matches!(asks_all(HerbariumAction::Open), KdeGatheringDialog::FileDialog(file) if said(&file.title) == "Open Herbarium"));
+    assert!(matches!(asks_all(HerbariumAction::Unlock), KdeGatheringDialog::PasswordDialog { .. }));
+}
+
+/// The toy's question, with these choices, and this one for Escape.
+fn asked_with(choices: &[(HerbariumChoice, QuestionChoiceRole)], if_dismissed: HerbariumChoice) -> KdeMessageBoxPlan {
+    let choice = |&(id, role): &(HerbariumChoice, QuestionChoiceRole)| QuestionChoiceDeclaration {
+        label: PhraseKey("unlock"),
+        role,
+        ..QuestionChoiceDeclaration::new(id.id())
+    };
+    let question = QuestionDeclaration {
+        choices: choices.iter().map(choice).collect::<Vec<_>>().leak(),
+        if_dismissed: if_dismissed.id(),
+        ..HERBARIUM_APP.questions[0]
+    };
+    let definition = AppDefinition { questions: vec![question].leak(), ..HERBARIUM_APP };
+    standard(&definition).questions[0].message_box.clone()
+}
+
+#[test]
+fn a_question_takes_the_buttons_a_message_box_has() {
+    use HerbariumChoice::{CancelAdding, DropSpecimens, KeepAsUnknown};
+    use KdeMessageBoxPosition::{Cancel, Primary, Secondary};
+    let buttons = |message_box: &KdeMessageBoxPlan| message_box.buttons.iter().map(|button| (button.position, button.answer)).collect::<Vec<_>>();
+    let choose = |choice: HerbariumChoice| KdeMessageBoxAnswer::Choose(choice.id());
+
+    let three = &plan().questions[0].message_box;
+    assert_eq!(buttons(three), [(Primary, choose(KeepAsUnknown)), (Secondary, choose(DropSpecimens)), (Cancel, choose(CancelAdding))]);
+    assert_eq!((three.kind, three.dangerous), (KdeMessageBoxKind::Question, false));
+
+    // Yes and no: Escape is "no", which is the secondary button of two.
+    let two = asked_with(&[(KeepAsUnknown, QuestionChoiceRole::Proceed), (DropSpecimens, QuestionChoiceRole::Decline)], DropSpecimens);
+    assert_eq!(buttons(&two), [(Primary, choose(KeepAsUnknown)), (Secondary, choose(DropSpecimens))]);
+
+    // Nothing to do but destroy: then Return must not.
+    let destroy = asked_with(&[(DropSpecimens, QuestionChoiceRole::ProceedDestructively), (CancelAdding, QuestionChoiceRole::Cancel)], CancelAdding);
+    assert_eq!(buttons(&destroy), [(Primary, choose(DropSpecimens)), (Cancel, choose(CancelAdding))]);
+    assert_eq!((destroy.kind, destroy.dangerous), (KdeMessageBoxKind::Warning, true));
+}
+
+// ---- when something is not offered, or cannot be ------------------------------------
+
+/// 0015 D5: the thing is gone, and so is every entry in a list that named it.
+#[test]
+fn what_is_not_offered_here_leaves_no_trace() {
+    let definition = with_action(HerbariumAction::Discard, |action| action.offered_on = PlatformSet::ALL.without(Platform::Kde));
+    assert!(!format!("{:?}", standard(&definition)).contains(r#"ActionId("discard")"#));
+}
+
+#[test]
+fn an_app_without_a_window_is_reported() {
+    let definition = AppDefinition { scenes: &[], ..HERBARIUM_APP };
+    let resolution = resolve_kde(&definition, &KdeIdiomRules::STANDARD, &[]);
+    assert!(resolution.diagnostics.contains(&IdiomDiagnostic::NoWindow));
+    assert!(!kde_conformance(&resolution.plan, &definition).is_empty());
+}
+
+#[test]
+fn a_second_window_with_menus_is_reported() {
+    let SceneDeclaration::Browser(browser) = HERBARIUM_APP.scenes[0] else { panic!("the first scene is a browser") };
+    let another = SceneDeclaration::Browser(BrowserSceneDeclaration { id: SceneId("another"), ..browser });
+    let definition = AppDefinition { scenes: vec![HERBARIUM_APP.scenes[0], another].leak(), ..HERBARIUM_APP };
+    let diagnostics = resolve_kde(&definition, &KdeIdiomRules::STANDARD, &[]).diagnostics;
+    assert!(matches!(diagnostics.as_slice(), [IdiomDiagnostic::Unanswered { subject: DeclaredRef::Scene(SceneId("another")), .. }]), "{diagnostics:?}");
+}
+
+/// Every table, robbed of its rows: a diagnostic for what it lacks, and no panic.
+#[test]
+fn a_missing_row_is_reported_and_not_made_up() {
+    let emptied: [Change<KdeIdiomRules>; 9] = [
+        ("roles", |rules| rules.roles = Cow::Borrowed(&[])),
+        ("icons", |rules| rules.icons = Cow::Borrowed(&[])),
+        ("tool_bar", |rules| rules.tool_bar = Cow::Borrowed(&[])),
+        ("groups", |rules| rules.groups = Cow::Borrowed(&[])),
+        ("columns", |rules| rules.columns = Cow::Borrowed(&[])),
+        ("column_widths", |rules| rules.column_widths = Cow::Borrowed(&[])),
+        ("gathering", |rules| rules.gathering = Cow::Borrowed(&[])),
+        ("consequences", |rules| rules.consequences = Cow::Borrowed(&[])),
+        ("choices", |rules| rules.choices = Cow::Borrowed(&[])),
+    ];
+    for (table, empty) in emptied {
+        let mut rules = KdeIdiomRules::STANDARD;
+        empty(&mut rules);
+        let diagnostics = resolve_kde(&HERBARIUM_APP, &rules, &[]).diagnostics;
+        assert!(diagnostics.iter().any(|diagnostic| matches!(diagnostic, IdiomDiagnostic::Unanswered { .. })), "without {table}: {diagnostics:?}");
+    }
+}
+
+/// 0001 D3.1: "a caller who knows better can pass altered tables".
+#[test]
+fn an_altered_table_is_followed() {
+    let mut rules = KdeIdiomRules::STANDARD;
+    rules.hierarchy.shows = KdeCollectionExtent::OneFolder;
+    rules.menu_bar_at_first.is_visible = true;
+    let plan = resolve_kde(&HERBARIUM_APP, &rules, &[]).plan;
+    assert!(gui(&plan).menu_bar_initially_visible);
+    // Then it takes something to say which folder that is.
+    let location = plan.windows[0].parts.iter().find(|part| part.part == PART_LOCATION).unwrap();
+    assert_eq!((list(&plan).shows, &location.realised_as), (KdeCollectionExtent::OneFolder, &KdePartRealisation::Breadcrumb));
+}
+
+// ---- overrides -------------------------------------------------------------------------
+
+fn conformant(overrides: &[KdeOverride]) -> KdePlan {
+    let resolution = resolved(overrides);
+    assert_eq!(resolution.diagnostics, []);
+    assert_eq!(kde_conformance(&resolution.plan, &HERBARIUM_APP), []);
+    resolution.plan
+}
+
+/// Ark has its panel's switch in Settings.
+#[test]
+fn an_override_moves_what_a_rule_placed() {
+    let place = KdeOverrideChange::Place { on: KdeSurface::Menu("settings"), before: None };
+    let plan = conformant(&[change(of_action(HerbariumAction::ShowDetails), "kde.menu.by-subject", place)]);
+    assert_eq!(menu_bar(&plan), ["file", "edit", "herbarium", "specimen", "settings", "help"], "View had nothing else in it");
+    assert_eq!(menu(&plan, "settings")[..3], ["show-details", "----", "options_show_menubar"]);
+    let moved = gui(&plan).menu_bar.iter().flat_map(|menu| menu.entries.iter()).find(|entry| entry.item == KdeMenuItem::Action(KdeActionName("show-details".into())));
+    assert!(matches!(moved.unwrap().because, Because::Override { supersedes: IdiomRuleId("kde.menu.by-subject"), .. }));
+}
+
+#[test]
+fn an_override_reorders_the_tool_bar_and_leaves_the_hamburger_last() {
+    let first = KdeOverrideChange::Place { on: KdeSurface::MainToolBar, before: Some(HerbariumAction::AddSpecimens.id()) };
+    let plan = conformant(&[change(of_action(HerbariumAction::ExportHere), "kde.toolbar.rest-is-in-menus", first)]);
+    assert_eq!(tool_bar(&plan)[4..7], ["(file_open_recent)", "export-here", "add-specimens"]);
+
+    let last = KdeOverrideChange::Place { on: KdeSurface::MainToolBar, before: None };
+    let plan = conformant(&[change(of_action(HerbariumAction::AddSpecimens), "kde.toolbar.in-view", last)]);
+    assert_eq!(tool_bar(&plan)[8..], ["add-specimens", "<->", "(hamburger_menu)"]);
+}
+
+#[test]
+fn an_override_gives_a_group_its_menu() {
+    let own = KdeOverrideChange::TopLevelMenu { name: "display", title: PlanLabel::platform("Display") };
+    let plan = conformant(&[change(DeclaredRef::Group(GROUP_PRESENTATION), "kde.menu.by-subject", own)]);
+    assert_eq!(menu_bar(&plan), ["file", "edit", "herbarium", "specimen", "display", "settings", "help"]);
+    // And the hamburger menu follows.
+    assert!(gui(&plan).hamburger_menu.items.contains(&KdeHamburgerMenuItem::MenuOfMenuBar("display".into())));
+}
+
+#[test]
+fn overridden_words_keys_and_priorities_are_so_everywhere() {
+    let show_details = of_action(HerbariumAction::ShowDetails);
+    let plan = conformant(&[
+        change(show_details, "kde.action.named", KdeOverrideChange::Relabel(PlanLabel::platform("Show Sidebar"))),
+        change(show_details, "kde.action.named", KdeOverrideChange::DefaultShortcuts(vec![KdeKeySequence("Ctrl+E".into())].into())),
+        change(of_action(HerbariumAction::Open), "kde.standards.places-by-name", KdeOverrideChange::ToolBarPriority(KdeToolBarPriority::Low)),
+        change(of_action(HerbariumAction::ViewSpecimen), "kde.toolbar.in-view", KdeOverrideChange::WithholdFrom(KdeSurface::MainToolBar)),
+    ]);
+    assert_eq!(said(&custom(&plan, HerbariumAction::ShowDetails).label), "Show Sidebar");
+    assert_eq!(custom(&plan, HerbariumAction::ShowDetails).default_shortcuts[0].0, "Ctrl+E");
+    assert_eq!(tool_bar(&plan)[0], "(file_open)");
+    assert!(!tool_bar(&plan).iter().any(|name| name == "view-specimen"));
+}
+
+#[test]
+fn a_hand_written_part_says_so() {
+    let nothing = KdeOverrideChange::Authored(KdeAuthoredFragment::Part(KdePartRealisation::NotRealisedHere));
+    let plan = conformant(&[change(DeclaredRef::Part(PART_FILTER), "kde.part.filter", nothing)]);
+    let part = plan.windows[0].parts.iter().find(|part| part.part == PART_FILTER).unwrap();
+    assert_eq!((&part.realised_as, part.because), (&KdePartRealisation::NotRealisedHere, Because::Authored { reason: "a test" }));
+}
+
+/// What KXmlGui does by itself, our file cannot undo; and an override that asks for
+/// it is told so.
+#[test]
+fn an_override_cannot_move_or_rename_what_is_kdes() {
+    let of_open = of_action(HerbariumAction::Open);
+    let impossible = [
+        change(of_open, "kde.standards.places-by-name", KdeOverrideChange::WithholdFrom(KdeSurface::MainToolBar)),
+        change(of_open, "kde.standards.places-by-name", KdeOverrideChange::Place { on: KdeSurface::Menu("file"), before: None }),
+        change(of_open, "kde.action.role-open", KdeOverrideChange::Relabel(PlanLabel::platform("Browse"))),
+        change(of_action(HerbariumAction::Discard), "kde.action.role-delete", KdeOverrideChange::DefaultShortcuts(vec![KdeKeySequence("Del".into())].into())),
+    ];
+    for wanted in impossible {
+        let subject = wanted.subject;
+        let resolution = resolved(&[wanted]);
+        assert!(matches!(resolution.diagnostics.as_slice(), [IdiomDiagnostic::Unanswered { subject: of, .. }] if *of == subject), "{:?}", resolution.diagnostics);
+        assert_eq!(resolution.plan, plan(), "and nothing is half done");
+    }
+}
+
+/// 0001 D5.2: overrides cannot rot silently.
+#[test]
+fn an_override_that_does_nothing_is_reported() {
+    let subject = of_action(HerbariumAction::AddSpecimens);
+    let supersedes = IdiomRuleId("kde.toolbar.rest-is-in-menus");
+    let elsewhere = change(subject, supersedes.0, KdeOverrideChange::WithholdFrom(KdeSurface::MainToolBar));
+    assert_eq!(resolved(&[elsewhere]).diagnostics, [IdiomDiagnostic::OverrideDidNotApply { subject, supersedes }]);
+
+    // In the place where it is: redundant, although it was taken out and put back.
+    let supersedes = IdiomRuleId("kde.menu.group-with-noun-is-top-level");
+    let same_place = KdeOverrideChange::Place { on: KdeSurface::Menu("herbarium"), before: Some(HerbariumAction::Unlock.id()) };
+    assert_eq!(resolved(&[change(subject, supersedes.0, same_place)]).diagnostics, [IdiomDiagnostic::RedundantOverride { subject, supersedes }]);
+}
+
+#[test]
+fn an_override_that_names_unwritten_words_is_reported() {
+    let key = PhraseKey("nobody-wrote-this");
+    let relabel = KdeOverrideChange::Relabel(PlanLabel::phrase(key, diogenes_plan::PlanCasing::Title));
+    let resolution = resolved(&[change(of_action(HerbariumAction::ShowDetails), "kde.action.named", relabel)]);
+    assert_eq!(resolution.diagnostics, [IdiomDiagnostic::UndeclaredPhrase { key }]);
+}
+
+// ---- that the conformance check can fail -------------------------------------------------
+
+fn failed_properties(plan: &KdePlan) -> Vec<&'static str> {
+    let mut failed: Vec<&str> = kde_conformance(plan, &HERBARIUM_APP).into_iter().map(|failure| failure.property).collect();
+    failed.dedup();
+    failed
+}
+
+fn gui_mut(plan: &mut KdePlan) -> &mut KdeXmlGuiPlan {
+    match &mut plan.windows.to_mut()[0].frame {
+        KdeWindowFrame::XmlGuiWindow(gui) => gui,
+        KdeWindowFrame::Dialog { .. } => panic!("the first window has menus"),
+    }
+}
+
+/// One thing wrong at a time, and the property that notices.
+#[test]
+fn each_property_notices_its_own_violation() {
+    let spoil: [Change<KdePlan>; 14] = [
+        ("C1", |plan| plan.windows.to_mut()[0].scene = SceneId("elsewhere")),
+        ("C1", |plan| plan.catalog_actions = Cow::Borrowed(&[])),
+        ("C2", |plan| gui_mut(plan).menu_bar.to_mut().truncate(1)),
+        ("C3", |plan| gui_mut(plan).menu_bar.to_mut().truncate(1)),
+        ("C4", |plan| {
+            let KdeBeforeConsequence::Ask(message_box) = &mut plan.consequences.to_mut()[0].before else { return };
+            message_box.dangerous = false;
+        }),
+        ("C7", |plan| plan.gathering = Cow::Borrowed(&[])),
+        ("C8", |plan| plan.consequences = Cow::Borrowed(&[])),
+        ("C9", |plan| plan.automation.methods = Cow::Borrowed(&[])),
+        ("C10", |plan| plan.windows.to_mut()[0].parts.to_mut().truncate(1)),
+        ("C11", |plan| plan.jobs.to_mut()[0].without_window = Cow::Borrowed(&[])),
+        ("C12", |plan| plan.questions = Cow::Borrowed(&[])),
+        // An action KDE knows, under a name it does not.
+        ("KDE", |plan| plan.actions.to_mut()[0].name = KdeActionName("open".into())),
+        // Our file placing what KDE's places.
+        ("KDE", |plan| {
+            let file = &mut gui_mut(plan).menu_bar.to_mut()[0];
+            let twice = KdeMenuEntry { placed_by: KdeRcFile::Ours, ..file.entries[0].clone() };
+            file.entries.to_mut().push(twice);
+        }),
+        ("KDE", |plan| {
+            let KdeActionMaker::Custom(custom) = &mut plan.actions.to_mut()[6].made_by else { return };
+            custom.default_shortcuts = vec![KdeKeySequence("Ctrl+O".into())].into();
+        }),
+    ];
+    for (property, spoil) in spoil {
+        let mut plan = plan();
+        spoil(&mut plan);
+        assert!(failed_properties(&plan).contains(&property), "{property} did not notice: {:?}", failed_properties(&plan));
+    }
+
+    // C6 is the definition's to break.
+    let definition = AppDefinition { app_actions: &[], ..HERBARIUM_APP };
+    let plan = resolve_kde(&definition, &KdeIdiomRules::STANDARD, &[]).plan;
+    assert!(kde_conformance(&plan, &definition).iter().any(|failure| failure.property == "C6"));
+}
+
+/// The vocabulary's roles all have an answer, whatever the toy uses.
+#[test]
+fn every_role_is_somebodys() {
+    for role in [
+        StandardActionRole::New, StandardActionRole::Help, StandardActionRole::Cut, StandardActionRole::Copy, StandardActionRole::Paste,
+        StandardActionRole::SelectAll, StandardActionRole::Rename,
+    ] {
+        let definition = with_action(HerbariumAction::ExportHere, |action| {
+            action.naming = ActionNaming::Standard(role);
+            if matches!(role, StandardActionRole::SelectAll | StandardActionRole::Help) {
+                action.effect = ActionEffect::RoleDefined;
+            }
+        });
+        let resolution = resolve_kde(&definition, &KdeIdiomRules::STANDARD, &[]);
+        assert_eq!(resolution.diagnostics, [], "{role:?}");
+        assert_eq!(kde_conformance(&resolution.plan, &definition), [], "{role:?}");
+    }
+}

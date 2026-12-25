@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE gui SYSTEM "kpartgui.dtd">
+<!-- Generated from the application's definition by `cargo xtask plan`. Do not edit. -->
+<!-- plan-digest: c363a476583c397d -->
+<gui name="diogenes" version="1">
+	<MenuBar>
+		<Menu name="edit">
+			<Action name="open-entry"/>
+		</Menu>
+	</MenuBar>
+	<ToolBar name="mainToolBar">
+		<Spacer/>
+		<Action name="hamburger_menu"/>
+	</ToolBar>
+	<ActionProperties scheme="Default">
+		<Action name="hamburger_menu" priority="0"/>
+	</ActionProperties>
+</gui>

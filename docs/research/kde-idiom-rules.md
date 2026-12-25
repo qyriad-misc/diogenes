@@ -1,0 +1,227 @@
+# The KDE rules: what was read and tried for them, and what they make of the archive manager
+
+As of 2026-12-25. Written by roadmap package M1.C. The rules are the rows of
+`crates/diogenes-idiom-kde/src/standard.rs`, and each has its own citation; this
+file is about what no single row can say.
+
+**Read:** the Human Interface Guidelines (<https://develop.kde.org/hig/>, from the
+Markdown they are made of); KDE Frameworks 6.33.0 (KXmlGui, KConfig,
+KConfigWidgets, KWidgetsAddons, KIO); Ark and Dolphin 26.12.0.
+**Run:** Ark 26.12.0, and a window with the emitted `.rc` ("Tried", below), both
+with KF 6.33.0 and Qt 6.12.1 under `tools/headless-run --desktop kde`. Not run:
+Dolphin, and anything in a real Plasma session. No realiser exists yet (M1.N), so
+what the plan says of the parts of the window has not been seen.
+
+## The archive manager on KDE
+
+The whole plan is `apps/archiver/idiom/tests/snapshots/kde_plan.txt`, with the
+reason on every node. In short (S: a `KStandardAction`; H: made by KDE's Help menu;
+W: by the window; the rest is ours):
+
+```text
+window "browser"             KXmlGuiWindow, 846 × 558; also what an empty start shows
+  menu bar                   hidden at first; Ctrl+M
+    File      Open…          S file_open                      Ctrl+O
+              ----
+              Quit           S file_quit                      Ctrl+Q
+    Edit      Open           open-entry   [document-preview]  no shortcut; disabled until M5
+    Settings  Show Menubar   S options_show_menubar           Ctrl+M
+              ----
+              Configure Language…             H switch_application_language
+              Configure Keyboard Shortcuts…   W               Ctrl+Alt+,
+              Configure Toolbars…             W
+    Help      Diogenes Handbook               H               F1
+              What's This?                    H               Shift+F1
+              Find Action…                    W open_kcommand_bar  Ctrl+Alt+I
+              ----
+              Report Bug…                     H
+              ----
+              About Diogenes                  H help_about_app
+              About KDE                       H
+  mainToolBar                Open | <- space -> hamburger button, while the menu bar is hidden
+  hamburger menu             Open…, ----, Settings >     (KDE adds Help and "More")
+  entry-list                 QTreeView, flat, no context menu
+    Name                     with the icon, takes the width that is left
+    Size                     100 px
+    Modified                 150 px
+    opens by                 single or double click, as System Settings has it
+  nothing-open               a page while `nothing-open`
+    [package-x-generic]
+    No archive open
+    Open an archive to see what is in it.
+    ( Open… )                file_open
+"Open" asks with             QFileDialog "Open Archive": one file; archives, or all files
+jobs                         Plasma's notifications, and the bottom of the window
+D-Bus                        io.github.qyriad.Diogenes, object /Diogenes, method open
+```
+
+The file, `apps/archiver/idiom/tests/snapshots/kde_diogenesui.rc`. It is short because
+KDE's own file places everything but two things:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE gui SYSTEM "kpartgui.dtd">
+<!-- Generated from the application's definition by `cargo xtask plan`. Do not edit. -->
+<!-- plan-digest: c363a476583c397d -->
+<gui name="diogenes" version="1">
+	<MenuBar>
+		<Menu name="edit">
+			<Action name="open-entry"/>
+		</Menu>
+	</MenuBar>
+	<ToolBar name="mainToolBar">
+		<Spacer/>
+		<Action name="hamburger_menu"/>
+	</ToolBar>
+	<ActionProperties scheme="Default">
+		<Action name="hamburger_menu" priority="0"/>
+	</ActionProperties>
+</gui>
+```
+
+No override was needed. One is wanted and cannot be had: Ark's menu bar, next.
+
+### Beside Ark: what is right and what is wrong
+
+Somebody who has used KDE for years would recognise the window. The toolbar is
+Breeze's, with text beside the icon; the hamburger button stands where Ark and
+Dolphin have it, and goes when Ctrl+M brings the menu bar; Settings has shortcuts,
+toolbars and language, Help has the command bar and About KDE, all worded, bound
+and translated by KDE. Closest to home: a click opens or selects according to
+System Settings, and what is put on the toolbar can be taken off it.
+
+They would also see, in the order in which it would bother them:
+
+1. **"Edit > Open" for a file in the archive.** Ark's menu bar is Archive, File,
+   Settings, Help, where "File" is the file *in* the archive. The definition's
+   groups say just that (a noun "Archive" for the document, "File" for the
+   selection). But 0004 D1.2 has Open named `file_open`, so that KDE's file puts it
+   in KDE's menu "File"; then there would be two menus called "File", and the rule
+   `kde.menu.own-title-is-taken` moves the second one's actions to Edit, KDE's menu
+   for what is selected. Nobody's archiver has it there. **A way out was tried and
+   works** ("Tried", 4), and needs a ruling, because our file would then place
+   `file_open` and `file_quit`, which 0004 "Consequences" forbids.
+2. **Two commands called "Open"**: one in File, one in Edit, and both in the
+   command bar, told apart by an ellipsis. Ark's are "Open…" and "Open in External
+   Application". It is the definition's wording: on GNOME the second is never
+   written anywhere.
+3. **Open on the toolbar**, alone. `ui_standards.rc` puts it there. Ark does not
+   have it, because it hides its Open from that file under another name; its
+   toolbar begins with Extract. When ours has Extract, Open will still be first.
+4. **No recent files**, in the menu or on the first page, where Ark's welcome page
+   is mostly that. The definition does not declare them yet.
+5. **A handbook that does not exist**, on F1. KDE makes that item in every app.
+6. **Quit** ends every window, and there is no Close ("What KDE needs", below).
+
+## Tried
+
+A C++ program of a hundred lines: a `KXmlGuiWindow` with stand-in actions of exactly
+the names, texts, icons and keys in the plan, the emitted file in
+`$XDG_DATA_DIRS/kxmlgui5/<component>/`, and `setupGUI(ToolBar | Keys | Save |
+Create, "<component>ui.rc")`. It printed its menus and its collection, and was
+photographed; the accessibility tree says the same.
+
+1. **The archiver.** `docs/milestones/m1/kde-xmlgui-rc.png` is what a new user would
+   see: a toolbar with "Open", a line, and the hamburger button at the far right; no
+   menu bar. `kde-xmlgui-rc-menu-bar.png` is the same with the menu bar: File, Edit,
+   Settings, Help, and no hamburger button. The menus held what the plan says, in
+   that order, with the same lines between, and one thing more:
+
+   - **"Show Toolbar"** in Settings, after Show Menubar. `setupGUI(ToolBar)` adds it
+     from a collection of its own, so it is not among the window's actions.
+
+   `actionCollection()` had the 14 names of the plan's actions and catalog actions,
+   and no other, and so had `org.kde.KMainWindow.actions` over D-Bus. The tree is `kde-xmlgui-rc-a11y.txt`.
+2. **The toy definition**, whose menu bar is File, Edit, View, Herbarium, Specimen,
+   Settings, Help: also as planned, the context menu and the toolbar's priorities
+   included. An app's own menus stand after Go and before Bookmarks and Settings,
+   where `ui_standards.rc` has its unnamed `<MergeLocal/>`.
+3. **The hamburger menu**, printed and not photographed: a popup cannot be opened in
+   the headless session without real input. Its content was read off the button
+   after sending it a press. KDE left out Open, which is on the toolbar; added Help;
+   and added "More", with Show Menubar and everything that was nowhere else: File >
+   Quit, and Edit > Open. So nothing is lost while the menu bar is hidden.
+4. **Ark's menu bar.** A `<text>` of ours for the menu `file` is **ignored**: it is
+   still called "File". (Read: `KXMLGUIClientPrivate::mergeXML` skips it.) But
+   `noMerge="1"` makes our container replace KDE's:
+
+   ```xml
+   <Menu name="file" noMerge="1"><text>&amp;Archive</text>
+     <Action name="file_open"/><Separator/><Action name="file_quit"/></Menu>
+   <Menu name="entry"><text>&amp;File</text><Action name="open-entry"/></Menu>
+   ```
+
+   gave Archive (Open…, Quit), File (Open), Settings, Help, each action once, Open
+   still the standard action and still on the toolbar:
+   `kde-xmlgui-rc-ark-shape.png`. Dolphin does this to its toolbar. The price is
+   that a later KDE Frameworks which puts something new into File does not reach us.
+5. **Ark 26.12.0**, for comparison: it starts *with* its menu bar. That is a mistake.
+   Its code hides the menu bar ("hide menubar by default in code",
+   <https://invent.kde.org/utilities/ark/-/commit/3451b145e>, 2026-09-28) one line
+   before `setupGUI(… | Save)`, which reads the configuration and shows it again.
+   Our program did the same with the calls in that order. Ark 26.08 still
+   shipped a configuration file with `MenuBar=Disabled` in its place (read: `app/arkrc`;
+   not run). So both of the
+   owner's reference apps mean the menu bar to be hidden, and `kde.md` §1.1, which
+   has Ark's "visible by default", describes the mistake.
+
+The table of what `ui_standards.rc` places is in `standard.rs`, and was compared with
+the file: `cargo test -p diogenes-idiom-kde --test ui_standards -- --ignored`, with
+the file's path in `DIOGENES_UI_STANDARDS_RC`.
+
+## For the realiser (M1.N)
+
+- **Hide the menu bar after `setupGUI`, and on the first start only.** To know that it
+  is the first, write something down, as Dolphin does. The absence of KDE's own
+  entry `MenuBar` does not show it: `KMainWindow::saveMainWindowSettings` *removes*
+  the entry when the menu bar is visible, unless a system-wide default exists (read:
+  `kmainwindow.cpp` 6.33.0, lines 623–631). An app that hid it whenever there was no
+  entry would hide it from everyone who wants it, at every start.
+- **`KHamburgerMenu` needs `setMenuBar`, `setShowMenuBarAction` and `setMenu`**, and
+  the binding has none of the three (`crates/diogenes-kde-qt6c-sys/vendor/` has no
+  `KHamburgerMenu` unit). Until it has, `menu_bar_initially_visible` cannot be
+  followed: a hidden menu bar without that button leaves only Ctrl+M.
+- `options_show_menubar` does nothing by itself; the realiser connects it to
+  `QMenuBar::setVisible`, and sets its check mark at the start (bug 171080, in Ark's
+  and Dolphin's code).
+- The window's collection equals the plan's `actions` and `catalog_actions`.
+  "Show Toolbar" is in the menu and not in the collection.
+- There was no status bar with these options, so none has to be hidden.
+
+## What KDE needs and a definition cannot say
+
+Each was met while writing a rule. None is worked around with a rule about the
+archiver.
+
+| Fact | Where it is wanted | What happens now |
+|---|---|---|
+| Whether each window is an app to its user, or one of several of an app | KDE's Quit (Ctrl+Q). Ark is one process for each window (`KDBusService::Multiple`), so Quit closes the one in front; ours is one process, and Quit closes all. An app with several windows wants Close (Ctrl+W) as well | no Close, as in Ark (`kde.catalog.close-only-if-declared`); Quit is the declared one |
+| Whether there is a handbook | Help, F1 | KDE's item is there and leads nowhere. An app can remove the action; no rule can know to |
+| What a file in the archive is called where KDE has "File" already | the menu bar | the wording clashes, see 1 above. "Entry" would not |
+| That the picture on the first page is the app's own | Ark shows its logo there | the icon of its intent |
+| That something deleted from inside a document has no trash to go to | KDE's "Delete" is Shift+Delete, because Delete is "Move to Trash". Ark gives its "Remove from Archive" the plain key | the plan has KDE's key. An override cannot change it: `KdePlan` has no noun for a standard action with other words or keys, and M2 will want one |
+| What a scene is called | the title of a dialog | the words of the action that presents it, else the document's noun |
+
+Not a gap: that the archiver declares no Close. KDE's File menu has a place for one,
+and Ark leaves it empty.
+
+## What the guidelines do not say
+
+6 of the 73 rules have no source, and begin their citation with "no source found".
+They are the way out of the clash of titles, the order of a context menu, which icon
+conveys what, and three about columns. The number is low for a reason to be aware of:
+**what Ark or Dolphin does counts as a source here**, since the owner named them as
+what "KDE" means. The guidelines themselves are written for Kirigami and phones, and
+for a window like this one they decide little beyond menus, wording and dialogs.
+
+Where the guidelines and the two apps disagree:
+
+- "Only show a hamburger menu by default if its contents can be kept to about 15
+  items" (layout_and_nav). Dolphin has many more in its menu bar and hides it. The
+  rule follows the apps, and keeps the hamburger's *own* list short.
+- "Don't end with an ellipsis" (text_and_labels, "Placeholders"). Ark's search says
+  "Type to search…". The rule follows the guidelines.
+- The guidelines give "Are you sure you want to permanently delete all items from the
+  Trash?" as a bad example and "Permanently delete all items from the Trash?" as a good
+  one (text_and_labels, "Mood and tone"). Ark asks whether one is sure before deleting.
+  The rule follows the guidelines: "Delete specimens? This cannot be undone."
