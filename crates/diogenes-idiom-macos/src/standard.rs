@@ -41,25 +41,49 @@ impl MacosIdiomRules {
     /// macOS as it is: the default.
     pub const STANDARD: Self = Self {
         roles: Cow::Borrowed(ROLES),
-        named_action: MacosRule::new("macos.action.named", MENUS),
+        named_action: MacosRule::new(
+            "macos.action.named",
+            "An action the app names itself has the app's words, the symbol of its intent, and the shortcut its author wished for if that is free.",
+            MENUS,
+        ),
         symbols: Cow::Borrowed(SYMBOLS),
         taken_shortcuts: MacosTakenShortcutsRule {
             taken: Cow::Borrowed(TAKEN),
             // "In general, don't repurpose standard keyboard shortcuts for custom
             // actions."
-            rule: MacosRule::new("macos.action.shortcut-is-taken", KEYBOARDS),
+            rule: MacosRule::new(
+                "macos.action.shortcut-is-taken",
+                "A shortcut that means something else in every Mac app is not given to an action of the app's own.",
+                KEYBOARDS,
+            ),
         },
         wording: MacosWordingRules {
             // "Use title-style capitalization", of menus; the same of buttons
             // (`buttons`) and of column headings (`lists-and-tables`).
-            titles: (PlanCasing::Title, MacosRule::new("macos.wording.title-style", MENUS)),
+            titles: (PlanCasing::Title, MacosRule::new(
+                "macos.wording.title-style",
+                "Commands, headings and buttons Are Written Like This.",
+                MENUS,
+            )),
             // "If the title is a complete sentence, use sentence-style
             // capitalization and appropriate ending punctuation."
-            questions: (PlanCasing::Sentence, MacosRule::new("macos.wording.alert-title-is-a-sentence", ALERTS)),
+            questions: (PlanCasing::Sentence, MacosRule::new(
+                "macos.wording.alert-title-is-a-sentence",
+                "A question in an alert is written like a sentence.",
+                ALERTS,
+            )),
             // "Append an ellipsis to a menu item's label when the action requires
             // more information before it can complete."
-            ellipsis: MacosRule::new("macos.wording.ellipsis-if-it-asks", MENUS),
-            no_access_keys: MacosRule::new("macos.wording.no-access-keys", "docs/research/abstract-ui-prior-art.md §5.3, \"Mnemonics / access keys\""),
+            ellipsis: MacosRule::new(
+                "macos.wording.ellipsis-if-it-asks",
+                "A command ends in \"…\" if it needs an answer or a confirmation before it does anything.",
+                MENUS,
+            ),
+            no_access_keys: MacosRule::new(
+                "macos.wording.no-access-keys",
+                "Nothing has an underlined letter, because the Mac has no access keys.",
+                "docs/research/abstract-ui-prior-art.md §5.3, \"Mnemonics / access keys\"",
+            ),
         },
 
         menus: Cow::Borrowed(MENU_RULES),
@@ -67,24 +91,44 @@ impl MacosIdiomRules {
         groups: Cow::Borrowed(GROUPS),
         // File > Open "can open the selected item", as in Finder; and two menus of
         // one title would be worse than one with both things in it.
-        menu_title_is_taken: MacosRule::new("macos.menu.own-title-is-taken", FILE_MENU),
+        menu_title_is_taken: MacosRule::new(
+            "macos.menu.own-title-is-taken",
+            "A group whose menu would be called like a standard one joins that menu.",
+            FILE_MENU,
+        ),
         // "Support the default system-defined menus and their ordering."
-        menu_bar: MacosRule::new("macos.menu.standard-menus-in-order", MENU_BAR),
+        menu_bar: MacosRule::new(
+            "macos.menu.standard-menus-in-order",
+            "The menu bar has Apple's standard menus in Apple's order, with the app's own before Window.",
+            MENU_BAR,
+        ),
         // "To help people visually distinguish such groups, use a separator."
-        menu_separators: MacosRule::new("macos.menu.separate-groups", MENUS),
+        menu_separators: MacosRule::new(
+            "macos.menu.separate-groups",
+            "Groups of menu items have a line between them.",
+            MENUS,
+        ),
 
         toolbar: Cow::Borrowed(&[
             MacosProminenceRule {
                 prominence: ActionProminence::InView,
                 in_default_set: true,
                 visibility: MacosVisibilityPriority::High,
-                rule: MacosRule::new("macos.toolbar.in-view", TOOLBARS),
+                rule: MacosRule::new(
+                    "macos.toolbar.in-view",
+                    "The most prominent actions are in the toolbar, and stay the longest.",
+                    TOOLBARS,
+                ),
             },
             MacosProminenceRule {
                 prominence: ActionProminence::InViewIfRoom,
                 in_default_set: true,
                 visibility: MacosVisibilityPriority::Standard,
-                rule: MacosRule::new("macos.toolbar.if-room", TOOLBARS),
+                rule: MacosRule::new(
+                    "macos.toolbar.if-room",
+                    "What is only fairly prominent is in the toolbar, and leaves it before the rest when the window gets narrow.",
+                    TOOLBARS,
+                ),
             },
             // "Consider letting people customize the toolbar to include their most
             // common items."
@@ -92,46 +136,81 @@ impl MacosIdiomRules {
                 prominence: ActionProminence::Reachable,
                 in_default_set: false,
                 visibility: MacosVisibilityPriority::Low,
-                rule: MacosRule::new("macos.toolbar.reachable-by-customising", TOOLBARS),
+                rule: MacosRule::new(
+                    "macos.toolbar.reachable-by-customising",
+                    "What is not prominent is not in the toolbar until the user puts it there.",
+                    TOOLBARS,
+                ),
             },
         ]),
         // It "manages the controls and views that apply to the main window's content
         // area". Opening another document does not.
-        toolbar_is_about_content: MacosRule::new("macos.toolbar.about-the-window", "https://developer.apple.com/documentation/appkit/nstoolbar"),
+        toolbar_is_about_content: MacosRule::new(
+            "macos.toolbar.about-the-window",
+            "What concerns the whole app, such as opening another document, is not in a window's toolbar.",
+            "https://developer.apple.com/documentation/appkit/nstoolbar",
+        ),
         // "Prefer simple, recognizable symbols for items instead of text."
-        toolbar_symbols: MacosRule::new("macos.toolbar.needs-a-symbol", TOOLBARS),
+        toolbar_symbols: MacosRule::new(
+            "macos.toolbar.needs-a-symbol",
+            "Only what has a symbol is in the toolbar.",
+            TOOLBARS,
+        ),
         // "Put a search field at the trailing side of the toolbar for many common
         // uses."
         toolbar_search: MacosRule::new(
             "macos.toolbar.search-at-trailing-edge",
+            "The search field is at the trailing end of the toolbar.",
             "https://developer.apple.com/design/human-interface-guidelines/search-fields",
         ),
         toolbar_shape: MacosToolbarRule {
             style: MacosToolbarStyle::Unified,
             user_can_customize: true,
-            rule: MacosRule::new("macos.toolbar.unified-and-the-users", CHECKLIST),
+            rule: MacosRule::new(
+                "macos.toolbar.unified-and-the-users",
+                "The toolbar is one with the title bar, and the user can change what is in it.",
+                CHECKLIST,
+            ),
         },
 
-        context_menu: MacosRule::new("macos.context.menu", CONTEXT_MENUS),
+        context_menu: MacosRule::new(
+            "macos.context.menu",
+            "What can be done to the selected items is in a context menu.",
+            CONTEXT_MENUS,
+        ),
         // "Place the most frequently used menu items where people are likely to
         // encounter them first."
-        context_activation_first: MacosRule::new("macos.context.opening-first", CONTEXT_MENUS),
-        context_by_relevance: MacosRule::new("macos.context.by-relevance", CONTEXT_MENUS),
+        context_activation_first: MacosRule::new(
+            "macos.context.opening-first",
+            "What a double click does heads the context menu, by itself.",
+            CONTEXT_MENUS,
+        ),
+        context_by_relevance: MacosRule::new(
+            "macos.context.by-relevance",
+            "The rest of a context menu is in the order in which the app says things matter.",
+            CONTEXT_MENUS,
+        ),
         context_destructive_last: MacosRule::new(
             "macos.context.destroying-last",
+            "What destroys something comes last in a context menu, by itself.",
             "no source found; the guidelines ask for it on iOS only, and Finder has Move to Trash in the middle. Our own choice, for all four platforms",
         ),
 
         browser_window: MacosWindowRule {
             width: 860,
             height: 540,
-            rule: MacosRule::new("macos.window.document", "docs/decisions/0006-macos-frontend.md D2.1. The size is our own choice"),
+            rule: MacosRule::new(
+                "macos.window.document",
+                "A main window is a document's window, with its title, its icon and its changes looked after by AppKit.",
+                "docs/decisions/0006-macos-frontend.md D2.1. The size is our own choice",
+            ),
         },
         fact_sheet_window: MacosWindowRule {
             width: 320,
             height: 420,
             rule: MacosRule::new(
                 "macos.window.fact-sheet",
+                "Facts about one thing are in a small window of their own.",
                 "no source found; follows Finder's Get Info, a small window about something and not a dialog on it. The size is our own choice",
             ),
         },
@@ -141,91 +220,158 @@ impl MacosIdiomRules {
         // are visible or being restored" (release notes of 10.8).
         start_with_open_panel: MacosRule::new(
             "macos.start.open-panel",
+            "Started with nothing to open, an app that opens documents shows the open panel and no window.",
             "https://developer.apple.com/documentation/macos-release-notes/macos-big-sur-11_3-release-notes",
         ),
         start_without_open: MacosRule::new(
             "macos.start.window-if-nothing-can-be-opened",
+            "Started with nothing to open, an app that opens no documents shows its window.",
             "no source found; AppKit would make an untitled document, which the app may decline. That its window is what shows instead is our own \
              choice: https://developer.apple.com/documentation/appkit/nsapplicationdelegate/applicationshouldhandlereopen(_:hasvisiblewindows:)",
         ),
 
         // "Use an outline view instead of a table view to present hierarchical data."
-        collection: MacosRule::new("macos.collection.table-or-outline", LISTS),
+        collection: MacosRule::new(
+            "macos.collection.table-or-outline",
+            "A list of things with facts about them is a table, and one with folders an outline.",
+            LISTS,
+        ),
         columns: Cow::Borrowed(COLUMNS),
         column_widths: Cow::Borrowed(COLUMN_WIDTHS),
         column_width: MacosRule::new(
             "macos.column.width-by-value",
+            "A column is as wide as the kind of value in it usually needs.",
             "no source found; widths that hold the longest usual value at 13 pt were estimated and have to be looked at in a window",
         ),
-        location: MacosRule::new("macos.part.location-is-in-the-outline", LISTS),
-        filter: MacosRule::new("macos.part.filter", "https://developer.apple.com/documentation/appkit/nssearchtoolbaritem"),
+        location: MacosRule::new(
+            "macos.part.location-is-in-the-outline",
+            "Where in the folders one is needs no display: the outline shows it.",
+            LISTS,
+        ),
+        filter: MacosRule::new(
+            "macos.part.filter",
+            "A list is narrowed with the search field of the toolbar.",
+            "https://developer.apple.com/documentation/appkit/nssearchtoolbaritem",
+        ),
         // "If you have more information to display, consider using an inspector", of
         // facts about a window's contents.
-        detail_in_browser: MacosRule::new("macos.part.detail-in-an-inspector", "https://developer.apple.com/design/human-interface-guidelines/windows#macOS"),
+        detail_in_browser: MacosRule::new(
+            "macos.part.detail-in-an-inspector",
+            "Facts about the selection are in an inspector at the trailing side of the window.",
+            "https://developer.apple.com/design/human-interface-guidelines/windows#macOS",
+        ),
         detail_in_fact_sheet: MacosRule::new(
             "macos.part.detail-in-fact-sheet",
+            "Facts in a window of their own are a column of names and one of values.",
             "no source found; follows Finder's Get Info, which has a column of labels and one of values",
         ),
         // SwiftUI has a view for this, AppKit none: a label with a symbol, a
         // description, a call to action.
-        placeholder: MacosRule::new("macos.part.placeholder", "https://developer.apple.com/documentation/swiftui/contentunavailableview"),
+        placeholder: MacosRule::new(
+            "macos.part.placeholder",
+            "In place of a list that is not there stand a symbol, a heading and an explanation.",
+            "https://developer.apple.com/documentation/swiftui/contentunavailableview",
+        ),
         placeholder_without_window: MacosRule::new(
             "macos.part.no-window-without-a-document",
+            "A page that says no document is open is never seen, because without a document there is no window.",
             "https://developer.apple.com/documentation/macos-release-notes/macos-big-sur-11_3-release-notes",
         ),
         notice: MacosRule::new(
             "macos.part.notice",
+            "A lasting condition is a line under the title bar.",
             "no source found; the guidelines have no such thing. AppKit has a place for a line of one's own under the title bar, and that a lasting \
              condition goes there is our own choice: https://developer.apple.com/documentation/appkit/nstitlebaraccessoryviewcontroller",
         ),
 
         gathering: Cow::Borrowed(GATHERING),
-        open_lists_documents: MacosRule::new("macos.gather.open-lists-documents", KEYBOARDS),
+        open_lists_documents: MacosRule::new(
+            "macos.gather.open-lists-documents",
+            "The panel of \"Open\" lets one choose only the documents the app opens, and any other every file.",
+            KEYBOARDS,
+        ),
         consequences: Cow::Borrowed(&[
             // "When people take an uncommon destructive action that they can't undo,
             // it's important to display an alert."
             MacosConsequenceRule {
                 reversal: OperationReversal::Irreversible,
                 asks: Some("You can’t undo this action."),
-                rule: MacosRule::new("macos.consequence.ask-if-irreversible", ALERTS),
+                rule: MacosRule::new(
+                    "macos.consequence.ask-if-irreversible",
+                    "Before something is destroyed for good, an alert asks.",
+                    ALERTS,
+                ),
             },
             // "Avoid displaying alerts for common, undoable actions, even when they're
             // destructive."
             MacosConsequenceRule {
                 reversal: OperationReversal::RecoverableFromTrash,
                 asks: None,
-                rule: MacosRule::new("macos.consequence.the-trash-is-enough", ALERTS),
+                rule: MacosRule::new(
+                    "macos.consequence.the-trash-is-enough",
+                    "What can be got back from the Trash is done without asking.",
+                    ALERTS,
+                ),
             },
         ]),
         choices: Cow::Borrowed(CHOICES),
         // "Always place the default button on the trailing side of a row"; "Cancel
         // buttons are typically on the leading side".
-        question: MacosRule::new("macos.question.button-roles", ALERTS),
+        question: MacosRule::new(
+            "macos.question.button-roles",
+            "In an alert, the way forward is at the trailing end and Cancel at the leading one, and what destroys is marked.",
+            ALERTS,
+        ),
 
         jobs: MacosJobRule {
             with_window: Cow::Borrowed(&[MacosJobSurface::WindowProgressBar, MacosJobSurface::DockTileProgress]),
             without_window: Cow::Borrowed(&[MacosJobSurface::ProgressWindow, MacosJobSurface::UserNotification]),
-            rule: MacosRule::new("macos.job.window-else-progress-window", CHECKLIST),
+            rule: MacosRule::new(
+                "macos.job.window-else-progress-window",
+                "A running job shows under the title bar and in the Dock, or in a small window if its document has none.",
+                CHECKLIST,
+            ),
         },
 
-        scripting_suite: MacosRule::new("macos.scripting.one-suite", SCRIPTING),
-        scripting_command: MacosRule::new("macos.scripting.command-per-operation", SCRIPTING),
+        scripting_suite: MacosRule::new(
+            "macos.scripting.one-suite",
+            "All that is the app's own in its scripting dictionary is one suite, named after the app.",
+            SCRIPTING,
+        ),
+        scripting_command: MacosRule::new(
+            "macos.scripting.command-per-operation",
+            "An operation that can be scripted is a command named after it.",
+            SCRIPTING,
+        ),
         // The commands of the Standard Suite, and `get` and `set`.
         scripting_standard_verbs: MacosWordListRule {
             words: Cow::Borrowed(&["close", "copy", "count", "delete", "duplicate", "exists", "get", "make", "move", "open", "print", "quit", "save", "set"]),
             rule: MacosRule::new(
                 "macos.scripting.standard-verb-names-its-object",
+                "A command that would be called like one of AppleScript's own says what it works on: \"open archive\".",
                 "https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/ScriptableCocoaApplications/SApps_script_cmds/SAppsScriptCmds.html",
             ),
         },
-        scripting_class: MacosRule::new("macos.scripting.class-per-subject", SCRIPTING),
-        app_intents: MacosRule::new("macos.intents.marked-operations", "docs/decisions/0006-macos-frontend.md D6"),
+        scripting_class: MacosRule::new(
+            "macos.scripting.class-per-subject",
+            "Scripts see a class for each thing the app says it has.",
+            SCRIPTING,
+        ),
+        app_intents: MacosRule::new(
+            "macos.intents.marked-operations",
+            "Shortcuts offers the operations the app marked for it.",
+            "docs/decisions/0006-macos-frontend.md D6",
+        ),
         // `Editor` needs a fact about backends that no definition states. `Viewer`
         // claims less than may be true, and nothing that is not.
         document_types: MacosDocumentTypeRule {
             role: MacosDocumentTypeRole::Viewer,
             document_class: "DiogenesMacosDocument",
-            rule: MacosRule::new("macos.document-type.viewer-until-known", "docs/decisions/0006-macos-frontend.md \"Amendments\", 9"),
+            rule: MacosRule::new(
+                "macos.document-type.viewer-until-known",
+                "The Finder is told that the app shows such documents, and not that it changes them, until that is known.",
+                "docs/decisions/0006-macos-frontend.md \"Amendments\", 9",
+            ),
         },
         runtime_classes: Cow::Borrowed(RUNTIME_CLASSES),
     };
@@ -447,39 +593,103 @@ const TAKEN: &[(MacosKeyEquivalent, &str)] = &[
 /// Words: the tables of `the-menu-bar`. Keys: the table of `keyboards`. Symbols:
 /// "Standard icons" in `icons`, of which only Get Info's is not there.
 const ROLES: &[MacosRoleRule] = &[
-    role(StandardActionRole::New, "New", Some("plus"), Some(command('n')), MacosRule::new("macos.action.role-new", FILE_MENU)),
-    role(StandardActionRole::Open, "Open", Some("folder"), Some(command('o')), MacosRule::new("macos.action.role-open", FILE_MENU)),
-    role(StandardActionRole::OpenRecent, "Open Recent", None, None, MacosRule::new("macos.action.role-open-recent", FILE_MENU)),
-    role(StandardActionRole::Close, "Close", None, Some(command('w')), MacosRule::new("macos.action.role-close", FILE_MENU)),
+    role(StandardActionRole::New, "New", Some("plus"), Some(command('n')), MacosRule::new(
+        "macos.action.role-new",
+        "New is called \"New\" and has ⌘N.",
+        FILE_MENU,
+    )),
+    role(StandardActionRole::Open, "Open", Some("folder"), Some(command('o')), MacosRule::new(
+        "macos.action.role-open",
+        "Open is called \"Open\" and has ⌘O.",
+        FILE_MENU,
+    )),
+    role(StandardActionRole::OpenRecent, "Open Recent", None, None, MacosRule::new(
+        "macos.action.role-open-recent",
+        "The list of recent documents is called \"Open Recent\".",
+        FILE_MENU,
+    )),
+    role(StandardActionRole::Close, "Close", None, Some(command('w')), MacosRule::new(
+        "macos.action.role-close",
+        "Close is called \"Close\" and has ⌘W.",
+        FILE_MENU,
+    )),
     MacosRoleRule {
         words: MacosWords::BeforeAppName("Quit"),
-        ..role(StandardActionRole::Quit, "", None, Some(command('q')), MacosRule::new("macos.action.role-quit", APP_MENU))
+        ..role(StandardActionRole::Quit, "", None, Some(command('q')), MacosRule::new(
+            "macos.action.role-quit",
+            "Quit is called \"Quit\" and the app's name, and has ⌘Q.",
+            APP_MENU,
+        ))
     },
     // The one command with an ellipsis that asks nothing: that is what Apple's table
     // calls it.
     MacosRoleRule {
         always_ellipsis: true,
-        ..role(StandardActionRole::Preferences, "Settings", Some("gearshape"), Some(command(',')), MacosRule::new("macos.action.role-settings", APP_MENU))
+        ..role(StandardActionRole::Preferences, "Settings", Some("gearshape"), Some(command(',')), MacosRule::new(
+            "macos.action.role-settings",
+            "Settings are called \"Settings…\" and have ⌘comma.",
+            APP_MENU,
+        ))
     },
     MacosRoleRule {
         words: MacosWords::BeforeAppName("About"),
-        ..role(StandardActionRole::About, "", None, None, MacosRule::new("macos.action.role-about", APP_MENU))
+        ..role(StandardActionRole::About, "", None, None, MacosRule::new(
+            "macos.action.role-about",
+            "About is called \"About\" and the app's name.",
+            APP_MENU,
+        ))
     },
     MacosRoleRule {
         words: MacosWords::AfterAppName("Help"),
-        ..role(StandardActionRole::Help, "", None, Some(command('?')), MacosRule::new("macos.action.role-help", HELP_MENU))
+        ..role(StandardActionRole::Help, "", None, Some(command('?')), MacosRule::new(
+            "macos.action.role-help",
+            "Help is called by the app's name and \"Help\", and has ⌘?.",
+            HELP_MENU,
+        ))
     },
-    role(StandardActionRole::Cut, "Cut", Some("scissors"), Some(command('x')), MacosRule::new("macos.action.role-cut", EDIT_MENU)),
-    role(StandardActionRole::Copy, "Copy", Some("document.on.document"), Some(command('c')), MacosRule::new("macos.action.role-copy", EDIT_MENU)),
-    role(StandardActionRole::Paste, "Paste", Some("document.on.clipboard"), Some(command('v')), MacosRule::new("macos.action.role-paste", EDIT_MENU)),
-    role(StandardActionRole::SelectAll, "Select All", None, Some(command('a')), MacosRule::new("macos.action.role-select-all", EDIT_MENU)),
-    role(StandardActionRole::Find, "Find", Some("magnifyingglass"), Some(command('f')), MacosRule::new("macos.action.role-find", EDIT_MENU)),
+    role(StandardActionRole::Cut, "Cut", Some("scissors"), Some(command('x')), MacosRule::new(
+        "macos.action.role-cut",
+        "Cut has Apple's word and symbol, and ⌘X.",
+        EDIT_MENU,
+    )),
+    role(StandardActionRole::Copy, "Copy", Some("document.on.document"), Some(command('c')), MacosRule::new(
+        "macos.action.role-copy",
+        "Copy has Apple's word and symbol, and ⌘C.",
+        EDIT_MENU,
+    )),
+    role(StandardActionRole::Paste, "Paste", Some("document.on.clipboard"), Some(command('v')), MacosRule::new(
+        "macos.action.role-paste",
+        "Paste has Apple's word and symbol, and ⌘V.",
+        EDIT_MENU,
+    )),
+    role(StandardActionRole::SelectAll, "Select All", None, Some(command('a')), MacosRule::new(
+        "macos.action.role-select-all",
+        "Select All has Apple's words and ⌘A.",
+        EDIT_MENU,
+    )),
+    role(StandardActionRole::Find, "Find", Some("magnifyingglass"), Some(command('f')), MacosRule::new(
+        "macos.action.role-find",
+        "Find is called \"Find\" and has ⌘F.",
+        EDIT_MENU,
+    )),
     // The key is Finder's, "Move the selected item to the Trash". Delete alone would
     // be taken from whoever is typing.
-    role(StandardActionRole::Delete, "Delete", Some("trash"), Some(command('\u{8}')), MacosRule::new("macos.action.role-delete", FINDER_KEYS)),
+    role(StandardActionRole::Delete, "Delete", Some("trash"), Some(command('\u{8}')), MacosRule::new(
+        "macos.action.role-delete",
+        "Delete is called \"Delete\" and has ⌘⌫, as moving to the Trash has in the Finder.",
+        FINDER_KEYS,
+    )),
     // Finder's key is Return, which is no key equivalent for a menu.
-    role(StandardActionRole::Rename, "Rename", Some("pencil"), None, MacosRule::new("macos.action.role-rename", FILE_MENU)),
-    role(StandardActionRole::Properties, "Get Info", Some("info.circle"), Some(command('i')), MacosRule::new("macos.action.role-get-info", FINDER_KEYS)),
+    role(StandardActionRole::Rename, "Rename", Some("pencil"), None, MacosRule::new(
+        "macos.action.role-rename",
+        "Rename is called \"Rename\" and has no shortcut.",
+        FILE_MENU,
+    )),
+    role(StandardActionRole::Properties, "Get Info", Some("info.circle"), Some(command('i')), MacosRule::new(
+        "macos.action.role-get-info",
+        "Facts about a thing are called \"Get Info\" and have ⌘I, as in the Finder.",
+        FINDER_KEYS,
+    )),
 ];
 
 const fn role(
@@ -507,6 +717,7 @@ const SYMBOLS: &[MacosSymbolRule] = &[
 const fn symbol(intent: SemanticIcon, symbol: &'static str) -> MacosSymbolRule {
     let rule = MacosRule::new(
         "macos.symbol.by-intent",
+        "Each intent an app can declare has one of Apple's symbols.",
         "no source found; Apple's table of standard icons has Add, Archive and Folder, and the others are our own choice, written from memory \
          and not looked up in the SF Symbols app: https://developer.apple.com/design/human-interface-guidelines/icons#Standard-icons",
     );
@@ -532,7 +743,11 @@ const MENU_RULES: &[MacosMenuRule] = &[
             ],
             &[MacosMenuEntry::RoleElse(StandardActionRole::Quit, MacosCatalogItem::QuitApplication)],
         ]),
-        rule: MacosRule::new("macos.menu.app", APP_MENU),
+        rule: MacosRule::new(
+            "macos.menu.app",
+            "The first menu is the app's: About, settings, Services, hiding, and Quit.",
+            APP_MENU,
+        ),
     },
     MacosMenuRule {
         menu: MacosStandardMenu::File,
@@ -552,7 +767,11 @@ const MENU_RULES: &[MacosMenuRule] = &[
             &[MacosMenuEntry::Groups],
             &[MacosMenuEntry::Role(StandardActionRole::Properties)],
         ]),
-        rule: MacosRule::new("macos.menu.file", FILE_MENU),
+        rule: MacosRule::new(
+            "macos.menu.file",
+            "The File menu makes, opens, closes and renames documents, in Apple's order.",
+            FILE_MENU,
+        ),
     },
     MacosMenuRule {
         menu: MacosStandardMenu::Edit,
@@ -573,7 +792,11 @@ const MENU_RULES: &[MacosMenuRule] = &[
         ]),
         // "Because many editing commands apply to any editable content, the Edit menu
         // is useful even in apps that aren't document-based."
-        rule: MacosRule::new("macos.menu.edit", EDIT_MENU),
+        rule: MacosRule::new(
+            "macos.menu.edit",
+            "Every app has an Edit menu, because text can be edited in any.",
+            EDIT_MENU,
+        ),
     },
     MacosMenuRule {
         menu: MacosStandardMenu::View,
@@ -586,7 +809,11 @@ const MENU_RULES: &[MacosMenuRule] = &[
         ]),
         // "If your app … does support full-screen mode, provide a View menu that
         // includes only the Enter/Exit Full Screen menu item."
-        rule: MacosRule::new("macos.menu.view", VIEW_MENU),
+        rule: MacosRule::new(
+            "macos.menu.view",
+            "Every app has a View menu, if only to fill the screen.",
+            VIEW_MENU,
+        ),
     },
     MacosMenuRule {
         menu: MacosStandardMenu::Window,
@@ -597,7 +824,11 @@ const MENU_RULES: &[MacosMenuRule] = &[
             &[MacosMenuEntry::Groups],
             &[MacosMenuEntry::Supplied(MacosCatalogItem::BringAllToFront)],
         ]),
-        rule: MacosRule::new("macos.menu.window", WINDOW_MENU),
+        rule: MacosRule::new(
+            "macos.menu.window",
+            "Every app has a Window menu, to put windows away and bring them back.",
+            WINDOW_MENU,
+        ),
     },
     MacosMenuRule {
         menu: MacosStandardMenu::Help,
@@ -607,7 +838,11 @@ const MENU_RULES: &[MacosMenuRule] = &[
             &[MacosMenuEntry::RoleElse(StandardActionRole::Help, MacosCatalogItem::ShowHelp)],
             &[MacosMenuEntry::Groups],
         ]),
-        rule: MacosRule::new("macos.menu.help", HELP_MENU),
+        rule: MacosRule::new(
+            "macos.menu.help",
+            "Every app has a Help menu, at the end.",
+            HELP_MENU,
+        ),
     },
 ];
 
@@ -615,27 +850,59 @@ const MENU_RULES: &[MacosMenuRule] = &[
 const CATALOG: &[MacosCatalogRule] = &[
     MacosCatalogRule {
         words: MacosWords::BeforeAppName("About"),
-        ..supplied(MacosCatalogItem::AboutApplication, "", None, MacosRule::new("macos.catalog.about", APP_MENU))
+        ..supplied(MacosCatalogItem::AboutApplication, "", None, MacosRule::new(
+            "macos.catalog.about",
+            "Every app has an About item, whether or not it declared one.",
+            APP_MENU,
+        ))
     },
-    supplied(MacosCatalogItem::Services, "Services", None, MacosRule::new("macos.catalog.services", APP_MENU)),
+    supplied(MacosCatalogItem::Services, "Services", None, MacosRule::new(
+        "macos.catalog.services",
+        "The app menu has the system's Services.",
+        APP_MENU,
+    )),
     MacosCatalogRule {
         words: MacosWords::BeforeAppName("Hide"),
-        ..supplied(MacosCatalogItem::HideApplication, "", Some(command('h')), MacosRule::new("macos.catalog.hide", APP_MENU))
+        ..supplied(MacosCatalogItem::HideApplication, "", Some(command('h')), MacosRule::new(
+            "macos.catalog.hide",
+            "The app can be hidden with ⌘H.",
+            APP_MENU,
+        ))
     },
-    supplied(MacosCatalogItem::HideOthers, "Hide Others", Some(option_command('h')), MacosRule::new("macos.catalog.hide-others", APP_MENU)),
-    supplied(MacosCatalogItem::ShowAll, "Show All", None, MacosRule::new("macos.catalog.show-all", APP_MENU)),
+    supplied(MacosCatalogItem::HideOthers, "Hide Others", Some(option_command('h')), MacosRule::new(
+        "macos.catalog.hide-others",
+        "All other apps can be hidden with ⌥⌘H.",
+        APP_MENU,
+    )),
+    supplied(MacosCatalogItem::ShowAll, "Show All", None, MacosRule::new(
+        "macos.catalog.show-all",
+        "Hidden apps can all be shown again from the app menu.",
+        APP_MENU,
+    )),
     MacosCatalogRule {
         words: MacosWords::BeforeAppName("Quit"),
-        ..supplied(MacosCatalogItem::QuitApplication, "", Some(command('q')), MacosRule::new("macos.catalog.quit", APP_MENU))
+        ..supplied(MacosCatalogItem::QuitApplication, "", Some(command('q')), MacosRule::new(
+            "macos.catalog.quit",
+            "Every app can be quit with ⌘Q, whether or not it declared that.",
+            APP_MENU,
+        ))
     },
     MacosCatalogRule {
         supplied: MacosCatalogOccasion::WhereThereIsOpen,
         made_by: MacosMenuItemMaker::AppKit,
         // "Do not supply an Open Recent item … AppKit adds its own anyway and there
         // are two."
-        ..supplied(MacosCatalogItem::OpenRecent, "Open Recent", None, MacosRule::new("macos.catalog.open-recent-is-appkits", SPIKES))
+        ..supplied(MacosCatalogItem::OpenRecent, "Open Recent", None, MacosRule::new(
+            "macos.catalog.open-recent-is-appkits",
+            "Where there is Open, AppKit itself adds the menu of recent documents, and nobody else may.",
+            SPIKES,
+        ))
     },
-    supplied(MacosCatalogItem::CloseWindow, "Close", Some(command('w')), MacosRule::new("macos.catalog.close", FILE_MENU)),
+    supplied(MacosCatalogItem::CloseWindow, "Close", Some(command('w')), MacosRule::new(
+        "macos.catalog.close",
+        "Every window closes on ⌘W, whether or not the app declared it.",
+        FILE_MENU,
+    )),
     MacosCatalogRule {
         supplied: MacosCatalogOccasion::WhereThereIsADocumentWindow,
         ellipsis: true,
@@ -643,7 +910,11 @@ const CATALOG: &[MacosCatalogRule] = &[
             MacosCatalogItem::RenameDocument,
             "Rename",
             None,
-            MacosRule::new("macos.catalog.rename-document", "docs/decisions/0006-macos-frontend.md D2.3"),
+            MacosRule::new(
+                "macos.catalog.rename-document",
+                "A document's file can be renamed from the File menu.",
+                "docs/decisions/0006-macos-frontend.md D2.3",
+            ),
         )
     },
     MacosCatalogRule {
@@ -653,28 +924,72 @@ const CATALOG: &[MacosCatalogRule] = &[
             MacosCatalogItem::MoveDocument,
             "Move To",
             None,
-            MacosRule::new("macos.catalog.no-move-document-yet", "docs/decisions/0006-macos-frontend.md \"Spike results\", 8"),
+            MacosRule::new(
+                "macos.catalog.no-move-document-yet",
+                "There is no \"Move To…\", which is wanted and does not work yet.",
+                "docs/decisions/0006-macos-frontend.md \"Spike results\", 8",
+            ),
         )
     },
-    supplied(MacosCatalogItem::Undo, "Undo", Some(command('z')), MacosRule::new("macos.catalog.undo", EDIT_MENU)),
-    supplied(MacosCatalogItem::Redo, "Redo", Some(shift_command('z')), MacosRule::new("macos.catalog.redo", EDIT_MENU)),
-    supplied(MacosCatalogItem::Cut, "Cut", Some(command('x')), MacosRule::new("macos.catalog.cut", EDIT_MENU)),
-    supplied(MacosCatalogItem::Copy, "Copy", Some(command('c')), MacosRule::new("macos.catalog.copy", EDIT_MENU)),
-    supplied(MacosCatalogItem::Paste, "Paste", Some(command('v')), MacosRule::new("macos.catalog.paste", EDIT_MENU)),
-    supplied(MacosCatalogItem::Delete, "Delete", None, MacosRule::new("macos.catalog.delete", EDIT_MENU)),
-    supplied(MacosCatalogItem::SelectAll, "Select All", Some(command('a')), MacosRule::new("macos.catalog.select-all", EDIT_MENU)),
+    supplied(MacosCatalogItem::Undo, "Undo", Some(command('z')), MacosRule::new(
+        "macos.catalog.undo",
+        "The Edit menu always has Undo, for text if for nothing else.",
+        EDIT_MENU,
+    )),
+    supplied(MacosCatalogItem::Redo, "Redo", Some(shift_command('z')), MacosRule::new(
+        "macos.catalog.redo",
+        "The Edit menu always has Redo, for text if for nothing else.",
+        EDIT_MENU,
+    )),
+    supplied(MacosCatalogItem::Cut, "Cut", Some(command('x')), MacosRule::new(
+        "macos.catalog.cut",
+        "The Edit menu always has Cut, for text if for nothing else.",
+        EDIT_MENU,
+    )),
+    supplied(MacosCatalogItem::Copy, "Copy", Some(command('c')), MacosRule::new(
+        "macos.catalog.copy",
+        "The Edit menu always has Copy, for text if for nothing else.",
+        EDIT_MENU,
+    )),
+    supplied(MacosCatalogItem::Paste, "Paste", Some(command('v')), MacosRule::new(
+        "macos.catalog.paste",
+        "The Edit menu always has Paste, for text if for nothing else.",
+        EDIT_MENU,
+    )),
+    supplied(MacosCatalogItem::Delete, "Delete", None, MacosRule::new(
+        "macos.catalog.delete",
+        "The Edit menu always has Delete, for text if for nothing else.",
+        EDIT_MENU,
+    )),
+    supplied(MacosCatalogItem::SelectAll, "Select All", Some(command('a')), MacosRule::new(
+        "macos.catalog.select-all",
+        "The Edit menu always has Select All.",
+        EDIT_MENU,
+    )),
     // "The system automatically adds the … menu item at the bottom of the Edit menu."
     MacosCatalogRule {
         made_by: MacosMenuItemMaker::AppKit,
-        ..supplied(MacosCatalogItem::StartDictation, "Start Dictation", None, MacosRule::new("macos.catalog.start-dictation", EDIT_MENU))
+        ..supplied(MacosCatalogItem::StartDictation, "Start Dictation", None, MacosRule::new(
+            "macos.catalog.start-dictation",
+            "AppKit adds Start Dictation to the Edit menu.",
+            EDIT_MENU,
+        ))
     },
     MacosCatalogRule {
         made_by: MacosMenuItemMaker::AppKit,
-        ..supplied(MacosCatalogItem::EmojiAndSymbols, "Emoji & Symbols", None, MacosRule::new("macos.catalog.emoji-and-symbols", EDIT_MENU))
+        ..supplied(MacosCatalogItem::EmojiAndSymbols, "Emoji & Symbols", None, MacosRule::new(
+            "macos.catalog.emoji-and-symbols",
+            "AppKit adds Emoji & Symbols to the Edit menu.",
+            EDIT_MENU,
+        ))
     },
     MacosCatalogRule {
         supplied: MacosCatalogOccasion::WhereThereIsAToolbar,
-        ..supplied(MacosCatalogItem::ToggleToolbar, "Show Toolbar", Some(option_command('t')), MacosRule::new("macos.catalog.show-toolbar", VIEW_MENU))
+        ..supplied(MacosCatalogItem::ToggleToolbar, "Show Toolbar", Some(option_command('t')), MacosRule::new(
+            "macos.catalog.show-toolbar",
+            "Where there is a toolbar, the View menu can hide it.",
+            VIEW_MENU,
+        ))
     },
     MacosCatalogRule {
         supplied: MacosCatalogOccasion::WhereThereIsAToolbar,
@@ -685,6 +1000,7 @@ const CATALOG: &[MacosCatalogRule] = &[
             None,
             MacosRule::new(
                 "macos.catalog.customize-toolbar",
+                "Where there is a toolbar, the View menu can customise it.",
                 "no source found; the item is in Apple's table, which writes it without an ellipsis although it writes \"Settings…\" and \"Rename…\" \
                  with one. That Finder's has one is remembered and not looked at: \
                  https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#View-menu",
@@ -695,14 +1011,34 @@ const CATALOG: &[MacosCatalogRule] = &[
         MacosCatalogItem::ToggleFullScreen,
         "Enter Full Screen",
         Some(MacosKeyEquivalent { control: true, ..command('f') }),
-        MacosRule::new("macos.catalog.full-screen", VIEW_MENU),
+        MacosRule::new(
+            "macos.catalog.full-screen",
+            "The View menu can make the window fill the screen, with ⌃⌘F.",
+            VIEW_MENU,
+        ),
     ),
-    supplied(MacosCatalogItem::Minimize, "Minimize", Some(command('m')), MacosRule::new("macos.catalog.minimize", WINDOW_MENU)),
-    supplied(MacosCatalogItem::Zoom, "Zoom", None, MacosRule::new("macos.catalog.zoom", WINDOW_MENU)),
-    supplied(MacosCatalogItem::BringAllToFront, "Bring All to Front", None, MacosRule::new("macos.catalog.bring-all-to-front", WINDOW_MENU)),
+    supplied(MacosCatalogItem::Minimize, "Minimize", Some(command('m')), MacosRule::new(
+        "macos.catalog.minimize",
+        "A window can be put into the Dock with ⌘M.",
+        WINDOW_MENU,
+    )),
+    supplied(MacosCatalogItem::Zoom, "Zoom", None, MacosRule::new(
+        "macos.catalog.zoom",
+        "The Window menu can zoom the window.",
+        WINDOW_MENU,
+    )),
+    supplied(MacosCatalogItem::BringAllToFront, "Bring All to Front", None, MacosRule::new(
+        "macos.catalog.bring-all-to-front",
+        "The Window menu can bring all of the app's windows to the front.",
+        WINDOW_MENU,
+    )),
     MacosCatalogRule {
         words: MacosWords::AfterAppName("Help"),
-        ..supplied(MacosCatalogItem::ShowHelp, "", Some(command('?')), MacosRule::new("macos.catalog.help", HELP_MENU))
+        ..supplied(MacosCatalogItem::ShowHelp, "", Some(command('?')), MacosRule::new(
+            "macos.catalog.help",
+            "Every app has a Help item, whether or not it declared one.",
+            HELP_MENU,
+        ))
     },
 ];
 
@@ -721,13 +1057,41 @@ const fn supplied(item: MacosCatalogItem, words: &'static str, key: Option<Macos
 /// "Mail lists the Mailbox, Message, and Format menus in an order that mirrors the
 /// relationships of these items."
 const GROUPS: &[MacosGroupRule] = &[
-    group(ActionGroupAbout::Application, false, MacosStandardMenu::Application, MacosRule::new("macos.group.application", APP_MENU)),
-    group(ActionGroupAbout::DocumentLifecycle, false, MacosStandardMenu::File, MacosRule::new("macos.group.lifecycle", FILE_MENU)),
-    group(ActionGroupAbout::DocumentContent, true, MacosStandardMenu::Edit, MacosRule::new("macos.group.content", OWN_MENUS)),
-    group(ActionGroupAbout::Selection, true, MacosStandardMenu::Edit, MacosRule::new("macos.group.selection", OWN_MENUS)),
-    group(ActionGroupAbout::Presentation, false, MacosStandardMenu::View, MacosRule::new("macos.group.presentation", VIEW_MENU)),
-    group(ActionGroupAbout::Navigation, true, MacosStandardMenu::View, MacosRule::new("macos.group.navigation", OWN_MENUS)),
-    group(ActionGroupAbout::Help, false, MacosStandardMenu::Help, MacosRule::new("macos.group.help", HELP_MENU)),
+    group(ActionGroupAbout::Application, false, MacosStandardMenu::Application, MacosRule::new(
+        "macos.group.application",
+        "What concerns the whole app is in the app menu.",
+        APP_MENU,
+    )),
+    group(ActionGroupAbout::DocumentLifecycle, false, MacosStandardMenu::File, MacosRule::new(
+        "macos.group.lifecycle",
+        "What opens, saves and closes documents is in the File menu.",
+        FILE_MENU,
+    )),
+    group(ActionGroupAbout::DocumentContent, true, MacosStandardMenu::Edit, MacosRule::new(
+        "macos.group.content",
+        "What is done to a document's content has a menu of its own, named after the document, or is in Edit.",
+        OWN_MENUS,
+    )),
+    group(ActionGroupAbout::Selection, true, MacosStandardMenu::Edit, MacosRule::new(
+        "macos.group.selection",
+        "What is done to the selection has a menu of its own, named after the items, or is in Edit.",
+        OWN_MENUS,
+    )),
+    group(ActionGroupAbout::Presentation, false, MacosStandardMenu::View, MacosRule::new(
+        "macos.group.presentation",
+        "What changes how things look is in the View menu.",
+        VIEW_MENU,
+    )),
+    group(ActionGroupAbout::Navigation, true, MacosStandardMenu::View, MacosRule::new(
+        "macos.group.navigation",
+        "What goes from place to place has a menu of its own if it has a name, or is in View.",
+        OWN_MENUS,
+    )),
+    group(ActionGroupAbout::Help, false, MacosStandardMenu::Help, MacosRule::new(
+        "macos.group.help",
+        "What helps is in the Help menu.",
+        HELP_MENU,
+    )),
 ];
 
 const fn group(about: ActionGroupAbout, own_menu: bool, otherwise: MacosStandardMenu, rule: MacosRule) -> MacosGroupRule {
@@ -744,6 +1108,7 @@ const COLUMNS: &[MacosColumnRule] = &[
         initially_visible: true,
         rule: MacosRule::new(
             "macos.column.identifying-first",
+            "The column that says which item a row is comes with the icon and takes the width that is left.",
             "no source found; follows Finder's list view, whose Name has the icon and is the wide one",
         ),
     },
@@ -752,14 +1117,22 @@ const COLUMNS: &[MacosColumnRule] = &[
         takes_extra_width_from: None,
         shows_icon: false,
         initially_visible: true,
-        rule: MacosRule::new("macos.column.shown", "no source found; it is what the standing says"),
+        rule: MacosRule::new(
+            "macos.column.shown",
+            "A column that most people need is there from the start.",
+            "no source found; it is what the standing says",
+        ),
     },
     MacosColumnRule {
         standing: ColumnStanding::AvailableOnRequest,
         takes_extra_width_from: None,
         shows_icon: false,
         initially_visible: false,
-        rule: MacosRule::new("macos.column.on-request-in-the-header-menu", CHECKLIST),
+        rule: MacosRule::new(
+            "macos.column.on-request-in-the-header-menu",
+            "A column that few people need is hidden, and the menu of the column headers shows it.",
+            CHECKLIST,
+        ),
     },
 ];
 
@@ -777,8 +1150,16 @@ const COLUMN_WIDTHS: &[MacosColumnWidthRule] = &[
 
 /// "Use short words or phrases, such as 'Open,' 'Save,' 'Set,' or 'Choose'": of the
 /// button.
-const PANEL: MacosRule = MacosRule::new("macos.gather.panel", "https://developer.apple.com/documentation/appkit/nssavepanel/prompt");
-const FORM: MacosRule = MacosRule::new("macos.gather.form", CHECKLIST);
+const PANEL: MacosRule = MacosRule::new(
+    "macos.gather.panel",
+    "A file or folder is asked for with Apple's own open and save panels.",
+    "https://developer.apple.com/documentation/appkit/nssavepanel/prompt",
+);
+const FORM: MacosRule = MacosRule::new(
+    "macos.gather.form",
+    "What an action has to know besides a file is asked for in rows, below the files if there are any.",
+    CHECKLIST,
+);
 
 const GATHERING: &[MacosGatheringRule] = &[
     open_panel(MacosAskedValue::ExistingFile, false, false),

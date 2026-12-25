@@ -2,8 +2,8 @@
 //! (0001 D3.4; 0002 D10.1)
 //!
 //! It answers for a person who has not read the rule tables: first where the thing
-//! is and is not, then every node of the plan that is about it, with what decided it
-//! and what shows that the platform does so.
+//! is and is not, then every node of the plan that is about it, with what the rule that
+//! decided it says in one sentence, and what shows that the platform does so.
 //!
 //! **What a node cannot say.** A node names one rule. One that decided a detail of it,
 //! such as the wording or a key, and one that left something out, have no node of their
@@ -49,7 +49,7 @@ pub fn explain(resolved: &ResolvedPlatform, definition: &AppDefinition, asked: &
         if *family == WireIdFamily::Action && !nodes.is_empty() {
             answer.push_str(&whereabouts(resolved, asked));
         }
-        answer.push_str(&told(&nodes));
+        answer.push_str(&told(&nodes, resolved));
         if nodes.is_empty() {
             answer.push_str(&nothing_names_it(definition, *family, asked, resolved));
         }
@@ -226,7 +226,7 @@ fn whereabouts(resolved: &ResolvedPlatform, action: &str) -> String {
     said
 }
 
-fn told(nodes: &[ExplainedNode]) -> String {
+fn told(nodes: &[ExplainedNode], resolved: &ResolvedPlatform) -> String {
     let mut told = String::new();
     let mut cited: Vec<&PlanReason> = Vec::new();
     for (index, node) in nodes.iter().enumerate() {
@@ -243,10 +243,12 @@ fn told(nodes: &[ExplainedNode]) -> String {
         cited.push(because);
         match because {
             PlanReason::Rule { rule, cites } => {
-                let _ = writeln!(told, "     because of {rule}\n       {cites}");
+                let states = resolved.statement_of(rule).unwrap_or("(this rule is not in the tables any more)");
+                let _ = writeln!(told, "     because: {states}\n       {rule}: {cites}");
             }
             PlanReason::Override { supersedes, reason, cites } => {
-                let _ = writeln!(told, "     because the app overrides {supersedes}: {reason}\n       {cites}");
+                let states = resolved.statement_of(supersedes).unwrap_or("(that rule is not in the tables any more)");
+                let _ = writeln!(told, "     because the app knows better: {reason}\n       {cites}\n       instead of {supersedes}: {states}");
             }
             PlanReason::Authored { reason } => {
                 let _ = writeln!(told, "     because it is written by hand: {reason}");
@@ -285,7 +287,7 @@ fn unrecorded(resolved: &ResolvedPlatform, action: &str) -> String {
         let _ = writeln!(told, "\n  {heading}");
         let width = rules.iter().map(|rule| rule.id.len()).max().unwrap_or(0);
         for rule in rules {
-            let _ = writeln!(told, "    {:<width$}  {}", rule.id, rule.cites);
+            let _ = writeln!(told, "    {:<width$}  {}", rule.id, rule.states);
         }
     };
     list(
@@ -293,6 +295,9 @@ fn unrecorded(resolved: &ResolvedPlatform, action: &str) -> String {
         of(&["wording", "action", "icon", "symbol", "glyph"]),
     );
     list("And that it is not in one of those places, to one of these, likewise:", of(&not_on));
+    if !told.is_empty() {
+        let _ = writeln!(told, "\n  What any of them rests on: `cargo xtask plan --explain {} <its id>`.", resolved.key);
+    }
     told
 }
 
@@ -320,7 +325,7 @@ fn explain_rule(resolved: &ResolvedPlatform, definition: &AppDefinition, asked: 
         ));
     };
 
-    let mut answer = format!("The rule `{asked}` of {}\n\n  It rests on: {}\n", resolved.name, rule.cites);
+    let mut answer = format!("The rule `{asked}` of {}\n\n  It says:     {}\n  It rests on: {}\n", resolved.name, rule.states, rule.cites);
     let mut decided = Vec::new();
     resolved.tree.every_node(&mut |node| {
         if matches!(node.because(), Some(PlanReason::Rule { rule, .. }) if rule == asked) {

@@ -38,14 +38,22 @@ impl GnomeIdiomRules {
     /// GNOME as it is: the default.
     pub const STANDARD: Self = Self {
         roles: Cow::Borrowed(ROLES),
-        named_action: GnomeRule::new("gnome.action.named", MENUS),
+        named_action: GnomeRule::new(
+            "gnome.action.named",
+            "An action the app names itself has the app's words, the icon of its intent, and the shortcut its author wished for if that is free.",
+            MENUS,
+        ),
         icons: Cow::Borrowed(ICON_INTENTS),
         contexts: Cow::Borrowed(&[
             GnomeContextRule {
                 relevant: GnomeRelevanceContext::App,
                 group: GnomeActionGroup::App,
                 in_header_when_disabled: GnomeWhenDisabled::Insensitive,
-                rule: GnomeRule::new("gnome.action.app-group", ACTIONS),
+                rule: GnomeRule::new(
+                    "gnome.action.app-group",
+                    "What concerns the whole app is an action of the application, and stays in the header bar, greyed out, while it cannot be used.",
+                    ACTIONS,
+                ),
             },
             GnomeContextRule {
                 relevant: GnomeRelevanceContext::Scene,
@@ -54,19 +62,47 @@ impl GnomeIdiomRules {
                 // view or mode changes": what one does to a document leaves the
                 // header bar with it.
                 in_header_when_disabled: GnomeWhenDisabled::Hidden,
-                rule: GnomeRule::new("gnome.action.win-group", ACTIONS),
+                rule: GnomeRule::new(
+                    "gnome.action.win-group",
+                    "What concerns one window is an action of that window, and leaves the header bar while it cannot be used.",
+                    ACTIONS,
+                ),
             },
         ]),
         taken_shortcuts: GnomeTakenShortcutsRule {
             taken: Cow::Borrowed(TAKEN),
-            rule: GnomeRule::new("gnome.action.shortcut-is-taken", SHORTCUTS),
+            rule: GnomeRule::new(
+                "gnome.action.shortcut-is-taken",
+                "A shortcut that means something else in every GNOME app is not given to an action of the app's own.",
+                SHORTCUTS,
+            ),
         },
-        no_alt_shortcuts: GnomeRule::new("gnome.action.no-alt-shortcuts", KEYBOARD),
+        no_alt_shortcuts: GnomeRule::new(
+            "gnome.action.no-alt-shortcuts",
+            "No shortcut uses Alt, because Alt with a letter is for access keys.",
+            KEYBOARD,
+        ),
         wording: GnomeWordingRules {
-            headings: (PlanCasing::Title, GnomeRule::new("gnome.wording.header-capitals", WRITING)),
-            ellipsis: GnomeRule::new("gnome.wording.ellipsis", WRITING),
-            access_keys: GnomeRule::new("gnome.wording.access-keys", KEYBOARD),
-            no_final_stop: GnomeRule::new("gnome.wording.no-final-stop", WRITING),
+            headings: (PlanCasing::Title, GnomeRule::new(
+                "gnome.wording.header-capitals",
+                "Commands, headings and button labels Are Written Like This.",
+                WRITING,
+            )),
+            ellipsis: GnomeRule::new(
+                "gnome.wording.ellipsis",
+                "A command ends in \"…\" if it needs an answer or a confirmation before it does anything.",
+                WRITING,
+            ),
+            access_keys: GnomeRule::new(
+                "gnome.wording.access-keys",
+                "Every item of a menu has a letter that invokes it, and no two in one menu the same.",
+                KEYBOARD,
+            ),
+            no_final_stop: GnomeRule::new(
+                "gnome.wording.no-final-stop",
+                "A text of one sentence has no full stop.",
+                WRITING,
+            ),
         },
 
         catalog: Cow::Borrowed(CATALOG),
@@ -75,13 +111,18 @@ impl GnomeIdiomRules {
             GnomeProminenceRule {
                 prominence: ActionProminence::InView,
                 in_header_when: Some(GnomePlanCondition::Always),
-                rule: GnomeRule::new("gnome.header.primary-at-start", HEADER_BARS),
+                rule: GnomeRule::new(
+                    "gnome.header.primary-at-start",
+                    "The most prominent actions are buttons at the start of the header bar.",
+                    HEADER_BARS,
+                ),
             },
             GnomeProminenceRule {
                 prominence: ActionProminence::InViewIfRoom,
                 in_header_when: Some(GnomePlanCondition::WindowAtLeast { sp: 550 }),
                 rule: GnomeRule::new(
                     "gnome.header.if-room",
+                    "What is only fairly prominent is in the header bar while the window is wide enough.",
                     "no source found; the guidelines want few controls and name no width. 550sp is where libadwaita's own example \
                      takes controls out of a header bar, as read on 2026-12-25: \
                      https://gnome.pages.gitlab.gnome.org/libadwaita/doc/1-latest/adaptive-layouts.html",
@@ -90,32 +131,58 @@ impl GnomeIdiomRules {
             GnomeProminenceRule {
                 prominence: ActionProminence::Reachable,
                 in_header_when: None,
-                rule: GnomeRule::new("gnome.header.few-controls", HEADER_BARS),
+                rule: GnomeRule::new(
+                    "gnome.header.few-controls",
+                    "What is not prominent is left out of the header bar, which should hold few controls.",
+                    HEADER_BARS,
+                ),
             },
         ]),
-        header_icons: GnomeRule::new("gnome.header.recognised-icons", ICONS),
+        header_icons: GnomeRule::new(
+            "gnome.header.recognised-icons",
+            "A header bar button shows an icon alone only if people know it, and an action without an icon has no button.",
+            ICONS,
+        ),
         header_search: GnomeRule::new(
             "gnome.header.search-at-end",
+            "The search button stands beside the main menu.",
             "no source found; the guidelines put a search button in the header bar and do not say where. File Roller has it beside the \
              main menu, as read on 2026-12-25: https://gitlab.gnome.org/GNOME/file-roller/-/blob/master/src/fr-window.c",
         ),
         header_title: GnomeRule::new(
             "gnome.header.document-title",
+            "A window is titled after its document, and after the app while it has none.",
             "no source found; the guidelines want a heading and do not say which. File Roller's is the archive's name, and its own while \
              none is open, as read on 2026-12-25: https://gitlab.gnome.org/GNOME/file-roller/-/blob/master/src/fr-window.c",
         ),
         primary_menu_button: GnomeControlRule {
             icon: "open-menu-symbolic",
             tooltip: "Main Menu",
-            rule: GnomeRule::new("gnome.header.primary-menu-at-end", MENUS),
+            rule: GnomeRule::new(
+                "gnome.header.primary-menu-at-end",
+                "The button of the main menu is the last thing in the header bar.",
+                MENUS,
+            ),
         },
 
-        primary_menu: GnomeRule::new("gnome.menu.primary", MENUS),
-        menu_by_group: GnomeRule::new("gnome.menu.by-group", MENUS),
+        primary_menu: GnomeRule::new(
+            "gnome.menu.primary",
+            "Every main window has a main menu, for the whole app and the window.",
+            MENUS,
+        ),
+        menu_by_group: GnomeRule::new(
+            "gnome.menu.by-group",
+            "The main menu has a section for each of the app's groups, in the app's order.",
+            MENUS,
+        ),
         groups: Cow::Borrowed(GROUPS),
         menu_omits: GnomeRoleListRule {
             roles: Cow::Borrowed(&[StandardActionRole::Close, StandardActionRole::Quit]),
-            rule: GnomeRule::new("gnome.menu.no-close-or-quit", MENUS),
+            rule: GnomeRule::new(
+                "gnome.menu.no-close-or-quit",
+                "Close and Quit are not in the main menu: the window has a button for the one, and both have a shortcut.",
+                MENUS,
+            ),
         },
         menu_tail: GnomeMenuTailRule {
             items: Cow::Borrowed(&[
@@ -124,38 +191,62 @@ impl GnomeIdiomRules {
                 GnomeTailItem::Role(StandardActionRole::Help),
                 GnomeTailItem::Role(StandardActionRole::About),
             ]),
-            rule: GnomeRule::new("gnome.menu.standard-tail", MENUS),
+            rule: GnomeRule::new(
+                "gnome.menu.standard-tail",
+                "Preferences, Keyboard Shortcuts, Help and About end the main menu, in that order.",
+                MENUS,
+            ),
         },
-        menu_leaves_out_selection: GnomeRule::new("gnome.menu.selection-in-context-menu", SELECTION),
+        menu_leaves_out_selection: GnomeRule::new(
+            "gnome.menu.selection-in-context-menu",
+            "What is done to the selection is not in the main menu but in the context menu.",
+            SELECTION,
+        ),
         menu_when_disabled: GnomeWhenDisabledRule {
             does: GnomeWhenDisabled::Insensitive,
             rule: GnomeRule::new(
                 "gnome.menu.insensitive-when-disabled",
+                "A menu item that cannot be used is greyed out and not hidden.",
                 "no source found; the guidelines do not say. It is what GTK does unasked, and File Roller leaves all items but one so, as \
                  read on 2026-12-25: https://gitlab.gnome.org/GNOME/file-roller/-/blob/master/src/ui/menus.ui",
             ),
         },
 
-        context_menu: GnomeRule::new("gnome.context-menu.selection-actions", SELECTION),
+        context_menu: GnomeRule::new(
+            "gnome.context-menu.selection-actions",
+            "What can be done to the selected items is in a context menu.",
+            SELECTION,
+        ),
         context_activation_first: GnomeRule::new(
             "gnome.context-menu.activation-first",
+            "What a double click does heads the context menu, by itself.",
             "no source found; follows File Roller, whose \"Open\" heads both its context menus, as read on 2026-12-25: \
              https://gitlab.gnome.org/GNOME/file-roller/-/blob/master/src/ui/menus.ui",
         ),
-        context_by_relevance: GnomeRule::new("gnome.context-menu.by-relevance", MENUS),
+        context_by_relevance: GnomeRule::new(
+            "gnome.context-menu.by-relevance",
+            "The rest of a context menu is in the order in which the app says things matter.",
+            MENUS,
+        ),
         context_destructive_last: GnomeRule::new(
             "gnome.context-menu.destructive-last",
+            "What destroys something comes last in a context menu, by itself.",
             "no source found; follows File Roller, whose \"Delete\" ends both its context menus, though not in a section of its own, as \
              read on 2026-12-25: https://gitlab.gnome.org/GNOME/file-roller/-/blob/master/src/ui/menus.ui",
         ),
 
-        shortcuts_dialog: GnomeRule::new("gnome.shortcuts.by-group", SHORTCUTS),
+        shortcuts_dialog: GnomeRule::new(
+            "gnome.shortcuts.by-group",
+            "The shortcuts dialog lists everything that has a key, by what it is about.",
+            SHORTCUTS,
+        ),
 
         browser_window: GnomeWindowRule {
             width: 890,
             height: 550,
             rule: GnomeRule::new(
                 "gnome.window.browser",
+                "The main window is as large at first as that of Files.",
                 "no source found; the guidelines name no size. It is that of Files (`initial-size`), as read on 2026-12-25: \
                  https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/data/org.gnome.nautilus.gschema.xml",
             ),
@@ -164,15 +255,35 @@ impl GnomeIdiomRules {
             // The width of Files' properties window. The height is our own.
             width: 480,
             height: 480,
-            rule: GnomeRule::new("gnome.window.fact-sheet", WINDOWS),
+            rule: GnomeRule::new(
+                "gnome.window.fact-sheet",
+                "Facts about one thing are in a dialog on the window it belongs to.",
+                WINDOWS,
+            ),
         },
-        dialog_header: GnomeRule::new("gnome.header.dialog-title", DIALOGS),
-        empty_start: GnomeRule::new("gnome.start.browser-with-placeholder", PLACEHOLDERS),
+        dialog_header: GnomeRule::new(
+            "gnome.header.dialog-title",
+            "A dialog is called what the command is called that brought it up.",
+            DIALOGS,
+        ),
+        empty_start: GnomeRule::new(
+            "gnome.start.browser-with-placeholder",
+            "Started with nothing to open, the app shows its main window with the page for that.",
+            PLACEHOLDERS,
+        ),
 
-        collection: GnomeRule::new("gnome.part.collection", LISTS),
+        collection: GnomeRule::new(
+            "gnome.part.collection",
+            "A list of things with facts about them is a column view.",
+            LISTS,
+        ),
         hierarchy: GnomeHierarchyRule {
             shows: GnomeCollectionExtent::OneFolder,
-            rule: GnomeRule::new("gnome.collection.one-folder-at-a-time", "docs/decisions/0010-gnome-frontend.md D4.2"),
+            rule: GnomeRule::new(
+                "gnome.collection.one-folder-at-a-time",
+                "A list with folders shows what is in one folder, and goes into others.",
+                "docs/decisions/0010-gnome-frontend.md D4.2",
+            ),
         },
         activation: GnomeActivationRule {
             gesture: GnomeActivationGesture::DoubleClick,
@@ -180,6 +291,7 @@ impl GnomeIdiomRules {
             // (guidelines/pointer-touch.html). The file manager does not.
             rule: GnomeRule::new(
                 "gnome.collection.double-click-opens",
+                "An item opens on a double click.",
                 "no source found; follows Files (`click-policy`), as read on 2026-12-25: \
                  https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/data/org.gnome.nautilus.gschema.xml",
             ),
@@ -191,6 +303,7 @@ impl GnomeIdiomRules {
             // and they do not say how a list without it selects.
             rule: GnomeRule::new(
                 "gnome.collection.extended-selection",
+                "One click selects one item, and Ctrl and Shift select more.",
                 "no source found; the guidelines describe selection mode only. Follows Files, whose lists have a `GtkMultiSelection`, as read on \
                  2026-12-25: https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/nautilus-view-model.c",
             ),
@@ -199,33 +312,64 @@ impl GnomeIdiomRules {
         column_widths: Cow::Borrowed(COLUMN_WIDTHS),
         column_width: GnomeRule::new(
             "gnome.column.width-by-value",
+            "A column is as wide as the kind of value in it usually needs.",
             "no source found; follows File Roller (`SIZE_COLUMN_WIDTH`, `TIME_COLUMN_WIDTH`, `OTHER_COLUMN_WIDTH`), as read on 2026-12-25: \
              https://gitlab.gnome.org/GNOME/file-roller/-/blob/master/src/fr-window.c",
         ),
         entry_transfer: GnomeTransferRule {
             drag: GnomeDragOutPolicy::ExtractAfterDrop,
             copy: GnomeCopyOutPolicy::ExtractOnPaste,
-            rule: GnomeRule::new("gnome.transfer.after-drop", "docs/decisions/0010-gnome-frontend.md D5"),
+            rule: GnomeRule::new(
+                "gnome.transfer.after-drop",
+                "Items dragged or copied out are extracted once they are dropped or pasted, and not before.",
+                "docs/decisions/0010-gnome-frontend.md D5",
+            ),
         },
-        location: GnomeRule::new("gnome.part.location", "docs/decisions/0010-gnome-frontend.md D4.2"),
-        filter: GnomeRule::new("gnome.part.filter", SEARCH),
+        location: GnomeRule::new(
+            "gnome.part.location",
+            "Where in the folders one is shows as a path, if there are folders to go into.",
+            "docs/decisions/0010-gnome-frontend.md D4.2",
+        ),
+        filter: GnomeRule::new(
+            "gnome.part.filter",
+            "A list is narrowed in a search bar that slides out from under the header bar.",
+            SEARCH,
+        ),
         detail_in_browser: GnomeUtilityPaneRule {
             // The guidelines name no width; Files collapses its own side view at
             // 682sp (`nautilus-window.blp`).
             beside_content_when: GnomePlanCondition::WindowAtLeast { sp: 682 },
-            rule: GnomeRule::new("gnome.part.detail-in-browser", UTILITY_PANES),
+            rule: GnomeRule::new(
+                "gnome.part.detail-in-browser",
+                "Facts about the selection are in a pane beside the list, and over it in a narrow window.",
+                UTILITY_PANES,
+            ),
         },
         detail_in_fact_sheet: GnomeRule::new(
             "gnome.part.detail-in-fact-sheet",
+            "Facts in a dialog of their own are rows of a name and a value.",
             "https://gnome.pages.gitlab.gnome.org/libadwaita/doc/1-latest/style-classes.html#property-rows",
         ),
-        placeholder: GnomeRule::new("gnome.part.placeholder", PLACEHOLDERS),
-        placeholder_way_out: GnomeRule::new("gnome.placeholder.way-out-suggested", PLACEHOLDERS),
-        notice: GnomeRule::new("gnome.part.notice", BANNERS),
+        placeholder: GnomeRule::new(
+            "gnome.part.placeholder",
+            "In place of a list that is not there stands a page with a picture, a heading and a line of explanation.",
+            PLACEHOLDERS,
+        ),
+        placeholder_way_out: GnomeRule::new(
+            "gnome.placeholder.way-out-suggested",
+            "The button on such a page is drawn as the thing to do next.",
+            PLACEHOLDERS,
+        ),
+        notice: GnomeRule::new(
+            "gnome.part.notice",
+            "A lasting condition is a banner along the top of the view.",
+            BANNERS,
+        ),
 
         gathering: Cow::Borrowed(GATHERING),
         open_lists_documents: GnomeRule::new(
             "gnome.gather.open-lists-documents",
+            "The dialog of \"Open\" lists the documents the app opens, and any other lists every file.",
             "no source found; that \"Open\" wants documents and other actions want any file is inferred from the role, because a \
              parameter cannot say it (docs/research/plan-vocabulary.md)",
         ),
@@ -235,6 +379,7 @@ impl GnomeIdiomRules {
                 asks: None,
                 rule: GnomeRule::new(
                     "gnome.consequence.no-question-if-recoverable",
+                    "What can be got back from the trash is done without asking.",
                     "no source found; the guidelines want a question or an offer to undo, and prefer the offer, for which neither a \
                      definition nor a plan has a word yet (0002 Deferred 5). What is in the trash can at least be put back",
                 ),
@@ -242,12 +387,17 @@ impl GnomeIdiomRules {
             GnomeConsequenceRule {
                 reversal: OperationReversal::Irreversible,
                 asks: Some("This cannot be undone."),
-                rule: GnomeRule::new("gnome.consequence.ask-if-irreversible", DIALOGS),
+                rule: GnomeRule::new(
+                    "gnome.consequence.ask-if-irreversible",
+                    "Before something is destroyed for good, a dialog asks.",
+                    DIALOGS,
+                ),
             },
         ]),
         choices: Cow::Borrowed(CHOICES),
         question: GnomeRule::new(
             "gnome.question.button-roles",
+            "In a question, Cancel comes first, what destroys is red, and the way forward is highlighted.",
             "https://gnome.pages.gitlab.gnome.org/libadwaita/doc/1-latest/class.AlertDialog.html",
         ),
 
@@ -259,10 +409,18 @@ impl GnomeIdiomRules {
                 // the theme for "work is going on".
                 icon: "content-loading-symbolic",
                 tooltip: "Show Operations",
-                rule: GnomeRule::new("gnome.job.popover-else-notification", "docs/research/gnome.md §1.3"),
+                rule: GnomeRule::new(
+                    "gnome.job.popover-else-notification",
+                    "A running job shows in a popover of the header bar, or in a notification if there is no window.",
+                    "docs/research/gnome.md §1.3",
+                ),
             },
         },
-        automation: GnomeRule::new("gnome.automation.dbus-names", "https://dbus.freedesktop.org/doc/dbus-api-design.html"),
+        automation: GnomeRule::new(
+            "gnome.automation.dbus-names",
+            "Scripts reach the app under its id with a version number, and an operation is a method named after it.",
+            "https://dbus.freedesktop.org/doc/dbus-api-design.html",
+        ),
     };
 }
 
@@ -420,33 +578,85 @@ const fn in_a_const<Row: Clone>(table: &GnomeRuleTable<Row>) -> &[Row] {
 /// first-party app shows without a label, but for Open's: no first-party app was found
 /// that does. Text Editor's button says "Open", and has no icon.
 const ROLES: &[GnomeRoleRule] = &[
-    role(StandardActionRole::New, "New", 'n', Some("document-new-symbolic"), &["<Control>n"], GnomeRule::new("gnome.action.role-new", SHORTCUTS)),
-    role(StandardActionRole::Open, "Open", 'o', Some("document-open-symbolic"), &["<Control>o"], GnomeRule::new("gnome.action.role-open", SHORTCUTS)),
+    role(StandardActionRole::New, "New", 'n', Some("document-new-symbolic"), &["<Control>n"], GnomeRule::new(
+        "gnome.action.role-new",
+        "New is called \"New\" and has Ctrl+N.",
+        SHORTCUTS,
+    )),
+    role(StandardActionRole::Open, "Open", 'o', Some("document-open-symbolic"), &["<Control>o"], GnomeRule::new(
+        "gnome.action.role-open",
+        "Open is called \"Open\", has a folder as its icon, and has Ctrl+O.",
+        SHORTCUTS,
+    )),
     role(
         StandardActionRole::OpenRecent,
         "Open Recent",
         'r',
         None,
         &[],
-        GnomeRule::new("gnome.action.role-open-recent", "no source found; the guidelines have no such item, and the words are our own"),
+        GnomeRule::new(
+            "gnome.action.role-open-recent",
+            "The list of recent documents is called \"Open Recent\".",
+            "no source found; the guidelines have no such item, and the words are our own",
+        ),
     ),
-    role(StandardActionRole::Close, "Close Window", 'c', None, &["<Control>w"], GnomeRule::new("gnome.action.role-close", SHORTCUTS)),
-    role(StandardActionRole::Quit, "Quit", 'q', None, &["<Control>q"], GnomeRule::new("gnome.action.role-quit", SHORTCUTS)),
-    role(StandardActionRole::Preferences, "Preferences", 'p', None, &["<Control>comma"], GnomeRule::new("gnome.action.role-preferences", SHORTCUTS)),
+    role(StandardActionRole::Close, "Close Window", 'c', None, &["<Control>w"], GnomeRule::new(
+        "gnome.action.role-close",
+        "Close is called \"Close Window\" and has Ctrl+W.",
+        SHORTCUTS,
+    )),
+    role(StandardActionRole::Quit, "Quit", 'q', None, &["<Control>q"], GnomeRule::new(
+        "gnome.action.role-quit",
+        "Quit is called \"Quit\" and has Ctrl+Q.",
+        SHORTCUTS,
+    )),
+    role(StandardActionRole::Preferences, "Preferences", 'p', None, &["<Control>comma"], GnomeRule::new(
+        "gnome.action.role-preferences",
+        "Settings are called \"Preferences\" and have Ctrl+comma.",
+        SHORTCUTS,
+    )),
     GnomeRoleRule {
         role: StandardActionRole::About,
         words: GnomeRoleWords::BeforeAppName("About"),
         access_key: 'a',
         icon: None,
         accelerators: &[],
-        rule: GnomeRule::new("gnome.action.role-about", MENUS),
+        rule: GnomeRule::new(
+            "gnome.action.role-about",
+            "About is called \"About\" and the app's name.",
+            MENUS,
+        ),
     },
-    role(StandardActionRole::Help, "Help", 'h', None, &["F1"], GnomeRule::new("gnome.action.role-help", SHORTCUTS)),
-    role(StandardActionRole::Cut, "Cut", 't', None, &["<Control>x"], GnomeRule::new("gnome.action.role-cut", SHORTCUTS)),
-    role(StandardActionRole::Copy, "Copy", 'c', None, &["<Control>c"], GnomeRule::new("gnome.action.role-copy", SHORTCUTS)),
-    role(StandardActionRole::Paste, "Paste", 'p', None, &["<Control>v"], GnomeRule::new("gnome.action.role-paste", SHORTCUTS)),
-    role(StandardActionRole::SelectAll, "Select All", 'a', None, &["<Control>a"], GnomeRule::new("gnome.action.role-select-all", SHORTCUTS)),
-    role(StandardActionRole::Find, "Search", 's', Some("edit-find-symbolic"), &["<Control>f"], GnomeRule::new("gnome.action.role-find", SEARCH)),
+    role(StandardActionRole::Help, "Help", 'h', None, &["F1"], GnomeRule::new(
+        "gnome.action.role-help",
+        "Help is called \"Help\" and has F1.",
+        SHORTCUTS,
+    )),
+    role(StandardActionRole::Cut, "Cut", 't', None, &["<Control>x"], GnomeRule::new(
+        "gnome.action.role-cut",
+        "Cut has GNOME's word and Ctrl+X.",
+        SHORTCUTS,
+    )),
+    role(StandardActionRole::Copy, "Copy", 'c', None, &["<Control>c"], GnomeRule::new(
+        "gnome.action.role-copy",
+        "Copy has GNOME's word and Ctrl+C.",
+        SHORTCUTS,
+    )),
+    role(StandardActionRole::Paste, "Paste", 'p', None, &["<Control>v"], GnomeRule::new(
+        "gnome.action.role-paste",
+        "Paste has GNOME's word and Ctrl+V.",
+        SHORTCUTS,
+    )),
+    role(StandardActionRole::SelectAll, "Select All", 'a', None, &["<Control>a"], GnomeRule::new(
+        "gnome.action.role-select-all",
+        "Select All has GNOME's words and Ctrl+A.",
+        SHORTCUTS,
+    )),
+    role(StandardActionRole::Find, "Search", 's', Some("edit-find-symbolic"), &["<Control>f"], GnomeRule::new(
+        "gnome.action.role-find",
+        "Finding in a list is called \"Search\", has a magnifier, and has Ctrl+F.",
+        SEARCH,
+    )),
     role(
         StandardActionRole::Delete,
         "Delete",
@@ -455,6 +665,7 @@ const ROLES: &[GnomeRoleRule] = &[
         &["Delete"],
         GnomeRule::new(
             "gnome.action.role-delete",
+            "Delete is called \"Delete\" and has the Delete key.",
             "no source found; the guidelines have no key for it. Files and Image Viewer use Delete, as read on 2026-12-25: \
              https://gitlab.gnome.org/GNOME/loupe/-/blob/main/data/resources/shortcuts-dialog.ui",
         ),
@@ -465,10 +676,18 @@ const ROLES: &[GnomeRoleRule] = &[
         'r',
         None,
         &["F2"],
-        GnomeRule::new("gnome.action.role-rename", "no source found; the guidelines have no key for it. Files uses F2, as read on 2026-12-25: \
-             https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/resources/ui/shortcuts-dialog.blp"),
+        GnomeRule::new(
+            "gnome.action.role-rename",
+            "Rename is called \"Rename\" and has F2.",
+            "no source found; the guidelines have no key for it. Files uses F2, as read on 2026-12-25: \
+             https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/resources/ui/shortcuts-dialog.blp",
+        ),
     ),
-    role(StandardActionRole::Properties, "Properties", 'r', None, &["<Alt>Return"], GnomeRule::new("gnome.action.role-properties", SHORTCUTS)),
+    role(StandardActionRole::Properties, "Properties", 'r', None, &["<Alt>Return"], GnomeRule::new(
+        "gnome.action.role-properties",
+        "Facts about a thing are called \"Properties\" and have Alt+Return.",
+        SHORTCUTS,
+    )),
 ];
 
 const fn role(
@@ -501,6 +720,7 @@ const ICON_INTENTS: &[GnomeIconRule] = &[
 const fn icon(intent: SemanticIcon, icon: &'static str, known_by_itself: bool) -> GnomeIconRule {
     let rule = GnomeRule::new(
         "gnome.icon.by-intent",
+        "Each intent an app can declare has one icon of the standard theme.",
         "no source found; the icons are Adwaita's, and which of them conveys which intent is our own choice: \
          https://gitlab.gnome.org/GNOME/adwaita-icon-theme/-/tree/main/Adwaita/symbolic",
     );
@@ -522,7 +742,11 @@ const GROUPS: &[GnomeGroupRule] = &[
 ];
 
 const fn group(about: ActionGroupAbout, shortcuts_title: &'static str, noun_is_better: bool) -> GnomeGroupRule {
-    GnomeGroupRule { about, shortcuts_title, noun_is_better, rule: GnomeRule::new("gnome.shortcuts.section-title", SHORTCUTS) }
+    GnomeGroupRule { about, shortcuts_title, noun_is_better, rule: GnomeRule::new(
+        "gnome.shortcuts.section-title",
+        "A section of the shortcuts dialog is named as a menu of a menu bar would be, but \"General\" in place of \"File\".",
+        SHORTCUTS,
+    ) }
 }
 
 const CATALOG: &[GnomeCatalogRule] = &[
@@ -535,7 +759,11 @@ const CATALOG: &[GnomeCatalogRule] = &[
         access_key: 'k',
         accelerators: &["<Control>question"],
         about: ActionGroupAbout::Application,
-        rule: GnomeRule::new("gnome.catalog.keyboard-shortcuts", MENUS),
+        rule: GnomeRule::new(
+            "gnome.catalog.keyboard-shortcuts",
+            "Every app has a dialog that lists its shortcuts, on Ctrl+?.",
+            MENUS,
+        ),
     },
     GnomeCatalogRule {
         action: GnomeCatalogAction::CloseWindow,
@@ -546,7 +774,11 @@ const CATALOG: &[GnomeCatalogRule] = &[
         access_key: 'c',
         accelerators: &["<Control>w"],
         about: ActionGroupAbout::Application,
-        rule: GnomeRule::new("gnome.catalog.every-window-closes", WINDOWS),
+        rule: GnomeRule::new(
+            "gnome.catalog.every-window-closes",
+            "Every window closes on Ctrl+W, whether or not the app declared it.",
+            WINDOWS,
+        ),
     },
     GnomeCatalogRule {
         action: GnomeCatalogAction::CopyEntries,
@@ -557,7 +789,11 @@ const CATALOG: &[GnomeCatalogRule] = &[
         access_key: 'c',
         accelerators: &["<Control>c"],
         about: ActionGroupAbout::Selection,
-        rule: GnomeRule::new("gnome.catalog.copy-where-dragging-out", "docs/decisions/0010-gnome-frontend.md D5.9"),
+        rule: GnomeRule::new(
+            "gnome.catalog.copy-where-dragging-out",
+            "Where items can be dragged out they can also be copied, for people who do not drag.",
+            "docs/decisions/0010-gnome-frontend.md D5.9",
+        ),
     },
     GnomeCatalogRule {
         action: GnomeCatalogAction::ToggleUtilityPane,
@@ -568,7 +804,11 @@ const CATALOG: &[GnomeCatalogRule] = &[
         access_key: 's',
         accelerators: &["F9"],
         about: ActionGroupAbout::Presentation,
-        rule: GnomeRule::new("gnome.catalog.side-pane", UTILITY_PANES),
+        rule: GnomeRule::new(
+            "gnome.catalog.side-pane",
+            "A pane beside the content can be shown and hidden, with F9.",
+            UTILITY_PANES,
+        ),
     },
 ];
 
@@ -611,6 +851,7 @@ const COLUMNS: &[GnomeColumnRule] = &[
         initially_visible: true,
         rule: GnomeRule::new(
             "gnome.column.identifying-expands",
+            "The column that says which item a row is comes with the icon and takes the width that is left.",
             "no source found; follows Files, whose name cell has the icon and expands, as read on 2026-12-25: \
              https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/resources/ui/nautilus-name-cell.blp",
         ),
@@ -620,7 +861,11 @@ const COLUMNS: &[GnomeColumnRule] = &[
         expands: false,
         shows_icon: false,
         initially_visible: true,
-        rule: GnomeRule::new("gnome.column.shown", "no source found; it is what the standing says"),
+        rule: GnomeRule::new(
+            "gnome.column.shown",
+            "A column that most people need is there from the start.",
+            "no source found; it is what the standing says",
+        ),
     },
     GnomeColumnRule {
         standing: ColumnStanding::AvailableOnRequest,
@@ -629,6 +874,7 @@ const COLUMNS: &[GnomeColumnRule] = &[
         initially_visible: false,
         rule: GnomeRule::new(
             "gnome.column.on-request-hidden",
+            "A column that few people need is hidden until it is asked for.",
             "no source found; follows Files, which has a dialog to choose columns with, as read on 2026-12-25: \
              https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/resources/ui/nautilus-column-chooser.blp",
         ),
@@ -645,8 +891,16 @@ const COLUMN_WIDTHS: &[GnomeColumnWidthRule] = &[
     GnomeColumnWidthRule { value: CellValueType::Flag, width: GnomeColumnWidth::Fixed(150) },
 ];
 
-const FILE_DIALOG: GnomeRule = GnomeRule::new("gnome.gather.file-dialog", "https://docs.gtk.org/gtk4/class.FileDialog.html");
-const FORM: GnomeRule = GnomeRule::new("gnome.gather.form", DIALOGS);
+const FILE_DIALOG: GnomeRule = GnomeRule::new(
+    "gnome.gather.file-dialog",
+    "A file or folder is asked for with GNOME's own file dialog.",
+    "https://docs.gtk.org/gtk4/class.FileDialog.html",
+);
+const FORM: GnomeRule = GnomeRule::new(
+    "gnome.gather.form",
+    "Anything else an action has to know is asked for in a dialog with a row for each answer.",
+    DIALOGS,
+);
 
 /// "Label the affirmative button with a specific imperative verb"
 /// (`patterns/feedback/dialogs.html`). Field labels are in sentence capitals and a

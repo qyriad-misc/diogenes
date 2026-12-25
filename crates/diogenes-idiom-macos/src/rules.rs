@@ -10,11 +10,15 @@ use diogenes_plan::{Because, IdiomRuleId, PlanCasing};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole};
 use diogenes_ui_model::{AutomationSubject, CellValueType};
 
-/// What every row has: a name, and what shows that macOS does this.
+/// What every row has: a name, what it says, and what shows that macOS does this.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct MacosRule {
     /// `macos.<surface>.<rule>`.
     pub id: IdiomRuleId,
+    /// What macOS does, in one sentence for somebody who has not read the tables. It is
+    /// what `cargo xtask plan --explain` answers "why is this here?" with. A row's
+    /// fields decide; this says what they come to, and changes with them.
+    pub states: &'static str,
     /// A URL, a section of a `docs/research` or `docs/decisions` file, or "verified
     /// by experiment: …". A row that nothing was found for begins with
     /// [`NO_SOURCE`](Self::NO_SOURCE) and says what it follows instead.
@@ -25,9 +29,9 @@ impl MacosRule {
     /// How the citation of a row begins for which no guideline was found.
     pub const NO_SOURCE: &'static str = "no source found; ";
 
-    /// A row's name and citation.
-    pub const fn new(id: &'static str, cites: &'static str) -> Self {
-        Self { id: IdiomRuleId(id), cites }
+    /// A row's name, statement and citation.
+    pub const fn new(id: &'static str, states: &'static str, cites: &'static str) -> Self {
+        Self { id: IdiomRuleId(id), states, cites }
     }
 
     /// Whether something shows it, or it is only our own choice.

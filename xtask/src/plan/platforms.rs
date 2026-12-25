@@ -52,6 +52,8 @@ pub struct ConformanceFailure {
 #[derive(Debug)]
 pub struct PlatformRule {
     pub id: &'static str,
+    /// What the platform does, in one sentence.
+    pub states: &'static str,
     pub cites: &'static str,
     pub is_sourced: bool,
 }
@@ -107,7 +109,7 @@ macro_rules! resolved {
             rules: $rules::STANDARD
                 .every_rule()
                 .iter()
-                .map(|rule| PlatformRule { id: rule.id.0, cites: rule.cites, is_sourced: rule.is_sourced() })
+                .map(|rule| PlatformRule { id: rule.id.0, states: rule.states, cites: rule.cites, is_sourced: rule.is_sourced() })
                 .collect(),
             overrides: $overrides
                 .iter()
@@ -148,6 +150,11 @@ impl ResolvedPlatform {
                 resolve_windows, WindowsIdiomRules, WINDOWS_OVERRIDES, WindowsOverrideChange, windows_conformance, |_| Vec::new()
             ),
         }
+    }
+
+    /// What the rule of that id says the platform does.
+    pub fn statement_of(&self, rule: &str) -> Option<&'static str> {
+        self.rules.iter().find(|row| row.id == rule).map(|row| row.states)
     }
 
     /// By the name it has on the command line.

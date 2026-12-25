@@ -43,30 +43,59 @@ impl KdeIdiomRules {
     /// KDE Plasma as it is: the default.
     pub const STANDARD: Self = Self {
         roles: Cow::Borrowed(ROLES),
-        delete_to_trash: KdeRule::new("kde.action.delete-is-move-to-trash", DOLPHIN_RC),
+        delete_to_trash: KdeRule::new(
+            "kde.action.delete-is-move-to-trash",
+            "Delete is KDE's \"Move to Trash\" where the thing can be got back.",
+            DOLPHIN_RC,
+        ),
         // Text, icon and shortcut of its own, in the window's collection.
-        named_action: KdeRule::new("kde.action.named", ARK_PART),
+        named_action: KdeRule::new(
+            "kde.action.named",
+            "An action the app names itself has the app's words, the icon of its intent, and the shortcut its author wished for if that is free.",
+            ARK_PART,
+        ),
         icons: Cow::Borrowed(ICON_INTENTS),
         taken_shortcuts: KdeTakenShortcutsRule {
             taken: Cow::Borrowed(TAKEN),
-            rule: KdeRule::new("kde.action.shortcut-is-taken", STANDARD_SHORTCUTS),
+            rule: KdeRule::new(
+                "kde.action.shortcut-is-taken",
+                "A shortcut that means something else in every KDE app is not given to an action of the app's own.",
+                STANDARD_SHORTCUTS,
+            ),
         },
         // "Set shortcuts using modifier and alphanumeric keys; never just a function
         // key, as these can be hard to access on laptops."
         no_bare_function_keys: KdeRule::new(
             "kde.action.no-bare-function-keys",
+            "No action of the app's own has a function key alone for a shortcut.",
             "https://develop.kde.org/hig/layout_and_nav/#common-layouts-and-responsiveness",
         ),
         wording: KdeWordingRules {
-            titles: (PlanCasing::Title, KdeRule::new("kde.wording.title-case", HIG_CASE)),
-            labels: (PlanCasing::Sentence, KdeRule::new("kde.wording.sentence-case", HIG_CASE)),
+            titles: (PlanCasing::Title, KdeRule::new(
+                "kde.wording.title-case",
+                "Commands, menus, column headers, titles and buttons Are Written Like This.",
+                HIG_CASE,
+            )),
+            labels: (PlanCasing::Sentence, KdeRule::new(
+                "kde.wording.sentence-case",
+                "Labels in front of a control and texts in an empty view are written like this.",
+                HIG_CASE,
+            )),
             // "If it always requires additional user input before it completes". Being
             // asked whether one is sure does not count: KDE's own "Delete" has none.
-            ellipsis: KdeRule::new("kde.wording.ellipsis", "https://develop.kde.org/hig/text_and_labels/#ellipses"),
+            ellipsis: KdeRule::new(
+                "kde.wording.ellipsis",
+                "A command ends in \"…\" if it always needs an answer before it does anything; being asked whether one is sure does not count.",
+                "https://develop.kde.org/hig/text_and_labels/#ellipses",
+            ),
             // "Manually assign accelerator keys only for text in buttons, radio
             // buttons, checkboxes, and switches (in other places, they are
             // auto-generated)." Ark writes them for some menu items all the same.
-            access_keys: KdeRule::new("kde.wording.access-keys", "https://develop.kde.org/hig/text_and_labels/"),
+            access_keys: KdeRule::new(
+                "kde.wording.access-keys",
+                "The app's author may wish for the letter that invokes something, and KDE finds the others.",
+                "https://develop.kde.org/hig/text_and_labels/",
+            ),
         },
 
         catalog: Cow::Borrowed(CATALOG),
@@ -75,15 +104,24 @@ impl KdeIdiomRules {
             menus: Cow::Borrowed(STANDARD_MENUS),
             own_menus_before: "bookmarks",
             tool_bar: STANDARD_TOOL_BAR,
-            placed: KdeRule::new("kde.standards.places-by-name", UI_STANDARDS),
+            placed: KdeRule::new(
+                "kde.standards.places-by-name",
+                "KDE's own file puts every standard action where KDE users look for it, in the menus and on the toolbar.",
+                UI_STANDARDS,
+            ),
         },
         groups: Cow::Borrowed(GROUPS),
         own_title_is_taken: KdeRule::new(
             "kde.menu.own-title-is-taken",
+            "A group whose menu would be called like one of KDE's goes into the standard menu for its subject.",
             "docs/decisions/0019-owner-directions-2026-12-25.md D1: KDE gives no good answer (Ark renames KDE's File menu), so KDE's File \
              and Edit stay, as on macOS and Windows, and what is done to the selection is in Edit",
         ),
-        groups_apart: KdeRule::new("kde.menu.groups-apart", "https://develop.kde.org/hig/layout_and_nav/#grouping"),
+        groups_apart: KdeRule::new(
+            "kde.menu.groups-apart",
+            "Several groups in one menu have a line between them.",
+            "https://develop.kde.org/hig/layout_and_nav/#grouping",
+        ),
 
         tool_bar: Cow::Borrowed(&[
             KdeProminenceRule {
@@ -91,48 +129,89 @@ impl KdeIdiomRules {
                 on_tool_bar: Some(KdeToolBarPriority::Normal),
                 // "Determine which functionality is most important to your app and keep
                 // it visible by default; don't hide it behind menus".
-                rule: KdeRule::new("kde.toolbar.in-view", "https://develop.kde.org/hig/simple_by_default/"),
+                rule: KdeRule::new(
+                    "kde.toolbar.in-view",
+                    "The most prominent actions are on the toolbar, with their text.",
+                    "https://develop.kde.org/hig/simple_by_default/",
+                ),
             },
             KdeProminenceRule {
                 prominence: ActionProminence::InViewIfRoom,
                 on_tool_bar: Some(KdeToolBarPriority::Low),
                 // `<Action priority="0">` for what is there and has no text.
-                rule: KdeRule::new("kde.toolbar.if-room-is-icon-only", DOLPHIN_RC),
+                rule: KdeRule::new(
+                    "kde.toolbar.if-room-is-icon-only",
+                    "What is only fairly prominent is on the toolbar without its text.",
+                    DOLPHIN_RC,
+                ),
             },
             KdeProminenceRule {
                 prominence: ActionProminence::Reachable,
                 on_tool_bar: None,
                 // "The menubar shows all possible actions in the app."
-                rule: KdeRule::new("kde.toolbar.rest-is-in-menus", HIG_MENUS),
+                rule: KdeRule::new(
+                    "kde.toolbar.rest-is-in-menus",
+                    "What is not prominent is not on the toolbar: the menu bar has everything.",
+                    HIG_MENUS,
+                ),
             },
         ]),
-        tool_bar_selection: KdeRule::new("kde.toolbar.selection-set-off", ARK_RC),
-        tool_bar_hamburger: KdeRule::new("kde.toolbar.hamburger-last", ARK_RC),
+        tool_bar_selection: KdeRule::new(
+            "kde.toolbar.selection-set-off",
+            "On the toolbar, what is done to the selection comes after the rest, behind a line.",
+            ARK_RC,
+        ),
+        tool_bar_hamburger: KdeRule::new(
+            "kde.toolbar.hamburger-last",
+            "The hamburger button is at the far end of the toolbar.",
+            ARK_RC,
+        ),
         hamburger_menu: KdeHamburgerRule {
             standard_menus: Cow::Borrowed(&["settings"]),
             // "Don't put standard app and window management actions like 'Quit' and
             // 'Minimize' in a hamburger menu."
             omits: Cow::Borrowed(&[StandardActionRole::Close, StandardActionRole::Quit]),
-            rule: KdeRule::new("kde.hamburger.what-matters", HIG_MENUS),
+            rule: KdeRule::new(
+                "kde.hamburger.what-matters",
+                "The hamburger menu holds what would be on the toolbar, the app's own menus and Settings, but neither Close nor Quit.",
+                HIG_MENUS,
+            ),
         },
 
-        context_menu: KdeRule::new("kde.context-menu.selection-actions", ARK_RC),
-        context_activation_first: KdeRule::new("kde.context-menu.activation-first", ARK_RC),
+        context_menu: KdeRule::new(
+            "kde.context-menu.selection-actions",
+            "What can be done to the selected items is in a context menu.",
+            ARK_RC,
+        ),
+        context_activation_first: KdeRule::new(
+            "kde.context-menu.activation-first",
+            "What opens an item heads the context menu, by itself.",
+            ARK_RC,
+        ),
         context_by_relevance: KdeRule::new(
             "kde.context-menu.by-relevance",
+            "The rest of a context menu is in the order in which the app says things matter.",
             "no source found; the guidelines do not say, and it is what the definition's order is for (0002 D4.2)",
         ),
 
         setup_gui: KdeSetupGuiRule {
             options: KdeSetupGuiOptions { tool_bar: true, keys: true, status_bar: false, save: true, create: true },
-            rule: KdeRule::new("kde.window.setup-gui", "docs/decisions/0018-plan-type-gaps.md item 2"),
+            rule: KdeRule::new(
+                "kde.window.setup-gui",
+                "KDE's main window sets up the toolbar, the shortcuts dialog and the saving of sizes, and no status bar.",
+                "docs/decisions/0018-plan-type-gaps.md item 2",
+            ),
         },
         menu_bar_at_first: KdeMenuBarRule {
             is_visible: false,
             // Line 229. Ark's line 212 hides it as well ("hide menubar by default in
             // code", commit 3451b145e), and before 26.12 its configuration did; that
             // the line comes to nothing is a mistake of Ark's.
-            rule: KdeRule::new("kde.window.menu-bar-hidden-at-first", DOLPHIN_WINDOW),
+            rule: KdeRule::new(
+                "kde.window.menu-bar-hidden-at-first",
+                "A new user sees no menu bar.",
+                DOLPHIN_WINDOW,
+            ),
         },
         browser_window: KdeWindowRule {
             // 47 by 31 of the 18 pixels the guidelines want window sizes to be a
@@ -142,6 +221,7 @@ impl KdeIdiomRules {
             height: 558,
             rule: KdeRule::new(
                 "kde.window.browser",
+                "The main window is about as large at first as Ark's, in steps of KDE's grid.",
                 "https://develop.kde.org/hig/layout_and_nav/#spacings-and-sizes",
             ),
         },
@@ -149,62 +229,120 @@ impl KdeIdiomRules {
             // Our own, in the same multiples: a dialog grows with what is in it.
             width: 450,
             height: 450,
-            rule: KdeRule::new("kde.window.fact-sheet", "https://develop.kde.org/hig/displaying_content/#page-vs-dialog-vs-overlaysheet"),
+            rule: KdeRule::new(
+                "kde.window.fact-sheet",
+                "Facts about one thing are in a dialog.",
+                "https://develop.kde.org/hig/displaying_content/#page-vs-dialog-vs-overlaysheet",
+            ),
         },
         // "If the dialog was opened from a button or menu item, echo its label in the
         // dialog title."
-        dialog_title: KdeRule::new("kde.window.dialog-echoes-its-command", "https://develop.kde.org/hig/text_and_labels/#window-titles"),
-        empty_start: KdeRule::new("kde.start.browser-with-placeholder", HIG_WELCOMING),
+        dialog_title: KdeRule::new(
+            "kde.window.dialog-echoes-its-command",
+            "A dialog is called what the command is called that brought it up.",
+            "https://develop.kde.org/hig/text_and_labels/#window-titles",
+        ),
+        empty_start: KdeRule::new(
+            "kde.start.browser-with-placeholder",
+            "Started with nothing to open, the app shows its main window with the page for that.",
+            HIG_WELCOMING,
+        ),
 
-        collection: KdeRule::new("kde.part.collection", ARK_VIEW),
+        collection: KdeRule::new(
+            "kde.part.collection",
+            "A list of things with facts about them is a tree view with columns.",
+            ARK_VIEW,
+        ),
         hierarchy: KdeHierarchyRule {
             // The guidelines want few trees, "only … where the content being shown
             // already has an inherent tree-like structure". An archive has.
             shows: KdeCollectionExtent::Tree,
-            rule: KdeRule::new("kde.collection.tree", ARK_VIEW),
+            rule: KdeRule::new(
+                "kde.collection.tree",
+                "A list with folders is a tree.",
+                ARK_VIEW,
+            ),
         },
         activation: KdeActivationRule {
             gesture: KdeActivationGesture::SystemSetting,
-            rule: KdeRule::new("kde.collection.system-setting-opens", "https://doc.qt.io/qt-6/qabstractitemview.html#activated"),
+            rule: KdeRule::new(
+                "kde.collection.system-setting-opens",
+                "An item opens on a single or a double click, as the user has it in System Settings.",
+                "https://doc.qt.io/qt-6/qabstractitemview.html#activated",
+            ),
         },
         columns: Cow::Borrowed(COLUMNS),
         column_widths: Cow::Borrowed(COLUMN_WIDTHS),
         column_width: KdeRule::new(
             "kde.column.width-by-value",
+            "A column is as wide as the kind of value in it usually needs.",
             "no source found; the widths are our own, enough for such values in Breeze's font. Ark's follow the contents \
              (`ResizeToContents`), which would have to look at every row",
         ),
-        location: KdeRule::new("kde.part.location-only-by-folder", "docs/decisions/0002-abstraction-vocabulary.md D5.3"),
+        location: KdeRule::new(
+            "kde.part.location-only-by-folder",
+            "Where in the folders one is shows only if the list shows one folder at a time.",
+            "docs/decisions/0002-abstraction-vocabulary.md D5.3",
+        ),
         filter: KdeFilterRule {
             // "'Search', 'Enter file name', etc. Don't end with an ellipsis character".
             placeholder: "Search",
-            rule: KdeRule::new("kde.part.filter", HIG_PLACEHOLDERS),
+            rule: KdeRule::new(
+                "kde.part.filter",
+                "A list is narrowed in a line above it.",
+                HIG_PLACEHOLDERS,
+            ),
         },
         detail_in_browser: KdePanelRule {
             host: KdePanelHost::DockWidget,
             title: "Information",
-            rule: KdeRule::new("kde.part.detail-in-browser", DOLPHIN_WINDOW),
+            rule: KdeRule::new(
+                "kde.part.detail-in-browser",
+                "Facts about the selection are in a panel at the side, called \"Information\".",
+                DOLPHIN_WINDOW,
+            ),
         },
         detail_in_fact_sheet: KdeRule::new(
             "kde.part.detail-in-fact-sheet",
+            "Facts in a dialog of their own are rows of a name and a value.",
             "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/kerfuffle/propertiesdialog.ui",
         ),
         placeholder: KdePlaceholderRule {
-            page: KdeRule::new("kde.part.placeholder", HIG_WELCOMING),
+            page: KdeRule::new(
+                "kde.part.placeholder",
+                "In place of a list that is not there stands a page with an icon, a heading and an explanation.",
+                HIG_WELCOMING,
+            ),
             // "… and ideally a … button the user can click on to proceed or add
             // content to the view."
-            way_out: KdeRule::new("kde.placeholder.way-out", HIG_WELCOMING),
+            way_out: KdeRule::new(
+                "kde.placeholder.way-out",
+                "Such a page has a button for what to do next.",
+                HIG_WELCOMING,
+            ),
         },
         notice: KdeNoticeRule {
             message_type: KdeMessageType::Information,
             // It is there for as long as it is true.
             closable: false,
-            rule: KdeRule::new("kde.part.notice", HIG_STATUS),
+            rule: KdeRule::new(
+                "kde.part.notice",
+                "A lasting condition is a message at the top of the view, and cannot be dismissed.",
+                HIG_STATUS,
+            ),
         },
 
         gathering: Cow::Borrowed(GATHERING),
-        one_dialog: KdeRule::new("kde.gather.one-dialog", "https://develop.kde.org/hig/getting_input/#interrupting-the-user-to-ask-for-input"),
-        open_lists_documents: KdeRule::new("kde.gather.open-lists-documents", ARK_WINDOW),
+        one_dialog: KdeRule::new(
+            "kde.gather.one-dialog",
+            "Everything an action has to ask is asked in one dialog.",
+            "https://develop.kde.org/hig/getting_input/#interrupting-the-user-to-ask-for-input",
+        ),
+        open_lists_documents: KdeRule::new(
+            "kde.gather.open-lists-documents",
+            "The dialog of \"Open\" lists the documents the app opens, and any other lists every file.",
+            ARK_WINDOW,
+        ),
         consequences: Cow::Borrowed(&[
             KdeConsequenceRule {
                 reversal: OperationReversal::RecoverableFromTrash,
@@ -213,25 +351,42 @@ impl KdeIdiomRules {
                 // trash."
                 rule: KdeRule::new(
                     "kde.consequence.no-question-before-trash",
+                    "What goes to the trash goes there without a question.",
                     "https://invent.kde.org/frameworks/kio/-/blob/v6.33.0/src/widgets/widgetsaskuseractionhandler.cpp",
                 ),
             },
             KdeConsequenceRule {
                 reversal: OperationReversal::Irreversible,
                 asks: Some("This cannot be undone."),
-                rule: KdeRule::new("kde.consequence.ask-if-irreversible", ARK_PART),
+                rule: KdeRule::new(
+                    "kde.consequence.ask-if-irreversible",
+                    "Before something is destroyed for good, a message box asks.",
+                    ARK_PART,
+                ),
             },
         ]),
         choices: Cow::Borrowed(CHOICES),
-        question: KdeRule::new("kde.question.message-box", MESSAGE_BOX),
+        question: KdeRule::new(
+            "kde.question.message-box",
+            "A question is KDE's message box, with KDE's own Cancel.",
+            MESSAGE_BOX,
+        ),
 
         jobs: KdeJobRule {
             with_window: Cow::Borrowed(&[KdeJobSurface::KioJobTracker, KdeJobSurface::WindowJobTracker]),
             without_window: Cow::Borrowed(&[KdeJobSurface::KioJobTracker]),
             reports_progress_immediately: false,
-            rule: KdeRule::new("kde.job.both-trackers", ARK_PART),
+            rule: KdeRule::new(
+                "kde.job.both-trackers",
+                "A running job shows among Plasma's notifications, and at the bottom of its window if there is one.",
+                ARK_PART,
+            ),
         },
-        automation: KdeRule::new("kde.automation.dbus-names", "docs/decisions/0004-kde-frontend.md D5.5"),
+        automation: KdeRule::new(
+            "kde.automation.dbus-names",
+            "Scripts reach the app over D-Bus under its id, and an operation is a method named after it.",
+            "docs/decisions/0004-kde-frontend.md D5.5",
+        ),
     };
 }
 
@@ -393,13 +548,21 @@ const ROLES: &[KdeRoleRule] = &[
         role: StandardActionRole::About,
         is: KdeRoleAction::HelpMenu("help_about_app"),
         verb: "About",
-        rule: KdeRule::new("kde.action.role-about", HELP_MENU),
+        rule: KdeRule::new(
+            "kde.action.role-about",
+            "About is made by KDE's Help menu, which words it and shows the dialog.",
+            HELP_MENU,
+        ),
     },
     KdeRoleRule {
         role: StandardActionRole::Help,
         is: KdeRoleAction::HelpMenu("help_contents"),
         verb: "Help",
-        rule: KdeRule::new("kde.action.role-help", HELP_MENU),
+        rule: KdeRule::new(
+            "kde.action.role-help",
+            "Help is the handbook item that KDE's Help menu makes.",
+            HELP_MENU,
+        ),
     },
     standard(StandardActionRole::Cut, KdeStandardAction::Cut, "Cut", "kde.action.role-cut"),
     standard(StandardActionRole::Copy, KdeStandardAction::Copy, "Copy", "kde.action.role-copy"),
@@ -413,12 +576,18 @@ const ROLES: &[KdeRoleRule] = &[
         role: StandardActionRole::Properties,
         is: KdeRoleAction::Ours { words: "Properties", access_key: 'p', icon: "document-properties", shortcuts: &["Alt+Return"] },
         verb: "Properties",
-        rule: KdeRule::new("kde.action.role-properties", ARK_PART),
+        rule: KdeRule::new(
+            "kde.action.role-properties",
+            "Facts about a thing are called \"Properties\" and have Alt+Return.",
+            ARK_PART,
+        ),
     },
 ];
 
+const IS_KDES_OWN: &str = "It is one of KDE's own standard actions, which KDE names, draws, translates and gives its keys.";
+
 const fn standard(role: StandardActionRole, is: KdeStandardAction, verb: &'static str, id: &'static str) -> KdeRoleRule {
-    KdeRoleRule { role, is: KdeRoleAction::KStandardAction(is), verb, rule: KdeRule::new(id, STANDARD_ACTIONS) }
+    KdeRoleRule { role, is: KdeRoleAction::KStandardAction(is), verb, rule: KdeRule::new(id, IS_KDES_OWN, STANDARD_ACTIONS) }
 }
 
 const ICON_INTENTS: &[KdeIconRule] = &[
@@ -436,6 +605,7 @@ const ICON_INTENTS: &[KdeIconRule] = &[
 const fn icon(intent: SemanticIcon, icon: &'static str) -> KdeIconRule {
     let rule = KdeRule::new(
         "kde.icon.by-intent",
+        "Each intent an app can declare has one icon of the Breeze theme.",
         "no source found; the icons are Breeze's, some as Ark uses them, and which of them conveys which intent is our own choice: \
          https://invent.kde.org/frameworks/breeze-icons/-/tree/v6.33.0/icons",
     );
@@ -504,7 +674,11 @@ const CATALOG: &[KdeCatalogRule] = &[
         made_by: KdeCatalogActionMaker::KStandardAction(KdeStandardAction::ShowMenubar),
         effect: KdeActionEffect::FrameworkHandles,
         supplied: KdeCatalogOccasion::Always,
-        rule: KdeRule::new("kde.catalog.show-menubar", ARK_WINDOW),
+        rule: KdeRule::new(
+            "kde.catalog.show-menubar",
+            "The menu bar can be shown and hidden, with Ctrl+M.",
+            ARK_WINDOW,
+        ),
     },
     KdeCatalogRule {
         name: "hamburger_menu",
@@ -513,7 +687,11 @@ const CATALOG: &[KdeCatalogRule] = &[
         supplied: KdeCatalogOccasion::Always,
         // "Use KHamburgerMenu to give a medium-to-large app both a menu bar and a
         // hamburger menu."
-        rule: KdeRule::new("kde.catalog.hamburger-menu", HIG_MENUS),
+        rule: KdeRule::new(
+            "kde.catalog.hamburger-menu",
+            "The toolbar has a button that stands in for the menu bar while that is hidden.",
+            HIG_MENUS,
+        ),
     },
     // `ui_standards.rc` puts it above Quit; `kstandardshortcut.cpp` gives it Ctrl+W.
     // What it closes is not alike everywhere. Dolphin's (dolphinmainwindow.cpp 1865,
@@ -527,6 +705,7 @@ const CATALOG: &[KdeCatalogRule] = &[
         supplied: KdeCatalogOccasion::Always,
         rule: KdeRule::new(
             "kde.catalog.close-tab-else-window",
+            "Every window has KDE's Close, which closes the current tab, and the window where there are no tabs.",
             "docs/decisions/0019-owner-directions-2026-12-25.md D2; closes the tab, and with the last tab the window, as Dolphin does: \
              https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphintabwidget.cpp#L397",
         ),
@@ -560,10 +739,18 @@ const CATALOG: &[KdeCatalogRule] = &[
     from_the_help_menu("help_about_kde", KdeCatalogOccasion::Always),
 ];
 
-const SETUP_GUI_MAKES: KdeRule = KdeRule::new("kde.catalog.main-window", MAIN_WINDOW);
+const SETUP_GUI_MAKES: KdeRule = KdeRule::new(
+    "kde.catalog.main-window",
+    "KDE's main window supplies the command bar and the dialogs that configure shortcuts and toolbars.",
+    MAIN_WINDOW,
+);
 
 const fn from_the_help_menu(name: &'static str, supplied: KdeCatalogOccasion) -> KdeCatalogRule {
-    KdeCatalogRule { name, made_by: KdeCatalogActionMaker::HelpMenu, effect: KdeActionEffect::FrameworkHandles, supplied, rule: KdeRule::new("kde.catalog.help-menu", HELP_MENU) }
+    KdeCatalogRule { name, made_by: KdeCatalogActionMaker::HelpMenu, effect: KdeActionEffect::FrameworkHandles, supplied, rule: KdeRule::new(
+        "kde.catalog.help-menu",
+        "KDE makes the Help menu, with a handbook, What's This, bug reports, the language and About KDE.",
+        HELP_MENU,
+    ) }
 }
 
 use KdeStandardEntry::{Action, OwnEntries, Separator};
@@ -759,8 +946,16 @@ const fn group(about: ActionGroupAbout, menu: &'static str, own_menu_if_noun: bo
         about,
         menu,
         own_menu_if_noun,
-        rule: KdeRule::new("kde.menu.by-subject", UI_STANDARDS),
-        own_menu: KdeRule::new("kde.menu.group-with-noun-is-top-level", ARK_RC),
+        rule: KdeRule::new(
+            "kde.menu.by-subject",
+            "An action is in KDE's standard menu for what its group is about.",
+            UI_STANDARDS,
+        ),
+        own_menu: KdeRule::new(
+            "kde.menu.group-with-noun-is-top-level",
+            "A group that is about one kind of thing has a menu of its own, named after it.",
+            ARK_RC,
+        ),
     }
 }
 
@@ -774,6 +969,7 @@ const COLUMNS: &[KdeColumnRule] = &[
         initially_visible: true,
         rule: KdeRule::new(
             "kde.column.identifying-takes-the-rest",
+            "The column that says which item a row is comes with the icon and takes the width that is left.",
             "no source found; that the name is first and has the icon is so in Ark and Dolphin. That it takes the rest is our own \
              choice, because it is the longest and the one that says which row this is",
         ),
@@ -783,7 +979,11 @@ const COLUMNS: &[KdeColumnRule] = &[
         takes_the_rest: false,
         shows_icon: false,
         initially_visible: true,
-        rule: KdeRule::new("kde.column.shown", "no source found; it is what the standing says"),
+        rule: KdeRule::new(
+            "kde.column.shown",
+            "A column that most people need is there from the start.",
+            "no source found; it is what the standing says",
+        ),
     },
     KdeColumnRule {
         standing: ColumnStanding::AvailableOnRequest,
@@ -791,7 +991,11 @@ const COLUMNS: &[KdeColumnRule] = &[
         shows_icon: false,
         initially_visible: false,
         // "Additional Information", in the View menu and on the header.
-        rule: KdeRule::new("kde.column.on-request-hidden", DOLPHIN_RC),
+        rule: KdeRule::new(
+            "kde.column.on-request-hidden",
+            "A column that few people need is hidden until it is asked for.",
+            DOLPHIN_RC,
+        ),
     },
 ];
 
@@ -807,8 +1011,16 @@ const COLUMN_WIDTHS: &[KdeColumnWidthRule] = &[
 
 /// "For opening and saving files, use … FileDialog … Don't implement a custom
 /// file-choosing UI."
-const FILE: KdeRule = KdeRule::new("kde.gather.file-dialog", HIG_INPUT);
-const FORM: KdeRule = KdeRule::new("kde.gather.form", HIG_INPUT);
+const FILE: KdeRule = KdeRule::new(
+    "kde.gather.file-dialog",
+    "A file or folder is asked for with KDE's own file dialog.",
+    HIG_INPUT,
+);
+const FORM: KdeRule = KdeRule::new(
+    "kde.gather.form",
+    "Anything else an action has to know is asked for in a dialog with a labelled row for each answer.",
+    HIG_INPUT,
+);
 
 const GATHERING: &[KdeGatheringRule] = &[
     KdeGatheringRule { asked: KdeAskedValue::ExistingFile, by: KdeGatheringMeans::File(KdeFileDialogMode::ExistingFile), rule: FILE },
@@ -824,7 +1036,11 @@ const GATHERING: &[KdeGatheringRule] = &[
     KdeGatheringRule {
         asked: KdeAskedValue::Secret,
         by: KdeGatheringMeans::Password(KdeFormControl::PasswordLineEdit),
-        rule: KdeRule::new("kde.gather.password-dialog", "docs/decisions/0004-kde-frontend.md D1.5"),
+        rule: KdeRule::new(
+            "kde.gather.password-dialog",
+            "A password by itself is asked for with KDE's password dialog.",
+            "docs/decisions/0004-kde-frontend.md D1.5",
+        ),
     },
 ];
 

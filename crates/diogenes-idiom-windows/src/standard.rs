@@ -41,41 +41,74 @@ impl WindowsIdiomRules {
     /// Windows as it is: the default.
     pub const STANDARD: Self = Self {
         roles: Cow::Borrowed(ROLES),
-        named_action: WindowsRule::new("windows.action.named", COMMAND_BAR),
+        named_action: WindowsRule::new(
+            "windows.action.named",
+            "An action the app names itself has the app's words, the glyph of its intent, and the shortcut its author wished for if that is free.",
+            COMMAND_BAR,
+        ),
         glyphs: Cow::Borrowed(GLYPHS),
         taken_shortcuts: WindowsChordListRule {
             chords: Cow::Borrowed(TAKEN),
             // "Don't assign different meanings to well-known shortcut keys."
-            rule: WindowsRule::new("windows.action.shortcut-is-taken", KEYBOARD),
+            rule: WindowsRule::new(
+                "windows.action.shortcut-is-taken",
+                "A shortcut that means something else in every Windows app is not given to an action of the app's own.",
+                KEYBOARD,
+            ),
         },
         // "Don't use Alt+alphanumeric key combinations for shortcut keys. Such shortcut
         // keys may conflict with access keys." Nor Ctrl+Alt, which is AltGr.
-        no_alt_shortcuts: WindowsRule::new("windows.action.no-alt-shortcuts", KEYBOARD),
+        no_alt_shortcuts: WindowsRule::new(
+            "windows.action.no-alt-shortcuts",
+            "No shortcut uses Alt, because Alt with a letter is for access keys, and with Ctrl it is AltGr.",
+            KEYBOARD,
+        ),
         text_input: WindowsChordListRule {
             chords: Cow::Borrowed(TEXT_INPUT),
             // "When a TextBox has focus, the Control+C accelerator only copies the
             // currently selected text (app-defined accelerators are ignored)."
-            rule: WindowsRule::new("windows.action.text-fields-come-first", ACCELERATORS),
+            rule: WindowsRule::new(
+                "windows.action.text-fields-come-first",
+                "While somebody types, a key that means something in a text field does that and not what the app has it for.",
+                ACCELERATORS,
+            ),
         },
         wording: WindowsWordingRules {
             // "Use sentence-style capitalization."
-            labels: (PlanCasing::Sentence, WindowsRule::new("windows.wording.sentence-style", MENUS)),
+            labels: (PlanCasing::Sentence, WindowsRule::new(
+                "windows.wording.sentence-style",
+                "Commands, headings and labels are written like this.",
+                MENUS,
+            )),
             // "Capitalize the start of every string of text in your app: the start of
             // every sentence, label, and title."
             nouns_alone: (
                 PlanCasing::Title,
-                WindowsRule::new("windows.wording.nouns-begin-with-a-capital", "https://learn.microsoft.com/windows/apps/design/style/writing-style"),
+                WindowsRule::new(
+                    "windows.wording.nouns-begin-with-a-capital",
+                    "A noun by itself, such as a menu's title, begins with a capital.",
+                    "https://learn.microsoft.com/windows/apps/design/style/writing-style",
+                ),
             ),
             // "Indicate a command that needs additional information (including a
             // confirmation) by adding an ellipsis at the end of the label."
-            ellipsis: WindowsRule::new("windows.wording.ellipsis-if-it-asks", MENUS),
+            ellipsis: WindowsRule::new(
+                "windows.wording.ellipsis-if-it-asks",
+                "A command ends in \"…\" if it needs an answer or a confirmation before it does anything.",
+                MENUS,
+            ),
             // "Indicate what the operation is doing with a label that starts with a verb
             // (gerund form) and ends with an ellipsis."
             activity_ellipsis: WindowsRule::new(
                 "windows.wording.activity-ends-in-an-ellipsis",
+                "What a job is doing ends in \"…\" while it does it.",
                 "https://learn.microsoft.com/windows/win32/uxguide/ctrl-status-bars",
             ),
-            access_keys: WindowsRule::new("windows.wording.access-keys", ACCESS_KEYS),
+            access_keys: WindowsRule::new(
+                "windows.wording.access-keys",
+                "Everything that can be invoked has a letter, and no two on one surface the same.",
+                ACCESS_KEYS,
+            ),
         },
 
         // "You should add commands in order of their importance so that the most
@@ -84,24 +117,44 @@ impl WindowsIdiomRules {
             WindowsProminenceRule {
                 prominence: ActionProminence::InView,
                 primary: Some(WindowsLabelPosition::Default),
-                rule: WindowsRule::new("windows.command-bar.in-view-is-primary", COMMAND_BAR),
+                rule: WindowsRule::new(
+                    "windows.command-bar.in-view-is-primary",
+                    "The most prominent actions are in the command bar, the most important first and the last to leave when it gets narrow.",
+                    COMMAND_BAR,
+                ),
             },
             WindowsProminenceRule {
                 prominence: ActionProminence::InViewIfRoom,
                 primary: Some(WindowsLabelPosition::Collapsed),
-                rule: WindowsRule::new("windows.command-bar.if-room-without-label", COMMAND_BAR),
+                rule: WindowsRule::new(
+                    "windows.command-bar.if-room-without-label",
+                    "What is only fairly prominent is in the command bar as a glyph without words.",
+                    COMMAND_BAR,
+                ),
             },
             WindowsProminenceRule {
                 prominence: ActionProminence::Reachable,
                 primary: None,
-                rule: WindowsRule::new("windows.command-bar.reachable-in-overflow", COMMAND_BAR),
+                rule: WindowsRule::new(
+                    "windows.command-bar.reachable-in-overflow",
+                    "What is not prominent is behind the \"…\" of the command bar.",
+                    COMMAND_BAR,
+                ),
             },
         ]),
         // "On larger windows, consider moving labels to the right of app bar button
         // icons to improve legibility."
-        command_bar_labels: (WindowsCommandBarLabels::Right, WindowsRule::new("windows.command-bar.labels-right", COMMAND_BAR)),
+        command_bar_labels: (WindowsCommandBarLabels::Right, WindowsRule::new(
+            "windows.command-bar.labels-right",
+            "The command bar has its words to the right of the glyphs, where they can always be read.",
+            COMMAND_BAR,
+        )),
         // "The app bar button controls are characterized by an icon and text label."
-        command_bar_glyphs: WindowsRule::new("windows.command-bar.needs-a-glyph", COMMAND_BAR),
+        command_bar_glyphs: WindowsRule::new(
+            "windows.command-bar.needs-a-glyph",
+            "What has no glyph is in the overflow and not in the bar itself.",
+            COMMAND_BAR,
+        ),
         // "Place the settings entry point as one of the last items in the 'More'
         // overflow menu." That is all the page says for this rule. It wants About to be
         // a section at the bottom of the settings page, which an app without settings
@@ -113,6 +166,7 @@ impl WindowsIdiomRules {
             ]),
             rule: WindowsRule::new(
                 "windows.command-bar.standard-commands-last",
+                "Settings, Help, About and Exit end the overflow, in that order.",
                 "no source found; the guidance puts Settings there, wants About inside the settings page, and has no place for Exit or Help. \
                  That they follow Settings is our own choice: \
                  https://learn.microsoft.com/windows/apps/design/app-settings/guidelines-for-app-settings",
@@ -121,10 +175,15 @@ impl WindowsIdiomRules {
         // The caption has a Close button, and the search box is there to be clicked.
         keys_only: WindowsRoleListRule {
             roles: Cow::Borrowed(&[StandardActionRole::Close, StandardActionRole::Find]),
-            rule: WindowsRule::new("windows.command-bar.no-button-for-what-has-a-control", "https://learn.microsoft.com/windows/win32/uxguide/win-window-mgt"),
+            rule: WindowsRule::new(
+                "windows.command-bar.no-button-for-what-has-a-control",
+                "Close and Find have keys and no button: the window has a Close button, and the search box is there to be clicked.",
+                "https://learn.microsoft.com/windows/win32/uxguide/win-window-mgt",
+            ),
         },
         selection_in_flyout_only: WindowsRule::new(
             "windows.command-bar.leaves-item-commands-to-the-flyout",
+            "What is done to an item and is not prominent is only in the item's context menu.",
             "https://learn.microsoft.com/windows/apps/develop/ui/controls/collection-commanding",
         ),
 
@@ -132,24 +191,37 @@ impl WindowsIdiomRules {
         groups: Cow::Borrowed(GROUPS),
         // Two menus of one title would be worse than one with both things in it; and
         // "avoid menu categories with only one or two menu items".
-        menu_title_is_taken: WindowsRule::new("windows.classic-menu.own-title-is-taken", MENUS),
+        menu_title_is_taken: WindowsRule::new(
+            "windows.classic-menu.own-title-is-taken",
+            "A group whose classic menu would be called like a standard one joins that menu.",
+            MENUS,
+        ),
 
         // "In general, you should make all commands for an item available in the item's
         // context menu." Opening is one, and "display the default command … [as] the
         // first menu item" (`cmd-menus`).
         flyout: WindowsRule::new(
             "windows.flyout.everything-that-can-be-done",
+            "All that can be done to an item is in its context menu, opening it first and what destroys it last.",
             "https://learn.microsoft.com/windows/apps/develop/ui/controls/collection-commanding",
         ),
         // "Common commands (such as Copy, Cut, Paste, Delete, Share …) … shown as a
         // single, horizontal row."
         flyout_icon_row: WindowsRoleListRule {
             roles: Cow::Borrowed(&[StandardActionRole::Cut, StandardActionRole::Copy, StandardActionRole::Paste, StandardActionRole::Rename, StandardActionRole::Delete]),
-            rule: WindowsRule::new("windows.flyout.common-commands-in-the-icon-row", FLYOUT),
+            rule: WindowsRule::new(
+                "windows.flyout.common-commands-in-the-icon-row",
+                "Cut, Copy, Paste, Rename and Delete are a row of glyphs at the top of a context menu.",
+                FLYOUT,
+            ),
         },
         flyout_last: WindowsRoleListRule {
             roles: Cow::Borrowed(&[StandardActionRole::Properties]),
-            rule: WindowsRule::new("windows.flyout.properties-last", MENUS),
+            rule: WindowsRule::new(
+                "windows.flyout.properties-last",
+                "Properties ends a context menu.",
+                MENUS,
+            ),
         },
 
         // "Optimize resizable window layouts for an effective resolution of 1024x768
@@ -157,14 +229,26 @@ impl WindowsIdiomRules {
         browser_frame: WindowsFrameRule {
             width: 960,
             height: 600,
-            rule: WindowsRule::new("windows.frame.browser", "https://learn.microsoft.com/windows/win32/uxguide/win-window-mgt"),
+            rule: WindowsRule::new(
+                "windows.frame.browser",
+                "The main window at first fits on the smallest screen it has to be good on.",
+                "https://learn.microsoft.com/windows/win32/uxguide/win-window-mgt",
+            ),
         },
         fact_sheet_frame: WindowsFrameRule {
             width: 400,
             height: 480,
-            rule: WindowsRule::new("windows.frame.fact-sheet", "docs/decisions/0005-windows-frontend.md D6.3. The size is our own choice"),
+            rule: WindowsRule::new(
+                "windows.frame.fact-sheet",
+                "Facts about one thing are in a small window without commands.",
+                "docs/decisions/0005-windows-frontend.md D6.3. The size is our own choice",
+            ),
         },
-        bands: WindowsRule::new("windows.frame.bands", "docs/decisions/0005-windows-frontend.md D5"),
+        bands: WindowsRule::new(
+            "windows.frame.bands",
+            "A main window is a stack of three: commands, the list, and a status line.",
+            "docs/decisions/0005-windows-frontend.md D5",
+        ),
         // The shell's own string for this: "3 items, 1 item selected"; and
         // `System.StatusBarSelectedItemCount` is "the count of selected items in the view
         // and the estimated total size".
@@ -173,38 +257,70 @@ impl WindowsIdiomRules {
             selected: ("{count} item selected", "{count} items selected"),
             rule: WindowsRule::new(
                 "windows.status.items-and-selected",
+                "The status line counts the items and the selected ones, and adds up the size of the selection.",
                 "https://learn.microsoft.com/windows/win32/winauto/uiauto-howto-query-a-virtualized-item-in-itemsview#obtaining-a-count-of-all-items",
             ),
         },
         empty_start: WindowsRule::new(
             "windows.start.browser-with-placeholder",
+            "Started with nothing to open, the app shows its main window with the page for that.",
             "no source found; Microsoft's pages say nothing of it. An app without a frame has no taskbar button and so is not there, \
              and Photos, Paint and Notepad all start with a frame, as remembered and not looked at",
         ),
 
-        collection: WindowsRule::new("windows.collection.details-view", "docs/decisions/0005-windows-frontend.md D4"),
+        collection: WindowsRule::new(
+            "windows.collection.details-view",
+            "A list of things with facts about them is the details view of a standard list.",
+            "docs/decisions/0005-windows-frontend.md D4",
+        ),
         hierarchy: WindowsHierarchyRule {
             shows: WindowsCollectionExtent::OneFolder,
-            rule: WindowsRule::new("windows.collection.one-folder-at-a-time", "docs/decisions/0005-windows-frontend.md D4"),
+            rule: WindowsRule::new(
+                "windows.collection.one-folder-at-a-time",
+                "A list with folders shows what is in one folder, and goes into others.",
+                "docs/decisions/0005-windows-frontend.md D4",
+            ),
         },
         columns: Cow::Borrowed(COLUMNS),
         column_widths: Cow::Borrowed(COLUMN_WIDTHS),
         // "Choose default column widths appropriate for the longest data."
-        column_width: WindowsRule::new("windows.column.width-by-value", LIST_VIEWS),
-        location: WindowsRule::new("windows.part.location", "https://learn.microsoft.com/windows/apps/develop/ui/controls/breadcrumbbar"),
-        filter: WindowsRule::new("windows.part.filter", "https://learn.microsoft.com/windows/apps/develop/ui/controls/auto-suggest-box"),
+        column_width: WindowsRule::new(
+            "windows.column.width-by-value",
+            "A column is as wide as the longest usual value of its kind.",
+            LIST_VIEWS,
+        ),
+        location: WindowsRule::new(
+            "windows.part.location",
+            "Where in the folders one is shows as a path, if there are folders to go into.",
+            "https://learn.microsoft.com/windows/apps/develop/ui/controls/breadcrumbbar",
+        ),
+        filter: WindowsRule::new(
+            "windows.part.filter",
+            "A list is narrowed with a search box.",
+            "https://learn.microsoft.com/windows/apps/develop/ui/controls/auto-suggest-box",
+        ),
         detail_in_browser: WindowsPaneRule {
             shown_when: WindowsPlanCondition::FrameAtLeast { epx: 800 },
             rule: WindowsRule::new(
                 "windows.part.detail-in-browser",
+                "Facts about the selection are in a pane beside the list, if the window is wide enough.",
                 "no source found; follows File Explorer's details pane, as remembered. The width is our own choice",
             ),
         },
-        detail_in_fact_sheet: WindowsRule::new("windows.part.detail-in-fact-sheet", "docs/decisions/0005-windows-frontend.md D6.3"),
+        detail_in_fact_sheet: WindowsRule::new(
+            "windows.part.detail-in-fact-sheet",
+            "Facts in a window of their own are rows of a name and a value.",
+            "docs/decisions/0005-windows-frontend.md D6.3",
+        ),
         // "Avoid presenting empty list views … initialize the list with instructions."
-        placeholder: WindowsRule::new("windows.part.placeholder", LIST_VIEWS),
+        placeholder: WindowsRule::new(
+            "windows.part.placeholder",
+            "In place of an empty list stand a glyph, a heading and an explanation.",
+            LIST_VIEWS,
+        ),
         placeholder_way_out: WindowsRule::new(
             "windows.placeholder.way-out-accented",
+            "The button on such a page has the accent colour.",
             "no source found; the accent is what a dialog's default button has (dialogs, \"DefaultButton\"), and this is the only thing to do on the page",
         ),
         // "If the notification is required to be in view until the status is resolved …
@@ -212,18 +328,30 @@ impl WindowsIdiomRules {
         notice: WindowsNoticeRule {
             severity: WindowsInfoBarSeverity::Informational,
             closable: false,
-            rule: WindowsRule::new("windows.part.notice", "https://learn.microsoft.com/windows/apps/develop/ui/controls/infobar"),
+            rule: WindowsRule::new(
+                "windows.part.notice",
+                "A lasting condition is an info bar, and stays for as long as it is true.",
+                "https://learn.microsoft.com/windows/apps/develop/ui/controls/infobar",
+            ),
         },
 
         gathering: Cow::Borrowed(GATHERING),
-        open_lists_documents: WindowsRule::new("windows.gather.open-lists-documents", COMMON_DIALOGS),
+        open_lists_documents: WindowsRule::new(
+            "windows.gather.open-lists-documents",
+            "The dialog of \"Open\" lists the documents the app opens, and any other lists every file.",
+            COMMON_DIALOGS,
+        ),
         consequences: Cow::Borrowed(&[
             // "For actions that can't be undone and have major consequences, we recommend
             // using a confirmation dialog."
             WindowsConsequenceRule {
                 reversal: OperationReversal::Irreversible,
                 asks: Some("You can't undo this."),
-                rule: WindowsRule::new("windows.consequence.ask-if-irreversible", COMMANDING),
+                rule: WindowsRule::new(
+                    "windows.consequence.ask-if-irreversible",
+                    "Before something is destroyed for good, a dialog asks.",
+                    COMMANDING,
+                ),
             },
             // "Deleting a file in Microsoft Windows usually doesn't require a confirmation
             // because deleted files can be recovered from the Recycle Bin."
@@ -232,6 +360,7 @@ impl WindowsIdiomRules {
                 asks: None,
                 rule: WindowsRule::new(
                     "windows.consequence.the-recycle-bin-is-enough",
+                    "What can be got back from the Recycle Bin is done without asking.",
                     "https://learn.microsoft.com/windows/win32/uxguide/mess-confirm",
                 ),
             },
@@ -239,14 +368,26 @@ impl WindowsIdiomRules {
         choices: Cow::Borrowed(CHOICES),
         // "The 'do it' action button(s) should appear as the leftmost buttons. The safe,
         // nondestructive action should appear as the rightmost button."
-        question: WindowsRule::new("windows.question.button-roles", DIALOGS),
+        question: WindowsRule::new(
+            "windows.question.button-roles",
+            "In a question, what does it is on the left and what is safe is on the right.",
+            DIALOGS,
+        ),
 
         jobs: WindowsJobRule {
             with_frame: Cow::Borrowed(&[WindowsJobSurface::StatusBand, WindowsJobSurface::TaskbarProgress]),
             without_frame: Cow::Borrowed(&[WindowsJobSurface::ProgressFrame, WindowsJobSurface::AppNotification]),
-            rule: WindowsRule::new("windows.job.status-else-progress-frame", "docs/decisions/0005-windows-frontend.md D6.6"),
+            rule: WindowsRule::new(
+                "windows.job.status-else-progress-frame",
+                "A running job shows in the status line and on the taskbar button, or in a small window and a notification if its document has no window.",
+                "docs/decisions/0005-windows-frontend.md D6.6",
+            ),
         },
-        automation: WindowsRule::new("windows.automation.dispids-in-order", "docs/decisions/0005-windows-frontend.md D9"),
+        automation: WindowsRule::new(
+            "windows.automation.dispids-in-order",
+            "Scripts reach the app as \"<Name>.Application\", where an operation is a method, numbered in the app's order.",
+            "docs/decisions/0005-windows-frontend.md D9",
+        ),
     };
 }
 
@@ -509,25 +650,53 @@ const TEXT_INPUT: &[(WindowsKeyChord, &str)] = &[
 /// given one by the general rule. Keys: `keyboard-accelerators` and the system's list.
 /// Glyphs: the one of that name in the list of Segoe Fluent Icons.
 const ROLES: &[WindowsRoleRule] = &[
-    role(StandardActionRole::New, "New", Some('N'), Some('\u{E710}'), Some(control('n')), WindowsRule::new("windows.action.role-new", STANDARD_MENUS)),
-    role(StandardActionRole::Open, "Open", Some('O'), Some('\u{E8E5}'), Some(control('o')), WindowsRule::new("windows.action.role-open", STANDARD_MENUS)),
+    role(StandardActionRole::New, "New", Some('N'), Some('\u{E710}'), Some(control('n')), WindowsRule::new(
+        "windows.action.role-new",
+        "New is called \"New\" and has Ctrl+N.",
+        STANDARD_MENUS,
+    )),
+    role(StandardActionRole::Open, "Open", Some('O'), Some('\u{E8E5}'), Some(control('o')), WindowsRule::new(
+        "windows.action.role-open",
+        "Open is called \"Open\" and has Ctrl+O.",
+        STANDARD_MENUS,
+    )),
     role(
         StandardActionRole::OpenRecent,
         "Open recent",
         None,
         Some('\u{E81C}'),
         None,
-        WindowsRule::new("windows.action.role-open-recent", "no source found; the standard File menu lists the files themselves and has no word for the list"),
+        WindowsRule::new(
+            "windows.action.role-open-recent",
+            "The list of recent documents is called \"Open recent\".",
+            "no source found; the standard File menu lists the files themselves and has no word for the list",
+        ),
     ),
-    role(StandardActionRole::Close, "Close", Some('C'), None, Some(control('w')), WindowsRule::new("windows.action.role-close", SYSTEM_KEYS)),
+    role(StandardActionRole::Close, "Close", Some('C'), None, Some(control('w')), WindowsRule::new(
+        "windows.action.role-close",
+        "Close is called \"Close\" and has Ctrl+W.",
+        SYSTEM_KEYS,
+    )),
     // "Exit Alt+F4 (shortcut usually not given)": those keys are the system's, for the
     // frame in front.
-    role(StandardActionRole::Quit, "Exit", Some('X'), None, None, WindowsRule::new("windows.action.role-exit", STANDARD_MENUS)),
+    role(StandardActionRole::Quit, "Exit", Some('X'), None, None, WindowsRule::new(
+        "windows.action.role-exit",
+        "Quit is called \"Exit\", and its keys, Alt+F4, are the system's.",
+        STANDARD_MENUS,
+    )),
     // The guidelines of 2009 say "Options"; today's say "Settings", without an ellipsis.
-    role(StandardActionRole::Preferences, "Settings", None, Some('\u{E713}'), None, WindowsRule::new("windows.action.role-settings", SETTINGS)),
+    role(StandardActionRole::Preferences, "Settings", None, Some('\u{E713}'), None, WindowsRule::new(
+        "windows.action.role-settings",
+        "Settings are called \"Settings\", without an ellipsis and without keys.",
+        SETTINGS,
+    )),
     WindowsRoleRule {
         words: WindowsRoleWords::BeforeAppName("About"),
-        ..role(StandardActionRole::About, "", Some('A'), None, None, WindowsRule::new("windows.action.role-about", STANDARD_MENUS))
+        ..role(StandardActionRole::About, "", Some('A'), None, None, WindowsRule::new(
+            "windows.action.role-about",
+            "About is called \"About\" and the app's name.",
+            STANDARD_MENUS,
+        ))
     },
     role(
         StandardActionRole::Help,
@@ -535,36 +704,72 @@ const ROLES: &[WindowsRoleRule] = &[
         Some('H'),
         Some('\u{E897}'),
         Some(plain(WindowsVirtualKey::F1)),
-        WindowsRule::new("windows.action.role-help", STANDARD_MENUS),
+        WindowsRule::new(
+            "windows.action.role-help",
+            "Help is called \"Help\" and has F1.",
+            STANDARD_MENUS,
+        ),
     ),
-    role(StandardActionRole::Cut, "Cut", Some('T'), Some('\u{E8C6}'), Some(control('x')), WindowsRule::new("windows.action.role-cut", STANDARD_MENUS)),
-    role(StandardActionRole::Copy, "Copy", Some('C'), Some('\u{E8C8}'), Some(control('c')), WindowsRule::new("windows.action.role-copy", STANDARD_MENUS)),
-    role(StandardActionRole::Paste, "Paste", Some('P'), Some('\u{E77F}'), Some(control('v')), WindowsRule::new("windows.action.role-paste", STANDARD_MENUS)),
+    role(StandardActionRole::Cut, "Cut", Some('T'), Some('\u{E8C6}'), Some(control('x')), WindowsRule::new(
+        "windows.action.role-cut",
+        "Cut has Windows' word, letter and glyph, and Ctrl+X.",
+        STANDARD_MENUS,
+    )),
+    role(StandardActionRole::Copy, "Copy", Some('C'), Some('\u{E8C8}'), Some(control('c')), WindowsRule::new(
+        "windows.action.role-copy",
+        "Copy has Windows' word, letter and glyph, and Ctrl+C.",
+        STANDARD_MENUS,
+    )),
+    role(StandardActionRole::Paste, "Paste", Some('P'), Some('\u{E77F}'), Some(control('v')), WindowsRule::new(
+        "windows.action.role-paste",
+        "Paste has Windows' word, letter and glyph, and Ctrl+V.",
+        STANDARD_MENUS,
+    )),
     role(
         StandardActionRole::SelectAll,
         "Select all",
         Some('A'),
         Some('\u{E8B3}'),
         Some(control('a')),
-        WindowsRule::new("windows.action.role-select-all", STANDARD_MENUS),
+        WindowsRule::new(
+            "windows.action.role-select-all",
+            "Select all has Windows' words and Ctrl+A.",
+            STANDARD_MENUS,
+        ),
     ),
-    role(StandardActionRole::Find, "Find", Some('F'), Some('\u{E721}'), Some(control('f')), WindowsRule::new("windows.action.role-find", STANDARD_MENUS)),
+    role(StandardActionRole::Find, "Find", Some('F'), Some('\u{E721}'), Some(control('f')), WindowsRule::new(
+        "windows.action.role-find",
+        "Find is called \"Find\" and has Ctrl+F.",
+        STANDARD_MENUS,
+    )),
     role(
         StandardActionRole::Delete,
         "Delete",
         Some('D'),
         Some('\u{E74D}'),
         Some(plain(WindowsVirtualKey::DELETE)),
-        WindowsRule::new("windows.action.role-delete", STANDARD_MENUS),
+        WindowsRule::new(
+            "windows.action.role-delete",
+            "Delete is called \"Delete\" and has the Delete key.",
+            STANDARD_MENUS,
+        ),
     ),
-    role(StandardActionRole::Rename, "Rename", None, Some('\u{E8AC}'), Some(plain(function(2))), WindowsRule::new("windows.action.role-rename", ACCELERATORS)),
+    role(StandardActionRole::Rename, "Rename", None, Some('\u{E8AC}'), Some(plain(function(2))), WindowsRule::new(
+        "windows.action.role-rename",
+        "Rename is called \"Rename\" and has F2.",
+        ACCELERATORS,
+    )),
     role(
         StandardActionRole::Properties,
         "Properties",
         Some('R'),
         Some('\u{E946}'),
         Some(WindowsKeyChord { alt: true, ..plain(WindowsVirtualKey::RETURN) }),
-        WindowsRule::new("windows.action.role-properties", MENUS),
+        WindowsRule::new(
+            "windows.action.role-properties",
+            "Facts about a thing are called \"Properties\" and have Alt+Enter.",
+            MENUS,
+        ),
     ),
 ];
 
@@ -593,6 +798,7 @@ const GLYPHS: &[WindowsGlyphRule] = &[
 const fn glyph(intent: SemanticIcon, glyph: char) -> WindowsGlyphRule {
     let rule = WindowsRule::new(
         "windows.glyph.by-intent",
+        "Each intent an app can declare has one glyph of Segoe Fluent Icons.",
         "no source found; the glyphs are in Microsoft's list, which does not say what they are for, and which of them conveys which intent is our own \
          choice: https://learn.microsoft.com/windows/apps/design/style/segoe-fluent-icons-font",
     );
@@ -620,7 +826,11 @@ const CLASSIC_MENUS: &[WindowsClassicMenuRule] = &[
             &[WindowsMenuEntry::Role(StandardActionRole::Properties)],
             &[WindowsMenuEntry::Role(StandardActionRole::Quit)],
         ]),
-        rule: WindowsRule::new("windows.classic-menu.file", STANDARD_MENUS),
+        rule: WindowsRule::new(
+            "windows.classic-menu.file",
+            "The classic File menu makes, opens and closes documents, and ends with Exit.",
+            STANDARD_MENUS,
+        ),
     },
     WindowsClassicMenuRule {
         menu: WindowsStandardMenu::Edit,
@@ -637,21 +847,33 @@ const CLASSIC_MENUS: &[WindowsClassicMenuRule] = &[
             &[WindowsMenuEntry::Groups],
             &[WindowsMenuEntry::Role(StandardActionRole::Find)],
         ]),
-        rule: WindowsRule::new("windows.classic-menu.edit", STANDARD_MENUS),
+        rule: WindowsRule::new(
+            "windows.classic-menu.edit",
+            "The classic Edit menu has the clipboard, the selection and Find, in Windows' order.",
+            STANDARD_MENUS,
+        ),
     },
     WindowsClassicMenuRule {
         menu: WindowsStandardMenu::View,
         title: "View",
         access_key: 'V',
         sections: Cow::Borrowed(&[&[WindowsMenuEntry::Groups]]),
-        rule: WindowsRule::new("windows.classic-menu.view", STANDARD_MENUS),
+        rule: WindowsRule::new(
+            "windows.classic-menu.view",
+            "The classic View menu has what changes how things look.",
+            STANDARD_MENUS,
+        ),
     },
     WindowsClassicMenuRule {
         menu: WindowsStandardMenu::Tools,
         title: "Tools",
         access_key: 'T',
         sections: Cow::Borrowed(&[&[WindowsMenuEntry::Groups], &[WindowsMenuEntry::Role(StandardActionRole::Preferences)]]),
-        rule: WindowsRule::new("windows.classic-menu.tools", STANDARD_MENUS),
+        rule: WindowsRule::new(
+            "windows.classic-menu.tools",
+            "The classic Tools menu has what concerns the whole app, and the settings.",
+            STANDARD_MENUS,
+        ),
     },
     WindowsClassicMenuRule {
         menu: WindowsStandardMenu::Help,
@@ -662,19 +884,51 @@ const CLASSIC_MENUS: &[WindowsClassicMenuRule] = &[
             &[WindowsMenuEntry::Groups],
             &[WindowsMenuEntry::Role(StandardActionRole::About)],
         ]),
-        rule: WindowsRule::new("windows.classic-menu.help", STANDARD_MENUS),
+        rule: WindowsRule::new(
+            "windows.classic-menu.help",
+            "The classic Help menu ends with About.",
+            STANDARD_MENUS,
+        ),
     },
 ];
 
 /// "Prefer task-oriented menu categories over generic categories."
 const GROUPS: &[WindowsGroupRule] = &[
-    group(ActionGroupAbout::Application, false, WindowsStandardMenu::Tools, WindowsRule::new("windows.group.application", STANDARD_MENUS)),
-    group(ActionGroupAbout::DocumentLifecycle, false, WindowsStandardMenu::File, WindowsRule::new("windows.group.lifecycle", STANDARD_MENUS)),
-    group(ActionGroupAbout::DocumentContent, true, WindowsStandardMenu::Edit, WindowsRule::new("windows.group.content", MENUS)),
-    group(ActionGroupAbout::Selection, true, WindowsStandardMenu::Edit, WindowsRule::new("windows.group.selection", MENUS)),
-    group(ActionGroupAbout::Presentation, false, WindowsStandardMenu::View, WindowsRule::new("windows.group.presentation", STANDARD_MENUS)),
-    group(ActionGroupAbout::Navigation, true, WindowsStandardMenu::View, WindowsRule::new("windows.group.navigation", MENUS)),
-    group(ActionGroupAbout::Help, false, WindowsStandardMenu::Help, WindowsRule::new("windows.group.help", STANDARD_MENUS)),
+    group(ActionGroupAbout::Application, false, WindowsStandardMenu::Tools, WindowsRule::new(
+        "windows.group.application",
+        "What concerns the whole app is in the classic Tools menu.",
+        STANDARD_MENUS,
+    )),
+    group(ActionGroupAbout::DocumentLifecycle, false, WindowsStandardMenu::File, WindowsRule::new(
+        "windows.group.lifecycle",
+        "What opens, saves and closes documents is in the classic File menu.",
+        STANDARD_MENUS,
+    )),
+    group(ActionGroupAbout::DocumentContent, true, WindowsStandardMenu::Edit, WindowsRule::new(
+        "windows.group.content",
+        "What is done to a document's content has a classic menu of its own, named after the document, or is in Edit.",
+        MENUS,
+    )),
+    group(ActionGroupAbout::Selection, true, WindowsStandardMenu::Edit, WindowsRule::new(
+        "windows.group.selection",
+        "What is done to the selection has a classic menu of its own, named after the items, or is in Edit.",
+        MENUS,
+    )),
+    group(ActionGroupAbout::Presentation, false, WindowsStandardMenu::View, WindowsRule::new(
+        "windows.group.presentation",
+        "What changes how things look is in the classic View menu.",
+        STANDARD_MENUS,
+    )),
+    group(ActionGroupAbout::Navigation, true, WindowsStandardMenu::View, WindowsRule::new(
+        "windows.group.navigation",
+        "What goes from place to place has a classic menu of its own if it has a name, or is in View.",
+        MENUS,
+    )),
+    group(ActionGroupAbout::Help, false, WindowsStandardMenu::Help, WindowsRule::new(
+        "windows.group.help",
+        "What helps is in the classic Help menu.",
+        STANDARD_MENUS,
+    )),
 ];
 
 const fn group(about: ActionGroupAbout, own_menu: bool, otherwise: WindowsStandardMenu, rule: WindowsRule) -> WindowsGroupRule {
@@ -690,14 +944,22 @@ const COLUMNS: &[WindowsColumnRule] = &[
         width: Some(340),
         shows_icon: true,
         initially_visible: true,
-        rule: WindowsRule::new("windows.column.identifying-has-the-icon", LIST_VIEWS),
+        rule: WindowsRule::new(
+            "windows.column.identifying-has-the-icon",
+            "The first column says which item a row is, and has the icon.",
+            LIST_VIEWS,
+        ),
     },
     WindowsColumnRule {
         standing: ColumnStanding::ShownByDefault,
         width: None,
         shows_icon: false,
         initially_visible: true,
-        rule: WindowsRule::new("windows.column.shown", LIST_VIEWS),
+        rule: WindowsRule::new(
+            "windows.column.shown",
+            "A column that most people need is there from the start.",
+            LIST_VIEWS,
+        ),
     },
     // "Display the most useful columns by default and allow users to add or remove
     // columns as needed."
@@ -706,7 +968,11 @@ const COLUMNS: &[WindowsColumnRule] = &[
         width: None,
         shows_icon: false,
         initially_visible: false,
-        rule: WindowsRule::new("windows.column.on-request-in-the-header-menu", LIST_VIEWS),
+        rule: WindowsRule::new(
+            "windows.column.on-request-in-the-header-menu",
+            "A column that few people need is hidden, and the menu of the column headers shows it.",
+            LIST_VIEWS,
+        ),
     },
 ];
 
@@ -723,8 +989,16 @@ const COLUMN_WIDTHS: &[WindowsColumnWidthRule] = &[
 
 // ---- asking ----------------------------------------------------------------------------
 
-const FILE_DIALOG: WindowsRule = WindowsRule::new("windows.gather.file-dialog", COMMON_DIALOGS);
-const FORM: WindowsRule = WindowsRule::new("windows.gather.form", PROMPTS);
+const FILE_DIALOG: WindowsRule = WindowsRule::new(
+    "windows.gather.file-dialog",
+    "A file or folder is asked for with Windows' own file dialog.",
+    COMMON_DIALOGS,
+);
+const FORM: WindowsRule = WindowsRule::new(
+    "windows.gather.form",
+    "Anything else an action has to know is asked for in a dialog with a labelled row for each answer.",
+    PROMPTS,
+);
 
 const GATHERING: &[WindowsGatheringRule] = &[
     file(WindowsAskedValue::ExistingFile, WindowsFileDialogMode::Open, None),

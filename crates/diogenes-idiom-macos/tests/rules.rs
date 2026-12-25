@@ -12,6 +12,17 @@ fn every_row_has_a_name_of_macos_and_one_meaning() {
     }
 }
 
+/// `cargo xtask plan --explain` shows it to somebody who asks why.
+#[test]
+fn every_row_says_what_it_does_in_one_sentence() {
+    for rule in MacosIdiomRules::STANDARD.every_rule() {
+        let sentence = rule.states;
+        assert!(sentence.ends_with('.') && !sentence.contains(". "), "{} states {sentence:?}", rule.id);
+        assert!((20..200).contains(&sentence.len()), "{} states {sentence:?}", rule.id);
+        assert!(sentence.starts_with(|first: char| first.is_uppercase()), "{} states {sentence:?}", rule.id);
+    }
+}
+
 /// A claim nobody can check is not a reason (`Because`). A row that has no source
 /// says so, and says what it follows instead.
 #[test]
