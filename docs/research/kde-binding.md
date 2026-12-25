@@ -32,8 +32,8 @@ file. Run and seen:
   `help_about_kde`. An eleventh, `help_donate`, appears while the bug address
   is KDE's own. **A comparison of that list with a plan has
   to allow for them.**
-- A second start printed nothing, ended with status 0, and the first printed
-  its arguments and working directory (`KDBusService::Unique`, S1).
+- A second start opened no window and ended with status 0, and the first
+  printed its arguments and working directory (`KDBusService::Unique`, S1).
   `org.qtproject.Qt.QWidget.close` over D-Bus closed the window and the
   process ended with status 0.
 
