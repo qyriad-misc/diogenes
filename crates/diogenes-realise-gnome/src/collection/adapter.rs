@@ -13,7 +13,7 @@ use gtk::{gio, glib};
 
 use super::cell::GnomeCollectionCell;
 use super::columns::{append_columns, header_sort, row_factory, show_sort};
-use super::format::{CLOCK_FORMAT_KEY, desktop_interface_settings};
+use super::format::{CLOCK_FORMAT_KEY, desktop_interface_settings, knows_content_types};
 use super::model::{GnomeCollectionSource, GnomeShownFolder};
 use super::{GnomeCellFormat, GnomeClockFormat, GnomeCollectionModel};
 
@@ -94,6 +94,16 @@ impl GnomeCollectionAdapter {
                 "the schema org.gnome.desktop.interface is not installed, so times are shown in the 24-hour format; it comes with gsettings-desktop-schemas"
             );
         }
+        // Once, and not for every window.
+        static CONTENT_TYPES_LOOKED_FOR: std::sync::Once = std::sync::Once::new();
+        CONTENT_TYPES_LOOKED_FOR.call_once(|| {
+            if !knows_content_types() {
+                glib::g_warning!(
+                    "diogenes",
+                    "there is no database of content types in XDG_DATA_DIRS, so every file has the same icon; it comes with shared-mime-info"
+                );
+            }
+        });
         let format = Rc::new(Cell::new(GnomeCellFormat { clock: GnomeClockFormat::of(desktop.as_ref()) }));
 
         let model = GnomeCollectionModel::new(source());

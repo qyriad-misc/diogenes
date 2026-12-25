@@ -48,6 +48,12 @@ pub(super) fn desktop_interface_settings() -> Option<gio::Settings> {
     schema.has_key(CLOCK_FORMAT_KEY).then(|| gio::Settings::new(INTERFACE_SCHEMA))
 }
 
+/// Whether the desktop's database of content types is there: the shared-mime-info package, a part of
+/// the GNOME runtime and of every distribution's GTK. Without it no name says anything.
+pub(super) fn knows_content_types() -> bool {
+    !gio::content_type_is_unknown(&gio::content_type_guess(Some("a.txt"), None::<&[u8]>).0)
+}
+
 impl GnomeClockFormat {
     pub(super) fn of(settings: Option<&gio::Settings>) -> Self {
         match settings.map(|settings| settings.string(CLOCK_FORMAT_KEY)) {
@@ -162,7 +168,9 @@ mod tests {
             assert!(!FORMAT.text(CellValue::Kind(kind)).is_empty(), "{name:?}");
             let _ = icon(kind);
         }
-        assert_eq!(content_type(CellKind::File { name: "nul\0hidden.txt" }).as_deref(), Some("text/plain"));
+        // Whatever this machine's database makes of a `.txt`, and if it has none, nothing.
+        let type_of = |name| content_type(CellKind::File { name });
+        assert_eq!(type_of("nul\0hidden.txt"), type_of("nul-hidden.txt"));
     }
 
     #[test]
