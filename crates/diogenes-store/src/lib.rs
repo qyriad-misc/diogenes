@@ -86,7 +86,7 @@ pub use collection::{
     SelectionRevision, SelectionSummary, SnapshotGeneration, SnapshotRow, SortSpec, Splice, TextCollation, WallClockInUtc,
 };
 pub use diagnostic::{ApplicationMethod, ApplicationShare, StoreDiagnostic};
-pub use document::DocumentId;
+pub use document::{DocumentId, DocumentListing};
 pub use effect::{Effect, EffectExecutor};
 pub use inbox::{StoreInbox, StoreJobObserver, UiThreadWaker};
 pub use input::{ActionContext, Intent, Message, StoreInput};

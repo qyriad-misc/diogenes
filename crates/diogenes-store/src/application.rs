@@ -19,10 +19,10 @@ use crate::job::{JobCommand, JobConflictPolicy, JobId, JobPromptRoute, JobWirePa
 use crate::observable::position_of;
 use crate::state::OpenPrompt;
 use crate::{
-    ChangeSet, CollectionSelection, CollectionSnapshot, DocumentFileEvent, DocumentId, DocumentLocation, DocumentReach, Effect, EntryId,
+    ChangeSet, CollectionSelection, CollectionSnapshot, DocumentFileEvent, DocumentId, DocumentListing, DocumentLocation, DocumentReach, Effect, EntryId,
     FilterSpec, ObservableValue, OpenDisposition, OpenDispositionBecause, OpenDispositionCase, OpenResolution, OpenedDocument, ParamSecret,
     ParamValue, PhraseArguments, PromptId, PromptQuestion, RequestAttendance, RequestOrigin, SelectionRef, SelectionSummary, SortSpec,
-    StoreDiagnostic, StoreJobState, StorePlatformRequest, StoreState, StoredCellValue,
+    StoreDiagnostic, StoreJobEnding, StoreJobState, StorePlatformRequest, StoreState, StoredCellValue,
 };
 
 // ---- the trait ------------------------------------------------------------
@@ -533,6 +533,19 @@ impl<'a> StoreView<'a> {
     /// (0002 D5.6).
     pub fn current_folder(&self, document: DocumentId, collection: CollectionId) -> Option<EntryId> {
         self.collection(document, collection)?.folder
+    }
+
+    /// How far the reading of the document's contents has come, and if it failed, why (0020
+    /// item 1). `None`: the document is not open, or nothing has asked for a listing yet.
+    pub fn listing(&self, document: DocumentId) -> Option<DocumentListing<'a>> {
+        let archive = &self.state.documents.get(&document)?.archive;
+        let job = archive.listing?;
+        Some(match &self.job(job)?.ending {
+            None => DocumentListing::Underway { job },
+            Some(StoreJobEnding::Completed { .. }) => DocumentListing::Complete,
+            Some(StoreJobEnding::Cancelled) => DocumentListing::Stopped,
+            Some(StoreJobEnding::Failed(failure)) => DocumentListing::Failed { job, failure, nothing_listed: !archive.has_entries },
+        })
     }
 
     /// What the last listing observed about the archive (0003 A14). `None` until

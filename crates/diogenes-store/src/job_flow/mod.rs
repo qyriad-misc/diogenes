@@ -34,6 +34,7 @@ impl StoreState {
         // entries' numbers mean.
         if let Some(document) = lists.and_then(|document| self.documents.get_mut(&document)) {
             document.archive.seal = None;
+            document.archive.listing = Some(job);
         }
         let view = StoreJobState {
             operation: work.operation,
@@ -91,6 +92,9 @@ impl StoreState {
                 }
             }
             JobEvent::Entries(batch) => {
+                if let Some(document) = record.lists.and_then(|document| self.documents.get_mut(&document)) {
+                    document.archive.has_entries |= !batch.is_empty();
+                }
                 // Not looked into: moved on to a worker, whatever its size
                 // (0003 D3). For a document that has closed there is no one to
                 // want them.

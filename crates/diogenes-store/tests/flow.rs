@@ -26,7 +26,7 @@ use diogenes_store::testing::{
     SyntheticCollection, SyntheticStep, derived, rebuilt,
 };
 use diogenes_store::{
-    ActionContext, AppState, CellValue, ChangeSet, ComputedParamRequest, DerivationBasis, DerivationRequest, DocumentFileEvent, DocumentId, DocumentLocation, DocumentReach, Effect, FilterSpec, Intent,
+    ActionContext, AppState, CellValue, ChangeSet, ComputedParamRequest, DerivationBasis, DerivationRequest, DocumentFileEvent, DocumentId, DocumentListing, DocumentLocation, DocumentReach, Effect, FilterSpec, Intent,
     JobWorkEntries, Message, ObservableWriter, OpenDisposition, OpenDispositionPolicy, OpenResolution, OpenedDocument, OperationArguments,
     OperationCall, OperationOrigin, OperationOutcome, OperationRefusal, OperationRefusalReason, ParamSecret, ParamValue, PhraseArguments,
     PromptAnswer, PromptId, RequestOrigin, RowRanges, SelectionEdit, SnapshotRow, SortSpec, Splice, StoreApplication, StoreDiagnostic,
@@ -384,6 +384,50 @@ fn a_seal_is_kept_from_a_completed_listing_only() {
     bench.message(Message::JobEnded { job, end: cancelled });
     assert!(bench.view().archive_state(document).is_none());
     assert_eq!(bench.view().job(job).unwrap().ending, Some(StoreJobEnding::Cancelled));
+}
+
+/// 0020 item 1. The end of a job and the entries it sent before are told apart here, because
+/// the rows made of them arrive later still.
+#[test]
+fn a_document_says_whether_it_could_be_read() {
+    let mut bench = Bench::new(RecordingApplication::default());
+    let document = bench.open("/a.zip");
+    assert_eq!(bench.view().listing(document), None, "nobody has asked for one");
+    let list = |bench: &mut Bench| {
+        bench.state.application.jobs_on_notice = [list_job(Some(document), JobPromptRoute::Interactive)].into();
+        started(&bench.message(Message::DocumentFile { document, event: DocumentFileEvent::ContentsMayHaveChanged }))[0].0
+    };
+    let entries = |job, batch| Message::JobEvent { job, event: JobEvent::Entries(batch) };
+    let fails = |job| Message::JobEnded { job, end: JobEnd::NotStarted { error: start_error() } };
+    let nothing_listed = |bench: &Bench| match bench.view().listing(document) {
+        Some(DocumentListing::Failed { failure, nothing_listed, .. }) => {
+            assert!(!failure.what.is_empty());
+            nothing_listed
+        }
+        other => panic!("{other:?}"),
+    };
+
+    let job = list(&mut bench);
+    assert_eq!(bench.view().listing(document), Some(DocumentListing::Underway { job }));
+    bench.message(entries(job, vec![]));
+    bench.message(fails(job));
+    assert!(nothing_listed(&bench));
+
+    // Read again, as far as it goes.
+    let job = list(&mut bench);
+    bench.message(entries(job, diogenes_store::testing::entry_records(0..3)));
+    bench.message(fails(job));
+    assert!(!nothing_listed(&bench));
+    // The rows of that attempt stay until there are others.
+    let job = list(&mut bench);
+    bench.message(fails(job));
+    assert!(!nothing_listed(&bench));
+
+    let job = list(&mut bench);
+    bench.message(Message::JobEnded { job, end: completed(JobCommitReport::default()) });
+    assert_eq!(bench.view().listing(document), Some(DocumentListing::Complete));
+    bench.intent(Intent::CloseRequested { document });
+    assert_eq!(bench.view().listing(document), None);
 }
 
 // ---- entries -------------------------------------------------------------------
