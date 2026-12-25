@@ -1,0 +1,440 @@
+//! What holds for every macOS plan, whoever's app it is and whatever the rules and
+//! overrides were (0001 D3.6; 0002 D10.4).
+
+use std::fmt;
+
+use diogenes_plan::macos::{
+    MacosActionEffect, MacosAlertAnswer, MacosAlertKey, MacosCatalogItem, MacosEmptyStart, MacosGatheringPanel, MacosKeyEquivalent, MacosMenuItem,
+    MacosMenuItemMaker, MacosMenuItemPlan, MacosMenuPlan, MacosMenuRole, MacosPartRealisation, MacosPlan, MacosToolbarControl, MacosToolbarItemIdentifier,
+};
+use diogenes_ui_model::{
+    ActionDeclaration, ActionEffect, ActionId, ActionRelevance, AppDefinition, OperationDeclaration, OperationRuns, OperationScripting, ParamBinding,
+    ParamDefault, ParamId, PartId, SceneDeclaration,
+};
+
+use crate::resolve::is_offered;
+use crate::undeclared::{alerts_of, everything_said};
+
+/// Something every plan has to satisfy and this one does not.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MacosConformanceFailure {
+    /// Which property: "C2", as `docs/decisions/0002-abstraction-vocabulary.md`
+    /// D10.4 counts them, or "MACOS" for what only a macOS plan can get wrong.
+    pub property: &'static str,
+    /// What is wrong with what.
+    pub problem: String,
+}
+
+impl fmt::Display for MacosConformanceFailure {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}: {}", self.property, self.problem)
+    }
+}
+
+/// Everything about `plan` that no macOS plan of `definition` may have. Empty when
+/// all is well.
+///
+/// C5, that every override applied and changed something, is not here: it is what
+/// `resolve_macos`'s diagnostics say. C6 and half of C7 are about the definition;
+/// they are here because what they protect against is an action that no plan can
+/// offer.
+pub fn macos_conformance(plan: &MacosPlan, definition: &AppDefinition) -> Vec<MacosConformanceFailure> {
+    let mut check = Check { plan, definition, failures: Vec::new() };
+    check.c1_everything_named_is_offered();
+    check.c2_and_c3_the_menu_bar_has_every_action_once();
+    check.c4_nothing_destructive_is_a_default();
+    check.c6_every_action_is_relevant_somewhere();
+    check.c7_every_parameter_has_a_value();
+    check.c8_every_destructive_action_has_a_consequence();
+    check.c9_every_verb_is_scripted_or_says_why_not();
+    check.c10_every_part_has_a_node();
+    check.c11_every_job_shows_somewhere();
+    check.c12_every_question_can_be_answered();
+    check.macos_the_menu_bar_is_complete();
+    check.macos_no_key_is_given_twice();
+    check.macos_toolbars_hold_what_they_allow();
+    check.macos_nothing_has_a_mnemonic();
+    check.failures
+}
+
+/// Every item of a menu, those of its submenus included.
+pub(crate) fn items_in(menu: &MacosMenuPlan) -> Vec<&MacosMenuItemPlan> {
+    let mut items = Vec::new();
+    for item in menu.items.iter() {
+        items.push(item);
+        if let MacosMenuItem::Submenu(menu) = &item.item {
+            items.extend(items_in(menu));
+        }
+    }
+    items
+}
+
+#[derive(Debug)]
+struct Check<'a> {
+    plan: &'a MacosPlan,
+    definition: &'a AppDefinition,
+    failures: Vec<MacosConformanceFailure>,
+}
+
+impl<'a> Check<'a> {
+    fn fail(&mut self, property: &'static str, problem: String) {
+        self.failures.push(MacosConformanceFailure { property, problem });
+    }
+
+    fn offered_actions(&self) -> impl Iterator<Item = &'a ActionDeclaration> + use<'a> {
+        self.definition.actions.iter().filter(|action| is_offered(action.offered_on))
+    }
+
+    fn offered_operations(&self) -> impl Iterator<Item = &'a OperationDeclaration> + use<'a> {
+        self.definition.operations.iter().filter(|operation| is_offered(operation.offered_on))
+    }
+
+    fn performed_by(&self, action: &ActionDeclaration) -> Option<&'a OperationDeclaration> {
+        let ActionEffect::Performs { operation, .. } = action.effect else { return None };
+        self.offered_operations().find(|declared| declared.id == operation)
+    }
+
+    /// The parts offered in the scenes that are.
+    fn offered_parts(&self) -> Vec<PartId> {
+        let mut parts = Vec::new();
+        for scene in self.definition.scenes.iter().filter(|scene| is_offered(scene.offered_on())) {
+            match scene {
+                SceneDeclaration::FactSheet(sheet) => parts.push((sheet.detail.id, sheet.detail.offered_on)),
+                SceneDeclaration::Browser(browser) => {
+                    parts.push((browser.collection.id, browser.collection.offered_on));
+                    parts.extend(browser.location.map(|part| (part.id, part.offered_on)));
+                    parts.extend(browser.filter.map(|part| (part.id, part.offered_on)));
+                    parts.extend(browser.detail.map(|part| (part.id, part.offered_on)));
+                    parts.extend(browser.placeholders.iter().map(|part| (part.id, part.offered_on)));
+                    parts.extend(browser.notices.iter().map(|part| (part.id, part.offered_on)));
+                    parts.extend(browser.hand_written.iter().map(|part| (part.id, part.offered_on)));
+                }
+            }
+        }
+        parts.into_iter().filter(|(_, offered_on)| is_offered(*offered_on)).map(|(part, _)| part).collect()
+    }
+
+    fn planned_parts(&self) -> Vec<PartId> {
+        self.plan.windows.iter().flat_map(|window| window.parts.iter()).map(|part| part.part).collect()
+    }
+
+    fn menu_items(&self) -> Vec<&'a MacosMenuItemPlan> {
+        self.plan.menu_bar.menus.iter().flat_map(items_in).collect()
+    }
+
+    fn in_menu_bar(&self) -> Vec<ActionId> {
+        self.menu_items().into_iter().filter_map(|item| action_of(&item.item)).collect()
+    }
+
+    /// Every action any node names.
+    fn named_actions(&self) -> Vec<ActionId> {
+        let plan = self.plan;
+        let mut named: Vec<ActionId> = plan.actions.iter().map(|action| action.action).collect();
+        named.extend(self.in_menu_bar());
+        named.extend(plan.gathering.iter().map(|gathering| gathering.action));
+        named.extend(plan.consequences.iter().map(|consequence| consequence.action));
+        if let MacosEmptyStart::OpenPanel(action) = plan.empty_start.shows {
+            named.push(action);
+        }
+        for window in plan.windows.iter() {
+            let items = window.toolbar.iter().flat_map(|toolbar| toolbar.allowed_items.iter());
+            named.extend(items.filter_map(|item| match item.control {
+                MacosToolbarControl::Button(action) => Some(action),
+                MacosToolbarControl::SearchField(_) => None,
+            }));
+            for part in window.parts.iter() {
+                match &part.realised_as {
+                    MacosPartRealisation::Table(table) => {
+                        named.push(table.activation);
+                        named.extend(table.context_menu.iter().filter_map(|item| action_of(&item.item)));
+                    }
+                    MacosPartRealisation::Placeholder(page) => named.extend(page.button),
+                    MacosPartRealisation::Notice(notice) => named.extend(notice.button),
+                    _ => {}
+                }
+            }
+        }
+        named
+    }
+
+    fn c1_everything_named_is_offered(&mut self) {
+        for action in self.named_actions() {
+            if !self.offered_actions().any(|declared| declared.id == action) {
+                self.fail("C1", format!("the plan names the action `{}`, which is not offered on macOS", action.0));
+            }
+        }
+        let offered = self.offered_parts();
+        for part in self.planned_parts() {
+            if !offered.contains(&part) {
+                self.fail("C1", format!("the plan has the part `{}`, which no scene offered on macOS has", part.0));
+            }
+        }
+        let scenes: Vec<_> = self.definition.scenes.iter().filter(|scene| is_offered(scene.offered_on())).map(SceneDeclaration::id).collect();
+        let at_start = match self.plan.empty_start.shows {
+            MacosEmptyStart::Window(scene) => Some(scene),
+            MacosEmptyStart::OpenPanel(_) | MacosEmptyStart::MenuBarOnly => None,
+        };
+        for scene in self.plan.windows.iter().map(|window| window.scene).chain(at_start) {
+            if !scenes.contains(&scene) {
+                self.fail("C1", format!("the plan has a window for the scene `{}`, which is not offered on macOS", scene.0));
+            }
+        }
+        if scenes.is_empty() {
+            self.fail("C1", "no scene is offered on macOS, and so the plan has no window".to_owned());
+        }
+        let operations: Vec<_> = self.offered_operations().map(|operation| operation.id).collect();
+        let automation = &self.plan.automation;
+        let named = (self.plan.jobs.iter().map(|job| job.operation))
+            .chain(automation.dictionary.commands.iter().map(|command| command.operation))
+            .chain(automation.app_intents.iter().map(|intent| intent.operation));
+        for operation in named {
+            if !operations.contains(&operation) {
+                self.fail("C1", format!("the plan names the operation `{}`, which is not offered on macOS", operation.0));
+            }
+        }
+        for question in self.plan.questions.iter().map(|question| question.question) {
+            if !self.definition.questions.iter().any(|declared| declared.id == question && is_offered(declared.offered_on)) {
+                self.fail("C1", format!("the plan puts the question `{}`, which is not offered on macOS", question.0));
+            }
+        }
+    }
+
+    /// The menu bar is macOS's surface that has everything, and every item of it can
+    /// be reached by keyboard. So C3, that a toolbar and a context menu are never the
+    /// only way, follows from C2.
+    fn c2_and_c3_the_menu_bar_has_every_action_once(&mut self) {
+        let in_menu_bar = self.in_menu_bar();
+        for declared in self.offered_actions() {
+            if !self.plan.actions.iter().any(|action| action.action == declared.id) {
+                self.fail("C2", format!("the action `{}` is offered on macOS and is not in the plan", declared.id.0));
+            }
+            match in_menu_bar.iter().filter(|action| **action == declared.id).count() {
+                0 => self.fail("C2", format!("the action `{}` is not in the menu bar", declared.id.0)),
+                1 => {}
+                times => self.fail("MACOS", format!("the action `{}` is in the menu bar {times} times", declared.id.0)),
+            }
+        }
+    }
+
+    fn c4_nothing_destructive_is_a_default(&mut self) {
+        for (whose, alert) in alerts_of(self.plan) {
+            let is_of_consequence = |answer| matches!(answer, MacosAlertAnswer::Proceed);
+            for button in alert.buttons.iter().filter(|button| button.key == MacosAlertKey::Return) {
+                if button.is_destructive || is_of_consequence(button.answer) {
+                    self.fail("C4", format!("Return does something destructive in the alert for `{whose}`"));
+                }
+            }
+        }
+    }
+
+    fn c6_every_action_is_relevant_somewhere(&mut self) {
+        let mut relevant: Vec<ActionId> = Vec::new();
+        let ids = |relevances: &[ActionRelevance]| relevances.iter().map(|relevance| relevance.action).collect::<Vec<_>>();
+        relevant.extend(ids(self.definition.app_actions));
+        for scene in self.definition.scenes.iter().filter(|scene| is_offered(scene.offered_on())) {
+            match scene {
+                SceneDeclaration::FactSheet(sheet) => relevant.extend(ids(sheet.actions)),
+                SceneDeclaration::Browser(browser) => {
+                    relevant.extend(ids(browser.actions));
+                    relevant.extend(ids(browser.collection.selection_actions));
+                    relevant.push(browser.collection.activation);
+                    relevant.extend(browser.placeholders.iter().filter(|part| is_offered(part.offered_on)).filter_map(|part| part.way_out));
+                    relevant.extend(browser.notices.iter().filter(|part| is_offered(part.offered_on)).filter_map(|part| part.remedy));
+                }
+            }
+        }
+        for action in self.offered_actions().filter(|action| !relevant.contains(&action.id)) {
+            self.fail("C6", format!("the action `{}` is offered on macOS and relevant nowhere there", action.id.0));
+        }
+    }
+
+    fn c7_every_parameter_has_a_value(&mut self) {
+        for action in self.offered_actions() {
+            let Some(operation) = self.performed_by(action) else { continue };
+            let ActionEffect::Performs { bindings, .. } = action.effect else { continue };
+            let gathered: Vec<ParamId> =
+                self.plan.gathering.iter().filter(|gathering| gathering.action == action.id).flat_map(|gathering| params_of(&gathering.panel)).collect();
+
+            for param in operation.params.iter().filter(|param| is_offered(param.offered_on)) {
+                let binding = bindings.iter().find(|entry| entry.param == param.id).map(|entry| entry.binding);
+                let has_a_value = !matches!(binding, None | Some(ParamBinding::Default)) || param.default != ParamDefault::Required;
+                if !has_a_value {
+                    self.fail("C7", format!("the action `{}` leaves the required parameter `{}` without a value", action.id.0, param.id.0));
+                }
+                if binding == Some(ParamBinding::Ask) && !gathered.contains(&param.id) {
+                    self.fail("C7", format!("the action `{}` asks for `{}`, and nothing in the plan does", action.id.0, param.id.0));
+                }
+            }
+        }
+    }
+
+    fn c8_every_destructive_action_has_a_consequence(&mut self) {
+        for action in self.offered_actions() {
+            let is_destructive = self.performed_by(action).is_some_and(OperationDeclaration::is_destructive);
+            let is_planned = self.plan.consequences.iter().any(|consequence| consequence.action == action.id);
+            if is_destructive && !is_planned {
+                self.fail("C8", format!("the action `{}` destroys something, and the plan does not say what precedes that", action.id.0));
+            }
+        }
+    }
+
+    fn c9_every_verb_is_scripted_or_says_why_not(&mut self) {
+        let commands = &self.plan.automation.dictionary.commands;
+        for operation in self.offered_operations() {
+            let is_planned = commands.iter().any(|command| command.operation == operation.id && !command.name.is_empty());
+            match operation.scripting {
+                OperationScripting::Scripted { .. } if !is_planned => {
+                    self.fail("C9", format!("the operation `{}` is scripted, and no command of the dictionary performs it", operation.id.0));
+                }
+                OperationScripting::NotScripted { reason: "" } => {
+                    self.fail("C9", format!("the operation `{}` is not scripted and does not say why", operation.id.0));
+                }
+                OperationScripting::NotScripted { .. } if is_planned => {
+                    self.fail("C9", format!("the operation `{}` is not scripted, and a command of the dictionary performs it", operation.id.0));
+                }
+                _ => {}
+            }
+        }
+        for (index, command) in commands.iter().enumerate() {
+            if commands[..index].iter().any(|other| other.name == command.name) {
+                self.fail("C9", format!("two commands of the dictionary are called \"{}\"", command.name));
+            }
+        }
+    }
+
+    fn c10_every_part_has_a_node(&mut self) {
+        let planned = self.planned_parts();
+        for part in self.offered_parts() {
+            if !planned.contains(&part) {
+                self.fail("C10", format!("the plan says nothing of the part `{}`", part.0));
+            }
+        }
+    }
+
+    fn c11_every_job_shows_somewhere(&mut self) {
+        for operation in self.offered_operations().filter(|operation| matches!(operation.runs, OperationRuns::AsJob { .. })) {
+            match self.plan.jobs.iter().find(|job| job.operation == operation.id) {
+                None => self.fail("C11", format!("the operation `{}` runs as a job, and the plan does not say where that shows", operation.id.0)),
+                Some(job) if job.with_window.is_empty() || job.without_window.is_empty() => {
+                    self.fail("C11", format!("the job of `{}` shows nowhere, with a window or without one", operation.id.0));
+                }
+                Some(_) => {}
+            }
+        }
+    }
+
+    fn c12_every_question_can_be_answered(&mut self) {
+        for question in self.definition.questions.iter().filter(|question| is_offered(question.offered_on)) {
+            let Some(planned) = self.plan.questions.iter().find(|planned| planned.question == question.id) else {
+                self.fail("C12", format!("the plan does not say how the question `{}` is put", question.id.0));
+                continue;
+            };
+            for choice in question.choices.iter().filter(|choice| is_offered(choice.offered_on)) {
+                if !planned.alert.buttons.iter().any(|button| button.answer == MacosAlertAnswer::Choose(choice.id)) {
+                    self.fail("C12", format!("the choice `{}` of the question `{}` has no button", choice.id.0, question.id.0));
+                }
+            }
+        }
+        for (whose, alert) in alerts_of(self.plan) {
+            let with_key = |key| alert.buttons.iter().filter(|button| button.key == key).count();
+            let (closing, default) = (with_key(MacosAlertKey::Escape), with_key(MacosAlertKey::Return));
+            if closing != 1 || default > 1 {
+                self.fail("C12", format!("in the alert for `{whose}`, Escape chooses {closing} buttons and Return {default}"));
+            }
+        }
+    }
+
+    /// The menus AppKit is told of are there once; it is told the first is the app's
+    /// and the last is Help; everything can be closed, hidden, minimised and quit; and
+    /// a text field can be edited.
+    fn macos_the_menu_bar_is_complete(&mut self) {
+        let menus = &self.plan.menu_bar.menus;
+        for role in [MacosMenuRole::Application, MacosMenuRole::Windows, MacosMenuRole::Help] {
+            if menus.iter().filter(|menu| menu.role == role).count() != 1 {
+                self.fail("MACOS", format!("not exactly one menu is the one AppKit is given as {role:?}"));
+            }
+        }
+        if menus.first().map(|menu| menu.role) != Some(MacosMenuRole::Application) || menus.last().map(|menu| menu.role) != Some(MacosMenuRole::Help) {
+            self.fail("MACOS", "the menu bar does not begin with the app's menu and end with Help".to_owned());
+        }
+
+        let items = self.menu_items();
+        let effects: Vec<MacosActionEffect> =
+            self.in_menu_bar().iter().filter_map(|id| self.plan.actions.iter().find(|action| action.action == *id)).map(|action| action.effect).collect();
+        let has = |item: MacosCatalogItem| items.iter().any(|node| matches!(&node.item, MacosMenuItem::Catalog(catalog) if catalog.item == item));
+        // Found in the catalog, or as an action that does the same.
+        let needed = [
+            (MacosCatalogItem::HideApplication, None),
+            (MacosCatalogItem::Undo, None),
+            (MacosCatalogItem::Minimize, None),
+            (MacosCatalogItem::Zoom, None),
+            (MacosCatalogItem::QuitApplication, Some(MacosActionEffect::Terminate)),
+            (MacosCatalogItem::CloseWindow, Some(MacosActionEffect::PerformClose)),
+        ];
+        let missing: Vec<_> =
+            needed.into_iter().filter(|(item, effect)| !has(*item) && !effect.is_some_and(|effect| effects.contains(&effect))).map(|(item, _)| item).collect();
+        for item in missing {
+            self.fail("MACOS", format!("the menu bar has no {item:?}, which every Mac app has"));
+        }
+        for item in items {
+            let is_appkits = matches!(&item.item, MacosMenuItem::Catalog(catalog) if catalog.item == MacosCatalogItem::OpenRecent);
+            if is_appkits && item.made_by != MacosMenuItemMaker::AppKit {
+                self.fail("MACOS", "the plan has the realiser make Open Recent, which AppKit adds as well, so that there would be two".to_owned());
+            }
+        }
+    }
+
+    fn macos_no_key_is_given_twice(&mut self) {
+        let mut keys: Vec<MacosKeyEquivalent> = self.plan.actions.iter().filter_map(|action| action.key_equivalent).collect();
+        keys.extend(self.menu_items().into_iter().filter_map(|item| match &item.item {
+            MacosMenuItem::Catalog(catalog) => catalog.key_equivalent,
+            _ => None,
+        }));
+        for (index, key) in keys.iter().enumerate() {
+            if keys[..index].contains(key) {
+                self.fail("MACOS", format!("two menu items have the key equivalent {key:?}"));
+            }
+        }
+    }
+
+    /// AppKit asks the delegate for an item by its identifier, and saves it.
+    fn macos_toolbars_hold_what_they_allow(&mut self) {
+        for window in self.plan.windows.iter() {
+            let Some(toolbar) = &window.toolbar else { continue };
+            let allowed: Vec<_> = toolbar.allowed_items.iter().map(|item| &item.identifier).collect();
+            for (index, identifier) in allowed.iter().enumerate() {
+                if allowed[..index].contains(identifier) {
+                    self.fail("MACOS", format!("the toolbar of `{}` has two items under {identifier:?}", window.scene.0));
+                }
+            }
+            for identifier in toolbar.default_items.iter() {
+                if matches!(identifier, MacosToolbarItemIdentifier::Own(_)) && !allowed.contains(&identifier) {
+                    self.fail("MACOS", format!("the toolbar of `{}` begins with {identifier:?}, which it does not allow", window.scene.0));
+                }
+            }
+        }
+    }
+
+    fn macos_nothing_has_a_mnemonic(&mut self) {
+        if everything_said(self.plan).0.iter().any(|label| label.access_key.is_some()) {
+            self.fail("MACOS", "a label has an access key, and macOS has none".to_owned());
+        }
+    }
+}
+
+fn action_of(item: &MacosMenuItem) -> Option<ActionId> {
+    match item {
+        MacosMenuItem::Action(action) => Some(*action),
+        MacosMenuItem::Catalog(_) | MacosMenuItem::Separator | MacosMenuItem::Submenu(_) => None,
+    }
+}
+
+fn params_of(panel: &MacosGatheringPanel) -> Vec<ParamId> {
+    let (of_files, rows) = match panel {
+        MacosGatheringPanel::OpenPanel { param, accessory_rows, .. } | MacosGatheringPanel::SavePanel { param, accessory_rows, .. } => {
+            (Some(*param), accessory_rows)
+        }
+        MacosGatheringPanel::Form { rows, .. } => (None, rows),
+    };
+    of_files.into_iter().chain(rows.iter().map(|row| row.param)).collect()
+}

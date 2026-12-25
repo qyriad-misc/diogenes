@@ -1,0 +1,184 @@
+# The macOS rules: what was read for them, and what they make of the archive manager
+
+As of 2026-12-25. Written by roadmap package M1.D. The rules are the rows of
+`crates/diogenes-idiom-macos/src/standard.rs`, and each has its own citation; this
+file is about what no single row can say.
+
+**Read:** Apple's Human Interface Guidelines (the menu bar, menus, context menus,
+toolbars, keyboards, alerts, windows, lists and tables, search fields, file
+management, launching, buttons, icons), the AppKit reference, the release notes of
+macOS 11.3 and of AppKit in 10.8, and Apple's list of keyboard shortcuts
+(<https://support.apple.com/en-us/102650>), all as served that day; and
+`macos-spikes.md`. (The pages are drawn by JavaScript; their text is at
+`https://developer.apple.com/tutorials/data/<path>.json`.)
+**Not run:** anything, and no Mac app was looked at. What is said below of Finder,
+Preview, Mail or TextEdit is from memory unless it has a source.
+
+## The archive manager on macOS
+
+The whole plan is `apps/archiver/idiom/tests/snapshots/macos_plan.txt`, with the
+reason on every node. In short, `[…]` being what AppKit adds by itself:
+
+```text
+menu bar
+  Diogenes  About Diogenes
+            ----
+            Services >
+            ----
+            Hide Diogenes            ⌘H
+            Hide Others              ⌥⌘H
+            Show All
+            ----
+            Quit Diogenes            ⌘Q
+  File      Open…                    ⌘O    sends openDocument:
+            [Open Recent >]
+            ----
+            Close                    ⌘W
+            Rename…                        the archive's file
+            ----
+            Open                           open-entry; disabled until M5
+  Edit      Undo                     ⌘Z
+            Redo                     ⇧⌘Z
+            ----
+            Cut                      ⌘X
+            Copy                     ⌘C
+            Paste                    ⌘V
+            Delete
+            Select All               ⌘A
+            ----
+            [Start Dictation]
+            [Emoji & Symbols]
+  View      Enter Full Screen        ⌃⌘F
+  Window    Minimize                 ⌘M
+            Zoom
+            ----
+            Bring All to Front
+  Help      Diogenes Help            ⌘?
+empty start                  the open panel, and no window
+window "browser"             a document's, 860 × 540, no toolbar
+  entry-list                 NSTableView, no context menu
+    Name                     320 pt, with the icon, takes the width that is left
+    Size                     90 pt
+    Modified                 180 pt
+    double click, ⌘↓         open-entry
+  nothing-open               not realised: without an archive there is no window
+"Open…" asks with            NSOpenPanel: one file; archives; button "Open"
+jobs                         a bar under the title bar, and the Dock tile;
+                             a progress window and a notification if there is no window
+scripting                    Diogenes Suite: "open archive" (DgArOpen); class application
+document types               public.zip-archive, Viewer, DiogenesMacosDocument
+```
+
+There is no Settings… because no setting is declared. No override was needed.
+
+### What an empty start shows (0018, Deferred 1)
+
+**The open panel, and nothing behind it.** Dismissed, it leaves the menu bar.
+Clicking the Dock icon brings it back.
+
+- Apple changed its own document apps to this in macOS 11.3: "DocumentGroup apps now
+  show an Open panel on launch, even when iCloud isn't in use. (66446310)"
+  (<https://developer.apple.com/documentation/macos-release-notes/macos-big-sur-11_3-release-notes>).
+- AppKit has done it since 10.8 for apps with documents in iCloud: "when … first
+  launched or re-activated and no windows are visible or being restored, instead of
+  creating a new Untitled document, NSDocumentController will display a non-modal
+  open panel"
+  (<https://developer.apple.com/library/archive/releasenotes/AppKit/RN-AppKitOlderNotes/>,
+  "NSDocument Support for iCloud").
+- Apple's sample of a viewer returns `NO` from `applicationShouldOpenUntitledFile:`
+  and calls `openDocument:` once active with nothing open
+  (<https://developer.apple.com/library/archive/samplecode/AVGreenScreenPlayer/Listings/AVGreenScreenPlayer_GSApplicationDelegate_m.html>).
+- An untitled document is what AppKit makes otherwise. An archive cannot be
+  untitled yet: nothing makes one.
+- A window that says "No Archive Open" would be a document window without a document.
+  0006 D2.1 has windows without an `NSDocument`, but for documents without a file.
+
+So the declared placeholder is `NotRealisedHere`. The rule knows that it stands for
+"no document" from its way out, which is what the start does anyway. One with another
+way out ("this archive is empty: add files") is drawn.
+
+An app without an Open starts with its window.
+
+### What a Mac user would find right
+
+The menus and their order; that nothing in them is ours but four items; that ⌘W, ⌘H,
+⌥⌘H and ⌃⌘F work; Open Recent once and not twice; a document's title, proxy icon and
+Rename… without our doing; Quit and Close as different things. Launching the app to be asked
+for a file is what Preview does.
+
+### And wrong, in the order in which it would bother them
+
+1. **"Open" and "Open…" in one menu.** The first is for the file selected in the
+   archive. File is the right menu for it ("Open: can open the selected item or
+   present an interface", says Apple's table, and Finder's is there), but Finder has
+   only the one. This is the wording KDE's note complains of too. "Open With…",
+   "Open Selected File" or "Quick Look" would not clash. It comes from two rules that
+   are each sensible: the definition calls its things "File", and the menu
+   called File is taken.
+2. **No toolbar.** The only thing the definition thinks important is Open, which is
+   about the app and not about the window, and a Mac window does not carry it. So the
+   window is a title bar and a table until there is Extract. Right by the rules,
+   bare to look at.
+3. **"Diogenes Help" leads nowhere.** `showHelp:` says that help isn't available. The
+   guidelines want a Help menu and nothing states whether there is documentation.
+4. **No space bar.** Quick Look on the selection is what a Mac user tries first in
+   any list of files (`macos.md` §1.3). It is not declared, and is not a menu item
+   that AppKit supplies.
+5. **The open panel takes one archive.** Mac panels take several, and open a window
+   for each. The declared parameter is one file.
+6. **Viewer** in the document types is true for M1 only. If it stays when archives can
+   be changed, Finder will list the app wrongly.
+7. **Copy and Delete do nothing in the list.** They are in the menu for text fields
+   and stay dim. Select All works, because a table answers it.
+
+## For the realiser
+
+- Open's menu item must send `openDocument:`, or AppKit adds no Open Recent. The plan
+  has a noun for that (`MacosActionSelector`); our document controller overrides
+  the method and dispatches the action.
+- An item with `made_by: AppKit` is made by nobody else. AppKit adds more than the
+  plan lists: Close All, Share, Quit and Keep Windows, window tiling and tabs
+  (`macos-spikes.md`). These were seen on 26.7 and may differ elsewhere, so they are not pinned.
+- "Show Toolbar" and "Enter Full Screen" are retitled by AppKit as they toggle
+  (remembered, not tried).
+- `MoveDocument` is never planned: 0006 "Spike results", 8.
+
+## What macOS needs and a definition cannot say
+
+None is worked around with a rule about the archiver. **Shared** says whose notes have
+the same.
+
+| Fact | Where it is wanted | What happens now | Shared |
+|---|---|---|---|
+| Opening is how one gets *into* this app, and not what one does in it | the toolbar | the rule leaves out whatever is relevant to the whole app | GNOME |
+| Whether there is documentation, and where | Help, ⌘? | the item is there and leads nowhere | GNOME, KDE |
+| What a scene is called | the title of an auxiliary window: "Herbarium Info" | the words of the action that presents it: "Get Info" | GNOME, KDE |
+| What a placeholder stands for: no document, or an empty one | whether it can be seen at all | inferred from its way out | |
+| Whether several may be opened at once, each in its window | the open panel | one | GNOME (windows), KDE (windows) |
+| Which files a parameter takes | the open panel | inferred from the role Open | GNOME |
+| Whether the app can change a kind of document | `CFBundleTypeRole` | Viewer, always | |
+| That a file in the document can be previewed | Space, Quick Look | nothing | |
+| What a file in the archive is called where the platform has "File" already | the menu bar | it joins the standard menu | KDE |
+| That something can be undone | Edit > Undo *names* what it undoes | 0002 Deferred 5 | GNOME |
+
+An App Intent has no declared title either: it takes that of an action that performs
+the operation, and one that no action performs is a diagnostic.
+
+## What the guidelines do not say, or say twice
+
+7 of the 105 rules have no source: which symbol conveys what (Apple's table has three
+of our eight), what destroys something being last in a context menu, the columns'
+widths and standing, and the shape of an information window. The number is low
+because the menu bar, which is half the rules, is spelled out by Apple item by item.
+
+- **Alert buttons.** The page on alerts says "as with all button titles, use
+  sentence-style capitalization", and the page on buttons title-style. The rule
+  follows the page on buttons, and Finder ("Empty Trash", which the alerts page
+  itself writes so).
+- **Return in an alert for something destructive.** Apple would let Return press
+  Empty Trash, because it was chosen deliberately. 0001 D3.6 forbids it, so no button
+  has Return. The page allows that, "if you want to encourage people to read".
+- **⌘?** Apple's table gives ⌘? to the Help menu, and the template of Xcode to the
+  item. The item has it here.
+- **Menu symbols.** `macos.md` §1.2. The plan states a symbol for each action;
+  whether a menu shows it is AppKit's default.

@@ -1,0 +1,1255 @@
+MacosPlan {
+    actions: [
+        MacosActionPlan {
+            action: ActionId(
+                "open",
+            ),
+            label: PlanLabel {
+                text: Platform {
+                    text: "Open",
+                },
+                ellipsis: true,
+                access_key: None,
+            },
+            symbol: Some(
+                MacosSymbolName(
+                    "folder",
+                ),
+            ),
+            key_equivalent: Some(
+                MacosKeyEquivalent {
+                    key: 'o',
+                    command: true,
+                    shift: false,
+                    option: false,
+                    control: false,
+                },
+            ),
+            selector: OpenDocument,
+            effect: StoreOnly,
+            because: Rule {
+                rule: IdiomRuleId(
+                    "macos.action.role-open",
+                ),
+                cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#File-menu",
+            },
+        },
+        MacosActionPlan {
+            action: ActionId(
+                "open-entry",
+            ),
+            label: PlanLabel {
+                text: Phrase {
+                    key: PhraseKey(
+                        "open-entry",
+                    ),
+                    casing: Title,
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            symbol: Some(
+                MacosSymbolName(
+                    "eye",
+                ),
+            ),
+            key_equivalent: None,
+            selector: Dispatch,
+            effect: StoreOnly,
+            because: Rule {
+                rule: IdiomRuleId(
+                    "macos.action.named",
+                ),
+                cites: "https://developer.apple.com/design/human-interface-guidelines/menus",
+            },
+        },
+        MacosActionPlan {
+            action: ActionId(
+                "about",
+            ),
+            label: PlanLabel {
+                text: Platform {
+                    text: "About Diogenes",
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            symbol: None,
+            key_equivalent: None,
+            selector: Dispatch,
+            effect: OrderFrontAboutPanel,
+            because: Rule {
+                rule: IdiomRuleId(
+                    "macos.action.role-about",
+                ),
+                cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#App-menu",
+            },
+        },
+        MacosActionPlan {
+            action: ActionId(
+                "quit",
+            ),
+            label: PlanLabel {
+                text: Platform {
+                    text: "Quit Diogenes",
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            symbol: None,
+            key_equivalent: Some(
+                MacosKeyEquivalent {
+                    key: 'q',
+                    command: true,
+                    shift: false,
+                    option: false,
+                    control: false,
+                },
+            ),
+            selector: Dispatch,
+            effect: Terminate,
+            because: Rule {
+                rule: IdiomRuleId(
+                    "macos.action.role-quit",
+                ),
+                cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#App-menu",
+            },
+        },
+    ],
+    menu_bar: MacosMenuBarPlan {
+        menus: [
+            MacosMenuPlan {
+                role: Application,
+                title: PlanLabel {
+                    text: Platform {
+                        text: "Diogenes",
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                items: [
+                    MacosMenuItemPlan {
+                        item: Action(
+                            ActionId(
+                                "about",
+                            ),
+                        ),
+                        made_by: Realiser,
+                        because: Rule {
+                            rule: IdiomRuleId(
+                                "macos.menu.app",
+                            ),
+                            cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#App-menu",
+                        },
+                    },
+                    MacosMenuItemPlan {
+                        item: Separator,
+                        made_by: Realiser,
+                        because: Rule {
+                            rule: IdiomRuleId(
+                                "macos.menu.separate-groups",
+                            ),
+                            cites: "https://developer.apple.com/design/human-interface-guidelines/menus",
+                        },
+                    },
+                    MacosMenuItemPlan {
+                        item: Catalog(
+                            MacosCatalogItemPlan {
+                                item: Services,
+                                label: PlanLabel {
+                                    text: Platform {
+                                        text: "Services",
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                key_equivalent: None,
+                            },
+                        ),
+                        made_by: Realiser,
+                        because: Rule {
+                            rule: IdiomRuleId(
+                                "macos.catalog.services",
+                            ),
+                            cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#App-menu",
+                        },
+                    },
+                    MacosMenuItemPlan {
+                        item: Separator,
+                        made_by: Realiser,
+                        because: Rule {
+                            rule: IdiomRuleId(
+                                "macos.menu.separate-groups",
+                            ),
+                            cites: "https://developer.apple.com/design/human-interface-guidelines/menus",
+                        },
+                    },
+                    MacosMenuItemPlan {
+                        item: Catalog(
+                            MacosCatalogItemPlan {
+                                item: HideApplication,
+                                label: PlanLabel {
+                                    text: Platform {
+                                        text: "Hide Diogenes",
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                key_equivalent: Some(
+                                    MacosKeyEquivalent {
+                                        key: 'h',
+                                        command: true,
+                                        shift: false,
+                                        option: false,
+                                        control: false,
+                                    },
+                                ),
+                            },
+                        ),
+                        made_by: Realiser,
+                        because: Rule {
+                            rule: IdiomRuleId(
+                                "macos.catalog.hide",
+                            ),
+                            cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#App-menu",
+                        },
+                    },
+                    MacosMenuItemPlan {
+                        item: Catalog(
+                            MacosCatalogItemPlan {
+                                item: HideOthers,
+                                label: PlanLabel {
+                                    text: Platform {
+                                        text: "Hide Others",
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                key_equivalent: Some(
+                                    MacosKeyEquivalent {
+                                        key: 'h',
+                                        command: true,
+                                        shift: false,
+                                        option: true,
+                                        control: false,
+                                    },
+                                ),
+                            },
+                        ),
+                        made_by: Realiser,
+                        because: Rule {
+                            rule: IdiomRuleId(
+                                "macos.catalog.hide-others",
+                            ),
+                            cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#App-menu",
+                        },
+                    },
+                    MacosMenuItemPlan {
+                        item: Catalog(
+                            MacosCatalogItemPlan {
+                                item: ShowAll,
+                                label: PlanLabel {
+                                    text: Platform {
+                                        text: "Show All",
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                key_equivalent: None,
+                            },
+                        ),
+                        made_by: Realiser,
+                        because: Rule {
+                            rule: IdiomRuleId(
+                                "macos.catalog.show-all",
+                            ),
+                            cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#App-menu",
+                        },
+                    },
+                    MacosMenuItemPlan {
+                        item: Separator,
+                        made_by: Realiser,
+                        because: Rule {
+                            rule: IdiomRuleId(
+                                "macos.menu.separate-groups",
+                            ),
+                            cites: "https://developer.apple.com/design/human-interface-guidelines/menus",
+                        },
+                    },
+                    MacosMenuItemPlan {
+                        item: Action(
+                            ActionId(
+                                "quit",
+                            ),
+                        ),
+                        made_by: Realiser,
+                        because: Rule {
+                            rule: IdiomRuleId(
+                                "macos.menu.app",
+                            ),
+                            cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#App-menu",
+                        },
+                    },
+                ],
+                because: Rule {
+                    rule: IdiomRuleId(
+                        "macos.menu.app",
+                    ),
+                    cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#App-menu",
+                },
+            },
+            MacosMenuPlan {
+                role: Ordinary,
+                title: PlanLabel {
+                    text: Platform {
+                        text: "File",
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                items: [
+                    MacosMenuItemPlan {
+                        item: Action(
+                            ActionId(
+                                "open",
+                            ),
+                        ),
+                        made_by: Realiser,
+                        because: Rule {
+                            rule: IdiomRuleId(
+                                "macos.menu.file",
+                            ),
+                            cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#File-menu",
+                        },
+                    },
+                    MacosMenuItemPlan {
+                        item: Catalog(
+                            MacosCatalogItemPlan {
+                                item: OpenRecent,
+                                label: PlanLabel {
+                                    text: Platform {
+                                        text: "Open Recent",
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                key_equivalent: None,
+                            },
+                        ),
+                        made_by: AppKit,
+                        because: Rule {
+                            rule: IdiomRuleId(
+                                "macos.catalog.open-recent-is-appkits",
+                            ),
+                            cites: "docs/research/macos-spikes.md \"Facts to build on\"",
+                        },
+                    },
+                    MacosMenuItemPlan {
+                        item: Separator,
+                        made_by: Realiser,
+                        because: Rule {
+                            rule: IdiomRuleId(
+                                "macos.menu.separate-groups",
+                            ),
+                            cites: "https://developer.apple.com/design/human-interface-guidelines/menus",
+                        },
+                    },
+                    MacosMenuItemPlan {
+                        item: Catalog(
+                            MacosCatalogItemPlan {
+                                item: CloseWindow,
+                                label: PlanLabel {
+                                    text: Platform {
+                                        text: "Close",
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                key_equivalent: Some(
+                                    MacosKeyEquivalent {
+                                        key: 'w',
+                                        command: true,
+                                        shift: false,
+                                        option: false,
+                                        control: false,
+                                    },
+                                ),
+                            },
+                        ),
+                        made_by: Realiser,
+                        because: Rule {
+                            rule: IdiomRuleId(
+                                "macos.catalog.close",
+                            ),
+                            cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#File-menu",
+                        },
+                    },
+                    MacosMenuItemPlan {
+                        item: Catalog(
+                            MacosCatalogItemPlan {
+                                item: RenameDocument,
+                                label: PlanLabel {
+                                    text: Platform {
+                                        text: "Rename",
+                                    },
+                                    ellipsis: true,
+                                    access_key: None,
+                                },
+                                key_equivalent: None,
+                            },
+                        ),
+                        made_by: Realiser,
+                        because: Rule {
+                            rule: IdiomRuleId(
+                                "macos.catalog.rename-document",
+                            ),
+                            cites: "docs/decisions/0006-macos-frontend.md D2.3",
+                        },
+                    },
+                    MacosMenuItemPlan {
+                        item: Separator,
+                        made_by: Realiser,
+                        because: Rule {
+                            rule: IdiomRuleId(
+                                "macos.menu.separate-groups",
+                            ),
+                            cites: "https://developer.apple.com/design/human-interface-guidelines/menus",
+                        },
+                    },
+                    MacosMenuItemPlan {
+                        item: Action(
+                            ActionId(
+                                "open-entry",
+                            ),
+                        ),
+                        made_by: Realiser,
+                        because: Rule {
+                            rule: IdiomRuleId(
+                                "macos.menu.own-title-is-taken",
+                            ),
+                            cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#File-menu",
+                        },
+                    },
+                ],
+                because: Rule {
+                    rule: IdiomRuleId(
+                        "macos.menu.file",
+                    ),
+                    cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#File-menu",
+                },
+            },
+            MacosMenuPlan {
+                role: Ordinary,
+                title: PlanLabel {
+                    text: Platform {
+                        text: "Edit",
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                items: [
+                    MacosMenuItemPlan {
+                        item: Catalog(
+                            MacosCatalogItemPlan {
+                                item: Undo,
+                                label: PlanLabel {
+                                    text: Platform {
+                                        text: "Undo",
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                key_equivalent: Some(
+                                    MacosKeyEquivalent {
+                                        key: 'z',
+                                        command: true,
+                                        shift: false,
+                                        option: false,
+                                        control: false,
+                                    },
+                                ),
+                            },
+                        ),
+                        made_by: Realiser,
+                        because: Rule {
+                            rule: IdiomRuleId(
+                                "macos.catalog.undo",
+                            ),
+                            cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#Edit-menu",
+                        },
+                    },
+                    MacosMenuItemPlan {
+                        item: Catalog(
+                            MacosCatalogItemPlan {
+                                item: Redo,
+                                label: PlanLabel {
+                                    text: Platform {
+                                        text: "Redo",
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                key_equivalent: Some(
+                                    MacosKeyEquivalent {
+                                        key: 'z',
+                                        command: true,
+                                        shift: true,
+                                        option: false,
+                                        control: false,
+                                    },
+                                ),
+                            },
+                        ),
+                        made_by: Realiser,
+                        because: Rule {
+                            rule: IdiomRuleId(
+                                "macos.catalog.redo",
+                            ),
+                            cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#Edit-menu",
+                        },
+                    },
+                    MacosMenuItemPlan {
+                        item: Separator,
+                        made_by: Realiser,
+                        because: Rule {
+                            rule: IdiomRuleId(
+                                "macos.menu.separate-groups",
+                            ),
+                            cites: "https://developer.apple.com/design/human-interface-guidelines/menus",
+                        },
+                    },
+                    MacosMenuItemPlan {
+                        item: Catalog(
+                            MacosCatalogItemPlan {
+                                item: Cut,
+                                label: PlanLabel {
+                                    text: Platform {
+                                        text: "Cut",
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                key_equivalent: Some(
+                                    MacosKeyEquivalent {
+                                        key: 'x',
+                                        command: true,
+                                        shift: false,
+                                        option: false,
+                                        control: false,
+                                    },
+                                ),
+                            },
+                        ),
+                        made_by: Realiser,
+                        because: Rule {
+                            rule: IdiomRuleId(
+                                "macos.catalog.cut",
+                            ),
+                            cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#Edit-menu",
+                        },
+                    },
+                    MacosMenuItemPlan {
+                        item: Catalog(
+                            MacosCatalogItemPlan {
+                                item: Copy,
+                                label: PlanLabel {
+                                    text: Platform {
+                                        text: "Copy",
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                key_equivalent: Some(
+                                    MacosKeyEquivalent {
+                                        key: 'c',
+                                        command: true,
+                                        shift: false,
+                                        option: false,
+                                        control: false,
+                                    },
+                                ),
+                            },
+                        ),
+                        made_by: Realiser,
+                        because: Rule {
+                            rule: IdiomRuleId(
+                                "macos.catalog.copy",
+                            ),
+                            cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#Edit-menu",
+                        },
+                    },
+                    MacosMenuItemPlan {
+                        item: Catalog(
+                            MacosCatalogItemPlan {
+                                item: Paste,
+                                label: PlanLabel {
+                                    text: Platform {
+                                        text: "Paste",
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                key_equivalent: Some(
+                                    MacosKeyEquivalent {
+                                        key: 'v',
+                                        command: true,
+                                        shift: false,
+                                        option: false,
+                                        control: false,
+                                    },
+                                ),
+                            },
+                        ),
+                        made_by: Realiser,
+                        because: Rule {
+                            rule: IdiomRuleId(
+                                "macos.catalog.paste",
+                            ),
+                            cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#Edit-menu",
+                        },
+                    },
+                    MacosMenuItemPlan {
+                        item: Catalog(
+                            MacosCatalogItemPlan {
+                                item: Delete,
+                                label: PlanLabel {
+                                    text: Platform {
+                                        text: "Delete",
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                key_equivalent: None,
+                            },
+                        ),
+                        made_by: Realiser,
+                        because: Rule {
+                            rule: IdiomRuleId(
+                                "macos.catalog.delete",
+                            ),
+                            cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#Edit-menu",
+                        },
+                    },
+                    MacosMenuItemPlan {
+                        item: Catalog(
+                            MacosCatalogItemPlan {
+                                item: SelectAll,
+                                label: PlanLabel {
+                                    text: Platform {
+                                        text: "Select All",
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                key_equivalent: Some(
+                                    MacosKeyEquivalent {
+                                        key: 'a',
+                                        command: true,
+                                        shift: false,
+                                        option: false,
+                                        control: false,
+                                    },
+                                ),
+                            },
+                        ),
+                        made_by: Realiser,
+                        because: Rule {
+                            rule: IdiomRuleId(
+                                "macos.catalog.select-all",
+                            ),
+                            cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#Edit-menu",
+                        },
+                    },
+                    MacosMenuItemPlan {
+                        item: Separator,
+                        made_by: Realiser,
+                        because: Rule {
+                            rule: IdiomRuleId(
+                                "macos.menu.separate-groups",
+                            ),
+                            cites: "https://developer.apple.com/design/human-interface-guidelines/menus",
+                        },
+                    },
+                    MacosMenuItemPlan {
+                        item: Catalog(
+                            MacosCatalogItemPlan {
+                                item: StartDictation,
+                                label: PlanLabel {
+                                    text: Platform {
+                                        text: "Start Dictation",
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                key_equivalent: None,
+                            },
+                        ),
+                        made_by: AppKit,
+                        because: Rule {
+                            rule: IdiomRuleId(
+                                "macos.catalog.start-dictation",
+                            ),
+                            cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#Edit-menu",
+                        },
+                    },
+                    MacosMenuItemPlan {
+                        item: Catalog(
+                            MacosCatalogItemPlan {
+                                item: EmojiAndSymbols,
+                                label: PlanLabel {
+                                    text: Platform {
+                                        text: "Emoji & Symbols",
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                key_equivalent: None,
+                            },
+                        ),
+                        made_by: AppKit,
+                        because: Rule {
+                            rule: IdiomRuleId(
+                                "macos.catalog.emoji-and-symbols",
+                            ),
+                            cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#Edit-menu",
+                        },
+                    },
+                ],
+                because: Rule {
+                    rule: IdiomRuleId(
+                        "macos.menu.edit",
+                    ),
+                    cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#Edit-menu",
+                },
+            },
+            MacosMenuPlan {
+                role: Ordinary,
+                title: PlanLabel {
+                    text: Platform {
+                        text: "View",
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                items: [
+                    MacosMenuItemPlan {
+                        item: Catalog(
+                            MacosCatalogItemPlan {
+                                item: ToggleFullScreen,
+                                label: PlanLabel {
+                                    text: Platform {
+                                        text: "Enter Full Screen",
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                key_equivalent: Some(
+                                    MacosKeyEquivalent {
+                                        key: 'f',
+                                        command: true,
+                                        shift: false,
+                                        option: false,
+                                        control: true,
+                                    },
+                                ),
+                            },
+                        ),
+                        made_by: Realiser,
+                        because: Rule {
+                            rule: IdiomRuleId(
+                                "macos.catalog.full-screen",
+                            ),
+                            cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#View-menu",
+                        },
+                    },
+                ],
+                because: Rule {
+                    rule: IdiomRuleId(
+                        "macos.menu.view",
+                    ),
+                    cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#View-menu",
+                },
+            },
+            MacosMenuPlan {
+                role: Windows,
+                title: PlanLabel {
+                    text: Platform {
+                        text: "Window",
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                items: [
+                    MacosMenuItemPlan {
+                        item: Catalog(
+                            MacosCatalogItemPlan {
+                                item: Minimize,
+                                label: PlanLabel {
+                                    text: Platform {
+                                        text: "Minimize",
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                key_equivalent: Some(
+                                    MacosKeyEquivalent {
+                                        key: 'm',
+                                        command: true,
+                                        shift: false,
+                                        option: false,
+                                        control: false,
+                                    },
+                                ),
+                            },
+                        ),
+                        made_by: Realiser,
+                        because: Rule {
+                            rule: IdiomRuleId(
+                                "macos.catalog.minimize",
+                            ),
+                            cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#Window-menu",
+                        },
+                    },
+                    MacosMenuItemPlan {
+                        item: Catalog(
+                            MacosCatalogItemPlan {
+                                item: Zoom,
+                                label: PlanLabel {
+                                    text: Platform {
+                                        text: "Zoom",
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                key_equivalent: None,
+                            },
+                        ),
+                        made_by: Realiser,
+                        because: Rule {
+                            rule: IdiomRuleId(
+                                "macos.catalog.zoom",
+                            ),
+                            cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#Window-menu",
+                        },
+                    },
+                    MacosMenuItemPlan {
+                        item: Separator,
+                        made_by: Realiser,
+                        because: Rule {
+                            rule: IdiomRuleId(
+                                "macos.menu.separate-groups",
+                            ),
+                            cites: "https://developer.apple.com/design/human-interface-guidelines/menus",
+                        },
+                    },
+                    MacosMenuItemPlan {
+                        item: Catalog(
+                            MacosCatalogItemPlan {
+                                item: BringAllToFront,
+                                label: PlanLabel {
+                                    text: Platform {
+                                        text: "Bring All to Front",
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                key_equivalent: None,
+                            },
+                        ),
+                        made_by: Realiser,
+                        because: Rule {
+                            rule: IdiomRuleId(
+                                "macos.catalog.bring-all-to-front",
+                            ),
+                            cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#Window-menu",
+                        },
+                    },
+                ],
+                because: Rule {
+                    rule: IdiomRuleId(
+                        "macos.menu.window",
+                    ),
+                    cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#Window-menu",
+                },
+            },
+            MacosMenuPlan {
+                role: Help,
+                title: PlanLabel {
+                    text: Platform {
+                        text: "Help",
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                items: [
+                    MacosMenuItemPlan {
+                        item: Catalog(
+                            MacosCatalogItemPlan {
+                                item: ShowHelp,
+                                label: PlanLabel {
+                                    text: Platform {
+                                        text: "Diogenes Help",
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                key_equivalent: Some(
+                                    MacosKeyEquivalent {
+                                        key: '?',
+                                        command: true,
+                                        shift: false,
+                                        option: false,
+                                        control: false,
+                                    },
+                                ),
+                            },
+                        ),
+                        made_by: Realiser,
+                        because: Rule {
+                            rule: IdiomRuleId(
+                                "macos.catalog.help",
+                            ),
+                            cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#Help-menu",
+                        },
+                    },
+                ],
+                because: Rule {
+                    rule: IdiomRuleId(
+                        "macos.menu.help",
+                    ),
+                    cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#Help-menu",
+                },
+            },
+        ],
+        because: Rule {
+            rule: IdiomRuleId(
+                "macos.menu.standard-menus-in-order",
+            ),
+            cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar",
+        },
+    },
+    windows: [
+        MacosWindowPlan {
+            scene: SceneId(
+                "browser",
+            ),
+            kind: Document,
+            default_width: 860,
+            default_height: 540,
+            toolbar: None,
+            parts: [
+                MacosPartPlan {
+                    part: PartId(
+                        "entry-list",
+                    ),
+                    realised_as: Table(
+                        MacosTablePlan {
+                            collection: CollectionId(
+                                "entries",
+                            ),
+                            shows: Flat,
+                            autosave_name: "entry-list",
+                            columns: [
+                                MacosColumnPlan {
+                                    column: ColumnId(
+                                        "name",
+                                    ),
+                                    title: PlanLabel {
+                                        text: Phrase {
+                                            key: PhraseKey(
+                                                "name",
+                                            ),
+                                            casing: Title,
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    width: 320,
+                                    takes_extra_width: true,
+                                    shows_icon: true,
+                                    initially_visible: true,
+                                    because: Rule {
+                                        rule: IdiomRuleId(
+                                            "macos.column.identifying-first",
+                                        ),
+                                        cites: "no source found; follows Finder's list view, whose Name has the icon and is the wide one",
+                                    },
+                                },
+                                MacosColumnPlan {
+                                    column: ColumnId(
+                                        "size",
+                                    ),
+                                    title: PlanLabel {
+                                        text: Phrase {
+                                            key: PhraseKey(
+                                                "size",
+                                            ),
+                                            casing: Title,
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    width: 90,
+                                    takes_extra_width: false,
+                                    shows_icon: false,
+                                    initially_visible: true,
+                                    because: Rule {
+                                        rule: IdiomRuleId(
+                                            "macos.column.width-by-value",
+                                        ),
+                                        cites: "no source found; widths that hold the longest usual value at 13 pt were estimated and have to be looked at in a window",
+                                    },
+                                },
+                                MacosColumnPlan {
+                                    column: ColumnId(
+                                        "modified",
+                                    ),
+                                    title: PlanLabel {
+                                        text: Phrase {
+                                            key: PhraseKey(
+                                                "modified",
+                                            ),
+                                            casing: Title,
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    width: 180,
+                                    takes_extra_width: false,
+                                    shows_icon: false,
+                                    initially_visible: true,
+                                    because: Rule {
+                                        rule: IdiomRuleId(
+                                            "macos.column.width-by-value",
+                                        ),
+                                        cites: "no source found; widths that hold the longest usual value at 13 pt were estimated and have to be looked at in a window",
+                                    },
+                                },
+                            ],
+                            activation: ActionId(
+                                "open-entry",
+                            ),
+                            context_menu: [],
+                        },
+                    ),
+                    because: Rule {
+                        rule: IdiomRuleId(
+                            "macos.collection.table-or-outline",
+                        ),
+                        cites: "https://developer.apple.com/design/human-interface-guidelines/lists-and-tables",
+                    },
+                },
+                MacosPartPlan {
+                    part: PartId(
+                        "nothing-open",
+                    ),
+                    realised_as: NotRealisedHere,
+                    because: Rule {
+                        rule: IdiomRuleId(
+                            "macos.part.no-window-without-a-document",
+                        ),
+                        cites: "https://developer.apple.com/documentation/macos-release-notes/macos-big-sur-11_3-release-notes",
+                    },
+                },
+            ],
+            because: Rule {
+                rule: IdiomRuleId(
+                    "macos.window.document",
+                ),
+                cites: "docs/decisions/0006-macos-frontend.md D2.1. The size is our own choice",
+            },
+        },
+    ],
+    empty_start: MacosEmptyStartPlan {
+        shows: OpenPanel(
+            ActionId(
+                "open",
+            ),
+        ),
+        because: Rule {
+            rule: IdiomRuleId(
+                "macos.start.open-panel",
+            ),
+            cites: "https://developer.apple.com/documentation/macos-release-notes/macos-big-sur-11_3-release-notes",
+        },
+    },
+    gathering: [
+        MacosGatheringPlan {
+            action: ActionId(
+                "open",
+            ),
+            panel: OpenPanel {
+                param: ParamId(
+                    "archive",
+                ),
+                chooses_folder: false,
+                allows_multiple: false,
+                allows: Documents(
+                    [
+                        DocumentKindId(
+                            "archive",
+                        ),
+                    ],
+                ),
+                prompt: PlanLabel {
+                    text: Platform {
+                        text: "Open",
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                accessory_rows: [],
+            },
+            presented: ApplicationModal,
+            because: Rule {
+                rule: IdiomRuleId(
+                    "macos.gather.panel",
+                ),
+                cites: "https://developer.apple.com/documentation/appkit/nssavepanel/prompt",
+            },
+        },
+    ],
+    consequences: [],
+    questions: [],
+    jobs: [
+        MacosJobPlan {
+            operation: OperationId(
+                "open",
+            ),
+            activity: PlanLabel {
+                text: Phrase {
+                    key: PhraseKey(
+                        "opening",
+                    ),
+                    casing: Title,
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            with_window: [
+                WindowProgressBar,
+                DockTileProgress,
+            ],
+            without_window: [
+                ProgressWindow,
+                UserNotification,
+            ],
+            because: Rule {
+                rule: IdiomRuleId(
+                    "macos.job.window-else-progress-window",
+                ),
+                cites: "docs/research/macos.md §1.3",
+            },
+        },
+        MacosJobPlan {
+            operation: OperationId(
+                "open-entry",
+            ),
+            activity: PlanLabel {
+                text: Phrase {
+                    key: PhraseKey(
+                        "opening",
+                    ),
+                    casing: Title,
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            with_window: [
+                WindowProgressBar,
+                DockTileProgress,
+            ],
+            without_window: [
+                ProgressWindow,
+                UserNotification,
+            ],
+            because: Rule {
+                rule: IdiomRuleId(
+                    "macos.job.window-else-progress-window",
+                ),
+                cites: "docs/research/macos.md §1.3",
+            },
+        },
+    ],
+    automation: MacosAutomationPlan {
+        dictionary: MacosScriptingDictionary {
+            suite_name: "Diogenes Suite",
+            suite_code: FourCharCode(b"DgAr"),
+            commands: [
+                MacosScriptCommandPlan {
+                    operation: OperationId(
+                        "open",
+                    ),
+                    name: "open archive",
+                    code: AppleEventCode {
+                        class: FourCharCode(b"DgAr"),
+                        event: FourCharCode(b"Open"),
+                    },
+                    because: Rule {
+                        rule: IdiomRuleId(
+                            "macos.scripting.standard-verb-names-its-object",
+                        ),
+                        cites: "https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/ScriptableCocoaApplications/SApps_script_cmds/SAppsScriptCmds.html",
+                    },
+                },
+            ],
+            classes: [
+                MacosScriptClassPlan {
+                    represents: Application,
+                    name: "application",
+                    code: FourCharCode(b"capp"),
+                    cocoa_class: None,
+                    properties: [],
+                    elements: [],
+                    because: Rule {
+                        rule: IdiomRuleId(
+                            "macos.scripting.class-per-subject",
+                        ),
+                        cites: "docs/decisions/0006-macos-frontend.md D5",
+                    },
+                },
+            ],
+            because: Rule {
+                rule: IdiomRuleId(
+                    "macos.scripting.one-suite",
+                ),
+                cites: "docs/decisions/0006-macos-frontend.md D5",
+            },
+        },
+        app_intents: [],
+    },
+    document_types: [
+        MacosDocumentTypePlan {
+            kind: DocumentKindId(
+                "archive",
+            ),
+            uniform_type_identifier: "public.zip-archive",
+            role: Viewer,
+            document_class: "DiogenesMacosDocument",
+            because: Rule {
+                rule: IdiomRuleId(
+                    "macos.document-type.viewer-until-known",
+                ),
+                cites: "docs/decisions/0006-macos-frontend.md \"Amendments\", 9",
+            },
+        },
+    ],
+    runtime_classes: [
+        MacosRuntimeClassPlan {
+            name: "DiogenesMacosDocument",
+            looked_up_by: InfoPlist,
+        },
+        MacosRuntimeClassPlan {
+            name: "DiogenesMacosDocumentController",
+            looked_up_by: Nobody,
+        },
+        MacosRuntimeClassPlan {
+            name: "DiogenesMacosArchiveWindowController",
+            looked_up_by: Nobody,
+        },
+        MacosRuntimeClassPlan {
+            name: "DiogenesMacosScriptCommand",
+            looked_up_by: ScriptingDefinition,
+        },
+    ],
+}

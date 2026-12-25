@@ -1,0 +1,312 @@
+//! Windows: their toolbars, context menus and parts.
+
+use std::borrow::Cow;
+
+use diogenes_plan::Because;
+use diogenes_plan::macos::{
+    MacosActionPlan, MacosCollectionExtent, MacosColumnPlan, MacosEmptyStart, MacosEmptyStartPlan, MacosMenuItemPlan, MacosNoticePlan, MacosPartPlan,
+    MacosPartRealisation, MacosPlaceholderPlan, MacosPlanCondition, MacosSymbolName, MacosTablePlan, MacosToolbarControl, MacosToolbarItemIdentifier,
+    MacosToolbarItemPlan, MacosToolbarPlan, MacosVisibilityPriority, MacosWindowKind, MacosWindowPlan,
+};
+use diogenes_ui_hints::{CollectionShape, StandardActionRole};
+use diogenes_ui_model::{
+    ActionDeclaration, ActionEffect, ActionGroupId, ActionId, BrowserSceneDeclaration, CollectionDeclaration, CollectionPart, ColumnDeclaration, DeclaredRef,
+    FactSheetSceneDeclaration, OperationDeclaration, PartId, PlaceholderPart, Presentable, SceneDeclaration,
+};
+
+use super::menu_bar::menu_item;
+use super::{MacosResolver, filter_of, is_offered, role_of};
+use crate::rules::MacosRule;
+use crate::wording;
+
+impl<'a> MacosResolver<'a> {
+    pub(super) fn windows(&mut self, actions: &[MacosActionPlan], start: &MacosEmptyStartPlan) -> Vec<MacosWindowPlan> {
+        let mut windows = Vec::new();
+        for scene in self.definition.scenes.iter().filter(|scene| is_offered(scene.offered_on())) {
+            windows.push(match scene {
+                SceneDeclaration::Browser(browser) => self.browser_window(browser, actions, start),
+                SceneDeclaration::FactSheet(sheet) => self.fact_sheet_window(sheet, actions),
+            });
+        }
+        if windows.is_empty() {
+            self.diagnostics.push(diogenes_plan::IdiomDiagnostic::NoWindow);
+        }
+        windows
+    }
+
+    fn browser_window(&mut self, scene: &'a BrowserSceneDeclaration, actions: &[MacosActionPlan], start: &MacosEmptyStartPlan) -> MacosWindowPlan {
+        let rule = self.rules.browser_window;
+        self.record(DeclaredRef::Scene(scene.id), &rule.rule);
+        MacosWindowPlan {
+            scene: scene.id,
+            kind: MacosWindowKind::Document,
+            default_width: rule.width,
+            default_height: rule.height,
+            toolbar: self.toolbar(scene, actions),
+            parts: self.browser_parts(scene, actions, start).into(),
+            because: rule.rule.because(),
+        }
+    }
+
+    // ---- the toolbar ------------------------------------------------------------------
+
+    /// What is relevant in the window or to its selection, and the search field. None
+    /// if that is nothing: a window needs no empty bar.
+    fn toolbar(&mut self, scene: &BrowserSceneDeclaration, actions: &[MacosActionPlan]) -> Option<MacosToolbarPlan> {
+        for relevance in self.definition.app_actions {
+            if let Some(declared) = self.action(relevance.action) {
+                let rule = self.rules.toolbar_is_about_content;
+                self.record(DeclaredRef::Action(declared.id), &rule);
+            }
+        }
+
+        let filter = filter_of(scene);
+        let mut allowed_items: Vec<MacosToolbarItemPlan> = Vec::new();
+        let mut default_items = Vec::new();
+        let mut last_group: Option<ActionGroupId> = None;
+        let mut seen: Vec<ActionId> = Vec::new();
+
+        let of_selection = if is_offered(scene.collection.offered_on) { scene.collection.selection_actions } else { &[] };
+        for relevance in scene.actions.iter().chain(of_selection) {
+            let Some(declared) = self.action(relevance.action) else { continue };
+            // The search field is what Find would be here.
+            let is_the_search_field = filter.is_some() && role_of(declared) == Some(StandardActionRole::Find);
+            if seen.contains(&declared.id) || is_the_search_field {
+                continue;
+            }
+            seen.push(declared.id);
+
+            let subject = DeclaredRef::Action(declared.id);
+            let Some(row) = self.rules.toolbar.iter().find(|row| row.prominence == relevance.prominence).copied() else {
+                self.unanswered(subject, "the table of prominences has no row for how much it matters: restore the row");
+                continue;
+            };
+            let Some(planned) = actions.iter().find(|planned| planned.action == declared.id) else { continue };
+            let Some(item) = toolbar_item(planned, row.visibility, row.rule.because()) else {
+                let rule = self.rules.toolbar_symbols;
+                self.record(subject, &rule);
+                continue;
+            };
+            self.record(subject, &row.rule);
+
+            if row.in_default_set {
+                // "Group toolbar items logically by function."
+                if last_group.is_some_and(|last| last != declared.group) {
+                    default_items.push(MacosToolbarItemIdentifier::Space);
+                }
+                last_group = Some(declared.group);
+                default_items.push(item.identifier.clone());
+            }
+            allowed_items.push(item);
+        }
+
+        if let Some(part) = filter {
+            let rule = self.rules.toolbar_search;
+            self.record(DeclaredRef::Part(part), &rule);
+            let identifier = MacosToolbarItemIdentifier::Own(Cow::Borrowed(part.0));
+            default_items.extend([MacosToolbarItemIdentifier::FlexibleSpace, identifier.clone()]);
+            allowed_items.push(MacosToolbarItemPlan {
+                identifier,
+                control: MacosToolbarControl::SearchField(part),
+                label: wording::words("Search"),
+                symbol: None,
+                // "Important items that need to remain available", search among them.
+                visibility_priority: MacosVisibilityPriority::High,
+                shown_when: MacosPlanCondition::Always,
+                because: rule.because(),
+            });
+        }
+
+        let rule = self.rules.toolbar_shape;
+        self.record(DeclaredRef::Scene(scene.id), &rule.rule);
+        if allowed_items.is_empty() {
+            return None;
+        }
+        Some(MacosToolbarPlan {
+            identifier: Cow::Borrowed(scene.id.0),
+            default_items: default_items.into(),
+            allowed_items: allowed_items.into(),
+            user_can_customize: rule.user_can_customize,
+            style: rule.style,
+            because: rule.rule.because(),
+        })
+    }
+
+    // ---- the parts of a browser ------------------------------------------------------------
+
+    fn browser_parts(&mut self, scene: &'a BrowserSceneDeclaration, actions: &[MacosActionPlan], start: &MacosEmptyStartPlan) -> Vec<MacosPartPlan> {
+        let mut parts = Vec::new();
+
+        if is_offered(scene.collection.offered_on) {
+            match self.definition.collections.iter().find(|collection| collection.id == scene.collection.collection) {
+                Some(collection) => parts.push(self.collection_part(&scene.collection, collection, actions)),
+                None => self.unanswered(DeclaredRef::Part(scene.collection.id), "the collection it shows is not declared: declare it"),
+            }
+        }
+        if let Some(location) = scene.location.filter(|part| is_offered(part.offered_on)) {
+            // The outline shows all of the hierarchy, and where each thing is in it.
+            parts.push(self.part(location.id, MacosPartRealisation::NotRealisedHere, self.rules.location));
+        }
+        if let Some(filter) = filter_of(scene) {
+            parts.push(self.part(filter, MacosPartRealisation::ToolbarSearchField, self.rules.filter));
+        }
+        if let Some(detail) = scene.detail.filter(|part| is_offered(part.offered_on)) {
+            parts.push(self.part(detail.id, MacosPartRealisation::Inspector, self.rules.detail_in_browser));
+        }
+        for placeholder in scene.placeholders.iter().filter(|part| is_offered(part.offered_on)) {
+            parts.push(self.placeholder(placeholder, start));
+        }
+        for notice in scene.notices.iter().filter(|part| is_offered(part.offered_on)) {
+            let line = MacosNoticePlan { shown_when: notice.shown_when.id(), message: wording::told(notice.message), button: notice.remedy };
+            parts.push(self.part(notice.id, MacosPartRealisation::Notice(line), self.rules.notice));
+        }
+        for region in scene.hand_written.iter().filter(|part| is_offered(part.offered_on)) {
+            parts.push(MacosPartPlan {
+                part: region.id,
+                realised_as: MacosPartRealisation::HandWritten,
+                because: Because::Authored { reason: region.purpose },
+            });
+        }
+        parts
+    }
+
+    /// One whose way out is what an empty start does anyway stands for "there is no
+    /// document". Without a document there is no window for it to be in.
+    fn placeholder(&mut self, placeholder: &PlaceholderPart, start: &MacosEmptyStartPlan) -> MacosPartPlan {
+        if let (MacosEmptyStart::OpenPanel(asks), Some(way_out)) = (start.shows, placeholder.way_out)
+            && asks == way_out
+        {
+            return self.part(placeholder.id, MacosPartRealisation::NotRealisedHere, self.rules.placeholder_without_window);
+        }
+        let symbol = self.symbol(DeclaredRef::Part(placeholder.id), placeholder.icon).unwrap_or_default();
+        let page = MacosPlaceholderPlan {
+            shown_when: placeholder.shown_when.id(),
+            symbol: MacosSymbolName(Cow::Borrowed(symbol)),
+            heading: self.title(placeholder.heading),
+            explanation: placeholder.explanation.map(wording::told),
+            button: placeholder.way_out,
+        };
+        self.part(placeholder.id, MacosPartRealisation::Placeholder(page), self.rules.placeholder)
+    }
+
+    fn part(&mut self, part: PartId, realised_as: MacosPartRealisation, rule: MacosRule) -> MacosPartPlan {
+        self.record(DeclaredRef::Part(part), &rule);
+        MacosPartPlan { part, realised_as, because: rule.because() }
+    }
+
+    fn collection_part(&mut self, part: &CollectionPart, collection: &CollectionDeclaration, actions: &[MacosActionPlan]) -> MacosPartPlan {
+        let list = DeclaredRef::Part(part.id);
+        let columns: Vec<_> =
+            collection.columns.iter().filter(|column| is_offered(column.offered_on)).filter_map(|column| self.column(list, column)).collect();
+        let table = MacosTablePlan {
+            collection: collection.id,
+            shows: match collection.shape {
+                CollectionShape::Flat => MacosCollectionExtent::Flat,
+                CollectionShape::Hierarchical => MacosCollectionExtent::Outline,
+            },
+            autosave_name: Cow::Borrowed(part.id.0),
+            columns: columns.into(),
+            activation: part.activation,
+            context_menu: self.context_menu(part, actions).into(),
+        };
+        self.part(part.id, MacosPartRealisation::Table(table), self.rules.collection)
+    }
+
+    /// `list` is the part the column is in: a column is no subject of its own.
+    fn column(&mut self, list: DeclaredRef, column: &ColumnDeclaration) -> Option<MacosColumnPlan> {
+        let Some(row) = self.rules.columns.iter().find(|row| row.standing == column.standing).copied() else {
+            self.unanswered(list, "the table of columns has no row for how much one of its columns matters: restore the row");
+            return None;
+        };
+        let by_value = self.rules.column_widths.iter().find(|width| width.value == column.value).map(|width| width.width);
+        let Some(width) = row.takes_extra_width_from.or(by_value) else {
+            self.unanswered(list, "the table of column widths has no row for what one of its columns holds: restore the row");
+            return None;
+        };
+        // The width is all that is decided about a column that is simply shown.
+        let is_plain = row.takes_extra_width_from.is_none() && row.initially_visible;
+        let rule = if is_plain { self.rules.column_width } else { row.rule };
+        self.record(list, &rule);
+        Some(MacosColumnPlan {
+            column: column.id,
+            title: self.title(column.title),
+            width,
+            takes_extra_width: row.takes_extra_width_from.is_some(),
+            shows_icon: row.shows_icon,
+            initially_visible: row.initially_visible,
+            because: rule.because(),
+        })
+    }
+
+    /// Opening by itself, then the rest in the definition's order, then what
+    /// destroys something.
+    fn context_menu(&mut self, part: &CollectionPart, actions: &[MacosActionPlan]) -> Vec<MacosMenuItemPlan> {
+        let (mut opening, mut middle, mut destroying) = (Vec::new(), Vec::new(), Vec::new());
+        for relevance in part.selection_actions {
+            let Some(declared) = self.action(relevance.action) else { continue };
+            let Some(planned) = actions.iter().find(|planned| planned.action == declared.id) else { continue };
+            let (section, rule) = if declared.id == part.activation {
+                (&mut opening, self.rules.context_activation_first)
+            } else if self.is_destructive(declared) {
+                (&mut destroying, self.rules.context_destructive_last)
+            } else {
+                (&mut middle, self.rules.context_by_relevance)
+            };
+            section.push(menu_item(planned, &rule));
+            self.record(DeclaredRef::Action(declared.id), &rule);
+        }
+        let items = self.with_separators(vec![opening, middle, destroying]);
+        if !items.is_empty() {
+            let rule = self.rules.context_menu;
+            self.record(DeclaredRef::Part(part.id), &rule);
+        }
+        items
+    }
+
+    fn is_destructive(&self, action: &ActionDeclaration) -> bool {
+        self.performed(action).is_some_and(OperationDeclaration::is_destructive)
+    }
+
+    // ---- fact sheets ----------------------------------------------------------------------------
+
+    fn fact_sheet_window(&mut self, scene: &FactSheetSceneDeclaration, actions: &[MacosActionPlan]) -> MacosWindowPlan {
+        // A scene has no name of its own. It is called what the command is called
+        // that brings it up, or else after the document.
+        let presenter = self.offered_actions().find(|action| action.effect == ActionEffect::Presents(Presentable::Scene(scene.id)));
+        let title = presenter
+            .and_then(|declared| actions.iter().find(|planned| planned.action == declared.id))
+            .map(|planned| wording::without_ellipsis(&planned.label))
+            .or_else(|| self.definition.documents.iter().find(|kind| kind.id == scene.document).map(|kind| self.title(kind.noun.one)))
+            .unwrap_or_else(|| wording::words(self.definition.identity.display_name));
+
+        let rule = self.rules.fact_sheet_window;
+        self.record(DeclaredRef::Scene(scene.id), &rule.rule);
+        let parts = if is_offered(scene.detail.offered_on) {
+            vec![self.part(scene.detail.id, MacosPartRealisation::FactGrid, self.rules.detail_in_fact_sheet)]
+        } else {
+            Vec::new()
+        };
+        MacosWindowPlan {
+            scene: scene.id,
+            kind: MacosWindowKind::Auxiliary { title },
+            default_width: rule.width,
+            default_height: rule.height,
+            toolbar: None,
+            parts: parts.into(),
+            because: rule.rule.because(),
+        }
+    }
+}
+
+/// A button for an action, if it has a symbol to be one with.
+pub(crate) fn toolbar_item(planned: &MacosActionPlan, visibility_priority: MacosVisibilityPriority, because: Because) -> Option<MacosToolbarItemPlan> {
+    Some(MacosToolbarItemPlan {
+        identifier: MacosToolbarItemIdentifier::Own(Cow::Borrowed(planned.action.0)),
+        control: MacosToolbarControl::Button(planned.action),
+        label: wording::without_ellipsis(&planned.label),
+        symbol: Some(planned.symbol.clone()?),
+        visibility_priority,
+        shown_when: MacosPlanCondition::Always,
+        because,
+    })
+}
