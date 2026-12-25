@@ -89,12 +89,14 @@ jobs:
       # that a whole-workspace check is clean on any host. The KDE binding's
       # Rust declarations are checked in, so all Rust that uses Qt can be
       # checked here without Qt; the variable says to leave out the C++ behind
-      # them, which needs the dev shell. When `diogenes-realise-gnome` gains
-      # gtk4, whose build scripts have no such mode, this step gets an
-      # `--exclude` for it, and the Nix-shell job covers it instead.
+      # them, which needs the dev shell. `DOCS_RS` says the same to the build
+      # scripts of the gtk4 and libadwaita bindings, for docs.rs has no GTK
+      # either: do not look for the libraries. So nothing is excluded. What needs
+      # linking (their tests, examples and programs) needs the Nix shell.
       - name: cargo clippy (the whole workspace, workspace lints, warnings are errors)
         env:
           DIOGENES_KDE_DECLARATIONS_ONLY: "1"
+          DOCS_RS: "1"
         run: cargo clippy --locked --workspace --all-targets -- -D warnings
 
       - name: cargo xtask layout --check

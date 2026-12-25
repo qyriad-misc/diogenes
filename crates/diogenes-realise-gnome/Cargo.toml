@@ -23,4 +23,11 @@ diogenes-store = { workspace = true }
 # and never under [dependencies]: this crate is empty on every other OS
 # (0009 D4.5) and must build there with nothing installed. `cargo xtask layout
 # --check` holds it to that.
+#
+# The features are the floor of 0010 D7.1, the GNOME 51 runtime. These crates' build
+# scripts look for the system's GTK, which only the Nix dev shell has; to check
+# this crate on a host without it, set `DOCS_RS=1`, which they all take to mean
+# "declarations only" (docs/research/workspace-tooling.md, item 12).
 [target.'cfg(target_os = "linux")'.dependencies]
+gtk = { package = "gtk4", version = "0.11.5", features = ["gnome_50", "v4_24"] }
+adw = { package = "libadwaita", version = "0.9.2", features = ["v1_10"] }

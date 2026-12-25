@@ -1,0 +1,348 @@
+//! Between the store's turns and GTK's view.
+
+use std::cell::Cell;
+use std::rc::Rc;
+
+use diogenes_plan::gnome::{GnomeActivationGesture, GnomeCollectionExtent, GnomeColumnViewPlan, GnomeSelectionIdiom};
+use diogenes_store::{
+    ActionContext, CollectionChange, CollectionTransition, DocumentId, EntryId, Intent, Store, StoreHandle, StoreTurn,
+};
+use diogenes_ui_model::{ActionId, CollectionDeclaration, PhraseDeclaration};
+use gtk::prelude::*;
+use gtk::{gio, glib};
+
+use super::cell::GnomeCollectionCell;
+use super::columns::{append_columns, header_sort, row_factory, show_sort};
+use super::format::{CLOCK_FORMAT_KEY, desktop_interface_settings};
+use super::model::{GnomeCollectionSource, GnomeShownFolder};
+use super::{GnomeCellFormat, GnomeClockFormat, GnomeCollectionModel};
+
+/// What an adapter is made from.
+#[derive(Debug)]
+pub struct GnomeCollectionAdapterParts<'a> {
+    /// The store.
+    pub store: StoreHandle,
+    /// The document whose collection it is.
+    pub document: DocumentId,
+    /// The collection, as declared.
+    pub declaration: &'static CollectionDeclaration,
+    /// The view, as planned.
+    pub plan: &'a GnomeColumnViewPlan,
+    /// The words the plan's labels name: `AppDefinition::phrases`.
+    pub phrases: &'a [PhraseDeclaration],
+}
+
+/// Shows one collection of one document in a `GtkColumnView`, and is the only thing
+/// that makes its model signal (0003 D9; 0010 D4).
+///
+/// What it does with a transition, in the order it does it:
+///
+/// | Change | Signals |
+/// |---|---|
+/// | another folder than before | as `Rebuilt`, whatever the change claims |
+/// | `CellsChanged` | `values-changed` of the row objects concerned |
+/// | `Spliced` | one `items-changed`, of this folder's splice if it has one |
+/// | `Permuted`, `Rebuilt` | `items-changed` to empty, then `items-changed` to full; then focus and scroll position are restored |
+///
+/// Then `selection-changed` over every row, because nothing is claimed of the selection. That costs
+/// what the rows with a widget cost.
+#[derive(Debug)]
+pub struct GnomeCollectionAdapter {
+    state: Rc<GnomeAdapterState>,
+    widget: gtk::ScrolledWindow,
+    /// Kept for its signal.
+    _desktop: Option<gio::Settings>,
+}
+
+/// What the view's handlers need. They hold it weakly: it holds the view.
+#[derive(Debug)]
+struct GnomeAdapterState {
+    source: GnomeCollectionSource,
+    declaration: &'static CollectionDeclaration,
+    shows: GnomeCollectionExtent,
+    activation: ActionId,
+    model: GnomeCollectionModel,
+    view: gtk::ColumnView,
+    format: Rc<Cell<GnomeCellFormat>>,
+    /// While the adapter moves the header's arrow itself.
+    asserting_sort: Cell<bool>,
+    /// The entry last given the keyboard's place in the list. GTK forgets the place when
+    /// its row goes, and while the list does not have the focus nothing in the view shows
+    /// where it was.
+    place: Cell<Option<EntryId>>,
+}
+
+impl GnomeCollectionAdapter {
+    /// Makes the view and shows what the store has now.
+    pub fn new(parts: GnomeCollectionAdapterParts<'_>) -> Self {
+        let GnomeCollectionAdapterParts { store, document, declaration, plan, phrases } = parts;
+        let source = || GnomeCollectionSource { store: store.clone(), document, collection: declaration.id };
+
+        let desktop = desktop_interface_settings();
+        if desktop.is_none() {
+            glib::g_warning!(
+                "diogenes",
+                "the schema org.gnome.desktop.interface is not installed, so times are shown in the 24-hour format; it comes with gsettings-desktop-schemas"
+            );
+        }
+        let format = Rc::new(Cell::new(GnomeCellFormat { clock: GnomeClockFormat::of(desktop.as_ref()) }));
+
+        let model = GnomeCollectionModel::new(source());
+        let view = gtk::ColumnView::builder()
+            .enable_rubberband(plan.selection == GnomeSelectionIdiom::Extended)
+            .single_click_activate(plan.activation_gesture == GnomeActivationGesture::SingleClick)
+            .build();
+        if plan.selection == GnomeSelectionIdiom::SelectionMode {
+            glib::g_warning!("diogenes", "the plan wants a selection mode for `{}`, which is not written; Ctrl and Shift select", declaration.id.0);
+        }
+        view.set_row_factory(Some(&row_factory(&model, plan)));
+        append_columns(&view, &model, declaration, plan, phrases, &format);
+
+        let state = Rc::new(GnomeAdapterState {
+            source: source(),
+            declaration,
+            shows: plan.shows,
+            activation: plan.activation,
+            model,
+            view,
+            format,
+            asserting_sort: Cell::new(false),
+            place: Cell::new(None),
+        });
+        store.with(|store| state.show_as_it_is(store));
+        // Only now, so that GTK's first questions are about the rows there are.
+        state.view.set_model(Some(&state.model));
+        state.connect();
+
+        if let Some(desktop) = &desktop {
+            let weak = Rc::downgrade(&state);
+            desktop.connect_changed(Some(CLOCK_FORMAT_KEY), move |settings, _| {
+                if let Some(state) = weak.upgrade() {
+                    state.format.set(GnomeCellFormat { clock: GnomeClockFormat::of(Some(settings)) });
+                    state.model.say_values_changed(|_| true);
+                }
+            });
+        }
+
+        let widget = gtk::ScrolledWindow::builder().child(&state.view).hexpand(true).vexpand(true).build();
+        Self { state, widget, _desktop: desktop }
+    }
+
+    /// What to put in the window.
+    pub fn widget(&self) -> &gtk::ScrolledWindow {
+        &self.widget
+    }
+
+    /// The view itself, for a context menu, a drag source, or to give it the focus.
+    pub fn column_view(&self) -> &gtk::ColumnView {
+        &self.state.view
+    }
+
+    /// What the view shows.
+    pub fn model(&self) -> &GnomeCollectionModel {
+        &self.state.model
+    }
+
+    /// Which document's collection it shows.
+    pub fn document(&self) -> DocumentId {
+        self.state.source.document
+    }
+
+    /// The entry the keyboard would act on, whether or not the list has the focus.
+    pub fn focused_entry(&self) -> Option<EntryId> {
+        self.state.focused_entry()
+    }
+
+    /// Brings the view up to date. To be called from
+    /// [`ChangeSink::apply`](diogenes_store::ChangeSink::apply) in every turn, whatever
+    /// is in it; `store` is what that was given.
+    ///
+    /// It does nothing if the document has closed.
+    pub fn apply(&self, store: &Store, turn: &StoreTurn) {
+        self.state.apply(store, turn);
+    }
+}
+
+impl GnomeAdapterState {
+    /// The view's gestures become intents. Nothing here changes what is shown.
+    fn connect(self: &Rc<Self>) {
+        let weak = Rc::downgrade(self);
+        self.view.connect_activate(move |_, position| {
+            if let Some(state) = weak.upgrade() {
+                state.activated(position);
+            }
+        });
+
+        let sorter = self.view.sorter().expect("a GtkColumnView makes its own sorter");
+        let weak = Rc::downgrade(self);
+        sorter.connect_changed(move |_, _| {
+            if let Some(state) = weak.upgrade() {
+                state.header_clicked();
+            }
+        });
+    }
+
+    /// Clicked, but only if we did not move the arrow ourselves and it says
+    /// something new: GTK may say `changed` more than once for a click.
+    fn header_clicked(&self) {
+        if self.asserting_sort.get() {
+            return;
+        }
+        let GnomeCollectionSource { store, document, collection } = &self.source;
+        let Some(sort) = header_sort(&self.view, self.declaration) else { return };
+        if store.with(|store| store.view().sort_requested(*document, *collection).copied()) != Some(sort) {
+            store.dispatch(Intent::SortRequested { document: *document, collection: *collection, sort });
+        }
+    }
+
+    /// A folder is gone into, where one folder is shown at a time. For anything else the
+    /// planned action is invoked, and that acts on the selection. A double click has
+    /// selected its row; Return may be pressed on one that is not selected, and
+    /// means that one.
+    fn activated(&self, position: u32) {
+        let Some(shown) = self.model.shown().filter(|shown| position < shown.count()) else { return };
+        let entry = shown.snapshot.child_at(shown.folder, diogenes_store::SnapshotRow::new(position));
+        let GnomeCollectionSource { store, document, collection } = &self.source;
+
+        if self.shows == GnomeCollectionExtent::OneFolder && shown.snapshot.is_expandable(entry) {
+            store.dispatch(Intent::LocationRequested { document: *document, collection: *collection, parent: Some(entry) });
+            return;
+        }
+        if !self.model.is_selected(position) {
+            self.model.select_item(position, true);
+        }
+        let context = ActionContext { document: Some(*document), locations: Vec::new() };
+        store.dispatch(Intent::ActionInvoked { action: self.activation, context });
+    }
+
+    fn show_as_it_is(&self, store: &Store) {
+        let (view, GnomeCollectionSource { document, collection, .. }) = (store.view(), &self.source);
+        if let Some(snapshot) = view.shared_snapshot(*document, *collection) {
+            self.model.replace(GnomeShownFolder { snapshot, folder: view.current_folder(*document, *collection) });
+            self.model.refresh_selection(false);
+        }
+        self.show_requested_sort(store);
+    }
+
+    fn apply(&self, store: &Store, turn: &StoreTurn) {
+        let (view, GnomeCollectionSource { document, collection, .. }) = (store.view(), &self.source);
+        let Some(snapshot) = view.shared_snapshot(*document, *collection) else { return };
+        let folder = view.current_folder(*document, *collection);
+        let transition = turn.transitions.iter().find(|next| next.document == *document && next.collection == *collection);
+        // An adapter made between the store's update and this turn began with the
+        // snapshot that the turn now brings.
+        let transition = transition.filter(|next| self.model.shown_snapshot().is_none_or(|shown| shown.generation() != next.to.generation()));
+
+        if folder != self.model.shown_folder() {
+            self.go_to(GnomeShownFolder { snapshot: transition.map_or(snapshot, |next| next.to.clone()), folder });
+        } else if let Some(transition) = transition {
+            self.replay(transition, folder);
+        }
+
+        let set_by_store = turn.selections_set_by_store.contains(&(*document, *collection));
+        self.model.refresh_selection(transition.is_some() || set_by_store);
+        self.show_requested_sort(store);
+    }
+
+    fn replay(&self, transition: &CollectionTransition, folder: Option<EntryId>) {
+        let CollectionTransition { from, to, change, .. } = transition;
+        let shown = self.model.shown_snapshot().map(|shown| shown.generation());
+        if shown != Some(*from) {
+            // Never guess (0003 D5.4).
+            glib::g_warning!(
+                "diogenes",
+                "the collection `{}` shows {shown:?} and was given a step from {from:?}; it is shown anew. This is a mistake in the store or in who calls the adapter: it must be called in every turn.",
+                self.source.collection.0
+            );
+            return self.replace_keeping_place(GnomeShownFolder { snapshot: to.clone(), folder });
+        }
+
+        match change {
+            CollectionChange::CellsChanged(spans) => {
+                self.model.step(to.clone(), (0, 0, 0));
+                self.model.say_values_changed(|entry| {
+                    to.locate(entry).is_some_and(|(parent, row)| spans.iter().any(|span| span.parent == parent && span.rows.contains(&row)))
+                });
+            }
+            CollectionChange::Spliced(splices) => {
+                // At most one is of this folder, and the others are none of its business.
+                let splice = splices.iter().find(|splice| splice.parent == folder);
+                self.model.step(to.clone(), splice.map_or((0, 0, 0), |splice| (splice.at.get(), splice.removed, splice.inserted)));
+            }
+            CollectionChange::Permuted | CollectionChange::Rebuilt => {
+                self.replace_keeping_place(GnomeShownFolder { snapshot: to.clone(), folder });
+            }
+        }
+    }
+
+    /// 0010 D4.5. The focus does not survive the list being empty, and `scroll_to` alone
+    /// leaves it outside.
+    fn replace_keeping_place(&self, next: GnomeShownFolder) {
+        let place = self.focused_entry();
+        self.replace(next, place);
+    }
+
+    /// Into a folder: its first row. Out of one: the folder one was in, as in Files.
+    fn go_to(&self, next: GnomeShownFolder) {
+        let place = self.model.shown_folder().filter(|left| next.position_of(*left).is_some());
+        self.replace(next, place);
+    }
+
+    fn replace(&self, next: GnomeShownFolder, place: Option<EntryId>) {
+        let had_focus = self.has_focus();
+        let at = place.and_then(|entry| next.position_of(entry));
+        self.model.replace(next);
+        self.place.set(place.filter(|_| at.is_some()));
+
+        if let Some(at) = at {
+            // `FOCUS` moves the place from which arrow keys go on. It takes the
+            // focus only within the list, which by now does not have it.
+            self.view.scroll_to(at, None, gtk::ListScrollFlags::FOCUS, None);
+        }
+        if had_focus {
+            // To the first row, if the one it was on has gone.
+            self.view.grab_focus();
+        }
+    }
+
+    fn show_requested_sort(&self, store: &Store) {
+        let requested = store.view().sort_requested(self.source.document, self.source.collection).copied();
+        if let Some(sort) = requested.filter(|sort| header_sort(&self.view, self.declaration) != Some(*sort)) {
+            self.asserting_sort.set(true);
+            show_sort(&self.view, sort);
+            self.asserting_sort.set(false);
+        }
+    }
+
+    fn has_focus(&self) -> bool {
+        self.view.root().and_then(|root| root.focus()).is_some_and(|focus| focus.is_ancestor(&self.view) || focus == *self.view.upcast_ref::<gtk::Widget>())
+    }
+
+    fn focused_entry(&self) -> Option<EntryId> {
+        // Along the chain of who had the focus last, to the row or something in it.
+        let mut at: gtk::Widget = self.view.clone().upcast();
+        while let Some(next) = at.focus_child() {
+            at = next;
+        }
+        cell_in(&at).or_else(|| at.ancestor(GnomeCollectionCell::static_type()).and_downcast()).and_then(|cell| cell.entry()).or(self.place.get())
+    }
+}
+
+fn cell_in(widget: &gtk::Widget) -> Option<GnomeCollectionCell> {
+    // The view itself: nothing in it had the focus, and its first cell says nothing.
+    if widget.is::<gtk::ColumnView>() {
+        return None;
+    }
+    if let Some(cell) = widget.downcast_ref() {
+        return Some(GnomeCollectionCell::clone(cell));
+    }
+    let mut child = widget.first_child();
+    while let Some(next) = child {
+        if let Some(cell) = cell_in(&next) {
+            return Some(cell);
+        }
+        child = next.next_sibling();
+    }
+    None
+}
+
