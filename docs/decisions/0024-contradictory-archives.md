@@ -1,0 +1,361 @@
+# Decision 0024: Contradictory archives — one set of files is opened and its false statements reported; two sets are refused until someone says which
+
+## Status
+
+Decided 2026-12-25; litigated (motion 14; briefs `briefs/14-for.md`, `briefs/14-against.md`). A
+synthesis. It settles `0022` "Referred" 1–3, and amends `0007` D3 (`rust-zip`) and D4.2,
+`0016` item 1, `0020` item 1 and `0022` item 2 (listed under "Consequences").
+
+| Question | Outcome |
+|---|---|
+| What is refused by default | only an archive that leads to **two different directories**. That stops the chain, on every platform |
+| What is opened with a remark | an archive with one directory and a wrong statement about it |
+| The way past a refusal | `ArchiveOpenOptions::reading`; "Open Anyway" on the page; a parameter for scripts |
+| Anomalies that can hold for every entry | four counts for the archive, four flags on the entry's record |
+| An own header that disagrees, at extraction | the directory's word is used and its checksum must hold; only then does the entry fail |
+
+## Decision
+
+### 1. The line: how many places can the directory start at?
+
+Both briefs put the line in the wrong place, one by refusing every wrong number and the other by
+opening archives with two contents. `rust-zip` decides by counting **starts**.
+
+1. **Which end records are followed.** The last one that leads somewhere (`0022` item 2). Also each
+   earlier one in the tail whose comment reaches exactly to the end of the file; and, *if the last
+   one's comment is cut off*, every earlier one in the tail.
+2. **What each says.** The zip64 end records count (at the locator's place, and straight before the
+   locator), and so do the old record's own fields where they are not all ones. Each names a start
+   twice: by **place** (its offset; nothing is shifted) and by **length** (back from where the first
+   of its end records begins; what the archive's offsets are short by is the shift, or 0 if they
+   are too large).
+3. **A start counts** if a directory record's signature is there, or if it is the directory's end
+   (an empty archive). Two starts are the same if offset and shift are the same.
+4. **A reading** is a start from which whole records, and at most a digital signature, reach exactly
+   to the end records.
+
+| Starts | Readings | Outcome |
+|---|---|---|
+| none | – | `Malformed`, or `NotThisFormat`, as today |
+| one | none | `Malformed`, as today (`cut-directory`, `directory-too-short`, `entry-after-signature`) |
+| one | one | **opened**. Each false statement about it is an `EndRecordWrong` |
+| two or more | any number | **`Disputed`**: refused, and the chain stops |
+
+- Counting stops at four starts, so at most four are walked.
+- One start, and an end record that claims other volumes: `Unsupported(MultiVolume)`, as today. If
+  there are several starts, it is a start like the others, and the archive is `Disputed`.
+- Encrypted headers and `0022` item 1's bound are unchanged. The bound holds for the reading that is
+  opened, whatever the options.
+
+What this does to the fixtures (run, see "What was checked"):
+
+| Was refused, now opened with a remark | Stays refused, now `Disputed` |
+|---|---|
+| `count-too-small`, `count-too-large`, `cut-comment`, `zip64-disagrees`, `zip64-lies`, `zip64-two-ends`, `directory-outside`, `directory-too-long`; Go's `test-baddirsz` | `two-ends`, `two-ends-one-split` (was `MultiVolume`), `two-directories`; Go's `test-badbase`, `comment-truncated` |
+
+### 2. The types
+
+```rust
+// ---- diogenes-archive-model, format.rs -------------------------------------
+pub struct ArchiveOpenOptions {
+    pub name_encoding: Option<EntryNameEncoding>,
+    pub reading: ArchiveReadingChoice,
+}
+/// What to do with an archive that leads to more than one directory.
+#[derive(Default)]
+pub enum ArchiveReadingChoice {
+    /// Do not open it.
+    #[default] Undisputed,
+    /// Open the reading the backend's written rule prefers, and report the dispute.
+    Preferred,
+    /// Open this one: one of `ArchiveDispute::readings`.
+    At(JobArchiveCentralDirectory),
+}
+
+// ---- diogenes-archive-model, session.rs ------------------------------------
+pub struct ArchiveDispute {
+    /// What leads where, with offsets. For the log and for scripts, not for a page.
+    pub what: String,
+    /// Those that can be opened, the preferred one first. At most 4; may be empty.
+    pub readings: Vec<ArchiveReading>,
+}
+pub struct ArchiveReading { pub directory: JobArchiveCentralDirectory, pub entries: u64 }
+
+pub enum ArchiveAnomaly {
+    DuplicateNames { count: u64 },
+    PrependedData { bytes: u64 },
+    OpenedLeniently { refused_by: BackendCandidate, text: String },
+    // new. `LocalNameDisagrees { ordinal }` is removed.
+    /// Opened by `Preferred` or `At`, though it leads elsewhere too.
+    Disputed(ArchiveDispute),
+    /// At most one for each `about`.
+    EndRecordWrong { about: ArchiveEndStatement, what: String },
+    /// How many entries' own headers disagree with the directory, on each point.
+    OwnHeadersDisagree { name: u64, size: u64, method: u64, checksum: u64 },
+    TrailingData { bytes: u64 },
+}
+pub enum ArchiveEndStatement { EntryCount, DirectoryPlace, DirectoryLength, CommentLength, Volumes, Zip64 }
+
+pub struct ArchiveSessionFacts { /* … */
+    /// Whether this backend looks for contradictions at all. `false`: that
+    /// `anomalies` names none means nothing.
+    pub compares_descriptions: bool,
+}
+impl ArchiveSessionFacts {
+    /// Whether another program may show other files: any of `Disputed`, `EndRecordWrong`,
+    /// `OpenedLeniently`, or `OwnHeadersDisagree` with `name > 0`.
+    pub fn others_may_show_different_files(&self) -> bool;
+}
+
+// ---- diogenes-archive-model, identity.rs -----------------------------------
+pub struct EntryRecord { /* … */ pub own_header_disagrees: EntryOwnHeaderDisagreement }
+#[derive(Default)]
+pub struct EntryOwnHeaderDisagreement { pub name: bool, pub size: bool, pub method: bool, pub checksum: bool }
+
+// ---- diogenes-archive, error.rs: the fourth that stops the chain ------------
+BackendAttemptError::Disputed(Box<ArchiveDispute>)
+// ---- diogenes-job-proto, error.rs -------------------------------------------
+JobError::ArchiveDisputed { archive: JobWirePath, by: BackendCandidate, asked: ArchiveReadingChoice, dispute: Box<ArchiveDispute> }
+// ---- diogenes-job-model, prompt.rs ------------------------------------------
+pub struct JobFailure { /* … */ pub way_past: Option<JobFailureWayPast> }
+pub enum JobFailureWayPast { OpenPreferredReading }
+```
+
+1. **The preferred reading**: the last end record's before an earlier one's; within a record zip64
+   before the old fields, then place before length. The first *complete* one in that order. So
+   `test-badbase` lists both its files, as Go does.
+2. `Preferred` with no complete reading, or `At` naming one that is not there, is `Disputed` again.
+   `At` naming the only reading of an undisputed archive opens it.
+3. `Disputed` says that readers are led to different places. That there is nothing to choose
+   (`readings` is empty) means that there is no way past.
+4. **The seal** contains the option, as it does `name_encoding`; the fingerprint already says which
+   directory was used. A `Pinned` job opens with its seal's options. `EntryCheck` and the listing's
+   digest do **not** change: the flags describe an entry and do not identify it.
+5. **The chain.** `Disputed` ends the job, like a wanted password. A backend that does not look for
+   contradictions sets `compares_descriptions: false`, ignores `Undisputed` and `Preferred`, and refuses
+   `At` with `Unsupported(Other(..))`. It can come first only through a rule or exclusion that is
+   recorded. `Malformed` still continues the chain and is still recorded as `OpenedLeniently`.
+6. **One default for everybody**: person, script, and a verb of the file manager. An archive that
+   nobody listed is extracted with the same options (`0014` Deferred 5).
+
+**What an own header's disagreement is.** Compared with the directory after zip64 fields and a valid
+Unicode Path field are resolved. `size` is either size. With flag bit 3, a size or checksum of zero
+is no statement; another value is. An entry with *no* header is not counted here: its missing
+`data_offset` says so.
+
+### 3. What a person sees
+
+**Refused.** The page of `0020`, with one more action. `UnreadablePart` gains
+`way_past: Option<ActionId>`, offered only if the failure's `way_past` is `Some`, which `failure.rs`
+sets if `readings` is not empty.
+
+> **Could Not Open Archive**
+> This archive describes its contents in more than one way, and other apps may show different files.
+> One description has 2 items, another has 1. *(only with two or more readings)*
+> If it was downloaded or copied, get it again. If you know where it came from, you can open it anyway.
+> [Open…] [Open Anyway]
+
+Without a way past the last sentence is left out. No backend is named and no offset given; both are in the
+log and in the typed error.
+
+**Opened, and `others_may_show_different_files()`.** A standing notice over the list, as long as the
+document is open: *"This archive describes its contents in more than one way. Other apps may show
+different files."* It has no button. It is a new slot, because `NoticePart`'s observable has one value
+for the whole app (`0017` motion A):
+
+```rust
+// diogenes-ui-model, scene.rs
+/// Above contents that other programs may show differently. When, is the store's to say.
+pub struct ContentsInDoubtPart { pub id: PartId, pub message: MessageKey, pub offered_on: PlatformSet }
+BrowserSceneDeclaration::in_doubt: Option<ContentsInDoubtPart>
+// diogenes-store
+impl StoreView<'_> { pub fn is_in_doubt(&self, document: DocumentId) -> bool; }
+```
+
+| | Refused: "Open Anyway" | Opened: the notice |
+|---|---|---|
+| GNOME | a second, plain button on the status page, under the suggested one | `AdwBanner`, no button |
+| KDE | a second action of the `KMessageWidget` (`Error`) | `KMessageWidget`, `Warning`, not closable |
+| macOS | the alert's second, non-default button. If pressed, the window stays | the notice over the list |
+| Windows | the `InfoBar`'s `ActionButton`; "Open" gives it up here, being on the command bar | `InfoBar`, `Warning`, `IsClosable=false` |
+
+- "Open Anyway" performs the operation `OpenAnyway` on the failed document, which lists that document
+  again with `Preferred`. Nothing remembers it: opening the file anew asks again.
+- An action that is named only by a `way_past` is placed there and nowhere else. No menu, menu bar
+  or toolbar owes it a place, and conformance must not ask for one.
+- Duplicates, data before or after the archive, and own headers that differ in size, method or checksum raise
+  **no** notice. They belong among the archive's properties, and with M2.E in the job's report.
+
+**Scripts** get `ArchiveDisputed`, typed, with the readings. The open operation gains `reading`: a
+`Choice` of `undisputed` (default) and `preferred`. The false statements are in the facts, so a
+caller that wants to be stricter can be.
+
+**A row** is marked by `CollectionSnapshot::is_in_doubt(entry) -> bool`, any of the record's four
+flags. It is shown as an emblem on the kind's icon with an accessible description, never by colour alone.
+
+### 4. Extraction (M2.E)
+
+| The entry | What happens |
+|---|---|
+| Own header has another name | extracted under the listed name; a diagnostic |
+| Own header has another size, method or checksum | decoded by the directory's method and sizes, checked against the directory's checksum. If it holds: extracted, with a diagnostic. If not: **that entry fails**, and the message has both claims |
+| No own header where the directory says | that entry fails |
+| Shares data with others | extracted, within the bound M2.E owes by `0022` item 1 |
+
+`Undisputed` and `Preferred` do not differ in this.
+
+### 5. Not named now
+
+- **Bytes between entries.** No anomaly.
+- **Entries that share data.** M2.E adds `EntriesShareData { entries: u64 }` with its bound, since only
+  it computes the extents.
+
+## Why
+
+**One directory, wrong number: open.** If every end record leads to one start and the records from there
+fill the space exactly, there is one set of files. We list all of it. A reader that believes the wrong
+number shows the same files, fewer, or none; in the experiment no reader showed one that we would
+not. So nothing is hidden from the person who looks, which is what the refusal was for. And the program's
+purpose is to show what is in an archive: refusing three files because a number says one obstructs, where
+saying so informs.
+
+**Two starts: refuse.** Here the list itself is the danger. A list looks like an answer, entries can
+be dragged from it, and a script has no banner to read. The *against* brief saw this and made refusal
+the default for scripts and unlisted extraction only. One file would then open by a double click and
+fail by "Extract Here", by a rule about who asked. One default is easier to state, to test and to
+explain. It costs an honest person one click, and only one kind of file needs it.
+
+**The chain must stop.** Both briefs show it. If it does not, "refused" is true on Windows alone, and
+`libarchive` opens `two-ends-one-split.zip` with files that Go, Python and `unzip` do not show. Today
+that would not even be recorded, because the refusal was `Unsupported`. The motion's idea of a
+lenient second `rust-zip` fails for the reason both give: a policy would be spelled as a backend.
+
+**A choice of reading and not a permission.** "The directory decides" does not answer which directory.
+The person gets one button, because two lists cannot be judged from a page; whoever can judge gets `At`.
+The rule for `Preferred` is written down because a seal must be reproducible.
+
+**Starts, not only complete readings.** The *against* brief counts complete runs. By that
+`two-directories.zip` has one, and would be shown without the file that Go shows. A start is where
+some reader begins, whether or not it gets to the end. This is also the check the code makes now.
+
+**Counts and flags, without the first eight ordinals.** The flags say which, for all of them. Eight ordinals
+are a second and partial statement of the same thing.
+
+**Extracting by the directory.** What was listed is what the directory says; data that has the listed
+size and checksum is what was promised. Failing it because a duplicate field is wrong would withhold
+sound data, and there is no other way to get it out.
+
+**No word for gaps.** Nothing would follow from it. Signed APKs always have one, and since data
+descriptors have no fixed length, the number would be a guess.
+
+## What was checked
+
+2026-12-25, Linux. Scratch work in
+`/tmp/claude-0/s/696068242576/scratchpad/litigation/j14/` (will not persist).
+
+- **The rule of item 1**, as a short Python script (not our Rust code), over the corpus and 494
+  archives found on this machine: the tables above are its output. Of the 494, 488 open without a
+  remark, three have trailing data, one has a wrong length, two are `Disputed`. **All six that are
+  not plain are Go's test files.**
+- **Readers** on 18 disputed or damaged fixtures: Go 1.27.5, Python's `zipfile`, `unzip` 6.00, and the
+  system's libarchive **3.7.2** (the briefs used 3.8.10; same results where they overlap). On the
+  fixtures the rule now opens, every reader listed the same files or gave an error. On `two-ends-one-split`,
+  libarchive lists the first archive and the others the second. On `two-directories`, Go lists
+  `first.txt`, Python and `unzip` `second-archive.txt`, libarchive fails. On `test-badbase`, Go lists 2,
+  Python and `unzip` 1, libarchive fails. `cdlh.zip` is `evil.txt` to libarchive only.
+- **A third honest file is refused today.** `test-baddirsz.zip` (directory length 16 too small)
+  is listed by Go and `unzip`, not by Python. It is the archive "that Python refuses too" in
+  `zip-listing-scale.md`. `comment-truncated.zip` does hold a second directory, listing `file`, behind an
+  earlier end record; Go's test says older versions of Go extracted that one.
+- **Own headers** against the directory, 152 307 entries in 493 archives: no difference in name, size,
+  method or checksum. One entry, in `test-badbase`, has no header where Python looks.
+- **uv** (<https://astral.sh/blog/uv-security-advisory-cve-2025-54368>): of 15 000 packages, three had such
+  errors, "each of which is innocent"; there is an override, `UV_INSECURE_NO_ZIP_VALIDATION=1`. The *for*
+  brief cites the three and leaves out "innocent".
+- **PyPI** (<https://blog.pypi.org/posts/2025-08-07-wheel-archive-confusion-attacks/>): rejects trailing
+  data, several end records and mismatched headers; 13 460 of 13 468 projects had no issue.
+- **The parser study** (<https://www.usenix.org/system/files/usenixsecurity25-you.pdf>, §7.2) says what the
+  *for* brief quotes, exceptions included. It speaks of a *service*, not of a viewer.
+- **APK Signing Block** "immediately before the ZIP Central Directory":
+  <https://source.android.com/docs/security/features/apksigning/v2>.
+- **Widgets:** a banner is for "persistent states" and has one optional button
+  (<https://developer.gnome.org/hig/patterns/feedback/banners.html>); `KMessageWidget` makes a button for
+  each action (<https://api.kde.org/kmessagewidget.html>); `InfoBar` has one `ActionButton`, more only as
+  custom content (<https://learn.microsoft.com/en-us/windows/apps/develop/ui/controls/infobar>). "Open
+  Anyway" is Apple's label for overriding a security warning (<https://support.apple.com/en-us/102445>).
+- **Code read:** `end.rs`, `session.rs`, `resolve.rs`, `failure.rs`. `OpenedLeniently` is added for
+  `Malformed` only, as both briefs say.
+
+**Not checked:** the Rust implementation of the rule, any of the UI, Explorer, Archive Utility, Ark, File
+Roller, 7-Zip running, and how common such archives are elsewhere.
+
+## What the losing side got right
+
+Neither proposal stands as filed.
+
+*For the proposition (refuse every contradiction).*
+- A refusal comes before anything has used the wrong reading; a banner over a plausible list comes after.
+  If people are fooled by an archive of item 1's third row, this is the argument to return to.
+- PyPI and uv refuse wrong numbers too, and lost next to nothing by it.
+
+*Against it (open the best reading, disclosed).*
+- "Open Anyway" asks someone to accept a risk without seeing the files. The person at the window *is*
+  looking, and the notice with a "Show the Other Contents" button would let them compare. That button is
+  the first thing to add if the page proves to be a dead end.
+- The danger is in acting without looking, not in looking. If the one default is felt to obstruct, let
+  attended opens use `Preferred`: the types here allow it with one line in the store.
+- 7-Zip and `unzip` open and say so. It is an established practice.
+
+## Consequences for other areas
+
+**Amended rulings** (each record's "Amendments" to be appended by whoever applies this):
+
+| Record | What changes |
+|---|---|
+| `0007` D3 | `rust-zip` refuses two starts, not every disagreement of its end records |
+| `0007` D4.2, `0016` item 1 | a fourth thing stops the chain: `Disputed` |
+| `0020` item 1 | `UnreadablePart::way_past`; the slot `in_doubt` |
+| `0022` item 2 | rows 1 and 3: `Disputed` if there are two starts. Row 2 (two zip64 records): refused only if they lead to two starts. Row 5: a flag and a count |
+
+**Now, in M1's code:**
+- *Archive model, archive, job model, job proto:* item 2's types, with wire samples.
+- *`rust-zip`:* `end.rs` by item 1; the four comparisons in `session.rs`, whose headers are read already;
+  `TrailingData`; the module documentation. The expected file changes for the fixtures of item 1.
+- *Corpus:* the shapes of `test-badbase`, `test-baddirsz` and `comment-truncated`; an old end record and a
+  zip64 one with two offsets, a directory at each.
+- *Job engine:* the stop in `resolve.rs`. *`failure.rs`:* the words, `way_past`.
+- *Store, definition, GNOME and KDE (idiom, plan, realiser):* `OpenAnyway`, `way_past`, `in_doubt`.
+
+| Package | Carries |
+|---|---|
+| successors of M1.C and M1.D | the macOS and Windows nodes. Until then `0020` item 1.1: show the words, log the missing node |
+| M2.E | item 4; `EntriesShareData` |
+| M2.H | extraction of an unlisted archive uses the default options, or is told others |
+| M3.A, M3.D–H | `CollectionSnapshot::is_in_doubt`, the row's emblem; the other anomalies among the properties |
+| M4.B, M4.C | `reading` on the open operation; the facts and the dispute readable |
+| M6.B | `compares_descriptions: false`; a test that a `Disputed` zip never reaches `libarchive` by the shipped rules |
+
+- **M2.A.** `Planned` no longer grows with the number of entries through anomalies. `0014` Deferred 1 and
+  `0016` Deferred 1 keep their other cases.
+
+## Deferred / open
+
+| Point | Settled by | Meanwhile |
+|---|---|---|
+| Switching between readings in the window | someone who needed it, or M3's properties page: list the readings there with their counts | `At`, on the wire only |
+| How a script names an `At` | M4.B; the number of the reading in the error's list is the obvious form | `preferred` |
+| `Malformed` zips open leniently on three platforms and not on Windows | M6.B: run the corpus's `Malformed` files through `libarchive` and see if any opens. The version run here opened none of the three | as `0007` has it |
+| `split.zip`, refused as `MultiVolume`, is opened by `libarchive` with no anomaly (run), so Windows and the others differ | M6.B: whether a last volume listed alone deserves a word of its own | `passed_over` says it |
+| Archive Utility's archives over 4 GiB, whose offsets are cut to 32 bits | one made on a Mac, before M2.E (`zip-listing-scale.md`) | listed with `PrependedData` |
+
+## Revisit if
+
+- A reader is found that shows a file we do *not* list for an archive opened with `EndRecordWrong`.
+  Then that kind of statement leads somewhere, and must count as a start.
+- An honest archive that is not a test file is `Disputed`, or two people report "Open Anyway" as a
+  nuisance: then attended opens should disclose instead.
+- A common tool turns out to write wrong end records, so that the notice is seen often enough to be ignored.
+- An extraction that passed the directory's checksum is shown to have delivered other data than a
+  common reader does, in a way that hurt someone.
+- A backend for another format finds two contents in one file: `At` names a zip's directory, and would
+  need a more general key.
