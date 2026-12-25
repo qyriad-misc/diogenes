@@ -1,0 +1,894 @@
+//! KDE Plasma's plan: an action collection, the menus and toolbars KXMLGUI
+//! merges, and the KDE class each part and prompt becomes.
+//!
+//! Two things shape it. The window's menus and toolbars are not built by the
+//! realiser: KXmlGui builds them from two files, its own `ui_standards.rc` and
+//! ours, and from the user's edited copy of ours (0004 D1.3). And much of what a
+//! KDE app offers is made by the frameworks and not by anybody's code. The plan
+//! says, for every action and every placement, *who* makes it.
+//!
+//! The idioms are in `docs/research/kde.md` §1.
+
+use std::borrow::Cow;
+
+use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId};
+
+use crate::{Because, PlanLabel, PlanMessage};
+
+/// A whole application's interface on KDE Plasma.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdePlan {
+    /// Every action offered on KDE, in definition order. All of them live in the
+    /// window's own `KActionCollection` (0004 D1.2).
+    pub actions: Cow<'static, [KdeActionPlan]>,
+    /// The actions nobody declared, which a KDE user expects all the same
+    /// (0001 D4.6; 0002 D3.4). With [`actions`](Self::actions) they are the
+    /// whole of what `org.kde.KMainWindow.actions` lists.
+    pub catalog_actions: Cow<'static, [KdeCatalogActionPlan]>,
+    /// One per scene offered here.
+    pub windows: Cow<'static, [KdeWindowPlan]>,
+    /// How input is gathered, for every action that asks (0002 D10.4, C7).
+    pub gathering: Cow<'static, [KdeGatheringPlan]>,
+    /// What happens before every destructive action (0002 D10.4, C8).
+    pub consequences: Cow<'static, [KdeConsequencePlan]>,
+    /// How each declared question is put (0002 D10.4, C12).
+    pub questions: Cow<'static, [KdeQuestionPlan]>,
+    /// Where each operation that runs as a job shows (0002 D10.4, C11).
+    pub jobs: Cow<'static, [KdeJobPlan]>,
+    /// What scripts call things (0002 D10.4, C9).
+    pub automation: KdeAutomationPlan,
+}
+
+/// A run-time fact a node can wait for (0001 D4.2).
+///
+/// Closed. A new run-time fact is a new variant, which every realiser must then
+/// match, or it is a declared observable (0001 D4.3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdePlanCondition {
+    /// Whatever the user has changed.
+    Always,
+    /// While the user has the menu bar hidden. `KHamburgerMenu` watches for this
+    /// itself; the plan says so because the user sees the button come and go.
+    MenuBarHidden,
+}
+
+// ---- actions ------------------------------------------------------------------
+
+/// The name of a `QAction` in the `KActionCollection` (0004 D1.2).
+///
+/// `KStandardAction`'s for a standard one (`file_open`), because
+/// `ui_standards.rc` places it by that name; the wire id for any other. Resolved
+/// here and derived nowhere else. It is in files users keep.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeActionName(pub Cow<'static, str>);
+
+/// One action of the app's.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeActionPlan {
+    /// The declared action.
+    pub action: ActionId,
+    /// Its name in the collection.
+    pub name: KdeActionName,
+    /// Who makes the `QAction`, and so who names and draws it.
+    pub made_by: KdeActionMaker,
+    /// What triggering it makes the toolkit do.
+    pub effect: KdeActionEffect,
+    /// Why it is made like this.
+    pub because: Because,
+}
+
+/// Who makes a `QAction`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdeActionMaker {
+    /// The realiser, with `KStandardAction::create`. Text, icon and shortcut are
+    /// KDE's, translated by KDE, and the shortcut is the user's system-wide one.
+    KStandardAction(KdeStandardAction),
+    /// `KXmlGuiWindow`, in `createGUI`, from `KHelpMenu`. The realiser makes
+    /// nothing: KDE's action opens KDE's dialog, filled from `KAboutData`.
+    HelpMenu,
+    /// The realiser, with `KActionCollection::addAction`.
+    Custom(KdeCustomAction),
+}
+
+/// What a `QAction` that KDE does not know has.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeCustomAction {
+    /// Its text. Without an access key, `KAcceleratorManager` chooses one.
+    pub label: PlanLabel,
+    /// Its icon.
+    pub icon: Option<KdeIconName>,
+    /// Its shortcuts until the user configures others: `setDefaultShortcuts`.
+    pub default_shortcuts: Cow<'static, [KdeKeySequence]>,
+}
+
+/// `KStandardAction::StandardAction`: the commands every KDE app names, draws
+/// and binds alike. Spelt as KDE spells them
+/// (<https://api.kde.org/kstandardaction.html>).
+///
+/// Only those that something in a plan can be. The order is the header's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdeStandardAction {
+    /// `file_new`.
+    New,
+    /// `file_open`.
+    Open,
+    /// `file_open_recent`: a `KRecentFilesAction`, which is a menu.
+    OpenRecent,
+    /// `file_close`.
+    Close,
+    /// `file_quit`.
+    Quit,
+    /// `edit_cut`.
+    Cut,
+    /// `edit_copy`.
+    Copy,
+    /// `edit_paste`.
+    Paste,
+    /// `edit_select_all`.
+    SelectAll,
+    /// `edit_find`.
+    Find,
+    /// `options_show_menubar`.
+    ShowMenubar,
+    /// `options_configure`: "Configure *App*…".
+    Preferences,
+    /// `help_contents`.
+    HelpContents,
+    /// `deletefile`: for good.
+    DeleteFile,
+    /// `renamefile`.
+    RenameFile,
+    /// `movetotrash`.
+    MoveToTrash,
+    /// `hamburger_menu`: a `KHamburgerMenu`.
+    HamburgerMenu,
+}
+
+/// What the realiser does when an action is triggered, *besides* dispatching
+/// `Intent::ActionInvoked`.
+///
+/// It is here because which of these an action is follows from its standard
+/// role, a hint that a realiser may not see (0001 D4.4). **No ruling says how an
+/// action that `Presents` or is `RoleDefined` reaches the toolkit.** This
+/// enumeration is the plan's half of an answer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdeActionEffect {
+    /// Nothing: the store does it, and shows it by what changes.
+    StoreOnly,
+    /// Nothing, and nothing is dispatched either: the framework that made the
+    /// action also handles it.
+    FrameworkHandles,
+    /// Shows the `KConfigDialog` (0004 D5.6).
+    ShowConfigDialog,
+    /// Shows the window of another scene.
+    ShowWindow(SceneId),
+    /// Closes the window it was triggered in.
+    CloseWindow,
+    /// Quits, after the store agrees.
+    Quit,
+    /// Shows the filter bar that realises this part, and focuses it.
+    ShowFilterBar(PartId),
+}
+
+/// An action of the platform's, with no declared action behind it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeCatalogActionPlan {
+    /// Its name in the collection.
+    pub name: KdeActionName,
+    /// Who makes it.
+    pub made_by: KdeCatalogActionMaker,
+    /// Why it is there.
+    pub because: Because,
+}
+
+/// Who makes an action that nobody declared.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdeCatalogActionMaker {
+    /// `setupGUI`, because of [`KdeSetupGuiOptions::keys`].
+    SetupGuiKeys,
+    /// `setupGUI`, because of [`KdeSetupGuiOptions::tool_bar`].
+    SetupGuiToolBar,
+    /// `setupGUI`, because of [`KdeSetupGuiOptions::status_bar`].
+    SetupGuiStatusBar,
+    /// `createGUI`, from `KHelpMenu`.
+    HelpMenu,
+    /// `KXmlGuiWindow`'s constructor: the command bar, `open_kcommand_bar`.
+    MainWindow,
+    /// The realiser, with `KStandardAction::create`.
+    KStandardAction(KdeStandardAction),
+}
+
+/// Keys, as `QKeySequence::PortableText` writes them: `Ctrl+Shift+A`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeKeySequence(pub Cow<'static, str>);
+
+/// An icon by its name in the icon theme, for `QIcon::fromTheme`:
+/// `archive-insert`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeIconName(pub Cow<'static, str>);
+
+// ---- windows ------------------------------------------------------------------
+
+/// The window of one scene.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeWindowPlan {
+    /// Which scene it shows.
+    pub scene: SceneId,
+    /// What kind of window it is.
+    pub frame: KdeWindowFrame,
+    /// Its width when nothing is remembered, in logical pixels.
+    pub default_width: u32,
+    /// Its height when nothing is remembered.
+    pub default_height: u32,
+    /// Every part of the scene, realised or not (0002 D5.4).
+    pub parts: Cow<'static, [KdePartPlan]>,
+    /// Why it is this kind of window, of this size.
+    pub because: Because,
+}
+
+/// What kind of window a scene is.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdeWindowFrame {
+    /// A `KXmlGuiWindow`, titled by `setCaption` with the document's name; KDE
+    /// adds the app's.
+    XmlGuiWindow(KdeXmlGuiPlan),
+    /// A `QDialog` with a "Close" button.
+    Dialog {
+        /// Its title.
+        title: PlanLabel,
+    },
+}
+
+/// What KXmlGui is told, and what comes of it.
+///
+/// [`menu_bar`](Self::menu_bar) and [`tool_bars`](Self::tool_bars) describe the
+/// *merged* result, as far as our actions are concerned, so that a reader of the
+/// plan sees where Open is even though our file never mentions it. The emitter
+/// of the `.rc` writes only the entries that are
+/// [`placed_by`](KdeMenuEntry::placed_by) our file (0004 "Consequences").
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeXmlGuiPlan {
+    /// The second argument of `setupGUI`: `herbariumui.rc`. A relative name, or
+    /// the user's toolbar edits have nowhere to go (0004 D1.3).
+    pub xml_file: Cow<'static, str>,
+    /// The first argument of `setupGUI`.
+    pub setup_gui: KdeSetupGuiOptions,
+    /// Whether a new user sees the menu bar. Ark's does; Dolphin's does not
+    /// (`docs/research/kde.md` §1.1).
+    pub menu_bar_initially_visible: bool,
+    /// The menus our actions are in, in the order of the merged menu bar.
+    pub menu_bar: Cow<'static, [KdeMenuPlan]>,
+    /// The toolbars our actions are in.
+    pub tool_bars: Cow<'static, [KdeToolBarPlan]>,
+    /// Why these options.
+    pub because: Because,
+}
+
+/// `KXmlGuiWindow::StandardWindowOptions`, one field per flag.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeSetupGuiOptions {
+    /// `ToolBar`: toolbars can be shown, hidden and configured.
+    pub tool_bar: bool,
+    /// `Keys`: "Configure Keyboard Shortcuts…".
+    pub keys: bool,
+    /// `StatusBar`: "Show Statusbar".
+    pub status_bar: bool,
+    /// `Save`: size, position and toolbars are remembered.
+    pub save: bool,
+    /// `Create`: build the menus and toolbars from the file. Without it
+    /// `setupGUI` ignores the file name it is given and there is no menu bar, so
+    /// a window that does not call `createGUI` itself needs it (`kxmlguiwindow.cpp`,
+    /// <https://invent.kde.org/frameworks/kxmlgui/-/blob/master/src/kxmlguiwindow.cpp>).
+    pub create: bool,
+}
+
+/// A `<Menu>`: of the menu bar, or free-standing as a context menu.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeMenuPlan {
+    /// Its `name`, by which files are merged: `file`, `settings`, or our own.
+    pub name: Cow<'static, str>,
+    /// Its title. `None` for a menu that `ui_standards.rc` titles, and for a
+    /// context menu. One of our own beside those is how a group becomes a
+    /// top-level menu, as Ark's "Archive" (0002 "Consequences").
+    pub title: Option<PlanLabel>,
+    /// Its entries, in order.
+    pub entries: Cow<'static, [KdeMenuEntry]>,
+    /// Why there is such a menu.
+    pub because: Because,
+}
+
+/// One entry of a menu.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeMenuEntry {
+    /// What it is.
+    pub item: KdeMenuItem,
+    /// Whose file puts it there.
+    pub placed_by: KdeRcFile,
+    /// Why it is in this menu, here.
+    pub because: Because,
+}
+
+/// What a menu holds.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdeMenuItem {
+    /// `<Action name="…"/>`. While it cannot be done it stays, greyed: that is
+    /// what a `QMenu` does and KDE's convention.
+    Action(KdeActionName),
+    /// `<Separator/>`.
+    Separator,
+    /// A `<Menu>` in the menu.
+    Submenu(KdeMenuPlan),
+}
+
+/// Which of the merged files an entry is in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdeRcFile {
+    /// Ours, the emitted `<component>ui.rc`.
+    Ours,
+    /// KXmlGui's `ui_standards.rc`, which places standard actions by their name.
+    /// Ours must not place them again (0004 "Consequences").
+    Standards,
+}
+
+/// A `<ToolBar>`. The user may change it, and then keeps their version; so
+/// whatever is here is in a menu too (0001 "Consequences").
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeToolBarPlan {
+    /// Its `name`: `mainToolBar`.
+    pub name: Cow<'static, str>,
+    /// Its title, in the menu that hides it. `None` for the one
+    /// `ui_standards.rc` titles.
+    pub title: Option<PlanLabel>,
+    /// Its entries, in order.
+    pub entries: Cow<'static, [KdeToolBarEntry]>,
+    /// Why there is such a toolbar.
+    pub because: Because,
+}
+
+/// One entry of a toolbar.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeToolBarEntry {
+    /// What it is.
+    pub item: KdeToolBarItem,
+    /// Whose file puts it there.
+    pub placed_by: KdeRcFile,
+    /// When it can be seen.
+    pub shown_when: KdePlanCondition,
+    /// Why it is on this toolbar, here.
+    pub because: Because,
+}
+
+/// What a toolbar holds.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdeToolBarItem {
+    /// `<Action name="…"/>`.
+    Action {
+        /// The action.
+        name: KdeActionName,
+        /// Whether it keeps its text where the user has text beside icons.
+        priority: KdeToolBarPriority,
+    },
+    /// `<Separator/>`.
+    Separator,
+    /// `<Spacer/>`: pushes what follows to the far end.
+    Spacer,
+}
+
+/// `QAction::Priority`, which the `.rc` writes in its `<ActionProperties>`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdeToolBarPriority {
+    /// `NormalPriority`: text beside the icon, by default.
+    Normal,
+    /// `LowPriority`, `priority="0"`: only the icon.
+    Low,
+}
+
+// ---- the parts of a scene -----------------------------------------------------
+
+/// What became of one part of a scene (0002 D5.4: silence is not allowed).
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdePartPlan {
+    /// The part.
+    pub part: PartId,
+    /// What it is here.
+    pub realised_as: KdePartRealisation,
+    /// Why.
+    pub because: Because,
+}
+
+/// The things a part can be on KDE. Each says where in the window it goes, so
+/// that no layout is left to the realiser.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdePartRealisation {
+    /// A `QTreeView`, the window's central widget.
+    TreeView(KdeTreeViewPlan),
+    /// The names of the folders above and including the one shown, each a
+    /// button, in a row above the view. Looks like Dolphin's `KUrlNavigator` and
+    /// is not one: that navigates URLs, and a folder in a document has none.
+    Breadcrumb,
+    /// A line above the view with a `QLineEdit` and a button that closes it, as
+    /// Ark's search.
+    FilterBar {
+        /// The line's placeholder text.
+        placeholder: PlanLabel,
+    },
+    /// Rows of facts in a panel at the window's right.
+    InfoPanel {
+        /// What holds the panel.
+        host: KdePanelHost,
+        /// Its title, which a dock shows.
+        title: PlanLabel,
+    },
+    /// Rows of facts in a `QFormLayout`, filling the window, as Ark's
+    /// Properties.
+    FormRows,
+    /// A page in place of the central widget, in one `QStackedWidget` with it, as
+    /// Ark's welcome page.
+    WelcomePage(KdeWelcomePagePlan),
+    /// A `KMessageWidget` above the view.
+    MessageWidget(KdeMessageWidgetPlan),
+    /// The widget the binary registered for this part, under the info panel
+    /// (0002 D5.5). Its `because` is [`Because::Authored`].
+    HandWritten,
+    /// Nothing, for the reason given.
+    NotRealisedHere,
+}
+
+/// What a side panel is held by.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdePanelHost {
+    /// A `QSplitter` beside the view, as in Ark.
+    Splitter,
+    /// A `QDockWidget`, which the user can move, as in Dolphin.
+    DockWidget,
+}
+
+/// The `QTreeView` of a collection.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeTreeViewPlan {
+    /// What it lists.
+    pub collection: CollectionId,
+    /// How it shows a hierarchy.
+    pub shows: KdeCollectionExtent,
+    /// Its columns, in order.
+    pub columns: Cow<'static, [KdeColumnPlan]>,
+    /// What `QAbstractItemView::activated` invokes.
+    pub activation: ActionId,
+    /// Which gesture that is.
+    pub activation_gesture: KdeActivationGesture,
+    /// The menu of a right click and of the Menu key: a `<Menu>` of our `.rc`,
+    /// so that the user's edits reach it too.
+    pub context_menu: Option<KdeMenuPlan>,
+}
+
+/// How a view shows a collection's hierarchy.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdeCollectionExtent {
+    /// There is none: `rootIsDecorated` is off.
+    Flat,
+    /// All of it, with branches to expand, as in Ark.
+    Tree,
+    /// The entries of one folder, as in Dolphin.
+    OneFolder,
+}
+
+/// A column of the view. Its value type, alignment and way of sorting are the
+/// declared column's.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeColumnPlan {
+    /// The column.
+    pub column: ColumnId,
+    /// Its header.
+    pub title: PlanLabel,
+    /// How wide it is until the user changes it.
+    pub width: KdeColumnWidth,
+    /// Whether its cells begin with the row's icon.
+    pub shows_icon: bool,
+    /// Whether it is there until the user says otherwise. One that is not is
+    /// offered in the header's context menu.
+    pub initially_visible: bool,
+    /// Why it stands here, like this.
+    pub because: Because,
+}
+
+/// The initial width of a section of the `QHeaderView`. The user can resize all
+/// of them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdeColumnWidth {
+    /// What the others leave.
+    Remaining,
+    /// This many logical pixels.
+    Pixels(u32),
+}
+
+/// Which gesture activates an item.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdeActivationGesture {
+    /// The one the user chose in System Settings: Qt asks the style
+    /// (`SH_ItemView_ActivateItemOnSingleClick`).
+    SystemSetting,
+    /// A double click, whatever the setting.
+    DoubleClick,
+}
+
+/// What stands in for content when there is none.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeWelcomePagePlan {
+    /// The declared observable that puts it there.
+    pub shown_when: ObservableId,
+    /// Its icon.
+    pub icon: KdeIconName,
+    /// Its heading: a `KTitleWidget`.
+    pub heading: PlanLabel,
+    /// The text under it.
+    pub explanation: Option<PlanMessage>,
+    /// The action of the `QToolButton` under that, if there is a way out.
+    pub button: Option<KdeActionName>,
+}
+
+/// A `KMessageWidget`: a lasting condition, said without a modal box.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeMessageWidgetPlan {
+    /// The declared observable that shows it.
+    pub shown_when: ObservableId,
+    /// Its `MessageType`.
+    pub message_type: KdeMessageType,
+    /// Its text.
+    pub text: PlanMessage,
+    /// Whether the user can close it.
+    pub closable: bool,
+    /// The action it offers: `addAction`.
+    pub button: Option<KdeActionName>,
+}
+
+/// `KMessageWidget::MessageType`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdeMessageType {
+    /// `Information`.
+    Information,
+    /// `Warning`.
+    Warning,
+    /// `Error`.
+    Error,
+}
+
+// ---- asking -------------------------------------------------------------------
+
+/// How the parameters an action binds `Ask` are gathered (0002 D7.2).
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeGatheringPlan {
+    /// The action that asks.
+    pub action: ActionId,
+    /// The dialog that asks everything at once.
+    pub dialog: KdeGatheringDialog,
+    /// Why this dialog.
+    pub because: Because,
+}
+
+/// The dialogs that gather input. KDE's file widget takes rows of ours beside
+/// it, so one dialog is always enough.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdeGatheringDialog {
+    /// A plain `QFileDialog`, which the platform theme makes KDE's own (0004
+    /// D1.5). For a file or folder and nothing else.
+    FileDialog(KdeFileDialogPlan),
+    /// A `QDialog` holding a `KFileWidget` beside rows of options, as Ark's
+    /// Extract dialog (0004 "Consequences").
+    FileWidgetWithOptions {
+        /// The file widget.
+        file: KdeFileDialogPlan,
+        /// The rows beside it.
+        options: Cow<'static, [KdeFormRow]>,
+    },
+    /// A `KPasswordDialog`, for a secret and nothing else.
+    PasswordDialog {
+        /// The parameter it answers.
+        param: ParamId,
+        /// What it says above the line.
+        prompt: PlanLabel,
+    },
+    /// A `QDialog` with a `QFormLayout`.
+    FormDialog {
+        /// Its title.
+        title: PlanLabel,
+        /// Its rows.
+        rows: Cow<'static, [KdeFormRow]>,
+        /// Its accepting button: a verb.
+        accept_label: PlanLabel,
+    },
+}
+
+/// Choosing a file or folder.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeFileDialogPlan {
+    /// The parameter it answers.
+    pub param: ParamId,
+    /// What can be chosen.
+    pub mode: KdeFileDialogMode,
+    /// Which files it lists.
+    pub offers: KdeFileFilter,
+    /// The dialog's title.
+    pub title: PlanLabel,
+}
+
+/// Which files a file dialog lists: its `setMimeTypeFilters`.
+///
+/// Stated because the definition cannot: a parameter that takes files does not
+/// say which ("Open" wants documents, "Add" wants anything). Its content types
+/// are the declared kind's.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdeFileFilter {
+    /// No filter. Always so when choosing a folder.
+    Anything,
+    /// These kinds of document, together, and all files as the alternative, as Ark.
+    Documents(Cow<'static, [DocumentKindId]>),
+}
+
+/// `QFileDialog::FileMode`, with the accept mode it implies.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdeFileDialogMode {
+    /// `ExistingFile`.
+    ExistingFile,
+    /// `ExistingFiles`.
+    ExistingFiles,
+    /// `Directory`.
+    Directory,
+    /// `AnyFile`, with `AcceptSave`.
+    SaveFile,
+}
+
+/// One parameter, asked in a row.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeFormRow {
+    /// The parameter.
+    pub param: ParamId,
+    /// Its label. The colon KDE puts after one is the realiser's `QFormLayout`
+    /// convention and is not in the text.
+    pub label: PlanLabel,
+    /// The widget.
+    pub control: KdeFormControl,
+}
+
+/// The widgets for entering a value.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdeFormControl {
+    /// `QLineEdit`: text.
+    LineEdit,
+    /// `KPasswordLineEdit`: a secret.
+    PasswordLineEdit,
+    /// `QCheckBox`: yes or no. Its label is its own text.
+    CheckBox,
+    /// `QComboBox`: one of a few.
+    ComboBox,
+    /// `QSpinBox`: a number.
+    SpinBox,
+}
+
+/// What happens when a person invokes a destructive action (0002 D7.2).
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeConsequencePlan {
+    /// The action.
+    pub action: ActionId,
+    /// Whether anybody is asked.
+    pub before: KdeBeforeConsequence,
+    /// Why.
+    pub because: Because,
+}
+
+/// What precedes a destructive action.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdeBeforeConsequence {
+    /// This box.
+    Ask(KdeMessageBoxPlan),
+    /// Nothing: the realiser answers `Proceed` and shows nothing.
+    ProceedWithoutAsking,
+}
+
+/// How a declared question is put.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeQuestionPlan {
+    /// The question.
+    pub question: QuestionId,
+    /// The box that asks it.
+    pub message_box: KdeMessageBoxPlan,
+    /// Why its choices are laid out like this.
+    pub because: Because,
+}
+
+/// A `KMessageBox`. Unlike an alert elsewhere, its question is a sentence in
+/// the body, and its title names the matter (0015 "Why").
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeMessageBoxPlan {
+    /// Which icon and sound it comes with.
+    pub kind: KdeMessageBoxKind,
+    /// The window's title.
+    pub title: PlanLabel,
+    /// What it says. Never empty: `KMessageBox` always has a text.
+    pub text: KdeMessageBoxText,
+    /// `Dangerous`: Return does not go ahead.
+    pub dangerous: bool,
+    /// Its buttons: at most a primary, a secondary and one that cancels, which
+    /// is what `KMessageBox` has. The style orders them on screen.
+    pub buttons: Cow<'static, [KdeMessageBoxButton]>,
+}
+
+/// What a message box says.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdeMessageBoxText {
+    /// Sentences.
+    Message(PlanMessage),
+    /// The question's heading, for a question that declares no body.
+    Heading(PlanLabel),
+}
+
+/// The families of `KMessageBox` functions.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdeMessageBoxKind {
+    /// `questionTwoActions` and `questionTwoActionsCancel`.
+    Question,
+    /// `warningContinueCancel`, `warningTwoActions` and
+    /// `warningTwoActionsCancel`.
+    Warning,
+}
+
+/// A button of a message box.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeMessageBoxButton {
+    /// Which of the box's buttons it is.
+    pub position: KdeMessageBoxPosition,
+    /// What pressing it tells the store.
+    pub answer: KdeMessageBoxAnswer,
+    /// Its text and icon.
+    pub gui_item: KdeGuiItem,
+}
+
+/// `KMessageBox::ButtonCode`, as far as it is used.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdeMessageBoxPosition {
+    /// `PrimaryAction`, or `Continue` where there is only one and "Cancel".
+    Primary,
+    /// `SecondaryAction`.
+    Secondary,
+    /// `Cancel`: also Escape, and closing the box.
+    Cancel,
+}
+
+/// What a button means to the store.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdeMessageBoxAnswer {
+    /// `PromptAnswer::Dismissed`.
+    Dismiss,
+    /// `PromptAnswer::Proceed`, to a consequence.
+    Proceed,
+    /// `PromptAnswer::Chose`, to a declared question.
+    Choose(ChoiceId),
+}
+
+/// A `KGuiItem`: what a button says and shows.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdeGuiItem {
+    /// `KStandardGuiItem::del()`.
+    StandardDelete,
+    /// `KStandardGuiItem::cancel()`.
+    StandardCancel,
+    /// One of ours.
+    Custom {
+        /// Its text.
+        label: PlanLabel,
+        /// Its icon.
+        icon: Option<KdeIconName>,
+    },
+}
+
+// ---- jobs and automation ------------------------------------------------------
+
+/// Where the job of one operation shows (0002 D6.3; 0004 D5.4).
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeJobPlan {
+    /// The operation.
+    pub operation: OperationId,
+    /// What it is called while it runs: `KJob::description`'s title.
+    pub activity: PlanLabel,
+    /// Where it shows while a window of its document is open.
+    pub with_window: Cow<'static, [KdeJobSurface]>,
+    /// Where it shows when none is, as when the file manager started it.
+    pub without_window: Cow<'static, [KdeJobSurface]>,
+    /// The job's property `immediateProgressReporting`: skip the tracker's delay
+    /// before it shows anything (0004 D5.4).
+    pub reports_progress_immediately: bool,
+    /// Why there.
+    pub because: Because,
+}
+
+/// The places a KDE app shows a job.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdeJobSurface {
+    /// `KIO::getJobTracker()`: Plasma's notifications, or KDE's own window where
+    /// there is no Plasma.
+    KioJobTracker,
+    /// A `KStatusBarJobTracker` at the bottom of the window, as Ark has beside
+    /// the other.
+    WindowJobTracker,
+}
+
+/// The designed D-Bus interface (0004 D5.5).
+///
+/// Only its names. Its objects, properties and signals, and how a caller gets
+/// hold of a job, wait for the ruling the roadmap wants before M4.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeAutomationPlan {
+    /// The interface.
+    pub interface: Cow<'static, str>,
+    /// The object that serves it, beside KXmlGui's `/<component>/MainWindow_1`.
+    pub object_path: Cow<'static, str>,
+    /// One method per scripted operation.
+    pub methods: Cow<'static, [KdeDbusMethod]>,
+    /// Why it is named so.
+    pub because: Because,
+}
+
+/// A method of the designed interface.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeDbusMethod {
+    /// The operation it performs. Its arguments are the operation's parameters.
+    pub operation: OperationId,
+    /// Its member name. KDE's interfaces begin theirs with a small letter:
+    /// `addSpecimens`.
+    pub member: Cow<'static, str>,
+}

@@ -1,0 +1,786 @@
+//! Windows' plan: frames divided into bands, where each action is placed, the
+//! keys, and the classic menu bar.
+//!
+//! The first group of types is the listing of 0005 D5, copied. The second is
+//! what 0005 "Amendments", 5 adds: nodes for the parts of a scene, for asking,
+//! and for jobs. The idioms are in `docs/research/windows.md` §1.2.
+//!
+//! **Both chromes are plan content** (0005 D5.1). Every frame says what its
+//! WinUI islands hold *and* what its `HMENU` menu bar holds. Which one is drawn is
+//! an option of the process and no input to any rule.
+
+use std::borrow::Cow;
+
+use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId};
+
+use crate::{Because, PlanLabel, PlanMessage};
+
+/// A whole application's interface on Windows.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsPlan {
+    /// Every action offered on Windows, in definition order.
+    pub actions: Cow<'static, [WindowsActionPlan]>,
+    /// One per scene offered here.
+    pub scenes: Cow<'static, [WindowsScenePlan]>,
+    /// How input is gathered, for every action that asks (0002 D10.4, C7).
+    pub gathering: Cow<'static, [WindowsGatheringPlan]>,
+    /// What happens before every destructive action (0002 D10.4, C8).
+    pub consequences: Cow<'static, [WindowsConsequencePlan]>,
+    /// How each declared question is put (0002 D10.4, C12).
+    pub questions: Cow<'static, [WindowsQuestionPlan]>,
+    /// Where each operation that runs as a job shows (0002 D10.4, C11).
+    pub jobs: Cow<'static, [WindowsJobPlan]>,
+    /// What scripts call things (0002 D10.4, C9).
+    pub automation: WindowsAutomationPlan,
+}
+
+/// A run-time fact a node can wait for (0001 D4.2).
+///
+/// Closed. A new run-time fact is a new variant, which every realiser must then
+/// match, or it is a declared observable (0001 D4.3). Which chrome is drawn is
+/// not one: that is a process option (0005 D5.1). Nor is a command bar's
+/// overflow, which WinUI works out from
+/// [`dynamic_overflow_order`](WindowsPlacement::CommandBarPrimary).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub enum WindowsPlanCondition {
+    /// Whatever the frame does.
+    Always,
+    /// While the frame's client area is at least this wide.
+    FrameAtLeast {
+        /// The width in effective pixels, which are independent of the
+        /// monitor's scale.
+        epx: u32,
+    },
+}
+
+// ---- 0005 D5's nouns ----------------------------------------------------------
+
+/// Where one action surfaces on Windows (0005 D5).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub enum WindowsPlacement {
+    /// An `AppBarButton` among a `CommandBar`'s `PrimaryCommands`.
+    CommandBarPrimary {
+        /// Whether its label is shown.
+        label: WindowsLabelPosition,
+        /// `DynamicOverflowOrder`: lower goes into the overflow sooner, and
+        /// equal ones go together. `None` leaves the property unset; how WinUI
+        /// ranks that against a number is not documented
+        /// (<https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.appbarbutton.dynamicoverfloworder>),
+        /// so a rule had better number all of them or none.
+        dynamic_overflow_order: Option<u16>,
+    },
+    /// In the "…" overflow: `SecondaryCommands`.
+    CommandBarSecondary,
+    /// In the icon row of a `CommandBarFlyout`.
+    ContextFlyoutPrimary,
+    /// In the list of a `CommandBarFlyout`.
+    ContextFlyoutSecondary,
+    /// Nowhere but its keys. (It is still in the classic menu bar.)
+    AcceleratorOnly,
+}
+
+/// Whether a command bar button shows its label: `AppBarButton.LabelPosition`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub enum WindowsLabelPosition {
+    /// Where the bar puts labels; see
+    /// [`WindowsCommandBandPlan::labels`].
+    Default,
+    /// Not at all. It is then its tooltip.
+    Collapsed,
+}
+
+/// Where one action is placed, and its keys (0005 D5).
+///
+/// It says on which kinds of surface; the band and flyout plans of a frame say
+/// which frame, and in what order.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsPlacedAction {
+    /// The action. Its wire id is the `AutomationId` of every element it
+    /// becomes (0005 D5.2).
+    pub action: ActionId,
+    /// Everywhere it is.
+    pub placements: Cow<'static, [WindowsPlacement]>,
+    /// Its key tip on a WinUI surface. The classic menu bar has its own, since a
+    /// clash is a matter of one surface.
+    pub access_key: Option<WindowsAccessKey>,
+    /// Its keys, whatever has focus.
+    pub accelerator: Option<WindowsAccelerator>,
+    /// Why there, with those keys.
+    pub because: Because,
+}
+
+/// The letter pressed after Alt: `UIElement.AccessKey`, or what follows the `&`
+/// in an `HMENU` item. In upper case.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsAccessKey(pub char);
+
+/// An entry of the frame's one accelerator table (0005 D5, D6.4).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsAccelerator {
+    /// The keys.
+    pub chord: WindowsKeyChord,
+    /// The chord also means something to a text field (Ctrl+A, Delete, F2, Enter
+    /// …), so the frame's accelerator table stands aside while a text input has
+    /// focus. A rule decides this; the realiser does not classify keys.
+    pub yields_to_text_input: bool,
+}
+
+/// Keys pressed together: an `ACCEL`, with `FVIRTKEY`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsKeyChord {
+    /// `FCONTROL`.
+    pub control: bool,
+    /// `FSHIFT`.
+    pub shift: bool,
+    /// `FALT`.
+    pub alt: bool,
+    /// The key.
+    pub key: WindowsVirtualKey,
+}
+
+/// A virtual-key code
+/// (<https://learn.microsoft.com/windows/win32/inputdev/virtual-key-codes>).
+/// Letters and digits are their upper-case ASCII codes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsVirtualKey(pub u16);
+
+impl WindowsVirtualKey {
+    /// `VK_RETURN`.
+    pub const RETURN: Self = Self(0x0D);
+    /// `VK_DELETE`.
+    pub const DELETE: Self = Self(0x2E);
+    /// `VK_F1`. `VK_F2` to `VK_F24` follow it.
+    pub const F1: Self = Self(0x70);
+    /// `VK_F4`.
+    pub const F4: Self = Self(0x73);
+
+    /// The key of a letter or digit, given in either case.
+    pub const fn character(character: char) -> Self {
+        assert!(character.is_ascii_alphanumeric(), "only letters and digits have their character's code as their virtual-key code");
+        Self(character.to_ascii_uppercase() as u16)
+    }
+}
+
+/// One frame: its bands in order (commands, collection with its columns,
+/// status), and the complete menu bar that classic chrome shows instead of the
+/// island bands (0005 D5).
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsFramePlan {
+    /// Its bands, top to bottom.
+    pub bands: Cow<'static, [WindowsBandPlan]>,
+    /// The `HMENU` menu bar. Complete: every action offered on Windows is in it
+    /// (0005 D5.5). Empty for a frame that has no commands of its own.
+    pub classic_menu_bar: Cow<'static, [WindowsClassicMenu]>,
+    /// Why it is divided like this.
+    pub because: Because,
+}
+
+// ---- actions ------------------------------------------------------------------
+
+/// One action, with the words and glyph it has wherever it appears.
+///
+/// Around 0005's [`WindowsPlacedAction`], which has neither.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsActionPlan {
+    /// Where it is, and its keys.
+    pub placed: WindowsPlacedAction,
+    /// What it is called. Its `access_key` is `None`; the placed action's and
+    /// the classic menu item's are used.
+    pub label: PlanLabel,
+    /// Its glyph, where a control shows one.
+    pub glyph: Option<WindowsGlyph>,
+    /// What invoking it makes the toolkit do.
+    pub effect: WindowsActionEffect,
+    /// Why it is named and drawn like this.
+    pub because: Because,
+}
+
+/// A character of the font Segoe Fluent Icons: `FontIcon.Glyph`
+/// (<https://learn.microsoft.com/windows/apps/design/style/segoe-fluent-icons-font>).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsGlyph(pub char);
+
+/// What the realiser does when an action is invoked, *besides* dispatching
+/// `Intent::ActionInvoked`.
+///
+/// It is here because which of these an action is follows from its standard
+/// role, a hint that a realiser may not see (0001 D4.4). **No ruling says how an
+/// action that `Presents` or is `RoleDefined` reaches the toolkit.** This
+/// enumeration is the plan's half of an answer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub enum WindowsActionEffect {
+    /// Nothing: the store does it, and shows it by what changes.
+    StoreOnly,
+    /// Shows the About frame, from the app's declared identity (0005 D6.3).
+    ShowAbout,
+    /// Shows the Settings frame (0005 D6.3).
+    ShowSettings,
+    /// Shows the frame of another scene.
+    ShowFrame(SceneId),
+    /// Closes the frame it was invoked in.
+    CloseFrame,
+    /// Quits, after the store agrees.
+    Quit,
+    /// Offers the documents opened lately.
+    OfferRecentDocuments,
+    /// Puts the cursor in the search box that realises this part.
+    FocusSearchBox(PartId),
+}
+
+// ---- frames and bands ---------------------------------------------------------
+
+/// The frame of one scene, and what each of the scene's parts became.
+///
+/// Around 0005's [`WindowsFramePlan`], which does not say whose it is.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsScenePlan {
+    /// Which scene it shows.
+    pub scene: SceneId,
+    /// What its caption says.
+    pub caption: WindowsCaption,
+    /// Its client width when nothing is remembered, in effective pixels.
+    pub default_width: u32,
+    /// Its client height when nothing is remembered.
+    pub default_height: u32,
+    /// The frame.
+    pub frame: WindowsFramePlan,
+    /// Every part of the scene, realised or not (0002 D5.4).
+    pub parts: Cow<'static, [WindowsPartPlan]>,
+    /// Why it is a frame of this size.
+    pub because: Because,
+}
+
+/// What a frame's caption says. The system draws it (0005 D3).
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub enum WindowsCaption {
+    /// "`<document>` - `<app>`", and the app's name while no document is open.
+    DocumentAndApplication,
+    /// Always this.
+    Fixed(PlanLabel),
+}
+
+/// One horizontal rectangle of a frame's client area (0005 D3).
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub enum WindowsBandPlan {
+    /// An island as high as its content: the command bar and what stands under
+    /// it. Classic chrome leaves it out.
+    Commands(WindowsCommandBandPlan),
+    /// The list-view, which takes the height that is left.
+    Collection(WindowsCollectionBandPlan),
+    /// An island that takes the height that is left, for a frame without a
+    /// collection. It holds the frame's parts, in order.
+    WholeClient,
+    /// An island at the bottom: how many items there are and are selected, and
+    /// running jobs.
+    Status,
+}
+
+/// The command island: a `CommandBar`, and beside or under it the parts that say
+/// they are there.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsCommandBandPlan {
+    /// `DefaultLabelPosition` of the bar.
+    pub labels: WindowsCommandBarLabels,
+    /// `PrimaryCommands`, in order. Each is placed
+    /// [`CommandBarPrimary`](WindowsPlacement::CommandBarPrimary).
+    pub primary: Cow<'static, [WindowsCommandBarItem]>,
+    /// `SecondaryCommands`, in order. Each is placed
+    /// [`CommandBarSecondary`](WindowsPlacement::CommandBarSecondary).
+    pub secondary: Cow<'static, [WindowsCommandBarItem]>,
+}
+
+/// `CommandBarDefaultLabelPosition`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub enum WindowsCommandBarLabels {
+    /// `Right`: beside the glyph, always, as in File Explorer.
+    Right,
+    /// `Bottom`: under the glyph, while the bar is open.
+    Bottom,
+    /// `Collapsed`: never.
+    Collapsed,
+}
+
+/// One command of a command bar or flyout.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub enum WindowsCommandBarItem {
+    /// An `AppBarButton`. One that cannot be invoked stays, disabled.
+    Action(ActionId),
+    /// An `AppBarSeparator`.
+    Separator,
+}
+
+/// The list-view of a collection (0005 D4).
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsCollectionBandPlan {
+    /// Which part this realises.
+    pub part: PartId,
+    /// What it lists.
+    pub collection: CollectionId,
+    /// How much of it at a time.
+    pub shows: WindowsCollectionExtent,
+    /// Its columns, in order.
+    pub columns: Cow<'static, [WindowsColumnPlan]>,
+    /// What `LVN_ITEMACTIVATE` invokes: a double click, or Enter.
+    pub activation: ActionId,
+    /// The menu of a right click, the Menu key and Shift+F10.
+    pub context_flyout: Option<WindowsContextFlyoutPlan>,
+}
+
+/// How much of a collection a list shows at once. The control has no tree
+/// (0005 D4).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub enum WindowsCollectionExtent {
+    /// All of it: it has no hierarchy.
+    Whole,
+    /// The entries of one folder, as in File Explorer.
+    OneFolder,
+}
+
+/// A column of the list-view. Its value type, alignment and way of sorting are
+/// the declared column's.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsColumnPlan {
+    /// The column.
+    pub column: ColumnId,
+    /// Its header.
+    pub title: PlanLabel,
+    /// `LVCOLUMN.cx` until the user changes it, in effective pixels.
+    pub width: u32,
+    /// Whether its cells begin with the row's icon. Only the first can.
+    pub shows_icon: bool,
+    /// Whether it is there until the user says otherwise. One that is not is
+    /// offered in the header's context menu.
+    pub initially_visible: bool,
+    /// Why it stands here, like this.
+    pub because: Because,
+}
+
+/// A `CommandBarFlyout`, which is what a Windows 11 context menu is
+/// (`docs/research/windows.md` §1.2). Classic chrome shows the same commands in
+/// one `TrackPopupMenu` list, primary ones first.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsContextFlyoutPlan {
+    /// Its icon row.
+    pub primary: Cow<'static, [WindowsCommandBarItem]>,
+    /// Its list.
+    pub secondary: Cow<'static, [WindowsCommandBarItem]>,
+    /// Why it is divided like this.
+    pub because: Because,
+}
+
+/// A top-level menu of the classic menu bar.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsClassicMenu {
+    /// Its title. Its `access_key` is what follows the `&`.
+    pub title: PlanLabel,
+    /// Its items, in order.
+    pub items: Cow<'static, [WindowsClassicMenuItem]>,
+    /// Why there is such a menu.
+    pub because: Because,
+}
+
+/// An item of a classic menu.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub enum WindowsClassicMenuItem {
+    /// `MF_STRING`. Its text and keys are the action's. Greyed while it cannot
+    /// be chosen.
+    Action {
+        /// The action.
+        action: ActionId,
+        /// Its letter within this menu.
+        access_key: Option<WindowsAccessKey>,
+    },
+    /// `MF_SEPARATOR`.
+    Separator,
+}
+
+// ---- the parts of a scene -----------------------------------------------------
+
+/// What became of one part of a scene (0002 D5.4: silence is not allowed).
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsPartPlan {
+    /// The part.
+    pub part: PartId,
+    /// What it is here.
+    pub realised_as: WindowsPartRealisation,
+    /// Why.
+    pub because: Because,
+}
+
+/// The things a part can be on Windows. Each says where in the frame it goes, so
+/// that no layout is left to the realiser.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub enum WindowsPartRealisation {
+    /// The frame's [`Collection`](WindowsBandPlan::Collection) band, which says
+    /// the rest.
+    CollectionBand,
+    /// A `BreadcrumbBar` in the command band, under the command bar.
+    BreadcrumbBar,
+    /// An `AutoSuggestBox` in the command band, at the end of the breadcrumb's
+    /// line, as in File Explorer.
+    SearchBox {
+        /// Its `PlaceholderText`.
+        placeholder: PlanLabel,
+    },
+    /// Rows of facts in an island at the right of the collection band, as File
+    /// Explorer's details pane.
+    DetailsPane {
+        /// When there is room for it.
+        shown_when: WindowsPlanCondition,
+    },
+    /// Rows of facts, a label and a value in a `Grid`, in the
+    /// [`WholeClient`](WindowsBandPlan::WholeClient) band.
+    FactRows,
+    /// A glyph, a heading, a text and a button, centred in an island that covers
+    /// the collection band.
+    Placeholder(WindowsPlaceholderPlan),
+    /// An `InfoBar` at the bottom of the command band.
+    InfoBar(WindowsInfoBarPlan),
+    /// The surface the binary registered for this part, at the bottom of the
+    /// details pane (0002 D5.5). Its `because` is [`Because::Authored`].
+    HandWritten,
+    /// Nothing, for the reason given.
+    NotRealisedHere,
+}
+
+/// What stands in for content when there is none.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsPlaceholderPlan {
+    /// The declared observable that puts it there.
+    pub shown_when: ObservableId,
+    /// Its glyph.
+    pub glyph: WindowsGlyph,
+    /// Its heading.
+    pub heading: PlanLabel,
+    /// The text under it.
+    pub explanation: Option<PlanMessage>,
+    /// What its button invokes, and whose label it has.
+    pub button: Option<WindowsPlaceholderButton>,
+}
+
+/// The button of a placeholder.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsPlaceholderButton {
+    /// What it invokes.
+    pub action: ActionId,
+    /// Whether it has the `AccentButtonStyle`.
+    pub accent: bool,
+}
+
+/// An `InfoBar`: a lasting condition.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsInfoBarPlan {
+    /// The declared observable that opens it.
+    pub shown_when: ObservableId,
+    /// Its `Severity`.
+    pub severity: WindowsInfoBarSeverity,
+    /// Its `Message`.
+    pub message: PlanMessage,
+    /// `IsClosable`.
+    pub closable: bool,
+    /// What its `ActionButton` invokes, and whose label it has.
+    pub button: Option<ActionId>,
+}
+
+/// `InfoBarSeverity`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub enum WindowsInfoBarSeverity {
+    /// `Informational`.
+    Informational,
+    /// `Warning`.
+    Warning,
+    /// `Error`.
+    Error,
+}
+
+// ---- asking -------------------------------------------------------------------
+
+/// How the parameters an action binds `Ask` are gathered (0002 D7.2).
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsGatheringPlan {
+    /// The action that asks.
+    pub action: ActionId,
+    /// What is shown, one after the other. Leaving any of them without an answer
+    /// dismisses the whole prompt.
+    pub steps: Cow<'static, [WindowsGatheringStep]>,
+    /// Why like this.
+    pub because: Because,
+}
+
+/// One thing shown while gathering.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub enum WindowsGatheringStep {
+    /// The common item dialog (0005 D6.5).
+    FileDialog(WindowsFileDialogPlan),
+    /// A prompt frame with rows (0005 D6.2).
+    Form(WindowsFormPlan),
+}
+
+/// An `IFileOpenDialog` or `IFileSaveDialog`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsFileDialogPlan {
+    /// The parameter it answers.
+    pub param: ParamId,
+    /// Which dialog, with which options.
+    pub mode: WindowsFileDialogMode,
+    /// Which files it lists.
+    pub offers: WindowsFileTypes,
+    /// `SetTitle`.
+    pub title: PlanLabel,
+    /// `SetOkButtonLabel`: a verb.
+    pub accept_label: PlanLabel,
+    /// What becomes of a folder the store proposes.
+    pub initial_folder: WindowsInitialFolder,
+}
+
+/// Which files a dialog lists: `SetFileTypes`.
+///
+/// Stated because the definition cannot: a parameter that takes files does not
+/// say which ("Open" wants documents, "Add" wants anything). Its content types
+/// are the declared kind's.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub enum WindowsFileTypes {
+    /// "All files" alone. When picking a folder, nothing is set.
+    Anything,
+    /// These kinds of document in one entry, then "All files".
+    Documents(Cow<'static, [DocumentKindId]>),
+}
+
+/// Which common item dialog, and its `FILEOPENDIALOGOPTIONS`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub enum WindowsFileDialogMode {
+    /// `IFileOpenDialog`.
+    Open,
+    /// `IFileOpenDialog` with `FOS_ALLOWMULTISELECT`.
+    OpenMultiple,
+    /// `IFileOpenDialog` with `FOS_PICKFOLDERS`.
+    PickFolder,
+    /// `IFileSaveDialog`.
+    Save,
+}
+
+/// How a proposed folder is applied (0005 A12).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub enum WindowsInitialFolder {
+    /// `SetDefaultFolder`: only until the user has been somewhere with this
+    /// dialog. What Microsoft advises.
+    Suggested,
+    /// `SetFolder`: always, whatever the user did last. For when the proposal
+    /// belongs to this very document.
+    Imposed,
+}
+
+/// The content of a prompt frame that gathers.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsFormPlan {
+    /// Its heading.
+    pub heading: PlanLabel,
+    /// Its rows, in order.
+    pub rows: Cow<'static, [WindowsFormRow]>,
+    /// The button that goes ahead: a verb, accented, and what Enter presses.
+    pub accept_label: PlanLabel,
+    /// The button that does nothing, and what Escape presses.
+    pub cancel_label: PlanLabel,
+}
+
+/// One parameter, asked in a row.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsFormRow {
+    /// The parameter.
+    pub param: ParamId,
+    /// Its header.
+    pub label: PlanLabel,
+    /// The control.
+    pub control: WindowsFormControl,
+}
+
+/// WinUI's controls for entering a value.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub enum WindowsFormControl {
+    /// `TextBox`: text.
+    TextBox,
+    /// `PasswordBox`: a secret.
+    PasswordBox,
+    /// `CheckBox`: yes or no.
+    CheckBox,
+    /// `ComboBox`: one of a few.
+    ComboBox,
+    /// `NumberBox`: a number.
+    NumberBox,
+}
+
+/// What happens when a person invokes a destructive action (0002 D7.2).
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsConsequencePlan {
+    /// The action.
+    pub action: ActionId,
+    /// Whether anybody is asked.
+    pub before: WindowsBeforeConsequence,
+    /// Why.
+    pub because: Because,
+}
+
+/// What precedes a destructive action.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub enum WindowsBeforeConsequence {
+    /// This prompt.
+    Ask(WindowsPromptPlan),
+    /// Nothing: the realiser answers `Proceed` and shows nothing.
+    ProceedWithoutAsking,
+}
+
+/// How a declared question is put.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsQuestionPlan {
+    /// The question.
+    pub question: QuestionId,
+    /// The prompt that asks it.
+    pub prompt: WindowsPromptPlan,
+    /// Why its choices are laid out like this.
+    pub because: Because,
+}
+
+/// The content of a prompt frame that asks: a frame owned by the document's, one
+/// island, stock controls. Neither a `ContentDialog` nor a `TaskDialog`
+/// (0005 D6.2).
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsPromptPlan {
+    /// Its heading.
+    pub heading: PlanLabel,
+    /// Its text.
+    pub body: Option<PlanMessage>,
+    /// Its buttons, left to right, at the bottom right.
+    pub buttons: Cow<'static, [WindowsPromptButton]>,
+}
+
+/// A button of a prompt.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsPromptButton {
+    /// What pressing it tells the store.
+    pub answer: WindowsPromptAnswer,
+    /// Its label.
+    pub label: PlanLabel,
+    /// Whether it is accented and Enter presses it. At most one, and never a
+    /// destructive one (0001 D3.6).
+    pub is_default: bool,
+    /// Whether Escape, and closing the frame, press it. Exactly one.
+    pub is_cancel: bool,
+}
+
+/// What a button means to the store.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub enum WindowsPromptAnswer {
+    /// `PromptAnswer::Dismissed`.
+    Dismiss,
+    /// `PromptAnswer::Proceed`, to a consequence.
+    Proceed,
+    /// `PromptAnswer::Chose`, to a declared question.
+    Choose(ChoiceId),
+}
+
+// ---- jobs and automation ------------------------------------------------------
+
+/// Where the job of one operation shows (0002 D6.3).
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsJobPlan {
+    /// The operation.
+    pub operation: OperationId,
+    /// What it is called while it runs: "Extracting".
+    pub activity: PlanLabel,
+    /// Where it shows while a frame of its document is open.
+    pub with_frame: Cow<'static, [WindowsJobSurface]>,
+    /// Where it shows when none is, as when Explorer started it.
+    pub without_frame: Cow<'static, [WindowsJobSurface]>,
+    /// Why there.
+    pub because: Because,
+}
+
+/// The places a Windows app shows a job (0005 D6.6).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub enum WindowsJobSurface {
+    /// `ITaskbarList3` on the frame's taskbar button.
+    TaskbarProgress,
+    /// A `ProgressBar` with a cancel button in the
+    /// [`Status`](WindowsBandPlan::Status) band.
+    StatusBand,
+    /// A small frame of its own, as Explorer's for copying.
+    ProgressFrame,
+    /// An `AppNotification`, with a progress bar while it runs.
+    AppNotification,
+}
+
+/// The COM automation server's names (0005 D9).
+///
+/// Verbs only. Its objects and their properties wait, with the D-Bus
+/// interfaces', for the ruling the roadmap wants before M4.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsAutomationPlan {
+    /// What a script passes to `CreateObject`: `Herbarium.Application`.
+    pub prog_id: Cow<'static, str>,
+    /// One method per scripted operation.
+    pub methods: Cow<'static, [WindowsDispatchMethod]>,
+    /// Why it is named so.
+    pub because: Because,
+}
+
+/// A method of the `IDispatch` object.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsDispatchMethod {
+    /// The operation it performs. Its arguments are the operation's parameters.
+    pub operation: OperationId,
+    /// Its name: `AddSpecimens`.
+    pub name: Cow<'static, str>,
+    /// Its DISPID. Compiled into early-bound callers, so it must not change once
+    /// released.
+    pub dispid: i32,
+}

@@ -1,0 +1,489 @@
+// The herbarium on Windows. See `mod.rs`.
+{
+    use diogenes_plan::windows::*;
+
+    const COMMAND_BAR: &str = "https://learn.microsoft.com/windows/apps/develop/ui/controls/command-bar";
+    const FLYOUT: &str = "https://learn.microsoft.com/windows/apps/develop/ui/controls/command-bar-flyout";
+    const IDIOMS: &str = "docs/research/windows.md §1.2";
+    const FRONTEND: &str = "docs/decisions/0005-windows-frontend.md D5";
+
+    const SECONDARY: WindowsPlacement = WindowsPlacement::CommandBarSecondary;
+    const FLYOUT_LIST: WindowsPlacement = WindowsPlacement::ContextFlyoutSecondary;
+
+    helper! {
+        fn with_control(key: char, yields_to_text_input: bool) -> Option<WindowsAccelerator> {
+            Some(WindowsAccelerator {
+                chord: WindowsKeyChord { control: true, shift: false, alt: false, key: WindowsVirtualKey::character(key) },
+                yields_to_text_input,
+            })
+        }
+    }
+    helper! {
+        fn placed(
+            action: HerbariumAction,
+            placements: Cow<'static, [WindowsPlacement]>,
+            access_key: Option<WindowsAccessKey>,
+            accelerator: Option<WindowsAccelerator>,
+        ) -> WindowsPlacedAction {
+            WindowsPlacedAction {
+                action: action.id(),
+                placements,
+                access_key,
+                accelerator,
+                because: rule("windows.placement.by-prominence", COMMAND_BAR),
+            }
+        }
+    }
+    helper! {
+        fn action(placed: WindowsPlacedAction, label: PlanLabel, glyph: Option<char>, effect: WindowsActionEffect) -> WindowsActionPlan {
+            WindowsActionPlan {
+                placed,
+                label,
+                glyph: match glyph {
+                    Some(glyph) => Some(WindowsGlyph(glyph)),
+                    None => None,
+                },
+                effect,
+                because: rule("windows.action.role-else-named", IDIOMS),
+            }
+        }
+    }
+    helper! {
+        fn item(action: HerbariumAction, access_key: char) -> WindowsClassicMenuItem {
+            WindowsClassicMenuItem::Action { action: action.id(), access_key: Some(WindowsAccessKey(access_key)) }
+        }
+    }
+    helper! {
+        fn column(column: ColumnId, key: &'static str, width: u32, shows_icon: bool, initially_visible: bool) -> WindowsColumnPlan {
+            WindowsColumnPlan {
+                column,
+                title: sentence(key),
+                width,
+                shows_icon,
+                initially_visible,
+                because: rule("windows.column.by-value-type", IDIOMS),
+            }
+        }
+    }
+    helper! {
+        fn job(operation: HerbariumOperation, activity: &'static str) -> WindowsJobPlan {
+            WindowsJobPlan {
+                operation: operation.id(),
+                activity: sentence(activity),
+                with_frame: list![WindowsJobSurface::StatusBand, WindowsJobSurface::TaskbarProgress],
+                without_frame: list![WindowsJobSurface::ProgressFrame, WindowsJobSurface::AppNotification],
+                because: rule("windows.job.status-else-progress-frame", "docs/decisions/0005-windows-frontend.md D6.6"),
+            }
+        }
+    }
+
+    WindowsPlan {
+        actions: list![
+            action(
+                placed(
+                    HerbariumAction::Open,
+                    list![WindowsPlacement::CommandBarPrimary {
+                        label: WindowsLabelPosition::Default,
+                        dynamic_overflow_order: Some(3),
+                    }],
+                    Some(WindowsAccessKey('O')),
+                    with_control('o', false)
+                ),
+                words("Open"),
+                Some('\u{E8E5}'),
+                WindowsActionEffect::StoreOnly
+            ),
+            action(
+                placed(HerbariumAction::OpenRecent, list![SECONDARY], None, None),
+                words("Open recent"),
+                None,
+                WindowsActionEffect::OfferRecentDocuments
+            ),
+            action(
+                placed(
+                    HerbariumAction::Close,
+                    list![WindowsPlacement::AcceleratorOnly],
+                    None,
+                    with_control('w', false)
+                ),
+                words("Close"),
+                None,
+                WindowsActionEffect::CloseFrame
+            ),
+            action(
+                placed(HerbariumAction::Quit, list![WindowsPlacement::AcceleratorOnly], None, with_control('q', false)),
+                words("Exit"),
+                None,
+                WindowsActionEffect::Quit
+            ),
+            action(placed(HerbariumAction::About, list![SECONDARY], None, None), words("About Herbarium"), None, WindowsActionEffect::ShowAbout),
+            action(
+                placed(HerbariumAction::Preferences, list![SECONDARY], None, None),
+                words("Settings"),
+                Some('\u{E713}'),
+                WindowsActionEffect::ShowSettings
+            ),
+            action(
+                placed(
+                    HerbariumAction::AddSpecimens,
+                    list![WindowsPlacement::CommandBarPrimary {
+                        label: WindowsLabelPosition::Default,
+                        dynamic_overflow_order: Some(2),
+                    }],
+                    Some(WindowsAccessKey('A')),
+                    Some(WindowsAccelerator {
+                        chord: WindowsKeyChord { control: true, shift: true, alt: false, key: WindowsVirtualKey::character('a') },
+                        yields_to_text_input: false,
+                    })
+                ),
+                sentence("add-specimens"),
+                Some('\u{E710}'),
+                WindowsActionEffect::StoreOnly
+            ),
+            action(
+                placed(
+                    HerbariumAction::ExportTo,
+                    list![
+                        WindowsPlacement::CommandBarPrimary {
+                            label: WindowsLabelPosition::Collapsed,
+                            dynamic_overflow_order: Some(1),
+                        },
+                        FLYOUT_LIST,
+                    ],
+                    Some(WindowsAccessKey('X')),
+                    None
+                ),
+                sentence("export-to"),
+                Some('\u{EDE1}'),
+                WindowsActionEffect::StoreOnly
+            ),
+            action(placed(HerbariumAction::ExportHere, list![FLYOUT_LIST], None, None), sentence("export-here"), None, WindowsActionEffect::StoreOnly),
+            action(
+                placed(HerbariumAction::ViewSpecimen, list![FLYOUT_LIST], None, None),
+                sentence("view-specimen"),
+                Some('\u{E890}'),
+                WindowsActionEffect::StoreOnly
+            ),
+            action(
+                placed(
+                    HerbariumAction::Discard,
+                    list![WindowsPlacement::ContextFlyoutPrimary],
+                    None,
+                    Some(WindowsAccelerator {
+                        chord: WindowsKeyChord { control: false, shift: false, alt: false, key: WindowsVirtualKey::DELETE },
+                        yields_to_text_input: true,
+                    })
+                ),
+                words("Delete"),
+                Some('\u{E74D}'),
+                WindowsActionEffect::StoreOnly
+            ),
+            action(placed(HerbariumAction::Unlock, list![SECONDARY], None, None), sentence("unlock"), Some('\u{E785}'), WindowsActionEffect::StoreOnly),
+            action(
+                placed(
+                    HerbariumAction::Properties,
+                    list![SECONDARY],
+                    None,
+                    Some(WindowsAccelerator {
+                        chord: WindowsKeyChord { control: false, shift: false, alt: true, key: WindowsVirtualKey::RETURN },
+                        yields_to_text_input: false,
+                    })
+                ),
+                words("Properties"),
+                None,
+                WindowsActionEffect::ShowFrame(SCENE_PROPERTIES)
+            ),
+            action(
+                placed(HerbariumAction::Find, list![WindowsPlacement::AcceleratorOnly], None, with_control('f', false)),
+                words("Find"),
+                Some('\u{E721}'),
+                WindowsActionEffect::FocusSearchBox(PART_FILTER)
+            ),
+            action(placed(HerbariumAction::ShowDetails, list![SECONDARY], None, None), sentence("show-details"), None, WindowsActionEffect::StoreOnly),
+        ],
+        scenes: list![
+            WindowsScenePlan {
+                scene: SCENE_BROWSER,
+                caption: WindowsCaption::DocumentAndApplication,
+                default_width: 960,
+                default_height: 600,
+                frame: WindowsFramePlan {
+                    bands: list![
+                        WindowsBandPlan::Commands(WindowsCommandBandPlan {
+                            labels: WindowsCommandBarLabels::Right,
+                            primary: list![
+                                WindowsCommandBarItem::Action(HerbariumAction::Open.id()),
+                                WindowsCommandBarItem::Separator,
+                                WindowsCommandBarItem::Action(HerbariumAction::AddSpecimens.id()),
+                                WindowsCommandBarItem::Action(HerbariumAction::ExportTo.id()),
+                            ],
+                            secondary: list![
+                                WindowsCommandBarItem::Action(HerbariumAction::OpenRecent.id()),
+                                WindowsCommandBarItem::Separator,
+                                WindowsCommandBarItem::Action(HerbariumAction::Unlock.id()),
+                                WindowsCommandBarItem::Action(HerbariumAction::ShowDetails.id()),
+                                WindowsCommandBarItem::Action(HerbariumAction::Properties.id()),
+                                WindowsCommandBarItem::Separator,
+                                WindowsCommandBarItem::Action(HerbariumAction::Preferences.id()),
+                                WindowsCommandBarItem::Action(HerbariumAction::About.id()),
+                            ],
+                        }),
+                        WindowsBandPlan::Collection(WindowsCollectionBandPlan {
+                            part: PART_SPECIMENS,
+                            collection: SPECIMENS,
+                            shows: WindowsCollectionExtent::OneFolder,
+                            columns: list![
+                                column(COLUMN_NAME, "name", 340, true, true),
+                                column(COLUMN_SCAN_SIZE, "scan-size", 100, false, true),
+                                column(COLUMN_COLLECTED, "collected", 150, false, true),
+                                column(COLUMN_KIND, "kind", 140, false, false),
+                            ],
+                            activation: HerbariumAction::ViewSpecimen.id(),
+                            context_flyout: Some(WindowsContextFlyoutPlan {
+                                primary: list![WindowsCommandBarItem::Action(HerbariumAction::Discard.id())],
+                                secondary: list![
+                                    WindowsCommandBarItem::Action(HerbariumAction::ViewSpecimen.id()),
+                                    WindowsCommandBarItem::Separator,
+                                    WindowsCommandBarItem::Action(HerbariumAction::ExportTo.id()),
+                                    WindowsCommandBarItem::Action(HerbariumAction::ExportHere.id()),
+                                ],
+                                because: rule("windows.flyout.selection-actions", FLYOUT),
+                            }),
+                        }),
+                        WindowsBandPlan::Status,
+                    ],
+                    classic_menu_bar: list![
+                        WindowsClassicMenu {
+                            title: words("File").with_access_key('F'),
+                            items: list![
+                                item(HerbariumAction::Open, 'O'),
+                                item(HerbariumAction::OpenRecent, 'R'),
+                                WindowsClassicMenuItem::Separator,
+                                item(HerbariumAction::Preferences, 'S'),
+                                WindowsClassicMenuItem::Separator,
+                                item(HerbariumAction::Close, 'C'),
+                                item(HerbariumAction::Quit, 'X'),
+                            ],
+                            because: rule("windows.classic-menu.by-group", FRONTEND),
+                        },
+                        WindowsClassicMenu {
+                            title: words("Edit").with_access_key('E'),
+                            items: list![item(HerbariumAction::Find, 'F'), item(HerbariumAction::Discard, 'D')],
+                            because: rule("windows.classic-menu.by-group", FRONTEND),
+                        },
+                        WindowsClassicMenu {
+                            title: words("View").with_access_key('V'),
+                            items: list![item(HerbariumAction::ShowDetails, 'D')],
+                            because: rule("windows.classic-menu.by-group", FRONTEND),
+                        },
+                        WindowsClassicMenu {
+                            title: title("herbarium").with_access_key('H'),
+                            items: list![
+                                item(HerbariumAction::AddSpecimens, 'A'),
+                                item(HerbariumAction::Unlock, 'U'),
+                                item(HerbariumAction::Properties, 'R'),
+                            ],
+                            because: rule("windows.classic-menu.by-group", FRONTEND),
+                        },
+                        WindowsClassicMenu {
+                            title: title("specimen").with_access_key('S'),
+                            items: list![
+                                item(HerbariumAction::ViewSpecimen, 'V'),
+                                item(HerbariumAction::ExportTo, 'X'),
+                                item(HerbariumAction::ExportHere, 'H'),
+                            ],
+                            because: rule("windows.classic-menu.by-group", FRONTEND),
+                        },
+                        WindowsClassicMenu {
+                            title: words("Help").with_access_key('L'),
+                            items: list![item(HerbariumAction::About, 'A')],
+                            because: rule("windows.classic-menu.by-group", FRONTEND),
+                        },
+                    ],
+                    because: rule("windows.frame.browser", "docs/decisions/0005-windows-frontend.md D1"),
+                },
+                parts: list![
+                    WindowsPartPlan {
+                        part: PART_SPECIMENS,
+                        realised_as: WindowsPartRealisation::CollectionBand,
+                        because: rule("windows.part.collection", "docs/decisions/0005-windows-frontend.md D4"),
+                    },
+                    WindowsPartPlan {
+                        part: PART_LOCATION,
+                        realised_as: WindowsPartRealisation::BreadcrumbBar,
+                        because: rule("windows.part.location", "docs/decisions/0005-windows-frontend.md D1"),
+                    },
+                    WindowsPartPlan {
+                        part: PART_FILTER,
+                        realised_as: WindowsPartRealisation::SearchBox { placeholder: words("Search") },
+                        because: rule("windows.part.filter", IDIOMS),
+                    },
+                    WindowsPartPlan {
+                        part: PART_DETAILS,
+                        realised_as: WindowsPartRealisation::DetailsPane { shown_when: WindowsPlanCondition::FrameAtLeast { epx: 800 } },
+                        because: rule("windows.part.detail-in-browser", IDIOMS),
+                    },
+                    WindowsPartPlan {
+                        part: PART_NOTHING_OPEN,
+                        realised_as: WindowsPartRealisation::Placeholder(WindowsPlaceholderPlan {
+                            shown_when: NOTHING_OPEN.id(),
+                            glyph: WindowsGlyph('\u{E7B8}'),
+                            heading: sentence("nothing-open"),
+                            explanation: Some(told("nothing-open", true)),
+                            button: Some(WindowsPlaceholderButton { action: HerbariumAction::Open.id(), accent: true }),
+                        }),
+                        because: rule("windows.part.placeholder", IDIOMS),
+                    },
+                    WindowsPartPlan {
+                        part: PART_LOCKED,
+                        realised_as: WindowsPartRealisation::InfoBar(WindowsInfoBarPlan {
+                            shown_when: LOCKED.id(),
+                            severity: WindowsInfoBarSeverity::Informational,
+                            message: told("herbarium-is-locked", true),
+                            closable: false,
+                            button: Some(HerbariumAction::Unlock.id()),
+                        }),
+                        because: rule("windows.part.notice", IDIOMS),
+                    },
+                ],
+                because: rule("windows.frame.browser", "docs/decisions/0005-windows-frontend.md D1"),
+            },
+            WindowsScenePlan {
+                scene: SCENE_PROPERTIES,
+                caption: WindowsCaption::Fixed(words("Properties")),
+                default_width: 400,
+                default_height: 480,
+                frame: WindowsFramePlan {
+                    bands: list![WindowsBandPlan::WholeClient],
+                    classic_menu_bar: list![],
+                    because: rule("windows.frame.fact-sheet", "docs/decisions/0005-windows-frontend.md D6.3"),
+                },
+                parts: list![WindowsPartPlan {
+                    part: PART_PROPERTIES,
+                    realised_as: WindowsPartRealisation::FactRows,
+                    because: rule("windows.part.detail-in-fact-sheet", IDIOMS),
+                }],
+                because: rule("windows.frame.fact-sheet", "docs/decisions/0005-windows-frontend.md D6.3"),
+            },
+        ],
+        gathering: list![
+            WindowsGatheringPlan {
+                action: HerbariumAction::Open.id(),
+                steps: list![WindowsGatheringStep::FileDialog(WindowsFileDialogPlan {
+                    param: PARAM_FILE,
+                    mode: WindowsFileDialogMode::Open,
+                    offers: WindowsFileTypes::Documents(list![HERBARIUM]),
+                    title: words("Open"),
+                    accept_label: words("Open"),
+                    initial_folder: WindowsInitialFolder::Suggested,
+                })],
+                because: rule("windows.gather.files", "docs/decisions/0005-windows-frontend.md D6.5"),
+            },
+            WindowsGatheringPlan {
+                action: HerbariumAction::AddSpecimens.id(),
+                steps: list![WindowsGatheringStep::FileDialog(WindowsFileDialogPlan {
+                    param: PARAM_SOURCES,
+                    mode: WindowsFileDialogMode::OpenMultiple,
+                    offers: WindowsFileTypes::Anything,
+                    title: sentence("add-specimens"),
+                    accept_label: words("Add"),
+                    initial_folder: WindowsInitialFolder::Suggested,
+                })],
+                because: rule("windows.gather.files", "docs/decisions/0005-windows-frontend.md D6.5"),
+            },
+            WindowsGatheringPlan {
+                action: HerbariumAction::ExportTo.id(),
+                steps: list![WindowsGatheringStep::FileDialog(WindowsFileDialogPlan {
+                    param: PARAM_DESTINATION,
+                    mode: WindowsFileDialogMode::PickFolder,
+                    offers: WindowsFileTypes::Anything,
+                    title: sentence("export-to"),
+                    accept_label: words("Select folder"),
+                    initial_folder: WindowsInitialFolder::Imposed,
+                })],
+                because: rule("windows.gather.files", "docs/decisions/0005-windows-frontend.md D6.5"),
+            },
+            WindowsGatheringPlan {
+                action: HerbariumAction::Unlock.id(),
+                steps: list![WindowsGatheringStep::Form(WindowsFormPlan {
+                    heading: sentence("unlock"),
+                    rows: list![WindowsFormRow {
+                        param: PARAM_PASSWORD,
+                        label: sentence("password"),
+                        control: WindowsFormControl::PasswordBox,
+                    }],
+                    accept_label: sentence("unlock"),
+                    cancel_label: words("Cancel"),
+                })],
+                because: rule("windows.gather.form", "docs/decisions/0005-windows-frontend.md D6.2"),
+            },
+        ],
+        consequences: list![WindowsConsequencePlan {
+            action: HerbariumAction::Discard.id(),
+            before: WindowsBeforeConsequence::Ask(WindowsPromptPlan {
+                heading: words("Permanently delete these specimens?"),
+                body: Some(platform_says("They can't be recovered.")),
+                buttons: list![
+                    WindowsPromptButton {
+                        answer: WindowsPromptAnswer::Proceed,
+                        label: words("Delete"),
+                        is_default: false,
+                        is_cancel: false,
+                    },
+                    WindowsPromptButton {
+                        answer: WindowsPromptAnswer::Dismiss,
+                        label: words("Cancel"),
+                        is_default: true,
+                        is_cancel: true,
+                    },
+                ],
+            }),
+            because: rule("windows.consequence.ask-if-irreversible", "https://learn.microsoft.com/windows/apps/develop/ui/controls/dialogs-and-flyouts/dialogs"),
+        }],
+        questions: list![WindowsQuestionPlan {
+            question: HerbariumQuestion::UnknownSpecies.id(),
+            prompt: WindowsPromptPlan {
+                heading: sentence("keep-unknown-species"),
+                body: Some(told("unknown-species", true)),
+                buttons: list![
+                    WindowsPromptButton {
+                        answer: WindowsPromptAnswer::Choose(HerbariumChoice::KeepAsUnknown.id()),
+                        label: sentence("keep-as-unknown").with_access_key('K'),
+                        is_default: true,
+                        is_cancel: false,
+                    },
+                    WindowsPromptButton {
+                        answer: WindowsPromptAnswer::Choose(HerbariumChoice::DropSpecimens.id()),
+                        label: sentence("drop-specimens").with_access_key('D'),
+                        is_default: false,
+                        is_cancel: false,
+                    },
+                    WindowsPromptButton {
+                        answer: WindowsPromptAnswer::Choose(HerbariumChoice::CancelAdding.id()),
+                        label: sentence("cancel-adding"),
+                        is_default: false,
+                        is_cancel: true,
+                    },
+                ],
+            },
+            because: rule("windows.question.button-roles", "https://learn.microsoft.com/windows/apps/develop/ui/controls/dialogs-and-flyouts/dialogs"),
+        }],
+        jobs: list![
+            job(HerbariumOperation::Open, "opening"),
+            job(HerbariumOperation::AddSpecimens, "adding"),
+            job(HerbariumOperation::Export, "exporting"),
+            job(HerbariumOperation::Discard, "discarding"),
+        ],
+        automation: WindowsAutomationPlan {
+            prog_id: text!("Herbarium.Application"),
+            methods: list![
+                WindowsDispatchMethod { operation: HerbariumOperation::Open.id(), name: text!("Open"), dispid: 1 },
+                WindowsDispatchMethod { operation: HerbariumOperation::AddSpecimens.id(), name: text!("AddSpecimens"), dispid: 2 },
+                WindowsDispatchMethod { operation: HerbariumOperation::Export.id(), name: text!("Export"), dispid: 3 },
+                WindowsDispatchMethod { operation: HerbariumOperation::Discard.id(), name: text!("Discard"), dispid: 4 },
+                WindowsDispatchMethod { operation: HerbariumOperation::Unlock.id(), name: text!("Unlock"), dispid: 5 },
+            ],
+            because: rule("windows.automation.dispids", "docs/decisions/0005-windows-frontend.md D9"),
+        },
+    }
+}

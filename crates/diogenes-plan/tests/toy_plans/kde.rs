@@ -1,0 +1,471 @@
+// The herbarium on KDE Plasma. See `mod.rs`.
+{
+    use diogenes_plan::kde::*;
+
+    const STANDARDS: &str = "https://invent.kde.org/frameworks/kxmlgui/-/blob/master/src/ui_standards.rc";
+    const STANDARD_ACTIONS: &str = "https://invent.kde.org/frameworks/kconfig/-/blob/master/src/gui/kstandardactions_p.h";
+    const ARK_PART: &str = "https://invent.kde.org/utilities/ark/-/blob/master/part/ark_part.rc";
+    const ARK_WINDOW: &str = "https://invent.kde.org/utilities/ark/-/blob/master/app/mainwindow.cpp";
+    const IDIOMS: &str = "docs/research/kde.md §1.1";
+    const FREE_ACTIONS: &str = "https://invent.kde.org/frameworks/kxmlgui/-/blob/master/src/kxmlguiwindow.cpp";
+
+    helper! {
+        fn standard(action: HerbariumAction, name: &'static str, is: KdeStandardAction, effect: KdeActionEffect) -> KdeActionPlan {
+            KdeActionPlan {
+                action: action.id(),
+                name: KdeActionName(text!(name)),
+                made_by: KdeActionMaker::KStandardAction(is),
+                effect,
+                because: rule("kde.action.standard", STANDARD_ACTIONS),
+            }
+        }
+    }
+    helper! {
+        fn custom(action: HerbariumAction, label: PlanLabel, icon: &'static str) -> KdeActionPlan {
+            KdeActionPlan {
+                action: action.id(),
+                name: KdeActionName(text!(action.id().0)),
+                made_by: KdeActionMaker::Custom(KdeCustomAction {
+                    label,
+                    icon: Some(KdeIconName(text!(icon))),
+                    default_shortcuts: list![],
+                }),
+                effect: KdeActionEffect::StoreOnly,
+                because: rule("kde.action.named", IDIOMS),
+            }
+        }
+    }
+    helper! {
+        fn free(name: &'static str, made_by: KdeCatalogActionMaker) -> KdeCatalogActionPlan {
+            KdeCatalogActionPlan { name: KdeActionName(text!(name)), made_by, because: rule("kde.catalog.frameworks", FREE_ACTIONS) }
+        }
+    }
+    // An entry of a menu that `ui_standards.rc` makes for us.
+    helper! {
+        fn by_the_standards(name: &'static str) -> KdeMenuEntry {
+            KdeMenuEntry {
+                item: KdeMenuItem::Action(KdeActionName(text!(name))),
+                placed_by: KdeRcFile::Standards,
+                because: rule("kde.menu.standard-place", STANDARDS),
+            }
+        }
+    }
+    helper! {
+        fn ours(name: &'static str) -> KdeMenuEntry {
+            KdeMenuEntry {
+                item: KdeMenuItem::Action(KdeActionName(text!(name))),
+                placed_by: KdeRcFile::Ours,
+                because: rule("kde.menu.by-group", ARK_PART),
+            }
+        }
+    }
+    helper! {
+        fn line() -> KdeMenuEntry {
+            KdeMenuEntry { item: KdeMenuItem::Separator, placed_by: KdeRcFile::Ours, because: rule("kde.menu.by-group", ARK_PART) }
+        }
+    }
+    helper! {
+        fn on_tool_bar(item: KdeToolBarItem, placed_by: KdeRcFile, because: Because) -> KdeToolBarEntry {
+            KdeToolBarEntry { item, placed_by, shown_when: KdePlanCondition::Always, because }
+        }
+    }
+    helper! {
+        fn button(name: &'static str) -> KdeToolBarItem {
+            KdeToolBarItem::Action { name: KdeActionName(text!(name)), priority: KdeToolBarPriority::Normal }
+        }
+    }
+    helper! {
+        fn column(column: ColumnId, key: &'static str, width: KdeColumnWidth, shows_icon: bool, initially_visible: bool) -> KdeColumnPlan {
+            KdeColumnPlan {
+                column,
+                title: title(key),
+                width,
+                shows_icon,
+                initially_visible,
+                because: rule("kde.column.by-value-type", ARK_PART),
+            }
+        }
+    }
+    helper! {
+        fn job(operation: HerbariumOperation, activity: &'static str) -> KdeJobPlan {
+            KdeJobPlan {
+                operation: operation.id(),
+                activity: title(activity),
+                with_window: list![KdeJobSurface::KioJobTracker, KdeJobSurface::WindowJobTracker],
+                without_window: list![KdeJobSurface::KioJobTracker],
+                reports_progress_immediately: false,
+                because: rule("kde.job.kio-tracker", IDIOMS),
+            }
+        }
+    }
+
+    KdePlan {
+        actions: list![
+            standard(HerbariumAction::Open, "file_open", KdeStandardAction::Open, KdeActionEffect::StoreOnly),
+            standard(HerbariumAction::OpenRecent, "file_open_recent", KdeStandardAction::OpenRecent, KdeActionEffect::StoreOnly),
+            standard(HerbariumAction::Close, "file_close", KdeStandardAction::Close, KdeActionEffect::CloseWindow),
+            standard(HerbariumAction::Quit, "file_quit", KdeStandardAction::Quit, KdeActionEffect::Quit),
+            KdeActionPlan {
+                action: HerbariumAction::About.id(),
+                name: KdeActionName(text!("help_about_app")),
+                made_by: KdeActionMaker::HelpMenu,
+                effect: KdeActionEffect::FrameworkHandles,
+                because: rule("kde.action.about-from-help-menu", FREE_ACTIONS),
+            },
+            standard(HerbariumAction::Preferences, "options_configure", KdeStandardAction::Preferences, KdeActionEffect::ShowConfigDialog),
+            KdeActionPlan {
+                action: HerbariumAction::AddSpecimens.id(),
+                name: KdeActionName(text!("add-specimens")),
+                made_by: KdeActionMaker::Custom(KdeCustomAction {
+                    label: title("add-specimens").with_ellipsis().with_access_key('a'),
+                    icon: Some(KdeIconName(text!("list-add"))),
+                    default_shortcuts: list![KdeKeySequence(text!("Ctrl+Shift+A"))],
+                }),
+                effect: KdeActionEffect::StoreOnly,
+                because: rule("kde.action.named", IDIOMS),
+            },
+            custom(HerbariumAction::ExportTo, title("export-to").with_ellipsis().with_access_key('x'), "document-export"),
+            custom(HerbariumAction::ExportHere, title("export-here"), "document-export"),
+            custom(HerbariumAction::ViewSpecimen, title("view-specimen"), "document-preview"),
+            standard(HerbariumAction::Discard, "deletefile", KdeStandardAction::DeleteFile, KdeActionEffect::StoreOnly),
+            custom(HerbariumAction::Unlock, title("unlock").with_ellipsis(), "object-unlocked"),
+            KdeActionPlan {
+                action: HerbariumAction::Properties.id(),
+                name: KdeActionName(text!("properties")),
+                made_by: KdeActionMaker::Custom(KdeCustomAction {
+                    label: words("Properties"),
+                    icon: Some(KdeIconName(text!("document-properties"))),
+                    default_shortcuts: list![KdeKeySequence(text!("Alt+Return"))],
+                }),
+                effect: KdeActionEffect::ShowWindow(SCENE_PROPERTIES),
+                because: rule("kde.action.role-properties", "https://invent.kde.org/utilities/ark/-/blob/master/part/part.cpp"),
+            },
+            standard(HerbariumAction::Find, "edit_find", KdeStandardAction::Find, KdeActionEffect::ShowFilterBar(PART_FILTER)),
+            KdeActionPlan {
+                action: HerbariumAction::ShowDetails.id(),
+                name: KdeActionName(text!("show-details")),
+                made_by: KdeActionMaker::Custom(KdeCustomAction {
+                    label: title("show-details"),
+                    icon: Some(KdeIconName(text!("view-sidetree"))),
+                    default_shortcuts: list![],
+                }),
+                effect: KdeActionEffect::StoreOnly,
+                because: rule("kde.action.named", IDIOMS),
+            },
+        ],
+        catalog_actions: list![
+            free("options_show_menubar", KdeCatalogActionMaker::KStandardAction(KdeStandardAction::ShowMenubar)),
+            free("hamburger_menu", KdeCatalogActionMaker::KStandardAction(KdeStandardAction::HamburgerMenu)),
+            free("options_configure_keybinding", KdeCatalogActionMaker::SetupGuiKeys),
+            free("options_configure_toolbars", KdeCatalogActionMaker::SetupGuiToolBar),
+            free("open_kcommand_bar", KdeCatalogActionMaker::MainWindow),
+            free("help_contents", KdeCatalogActionMaker::HelpMenu),
+            free("help_whats_this", KdeCatalogActionMaker::HelpMenu),
+            free("help_report_bug", KdeCatalogActionMaker::HelpMenu),
+            free("switch_application_language", KdeCatalogActionMaker::HelpMenu),
+            free("help_about_kde", KdeCatalogActionMaker::HelpMenu),
+            free("help_donate", KdeCatalogActionMaker::HelpMenu),
+        ],
+        windows: list![
+            KdeWindowPlan {
+                scene: SCENE_BROWSER,
+                frame: KdeWindowFrame::XmlGuiWindow(KdeXmlGuiPlan {
+                    xml_file: text!("herbariumui.rc"),
+                    setup_gui: KdeSetupGuiOptions { tool_bar: true, keys: true, status_bar: false, save: true, create: true },
+                    menu_bar_initially_visible: true,
+                    menu_bar: list![
+                        KdeMenuPlan {
+                            name: text!("file"),
+                            title: None,
+                            entries: list![
+                                by_the_standards("file_open"),
+                                by_the_standards("file_open_recent"),
+                                by_the_standards("file_close"),
+                                by_the_standards("file_quit"),
+                            ],
+                            because: rule("kde.menu.standard-place", STANDARDS),
+                        },
+                        KdeMenuPlan {
+                            name: text!("edit"),
+                            title: None,
+                            entries: list![by_the_standards("edit_find")],
+                            because: rule("kde.menu.standard-place", STANDARDS),
+                        },
+                        KdeMenuPlan {
+                            name: text!("herbarium"),
+                            title: Some(title("herbarium").with_access_key('h')),
+                            entries: list![
+                                ours("add-specimens"),
+                                ours("unlock"),
+                                line(),
+                                KdeMenuEntry {
+                                    item: KdeMenuItem::Submenu(KdeMenuPlan {
+                                        name: text!("specimen"),
+                                        title: Some(title("specimen").with_access_key('s')),
+                                        entries: list![
+                                            ours("view-specimen"),
+                                            ours("export-to"),
+                                            ours("export-here"),
+                                            line(),
+                                            ours("deletefile"),
+                                        ],
+                                        because: Because::Override {
+                                            supersedes: IdiomRuleId("kde.menu.group-with-noun-is-top-level"),
+                                            reason: "a specimen is only ever a herbarium's",
+                                            cites: ARK_PART,
+                                        },
+                                    }),
+                                    placed_by: KdeRcFile::Ours,
+                                    because: rule("kde.menu.by-group", ARK_PART),
+                                },
+                                line(),
+                                ours("properties"),
+                            ],
+                            because: rule("kde.menu.group-with-noun-is-top-level", ARK_PART),
+                        },
+                        KdeMenuPlan {
+                            name: text!("settings"),
+                            title: None,
+                            entries: list![
+                                ours("show-details"),
+                                by_the_standards("options_show_menubar"),
+                                by_the_standards("switch_application_language"),
+                                by_the_standards("options_configure_keybinding"),
+                                by_the_standards("options_configure_toolbars"),
+                                by_the_standards("options_configure"),
+                            ],
+                            because: rule("kde.menu.standard-place", STANDARDS),
+                        },
+                        KdeMenuPlan {
+                            name: text!("help"),
+                            title: None,
+                            entries: list![
+                                by_the_standards("help_contents"),
+                                by_the_standards("help_whats_this"),
+                                by_the_standards("open_kcommand_bar"),
+                                by_the_standards("help_report_bug"),
+                                by_the_standards("help_donate"),
+                                by_the_standards("help_about_app"),
+                                by_the_standards("help_about_kde"),
+                            ],
+                            because: rule("kde.menu.standard-place", STANDARDS),
+                        },
+                    ],
+                    tool_bars: list![KdeToolBarPlan {
+                        name: text!("mainToolBar"),
+                        title: None,
+                        entries: list![
+                            on_tool_bar(button("file_open"), KdeRcFile::Standards, rule("kde.toolbar.standard-place", STANDARDS)),
+                            on_tool_bar(button("edit_find"), KdeRcFile::Standards, rule("kde.toolbar.standard-place", STANDARDS)),
+                            on_tool_bar(button("add-specimens"), KdeRcFile::Ours, rule("kde.toolbar.in-view", ARK_PART)),
+                            on_tool_bar(KdeToolBarItem::Separator, KdeRcFile::Ours, rule("kde.toolbar.in-view", ARK_PART)),
+                            on_tool_bar(
+                                KdeToolBarItem::Action {
+                                    name: KdeActionName(text!("export-to")),
+                                    priority: KdeToolBarPriority::Low,
+                                },
+                                KdeRcFile::Ours,
+                                rule("kde.toolbar.if-room-is-icon-only", "docs/research/kde.md §1.2")
+                            ),
+                            on_tool_bar(KdeToolBarItem::Spacer, KdeRcFile::Ours, rule("kde.toolbar.hamburger-last", ARK_PART)),
+                            KdeToolBarEntry {
+                                item: button("hamburger_menu"),
+                                placed_by: KdeRcFile::Ours,
+                                shown_when: KdePlanCondition::MenuBarHidden,
+                                because: rule("kde.toolbar.hamburger-last", ARK_PART),
+                            },
+                        ],
+                        because: rule("kde.toolbar.main", ARK_PART),
+                    }],
+                    because: rule("kde.window.setup-gui", ARK_WINDOW),
+                }),
+                default_width: 800,
+                default_height: 600,
+                parts: list![
+                    KdePartPlan {
+                        part: PART_SPECIMENS,
+                        realised_as: KdePartRealisation::TreeView(KdeTreeViewPlan {
+                            collection: SPECIMENS,
+                            shows: KdeCollectionExtent::Tree,
+                            columns: list![
+                                column(COLUMN_NAME, "name", KdeColumnWidth::Remaining, true, true),
+                                column(COLUMN_SCAN_SIZE, "scan-size", KdeColumnWidth::Pixels(100), false, true),
+                                column(COLUMN_COLLECTED, "collected", KdeColumnWidth::Pixels(150), false, true),
+                                column(COLUMN_KIND, "kind", KdeColumnWidth::Pixels(120), false, false),
+                            ],
+                            activation: HerbariumAction::ViewSpecimen.id(),
+                            activation_gesture: KdeActivationGesture::SystemSetting,
+                            context_menu: Some(KdeMenuPlan {
+                                name: text!("context_menu"),
+                                title: None,
+                                entries: list![ours("view-specimen"), ours("export-to"), ours("export-here"), line(), ours("deletefile")],
+                                because: rule("kde.context-menu.selection-actions", ARK_PART),
+                            }),
+                        }),
+                        because: rule("kde.part.collection", ARK_PART),
+                    },
+                    KdePartPlan {
+                        part: PART_LOCATION,
+                        realised_as: KdePartRealisation::NotRealisedHere,
+                        because: rule("kde.part.location-in-tree", ARK_PART),
+                    },
+                    KdePartPlan {
+                        part: PART_FILTER,
+                        realised_as: KdePartRealisation::FilterBar { placeholder: words("Search").with_ellipsis() },
+                        because: rule("kde.part.filter", ARK_PART),
+                    },
+                    KdePartPlan {
+                        part: PART_DETAILS,
+                        realised_as: KdePartRealisation::InfoPanel { host: KdePanelHost::Splitter, title: words("Information") },
+                        because: rule("kde.part.detail-in-browser", "https://invent.kde.org/utilities/ark/-/blob/master/part/part.cpp"),
+                    },
+                    KdePartPlan {
+                        part: PART_NOTHING_OPEN,
+                        realised_as: KdePartRealisation::WelcomePage(KdeWelcomePagePlan {
+                            shown_when: NOTHING_OPEN.id(),
+                            icon: KdeIconName(text!("package-x-generic")),
+                            heading: title("nothing-open"),
+                            explanation: Some(told("nothing-open", true)),
+                            button: Some(KdeActionName(text!("file_open"))),
+                        }),
+                        because: rule("kde.part.placeholder", ARK_WINDOW),
+                    },
+                    KdePartPlan {
+                        part: PART_LOCKED,
+                        realised_as: KdePartRealisation::MessageWidget(KdeMessageWidgetPlan {
+                            shown_when: LOCKED.id(),
+                            message_type: KdeMessageType::Information,
+                            text: told("herbarium-is-locked", true),
+                            closable: true,
+                            button: Some(KdeActionName(text!("unlock"))),
+                        }),
+                        because: rule("kde.part.notice", IDIOMS),
+                    },
+                ],
+                because: rule("kde.window.browser", IDIOMS),
+            },
+            KdeWindowPlan {
+                scene: SCENE_PROPERTIES,
+                frame: KdeWindowFrame::Dialog { title: words("Properties") },
+                default_width: 420,
+                default_height: 400,
+                parts: list![KdePartPlan {
+                    part: PART_PROPERTIES,
+                    realised_as: KdePartRealisation::FormRows,
+                    because: rule("kde.part.detail-in-fact-sheet", "https://invent.kde.org/utilities/ark/-/blob/master/kerfuffle/propertiesdialog.ui"),
+                }],
+                because: rule("kde.window.fact-sheet", "https://invent.kde.org/utilities/ark/-/blob/master/kerfuffle/propertiesdialog.ui"),
+            },
+        ],
+        gathering: list![
+            KdeGatheringPlan {
+                action: HerbariumAction::Open.id(),
+                dialog: KdeGatheringDialog::FileDialog(KdeFileDialogPlan {
+                    param: PARAM_FILE,
+                    mode: KdeFileDialogMode::ExistingFile,
+                    offers: KdeFileFilter::Documents(list![HERBARIUM]),
+                    title: words("Open Herbarium"),
+                }),
+                because: rule("kde.gather.file", ARK_WINDOW),
+            },
+            KdeGatheringPlan {
+                action: HerbariumAction::AddSpecimens.id(),
+                dialog: KdeGatheringDialog::FileWidgetWithOptions {
+                    file: KdeFileDialogPlan {
+                        param: PARAM_SOURCES,
+                        mode: KdeFileDialogMode::ExistingFiles,
+                        offers: KdeFileFilter::Anything,
+                        title: title("add-specimens"),
+                    },
+                    options: list![],
+                },
+                because: rule("kde.gather.file-with-options", "docs/decisions/0004-kde-frontend.md \"Consequences\""),
+            },
+            KdeGatheringPlan {
+                action: HerbariumAction::ExportTo.id(),
+                dialog: KdeGatheringDialog::FileDialog(KdeFileDialogPlan {
+                    param: PARAM_DESTINATION,
+                    mode: KdeFileDialogMode::Directory,
+                    offers: KdeFileFilter::Anything,
+                    title: title("export-to"),
+                }),
+                because: rule("kde.gather.file", ARK_WINDOW),
+            },
+            KdeGatheringPlan {
+                action: HerbariumAction::Unlock.id(),
+                dialog: KdeGatheringDialog::PasswordDialog { param: PARAM_PASSWORD, prompt: title("password") },
+                because: rule("kde.gather.secret", "docs/decisions/0004-kde-frontend.md D1.5"),
+            },
+        ],
+        consequences: list![KdeConsequencePlan {
+            action: HerbariumAction::Discard.id(),
+            before: KdeBeforeConsequence::Ask(KdeMessageBoxPlan {
+                kind: KdeMessageBoxKind::Warning,
+                title: words("Delete Specimens"),
+                text: KdeMessageBoxText::Message(platform_says("Deleting these specimens is not undoable. Are you sure you want to do this?")),
+                dangerous: true,
+                buttons: list![
+                    KdeMessageBoxButton {
+                        position: KdeMessageBoxPosition::Primary,
+                        answer: KdeMessageBoxAnswer::Proceed,
+                        gui_item: KdeGuiItem::StandardDelete,
+                    },
+                    KdeMessageBoxButton {
+                        position: KdeMessageBoxPosition::Cancel,
+                        answer: KdeMessageBoxAnswer::Dismiss,
+                        gui_item: KdeGuiItem::StandardCancel,
+                    },
+                ],
+            }),
+            because: rule("kde.consequence.ask", "https://invent.kde.org/utilities/ark/-/blob/master/part/part.cpp"),
+        }],
+        questions: list![KdeQuestionPlan {
+            question: HerbariumQuestion::UnknownSpecies.id(),
+            message_box: KdeMessageBoxPlan {
+                kind: KdeMessageBoxKind::Question,
+                title: title("keep-unknown-species"),
+                text: KdeMessageBoxText::Message(told("unknown-species", true)),
+                dangerous: false,
+                buttons: list![
+                    KdeMessageBoxButton {
+                        position: KdeMessageBoxPosition::Primary,
+                        answer: KdeMessageBoxAnswer::Choose(HerbariumChoice::KeepAsUnknown.id()),
+                        gui_item: KdeGuiItem::Custom { label: title("keep-as-unknown").with_access_key('k'), icon: None },
+                    },
+                    KdeMessageBoxButton {
+                        position: KdeMessageBoxPosition::Secondary,
+                        answer: KdeMessageBoxAnswer::Choose(HerbariumChoice::DropSpecimens.id()),
+                        gui_item: KdeGuiItem::Custom {
+                            label: title("drop-specimens").with_access_key('d'),
+                            icon: Some(KdeIconName(text!("edit-delete"))),
+                        },
+                    },
+                    KdeMessageBoxButton {
+                        position: KdeMessageBoxPosition::Cancel,
+                        answer: KdeMessageBoxAnswer::Choose(HerbariumChoice::CancelAdding.id()),
+                        gui_item: KdeGuiItem::StandardCancel,
+                    },
+                ],
+            },
+            because: rule("kde.question.button-roles", "https://invent.kde.org/frameworks/kwidgetsaddons/-/blob/master/src/kmessagebox.h"),
+        }],
+        jobs: list![
+            job(HerbariumOperation::Open, "opening"),
+            job(HerbariumOperation::AddSpecimens, "adding"),
+            job(HerbariumOperation::Export, "exporting"),
+            job(HerbariumOperation::Discard, "discarding"),
+        ],
+        automation: KdeAutomationPlan {
+            interface: text!("org.example.Herbarium"),
+            object_path: text!("/Herbarium"),
+            methods: list![
+                KdeDbusMethod { operation: HerbariumOperation::Open.id(), member: text!("open") },
+                KdeDbusMethod { operation: HerbariumOperation::AddSpecimens.id(), member: text!("addSpecimens") },
+                KdeDbusMethod { operation: HerbariumOperation::Export.id(), member: text!("export") },
+                KdeDbusMethod { operation: HerbariumOperation::Discard.id(), member: text!("discard") },
+                KdeDbusMethod { operation: HerbariumOperation::Unlock.id(), member: text!("unlock") },
+            ],
+            because: rule("kde.automation.dbus-names", "docs/decisions/0004-kde-frontend.md D5.5"),
+        },
+    }
+}

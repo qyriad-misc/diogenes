@@ -1,13 +1,44 @@
 //! The plans: what a definition becomes on one platform, written in that
-//! platform's own nouns, with a reason (`Because`) on every node.
+//! platform's own nouns, with a reason ([`Because`]) on every node that is the
+//! result of a decision.
 //!
-//! A plan is the only thing a realiser reads to learn what to build, which is
-//! why the four plan types, their conditions, `IdiomRuleId` and `PlanDigest`
-//! live here, below both the idiom crates that write plans and the realisers
-//! that execute them (0001 D3.2, D4.2, D7).
+//! A plan is the only thing a realiser reads to learn what to build. If a
+//! realiser has to choose something, or wishes it could see a hint, the plan is
+//! missing a noun: add the noun (0001 D4.4).
 //!
-//! Nothing is implemented here yet: roadmap package M0.3a
-//! (`docs/roadmap.md`).
+//! # The four plans are four, on purpose
+//!
+//! | Module | The plan | Speaks of |
+//! |---|---|---|
+//! | [`gnome`] | [`GnomePlan`](gnome::GnomePlan) | `GAction`s, header bars, the primary menu, `AdwBreakpoint` conditions |
+//! | [`kde`] | [`KdePlan`](kde::KdePlan) | the action collection, `KStandardAction`, the KXMLGUI file's menus and toolbars, KDE's dialog classes |
+//! | [`macos`] | [`MacosPlan`](macos::MacosPlan) | the menu bar, `NSToolbar` identifiers and priorities, sheets, the scripting dictionary |
+//! | [`windows`] | [`WindowsPlan`](windows::WindowsPlan) | frames and their bands, command bar placements, accelerators, the classic menu bar |
+//!
+//! They share ids, provenance and the way wording is looked up, all of it in
+//! this module, and nothing else (0001 D3.2). Two of them having a type of
+//! similar shape is not duplication to be factored out: a `KMessageBox` and an
+//! `AdwAlertDialog` differ in what can be said about them, and a common type
+//! would be the generic "concrete UI" layer this project exists to avoid.
+//!
+//! # Rules every plan type follows (0001 D3.2, D4)
+//!
+//! - `Debug + Clone + PartialEq + Eq`. Collections are `Cow<'static, [T]>` and
+//!   computed strings `Cow<'static, str>`, so that a resolver can build the
+//!   value (`Owned`) and a checked-in `static` can be it (`Borrowed`), and the
+//!   two compare equal.
+//! - What varies at run time says so, with that platform's closed
+//!   `<P>PlanCondition`, with a policy for the toolkit's own machinery, or with
+//!   the id of a declared observable. A realiser evaluates; it does not decide.
+//! - What the *definition* already states as a plain fact is not repeated: a
+//!   column's value type and alignment, which observable enables an action, the
+//!   app's name and version. A realiser is given the definition for those
+//!   (0001 D4.1). What it may not learn there is anything a hint says, so where
+//!   a hint matters (which role an action has, whether a collection is
+//!   hierarchical) the plan states the outcome.
+//!
+//! What the vocabulary holds so far, and what was left out for which later
+//! package, is in `docs/research/plan-vocabulary.md`.
 
 // A pure crate (0001 D1.4): nothing here may observe the machine it runs on.
 // The deny-list these lints read is the `clippy.toml` at the repository root;
@@ -18,3 +49,21 @@
     clippy::disallowed_macros,
     clippy::iter_over_hash_type
 )]
+#![deny(missing_docs)]
+
+mod because;
+mod digest;
+pub mod gnome;
+pub mod kde;
+pub mod macos;
+mod resolution;
+pub mod windows;
+mod wording;
+
+pub use because::{Because, IdiomRuleId};
+pub use digest::PlanDigest;
+pub use resolution::{IdiomDiagnostic, IdiomResolution};
+pub use wording::{
+    PlanCasing, PlanLabel, PlanLabelText, PlanMessage, PlanMessageText, PlanMnemonicMarker, render_label, render_label_with_mnemonic,
+    render_message,
+};

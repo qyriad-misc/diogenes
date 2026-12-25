@@ -14,5 +14,12 @@ platform = "all"
 [lints]
 workspace = true
 
+[features]
+# Lets a plan write itself as the Rust expression that makes it, which is how
+# `plans/<platform>/plan.rs` comes to exist (0001 D3.3). `xtask` turns it on,
+# and so do the idiom crates' tests. Nothing that ships may.
+databake = ["dep:databake", "diogenes-ui-model/databake"]
+
 [dependencies]
 diogenes-ui-model = { workspace = true }
+databake = { workspace = true, optional = true }

@@ -1,0 +1,583 @@
+// The herbarium on GNOME. See `mod.rs`.
+{
+    use diogenes_plan::gnome::*;
+
+    const MENUS: &str = "https://developer.gnome.org/hig/patterns/controls/menus.html";
+    const HEADER_BARS: &str = "https://developer.gnome.org/hig/patterns/containers/header-bars.html";
+    const KEYBOARD: &str = "https://developer.gnome.org/hig/reference/keyboard.html";
+    const DIALOGS: &str = "https://developer.gnome.org/hig/patterns/feedback/dialogs.html";
+    const PLACEHOLDERS: &str = "https://developer.gnome.org/hig/patterns/feedback/placeholders.html";
+    const JOBS: &str = "docs/research/gnome.md §1.3";
+
+    helper! {
+        fn app(action: HerbariumAction) -> GnomeActionName {
+            GnomeActionName { group: GnomeActionGroup::App, id: action.id() }
+        }
+    }
+    helper! {
+        fn win(action: HerbariumAction) -> GnomeActionName {
+            GnomeActionName { group: GnomeActionGroup::Win, id: action.id() }
+        }
+    }
+    helper! {
+        fn item(command: GnomeCommand, because: Because) -> GnomeMenuItem {
+            GnomeMenuItem { command, when_disabled: GnomeWhenDisabled::Insensitive, because }
+        }
+    }
+    helper! {
+        fn job(operation: HerbariumOperation, activity: &'static str) -> GnomeJobPlan {
+            GnomeJobPlan {
+                operation: operation.id(),
+                activity: title(activity),
+                with_window: list![GnomeJobSurface::JobsPopover],
+                without_window: list![GnomeJobSurface::Notification],
+                because: rule("gnome.job.popover-else-notification", JOBS),
+            }
+        }
+    }
+
+    GnomePlan {
+        actions: list![
+            GnomeActionPlan {
+                name: app(HerbariumAction::Open),
+                label: words("Open").with_ellipsis().with_access_key('o'),
+                icon: Some(GnomeIconName(text!("document-open-symbolic"))),
+                accelerators: list![GnomeAccelerator(text!("<Control>o"))],
+                effect: GnomeActionEffect::StoreOnly,
+                because: rule("gnome.action.role-open", KEYBOARD),
+            },
+            GnomeActionPlan {
+                name: app(HerbariumAction::OpenRecent),
+                label: words("Open Recent").with_access_key('r'),
+                icon: None,
+                accelerators: list![],
+                effect: GnomeActionEffect::OfferRecentDocuments,
+                because: rule("gnome.action.role-open-recent", MENUS),
+            },
+            GnomeActionPlan {
+                name: win(HerbariumAction::Close),
+                label: words("Close Window"),
+                icon: None,
+                accelerators: list![GnomeAccelerator(text!("<Control>w"))],
+                effect: GnomeActionEffect::CloseWindow,
+                because: rule("gnome.action.role-close", KEYBOARD),
+            },
+            GnomeActionPlan {
+                name: app(HerbariumAction::Quit),
+                label: words("Quit"),
+                icon: None,
+                accelerators: list![GnomeAccelerator(text!("<Control>q"))],
+                effect: GnomeActionEffect::QuitApplication,
+                because: rule("gnome.action.role-quit", KEYBOARD),
+            },
+            GnomeActionPlan {
+                name: app(HerbariumAction::About),
+                label: words("About Herbarium").with_access_key('a'),
+                icon: None,
+                accelerators: list![],
+                effect: GnomeActionEffect::PresentAboutDialog,
+                because: rule("gnome.action.role-about", MENUS),
+            },
+            GnomeActionPlan {
+                name: app(HerbariumAction::Preferences),
+                label: words("Preferences").with_access_key('p'),
+                icon: None,
+                accelerators: list![GnomeAccelerator(text!("<Control>comma"))],
+                effect: GnomeActionEffect::PresentPreferencesDialog,
+                because: rule("gnome.action.role-preferences", KEYBOARD),
+            },
+            GnomeActionPlan {
+                name: win(HerbariumAction::AddSpecimens),
+                label: title("add-specimens").with_ellipsis().with_access_key('d'),
+                icon: Some(GnomeIconName(text!("list-add-symbolic"))),
+                accelerators: list![GnomeAccelerator(text!("<Shift><Control>a"))],
+                effect: GnomeActionEffect::StoreOnly,
+                because: rule("gnome.action.named", MENUS),
+            },
+            GnomeActionPlan {
+                name: win(HerbariumAction::ExportTo),
+                label: title("export-to").with_ellipsis().with_access_key('x'),
+                icon: None,
+                accelerators: list![],
+                effect: GnomeActionEffect::StoreOnly,
+                because: rule("gnome.action.named", MENUS),
+            },
+            GnomeActionPlan {
+                name: win(HerbariumAction::ExportHere),
+                label: title("export-here").with_access_key('h'),
+                icon: None,
+                accelerators: list![],
+                effect: GnomeActionEffect::StoreOnly,
+                because: rule("gnome.action.named", MENUS),
+            },
+            GnomeActionPlan {
+                name: win(HerbariumAction::ViewSpecimen),
+                label: title("view-specimen").with_access_key('v'),
+                icon: None,
+                accelerators: list![],
+                effect: GnomeActionEffect::StoreOnly,
+                because: rule("gnome.action.named", MENUS),
+            },
+            GnomeActionPlan {
+                name: win(HerbariumAction::Discard),
+                label: words("Delete").with_ellipsis().with_access_key('d'),
+                icon: None,
+                accelerators: list![GnomeAccelerator(text!("Delete"))],
+                effect: GnomeActionEffect::StoreOnly,
+                because: rule("gnome.action.role-delete", KEYBOARD),
+            },
+            GnomeActionPlan {
+                name: win(HerbariumAction::Unlock),
+                label: title("unlock").with_ellipsis().with_access_key('u'),
+                icon: None,
+                accelerators: list![],
+                effect: GnomeActionEffect::StoreOnly,
+                because: rule("gnome.action.named", MENUS),
+            },
+            GnomeActionPlan {
+                name: win(HerbariumAction::Properties),
+                label: words("Properties").with_access_key('r'),
+                icon: None,
+                accelerators: list![GnomeAccelerator(text!("<Alt>Return"))],
+                effect: GnomeActionEffect::PresentWindow(SCENE_PROPERTIES),
+                because: rule("gnome.action.role-properties", KEYBOARD),
+            },
+            GnomeActionPlan {
+                name: win(HerbariumAction::Find),
+                label: words("Find").with_access_key('f'),
+                icon: Some(GnomeIconName(text!("edit-find-symbolic"))),
+                accelerators: list![GnomeAccelerator(text!("<Control>f"))],
+                effect: GnomeActionEffect::RevealSearch(PART_FILTER),
+                because: rule("gnome.action.role-find", KEYBOARD),
+            },
+            GnomeActionPlan {
+                name: win(HerbariumAction::ShowDetails),
+                label: title("show-details").with_access_key('s'),
+                icon: None,
+                accelerators: list![GnomeAccelerator(text!("F9"))],
+                effect: GnomeActionEffect::StoreOnly,
+                because: Because::Override {
+                    supersedes: IdiomRuleId("gnome.action.named"),
+                    reason: "it shows the utility pane, for which GNOME reserves F9",
+                    cites: KEYBOARD,
+                },
+            },
+        ],
+        catalog_actions: list![
+            GnomeCatalogActionPlan {
+                action: GnomeCatalogAction::KeyboardShortcuts,
+                label: words("Keyboard Shortcuts").with_access_key('k'),
+                accelerators: list![GnomeAccelerator(text!("<Control>question"))],
+                because: rule("gnome.catalog.keyboard-shortcuts", MENUS),
+            },
+            GnomeCatalogActionPlan {
+                action: GnomeCatalogAction::CopyEntries,
+                label: words("Copy").with_access_key('c'),
+                accelerators: list![GnomeAccelerator(text!("<Control>c"))],
+                because: rule("gnome.catalog.copy-where-dragging-out", "docs/decisions/0010-gnome-frontend.md D5.9"),
+            },
+        ],
+        windows: list![
+            GnomeWindowPlan {
+                scene: SCENE_BROWSER,
+                shape: GnomeWindowShape::ApplicationWindow,
+                default_width: 900,
+                default_height: 600,
+                header_bar: GnomeHeaderBarPlan {
+                    title: GnomeWindowTitle::DocumentElseApplication,
+                    start: list![
+                        GnomeHeaderItem {
+                            control: GnomeHeaderControl::ActionButton(app(HerbariumAction::Open)),
+                            icon: GnomeIconName(text!("document-open-symbolic")),
+                            tooltip: words("Open"),
+                            shown_when: GnomePlanCondition::Always,
+                            when_disabled: GnomeWhenDisabled::Insensitive,
+                            because: rule("gnome.header.primary-at-start", HEADER_BARS),
+                        },
+                        GnomeHeaderItem {
+                            control: GnomeHeaderControl::ActionButton(win(HerbariumAction::AddSpecimens)),
+                            icon: GnomeIconName(text!("list-add-symbolic")),
+                            tooltip: title("add-specimens"),
+                            shown_when: GnomePlanCondition::Always,
+                            when_disabled: GnomeWhenDisabled::Hidden,
+                            because: rule("gnome.header.primary-at-start", HEADER_BARS),
+                        },
+                    ],
+                    end: list![
+                        GnomeHeaderItem {
+                            control: GnomeHeaderControl::PrimaryMenuButton,
+                            icon: GnomeIconName(text!("open-menu-symbolic")),
+                            tooltip: words("Main Menu"),
+                            shown_when: GnomePlanCondition::Always,
+                            when_disabled: GnomeWhenDisabled::Insensitive,
+                            because: rule("gnome.header.primary-menu-at-end", MENUS),
+                        },
+                        GnomeHeaderItem {
+                            control: GnomeHeaderControl::SearchToggle { action: win(HerbariumAction::Find), part: PART_FILTER },
+                            icon: GnomeIconName(text!("edit-find-symbolic")),
+                            tooltip: words("Find"),
+                            shown_when: GnomePlanCondition::WindowAtLeast { sp: 450 },
+                            when_disabled: GnomeWhenDisabled::Insensitive,
+                            because: rule("gnome.header.if-room", HEADER_BARS),
+                        },
+                        GnomeHeaderItem {
+                            control: GnomeHeaderControl::JobsButton,
+                            icon: GnomeIconName(text!("folder-download-symbolic")),
+                            tooltip: words("Show Operations"),
+                            shown_when: GnomePlanCondition::Always,
+                            when_disabled: GnomeWhenDisabled::Insensitive,
+                            because: rule("gnome.job.popover-else-notification", JOBS),
+                        },
+                    ],
+                    because: rule("gnome.header.document-title", HEADER_BARS),
+                },
+                primary_menu: Some(GnomeMenuPlan {
+                    sections: list![
+                        GnomeMenuSection {
+                            label: None,
+                            items: list![
+                                item(GnomeCommand::Action(app(HerbariumAction::Open)), rule("gnome.menu.lifecycle-first", MENUS)),
+                                item(GnomeCommand::Action(app(HerbariumAction::OpenRecent)), rule("gnome.menu.lifecycle-first", MENUS)),
+                            ],
+                        },
+                        GnomeMenuSection {
+                            label: None,
+                            items: list![
+                                item(GnomeCommand::Action(win(HerbariumAction::AddSpecimens)), rule("gnome.menu.by-group", MENUS)),
+                                item(GnomeCommand::Action(win(HerbariumAction::Unlock)), rule("gnome.menu.by-group", MENUS)),
+                                item(GnomeCommand::Action(win(HerbariumAction::Find)), rule("gnome.menu.by-group", MENUS)),
+                                item(GnomeCommand::Action(win(HerbariumAction::Properties)), rule("gnome.menu.by-group", MENUS)),
+                            ],
+                        },
+                        GnomeMenuSection {
+                            label: None,
+                            items: list![item(
+                                GnomeCommand::Action(win(HerbariumAction::ShowDetails)),
+                                rule("gnome.menu.by-group", MENUS)
+                            )],
+                        },
+                        GnomeMenuSection {
+                            label: None,
+                            items: list![
+                                item(GnomeCommand::Action(app(HerbariumAction::Preferences)), rule("gnome.menu.standard-tail", MENUS)),
+                                item(GnomeCommand::Catalog(GnomeCatalogAction::KeyboardShortcuts), rule("gnome.menu.standard-tail", MENUS)),
+                                item(GnomeCommand::Action(app(HerbariumAction::About)), rule("gnome.menu.standard-tail", MENUS)),
+                            ],
+                        },
+                    ],
+                    because: rule("gnome.menu.primary", MENUS),
+                }),
+                parts: list![
+                    GnomePartPlan {
+                        part: PART_SPECIMENS,
+                        realised_as: GnomePartRealisation::ColumnView(GnomeColumnViewPlan {
+                            collection: SPECIMENS,
+                            shows: GnomeCollectionExtent::OneFolder,
+                            columns: list![
+                                GnomeColumnPlan {
+                                    column: COLUMN_NAME,
+                                    title: title("name"),
+                                    width: GnomeColumnWidth::Expand,
+                                    shows_icon: true,
+                                    initially_visible: true,
+                                    because: rule("gnome.column.identifying-expands", "docs/research/gnome.md §1.4"),
+                                },
+                                GnomeColumnPlan {
+                                    column: COLUMN_SCAN_SIZE,
+                                    title: title("scan-size"),
+                                    width: GnomeColumnWidth::Fixed(110),
+                                    shows_icon: false,
+                                    initially_visible: true,
+                                    because: rule("gnome.column.by-value-type", "docs/research/gnome.md §1.4"),
+                                },
+                                GnomeColumnPlan {
+                                    column: COLUMN_COLLECTED,
+                                    title: title("collected"),
+                                    width: GnomeColumnWidth::Fixed(160),
+                                    shows_icon: false,
+                                    initially_visible: true,
+                                    because: rule("gnome.column.by-value-type", "docs/research/gnome.md §1.4"),
+                                },
+                                GnomeColumnPlan {
+                                    column: COLUMN_KIND,
+                                    title: title("kind"),
+                                    width: GnomeColumnWidth::Fixed(140),
+                                    shows_icon: false,
+                                    initially_visible: false,
+                                    because: rule("gnome.column.on-request-hidden", "docs/research/gnome.md §1.4"),
+                                },
+                            ],
+                            activation: HerbariumAction::ViewSpecimen.id(),
+                            activation_gesture: GnomeActivationGesture::DoubleClick,
+                            selection: GnomeSelectionIdiom::Extended,
+                            context_menu: Some(GnomeMenuPlan {
+                                sections: list![
+                                    GnomeMenuSection {
+                                        label: None,
+                                        items: list![item(
+                                            GnomeCommand::Action(win(HerbariumAction::ViewSpecimen)),
+                                            rule("gnome.context-menu.by-relevance", MENUS)
+                                        )],
+                                    },
+                                    GnomeMenuSection {
+                                        label: None,
+                                        items: list![
+                                            item(
+                                                GnomeCommand::Action(win(HerbariumAction::ExportTo)),
+                                                rule("gnome.context-menu.by-relevance", MENUS)
+                                            ),
+                                            item(
+                                                GnomeCommand::Action(win(HerbariumAction::ExportHere)),
+                                                rule("gnome.context-menu.by-relevance", MENUS)
+                                            ),
+                                            item(
+                                                GnomeCommand::Catalog(GnomeCatalogAction::CopyEntries),
+                                                rule("gnome.catalog.copy-where-dragging-out", "docs/decisions/0010-gnome-frontend.md D5.9")
+                                            ),
+                                        ],
+                                    },
+                                    GnomeMenuSection {
+                                        label: None,
+                                        items: list![item(
+                                            GnomeCommand::Action(win(HerbariumAction::Discard)),
+                                            rule("gnome.context-menu.destructive-last", MENUS)
+                                        )],
+                                    },
+                                ],
+                                because: rule("gnome.context-menu.selection-actions", MENUS),
+                            }),
+                            entry_transfer: Some(GnomeEntryTransferPlan {
+                                performs: HerbariumOperation::Export.id(),
+                                destination: PARAM_DESTINATION,
+                                entries: PARAM_SPECIMENS,
+                                drag: GnomeDragOutPolicy::ExtractAfterDrop,
+                                copy: GnomeCopyOutPolicy::ExtractOnPaste,
+                                because: rule("gnome.transfer.after-drop", "docs/decisions/0010-gnome-frontend.md D5"),
+                            }),
+                        }),
+                        because: rule("gnome.part.collection", "docs/research/gnome.md §1.4"),
+                    },
+                    GnomePartPlan {
+                        part: PART_LOCATION,
+                        realised_as: GnomePartRealisation::PathBar,
+                        because: rule("gnome.part.location", "docs/decisions/0010-gnome-frontend.md D4.2"),
+                    },
+                    GnomePartPlan {
+                        part: PART_FILTER,
+                        realised_as: GnomePartRealisation::SearchBar { placeholder: words("Search Specimens") },
+                        because: rule("gnome.part.filter", "https://developer.gnome.org/hig/patterns/nav/search.html"),
+                    },
+                    GnomePartPlan {
+                        part: PART_DETAILS,
+                        realised_as: GnomePartRealisation::UtilityPane {
+                            beside_content_when: GnomePlanCondition::WindowAtLeast { sp: 700 },
+                        },
+                        because: rule("gnome.part.detail-in-browser", "https://developer.gnome.org/hig/patterns/containers/utility-panes.html"),
+                    },
+                    GnomePartPlan {
+                        part: PART_NOTHING_OPEN,
+                        realised_as: GnomePartRealisation::StatusPage(GnomeStatusPagePlan {
+                            shown_when: NOTHING_OPEN.id(),
+                            icon: GnomeIconName(text!("package-x-generic-symbolic")),
+                            title: title("nothing-open"),
+                            // One sentence, so GNOME's stop is left out (0015 D2.3).
+                            description: Some(told("nothing-open", false)),
+                            button: Some(GnomeStatusPageButton {
+                                action: app(HerbariumAction::Open),
+                                suggested: true,
+                                because: rule("gnome.placeholder.way-out-suggested", PLACEHOLDERS),
+                            }),
+                        }),
+                        because: rule("gnome.part.placeholder", PLACEHOLDERS),
+                    },
+                    GnomePartPlan {
+                        part: PART_LOCKED,
+                        realised_as: GnomePartRealisation::Banner(GnomeBannerPlan {
+                            shown_when: LOCKED.id(),
+                            message: told("herbarium-is-locked", false),
+                            button: Some(win(HerbariumAction::Unlock)),
+                        }),
+                        because: rule("gnome.part.notice", "https://developer.gnome.org/hig/patterns/feedback/banners.html"),
+                    },
+                    GnomePartPlan {
+                        part: PART_PRESSED_FLOWER,
+                        realised_as: GnomePartRealisation::HandWritten,
+                        because: Because::Authored { reason: "draws the selected specimen's scan" },
+                    },
+                ],
+                because: rule("gnome.window.browser", "docs/research/gnome.md §1.2"),
+            },
+            GnomeWindowPlan {
+                scene: SCENE_PROPERTIES,
+                shape: GnomeWindowShape::Dialog,
+                default_width: 420,
+                default_height: 480,
+                header_bar: GnomeHeaderBarPlan {
+                    title: GnomeWindowTitle::Fixed(words("Properties")),
+                    start: list![],
+                    end: list![],
+                    because: rule("gnome.header.dialog", DIALOGS),
+                },
+                primary_menu: None,
+                parts: list![GnomePartPlan {
+                    part: PART_PROPERTIES,
+                    realised_as: GnomePartRealisation::PropertyRows,
+                    because: rule("gnome.part.detail-in-fact-sheet", DIALOGS),
+                }],
+                because: rule("gnome.window.fact-sheet", DIALOGS),
+            },
+        ],
+        shortcuts_dialog: GnomeShortcutsDialogPlan {
+            sections: list![
+                GnomeShortcutsSection {
+                    title: words("General"),
+                    items: list![
+                        GnomeCommand::Action(app(HerbariumAction::Open)),
+                        GnomeCommand::Action(app(HerbariumAction::Preferences)),
+                        GnomeCommand::Catalog(GnomeCatalogAction::KeyboardShortcuts),
+                        GnomeCommand::Action(win(HerbariumAction::Close)),
+                        GnomeCommand::Action(app(HerbariumAction::Quit)),
+                    ],
+                },
+                GnomeShortcutsSection {
+                    title: title("herbarium"),
+                    items: list![
+                        GnomeCommand::Action(win(HerbariumAction::AddSpecimens)),
+                        GnomeCommand::Action(win(HerbariumAction::Find)),
+                        GnomeCommand::Action(win(HerbariumAction::Properties)),
+                        GnomeCommand::Action(win(HerbariumAction::ShowDetails)),
+                        GnomeCommand::Catalog(GnomeCatalogAction::CopyEntries),
+                        GnomeCommand::Action(win(HerbariumAction::Discard)),
+                    ],
+                },
+            ],
+            because: rule("gnome.shortcuts.by-group", KEYBOARD),
+        },
+        gathering: list![
+            GnomeGatheringPlan {
+                action: HerbariumAction::Open.id(),
+                steps: list![GnomeGatheringStep::FileDialog(GnomeFileDialogPlan {
+                    param: PARAM_FILE,
+                    mode: GnomeFileDialogMode::Open,
+                    offers: GnomeFileFilter::Documents(list![HERBARIUM]),
+                    title: words("Open"),
+                    accept_label: words("Open").with_access_key('o'),
+                })],
+                because: rule("gnome.gather.files", "docs/research/gnome.md §1.2"),
+            },
+            GnomeGatheringPlan {
+                action: HerbariumAction::AddSpecimens.id(),
+                steps: list![GnomeGatheringStep::FileDialog(GnomeFileDialogPlan {
+                    param: PARAM_SOURCES,
+                    mode: GnomeFileDialogMode::OpenMultiple,
+                    offers: GnomeFileFilter::Anything,
+                    title: title("add-specimens"),
+                    accept_label: words("Add").with_access_key('a'),
+                })],
+                because: rule("gnome.gather.files", "docs/research/gnome.md §1.2"),
+            },
+            GnomeGatheringPlan {
+                action: HerbariumAction::ExportTo.id(),
+                steps: list![GnomeGatheringStep::FileDialog(GnomeFileDialogPlan {
+                    param: PARAM_DESTINATION,
+                    mode: GnomeFileDialogMode::SelectFolder,
+                    offers: GnomeFileFilter::Anything,
+                    title: title("export-to"),
+                    accept_label: words("Select").with_access_key('s'),
+                })],
+                because: rule("gnome.gather.files", "docs/research/gnome.md §1.2"),
+            },
+            GnomeGatheringPlan {
+                action: HerbariumAction::Unlock.id(),
+                steps: list![GnomeGatheringStep::Form(GnomeFormDialogPlan {
+                    heading: title("unlock"),
+                    rows: list![GnomeFormRow {
+                        param: PARAM_PASSWORD,
+                        label: title("password"),
+                        control: GnomeFormControl::PasswordEntryRow,
+                    }],
+                    cancel_label: words("Cancel").with_access_key('c'),
+                    accept_label: title("unlock").with_access_key('u'),
+                })],
+                because: rule("gnome.gather.form", DIALOGS),
+            },
+        ],
+        consequences: list![GnomeConsequencePlan {
+            action: HerbariumAction::Discard.id(),
+            before: GnomeBeforeConsequence::Ask(GnomeAlertDialogPlan {
+                heading: words("Delete Specimens?"),
+                body: Some(PlanMessage {
+                    text: PlanMessageText::Platform { text: text!("Deleted specimens cannot be recovered.") },
+                    shows_final_full_stop: false,
+                }),
+                responses: list![
+                    GnomeAlertResponse {
+                        answer: GnomeAlertAnswer::Dismiss,
+                        label: words("Cancel").with_access_key('c'),
+                        appearance: GnomeResponseAppearance::Default,
+                        is_default: true,
+                        is_close: true,
+                    },
+                    GnomeAlertResponse {
+                        answer: GnomeAlertAnswer::Proceed,
+                        label: words("Delete").with_access_key('d'),
+                        appearance: GnomeResponseAppearance::Destructive,
+                        is_default: false,
+                        is_close: false,
+                    },
+                ],
+            }),
+            because: rule("gnome.consequence.ask-if-irreversible", DIALOGS),
+        }],
+        questions: list![GnomeQuestionPlan {
+            question: HerbariumQuestion::UnknownSpecies.id(),
+            dialog: GnomeAlertDialogPlan {
+                heading: title("keep-unknown-species"),
+                // Two sentences, so the stop stays.
+                body: Some(told("unknown-species", true)),
+                responses: list![
+                    GnomeAlertResponse {
+                        answer: GnomeAlertAnswer::Choose(HerbariumChoice::CancelAdding.id()),
+                        label: title("cancel-adding").with_access_key('c'),
+                        appearance: GnomeResponseAppearance::Default,
+                        is_default: false,
+                        is_close: true,
+                    },
+                    GnomeAlertResponse {
+                        answer: GnomeAlertAnswer::Choose(HerbariumChoice::DropSpecimens.id()),
+                        label: title("drop-specimens").with_access_key('d'),
+                        appearance: GnomeResponseAppearance::Destructive,
+                        is_default: false,
+                        is_close: false,
+                    },
+                    GnomeAlertResponse {
+                        answer: GnomeAlertAnswer::Choose(HerbariumChoice::KeepAsUnknown.id()),
+                        label: title("keep-as-unknown").with_access_key('k'),
+                        appearance: GnomeResponseAppearance::Suggested,
+                        is_default: true,
+                        is_close: false,
+                    },
+                ],
+            },
+            because: rule("gnome.question.button-roles", DIALOGS),
+        }],
+        jobs: list![
+            job(HerbariumOperation::Open, "opening"),
+            job(HerbariumOperation::AddSpecimens, "adding"),
+            job(HerbariumOperation::Export, "exporting"),
+            job(HerbariumOperation::Discard, "discarding"),
+        ],
+        automation: GnomeAutomationPlan {
+            interface: text!("org.example.Herbarium1"),
+            object_path: text!("/org/example/Herbarium"),
+            methods: list![
+                GnomeDbusMethod { operation: HerbariumOperation::Open.id(), member: text!("Open") },
+                GnomeDbusMethod { operation: HerbariumOperation::AddSpecimens.id(), member: text!("AddSpecimens") },
+                GnomeDbusMethod { operation: HerbariumOperation::Export.id(), member: text!("Export") },
+                GnomeDbusMethod { operation: HerbariumOperation::Discard.id(), member: text!("Discard") },
+                GnomeDbusMethod { operation: HerbariumOperation::Unlock.id(), member: text!("Unlock") },
+            ],
+            because: rule("gnome.automation.dbus-names", "https://dbus.freedesktop.org/doc/dbus-api-design.html"),
+        },
+    }
+}

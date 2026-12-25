@@ -1,0 +1,894 @@
+//! macOS's plan: a complete menu bar, an `NSToolbar` the user can rearrange,
+//! windows and their sheets, and the scripting dictionary.
+//!
+//! No agent can run macOS where this is reviewed, so the value says everything
+//! the realiser needs, down to which menu is registered as the Window menu. The
+//! idioms are in `docs/research/macos.md` §1.3; what the frontend is made of is
+//! ruled by 0006. Nouns are AppKit's (<https://developer.apple.com/documentation/appkit>).
+
+use std::borrow::Cow;
+
+use diogenes_ui_model::{
+    ActionId, AppleEventCode, AutomationPropertySource, AutomationSubject, ChoiceId, CollectionId, ColumnId, DocumentKindId, FourCharCode,
+    ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId,
+};
+
+use crate::{Because, PlanLabel, PlanMessage};
+
+/// A whole application's interface on macOS.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosPlan {
+    /// Every action offered on macOS, in definition order.
+    pub actions: Cow<'static, [MacosActionPlan]>,
+    /// `NSApplication.mainMenu`: every command there is, the app's and the
+    /// platform's.
+    pub menu_bar: MacosMenuBarPlan,
+    /// One per scene offered here.
+    pub windows: Cow<'static, [MacosWindowPlan]>,
+    /// How input is gathered, for every action that asks (0002 D10.4, C7).
+    pub gathering: Cow<'static, [MacosGatheringPlan]>,
+    /// What happens before every destructive action (0002 D10.4, C8).
+    pub consequences: Cow<'static, [MacosConsequencePlan]>,
+    /// How each declared question is put (0002 D10.4, C12).
+    pub questions: Cow<'static, [MacosQuestionPlan]>,
+    /// Where each operation that runs as a job shows (0002 D10.4, C11).
+    pub jobs: Cow<'static, [MacosJobPlan]>,
+    /// What scripts, Shortcuts and Siri call things (0002 D10.4, C9).
+    pub automation: MacosAutomationPlan,
+    /// `CFBundleDocumentTypes`: one per content type (0006 D4).
+    pub document_types: Cow<'static, [MacosDocumentTypePlan]>,
+    /// The Objective-C classes that must be registered before AppKit looks them
+    /// up by name (0006 D4).
+    pub runtime_classes: Cow<'static, [MacosRuntimeClassPlan]>,
+}
+
+/// A run-time fact a node can wait for (0001 D4.2).
+///
+/// Closed, and today it has one member: AppKit answers for itself what the other
+/// platforms' plans must condition (a toolbar overflows by
+/// [priority](MacosVisibilityPriority), a split view collapses its inspector).
+/// A new run-time fact is a new variant, which every realiser must then match,
+/// or it is a declared observable (0001 D4.3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub enum MacosPlanCondition {
+    /// Whatever the window does.
+    Always,
+}
+
+// ---- actions ------------------------------------------------------------------
+
+/// One action of the app's, with the words, symbol and keys it has wherever it
+/// appears.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosActionPlan {
+    /// The declared action.
+    pub action: ActionId,
+    /// Its title in a menu.
+    pub label: PlanLabel,
+    /// Its symbol, where a control shows one.
+    pub symbol: Option<MacosSymbolName>,
+    /// Its key equivalent.
+    pub key_equivalent: Option<MacosKeyEquivalent>,
+    /// What choosing it makes the toolkit do.
+    pub effect: MacosActionEffect,
+    /// Why it is named, drawn and bound like this.
+    pub because: Because,
+}
+
+/// What the realiser does when an action is chosen, *besides* dispatching
+/// `Intent::ActionInvoked`.
+///
+/// It is here because which of these an action is follows from its standard
+/// role, a hint that a realiser may not see (0001 D4.4). **No ruling says how an
+/// action that `Presents` or is `RoleDefined` reaches the toolkit.** This
+/// enumeration is the plan's half of an answer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub enum MacosActionEffect {
+    /// Nothing: the store does it, and shows it by what changes.
+    StoreOnly,
+    /// `orderFrontStandardAboutPanelWithOptions:`, from the app's declared
+    /// identity (0002 D6.1).
+    OrderFrontAboutPanel,
+    /// Shows the Settings window.
+    ShowSettingsWindow,
+    /// Shows the window of another scene.
+    ShowWindow(SceneId),
+    /// `performClose:` on the key window, which asks the store (0006 D4, row 6).
+    PerformClose,
+    /// `terminate:`, which asks the store (0006 D4, row 7).
+    Terminate,
+    /// Holds the documents opened lately, which `NSDocumentController` keeps.
+    /// AppKit's list, not ours (0006 D4, row 3).
+    OpenRecentMenu,
+    /// Puts the cursor in the search field that realises this part.
+    FocusSearchField(PartId),
+}
+
+/// An SF Symbol, by name: `square.and.arrow.up`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosSymbolName(pub Cow<'static, str>);
+
+/// `NSMenuItem.keyEquivalent` with its modifier mask.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosKeyEquivalent {
+    /// The key, by the character it types, in lower case: Shift is a modifier
+    /// here and never a capital. Return is `'\r'` and Delete `'\u{8}'`, as
+    /// AppKit has them.
+    pub key: char,
+    /// ⌘.
+    pub command: bool,
+    /// ⇧.
+    pub shift: bool,
+    /// ⌥.
+    pub option: bool,
+    /// ⌃.
+    pub control: bool,
+}
+
+// ---- the menu bar -------------------------------------------------------------
+
+/// The menu bar. Complete: "Make every toolbar item available as a command in
+/// the menu bar"
+/// (<https://developer.apple.com/design/human-interface-guidelines/toolbars>).
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosMenuBarPlan {
+    /// Its menus, from the app's own to Help.
+    pub menus: Cow<'static, [MacosMenuPlan]>,
+    /// Why these, in this order.
+    pub because: Because,
+}
+
+/// One menu of the menu bar.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosMenuPlan {
+    /// Which menu it is to AppKit, which adds items of its own to some.
+    pub role: MacosMenuRole,
+    /// Its title.
+    pub title: PlanLabel,
+    /// Its items, in order.
+    pub items: Cow<'static, [MacosMenuItemPlan]>,
+    /// Why there is such a menu.
+    pub because: Because,
+}
+
+/// What a menu is registered as with `NSApplication`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub enum MacosMenuRole {
+    /// The first menu, which AppKit titles with the app's name.
+    Application,
+    /// `windowsMenu`: AppKit lists the open windows in it.
+    Windows,
+    /// `helpMenu`: AppKit puts its search field in it.
+    Help,
+    /// Nothing special. File, Edit, View and the app's own menus.
+    Ordinary,
+}
+
+/// One item of a menu.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosMenuItemPlan {
+    /// What it is. An item that cannot be chosen stays, disabled: menus on macOS
+    /// always show the same items (`docs/research/macos.md` §1.3).
+    pub item: MacosMenuItem,
+    /// Why it is in this menu, here.
+    pub because: Because,
+}
+
+/// What a menu holds.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub enum MacosMenuItem {
+    /// One of the app's actions. Title, symbol and key are the action's.
+    Action(ActionId),
+    /// One the platform supplies and AppKit carries out (0001 D4.6; 0006 A6).
+    Catalog(MacosCatalogItemPlan),
+    /// `NSMenuItem.separator`.
+    Separator,
+    /// A menu in the menu.
+    Submenu(MacosMenuPlan),
+}
+
+/// A menu item with no declared action behind it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosCatalogItemPlan {
+    /// Which one.
+    pub item: MacosCatalogItem,
+    /// Its title.
+    pub label: PlanLabel,
+    /// Its key equivalent.
+    pub key_equivalent: Option<MacosKeyEquivalent>,
+}
+
+/// The menu items every Mac app has, and what AppKit is sent when one is chosen.
+/// All go to the first responder, which also decides whether they are enabled.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub enum MacosCatalogItem {
+    /// `NSApplication.servicesMenu`. AppKit fills it.
+    Services,
+    /// `hide:`.
+    HideApplication,
+    /// `hideOtherApplications:`.
+    HideOthers,
+    /// `unhideAllApplications:`.
+    ShowAll,
+    /// `renameDocument:`: the document's *file* (0006 D2.3).
+    RenameDocument,
+    /// `moveDocument:` (0006 D2.3).
+    MoveDocument,
+    /// `undo:`: in a text field.
+    Undo,
+    /// `redo:`.
+    Redo,
+    /// `cut:`: in a text field, where the app declares no Cut.
+    Cut,
+    /// `copy:`.
+    Copy,
+    /// `paste:`.
+    Paste,
+    /// `selectAll:`.
+    SelectAll,
+    /// `toggleToolbarShown:`.
+    ToggleToolbar,
+    /// `runToolbarCustomizationPalette:`.
+    CustomizeToolbar,
+    /// `toggleFullScreen:`.
+    ToggleFullScreen,
+    /// `performMiniaturize:`.
+    Minimize,
+    /// `performZoom:`.
+    Zoom,
+    /// `arrangeInFront:`.
+    BringAllToFront,
+    /// `showHelp:`.
+    ShowHelp,
+}
+
+// ---- windows and their toolbars -----------------------------------------------
+
+/// The window of one scene.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosWindowPlan {
+    /// Which scene it shows.
+    pub scene: SceneId,
+    /// What kind of window it is.
+    pub kind: MacosWindowKind,
+    /// Its width when nothing is remembered, in points.
+    pub default_width: u32,
+    /// Its height when nothing is remembered.
+    pub default_height: u32,
+    /// Its toolbar.
+    pub toolbar: Option<MacosToolbarPlan>,
+    /// Every part of the scene, realised or not (0002 D5.4).
+    pub parts: Cow<'static, [MacosPartPlan]>,
+    /// Why it is this kind of window, of this size.
+    pub because: Because,
+}
+
+/// What kind of window a scene is.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub enum MacosWindowKind {
+    /// The window of a document, titled and given its proxy icon by its
+    /// `NSDocument`, where it has one (0006 D2.1).
+    Document,
+    /// An ordinary window about the front document, with this title.
+    Auxiliary {
+        /// Its title.
+        title: PlanLabel,
+    },
+}
+
+/// An `NSToolbar`. The realiser answers its delegate from this and decides
+/// nothing (0001 D4.2).
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosToolbarPlan {
+    /// `NSToolbar.identifier`, under which AppKit remembers what the user did to
+    /// it. Must not change between releases.
+    pub identifier: Cow<'static, str>,
+    /// `toolbarDefaultItemIdentifiers:`, in order.
+    pub default_items: Cow<'static, [MacosToolbarItemIdentifier]>,
+    /// `toolbarAllowedItemIdentifiers:` beyond AppKit's spaces: every item there
+    /// can be.
+    pub allowed_items: Cow<'static, [MacosToolbarItemPlan]>,
+    /// `allowsUserCustomization` and `autosavesConfiguration`.
+    pub user_can_customize: bool,
+    /// `NSWindow.toolbarStyle`.
+    pub style: MacosToolbarStyle,
+    /// Why it holds these.
+    pub because: Because,
+}
+
+/// `NSToolbarItem.Identifier`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub enum MacosToolbarItemIdentifier {
+    /// One of ours: a wire id, stable because AppKit saves it (0006 A7).
+    Own(Cow<'static, str>),
+    /// `NSToolbarSpaceItemIdentifier`: separates two groups.
+    Space,
+    /// `NSToolbarFlexibleSpaceItemIdentifier`: pushes what follows to the end.
+    FlexibleSpace,
+}
+
+/// One item the toolbar may hold.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosToolbarItemPlan {
+    /// How [`default_items`](MacosToolbarPlan::default_items) and the user's
+    /// saved arrangement refer to it.
+    pub identifier: MacosToolbarItemIdentifier,
+    /// What it is.
+    pub control: MacosToolbarControl,
+    /// `label`, and `paletteLabel` in the customisation sheet. Shorter than the
+    /// menu's title where that helps, and never with an ellipsis.
+    pub label: PlanLabel,
+    /// Its symbol.
+    pub symbol: Option<MacosSymbolName>,
+    /// Which items leave first when the window is too narrow.
+    pub visibility_priority: MacosVisibilityPriority,
+    /// When it is there at all.
+    pub shown_when: MacosPlanCondition,
+    /// Why it is on the toolbar, and this important.
+    pub because: Because,
+}
+
+/// What a toolbar item is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub enum MacosToolbarControl {
+    /// A bordered `NSToolbarItem` that sends this action.
+    Button(ActionId),
+    /// An `NSSearchToolbarItem`, realising this part.
+    SearchField(PartId),
+}
+
+/// `NSToolbarItem.VisibilityPriority`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub enum MacosVisibilityPriority {
+    /// `low`: first into the overflow menu.
+    Low,
+    /// `standard`.
+    Standard,
+    /// `high`: last.
+    High,
+}
+
+/// `NSWindow.ToolbarStyle`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub enum MacosToolbarStyle {
+    /// `unified`: beside the title.
+    Unified,
+    /// `unifiedCompact`: beside the title, and lower.
+    UnifiedCompact,
+    /// `expanded`: under the title.
+    Expanded,
+}
+
+// ---- the parts of a scene -----------------------------------------------------
+
+/// What became of one part of a scene (0002 D5.4: silence is not allowed).
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosPartPlan {
+    /// The part.
+    pub part: PartId,
+    /// What it is here.
+    pub realised_as: MacosPartRealisation,
+    /// Why.
+    pub because: Because,
+}
+
+/// The things a part can be on macOS. Each says where in the window it goes, so
+/// that no layout is left to the realiser.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub enum MacosPartRealisation {
+    /// An `NSTableView` or `NSOutlineView`, filling the window.
+    Table(MacosTablePlan),
+    /// The toolbar's [`SearchField`](MacosToolbarControl::SearchField) for this
+    /// part.
+    ToolbarSearchField,
+    /// An `NSPathControl` along the bottom of the content, as Finder's path bar.
+    PathBar,
+    /// Rows of facts in an inspector: an
+    /// `NSSplitViewItem(inspectorWithViewController:)` at the trailing edge.
+    Inspector,
+    /// Rows of facts in an `NSGridView`, filling the window.
+    FactGrid,
+    /// A symbol, a heading, a text and a button, centred in place of the content.
+    /// AppKit has no control for it.
+    Placeholder(MacosPlaceholderPlan),
+    /// A line under the toolbar: an `NSTitlebarAccessoryViewController` with
+    /// `layoutAttribute` `bottom`.
+    Notice(MacosNoticePlan),
+    /// The view the binary registered for this part, at the bottom of the
+    /// inspector (0002 D5.5). Its `because` is [`Because::Authored`].
+    HandWritten,
+    /// Nothing, for the reason given.
+    NotRealisedHere,
+}
+
+/// The view-based table of a collection.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosTablePlan {
+    /// What it lists.
+    pub collection: CollectionId,
+    /// How it shows a hierarchy, which is also which class it is.
+    pub shows: MacosCollectionExtent,
+    /// `autosaveName`: the widths, order and visibility the user chose are
+    /// remembered under it.
+    pub autosave_name: Cow<'static, str>,
+    /// Its columns, in order.
+    pub columns: Cow<'static, [MacosColumnPlan]>,
+    /// What `doubleAction`, or ⌘O and ⌘↓, invokes.
+    pub activation: ActionId,
+    /// The menu of a secondary click. An item that cannot be chosen is left out:
+    /// a context menu, unlike the menu bar, holds what applies.
+    pub context_menu: Cow<'static, [MacosMenuItemPlan]>,
+}
+
+/// How a table shows a collection's hierarchy.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub enum MacosCollectionExtent {
+    /// There is none: `NSTableView`.
+    Flat,
+    /// All of it, with disclosure triangles, as Finder's list view:
+    /// `NSOutlineView`.
+    Outline,
+}
+
+/// An `NSTableColumn`. Its value type, alignment and way of sorting are the
+/// declared column's.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosColumnPlan {
+    /// The column, and its `identifier`.
+    pub column: ColumnId,
+    /// Its header.
+    pub title: PlanLabel,
+    /// Its width in points until the user changes it.
+    pub width: u32,
+    /// Whether it also takes what the others leave when the window is resized.
+    pub takes_extra_width: bool,
+    /// Whether its cells begin with the row's icon.
+    pub shows_icon: bool,
+    /// Whether it is there until the user says otherwise. One that is not is
+    /// offered in the header's menu.
+    pub initially_visible: bool,
+    /// Why it stands here, like this.
+    pub because: Because,
+}
+
+/// What stands in for content when there is none.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosPlaceholderPlan {
+    /// The declared observable that puts it there.
+    pub shown_when: ObservableId,
+    /// Its symbol.
+    pub symbol: MacosSymbolName,
+    /// Its heading.
+    pub heading: PlanLabel,
+    /// The text under it.
+    pub explanation: Option<PlanMessage>,
+    /// What its button invokes, and whose title it has.
+    pub button: Option<ActionId>,
+}
+
+/// A lasting condition the user should know about.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosNoticePlan {
+    /// The declared observable that shows it.
+    pub shown_when: ObservableId,
+    /// What it says.
+    pub message: PlanMessage,
+    /// What its button invokes, and whose title it has.
+    pub button: Option<ActionId>,
+}
+
+// ---- asking -------------------------------------------------------------------
+
+/// How the parameters an action binds `Ask` are gathered (0002 D7.2).
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosGatheringPlan {
+    /// The action that asks.
+    pub action: ActionId,
+    /// The panel or sheet that asks everything at once.
+    pub panel: MacosGatheringPanel,
+    /// How it relates to the window.
+    pub presented: MacosPresentation,
+    /// Why like this.
+    pub because: Because,
+}
+
+/// What gathers input. Apple's panels take a view of ours below the files, so
+/// one is always enough.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub enum MacosGatheringPanel {
+    /// An `NSOpenPanel`: for files that exist, or for a folder.
+    OpenPanel {
+        /// The parameter it answers.
+        param: ParamId,
+        /// `canChooseDirectories`, and not `canChooseFiles`.
+        chooses_folder: bool,
+        /// `allowsMultipleSelection`.
+        allows_multiple: bool,
+        /// Which files can be chosen.
+        allows: MacosAllowedContent,
+        /// `prompt`: the button's title. A verb.
+        prompt: PlanLabel,
+        /// The rows of its `accessoryView`.
+        accessory_rows: Cow<'static, [MacosFormRow]>,
+    },
+    /// An `NSSavePanel`: for a file to be.
+    SavePanel {
+        /// The parameter it answers.
+        param: ParamId,
+        /// What kind of file it will be, which decides its extension.
+        allows: MacosAllowedContent,
+        /// `prompt`: the button's title. A verb.
+        prompt: PlanLabel,
+        /// The rows of its `accessoryView`.
+        accessory_rows: Cow<'static, [MacosFormRow]>,
+    },
+    /// A form of ours.
+    Form {
+        /// Its heading.
+        heading: PlanLabel,
+        /// Its rows.
+        rows: Cow<'static, [MacosFormRow]>,
+        /// The button that goes ahead: a verb, and what Return presses.
+        accept_label: PlanLabel,
+        /// The button that does nothing, and what Escape presses.
+        cancel_label: PlanLabel,
+    },
+}
+
+/// Which files a panel lets the user choose: `allowedContentTypes`.
+///
+/// Stated because the definition cannot: a parameter that takes files does not
+/// say which ("Open" wants documents, "Add" wants anything). Its content types
+/// are the declared kind's.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub enum MacosAllowedContent {
+    /// Any file. Always so when choosing a folder.
+    Anything,
+    /// These kinds of document. Others are shown and dimmed.
+    Documents(Cow<'static, [DocumentKindId]>),
+}
+
+/// How a panel, form or alert relates to the window.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub enum MacosPresentation {
+    /// A sheet on the window it is about.
+    Sheet,
+    /// On its own: about no window, or about the app.
+    ApplicationModal,
+}
+
+/// One parameter, asked in a row.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosFormRow {
+    /// The parameter.
+    pub param: ParamId,
+    /// Its label. The colon macOS puts after one is not in the text.
+    pub label: PlanLabel,
+    /// The control.
+    pub control: MacosFormControl,
+}
+
+/// The controls for entering a value.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub enum MacosFormControl {
+    /// `NSTextField`: text.
+    TextField,
+    /// `NSSecureTextField`: a secret.
+    SecureTextField,
+    /// `NSButton` of type `switch`: yes or no.
+    Checkbox,
+    /// `NSPopUpButton`: one of a few.
+    PopUpButton,
+    /// `NSTextField` with an `NSStepper`: a number.
+    Stepper,
+}
+
+/// What happens when a person invokes a destructive action (0002 D7.2).
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosConsequencePlan {
+    /// The action.
+    pub action: ActionId,
+    /// Whether anybody is asked.
+    pub before: MacosBeforeConsequence,
+    /// Why.
+    pub because: Because,
+}
+
+/// What precedes a destructive action.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub enum MacosBeforeConsequence {
+    /// This alert.
+    Ask(MacosAlertPlan),
+    /// Nothing: the realiser answers `Proceed` and shows nothing.
+    ProceedWithoutAsking,
+}
+
+/// How a declared question is put.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosQuestionPlan {
+    /// The question.
+    pub question: QuestionId,
+    /// The alert that asks it.
+    pub alert: MacosAlertPlan,
+    /// Why its choices are laid out like this.
+    pub because: Because,
+}
+
+/// An `NSAlert`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosAlertPlan {
+    /// `alertStyle` `critical` instead of `warning`. For losing data without
+    /// meaning to; seldom.
+    pub critical: bool,
+    /// `messageText`.
+    pub message_text: PlanLabel,
+    /// `informativeText`.
+    pub informative_text: Option<PlanMessage>,
+    /// Its buttons, in the order they are added. AppKit puts the first at the
+    /// trailing end.
+    pub buttons: Cow<'static, [MacosAlertButton]>,
+    /// How it relates to the window.
+    pub presented: MacosPresentation,
+}
+
+/// A button of an alert.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosAlertButton {
+    /// What pressing it tells the store.
+    pub answer: MacosAlertAnswer,
+    /// Its title.
+    pub label: PlanLabel,
+    /// `hasDestructiveAction`. For what people did not deliberately choose
+    /// (<https://developer.apple.com/design/human-interface-guidelines/alerts>).
+    pub is_destructive: bool,
+    /// The key that presses it. Set by the plan and not left to AppKit, which
+    /// gives Return to the first button whatever it does.
+    pub key: MacosAlertKey,
+}
+
+/// The key of an alert's button.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub enum MacosAlertKey {
+    /// Return: the default button. Never a destructive one (0001 D3.6).
+    Return,
+    /// Escape.
+    Escape,
+    /// None.
+    None,
+}
+
+/// What a button means to the store.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub enum MacosAlertAnswer {
+    /// `PromptAnswer::Dismissed`.
+    Dismiss,
+    /// `PromptAnswer::Proceed`, to a consequence.
+    Proceed,
+    /// `PromptAnswer::Chose`, to a declared question.
+    Choose(ChoiceId),
+}
+
+// ---- jobs ---------------------------------------------------------------------
+
+/// Where the job of one operation shows (0002 D6.3).
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosJobPlan {
+    /// The operation.
+    pub operation: OperationId,
+    /// What it is called while it runs: "Extracting".
+    pub activity: PlanLabel,
+    /// Where it shows while a window of its document is open.
+    pub with_window: Cow<'static, [MacosJobSurface]>,
+    /// Where it shows when none is, as when Finder started it.
+    pub without_window: Cow<'static, [MacosJobSurface]>,
+    /// Why there.
+    pub because: Because,
+}
+
+/// The places a Mac app shows a job (`docs/research/macos.md` §1.3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub enum MacosJobSurface {
+    /// An `NSProgressIndicator` with a cancel button, in a line under the
+    /// toolbar.
+    WindowProgressBar,
+    /// A small window of its own that lists the jobs, as Finder's for copying.
+    ProgressWindow,
+    /// A published `NSProgress` on the file, which Finder draws on its icon.
+    FinderFileProgress,
+    /// A bar drawn on the Dock tile.
+    DockTileProgress,
+    /// A user notification when it ends and the app is not in front.
+    UserNotification,
+}
+
+// ---- automation and the bundle ------------------------------------------------
+
+/// What scripts, Shortcuts and Siri call things.
+///
+/// Names and codes are *stated* in the definition and carried here, never
+/// invented by a rule (0001 D3.2). What is decided here is macOS's shape for
+/// them: suites, classes, access, Swift type names.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosAutomationPlan {
+    /// The scripting dictionary: what the sdef is written from.
+    pub dictionary: MacosScriptingDictionary,
+    /// What the generated App Intents declarations are written from. What is
+    /// reviewed is this and not the Swift, which is never checked in (0001 D6.1).
+    pub app_intents: Cow<'static, [MacosAppIntentPlan]>,
+}
+
+/// The app's suite of an `.sdef` (0006 D5). The Standard Suite is in every sdef
+/// and is the emitter's.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosScriptingDictionary {
+    /// The suite's name: "Herbarium Suite".
+    pub suite_name: Cow<'static, str>,
+    /// The suite's code.
+    pub suite_code: FourCharCode,
+    /// Its commands: one per scripted operation.
+    pub commands: Cow<'static, [MacosScriptCommandPlan]>,
+    /// Its classes.
+    pub classes: Cow<'static, [MacosScriptClassPlan]>,
+    /// Why the suite is like this.
+    pub because: Because,
+}
+
+/// An sdef `<command>`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosScriptCommandPlan {
+    /// The operation it performs. Its parameters are the operation's.
+    pub operation: OperationId,
+    /// Its name in a script: "add specimens".
+    pub name: Cow<'static, str>,
+    /// Its eight-character code.
+    pub code: AppleEventCode,
+    /// Why it is named so.
+    pub because: Because,
+}
+
+/// An sdef `<class>`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosScriptClassPlan {
+    /// What it stands for.
+    pub represents: AutomationSubject,
+    /// Its name in a script.
+    pub name: Cow<'static, str>,
+    /// Its code.
+    pub code: FourCharCode,
+    /// The Objective-C class that answers for it, one of
+    /// [`MacosPlan::runtime_classes`]. `None` for the application, which AppKit's
+    /// own class answers for with the app delegate's help (0006 D5.2).
+    pub cocoa_class: Option<Cow<'static, str>>,
+    /// Its properties.
+    pub properties: Cow<'static, [MacosScriptPropertyPlan]>,
+    /// What it contains.
+    pub elements: Cow<'static, [AutomationSubject]>,
+    /// Why it is shaped so.
+    pub because: Because,
+}
+
+/// An sdef `<property>`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosScriptPropertyPlan {
+    /// Its name in a script.
+    pub name: Cow<'static, str>,
+    /// Its code.
+    pub code: FourCharCode,
+    /// What it reads. Its type is that thing's.
+    pub reads: AutomationPropertySource,
+    /// `access="rw"` instead of `"r"`: only what reads a setting (0015 D3.3).
+    pub writable: bool,
+}
+
+/// One generated `AppIntent` (0006 D6): one per operation marked for Shortcuts.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosAppIntentPlan {
+    /// The operation it performs. Its wire id is the string the Swift passes.
+    pub operation: OperationId,
+    /// The Swift struct's name. Shortcuts keeps it in people's shortcuts, so it
+    /// must not change.
+    pub type_name: Cow<'static, str>,
+    /// `title`: what Shortcuts calls it.
+    pub title: PlanLabel,
+    /// Why it is offered, and named so.
+    pub because: Because,
+}
+
+/// An entry of `CFBundleDocumentTypes` (0006 D4).
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosDocumentTypePlan {
+    /// The kind of document.
+    pub kind: DocumentKindId,
+    /// `LSItemContentTypes`: the content type, as the definition declares it.
+    pub uniform_type_identifier: Cow<'static, str>,
+    /// `CFBundleTypeRole`.
+    pub role: MacosDocumentTypeRole,
+    /// `NSDocumentClass`, one of [`MacosPlan::runtime_classes`].
+    pub document_class: Cow<'static, str>,
+    /// Why this role.
+    pub because: Because,
+}
+
+/// `CFBundleTypeRole`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub enum MacosDocumentTypeRole {
+    /// The app can change such a file.
+    Editor,
+    /// It can only read one.
+    Viewer,
+}
+
+/// An Objective-C class that something outside our code finds by name (0006 D4,
+/// "Class names and registration").
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosRuntimeClassPlan {
+    /// Its name in the Objective-C runtime: `DiogenesMacosDocument`.
+    pub name: Cow<'static, str>,
+    /// Who looks it up, for the message when it is missing.
+    pub looked_up_by: MacosClassLookup,
+}
+
+/// Who finds a class by its name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub enum MacosClassLookup {
+    /// `Info.plist`.
+    InfoPlist,
+    /// The `.sdef`.
+    ScriptingDefinition,
+    /// Nobody by name; it is pinned because it shows in saved state and crash
+    /// reports.
+    Nobody,
+}
