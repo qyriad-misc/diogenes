@@ -108,7 +108,8 @@ pub fn differences_in_order(place: &str, kind: &str, planned: &[PlannedItem], fo
         }
     }
     for name in unclaimed {
-        differences.push(format!("{place} has a {kind} named “{name}”, which the plan does not place there"));
+        let article = if kind.starts_with(['a', 'e', 'i', 'o', 'u']) { "an" } else { "a" };
+        differences.push(format!("{place} has {article} {kind} named “{name}”, which the plan does not place there"));
     }
     if differences.is_empty() && in_plan_order != found {
         differences.push(format!("{place} has {is_in}; the plan orders them {}", quoted_list(&in_plan_order)));

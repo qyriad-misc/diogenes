@@ -2,7 +2,9 @@
 //! session, captures what it shows, and holds that against the plan (0009 D8; 0001
 //! Deferred 1).
 //!
-//! The app is started twice: with nothing to open, and with an archive of the corpus.
+//! The app is started twice: with nothing to open, and with an archive of the corpus. What
+//! it shows is compared; then, where nothing is open, Open is activated over the free D-Bus
+//! surface of its actions and its dialog looked at; and at last it is asked to quit.
 //! Each run leaves a screenshot, an accessibility dump, a D-Bus dump and a log under
 //! `target/verify/<target>/<empty|archive>/`. What is compared is read from those files,
 //! so whoever doubts a result has the same evidence.
@@ -13,13 +15,16 @@
 //! | Module | What it knows |
 //! |---|---|
 //! | `session` | how to run and capture the app under `tools/headless-run` |
+//! | `screenshot` | whether a picture has something where the tree has words |
 //! | `accessibility`, `corpus` | how to read a dump, and what an archive is known to hold |
 //! | `gnome`, `kde` | where a plan's nodes are in what that toolkit shows |
 //! | `report` | what a comparison comes to |
 
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
-use diogenes_ui_model::Platform;
+use archiver_definition::ARCHIVER;
+use diogenes_ui_model::{ActionAvailability, ActionId, Platform};
 
 use crate::failure::{CommandFailure, CommandResult, UnwrittenCommand, UnwrittenCommandArgs};
 use crate::stage::{StageArgs, repository_root, stage};
@@ -29,11 +34,17 @@ mod corpus;
 mod gnome;
 mod kde;
 mod report;
+mod screenshot;
 mod session;
 
 use accessibility::AccessibleNode;
+use corpus::CorpusEntry;
 use report::{ComparisonOutcome, VerifyReport};
-use session::{ACCESSIBILITY_DUMP, AppSession, SessionRequest};
+use screenshot::{Screenshot, WindowFrameKind, compare_screenshot};
+use session::{ACCESSIBILITY_DUMP, AppSession, SCREENSHOT, SessionRequest};
+
+/// How long the app has to end once it has been asked to.
+const QUITTING_DEADLINE: Duration = Duration::from_secs(10);
 
 #[derive(Debug, clap::Args)]
 pub struct VerifyArgs {
@@ -61,7 +72,7 @@ struct Scenario {
     /// The file name of what is open, as a title shows it.
     document: Option<String>,
     /// The entries it is known to hold.
-    entries: Result<Vec<String>, String>,
+    entries: Result<Vec<CorpusEntry>, String>,
 }
 
 /// What differs between the two desktops: where in what they show a plan's nodes are.
@@ -75,7 +86,27 @@ trait DesktopChecks {
     /// What the plan says and neither a dump nor a screenshot of a headless session shows.
     fn out_of_reach(&self) -> &'static [&'static str];
 
+    /// What is printed in every session of this desktop and is no complaint about the app.
+    fn session_noise(&self) -> &'static [SessionNoise];
+
     fn compare(&self, session: &AppSession, scenario: &Scenario, report: &mut VerifyReport);
+
+    /// Activates, over the bus, each action that the plan has ask for a file, and holds the
+    /// dialog against the plan. It stays open.
+    fn compare_file_dialogs(&self, session: &AppSession, scenario: &Scenario, report: &mut VerifyReport);
+
+    /// Activates the plan's action that quits.
+    fn ask_to_quit(&self, session: &AppSession) -> Result<(), String>;
+}
+
+/// A line that is printed in `tools/headless-run` whether or not the app does all it should.
+#[derive(Debug)]
+struct SessionNoise {
+    /// What the line has in it.
+    holds: &'static str,
+    /// Why it is nothing the app did wrong. For whoever wonders whether it still is so.
+    #[expect(dead_code, reason = "it is there to be read here")]
+    because: &'static str,
 }
 
 pub fn run(args: VerifyArgs) -> CommandResult {
@@ -106,7 +137,7 @@ pub fn run(args: VerifyArgs) -> CommandResult {
     let captures = std::path::absolute(&captures).unwrap_or(captures);
     let scenarios = [
         Scenario { name: "empty", document: None, entries: Ok(Vec::new()) },
-        Scenario { name: "archive", document: Some(format!("{}.zip", args.fixture)), entries: corpus::expected_entry_names(&args.fixture) },
+        Scenario { name: "archive", document: Some(format!("{}.zip", args.fixture)), entries: corpus::expected_entries(&args.fixture) },
     ];
 
     let mut report = VerifyReport::default();
@@ -125,12 +156,14 @@ pub fn run(args: VerifyArgs) -> CommandResult {
             settle_seconds: args.settle_seconds,
         });
         match started {
-            Ok(session) => {
+            Ok(mut session) => {
                 checks.compare(&session, scenario, &mut report);
-                if let Some(ended) = session.app_has_ended() {
-                    let said = format!("it ended by itself while it was looked at, with {ended}; {} has its last words", session.capture(session::SESSION_LOG).display());
-                    report.compared(scenario.name, "the app", Ok(ComparisonOutcome::Differs(vec![said])));
+                if scenario.document.is_none() {
+                    checks.compare_file_dialogs(&session, scenario, &mut report);
                 }
+                report.compared(scenario.name, "quitting", quit(&mut session, &*checks));
+                // Last, since an app that is being torn down has the most to complain of.
+                report.compared(scenario.name, "what the app printed", compare_printed(&session, checks.session_noise()));
                 session.stop();
             }
             // The other run may still tell something.
@@ -169,48 +202,202 @@ fn forget_captures_of(directory: &Path) -> CommandResult {
     })
 }
 
+/// What either app prints on a machine that is busy, a hosted runner above all.
+const NOISE_OF_EITHER: &[SessionNoise] = &[SessionNoise {
+    holds: "`update` took ",
+    because: "the store tells of each update over its budget, and one run of a debug build is no measurement. The scale tests are what holds the budget",
+}];
+
+/// Asks the app to quit, and waits until it has.
+fn quit(session: &mut AppSession, checks: &dyn DesktopChecks) -> Result<ComparisonOutcome, String> {
+    let its_last_words = format!("{} has its last words", session.capture(session::SESSION_LOG).display());
+    let ended_by_itself = |ended: String| Ok(ComparisonOutcome::Differs(vec![format!("the app ended by itself while it was looked at, with {ended}; {its_last_words}")]));
+    if let Some(ended) = session.app_has_ended() {
+        return ended_by_itself(ended);
+    }
+    if let Err(problem) = checks.ask_to_quit(session) {
+        // It may have gone in the meantime, which says more than that nobody answered.
+        return match session.wait_for_end(Duration::from_secs(1)) {
+            Some(ended) => ended_by_itself(ended),
+            None => Err(problem),
+        };
+    }
+    Ok(match session.wait_for_end(QUITTING_DEADLINE) {
+        Some(ended) if ended == "status 0" => ComparisonOutcome::Pass("asked to over the bus, it ended with status 0".to_owned()),
+        Some(ended) => ComparisonOutcome::Differs(vec![format!("asked to quit, the app ended with {ended}; {its_last_words}")]),
+        None => ComparisonOutcome::Differs(vec![format!("asked to quit, the app still ran {} seconds later", QUITTING_DEADLINE.as_secs())]),
+    })
+}
+
+/// Toolkits say on standard error what they were asked to do and could not, and the
+/// realisers what a plan has that they do not show. Nothing else in a session would tell.
+fn compare_printed(session: &AppSession, noise: &[SessionNoise]) -> Result<ComparisonOutcome, String> {
+    let (known, complaints): (Vec<String>, Vec<String>) = session.printed_by_the_app()?.into_iter().partition(|line| noise.iter().chain(NOISE_OF_EITHER).any(|noise| line.contains(noise.holds)));
+    let differences = complaints.into_iter().map(|line| format!("it printed: {line}")).collect();
+    Ok(ComparisonOutcome::of(differences, || match known.len() {
+        0 => "nothing".to_owned(),
+        lines => format!("nothing but {lines} lines known to be no complaint about the app (session.log)"),
+    }))
+}
+
+/// Holds the picture of the window against the window in the tree.
+fn compare_picture(session: &AppSession, window: &AccessibleNode, frame: WindowFrameKind) -> Result<ComparisonOutcome, String> {
+    compare_screenshot(&Screenshot::read(&session.capture(SCREENSHOT))?, window, frame)
+}
+
+/// That a page for when nothing is open has gone, now that something is.
+fn compare_gone(window: &AccessibleNode, title: &str) -> Result<ComparisonOutcome, String> {
+    if window.find(|node| node.is_showing() && node.name == title).is_some() {
+        return Ok(ComparisonOutcome::Differs(vec![format!("“{title}” is still shown while a document is open")]));
+    }
+    match window.everything_not_dumped()[..] {
+        [] => Ok(ComparisonOutcome::Pass("gone, as a document is open".to_owned())),
+        [left_out, ..] => Err(format!("it was not found, and the dump does not hold everything: {left_out}. Choose a smaller fixture")),
+    }
+}
+
+/// An action as the bus tells it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct ExportedAction {
+    name: String,
+    is_enabled: bool,
+}
+
+/// An action as it is planned.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct PlannedAction {
+    /// As the bus names it.
+    name: String,
+    /// `None` where the definition leaves it to the app's state, which no plan has.
+    is_enabled: Option<bool>,
+}
+
+impl PlannedAction {
+    /// An action of the platform's own, which nobody declared and nothing disables.
+    fn of_the_catalog(name: String) -> Self {
+        Self { name, is_enabled: Some(true) }
+    }
+
+    fn declared(name: String, id: ActionId) -> Self {
+        let declared = ARCHIVER.actions.iter().find(|action| action.id == id).expect("plan --check: a planned action is declared");
+        let is_enabled = match declared.enabled {
+            ActionAvailability::Always => Some(true),
+            ActionAvailability::When(_) => None,
+        };
+        Self { name, is_enabled }
+    }
+}
+
+/// Neither more nor fewer actions than planned, and none disabled that should always be there.
+fn compare_exported_actions(planned: &[PlannedAction], exported: &[ExportedAction], place: &str) -> ComparisonOutcome {
+    let names_planned: Vec<String> = planned.iter().map(|action| action.name.clone()).collect();
+    let names_exported: Vec<String> = exported.iter().map(|action| action.name.clone()).collect();
+    let mut differences = report::differences_as_sets(&names_planned, &names_exported);
+
+    let mut left_to_the_app = Vec::new();
+    for action in exported {
+        let as_text = |is_enabled| if is_enabled { "enabled" } else { "disabled" };
+        match planned.iter().find(|planned| planned.name == action.name).map(|planned| planned.is_enabled) {
+            Some(Some(wanted)) if wanted != action.is_enabled => {
+                differences.push(format!("`{}` should be {} whatever the app does; it is {}", action.name, as_text(wanted), as_text(action.is_enabled)));
+            }
+            Some(None) => left_to_the_app.push(format!("`{}` is {}, which the app decides", action.name, as_text(action.is_enabled))),
+            _ => {}
+        }
+    }
+    ComparisonOutcome::of(differences, || format!("exactly {} at {place}; {}", names_planned.join(", "), if left_to_the_app.is_empty() { "all enabled".to_owned() } else { left_to_the_app.join(", ") }))
+}
+
 fn dumped_tree(session: &AppSession) -> Result<AccessibleNode, String> {
     accessibility::read_dump(&session.read_capture(ACCESSIBILITY_DUMP)?)
 }
 
-/// Calls a method without arguments that gives one list of strings, and keeps the answer
-/// as a capture.
-fn bus_strings(session: &AppSession, capture: &str, bus_name: &str, path: &str, interface: &str, method: &str) -> Result<Vec<String>, String> {
-    #[derive(Debug, serde::Deserialize)]
-    struct Reply {
-        data: (Vec<String>,),
-    }
-    let reply = session.ask(&["busctl", "--user", "--json=short", "call", bus_name, path, interface, method])?;
-    std::fs::write(session.capture(capture), &reply).map_err(|error| format!("{capture}: {error}"))?;
-    let reply: Reply = serde_json::from_str(&reply).map_err(|error| format!("{interface}.{method} answered something else than a list of names ({error}): {reply}"))?;
-    Ok(reply.data.0)
+/// Calls a method, and gives its answer as `busctl` writes it. `arguments` begin with their
+/// signature, if there are any.
+fn call(session: &AppSession, object: BusObject<'_>, method: &str, arguments: &[&str]) -> Result<String, String> {
+    let BusObject { bus_name, path, interface } = object;
+    session.ask(&[&["busctl", "--user", "--json=short", "call", bus_name, path, interface, method], arguments].concat())
 }
 
-/// The rows that are shown against the entries the archive is known to hold.
+/// The results that such an answer holds.
+fn results_in<Results: serde::de::DeserializeOwned>(answer: &str) -> Result<Results, String> {
+    #[derive(Debug, serde::Deserialize)]
+    struct Answer<Results> {
+        data: Results,
+    }
+    let read: Answer<Results> = serde_json::from_str(answer).map_err(|error| format!("the answer over the bus is something else than it should be ({error}): {answer}"))?;
+    Ok(read.data)
+}
+
+/// Keeps an answer with the captures.
+fn keep(session: &AppSession, capture: &str, answer: &str) -> Result<(), String> {
+    std::fs::write(session.capture(capture), answer).map_err(|error| format!("{capture}: {error}"))
+}
+
+/// Whose method is called.
+#[derive(Debug, Clone, Copy)]
+struct BusObject<'a> {
+    bus_name: &'a str,
+    path: &'a str,
+    interface: &'a str,
+}
+
+/// A row, as far as it is compared.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct ShownRow {
+    name: String,
+    /// The words of the size column. `None` if the list has none.
+    size: Option<String>,
+}
+
+/// The rows that are shown against the entries the archive is known to hold: each entry's
+/// name, and its size where `size_words` knows how the desktop writes it.
 ///
 /// Not their order: the plan leaves that to the declared sort and its collation, which is
 /// the store's and tested there. A folder is shown without the "/" that a zip ends it with.
-fn compare_row_names(
+fn compare_rows(
     scenario: &Scenario,
     list: Result<&AccessibleNode, String>,
-    names: impl Fn(&AccessibleNode) -> Vec<String>,
+    rows: impl Fn(&AccessibleNode) -> Vec<ShownRow>,
+    size_words: fn(u64) -> Option<String>,
 ) -> Result<ComparisonOutcome, String> {
     let list = list?;
-    let mut expected: Vec<String> = scenario.entries.clone()?.into_iter().map(|name| name.strip_suffix('/').map_or(name.clone(), str::to_owned)).collect();
     if let [left_out, ..] = list.everything_not_dumped()[..] {
         return Err(format!("the dump does not hold every row: {left_out}. Choose a smaller fixture"));
     }
+    Ok(differences_in_rows(scenario.entries.clone()?, &rows(list), size_words))
+}
 
-    let shown = names(list);
+fn differences_in_rows(mut expected: Vec<CorpusEntry>, shown: &[ShownRow], size_words: fn(u64) -> Option<String>) -> ComparisonOutcome {
+    const SOURCE: &str = "tests/corpus/expected/rust-zip.txt";
+    let has_name = |entry: &CorpusEntry, row: &ShownRow| entry.name.strip_suffix('/').unwrap_or(&entry.name) == row.name;
+    // What should be in the size column, if that can be said.
+    let words = |entry: &CorpusEntry| match entry.size {
+        Some(size) => size_words(size),
+        None => Some(String::new()),
+    };
+    let has_size = |entry: &CorpusEntry, row: &ShownRow| words(entry).is_none_or(|words| row.size.as_ref().is_none_or(|size| *size == words));
+
     let mut differences = Vec::new();
-    for name in &shown {
-        match expected.iter().position(|entry| entry == name) {
-            Some(at) => drop(expected.remove(at)),
-            None => differences.push(format!("a row is named {name:?}, and tests/corpus/expected/rust-zip.txt has no such entry left")),
+    let mut sizes = 0;
+    for row in shown {
+        // Two entries may have one name, and then the size tells which is which.
+        let at = expected.iter().position(|entry| has_name(entry, row) && has_size(entry, row)).or_else(|| expected.iter().position(|entry| has_name(entry, row)));
+        let Some(entry) = at.map(|at| expected.remove(at)) else {
+            differences.push(format!("a row is named {:?}, and {SOURCE} has no such entry left", row.name));
+            continue;
+        };
+        if !has_size(&entry, row) {
+            let (shown, wanted) = (row.size.clone().unwrap_or_default(), words(&entry).unwrap_or_default());
+            differences.push(format!("the row {:?} says “{shown}” for a size; by {SOURCE} it should say “{wanted}”", row.name));
         }
+        sizes += usize::from(row.size.is_some() && words(&entry).is_some());
     }
-    differences.extend(expected.iter().map(|name| format!("the archive holds {name:?}, and no row has that name")));
-    Ok(ComparisonOutcome::of(differences, || format!("{}, as in tests/corpus/expected/rust-zip.txt (their order is not compared)", report::quoted_list(&shown))))
+    differences.extend(expected.iter().map(|entry| format!("the archive holds {:?}, and no row has that name", entry.name)));
+    ComparisonOutcome::of(differences, || {
+        let names: Vec<String> = shown.iter().map(|row| row.name.clone()).collect();
+        format!("{}, and the size of {sizes} of them, as in {SOURCE} (their order and times are not compared)", report::quoted_list(&names))
+    })
 }
 
 /// `verify-windows` is how 0005 spelled the tier-2 driver of `verify
@@ -226,4 +413,39 @@ pub const UNWRITTEN_VERIFY_WINDOWS: UnwrittenCommand = UnwrittenCommand {
 
 pub fn run_verify_windows(_typed: UnwrittenCommandArgs) -> CommandResult {
     Err(CommandFailure::NotYetImplemented(&UNWRITTEN_VERIFY_WINDOWS))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn entry(name: &str, size: Option<u64>) -> CorpusEntry {
+        CorpusEntry { name: name.to_owned(), size }
+    }
+
+    fn row(name: &str, size: &str) -> ShownRow {
+        ShownRow { name: name.to_owned(), size: Some(size.to_owned()) }
+    }
+
+    #[test]
+    fn a_row_has_the_name_and_the_size_of_its_entry() {
+        let archive = || vec![entry("folder/", None), entry("a", Some(7)), entry("a", Some(9)), entry("large", Some(123_456))];
+        let compare = |rows: &[ShownRow]| differences_in_rows(archive(), rows, |bytes| (bytes < 1000).then(|| format!("{bytes} B")));
+
+        // Two of a name in the other order, and a size that nobody here can write.
+        let agreed = compare(&[row("a", "9 B"), row("a", "7 B"), row("folder", ""), row("large", "123.5 kB")]);
+        assert!(matches!(&agreed, ComparisonOutcome::Pass(said) if said.contains("the size of 3 of them")), "{agreed:?}");
+
+        let said = format!("{:?}", compare(&[row("a", "9 B"), row("a", "0 B"), row("folder", ""), row("larger", "")]));
+        assert!(said.contains("says “0 B” for a size") && said.contains("should say “7 B”") && said.contains("no such entry left") && said.contains("no row has that name"), "{said}");
+    }
+
+    #[test]
+    fn an_action_that_is_disabled_without_a_reason_is_said() {
+        let planned = [PlannedAction::of_the_catalog("close".to_owned()), PlannedAction { name: "open-entry".to_owned(), is_enabled: None }];
+        let exported = |close| [ExportedAction { name: "close".to_owned(), is_enabled: close }, ExportedAction { name: "open-entry".to_owned(), is_enabled: false }];
+        let agreed = compare_exported_actions(&planned, &exported(true), "here");
+        assert!(matches!(&agreed, ComparisonOutcome::Pass(said) if said.contains("`open-entry` is disabled, which the app decides")), "{agreed:?}");
+        assert!(format!("{:?}", compare_exported_actions(&planned, &exported(false), "here")).contains("`close` should be enabled"));
+    }
 }

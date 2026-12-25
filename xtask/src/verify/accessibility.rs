@@ -69,6 +69,16 @@ const COMPOSITOR: &str = "kwin";
 /// Reads a dump. Its one application, since a session has one and the helpers of the
 /// session are not dumped.
 pub fn read_dump(text: &str) -> Result<AccessibleNode, String> {
+    let mut applications = read_applications(text)?;
+    match applications.len() {
+        1 => Ok(applications.remove(0)),
+        0 => Err("the accessibility dump has no application in it".to_owned()),
+        several => Err(format!("the accessibility dump has {several} applications in it, and it does not say which is ours")),
+    }
+}
+
+/// Reads a dump of a whole session: each application but the compositor.
+pub fn read_applications(text: &str) -> Result<Vec<AccessibleNode>, String> {
     let mut applications: Vec<AccessibleNode> = Vec::new();
     // The nodes from the application down to the one last read.
     let mut open: Vec<AccessibleNode> = Vec::new();
@@ -105,11 +115,7 @@ pub fn read_dump(text: &str) -> Result<AccessibleNode, String> {
     close_to(&mut open, 0, &mut applications);
 
     applications.retain(|application| application.name != COMPOSITOR);
-    match applications.len() {
-        1 => Ok(applications.remove(0)),
-        0 => Err("the accessibility dump has no application in it".to_owned()),
-        several => Err(format!("the accessibility dump has {several} applications in it, and it does not say which is ours")),
-    }
+    Ok(applications)
 }
 
 fn not_understood(index: usize, line: &str) -> String {

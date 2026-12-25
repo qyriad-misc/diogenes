@@ -3,20 +3,28 @@
 //! What each comparison can and cannot see is in
 //! `docs/research/plan-against-accessibility.md`.
 
+use std::collections::BTreeMap;
+
 use archiver_definition::ARCHIVER;
+use archiver_definition::ids::COLUMN_SIZE;
 use archiver_idiom::GNOME_OVERRIDES;
 use diogenes_idiom_gnome::{GnomeIdiomRules, resolve_gnome};
 use diogenes_plan::gnome::{
-    GnomeAccelerator, GnomeActionGroup, GnomeCommand, GnomeHeaderControl, GnomeHeaderItem, GnomeMenuPlan, GnomePartRealisation, GnomePlan, GnomePlanCondition,
+    GnomeAccelerator, GnomeActionEffect, GnomeActionGroup, GnomeActionName, GnomeCommand, GnomeFileDialogPlan, GnomeFileFilter, GnomeGatheringStep, GnomeHeaderControl,
+    GnomeHeaderItem, GnomeMenuPlan, GnomePartRealisation, GnomePlan, GnomePlanCondition,
     GnomeStatusPagePlan, GnomeWindowPlan, GnomeWindowTitle,
 };
 use diogenes_plan::{PlanLabel, render_label, render_message};
 use serde::Deserialize;
 
-use super::accessibility::AccessibleNode;
-use super::report::{ComparisonOutcome, PlannedItem, VerifyReport, differences_as_sets, differences_in_order, quoted_list};
+use super::accessibility::{AccessibleNode, read_applications};
+use super::report::{ComparisonOutcome, PlannedItem, VerifyReport, differences_in_order, quoted_list};
+use super::screenshot::WindowFrameKind;
 use super::session::AppSession;
-use super::{DesktopChecks, Scenario, bus_strings, compare_row_names, dumped_tree};
+use super::{
+    BusObject, DesktopChecks, ExportedAction, PlannedAction, Scenario, SessionNoise, ShownRow, call, compare_exported_actions, compare_gone, compare_picture, compare_rows,
+    dumped_tree, keep, results_in,
+};
 
 /// The accessible name and description libadwaita gives the window's own close button.
 const CLOSE_BUTTON: (&str, &str) = ("Close", "Close the window");
@@ -51,25 +59,42 @@ impl GnomeChecks {
         }
     }
 
-    fn exported_actions(&self, group: GnomeActionGroup) -> Vec<String> {
-        let own = self.plan.actions.iter().filter(|action| action.name.group == group).map(|action| action.name.id.0.to_owned());
-        let catalog = self.plan.catalog_actions.iter().filter(|action| action.group == group).map(|action| action.name.to_string());
+    fn planned_actions(&self, group: GnomeActionGroup) -> Vec<PlannedAction> {
+        let own = self.plan.actions.iter().filter(|action| action.name.group == group).map(|action| PlannedAction::declared(action.name.id.0.to_owned(), action.name.id));
+        let catalog = self.plan.catalog_actions.iter().filter(|action| action.group == group).map(|action| PlannedAction::of_the_catalog(action.name.to_string()));
         own.chain(catalog).collect()
     }
 
-    fn compare_actions(&self, session: &AppSession, group: GnomeActionGroup) -> Result<ComparisonOutcome, String> {
+    /// Where GTK exports a group.
+    fn path_of(&self, group: GnomeActionGroup) -> String {
         let application = self.plan.automation.object_path.as_ref();
         // GTK counts the windows of an application from 1.
-        let path = match group {
+        match group {
             GnomeActionGroup::App => application.to_owned(),
             GnomeActionGroup::Win => format!("{application}/window/1"),
-        };
-        let exported = bus_strings(session, &format!("actions-{group:?}.json").to_lowercase(), ARCHIVER.identity.id, &path, "org.gtk.Actions", "List")?;
-        let planned = self.exported_actions(group);
-        Ok(ComparisonOutcome::of(differences_as_sets(&planned, &exported), || format!("exactly {} at {path}", planned.join(", "))))
+        }
     }
 
-    fn compare_header_bar(&self, frame: &AccessibleNode, title: &str) -> Result<[(&'static str, ComparisonOutcome); 2], String> {
+    fn activate(&self, session: &AppSession, action: GnomeActionName) -> Result<(), String> {
+        let object = BusObject { bus_name: ARCHIVER.identity.id, path: &self.path_of(action.group), interface: "org.gtk.Actions" };
+        // No parameter, and nothing about the platform.
+        call(session, object, "Activate", &["sava{sv}", action.id.0, "0", "0"]).map(drop)
+    }
+
+    fn compare_actions(&self, session: &AppSession, group: GnomeActionGroup) -> Result<ComparisonOutcome, String> {
+        /// Whether it is enabled, the type of its parameter, and its state.
+        type Description = (bool, serde_json::Value, serde_json::Value);
+
+        let path = self.path_of(group);
+        let answer = call(session, BusObject { bus_name: ARCHIVER.identity.id, path: &path, interface: "org.gtk.Actions" }, "DescribeAll", &[])?;
+        keep(session, &format!("actions-{group:?}.json").to_lowercase(), &answer)?;
+        let (described,): (BTreeMap<String, Description>,) = results_in(&answer)?;
+        let exported: Vec<ExportedAction> = described.into_iter().map(|(name, (is_enabled, ..))| ExportedAction { name, is_enabled }).collect();
+        Ok(compare_exported_actions(&self.planned_actions(group), &exported, &path))
+    }
+
+    /// `may_have_jobs`: nothing has been asked of the app yet, so there can be none.
+    fn compare_header_bar(&self, frame: &AccessibleNode, title: &str, may_have_jobs: bool) -> Result<[(&'static str, ComparisonOutcome); 2], String> {
         let bar = header_bar(frame, title)?;
         let plan = &self.window().header_bar;
         let (start, end) = split_at_title(bar, title);
@@ -80,7 +105,12 @@ impl GnomeChecks {
                 .into_iter()
                 .filter_map(|item| {
                     let named = PlannedItem { id: control_id(&item.control), name: label(&item.tooltip) };
-                    let may_be_absent = item.control == GnomeHeaderControl::JobsButton || item.shown_when != GnomePlanCondition::Always;
+                    let is_for_jobs = item.control == GnomeHeaderControl::JobsButton;
+                    if is_for_jobs && !may_have_jobs {
+                        absent.push(named.name);
+                        return None;
+                    }
+                    let may_be_absent = is_for_jobs || item.shown_when != GnomePlanCondition::Always;
                     if may_be_absent && !found.contains(&named.name) {
                         absent.push(named.name);
                         return None;
@@ -104,7 +134,7 @@ impl GnomeChecks {
         session.press("toggle button", button).map_err(|problem| format!("the menu could not be opened: {problem}"))?;
         session.capture_again("primary-menu.png", "primary-menu-accessibility.txt")?;
         let listed = session.ask(&["python3", "-c", include_str!("menu-items.py")])?;
-        std::fs::write(session.capture("primary-menu.json"), &listed).map_err(|error| format!("primary-menu.json: {error}"))?;
+        keep(session, "primary-menu.json", &listed)?;
         let rows: Vec<GtkMenuRow> = serde_json::from_str(&listed).map_err(|error| format!("menu-items.py printed something else than it should: {error}"))?;
 
         let mut planned: Vec<Option<PlannedCommand>> = Vec::new();
@@ -168,7 +198,15 @@ impl GnomeChecks {
                 None => Err(no_table()),
                 Some(list) => Ok(list),
             };
-            report.compared(scenario.name, "rows", compare_row_names(scenario, shown, |list| list.children.iter().filter(|row| row.role == "table row").map(|row| row.name.clone()).collect()));
+            let size_column = view.columns.iter().filter(|column| column.initially_visible).position(|column| column.column == COLUMN_SIZE);
+            let rows = |list: &AccessibleNode| {
+                let row = |row: &AccessibleNode| ShownRow {
+                    name: row.name.clone(),
+                    size: size_column.map(|at| row.children.iter().filter(|cell| cell.role == "table cell").nth(at).map_or_else(String::new, |cell| cell.name.clone())),
+                };
+                list.children.iter().filter(|child| child.role == "table row").map(row).collect()
+            };
+            report.compared(scenario.name, "rows", compare_rows(scenario, shown, rows, size_words));
         }
     }
 }
@@ -181,12 +219,21 @@ impl DesktopChecks for GnomeChecks {
     fn by_eye(&self) -> &'static [&'static str] {
         &[
             "icons: which picture each control and row has. The tree has no icon's name",
+            "the words of the primary menu's items, which GTK gives no accessible name (primary-menu.png)",
             "the page’s suggested button being blue, column widths and alignment, and all other looks",
         ]
     }
 
     fn out_of_reach(&self) -> &'static [&'static str] {
-        &["the shortcuts and About dialogs, and the file dialog's title and filters: verify does not open them"]
+        &[
+            "the shortcuts and About dialogs: verify does not open them",
+            "the page for an archive that cannot be read, and the list of jobs: neither run has one",
+            "what each entry's time is, and which keys do what outside the menu",
+        ]
+    }
+
+    fn session_noise(&self) -> &'static [SessionNoise] {
+        &[]
     }
 
     fn compare(&self, session: &AppSession, scenario: &Scenario, report: &mut VerifyReport) {
@@ -226,7 +273,9 @@ impl DesktopChecks for GnomeChecks {
         }
         report.compared(scenario.name, "window", Ok(ComparisonOutcome::of(differences, || format!("titled “{title}”, {} × {}", planned_size.0, planned_size.1))));
 
-        match self.compare_header_bar(frame, &title) {
+        report.compared(scenario.name, "screenshot", compare_picture(session, frame, WindowFrameKind::DrawnByTheApp));
+
+        match self.compare_header_bar(frame, &title, scenario.document.is_some()) {
             Ok(ends) => ends.into_iter().for_each(|(subject, outcome)| report.compared(scenario.name, subject, Ok(outcome))),
             Err(problem) => report.compared(scenario.name, "header bar", Err(problem)),
         }
@@ -234,9 +283,7 @@ impl DesktopChecks for GnomeChecks {
         if scenario.document.is_some() {
             for page in self.placeholders() {
                 let title = label(&page.title);
-                let is_shown = frame.find(|node| node.is_showing() && node.name == title).is_some();
-                let differences = if is_shown { vec![format!("“{title}” is still shown while a document is open")] } else { vec![] };
-                report.compared(scenario.name, format!("the page “{title}”"), Ok(ComparisonOutcome::of(differences, || "gone, as a document is open".to_owned())));
+                report.compared(scenario.name, format!("the page “{title}”"), compare_gone(frame, &title));
             }
             self.compare_list(frame, report, scenario);
         } else {
@@ -250,6 +297,62 @@ impl DesktopChecks for GnomeChecks {
         if let (Some(menu), Some(button)) = (&window.primary_menu, button) {
             report.compared(scenario.name, "primary menu", self.compare_primary_menu(session, menu, &label(&button.tooltip)));
         }
+    }
+
+    fn compare_file_dialogs(&self, session: &AppSession, scenario: &Scenario, report: &mut VerifyReport) {
+        for gathering in &*self.plan.gathering {
+            // What is asked after the first step wants an answer to it.
+            let Some(GnomeGatheringStep::FileDialog(dialog)) = gathering.steps.first() else { continue };
+            let action = self.plan.actions.iter().find(|action| action.name.id == gathering.action).expect("plan --check: what gathers is an action of the plan").name;
+            let outcome = self.activate(session, action).and_then(|()| {
+                session.capture_everything("file-dialog.png", "file-dialog-accessibility.txt")?;
+                compare_file_dialog(&read_applications(&session.read_capture("file-dialog-accessibility.txt")?)?, dialog)
+            });
+            report.compared(scenario.name, format!("the file dialog of `{}`", action.detailed()), outcome);
+        }
+    }
+
+    fn ask_to_quit(&self, session: &AppSession) -> Result<(), String> {
+        let quits = self.plan.actions.iter().find(|action| action.effect == GnomeActionEffect::QuitApplication).ok_or("the plan has no action that quits")?;
+        self.activate(session, quits.name)
+    }
+}
+
+/// A `GtkFileDialog` is shown by the desktop portal, whose process has nothing of ours but
+/// the words that the plan gave it.
+fn compare_file_dialog(applications: &[AccessibleNode], planned: &GnomeFileDialogPlan) -> Result<ComparisonOutcome, String> {
+    let title = label(&planned.title);
+    let choosers: Vec<&AccessibleNode> = applications.iter().flat_map(|application| &application.children).filter(|window| window.role == "file chooser" && window.is_showing()).collect();
+    let [chooser] = choosers[..] else {
+        return Ok(ComparisonOutcome::Differs(vec![format!("the action was activated over the bus, and there are {} file choosers on the accessibility bus", choosers.len())]));
+    };
+    let mut differences = Vec::new();
+    if chooser.name != title {
+        differences.push(format!("the plan titles the dialog “{title}”; it is titled “{}”", chooser.name));
+    }
+    let mut wanted = vec![("button", label(&planned.accept_label))];
+    if let GnomeFileFilter::Documents { label: documents, all_files_label, .. } = &planned.offers {
+        wanted.extend([("combo box", label(documents)), ("combo box", label(all_files_label))]);
+    }
+    for (role, name) in &wanted {
+        let is_there = chooser.walk().any(|node| node.role == *role && node.is_showing() && node.walk().any(|part| part.name == *name));
+        if !is_there {
+            differences.push(format!("the plan gives the dialog a {role} that says “{name}”; it has none"));
+        }
+    }
+    Ok(ComparisonOutcome::of(differences, || {
+        let has: Vec<String> = wanted.iter().map(|(role, name)| format!("a {role} “{name}”")).collect();
+        format!("activated over the bus, it shows a file chooser titled “{title}” with {}", has.join(" and "))
+    }))
+}
+
+/// As `g_format_size` writes it below a thousand bytes. Above, it rounds, and this does not
+/// repeat how.
+fn size_words(bytes: u64) -> Option<String> {
+    match bytes {
+        1 => Some("1 byte".to_owned()),
+        0..1000 => Some(format!("{bytes} bytes")),
+        _ => None,
     }
 }
 
@@ -417,7 +520,7 @@ mod tests {
 
     fn header_of(dump: &str, title: &str) -> [(&'static str, ComparisonOutcome); 2] {
         let tree = read_dump(dump).unwrap();
-        GnomeChecks::new().compare_header_bar(&tree.children[0], title).unwrap()
+        GnomeChecks::new().compare_header_bar(&tree.children[0], title, false).unwrap()
     }
 
     #[test]

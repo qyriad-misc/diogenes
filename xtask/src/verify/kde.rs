@@ -6,18 +6,23 @@
 use std::collections::BTreeMap;
 
 use archiver_definition::ARCHIVER;
+use archiver_definition::ids::COLUMN_SIZE;
 use archiver_idiom::KDE_OVERRIDES;
 use diogenes_idiom_kde::{KdeIdiomRules, resolve_kde};
 use diogenes_plan::kde::{
-    KdeActionMaker, KdeActionName, KdeCatalogActionMaker, KdeMenuItem, KdeMenuPlan, KdePartRealisation, KdePlan, KdePlanCondition, KdeToolBarItem, KdeToolBarPlan, KdeWelcomePagePlan,
+    KdeActionEffect, KdeActionMaker, KdeActionName, KdeFileDialogPlan, KdeGatheringDialog, KdeMenuItem, KdeMenuPlan, KdePartRealisation, KdePlan, KdePlanCondition, KdeToolBarItem, KdeToolBarPlan, KdeWelcomePagePlan,
     KdeWindowFrame, KdeWindowPlan, KdeXmlGuiPlan,
 };
 use diogenes_plan::{PlanLabel, render_label, render_message};
 
-use super::accessibility::AccessibleNode;
-use super::report::{ComparisonOutcome, PlannedItem, VerifyReport, differences_as_sets, differences_in_order, quoted_list};
+use super::accessibility::{AccessibleNode, read_applications};
+use super::report::{ComparisonOutcome, PlannedItem, VerifyReport, differences_in_order, quoted_list};
+use super::screenshot::WindowFrameKind;
 use super::session::{AppSession, DBUS_DUMP};
-use super::{DesktopChecks, Scenario, bus_strings, compare_row_names, dumped_tree};
+use super::{
+    BusObject, DesktopChecks, ExportedAction, PlannedAction, Scenario, SessionNoise, ShownRow, call, compare_exported_actions, compare_gone, compare_picture, compare_rows,
+    dumped_tree, keep, results_in,
+};
 
 /// What stands for a line in a menu where names are listed.
 const LINE: &str = "(line)";
@@ -46,28 +51,44 @@ struct KdeWindowOnTheBus {
     path: String,
 }
 
-/// The words KDE and the app give each action, without the mark of the access key. By the
-/// action's name in the collection. `Err` is why one action's could not be had, which is
-/// told where they are wanted: one missing action is no reason to compare nothing else.
-type ActionWords = BTreeMap<String, Result<KdeActionWords, String>>;
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct KdeActionWords {
-    /// `QAction::text`, or without its ellipsis where that is not to be had.
-    in_menus: String,
-    /// `QAction::iconText`, which Qt makes of the text by taking the ellipsis off.
-    on_buttons: String,
-    /// Whether `in_menus` has the ellipsis if there is one.
-    says_ellipsis: bool,
+impl KdeWindowOnTheBus {
+    fn main_window(&self) -> BusObject<'_> {
+        BusObject { bus_name: &self.bus_name, path: &self.path, interface: "org.kde.KMainWindow" }
+    }
 }
 
-impl KdeActionWords {
-    /// The words as they should stand among `found`: with an ellipsis that nobody could
-    /// tell us of, if it is there.
-    fn in_menu_with(&self, found: &[String]) -> String {
-        let with_ellipsis = format!("{}…", self.in_menus);
-        if !self.says_ellipsis && found.contains(&with_ellipsis) { with_ellipsis } else { self.in_menus.clone() }
-    }
+/// What KDE Frameworks 6.33 calls the actions that the plan names and does not word, in a
+/// menu, without the mark of the access key. `{app}` is the app's name.
+///
+/// The running app could be asked instead, and was once: then an app that words KDE's Open
+/// its own way agrees with itself. When KDE changes a word, `verify` says so, and this table
+/// is where to follow. Verified by experiment: `QAction::text` of each on 2026-12-25
+/// (`docs/research/plan-against-accessibility.md`).
+const KDE_ACTION_WORDS: &[(&str, &str)] = &[
+    ("file_open", "Open…"),
+    ("file_close", "Close"),
+    ("file_quit", "Quit"),
+    ("options_show_menubar", "Show Menubar"),
+    ("switch_application_language", "Configure Language…"),
+    ("options_configure_keybinding", "Configure Keyboard Shortcuts…"),
+    ("options_configure_toolbars", "Configure Toolbars…"),
+    ("help_contents", "{app} Handbook"),
+    ("help_whats_this", "What's This?"),
+    ("open_kcommand_bar", "Find Action…"),
+    ("help_report_bug", "Report Bug…"),
+    ("help_about_app", "About {app}"),
+    ("help_about_kde", "About KDE"),
+    ("hamburger_menu", "Open Menu"),
+];
+
+/// The words each action should have in a menu, by its name in the collection. `Err` is why
+/// one action's are not known, which is told where they are wanted: one such action is no
+/// reason to compare nothing else.
+type ActionWords = BTreeMap<String, Result<String, String>>;
+
+/// `QAction::iconText`, which Qt makes of the text by taking the ellipsis off.
+fn on_button(in_menu: &str) -> String {
+    in_menu.trim_end_matches('…').to_owned()
 }
 
 impl KdeChecks {
@@ -85,36 +106,46 @@ impl KdeChecks {
         }
     }
 
-    fn planned_actions(&self) -> Vec<String> {
-        let own = self.plan.actions.iter().map(|action| action.name.0.to_string());
-        own.chain(self.plan.catalog_actions.iter().map(|action| action.name.0.to_string())).collect()
+    fn planned_actions(&self) -> Vec<PlannedAction> {
+        let own = self.plan.actions.iter().map(|action| PlannedAction::declared(action.name.0.to_string(), action.action));
+        own.chain(self.plan.catalog_actions.iter().map(|action| PlannedAction::of_the_catalog(action.name.0.to_string()))).collect()
     }
 
     /// The words of every action, from where they are decided: the plan for an action of
-    /// the app's own, and KDE for one of KDE's, which the plan names and does not word.
-    fn action_words(&self, session: &AppSession, window: &KdeWindowOnTheBus) -> ActionWords {
-        let mut words = ActionWords::new();
-        for action in &*self.plan.actions {
-            let name = action.name.0.as_ref();
-            let said = match &action.made_by {
-                KdeActionMaker::Custom(custom) => {
-                    let in_menus = label(&custom.label);
-                    Ok(KdeActionWords { on_buttons: in_menus.trim_end_matches('…').to_owned(), in_menus, says_ellipsis: true })
-                }
-                KdeActionMaker::KStandardAction(_) => words_of_object(session, window, name),
-                KdeActionMaker::HelpMenu => words_of_tool_tip(session, window, name),
+    /// the app's own, and KDE for one of KDE's.
+    fn action_words(&self) -> ActionWords {
+        let kde_s = |name: &KdeActionName| match KDE_ACTION_WORDS.iter().find(|(known, _)| *known == name.0) {
+            Some((_, words)) => Ok(words.replace("{app}", ARCHIVER.identity.display_name)),
+            None => Err(format!("KDE words `{}`, and KDE_ACTION_WORDS in xtask/src/verify/kde.rs does not have its words", name.0)),
+        };
+        let own = self.plan.actions.iter().map(|action| {
+            let words = match &action.made_by {
+                KdeActionMaker::Custom(custom) => Ok(label(&custom.label)),
+                KdeActionMaker::KStandardAction(_) | KdeActionMaker::HelpMenu => kde_s(&action.name),
             };
-            words.insert(name.to_owned(), said);
+            (action.name.0.to_string(), words)
+        });
+        own.chain(self.plan.catalog_actions.iter().map(|action| (action.name.0.to_string(), kde_s(&action.name)))).collect()
+    }
+
+    fn compare_actions(&self, session: &AppSession) -> Result<ComparisonOutcome, String> {
+        let window = find_window(&session.read_capture(DBUS_DUMP)?)?;
+        let answer = call(session, window.main_window(), "actions", &[])?;
+        keep(session, "actions.json", &answer)?;
+        let (names,): (Vec<String>,) = results_in(&answer)?;
+        let mut exported = Vec::new();
+        for name in names {
+            let (is_enabled,): (bool,) = results_in(&call(session, window.main_window(), "actionIsEnabled", &["s", &name])?)?;
+            exported.push(ExportedAction { name, is_enabled });
         }
-        for action in &*self.plan.catalog_actions {
-            let name = action.name.0.as_ref();
-            let said = match action.made_by {
-                KdeCatalogActionMaker::HelpMenu => words_of_tool_tip(session, window, name),
-                _ => words_of_object(session, window, name),
-            };
-            words.insert(name.to_owned(), said);
-        }
-        words
+        Ok(compare_exported_actions(&self.planned_actions(), &exported, &format!("{} {}", window.bus_name, window.path)))
+    }
+
+    /// As a click would. KDE answers whether there is such an action and it is enabled.
+    fn activate(&self, session: &AppSession, action: &KdeActionName) -> Result<(), String> {
+        let window = find_window(&session.read_capture(DBUS_DUMP)?)?;
+        let (was_activated,): (bool,) = results_in(&call(session, window.main_window(), "activateAction", &["s", &action.0])?)?;
+        if was_activated { Ok(()) } else { Err(format!("org.kde.KMainWindow.activateAction says that `{}` cannot be activated", action.0)) }
     }
 
     fn compare_menu_bar(&self, bar: &AccessibleNode, words: &ActionWords, gui: &KdeXmlGuiPlan, scenario: &'static str, report: &mut VerifyReport) {
@@ -142,7 +173,7 @@ impl KdeChecks {
                 KdePlanCondition::MenuBarHidden => !menu_bar_shows,
             };
             if let (KdeToolBarItem::Action { name, .. }, true) = (&entry.item, is_there) {
-                expected.push(PlannedItem { id: name.0.to_string(), name: words_of(name, words)?.on_buttons.clone() });
+                expected.push(PlannedItem { id: name.0.to_string(), name: on_button(words_of(name, words)?) });
             }
         }
         let mut found: Vec<&AccessibleNode> =
@@ -165,7 +196,7 @@ impl KdeChecks {
             planned.push(PlannedItem { id: "explanation".to_owned(), name: render_message(explanation, ARCHIVER.messages) });
         }
         if let Some(button) = &page.button {
-            planned.push(PlannedItem { id: button.0.to_string(), name: words_of(button, words)?.on_buttons.clone() });
+            planned.push(PlannedItem { id: button.0.to_string(), name: on_button(words_of(button, words)?) });
         }
         let found = texts_of_content(frame);
         Ok(ComparisonOutcome::of(differences_in_order("the page shown while nothing is open", "text", &planned, &found), || quoted_list(&found)))
@@ -197,14 +228,16 @@ impl KdeChecks {
             );
             // Qt has no accessible for a row: its cells follow one another, as many to a
             // row as there are columns, and the name is in the first.
-            report.compared(
-                scenario.name,
-                "rows",
-                compare_row_names(scenario, tree.ok_or_else(missing), |tree| {
-                    let cells: Vec<&AccessibleNode> = tree.children.iter().filter(|child| child.role != "table column header").collect();
-                    cells.chunks(headers(tree).len().max(1)).map(|row| row[0].name.clone()).collect()
-                }),
-            );
+            let size_column = view.columns.iter().filter(|column| column.initially_visible).position(|column| column.column == COLUMN_SIZE);
+            let rows = |tree: &AccessibleNode| {
+                let cells: Vec<&AccessibleNode> = tree.children.iter().filter(|child| child.role != "table column header").collect();
+                let row = |row: &[&AccessibleNode]| ShownRow {
+                    name: row[0].name.clone(),
+                    size: size_column.map(|at| row.get(at).map_or_else(String::new, |cell| cell.name.clone())),
+                };
+                cells.chunks(headers(tree).len().max(1)).map(row).collect()
+            };
+            report.compared(scenario.name, "rows", compare_rows(scenario, tree.ok_or_else(missing), rows, size_words));
         }
     }
 }
@@ -217,7 +250,7 @@ impl DesktopChecks for KdeChecks {
     fn by_eye(&self) -> &'static [&'static str] {
         &[
             "icons, and which toolbar button has its text beside it. The tree has no icon's name and no priority",
-            "KWin's title bar, which is no part of the app's own tree",
+            "what is in KWin's title bar, which is no part of the app's own tree",
             "the lines and the space on the toolbar, which are all “filler” there",
             "column widths and alignment, and all other looks",
         ]
@@ -225,23 +258,33 @@ impl DesktopChecks for KdeChecks {
 
     fn out_of_reach(&self) -> &'static [&'static str] {
         &[
-            "the About, shortcuts and file dialogs: verify does not open them",
+            "the About and shortcuts dialogs: verify does not open them",
+            "the message for an archive that cannot be read, and progress: neither run has one",
+            "what each entry's time is, and which keys do what",
             "what the hamburger button opens: KHamburgerMenu fills its menu when it is shown, and Wayland shows no menu to an app that has had no click",
         ]
     }
 
+    fn session_noise(&self) -> &'static [SessionNoise] {
+        &[
+            SessionNoise {
+                holds: "qt.qpa.services: Failed to register with host portal",
+                because: "the portal wants an installed .desktop file of the app's id, which is roadmap package M4.H's. Take this row out with it",
+            },
+            SessionNoise {
+                holds: "AtSpiAdaptor::applicationInterface does not implement \"GetApplicationBusAddress\"",
+                because: "Qt 6 says it of itself to whoever asks for the tree, as the dump does",
+            },
+            SessionNoise { holds: "Unsupported return type ", because: "QtDBus says it of KMainWindow's own slots when the bus is introspected, as the dump does" },
+            SessionNoise { holds: "Skipped method \"setDefaultShortcuts\"", because: "the same" },
+            SessionNoise { holds: "kf.solid.backends.udisks2: Failed to fetch all devices", because: "KDE's file dialog lists the disks, and a headless session has no system bus with UDisks on it" },
+            SessionNoise { holds: "kf.kio.core: KFileFilter::fromMimeType() called with empty input", because: "KDE's file dialog says it with a filter selected too (docs/research/kde-first-window.md)" },
+        ]
+    }
+
     fn compare(&self, session: &AppSession, scenario: &Scenario, report: &mut VerifyReport) {
-        let on_the_bus = session.read_capture(DBUS_DUMP).and_then(|dump| find_window(&dump));
-        report.compared(
-            scenario.name,
-            "actions",
-            on_the_bus.clone().and_then(|window| {
-                let exported = bus_strings(session, "actions.json", &window.bus_name, &window.path, "org.kde.KMainWindow", "actions")?;
-                let planned = self.planned_actions();
-                Ok(ComparisonOutcome::of(differences_as_sets(&planned, &exported), || format!("exactly the plan's {} at {} {}", planned.len(), window.bus_name, window.path)))
-            }),
-        );
-        let words = on_the_bus.map(|window| self.action_words(session, &window));
+        report.compared(scenario.name, "actions", self.compare_actions(session));
+        let words = self.action_words();
 
         let tree = match dumped_tree(session) {
             Ok(tree) => tree,
@@ -261,6 +304,7 @@ impl DesktopChecks for KdeChecks {
 
         let (window, gui) = self.window();
         report.compared(scenario.name, "window", Ok(compare_frame(frame, window, scenario)));
+        report.compared(scenario.name, "screenshot", compare_picture(session, frame, WindowFrameKind::TitleBarOfTheCompositor));
 
         let bar = frame.children.iter().find(|child| child.role == "menu bar");
         let menu_bar_shows = bar.is_some_and(AccessibleNode::is_showing);
@@ -275,24 +319,21 @@ impl DesktopChecks for KdeChecks {
             }),
         );
 
-        match (&words, bar) {
-            (Err(problem), _) => report.compared(scenario.name, "menu bar", Err(problem.clone())),
-            (Ok(_), None) => report.compared(scenario.name, "menu bar", Ok(ComparisonOutcome::Differs(vec!["the accessibility tree has no menu bar, not even a hidden one".to_owned()]))),
-            (Ok(words), Some(bar)) => self.compare_menu_bar(bar, words, gui, scenario.name, report),
+        match bar {
+            None => report.compared(scenario.name, "menu bar", Ok(ComparisonOutcome::Differs(vec!["the accessibility tree has no menu bar, not even a hidden one".to_owned()]))),
+            Some(bar) => self.compare_menu_bar(bar, &words, gui, scenario.name, report),
         }
         for planned in &*gui.tool_bars {
-            let outcome = words.clone().and_then(|words| self.compare_tool_bar(frame, planned, &words, menu_bar_shows));
+            let outcome = self.compare_tool_bar(frame, planned, &words, menu_bar_shows);
             report.compared(scenario.name, format!("the toolbar `{}`", planned.name), outcome);
         }
 
         for page in self.welcome_pages() {
             let heading = label(&page.heading);
             let outcome = if scenario.document.is_none() {
-                words.clone().and_then(|words| self.compare_welcome_page(frame, page, &words))
+                self.compare_welcome_page(frame, page, &words)
             } else {
-                let is_shown = frame.find(|node| node.is_showing() && node.name == heading).is_some();
-                let differences = if is_shown { vec![format!("“{heading}” is still shown while a document is open")] } else { vec![] };
-                Ok(ComparisonOutcome::of(differences, || "gone, as a document is open".to_owned()))
+                compare_gone(frame, &heading)
             };
             report.compared(scenario.name, format!("the page “{heading}”"), outcome);
         }
@@ -300,37 +341,49 @@ impl DesktopChecks for KdeChecks {
             self.compare_list(frame, scenario, report);
         }
     }
+
+    fn compare_file_dialogs(&self, session: &AppSession, scenario: &Scenario, report: &mut VerifyReport) {
+        for gathering in &*self.plan.gathering {
+            let KdeGatheringDialog::FileDialog(dialog) = &gathering.dialog else { continue };
+            let action = self.plan.actions.iter().find(|action| action.action == gathering.action).expect("plan --check: what gathers is an action of the plan");
+            let outcome = self.activate(session, &action.name).and_then(|()| {
+                session.capture_everything("file-dialog.png", "file-dialog-accessibility.txt")?;
+                Ok(compare_file_dialog(&read_applications(&session.read_capture("file-dialog-accessibility.txt")?)?, dialog))
+            });
+            report.compared(scenario.name, format!("the file dialog of `{}`", action.name.0), outcome);
+        }
+    }
+
+    fn ask_to_quit(&self, session: &AppSession) -> Result<(), String> {
+        let quits = self.plan.actions.iter().find(|action| action.effect == KdeActionEffect::Quit).ok_or("the plan has no action that quits")?;
+        self.activate(session, &quits.name)
+    }
 }
 
-/// Asks the action's own object on the bus.
-fn words_of_object(session: &AppSession, window: &KdeWindowOnTheBus, action: &str) -> Result<KdeActionWords, String> {
-    #[derive(Debug, serde::Deserialize)]
-    struct Property {
-        data: String,
+/// KDE's own dialog, in our process. Qt has one too, which shows where the platform theme is
+/// not found; it words its fields otherwise ("File name:", "Files of type:").
+fn compare_file_dialog(applications: &[AccessibleNode], planned: &KdeFileDialogPlan) -> ComparisonOutcome {
+    const FIELD_OF_KDE_S: &str = "File type:";
+    let title = format!("{} — {}", label(&planned.title), ARCHIVER.identity.display_name);
+    let dialogs: Vec<&AccessibleNode> =
+        applications.iter().flat_map(|application| &application.children).filter(|window| window.role == "dialog" && window.is_showing() && window.has_state("active")).collect();
+    let [dialog] = dialogs[..] else {
+        return ComparisonOutcome::Differs(vec![format!("the action was activated over the bus, and there are {} active dialogs on the accessibility bus", dialogs.len())]);
+    };
+    let mut differences = Vec::new();
+    if dialog.name != title {
+        differences.push(format!("the dialog should be titled “{title}”; it is titled “{}”", dialog.name));
     }
-    let path = format!("{}/actions/{action}", window.path);
-    let said = session
-        .ask(&["busctl", "--user", "--json=short", "get-property", &window.bus_name, &path, "org.qtproject.Qt.QAction", "text", "iconText"])
-        .map_err(|problem| format!("KDE's words for `{action}` could not be read: {problem}"))?;
-    let texts: Vec<String> = said.lines().filter_map(|line| serde_json::from_str::<Property>(line).ok()).map(|property| without_mnemonic(&property.data)).collect();
-    match <[String; 2]>::try_from(texts) {
-        Ok([in_menus, on_buttons]) => Ok(KdeActionWords { in_menus, on_buttons, says_ellipsis: true }),
-        Err(_) => Err(format!("KDE's words for `{action}` could not be read: busctl printed {said:?}")),
+    if dialog.find(|node| node.role == "label" && node.is_showing() && node.name == FIELD_OF_KDE_S).is_none() {
+        differences.push(format!("it has no field “{FIELD_OF_KDE_S}”, so it is not KDE's file dialog, or it has no filter"));
     }
+    ComparisonOutcome::of(differences, || format!("activated over the bus, it shows KDE's file dialog titled “{title}”; its filters are KDE's words (file-dialog.png)"))
 }
 
-/// Asks the window. The actions of the Help menu are in the collection and have no object
-/// of their own; but a tool tip that nobody has set is the text, without its ellipsis.
-fn words_of_tool_tip(session: &AppSession, window: &KdeWindowOnTheBus, action: &str) -> Result<KdeActionWords, String> {
-    #[derive(Debug, serde::Deserialize)]
-    struct Reply {
-        data: (String,),
-    }
-    let said = session
-        .ask(&["busctl", "--user", "--json=short", "call", &window.bus_name, &window.path, "org.kde.KMainWindow", "actionToolTip", "s", action])
-        .map_err(|problem| format!("KDE's words for `{action}` could not be read: {problem}"))?;
-    let reply: Reply = serde_json::from_str(&said).map_err(|error| format!("KDE's words for `{action}`: {error}: {said}"))?;
-    Ok(KdeActionWords { in_menus: reply.data.0.clone(), on_buttons: reply.data.0, says_ellipsis: false })
+/// As `KFormat::formatByteSize` writes it below a kibibyte. Above, it rounds, and this does not
+/// repeat how.
+fn size_words(bytes: u64) -> Option<String> {
+    (bytes < 1024).then(|| format!("{bytes} B"))
 }
 
 fn label(label: &PlanLabel) -> String {
@@ -344,21 +397,11 @@ fn menu_title(menu: &KdeMenuPlan) -> String {
     }
 }
 
-fn words_of<'a>(name: &KdeActionName, words: &'a ActionWords) -> Result<&'a KdeActionWords, String> {
+fn words_of<'a>(name: &KdeActionName, words: &'a ActionWords) -> Result<&'a str, String> {
     match words.get(name.0.as_ref()) {
-        Some(words) => words.as_ref().map_err(String::clone),
+        Some(words) => words.as_deref().map_err(String::clone),
         None => Err(format!("`{}` is placed by the plan and is not among its actions", name.0)),
     }
-}
-
-/// `&Open…` as a person sees it. A doubled mark is a real one.
-fn without_mnemonic(text: &str) -> String {
-    let mut shown = String::new();
-    let mut characters = text.chars();
-    while let Some(character) = characters.next() {
-        shown.extend(if character == '&' { characters.next() } else { Some(character) });
-    }
-    shown
 }
 
 /// `setCaption`: KDE puts the app's name after the document's.
@@ -385,7 +428,7 @@ fn compare_menu(planned: &KdeMenuPlan, shown: &AccessibleNode, words: &ActionWor
     let mut expected = Vec::new();
     for entry in &*planned.entries {
         expected.push(match &entry.item {
-            KdeMenuItem::Action(name) => PlannedItem { id: name.0.to_string(), name: words_of(name, words)?.in_menu_with(&found) },
+            KdeMenuItem::Action(name) => PlannedItem { id: name.0.to_string(), name: words_of(name, words)?.to_owned() },
             KdeMenuItem::Separator => PlannedItem { id: "Separator".to_owned(), name: LINE.to_owned() },
             KdeMenuItem::Submenu(menu) => PlannedItem { id: menu.name.to_string(), name: menu_title(menu) },
         });
@@ -448,43 +491,14 @@ mod tests {
     /// there was a realiser; with the menu bar showing.
     const STAND_IN: &str = include_str!("../../../docs/milestones/m1/kde-xmlgui-rc-close-a11y.txt");
 
-    /// What KDE Frameworks 6.33.0 said the texts were.
-    fn kde_words() -> ActionWords {
-        [
-            ("file_open", "&Open…"),
-            ("file_close", "&Close"),
-            ("file_quit", "&Quit"),
-            ("open-entry", "Open"),
-            ("options_show_menubar", "Show &Menubar"),
-            ("switch_application_language", "Configure &Language…"),
-            ("options_configure_keybinding", "Configure Keyboard S&hortcuts…"),
-            ("options_configure_toolbars", "Configure Tool&bars…"),
-            ("help_contents", "Diogenes &Handbook"),
-            ("help_whats_this", "What's &This?"),
-            ("open_kcommand_bar", "Find Action…"),
-            ("help_report_bug", "&Report Bug…"),
-            ("help_about_app", "&About Diogenes"),
-            ("help_about_kde", "About &KDE"),
-            ("hamburger_menu", "Open &Menu"),
-        ]
-        .map(|(name, text)| {
-            let in_menus = without_mnemonic(text);
-            let on_buttons = in_menus.trim_end_matches('…').to_owned();
-            // As the bus tells them: of an action of the Help menu only the tool tip.
-            let is_help = name.starts_with("help_") || name == "switch_application_language";
-            (name.to_owned(), Ok(KdeActionWords { in_menus: if is_help { on_buttons.clone() } else { in_menus }, on_buttons, says_ellipsis: !is_help }))
-        })
-        .into()
-    }
-
     fn compare_bars(dump: &str) -> VerifyReport {
         let checks = KdeChecks::new();
         let tree = read_dump(dump).unwrap();
         let frame = &tree.children[0];
         let (_, gui) = checks.window();
         let mut report = VerifyReport::default();
-        checks.compare_menu_bar(frame.find(|node| node.role == "menu bar").unwrap(), &kde_words(), gui, "empty", &mut report);
-        report.compared("empty", "toolbar", checks.compare_tool_bar(frame, &gui.tool_bars[0], &kde_words(), false));
+        checks.compare_menu_bar(frame.find(|node| node.role == "menu bar").unwrap(), &checks.action_words(), gui, "empty", &mut report);
+        report.compared("empty", "toolbar", checks.compare_tool_bar(frame, &gui.tool_bars[0], &checks.action_words(), false));
         report
     }
 
@@ -500,7 +514,7 @@ mod tests {
         let without_close = STAND_IN.replace("          menu item \"Close\" [not-showing] (Press) @4,68 153x29\n", "");
         let said = compare_bars(&without_close).to_string();
         assert!(said.contains("the plan places `file_close` in the menu “File”; the accessibility tree has no entry named “Close” there"), "{said}");
-        assert!(!said.contains("a entry named “(line)”"), "both lines are planned: {said}");
+        assert!(!said.contains("an entry named “(line)”"), "both lines are planned: {said}");
 
         let said = compare_bars(&STAND_IN.replace("menu item \"Edit\"", "menu item \"Archive\"")).to_string();
         assert!(said.contains("the plan places `edit` in the menu bar") && said.contains("“Archive”, which the plan does not place there"), "{said}");
@@ -510,7 +524,7 @@ mod tests {
     fn an_action_that_kde_has_no_words_for_costs_only_the_menu_it_is_in() {
         let checks = KdeChecks::new();
         let tree = read_dump(STAND_IN).unwrap();
-        let mut words = kde_words();
+        let mut words = checks.action_words();
         words.insert("file_close".to_owned(), Err("no such object".to_owned()));
         let mut report = VerifyReport::default();
         checks.compare_menu_bar(tree.find(|node| node.role == "menu bar").unwrap(), &words, checks.window().1, "empty", &mut report);
@@ -529,8 +543,10 @@ mod tests {
     }
 
     #[test]
-    fn an_access_key_s_mark_is_not_part_of_the_words() {
-        assert_eq!(without_mnemonic("&Save && Quit"), "Save & Quit");
+    fn every_action_of_the_plan_has_its_words() {
+        for (name, words) in KdeChecks::new().action_words() {
+            assert!(words.is_ok(), "{name}: {words:?}");
+        }
     }
 
     #[test]

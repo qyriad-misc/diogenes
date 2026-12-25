@@ -51,3 +51,6 @@ prettyplease = { workspace = true }
 syn = { workspace = true, features = ["visit", "visit-mut"] }
 # With line numbers, for the source scan of `plan --check` (0001 D1.4).
 proc-macro2 = { version = "1.0.107", features = ["span-locations"] }
+
+# For `verify`, which looks whether a screenshot has anything in it.
+png = "0.18.1"

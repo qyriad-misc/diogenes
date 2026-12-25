@@ -65,13 +65,24 @@ impl AppSession {
         let not_writable = |error: std::io::Error| could_not(format!("{}: {error}", captures.display()), "see that it can be written, and that the disk is not full".to_owned());
 
         fs::create_dir_all(&captures).map_err(not_writable)?;
+        // A capture that fails leaves no file, and then one of another day must not stand in for it.
+        for name in [SCREENSHOT, ACCESSIBILITY_DUMP, DBUS_DUMP] {
+            match fs::remove_file(captures.join(name)) {
+                Err(error) if error.kind() != std::io::ErrorKind::NotFound => return Err(not_writable(error)),
+                _ => {}
+            }
+        }
         let log_path = captures.join(SESSION_LOG);
         let mut log = File::create(&log_path).map_err(not_writable)?;
 
         let directory = std::env::temp_dir().join(format!("diogenes-verify-{}-{}", std::process::id(), request.scenario));
+        fs::create_dir_all(&directory).map_err(not_writable)?;
         let wrapper_path = headless_run();
         let mut command = Command::new(&wrapper_path);
         command
+            // Not in the repository: an app that finds something of its own there by a relative
+            // path would find it nowhere else.
+            .current_dir(&directory)
             .args(["--desktop", request.desktop, "--keep-running", "--settle-seconds", &request.settle_seconds.to_string()])
             .arg("--session-dir")
             .arg(&directory)
@@ -154,6 +165,32 @@ impl AppSession {
         log.lines().find_map(|line| line.strip_prefix("headless-run: the command exited with ").map(|status| status.trim_end_matches("; ending the session").to_owned()))
     }
 
+    /// Waits for the app to end, and for the session to end with it. `None` if it goes on
+    /// running for longer than `patience`.
+    pub fn wait_for_end(&mut self, patience: Duration) -> Option<String> {
+        let deadline = Instant::now() + patience;
+        let ended = loop {
+            if let Some(ended) = self.app_has_ended() {
+                break ended;
+            }
+            if Instant::now() >= deadline {
+                return None;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        };
+        let deadline = Instant::now() + STOPPING_DEADLINE;
+        while matches!(self.wrapper.try_wait(), Ok(None)) && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        Some(ended)
+    }
+
+    /// What the app and its toolkit have printed: the log without the wrapper's own lines.
+    pub fn printed_by_the_app(&self) -> Result<Vec<String>, String> {
+        let log = self.read_capture(SESSION_LOG)?;
+        Ok(log.lines().filter(|line| !line.trim().is_empty() && !line.starts_with("headless-run: ")).map(str::to_owned).collect())
+    }
+
     /// A capture's file.
     pub fn capture(&self, name: &str) -> PathBuf {
         self.captures.join(name)
@@ -167,6 +204,15 @@ impl AppSession {
     /// Runs a command inside the session, and gives what it printed.
     pub fn ask(&self, command: &[&str]) -> Result<String, String> {
         self.attach(&[], command)
+    }
+
+    /// Captures the whole screen, and the accessibility tree of everything in the session: the
+    /// desktop portal, which is a process of its own, shows windows for the app.
+    pub fn capture_everything(&self, screenshot: &str, accessibility: &str) -> Result<(), String> {
+        let (screenshot, accessibility) = (self.capture(screenshot), self.capture(accessibility));
+        self.attach(&["--settle-seconds", "2", "--capture", "screen", "--screenshot", &screenshot.to_string_lossy()], &[])?;
+        let dump = repository_root().join("tools/headless/a11y-dump.py");
+        self.ask(&["python3", &dump.to_string_lossy(), "--session-services", &accessibility.to_string_lossy()]).map(drop)
     }
 
     /// Captures the whole screen and the accessibility tree again, under other names.
