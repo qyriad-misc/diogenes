@@ -18,3 +18,10 @@ workspace = true
 diogenes-ui-model = { workspace = true }
 diogenes-ui-hints = { workspace = true }
 diogenes-plan = { workspace = true }
+
+[dev-dependencies]
+# For `tests/baked_plan.rs`: a plan written as Rust source and compiled back.
+diogenes-plan = { workspace = true, features = ["databake"] }
+databake = { workspace = true }
+prettyplease = { workspace = true }
+syn = { workspace = true }

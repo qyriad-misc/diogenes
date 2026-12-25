@@ -174,9 +174,11 @@ archiver-plans = { path = "plans" }
 
 # Third-party crates more than one member uses, so that a version is stated once.
 clap = { version = "4.6", features = ["derive"] }
-# Writes a plan as Rust source (0001 D3.3). Only ever behind a feature; it may
-# not reach a shipped binary.
+# These three write a plan as Rust source (0001 D3.3). `databake` is only ever
+# behind a feature; none of them may reach a shipped binary.
 databake = { version = "0.2.1", features = ["derive"] }
+prettyplease = "0.2.37"
+syn = { version = "2.0.119", features = ["full"] }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 toml = "1.2"
