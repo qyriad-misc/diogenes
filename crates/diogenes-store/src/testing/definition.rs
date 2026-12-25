@@ -4,7 +4,7 @@ use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionId, AppDefinition, AppIdentityDeclaration, AutomationDeclaration, CellValueType, ChoiceId,
     CollectionDeclaration, CollectionId, ColumnDeclaration, ColumnId, ColumnSort, Observable, ObservableDeclaration, ObservableId,
     ObservableSource, OperationDeclaration, OperationId, OperationRuns, ParamConstant, ParamDeclaration, ParamDefault, ParamId, ParamType,
-    PhraseKey, QuestionChoiceDeclaration, QuestionDeclaration, QuestionId, SettingsDeclaration, SortDirection,
+    PhraseKey, Presentable, QuestionChoiceDeclaration, QuestionDeclaration, QuestionId, SettingsDeclaration, SortDirection,
 };
 
 use crate::StoredCellValue;
@@ -29,6 +29,8 @@ pub const PARAM_PASSWORD: ParamId = ParamId("password");
 pub const PARAM_NAME: ParamId = ParamId("name");
 /// Flips [`DETAILS_SHOWN`].
 pub const ACTION_SHOW_DETAILS: ActionId = ActionId("show-details");
+/// Presents the About facts.
+pub const ACTION_ABOUT: ActionId = ActionId("about");
 /// Toggled by the user; at first true.
 pub const DETAILS_SHOWN: Observable<bool> = Observable::new(ObservableId("details-shown"));
 /// Derived by the application.
@@ -112,7 +114,10 @@ pub static SYNTHETIC_APP: AppDefinition = AppDefinition {
         OperationDeclaration { params: &[ParamDeclaration::new(PARAM_NAME)], ..OperationDeclaration::new(OPERATION_RENAME) },
     ],
     groups: &[],
-    actions: &[ActionDeclaration { effect: ActionEffect::Toggles(DETAILS_SHOWN), ..ActionDeclaration::new(ACTION_SHOW_DETAILS) }],
+    actions: &[
+        ActionDeclaration { effect: ActionEffect::Toggles(DETAILS_SHOWN), ..ActionDeclaration::new(ACTION_SHOW_DETAILS) },
+        ActionDeclaration { effect: ActionEffect::Presents(Presentable::About), ..ActionDeclaration::new(ACTION_ABOUT) },
+    ],
     app_actions: &[],
     scenes: &[],
     questions: &[QuestionDeclaration {

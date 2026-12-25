@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use diogenes_store::testing::{COLUMN_MODIFIED, COLUMN_NAME, COLUMN_RATIO, COLUMN_SIZE, SYNTHETIC_APP, SyntheticCollection, SyntheticStep, transition};
+use diogenes_store::testing::{COLUMN_MODIFIED, COLUMN_NAME, COLUMN_RATIO, COLUMN_SIZE, SYNTHETIC_APP, SyntheticCollection, SyntheticStep, document_id, transition};
 use diogenes_store::{
     CellKind, CellValue, CollectionChange, CollectionSnapshot, CollectionTransition, EntryId, PrefixSearch, SnapshotRow, Splice, StoredCellValue,
 };
@@ -86,7 +86,7 @@ fn replaying_what_is_claimed_gives_what_is_there() {
         SyntheticStep::ChangeCells { parent: Some(folder), at: row(0), rows: 3 },
         splice(None, 0, 14, 1),
     ] {
-        let next = transition(DECLARATION, &snapshot, &step);
+        let next = transition(document_id(0), DECLARATION, &snapshot, &step);
         assert_eq!(next.from, snapshot.generation());
         assert!(next.to.generation() > next.from);
         replay(&mut shown, &next);
@@ -107,7 +107,7 @@ fn every_entry_is_where_it_says_and_one_that_is_gone_is_nowhere() {
         }
     }
 
-    let without = transition(DECLARATION, &snapshot, &SyntheticStep::Splice(Splice { parent: None, at: row(2), removed: 1, inserted: 0 })).to;
+    let without = transition(document_id(0), DECLARATION, &snapshot, &SyntheticStep::Splice(Splice { parent: None, at: row(2), removed: 1, inserted: 0 })).to;
     for entry in inside.into_iter().chain([folder]) {
         assert_eq!(without.locate(entry), None, "a folder takes what is in it along");
     }
@@ -118,7 +118,7 @@ fn every_entry_is_where_it_says_and_one_that_is_gone_is_nowhere() {
 #[test]
 fn changed_cells_are_the_ones_claimed() {
     let from = SyntheticCollection::new(DECLARATION).entries(50).snapshot();
-    let next = transition(DECLARATION, &from, &SyntheticStep::ChangeCells { parent: None, at: row(10), rows: 5 });
+    let next = transition(document_id(0), DECLARATION, &from, &SyntheticStep::ChangeCells { parent: None, at: row(10), rows: 5 });
     let CollectionChange::CellsChanged(spans) = &next.change else { panic!("{:?}", next.change) };
     let [span] = &spans[..] else { panic!("{spans:?}") };
     for at in 0..50 {
@@ -183,7 +183,7 @@ fn a_million_rows_are_built_and_logged_in_a_line() {
     assert_eq!(snapshot.child_count(None), 1_000);
     let last = snapshot.child_at(None, row(999));
     assert_eq!(snapshot.child_count(Some(last)), 999);
-    let logged = format!("{:?}", transition(DECLARATION, &snapshot, &SyntheticStep::Reverse));
+    let logged = format!("{:?}", transition(document_id(0), DECLARATION, &snapshot, &SyntheticStep::Reverse));
     assert!(logged.len() < 500, "{logged}");
 }
 

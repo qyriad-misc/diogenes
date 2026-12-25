@@ -5,12 +5,14 @@
 use std::sync::Arc;
 
 use diogenes_store::job::{JobId, JobPromptRoute};
+use diogenes_ui_model::Platform;
 use diogenes_store::testing::{CountingWaker, OPERATION_OPEN, RecordingApplication, RecordingExecutor, SYNTHETIC_APP};
 use diogenes_store::{
     AppState, ChangeSet, DocumentId, DocumentLocation, Effect, Intent, JobWork, JobWorkKind, RequestOrigin, Store, StoreDiagnostic,
     StoreHandle, StoreInbox, StoreInput, StoreInstanceNonce, StoreState, StoreTuning, StoreView, update,
 };
 
+pub const PLATFORM: Platform = Platform::Gnome;
 pub const NONCE: StoreInstanceNonce = StoreInstanceNonce(0xD10_6E4E5);
 
 /// `update` over a recording application, and nothing else.
@@ -22,7 +24,7 @@ pub struct Bench {
 
 impl Bench {
     pub fn new(application: RecordingApplication) -> Self {
-        Self::with_store(StoreState::new(&SYNTHETIC_APP, NONCE), application)
+        Self::with_store(StoreState::new(&SYNTHETIC_APP, PLATFORM, NONCE), application)
     }
 
     pub fn with_store(store: StoreState, application: RecordingApplication) -> Self {
@@ -90,7 +92,7 @@ impl Rig {
     pub fn new(application: RecordingApplication, tuning: StoreTuning) -> Self {
         let waker = Arc::new(CountingWaker::default());
         let executor = RecordingExecutor::default();
-        let state = AppState { store: StoreState::new(&SYNTHETIC_APP, NONCE), application };
+        let state = AppState { store: StoreState::new(&SYNTHETIC_APP, PLATFORM, NONCE), application };
         let store = Store::new(state, Box::new(executor.clone()), StoreInbox::new(waker.clone()), tuning);
         Self { store: StoreHandle::new(store), waker, executor }
     }

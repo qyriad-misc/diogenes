@@ -4,7 +4,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use diogenes_ui_model::{CollectionId, ObservableId};
 
-use crate::{ChangeSink, CollectionTransition, Effect, EffectExecutor, Store, StoreTurn, StoreView, UiThreadWaker};
+use crate::{
+    ChangeSink, CollectionTransition, DocumentId, Effect, EffectExecutor, Store, StorePlatformRequest, StoreTurn, StoreView, UiThreadWaker,
+};
 
 /// A waker that counts and wakes nobody: the test calls `run_turn` where a
 /// platform's loop would.
@@ -61,7 +63,9 @@ pub struct RecordedTurn {
     /// The transitions.
     pub transitions: Vec<CollectionTransition>,
     /// The collections whose selection is to be given back.
-    pub selections_set_by_store: Vec<CollectionId>,
+    pub selections_set_by_store: Vec<(DocumentId, CollectionId)>,
+    /// What the platform was asked to do.
+    pub platform_requests: Vec<StorePlatformRequest>,
 }
 
 impl ChangeSink for RecordingSink {
@@ -70,6 +74,7 @@ impl ChangeSink for RecordingSink {
             changed: turn.changed.iter().collect(),
             transitions: turn.transitions.clone(),
             selections_set_by_store: turn.selections_set_by_store.clone(),
+            platform_requests: turn.platform_requests.clone(),
         });
     }
 }

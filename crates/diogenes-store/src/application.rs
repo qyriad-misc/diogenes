@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use diogenes_archive_model::{ArchiveDocumentBackendState, ArchiveSessionFacts};
 use diogenes_job_proto::JobEnd;
 use diogenes_ui_model::{
-    ActionId, AppDefinition, CellValueType, ChoiceId, CollectionId, Observable, ObservableSource, OperationId, OperationRuns, ParamId, QuestionId,
+    ActionId, AppDefinition, CellValueType, ChoiceId, CollectionId, Observable, ObservableSource, OperationId, OperationRuns, ParamId, Platform, QuestionId,
 };
 
 use crate::collection::CollectionState;
@@ -21,7 +21,7 @@ use crate::{
     ChangeSet, CollectionSelection, CollectionSnapshot, DocumentFileEvent, DocumentId, DocumentLocation, DocumentReach, Effect, EntryId,
     FilterSpec, ObservableValue, OpenDisposition, OpenDispositionBecause, OpenDispositionCase, OpenResolution, OpenedDocument, ParamSecret,
     ParamValue, PhraseArguments, PromptId, PromptQuestion, RequestAttendance, RequestOrigin, SelectionRef, SelectionSummary, SortSpec,
-    StoreDiagnostic, StoreJobState, StoreState, StoredCellValue,
+    StoreDiagnostic, StoreJobState, StorePlatformRequest, StoreState, StoredCellValue,
 };
 
 // ---- the trait ------------------------------------------------------------
@@ -41,7 +41,8 @@ use crate::{
 /// each.
 pub trait StoreApplication: Any + Debug + Send {
     /// An operation's behaviour. Everything was gathered, any consequence
-    /// accepted, every declared parameter is present with its declared type.
+    /// accepted, every declared parameter is present with its declared type; one
+    /// that is not offered on this platform does not exist and is not there.
     /// Begin with an exhaustive match on the app's own operation enum
     /// (0001 A4).
     fn perform(&mut self, call: OperationCall<'_>, scope: &mut StoreUpdateScope<'_>) -> OperationOutcome;
@@ -75,7 +76,7 @@ pub struct OperationCall<'a> {
     pub operation: OperationId,
     /// What it is done to.
     pub document: Option<DocumentId>,
-    /// A value for every declared parameter.
+    /// A value for every parameter offered on this platform.
     pub arguments: &'a OperationArguments,
     /// Who caused it. Pass it on to
     /// [`open_document`](StoreUpdateScope::open_document) as it is.
@@ -400,10 +401,18 @@ impl<'a> StoreView<'a> {
         self.state.definition
     }
 
+    /// Which of the four platforms this is: what `offered_on` is read against,
+    /// and, through [`backend_rule_platform`](crate::backend::backend_rule_platform),
+    /// what an executor chooses a backend for.
+    pub fn platform(&self) -> Platform {
+        self.state.platform
+    }
+
     /// An observable's current value.
     ///
-    /// There is one value for each key, whatever the number of documents: no
-    /// ruling says which document an observable is about when several are open.
+    /// There is one value for each key, whatever the number of documents.
+    /// **Provisional** (0017 item 2): an observable that is about a document is
+    /// derived with [`only_document`](Self::only_document).
     ///
     /// # Panics
     ///
@@ -423,6 +432,18 @@ impl<'a> StoreView<'a> {
     /// The open documents, oldest first.
     pub fn documents(&self) -> impl Iterator<Item = DocumentId> + use<'a> {
         self.state.documents.keys().copied()
+    }
+
+    /// The open document, if there is exactly one.
+    ///
+    /// **Provisional** (0017 item 2), for `derive_observables`: an observable has
+    /// one value for the whole app, so one that depends on a document can be
+    /// right only while there is one. With none or several, derive what enables
+    /// and shows nothing. Do not use it for anything else: an operation and an
+    /// intent say which document they are about.
+    pub fn only_document(&self) -> Option<DocumentId> {
+        let mut open = self.documents();
+        open.next().filter(|_| open.next().is_none())
     }
 
     /// The open document at this location, if there is one: the synchronous read
@@ -608,6 +629,8 @@ impl StoreUpdateScope<'_> {
     /// `origin` is `call.origin`, passed through and never translated. `asked`
     /// is what the request itself says is wanted, and is `None` if it does not.
     ///
+    /// If it is open already and is to be browsed, the platform is asked to bring
+    /// it forward ([`BringForward`](StorePlatformRequest::BringForward)).
     /// Creates a document only for `Browse`. It has no listing: start a `List`
     /// job for a [`Created`](OpenedDocument::Created) one, and for no other.
     pub fn open_document(&mut self, location: DocumentLocation, origin: OperationOrigin, asked: Option<OpenDisposition>) -> OpenResolution {
@@ -617,6 +640,9 @@ impl StoreUpdateScope<'_> {
             self.state.diagnostics.write(StoreDiagnostic::NobodyToAsk { location: location.clone() });
         }
 
+        if let (Some(document), OpenDisposition::Browse) = (open, choice.disposition) {
+            self.state.outbox.platform_requests.push(StorePlatformRequest::BringForward { document });
+        }
         let document = match (open, choice.disposition) {
             (Some(document), _) => OpenedDocument::AlreadyOpen(document),
             (None, OpenDisposition::Browse) => match location {

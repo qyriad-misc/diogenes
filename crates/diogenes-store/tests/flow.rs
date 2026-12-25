@@ -26,7 +26,7 @@ use diogenes_store::testing::{
     SyntheticCollection, SyntheticStep, derived, rebuilt,
 };
 use diogenes_store::{
-    ActionContext, AppState, CellValue, ChangeSet, ComputedParamRequest, DerivationRequest, DocumentFileEvent, DocumentId, DocumentLocation, DocumentReach, Effect, FilterSpec, Intent,
+    ActionContext, AppState, CellValue, ChangeSet, ComputedParamRequest, DerivationBasis, DerivationRequest, DocumentFileEvent, DocumentId, DocumentLocation, DocumentReach, Effect, FilterSpec, Intent,
     JobWorkEntries, Message, ObservableWriter, OpenDisposition, OpenDispositionPolicy, OpenResolution, OpenedDocument, OperationArguments,
     OperationCall, OperationOrigin, OperationOutcome, OperationRefusal, OperationRefusalReason, ParamSecret, ParamValue, PhraseArguments,
     PromptAnswer, PromptId, RequestOrigin, RowRanges, SelectionEdit, SnapshotRow, SortSpec, Splice, StoreApplication, StoreDiagnostic,
@@ -81,7 +81,7 @@ fn opening_twice_opens_once() {
 #[test]
 fn an_extracting_policy_opens_nothing() {
     let policy = OpenDispositionPolicy { from_file_manager: OpenDisposition::ExtractSmart };
-    let store = StoreState::new(&SYNTHETIC_APP, common::NONCE).with_open_disposition_policy(policy);
+    let store = StoreState::new(&SYNTHETIC_APP, common::PLATFORM, common::NONCE).with_open_disposition_policy(policy);
     let mut bench = Bench::with_store(store, RecordingApplication::default());
     bench.intent(open("/a.zip", RequestOrigin::FileManager));
     assert_eq!(bench.view().documents().count(), 0);
@@ -284,7 +284,7 @@ impl StoreApplication for AskingApplication {
 
 #[test]
 fn a_declared_question_is_asked_answered_and_goes_with_its_document() {
-    let mut state = AppState { store: StoreState::new(&SYNTHETIC_APP, common::NONCE), application: AskingApplication::default() };
+    let mut state = AppState { store: StoreState::new(&SYNTHETIC_APP, common::PLATFORM, common::NONCE), application: AskingApplication::default() };
     let mut changed = ChangeSet::new(&SYNTHETIC_APP);
     let mut feed = |state: &mut AppState<AskingApplication>, intent| update(state, StoreInput::Intent(intent), &mut changed);
     for path in ["/a.zip", "/b.zip", "/c.zip"] {
@@ -398,10 +398,45 @@ fn entries_are_moved_on_to_a_worker_and_never_kept_or_logged() {
     let message = || Message::JobEvent { job, event: JobEvent::Entries(vec![]) };
     assert_eq!(format!("{:?}", message()), format!("JobEvent {{ job: {job:?}, event: Entries(0 records) }}"));
     let effects = bench.message(message());
-    assert!(matches!(&effects[..], [Effect::Derive(DerivationRequest::Ingest { document: of, batch })] if *of == document && batch.is_empty()));
+    assert!(matches!(&effects[..], [Effect::Derive(DerivationRequest::Ingest { basis, listing, batch })]
+        if basis.document == document && *listing == job && batch.is_empty()));
 
     bench.intent(Intent::CloseRequested { document });
     assert!(bench.message(message()).is_empty(), "nobody wants them any more");
+}
+
+/// The first listing has an epoch before anyone sorts, and follows a sort made
+/// while it runs (0017 item 6).
+#[test]
+fn a_batch_says_what_its_answer_must_carry() {
+    let mut bench = Bench::new(RecordingApplication::default());
+    let document = bench.open("/a.zip");
+    bench.state.application.jobs_on_notice = [list_job(Some(document), JobPromptRoute::Interactive)].into();
+    let job = started(&bench.message(Message::DocumentFile { document, event: DocumentFileEvent::ContentsMayHaveChanged }))[0].0;
+    let ingest = |bench: &mut Bench| {
+        let mut effects = bench.message(Message::JobEvent { job, event: JobEvent::Entries(vec![]) });
+        let Some(Effect::Derive(DerivationRequest::Ingest { basis, .. })) = effects.pop() else { panic!("{effects:?}") };
+        basis
+    };
+    let answer = |bench: &mut Bench, basis: &DerivationBasis| {
+        let Message::SnapshotDerived { document, collection, derived, .. } =
+            rebuilt(bench.view(), document, COLLECTION, SyntheticCollection::new(&SYNTHETIC_APP.collections[0]).entries(3).snapshot())
+        else {
+            unreachable!()
+        };
+        bench.message(Message::SnapshotDerived { document, collection, epoch: basis.epoch, derived });
+        bench.view().snapshot(document, COLLECTION).unwrap().child_count(None)
+    };
+
+    let first = ingest(&mut bench);
+    assert_eq!((first.collection, first.from.child_count(None)), (COLLECTION, 0));
+    let sort = SortSpec { column: COLUMN_SIZE, direction: SortDirection::Descending };
+    bench.intent(Intent::SortRequested { document, collection: COLLECTION, sort });
+    let second = ingest(&mut bench);
+    assert_eq!(second.sort, sort);
+    assert_eq!(answer(&mut bench, &first), 0, "in an order nobody wants any more");
+    assert_eq!(answer(&mut bench, &second), 3);
+    assert_eq!(bench.diagnostics(), []);
 }
 
 // ---- collections -----------------------------------------------------------------
@@ -417,7 +452,7 @@ fn bench_with_rows(entries: u32) -> (Bench, DocumentId) {
 
 fn edit(bench: &mut Bench, document: DocumentId, edit: SelectionEdit) {
     let generation = bench.view().snapshot(document, COLLECTION).unwrap().generation();
-    bench.intent(Intent::SelectionEdited { collection: COLLECTION, generation, edit });
+    bench.intent(Intent::SelectionEdited { document, collection: COLLECTION, generation, edit });
 }
 
 #[test]
@@ -481,13 +516,13 @@ fn a_selection_that_cannot_be_right_is_refused() {
     let message = derived(bench.view(), document, COLLECTION, &SyntheticStep::Reverse);
     bench.message(message);
     let edit = SelectionEdit::Add { parent: None, rows: rows(0..1) };
-    bench.intent(Intent::SelectionEdited { collection: COLLECTION, generation: stale, edit });
+    bench.intent(Intent::SelectionEdited { document, collection: COLLECTION, generation: stale, edit });
     assert_eq!(bench.view().selection_summary(document, COLLECTION).rows, 0);
     assert_eq!(
         bench.diagnostics(),
         [
-            StoreDiagnostic::SelectionOutOfRange { collection: COLLECTION, parent: None, asked: 3, rows: 2 },
-            StoreDiagnostic::SelectionOfAnotherSnapshot { collection: COLLECTION, generation: stale },
+            StoreDiagnostic::SelectionOutOfRange { document, collection: COLLECTION, parent: None, asked: 3, rows: 2 },
+            StoreDiagnostic::SelectionOfAnotherSnapshot { document, collection: COLLECTION, generation: stale },
         ],
     );
 }
@@ -527,15 +562,15 @@ fn sorting_and_filtering_are_recorded_at_once_and_a_late_answer_is_dropped() {
     let shown = bench.view().snapshot(document, COLLECTION).unwrap().generation();
 
     let sort = SortSpec { column: COLUMN_SIZE, direction: SortDirection::Descending };
-    let effects = bench.intent(Intent::SortRequested { collection: COLLECTION, sort });
-    let [Effect::Derive(DerivationRequest::Present { sort: asked, .. })] = &effects[..] else { panic!("{effects:?}") };
+    let effects = bench.intent(Intent::SortRequested { document, collection: COLLECTION, sort });
+    let [Effect::Derive(DerivationRequest::Present(DerivationBasis { sort: asked, .. }))] = &effects[..] else { panic!("{effects:?}") };
     assert_eq!(*asked, sort);
     assert_eq!(bench.view().sort_requested(document, COLLECTION), Some(&sort));
     assert_eq!(bench.view().snapshot(document, COLLECTION).unwrap().sort().column, COLUMN_NAME, "the old one goes on answering");
 
     let filter = FilterSpec { text: "rs".into() };
-    let effects = bench.intent(Intent::FilterEdited { collection: COLLECTION, filter: filter.clone() });
-    let [Effect::Derive(DerivationRequest::Present { sort: asked, filter: text, .. })] = &effects[..] else { panic!("{effects:?}") };
+    let effects = bench.intent(Intent::FilterEdited { document, collection: COLLECTION, filter: filter.clone() });
+    let [Effect::Derive(DerivationRequest::Present(DerivationBasis { sort: asked, filter: text, .. }))] = &effects[..] else { panic!("{effects:?}") };
     assert_eq!((*asked, text), (sort, &filter), "a request states everything that is wanted");
 
     bench.message(late);
@@ -550,14 +585,14 @@ fn folders_are_opened_and_entered_and_files_are_not() {
     let folder = snapshot.child_at(None, SnapshotRow::new(0));
     let inside = snapshot.child_at(Some(folder), SnapshotRow::new(0));
 
-    bench.intent(Intent::ExpansionChanged { collection: COLLECTION, entry: folder, expanded: true });
-    bench.intent(Intent::LocationRequested { collection: COLLECTION, parent: Some(folder) });
+    bench.intent(Intent::ExpansionChanged { document, collection: COLLECTION, entry: folder, expanded: true });
+    bench.intent(Intent::LocationRequested { document, collection: COLLECTION, parent: Some(folder) });
     assert!(bench.view().is_expanded(document, COLLECTION, folder));
     assert_eq!(bench.view().expanded(document, COLLECTION).collect::<Vec<_>>(), [folder]);
     assert_eq!(bench.view().current_folder(document, COLLECTION), Some(folder));
 
-    bench.intent(Intent::ExpansionChanged { collection: COLLECTION, entry: inside, expanded: true });
-    bench.intent(Intent::LocationRequested { collection: COLLECTION, parent: Some(inside) });
+    bench.intent(Intent::ExpansionChanged { document, collection: COLLECTION, entry: inside, expanded: true });
+    bench.intent(Intent::LocationRequested { document, collection: COLLECTION, parent: Some(inside) });
     assert_eq!(bench.diagnostics().len(), 2);
     assert_eq!(bench.view().current_folder(document, COLLECTION), Some(folder));
 
@@ -567,33 +602,50 @@ fn folders_are_opened_and_entered_and_files_are_not() {
     assert_eq!(bench.view().current_folder(document, COLLECTION), None, "the folder has gone");
 }
 
-/// 0003 D3 and 0002 D5.6 give four intents a collection and no document. With
-/// two documents open, nobody can say whose they are.
+/// A declared collection is the same id in every document, so every input names
+/// both (0017 item 1).
 #[test]
-fn an_intent_that_could_mean_two_documents_changes_neither() {
+fn an_input_about_one_document_leaves_the_other_alone() {
     let (mut bench, first) = bench_with_rows(20);
     let second = bench.open("/b.zip");
+    let at_first = *bench.view().sort_requested(second, COLLECTION).unwrap();
     let sort = SortSpec { column: COLUMN_SIZE, direction: SortDirection::Descending };
-    assert!(bench.intent(Intent::SortRequested { collection: COLLECTION, sort }).is_empty());
-    assert_eq!(bench.view().sort_requested(first, COLLECTION), bench.view().sort_requested(second, COLLECTION));
-    let ambiguous = StoreDiagnostic::AmbiguousCollection { input: "Intent::SortRequested", collection: COLLECTION, open: 2 };
-    assert_eq!(bench.diagnostics(), [ambiguous]);
+    let filter = FilterSpec { text: "rs".into() };
+    let folder = bench.view().snapshot(first, COLLECTION).unwrap().child_at(None, SnapshotRow::new(0));
 
-    // A generation says which, and so does an epoch.
     edit(&mut bench, first, SelectionEdit::Add { parent: None, rows: rows(0..1) });
     let message = derived(bench.view(), first, COLLECTION, &SyntheticStep::Reverse);
     bench.message(message);
-    assert_eq!(bench.view().selection_summary(first, COLLECTION).rows, 1);
-    assert_eq!(bench.view().selection_summary(second, COLLECTION).rows, 0);
-    assert_eq!(bench.view().snapshot(second, COLLECTION).unwrap().child_count(None), 0);
+    let document = first;
+    bench.intent(Intent::ExpansionChanged { document, collection: COLLECTION, entry: folder, expanded: true });
+    bench.intent(Intent::LocationRequested { document, collection: COLLECTION, parent: Some(folder) });
+    let effects = bench.intent(Intent::SortRequested { document, collection: COLLECTION, sort });
+    assert!(matches!(&effects[..], [Effect::Derive(DerivationRequest::Present(basis))] if basis.document == first));
+    bench.intent(Intent::FilterEdited { document, collection: COLLECTION, filter: filter.clone() });
+    assert_eq!(bench.diagnostics(), []);
+
+    let view = bench.view();
+    assert_eq!(view.sort_requested(first, COLLECTION), Some(&sort));
+    assert_eq!(view.filter_requested(first, COLLECTION), Some(&filter));
+    assert_eq!(view.current_folder(first, COLLECTION), Some(folder));
+    assert_eq!(view.selection_summary(first, COLLECTION).rows, 1);
+    assert_eq!(view.sort_requested(second, COLLECTION), Some(&at_first));
+    assert_eq!(view.filter_requested(second, COLLECTION), Some(&FilterSpec::default()));
+    assert_eq!((view.current_folder(second, COLLECTION), view.expanded(second, COLLECTION).count()), (None, 0));
+    assert_eq!(view.selection_summary(second, COLLECTION).rows, 0);
+    assert_eq!(view.snapshot(second, COLLECTION).unwrap().child_count(None), 0);
+
+    bench.intent(Intent::CloseRequested { document });
+    bench.intent(Intent::SortRequested { document, collection: COLLECTION, sort });
+    assert_eq!(bench.diagnostics(), [StoreDiagnostic::UnknownDocument { input: "Intent::SortRequested", document }]);
 }
 
 #[test]
 fn a_collection_nobody_has_is_named() {
     let mut bench = Bench::new(RecordingApplication::default());
-    bench.open("/a.zip");
+    let document = bench.open("/a.zip");
     let collection = CollectionId("shelves");
-    bench.intent(Intent::FilterEdited { collection, filter: FilterSpec::default() });
+    bench.intent(Intent::FilterEdited { document, collection, filter: FilterSpec::default() });
     assert_eq!(bench.diagnostics(), [StoreDiagnostic::NoSuchCollection { input: "Intent::FilterEdited", collection }]);
 }
 
@@ -716,10 +768,13 @@ fn what_is_not_the_apps_to_say_is_not_stored() {
 #[should_panic(expected = "roadmap package M1.F")]
 fn an_action_the_store_cannot_do_yet_says_who_will() {
     static PERFORMING: diogenes_ui_model::AppDefinition = diogenes_ui_model::AppDefinition {
-        actions: &[diogenes_ui_model::ActionDeclaration::new(ActionId("open"))],
+        actions: &[diogenes_ui_model::ActionDeclaration {
+            effect: diogenes_ui_model::ActionEffect::Performs { operation: OPERATION_OPEN, bindings: &[] },
+            ..diogenes_ui_model::ActionDeclaration::new(ActionId("open"))
+        }],
         ..SYNTHETIC_TEMPLATE
     };
-    let store = StoreState::new(&PERFORMING, common::NONCE);
+    let store = StoreState::new(&PERFORMING, common::PLATFORM, common::NONCE);
     let mut bench = Bench::with_store(store, RecordingApplication::default());
     bench.intent(Intent::ActionInvoked { action: ActionId("open"), context: ActionContext::default() });
 }
@@ -742,3 +797,59 @@ const SYNTHETIC_TEMPLATE: diogenes_ui_model::AppDefinition = diogenes_ui_model::
     settings: diogenes_ui_model::SettingsDeclaration { pages: &[], without_page: &[] },
     automation: diogenes_ui_model::AutomationDeclaration { classes: &[] },
 };
+
+// ---- the platform (0017 item 5) --------------------------------------------------------
+
+#[test]
+fn what_is_not_offered_here_does_not_exist_here() {
+    use diogenes_ui_model::{ActionDeclaration, OperationDeclaration, ParamDeclaration, Platform, PlatformSet};
+    const ELSEWHERE: PlatformSet = PlatformSet::of(&[Platform::Macos]);
+    const ACTION: ActionId = ActionId("quit");
+    static WITHHOLDING: diogenes_ui_model::AppDefinition = diogenes_ui_model::AppDefinition {
+        actions: &[ActionDeclaration { offered_on: ELSEWHERE, ..ActionDeclaration::new(ACTION) }],
+        operations: &[
+            OperationDeclaration { offered_on: ELSEWHERE, ..OperationDeclaration::new(OPERATION_OPEN) },
+            OperationDeclaration {
+                params: &[ParamDeclaration { offered_on: ELSEWHERE, ..ParamDeclaration::new(PARAM_NAME) }],
+                ..OperationDeclaration::new(OPERATION_RENAME)
+            },
+        ],
+        ..SYNTHETIC_TEMPLATE
+    };
+    let bench_on = |platform| Bench::with_store(StoreState::new(&WITHHOLDING, platform, common::NONCE), RecordingApplication::default());
+    let named = || vec![(PARAM_NAME, ParamValue::Text("b".into()))];
+    let quit = || Intent::ActionInvoked { action: ACTION, context: ActionContext::default() };
+
+    let mut there = bench_on(Platform::Macos);
+    there.intent(quit());
+    there.intent(requested(OPERATION_OPEN, vec![], RequestOrigin::Automation));
+    there.intent(requested(OPERATION_RENAME, named(), RequestOrigin::Automation));
+    assert_eq!(there.state.application.calls.to_vec().len(), 2);
+    assert_eq!(there.diagnostics(), []);
+
+    let mut here = bench_on(Platform::Kde);
+    here.intent(quit());
+    here.intent(requested(OPERATION_OPEN, vec![], RequestOrigin::Automation));
+    here.intent(requested(OPERATION_RENAME, named(), RequestOrigin::Automation));
+    here.intent(requested(OPERATION_RENAME, vec![], RequestOrigin::Automation));
+    let origin = OperationOrigin::Requested { origin: RequestOrigin::Automation };
+    let arguments = OperationArguments::new(OPERATION_RENAME, vec![]);
+    assert_eq!(here.state.application.calls, [RecordedApplicationCall::Perform { operation: OPERATION_RENAME, document: None, arguments, origin }]);
+    let said = here.diagnostics();
+    let [no_action, StoreDiagnostic::OperationRefused(no_operation), StoreDiagnostic::OperationRefused(no_param)] = &said[..] else {
+        panic!("{said:?}")
+    };
+    assert_eq!(*no_action, StoreDiagnostic::ActionNotOfferedHere { action: ACTION, platform: Platform::Kde });
+    assert_eq!(no_operation.reason, OperationRefusalReason::Undeclared);
+    assert_eq!(no_param.reason, OperationRefusalReason::BadArgument { param: PARAM_NAME });
+}
+
+#[test]
+fn there_is_an_only_document_while_there_is_one() {
+    let mut bench = Bench::new(RecordingApplication::default());
+    assert_eq!(bench.view().only_document(), None);
+    let first = bench.open("/a.zip");
+    assert_eq!(bench.view().only_document(), Some(first));
+    bench.open("/b.zip");
+    assert_eq!(bench.view().only_document(), None);
+}

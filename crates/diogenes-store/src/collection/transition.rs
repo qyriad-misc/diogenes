@@ -6,6 +6,7 @@ use std::sync::Arc;
 use diogenes_ui_model::{CollectionId, ColumnId};
 
 use super::{CollectionSnapshot, EntryId, SnapshotGeneration, SnapshotRow};
+use crate::DocumentId;
 
 /// How the snapshot an adapter is showing relates to the next one. Exactly one
 /// claim (0003 D5), and what an adapter may rely on is what is claimed here and
@@ -22,6 +23,15 @@ pub enum CollectionChange {
     /// are unchanged. A folder that a splice takes away takes everything inside
     /// it along, and one that it brings has its contents in the new snapshot;
     /// neither has splices of its own.
+    ///
+    /// They are in no particular order, and any order will do. A control that is
+    /// told of one parent at a time asks about all of them in between, so keep
+    /// both snapshots until the last is told, and answer for each parent from
+    /// the one it has been told of: before its splice the old, after it the new.
+    /// (A folder only the new one has is answered from the new.) If a control is
+    /// told of the removal and of the insertion apart, as Qt's is, the state
+    /// between them is in neither snapshot: the old one's rows under that parent
+    /// without the `removed`. `tests/toy_adapters.rs` in this crate does it.
     Spliced(Vec<Splice>),
     /// Under every parent: the same members in a new order.
     Permuted,
@@ -89,11 +99,12 @@ pub struct Splice {
 /// [`StoreTurn`](crate::StoreTurn) there is at most one per collection of a
 /// document, so an adapter goes from `from` to `to` in one step.
 ///
-/// `collection` is a declared id, the same in every open document. `from` says
-/// which adapter is meant: a generation is unique in the process, and each
-/// adapter shows its own.
+/// `document` and `collection` say which adapter is meant, and only then does
+/// `from` say whether it is where the store thinks it is (0017 item 1).
 #[derive(Debug, Clone)]
 pub struct CollectionTransition {
+    /// Of which document.
+    pub document: DocumentId,
     /// The declared collection.
     pub collection: CollectionId,
     /// The generation it leads on from: `shown.generation()` of its adapter.

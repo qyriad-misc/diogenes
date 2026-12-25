@@ -36,7 +36,8 @@ pub trait EffectExecutor: Debug {
     ///
     /// `view` is the store as that `update` left it: what a job's specification
     /// needs of the store's small state is read here, the listing's seal above
-    /// all ([`StoreView::archive_state`]; 0014 item 5). Copy it; the worker
+    /// all ([`StoreView::archive_state`]; 0014 item 5), and the platform a
+    /// backend is chosen for ([`StoreView::platform`]). Copy it; the worker
     /// cannot read the store. (No ruling fixes this signature, and none says
     /// how the executor gets the seal.)
     fn execute(&mut self, effect: Effect, view: StoreView<'_>);

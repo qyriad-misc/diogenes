@@ -93,8 +93,8 @@ impl StoreState {
                 // Not looked into: moved on to a worker, whatever its size
                 // (0003 D3). For a document that has closed there is no one to
                 // want them.
-                let document = record.lists.filter(|document| self.documents.contains_key(document));
-                return Ok(document.map(|document| Effect::Derive(DerivationRequest::Ingest { document, batch })));
+                let basis = record.lists.and_then(|document| self.listing_basis(document));
+                return Ok(basis.map(|basis| Effect::Derive(DerivationRequest::Ingest { basis, listing: job, batch })));
             }
             JobEvent::Diagnostic(diagnostic) => self.diagnostics.write(StoreDiagnostic::Job { job, diagnostic: Box::new(diagnostic) }),
             // Where a job runs is no view's business. When that is not where it

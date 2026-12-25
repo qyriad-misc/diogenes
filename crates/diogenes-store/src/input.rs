@@ -70,14 +70,9 @@ impl StoreInput {
 /// [`StoreHandle::dispatch`](crate::StoreHandle::dispatch), from any other with
 /// [`StoreInbox::request`](crate::StoreInbox::request).
 ///
-/// **Four of these name a collection and not a document**, as their rulings
-/// write them: `SortRequested`, `FilterEdited`, `ExpansionChanged` and
-/// `LocationRequested`. A [`CollectionId`] is a declared id and the same in every
-/// document, so while several are open the store cannot know which is meant. It
-/// then changes nothing and records
-/// [`StoreDiagnostic::AmbiguousCollection`](crate::StoreDiagnostic::AmbiguousCollection).
-/// This needs a ruling. (`SelectionEdited` has no such trouble: a generation is
-/// unique in the process.)
+/// What is about a collection names its document too, because a
+/// [`CollectionId`] is a declared id and the same in every open document
+/// (0017 item 1).
 #[derive(Debug, Clone, PartialEq)]
 pub enum Intent {
     /// One of our own actions was invoked, wherever the platform put it.
@@ -96,6 +91,8 @@ pub enum Intent {
     },
     /// The user asked for another order: a click on a column's header.
     SortRequested {
+        /// Of which document.
+        document: DocumentId,
         /// The declared collection.
         collection: CollectionId,
         /// The order.
@@ -104,6 +101,8 @@ pub enum Intent {
     /// The user changed the text that narrows the collection. With every
     /// keystroke; the store coalesces.
     FilterEdited {
+        /// Of which document.
+        document: DocumentId,
         /// The declared collection.
         collection: CollectionId,
         /// The whole filter as it is now.
@@ -111,6 +110,8 @@ pub enum Intent {
     },
     /// The user changed the selection; the toolkit already shows it.
     SelectionEdited {
+        /// Of which document.
+        document: DocumentId,
         /// The declared collection.
         collection: CollectionId,
         /// Of the snapshot whose rows `edit` counts: `shown.generation()`.
@@ -120,6 +121,8 @@ pub enum Intent {
     },
     /// The user opened or closed a folder in an outline.
     ExpansionChanged {
+        /// Of which document.
+        document: DocumentId,
         /// The declared collection.
         collection: CollectionId,
         /// The folder.
@@ -130,6 +133,8 @@ pub enum Intent {
     /// The user went to another folder, in a view that shows one at a time
     /// (0002 D5.6).
     LocationRequested {
+        /// Of which document.
+        document: DocumentId,
         /// The declared collection.
         collection: CollectionId,
         /// The folder; `None` is the root.
@@ -224,6 +229,8 @@ pub enum Message {
     },
     /// A derivation worker is done.
     SnapshotDerived {
+        /// Of which document.
+        document: DocumentId,
         /// The declared collection.
         collection: CollectionId,
         /// From the request it answers.
@@ -263,8 +270,9 @@ impl fmt::Debug for Message {
                 f.debug_struct("JobProgressed").field("job", job).field("progress", progress).finish()
             }
             Self::JobEnded { job, end } => f.debug_struct("JobEnded").field("job", job).field("end", end).finish(),
-            Self::SnapshotDerived { collection, epoch, derived } => f
+            Self::SnapshotDerived { document, collection, epoch, derived } => f
                 .debug_struct("SnapshotDerived")
+                .field("document", document)
                 .field("collection", collection)
                 .field("epoch", epoch)
                 .field("derived", derived)

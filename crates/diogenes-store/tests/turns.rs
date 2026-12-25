@@ -12,12 +12,12 @@ use common::{NONCE, Rig, list_job, open};
 use diogenes_job_proto::{JobEnd, JobObserver as _, JobOutcome};
 use diogenes_store::job::{JobAmount, JobControl, JobId, JobProgressSnapshot, JobPromptRoute, JobState, JobTotal};
 use diogenes_store::testing::{
-    ACTION_SHOW_DETAILS, COLLECTION, CountingWaker, DETAILS_SHOWN, OPERATION_EXTRACT, OPERATION_RENAME, PARAM_NAME, PROTECTED,
+    ACTION_ABOUT, ACTION_SHOW_DETAILS, COLLECTION, CountingWaker, DETAILS_SHOWN, OPERATION_EXTRACT, OPERATION_RENAME, PARAM_NAME, PROTECTED,
     RecordingApplication, RecordingExecutor, RecordingSink, SYNTHETIC_APP, SyntheticCollection, SyntheticStep, derived, rebuilt,
 };
 use diogenes_store::{
     ActionContext, AppState, ChangeSink, CollectionChange, CollectionSelection, DerivedSnapshot, DocumentFileEvent, Effect, EffectExecutor, Intent, Message, OperationCompletion,
-    OperationRefusalReason, ParamValue, PendingOutcome, RequestOrigin, SnapshotRow, Splice, Store, StoreHandle, StoreInbox, StoreJobEnding, StoreState,
+    OperationRefusalReason, ParamValue, PendingOutcome, RequestOrigin, SnapshotRow, Splice, Store, StoreHandle, StoreInbox, StoreJobEnding, StorePlatformRequest, StoreState,
     StoreTuning, StoreTurn, StoreView, StoredCellValue, UiThreadWaker,
 };
 
@@ -241,7 +241,7 @@ fn a_turn_has_one_transition_for_a_collection() {
         (SyntheticStep::Reverse, cells(1), ("rebuilt", 0)),
     ] {
         let message = rig.store.with(|store| derived(store.view(), document, COLLECTION, &first));
-        let Message::SnapshotDerived { collection, epoch, derived: DerivedSnapshot { snapshot, selection, from_revision, .. } } = &message
+        let Message::SnapshotDerived { collection, epoch, derived: DerivedSnapshot { snapshot, selection, from_revision, .. }, .. } = &message
         else {
             panic!("{message:?}")
         };
@@ -250,7 +250,7 @@ fn a_turn_has_one_transition_for_a_collection() {
         let (next, change) = second.from_snapshot(&SYNTHETIC_APP.collections[0], snapshot);
         let selection = CollectionSelection { generation: next.generation(), ..selection.clone() };
         let next = DerivedSnapshot { snapshot: next, change, selection, from_revision: *from_revision };
-        let next = Message::SnapshotDerived { collection: *collection, epoch: *epoch, derived: next };
+        let next = Message::SnapshotDerived { document, collection: *collection, epoch: *epoch, derived: next };
         rig.store.inbox().post(message);
         rig.store.inbox().post(next);
 
@@ -382,7 +382,7 @@ impl UiThreadWaker for InlineWaker {
 #[test]
 #[should_panic(expected = "A waker must return first")]
 fn a_waker_that_runs_the_turn_inline_is_caught() {
-    let state = AppState { store: StoreState::new(&SYNTHETIC_APP, NONCE), application: RecordingApplication::default() };
+    let state = AppState { store: StoreState::new(&SYNTHETIC_APP, common::PLATFORM, NONCE), application: RecordingApplication::default() };
     let inbox = StoreInbox::new(Arc::new(InlineWaker));
     let store = StoreHandle::new(Store::new(state, Box::new(RecordingExecutor::default()), inbox, StoreTuning::default()));
     store.run_turn(&mut RecordingSink::default());
@@ -395,7 +395,7 @@ fn a_waker_that_runs_the_turn_inline_is_caught() {
 fn an_inbox_has_one_store() {
     let inbox = StoreInbox::new(Arc::new(CountingWaker::default()));
     let make = || {
-        let state = AppState { store: StoreState::new(&SYNTHETIC_APP, NONCE), application: RecordingApplication::default() };
+        let state = AppState { store: StoreState::new(&SYNTHETIC_APP, common::PLATFORM, NONCE), application: RecordingApplication::default() };
         Store::new(state, Box::new(RecordingExecutor::default()), inbox.clone(), StoreTuning::default())
     };
     let _first = make();
@@ -460,7 +460,7 @@ fn a_caller_is_answered_after_everything_else() {
     let (pending, answered) = (Rc::new(RefCell::new(None)), Rc::new(RefCell::new(Vec::new())));
     let executor = WatchingExecutor { pending: pending.clone(), answered: answered.clone() };
     let application = RecordingApplication { jobs_on_notice: [list_job(None, JobPromptRoute::Interactive)].into(), ..Default::default() };
-    let state = AppState { store: StoreState::new(&SYNTHETIC_APP, NONCE), application };
+    let state = AppState { store: StoreState::new(&SYNTHETIC_APP, common::PLATFORM, NONCE), application };
     let inbox = StoreInbox::new(Arc::new(CountingWaker::default()));
     let store = StoreHandle::new(Store::new(state, Box::new(executor), inbox.clone(), StoreTuning::default()));
 
@@ -470,4 +470,26 @@ fn a_caller_is_answered_after_everything_else() {
     assert_eq!(pending.borrow().as_ref().unwrap().outcome(), Some(Ok(OperationCompletion::Done)));
     let document = store.with(|store| store.view().documents().next()).unwrap();
     assert!(inbox.publication(document).is_some());
+}
+
+// ---- what only the platform can do (0017 item 4) --------------------------------------------
+
+#[test]
+fn what_an_action_presents_is_asked_of_the_platform_once() {
+    let rig = Rig::new(RecordingApplication::default(), StoreTuning::default());
+    let document = rig.open("/a.zip");
+    let mut sink = RecordingSink::default();
+    rig.store.run_turn(&mut sink);
+    assert_eq!(sink.turns[0].platform_requests, [], "a new document is seen among the documents");
+
+    rig.store.dispatch(Intent::ActionInvoked { action: ACTION_ABOUT, context: ActionContext::of_document(document) });
+    assert_eq!(rig.open("/a.zip"), document);
+    rig.store.run_turn(&mut sink);
+    let carry_out = StorePlatformRequest::CarryOut { action: ACTION_ABOUT, document: Some(document) };
+    assert_eq!(sink.turns[1].platform_requests, [carry_out, StorePlatformRequest::BringForward { document }]);
+
+    rig.open("/a.zip");
+    rig.store.dispatch(Intent::CloseRequested { document });
+    rig.store.run_turn(&mut sink);
+    assert_eq!(sink.turns[2].platform_requests, [], "there is no window left to bring forward");
 }

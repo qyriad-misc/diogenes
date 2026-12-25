@@ -15,9 +15,10 @@
 //! };
 //!
 //! let definition = &testing::SYNTHETIC_APP;       // or your own
+//! let platform = diogenes_ui_model::Platform::Gnome;
 //! let inbox = StoreInbox::new(Arc::new(CountingWaker::default()));   // or your platform's
 //! let state = AppState {
-//!     store: StoreState::new(definition, StoreInstanceNonce(0)),
+//!     store: StoreState::new(definition, platform, StoreInstanceNonce(0)),
 //!     application: RecordingApplication::default(),
 //! };
 //! let store = Store::new(state, Box::new(RecordingExecutor::default()), inbox, StoreTuning::default());
@@ -48,10 +49,10 @@ mod synthetic;
 
 pub use application::{RecordedApplicationCall, RecordedCalls, RecordingApplication};
 pub use definition::{
-    ACTION_SHOW_DETAILS, COLLECTION, COLUMN_MODIFIED, COLUMN_NAME, COLUMN_RATIO, COLUMN_SIZE, DETAILS_SHOWN, OPERATION_EXTRACT,
+    ACTION_ABOUT, ACTION_SHOW_DETAILS, COLLECTION, COLUMN_MODIFIED, COLUMN_NAME, COLUMN_RATIO, COLUMN_SIZE, DETAILS_SHOWN, OPERATION_EXTRACT,
     OPERATION_OPEN, OPERATION_RENAME, PARAM_DESTINATION, PARAM_ENTRIES, PARAM_FILE, PARAM_NAME, PARAM_OVERWRITE, PARAM_PASSWORD, PROTECTED,
     QUESTION_KEEP, SUMMARY, SYNTHETIC_APP,
 };
 pub use doubles::{CountingWaker, RecordingExecutor, RecordingSink, RecordedTurn};
 pub use scale::{ScaleSessionReport, run_scale_session};
-pub use synthetic::{SyntheticCollection, SyntheticStep, derived, rebuilt, transition};
+pub use synthetic::{SyntheticCollection, SyntheticStep, derived, document_id, rebuilt, transition};

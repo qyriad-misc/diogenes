@@ -9,10 +9,10 @@ use std::marker::PhantomData;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use diogenes_ui_model::{CollectionId, Observable};
+use diogenes_ui_model::{ActionId, CollectionId, Observable};
 
 use crate::{
-    AppState, ChangeSet, CollectionTransition, EffectExecutor, Intent, Message, ObservableValue, ObservableWriter, StoreApplication,
+    AppState, ChangeSet, CollectionTransition, DocumentId, EffectExecutor, Intent, Message, ObservableValue, ObservableWriter, StoreApplication,
     StoreDiagnostic, StoreInbox, StoreInput, StoreView, update,
 };
 
@@ -67,8 +67,8 @@ pub struct Store {
 
 impl Store {
     /// Starts the store on this thread, which is from now on the UI thread. The
-    /// observables are derived once at once, so the first thing a realiser reads
-    /// is right.
+    /// observables are derived at once, so the first thing a realiser reads is
+    /// right.
     ///
     /// `inbox` was made before, with the platform's waker: whoever has a clone of
     /// it may have posted already, and that is handled in the first turn. (0011
@@ -182,6 +182,7 @@ impl Store {
             changed: std::mem::replace(&mut self.changed, nothing),
             transitions: outbox.transitions.into_values().collect(),
             selections_set_by_store: outbox.selections_set_by_store.into_iter().collect(),
+            platform_requests: outbox.platform_requests,
         })
     }
 }
@@ -196,21 +197,60 @@ impl Drop for Store {
 /// What one turn changed (0003 D4). It covers everything since the last one,
 /// `dispatch`es included.
 ///
-/// Prompts, jobs and documents are not in it, because no ruling gives them a
-/// place: a turn is handed over whenever *any* input was handled, and a sink
-/// compares [`StoreView::prompts`], [`jobs`](StoreView::jobs) and
-/// [`documents`](StoreView::documents), each of which is short, with what it is
-/// showing.
+/// Everything else a sink shows it compares, every turn, with what it is
+/// showing; a turn is handed over whenever *any* input was handled, and each of
+/// these is short or a single value (0017 item 1):
+///
+/// - [`StoreView::documents`], [`prompts`](StoreView::prompts) and
+///   [`jobs`](StoreView::jobs): one that is new, one that has gone. Ids are never
+///   reused, so comparing ids is enough. Of a job compare the
+///   [`StoreJobState`](crate::StoreJobState) too;
+/// - for each document's window, [`location`](StoreView::location) for its
+///   title;
+/// - for each collection, [`sort_requested`](StoreView::sort_requested) for the
+///   header's arrow, and in a view that shows one folder at a time
+///   [`current_folder`](StoreView::current_folder).
 #[derive(Debug)]
 pub struct StoreTurn {
     /// The observables whose value differs.
     pub changed: ChangeSet,
     /// At most one for each collection of each document.
     pub transitions: Vec<CollectionTransition>,
-    /// Collections whose toolkit-side selection may not be what the store has:
-    /// give the toolkit the store's, in every document that shows one
-    /// (0003 D6.2, D6.5).
-    pub selections_set_by_store: Vec<CollectionId>,
+    /// Collections, each of one document, whose toolkit-side selection may not be
+    /// what the store has: give the toolkit the store's (0003 D6.2, D6.5).
+    pub selections_set_by_store: Vec<(DocumentId, CollectionId)>,
+    /// What only the platform can do, in the order it was asked for. Each once:
+    /// it is not state, and is not in the next turn.
+    pub platform_requests: Vec<StorePlatformRequest>,
+}
+
+/// Something the store has agreed to and cannot do, because it is about windows
+/// and the store has none (0017 item 4).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StorePlatformRequest {
+    /// An action was invoked whose effect is `Presents` or `RoleDefined`: the
+    /// About panel, Settings, another scene, Close, Quit, Find. Do what the
+    /// plan's node for this action says it makes the toolkit do. Do it here and
+    /// not where the gesture arrived, which only dispatches
+    /// [`ActionInvoked`](Intent::ActionInvoked): by now the store has checked
+    /// that the action is offered and enabled.
+    ///
+    /// Where that is to close or to quit, dispatch
+    /// [`CloseRequested`](Intent::CloseRequested) or
+    /// [`QuitRequested`](Intent::QuitRequested).
+    CarryOut {
+        /// Which action.
+        action: ActionId,
+        /// The document of the window it was invoked in: whose facts a fact
+        /// sheet shows, which window closes. It may itself have closed since.
+        document: Option<DocumentId>,
+    },
+    /// Someone asked to open what is open already: put its window in front
+    /// (0013, the policy table's second row).
+    BringForward {
+        /// Which document.
+        document: DocumentId,
+    },
 }
 
 /// The realiser's half of a turn: brings widgets up to date with the store
@@ -218,8 +258,18 @@ pub struct StoreTurn {
 pub trait ChangeSink: Debug {
     /// Called on the UI thread, once for each turn in which anything happened.
     ///
-    /// Apply the transitions, then what `turn.changed` names, then open and
-    /// close what prompts, jobs and documents call for. The store may be read
+    /// In this order: close what documents have left; apply the transitions;
+    /// give back the selections of `turn.selections_set_by_store`; set what
+    /// `turn.changed` names; open windows for new documents, and show and take
+    /// down prompts and jobs; then do `turn.platform_requests`, which may be
+    /// about a window just opened.
+    ///
+    /// A widget that is made reads its first values itself, from the store as it
+    /// is: `turn` says only what differs since the last turn, and a transition
+    /// for a document that has no window yet is passed over. That holds for the
+    /// first turn too.
+    ///
+    /// The store may be read
     /// throughout, by toolkit callbacks that this sets off too; what they
     /// [`dispatch`](StoreHandle::dispatch) is applied after this returns.
     ///

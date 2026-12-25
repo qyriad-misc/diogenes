@@ -7,8 +7,8 @@
 //! control (0003 D9). It runs on the UI thread and does five things:
 //!
 //! 1. **It holds `shown`**, an [`Arc<CollectionSnapshot>`](CollectionSnapshot),
-//!    first taken from [`StoreView::snapshot`](crate::StoreView::snapshot), which
-//!    has an empty one from the moment the document opens. Every question the
+//!    first taken from [`StoreView::shared_snapshot`](crate::StoreView::shared_snapshot),
+//!    which has an empty one from the moment the document opens. Every question the
 //!    control asks is answered from `shown`, by position:
 //!    [`child_count`](CollectionSnapshot::child_count),
 //!    [`child_at`](CollectionSnapshot::child_at),
@@ -20,12 +20,14 @@
 //!    [`locate`](CollectionSnapshot::locate). Item objects are made for the rows
 //!    the control asks for, never for all.
 //! 3. **It replays transitions.** In [`ChangeSink::apply`](crate::ChangeSink::apply),
-//!    for the [`CollectionTransition`] whose `from` is `shown.generation()`: answer
+//!    for the [`CollectionTransition`] of its `document` and `collection`: answer
 //!    from `shown` until the point at which the control's protocol wants the new
 //!    state, replace `shown` by `to`, and finish. [`CollectionChange`] says what
-//!    may be relied on. If `from` is another generation, treat the change as
-//!    [`Rebuilt`](CollectionChange::Rebuilt) and log both: never guess
-//!    (0003 D5.4).
+//!    may be relied on, and [`Spliced`](CollectionChange::Spliced) what to
+//!    answer half way. If `from` is not `shown.generation()`, treat the change
+//!    as [`Rebuilt`](CollectionChange::Rebuilt) and log both: never guess
+//!    (0003 D5.4). An adapter made in this turn, for a document that has just
+//!    opened, begins with the snapshot as it is and replays nothing.
 //! 4. **It reports the selection by position**, as
 //!    [`Intent::SelectionEdited`](crate::Intent::SelectionEdited) with
 //!    `shown.generation()`, for what the *user* did. Not while it applies a
@@ -37,6 +39,30 @@
 //!    every collection in
 //!    [`StoreTurn::selections_set_by_store`](crate::StoreTurn::selections_set_by_store).
 //!    The selection of the new snapshot is already in the store by then.
+//!
+//! The adapter's document and collection go with every intent it dispatches: a
+//! [`CollectionId`](diogenes_ui_model::CollectionId) is the same in every document
+//! (0017 item 1).
+//!
+//! ## An outline, or a folder at a time
+//!
+//! A snapshot holds every folder's children, whichever way they are shown.
+//!
+//! *An outline* asks about any parent. Which folders are open is
+//! [`StoreView::is_expanded`](crate::StoreView::is_expanded), told with
+//! [`ExpansionChanged`](crate::Intent::ExpansionChanged). A control forgets it of
+//! rows that are taken out, so after a transition open again what it has lost:
+//! after a splice, the open folders among the rows put in and inside them; after
+//! `Rebuilt`, all of [`StoreView::expanded`](crate::StoreView::expanded) that
+//! `locate` finds.
+//!
+//! *A folder at a time* shows the children of
+//! [`StoreView::current_folder`](crate::StoreView::current_folder), and a row of
+//! the control is a [`SnapshotRow`] of that parent. The adapter remembers which
+//! folder it shows. In every turn, with a transition or without, it compares:
+//! another folder replaces all its rows, whatever the transition claims (the
+//! folder may have gone, and the store is then at the root). The same folder:
+//! splices and cells of other parents are none of its business.
 //!
 //! Sorting and filtering are requested (`SortRequested`, `FilterEdited`) and come
 //! back as transitions; the control sorts nothing itself.
@@ -54,7 +80,7 @@ mod state;
 mod table;
 mod transition;
 
-pub use derivation::{DerivationEpoch, DerivationRequest, DerivedSnapshot, TextCollation};
+pub use derivation::{DerivationBasis, DerivationEpoch, DerivationRequest, DerivedSnapshot, TextCollation};
 pub use ranges::RowRanges;
 pub use selection::{CollectionSelection, SelectionEdit, SelectionRef, SelectionRevision, SelectionSummary};
 pub use snapshot::{

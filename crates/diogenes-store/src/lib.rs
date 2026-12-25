@@ -35,9 +35,9 @@
 //!
 //! # What is written, and what is not
 //!
-//! The types are 0003's, 0011's, 0012's and 0013's, as amended. The turn loop,
-//! opening and closing, operations requested by name, job state and controls,
-//! and declared questions work. The rest fails by name: a panic, an error or a
+//! The types are 0003's, 0011's, 0012's, 0013's and 0017's, as amended. The turn loop,
+//! opening and closing, operations requested by name, actions that toggle or
+//! present, job state and controls, and declared questions work. The rest fails by name: a panic, an error or a
 //! `# Panics` section that says which roadmap package writes it (`docs/roadmap.md`:
 //! M1.F, M1.G, M2.G, M3.A, M4.A, M6.C, M7.D).
 //!
@@ -77,7 +77,7 @@ pub use application::{
     OperationOrigin, OperationOutcome, OperationRefusal, OperationRefusalReason, StoreApplication, StoreNotice, StoreUpdateScope, StoreView,
 };
 pub use collection::{
-    CellSpan, CollectionChange, CollectionSelection, CollectionSnapshot, CollectionTransition, ColumnSet, DerivationEpoch,
+    CellSpan, CollectionChange, CollectionSelection, CollectionSnapshot, CollectionTransition, ColumnSet, DerivationBasis, DerivationEpoch,
     DerivationRequest, DerivedSnapshot, EntryId, EntryTable, FilterSpec, PrefixSearch, PrefixSearchUnavailable, RangeSummary, RowRanges,
     SelectionEdit, SelectionRef, SelectionRevision, SelectionSummary, SnapshotGeneration, SnapshotRow, SortSpec, Splice, TextCollation,
 };
@@ -95,5 +95,5 @@ pub use open::{
 pub use prompt::{ParamSecret, ParamValue, PromptAnswer, PromptId, PromptQuestion};
 pub use remote::{DocumentPublication, PendingOutcome, ReplySlot};
 pub use state::{AppState, StoreInstanceNonce, StoreState, update};
-pub use store::{ChangeSink, Store, StoreHandle, StoreTuning, StoreTurn};
+pub use store::{ChangeSink, Store, StoreHandle, StorePlatformRequest, StoreTuning, StoreTurn};
 pub use value::{CellKind, CellValue, PhraseArguments, StoredCellKind, StoredCellValue};

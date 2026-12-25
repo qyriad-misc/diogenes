@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use diogenes_ui_model::{
     ActionAvailability, ActionEffect, ActionId, AppDefinition, CollectionId, ObservableSource, OperationId, OperationTarget, ParamConstant, ParamDeclaration,
-    ParamDefault, ParamId, SettingDeclaration, SettingId,
+    ParamDefault, ParamId, Platform, SettingDeclaration, SettingId,
 };
 
 use crate::collection::{CollectionState, EditRefusal, InstallRefusal};
@@ -18,11 +18,11 @@ use crate::job::JobId;
 use crate::job_flow::JobRecord;
 use crate::observable::{initial_value, position_of};
 use crate::{
-    ActionContext, ChangeSet, CollectionTransition, ComputedParamRequest, DerivationEpoch, DerivationRequest, DerivedSnapshot,
+    ActionContext, ChangeSet, CollectionTransition, ComputedParamRequest, DerivationBasis, DerivationEpoch, DerivationRequest, DerivedSnapshot,
     DocumentFileEvent, DocumentId, DocumentLocation, DocumentPublication, Effect, Intent, Message, ObservableWriter,
     OpenDispositionPolicy, OperationArguments, OperationCall, OperationCompletion, OperationOrigin, OperationOutcome, OperationRefusal,
     OperationRefusalReason, ParamValue, PromptAnswer, PromptId, PromptQuestion, ReplySlot, RequestAttendance, RequestOrigin,
-    SnapshotGeneration, StoreApplication, StoreDiagnostic, StoreInput, StoreNotice, StoreTuning, StoreUpdateScope, StoreView,
+    SnapshotGeneration, StoreApplication, StoreDiagnostic, StoreInput, StoreNotice, StorePlatformRequest, StoreTuning, StoreUpdateScope, StoreView,
     StoredCellValue,
 };
 
@@ -42,6 +42,8 @@ pub struct StoreInstanceNonce(pub u64);
 #[derive(Debug)]
 pub struct StoreState {
     pub(crate) definition: &'static AppDefinition,
+    /// Which of the four this process is (0017 item 5).
+    pub(crate) platform: Platform,
     pub(crate) instance: StoreInstanceNonce,
     pub(crate) open_policy: OpenDispositionPolicy,
     pub(crate) documents: BTreeMap<DocumentId, DocumentState>,
@@ -67,7 +69,8 @@ pub(crate) struct OpenPrompt {
 #[derive(Debug, Default)]
 pub(crate) struct TurnOutbox {
     pub transitions: BTreeMap<(DocumentId, CollectionId), CollectionTransition>,
-    pub selections_set_by_store: BTreeSet<CollectionId>,
+    pub selections_set_by_store: BTreeSet<(DocumentId, CollectionId)>,
+    pub platform_requests: Vec<StorePlatformRequest>,
     pub publish: BTreeSet<DocumentId>,
     /// Given only once `publish` has been seen to: whoever is told that
     /// something was done must find it done, on their own thread too.
@@ -103,9 +106,15 @@ pub struct AppState<A: ?Sized = dyn StoreApplication> {
 
 impl StoreState {
     /// No documents, no jobs, every observable at its initial value.
-    pub fn new(definition: &'static AppDefinition, instance: StoreInstanceNonce) -> Self {
+    ///
+    /// `platform` is the one this binary is built for, which a composition root
+    /// knows and a `cfg` does not: KDE and GNOME run on the same system. What
+    /// the definition does not offer there does not exist for this store
+    /// (0001 D1.3; 0017 item 5).
+    pub fn new(definition: &'static AppDefinition, platform: Platform, instance: StoreInstanceNonce) -> Self {
         Self {
             definition,
+            platform,
             instance,
             open_policy: OpenDispositionPolicy::STANDARD,
             documents: BTreeMap::new(),
@@ -163,6 +172,8 @@ impl StoreState {
         let was_open = self.documents.remove(&document).is_some();
         self.prompts.retain(|_, open| open.about != Some(document));
         self.outbox.transitions.retain(|(of, _), _| *of != document);
+        self.outbox.selections_set_by_store.retain(|(of, _)| *of != document);
+        self.outbox.platform_requests.retain(|request| *request != StorePlatformRequest::BringForward { document });
         if was_open {
             self.outbox.publish.insert(document);
         }
@@ -179,25 +190,47 @@ impl StoreState {
     /// What to publish of a document. `None`: it has closed, or there is no
     /// collection to publish.
     pub(crate) fn publication_of(&mut self, document: DocumentId) -> Option<DocumentPublication> {
-        let first = self.definition.collections.first()?.id;
-        let shown = self.documents.get(&document)?.collections.get(&first)?;
+        let shown = self.documents.get(&document)?.collections.get(&self.listed_collection()?)?;
         let (browser, selection) = (std::sync::Arc::clone(&shown.snapshot), shown.selected());
         let revision = count(&mut self.counters.publication);
         Some(DocumentPublication { document, revision, entries: std::sync::Arc::clone(browser.table()), browser, selection })
     }
 
-    /// The collection that an intent without a document means. Only one can be
-    /// meant while one document is open; with several, 0003 D3 gives no way to
-    /// say which, and a guess could sort, or empty, the wrong window.
-    fn only_collection(&mut self, input: &'static str, collection: CollectionId) -> Result<(DocumentId, &mut CollectionState), StoreDiagnostic> {
-        let open = self.documents.len();
-        if open > 1 {
-            return Err(StoreDiagnostic::AmbiguousCollection { input, collection, open });
-        }
-        self.documents
-            .iter_mut()
-            .find_map(|(id, document)| Some((*id, document.collections.get_mut(&collection)?)))
-            .ok_or(StoreDiagnostic::NoSuchCollection { input, collection })
+    /// The collection an input is about.
+    fn collection_of(
+        &mut self,
+        input: &'static str,
+        document: DocumentId,
+        collection: CollectionId,
+    ) -> Result<&mut CollectionState, StoreDiagnostic> {
+        let open = self.documents.get_mut(&document).ok_or(StoreDiagnostic::UnknownDocument { input, document })?;
+        open.collections.get_mut(&collection).ok_or(StoreDiagnostic::NoSuchCollection { input, collection })
+    }
+
+    /// Everything a derivation worker is told of a collection. O(1).
+    fn basis_of(&self, document: DocumentId, collection: CollectionId) -> Option<DerivationBasis> {
+        let state = self.documents.get(&document)?.collections.get(&collection)?;
+        Some(DerivationBasis {
+            document,
+            collection,
+            epoch: state.epoch,
+            sort: state.sort,
+            filter: state.filter.clone(),
+            from: std::sync::Arc::clone(&state.snapshot),
+            selection: state.selection.clone(),
+        })
+    }
+
+    /// Of the collection a listing fills. `None`: the document has closed, or
+    /// the definition declares no collection.
+    pub(crate) fn listing_basis(&self, document: DocumentId) -> Option<DerivationBasis> {
+        self.basis_of(document, self.listed_collection()?)
+    }
+
+    /// The collection that a document's entries are in: of several declared, the
+    /// first. No ruling speaks of more than one (0017 item 6).
+    fn listed_collection(&self) -> Option<CollectionId> {
+        self.definition.collections.first().map(|declared| declared.id)
     }
 
     /// Asks for the collection as it is now wanted. The old snapshot goes on
@@ -206,29 +239,24 @@ impl StoreState {
         let epoch = DerivationEpoch(count(&mut self.counters.epoch));
         let Some(state) = self.documents.get_mut(&document).and_then(|document| document.collections.get_mut(&collection)) else { return };
         state.epoch = epoch;
-        effects.push(Effect::Derive(DerivationRequest::Present {
-            document,
-            collection,
-            epoch,
-            sort: state.sort,
-            filter: state.filter.clone(),
-            from: std::sync::Arc::clone(&state.snapshot),
-            selection: state.selection.clone(),
-        }));
+        effects.extend(self.basis_of(document, collection).map(|basis| Effect::Derive(DerivationRequest::Present(basis))));
     }
 
-    fn install(&mut self, collection: CollectionId, epoch: DerivationEpoch, derived: DerivedSnapshot) -> Result<(), StoreDiagnostic> {
-        // An epoch is unique over all documents, so it says which one. None has
-        // it: the user has asked for something else since, or has closed the
-        // document, and the result is of no use (0003 D7.2).
-        let found = self
-            .documents
-            .iter_mut()
-            .find_map(|(id, document)| document.collections.get_mut(&collection).filter(|state| state.epoch == epoch).map(|state| (*id, state)));
-        let Some((document, state)) = found else { return Ok(()) };
+    fn install(
+        &mut self,
+        document: DocumentId,
+        collection: CollectionId,
+        epoch: DerivationEpoch,
+        derived: DerivedSnapshot,
+    ) -> Result<(), StoreDiagnostic> {
+        // Not there: the user has closed the document since, or has asked for
+        // something else, and the result is of no use (0003 D7.2).
+        let state = self.documents.get_mut(&document).and_then(|document| document.collections.get_mut(&collection));
+        let Some(state) = state.filter(|state| state.epoch == epoch) else { return Ok(()) };
 
         let to = std::sync::Arc::clone(&derived.snapshot);
         let (from, change) = state.install(derived).map_err(|refusal| StoreDiagnostic::SnapshotRefused {
+            document,
             collection,
             generation: to.generation(),
             because: match refusal {
@@ -239,7 +267,7 @@ impl StoreState {
 
         let pending = match self.outbox.transitions.remove(&(document, collection)) {
             Some(earlier) => earlier.then(to, change),
-            None => CollectionTransition { collection, from, to, change },
+            None => CollectionTransition { document, collection, from, to, change },
         };
         self.outbox.transitions.insert((document, collection), pending);
         self.outbox.publish.insert(document);
@@ -267,7 +295,7 @@ impl StoreState {
 /// # Panics
 ///
 /// For what is not written yet, naming the roadmap package that writes it: an
-/// `ActionInvoked` whose effect is not `Toggles` (M1.F), a job's prompts (M2.G)
+/// `ActionInvoked` whose effect is `Performs` (M1.F), a job's prompts (M2.G)
 /// and probe results (M6.C), and a snapshot derived while the user was editing
 /// the selection (M1.G).
 pub fn update(state: &mut AppState, input: StoreInput, changed: &mut ChangeSet) -> Vec<Effect> {
@@ -315,19 +343,19 @@ impl Flow<'_> {
         match intent {
             Intent::ActionInvoked { action, context } => self.action(action, &context)?,
             Intent::PromptAnswered { prompt, answer } => self.prompt_answered(prompt, answer)?,
-            Intent::SortRequested { collection, sort } => {
-                let (document, state) = self.store.only_collection("Intent::SortRequested", collection)?;
-                state.sort = sort;
+            Intent::SortRequested { document, collection, sort } => {
+                self.store.collection_of("Intent::SortRequested", document, collection)?.sort = sort;
                 self.store.present_anew(document, collection, self.effects);
             }
-            Intent::FilterEdited { collection, filter } => {
-                let (document, state) = self.store.only_collection("Intent::FilterEdited", collection)?;
-                state.filter = filter;
+            Intent::FilterEdited { document, collection, filter } => {
+                self.store.collection_of("Intent::FilterEdited", document, collection)?.filter = filter;
                 self.store.present_anew(document, collection, self.effects);
             }
-            Intent::SelectionEdited { collection, generation, edit } => self.selection_edited(collection, generation, edit)?,
-            Intent::ExpansionChanged { collection, entry, expanded } => {
-                let (_, state) = self.store.only_collection("Intent::ExpansionChanged", collection)?;
+            Intent::SelectionEdited { document, collection, generation, edit } => {
+                self.selection_edited(document, collection, generation, edit)?;
+            }
+            Intent::ExpansionChanged { document, collection, entry, expanded } => {
+                let state = self.store.collection_of("Intent::ExpansionChanged", document, collection)?;
                 if !expanded {
                     state.expanded.remove(&entry);
                 } else if state.snapshot.is_expandable(entry) {
@@ -336,8 +364,8 @@ impl Flow<'_> {
                     return Err(StoreDiagnostic::NotAFolderHere { input: "Intent::ExpansionChanged", entry });
                 }
             }
-            Intent::LocationRequested { collection, parent } => {
-                let (_, state) = self.store.only_collection("Intent::LocationRequested", collection)?;
+            Intent::LocationRequested { document, collection, parent } => {
+                let state = self.store.collection_of("Intent::LocationRequested", document, collection)?;
                 if let Some(entry) = parent.filter(|entry| !state.snapshot.is_expandable(*entry)) {
                     return Err(StoreDiagnostic::NotAFolderHere { input: "Intent::LocationRequested", entry });
                 }
@@ -383,7 +411,9 @@ impl Flow<'_> {
                     self.store.outbox.answers.push((reply, Ok(OperationCompletion::JobEnded(ending))));
                 }
             }
-            Message::SnapshotDerived { collection, epoch, derived } => self.store.install(collection, epoch, derived)?,
+            Message::SnapshotDerived { document, collection, epoch, derived } => {
+                self.store.install(document, collection, epoch, derived)?;
+            }
             Message::DocumentFile { document, event } => {
                 self.expect_open("Message::DocumentFile", document)?;
                 if let (DocumentFileEvent::MovedTo(path), Some(state)) = (&event, self.store.documents.get_mut(&document)) {
@@ -413,6 +443,9 @@ impl Flow<'_> {
     fn action(&mut self, action: ActionId, context: &ActionContext) -> Result<(), StoreDiagnostic> {
         let declared =
             self.store.definition.actions.iter().find(|declared| declared.id == action).ok_or(StoreDiagnostic::UnknownAction { action })?;
+        if !declared.offered_on.contains(self.store.platform) {
+            return Err(StoreDiagnostic::ActionNotOfferedHere { action, platform: self.store.platform });
+        }
         if let ActionAvailability::When(enabled) = declared.enabled
             && !self.store.view().get(enabled)
         {
@@ -432,7 +465,14 @@ impl Flow<'_> {
                 }
                 Ok(())
             }
-            effect @ (ActionEffect::Performs { .. } | ActionEffect::Presents(_) | ActionEffect::RoleDefined) => unimplemented!(
+            // What a window, a panel or a standard role does is the toolkit's,
+            // and which it is stands in the plan (0017 item 4).
+            ActionEffect::Presents(_) | ActionEffect::RoleDefined => {
+                let request = StorePlatformRequest::CarryOut { action, document: context.document };
+                self.store.outbox.platform_requests.push(request);
+                Ok(())
+            }
+            effect @ ActionEffect::Performs { .. } => unimplemented!(
                 "the action `{}` was invoked in {context:?}; what the store does for {effect:?} (0011 D4.1) is roadmap package M1.F",
                 action.0
             ),
@@ -465,33 +505,28 @@ impl Flow<'_> {
 
     fn selection_edited(
         &mut self,
+        document: DocumentId,
         collection: CollectionId,
         generation: SnapshotGeneration,
         edit: crate::SelectionEdit,
     ) -> Result<(), StoreDiagnostic> {
-        let shown = |state: &CollectionState| state.snapshot.generation() == generation;
-        let found = self
-            .store
-            .documents
-            .iter_mut()
-            .find_map(|(id, document)| document.collections.get_mut(&collection).filter(|state| shown(state)).map(|state| (*id, state)));
-
-        let edited = match found {
-            Some((document, state)) => state.edit_selection(generation, edit).map(|()| document),
-            None => Err(EditRefusal::AnotherSnapshot),
-        };
-        match edited {
-            Ok(document) => {
+        let state = self.store.collection_of("Intent::SelectionEdited", document, collection)?;
+        match state.edit_selection(generation, edit) {
+            Ok(()) => {
                 self.store.outbox.publish.insert(document);
                 Ok(())
             }
             Err(refusal) => {
-                self.store.outbox.selections_set_by_store.insert(collection);
+                self.store.outbox.selections_set_by_store.insert((document, collection));
                 Err(match refusal {
-                    EditRefusal::AnotherSnapshot => StoreDiagnostic::SelectionOfAnotherSnapshot { collection, generation },
-                    EditRefusal::RowsNotThere(there) => {
-                        StoreDiagnostic::SelectionOutOfRange { collection, parent: there.parent, asked: there.asked, rows: there.rows }
-                    }
+                    EditRefusal::AnotherSnapshot => StoreDiagnostic::SelectionOfAnotherSnapshot { document, collection, generation },
+                    EditRefusal::RowsNotThere(there) => StoreDiagnostic::SelectionOutOfRange {
+                        document,
+                        collection,
+                        parent: there.parent,
+                        asked: there.asked,
+                        rows: there.rows,
+                    },
                 })
             }
         }
@@ -499,10 +534,12 @@ impl Flow<'_> {
 
     /// 0011 D4.2: validate, fill in defaults, perform.
     ///
-    /// Not checked: whether the operation is offered on this platform
-    /// (`offered_on`), because nothing tells the store which one this is; and
-    /// whether the document is of the kind the operation is for, because nothing
-    /// says which kind a document is.
+    /// What is not offered on this platform does not exist here: the operation
+    /// is undeclared, and a parameter is neither accepted nor filled in
+    /// (0017 item 5).
+    ///
+    /// Not checked: whether the document is of the kind the operation is for,
+    /// because nothing says which kind a document is.
     fn operation_requested(
         &mut self,
         operation: OperationId,
@@ -514,6 +551,10 @@ impl Flow<'_> {
         let declared = self.store.definition.operations.iter().find(|declared| declared.id == operation).ok_or_else(|| {
             refuse(OperationRefusalReason::Undeclared, "There is no such operation. Look for its name in the scripting dictionary.".to_owned())
         })?;
+        let platform = self.store.platform;
+        if !declared.offered_on.contains(platform) {
+            return Err(refuse(OperationRefusalReason::Undeclared, format!("It is not offered on {platform:?}. No other call replaces it here.")));
+        }
         if let Some(document) = document.filter(|document| !self.store.documents.contains_key(document)) {
             return Err(refuse(OperationRefusalReason::NotNow, format!("{document:?} is not open. Open it first.")));
         }
@@ -527,7 +568,7 @@ impl Flow<'_> {
             let declared = declared
                 .params
                 .iter()
-                .find(|declared| declared.id == param)
+                .find(|declared| declared.id == param && declared.offered_on.contains(platform))
                 .ok_or_else(|| bad(format!("It has no parameter `{}`.", param.0)))?;
             if arguments.get(param).is_some() {
                 return Err(bad(format!("The parameter `{}` was given twice.", param.0)));
@@ -539,7 +580,7 @@ impl Flow<'_> {
         }
 
         let origin = OperationOrigin::Requested { origin };
-        for declared in declared.params {
+        for declared in declared.params.iter().filter(|declared| declared.offered_on.contains(platform)) {
             if arguments.get(declared.id).is_none() {
                 let value = self.default_of(declared, document, &arguments, origin)?;
                 arguments.push(declared.id, value);
@@ -574,8 +615,9 @@ impl Flow<'_> {
                 };
             }
             ParamDefault::Fixed(constant) => Some(constant),
-            // Nothing sets a setting before roadmap package M3.B, so what it is
-            // declared to be is what it is.
+            // Nothing can set a setting before roadmap package M3.B, so what it
+            // is declared to be is what it is. That package reads the value here
+            // instead (0017 item 7).
             ParamDefault::FromSetting(setting) => self.store.setting(setting).map(|declared| declared.default),
         };
         match constant {

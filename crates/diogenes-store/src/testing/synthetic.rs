@@ -75,6 +75,10 @@ pub enum SyntheticStep {
     /// Take `removed` rows of `parent` away at `at`, and put `inserted` new files
     /// there. Appending is `at` the end with `removed` 0.
     Splice(Splice),
+    /// The same under several parents in one step. At most one for each parent,
+    /// all with rows of the snapshot this is done to, and none under a folder
+    /// that another takes away.
+    SpliceEach(Vec<Splice>),
     /// Turn the order of every parent's children around, and the direction of
     /// the sort with it.
     Reverse,
@@ -114,18 +118,28 @@ impl SyntheticStep {
         };
 
         match self {
-            Self::Splice(splice) => {
-                let removed = there(splice.parent, splice.at, splice.removed);
-                assert!(
-                    splice.parent.is_none_or(|parent| from.is_expandable(parent)),
-                    "{splice:?} puts rows under an entry that is not a folder of {from:?}"
-                );
+            Self::Splice(splice) => Self::SpliceEach(vec![*splice]).from_snapshot(declaration, from),
+            Self::SpliceEach(splices) => {
                 let mut table = copied(declaration, from.table(), |_| 0);
-                let begins = table.entry_count();
-                let new: Vec<_> =
-                    (0..splice.inserted).map(|n| push(&mut table, declaration, begins + n, splice.parent, false)).collect();
-                children.entry(splice.parent).or_default().splice(removed, new);
-                (snapshot_of(table, sort, from.filter().clone(), &children), CollectionChange::Spliced(vec![*splice]))
+                for (nth, splice) in splices.iter().enumerate() {
+                    let removed = there(splice.parent, splice.at, splice.removed);
+                    assert!(
+                        splice.parent.is_none_or(|parent| from.is_expandable(parent)),
+                        "{splice:?} puts rows under an entry that is not a folder of {from:?}"
+                    );
+                    assert!(
+                        splices[..nth].iter().all(|earlier| earlier.parent != splice.parent),
+                        "{splices:?} has two splices under one parent; state one that covers both"
+                    );
+                    let begins = table.entry_count();
+                    let new: Vec<_> =
+                        (0..splice.inserted).map(|n| push(&mut table, declaration, begins + n, splice.parent, false)).collect();
+                    children.entry(splice.parent).or_default().splice(removed, new);
+                }
+                let to = snapshot_of(table, sort, from.filter().clone(), &children);
+                let of_what_went = splices.iter().filter_map(|splice| splice.parent).find(|parent| to.locate(*parent).is_none());
+                assert!(of_what_went.is_none(), "{splices:?} has a splice under {of_what_went:?}, which another takes away");
+                (to, CollectionChange::Spliced(splices.clone()))
             }
             Self::Reverse => {
                 children.values_mut().for_each(|siblings| siblings.reverse());
@@ -158,15 +172,22 @@ impl SyntheticStep {
     }
 }
 
-/// `from` and the step on from it, as an adapter receives it: for testing one
-/// without a store.
+/// A document's id, for a test that has no store to be given one by. Not the id
+/// of any document of a store.
+pub const fn document_id(number: u32) -> DocumentId {
+    DocumentId(u64::MAX - number as u64)
+}
+
+/// `from` and the step on from it, as the adapter of `document` receives it: for
+/// testing one without a store.
 pub fn transition(
+    document: DocumentId,
     declaration: &'static CollectionDeclaration,
     from: &CollectionSnapshot,
     step: &SyntheticStep,
 ) -> CollectionTransition {
     let (to, change) = step.from_snapshot(declaration, from);
-    CollectionTransition { collection: declaration.id, from: from.generation(), to, change }
+    CollectionTransition { document, collection: declaration.id, from: from.generation(), to, change }
 }
 
 /// The message a derivation worker would post for this step from what the
@@ -211,7 +232,7 @@ fn message(
         _ => state.selection.projected(&state.snapshot, &to),
     };
     let derived = DerivedSnapshot { from_revision: state.selection.revision, snapshot: to, change, selection };
-    Message::SnapshotDerived { collection, epoch: state.epoch, derived }
+    Message::SnapshotDerived { document, collection, epoch: state.epoch, derived }
 }
 
 fn snapshot_of(table: EntryTable, sort: SortSpec, filter: FilterSpec, children: &ChildOrder) -> Arc<CollectionSnapshot> {

@@ -5,7 +5,7 @@ use std::fmt;
 use std::time::Duration;
 
 use diogenes_job_proto::JobDiagnostic;
-use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ObservableId, OperationId, QuestionId};
+use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ObservableId, OperationId, Platform, QuestionId};
 
 use crate::job::{JobId, JobWirePath};
 use crate::{DocumentId, DocumentLocation, EntryId, OperationRefusal, PromptId, SnapshotGeneration};
@@ -23,6 +23,14 @@ pub enum StoreDiagnostic {
     UnknownAction {
         /// Its id.
         action: ActionId,
+    },
+    /// An action was invoked that is declared, but not for this platform
+    /// (0017 item 5).
+    ActionNotOfferedHere {
+        /// The action.
+        action: ActionId,
+        /// Where the store runs.
+        platform: Platform,
     },
     /// An action was invoked while its `enabled` observable is false.
     ActionNotEnabled {
@@ -69,23 +77,12 @@ pub enum StoreDiagnostic {
         /// The question.
         question: QuestionId,
     },
-    /// An intent names a collection the definition does not declare, or no
-    /// document is open that could have one.
+    /// An intent names a collection the definition does not declare.
     NoSuchCollection {
         /// The input.
         input: &'static str,
         /// The collection.
         collection: CollectionId,
-    },
-    /// An intent names a collection that several open documents have, and says
-    /// no more. See [`Intent`](crate::Intent).
-    AmbiguousCollection {
-        /// The input.
-        input: &'static str,
-        /// The collection.
-        collection: CollectionId,
-        /// How many documents are open.
-        open: usize,
     },
     /// An intent names an entry that is not a folder of what is shown.
     NotAFolderHere {
@@ -97,6 +94,8 @@ pub enum StoreDiagnostic {
     /// The toolkit reported a selection in a snapshot that is no longer shown
     /// (0003 D6.5). It is given the store's back.
     SelectionOfAnotherSnapshot {
+        /// The document.
+        document: DocumentId,
         /// The collection.
         collection: CollectionId,
         /// The snapshot it spoke of.
@@ -105,6 +104,8 @@ pub enum StoreDiagnostic {
     /// The toolkit reported rows its snapshot does not have. It is given the
     /// store's selection back.
     SelectionOutOfRange {
+        /// The document.
+        document: DocumentId,
         /// The collection.
         collection: CollectionId,
         /// The parent.
@@ -116,6 +117,8 @@ pub enum StoreDiagnostic {
     },
     /// A worker sent a snapshot that cannot follow what is shown.
     SnapshotRefused {
+        /// The document.
+        document: DocumentId,
         /// The collection.
         collection: CollectionId,
         /// The snapshot.
@@ -195,6 +198,11 @@ impl fmt::Display for StoreDiagnostic {
             Self::UnknownAction { action } => {
                 write!(f, "the action `{}` was invoked, and the definition declares none; look for a stale plan", action.0)
             }
+            Self::ActionNotOfferedHere { action, platform } => write!(
+                f,
+                "the action `{}` was invoked and is not offered on {platform:?}; look for a plan of another platform, or correct `offered_on`",
+                action.0
+            ),
             Self::ActionNotEnabled { action } => write!(
                 f,
                 "the action `{}` was invoked while it is not enabled, and nothing was done; the realiser should show it disabled",
@@ -223,29 +231,23 @@ impl fmt::Display for StoreDiagnostic {
                 write!(f, "the application asked `{}`, which the definition does not declare; nobody was asked", question.0)
             }
             Self::NoSuchCollection { input, collection } => {
-                write!(f, "{input} names the collection `{}`, and no open document has one; it was dropped", collection.0)
+                write!(f, "{input} names the collection `{}`, which the definition does not declare; it was dropped", collection.0)
             }
-            Self::AmbiguousCollection { input, collection, open } => write!(
-                f,
-                "{input} names the collection `{}` and no document, and {open} are open; nothing was changed, because the wrong one might \
-                 have been. The intent needs a document: 0003 D3 gives it none",
-                collection.0
-            ),
             Self::NotAFolderHere { input, entry } => {
                 write!(f, "{input} names {entry:?}, which is not a folder in the snapshot shown; it was dropped")
             }
-            Self::SelectionOfAnotherSnapshot { collection, generation } => write!(
+            Self::SelectionOfAnotherSnapshot { document, collection, generation } => write!(
                 f,
-                "a selection in `{}` was reported against {generation:?}, which is not shown any more; the toolkit is given the store's back",
+                "a selection in `{}` of {document:?} was reported against {generation:?}, which is not shown any more; the toolkit is given the store's back",
                 collection.0
             ),
-            Self::SelectionOutOfRange { collection, parent, asked, rows } => write!(
+            Self::SelectionOutOfRange { document, collection, parent, asked, rows } => write!(
                 f,
-                "a selection in `{}` was reported up to row {asked} of {parent:?}, which has {rows}; the toolkit is given the store's back",
+                "a selection in `{}` of {document:?} was reported up to row {asked} of {parent:?}, which has {rows}; the toolkit is given the store's back",
                 collection.0
             ),
-            Self::SnapshotRefused { collection, generation, because } => {
-                write!(f, "a derived snapshot of `{}` ({generation:?}) was dropped: {because}", collection.0)
+            Self::SnapshotRefused { document, collection, generation, because } => {
+                write!(f, "a derived snapshot of `{}` of {document:?} ({generation:?}) was dropped: {because}", collection.0)
             }
             Self::ObservableNotWritten { observable, because } => {
                 write!(f, "the application's value for the observable `{}` was not stored: {because}", observable.0)
