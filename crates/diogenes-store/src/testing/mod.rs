@@ -57,5 +57,7 @@ pub use definition::{
 };
 pub use doubles::{CountingWaker, RecordingExecutor, RecordingSink, RecordedTurn};
 pub use records::{entry_record, entry_records};
-pub use scale::{ManyDocumentsReport, ScaleSessionReport, run_many_documents_session, run_scale_session};
+pub use scale::{
+    ManyDocumentsReport, ScaleSessionReport, assert_one_gesture_costs_the_same_for_each_file, run_many_documents_session, run_one_gesture_session, run_scale_session,
+};
 pub use synthetic::{SyntheticCollection, SyntheticStep, derived, document_id, rebuilt, transition};

@@ -8,26 +8,21 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
-use common::{NONCE, Rig, list_job, open};
+use common::{NONCE, Rig, list_job, open, progress};
 use diogenes_job_proto::{JobEnd, JobObserver as _, JobOutcome};
-use diogenes_store::job::{JobAmount, JobControl, JobId, JobProgressSnapshot, JobPromptRoute, JobState, JobTotal};
+use diogenes_store::job::{JobControl, JobId, JobPromptRoute, JobState};
 use diogenes_store::testing::{
     ACTION_ABOUT, ACTION_SHOW_DETAILS, COLLECTION, CountingWaker, DETAILS_SHOWN, OPERATION_EXTRACT, OPERATION_RENAME, PARAM_NAME, PROTECTED,
     RecordingApplication, RecordingExecutor, RecordingSink, SYNTHETIC_APP, SyntheticCollection, SyntheticStep, derived, rebuilt,
 };
 use diogenes_store::{
     ActionContext, AppState, ChangeSink, CollectionChange, CollectionSelection, DerivedSnapshot, DocumentFileEvent, Effect, EffectExecutor, Intent, Message, OperationCompletion,
-    OperationRefusalReason, ParamValue, PendingOutcome, RequestOrigin, SnapshotRow, Splice, Store, StoreHandle, StoreInbox, StoreJobEnding, StorePlatformRequest, StoreState,
+    OperationRefusalReason, ParamValue, PendingOutcome, RequestOrigin, SnapshotRow, Splice, Store, StoreHandle, StoreInbox, StoreJobEnding, StoreJobState, StorePlatformRequest, StoreState,
     StoreTuning, StoreTurn, StoreView, StoredCellValue, UiThreadWaker,
 };
 
 fn toggle() -> Intent {
     Intent::ActionInvoked { action: ACTION_SHOW_DETAILS, context: ActionContext::default() }
-}
-
-fn progress(done: u64) -> JobProgressSnapshot {
-    let amount = JobAmount { done, total: JobTotal::Unknown };
-    JobProgressSnapshot { bytes: amount, entries: amount, current_entry: None, bytes_per_second: None }
 }
 
 fn completed(entries_left_out: u64) -> JobEnd {
@@ -214,6 +209,37 @@ fn progress_is_latest_wins_and_events_are_not() {
         assert_eq!(view.progress, Some(progress(101)), "a sample that comes after the end is out of date");
         assert_eq!(store.diagnostics().count(), 0);
     });
+}
+
+/// With no time at all a turn takes one sample and one message. Of many jobs, each of which
+/// goes on saying how far it has got, every one is shown all the same, and so is what they say
+/// besides.
+#[test]
+fn the_progress_of_many_jobs_does_not_fill_a_turn_and_leaves_none_out() {
+    const JOBS: u64 = 5;
+    let jobs = (0..JOBS).map(|_| list_job(None, JobPromptRoute::Interactive)).collect();
+    let tuning = StoreTuning { turn_budget: Duration::ZERO, update_budget: Duration::from_secs(60), ..Default::default() };
+    let rig = Rig::new(RecordingApplication { jobs_on_notice: jobs, ..Default::default() }, tuning);
+    for nth in 0..JOBS {
+        rig.open(&format!("/{nth}.zip"));
+    }
+    rig.store.run_turn(&mut RecordingSink::default());
+    let jobs: Vec<_> = rig.store.with(|store| store.view().jobs().map(|(job, _)| job).collect());
+    let inbox = rig.store.inbox();
+    jobs.iter().for_each(|job| inbox.observer(*job).event(&diogenes_job_proto::JobEvent::StateChanged(JobState::Running)));
+
+    let how_many = |holds: fn(&StoreJobState) -> bool| rig.store.with(|store| store.view().jobs().filter(|(_, job)| holds(job)).count() as u64);
+    for turn in 1..=JOBS {
+        jobs.iter().for_each(|job| inbox.observer(*job).progress(&progress(turn)));
+        let wakes = rig.waker.wakes();
+        rig.store.run_turn(&mut RecordingSink::default());
+        assert_eq!(how_many(|job| job.progress.is_some()), turn, "one more in each turn");
+        assert_eq!(how_many(|job| job.state == JobState::Running), turn, "and one message");
+        assert_eq!(rig.waker.wakes(), wakes + 1, "what is left has another turn");
+    }
+    // What was left over is not lost, and no older sample took the place of a newer one.
+    (0..JOBS).for_each(|_| rig.store.run_turn(&mut RecordingSink::default()));
+    assert_eq!(rig.store.with(|store| store.view().jobs().filter(|(_, job)| job.progress == Some(progress(JOBS))).count() as u64), JOBS);
 }
 
 #[test]

@@ -12,6 +12,7 @@ use std::time::{Duration, Instant};
 
 use diogenes_ui_model::{ActionId, CollectionId, Observable};
 
+use crate::job::JobId;
 use crate::{
     AppState, ApplicationMethod, ApplicationShare, ChangeSet, CollectionTransition, ComputedParamRequest, DocumentId, EffectExecutor, Intent, Message,
     ObservableValue, ObservableWriter, OperationCall, OperationOutcome, OperationRefusal, ParamValue, StoreApplication, StoreDiagnostic,
@@ -65,6 +66,9 @@ pub struct Store {
     /// Any input at all since the last turn.
     touched: bool,
     measured: MeasuredUpdates,
+    /// Whose sample was taken last. The next turn begins behind it, so that with many jobs
+    /// none is left over every time.
+    progress_taken_last: Option<JobId>,
     /// Only a scale session has one.
     thread_clock: Option<StoreThreadClock>,
     /// A thread owns this, whatever its fields come to be.
@@ -95,7 +99,7 @@ impl Store {
         let mut changed = ChangeSet::new(state.store.definition);
         crate::state::derive_observables(&mut state, &mut changed);
 
-        let mut store = Self { state, meter, executor, inbox, tuning, changed, touched: true, measured: MeasuredUpdates::default(), thread_clock: None, not_send: PhantomData };
+        let mut store = Self { state, meter, executor, inbox, tuning, changed, touched: true, measured: MeasuredUpdates::default(), progress_taken_last: None, thread_clock: None, not_send: PhantomData };
         store.publish();
         store.inbox.request_wake();
         store
@@ -144,54 +148,76 @@ impl Store {
 
     fn handle(&mut self, input: StoreInput) {
         let name = input.name();
-        self.meter.reset();
-        let thread_before = self.thread_clock.map(|clock| (clock.start)());
-        let began = Instant::now();
-        let effects = update(&mut self.state, input, &mut self.changed);
-        let took = began.elapsed();
-        let StoreThreadShare { taken_away, waits } =
-            self.thread_clock.zip(thread_before).map(|(clock, before)| (clock.share)(before, took)).unwrap_or_default();
-        let measured = MeasuredUpdate { input: name, took, taken_away, waits, application: self.meter.share() };
+        let (effects, measured) = self.measure(name, |store| update(&mut store.state, input, &mut store.changed));
         self.measured.updates += 1;
-        if self.measured.slowest.is_none_or(|slowest| measured.its_own() > slowest.its_own()) {
-            self.measured.slowest = Some(measured);
-        }
-
-        if took > self.tuning.update_budget {
-            let (application, budget) = (measured.application, self.tuning.update_budget);
+        if measured.took > self.tuning.update_budget {
+            let MeasuredUpdate { took, application, .. } = measured;
+            let budget = self.tuning.update_budget;
             self.state.store.diagnostics.write(StoreDiagnostic::UpdateOverBudget { input: name, took, application, budget });
-            if self.thread_clock.is_some() {
-                self.measured.over_budget.push(measured);
-            }
         }
         for effect in effects {
             self.executor.execute(effect, self.state.store.view());
         }
-        self.publish();
+        // The last publication goes here, and with it what may be the last hold on a
+        // snapshot. The interface waits for that as it does for the `update`.
+        if self.thread_clock.is_some() {
+            self.measure(PUBLISHING, Self::publish);
+        } else {
+            self.publish();
+        }
         for (reply, outcome) in std::mem::take(&mut self.state.store.outbox.answers) {
             reply.complete(outcome);
         }
         self.touched = true;
     }
 
+    fn measure<R>(&mut self, name: &'static str, work: impl FnOnce(&mut Self) -> R) -> (R, MeasuredUpdate) {
+        self.meter.reset();
+        let thread_before = self.thread_clock.map(|clock| (clock.start)());
+        let began = Instant::now();
+        let result = work(self);
+        let took = began.elapsed();
+        let StoreThreadShare { taken_away, waits } =
+            self.thread_clock.zip(thread_before).map(|(clock, before)| (clock.share)(before, took)).unwrap_or_default();
+        let measured = MeasuredUpdate { input: name, took, taken_away, waits, application: self.meter.share() };
+
+        if self.measured.slowest.is_none_or(|slowest| measured.its_own() > slowest.its_own()) {
+            self.measured.slowest = Some(measured);
+        }
+        if took > self.tuning.update_budget && self.thread_clock.is_some() {
+            self.measured.over_budget.push(measured);
+        }
+        (result, measured)
+    }
+
     /// Takes what has arrived, until there is no more or the turn's time is up.
     /// `true`: there is more. At least one input is handled, however slow.
     fn drain(&mut self) -> bool {
         let began = Instant::now();
-        // First, so that a flood of messages cannot keep progress from showing.
-        for (job, progress) in self.inbox.take_progress() {
+        // First, so that a flood of messages cannot keep progress from showing. Of a hundred
+        // jobs it could fill the turn, and a message is taken all the same.
+        let mut samples: Vec<_> = self.inbox.take_progress().into_iter().collect();
+        let begins = samples.partition_point(|(job, _)| Some(*job) <= self.progress_taken_last);
+        samples.rotate_left(begins);
+        let mut samples = samples.into_iter();
+        while let Some((job, progress)) = samples.next() {
             // A job that has ended while its last sample lay here needs none.
             if self.view().job(job).is_none_or(|known| known.ending.is_none()) {
                 self.handle(StoreInput::Message(Message::JobProgressed { job, progress }));
+            }
+            self.progress_taken_last = Some(job);
+            if began.elapsed() >= self.tuning.turn_budget {
+                self.inbox.put_back_progress(samples);
+                break;
             }
         }
         while let Some(input) = self.inbox.take_next() {
             self.handle(input);
             if began.elapsed() >= self.tuning.turn_budget {
-                return self.inbox.has_waiting();
+                break;
             }
         }
-        false
+        self.inbox.has_waiting()
     }
 
     fn publish(&mut self) {
@@ -225,6 +251,10 @@ impl Drop for Store {
         self.inbox.close();
     }
 }
+
+/// What a scale session calls the store's own work after an `update`, which has the same
+/// budget.
+const PUBLISHING: &str = "publishing what an input changed";
 
 /// How many inputs a store has handled, and the slowest of them.
 #[derive(Debug, Clone, Default)]
@@ -296,7 +326,7 @@ impl ApplicationMeter {
         *self.0.lock().unwrap_or_else(PoisonError::into_inner) = None;
     }
 
-    /// `update` ends with a call of the application, so there is always one.
+    /// `update` ends with a call of the application, so of that there is always one.
     fn share(&self) -> ApplicationShare {
         let share = *self.0.lock().unwrap_or_else(PoisonError::into_inner);
         share.unwrap_or(ApplicationShare { took: Duration::ZERO, longest: ApplicationMethod::DeriveObservables, longest_took: Duration::ZERO })

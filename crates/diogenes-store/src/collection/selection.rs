@@ -111,8 +111,10 @@ impl CollectionSelection {
                 let by_parent = Arc::make_mut(&mut self.by_parent);
                 self.summary = without(self.summary, by_parent.get(&parent), parent, &rows, snapshot);
                 self.summary.add(snapshot.summarise(parent, rows.clone()));
-                by_parent.entry(parent).or_default().insert(rows);
-                by_parent.retain(|_, rows| !rows.is_empty());
+                // A parent without any is not a key.
+                if rows.start < rows.end {
+                    by_parent.entry(parent).or_default().insert(rows);
+                }
             }
             SelectionEdit::Remove { parent, rows } => {
                 check(parent, rows.end)?;

@@ -34,7 +34,7 @@ const BATCHES_IN_A_CADENCE: usize = 60;
 /// What a scale session measured. No ruling fixes this shape.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ScaleSessionReport {
-    /// The slowest `update`, by the name of its input.
+    /// The slowest `update`, by the name of its input; or that it was the publishing after one.
     pub slowest: &'static str,
     /// How long that took, without `taken_away`.
     pub took: Duration,
@@ -68,7 +68,9 @@ pub struct ScaleSessionReport {
 ///
 /// # What counts against the budget
 ///
-/// All the time an `update` takes, **but for the time in which its thread was ready to
+/// All the time an `update` takes, and by itself the time the store then takes to publish what
+/// changed, in which it lets go of the last snapshot. What an executor does with the effects is
+/// the application's and is not measured, nor is a sink. Of all that time everything counts, **but for the time in which its thread was ready to
 /// run and the machine did not let it**. That is no property of the code: a shared machine
 /// takes it from any line there is, a tick (4 ms) at a time. It is made up of
 ///
@@ -107,7 +109,6 @@ pub struct ScaleSessionReport {
 /// starts no listing, and if the definition's first collection has a column of a
 /// type that no archive entry can fill (a count).
 pub fn run_scale_session<A: StoreApplication>(definition: &'static AppDefinition, application: A, tuning: StoreTuning) -> ScaleSessionReport {
-    let tuning = StoreTuning { diagnostics_kept: 100_000, ..tuning };
     let budget = tuning.update_budget;
     let mut session = Session::new(definition, application, tuning);
 
@@ -186,16 +187,8 @@ pub fn run_many_documents_session<A: StoreApplication>(
     documents: usize,
     inputs: usize,
 ) -> ManyDocumentsReport {
-    let tuning = StoreTuning { diagnostics_kept: 100_000, ..tuning };
     let budget = tuning.update_budget;
-    let state = AppState { store: StoreState::new(definition, Platform::Gnome, StoreInstanceNonce(0)), application };
-    let inbox = StoreInbox::new(Arc::new(CountingWaker::default()));
-    let mut store = Store::new(state, Box::new(RecordingExecutor::default()), inbox, tuning);
-    let knows_what_is_taken_away = the_thread_clock_is_prompt();
-    if knows_what_is_taken_away {
-        store.measure_what_is_taken_away(StoreThreadClock { start: thread_times, share: thread_share });
-    }
-    let store = StoreHandle::new(store);
+    let (store, knows_what_is_taken_away) = store_that_is_measured(definition, application, tuning, RecordingExecutor::default());
 
     for document in 0..documents {
         let locations = vec![DocumentLocation::File(format!("/{document}.zip").into())];
@@ -213,11 +206,82 @@ pub fn run_many_documents_session<A: StoreApplication>(
         store.run_turn(&mut RecordingSink::default());
     }
 
+    many_documents_report(&store, budget, &format!("{documents} documents"), knows_what_is_taken_away)
+}
+
+/// Opens `files` files in one gesture, which is one `update` (0021 item 3.1), and closes them
+/// in another. The report has the slower of the two, or the publishing after one.
+///
+/// It cannot be promised that this stays in a budget: a gesture that is long enough does not.
+/// What can be is that each file costs the same however many there are, which
+/// [`assert_one_gesture_costs_the_same_for_each_file`] holds.
+///
+/// What counts is what counts in [`run_scale_session`]. Put the test in a test binary of its own.
+///
+/// # Panics
+///
+/// If anything is over `tuning.update_budget`, with all that was.
+pub fn run_one_gesture_session<A: StoreApplication>(definition: &'static AppDefinition, application: A, tuning: StoreTuning, files: usize) -> ManyDocumentsReport {
+    let budget = tuning.update_budget;
+    let (store, knows_what_is_taken_away) = store_that_is_measured(definition, application, tuning, RecordingExecutor::default());
+
+    let locations = (0..files).map(|file| DocumentLocation::File(format!("/home/somebody/Downloads/{file}.zip").into())).collect();
+    store.dispatch(Intent::OpenRequested { locations, origin: RequestOrigin::FileManager, beside: None });
+    let documents: Vec<_> = store.with(|store| store.view().documents().collect());
+    assert_eq!(documents.len(), files, "the application's policy shows what is opened");
+    store.dispatch(Intent::CloseRequested { documents });
+
+    many_documents_report(&store, budget, &format!("{files} files in one gesture"), knows_what_is_taken_away)
+}
+
+/// That nothing which is done for each file of a gesture goes through all of them, in the store or
+/// in the application: with sixteen times the files, one costs less than four times as much. If
+/// something does, it is some ten times. Prints what it measured, and the number of files
+/// that a gesture may have in `UPDATE_BUDGET` where the test was run.
+///
+/// # Panics
+///
+/// If that is not so.
+pub fn assert_one_gesture_costs_the_same_for_each_file<A: StoreApplication>(definition: &'static AppDefinition, application: impl Fn() -> A) {
+    const FEW: u32 = 500;
+    let unbounded = StoreTuning { update_budget: Duration::MAX, ..Default::default() };
+    // The quickest of some: whatever else the machine does only ever adds to one.
+    let for_each_of = |files: u32| {
+        let runs = (0..5).map(|_| run_one_gesture_session(definition, application(), unbounded.clone(), files as usize).took);
+        runs.min().unwrap_or_default() / files
+    };
+    let (of_few, of_many) = (for_each_of(FEW), for_each_of(16 * FEW));
+    let fit = StoreTuning::default().update_budget.as_nanos() / of_few.as_nanos().max(1);
+    println!("each of {FEW} files in one gesture took {of_few:?}, and each of {} took {of_many:?}; the budget is enough for {fit}", 16 * FEW);
+    assert!(of_many < 4 * of_few, "each of {FEW} files took {of_few:?} and each of {} took {of_many:?}: something goes through all of them for each", 16 * FEW);
+}
+
+fn many_documents_report(store: &StoreHandle, budget: Duration, with: &str, knows_what_is_taken_away: bool) -> ManyDocumentsReport {
     store.with(|store| {
         let measured = store.measured();
-        let (slowest, excused) = none_over_budget(measured, budget, &format!("{documents} documents"));
+        let (slowest, excused) = none_over_budget(measured, budget, with);
         ManyDocumentsReport { took: slowest.its_own(), application: slowest.application, updates: measured.updates, excused, knows_what_is_taken_away }
     })
+}
+
+/// Whether this system says what the machine takes away comes with it.
+fn store_that_is_measured<A: StoreApplication>(
+    definition: &'static AppDefinition,
+    application: A,
+    tuning: StoreTuning,
+    effects: RecordingExecutor,
+) -> (StoreHandle, bool) {
+    let tuning = StoreTuning { diagnostics_kept: 100_000, ..tuning };
+    let state = AppState { store: StoreState::new(definition, Platform::Gnome, StoreInstanceNonce(0)), application };
+    let inbox = StoreInbox::new(Arc::new(CountingWaker::default()));
+    let mut store = Store::new(state, Box::new(effects), inbox, tuning);
+    let knows_what_is_taken_away = the_thread_clock_is_prompt();
+    if knows_what_is_taken_away {
+        store.measure_what_is_taken_away(StoreThreadClock { start: thread_times, share: thread_share });
+    } else {
+        store.measure_what_is_taken_away(StoreThreadClock { start: no_thread_times, share: |_, _| StoreThreadShare::default() });
+    }
+    (StoreHandle::new(store), knows_what_is_taken_away)
 }
 
 #[derive(Debug)]
@@ -280,7 +344,12 @@ fn read_thread_times() -> Option<StoreThreadTimes> {
 /// processor to others makes it do so now.
 fn thread_times() -> StoreThreadTimes {
     std::thread::yield_now();
-    read_thread_times().unwrap_or(StoreThreadTimes { ran: Duration::ZERO, queued: Duration::ZERO, waits: 0 })
+    read_thread_times().unwrap_or_else(no_thread_times)
+}
+
+/// Where the system says nothing, all of the time counts.
+fn no_thread_times() -> StoreThreadTimes {
+    StoreThreadTimes { ran: Duration::ZERO, queued: Duration::ZERO, waits: 0 }
 }
 
 fn thread_share(before: StoreThreadTimes, took: Duration) -> StoreThreadShare {
@@ -321,15 +390,8 @@ impl Session {
         }));
         presentation.assert_covers(collection);
 
-        let state = AppState { store: StoreState::new(definition, Platform::Gnome, StoreInstanceNonce(0)), application };
         let effects = RecordingExecutor::default();
-        let inbox = StoreInbox::new(Arc::new(CountingWaker::default()));
-        let mut store = Store::new(state, Box::new(effects.clone()), inbox, tuning);
-        let knows_what_is_taken_away = the_thread_clock_is_prompt();
-        if knows_what_is_taken_away {
-            store.measure_what_is_taken_away(StoreThreadClock { start: thread_times, share: thread_share });
-        }
-        let store = StoreHandle::new(store);
+        let (store, knows_what_is_taken_away) = store_that_is_measured(definition, application, tuning, effects.clone());
 
         let location = DocumentLocation::File("/scale.zip".into());
         store.dispatch(Intent::OpenRequested { locations: vec![location.clone()], origin: RequestOrigin::FileManager, beside: None });

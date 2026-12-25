@@ -194,8 +194,17 @@ impl StoreInbox {
         std::mem::take(&mut locked(&self.shared.contents).progress)
     }
 
+    /// Samples that a turn had no time for. One that has come since is newer.
+    pub(crate) fn put_back_progress(&self, left: impl Iterator<Item = (JobId, JobProgressSnapshot)>) {
+        let mut contents = locked(&self.shared.contents);
+        for (job, progress) in left {
+            contents.progress.entry(job).or_insert(progress);
+        }
+    }
+
     pub(crate) fn has_waiting(&self) -> bool {
-        !locked(&self.shared.contents).queue.is_empty()
+        let contents = locked(&self.shared.contents);
+        !contents.queue.is_empty() || !contents.progress.is_empty()
     }
 
     pub(crate) fn publish(&self, publication: DocumentPublication) {

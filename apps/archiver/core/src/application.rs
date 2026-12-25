@@ -221,16 +221,11 @@ fn can_be_opened_anyway(view: StoreView<'_>, document: DocumentId) -> bool {
     }
 }
 
-/// Bounded by gestures: every job there is was somebody's.
+/// The store knows which job it is. Nothing here looks through the jobs for it: there is one for
+/// every archive opened since the app was started, and a gesture can close hundreds.
 fn stop_listing(document: DocumentId, scope: &mut StoreUpdateScope<'_>) {
-    let listings: Vec<_> = scope
-        .view()
-        .jobs()
-        .filter(|(_, job)| job.document == Some(document) && job.operation == ArchiverOperation::Open.id() && job.ending.is_none())
-        .map(|(id, _)| id)
-        .collect();
-    for listing in listings {
-        scope.command_job(listing, JobCommand::Cancel);
+    if let Some(DocumentListing::Underway { job }) = scope.view().listing(document) {
+        scope.command_job(job, JobCommand::Cancel);
     }
 }
 

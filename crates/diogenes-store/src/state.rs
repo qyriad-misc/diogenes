@@ -13,7 +13,7 @@ use diogenes_ui_model::{
 use crate::application::OpenAsked;
 use crate::collection::{CollectionState, EditRefusal, InstallRefusal, Installation};
 use crate::diagnostic::DiagnosticLog;
-use crate::document::DocumentState;
+use crate::document::{DocumentState, OpenLocations};
 use crate::job::JobId;
 use crate::invocation::PendingInvocation;
 use crate::job_flow::JobRecord;
@@ -47,7 +47,11 @@ pub struct StoreState {
     pub(crate) platform: Platform,
     pub(crate) instance: StoreInstanceNonce,
     pub(crate) open_policy: OpenDispositionPolicy,
-    pub(crate) documents: BTreeMap<DocumentId, DocumentState>,
+    /// Boxed, because one is most of a kilobyte, and a map moves its values when others come
+    /// and go: with five hundred that was a third of what closing them cost.
+    pub(crate) documents: BTreeMap<DocumentId, Box<DocumentState>>,
+    /// Where each of `documents` is; the same as their `location`s.
+    pub(crate) locations: OpenLocations,
     pub(crate) jobs: BTreeMap<JobId, JobRecord>,
     pub(crate) prompts: BTreeMap<PromptId, OpenPrompt>,
     /// One for each declared observable, in the order declared. A document's are not kept
@@ -128,6 +132,7 @@ impl StoreState {
             instance,
             open_policy: OpenDispositionPolicy::STANDARD,
             documents: BTreeMap::new(),
+            locations: OpenLocations::default(),
             jobs: BTreeMap::new(),
             prompts: BTreeMap::new(),
             observables: initial_values(definition),
@@ -176,7 +181,9 @@ impl StoreState {
         }
         let opening = DocumentOpening { request: asked.request, asked_beside: asked.beside, instead_of: None };
         let observables = initial_values(self.definition);
-        self.documents.insert(id, DocumentState { location, opening, reach: None, collections, archive: Default::default(), observables });
+        self.locations.add(location.clone(), id);
+        let state = DocumentState { location, opening, reach: None, collections, archive: Default::default(), observables };
+        self.documents.insert(id, Box::new(state));
         self.outbox.publish.insert(id);
         id
     }
@@ -195,7 +202,11 @@ impl StoreState {
 
     /// `false`: it was not open.
     pub(crate) fn drop_document(&mut self, document: DocumentId, effects: &mut Vec<Effect>) -> bool {
-        let was_open = self.documents.remove(&document).is_some();
+        let closed = self.documents.remove(&document);
+        let was_open = closed.is_some();
+        if let Some(closed) = closed {
+            self.locations.remove(&closed.location, document);
+        }
         self.prompts.retain(|_, open| open.about != Some(document));
         self.outbox.transitions.retain(|(of, _), _| *of != document);
         self.outbox.selections_set_by_store.retain(|(of, _)| *of != document);
@@ -496,7 +507,9 @@ impl Flow<'_> {
             Message::DocumentFile { document, event } => {
                 self.expect_open("Message::DocumentFile", document)?;
                 if let (DocumentFileEvent::MovedTo(path), Some(state)) = (&event, self.store.documents.get_mut(&document)) {
-                    state.location = DocumentLocation::File(path.clone());
+                    let from = std::mem::replace(&mut state.location, DocumentLocation::File(path.clone()));
+                    self.store.locations.remove(&from, document);
+                    self.store.locations.add(state.location.clone(), document);
                 }
                 self.notice(RequestAttendance::Attended, StoreNotice::DocumentFile { document, event: &event });
             }

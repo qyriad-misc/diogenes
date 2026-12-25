@@ -1,0 +1,17 @@
+//! Many archives open at once, and many opened by one gesture, with the archiver's own behaviour
+//! in it (0025 item 2; 0026 item 1): that nothing the archiver does for one document goes through
+//! all the others, or through every job there ever was.
+//!
+//! Alone in its binary, as `scale.rs` is, and one test, so that the two parts do not compete.
+
+use archiver_core::ArchiverApplication;
+use archiver_definition::ARCHIVER;
+use diogenes_store::StoreTuning;
+use diogenes_store::testing::{assert_one_gesture_costs_the_same_for_each_file, run_many_documents_session};
+
+#[test]
+fn many_archives_cost_the_archiver_no_update_its_budget() {
+    let report = run_many_documents_session(&ARCHIVER, ArchiverApplication::default(), StoreTuning::default(), 100, 200);
+    println!("{report:#?}");
+    assert_one_gesture_costs_the_same_for_each_file(&ARCHIVER, ArchiverApplication::default);
+}

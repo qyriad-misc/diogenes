@@ -4,7 +4,12 @@
 
 use std::sync::Arc;
 
-use diogenes_store::job::{JobId, JobPromptRoute};
+use diogenes_archive_model::{
+    ArchiveAppleDoublePresence, ArchiveContainer, ArchiveFormat, ArchiveModifiability, ArchiveReported, ArchiveSessionFacts, EntryIndependence,
+    EntryMetadataSurface,
+};
+use diogenes_job_proto::{JobCommitUnit, JobDurability, JobExecutionPlan, JobPipelineShape};
+use diogenes_store::job::{JobAmount, JobId, JobProgressSnapshot, JobPromptRoute, JobTotal};
 use diogenes_ui_model::Platform;
 use diogenes_store::testing::{CountingWaker, OPERATION_OPEN, RecordingApplication, RecordingExecutor, SYNTHETIC_APP};
 use diogenes_store::{
@@ -78,6 +83,40 @@ pub fn started(effects: &[Effect]) -> Vec<(JobId, JobPromptRoute)> {
             _ => None,
         })
         .collect()
+}
+
+/// Of a zip with nothing odd about it.
+pub fn facts() -> ArchiveSessionFacts {
+    ArchiveSessionFacts {
+        format: ArchiveFormat { container: ArchiveContainer::Zip, filters: vec![] },
+        independence: EntryIndependence::Independent,
+        modifiability: ArchiveModifiability::CarryOverRewrite,
+        encryption: ArchiveReported::NotStored,
+        methods: vec![],
+        anomalies: vec![],
+        apple_double: ArchiveAppleDoublePresence::None,
+        reports: EntryMetadataSurface(vec![]),
+        compares_descriptions: true,
+    }
+}
+
+/// How a listing goes about it.
+pub fn plan() -> JobExecutionPlan {
+    JobExecutionPlan {
+        shape: JobPipelineShape::SequentialDecode { writers: 1 },
+        stream_threshold: 0,
+        chunk: 1,
+        depth: 1,
+        commit: JobCommitUnit::PerFile,
+        durability: JobDurability::None,
+        reasons: vec![],
+    }
+}
+
+/// So far, of everything it counts.
+pub fn progress(done: u64) -> JobProgressSnapshot {
+    let amount = JobAmount { done, total: JobTotal::Unknown };
+    JobProgressSnapshot { bytes: amount, entries: amount, current_entry: None, bytes_per_second: None }
 }
 
 /// A store with a fake waker and a recording executor.

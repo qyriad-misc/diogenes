@@ -23,18 +23,26 @@ pub struct ArchiverEffectExecutor {
     derivations: DerivationWorkers,
     inbox: StoreInbox,
     backends: ArchiverBackendRules,
-    /// To tell a job something. Those that have ended are let go of when the next
-    /// effect comes.
+    /// To tell a job something. Those that have ended are let go of now and then.
     running: BTreeMap<JobId, JobHandle>,
+    /// With this many it is time to. Twice what was left the last time, because looking for
+    /// them goes through all, and one gesture can start hundreds of jobs.
+    sweep_at: usize,
 }
+
+const FEWEST_TO_SWEEP: usize = 16;
 
 impl ArchiverEffectExecutor {
     /// `inbox` is the one the store is made with, and `derivations` were made with.
     pub fn new(jobs: Arc<dyn JobHost>, derivations: DerivationWorkers, inbox: StoreInbox, backends: ArchiverBackendRules) -> Self {
-        Self { jobs, derivations, inbox, backends, running: BTreeMap::new() }
+        Self { jobs, derivations, inbox, backends, running: BTreeMap::new(), sweep_at: FEWEST_TO_SWEEP }
     }
 
     fn start(&mut self, request: &JobRequest, view: StoreView<'_>) {
+        if self.running.len() >= self.sweep_at {
+            self.running.retain(|job, _| view.job(*job).is_some_and(|known| known.ending.is_none()));
+            self.sweep_at = (2 * self.running.len()).max(FEWEST_TO_SWEEP);
+        }
         let spec = self.specification(request, view);
         // One observer for each job: it is what says whose events they are.
         let handle = self.jobs.start(spec, Arc::new(self.inbox.observer(request.id)));
@@ -88,8 +96,8 @@ impl ArchiverEffectExecutor {
         }
     }
 
-    /// Nothing for a job without a handle: it has ended, and the click was on its way
-    /// (0012 C8).
+    /// Nothing for a job that has ended, with a handle still or without: the click was on its
+    /// way (0012 C8).
     fn command(&self, job: JobId, command: JobCommand) {
         let Some(running) = self.running.get(&job) else { return };
         match command {
@@ -107,8 +115,6 @@ impl EffectExecutor for ArchiverEffectExecutor {
     /// For a job of a kind that no operation of the archiver starts yet: extracting
     /// (roadmap package M2.H), and anything on an archive inside another (M5.C).
     fn execute(&mut self, effect: Effect, view: StoreView<'_>) {
-        self.running.retain(|job, _| view.job(*job).is_some_and(|known| known.ending.is_none()));
-
         match effect {
             Effect::StartJob(request) => self.start(&request, view),
             Effect::CommandJob { job, command } => self.command(job, command),

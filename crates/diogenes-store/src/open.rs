@@ -12,7 +12,7 @@ use crate::{DocumentId, EntryId, OperationOrigin};
 /// Two locations are the same document only if they are equal: the store asks
 /// the disk nothing, so whoever reports a path reports it absolute and in the
 /// form its platform's file manager would.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum DocumentLocation {
     /// A file.
     File(PathBuf),

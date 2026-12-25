@@ -36,3 +36,34 @@ pub(crate) fn free_records(batch: JobEntryBatch) {
 
 /// By allocations: a record's path, its encoding's name, and what else it has.
 const COLUMN_ROWS_A_RECORD_IS_WORTH: usize = 10;
+
+#[cfg(test)]
+mod tests {
+    use std::sync::mpsc;
+    use std::thread::{self, ThreadId};
+
+    use super::*;
+
+    /// Says on which thread it was let go of.
+    #[derive(Debug)]
+    struct Probe(mpsc::Sender<ThreadId>);
+
+    impl Drop for Probe {
+        fn drop(&mut self) {
+            let _ = self.0.send(thread::current().id());
+        }
+    }
+
+    /// No session that is timed can hold this: what giving memory back costs is the allocator's
+    /// to say, and in one that had its reasons to keep it the million rows cost nothing.
+    #[test]
+    fn what_is_large_goes_on_another_thread_and_what_is_small_where_it_is() {
+        let freed_on = |entries| {
+            let (freed, on) = mpsc::channel();
+            free_elsewhere(entries, Probe(freed));
+            on.recv().unwrap()
+        };
+        assert_ne!(freed_on(WORTH_A_THREAD), thread::current().id());
+        assert_eq!(freed_on(WORTH_A_THREAD - 1), thread::current().id());
+    }
+}

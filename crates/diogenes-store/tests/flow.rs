@@ -7,15 +7,9 @@ mod common;
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use common::{Bench, file, list_job, open, started};
-use diogenes_archive_model::{
-    ArchiveAppleDoublePresence, ArchiveContainer, ArchiveFormat, ArchiveListingSeal, ArchiveModifiability, ArchiveReported,
-    ArchiveSessionFacts, BackendBuildIdentity, BackendCandidate, BackendId, BackendResolution, EntryIndependence, EntryMetadataSurface,
-    JobArchiveFingerprint,
-};
-use diogenes_job_proto::{
-    JobCommitReport, JobCommitUnit, JobDurability, JobEnd, JobEvent, JobExecutionPlan, JobOutcome, JobPipelineShape,
-};
+use common::{Bench, facts, file, list_job, open, plan, started};
+use diogenes_archive_model::{ArchiveListingSeal, BackendBuildIdentity, BackendCandidate, BackendId, BackendResolution, JobArchiveFingerprint};
+use diogenes_job_proto::{JobCommitReport, JobEnd, JobEvent, JobOutcome};
 use diogenes_store::job::{
     JobCommand, JobControl, JobId, JobPauseOrigin, JobPromptRoute, JobStartError, JobState, JobSyscall, JobSyscallSite, JobWireOsString,
     JobWirePath,
@@ -315,32 +309,6 @@ fn a_declared_question_is_asked_answered_and_goes_with_its_document() {
 }
 
 // ---- the seal (0014 item 5) ----------------------------------------------------
-
-fn facts() -> ArchiveSessionFacts {
-    ArchiveSessionFacts {
-        format: ArchiveFormat { container: ArchiveContainer::Zip, filters: vec![] },
-        independence: EntryIndependence::Independent,
-        modifiability: ArchiveModifiability::CarryOverRewrite,
-        encryption: ArchiveReported::NotStored,
-        methods: vec![],
-        anomalies: vec![],
-        apple_double: ArchiveAppleDoublePresence::None,
-        reports: EntryMetadataSurface(vec![]),
-        compares_descriptions: true,
-    }
-}
-
-fn plan() -> JobExecutionPlan {
-    JobExecutionPlan {
-        shape: JobPipelineShape::SequentialDecode { writers: 1 },
-        stream_threshold: 0,
-        chunk: 1,
-        depth: 1,
-        commit: JobCommitUnit::PerFile,
-        durability: JobDurability::None,
-        reasons: vec![],
-    }
-}
 
 #[test]
 fn a_seal_is_kept_from_a_completed_listing_only() {

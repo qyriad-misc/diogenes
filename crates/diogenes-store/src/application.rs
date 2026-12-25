@@ -479,7 +479,7 @@ impl<'a> StoreView<'a> {
     /// a platform's document funnel needs (0003 A13; 0006 D4). Asks the disk
     /// nothing.
     pub fn document_at(&self, location: &DocumentLocation) -> Option<DocumentId> {
-        self.state.documents.iter().find(|(_, document)| document.location == *location).map(|(id, _)| *id)
+        self.state.locations.at(location)
     }
 
     /// Where a document lives.

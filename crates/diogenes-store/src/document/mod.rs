@@ -1,6 +1,6 @@
 //! What the store keeps for one open document.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
 use diogenes_archive_model::{ArchiveListingSeal, ArchiveSessionFacts, BackendResolution};
 use diogenes_ui_model::CollectionId;
@@ -100,4 +100,33 @@ pub(crate) struct DocumentArchiveState {
     pub facts: Option<ArchiveSessionFacts>,
     /// Of the latest job, whichever it was.
     pub resolution: Option<BackendResolution>,
+}
+
+/// Which document is where: what an open asks of every file it names. Going through the
+/// documents instead would make a gesture that opens hundreds cost the square of their number
+/// (0026 item 1).
+#[derive(Debug, Default)]
+pub(crate) struct OpenLocations {
+    /// Oldest first. Mostly one; two if a file was moved over another that is open, and then
+    /// the older one answers for the place.
+    documents: HashMap<DocumentLocation, Vec<DocumentId>>,
+}
+
+impl OpenLocations {
+    pub fn at(&self, location: &DocumentLocation) -> Option<DocumentId> {
+        self.documents.get(location)?.first().copied()
+    }
+
+    pub fn add(&mut self, location: DocumentLocation, document: DocumentId) {
+        let there = self.documents.entry(location).or_default();
+        there.insert(there.partition_point(|other| *other < document), document);
+    }
+
+    pub fn remove(&mut self, location: &DocumentLocation, document: DocumentId) {
+        let Some(there) = self.documents.get_mut(location) else { return };
+        there.retain(|other| *other != document);
+        if there.is_empty() {
+            self.documents.remove(location);
+        }
+    }
 }
