@@ -120,3 +120,81 @@ Agents may change `.github/workflows/` as the work needs.
 ## Revisit if
 
 The owner changes their mind on D1.3, which they said they might.
+
+## Further directions, later on 2026-12-25
+
+Appended the same day; nothing above was changed. These answer a list of open
+questions put to the owner. As above, their words are quoted.
+
+### D7. Tabs
+
+Asked whether Diogenes should have tabs on KDE, like Dolphin, or one window
+per archive, like Ark:
+
+> I think so, yeah. It feels slightly surprising that Ark *doesn't* allow
+> tabs, so Dolphin/Gwenview/Okular feels like the stronger convention here,
+> where tabs and windows can easily be made into each other.
+
+On KDE, open archives can be tabs in a window, and a tab and a window can be
+turned into each other. Together with D2 this fixes what Close does there.
+What the other three platforms do is for their idiom rules (macOS has native
+window tabs through the document architecture, decision 0006). The vocabulary
+still has no way for a definition to say that its documents may share a
+window; that is now a required addition, not an optional one, and how it is
+expressed is a design question to be litigated.
+
+### D8. The icon
+
+> Go ahead and draft a placeholder, thank you
+
+A placeholder icon is to be drafted. It is a placeholder: the real icon is
+the owner's to make or commission.
+
+### D9. Credits
+
+> "Qyriad", for now — we'll throw in a special thanks to you ourselves later
+
+The developer name in About dialogs and package metadata is "Qyriad". No
+other credit is to be added by agents.
+
+### D10. Help
+
+> Oh gods, I hadn't even considered this, but there are also some per-platform
+> built-in help conventions, at least CHM on Windows and KDE has Help Center…
+> I guess that can be a stretch goal, and help menus can point to… some kind
+> of manual.
+
+For now every platform's Help points at one manual. Using each platform's own
+help system is a stretch goal. So the vocabulary needs to be able to say
+where the manual is (three platforms' rule authors reported that it cannot),
+and the manual has to exist before a Help item can lead anywhere.
+
+### D11. Signing
+
+> We don't have a a Windows certificate, I guess we'll look into that. We do
+> have an Apple Developer certificate. Claude Code lets me add "secrets" to
+> your cloud environment, but they're specifically for *network* secrets,
+> injected by a proxy. I don't know if there's a good way to let you easily
+> use it.
+
+The owner holds an Apple Developer identity and no Windows certificate. How a
+build is signed without an agent ever holding the identity is an open
+operational question; nothing is decided here.
+
+### D12. Confirmed
+
+- A worker process per job by default (0008): "Yep that works".
+- The Windows list control (0005) "can still be considered provisional".
+- The portable sort order (0003 as implemented: digit runs by value,
+  case-insensitive, no folders-first): "Perfect, but also allow a user
+  preference to override the sort order or to group folders first". So the
+  settings (roadmap M3) gain two things the store must honour: the sort
+  order, and whether folders are grouped first.
+
+### Asked by the owner, not yet answered
+
+- "How much do we lose for earlier Windows versions?" (the floor of 0005 D8.3)
+- "how much do we lose to support both 6.11 and 6.12?" (the KDE floor of 0004)
+
+The answers given in conversation are recorded in
+`docs/research/platform-floors.md`.
