@@ -13,7 +13,7 @@ use diogenes_ui_model::{
     ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId,
 };
 
-use crate::{Because, PlanLabel, PlanMessage};
+use crate::{Because, DocumentPlacementPlan, PlanLabel, PlanMessage};
 
 /// A whole application's interface on macOS.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -355,8 +355,56 @@ pub struct MacosWindowPlan {
     pub toolbar: Option<MacosToolbarPlan>,
     /// Every part of the scene, realised or not (0002 D5.4).
     pub parts: Cow<'static, [MacosPartPlan]>,
+    /// How it houses documents. `None` for a fact sheet, which is about a document and holds
+    /// none.
+    pub housing: Option<MacosWindowHousingPlan>,
     /// Why it is this kind of window, of this size.
     pub because: Because,
+}
+
+/// How a window houses documents, and why.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosWindowHousingPlan {
+    /// How.
+    pub housing: MacosHousing,
+    /// Why so.
+    pub because: Because,
+}
+
+/// How the window of a document houses it (0021 item 2).
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub enum MacosHousing {
+    /// Each document has an `NSWindow` of its own. AppKit may show several as tabs of one: a
+    /// tab there *is* a window.
+    OneDocument {
+        /// Whether it may.
+        tabbing: MacosWindowTabbing,
+    },
+}
+
+/// `NSWindow.tabbingMode`, as far as a plan sets it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub enum MacosWindowTabbing {
+    /// `.automatic`: as the user prefers, in System Settings.
+    Automatic,
+    /// `.disallowed`: never.
+    Disallowed,
+}
+
+impl MacosHousing {
+    /// Where a new document goes, for [`place_document`](crate::place_document). So no plan can
+    /// ask for a shared window where there is none.
+    ///
+    /// Not asked on macOS, where AppKit makes the window of a document (0006 D4) and shows it
+    /// as a window or as a tab.
+    pub const fn placement(&self) -> DocumentPlacementPlan {
+        match self {
+            Self::OneDocument { .. } => DocumentPlacementPlan::ONE_EACH,
+        }
+    }
 }
 
 /// What kind of window a scene is.

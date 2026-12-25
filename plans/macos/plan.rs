@@ -10,11 +10,12 @@ use diogenes_plan::macos::{
     MacosAutomationPlan, MacosCatalogItem, MacosCatalogItemPlan, MacosClassLookup,
     MacosCollectionExtent, MacosColumnPlan, MacosDocumentTypePlan, MacosDocumentTypeRole,
     MacosEmptyStart, MacosEmptyStartPlan, MacosGatheringPanel, MacosGatheringPlan,
-    MacosJobPlan, MacosJobSurface, MacosKeyEquivalent, MacosMenuBarPlan, MacosMenuItem,
-    MacosMenuItemMaker, MacosMenuItemPlan, MacosMenuPlan, MacosMenuRole, MacosPartPlan,
-    MacosPartRealisation, MacosPlan, MacosPresentation, MacosRuntimeClassPlan,
-    MacosScriptClassPlan, MacosScriptCommandPlan, MacosScriptingDictionary,
-    MacosSymbolName, MacosTablePlan, MacosWindowKind, MacosWindowPlan,
+    MacosHousing, MacosJobPlan, MacosJobSurface, MacosKeyEquivalent, MacosMenuBarPlan,
+    MacosMenuItem, MacosMenuItemMaker, MacosMenuItemPlan, MacosMenuPlan, MacosMenuRole,
+    MacosPartPlan, MacosPartRealisation, MacosPlan, MacosPresentation,
+    MacosRuntimeClassPlan, MacosScriptClassPlan, MacosScriptCommandPlan,
+    MacosScriptingDictionary, MacosSymbolName, MacosTablePlan, MacosWindowHousingPlan,
+    MacosWindowKind, MacosWindowPlan, MacosWindowTabbing,
 };
 use diogenes_ui_model::{
     ActionId, AppleEventCode, AutomationSubject, CollectionId, ColumnId, DocumentKindId,
@@ -873,6 +874,15 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                         },
                     ],
                 ),
+                housing: Some(MacosWindowHousingPlan {
+                    housing: MacosHousing::OneDocument {
+                        tabbing: MacosWindowTabbing::Automatic,
+                    },
+                    because: Because::Rule {
+                        rule: IdiomRuleId("macos.window.tabbing-is-the-users"),
+                        cites: "https://developer.apple.com/documentation/appkit/nswindow/tabbingmode-swift.property",
+                    },
+                }),
                 because: Because::Rule {
                     rule: IdiomRuleId("macos.window.document"),
                     cites: "docs/decisions/0006-macos-frontend.md D2.1. The size is our own choice",
@@ -894,7 +904,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                 panel: MacosGatheringPanel::OpenPanel {
                     param: ParamId("archive"),
                     chooses_folder: false,
-                    allows_multiple: false,
+                    allows_multiple: true,
                     allows: MacosAllowedContent::Documents(
                         Cow::Borrowed(&[DocumentKindId("archive")]),
                     ),

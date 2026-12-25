@@ -3,7 +3,7 @@
 use diogenes_ui_hints::{ColumnStanding, SemanticIcon};
 use diogenes_ui_model::{
     AutomationClassDeclaration, AutomationSubject, BrowserSceneDeclaration, CellValueType, CollectionDeclaration, CollectionPart, ColumnAlignment,
-    ColumnDeclaration, ColumnSort, ContentTypeDeclaration, DocumentKindDeclaration, FourCharCode, NounPhrase, PlaceholderPart, Platform, PlatformSet, SceneDeclaration,
+    ColumnDeclaration, ColumnSort, ContentTypeDeclaration, DocumentKindDeclaration, DocumentWindowSharing, FourCharCode, NounPhrase, PlaceholderPart, Platform, PlatformSet, SceneDeclaration,
     SortDirection, UnreadablePart,
 };
 
@@ -16,7 +16,7 @@ pub(crate) const DOCUMENTS: &[DocumentKindDeclaration] = &[DocumentKindDeclarati
         extensions: &["zip"],
         ..ContentTypeDeclaration::new("application/zip")
     }],
-    ..DocumentKindDeclaration::new(ARCHIVE)
+    ..DocumentKindDeclaration::new(ARCHIVE, DocumentWindowSharing::MayShare)
 }];
 
 pub(crate) const COLLECTIONS: &[CollectionDeclaration] = &[CollectionDeclaration {

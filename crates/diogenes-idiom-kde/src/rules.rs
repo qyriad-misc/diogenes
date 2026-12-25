@@ -3,12 +3,12 @@
 use std::borrow::Cow;
 
 use diogenes_plan::kde::{
-    KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeFileDialogMode, KdeFormControl, KdeJobSurface, KdeMessageType,
+    KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeFileDialogMode, KdeHousing, KdeFormControl, KdeJobSurface, KdeMessageType,
     KdePanelHost, KdeSetupGuiOptions, KdeStandardAction, KdeToolBarPriority,
 };
 use diogenes_plan::{Because, IdiomRuleId, PlanCasing};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole};
-use diogenes_ui_model::CellValueType;
+use diogenes_ui_model::{CellValueType, DocumentWindowSharing};
 
 /// What every row has: a name, what it says, and what shows that KDE does this.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -119,6 +119,8 @@ pub struct KdeIdiomRules {
     pub browser_window: KdeWindowRule,
     /// The window of a fact sheet scene: a dialog.
     pub fact_sheet_window: KdeWindowRule,
+    /// How the window of a document houses it, by whether documents may share one.
+    pub housing: KdeRuleTable<KdeHousingRule>,
     /// What that dialog is called.
     pub dialog_title: KdeRule,
     /// Which window shows when there is nothing to open.
@@ -396,6 +398,17 @@ pub struct KdeWindowRule {
     pub rule: KdeRule,
 }
 
+/// How the window of a document houses it (0021 item 2).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KdeHousingRule {
+    /// What the definition says of the documents.
+    pub sharing: DocumentWindowSharing,
+    /// What their windows do.
+    pub housing: KdeHousing,
+    /// Why.
+    pub rule: KdeRule,
+}
+
 /// How folders are shown.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct KdeHierarchyRule {
@@ -574,7 +587,7 @@ impl KdeIdiomRules {
             standards, groups, own_title_is_taken, groups_apart,
             tool_bar, tool_bar_selection, tool_bar_hamburger, hamburger_menu,
             context_menu, context_activation_first, context_by_relevance,
-            setup_gui, menu_bar_at_first, browser_window, fact_sheet_window, dialog_title, empty_start,
+            setup_gui, menu_bar_at_first, browser_window, fact_sheet_window, housing, dialog_title, empty_start,
             collection, hierarchy, activation, columns, column_widths: _, column_width,
             location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, unreadable, notice,
             gathering, one_dialog, open_lists_documents, consequences, choices: _, question, jobs, automation,
@@ -596,6 +609,7 @@ impl KdeIdiomRules {
         every.extend(catalog.iter().map(|row| row.rule));
         every.extend(groups.iter().flat_map(|row| [row.rule, row.own_menu]));
         every.extend(tool_bar.iter().map(|row| row.rule));
+        every.extend(housing.iter().map(|row| row.rule));
         every.extend(columns.iter().map(|row| row.rule));
         every.extend(gathering.iter().map(|row| row.rule));
         every.extend(consequences.iter().map(|row| row.rule));

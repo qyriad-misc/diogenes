@@ -68,11 +68,12 @@ windows:
             - column: size, title: “Size”, width: 90, takes_extra_width: false, shows_icon: false, initially_visible: true  [macos.column.width-by-value]
             - column: modified, title: “Modified”, width: 180, takes_extra_width: false, shows_icon: false, initially_visible: true  [macos.column.width-by-value]
       - part: nothing-open, realised_as: NotRealisedHere  [macos.part.no-window-without-a-document]
+    housing: housing: OneDocument { tabbing: Automatic }  [macos.window.tabbing-is-the-users]
 
 empty_start: shows: OpenPanel open  [macos.start.open-panel]
 
 gathering:
-  - action: open, panel: OpenPanel { param: archive, chooses_folder: false, allows_multiple: false, allows: Documents [archive], prompt: “Open”, accessory_rows: none }, presented: ApplicationModal  [macos.gather.panel]
+  - action: open, panel: OpenPanel { param: archive, chooses_folder: false, allows_multiple: true, allows: Documents [archive], prompt: “Open”, accessory_rows: none }, presented: ApplicationModal  [macos.gather.panel]
 
 consequences: none
 

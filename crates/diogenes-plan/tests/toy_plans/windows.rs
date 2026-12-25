@@ -352,6 +352,7 @@
                         because: rule("windows.part.notice", IDIOMS),
                     },
                 ],
+                housing: Some(WindowsWindowHousingPlan { housing: WindowsHousing::OneDocument, because: rule("windows.window.one-document-for-now", "docs/decisions/0021-windows-tabs-documents.md section 2") }),
                 because: rule("windows.frame.browser", "docs/decisions/0005-windows-frontend.md D1"),
             },
             WindowsScenePlan {
@@ -369,6 +370,7 @@
                     realised_as: WindowsPartRealisation::FactRows,
                     because: rule("windows.part.detail-in-fact-sheet", IDIOMS),
                 }],
+                housing: None,
                 because: rule("windows.frame.fact-sheet", "docs/decisions/0005-windows-frontend.md D6.3"),
             },
         ],

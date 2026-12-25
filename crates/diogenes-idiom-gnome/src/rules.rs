@@ -4,11 +4,11 @@ use std::borrow::Cow;
 
 use diogenes_plan::gnome::{
     GnomeActionGroup, GnomeActivationGesture, GnomeCatalogAction, GnomeCollectionExtent, GnomeColumnWidth, GnomeCopyOutPolicy, GnomeDragOutPolicy, GnomeFileDialogMode,
-    GnomeFormControl, GnomeJobSurface, GnomePlanCondition, GnomeResponseAppearance, GnomeSelectionIdiom, GnomeWhenDisabled,
+    GnomeFormControl, GnomeHousing, GnomeJobSurface, GnomePlanCondition, GnomeResponseAppearance, GnomeSelectionIdiom, GnomeWhenDisabled,
 };
 use diogenes_plan::{Because, IdiomRuleId, PlanCasing};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole};
-use diogenes_ui_model::CellValueType;
+use diogenes_ui_model::{CellValueType, DocumentWindowSharing};
 
 /// What every row has: a name, what it says, and what shows that GNOME does this.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -126,6 +126,8 @@ pub struct GnomeIdiomRules {
     pub browser_window: GnomeWindowRule,
     /// The window of a fact sheet scene: a dialog.
     pub fact_sheet_window: GnomeWindowRule,
+    /// How the window of a document houses it, by whether documents may share one.
+    pub housing: GnomeRuleTable<GnomeHousingRule>,
     /// The header bar of a dialog has its title and nothing of ours.
     pub dialog_header: GnomeRule,
     /// Which window shows when there is nothing to open.
@@ -395,6 +397,17 @@ pub struct GnomeWindowRule {
     pub rule: GnomeRule,
 }
 
+/// How the window of a document houses it (0021 item 2).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GnomeHousingRule {
+    /// What the definition says of the documents.
+    pub sharing: DocumentWindowSharing,
+    /// What their windows do.
+    pub housing: GnomeHousing,
+    /// Why.
+    pub rule: GnomeRule,
+}
+
 /// The gesture that opens an item.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct GnomeActivationRule {
@@ -566,7 +579,7 @@ impl GnomeIdiomRules {
             header, header_icons, header_search, header_title, primary_menu_button,
             primary_menu, menu_by_group, groups, menu_omits, menu_tail, menu_leaves_out_selection, menu_when_disabled,
             context_menu, context_activation_first, context_by_relevance, context_destructive_last, shortcuts_dialog,
-            browser_window, fact_sheet_window, dialog_header, empty_start,
+            browser_window, fact_sheet_window, housing, dialog_header, empty_start,
             collection, hierarchy, activation, selection, columns, column_widths: _, column_width, entry_transfer,
             location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, placeholder_way_out, unreadable, notice,
             gathering, open_lists_documents, consequences, choices: _, question, jobs, automation,
@@ -589,6 +602,7 @@ impl GnomeIdiomRules {
         every.extend(catalog.iter().map(|row| row.rule));
         every.extend(header.iter().map(|row| row.rule));
         every.extend(groups.iter().map(|row| row.rule));
+        every.extend(housing.iter().map(|row| row.rule));
         every.extend(columns.iter().map(|row| row.rule));
         every.extend(gathering.iter().map(|row| row.rule));
         every.extend(consequences.iter().map(|row| row.rule));

@@ -15,12 +15,12 @@ use diogenes_plan::gnome::{
     GnomeColumnWidth, GnomeCommand, GnomeDbusMethod, GnomeEmptyStartPlan,
     GnomeFileDialogMode, GnomeFileDialogPlan, GnomeFileFilter, GnomeGatheringPlan,
     GnomeGatheringStep, GnomeHeaderBarPlan, GnomeHeaderControl, GnomeHeaderFace,
-    GnomeHeaderItem, GnomeIconName, GnomeJobPlan, GnomeJobSurface, GnomeMenuItem,
-    GnomeMenuPlan, GnomeMenuSection, GnomePartPlan, GnomePartRealisation, GnomePlan,
-    GnomePlanCondition, GnomeSelectionIdiom, GnomeShortcutsDialogPlan,
+    GnomeHeaderItem, GnomeHousing, GnomeIconName, GnomeJobPlan, GnomeJobSurface,
+    GnomeMenuItem, GnomeMenuPlan, GnomeMenuSection, GnomePartPlan, GnomePartRealisation,
+    GnomePlan, GnomePlanCondition, GnomeSelectionIdiom, GnomeShortcutsDialogPlan,
     GnomeShortcutsSection, GnomeStatusPageButton, GnomeStatusPagePlan,
-    GnomeUnreadablePlan, GnomeWhenDisabled, GnomeWindowPlan, GnomeWindowShape,
-    GnomeWindowTitle,
+    GnomeUnreadablePlan, GnomeWhenDisabled, GnomeWindowHousingPlan, GnomeWindowPlan,
+    GnomeWindowShape, GnomeWindowTitle,
 };
 use diogenes_ui_model::{
     ActionId, CollectionId, ColumnId, DocumentKindId, MessageKey, ObservableId,
@@ -452,6 +452,13 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                         },
                     ],
                 ),
+                housing: Some(GnomeWindowHousingPlan {
+                    housing: GnomeHousing::OneDocument,
+                    because: Because::Rule {
+                        rule: IdiomRuleId("gnome.window.one-document"),
+                        cites: "docs/decisions/0021-windows-tabs-documents.md section 2; https://gitlab.gnome.org/GNOME/file-roller/-/blob/master/src/fr-application.c (\"Open each archive in a window\")",
+                    },
+                }),
                 because: Because::Rule {
                     rule: IdiomRuleId("gnome.window.browser"),
                     cites: "no source found; the guidelines name no size. It is that of Files (`initial-size`), as read on 2026-12-25: https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/data/org.gnome.nautilus.gschema.xml",
@@ -507,7 +514,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                     &[
                         GnomeGatheringStep::FileDialog(GnomeFileDialogPlan {
                             param: ParamId("archive"),
-                            mode: GnomeFileDialogMode::Open,
+                            mode: GnomeFileDialogMode::OpenMultiple,
                             offers: GnomeFileFilter::Documents {
                                 kinds: Cow::Borrowed(&[DocumentKindId("archive")]),
                                 label: PlanLabel {

@@ -10,7 +10,7 @@ use std::borrow::Cow;
 
 use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId};
 
-use crate::{Because, PlanLabel, PlanMessage};
+use crate::{Because, DocumentPlacementPlan, PlanLabel, PlanMessage};
 
 /// A whole application's interface on GNOME.
 ///
@@ -331,8 +331,39 @@ pub struct GnomeWindowPlan {
     pub primary_menu: Option<GnomeMenuPlan>,
     /// Every part of the scene, realised or not (0002 D5.4).
     pub parts: Cow<'static, [GnomePartPlan]>,
+    /// How it houses documents. `None` for a fact sheet, which is about a document and holds
+    /// none.
+    pub housing: Option<GnomeWindowHousingPlan>,
     /// Why it is this kind of window, of this size.
     pub because: Because,
+}
+
+/// How a window houses documents, and why.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub struct GnomeWindowHousingPlan {
+    /// How.
+    pub housing: GnomeHousing,
+    /// Why so.
+    pub because: Because,
+}
+
+/// How the window of a document houses it (0021 item 2).
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub enum GnomeHousing {
+    /// Each document has a window of its own.
+    OneDocument,
+}
+
+impl GnomeHousing {
+    /// Where a new document goes, for [`place_document`](crate::place_document). So no plan can
+    /// ask for a shared window where there is none.
+    pub const fn placement(&self) -> DocumentPlacementPlan {
+        match self {
+            Self::OneDocument => DocumentPlacementPlan::ONE_EACH,
+        }
+    }
 }
 
 /// What kind of window a scene is.

@@ -1061,6 +1061,15 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
                         },
                     ],
                 ),
+                housing: Some(diogenes_plan::windows::WindowsWindowHousingPlan {
+                    housing: diogenes_plan::windows::WindowsHousing::OneDocument,
+                    because: diogenes_plan::Because::Rule {
+                        rule: diogenes_plan::IdiomRuleId(
+                            "windows.window.one-document-for-now",
+                        ),
+                        cites: "docs/decisions/0021-windows-tabs-documents.md section 2",
+                    },
+                }),
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("windows.frame.browser"),
                     cites: "docs/decisions/0005-windows-frontend.md D1",
@@ -1101,6 +1110,7 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
                         },
                     ],
                 ),
+                housing: None,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("windows.frame.fact-sheet"),
                     cites: "docs/decisions/0005-windows-frontend.md D6.3",

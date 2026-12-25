@@ -11,10 +11,10 @@ use std::borrow::Cow;
 use diogenes_plan::PlanCasing;
 use diogenes_plan::gnome::{
     GnomeActionGroup, GnomeActivationGesture, GnomeCatalogAction, GnomeCollectionExtent, GnomeColumnWidth, GnomeCopyOutPolicy, GnomeDragOutPolicy, GnomeFileDialogMode,
-    GnomeFormControl, GnomeJobSurface, GnomePlanCondition, GnomeResponseAppearance, GnomeSelectionIdiom, GnomeWhenDisabled,
+    GnomeFormControl, GnomeHousing, GnomeJobSurface, GnomePlanCondition, GnomeResponseAppearance, GnomeSelectionIdiom, GnomeWhenDisabled,
 };
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole};
-use diogenes_ui_model::CellValueType;
+use diogenes_ui_model::{CellValueType, DocumentWindowSharing};
 
 use crate::rules::*;
 
@@ -33,6 +33,15 @@ const SELECTION: &str = "https://developer.gnome.org/hig/patterns/containers/sel
 const LISTS: &str = "https://developer.gnome.org/hig/patterns/containers/list-column-views.html";
 const ICONS: &str = "https://developer.gnome.org/hig/guidelines/ui-icons.html";
 const ACTIONS: &str = "https://developer.gnome.org/documentation/tutorials/actions.html";
+
+/// File Roller, Loupe and Papers. Files and Text Editor have tabs, and the guidelines allow them
+/// for documents; the app that does this one's job has none.
+const ONE_DOCUMENT: GnomeRule = GnomeRule::new(
+    "gnome.window.one-document",
+    "Every document has a window of its own, as in File Roller, Image Viewer and Document Viewer.",
+    "docs/decisions/0021-windows-tabs-documents.md section 2; https://gitlab.gnome.org/GNOME/file-roller/-/blob/master/src/fr-application.c \
+     (\"Open each archive in a window\")",
+);
 
 impl GnomeIdiomRules {
     /// GNOME as it is: the default.
@@ -261,6 +270,10 @@ impl GnomeIdiomRules {
                 WINDOWS,
             ),
         },
+        housing: Cow::Borrowed(&[
+            GnomeHousingRule { sharing: DocumentWindowSharing::MayShare, housing: GnomeHousing::OneDocument, rule: ONE_DOCUMENT },
+            GnomeHousingRule { sharing: DocumentWindowSharing::KeepApart, housing: GnomeHousing::OneDocument, rule: ONE_DOCUMENT },
+        ]),
         dialog_header: GnomeRule::new(
             "gnome.header.dialog-title",
             "A dialog is called what the command is called that brought it up.",

@@ -1099,6 +1099,13 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                         },
                     ],
                 ),
+                housing: Some(diogenes_plan::gnome::GnomeWindowHousingPlan {
+                    housing: diogenes_plan::gnome::GnomeHousing::OneDocument,
+                    because: diogenes_plan::Because::Rule {
+                        rule: diogenes_plan::IdiomRuleId("gnome.window.one-document"),
+                        cites: "docs/decisions/0021-windows-tabs-documents.md section 2",
+                    },
+                }),
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("gnome.window.browser"),
                     cites: "docs/research/gnome.md §1.2",
@@ -1139,6 +1146,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                         },
                     ],
                 ),
+                housing: None,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("gnome.window.fact-sheet"),
                     cites: "https://developer.gnome.org/hig/patterns/feedback/dialogs.html",

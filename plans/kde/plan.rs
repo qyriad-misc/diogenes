@@ -13,12 +13,13 @@ use diogenes_plan::kde::{
     KdeAutomationPlan, KdeCatalogActionMaker, KdeCatalogActionPlan, KdeCollectionExtent,
     KdeColumnPlan, KdeColumnWidth, KdeCustomAction, KdeDbusMethod, KdeEmptyStartPlan,
     KdeFileDialogMode, KdeFileDialogPlan, KdeFileFilter, KdeGatheringDialog,
-    KdeGatheringPlan, KdeHamburgerMenuItem, KdeHamburgerMenuPlan, KdeIconName,
-    KdeJobPlan, KdeJobSurface, KdeMenuEntry, KdeMenuItem, KdeMenuPlan, KdePartPlan,
-    KdePartRealisation, KdePlan, KdePlanCondition, KdeRcFile, KdeSetupGuiOptions,
-    KdeStandardAction, KdeToolBarEntry, KdeToolBarItem, KdeToolBarPlan,
-    KdeToolBarPriority, KdeTreeViewPlan, KdeUnreadablePlan, KdeWelcomePagePlan,
-    KdeWindowFrame, KdeWindowPlan, KdeXmlGuiPlan,
+    KdeGatheringPlan, KdeHamburgerMenuItem, KdeHamburgerMenuPlan, KdeHousing,
+    KdeIconName, KdeJobPlan, KdeJobSurface, KdeMenuEntry, KdeMenuItem, KdeMenuPlan,
+    KdePartPlan, KdePartRealisation, KdePlan, KdePlanCondition, KdeRcFile,
+    KdeSetupGuiOptions, KdeStandardAction, KdeToolBarEntry, KdeToolBarItem,
+    KdeToolBarPlan, KdeToolBarPriority, KdeTreeViewPlan, KdeUnreadablePlan,
+    KdeWelcomePagePlan, KdeWindowFrame, KdeWindowHousingPlan, KdeWindowPlan,
+    KdeXmlGuiPlan,
 };
 use diogenes_ui_model::{
     ActionId, CollectionId, ColumnId, DocumentKindId, MessageKey, ObservableId,
@@ -647,6 +648,13 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                         },
                     ],
                 ),
+                housing: Some(KdeWindowHousingPlan {
+                    housing: KdeHousing::OneDocument,
+                    because: Because::Rule {
+                        rule: IdiomRuleId("kde.window.one-document-for-now"),
+                        cites: "docs/decisions/0021-windows-tabs-documents.md section 7: a limitation of ours and not KDE's way. The roadmap package \"KDE tabs\" ends it, with the rule kde.window.shared-by-tabs",
+                    },
+                }),
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.window.browser"),
                     cites: "https://develop.kde.org/hig/layout_and_nav/#spacings-and-sizes",
@@ -667,7 +675,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 action: ActionId("open"),
                 dialog: KdeGatheringDialog::FileDialog(KdeFileDialogPlan {
                     param: ParamId("archive"),
-                    mode: KdeFileDialogMode::ExistingFile,
+                    mode: KdeFileDialogMode::ExistingFiles,
                     offers: KdeFileFilter::Documents(
                         Cow::Borrowed(&[DocumentKindId("archive")]),
                     ),

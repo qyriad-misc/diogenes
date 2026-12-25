@@ -1619,6 +1619,17 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                         },
                     ],
                 ),
+                housing: Some(diogenes_plan::macos::MacosWindowHousingPlan {
+                    housing: diogenes_plan::macos::MacosHousing::OneDocument {
+                        tabbing: diogenes_plan::macos::MacosWindowTabbing::Automatic,
+                    },
+                    because: diogenes_plan::Because::Rule {
+                        rule: diogenes_plan::IdiomRuleId(
+                            "macos.window.tabbing-is-the-users",
+                        ),
+                        cites: "docs/decisions/0021-windows-tabs-documents.md section 2",
+                    },
+                }),
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("macos.window.browser"),
                     cites: "docs/research/macos.md §1.3",
@@ -1652,6 +1663,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                         },
                     ],
                 ),
+                housing: None,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("macos.window.fact-sheet"),
                     cites: "docs/research/macos.md §1.3",

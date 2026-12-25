@@ -3,12 +3,12 @@
 use std::borrow::Cow;
 
 use diogenes_plan::macos::{
-    MacosCatalogItem, MacosClassLookup, MacosDocumentTypeRole, MacosFormControl, MacosJobSurface, MacosKeyEquivalent, MacosMenuItemMaker, MacosMenuRole,
+    MacosCatalogItem, MacosClassLookup, MacosDocumentTypeRole, MacosFormControl, MacosHousing, MacosJobSurface, MacosKeyEquivalent, MacosMenuItemMaker, MacosMenuRole,
     MacosToolbarStyle, MacosVisibilityPriority,
 };
 use diogenes_plan::{Because, IdiomRuleId, PlanCasing};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole};
-use diogenes_ui_model::{AutomationSubject, CellValueType};
+use diogenes_ui_model::{AutomationSubject, CellValueType, DocumentWindowSharing};
 
 /// What every row has: a name, what it says, and what shows that macOS does this.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -112,6 +112,8 @@ pub struct MacosIdiomRules {
     pub browser_window: MacosWindowRule,
     /// The window of a fact sheet scene.
     pub fact_sheet_window: MacosWindowRule,
+    /// How the window of a document houses it, by whether documents may share one.
+    pub housing: MacosRuleTable<MacosHousingRule>,
     /// With nothing to open, the app asks for a file.
     pub start_with_open_panel: MacosRule,
     /// An app that has no Open can only show its window.
@@ -368,6 +370,17 @@ pub struct MacosWindowRule {
     pub rule: MacosRule,
 }
 
+/// How the window of a document houses it (0021 item 2).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MacosHousingRule {
+    /// What the definition says of the documents.
+    pub sharing: DocumentWindowSharing,
+    /// What their windows do.
+    pub housing: MacosHousing,
+    /// Why.
+    pub rule: MacosRule,
+}
+
 /// What a column's standing makes of it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct MacosColumnRule {
@@ -551,7 +564,7 @@ impl MacosIdiomRules {
             menus, catalog, groups, menu_title_is_taken, menu_bar, menu_separators,
             toolbar, toolbar_is_about_content, toolbar_symbols, toolbar_search, toolbar_shape,
             context_menu, context_activation_first, context_by_relevance, context_destructive_last,
-            browser_window, fact_sheet_window, start_with_open_panel, start_without_open,
+            browser_window, fact_sheet_window, housing, start_with_open_panel, start_without_open,
             collection, columns, column_widths: _, column_width,
             location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, placeholder_without_window, notice,
             gathering, open_lists_documents, consequences, choices: _, question, jobs,
@@ -576,6 +589,7 @@ impl MacosIdiomRules {
         every.extend(catalog.iter().map(|row| row.rule));
         every.extend(groups.iter().map(|row| row.rule));
         every.extend(toolbar.iter().map(|row| row.rule));
+        every.extend(housing.iter().map(|row| row.rule));
         every.extend(columns.iter().map(|row| row.rule));
         every.extend(gathering.iter().map(|row| row.rule));
         every.extend(consequences.iter().map(|row| row.rule));

@@ -5,7 +5,7 @@ use std::borrow::Cow;
 use diogenes_plan::kde::{
     KdeActionName, KdeActionPlan, KdeCatalogActionPlan, KdeCollectionExtent, KdeColumnPlan, KdeColumnWidth, KdeHamburgerMenuItem, KdeHamburgerMenuPlan,
     KdeActionMaker, KdeIconName, KdeMenuEntry, KdeMenuItem, KdeMenuPlan, KdeMessageWidgetPlan, KdePartPlan, KdePartRealisation, KdePlan, KdePlanCondition, KdeRcFile, KdeUnreadablePlan,
-    KdeToolBarEntry, KdeToolBarItem, KdeToolBarPlan, KdeToolBarPriority, KdeTreeViewPlan, KdeWelcomePagePlan, KdeWindowFrame, KdeWindowPlan,
+    KdeToolBarEntry, KdeToolBarItem, KdeToolBarPlan, KdeToolBarPriority, KdeTreeViewPlan, KdeWelcomePagePlan, KdeWindowFrame, KdeWindowHousingPlan, KdeWindowPlan,
     KdeXmlGuiPlan,
 };
 use diogenes_plan::{Because, PlanLabel, render_label};
@@ -72,8 +72,23 @@ impl<'a> KdeResolver<'a> {
             default_width: window.width,
             default_height: window.height,
             parts: self.browser_parts(scene, actions).into(),
+            housing: self.housing(scene),
             because: window.rule.because(),
         }
+    }
+
+    fn housing(&mut self, scene: &BrowserSceneDeclaration) -> Option<KdeWindowHousingPlan> {
+        let subject = DeclaredRef::Scene(scene.id);
+        let Some(kind) = self.definition.documents.iter().find(|kind| kind.id == scene.document) else {
+            self.unanswered(subject, "the kind of document it shows is not declared: declare it");
+            return None;
+        };
+        let Some(row) = self.rules.housing.iter().find(|row| row.sharing == kind.window_sharing).cloned() else {
+            self.unanswered(subject, "the table of housings has no row for whether its documents may share a window: restore the row");
+            return None;
+        };
+        self.record(subject, &row.rule);
+        Some(KdeWindowHousingPlan { housing: row.housing, because: row.rule.because() })
     }
 
     // ---- the menu bar ----------------------------------------------------------------
@@ -471,6 +486,7 @@ impl<'a> KdeResolver<'a> {
             default_width: window.width,
             default_height: window.height,
             parts: parts.into(),
+            housing: None,
             because: window.rule.because(),
         }
     }

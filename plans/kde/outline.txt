@@ -71,11 +71,12 @@ windows:
             - column: modified, title: “Modified”, width: Pixels 150, shows_icon: false, initially_visible: true  [kde.column.width-by-value]
       - part: nothing-open, realised_as: WelcomePage { shown_when: nothing-open, icon: package-x-generic, heading: “No archive open”, explanation: “Open an archive to see what is in it.”, button: file_open }  [kde.part.placeholder]
       - part: unreadable, realised_as: Unreadable { heading: “Could not open archive”, incomplete: “Some files are not listed”, button: file_open }  [kde.part.unreadable]
+    housing: housing: OneDocument  [kde.window.one-document-for-now]
 
 empty_start: window: browser  [kde.start.browser-with-placeholder]
 
 gathering:
-  - action: open, dialog: FileDialog { param: archive, mode: ExistingFile, offers: Documents [archive], title: “Open Archive” }  [kde.gather.file-dialog]
+  - action: open, dialog: FileDialog { param: archive, mode: ExistingFiles, offers: Documents [archive], title: “Open Archive” }  [kde.gather.file-dialog]
 
 consequences: none
 

@@ -14,11 +14,11 @@ use std::borrow::Cow;
 
 use diogenes_plan::PlanCasing;
 use diogenes_plan::windows::{
-    WindowsCollectionExtent, WindowsCommandBarLabels, WindowsFileDialogMode, WindowsFormControl, WindowsInfoBarSeverity, WindowsJobSurface, WindowsKeyChord, WindowsLabelPosition,
+    WindowsCollectionExtent, WindowsCommandBarLabels, WindowsFileDialogMode, WindowsHousing, WindowsFormControl, WindowsInfoBarSeverity, WindowsJobSurface, WindowsKeyChord, WindowsLabelPosition,
     WindowsPlanCondition, WindowsVirtualKey,
 };
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole};
-use diogenes_ui_model::CellValueType;
+use diogenes_ui_model::{CellValueType, DocumentWindowSharing};
 
 use crate::rules::*;
 
@@ -36,6 +36,15 @@ const LIST_VIEWS: &str = "https://learn.microsoft.com/windows/win32/uxguide/ctrl
 const COMMON_DIALOGS: &str = "https://learn.microsoft.com/windows/win32/uxguide/win-common-dlg";
 const SYSTEM_KEYS: &str = "https://support.microsoft.com/windows/keyboard-shortcuts-in-windows-dcc61a57-8ff0-cffe-9796-cb9706c75eec";
 const PROMPTS: &str = "docs/decisions/0005-windows-frontend.md D6.2";
+
+/// A limitation, and it says so (0021 Deferred 1).
+const ONE_DOCUMENT_FOR_NOW: WindowsRule = WindowsRule::new(
+    "windows.window.one-document-for-now",
+    "Every document has a window of its own for now, because tabs, in which File Explorer browses archives, are not shown to work in our kind of \
+     window.",
+    "docs/decisions/0021-windows-tabs-documents.md Deferred 1: a limitation of ours and not Windows' way, until a spike shows a TabView in the \
+     frame of 0005",
+);
 
 impl WindowsIdiomRules {
     /// Windows as it is: the default.
@@ -244,6 +253,10 @@ impl WindowsIdiomRules {
                 "docs/decisions/0005-windows-frontend.md D6.3. The size is our own choice",
             ),
         },
+        housing: Cow::Borrowed(&[
+            WindowsHousingRule { sharing: DocumentWindowSharing::MayShare, housing: WindowsHousing::OneDocument, rule: ONE_DOCUMENT_FOR_NOW },
+            WindowsHousingRule { sharing: DocumentWindowSharing::KeepApart, housing: WindowsHousing::OneDocument, rule: ONE_DOCUMENT_FOR_NOW },
+        ]),
         bands: WindowsRule::new(
             "windows.frame.bands",
             "A main window is a stack of three: commands, the list, and a status line.",

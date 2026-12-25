@@ -417,6 +417,7 @@
                         because: Because::Authored { reason: "draws the selected specimen's scan" },
                     },
                 ],
+                housing: Some(MacosWindowHousingPlan { housing: MacosHousing::OneDocument { tabbing: MacosWindowTabbing::Automatic }, because: rule("macos.window.tabbing-is-the-users", "docs/decisions/0021-windows-tabs-documents.md section 2") }),
                 because: rule("macos.window.browser", CHECKLIST),
             },
             MacosWindowPlan {
@@ -430,6 +431,7 @@
                     realised_as: MacosPartRealisation::FactGrid,
                     because: rule("macos.part.detail-in-fact-sheet", CHECKLIST),
                 }],
+                housing: None,
                 because: rule("macos.window.fact-sheet", CHECKLIST),
             },
         ],

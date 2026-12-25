@@ -10,11 +10,11 @@ use std::borrow::Cow;
 
 use diogenes_plan::PlanCasing;
 use diogenes_plan::macos::{
-    MacosCatalogItem, MacosClassLookup, MacosDocumentTypeRole, MacosFormControl, MacosJobSurface, MacosKeyEquivalent, MacosMenuItemMaker, MacosMenuRole,
+    MacosCatalogItem, MacosClassLookup, MacosDocumentTypeRole, MacosFormControl, MacosHousing, MacosWindowTabbing, MacosJobSurface, MacosKeyEquivalent, MacosMenuItemMaker, MacosMenuRole,
     MacosToolbarStyle, MacosVisibilityPriority,
 };
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole};
-use diogenes_ui_model::CellValueType;
+use diogenes_ui_model::{CellValueType, DocumentWindowSharing};
 
 use crate::rules::*;
 
@@ -36,6 +36,13 @@ const FINDER_KEYS: &str = "https://support.apple.com/en-us/102650";
 const CHECKLIST: &str = "docs/research/macos.md §1.3";
 const SPIKES: &str = "docs/research/macos-spikes.md \"Facts to build on\"";
 const SCRIPTING: &str = "docs/decisions/0006-macos-frontend.md D5";
+
+const TABBING: MacosRule = MacosRule::new(
+    "macos.window.tabbing-is-the-users",
+    "Every document has a window of its own, and whether AppKit joins windows into tabs is the user's setting, unless the documents are to be \
+     kept apart.",
+    "https://developer.apple.com/documentation/appkit/nswindow/tabbingmode-swift.property",
+);
 
 impl MacosIdiomRules {
     /// macOS as it is: the default.
@@ -214,6 +221,18 @@ impl MacosIdiomRules {
                 "no source found; follows Finder's Get Info, a small window about something and not a dialog on it. The size is our own choice",
             ),
         },
+        housing: Cow::Borrowed(&[
+            MacosHousingRule {
+                sharing: DocumentWindowSharing::MayShare,
+                housing: MacosHousing::OneDocument { tabbing: MacosWindowTabbing::Automatic },
+                rule: TABBING,
+            },
+            MacosHousingRule {
+                sharing: DocumentWindowSharing::KeepApart,
+                housing: MacosHousing::OneDocument { tabbing: MacosWindowTabbing::Disallowed },
+                rule: TABBING,
+            },
+        ]),
         // "DocumentGroup apps now show an Open panel on launch, even when iCloud
         // isn't in use. (66446310)". AppKit does the same for an app with documents in
         // iCloud, "when an application is first launched or re-activated and no windows

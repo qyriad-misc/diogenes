@@ -168,6 +168,10 @@ pub enum ParamType {
     /// Files that exist: an archive to open, sources to add.
     ExistingFiles {
         /// May there be more than one?
+        ///
+        /// In an operation that an action of the role Open performs, `true` means **one
+        /// document each**: the operation opens every file, in the order given, as a
+        /// document of its own (0021 item 1.3).
         many: bool,
     },
     /// A folder to put things in.

@@ -112,21 +112,34 @@ impl StoreApplication for ArchiverApplication {
     }
 }
 
-/// The open operation: our own Open action, once a person has said which file, or a
-/// script that says so itself.
+/// The open operation: our own Open action, once a person has said which files, or a
+/// script that says so itself. Each file is a document of its own, in the order given
+/// (0021 item 1.3).
+///
+/// Whoever waits for the answer waits for the listing of one file. Of several, `AwaitsJob` can
+/// name only one, so it is that they are being listed; each document's `listing` says the
+/// rest (0021 Deferred 3).
 fn open(call: OperationCall<'_>, scope: &mut StoreUpdateScope<'_>) -> Result<OperationOutcome, OperationRefusal> {
-    let [archive] = call.arguments.files(PARAM_ARCHIVE)? else {
-        return Err(OperationRefusal {
-            operation: call.operation,
-            reason: OperationRefusalReason::BadArgument { param: PARAM_ARCHIVE },
-            message: "One archive is opened at a time. Ask once for each.".to_owned(),
-        });
-    };
-    let location = DocumentLocation::File(archive.clone());
-    // `None`: the operation has no parameter that says what opening is to mean
-    // (0013 C10.4), so that is the policy's to decide.
-    let resolution = scope.open_document(location.clone(), call.origin, None);
-    Ok(opened(&location, call.origin, resolution, scope))
+    let mut outcomes: Vec<OperationOutcome> = Vec::new();
+    for archive in call.arguments.files(PARAM_ARCHIVE)? {
+        let location = DocumentLocation::File(archive.clone());
+        // `None`: the operation has no parameter that says what opening is to mean
+        // (0013 C10.4), so that is the policy's to decide.
+        let resolution = scope.open_document(location.clone(), call.origin, None);
+        outcomes.push(opened(&location, call.origin, resolution, scope));
+    }
+    if outcomes.len() == 1 {
+        return Ok(outcomes.remove(0));
+    }
+
+    // One that was refused does not keep the others from being opened, and is not passed over
+    // in silence either: every refusal names its file.
+    let refusals = outcomes.into_iter().filter_map(|outcome| match outcome {
+        OperationOutcome::Refused(refusal) => Some(refusal),
+        OperationOutcome::Completed | OperationOutcome::AwaitsJob(_) => None,
+    });
+    let all = refusals.reduce(|all, next| OperationRefusal { message: format!("{} {}", all.message, next.message), ..all });
+    all.map_or(Ok(OperationOutcome::Completed), Err)
 }
 
 /// What follows from an open, however it was asked for: the one function of 0013

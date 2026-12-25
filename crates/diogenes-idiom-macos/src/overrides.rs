@@ -66,6 +66,7 @@ pub enum MacosSurface {
 }
 
 /// A hand-written piece of a [`MacosPlan`](diogenes_plan::macos::MacosPlan).
+#[expect(clippy::large_enum_variant, reason = "overrides are a few constants, and a constant cannot hold a box")]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MacosAuthoredFragment {
     /// For a scene: its whole window.

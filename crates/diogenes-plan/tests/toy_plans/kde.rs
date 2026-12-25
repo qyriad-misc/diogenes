@@ -359,6 +359,7 @@
                         because: rule("kde.part.notice", IDIOMS),
                     },
                 ],
+                housing: Some(KdeWindowHousingPlan { housing: KdeHousing::OneDocument, because: rule("kde.window.one-document-for-now", "docs/decisions/0021-windows-tabs-documents.md section 2") }),
                 because: rule("kde.window.browser", IDIOMS),
             },
             KdeWindowPlan {
@@ -371,6 +372,7 @@
                     realised_as: KdePartRealisation::FormRows,
                     because: rule("kde.part.detail-in-fact-sheet", "https://invent.kde.org/utilities/ark/-/blob/master/kerfuffle/propertiesdialog.ui"),
                 }],
+                housing: None,
                 because: rule("kde.window.fact-sheet", "https://invent.kde.org/utilities/ark/-/blob/master/kerfuffle/propertiesdialog.ui"),
             },
         ],

@@ -428,6 +428,7 @@
                         because: Because::Authored { reason: "draws the selected specimen's scan" },
                     },
                 ],
+                housing: Some(GnomeWindowHousingPlan { housing: GnomeHousing::OneDocument, because: rule("gnome.window.one-document", "docs/decisions/0021-windows-tabs-documents.md section 2") }),
                 because: rule("gnome.window.browser", "docs/research/gnome.md §1.2"),
             },
             GnomeWindowPlan {
@@ -447,6 +448,7 @@
                     realised_as: GnomePartRealisation::PropertyRows,
                     because: rule("gnome.part.detail-in-fact-sheet", DIALOGS),
                 }],
+                housing: None,
                 because: rule("gnome.window.fact-sheet", DIALOGS),
             },
         ],

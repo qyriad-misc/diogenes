@@ -84,7 +84,7 @@ pub use collection::{
     CellValueType, CollectionDeclaration, ColumnAlignment, ColumnDeclaration, ColumnSort, FactDeclaration, FactSheetDeclaration,
     SortDirection,
 };
-pub use document::{ContentTypeDeclaration, DocumentCommitPolicy, DocumentKindDeclaration};
+pub use document::{ContentTypeDeclaration, DocumentCommitPolicy, DocumentKindDeclaration, DocumentWindowSharing};
 pub use ids::{
     ActionGroupId, ActionId, ChoiceId, CollectionId, ColumnId, DeclaredRef, DocumentKindId, FactId, FactSheetId, MessageKey, Observable,
     ObservableId, OperationId, ParamId, PartId, PhraseKey, QuestionId, SceneId, Setting, SettingId, SettingsPageId, WireIdFamily,

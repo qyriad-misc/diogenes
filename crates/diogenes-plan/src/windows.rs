@@ -13,7 +13,7 @@ use std::borrow::Cow;
 
 use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId};
 
-use crate::{Because, PlanLabel, PlanMessage};
+use crate::{Because, DocumentPlacementPlan, PlanLabel, PlanMessage};
 
 /// A whole application's interface on Windows.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -277,8 +277,39 @@ pub struct WindowsScenePlan {
     pub frame: WindowsFramePlan,
     /// Every part of the scene, realised or not (0002 D5.4).
     pub parts: Cow<'static, [WindowsPartPlan]>,
+    /// How it houses documents. `None` for a fact sheet, which is about a document and holds
+    /// none.
+    pub housing: Option<WindowsWindowHousingPlan>,
     /// Why it is a frame of this size.
     pub because: Because,
+}
+
+/// How a frame houses documents, and why.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsWindowHousingPlan {
+    /// How.
+    pub housing: WindowsHousing,
+    /// Why so.
+    pub because: Because,
+}
+
+/// How the frame of a document houses it (0021 item 2).
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub enum WindowsHousing {
+    /// Each document has a frame of its own.
+    OneDocument,
+}
+
+impl WindowsHousing {
+    /// Where a new document goes, for [`place_document`](crate::place_document). So no plan can
+    /// ask for a shared frame where there is none.
+    pub const fn placement(&self) -> DocumentPlacementPlan {
+        match self {
+            Self::OneDocument => DocumentPlacementPlan::ONE_EACH,
+        }
+    }
 }
 
 /// What a frame's caption says. The system draws it (0005 D3).

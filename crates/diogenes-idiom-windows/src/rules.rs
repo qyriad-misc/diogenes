@@ -3,12 +3,12 @@
 use std::borrow::Cow;
 
 use diogenes_plan::windows::{
-    WindowsCollectionExtent, WindowsCommandBarLabels, WindowsFileDialogMode, WindowsFormControl, WindowsInfoBarSeverity, WindowsJobSurface, WindowsKeyChord, WindowsLabelPosition,
+    WindowsCollectionExtent, WindowsCommandBarLabels, WindowsFileDialogMode, WindowsHousing, WindowsFormControl, WindowsInfoBarSeverity, WindowsJobSurface, WindowsKeyChord, WindowsLabelPosition,
     WindowsPlanCondition,
 };
 use diogenes_plan::{Because, IdiomRuleId, PlanCasing};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole};
-use diogenes_ui_model::CellValueType;
+use diogenes_ui_model::{CellValueType, DocumentWindowSharing};
 
 /// What every row has: a name, what it says, and what shows that Windows does this.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -110,6 +110,8 @@ pub struct WindowsIdiomRules {
     pub browser_frame: WindowsFrameRule,
     /// The frame of a fact sheet scene.
     pub fact_sheet_frame: WindowsFrameRule,
+    /// How the window of a document houses it, by whether documents may share one.
+    pub housing: WindowsRuleTable<WindowsHousingRule>,
     /// How a frame is divided into bands.
     pub bands: WindowsRule,
     /// What the status band says.
@@ -321,6 +323,17 @@ pub struct WindowsFrameRule {
     pub rule: WindowsRule,
 }
 
+/// How the window of a document houses it (0021 item 2).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WindowsHousingRule {
+    /// What the definition says of the documents.
+    pub sharing: DocumentWindowSharing,
+    /// What their windows do.
+    pub housing: WindowsHousing,
+    /// Why.
+    pub rule: WindowsRule,
+}
+
 /// What the status band says. `{count}` stands for the number.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct WindowsStatusRule {
@@ -478,7 +491,7 @@ impl WindowsIdiomRules {
             command_bar, command_bar_labels, command_bar_glyphs, overflow_tail, keys_only, selection_in_flyout_only,
             classic_menus, groups, menu_title_is_taken,
             flyout, flyout_icon_row, flyout_last,
-            browser_frame, fact_sheet_frame, bands, status, empty_start,
+            browser_frame, fact_sheet_frame, housing, bands, status, empty_start,
             collection, hierarchy, columns, column_widths: _, column_width,
             location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, placeholder_way_out, notice,
             gathering, open_lists_documents, consequences, choices: _, question, jobs, automation,
@@ -500,6 +513,7 @@ impl WindowsIdiomRules {
         every.extend(command_bar.iter().map(|row| row.rule));
         every.extend(classic_menus.iter().map(|row| row.rule));
         every.extend(groups.iter().map(|row| row.rule));
+        every.extend(housing.iter().map(|row| row.rule));
         every.extend(columns.iter().map(|row| row.rule));
         every.extend(gathering.iter().map(|row| row.rule));
         every.extend(consequences.iter().map(|row| row.rule));

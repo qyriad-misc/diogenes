@@ -53,6 +53,7 @@ pub fn windows_conformance(plan: &WindowsPlan, definition: &AppDefinition) -> Ve
     check.c10_every_part_has_a_node();
     check.c11_every_job_shows_somewhere();
     check.c12_every_question_can_be_answered();
+    check.c13_every_window_of_documents_says_how_it_houses_them();
     check.windows_no_key_is_given_twice();
     check.windows_text_fields_keep_their_keys();
     check.windows_no_access_key_is_given_twice();
@@ -313,6 +314,22 @@ impl<'a> Check<'a> {
                     self.fail("C11", format!("the job of `{}` shows nowhere, with a frame or without one", operation.id.0));
                 }
                 Some(_) => {}
+            }
+        }
+    }
+
+    /// 0021 item 2.
+    fn c13_every_window_of_documents_says_how_it_houses_them(&mut self) {
+        for scene in self.definition.scenes.iter().filter(|scene| is_offered(scene.offered_on())) {
+            let Some(planned) = self.plan.scenes.iter().find(|frame| frame.scene == scene.id()) else { continue };
+            match (scene, &planned.housing) {
+                (SceneDeclaration::Browser(_), Some(_)) | (SceneDeclaration::FactSheet(_), None) => {}
+                (SceneDeclaration::Browser(browser), None) => {
+                    self.fail("C13", format!("the plan does not say how the frame of the scene `{}` houses documents", browser.id.0));
+                }
+                (SceneDeclaration::FactSheet(sheet), Some(_)) => {
+                    self.fail("C13", format!("the frame of the fact sheet `{}` is said to house documents, and shows only facts about one", sheet.id.0));
+                }
             }
         }
     }

@@ -6,7 +6,7 @@ use diogenes_plan::Because;
 use diogenes_plan::macos::{
     MacosActionPlan, MacosCollectionExtent, MacosColumnPlan, MacosEmptyStart, MacosEmptyStartPlan, MacosMenuItemPlan, MacosNoticePlan, MacosPartPlan,
     MacosPartRealisation, MacosPlaceholderPlan, MacosPlanCondition, MacosSymbolName, MacosTablePlan, MacosToolbarControl, MacosToolbarItemIdentifier,
-    MacosToolbarItemPlan, MacosToolbarPlan, MacosVisibilityPriority, MacosWindowKind, MacosWindowPlan,
+    MacosToolbarItemPlan, MacosToolbarPlan, MacosVisibilityPriority, MacosWindowKind, MacosWindowHousingPlan, MacosWindowPlan,
 };
 use diogenes_ui_hints::{CollectionShape, StandardActionRole};
 use diogenes_ui_model::{
@@ -44,8 +44,23 @@ impl<'a> MacosResolver<'a> {
             default_height: rule.height,
             toolbar: self.toolbar(scene, actions),
             parts: self.browser_parts(scene, actions, start).into(),
+            housing: self.housing(scene),
             because: rule.rule.because(),
         }
+    }
+
+    fn housing(&mut self, scene: &BrowserSceneDeclaration) -> Option<MacosWindowHousingPlan> {
+        let subject = DeclaredRef::Scene(scene.id);
+        let Some(kind) = self.definition.documents.iter().find(|kind| kind.id == scene.document) else {
+            self.unanswered(subject, "the kind of document it shows is not declared: declare it");
+            return None;
+        };
+        let Some(row) = self.rules.housing.iter().find(|row| row.sharing == kind.window_sharing).cloned() else {
+            self.unanswered(subject, "the table of housings has no row for whether its documents may share a window: restore the row");
+            return None;
+        };
+        self.record(subject, &row.rule);
+        Some(MacosWindowHousingPlan { housing: row.housing, because: row.rule.because() })
     }
 
     // ---- the toolbar ------------------------------------------------------------------
@@ -293,6 +308,7 @@ impl<'a> MacosResolver<'a> {
             default_height: rule.height,
             toolbar: None,
             parts: parts.into(),
+            housing: None,
             because: rule.rule.because(),
         }
     }

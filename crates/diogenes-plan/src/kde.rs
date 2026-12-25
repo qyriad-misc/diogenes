@@ -13,7 +13,7 @@ use std::borrow::Cow;
 
 use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId};
 
-use crate::{Because, PlanLabel, PlanMessage};
+use crate::{Because, DocumentPlacementPlan, PlanLabel, PlanMessage};
 
 /// A whole application's interface on KDE Plasma.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -270,8 +270,43 @@ pub struct KdeWindowPlan {
     pub default_height: u32,
     /// Every part of the scene, realised or not (0002 D5.4).
     pub parts: Cow<'static, [KdePartPlan]>,
+    /// How it houses documents. `None` for a fact sheet, which is about a document and holds
+    /// none.
+    pub housing: Option<KdeWindowHousingPlan>,
     /// Why it is this kind of window, of this size.
     pub because: Because,
+}
+
+/// How a window houses documents, and why.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeWindowHousingPlan {
+    /// How.
+    pub housing: KdeHousing,
+    /// Why so.
+    pub because: Because,
+}
+
+/// How the window of a document houses it (0021 item 2).
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdeHousing {
+    /// Each document has a window of its own.
+    ///
+    /// The only way there is so far. That documents are tabs of one window, which is what is
+    /// ruled for those that may share one, is roadmap package "KDE tabs": it adds the variant,
+    /// and with it what a tab is and does.
+    OneDocument,
+}
+
+impl KdeHousing {
+    /// Where a new document goes, for [`place_document`](crate::place_document). So no plan can
+    /// ask for a shared window where there is none.
+    pub const fn placement(&self) -> DocumentPlacementPlan {
+        match self {
+            Self::OneDocument => DocumentPlacementPlan::ONE_EACH,
+        }
+    }
 }
 
 /// What kind of window a scene is.

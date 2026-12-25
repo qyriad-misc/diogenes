@@ -3,7 +3,7 @@
 use diogenes_plan::windows::{
     WindowsActionPlan, WindowsBandPlan, WindowsCaption, WindowsCollectionBandPlan, WindowsCollectionExtent, WindowsColumnPlan, WindowsCountWording,
     WindowsFramePlan, WindowsGlyph, WindowsInfoBarPlan, WindowsPartPlan, WindowsPartRealisation, WindowsPlaceholderButton, WindowsPlaceholderPlan,
-    WindowsScenePlan, WindowsStatusBandPlan,
+    WindowsWindowHousingPlan, WindowsScenePlan, WindowsStatusBandPlan,
 };
 use diogenes_plan::{Because, PlanLabel};
 use diogenes_ui_hints::{CollectionShape, StandardActionRole};
@@ -53,8 +53,23 @@ impl<'a> WindowsResolver<'a> {
             default_height: frame.height,
             frame: WindowsFramePlan { bands: bands.into(), classic_menu_bar: self.classic_menu_bar().into(), because: bands_rule.because() },
             parts: self.browser_parts(scene).into(),
+            housing: self.housing(scene),
             because: frame.rule.because(),
         }
+    }
+
+    fn housing(&mut self, scene: &BrowserSceneDeclaration) -> Option<WindowsWindowHousingPlan> {
+        let subject = DeclaredRef::Scene(scene.id);
+        let Some(kind) = self.definition.documents.iter().find(|kind| kind.id == scene.document) else {
+            self.unanswered(subject, "the kind of document it shows is not declared: declare it");
+            return None;
+        };
+        let Some(row) = self.rules.housing.iter().find(|row| row.sharing == kind.window_sharing).cloned() else {
+            self.unanswered(subject, "the table of housings has no row for whether its documents may share a window: restore the row");
+            return None;
+        };
+        self.record(subject, &row.rule);
+        Some(WindowsWindowHousingPlan { housing: row.housing, because: row.rule.because() })
     }
 
     // ---- bands --------------------------------------------------------------------------
@@ -234,6 +249,7 @@ impl<'a> WindowsResolver<'a> {
                 because: rule.rule.because(),
             },
             parts: parts.into(),
+            housing: None,
             because: rule.rule.because(),
         }
     }

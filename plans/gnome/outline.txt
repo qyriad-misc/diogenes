@@ -44,13 +44,14 @@ windows:
       - part: unreadable  [gnome.part.unreadable]
         realised_as: Unreadable, icon: dialog-error-symbolic, title: “Could Not Open Archive”, incomplete: “Some Files Are Not Listed”
           button: action: app.open, suggested: true  [gnome.placeholder.way-out-suggested]
+    housing: housing: OneDocument  [gnome.window.one-document]
 
 empty_start: window: browser  [gnome.start.browser-with-placeholder]
 
 shortcuts_dialog: sections: [{ title: “General”, items: [Action app.open, Action app.quit, Catalog KeyboardShortcuts, Catalog CloseWindow] }]  [gnome.shortcuts.by-group]
 
 gathering:
-  - action: open, steps: [FileDialog { param: archive, mode: Open, offers: Documents { kinds: [archive], label: “Archives”, all_files_label: “All Files” }, title: “Open”, accept_label: “Open” (access key o) }]  [gnome.gather.file-dialog]
+  - action: open, steps: [FileDialog { param: archive, mode: OpenMultiple, offers: Documents { kinds: [archive], label: “Archives”, all_files_label: “All Files” }, title: “Open”, accept_label: “Open” (access key o) }]  [gnome.gather.file-dialog]
 
 consequences: none
 

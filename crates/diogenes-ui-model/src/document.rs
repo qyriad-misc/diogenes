@@ -17,21 +17,41 @@ pub struct DocumentKindDeclaration {
     pub content_types: &'static [ContentTypeDeclaration],
     /// When a change reaches the file.
     pub commit_policy: DocumentCommitPolicy,
+    /// Whether several of them may be in one window.
+    pub window_sharing: DocumentWindowSharing,
     /// Where the kind exists at all (0001 D1.3).
     pub offered_on: PlatformSet,
 }
 
 impl DocumentKindDeclaration {
     /// A kind with no file types yet, written through. Its noun must be stated.
-    pub const fn new(id: DocumentKindId) -> Self {
+    ///
+    /// Whether they may share a window is an argument, because either default would hide a
+    /// choice that only the author can make (0021 item 1).
+    pub const fn new(id: DocumentKindId, window_sharing: DocumentWindowSharing) -> Self {
         Self {
             id,
             noun: NounPhrase::UNSTATED,
             content_types: &[],
             commit_policy: DocumentCommitPolicy::WriteThrough,
+            window_sharing,
             offered_on: PlatformSet::ALL,
         }
     }
+}
+
+/// Whether moving between open documents is part of the work (0021 item 1).
+///
+/// A permission and not a request: how windows are shared, or whether they are at all, is each
+/// platform's to say, and its plan gives the reason.
+///
+/// Nothing here says "at most one document". The decision that gives that a behaviour adds it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DocumentWindowSharing {
+    /// One goes from one to another, as between folders in a file manager.
+    MayShare,
+    /// Each is a place of its own, and the platform is told not to join them.
+    KeepApart,
 }
 
 /// When an edit to a document reaches its file (0006 D1.2).

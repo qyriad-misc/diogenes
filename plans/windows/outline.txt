@@ -34,11 +34,12 @@ scenes:
       - part: nothing-open  [windows.part.placeholder]
         realised_as: Placeholder, shown_when: nothing-open, glyph: U+E7B8, heading: “No archive open”, explanation: “Open an archive to see what is in it.”
           button: action: open, accent: true  [windows.placeholder.way-out-accented]
+    housing: housing: OneDocument  [windows.window.one-document-for-now]
 
 empty_start: frame: browser  [windows.start.browser-with-placeholder]
 
 gathering:
-  - action: open, steps: [FileDialog { param: archive, mode: Open, offers: Documents { kinds: [archive], label: “Archives”, all_files_label: “All files” }, title: “Open”, accept_label: “Open”, initial_folder: Suggested }]  [windows.gather.file-dialog]
+  - action: open, steps: [FileDialog { param: archive, mode: OpenMultiple, offers: Documents { kinds: [archive], label: “Archives”, all_files_label: “All files” }, title: “Open”, accept_label: “Open”, initial_folder: Suggested }]  [windows.gather.file-dialog]
 
 consequences: none
 

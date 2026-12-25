@@ -179,12 +179,13 @@ fn an_app_without_a_window_is_reported() {
 /// Every table, robbed of its rows: a diagnostic for what it lacks, and no panic.
 #[test]
 fn a_missing_row_is_reported_and_not_made_up() {
-    let emptied: [Change<GnomeIdiomRules>; 11] = [
+    let emptied: [Change<GnomeIdiomRules>; 12] = [
         ("roles", |rules| rules.roles = Cow::Borrowed(&[])),
         ("icons", |rules| rules.icons = Cow::Borrowed(&[])),
         ("contexts", |rules| rules.contexts = Cow::Borrowed(&[])),
         ("header", |rules| rules.header = Cow::Borrowed(&[])),
         ("groups", |rules| rules.groups = Cow::Borrowed(&[])),
+        ("housing", |rules| rules.housing = Cow::Borrowed(&[])),
         ("columns", |rules| rules.columns = Cow::Borrowed(&[])),
         ("column_widths", |rules| rules.column_widths = Cow::Borrowed(&[])),
         ("gathering", |rules| rules.gathering = Cow::Borrowed(&[])),
@@ -361,4 +362,33 @@ fn each_property_notices_its_own_violation() {
     let definition = AppDefinition { app_actions: &[], ..HERBARIUM_APP };
     let plan = resolve_gnome(&definition, &GnomeIdiomRules::STANDARD, &[]).plan;
     assert!(gnome_conformance(&plan, &definition).iter().any(|failure| failure.property == "C6"));
+}
+
+/// 0021 item 2.
+#[test]
+fn whether_documents_may_share_a_window_decides_how_they_are_housed() {
+    let apart = [DocumentKindDeclaration { window_sharing: DocumentWindowSharing::KeepApart, ..HERBARIUM_APP.documents[0] }];
+    let apart = Box::leak(Box::new(apart));
+    let kept_apart = AppDefinition { documents: apart, ..HERBARIUM_APP };
+    let housed = |definition: &AppDefinition| {
+        let plan = resolve_gnome(definition, &GnomeIdiomRules::STANDARD, &[]).plan;
+        plan.windows[0].housing.clone().expect("the first scene is a browser's")
+    };
+    let shared = housed(&HERBARIUM_APP);
+    assert_eq!(shared.housing, GnomeHousing::OneDocument);
+    assert!(matches!(shared.because, Because::Rule { rule: IdiomRuleId("gnome.window.one-document"), .. }), "{}", shared.because);
+    assert_eq!(housed(&kept_apart).housing, GnomeHousing::OneDocument);
+}
+
+#[test]
+fn a_window_of_documents_that_does_not_say_how_it_houses_them_does_not_conform() {
+    let good = plan();
+    let housing = good.windows[0].housing.clone();
+    for (scene, housing) in [(0, None), (1, housing)] {
+        let mut plan = good.clone();
+        assert!(plan.windows[scene].housing != housing);
+        plan.windows.to_mut()[scene].housing = housing;
+        let failures = gnome_conformance(&plan, &HERBARIUM_APP);
+        assert!(matches!(&failures[..], [failure] if failure.property == "C13"), "{failures:?}");
+    }
 }

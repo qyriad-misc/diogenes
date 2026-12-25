@@ -10,11 +10,11 @@ use std::borrow::Cow;
 
 use diogenes_plan::PlanCasing;
 use diogenes_plan::kde::{
-    KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeFileDialogMode, KdeFormControl, KdeJobSurface, KdeMessageType,
+    KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeFileDialogMode, KdeHousing, KdeFormControl, KdeJobSurface, KdeMessageType,
     KdePanelHost, KdeSetupGuiOptions, KdeStandardAction, KdeToolBarPriority,
 };
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole};
-use diogenes_ui_model::CellValueType;
+use diogenes_ui_model::{CellValueType, DocumentWindowSharing};
 
 use crate::rules::*;
 
@@ -235,6 +235,30 @@ impl KdeIdiomRules {
                 "https://develop.kde.org/hig/displaying_content/#page-vs-dialog-vs-overlaysheet",
             ),
         },
+        housing: Cow::Borrowed(&[
+            KdeHousingRule {
+                sharing: DocumentWindowSharing::MayShare,
+                housing: KdeHousing::OneDocument,
+                // Not what is ruled for KDE, and it says so. `kde.window.shared-by-tabs`, with
+                // `Tabs`, takes its place when the realiser has them.
+                rule: KdeRule::new(
+                    "kde.window.one-document-for-now",
+                    "Every document has a window of its own for now, because our windows on KDE have no tabs yet: documents that may \
+                     share a window are to be tabs of one, as in Dolphin and Konsole.",
+                    "docs/decisions/0021-windows-tabs-documents.md section 7: a limitation of ours and not KDE's way. The roadmap package \
+                     \"KDE tabs\" ends it, with the rule kde.window.shared-by-tabs",
+                ),
+            },
+            KdeHousingRule {
+                sharing: DocumentWindowSharing::KeepApart,
+                housing: KdeHousing::OneDocument,
+                rule: KdeRule::new(
+                    "kde.window.one-document",
+                    "Documents that are to be kept apart have a window each.",
+                    "docs/decisions/0021-windows-tabs-documents.md section 2",
+                ),
+            },
+        ]),
         // "If the dialog was opened from a button or menu item, echo its label in the
         // dialog title."
         dialog_title: KdeRule::new(

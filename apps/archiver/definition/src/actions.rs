@@ -17,7 +17,8 @@ impl ArchiverOperation {
                 target: OperationTarget::Application,
                 params: const { &[ParamDeclaration {
                     label: PHRASE_ARCHIVE,
-                    value: ParamType::ExistingFiles { many: false },
+                    // Each is opened as a document of its own.
+                    value: ParamType::ExistingFiles { many: true },
                     ..ParamDeclaration::new(PARAM_ARCHIVE)
                 }] },
                 consequence: OperationConsequence::Benign,

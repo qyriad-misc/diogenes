@@ -138,6 +138,25 @@ fn our_own_open_asks_for_the_file_and_then_asks_no_more() {
     assert_eq!(started(&effects).work.archive, file("/a.zip"));
 }
 
+/// 0021 item 1.3: one document each, in the order in which they were chosen.
+#[test]
+fn several_files_are_several_archives() {
+    let mut bench = Bench::new();
+    bench.open("/b.zip");
+    let effects = bench.intent(requested(&["/c.zip", "/b.zip", "/a.zip"], RequestOrigin::Automation));
+    let listed: Vec<_> = effects
+        .iter()
+        .map(|effect| match effect {
+            Effect::StartJob(request) => request.work.archive.clone(),
+            other => panic!("only listings were expected: {other:?}"),
+        })
+        .collect();
+    assert_eq!(listed, [file("/c.zip"), file("/a.zip")], "and the one that is open is not listed again");
+    let open: Vec<_> = bench.view().documents().map(|document| bench.view().location(document).unwrap().clone()).collect();
+    assert_eq!(open, [file("/b.zip"), file("/c.zip"), file("/a.zip")]);
+    assert_eq!(bench.diagnostics(), Vec::<&StoreDiagnostic>::new());
+}
+
 #[test]
 fn a_dialog_that_is_closed_opens_nothing() {
     let mut bench = Bench::new();
@@ -204,13 +223,14 @@ fn an_operation_that_is_not_there_yet_says_so_and_what_to_do() {
     assert!(!bench.view().get(ENTRY_CAN_BE_OPENED), "and so no person is offered it");
 }
 
-/// A declaration of one file, and so the store's to refuse. The app would too.
+/// 0013 Deferred 3 with 0021 Deferred 3: a refusal among several is told, with its file.
 #[test]
-fn two_archives_are_not_opened_as_one() {
-    let mut bench = Bench::new();
-    assert!(bench.intent(requested(&["/a.zip", "/b.zip"], RequestOrigin::Automation)).is_empty());
-    assert_eq!(bench.refusal().0, OperationRefusalReason::BadArgument { param: PARAM_ARCHIVE });
-    assert_eq!(bench.view().documents().count(), 0);
+fn of_several_that_were_to_extract_each_is_named() {
+    let mut bench = Bench::with_policy(OpenDispositionPolicy { from_file_manager: OpenDisposition::ExtractSmart });
+    bench.intent(requested(&["/a.zip", "/b.zip"], RequestOrigin::FileManager));
+    let (reason, message) = bench.refusal();
+    assert_eq!(reason, OperationRefusalReason::NotNow);
+    assert!(message.contains("/a.zip") && message.contains("/b.zip"), "{message}");
 }
 
 /// 0013 Deferred 3: nothing is extracted by guesswork, and it does not go unsaid.

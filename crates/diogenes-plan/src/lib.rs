@@ -16,7 +16,9 @@
 //! | [`windows`] | [`WindowsPlan`](windows::WindowsPlan) | frames and their bands, command bar placements, accelerators, the classic menu bar |
 //!
 //! They share ids, provenance and the way wording is looked up, all of it in
-//! this module, and nothing else (0001 D3.2). Two of them having a type of
+//! this module, and one function, [`place_document`], which evaluates a datum of
+//! theirs so that realisers go on holding no rules (0001 D3.2, amended by 0021).
+//! Nothing else. Two of them having a type of
 //! similar shape is not duplication to be factored out: a `KMessageBox` and an
 //! `AdwAlertDialog` differ in what can be said about them, and a common type
 //! would be the generic "concrete UI" layer this project exists to avoid.
@@ -67,6 +69,7 @@
 mod because;
 mod digest;
 pub mod gnome;
+mod housing;
 pub mod kde;
 pub mod macos;
 mod resolution;
@@ -75,6 +78,7 @@ mod wording;
 
 pub use because::{Because, IdiomRuleId};
 pub use digest::{PlanDigest, PlanSealedArtifact};
+pub use housing::{DocumentPlacement, DocumentPlacementPlan, DocumentToPlace, HousedWindow, PlacedIn, place_document};
 pub use resolution::{IdiomDiagnostic, IdiomResolution};
 pub use wording::{
     PlanCasing, PlanLabel, PlanLabelText, PlanMessage, PlanMessageText, PlanMnemonicMarker, escape_mnemonic_markers, render_label,

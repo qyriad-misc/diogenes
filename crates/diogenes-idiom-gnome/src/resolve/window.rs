@@ -6,7 +6,7 @@ use diogenes_plan::gnome::{
     GnomeActionPlan, GnomeBannerPlan, GnomeCatalogAction, GnomeCatalogActionPlan, GnomeCollectionExtent, GnomeColumnPlan, GnomeColumnViewPlan,
     GnomeColumnWidth, GnomeCommand, GnomeEntryTransferPlan, GnomeHeaderBarPlan, GnomeHeaderControl, GnomeHeaderFace, GnomeHeaderItem, GnomeIconName,
     GnomeMenuItem, GnomeMenuPlan, GnomeMenuSection, GnomePartPlan, GnomePartRealisation, GnomePlanCondition, GnomeStatusPageButton, GnomeStatusPagePlan,
-    GnomeUnreadablePlan, GnomeWhenDisabled, GnomeWindowPlan, GnomeWindowShape, GnomeWindowTitle,
+    GnomeUnreadablePlan, GnomeWhenDisabled, GnomeWindowHousingPlan, GnomeWindowPlan, GnomeWindowShape, GnomeWindowTitle,
 };
 use diogenes_plan::{Because, PlanLabel};
 use diogenes_ui_hints::{ActionGroupAbout, CollectionShape, StandardActionRole};
@@ -48,8 +48,23 @@ impl<'a> GnomeResolver<'a> {
             header_bar: self.header_bar(scene, actions, has_jobs),
             primary_menu: Some(self.primary_menu(scene, actions, catalog)),
             parts: self.browser_parts(scene, actions, catalog).into(),
+            housing: self.housing(scene),
             because: rule.rule.because(),
         }
+    }
+
+    fn housing(&mut self, scene: &BrowserSceneDeclaration) -> Option<GnomeWindowHousingPlan> {
+        let subject = DeclaredRef::Scene(scene.id);
+        let Some(kind) = self.definition.documents.iter().find(|kind| kind.id == scene.document) else {
+            self.unanswered(subject, "the kind of document it shows is not declared: declare it");
+            return None;
+        };
+        let Some(row) = self.rules.housing.iter().find(|row| row.sharing == kind.window_sharing).cloned() else {
+            self.unanswered(subject, "the table of housings has no row for whether its documents may share a window: restore the row");
+            return None;
+        };
+        self.record(subject, &row.rule);
+        Some(GnomeWindowHousingPlan { housing: row.housing, because: row.rule.because() })
     }
 
     // ---- the header bar -------------------------------------------------------------
@@ -463,6 +478,7 @@ impl<'a> GnomeResolver<'a> {
             },
             primary_menu: None,
             parts: parts.into(),
+            housing: None,
             because: window.rule.because(),
         }
     }

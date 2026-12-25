@@ -1322,6 +1322,15 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                         },
                     ],
                 ),
+                housing: Some(diogenes_plan::kde::KdeWindowHousingPlan {
+                    housing: diogenes_plan::kde::KdeHousing::OneDocument,
+                    because: diogenes_plan::Because::Rule {
+                        rule: diogenes_plan::IdiomRuleId(
+                            "kde.window.one-document-for-now",
+                        ),
+                        cites: "docs/decisions/0021-windows-tabs-documents.md section 2",
+                    },
+                }),
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("kde.window.browser"),
                     cites: "docs/research/kde.md §1.1",
@@ -1354,6 +1363,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                         },
                     ],
                 ),
+                housing: None,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("kde.window.fact-sheet"),
                     cites: "https://invent.kde.org/utilities/ark/-/blob/master/kerfuffle/propertiesdialog.ui",

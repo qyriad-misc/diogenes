@@ -16,11 +16,11 @@ use diogenes_plan::windows::{
     WindowsCommandBarLabels, WindowsContextFlyoutPlan, WindowsCountWording,
     WindowsDispatchMethod, WindowsEmptyStartPlan, WindowsFileDialogMode,
     WindowsFileDialogPlan, WindowsFileTypes, WindowsFramePlan, WindowsGatheringPlan,
-    WindowsGatheringStep, WindowsGlyph, WindowsInitialFolder, WindowsJobPlan,
-    WindowsJobSurface, WindowsKeyChord, WindowsLabelPosition, WindowsPartPlan,
-    WindowsPartRealisation, WindowsPlacedAction, WindowsPlaceholderButton,
-    WindowsPlaceholderPlan, WindowsPlacement, WindowsPlan, WindowsScenePlan,
-    WindowsStatusBandPlan, WindowsVirtualKey,
+    WindowsGatheringStep, WindowsGlyph, WindowsHousing, WindowsInitialFolder,
+    WindowsJobPlan, WindowsJobSurface, WindowsKeyChord, WindowsLabelPosition,
+    WindowsPartPlan, WindowsPartRealisation, WindowsPlacedAction,
+    WindowsPlaceholderButton, WindowsPlaceholderPlan, WindowsPlacement, WindowsPlan,
+    WindowsScenePlan, WindowsStatusBandPlan, WindowsVirtualKey, WindowsWindowHousingPlan,
 };
 use diogenes_ui_model::{
     ActionId, CollectionId, ColumnId, DocumentKindId, MessageKey, ObservableId,
@@ -399,6 +399,13 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                         },
                     ],
                 ),
+                housing: Some(WindowsWindowHousingPlan {
+                    housing: WindowsHousing::OneDocument,
+                    because: Because::Rule {
+                        rule: IdiomRuleId("windows.window.one-document-for-now"),
+                        cites: "docs/decisions/0021-windows-tabs-documents.md Deferred 1: a limitation of ours and not Windows' way, until a spike shows a TabView in the frame of 0005",
+                    },
+                }),
                 because: Because::Rule {
                     rule: IdiomRuleId("windows.frame.browser"),
                     cites: "https://learn.microsoft.com/windows/win32/uxguide/win-window-mgt",
@@ -421,7 +428,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                     &[
                         WindowsGatheringStep::FileDialog(WindowsFileDialogPlan {
                             param: ParamId("archive"),
-                            mode: WindowsFileDialogMode::Open,
+                            mode: WindowsFileDialogMode::OpenMultiple,
                             offers: WindowsFileTypes::Documents {
                                 kinds: Cow::Borrowed(&[DocumentKindId("archive")]),
                                 label: PlanLabel {
