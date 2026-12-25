@@ -230,6 +230,14 @@ day.
     `48-guessfamily.conf` ("invalid attribute 'xsi:nil'", "invalid constant used"). It has the
     rules of its own version now.
 
+    **A session's runtime directory has to be short.** A Unix socket's path may have 107 bytes
+    (`unix(7)`, `sun_path`), and `<TMPDIR>/diogenes-verify-…/runtime/` with KIO's own
+    `diogenesXXXXXX.N.kioworker.socket` after it was longer on the hosted runner, whose TMPDIR
+    is `/home/runner/work/_temp`. KDE's file dialog then came up empty, and the only sign was
+    `kf.kio.core: ConnectionServer::listenForRemote failed` in what the app printed (run
+    51840877066). `headless-run` now makes the directory under `/tmp`. *Run:* `verify kde` with a
+    TMPDIR of 40 bytes: no session at all before, 29 pass after.
+
 ## The bare suite on the other two systems
 
 23. **It passes on hosted Windows and macOS runners**, `cargo test`, clippy over the workspace,

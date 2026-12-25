@@ -44,8 +44,7 @@ impl SessionRequest<'_> {
 #[derive(Debug)]
 pub struct AppSession {
     wrapper: Child,
-    /// The session's own state. Not under `target/`: a Unix socket's path may have 107
-    /// bytes, and a checkout of any depth leaves too few.
+    /// The session's own state, for as long as it lasts.
     directory: PathBuf,
     captures: PathBuf,
 }
@@ -185,10 +184,14 @@ impl AppSession {
         Some(ended)
     }
 
-    /// What the app and its toolkit have printed: the log without the wrapper's own lines.
+    /// What the app and its toolkit have printed: the log without the wrapper's own lines, and
+    /// without what its shell says of a process that a signal ended. How the *app* ended is
+    /// known from its status; the nested KWin aborts now and then when sway is gone before it.
     pub fn printed_by_the_app(&self) -> Result<Vec<String>, String> {
         let log = self.read_capture(SESSION_LOG)?;
-        Ok(log.lines().filter(|line| !line.trim().is_empty() && !line.starts_with("headless-run: ")).map(str::to_owned).collect())
+        let of_the_shell = format!("{}: line ", headless_run().display());
+        let is_the_app_s = |line: &&str| !line.trim().is_empty() && !line.starts_with("headless-run: ") && !line.starts_with(&of_the_shell);
+        Ok(log.lines().filter(is_the_app_s).map(str::to_owned).collect())
     }
 
     /// A capture's file.

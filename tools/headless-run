@@ -109,6 +109,7 @@ dark=false
 use_kwin=true
 session_dir=
 session_dir_is_temporary=false
+runtime_dir=
 keep_running=false
 screenshot=
 capture=window
@@ -427,6 +428,10 @@ cleanup() {
 	fi
 
 	rm -f -- "$session_dir/wrapper.pid" "$session_dir/env.sh"
+	if [[ -n "$runtime_dir" ]]; then
+		rm -f -- "$session_dir/runtime"
+		rm -rf -- "$runtime_dir"
+	fi
 	if [[ "$session_dir_is_temporary" == true ]]; then
 		if [[ "$session_failed" == true ]]; then
 			note "session logs kept in $logs because of the failure"
@@ -442,15 +447,19 @@ trap 'exit 143' TERM
 
 # ---- Directories private to the session ----------------------------------
 
-export XDG_RUNTIME_DIR="$session_dir/runtime"
+# A Unix socket's path may have 107 bytes, and what a toolkit puts in the runtime
+# directory has a name of its own of 30 and more: so it is as short as a real one
+# (/run/user/1000), wherever the session's directory is. KIO's sockets did not fit on a
+# hosted runner, where TMPDIR is under /home/runner/work, and KDE's file dialog was empty.
+runtime_dir="$(mktemp -d /tmp/dgr.XXXXXX)"
+export XDG_RUNTIME_DIR="$runtime_dir"
 export XDG_CONFIG_HOME="$session_dir/config"
 export XDG_CACHE_HOME="$session_dir/cache"
 export XDG_DATA_HOME="$session_dir/data"
 export XDG_STATE_HOME="$session_dir/state"
-# The runtime directory holds sockets, which a reused --session-dir would
-# otherwise inherit dead from its previous run.
-rm -rf -- "$session_dir/runtime"
-mkdir -p "$XDG_RUNTIME_DIR" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME" "$XDG_DATA_HOME" "$XDG_STATE_HOME"
+# For whoever looks for it with the rest.
+ln -sfn -- "$runtime_dir" "$session_dir/runtime"
+mkdir -p "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME" "$XDG_DATA_HOME" "$XDG_STATE_HOME"
 chmod 700 "$XDG_RUNTIME_DIR"
 
 # ---- Environment common to both desktops ---------------------------------
