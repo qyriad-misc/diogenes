@@ -6,11 +6,9 @@
 //! (0008 §2). Both hosts call `run_job`, so both know the same candidates
 //! (0012 C3).
 //!
-//! These are the signatures only (roadmap package M0.3c). Whatever has no body
-//! yet panics, naming the package that owns it: M1.I for [`InProcessJobHost`]
-//! and [`JobHandle`], M2.A for [`WorkerProcessJobHost`] and the journal. M2.A
-//! also adds `JobHostConfig`, 0008's place for the limits and policies a caller
-//! can change, in `src/config.rs` (0016 item 6; `docs/roadmap.md`).
+//! [`WorkerProcessJobHost`] and the journal have no body yet: roadmap package
+//! M2.A, which also adds `JobHostConfig`, 0008's place for the limits and policies
+//! a caller can change, in `src/config.rs` (0016 item 6; `docs/roadmap.md`).
 
 mod handle;
 mod in_process;

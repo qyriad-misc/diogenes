@@ -523,6 +523,7 @@ dependencies = [
 name = "diogenes-job-host"
 version = "0.0.0"
 dependencies = [
+ "diogenes-archive-model",
  "diogenes-job-engine",
  "diogenes-job-model",
  "diogenes-job-proto",

@@ -1,0 +1,218 @@
+//! Jobs in this process: that nothing a job does holds up whoever started it,
+//! and that both hosts will tell the same story.
+
+#[allow(dead_code, unused_imports, reason = "shared with diogenes-job-engine's tests")]
+#[path = "../../diogenes-job-engine/tests/shared/mod.rs"]
+mod shared;
+
+use std::path::Path;
+use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+use diogenes_job_host::{InProcessJobHost, JobHost};
+use diogenes_job_model::{JobIsolation, JobIsolationReason, JobProgressSnapshot, JobState, JobSyscall, JobTotal};
+use diogenes_job_proto::{JobDiagnostic, JobEnd, JobEvent, JobObserver, JobOutcome, JobSpec, JobWorkerExit};
+
+use shared::{TemporaryFile, backend, chain, check_transcript, corpus, list_spec, wire};
+
+/// What an observer hears, in order, and on which thread.
+#[derive(Debug)]
+#[expect(clippy::large_enum_variant, reason = "a test makes a few dozen")]
+enum Heard {
+    Progress(JobProgressSnapshot),
+    Event(JobEvent),
+    Ended(JobEnd),
+}
+
+#[derive(Debug)]
+struct ForwardingObserver(Mutex<Sender<(String, Heard)>>);
+
+impl ForwardingObserver {
+    fn new() -> (Arc<Self>, Receiver<(String, Heard)>) {
+        let (sender, receiver) = channel();
+        (Arc::new(Self(Mutex::new(sender))), receiver)
+    }
+
+    fn forward(&self, heard: Heard) {
+        let thread = std::thread::current().name().unwrap().to_owned();
+        let _ = self.0.lock().unwrap().send((thread, heard));
+    }
+}
+
+impl JobObserver for ForwardingObserver {
+    fn progress(&self, snap: &JobProgressSnapshot) {
+        self.forward(Heard::Progress(snap.clone()));
+    }
+
+    fn event(&self, event: &JobEvent) {
+        self.forward(Heard::Event(event.clone()));
+    }
+
+    fn ended(&self, end: &JobEnd) {
+        self.forward(Heard::Ended(end.clone()));
+    }
+}
+
+fn zip_spec(archive: &Path) -> JobSpec {
+    list_spec(archive, chain([backend("rust-zip")], vec![]))
+}
+
+fn events(heard: Receiver<(String, Heard)>) -> Vec<JobEvent> {
+    heard.into_iter().filter_map(|(_, heard)| if let Heard::Event(event) = heard { Some(event) } else { None }).collect()
+}
+
+/// The transcript is the engine's own (`diogenes-job-engine/tests/list.rs`), and
+/// is what roadmap package M2.A holds the worker's host to.
+#[test]
+fn a_real_zip_is_listed_as_the_transcript_says_and_the_end_comes_last_and_once() {
+    let archive = corpus().join("zip/dup.zip");
+    let (observer, heard) = ForwardingObserver::new();
+    let handle = InProcessJobHost::new().start(zip_spec(&archive), observer.clone());
+    let end = handle.wait();
+    drop(observer);
+
+    let heard: Vec<(String, Heard)> = heard.try_iter().collect();
+    assert!(heard.iter().all(|(thread, _)| thread == "job-00000000000000000123456789abcdef/control"), "never on the caller's thread");
+    let is_end = |heard: &(String, Heard)| matches!(heard.1, Heard::Ended(_));
+    assert_eq!(heard.iter().position(is_end), Some(heard.len() - 1));
+
+    let mut told = Vec::new();
+    let mut last_progress = None;
+    for (_, heard) in heard {
+        match heard {
+            Heard::Event(event) => told.push(event),
+            Heard::Progress(snapshot) => last_progress = Some(snapshot),
+            Heard::Ended(told) => assert_eq!(told, end),
+        }
+    }
+    assert_eq!(told[0], JobEvent::Hosted { isolation: JobIsolation::InProcess, reason: JobIsolationReason::DefaultPolicy });
+    assert_eq!(told.last(), Some(&JobEvent::Finished(if let JobEnd::Reported(outcome) = &end { outcome.clone() } else { panic!("{end:?}") })));
+    assert_eq!(handle.progress(), last_progress.unwrap());
+    assert_eq!(handle.progress().entries.total, JobTotal::Known(2));
+    assert_eq!(handle.wait(), end, "as often as it is asked");
+    // The job is over; these reach nobody.
+    handle.cancel();
+    handle.resume();
+    check_transcript("list-zip.txt", &wire(&archive), &told);
+}
+
+#[test]
+fn a_caller_who_wanted_a_process_is_told_that_it_did_not_get_one() {
+    let start = |isolation| {
+        let (observer, heard) = ForwardingObserver::new();
+        InProcessJobHost::new().start(JobSpec { isolation, ..zip_spec(&corpus().join("zip/dup.zip")) }, observer).wait();
+        events(heard)
+    };
+
+    let hosted = |reason| JobEvent::Hosted { isolation: JobIsolation::InProcess, reason };
+    assert_eq!(start(Some(JobIsolation::InProcess))[0], hosted(JobIsolationReason::CallerOverride));
+    let events = start(Some(JobIsolation::WorkerProcess));
+    assert_eq!(events[0], hosted(JobIsolationReason::DefaultPolicy));
+    assert!(matches!(&events[1], JobEvent::Diagnostic(JobDiagnostic::GuaranteeDegraded { because }) if because.contains("process of its own")));
+}
+
+/// Whatever the engine does, or does not.
+#[test]
+fn an_engine_that_is_stuck_holds_up_nobody() {
+    let (let_go, stuck) = channel::<()>();
+    let stuck = Mutex::new(stuck);
+    let host = InProcessJobHost::running(move |_, _| {
+        let _ = stuck.lock().unwrap().recv();
+        JobOutcome::Cancelled { committed: Default::default(), abandoned: vec![], debris: vec![] }
+    });
+
+    let (observer, heard) = ForwardingObserver::new();
+    let before = Instant::now();
+    let handle = host.start(zip_spec(Path::new("nowhere")), observer);
+    handle.pause();
+    handle.cancel();
+    assert_eq!(handle.progress().entries.total, JobTotal::Unknown);
+    assert!(before.elapsed() < Duration::from_millis(500), "{:?}", before.elapsed());
+
+    drop(let_go);
+    assert!(matches!(handle.wait(), JobEnd::Reported(JobOutcome::Cancelled { .. })));
+    assert_eq!(heard.iter().count(), 2, "that it is hosted, and its end");
+}
+
+/// A disk that does not answer, with a real system call that never returns:
+/// opening a FIFO that nobody writes to. The observer goes on hearing, the cancel
+/// is acknowledged, and the job ends although its thread does not.
+#[cfg(unix)]
+#[test]
+fn an_open_that_never_returns_is_abandoned_where_it_is() {
+    let fifo = TemporaryFile::named("fifo.zip");
+    assert!(std::process::Command::new("mkfifo").arg(&fifo.0).status().unwrap().success());
+    let mut spec = zip_spec(&fifo.0);
+    spec.tuning.stall_after = Duration::from_millis(50);
+
+    let (observer, heard) = ForwardingObserver::new();
+    let handle = InProcessJobHost::new().start(spec, observer);
+    let is_stalled = |(_, heard): &(String, Heard)| matches!(heard, Heard::Event(JobEvent::StateChanged(JobState::Stalled { .. })));
+    assert!(heard.iter().any(|heard| is_stalled(&heard)));
+
+    let before = Instant::now();
+    handle.cancel();
+    let (_, acknowledged) = heard.recv_timeout(Duration::from_secs(2)).unwrap();
+    assert!(matches!(acknowledged, Heard::Event(JobEvent::StateChanged(JobState::Cancelling))), "{acknowledged:?}");
+    let acknowledged_after = before.elapsed();
+
+    let JobEnd::Reported(JobOutcome::Cancelled { abandoned, .. }) = handle.wait() else { panic!() };
+    println!("cancel acknowledged after {acknowledged_after:?}, ended after {:?}", before.elapsed());
+    let site = &abandoned[0].site;
+    assert_eq!((site.call, &site.path), (JobSyscall::Open, &wire(&fifo.0)));
+
+    // Let the thread go: a writer that comes and leaves.
+    drop(std::fs::OpenOptions::new().write(true).open(&fifo.0).unwrap());
+}
+
+/// 0014 item 2: named. That a backend's panic comes out of the engine like this is
+/// `diogenes-job-engine/tests/list.rs`'s to show, where there are fake backends.
+#[test]
+fn a_backend_that_panics_ends_its_job_and_not_the_app() {
+    let host = InProcessJobHost::running(|_, link| {
+        for candidate in ["innocent", "faulty"].map(backend) {
+            link.emit(JobEvent::Diagnostic(JobDiagnostic::BackendAttempting { candidate }));
+        }
+        panic!("index out of bounds: the len is 3 but the index is {}", 7)
+    });
+    let (observer, heard) = ForwardingObserver::new();
+    let end = host.start(zip_spec(Path::new("nowhere")), observer).wait();
+
+    let JobEnd::WorkerDied { exit, candidate, last_entry, stderr_tail } = &end else { panic!("{end:?}") };
+    assert_eq!((exit, candidate, last_entry), (&JobWorkerExit::Code(101), &Some(backend("faulty")), &None));
+    assert!(stderr_tail.contains("index is 7"), "{stderr_tail}");
+    assert!(end.failure().unwrap().what.contains("faulty"));
+    assert_eq!(heard.try_iter().filter(|(_, heard)| matches!(heard, Heard::Ended(_))).count(), 1);
+}
+
+/// An observer that breaks its own contract.
+#[derive(Debug)]
+struct PanickingObserver;
+
+impl JobObserver for PanickingObserver {
+    fn progress(&self, _: &JobProgressSnapshot) {}
+
+    fn event(&self, event: &JobEvent) {
+        assert!(!matches!(event, JobEvent::Planned { .. }), "the observer has a bug");
+    }
+
+    fn ended(&self, _: &JobEnd) {
+        panic!("and another");
+    }
+}
+
+#[test]
+fn a_panic_in_the_observer_is_no_candidates_fault_and_nobody_waits_for_ever() {
+    let end = InProcessJobHost::new().start(zip_spec(&corpus().join("zip/dup.zip")), Arc::new(PanickingObserver)).wait();
+    assert!(matches!(&end, JobEnd::WorkerDied { candidate: None, .. }), "{end:?}");
+}
+
+/// Dropping a handle is not a way to stop a job.
+#[test]
+fn a_job_goes_on_without_its_handle() {
+    let (observer, heard) = ForwardingObserver::new();
+    drop(InProcessJobHost::new().start(zip_spec(&corpus().join("zip/dup.zip")), observer));
+    let end = heard.iter().find_map(|(_, heard)| if let Heard::Ended(end) = heard { Some(end) } else { None });
+    assert!(matches!(end, Some(JobEnd::Reported(JobOutcome::Completed { .. }))));
+}
