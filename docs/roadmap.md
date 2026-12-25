@@ -1,7 +1,7 @@
 # Roadmap
 
 As of 2026-12-25. Read `VISION.md`, `CLAUDE.md` and `ARCHITECTURE.md` first.
-This file orders the building of what decisions 0001–0009 and 0011–0013
+This file orders the building of what decisions 0001–0009 and 0011–0015
 decided, for many agents working at once. It is a plan, not a ruling: where it had to choose
 something the rulings do not settle, that is listed in
 [Provisional choices](#provisional-choices-this-plan-makes) and nowhere hidden.
@@ -63,10 +63,10 @@ Three steps, in order. Within a step the packages are concurrent.
 | Package | Owns | Implements | Needs | Done when | Size |
 |---|---|---|---|---|---|
 | **M0.1 Workspace** | root `Cargo.toml`, `.cargo/config.toml`, every crate's `Cargo.toml` and empty `lib.rs`/`main.rs`, `clippy.toml`, `xtask/` (dispatch, stubs, `layout`), `.github/workflows/ci.yml` | 0009 D4 (layout, metadata, wrong-OS behaviour, default-members), D8 (command names); 0001 D7; 0003 D2.6 and 0001 D1.4 (deny-lists); 0012 "The crates" (edges, E1–E5); 0011 D8.5 | nothing | every crate of `ARCHITECTURE.md`'s table exists with `layer` and `platform` metadata; the run-and-look above; `layout --check` has a test per rule it enforces. The skeleton landed before 0012; what 0011 and 0012 add to it: `diogenes-job-model` and `diogenes-archive-candidates`; 0012's edges (the backends move from `diogenes-job` to the candidates crate); E1–E5 with a test each; `apps/archiver/core/clippy.toml`, compared with the store's. What 0013 adds: `archiver-core` in `default-members`, and in the check's rule for them; the check's rows for engine crates admit the data crates they name | M |
-| **M0.2a Vocabulary** | `crates/diogenes-ui-hints`, `crates/diogenes-ui-model` | 0002 D1–D9, D10.5; 0001 D1–D2 as amended (0001 A1–A4, A9) | M0.1 | a toy definition (not the archiver) is a `static` under test; a duplicate id fails const evaluation and a missing `declaration()` arm fails with E0004, both as compile-fail tests; `problems()` reports each well-formedness rule | L |
+| **M0.2a Vocabulary** | `crates/diogenes-ui-hints`, `crates/diogenes-ui-model` | 0002 D1–D9, D10.5; 0001 D1–D2 as amended (0001 A1–A4, A9); 0015 | M0.1 | a toy definition (not the archiver) is a `static` under test; a duplicate id fails const evaluation and a missing `declaration()` arm fails with E0004, both as compile-fail tests; `problems()` reports each well-formedness rule | L |
 | **M0.2b Archive and job data** | `crates/diogenes-job-model`, `crates/diogenes-archive-model`, `crates/diogenes-job-proto` | 0012 "The crates", C1, C4, C5.2, C8 (`JobControl`); 0007 D2, D4, D5, D6 (types and function signatures); 0008 §3 as amended (0008 A2, A4, A7); 0014 | M0.1 | every type round-trips through `postcard` and JSON in a test; no `Instant`, closure or `Arc` in any of the three crates; job-model has no workspace dependency; nothing is re-exported; `JobEnd::failure` has a test per kind of end; `JobEnd` is `PartialEq` and `JobCommitReport` answers `entries_left_out` (0013 C11) | L |
-| **M0.3a Plan and idiom seams** | `crates/diogenes-plan`, the public signatures of `crates/diogenes-idiom-*` | 0001 D3.1–D3.2, D4.2, D5.2 as amended; 0005 D5; 0004 "Consequences", 0001; 0002 D8.2 | M0.2a | a hand-written `static GNOME_PLAN` and `static KDE_PLAN` for the toy definition compile; the same values built `Owned`, written by `databake` + `prettyplease` and included back, compare equal (0001 Deferred 4, settled or reported here); a note in `docs/research/` records the plan nouns chosen for M1 and why | L |
-| **M0.3b Store contract** | `crates/diogenes-store` | 0011 D1–D6, D7.1–D7.3, D8.2, D9; 0012 C7, C8, E4, E5; 0003 D1–D8 as amended; 0002 D7; 0006 D1.2–D1.3; 0013; 0014 items 5–6 (the seal; `backend_rule_platform`, in a module `backend`); G3, G4 | M0.2a, M0.2b | the loop of 0003 D4 works: a test with a fake waker, a recording executor and `RecordingApplication` drives `dispatch` and `run_turn`, including wake coalescing and a re-entrant `dispatch`; `update` accepts `&mut AppState<RecordingApplication>`; the three control rules of 0012 C8, 0013's disposition table and its cap on prompt routes each have a test; a `testing` module builds synthetic snapshots and transitions of any size for realiser packages | L |
+| **M0.3a Plan and idiom seams** | `crates/diogenes-plan`, the public signatures of `crates/diogenes-idiom-*` | 0001 D3.1–D3.2, D4.2, D5.2 as amended; 0005 D5; 0004 "Consequences", 0001; 0002 D8.2; 0015 D2, D5 | M0.2a | a hand-written `static GNOME_PLAN` and `static KDE_PLAN` for the toy definition compile; the same values built `Owned`, written by `databake` + `prettyplease` and included back, compare equal (0001 Deferred 4, settled or reported here); a note in `docs/research/` records the plan nouns chosen for M1 and why | L |
+| **M0.3b Store contract** | `crates/diogenes-store` | 0011 D1–D6, D7.1–D7.3, D8.2, D9; 0012 C7, C8, E4, E5; 0003 D1–D8 as amended; 0002 D7; 0006 D1.2–D1.3; 0013; 0014 items 5–6 (the seal; `backend_rule_platform`, in a module `backend`); 0015 D4 (`CellValue`); G3, G4 | M0.2a, M0.2b | the loop of 0003 D4 works: a test with a fake waker, a recording executor and `RecordingApplication` drives `dispatch` and `run_turn`, including wake coalescing and a re-entrant `dispatch`; `update` accepts `&mut AppState<RecordingApplication>`; the three control rules of 0012 C8, 0013's disposition table and its cap on prompt routes each have a test; a `testing` module builds synthetic snapshots and transitions of any size for realiser packages | L |
 | **M0.3c Archive traits and job signatures** | `crates/diogenes-archive`, `crates/diogenes-archive-candidates`, the public signatures of `crates/diogenes-job-engine` and `crates/diogenes-job-host` | 0007 D3; 0008 §3 (engine and host listings), §4 (`JobExecutionPlan`); 0012 C2, C3; 0014 item 1 (what `presence` and `self_test` return) | M0.2b | a fake backend in tests implements every trait (they are object-safe and `Send` as written) and is reached through `run_job_among`; `run_job(spec, link)` and `JobHost::start` exist with their ruled signatures; `ArchiveCandidateSet::new` refuses duplicates and mismatched ids; `linked_archive_candidates()` has a row for every candidate 0007 D1 names for the platform, each `NotInThisBuild` until its backend lands | M |
 
 **The seam types, by crate.** "As written" means the ruling's listing is
@@ -77,13 +77,13 @@ smallest shape its description allows and a comment saying no ruling fixes it.
 |---|---|---|
 | `diogenes-ui-hints` | `StandardActionRole`, `ActionGroupAbout`, `ActionProminence`, `OperationConsequence`, `OperationReversal`, `QuestionChoiceRole`, `DetailSubject`, `CollectionShape`, `ColumnStanding`, `SemanticIcon`, `ShortcutIntent` | 0002 D9 |
 | `diogenes-ui-model` | `Platform`, `PlatformSet` | 0001 D1.3 |
-| | the wire-id newtypes (`ActionId` … `PhraseKey`, plus `SettingId`, `ObservableId`); `closed_keys!`; `Observable<T>`, `Setting<T>` | 0001 D2; 0002 D1; G2 |
-| | `AppDefinition` and every `…Declaration`; `ActionNaming`, `ActionEffect`, `ParamBinding`, `ActionRelevance`; `SceneDeclaration` and the six part types plus `HandWrittenPart`; `QuestionDeclaration`; `SettingsDeclaration`; `PhraseDeclaration` | 0002 D1–D8 |
-| | `assert_well_formed`, `problems()`, `DefinitionProblem` | 0001 D1.1; 0002 D10.5 |
-| | `DeclaredRef`; `DocumentCommitPolicy`; `CellValueType` | 0001 A9 (G5); 0006 D1.2 (G4); 0002 D1 |
+| | the wire-id newtypes (`ActionId` … `PhraseKey`, plus `SettingId`, `ObservableId`, `MessageKey`); `closed_keys!`; `Observable<T>`, `Setting<T>` | 0001 D2; 0002 D1; G2; 0015 D2 |
+| | `AppDefinition` and every `…Declaration`; `ActionNaming`, `ActionEffect`, `ParamBinding`, `ActionRelevance`; `SceneDeclaration` and the six part types plus `HandWrittenPart`; `QuestionDeclaration`; `SettingsDeclaration`; `PhraseDeclaration`, `MessageDeclaration` | 0002 D1–D8; 0015 D2–D3 |
+| | `assert_well_formed`, `problems()`, `DefinitionProblem` | 0001 D1.1; 0002 D10.5; 0015 D5 |
+| | `DeclaredRef`; `DocumentCommitPolicy`; `CellValueType` | 0001 A9 (G5); 0006 D1.2 (G4); 0002 D1; 0015 D4 |
 | `diogenes-plan` | `IdiomRuleId`, `Because`, `IdiomDiagnostic`, `IdiomResolution`, `PlanDigest` | 0001 D3.1–D3.3, D5.2 |
 | | `GnomePlan`, `KdePlan` with the nouns M1 needs; `MacosPlan`, `WindowsPlan` with a complete menu bar and 0005 D5's `WindowsPlacement`, `WindowsPlacedAction`, `WindowsAccelerator`, `WindowsFramePlan`; a `<P>PlanCondition` each | 0001 D3.2, D4.2; 0005 D5; 0004 "Consequences" |
-| | the plan label type and `render_label` | 0002 D8.2 (G5) |
+| | the plan label type and `render_label`; its counterpart for messages, which says whether the final full stop is shown | 0002 D8.2 (G5); 0015 D2 |
 | `diogenes-idiom-<p>` | `resolve_<p>`, `<P>IdiomRules` with `STANDARD`, `<P>Override`, `<P>OverrideChange`, emitter signatures | 0001 D3.1, D5.2, D6.1 |
 | `diogenes-store` | `StoreInput`, `Intent` (twelve variants: 0003's six, 0002's two, 0006's three, and `JobControlRequested`), `Message` (with `DocumentFile`), `Effect`, `EffectExecutor`, `StoreTuning` | 0003 D1, D3; 0003 A1–A2; 0012 C7, C8 |
 | | `UiThreadWaker`, `StoreInbox`, `StoreHandle`, `ChangeSink`, `StoreTurn`, `ChangeSet` | 0003 D4 |
@@ -444,7 +444,9 @@ Where the rulings leave a gap that would block M0 or M1.
 | The M1 collection | declared `Flat`; it becomes `Hierarchical` with a `LocationPart` in M3.C (0002 D5.3) | M1.A |
 | `CollectionPart::activation` is not optional | the activation action is declared and disabled until M5 | M1.A |
 | Dialogs cannot be operated headlessly | M1 verifies that the file dialog appears, and opens the fixture through the program's argument (`Intent::OpenRequested`) | M1.Q |
-| How settings values move between platform storage and the store | undecided; needs a short ruling before M3.B | M3 |
+| How settings values move between platform storage and the store, and how a script's write to a settable property arrives (0015 D3.5) | undecided; needs a short ruling before M3.B | M3 |
+| How a person is told that something happened (0015 Deferred 1) | undecided; no question or notice is declared in its place. Candidate for a motion | the operation `test`, which no package here has yet |
+| Absent and dependent parameters (0015 Deferred 2) | `Computed`, with the absence written down in the app. Candidate for a motion | M5.D |
 | The shape of the designed D-Bus interface; the command line's crate (G6) | undecided; needs rulings before M4.D–F | M4 |
 
 ## Risks to the plan

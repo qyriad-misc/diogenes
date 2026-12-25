@@ -228,8 +228,9 @@ All on 2026-12-25.
 - **The store (M0.3b).** `CellValue` has `Count(u64)`, `Ratio { part, whole }` and
   `Flag(bool)`. `PhraseArguments` serves messages as well as phrases. A fact or observable
   of any `CellValueType` has a value of the matching `CellValue`.
-- **0007.** Backend order, rules and name encoding are settings without a page, read and
-  set through properties of the application class.
+- **0007.** Backend order, rules and name encoding are settings, read and set through
+  properties of the application class. Order and enablement are `without_page` until 0002
+  Deferred 8 is settled.
 - **`xtask plan --explain`** accepts message keys, as it does ids of any family.
 
 ## Deferred / open

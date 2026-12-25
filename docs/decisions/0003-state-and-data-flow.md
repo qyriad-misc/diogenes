@@ -756,3 +756,11 @@ Appended after 0014 (gaps in the archive and job data) was decided. Numbering co
     none, and no job can address its entries (0014 item 5).
 28. **Item 14, backends.** The store has the one conversion from `Platform` to
     `BackendRulePlatform` (0014 item 6).
+
+### 2026-12-25: by 0015
+
+Appended after 0015 (gaps in the vocabulary) was decided. Numbering continues.
+
+29. **D5.5, `CellValue`** also has `Count(u64)`, `Ratio { part: u64, whole: u64 }` and
+    `Flag(bool)`. A ratio is carried as its two integers, compared by cross-multiplying, and
+    is `Absent` when `whole` is 0 (0015 D4).

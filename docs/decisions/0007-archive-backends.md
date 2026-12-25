@@ -765,3 +765,12 @@ Appended after 0014 (gaps in the archive and job data) was decided. Numbering co
     (0014 item 3).
 22. **"Consequences", 0008 (2): "`backend: BackendId` stays and names the chosen candidate".**
     It does not stay: `resolution.chosen` names it (0014 item 2).
+
+### 2026-12-25: by 0015
+
+Appended after 0015 (gaps in the vocabulary) was decided. Numbering continues.
+
+23. **"Consequences", backend settings as automation nouns.** They are settings,
+    reached through properties of the application's class, which scripts can also set. Those
+    no page can show yet (order and enablement) are declared in
+    `SettingsDeclaration::without_page` (0015 D3).

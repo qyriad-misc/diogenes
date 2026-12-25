@@ -1,6 +1,6 @@
 # Architecture
 
-Read `VISION.md` first. This file maps what decisions 0001–0009 and 0011–0014
+Read `VISION.md` first. This file maps what decisions 0001–0009 and 0011–0015
 in `docs/decisions/` decided, read together. It decides nothing. Statements cite
 their ruling as "(0003 D6.2)"; "(0001 A9)" is item 9 of that record's appended
 "Amendments". Where the rulings do not fit, or leave a hole, see
@@ -319,6 +319,9 @@ Terms the sections above already define are not repeated.
 - **Operation / action.** What can be done, with typed parameters and a
   consequence: the automation verb. One way of offering it to a person
   (0002 D2–D3).
+- **Phrase, message.** What something is *called*, in two casings, to which a
+  plan adds what its platform adds (0002 D8). What the user is *told*, in whole
+  sentences, from which a plan may only take the final full stop (0015 D2).
 - **Hint.** A value rules read and a realiser cannot name (0002 D9).
 - **Scene shape.** A closed, typed kind of window: `Browser`, `FactSheet`
   (0002 D5). **Part.** A role-typed slot in one; a **hand-written part**'s
@@ -402,6 +405,11 @@ changed in 0007's and 0008's listings: `BackendProbed` is a tenth `JobEvent`; `P
 nobody but in its resolution; `WorkerDied` blames a candidate or nobody; `Chain` carries
 `rules`, and the worker picks; `decode_entry_name` takes a name's units.
 
+Five gaps in the vocabulary, found while writing it, are settled by 0015: sentences are
+messages, not phrases; automation reads and sets settings; a setting may have no page;
+`CellValueType` has counts, ratios and flags; and a reference in a field must hold wherever
+the field is offered, while an entry in a list lapses.
+
 ## Unresolved conflicts
 
 No conflict between rulings is open. Nothing below is a ruling.
@@ -414,8 +422,10 @@ Gaps, with the provisional choice:
   `gtk4` and `libadwaita` crates, widgets built in Rust from `GnomePlan`.
 - **G2.** `SettingId` and `ObservableId` are used by 0002 but missing from
   its list of id families; both are added.
-- **G3.** Types named without a shape (`ActionContext`, `DocumentId`,
-  `PromptId`, `ParamValue`, those listed in 0002's amendments, and those 0011
+- **G3.** Settled for the vocabulary's own types: they have landed in
+  ui-model, each marked in its documentation. For
+  the rest: types named without a shape (`ActionContext`, `DocumentId`,
+  `PromptId`, `ParamValue`, `PhraseArguments`, and those 0011
   D5 and 0012 C5.2, C8 mark) get minimal shapes in the roadmap's M0, each
   marked. `ActionContext` must be able to carry locations a platform's shell
   hands over (0012 "For other areas").
@@ -457,20 +467,25 @@ The deferred items that most threaten the design, with what settles each.
    Deferred 1–2). Settled by building one.
 9. **The worker on real packaging**: the macOS sandbox hand-off and per-job
    spawn cost (0008 Deferred 1, 3). Settled on a Mac and by measurement.
-10. **No design exists** for translation (0002 Deferred 3), for the backends
+10. **The vocabulary cannot say that something happened** (a test that found an
+    archive intact), nor that a parameter is absent or depends on another
+    (0015 Deferred 1–2). Both are candidates for a litigated motion; the first
+    is wanted by whichever package declares `test` (no milestone does yet), the
+    second by M5.D.
+11. **No design exists** for translation (0002 Deferred 3), for the backends
     page (0002 Deferred 8), or for how a per-platform presentation choice
     such as hiding `__MACOSX/` (0007 D6) enters the store when a realiser may
     not decide it (0001 D4.4). Until ruled: English, no page, nothing hidden.
-11. **What "open this" should do from a file manager.** Ruled: `Browse` unless the
+12. **What "open this" should do from a file manager.** Ruled: `Browse` unless the
     request asked otherwise, with that one case adjustable (0013). Whether it is
     the right default on macOS and GNOME is settled by using it there.
-12. **How a refused operation tells a person; whether an effect only one app
+13. **How a refused operation tells a person; whether an effect only one app
     means needs its own channel** (0011 Deferred 1, 3). Settled by the first
     operations that need them.
-13. **Whether the job vocabulary was cut in the right place** (0012 Deferred 1,
+14. **Whether the job vocabulary was cut in the right place** (0012 Deferred 1,
     6). Settled by the gallery's job view, which may gain no archive edge.
-14. **What a job boundary frame cannot hold**: a scattered selection of some
+15. **What a job boundary frame cannot hold**: a scattered selection of some
     600 000 entries exceeds its 16 MiB (0014 Deferred 1). Settled by M2.A.
-15. **What KDE's `doKill` returns; whether a pid is enough to kill a child on
+16. **What KDE's `doKill` returns; whether a pid is enough to kill a child on
     Windows** (0012 Deferred 3–4). Settled by M2.M; by the first subprocess
     delegate.
