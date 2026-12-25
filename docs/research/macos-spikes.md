@@ -25,8 +25,9 @@ says gate further macOS work.
 | 2 | 51769946117 | 10 min 10 s | all three, reworked; S2 did not start because of a bug in its script |
 | 3 | 51771740562 | 7 min 38 s | panels, S2, S3 with a control app |
 | 4 | 51774069708 | 3 min 40 s | panels with a control, S2 again |
+| 5 | 51787312997 | 3 min 43 s | the Move To panel, one difference at a time |
 
-Artifacts are kept for 14 days. The log lines that matter are quoted below.
+Six dispatches, about 42 minutes of machine time. Artifacts are kept for 14 days. The log lines that matter are quoted below.
 
 ## S1: the document shell
 
@@ -130,7 +131,7 @@ Apple.
 
 `moveDocument:` on the shell shows "Cannot display the move panel. …
 (com.apple.ViewBridge error 14.)", log name `NSViewBridgeErrorServiceBootstrap`,
-in every run. What it is **not**:
+every time it was tried (runs 1–5). What it is **not**:
 
 - not the machine: TextEdit shows the panel there (run 2);
 - not the ad-hoc signature, and not autosaving in place: an Xcode-built,
@@ -138,7 +139,18 @@ in every run. What it is **not**:
 - not the empty writable types: the same with AppKit's default (runs 3, 4);
 - not panels in general: our Open panel appears (run 2).
 
-The cause is **not known**. The move underneath works: `moveToURL:` was called
+- none of these, each undone alone and then most of them together
+  (`scripts/s1-move-panel.sh`, run 5): sending the action from the command
+  pump instead of the menu, the toolbar, `isEntireFileLoaded`,
+  `autosavesInPlace`, `LSMinimumSystemVersion` and the binary's minimum
+  version 11 against 14, missing `CFBundleDevelopmentRegion` and
+  `CFBundleSupportedPlatforms`.
+
+AppKit's log shows it connecting to `com.apple.appkit.xpc.documentPopoverViewService`
+and giving up about 0.6 s later; the hint in the error is redacted. The cause is
+**not known**. What still differs from the control: our `NSDocumentController`
+subclass, the declared document types, the other `NSDocument` overrides, and
+the process being Rust. Next to try: remove the overrides in halves. The move underneath works: `moveToURL:` was called
 directly and by the title-bar rename. The Where pop-up in the title popover was
 not tried.
 

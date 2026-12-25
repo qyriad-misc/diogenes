@@ -735,7 +735,8 @@ the owner: `docs/research/macos-spikes.md`. Nothing above this heading was chang
   occurred: nothing appeared when a job replaced the file, recents and restoration need no
   private API, and no override was asked for I/O except by Command-S. Five selectors run off
   the main thread, all on the file-presenting queue. The plain-window fallback is not taken.
-  One failure is unexplained: AppKit cannot show its Move To panel for the shell.
+  One failure is unexplained after five runs: AppKit cannot show its Move To panel for
+  the shell, though it does for an ad-hoc signed Swift app.
 - **S2 passes; none of D5.4's fallbacks is needed.**
 - **S3 is half settled.** Shortcuts lists both actions from the in-process static library, so
   D6.2's venue stands. Running one was refused, because `linkd` rejects an app whose

@@ -12,9 +12,9 @@ ever picked up by the product workspace.
 
 | Spike | Question | Crate | Driver |
 |---|---|---|---|
-| S1 | Is an `NSDocument` subclass that is never dirty and never does I/O, declared in Rust with `objc2`, a usable file-identity shell? Open Recent without a nib, title bar and proxy icon, what AppKit does when a worker replaces the file by rename, a cancelled open, which thread each override runs on, close order, restoration, a cross-volume move. | `s1-document` | `scripts/s1.sh` |
+| S1 | Is an `NSDocument` subclass that is never dirty and never does I/O, declared in Rust with `objc2`, a usable file-identity shell? Open Recent without a nib, title bar and proxy icon, what AppKit does when a worker replaces the file by rename, a cancelled open, which thread each override runs on, close order, restoration, a cross-volume move. | `s1-document` | `scripts/s1.sh`, then `s1-panels.sh` and `s1-move-panel.sh` for what it left open |
 | S2 | Can Cocoa Scripting be driven from classes declared with `define_class!` plus an sdef? `name of front document`, a `whose` query over entries, custom verbs (one of which suspends until a job ends), errors; and what Automation consent does to `osascript` on a machine nobody is sitting at. | `s2-scripting` | `scripts/s2.sh` |
-| S3 | Is an App Intents action discoverable when it lives in a Swift static library, built outside Xcode's build system, linked into a Rust executable? Everything short of looking at Shortcuts by eye. | `s3-intents` (+ `s3-intents/swift/`) | `scripts/build-s3.sh`, `scripts/s3.sh` |
+| S3 | Is an App Intents action discoverable when it lives in a Swift static library, built outside Xcode's build system, linked into a Rust executable? Everything short of looking at Shortcuts by eye. | `s3-intents` (+ `s3-intents/swift/`), and `s3-control`, an ordinary Xcode app to compare with | `scripts/build-s3.sh`, `scripts/s3.sh` |
 
 `spike-support` is what the three apps share: a log that names the thread of
 every line, a table of which override ran on which thread, and a main-thread
@@ -31,7 +31,7 @@ permitted on the test machine is itself one of the questions.
 
 ```sh
 gh api -X POST repos/qyriad-misc/diogenes/actions/workflows/spike-macos.yml/dispatches \
-    -f ref=main -f 'inputs[spike]=all'        # or "s1", "s2 s3", …
+    -f ref=main -f 'inputs[spike]=all'        # or any of: s1 panels move s2 s3
 ```
 
 The run uploads one artifact, `spike-macos-evidence`: screenshots,
