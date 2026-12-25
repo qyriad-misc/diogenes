@@ -70,15 +70,18 @@ pub struct MacosEmptyStartPlan {
     pub because: Because,
 }
 
-/// What an app that has no document to show can show. **No ruling chooses**;
-/// roadmap package M1.D does, with a citation.
+/// What an app that has no document to show can show. 0018 leaves the choice to
+/// the rules, which cite what shows it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
 pub enum MacosEmptyStart {
-    /// The menu bar and no window. A `Placeholder` is then never seen, and its
-    /// part should be `NotRealisedHere`.
+    /// The menu bar and no window. A `Placeholder` for "nothing is open" is then
+    /// never seen, and its part should be `NotRealisedHere`.
     MenuBarOnly,
-    /// The panel with which this action asks for a file.
+    /// The panel with which this action asks for a file: the realiser invokes the
+    /// action, as if it had been chosen in the menu. Dismissing the panel leaves
+    /// the menu bar and no window, so here too a placeholder for "nothing is open"
+    /// is never seen.
     OpenPanel(ActionId),
     /// The window of this scene without a document, and so with the placeholder
     /// for that.
@@ -100,10 +103,27 @@ pub struct MacosActionPlan {
     pub symbol: Option<MacosSymbolName>,
     /// Its key equivalent.
     pub key_equivalent: Option<MacosKeyEquivalent>,
+    /// The `action` its menu item has.
+    pub selector: MacosActionSelector,
     /// What choosing it makes the toolkit do.
     pub effect: MacosActionEffect,
     /// Why it is named, drawn and bound like this.
     pub because: Because,
+}
+
+/// `NSMenuItem.action`. Whichever it is, the store is asked first (0017 item 4).
+///
+/// It matters because AppKit reads the menus: it adds Open Recent beside an item
+/// that sends `openDocument:` and beside no other
+/// (`docs/research/macos-spikes.md`, "Facts to build on").
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub enum MacosActionSelector {
+    /// The realiser's own, the same for every such action.
+    Dispatch,
+    /// `openDocument:`, which our `NSDocumentController` subclass overrides to
+    /// dispatch the action.
+    OpenDocument,
 }
 
 /// What the realiser does when the store passes an action back to it as
@@ -133,6 +153,10 @@ pub enum MacosActionEffect {
     OpenRecentMenu,
     /// Puts the cursor in the search field that realises this part.
     FocusSearchField(PartId),
+    /// `selectAll:` to the first responder, which a table answers for its rows.
+    SelectAll,
+    /// `showHelp:`, which opens the help book `Info.plist` names.
+    ShowHelp,
 }
 
 /// An SF Symbol, by name: `square.and.arrow.up`.
@@ -207,8 +231,22 @@ pub struct MacosMenuItemPlan {
     /// What it is. An item that cannot be chosen stays, disabled: menus on macOS
     /// always show the same items (`docs/research/macos.md` §1.3).
     pub item: MacosMenuItem,
+    /// Who puts it there.
+    pub made_by: MacosMenuItemMaker,
     /// Why it is in this menu, here.
     pub because: Because,
+}
+
+/// Who makes a menu item.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub enum MacosMenuItemMaker {
+    /// The realiser, from this node.
+    Realiser,
+    /// AppKit, unasked. The realiser makes nothing for it, or there are two. The
+    /// node says what a person will find there, and roughly where: AppKit chooses
+    /// the exact place.
+    AppKit,
 }
 
 /// What a menu holds.
@@ -242,6 +280,8 @@ pub struct MacosCatalogItemPlan {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
 pub enum MacosCatalogItem {
+    /// `orderFrontStandardAboutPanel:`, where the app declares no About.
+    AboutApplication,
     /// `NSApplication.servicesMenu`. AppKit fills it.
     Services,
     /// `hide:`.
@@ -250,9 +290,18 @@ pub enum MacosCatalogItem {
     HideOthers,
     /// `unhideAllApplications:`.
     ShowAll,
+    /// `terminate:`, where the app declares no Quit.
+    QuitApplication,
+    /// The documents opened lately, in a submenu that `NSDocumentController`
+    /// makes and fills. Always [`MacosMenuItemMaker::AppKit`]'s (0006 "Spike
+    /// results", 1).
+    OpenRecent,
+    /// `performClose:`, where the app declares no Close.
+    CloseWindow,
     /// `renameDocument:`: the document's *file* (0006 D2.3).
     RenameDocument,
-    /// `moveDocument:` (0006 D2.3).
+    /// `moveDocument:` (0006 D2.3). In no menu until somebody decides how a move
+    /// to another volume keeps off the main thread (0006 "Spike results", 8).
     MoveDocument,
     /// `undo:`: in a text field.
     Undo,
@@ -264,8 +313,14 @@ pub enum MacosCatalogItem {
     Copy,
     /// `paste:`.
     Paste,
+    /// `delete:`: in a text field, where the app declares no Delete.
+    Delete,
     /// `selectAll:`.
     SelectAll,
+    /// Start Dictation, which AppKit adds to the Edit menu.
+    StartDictation,
+    /// Emoji & Symbols, which AppKit adds to the Edit menu.
+    EmojiAndSymbols,
     /// `toggleToolbarShown:`.
     ToggleToolbar,
     /// `runToolbarCustomizationPalette:`.
@@ -465,7 +520,8 @@ pub struct MacosTablePlan {
     pub autosave_name: Cow<'static, str>,
     /// Its columns, in order.
     pub columns: Cow<'static, [MacosColumnPlan]>,
-    /// What `doubleAction`, or ⌘O and ⌘↓, invokes.
+    /// What `doubleAction` invokes, and ⌘↓. Not ⌘O as well, as in Finder: that
+    /// belongs to the app's Open… .
     pub activation: ActionId,
     /// The menu of a secondary click. An item that cannot be chosen is left out:
     /// a context menu, unlike the menu bar, holds what applies.

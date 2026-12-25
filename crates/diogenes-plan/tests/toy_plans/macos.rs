@@ -23,25 +23,42 @@
             effect: MacosActionEffect,
             because: Because,
         ) -> MacosActionPlan {
-            MacosActionPlan { action: action.id(), label, symbol: None, key_equivalent, effect, because }
+            MacosActionPlan {
+                action: action.id(),
+                label,
+                symbol: None,
+                key_equivalent,
+                selector: if matches!(action, HerbariumAction::Open) { MacosActionSelector::OpenDocument } else { MacosActionSelector::Dispatch },
+                effect,
+                because,
+            }
         }
     }
     helper! {
         fn chosen(action: HerbariumAction) -> MacosMenuItemPlan {
-            MacosMenuItemPlan { item: MacosMenuItem::Action(action.id()), because: rule("macos.menu.by-role-else-group", MENU_BAR) }
+            MacosMenuItemPlan {
+                item: MacosMenuItem::Action(action.id()),
+                made_by: if matches!(action, HerbariumAction::OpenRecent) { MacosMenuItemMaker::AppKit } else { MacosMenuItemMaker::Realiser },
+                because: rule("macos.menu.by-role-else-group", MENU_BAR),
+            }
         }
     }
     helper! {
         fn supplied(item: MacosCatalogItem, label: PlanLabel, key_equivalent: Option<MacosKeyEquivalent>) -> MacosMenuItemPlan {
             MacosMenuItemPlan {
                 item: MacosMenuItem::Catalog(MacosCatalogItemPlan { item, label, key_equivalent }),
+                made_by: MacosMenuItemMaker::Realiser,
                 because: rule("macos.menu.standard-items", MENU_BAR),
             }
         }
     }
     helper! {
         fn line() -> MacosMenuItemPlan {
-            MacosMenuItemPlan { item: MacosMenuItem::Separator, because: rule("macos.menu.standard-items", MENU_BAR) }
+            MacosMenuItemPlan {
+                item: MacosMenuItem::Separator,
+                made_by: MacosMenuItemMaker::Realiser,
+                because: rule("macos.menu.standard-items", MENU_BAR),
+            }
         }
     }
     helper! {
@@ -122,6 +139,7 @@
                 label: title("add-specimens").with_ellipsis(),
                 symbol: Some(MacosSymbolName(text!("plus"))),
                 key_equivalent: Some(MacosKeyEquivalent { key: 'a', shift: true, ..COMMAND }),
+                selector: MacosActionSelector::Dispatch,
                 effect: MacosActionEffect::StoreOnly,
                 because: rule("macos.action.named", MENU_BAR),
             },
@@ -130,6 +148,7 @@
                 label: title("export-to").with_ellipsis(),
                 symbol: Some(MacosSymbolName(text!("square.and.arrow.up"))),
                 key_equivalent: None,
+                selector: MacosActionSelector::Dispatch,
                 effect: MacosActionEffect::StoreOnly,
                 because: rule("macos.action.named", MENU_BAR),
             },
@@ -260,6 +279,7 @@
                                 ],
                                 because: rule("macos.menu.app-specific-by-noun", MENU_BAR),
                             }),
+                            made_by: MacosMenuItemMaker::Realiser,
                             because: rule("macos.menu.app-specific-by-noun", MENU_BAR),
                         },
                     ],

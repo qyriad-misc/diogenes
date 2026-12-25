@@ -19,6 +19,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                     option: false,
                     control: false,
                 }),
+                selector: diogenes_plan::macos::MacosActionSelector::OpenDocument,
                 effect: diogenes_plan::macos::MacosActionEffect::StoreOnly,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("macos.action.standard"),
@@ -36,6 +37,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                 },
                 symbol: None,
                 key_equivalent: None,
+                selector: diogenes_plan::macos::MacosActionSelector::Dispatch,
                 effect: diogenes_plan::macos::MacosActionEffect::OpenRecentMenu,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("macos.action.standard"),
@@ -59,6 +61,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                     option: false,
                     control: false,
                 }),
+                selector: diogenes_plan::macos::MacosActionSelector::Dispatch,
                 effect: diogenes_plan::macos::MacosActionEffect::PerformClose,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("macos.action.standard"),
@@ -82,6 +85,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                     option: false,
                     control: false,
                 }),
+                selector: diogenes_plan::macos::MacosActionSelector::Dispatch,
                 effect: diogenes_plan::macos::MacosActionEffect::Terminate,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("macos.action.standard"),
@@ -99,6 +103,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                 },
                 symbol: None,
                 key_equivalent: None,
+                selector: diogenes_plan::macos::MacosActionSelector::Dispatch,
                 effect: diogenes_plan::macos::MacosActionEffect::OrderFrontAboutPanel,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("macos.action.standard"),
@@ -122,6 +127,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                     option: false,
                     control: false,
                 }),
+                selector: diogenes_plan::macos::MacosActionSelector::Dispatch,
                 effect: diogenes_plan::macos::MacosActionEffect::ShowSettingsWindow,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("macos.action.standard"),
@@ -150,6 +156,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                     option: false,
                     control: false,
                 }),
+                selector: diogenes_plan::macos::MacosActionSelector::Dispatch,
                 effect: diogenes_plan::macos::MacosActionEffect::StoreOnly,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("macos.action.named"),
@@ -172,6 +179,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                     ),
                 ),
                 key_equivalent: None,
+                selector: diogenes_plan::macos::MacosActionSelector::Dispatch,
                 effect: diogenes_plan::macos::MacosActionEffect::StoreOnly,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("macos.action.named"),
@@ -190,6 +198,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                 },
                 symbol: None,
                 key_equivalent: None,
+                selector: diogenes_plan::macos::MacosActionSelector::Dispatch,
                 effect: diogenes_plan::macos::MacosActionEffect::StoreOnly,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("macos.action.named"),
@@ -208,6 +217,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                 },
                 symbol: None,
                 key_equivalent: None,
+                selector: diogenes_plan::macos::MacosActionSelector::Dispatch,
                 effect: diogenes_plan::macos::MacosActionEffect::StoreOnly,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("macos.action.named"),
@@ -231,6 +241,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                     option: false,
                     control: false,
                 }),
+                selector: diogenes_plan::macos::MacosActionSelector::Dispatch,
                 effect: diogenes_plan::macos::MacosActionEffect::StoreOnly,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("macos.action.standard"),
@@ -249,6 +260,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                 },
                 symbol: None,
                 key_equivalent: None,
+                selector: diogenes_plan::macos::MacosActionSelector::Dispatch,
                 effect: diogenes_plan::macos::MacosActionEffect::StoreOnly,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("macos.action.named"),
@@ -272,6 +284,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                     option: false,
                     control: false,
                 }),
+                selector: diogenes_plan::macos::MacosActionSelector::Dispatch,
                 effect: diogenes_plan::macos::MacosActionEffect::ShowWindow(
                     diogenes_ui_model::SceneId("properties"),
                 ),
@@ -297,6 +310,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                     option: false,
                     control: false,
                 }),
+                selector: diogenes_plan::macos::MacosActionSelector::Dispatch,
                 effect: diogenes_plan::macos::MacosActionEffect::FocusSearchField(
                     diogenes_ui_model::PartId("filter"),
                 ),
@@ -317,6 +331,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                 },
                 symbol: None,
                 key_equivalent: None,
+                selector: diogenes_plan::macos::MacosActionSelector::Dispatch,
                 effect: diogenes_plan::macos::MacosActionEffect::StoreOnly,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("macos.action.named"),
@@ -343,6 +358,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                                 item: diogenes_plan::macos::MacosMenuItem::Action(
                                     diogenes_ui_model::ActionId("about"),
                                 ),
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                 because: diogenes_plan::Because::Rule {
                                     rule: diogenes_plan::IdiomRuleId(
                                         "macos.menu.by-role-else-group",
@@ -352,6 +368,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                             },
                             diogenes_plan::macos::MacosMenuItemPlan {
                                 item: diogenes_plan::macos::MacosMenuItem::Separator,
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                 because: diogenes_plan::Because::Rule {
                                     rule: diogenes_plan::IdiomRuleId(
                                         "macos.menu.standard-items",
@@ -363,6 +380,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                                 item: diogenes_plan::macos::MacosMenuItem::Action(
                                     diogenes_ui_model::ActionId("preferences"),
                                 ),
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                 because: diogenes_plan::Because::Rule {
                                     rule: diogenes_plan::IdiomRuleId(
                                         "macos.menu.by-role-else-group",
@@ -372,6 +390,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                             },
                             diogenes_plan::macos::MacosMenuItemPlan {
                                 item: diogenes_plan::macos::MacosMenuItem::Separator,
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                 because: diogenes_plan::Because::Rule {
                                     rule: diogenes_plan::IdiomRuleId(
                                         "macos.menu.standard-items",
@@ -391,6 +410,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                                     },
                                     key_equivalent: None,
                                 }),
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                 because: diogenes_plan::Because::Rule {
                                     rule: diogenes_plan::IdiomRuleId(
                                         "macos.menu.standard-items",
@@ -400,6 +420,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                             },
                             diogenes_plan::macos::MacosMenuItemPlan {
                                 item: diogenes_plan::macos::MacosMenuItem::Separator,
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                 because: diogenes_plan::Because::Rule {
                                     rule: diogenes_plan::IdiomRuleId(
                                         "macos.menu.standard-items",
@@ -425,6 +446,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                                         control: false,
                                     }),
                                 }),
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                 because: diogenes_plan::Because::Rule {
                                     rule: diogenes_plan::IdiomRuleId(
                                         "macos.menu.standard-items",
@@ -450,6 +472,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                                         control: false,
                                     }),
                                 }),
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                 because: diogenes_plan::Because::Rule {
                                     rule: diogenes_plan::IdiomRuleId(
                                         "macos.menu.standard-items",
@@ -469,6 +492,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                                     },
                                     key_equivalent: None,
                                 }),
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                 because: diogenes_plan::Because::Rule {
                                     rule: diogenes_plan::IdiomRuleId(
                                         "macos.menu.standard-items",
@@ -478,6 +502,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                             },
                             diogenes_plan::macos::MacosMenuItemPlan {
                                 item: diogenes_plan::macos::MacosMenuItem::Separator,
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                 because: diogenes_plan::Because::Rule {
                                     rule: diogenes_plan::IdiomRuleId(
                                         "macos.menu.standard-items",
@@ -489,6 +514,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                                 item: diogenes_plan::macos::MacosMenuItem::Action(
                                     diogenes_ui_model::ActionId("quit"),
                                 ),
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                 because: diogenes_plan::Because::Rule {
                                     rule: diogenes_plan::IdiomRuleId(
                                         "macos.menu.by-role-else-group",
@@ -518,6 +544,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                                 item: diogenes_plan::macos::MacosMenuItem::Action(
                                     diogenes_ui_model::ActionId("open"),
                                 ),
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                 because: diogenes_plan::Because::Rule {
                                     rule: diogenes_plan::IdiomRuleId(
                                         "macos.menu.by-role-else-group",
@@ -529,6 +556,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                                 item: diogenes_plan::macos::MacosMenuItem::Action(
                                     diogenes_ui_model::ActionId("open-recent"),
                                 ),
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::AppKit,
                                 because: diogenes_plan::Because::Rule {
                                     rule: diogenes_plan::IdiomRuleId(
                                         "macos.menu.by-role-else-group",
@@ -538,6 +566,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                             },
                             diogenes_plan::macos::MacosMenuItemPlan {
                                 item: diogenes_plan::macos::MacosMenuItem::Separator,
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                 because: diogenes_plan::Because::Rule {
                                     rule: diogenes_plan::IdiomRuleId(
                                         "macos.menu.standard-items",
@@ -549,6 +578,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                                 item: diogenes_plan::macos::MacosMenuItem::Action(
                                     diogenes_ui_model::ActionId("close"),
                                 ),
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                 because: diogenes_plan::Because::Rule {
                                     rule: diogenes_plan::IdiomRuleId(
                                         "macos.menu.by-role-else-group",
@@ -568,6 +598,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                                     },
                                     key_equivalent: None,
                                 }),
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                 because: diogenes_plan::Because::Rule {
                                     rule: diogenes_plan::IdiomRuleId(
                                         "macos.menu.standard-items",
@@ -587,6 +618,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                                     },
                                     key_equivalent: None,
                                 }),
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                 because: diogenes_plan::Because::Rule {
                                     rule: diogenes_plan::IdiomRuleId(
                                         "macos.menu.standard-items",
@@ -596,6 +628,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                             },
                             diogenes_plan::macos::MacosMenuItemPlan {
                                 item: diogenes_plan::macos::MacosMenuItem::Separator,
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                 because: diogenes_plan::Because::Rule {
                                     rule: diogenes_plan::IdiomRuleId(
                                         "macos.menu.standard-items",
@@ -607,6 +640,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                                 item: diogenes_plan::macos::MacosMenuItem::Action(
                                     diogenes_ui_model::ActionId("properties"),
                                 ),
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                 because: diogenes_plan::Because::Rule {
                                     rule: diogenes_plan::IdiomRuleId(
                                         "macos.menu.by-role-else-group",
@@ -650,6 +684,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                                         control: false,
                                     }),
                                 }),
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                 because: diogenes_plan::Because::Rule {
                                     rule: diogenes_plan::IdiomRuleId(
                                         "macos.menu.standard-items",
@@ -675,6 +710,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                                         control: false,
                                     }),
                                 }),
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                 because: diogenes_plan::Because::Rule {
                                     rule: diogenes_plan::IdiomRuleId(
                                         "macos.menu.standard-items",
@@ -684,6 +720,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                             },
                             diogenes_plan::macos::MacosMenuItemPlan {
                                 item: diogenes_plan::macos::MacosMenuItem::Separator,
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                 because: diogenes_plan::Because::Rule {
                                     rule: diogenes_plan::IdiomRuleId(
                                         "macos.menu.standard-items",
@@ -709,6 +746,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                                         control: false,
                                     }),
                                 }),
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                 because: diogenes_plan::Because::Rule {
                                     rule: diogenes_plan::IdiomRuleId(
                                         "macos.menu.standard-items",
@@ -734,6 +772,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                                         control: false,
                                     }),
                                 }),
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                 because: diogenes_plan::Because::Rule {
                                     rule: diogenes_plan::IdiomRuleId(
                                         "macos.menu.standard-items",
@@ -759,6 +798,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                                         control: false,
                                     }),
                                 }),
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                 because: diogenes_plan::Because::Rule {
                                     rule: diogenes_plan::IdiomRuleId(
                                         "macos.menu.standard-items",
@@ -770,6 +810,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                                 item: diogenes_plan::macos::MacosMenuItem::Action(
                                     diogenes_ui_model::ActionId("discard"),
                                 ),
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                 because: diogenes_plan::Because::Rule {
                                     rule: diogenes_plan::IdiomRuleId(
                                         "macos.menu.by-role-else-group",
@@ -795,6 +836,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                                         control: false,
                                     }),
                                 }),
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                 because: diogenes_plan::Because::Rule {
                                     rule: diogenes_plan::IdiomRuleId(
                                         "macos.menu.standard-items",
@@ -804,6 +846,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                             },
                             diogenes_plan::macos::MacosMenuItemPlan {
                                 item: diogenes_plan::macos::MacosMenuItem::Separator,
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                 because: diogenes_plan::Because::Rule {
                                     rule: diogenes_plan::IdiomRuleId(
                                         "macos.menu.standard-items",
@@ -815,6 +858,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                                 item: diogenes_plan::macos::MacosMenuItem::Action(
                                     diogenes_ui_model::ActionId("find"),
                                 ),
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                 because: diogenes_plan::Because::Rule {
                                     rule: diogenes_plan::IdiomRuleId(
                                         "macos.menu.by-role-else-group",
@@ -844,6 +888,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                                 item: diogenes_plan::macos::MacosMenuItem::Action(
                                     diogenes_ui_model::ActionId("show-details"),
                                 ),
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                 because: diogenes_plan::Because::Rule {
                                     rule: diogenes_plan::IdiomRuleId(
                                         "macos.menu.by-role-else-group",
@@ -853,6 +898,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                             },
                             diogenes_plan::macos::MacosMenuItemPlan {
                                 item: diogenes_plan::macos::MacosMenuItem::Separator,
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                 because: diogenes_plan::Because::Rule {
                                     rule: diogenes_plan::IdiomRuleId(
                                         "macos.menu.standard-items",
@@ -878,6 +924,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                                         control: false,
                                     }),
                                 }),
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                 because: diogenes_plan::Because::Rule {
                                     rule: diogenes_plan::IdiomRuleId(
                                         "macos.menu.standard-items",
@@ -897,6 +944,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                                     },
                                     key_equivalent: None,
                                 }),
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                 because: diogenes_plan::Because::Rule {
                                     rule: diogenes_plan::IdiomRuleId(
                                         "macos.menu.standard-items",
@@ -906,6 +954,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                             },
                             diogenes_plan::macos::MacosMenuItemPlan {
                                 item: diogenes_plan::macos::MacosMenuItem::Separator,
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                 because: diogenes_plan::Because::Rule {
                                     rule: diogenes_plan::IdiomRuleId(
                                         "macos.menu.standard-items",
@@ -931,6 +980,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                                         control: true,
                                     }),
                                 }),
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                 because: diogenes_plan::Because::Rule {
                                     rule: diogenes_plan::IdiomRuleId(
                                         "macos.menu.standard-items",
@@ -961,6 +1011,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                                 item: diogenes_plan::macos::MacosMenuItem::Action(
                                     diogenes_ui_model::ActionId("add-specimens"),
                                 ),
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                 because: diogenes_plan::Because::Rule {
                                     rule: diogenes_plan::IdiomRuleId(
                                         "macos.menu.by-role-else-group",
@@ -972,6 +1023,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                                 item: diogenes_plan::macos::MacosMenuItem::Action(
                                     diogenes_ui_model::ActionId("unlock"),
                                 ),
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                 because: diogenes_plan::Because::Rule {
                                     rule: diogenes_plan::IdiomRuleId(
                                         "macos.menu.by-role-else-group",
@@ -981,6 +1033,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                             },
                             diogenes_plan::macos::MacosMenuItemPlan {
                                 item: diogenes_plan::macos::MacosMenuItem::Separator,
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                 because: diogenes_plan::Because::Rule {
                                     rule: diogenes_plan::IdiomRuleId(
                                         "macos.menu.standard-items",
@@ -1005,6 +1058,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                                                 item: diogenes_plan::macos::MacosMenuItem::Action(
                                                     diogenes_ui_model::ActionId("view-specimen"),
                                                 ),
+                                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                                 because: diogenes_plan::Because::Rule {
                                                     rule: diogenes_plan::IdiomRuleId(
                                                         "macos.menu.by-role-else-group",
@@ -1016,6 +1070,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                                                 item: diogenes_plan::macos::MacosMenuItem::Action(
                                                     diogenes_ui_model::ActionId("export-to"),
                                                 ),
+                                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                                 because: diogenes_plan::Because::Rule {
                                                     rule: diogenes_plan::IdiomRuleId(
                                                         "macos.menu.by-role-else-group",
@@ -1027,6 +1082,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                                                 item: diogenes_plan::macos::MacosMenuItem::Action(
                                                     diogenes_ui_model::ActionId("export-here"),
                                                 ),
+                                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                                 because: diogenes_plan::Because::Rule {
                                                     rule: diogenes_plan::IdiomRuleId(
                                                         "macos.menu.by-role-else-group",
@@ -1043,6 +1099,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                                         cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar",
                                     },
                                 }),
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                 because: diogenes_plan::Because::Rule {
                                     rule: diogenes_plan::IdiomRuleId(
                                         "macos.menu.app-specific-by-noun",
@@ -1088,6 +1145,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                                         control: false,
                                     }),
                                 }),
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                 because: diogenes_plan::Because::Rule {
                                     rule: diogenes_plan::IdiomRuleId(
                                         "macos.menu.standard-items",
@@ -1107,6 +1165,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                                     },
                                     key_equivalent: None,
                                 }),
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                 because: diogenes_plan::Because::Rule {
                                     rule: diogenes_plan::IdiomRuleId(
                                         "macos.menu.standard-items",
@@ -1116,6 +1175,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                             },
                             diogenes_plan::macos::MacosMenuItemPlan {
                                 item: diogenes_plan::macos::MacosMenuItem::Separator,
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                 because: diogenes_plan::Because::Rule {
                                     rule: diogenes_plan::IdiomRuleId(
                                         "macos.menu.standard-items",
@@ -1135,6 +1195,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                                     },
                                     key_equivalent: None,
                                 }),
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                 because: diogenes_plan::Because::Rule {
                                     rule: diogenes_plan::IdiomRuleId(
                                         "macos.menu.standard-items",
@@ -1178,6 +1239,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                                         control: false,
                                     }),
                                 }),
+                                made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                 because: diogenes_plan::Because::Rule {
                                     rule: diogenes_plan::IdiomRuleId(
                                         "macos.menu.standard-items",
@@ -1413,6 +1475,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                                             item: diogenes_plan::macos::MacosMenuItem::Action(
                                                 diogenes_ui_model::ActionId("view-specimen"),
                                             ),
+                                            made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                             because: diogenes_plan::Because::Rule {
                                                 rule: diogenes_plan::IdiomRuleId(
                                                     "macos.menu.by-role-else-group",
@@ -1424,6 +1487,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                                             item: diogenes_plan::macos::MacosMenuItem::Action(
                                                 diogenes_ui_model::ActionId("export-to"),
                                             ),
+                                            made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                             because: diogenes_plan::Because::Rule {
                                                 rule: diogenes_plan::IdiomRuleId(
                                                     "macos.menu.by-role-else-group",
@@ -1435,6 +1499,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                                             item: diogenes_plan::macos::MacosMenuItem::Action(
                                                 diogenes_ui_model::ActionId("export-here"),
                                             ),
+                                            made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                             because: diogenes_plan::Because::Rule {
                                                 rule: diogenes_plan::IdiomRuleId(
                                                     "macos.menu.by-role-else-group",
@@ -1444,6 +1509,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                                         },
                                         diogenes_plan::macos::MacosMenuItemPlan {
                                             item: diogenes_plan::macos::MacosMenuItem::Separator,
+                                            made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                             because: diogenes_plan::Because::Rule {
                                                 rule: diogenes_plan::IdiomRuleId(
                                                     "macos.menu.standard-items",
@@ -1455,6 +1521,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                                             item: diogenes_plan::macos::MacosMenuItem::Action(
                                                 diogenes_ui_model::ActionId("discard"),
                                             ),
+                                            made_by: diogenes_plan::macos::MacosMenuItemMaker::Realiser,
                                             because: diogenes_plan::Because::Rule {
                                                 rule: diogenes_plan::IdiomRuleId(
                                                     "macos.menu.by-role-else-group",
