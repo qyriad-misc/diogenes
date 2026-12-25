@@ -105,7 +105,7 @@ status 0; 12 say why they cannot be read; the names in the accessibility tree ar
 `tests/corpus/expected/rust-zip.txt`, as far as rows were on the screen. With one start for each: a
 second start with a relative path opens a second window in the first process and ends with 0; with
 a file that is open, brings its window forward; with nothing, opens nothing.
-`org.freedesktop.Application.Open` opens a window. Close closes one window of three; Quit all.
+`org.freedesktop.Application.Open` opens a window. Close closes one window of three; Quit all (then: see the last section).
 
 **Not tried:** a mouse or a keyboard (there is none in the session), so the sort by a click, a drag of
 a header and Ctrl+M are known from the signals they send; editing a shortcut or a toolbar and
@@ -272,3 +272,19 @@ As of 2026-12-25; as in the section above, on an output of 1400 × 900. The stat
   has none here.
 - `kde-failed-open.png` was taken again, because its words named our parts.
 - **Not looked at:** Plasma, a dark scheme, "Configure Toolbars" and "Configure Keyboard Shortcuts", which must list the new action too.
+
+## Quit with two windows (0019 D15), looked at
+
+As of 2026-12-25; Qt 6.12.1, KDE Frameworks 6.33, KWin nested in sway, an output of 1400 × 900; the staged debug build.
+Quit is `activateAction file_quit` of `org.kde.KMainWindow` on one `/diogenes/MainWindow_N`.
+
+| Done | Seen |
+|---|---|
+| Started with `plain.zip` and `methods.zip` | [two windows](../milestones/m1/kde-two-before-quit.png), `methods` in front |
+| Quit in the window of `plain`, which is behind | [that one is gone](../milestones/m1/kde-quit-one-of-two.png) and `methods` stays, active, with its list; the bus has `MainWindow_2` alone, and the [accessibility tree](../milestones/m1/kde-quit-one-of-two-a11y.txt) one frame |
+| Quit in the window of `methods` | the process ended by itself with status 0 |
+| Started with nothing, its file dialog opened, `plain.zip` from outside; Quit in the *empty* window, which is behind and is asking | the empty window and its dialog are gone, and `plain` stays; Quit there ended the process with status 0 |
+| `actionToolTip file_quit` | "Close this window"; Close has KDE's "Close document" |
+
+**Not looked at:** the tool tip itself over the open menu, and Ctrl+Q from a keyboard (KWin opens no popup without a real
+click, and `wtype` is of no use here, as above); Quit with a job running, of which there is none before M2.

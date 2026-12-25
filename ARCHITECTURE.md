@@ -274,6 +274,9 @@ document shows, each in one place (0021):
    limitation until roadmap package M2.N builds tabs, and on Windows until a spike shows that tabs work in
    0005's frame; both nodes say so. On macOS the node also says whether AppKit may join windows into tabs.
    Conformance C13 asks for the node.
+   What Quit ends is the plan's too. On KDE it closes the window it was invoked in, by the same way as that
+   window's close button (`KdeActionEffect::CloseWindow`; 0019 D15, the owner's answer "for now"); on the other
+   three it ends the app with every window.
 3. **The store** records how each document was asked for (`StoreView::opening`): with which others, because
    one gesture is one intent; beside which document; and instead of which. It gives up a document of
    which nothing could be read for the first one opened in its window, in the same `update`.

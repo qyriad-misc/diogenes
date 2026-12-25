@@ -303,3 +303,38 @@ Quit is the only one of the two whose reach a user has to guess.
 
 A row was added for a decision that was in the resolver's code and in no table:
 `kde.window.dialog-echoes-its-command`.
+
+## What Quit closes (0019 D15)
+
+As of 2026-12-25. Read, not run: the tags 26.12.0 and KDE Frameworks 6.33.0, and `master` of the same day
+(Dolphin `622e62d4`, Okular `b011525f`), where the lines quoted say the same, some of them further down.
+
+| | What its Quit is connected to | Several windows in one process? |
+|---|---|---|
+| Dolphin | `KStandardAction::quit(this, &DolphinMainWindow::quit, …)` ([dolphinmainwindow.cpp 1874](https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinmainwindow.cpp#L1874)), and [`DolphinMainWindow::quit()` is `close();`](https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinmainwindow.cpp#L861) and nothing else, since before 2007 (`4908c5e60c`) | not looked at |
+| Okular | `KStandardAction::quit(this, SLOT(close()), …)` ([shell.cpp 575](https://invent.kde.org/graphics/okular/-/blob/v26.12.0/shell/shell.cpp#L575)): `this` is the `Shell`, which is the window | yes: its Open makes a `new Shell` ([474](https://invent.kde.org/graphics/okular/-/blob/v26.12.0/shell/shell.cpp#L474)) |
+| Gwenview | `qApp, &QApplication::closeAllWindows` ([mainwindow.cpp 389](https://invent.kde.org/graphics/gwenview/-/blob/v26.12.0/app/mainwindow.cpp#L389)) | |
+
+Because Dolphin's Quit is `close()`, it goes through the same `closeEvent` as the title bar's button, and its question
+before several tabs close is asked there, for both (lines 640–684). That is what M2.N has to do too. Dolphin's button for
+yes is "Quit Dolphin", over "You have multiple tabs open in this window, are you sure you want to quit?": it
+says "quit" of a window throughout.
+
+**The standard action's own words are untrue for such an app.** KDE's table gives Quit the tool tip **"Quit application"**
+([kstandardactions_p.h 74](https://invent.kde.org/frameworks/kconfig/-/blob/v6.33.0/src/gui/kstandardactions_p.h#L74);
+`KStandardAction::create` sets it) and no "What's This?" text. It is seen: `KMainWindow` installs a `KToolTipHelper`,
+which shows an action's tool tip over the *menu* as well, wherever it says more than the action's text
+([ktooltiphelper.cpp](https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/ktooltiphelper.cpp),
+`handleMenuToolTipEvent`). Dolphin sets a "What's This?" on the action it gets back, "This closes this window."
+(line 1875, since `bd788a3ff4`, 2019), and leaves the tool tip. So Dolphin says "Quit application", and with Shift "This closes this
+window." Okular changes neither.
+
+Ours sets both to "Close this window", by the plan's `description`. With both alike KDE shows the one, without "Press Shift
+for more". The words are our own and not translated, as KDE's would be; that ends when the idiom's words have
+catalogues. Close keeps KDE's "Close document", which is true as long as a window has one.
+
+This replaces what is said of Quit above: 6 under "Beside Ark", the first row of "What KDE needs and a definition cannot
+say" (that fact is not wanted any more: KDE's rule is one for all apps, until an app shows that it needs another) and
+"Quit ends every window" in the review.
+
+To falsify: connect to the action named in a newer tag; or open two Okular windows from one, and quit one.

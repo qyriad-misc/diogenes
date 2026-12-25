@@ -480,3 +480,23 @@ close button does. The judge had kept Quit's plain meaning because Diogenes is o
 owner's view is that the process architecture is not what a window is to its user, and KDE has no
 guideline that says otherwise (`docs/research/kde.md`, "Instances, windows and what Quit ends").
 macOS, GNOME and Windows are as ruled. "Revisit if" gains: the owner says "for now".
+
+**Built the same day, for windows of one document:**
+
+15. **No effect was added for it.** `KdeActionEffect::CloseWindow` was there for Close and says what Quit does:
+    the window it was triggered in, with every document in it, by one `CloseRequested`. Close
+    leaves it for `CloseTabElseWindow` when there are tabs (M2.N), and Quit keeps it. `KdeActionEffect::Quit`
+    (`QuitRequested`) stays in the vocabulary, given by no standard rule: a caller whose app is of
+    Gwenview's kind changes one field of one row, and so would the owner.
+16. **The rule** is `kde.action.quit-closes-the-window`, in place of `kde.action.role-quit`. What a role does,
+    where that is fixed, is now a field of its row (`KdeRoleRule::effect`) and no longer the resolver's code.
+17. **`KdeActionPlan::description` was added**, because KDE's own tool tip for Quit is "Quit application", which is untrue
+    now. The plan says "Close this window" (`docs/research/kde-idiom-rules.md`, "What Quit closes").
+18. **A realiser remembers in which window an action was invoked.** `CarryOut` names the document alone, as item 3.6
+    wants, and the KDE realiser took the window in front where that was not enough: for a window without a
+    document, and for one that had closed in between. For Quit that would have closed somebody else's
+    window. M2.N's windows need the same: a tab may have moved.
+19. `xtask verify kde` still asks by Quit and still means what 0023 item 1.4 says, for it has one window open,
+    and has checked that.
+20. **Two things still end the whole app on KDE**, neither of them ours: `quit` on Qt's own object `/MainApplication`
+    of the session bus, and the end of the session.
