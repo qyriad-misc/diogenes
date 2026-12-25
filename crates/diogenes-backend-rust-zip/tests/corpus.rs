@@ -17,6 +17,7 @@ use diogenes_archive::testing::ToyArchiveSource;
 use diogenes_archive::{ArchiveBackend, ArchiveError, ArchiveSecrets, ArchiveSession, BackendAttemptError, JobStageContext};
 use diogenes_archive_model::{
     ArchiveAnomaly, ArchiveAppleDoublePresence, ArchiveFeature, ArchiveListingSeal, ArchiveOpenOptions, ArchiveReported, BackendRefusal, EntryChecksum, EntryKind,
+    EntryMetadataFacet,
     EntryNameDecodingBasis, EntryNameEncoding, EntryPath, EntryPathHazard, EntryRecord, EntryRef, EntryStoredName,
 };
 use diogenes_backend_rust_zip::RustZipBackend;
@@ -310,6 +311,81 @@ fn an_encoding_is_honoured_or_refused() {
 
     let refused = try_open(&bytes, &with("Shift_JIS")).err();
     assert!(matches!(&refused, Some(BackendAttemptError::Refused(BackendRefusal::Unsupported(ArchiveFeature::Other(what)))) if what.contains("Shift_JIS")));
+}
+
+/// 0007 D8: every facet that is offered has a fixture, and none is reported that
+/// is not offered.
+#[test]
+fn what_is_offered_is_what_the_corpus_shows() {
+    use EntryMetadataFacet as Facet;
+    let presence = RustZipBackend.presence().unwrap();
+    let mut shown: Vec<Facet> = Vec::new();
+    for fixture in fixtures::all() {
+        let Ok(mut session) = try_open(&fixture.bytes, &ArchiveOpenOptions::default()) else { continue };
+        assert_eq!(session.facts().reports, presence.offers[0].reports);
+        if session.facts().apple_double != ArchiveAppleDoublePresence::None {
+            shown.push(Facet::AppleDouble);
+        }
+        for EntryRecord { metadata, .. } in list(&mut *session).0 {
+            let times = [metadata.modified, metadata.created, metadata.accessed];
+            let unix = if let ArchiveReported::Reported(unix) = metadata.unix { unix } else { Default::default() };
+            let is_reported = |facet| match facet {
+                Facet::UnixMode => unix.mode.is_some(),
+                Facet::UnixOwner => unix.uid.is_some() || unix.gid.is_some() || unix.owner.is_some() || unix.group.is_some(),
+                Facet::Symlink => matches!(metadata.kind, ArchiveReported::Reported(EntryKind::Symlink { .. })),
+                Facet::Hardlink => matches!(metadata.kind, ArchiveReported::Reported(EntryKind::Hardlink { .. })),
+                Facet::SpecialFile => matches!(metadata.kind, ArchiveReported::Reported(EntryKind::Special(_))),
+                Facet::Xattrs => matches!(metadata.xattr_names, ArchiveReported::Reported(_)),
+                Facet::AppleDouble => false,
+                Facet::NtfsStreams => matches!(metadata.ntfs_stream_names, ArchiveReported::Reported(_)),
+                Facet::DosAttributes => matches!(metadata.dos_attributes, ArchiveReported::Reported(_)),
+                Facet::ModifiedTime => matches!(metadata.modified, ArchiveReported::Reported(_)),
+                Facet::CreatedTime => matches!(metadata.created, ArchiveReported::Reported(_)),
+                Facet::AccessedTime => matches!(metadata.accessed, ArchiveReported::Reported(_)),
+                Facet::SubSecondTime => times.iter().any(|time| matches!(time, ArchiveReported::Reported(time) if time.nanos != 0)),
+                Facet::Comment => matches!(metadata.comment, ArchiveReported::Reported(_)),
+                Facet::Checksum => matches!(metadata.checksum, ArchiveReported::Reported(_)),
+            };
+            let all = [
+                Facet::UnixMode,
+                Facet::UnixOwner,
+                Facet::Symlink,
+                Facet::Hardlink,
+                Facet::SpecialFile,
+                Facet::Xattrs,
+                Facet::NtfsStreams,
+                Facet::DosAttributes,
+                Facet::ModifiedTime,
+                Facet::CreatedTime,
+                Facet::AccessedTime,
+                Facet::SubSecondTime,
+                Facet::Comment,
+                Facet::Checksum,
+            ];
+            shown.extend(all.into_iter().filter(|facet| is_reported(*facet)));
+        }
+    }
+
+    let offered = &presence.offers[0].reports.0;
+    for facet in offered {
+        assert!(shown.contains(facet), "{facet:?} is offered, and no fixture shows it");
+    }
+    for facet in shown {
+        assert!(offered.contains(&facet), "{facet:?} was reported and is not offered");
+    }
+}
+
+/// Each of the three ways the end record has of saying it, by itself.
+#[test]
+fn a_part_of_a_split_archive_is_known_by_any_of_its_numbers() {
+    let plain = read("zip/plain.zip");
+    let end = plain.windows(4).position(|bytes| bytes == b"PK\x05\x06").unwrap();
+    for (at, says) in [(4, "this is disk 1"), (6, "the directory is on disk 1"), (8, "this disk has one entry fewer")] {
+        let mut split = plain.clone();
+        split[end + at] ^= 1;
+        let refused = try_open(&split, &ArchiveOpenOptions::default()).err();
+        assert_eq!(refused, Some(BackendRefusal::Unsupported(ArchiveFeature::MultiVolume).into()), "{says}");
+    }
 }
 
 /// A damaged entry does not cost the others.

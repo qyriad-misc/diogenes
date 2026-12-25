@@ -72,13 +72,19 @@ pub fn all() -> Vec<Fixture> {
     );
     add(
         "zip/links.zip",
-        "Unix file types: a symlink stored as it is, a symlink that is deflated, one that points outside,\na named pipe, a folder whose name lacks the slash.",
+        "Unix file types: a symlink stored as it is, a symlink that is deflated, one that points outside,\na named pipe, a folder whose name lacks the slash, devices, a socket. A mode in an entry that a FAT system\nmade, where it means nothing; DOS attributes in one that Unix made.",
         Zip::of([
             Entry::file("link", "folder/target.txt").unix(0o120_777),
             Entry::file("deflated-link", "folder/target.txt").deflated().unix(0o120_777),
             Entry::file("link-outside", "../../etc/passwd").unix(0o120_777),
             Entry::file("pipe", "").unix(0o010_644),
             Entry::file("folder-by-mode", "").unix(0o040_755),
+            Entry::file("block-device", "").unix(0o060_644),
+            Entry::file("character-device", "").unix(0o020_644),
+            Entry::file("socket", "").unix(0o140_644),
+            Entry { external_attributes: 0o120_777 << 16, ..Entry::file("no-link-on-fat", "folder/target.txt") },
+            Entry { external_attributes: 0x10, ..Entry::file("folder-by-attribute", "") },
+            Entry { external_attributes: 0o100_644 << 16 | 0x01, ..Entry::file("read-only-from-unix", "").unix(0) },
         ])
         .bytes(),
     );
@@ -393,7 +399,7 @@ fn times() -> Vec<Entry> {
 }
 
 fn methods() -> Vec<Entry> {
-    let numbered = [("store", 0), ("implode", 6), ("deflate", 8), ("deflate64", 9), ("bzip2", 12), ("lzma", 14), ("zstd", 93), ("xz", 95), ("ppmd", 98), ("unknown", 1234)];
+    let numbered = [("store", 0), ("shrink", 1), ("reduce", 2), ("implode", 6), ("deflate", 8), ("deflate64", 9), ("bzip2", 12), ("lzma", 14), ("zstd-once", 20), ("zstd", 93), ("mp3", 94), ("xz", 95), ("jpeg", 96), ("wavpack", 97), ("ppmd", 98), ("unknown", 1234)];
     let mut entries: Vec<Entry> = numbered.map(|(name, method)| Entry { method, ..Entry::file(name, "") }).into();
 
     // WinZip's field: the version, "AE", the strength, and the method inside.
@@ -403,6 +409,10 @@ fn methods() -> Vec<Entry> {
         Entry { method: 99, crc32: 0x1234_5678, ..Entry::file("locked-aes-1", "").flags(FLAG_ENCRYPTED) }.extra(0x9901, &aes(1)),
         // This version leaves the checksum out.
         Entry { method: 99, crc32: 0, ..Entry::file("locked-aes-2", "").flags(FLAG_ENCRYPTED) }.extra(0x9901, &aes(2)),
+        // Or should. A version that is there all the same is told.
+        Entry { method: 99, crc32: 0x1234_5678, ..Entry::file("locked-aes-2-with-checksum", "").flags(FLAG_ENCRYPTED) }.extra(0x9901, &aes(2)),
+        Entry { method: 99, ..Entry::file("locked-aes-field-cut-short", "").flags(FLAG_ENCRYPTED) }.extra(0x9901, &aes(2)[..5]),
+        Entry::file("stored-with-a-stray-aes-field", "").extra(0x9901, &aes(2)),
         Entry::file("locked-pkware", "").flags(FLAG_ENCRYPTED | FLAG_STRONG_ENCRYPTION),
     ]);
     entries

@@ -93,7 +93,8 @@ pub(crate) fn find_directory(reader: &mut dyn ArchiveSourceReader, archive_len: 
                 return malformed(format!("its comment is said to be {comment_len} bytes long, and the file ends after {left}"), end_at + END_LEN as u64);
             }
             (Ok(place), None) => found = Some((end_at, place)),
-            (Ok(place), Some((later_at, later))) if place != *later => {
+            // Never the same one: each says that its directory ends where it begins.
+            (Ok(place), Some((later_at, later))) => {
                 return malformed(
                     format!("it ends twice: here with a directory at {}, and at {later_at} with one at {}", place.offset, later.offset),
                     end_at,
@@ -106,7 +107,7 @@ pub(crate) fn find_directory(reader: &mut dyn ArchiveSourceReader, archive_len: 
                 }
                 first_problem.get_or_insert(problem);
             }
-            _ => {}
+            (Err(_), Some(_)) => {}
         }
     }
     if let Some((_, place)) = found {

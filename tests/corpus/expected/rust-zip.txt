@@ -74,7 +74,7 @@ zip/zip64.zip
       unix -
 
 zip/links.zip
-  directory at 252, 277 bytes; 5 entries
+  directory at 535, 639 bytes; 11 entries
   0 "link" (CP437 FormatMandates)
       Symlink to "folder/target.txt" (CP437 FormatMandates); size 17 packed 17 at 34; Stored; CRC 15c8c83b; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos -; comment -
@@ -95,6 +95,30 @@ zip/links.zip
       Directory; size 0 packed 0 at 252; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos -; comment -
       unix mode 040755 uid - gid -
+  5 "block-device" (CP437 FormatMandates)
+      Special(BlockDevice); size 0 packed 0 at 294; Stored; CRC 00000000; Unencrypted
+      modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos -; comment -
+      unix mode 060644 uid - gid -
+  6 "character-device" (CP437 FormatMandates)
+      Special(CharacterDevice); size 0 packed 0 at 340; Stored; CRC 00000000; Unencrypted
+      modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos -; comment -
+      unix mode 020644 uid - gid -
+  7 "socket" (CP437 FormatMandates)
+      Special(Socket); size 0 packed 0 at 376; Stored; CRC 00000000; Unencrypted
+      modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos -; comment -
+      unix mode 140644 uid - gid -
+  8 "no-link-on-fat" (CP437 FormatMandates)
+      File; size 17 packed 17 at 420; Stored; CRC 15c8c83b; Unencrypted
+      modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
+      unix -
+  9 "folder-by-attribute" (CP437 FormatMandates)
+      Directory; size 0 packed 0 at 486; Stored; CRC 00000000; Unencrypted
+      modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 16; comment -
+      unix -
+  10 "read-only-from-unix" (CP437 FormatMandates)
+      File; size 0 packed 0 at 535; Stored; CRC 00000000; Unencrypted
+      modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 1; comment -
+      unix mode 100644 uid - gid -
 
 zip/times.zip
   directory at 351, 430 bytes; 6 entries
@@ -124,61 +148,97 @@ zip/times.zip
       unix ?
 
 zip/methods.zip
-  directory at 549, 773 bytes; 14 entries
+  directory at 966, 1334 bytes; 23 entries
   0 "store" (CP437 FormatMandates)
       File; size 0 packed 0 at 35; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
-  1 "implode" (CP437 FormatMandates)
-      File; size 0 packed 0 at 72; Other("Implode (zip method 6)"); CRC 00000000; Unencrypted
+  1 "shrink" (CP437 FormatMandates)
+      File; size 0 packed 0 at 71; Other("Shrink (zip method 1)"); CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
-  2 "deflate" (CP437 FormatMandates)
-      File; size 0 packed 0 at 109; Deflate; CRC 00000000; Unencrypted
+  2 "reduce" (CP437 FormatMandates)
+      File; size 0 packed 0 at 107; Other("Reduce (zip method 2)"); CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
-  3 "deflate64" (CP437 FormatMandates)
-      File; size 0 packed 0 at 148; Deflate64; CRC 00000000; Unencrypted
+  3 "implode" (CP437 FormatMandates)
+      File; size 0 packed 0 at 144; Other("Implode (zip method 6)"); CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
-  4 "bzip2" (CP437 FormatMandates)
-      File; size 0 packed 0 at 183; Bzip2; CRC 00000000; Unencrypted
+  4 "deflate" (CP437 FormatMandates)
+      File; size 0 packed 0 at 181; Deflate; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
-  5 "lzma" (CP437 FormatMandates)
-      File; size 0 packed 0 at 217; Lzma; CRC 00000000; Unencrypted
+  5 "deflate64" (CP437 FormatMandates)
+      File; size 0 packed 0 at 220; Deflate64; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
-  6 "zstd" (CP437 FormatMandates)
-      File; size 0 packed 0 at 251; Zstd; CRC 00000000; Unencrypted
+  6 "bzip2" (CP437 FormatMandates)
+      File; size 0 packed 0 at 255; Bzip2; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
-  7 "xz" (CP437 FormatMandates)
-      File; size 0 packed 0 at 283; Xz; CRC 00000000; Unencrypted
+  7 "lzma" (CP437 FormatMandates)
+      File; size 0 packed 0 at 289; Lzma; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
-  8 "ppmd" (CP437 FormatMandates)
-      File; size 0 packed 0 at 317; Ppmd; CRC 00000000; Unencrypted
+  8 "zstd-once" (CP437 FormatMandates)
+      File; size 0 packed 0 at 328; Zstd; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
-  9 "unknown" (CP437 FormatMandates)
-      File; size 0 packed 0 at 354; Other("zip method 1234"); CRC 00000000; Unencrypted
+  9 "zstd" (CP437 FormatMandates)
+      File; size 0 packed 0 at 362; Zstd; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
-  10 "locked-zipcrypto" (CP437 FormatMandates)
-      File; size 0 packed 0 at 400; Stored; CRC 00000000; Encrypted { scheme: Reported(ZipCrypto) }
+  10 "mp3" (CP437 FormatMandates)
+      File; size 0 packed 0 at 395; Other("MP3 (zip method 94)"); CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
-  11 "locked-aes-1" (CP437 FormatMandates)
-      File; size 0 packed 0 at 453; Deflate; CRC 12345678; Encrypted { scheme: Reported(WinZipAes) }
+  11 "xz" (CP437 FormatMandates)
+      File; size 0 packed 0 at 427; Xz; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
-  12 "locked-aes-2" (CP437 FormatMandates)
-      File; size 0 packed 0 at 506; Deflate; -; Encrypted { scheme: Reported(WinZipAes) }
+  12 "jpeg" (CP437 FormatMandates)
+      File; size 0 packed 0 at 461; Other("JPEG (zip method 96)"); CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
-  13 "locked-pkware" (CP437 FormatMandates)
-      File; size 0 packed 0 at 549; Stored; CRC 00000000; Encrypted { scheme: Reported(Other("PKWARE strong encryption")) }
+  13 "wavpack" (CP437 FormatMandates)
+      File; size 0 packed 0 at 498; Other("WavPack (zip method 97)"); CRC 00000000; Unencrypted
+      modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
+      unix -
+  14 "ppmd" (CP437 FormatMandates)
+      File; size 0 packed 0 at 532; Ppmd; CRC 00000000; Unencrypted
+      modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
+      unix -
+  15 "unknown" (CP437 FormatMandates)
+      File; size 0 packed 0 at 569; Other("zip method 1234"); CRC 00000000; Unencrypted
+      modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
+      unix -
+  16 "locked-zipcrypto" (CP437 FormatMandates)
+      File; size 0 packed 0 at 615; Stored; CRC 00000000; Encrypted { scheme: Reported(ZipCrypto) }
+      modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
+      unix -
+  17 "locked-aes-1" (CP437 FormatMandates)
+      File; size 0 packed 0 at 668; Deflate; CRC 12345678; Encrypted { scheme: Reported(WinZipAes) }
+      modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
+      unix -
+  18 "locked-aes-2" (CP437 FormatMandates)
+      File; size 0 packed 0 at 721; Deflate; -; Encrypted { scheme: Reported(WinZipAes) }
+      modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
+      unix -
+  19 "locked-aes-2-with-checksum" (CP437 FormatMandates)
+      File; size 0 packed 0 at 788; Deflate; CRC 12345678; Encrypted { scheme: Reported(WinZipAes) }
+      modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
+      unix -
+  20 "locked-aes-field-cut-short" (CP437 FormatMandates)
+      File; size 0 packed 0 at 853; Other("zip method 99"); CRC 00000000; Encrypted { scheme: Reported(WinZipAes) }
+      modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
+      unix -
+  21 "stored-with-a-stray-aes-field" (CP437 FormatMandates)
+      File; size 0 packed 0 at 923; Stored; CRC 00000000; Unencrypted
+      modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
+      unix -
+  22 "locked-pkware" (CP437 FormatMandates)
+      File; size 0 packed 0 at 966; Stored; CRC 00000000; Encrypted { scheme: Reported(Other("PKWARE strong encryption")) }
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
 

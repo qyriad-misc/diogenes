@@ -12,24 +12,31 @@ use diogenes_archive::{
     ArchiveBackend, ArchiveError, ArchiveSource, ArchiveSourceReader, BackendAttemptError, JobCancelled, JobChildToken, JobStageContext,
     JobStageControl, JobSyscallToken,
 };
-use diogenes_archive_model::ArchiveOpenOptions;
+use diogenes_archive_model::{ArchiveOpenOptions, BackendRefusal};
 use diogenes_backend_rust_zip::RustZipBackend;
 use diogenes_job_model::{JobPromptAnswer, JobPromptQuestion, JobSyscall, JobSyscallSite, JobTimestamp, JobWireOsString, JobWirePath};
 use diogenes_job_proto::JobDiagnostic;
 
 const PLAIN: &[u8] = include_bytes!("../../../tests/corpus/zip/plain.zip");
+/// Whoever looks for its end finds two and has to read for both.
+const TWO_ENDS: &[u8] = include_bytes!("../../../tests/corpus/zip/two-ends.zip");
 
 /// An archive whose bytes can change, and whose every read after the first
 /// `reads_left` fails as a disk does.
 #[derive(Debug, Clone)]
 struct ShakySource {
     bytes: Arc<Mutex<Vec<u8>>>,
+    len: u64,
     reads_left: Arc<AtomicU32>,
 }
 
 impl ShakySource {
     fn new(reads_left: u32) -> Self {
-        Self { bytes: Arc::new(Mutex::new(PLAIN.to_vec())), reads_left: Arc::new(AtomicU32::new(reads_left)) }
+        Self::of(PLAIN, reads_left)
+    }
+
+    fn of(archive: &[u8], reads_left: u32) -> Self {
+        Self { bytes: Arc::new(Mutex::new(archive.to_vec())), len: archive.len() as u64, reads_left: Arc::new(AtomicU32::new(reads_left)) }
     }
 }
 
@@ -43,7 +50,7 @@ impl ArchiveSource for ShakySource {
     }
 
     fn len(&self) -> u64 {
-        PLAIN.len() as u64
+        self.len
     }
 
     fn modified(&self) -> Option<JobTimestamp> {
@@ -135,6 +142,22 @@ fn a_failing_disk_is_reported_as_one_wherever_it_fails() {
         assert_eq!(error, failed, "after {reads} reads");
         reads += 1;
     }
+    assert!(reads > 3, "it takes only {reads} reads");
+}
+
+/// Also when it fails while looking for a second end, where whatever is wrong with
+/// a record that only looks like one is not trouble.
+#[test]
+fn a_disk_that_fails_while_the_end_is_looked_for_does_not_settle_which_it_is() {
+    let failed = BackendAttemptError::Io { site: site(), error: "host is down".to_owned() };
+    let mut reads = 0;
+    let refused = loop {
+        match go_through(&ShakySource::of(TWO_ENDS, reads), &JobStageContext::detached()) {
+            Err(error) if error == failed => reads += 1,
+            other => break other,
+        }
+    };
+    assert!(matches!(&refused, Err(BackendAttemptError::Refused(BackendRefusal::Malformed { what, .. })) if what.contains("ends twice")), "{refused:?}");
     assert!(reads > 3, "it takes only {reads} reads");
 }
 
