@@ -640,3 +640,8 @@ Appended after 0017 (gaps in the store's contract) was decided. Numbering contin
     `StorePlatformRequest::CarryOut` (0017 item 4).
 19. **D2, `derive_observables`, and D5, `StoreView::get`** know no document, provisionally;
     `StoreView::only_document` is what an app derives from meanwhile (0017 item 2).
+
+### 2026-12-25: how the budget is measured
+
+20. **D8.1, D8.4.** One timer still, and the application's share is still by the clock on the wall.
+    What the scale test subtracts from the whole, and why, is 0003 item 46. The rest of D8 stands.

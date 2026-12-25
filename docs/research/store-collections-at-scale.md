@@ -24,8 +24,9 @@ Runs while the machine was busier gave up to 0.56 ms in release and 0.72 ms in d
   some 270 000 ranges after a sort (0003 "What was checked"), and an edit copies them,
   because the publication holds the same ones. With a `Vec<Range<_>>`, whose elements are
   not `Copy`, that took 1.1 ms in release and 2.8–3.5 ms in debug. As one `memcpy` it is
-  the figure above.
+  the figure above. Since then an edit copies only the block it changes (below).
 - On the hosted CI runner the same test passes, in 20.7 s; its times are not printed.
+  Later it did not: see "The 4 ms on the hosted runner".
 - The test takes about 20 s in debug, nearly all of it making and sorting entries.
 
 ## What an entry costs
@@ -100,3 +101,86 @@ It began with 735287b, which adds two fields to a document's state and does noth
 set one of them. **What I take it for, not shown:** the allocator, handing back to the kernel (or
 putting together) what the session freed on this thread before; which update pays for it depends on
 the sizes of unrelated things. The session derives on the UI thread, which the app does not.
+
+## The 4 ms on the hosted runner
+
+As of 2026-12-25. Hosted runner `ubuntu-26.04` (glibc 2.43, `CONFIG_HZ=1000`, AMD and Intel hosts);
+development machine glibc 2.39, `CONFIG_HZ=250`. From commit `11566a97` on, `ci` failed in the
+archiver's scale session in 13 of 16 runs, with 2.5–5.0 ms where the budget is 2 ms. In the 13
+runs before it, on the same image, it never had. Four different things were in it, and only the
+last two are the machine's.
+
+**1. A wait for the allocator, made by the test itself.** It was nearly always one place, `open`,
+which has no lock, thread or system call of its own. Measured on the runner around that `update`:
+4.607 ms on the clock, 0.078 ms of processor time, one voluntary context switch and no
+involuntary one. So the thread was not interrupted: it waited. `strace -f` there, of one run:
+
+```
+5343 munmap(0x7fc974000000, 67108864) = 0                     <0.004460>   diogenes-free
+5326 futex(0x7fc98c000030, FUTEX_WAIT_PRIVATE, 2, NULL) = 0   <0.004524>   the store's thread, in `open`
+5343 futex(0x7fc98c000030, FUTEX_WAKE_PRIVATE, 1) = 1
+```
+
+The address is the lock of an allocator arena. glibc gives memory back to the arena it was
+allocated from, and holds the arena's lock while it unmaps. The session made its snapshots on the
+store's thread, so freeing one "elsewhere" (`collection/free.rs`) locked the arena that `open`
+allocates from. In the app the derivation workers make them, in arenas of their own. **Whatever is
+as large as the document must be allocated off the UI thread, not only freed off it.**
+
+It came and went with the layout of the heap. `11566a97` and its two parents only made a
+document's state some bytes larger; an extra thread, a wrapped allocator or `--nocapture` made it
+go away. Putting the old arrangement back on top of the mended code did not bring it back either
+(0 of 36).
+
+**2. A wait for the address space, which the app can have too.** With 1. mended, 1 of 180 sessions
+on the runner still failed: 7.1 ms in the `SelectionEdited` that comes right after a sort. That run
+was not traced. What was seen in others: while one thread unmaps an old snapshot (24–67 MB, over
+1 ms each), another's `mmap` or `mprotect` takes 2.0–4.9 ms, since a process has one lock for its
+address space. That edit copied every range of the selection, 2 MB after a sort, and so had to ask
+for memory just then. `RowRanges` is now in blocks and an edit copies one or two of 16 KiB. This
+makes the wait unlikely and not impossible: any allocation may be the one that needs more
+memory from the system.
+
+**3. Another program had the processor.** On the busy development machine an input anywhere in the
+session took 4.05–4.07 ms: one tick. In a loop of 300 µs of work, pinned to a processor with a busy
+loop, 707 rounds went over 2 ms, and the "waiting on a runqueue" time of
+`/proc/thread-self/schedstat` accounted for every one.
+
+**4. A hypervisor had it.** Once in some 40 sessions under load: 2.35 ms on the clock, 1.00 ms of
+processor time, no context switch of either kind and no time in line.
+
+### What counts now
+
+The rule is in the documentation of `testing::run_scale_session`: 3. and 4. are subtracted, waits
+of any other kind are not. Considered and not done:
+
+- *Processor time against the budget.* It would have hidden 1. and 2.
+- *Measuring again, or failing only if it happens repeatedly.* 1. came and went with the timing.
+- *A higher limit on CI.* 1. took 2.5 ms in one run and 5 ms in another, like any real pause.
+
+`schedstat`'s first number, the time a thread has run, is brought up to date at a tick: after
+300 µs of work it said 0. After `sched_yield` it said 302 (median; 301 to 325). A clock that is late
+would *excuse* work, so the session tries it first and does without if it is.
+
+### That it still fails
+
+Beside four busy loops on four processors, and other agents' builds, ten times each. The last three
+are the archiver's session, built from the pushed code with one change:
+
+| change | failed |
+|---|---|
+| none (`cargo test`, a clean clone) | 0 of 10 |
+| `perform` works for 3 ms | 10 of 10 |
+| `perform` sleeps for 3 ms (stands for a lock or a disk) | 10 of 10 |
+| `StoreUpdateScope::start_job` looks at every row | 10 of 10 |
+
+Of the first four runs of `cargo test` one failed, in `progress_is_latest_wins_and_events_are_not`,
+which took any diagnostic for a mistake, a slow `update`'s too. That is mended, and the ten are
+from after it. A test that asks for no diagnostics must leave `UpdateOverBudget` out or raise the
+budget.
+
+The first attempt at the second row spun until 3 ms had gone by *on the clock*, and passed twice in
+ten: interrupted, it had worked for only 1.5 ms. That is the rule doing what it says.
+
+Not known: whether Windows' or macOS' allocators make a UI thread wait like this. There the session
+subtracts nothing.

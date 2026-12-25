@@ -824,3 +824,18 @@ Appended after 0020 (gaps found by the first realiser) was decided. Nothing abov
     those Qt carries as fast or faster. Half of the rows in one range: 0.11 s against 1.1 s. What
     the engineer had measured the other way round was for everything selected, and for fragments
     while another cost hid the difference (`docs/research/kde-collections-at-scale.md`, "Review").
+
+### 2026-12-25: how the budget is measured
+
+By experiment and not by a ruling; the evidence is in `docs/research/store-collections-at-scale.md`,
+"The 4 ms on the hosted runner".
+
+46. **D2.5, "fails if any `update` exceeds `UPDATE_BUDGET`".** The budget stays 2 ms, for every
+    input, by the clock on the wall. The scale test subtracts the time in which the thread was ready
+    and the machine did not let it run, where the system can say how long that was (Linux). A wait
+    for a lock, a disk or a thread counts in full. The running store's diagnostic subtracts nothing.
+47. **D2.3, D7.3, who allocates.** What is as large as the document is allocated on a derivation
+    thread as well as freed off the UI thread: an allocator may hold a lock over the place the
+    memory came from while it gives it back. The scale test does the same.
+48. **D6, `RowRanges`.** An edit costs what it changes, not the ranges there are: it copied them
+    all, up to 2 MB after a sort.

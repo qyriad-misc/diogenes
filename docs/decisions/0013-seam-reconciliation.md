@@ -443,3 +443,8 @@ Appended after 0020 (gaps found by the first realiser) was decided. Nothing abov
 
 4. **C10.3, `Browse` with `AlreadyOpen`, "nothing; `Completed`".** If the document's listing failed, the
     app lists it again and answers `AwaitsJob` (0020 item 1.2).
+
+### 2026-12-25: how the budget is measured
+
+5. **Deferred 5** stands: the budget was not loosened and the session is not `#[ignore]`d. What a
+   busy machine takes away is subtracted (0003 item 46).
