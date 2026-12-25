@@ -376,6 +376,18 @@ fn a_seal_that_is_not_of_the_listing_fails_the_job_and_names_the_backend() {
     assert!(what.starts_with("it vouched for 2 entries") && what.contains("and gave 1"), "{what}");
 }
 
+/// Windows' own words for this are "Access is denied", and Linux's come only when
+/// the first byte is read.
+#[test]
+fn a_folder_is_called_one_whatever_the_system_says() {
+    let candidates = set([linked(ToyArchiveBackend::new("toy"))]);
+    let (outcome, events) = run(list_spec(&corpus(), chain([backend("toy")], vec![])), &candidates);
+    let JobError::Io { site, error } = error(outcome) else { panic!("not an I/O error") };
+    assert_eq!((site.call, site.path), (JobSyscall::Open, wire(&corpus())));
+    assert!(error.contains("a folder"), "{error}");
+    assert_eq!(attempted(&events), []);
+}
+
 // ---- the real one ------------------------------------------------------------
 
 fn run_linked(archive: &Path) -> (JobOutcome, Vec<JobEvent>) {

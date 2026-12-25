@@ -43,11 +43,18 @@ impl LocalArchive {
         let marked = cx.entering(site(JobSyscall::Open));
         let opened = File::open(&path);
         drop(marked);
-        let file = opened.map_err(|error| ArchiveError::io(site(JobSyscall::Open), &error))?;
-
+        // A folder opens on Unix and cannot be read; Windows denies access to it,
+        // which sends people to look for the wrong thing.
         let marked = cx.entering(site(JobSyscall::ReadMetadata));
-        let metadata = file.metadata();
+        let metadata = match &opened {
+            Ok(file) => file.metadata(),
+            Err(_) => std::fs::metadata(&path),
+        };
         drop(marked);
+        if metadata.as_ref().is_ok_and(|metadata| metadata.is_dir()) {
+            return Err(ArchiveError::Io { site: site(JobSyscall::Open), error: "it is a folder, and an archive is a file".to_owned() });
+        }
+        let file = opened.map_err(|error| ArchiveError::io(site(JobSyscall::Open), &error))?;
         let metadata = metadata.map_err(|error| ArchiveError::io(site(JobSyscall::ReadMetadata), &error))?;
 
         let len = metadata.len();
