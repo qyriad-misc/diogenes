@@ -35,6 +35,10 @@ mod linux {
             // SAFETY: the first statement of the process's only thread.
             unsafe { std::env::set_var("QT_QPA_PLATFORM", "offscreen") };
         }
+        // What a window remembers goes nowhere near the user's own settings.
+        let settings = std::env::temp_dir().join(format!("toolkit-against-qt-{}", std::process::id()));
+        // SAFETY: as above.
+        unsafe { std::env::set_var("XDG_CONFIG_HOME", &settings) };
         assert!(KdeUiThread::current().is_none(), "no thread is the UI thread before there is an application");
         let application = KdeApplication::new(IDENTITY, std::env::args_os()).expect("the application starts");
         let ui = application.ui();
@@ -48,6 +52,7 @@ mod linux {
             ("rows come and go, and the selection stays with its rows", rows_come_and_go),
             ("a sort carries selection with the rows", a_sort_carries_selection),
             ("a view says when it is resized, asked to sort and opened", a_view_says_what_was_done_to_it),
+            ("a window is asked before it closes, and remembers a note", a_window_is_asked_before_it_closes),
             ("a selection is replaced by ranges, and the current row stays", a_selection_is_replaced_by_ranges),
             ("a name with any character in it crosses whole", a_name_with_any_character_crosses_whole),
             ("a model may be dropped before its view", a_model_may_be_dropped_before_its_view),
@@ -60,6 +65,7 @@ mod linux {
         // The rest needs the event loop.
         let steps = in_the_event_loop(ui);
         let status = application.run();
+        std::fs::remove_dir_all(settings).expect("a test above has written there");
         assert_eq!(steps.get(), 2, "every step in the event loop ran");
         println!("ok  a waker runs once per wake, never at once, from any thread");
         println!("ok  closing a window deletes it, and with it its actions and widgets, replaced ones too");
@@ -194,6 +200,34 @@ mod linux {
         assert_eq!(opened.take(), Some(KdeRowId(2)));
         view.activate_row(ui, &model, KdeRowId(99)).unwrap();
         assert_eq!(opened.take(), None);
+    }
+
+    /// `KXmlGuiWindow::queryClose` is an override, as above.
+    fn a_window_is_asked_before_it_closes(ui: KdeUiThread) {
+        let window = new_xml_gui_window(ui);
+        window.setup_gui_sized(ui, (400, 300), KdeStandardWindowOptions::DEFAULT, "none.rc").unwrap();
+        window.show(ui).unwrap();
+
+        let (asked, may_close) = (Rc::new(Cell::new(0)), Rc::new(Cell::new(false)));
+        window
+            .on_close_asked(ui, {
+                let (asked, may_close) = (Rc::clone(&asked), Rc::clone(&may_close));
+                move |_ui| {
+                    asked.set(asked.get() + 1);
+                    may_close.get()
+                }
+            })
+            .unwrap();
+        assert!(!window.close(ui).unwrap(), "it was refused");
+        assert!(window.is_alive(ui) && window.is_wanted_visible(ui).unwrap());
+
+        assert_eq!(window.note(ui, "Notes", "shell").unwrap(), None);
+        assert!(window.set_note(ui, "Notes", "shell", "a jar").unwrap());
+        assert_eq!(window.note(ui, "Notes", "shell").unwrap().as_deref(), Some("a jar"));
+
+        may_close.set(true);
+        assert!(window.close(ui).unwrap());
+        assert_eq!(asked.get(), 2);
     }
 
     fn a_selection_is_replaced_by_ranges(ui: KdeUiThread) {

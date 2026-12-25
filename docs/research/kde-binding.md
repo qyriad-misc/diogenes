@@ -137,6 +137,7 @@ almost all of it Qt walking them one by one, and 29 ms on 10⁵; a sort takes
 | for the empty window | 11 | 15,462 | 34 s |
 | with actions, model and view | 22 | 36,734 | 45 s |
 | of those, `core` | 9 | | 23 s |
+| with the shell of M1.N: menus, pages, dialogs | 47 | | 44 s for the 17 units added last |
 
 Each time includes compiling the build script's own dependencies and about
 8 s of CMake. With the 22 units, the vendored directory is 3.0 MB. Adding a
@@ -203,6 +204,25 @@ QtWidgets.
 9. **Nix's compiler wrapper defines `_FORTIFY_SOURCE`**, about which glibc
    warns when nothing is optimised. With `-Werror` that is an error in a debug
    build, so the supplement is always compiled with at least `-O1`.
+
+10. **Nothing is deleted "later" once the event loop has ended.** `~QCoreApplication` would do it,
+   and there is none here. What waited then went with the static destructors, and Breeze's
+   animations crashed (`kde-first-window.md`). `KdeApplication::run` sends the deferred deletions
+   itself, several rounds of them.
+
+11. **`QItemSelectionModel::select` with `Rows` is quadratic in the number of ranges**
+   (`kde-collections-at-scale.md`).
+
+12. **`QAction::setMenu` is a template since Qt 6**, and the generator projects none: supplement S3.
+   Look for others among what "does not exist" in the generated ABI.
+
+13. **Overrides known to be called** (0004 D3.6), besides those listed there:
+   `QTreeView::resizeEvent` and `KXmlGuiWindow::queryClose`, each counted by
+   `tests/toolkit_against_qt.rs`.
+
+14. **`cargo xtask kde-bindings` takes one to two minutes** now, with 47 units, where it took
+   seconds with 22: bindgen's allow-list is one set of regular expressions, and past some size the
+   `regex` crate falls back to its slow engine (seen in a debugger, in a debug build).
 
 ## Discovery
 
