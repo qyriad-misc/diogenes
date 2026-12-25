@@ -719,3 +719,11 @@ Appended after 0018 (gaps in the plan types) was decided. Numbering continues fr
     part of the plan (0018 item 6).
 30. **D7, a plan and the job vocabulary.** The edge stays closed. A plan has one field for each
     question a job can put (0018 item 4).
+
+### 2026-12-25: by 0023
+
+Appended after 0023 (gaps in the tooling; a single judge) was decided. Numbering continues.
+
+31. **Deferred 1.** Answered for the first form: structure and words are compared by `cargo xtask
+    verify`, looks are not (`docs/research/plan-against-accessibility.md`). A pass also stands for
+    the picture, what the app prints, and Open and Quit over the free D-Bus surface (0023 item 1).

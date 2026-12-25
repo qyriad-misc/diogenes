@@ -1,7 +1,7 @@
 # Roadmap
 
 As of 2026-12-25. Read `VISION.md`, `CLAUDE.md` and `ARCHITECTURE.md` first.
-This file orders the building of what decisions 0001–0022
+This file orders the building of what decisions 0001–0023
 decided, for many agents working at once. It is a plan, not a ruling: where it had to choose
 something the rulings do not settle, that is listed in
 [Provisional choices](#provisional-choices-this-plan-makes) and nowhere hidden.
@@ -195,7 +195,7 @@ collection's activation action, declared and disabled until M5.
 | **M1.M KDE binding** | `crates/diogenes-kde-qt6c-sys`, `crates/diogenes-kde-toolkit`, `xtask/src/kde/` | 0004 D2, D3, D4, D6; 0004 A3–A4 | M0 | `kde-vendor --check`, `kde-bindings --check` and `kde-check` pass; the supplement holds S1 and S2 within the line count; a toolkit-only example shows an empty `KXmlGuiWindow` under `headless-run --desktop kde` | L |
 | **M1.N KDE realiser, shell** | `crates/diogenes-realise-kde/src/` except `collection/`, `apps/archiver/kde` | 0004 D1, D5.1, D5.3; 0001 D4, D6.4; 0003 D4, D9; 0017 item 4; 0018 item 5, "Consequences"; 0020 items 1, 6 | M1.M; plans from C and E | under `headless-run --desktop kde`: window, merged menus and toolbar from the staged `.rc`; `org.kde.KMainWindow.actions` equals the plan's names | L |
 | **M1.O KDE collection adapter** | `crates/diogenes-realise-kde/src/collection/` | 0004 D5.2; 0003 D5, D6, D9 (KDE column); 0020 items 2, 6 | M1.M | as M1.L for `QAbstractItemModel`; 0004 D5.2's two budgets measured on synthetic 10⁶ rows and recorded | L |
-| **M1.P Stage and verify** | `xtask/src/{stage,verify}/`, `crates/diogenes-build-model`, `crates/diogenes-buildkit`, the CI job that runs in the Nix shell | 0009 D5.2, D7.1, D7.3; 0004 D1.3, D7; 0001 Deferred 1 (first form) | M0 | `xtask stage gnome` and `xtask stage kde` lay out `target/stage/<target>/`; `xtask verify` captures screenshot and dumps and compares exported action names with the plan; CI uploads them | M |
+| **M1.P Stage and verify** | `xtask/src/{stage,verify}/`, `crates/diogenes-build-model`, `crates/diogenes-buildkit`, the CI job that runs in the Nix shell | 0009 D5.2, D7.1, D7.3; 0004 D1.3, D7; 0001 Deferred 1 (first form); 0023 items 1, 2, 4 | M0 | `xtask stage gnome` and `xtask stage kde` lay out `target/stage/<target>/`; `xtask verify` captures screenshot and dumps, compares what is shown, drawn and printed with the plan, opens the file dialog and quits over the bus; CI uploads the captures | M |
 | **M1.Q Integration** | nothing new; reference captures in `docs/milestones/m1/` | all of the above | everything | the run-and-look at the head of this section, by one agent, with what was seen written down; what was learned goes to `docs/research/` | S |
 
 **Order.** After M0, packages A–I, K, L, M and P start together. J starts
@@ -431,7 +431,7 @@ and cross-built from Linux with its holes printed. About shows each binary's
 
 | Package | Owns | Implements | Needs | Done when | Size |
 |---|---|---|---|---|---|
-| **M9.A Build model** | `crates/diogenes-build-model`, `targets/` | 0009 D5, D6; 0010 D7.1, D7.4 (the GNOME Flatpak target) | M1.P | the seven targets of D5.1 are checked in; a snapshot test pins `resolve_build` for every host and target; a networked step outside `FetchInputs` fails a test | L |
+| **M9.A Build model** | `crates/diogenes-build-model`, `targets/` | 0009 D5, D6; 0010 D7.1, D7.4 (the GNOME Flatpak target); 0023 item 5 | M1.P; the litigation 0023 asks for (what a build host is) | the seven targets of D5.1 are checked in; a snapshot test pins `resolve_build` for every host and target; a networked step outside `FetchInputs` fails a test | L |
 | **M9.B Buildkit** | `crates/diogenes-buildkit` | 0009 D2, D3, D5.5, D7.4 | A | every failed probe prints probe, looked for, reason, remedy; `sdk fetch --write-pin` | L |
 | **M9.C Commands** | `xtask/src/{build,package,doctor,explain,matrix}/` | 0009 D6.1–D6.5, D7, D8 | A, B | a required capability that is a hole fails before anything compiles; `matrix --check` is in `xtask check` | L |
 | **M9.D Provenance** | the product binaries' `build.rs`; one module in `archiver-core` | 0009 D7.5; 0004 A4 | C | About and the log show how each binary was built; a bare `cargo build` says "host build, inputs unpinned" | M |

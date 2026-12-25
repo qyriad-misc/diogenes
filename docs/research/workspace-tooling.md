@@ -147,7 +147,7 @@ that it can be run again.
     51763504683, which parsed and passed. Merge keys (`<<:`) are said not to
     be accepted (GitHub's changelog of 2025-09-18); not verified here.
 
-15. **The bare-host job takes about a minute** from a cold cache (run
+15. **The bare-host job took about a minute** at the start (now: item 25), from a cold cache (run
     51763504683: started 09:31:57Z, finished 09:33:02Z on 2026-12-25, of
     which `cargo test` compiled for 22 s).
 
@@ -191,3 +191,94 @@ that it can be run again.
     ran. The shell sets other `RUSTFLAGS`, which gives its artefacts other names, so the two do not
     reuse each other's build-script results. Without such a difference they might, and a link would
     then fail for want of `-lgtk-4`; not tried.
+
+## Staging, and what a build takes from its surroundings
+
+Added 2026-12-25 by the review of M1.P and M1.E. Same toolchain; Nix shell of `flake.lock` at that
+day.
+
+19. **`CARGO_BUILD_TARGET` moves the executable even if it names the host's own triple.** With it,
+    or a `build.target` in any Cargo configuration above the workspace, Cargo writes to
+    `<target-dir>/<triple>/debug/` and leaves what an earlier build put in `<target-dir>/debug/`.
+    Who works the path out by hand installs the old one. Cargo says where it is: the
+    `executable` of a `compiler-artifact` message
+    (<https://doc.rust-lang.org/cargo/reference/external-tools.html>), with
+    `--message-format json-render-diagnostics`, which still prints errors for people.
+    *Run:* the GNOME realiser with Open on the wrong side, `CARGO_BUILD_TARGET=x86_64-unknown-linux-gnu
+    cargo xtask verify gnome`: 16 pass before `stage` asked Cargo, 4 differences after.
+
+20. **A Nix dev shell puts a directory of the checkout first on every binary's `RUNPATH`.** Nixpkgs'
+    stdenv adds `-rpath $out/lib` to what it links (`_addRpathPrefix` in
+    <https://github.com/NixOS/nixpkgs/blob/master/pkgs/stdenv/generic/setup.sh>), and in `nix develop`
+    `$out` is `outputs/out` under the directory it was entered in. The loader looked there for
+    `libadwaita-1.so.0` and every other library before the store (`strace`). Nothing is in that
+    directory, so nothing broke. `NIX_NO_SELF_RPATH=1` in the shell's environment turns it off, and
+    `stage` refuses a `RUNPATH` that leads into the checkout.
+
+21. **The staged apps need nothing of the repository.** *Run:* in a mount namespace of its own, the
+    staged tree and `tools/` copied to `/opt`, the clone and `/home/user` hidden under empty file
+    systems, `XDG_DATA_DIRS` pointing at the copy; `headless-run` for both desktops with `plain.zip`.
+    Both showed what `verify` had seen, KDE with the menus of the installed `.rc`. The only paths
+    into the checkout in an `strace` of file names were those of item 20. What the dev shell still
+    stands in for is the *desktop*: themes, fonts, plugins, schemas, the Nix store itself.
+    Missing of an installed app, and known: the `.desktop` file, the D-Bus activation file and the
+    metainfo (M4.H), GNOME's GSettings schema (M3.D), the worker (M2.A). Seen of it today: Qt cannot
+    register the app with the portal ("App info not found for 'me.qyriad.Diogenes'").
+
+22. **An older fontconfig cannot read a newer one's rules.** The shell of the oldest Qt links
+    fontconfig 2.17.1 and was given `conf.d` of 2.18.4: a warning for nearly every line of
+    `48-guessfamily.conf` ("invalid attribute 'xsi:nil'", "invalid constant used"). It has the
+    rules of its own version now.
+
+## The bare suite on the other two systems
+
+23. **It passes on hosted Windows and macOS runners**, `cargo test`, clippy over the workspace,
+    `layout --check` and `plan --check`, since 2026-12-25 (`ci`, job "bare … host").
+    On Windows six tests failed at first, all for one reason: `actions/checkout` made the line ends
+    `\r\n`, and the tests compare files with generated text or edit dumps they were compiled with.
+    `.gitattributes` at the root now asks for `\n` everywhere. No path, lock or clock was in the way.
+
+24. **From Linux, `cargo clippy --workspace --all-targets --target x86_64-pc-windows-msvc`, and the
+    same for `aarch64-apple-darwin`, are clean**, with nothing installed but `rustup target add`.
+    No build script and no `cfg` in the workspace mistakes the host for the target so far. It says
+    nothing of linking.
+
+## Where CI's time goes
+
+25. Public repository, so standard runners cost nothing
+    (<https://docs.github.com/en/billing/concepts/product-billing/github-actions>); what is scarce is
+    concurrent macOS jobs, 5 on most plans, and one waited over ten minutes here. In seconds, 2026-12-25:
+
+    | Job | Whole | Of which |
+    |---|---|---|
+    | bare Linux | 120–160 | tests 70, clippy 14, all `xtask` checks 5, restoring the cache 13 |
+    | bare Windows | 240 | tests 159, clippy 46; no cache |
+    | bare macOS | 160 | tests 111, clippy 28; no cache |
+    | GNOME, KDE in the Nix shell | 290, 220 | downloading the shell 77, the toolchain 21, `verify` 100–115 (most of it compiling), GNOME's tests 70 |
+    | KDE on its oldest Qt | 310 | the shell 74, the toolchain 21, tests 84, `verify` 119 |
+    | `kde-bindings --check` | 140 | the check 118: one thread of an unoptimised bindgen |
+
+    **The one cache cannot serve a stale result.** Its key is the toolchain and `Cargo.lock`, it is
+    never restored for another key, and a checkout gives every file a new modification time, so Cargo
+    compiles each crate of ours again and reuses crates.io's only. The Nix jobs cache nothing.
+
+## Is anything here in the way of cross-compiling?
+
+26. An assessment of `diogenes-build-model` and `xtask` as of 2026-12-25, not an experiment beyond
+    item 24. **Nothing found is expensive to undo**, because the model has a target where the host is
+    another thing, and the executor is one file. What assumes that they are the same:
+
+    | Where | What it assumes | To undo |
+    |---|---|---|
+    | `resolve_build(host: BuildHostOs, …)` | a host is a system without a processor, so "Linux x86_64 → Linux aarch64: Delegated" (0009 D10) cannot come out; `stage` compares processors itself | the function's signature and its two callers. Cheap now, dearer with each platform's rows: 0023 refers it to litigation |
+    | `Staging::compile` | no `--target`: the compiler's own triple, which `stage` now checks against the file's | pass `rust_triple`. Then the shell's `CARGO_TARGET_<HOST>_RUSTFLAGS` no longer reaches build scripts' links, which is right |
+    | `Staging::compile` | Cargo is told no SDK (0009 D2's `DIOGENES_KDE_SDK`, `PKG_CONFIG_LIBDIR`, `SDKROOT`, linker): the shell's environment is the SDK | M9.B, as planned. The build scripts read these already or ask `pkg-config`, which does |
+    | `stage` | every target needs the dev shell, whatever its inputs are | match on the inputs' pins |
+    | `write_provenance` | `built_by: Native`, inputs from the shell | take the route from the resolution |
+    | `linked_closure` | ELF, and libraries in absolute directories of this machine | a root for the target's libraries, and Mach-O and PE beside ELF (0009 D7.4). The rules themselves know nothing of the format |
+    | `StagedProduct::program`, `InstalledPath::under_prefix`, `InstallDirKind::directory` | a Unix prefix, `bin/diogenes` | an arm per platform; `under_prefix` takes the platform already |
+    | `verify` | runs what it staged | by nature. `VerifiedByRunning` is a hole of a cross build |
+
+    `archiver-plans`' build script runs on the host with platform as a value, and was seen to do so
+    with two foreign targets (`plan-vocabulary.md`). The KDE binding's asks for
+    `CARGO_CFG_TARGET_OS` and not for a `cfg`.

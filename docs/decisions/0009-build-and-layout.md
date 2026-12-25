@@ -815,3 +815,17 @@ Appended after the KDE frontend was built against Qt 6.11. Numbering continues.
 12. **D5.3 and Deferred 2.** The vendored subset compiles against Qt 6.11 untouched, and the
     KDE floor is Qt 6.11, KF 6.33 (0004, amendments 23–25). That was the cheaper first signal;
     `org.kde.Sdk//6.11` itself is M9.E's to build in.
+
+### 2026-12-25: by 0023
+
+Appended after 0023 (gaps in the tooling; a single judge) was decided. Numbering continues.
+
+13. **D4.4** gains a rule: a known binding of a GUI toolkit is a dependency of ui-toolkit crates and
+    single-platform product binaries only (0023 item 3).
+14. **D4.6, "the suite that runs on every host".** It gates `main` on Linux, Windows and macOS
+    (0023 item 4).
+15. **D6, `BuildRoute` and `BuildStepDisposition`** have a variant `NotYetResolved` until M9.A.
+    **D6.4**: evidence of a run of the staged tree names no deliverable, and promises none
+    (0023 item 5).
+16. **D6 against D10.** `resolve_build` cannot give the row "Linux x86_64 → Linux aarch64", since a
+    `BuildHostOs` has no processor. Referred to litigation by 0023, before M9.A.

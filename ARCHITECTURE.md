@@ -1,6 +1,6 @@
 # Architecture
 
-Read `VISION.md` first. This file maps what decisions 0001–0022 in
+Read `VISION.md` first. This file maps what decisions 0001–0023 in
 `docs/decisions/` decided, read together. It decides nothing. Statements cite
 their ruling as "(0003 D6.2)"; "(0001 A9)" is item 9 of that record's appended
 "Amendments". Where the rulings do not fit, or leave a hole, see
@@ -338,10 +338,10 @@ something other than our own process reads it (0010 D1.2, D6.2, D8).
 
 | Where | What | Source |
 |---|---|---|
-| Any host | `cargo test` over the default members: pure crates, engine, and the store's scripted 10⁶-entry scale session. `archiver-core`, a default member by name, runs the same session with `ArchiverApplication` | 0009 D4.6; 0003 D2.5; 0011 D8.4; 0013 |
+| Any host (in CI: Linux, Windows and macOS) | `cargo test` over the default members: pure crates, engine, and the store's scripted 10⁶-entry scale session. `archiver-core`, a default member by name, runs the same session with `ArchiverApplication` | 0009 D4.6; 0003 D2.5; 0011 D8.4; 0013 |
 | Any host | `cargo xtask check`: all four plans current and conformant; layout; build matrix; platform-source list; KDE vendor and binding checks | 0009 D8 |
 | Any host | The engine without a UI: `diogenes-job --spec-json … --events json-lines`; both hosts against the same transcripts; the per-backend fixture corpus | 0008 §1.3, §2; 0007 D8 |
-| Sandbox | GNOME and KDE: built in the Nix dev shell, staged, run under `tools/headless-run`: screenshot, AT-SPI dump, D-Bus dump. On KDE the gallery, and the exported action list compared with the plan. On GNOME also: `org.gtk.Actions` equals the plan; a query is answered while the UI thread is blocked; a drag to Files with a slow job lands, and a hover extracts nothing | 0009 D1.4, D11.1; 0004 D7; 0010 "Consequences"; `docs/research/linux-dev-environment.md` |
+| Sandbox | GNOME and KDE: built in the Nix dev shell, staged, run under `tools/headless-run`: screenshot, AT-SPI dump, D-Bus dump; held against the plan, the picture against the tree, and what the app prints against nothing; Open and Quit are done over the bus (0023 item 1). On KDE the gallery, and the exported action list compared with the plan. On GNOME also: `org.gtk.Actions` equals the plan; a query is answered while the UI thread is blocked; a drag to Files with a slow job lands, and a hover extracts nothing | 0009 D1.4, D11.1; 0004 D7; 0010 "Consequences"; `docs/research/linux-dev-environment.md` |
 | Sandbox | Windows tier 1: cross-checked for `x86_64-pc-windows-gnullvm`; classic chrome under Wine. Evidence about our logic, never about Windows | 0005 D10 |
 | Hosted runner | Windows tier 2 on `windows-2025-vs2026`: the UI Automation tree against `WINDOWS_PLAN`, screenshots, the scale test. macOS spikes S1–S3 on `macos-latest` | 0005 D10; 0006 D7; `docs/research/hosted-runners.md` |
 | The owner's machines | Windows tier 3; a real Mac; a real Plasma session | 0005 D10; 0006 Deferred 2–4; 0004 Deferred 8 |
@@ -427,11 +427,11 @@ other documents cite these ids.
 
 Gaps found while writing the archive and job data are settled by 0014, in the
 vocabulary by 0015, in the archive traits by 0016, in the store's contract by
-0017, in the plan types by 0018, by the first realiser by 0020, and by the second
-reader of the zip backend and the list job by 0022; the records they change have
-amendments. 0022 "Referred" has four questions about archive data and traits that
+0017, in the plan types by 0018, by the first realiser by 0020, by the second
+reader of the zip backend and the list job by 0022, and in the tooling by 0023; the
+records they change have amendments. 0022 "Referred" has four questions about archive data and traits that
 want a motion: anomalies by the million, anomalies without a word, a way past a
-refusal, and knowing foreign code before it is loaded.
+refusal, and knowing foreign code before it is loaded. 0023 has one: what a build host is.
 
 ## Unresolved conflicts
 
