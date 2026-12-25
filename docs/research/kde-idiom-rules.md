@@ -272,3 +272,10 @@ for M5 to resolve by wording.
 In the table "What KDE needs and a definition cannot say", the first row loses "no
 Close"; that Quit ends every window is still so, and still wants the fact. "Not a gap:
 that the archiver declares no Close" still holds: the platform supplies it.
+
+**Tried** the same day, as in "Tried" 1: a `KXmlGuiWindow` with the plan's actions (KF
+6.33.0, Qt 6.12.1, `tools/headless-run --desktop kde`) and the checked-in
+`diogenesui.rc`. File held Open… `file_open` (Ctrl+O), a line, Close `file_close`
+(Ctrl+W; Ctrl+Esc), a line, Quit `file_quit` (Ctrl+Q), in that order; the accessibility
+tree is `docs/milestones/m1/kde-xmlgui-rc-close-a11y.txt`. Triggering Close closed the
+window. No picture of the open menu: a popup cannot be opened there without real input.
