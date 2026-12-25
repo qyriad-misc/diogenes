@@ -147,7 +147,12 @@ fn explorer_verb(session: &Session) {
     sleep(Duration::from_millis(2500));
     session.note(&format!("w5: explorer window {}; foreground {}", describe_window(explorer), foreground(session, explorer)));
     let limits = WalkLimits { max_depth: 30, max_children: 40 };
-    let item = session.uia.element_from_window(explorer).ok().and_then(|root| session.uia.find_by_name(&root, "sample-archive.zip", limits));
+    // Explorer hides known extensions by default, so the item may be named without ".zip".
+    let item = session
+        .uia
+        .element_from_window(explorer)
+        .ok()
+        .and_then(|root| session.uia.find_by_name(&root, "sample-archive", limits).or_else(|| session.uia.find_by_name(&root, "sample-archive.zip", limits)));
     let Some((x, y)) = item.as_ref().and_then(uia::centre) else {
         session.note("w5: UIA did not find the file's item in the Explorer window");
         session.shot("w5-explorer-no-item");
