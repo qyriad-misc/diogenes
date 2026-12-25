@@ -18,3 +18,6 @@ workspace = true
 diogenes-job-model = { workspace = true }
 diogenes-archive-model = { workspace = true }
 diogenes-job-proto = { workspace = true }
+# "Every type that is not a trait object is also `Clone + Serialize +
+# Deserialize`" (0007, "Decision").
+serde = { workspace = true }
