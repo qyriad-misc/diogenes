@@ -723,3 +723,55 @@ Appended after 0015 (gaps in the vocabulary) was decided. Numbering continues.
     the sdef gives it `access="rw"`; every other property is read-only (0015 D3.3). Two
     classes, two properties of one class, or two verbs with one code or name are a
     compile-time error of the definition.
+
+## Spike results (2026-12-25)
+
+S1–S3 were run on macOS 26.7.3 (hosted runner). Evidence, run ids and the steps left for
+the owner: `docs/research/macos-spikes.md`. Nothing above this heading was changed.
+
+**Verdicts.**
+
+- **S1 passes; the `NSDocument` shell stands.** None of Deferred 2's failure conditions
+  occurred: nothing appeared when a job replaced the file, recents and restoration need no
+  private API, and no override was asked for I/O except by Command-S. Five selectors run off
+  the main thread, all on the file-presenting queue. The plain-window fallback is not taken.
+  One failure is unexplained: AppKit cannot show its Move To panel for the shell.
+- **S2 passes; none of D5.4's fallbacks is needed.**
+- **S3 is half settled.** Shortcuts lists both actions from the in-process static library, so
+  D6.2's venue stands. Running one was refused, because `linkd` rejects an app whose
+  signature has no team identifier; an Xcode-built control was refused in the same way. The
+  run remains for the owner's Mac.
+
+**What they change.** These are findings for the implementer, not a new ruling.
+
+1. **D4 row 3.** Our menus must *not* carry an Open Recent item. AppKit adds and fills one
+   beside `openDocument:`; supplying our own yields two.
+2. **D4 row 3, "nothing".** After a committing job, call `noteNewRecentDocumentURL:`.
+   Replacing the file by `rename(2)` (0008) removes it from Open Recent until the document
+   is closed.
+3. **D2.4.** The modification time must keep the file system's full precision through the
+   job's commit report. Rounded to microseconds, AppKit treated our write as another
+   application's.
+4. **D2.2, D2.3.** An empty `writableTypesForSaveOperation:` disables nothing. Save and
+   Duplicate are off only if `validateUserInterfaceItem:` says so and the menus omit them.
+5. **D4 row 5.** A file removed with `rm` is not reported at all. `Vanished` cannot come from
+   the shell in that case; the store learns it when a job next opens the file.
+6. **D4 row 6.** The order is as assumed and a "no" from `windowShouldClose:` holds. `close`
+   re-enters itself, so the realiser's handling must be idempotent.
+7. **D4 row 8.** The restoration class method receives a nil identifier despite its header.
+8. **Deferred 2 and 6, Move To.** A cross-volume move blocks the main thread for its whole
+   length (700 MB: 3.9 s and 7.0 s). This breaks 0003's rule that the main thread never
+   waits on a disk. Same-volume moves are renames and are fine. Whether to intercept
+   `moveToURL:completionHandler:` and run a cross-volume move as a job needs a decision;
+   until then leave Move To… out of the menus (its panel fails anyway).
+9. **D5.1, D5.3.** The generated sdef must give each scripted class a `responds-to` for every
+   verb aimed at it. With an empty `method`, `performDefaultImplementation` runs and one
+   command class still serves every verb.
+10. **D5.2.** Element containers implement `valueIn<Key>AtIndex:` and
+    `valueIn<Key>WithUniqueID:`. Without the first, a `whose` over 100,000 entries did not
+    finish in two minutes; with it, under two seconds.
+11. **D6.4.** "Built" is not "usable": an ad-hoc signed bundle lists its actions and cannot
+    run them. `package --require shortcuts` should also require a team identifier in the
+    signature, and `ShortcutsSupport` should be able to say so.
+12. **D6.5, Deferred 4.** Metadata made before the link was listed when merely copied in. The
+    cache is sound as far as listing goes; carrying it between machines was not tried.
