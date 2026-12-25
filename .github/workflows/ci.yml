@@ -18,27 +18,29 @@
 #     the Nix dev shell, by linux-desktops.yml; macOS and Windows on
 #     their own runners.
 #   - `cargo xtask check`. It runs every toolkit-free check and cannot pass
-#     until all of them are written; this job runs the one that exists by
-#     name. Replace the `layout --check` step with `cargo xtask check` when
-#     that command reports nothing "not written yet".
-#
-# The repository is private and minutes are metered, so this stays one small
-# Linux job, cached, and does not run for changes that cannot affect it.
+#     until all of them are written; this job runs those that exist by name.
+#     Replace those steps with `cargo xtask check` when that command reports
+#     nothing "not written yet".
+#   - `cargo xtask kde-bindings --check`, which takes minutes: kde-bindings.yml
+#     runs it when something it reads has changed.
 name: ci
 on:
   push:
     branches: [main]
-    paths-ignore: &cannot-affect-the-product-workspace
-      - "docs/**"
-      - "*.md"
-      - "spikes/**"
-      - "tools/**"
-      - "nix/**"
-      - ".github/workflows/linux-desktops.yml"
-      - ".github/workflows/runner-probe.yml"
-      - ".github/workflows/spike-*.yml"
+    # The last pattern that fits a path decides.
+    paths: &may-affect-the-product-workspace
+      - "**"
+      - "!docs/**"
+      # The tests of `verify` read these dumps.
+      - "docs/milestones/m1/*.txt"
+      - "!*.md"
+      - "!spikes/**"
+      - "!tools/**"
+      - "!nix/**"
+      - "!.github/workflows/**"
+      - ".github/workflows/ci.yml"
   pull_request:
-    paths-ignore: *cannot-affect-the-product-workspace
+    paths: *may-affect-the-product-workspace
 
 permissions:
   contents: read
@@ -112,6 +114,14 @@ jobs:
       - name: cargo xtask layout --report
         run: cargo xtask layout --report
 
+      # The vendored C++ is upstream's to the byte, and the supplement is within its
+      # budget and explained (0004 D2, D4).
+      - name: cargo xtask kde-vendor --check
+        run: cargo xtask kde-vendor --check
+
+      - name: cargo xtask kde-check
+        run: cargo xtask kde-check
+
       # What is under plans/ is what the definition, the rules and the overrides
       # give, and every plan is sound (0001 D3.4). Clippy above has already built
       # `archiver-plans`, whose build script compares the plans alone; this looks at
@@ -136,3 +146,45 @@ jobs:
               exit 1
             fi
           done
+
+  # The same suite where the macOS and Windows frontends will be built (0009 D4.6: "the
+  # suite that runs on every host"). A path, a lock or a line end that is different there
+  # shows here and nowhere in the Linux jobs.
+  bare-elsewhere:
+    name: bare ${{ matrix.os }} host (rustup only)
+    # Until what it finds the first time is dealt with.
+    continue-on-error: true
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: Windows
+            runner: windows-latest
+          - os: macOS
+            runner: macos-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain pinned in rust-toolchain.toml
+        run: |
+          channel=$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)
+          test -n "$channel"
+          rustup toolchain install "$channel" --profile minimal --component clippy --no-self-update
+
+      - name: cargo test (the default members; 0009 D4.6)
+        run: cargo test --locked --no-fail-fast
+
+      - name: cargo clippy (the whole workspace, warnings are errors; 0009 D4.5)
+        if: "!cancelled()"
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
+
+      - name: cargo xtask layout --check and plan --check
+        if: "!cancelled()"
+        run: |
+          cargo xtask layout --check
+          cargo xtask plan --check

@@ -1,0 +1,45 @@
+# That the checked-in Rust declarations of the KDE binding are what bindgen makes of the
+# vendored headers (0004 D2; `cargo xtask kde-bindings --check`).
+#
+# By itself, and only when something that it reads or runs has changed: it takes minutes,
+# nearly all of them in one thread of an unoptimised bindgen, and nothing else depends on it.
+# It needs libclang and no Qt; the hosted runner has libclang installed.
+name: kde bindings
+on:
+  push:
+    branches: [main]
+    paths: &what-the-declarations-come-from
+      - "crates/diogenes-kde-qt6c-sys/**"
+      - "crates/diogenes-kde-toolkit/**"
+      - "xtask/src/kde/**"
+      - "xtask/Cargo.toml"
+      - "Cargo.lock"
+      - "rust-toolchain.toml"
+      - ".github/workflows/kde-bindings.yml"
+  pull_request:
+    paths: *what-the-declarations-come-from
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: never
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  check:
+    name: declarations match the vendored headers
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain pinned in rust-toolchain.toml
+        run: |
+          channel=$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)
+          test -n "$channel"
+          rustup toolchain install "$channel" --profile minimal --no-self-update
+
+      - name: cargo xtask kde-bindings --check
+        run: cargo xtask kde-bindings --check

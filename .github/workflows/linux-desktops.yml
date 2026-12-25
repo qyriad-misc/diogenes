@@ -23,6 +23,7 @@ on:
       - "tools/smoke/**"
       - "tools/sandbox/**"
       - ".github/workflows/ci.yml"
+      - ".github/workflows/kde-bindings.yml"
       - ".github/workflows/runner-probe.yml"
       - ".github/workflows/spike-*.yml"
   pull_request:
