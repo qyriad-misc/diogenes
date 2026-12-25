@@ -123,10 +123,11 @@ would leave the ledger to join two that always mean the same.
 - **APPNOTE.TXT** read for 4.3.11, 4.3.13, 4.4.4 bit 13:
   <https://pkware.cachefly.net/webdocs/casestudies/APPNOTE.TXT>.
 
-- **Windows:** the tests of the six crates, built for `x86_64-pc-windows-gnullvm` and run under Wine
-  11.0, pass, that of the folder among them. Evidence about our code and Rust's `std`.
+- **Windows and macOS:** the bare suite, these crates' tests in it, passed on GitHub's hosted runners with
+  the code of these rulings (commit 7179faf, run 51840679982). Before that the same tests passed for
+  `x86_64-pc-windows-gnullvm` under Wine 11.0.
 
-**Not checked:** macOS and real Windows, beyond what CI runs there.
+**Not checked:** the app itself, with the new fixtures, on Windows and macOS, where there is none yet.
 
 ## Referred to litigation
 
