@@ -57,11 +57,22 @@ pub(crate) fn finish_or_abort<R>(running: impl FnOnce() -> String, body: impl Fn
     }
 }
 
-// Neither has a destructor, so both can be read while the thread is ending.
+// None has a destructor, so all can be read while the thread is ending.
 thread_local! {
     /// How many callbacks are running, one inside another.
     static RUNNING: Cell<u32> = const { Cell::new(0) };
     static ANSWERING: Cell<bool> = const { Cell::new(false) };
+    /// `KdeApplication::run` has begun. That it ends is the end of the process.
+    static LOOP_RUNS: Cell<bool> = const { Cell::new(false) };
+}
+
+pub(crate) fn loop_begins() {
+    LOOP_RUNS.set(true);
+}
+
+/// Whether what is deleted "later" now waits for the callback that is running to end.
+pub(crate) fn is_loop_running() -> bool {
+    LOOP_RUNS.get()
 }
 
 /// Whether there may be frames of Qt below the caller, whose objects must

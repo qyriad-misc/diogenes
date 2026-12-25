@@ -10,7 +10,7 @@ use diogenes_kde_qt6c_sys as sys;
 
 use crate::callback;
 use crate::item_model;
-use crate::ownership::KdeQtOwned;
+use crate::ownership::{self, KdeQtOwned};
 use crate::runtime_versions::{KdeRuntimeVersions, demand_the_qt_we_were_built_against};
 use crate::string::lent;
 use crate::thread::KdeUiThread;
@@ -162,6 +162,8 @@ impl KdeApplication {
     /// was dropped there ([`KdeQtOwned`]), and Qt is still in the middle of using that.
     pub fn run(self) -> ExitCode {
         assert!(!callback::is_running(), "KdeApplication::run was called in a callback of Qt's; the event loop is what `main` ends with");
+        ownership::delete_what_was_dropped_before_the_loop(self.ui);
+        callback::loop_begins();
         // SAFETY: a static function that needs the application object, which
         // exists, on its thread, which `self.ui` proves.
         let status = unsafe { sys::QApplication_Exec() };

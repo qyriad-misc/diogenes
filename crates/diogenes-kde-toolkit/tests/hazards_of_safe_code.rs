@@ -30,7 +30,7 @@ mod linux {
     use diogenes_kde_toolkit::{
         KdeActionCollectionMethods, KdeActionMethods, KdeApplication, KdeCellValue, KdeColumnMethods, KdeFileChoice, KdeFileDialogMethods,
         KdeHamburgerMenuMethods, KdeItemModel, KdeItemModelSource, KdeMainWindowMethods, KdeMenuMethods, KdeQtOwned, KdeQtParented,
-        KdeRowFill, KdeRowGesture, KdeRowId, KdeRowPlace, KdeSortOrder, KdeStackedWidgetMethods, KdeTreeViewColumnMethods, KdeTreeViewMethods,
+        KdeRowFill, KdeRowGesture, KdeRowId, KdeRowPlace, KdeSortOrder, KdeStackedWidgetMethods, KdeStandardWindowOptions, KdeTreeViewColumnMethods, KdeTreeViewMethods,
         KdeUiThread, KdeUiThreadWaker, KdeWidgetMethods, KdeXmlGuiWindowMethods, lay_out_as_column, new_file_dialog, new_menu,
         new_stacked_widget, new_tree_view, new_widget, new_xml_gui_window, qt,
     };
@@ -64,6 +64,7 @@ mod linux {
         ("fewer-rows-than-announced", fewer_rows_than_announced, AbortsSaying("announced")),
         ("borrowed-source", borrowed_source, AbortsSaying("happened in QAbstractItemModel::")),
         ("event-loop-is-begun-in-a-callback", event_loop_is_begun_in_a_callback, AbortsSaying("was called in a callback of Qt's")),
+        ("dialog-with-a-loop-of-its-own-in-a-callback", dialog_with_a_loop_of_its_own_in_a_callback, Survives),
         ("view-dropped-in-each-of-its-callbacks", view_dropped_in_each_of_its_callbacks, Survives),
         ("window-closed-while-it-asks-whether-it-may", window_closed_while_it_asks, Survives),
         ("window-closed-when-its-dialog-is-answered", window_closed_when_its_dialog_is_answered, Survives),
@@ -265,7 +266,7 @@ mod linux {
                 let ui = KdeUiThread::current().expect("dropped by Qt, on its thread");
                 let title = self.window.set_window_title(ui, "I am being destroyed");
                 self.found_it_gone.set(Some(title.is_err()));
-                let _ = self.window.setup_gui(ui, diogenes_kde_toolkit::KdeStandardWindowOptions::DEFAULT, "none.rc");
+                let _ = self.window.setup_gui(ui, KdeStandardWindowOptions::DEFAULT, "none.rc");
             }
         }
 
@@ -470,6 +471,34 @@ mod linux {
         .unwrap();
         view.resize(ui, 123, 456).unwrap();
         println!("the loop ran in the callback");
+    }
+
+    /// KDE's shortcut editor runs a loop until it is closed, here before there is another.
+    fn dialog_with_a_loop_of_its_own_in_a_callback(ui: KdeUiThread) {
+        let window = new_xml_gui_window(ui);
+        window.setup_gui(ui, KdeStandardWindowOptions::KEYS | KdeStandardWindowOptions::CREATE, "none.rc").unwrap();
+        let shortcuts = window.action_collection(ui).unwrap().action(ui, "options_configure_keybinding").unwrap().unwrap();
+        let (view, _model, drop_all) = view_in_an_owned_widget(ui);
+        view.on_viewport_resized(ui, {
+            let view = view.clone();
+            move |ui| {
+                drop_all();
+                let (turns, view) = (Cell::new(0), view.clone());
+                again(ui, move |ui| {
+                    turns.set(turns.get() + 1);
+                    if turns.get() == 9 {
+                        assert!(view.is_alive(ui), "Qt is still resizing it");
+                        // Nothing here can close the dialog.
+                        std::process::exit(0);
+                    }
+                    true
+                });
+                shortcuts.trigger(ui).unwrap();
+            }
+        })
+        .unwrap();
+        view.resize(ui, 123, 456).unwrap();
+        panic!("the dialog did not wait");
     }
 
     /// The other callbacks a view has, as `view_dropped_in_its_own_selection_callback`.

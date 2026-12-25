@@ -1,5 +1,6 @@
 //! Who deletes a C++ object, as a type.
 
+use std::cell::RefCell;
 use std::fmt;
 use std::marker::PhantomData;
 use std::mem::ManuallyDrop;
@@ -32,7 +33,8 @@ pub unsafe trait KdeQtHandle {
 /// the heap. Dropping it deletes it: a QObject at once, except inside a
 /// callback, where Qt may be in the middle of using the very object. There it
 /// is deleted by the event loop once the callback has returned
-/// (`QObject::deleteLater`), and until then may still be seen and asked.
+/// (`QObject::deleteLater`), and until then may still be seen and asked. Before
+/// [`KdeApplication::run`](crate::KdeApplication::run) that waits for it.
 ///
 /// Giving it to a function that adopts it consumes it and yields a
 /// [`KdeQtParented`], so nothing can be deleted by both sides. It cannot
@@ -116,15 +118,37 @@ unsafe impl<T: KdeQtDeletable> KdeQtHandle for KdeQtOwned<T> {
 impl<T: KdeQtDeletable> Drop for KdeQtOwned<T> {
     fn drop(&mut self) {
         if T::IS_AN_OBJECT && callback::is_running() {
-            // SAFETY: as below; a class with `IS_AN_OBJECT` starts with its
-            // QObject. This is the last use of the pointer by Rust.
-            unsafe { sys::QObject_DeleteLater(self.0.as_ptr().cast()) };
+            // A class with `IS_AN_OBJECT` starts with its QObject. This is the last use
+            // of the pointer by Rust, but for the list's.
+            let object: *mut sys::QObject = self.0.as_ptr().cast();
+            if callback::is_loop_running() {
+                // SAFETY: as below.
+                unsafe { sys::QObject_DeleteLater(object) };
+            } else {
+                DROPPED_BEFORE_THE_LOOP.with(|dropped| dropped.borrow_mut().push(object));
+            }
             return;
         }
         // SAFETY: we own the object (`from_raw`), nothing adopted it (that
         // would have consumed `self` without dropping it), and this is its
         // thread, which a `KdeQtOwned` cannot leave.
         unsafe { T::DELETE(self.0.as_ptr()) };
+    }
+}
+
+thread_local! {
+    /// Dropped in a callback while no event loop ran. Qt takes what is given to
+    /// `deleteLater` then to be free for the first loop there is, which may be a dialog's
+    /// that the same callback opens, with Qt's use of the object still below it.
+    static DROPPED_BEFORE_THE_LOOP: ManuallyDrop<RefCell<Vec<*mut sys::QObject>>> = const { ManuallyDrop::new(RefCell::new(Vec::new())) };
+}
+
+/// Has the event loop that is about to begin, outside any callback, delete what waited
+/// for it.
+pub(crate) fn delete_what_was_dropped_before_the_loop(_ui: KdeUiThread) {
+    for object in DROPPED_BEFORE_THE_LOOP.with(|dropped| dropped.take()) {
+        // SAFETY: owned by a `KdeQtOwned` until it was dropped, and by this list since.
+        unsafe { sys::QObject_DeleteLater(object) };
     }
 }
 
