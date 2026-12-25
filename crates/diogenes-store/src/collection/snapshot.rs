@@ -8,6 +8,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use diogenes_ui_model::{ColumnId, SortDirection};
 
+use super::free::free_elsewhere;
 use super::{EntryRowKind, EntryTable};
 use crate::CellValue;
 
@@ -339,6 +340,15 @@ impl CollectionSnapshot {
             None => self.root,
             Some(parent) => self.children.get(parent.index()).copied().unwrap_or_default(),
         }
+    }
+}
+
+/// Costs the thread that lets go last nothing to speak of, whatever the size.
+impl Drop for CollectionSnapshot {
+    fn drop(&mut self) {
+        use std::mem::take;
+        let columns = (take(&mut self.directories_before), take(&mut self.bytes_before));
+        free_elsewhere(self.places.len(), (take(&mut self.order), take(&mut self.children), take(&mut self.places), columns));
     }
 }
 

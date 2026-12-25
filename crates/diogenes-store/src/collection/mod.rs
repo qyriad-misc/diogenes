@@ -46,6 +46,7 @@
 //! make snapshots with [`testing`](crate::testing).
 
 mod derivation;
+mod free;
 mod ranges;
 mod selection;
 mod snapshot;

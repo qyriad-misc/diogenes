@@ -5,6 +5,7 @@ use std::fmt;
 use diogenes_ui_model::{CellValueType, ColumnId, CollectionDeclaration};
 
 use super::EntryId;
+use super::free::free_elsewhere;
 use crate::job::JobTimestamp;
 use crate::{CellKind, CellValue, StoredCellValue};
 
@@ -207,6 +208,15 @@ impl EntryColumn {
             (Self::Flag(values), StoredCellValue::Absent) => values.push(None),
             (_, cell) => panic!("the column `{}` was given {cell:?}, which is not of its declared type", column.0),
         }
+    }
+}
+
+/// As a snapshot's: it is the larger of the two.
+impl Drop for EntryTable {
+    fn drop(&mut self) {
+        use std::mem::take;
+        let entries = self.parents.len();
+        free_elsewhere(entries, (take(&mut self.names), take(&mut self.parents), take(&mut self.kinds), take(&mut self.columns)));
     }
 }
 
