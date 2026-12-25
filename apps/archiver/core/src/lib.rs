@@ -1,12 +1,12 @@
-//! The archive manager's behaviour, with no toolkit: its state, its
-//! `update` (an exhaustive match over the app's operations) and the wiring
-//! of effects to the job host (0009 D4; 0001 A4).
+//! The archive manager's behaviour, with no toolkit (0009 D4; 0001 A4): what
+//! each of its operations does ([`ArchiverApplication`]).
 //!
-//! `application` is the part the store calls inside `update`, on the UI
-//! thread, and is held to the store's deny-lists; the effect wiring is
-//! outside that module and is not (0011 D8.5).
-//!
-//! Nothing is implemented here yet: roadmap package M1.J
-//! (`docs/roadmap.md`).
+//! `application` is called by the store inside `update`, on the UI thread, and is
+//! held to the store's deny-lists; the wiring of effects, which follows, is outside
+//! that module and is not (0011 D8.5).
+
+#![deny(missing_docs)]
 
 mod application;
+
+pub use application::ArchiverApplication;

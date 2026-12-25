@@ -14,7 +14,10 @@ platform = "all"
 [lints]
 workspace = true
 
+# A default member, so nothing here may need a toolkit or a system library, in
+# tests or out of them (0013).
 [dependencies]
 archiver-definition = { workspace = true }
 diogenes-store = { workspace = true }
 diogenes-job-host = { workspace = true }
+diogenes-ui-model = { workspace = true }

@@ -68,6 +68,7 @@ dependencies = [
  "archiver-definition",
  "diogenes-job-host",
  "diogenes-store",
+ "diogenes-ui-model",
 ]
 
 [[package]]
