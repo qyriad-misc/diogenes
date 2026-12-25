@@ -1,6 +1,7 @@
 //! The required scale test (0003 D2.5). Alone in its binary, because `cargo test`
-//! runs one of those at a time: nothing else then takes the processor away in the
-//! middle of an `update`, which is measured by the clock on the wall.
+//! runs one of those at a time, and another test would compete with it. If it fails,
+//! that is not the machine being busy: what counts, and what does not, is in the
+//! documentation of `run_scale_session`.
 
 use diogenes_store::StoreTuning;
 use diogenes_store::testing::{OPERATION_OPEN, RecordingApplication, SYNTHETIC_APP, run_scale_session};

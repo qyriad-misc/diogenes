@@ -50,13 +50,14 @@ assert_not_send!(Store);
 assert_not_send!(StoreHandle);
 
 /// `update` has no clock (0003 D1.2). The turn has one, and so have the derivation
-/// threads, for the listing cadence; each is one file, and `update` calls neither.
+/// threads, for the listing cadence; each is one file, and `update` calls neither. The
+/// third is the scale session, a test, which checks another clock against it.
 #[test]
 fn only_the_turn_and_the_derivation_threads_read_a_clock() {
     let mut readers = Vec::new();
     look_for_clocks(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src"), &mut readers);
     readers.sort_unstable();
-    assert_eq!(readers, ["store.rs", "worker.rs"]);
+    assert_eq!(readers, ["scale.rs", "store.rs", "worker.rs"]);
 }
 
 fn look_for_clocks(directory: &Path, readers: &mut Vec<String>) {

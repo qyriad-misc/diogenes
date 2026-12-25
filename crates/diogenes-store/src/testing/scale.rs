@@ -1,6 +1,6 @@
 #![expect(
     clippy::disallowed_methods,
-    reason = "a test session: it waits for its other thread between the updates, and nothing here is called by `update`"
+    reason = "a test session: it waits for its other thread and reads `/proc` between the updates, and nothing here is called by `update`"
 )]
 
 use std::sync::{Arc, mpsc};
@@ -15,6 +15,7 @@ use diogenes_ui_model::{
 use super::{CountingWaker, RecordingExecutor, RecordingSink, entry_records};
 use crate::collection::{CollectionPresenter, EntryFact, EntryListing, EntryPresentation, carried_over};
 use crate::job::JobId;
+use crate::store::{MeasuredUpdate, StoreThreadClock, StoreThreadShare, StoreThreadTimes};
 use crate::{
     ActionContext, AppState, ApplicationShare, DerivationBasis, DerivationRequest, DocumentId, DocumentLocation, Effect, Intent, JobWorkEntries,
     JobWorkKind, Message, ParamValue, PromptAnswer, PromptQuestion, RequestOrigin, RowRanges, SelectionEdit, SnapshotGeneration, SnapshotRow,
@@ -35,12 +36,20 @@ const BATCHES_IN_A_CADENCE: usize = 60;
 pub struct ScaleSessionReport {
     /// The slowest `update`, by the name of its input.
     pub slowest: &'static str,
-    /// How long that took.
+    /// How long that took, without `taken_away`.
     pub took: Duration,
+    /// How long the machine kept it from running meanwhile.
+    pub taken_away: Duration,
     /// How much of that was the application's.
     pub application: ApplicationShare,
     /// How many there were.
     pub updates: u64,
+    /// How many of them went over the budget by the clock on the wall and not by their
+    /// own doing.
+    pub excused: usize,
+    /// Whether this system could say what the machine took away. If not, all of the time
+    /// counted.
+    pub knows_what_is_taken_away: bool,
     /// What the listing's table occupies, in bytes for each entry.
     pub table_bytes_per_entry: usize,
     /// What one snapshot of it does, beside the table.
@@ -56,6 +65,26 @@ pub struct ScaleSessionReport {
 /// half the rows selected in a thousand ranges; change a large selection while a sort is under way;
 /// invoke every action that performs something, and answer what it asks; close.
 /// Filtering joins it with roadmap package M3.A.
+///
+/// # What counts against the budget
+///
+/// All the time an `update` takes, **but for the time in which its thread was ready to
+/// run and the machine did not let it**. That is no property of the code: a shared machine
+/// takes it from any line there is, a tick (4 ms) at a time. It is made up of
+///
+/// - time in line for a processor, which Linux says for each thread
+///   (`/proc/thread-self/schedstat`);
+/// - if the thread never once stopped to wait, whatever else it did not run in: a
+///   hypervisor had the processor. A thread that waits for anything gives up its processor
+///   to do so, and Linux counts that.
+///
+/// Time spent *waiting* counts in full: for a lock, a disk, another thread. So do not
+/// simplify this to processor time, which leaves that out. The first overrun this test
+/// found on a hosted runner was 4 ms of waiting for a lock and 0.08 ms of processor time.
+/// Nor try again until it passes: that wait came and went with the timing.
+///
+/// Where the system does not say these things, or says them late, all of the time counts
+/// (`knows_what_is_taken_away` in the report): give the test a quiet machine there.
 ///
 /// # Who allocates
 ///
@@ -91,16 +120,25 @@ pub fn run_scale_session<A: StoreApplication>(definition: &'static AppDefinition
     session.settle();
 
     session.store.with(|store| {
-        let over: Vec<_> =
-            store.diagnostics().filter(|said| matches!(said, StoreDiagnostic::UpdateOverBudget { .. })).map(ToString::to_string).collect();
-        assert!(over.is_empty(), "over the budget of {budget:?} with {ENTRIES} entries:\n{}", over.join("\n"));
         let measured = store.measured();
+        let (over, excused): (Vec<_>, Vec<_>) = measured.over_budget.iter().partition(|update| update.its_own() > budget);
+        let over: Vec<_> = over
+            .into_iter()
+            .map(|&MeasuredUpdate { input, took, taken_away, waits, application }| {
+                let said = StoreDiagnostic::UpdateOverBudget { input, took, application, budget };
+                format!("{said} (for {taken_away:?} of it the machine ran something else, which is not counted; it stopped {waits} times to wait for something, such as a lock)")
+            })
+            .collect();
+        assert!(over.is_empty(), "over the budget of {budget:?} with {ENTRIES} entries:\n{}", over.join("\n"));
         let slowest = measured.slowest.unwrap_or_else(|| unreachable!("a session has updates"));
         ScaleSessionReport {
             slowest: slowest.input,
-            took: slowest.took,
+            took: slowest.its_own(),
+            taken_away: slowest.taken_away,
             application: slowest.application,
             updates: measured.updates,
+            excused: excused.len(),
+            knows_what_is_taken_away: session.knows_what_is_taken_away,
             table_bytes_per_entry: bytes.0,
             snapshot_bytes_per_entry: bytes.1,
         }
@@ -115,6 +153,7 @@ struct Session {
     effects: RecordingExecutor,
     document: DocumentId,
     elsewhere: Elsewhere,
+    knows_what_is_taken_away: bool,
 }
 
 /// What the derivation workers of the app keep between requests.
@@ -151,6 +190,45 @@ impl Elsewhere {
     }
 }
 
+/// The first two numbers of `schedstat` are the nanoseconds a thread has run and has been
+/// "waiting on a runqueue" (<https://docs.kernel.org/scheduler/sched-stats.html>).
+/// Nothing if this is not Linux.
+fn read_thread_times() -> Option<StoreThreadTimes> {
+    let times = std::fs::read_to_string("/proc/thread-self/schedstat").ok()?;
+    let mut times = times.split_ascii_whitespace().map_while(|number| number.parse().ok()).map(Duration::from_nanos);
+    let status = std::fs::read_to_string("/proc/thread-self/status").ok()?;
+    let waits = status.lines().find_map(|line| line.strip_prefix("voluntary_ctxt_switches:"))?.trim().parse().ok()?;
+    Some(StoreThreadTimes { ran: times.next()?, queued: times.next()?, waits })
+}
+
+/// Linux adds to the time a thread has run at its next tick, up to 4 ms late. Offering the
+/// processor to others makes it do so now.
+fn thread_times() -> StoreThreadTimes {
+    std::thread::yield_now();
+    read_thread_times().unwrap_or(StoreThreadTimes { ran: Duration::ZERO, queued: Duration::ZERO, waits: 0 })
+}
+
+fn thread_share(before: StoreThreadTimes, took: Duration) -> StoreThreadShare {
+    // Before the yield, which may well have to stand in line or count as a wait.
+    let Some(StoreThreadTimes { queued, waits, .. }) = read_thread_times() else { return StoreThreadShare::default() };
+    let waits = waits.saturating_sub(before.waits);
+    let taken_away = if waits == 0 { took.saturating_sub(thread_times().ran.saturating_sub(before.ran)) } else { queued.saturating_sub(before.queued) };
+    StoreThreadShare { taken_away, waits }
+}
+
+/// Does a thread that works for a fifth of a millisecond see that it has? A clock that is
+/// late would excuse work that was done.
+fn the_thread_clock_is_prompt() -> bool {
+    const WORK: Duration = Duration::from_micros(200);
+    let prompt = |_: &i32| {
+        let (before, began) = (thread_times(), std::time::Instant::now());
+        while began.elapsed() < WORK {}
+        thread_times().ran.saturating_sub(before.ran) >= WORK / 2
+    };
+    // Some of them may be interrupted.
+    (0..20).filter(prompt).count() >= 10
+}
+
 impl Session {
     fn new<A: StoreApplication>(definition: &'static AppDefinition, application: A, tuning: StoreTuning) -> Self {
         let collection = definition.collections.first().expect("a scale session needs a definition with a collection");
@@ -171,14 +249,19 @@ impl Session {
         let state = AppState { store: StoreState::new(definition, Platform::Gnome, StoreInstanceNonce(0)), application };
         let effects = RecordingExecutor::default();
         let inbox = StoreInbox::new(Arc::new(CountingWaker::default()));
-        let store = StoreHandle::new(Store::new(state, Box::new(effects.clone()), inbox, tuning));
+        let mut store = Store::new(state, Box::new(effects.clone()), inbox, tuning);
+        let knows_what_is_taken_away = the_thread_clock_is_prompt();
+        if knows_what_is_taken_away {
+            store.measure_what_is_taken_away(StoreThreadClock { start: thread_times, share: thread_share });
+        }
+        let store = StoreHandle::new(store);
 
         let location = DocumentLocation::File("/scale.zip".into());
         store.dispatch(Intent::OpenRequested { location: location.clone(), origin: RequestOrigin::FileManager });
         let document = store.with(|store| store.view().document_at(&location)).expect("the application's policy shows what is opened");
         let presenter = CollectionPresenter::new(Arc::clone(&presentation.collation));
         let elsewhere = Elsewhere::new(Derivations { listing: EntryListing::new(collection, presentation), presenter });
-        Self { definition, collection, store, effects, document, elsewhere }
+        Self { definition, collection, store, effects, document, elsewhere, knows_what_is_taken_away }
     }
 
     fn dispatch(&self, intent: Intent) {

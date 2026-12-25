@@ -65,6 +65,8 @@ pub struct Store {
     /// Any input at all since the last turn.
     touched: bool,
     measured: MeasuredUpdates,
+    /// Only a scale session has one.
+    thread_clock: Option<StoreThreadClock>,
     /// A thread owns this, whatever its fields come to be.
     not_send: PhantomData<*const ()>,
 }
@@ -93,7 +95,7 @@ impl Store {
         let mut changed = ChangeSet::new(state.store.definition);
         state.application.derive_observables(&mut ObservableWriter::new(&mut state.store, &mut changed));
 
-        let mut store = Self { state, meter, executor, inbox, tuning, changed, touched: true, measured: MeasuredUpdates::default(), not_send: PhantomData };
+        let mut store = Self { state, meter, executor, inbox, tuning, changed, touched: true, measured: MeasuredUpdates::default(), thread_clock: None, not_send: PhantomData };
         store.publish();
         store.inbox.request_wake();
         store
@@ -130,24 +132,37 @@ impl Store {
     }
 
     /// What every `update` so far has taken: for the scale session.
-    pub(crate) fn measured(&self) -> MeasuredUpdates {
-        self.measured
+    pub(crate) fn measured(&self) -> &MeasuredUpdates {
+        &self.measured
+    }
+
+    /// From now on [`MeasuredUpdate::taken_away`] is known: for the scale session. The
+    /// running app has no such clock, and its diagnostics go by the one on the wall.
+    pub(crate) fn measure_what_is_taken_away(&mut self, clock: StoreThreadClock) {
+        self.thread_clock = Some(clock);
     }
 
     fn handle(&mut self, input: StoreInput) {
         let name = input.name();
         self.meter.reset();
+        let thread_before = self.thread_clock.map(|clock| (clock.start)());
         let began = Instant::now();
         let effects = update(&mut self.state, input, &mut self.changed);
         let took = began.elapsed();
+        let StoreThreadShare { taken_away, waits } =
+            self.thread_clock.zip(thread_before).map(|(clock, before)| (clock.share)(before, took)).unwrap_or_default();
+        let measured = MeasuredUpdate { input: name, took, taken_away, waits, application: self.meter.share() };
         self.measured.updates += 1;
-        if self.measured.slowest.is_none_or(|slowest| took > slowest.took) {
-            self.measured.slowest = Some(MeasuredUpdate { input: name, took, application: self.meter.share() });
+        if self.measured.slowest.is_none_or(|slowest| measured.its_own() > slowest.its_own()) {
+            self.measured.slowest = Some(measured);
         }
 
         if took > self.tuning.update_budget {
-            let (application, budget) = (self.meter.share(), self.tuning.update_budget);
+            let (application, budget) = (measured.application, self.tuning.update_budget);
             self.state.store.diagnostics.write(StoreDiagnostic::UpdateOverBudget { input: name, took, application, budget });
+            if self.thread_clock.is_some() {
+                self.measured.over_budget.push(measured);
+            }
         }
         for effect in effects {
             self.executor.execute(effect, self.state.store.view());
@@ -212,17 +227,60 @@ impl Drop for Store {
 }
 
 /// How many inputs a store has handled, and the slowest of them.
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Default)]
 pub(crate) struct MeasuredUpdates {
     pub updates: u64,
+    /// By what was [its own](MeasuredUpdate::its_own).
     pub slowest: Option<MeasuredUpdate>,
+    /// By the clock on the wall. Kept only for a scale session, which ends.
+    pub over_budget: Vec<MeasuredUpdate>,
+}
+
+/// Knows how much of a stretch of time the machine did not let this thread run, though
+/// it was ready to. The store reads no such thing itself: the scale session hands it one.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct StoreThreadClock {
+    pub start: fn() -> StoreThreadTimes,
+    /// Since when, and how long that is by the clock on the wall.
+    pub share: fn(StoreThreadTimes, Duration) -> StoreThreadShare,
+}
+
+/// What a [`StoreThreadClock`] knows of a stretch of time.
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct StoreThreadShare {
+    pub taken_away: Duration,
+    pub waits: u64,
+}
+
+/// Of this thread, in all its life.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct StoreThreadTimes {
+    /// It ran.
+    pub ran: Duration,
+    /// It stood ready, and the system ran something else.
+    pub queued: Duration,
+    /// How often it stopped by itself, to wait for something: a lock, a disk, a thread.
+    pub waits: u64,
 }
 
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct MeasuredUpdate {
     pub input: &'static str,
     pub took: Duration,
+    /// How much of that the thread could have run and was not let. Zero where nobody
+    /// measures it.
+    pub taken_away: Duration,
+    /// How often it stopped to wait for something. Zero where nobody measures it.
+    pub waits: u64,
     pub application: ApplicationShare,
+}
+
+impl MeasuredUpdate {
+    /// What `update` is answerable for: the time it ran, *and* the time it waited for
+    /// anything but a processor, such as a lock.
+    pub fn its_own(&self) -> Duration {
+        self.took.saturating_sub(self.taken_away)
+    }
 }
 
 /// How long the application has taken in the `update` under way. Shared by the
