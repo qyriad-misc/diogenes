@@ -158,9 +158,9 @@ fn open(call: OperationCall<'_>, scope: &mut StoreUpdateScope<'_>) -> Result<Ope
 /// What follows from an open, however it was asked for: the one function of 0013
 /// C10.3.
 ///
-/// An archive that is open already is not listed again, unless it could not be read:
-/// whoever opens the same file once more has put it right, or wants to know whether it
-/// still is as it was (0020 item 1).
+/// An archive that is open already is not listed again, unless it could not be read, or
+/// somebody stopped that: whoever opens the same file once more has put it right, or wants to
+/// know whether it still is as it was (0020 item 1), or wants the rest after all (0026 item 3).
 ///
 /// `_origin` is what an extracting open will take its questions' route from
 /// (0013 C9).
@@ -179,8 +179,8 @@ fn opened(location: &DocumentLocation, _origin: OperationOrigin, resolution: Ope
         },
         // The store has the platform bring it forward.
         (OpenDisposition::Browse, OpenedDocument::AlreadyOpen(document)) => match scope.view().listing(document) {
-            Some(DocumentListing::Failed { .. }) => OperationOutcome::AwaitsJob(list(document, location, ArchiveReadingChoice::Undisputed, scope)),
-            _ => OperationOutcome::Completed,
+            Some(DocumentListing::Failed { .. } | DocumentListing::Stopped) => OperationOutcome::AwaitsJob(list(document, location, ArchiveReadingChoice::Undisputed, scope)),
+            Some(DocumentListing::Underway { .. } | DocumentListing::Complete) | None => OperationOutcome::Completed,
         },
         // The archive it was in has been closed, and the store has recorded that.
         (OpenDisposition::Browse, OpenedDocument::NotOpen) => OperationOutcome::Completed,

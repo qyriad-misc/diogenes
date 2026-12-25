@@ -4,11 +4,11 @@
 use archiver_core::ArchiverApplication;
 use archiver_definition::ids::{ENTRIES, ENTRY_CAN_BE_OPENED, PARAM_ARCHIVE, PARAM_ENTRIES};
 use archiver_definition::{ARCHIVER, ArchiverAction, ArchiverOperation};
-use diogenes_job_proto::JobEnd;
-use diogenes_store::job::{JobCommand, JobPromptRoute, JobStartError};
+use diogenes_job_proto::{JobEnd, JobOutcome};
+use diogenes_store::job::{JobCommand, JobControl, JobPromptRoute, JobStartError};
 use diogenes_store::testing::{SyntheticCollection, rebuilt};
 use diogenes_store::{
-    ActionContext, AppState, ChangeSet, DocumentId, DocumentLocation, Effect, Intent, JobRequest, JobWork, JobWorkEntries, JobWorkKind, Message,
+    ActionContext, AppState, ChangeSet, DocumentId, DocumentListing, DocumentLocation, Effect, Intent, JobRequest, JobWork, JobWorkEntries, JobWorkKind, Message,
     OpenDisposition, OpenDispositionPolicy, OperationRefusalReason, ParamValue, PromptAnswer, PromptQuestion, RequestOrigin, SnapshotRow,
     StoreDiagnostic, StoreInput, StoreInstanceNonce, StoreState, StoreView, update,
 };
@@ -211,6 +211,28 @@ fn closing_an_archive_stops_its_listing_and_no_other() {
     };
     assert_eq!(cancelled(&effects), [first_listing]);
     assert_eq!(cancelled(&bench.intent(Intent::QuitRequested)), [second_listing]);
+}
+
+/// 0026 item 3. Whoever stopped the reading has a list that ends somewhere, or none, and the only
+/// way to the rest that anybody would try is to open the file again.
+#[test]
+fn an_archive_whose_reading_was_stopped_is_read_when_it_is_opened_again() {
+    let mut bench = Bench::new();
+    let open = Intent::OpenRequested { locations: vec![file("/a.zip")], origin: RequestOrigin::FileManager, beside: None };
+    let job = started(&bench.intent(open.clone())).id;
+    assert!(bench.intent(open.clone()).is_empty(), "it is being read");
+    bench.intent(Intent::JobControlRequested { job, control: JobControl::Cancel });
+    let stopped = JobEnd::Reported(JobOutcome::Cancelled { committed: Default::default(), abandoned: vec![], debris: vec![] });
+    bench.give(StoreInput::Message(Message::JobEnded { job, end: stopped }));
+    let document = bench.view().documents().next().unwrap();
+    assert_eq!(bench.view().listing(document), Some(DocumentListing::Stopped));
+
+    let again = started(&bench.intent(open.clone())).id;
+    assert_eq!(bench.view().listing(document), Some(DocumentListing::Underway { job: again }));
+    let done = JobEnd::Reported(JobOutcome::Completed { committed: Default::default(), diagnostics: vec![] });
+    bench.give(StoreInput::Message(Message::JobEnded { job: again, end: done }));
+    assert!(bench.intent(open).is_empty(), "it was read");
+    assert_eq!(bench.view().documents().collect::<Vec<_>>(), [document]);
 }
 
 // ---- what it refuses --------------------------------------------------------
