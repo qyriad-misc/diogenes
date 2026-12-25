@@ -93,11 +93,24 @@ A scar that lives only in a commit message or a chat transcript is lost.
   push again. The tree usually holds other agents' uncommitted edits, so never
   run `git stash`, `git checkout .`, `git restore .`, `git reset --hard` or
   `git clean`; they would destroy someone else's work in progress. End every
-  commit message with exactly these two trailer lines:
+  commit message with trailers that say truthfully who wrote it, in this
+  order:
+
+  1. a `Co-Authored-By:` line naming **the model you actually are**. Take it
+     from your own session's attribution instructions; do not copy another
+     agent's line and do not guess.
+  2. if you are a subagent, a second `Co-Authored-By:` line for the model of
+     the session that directed you (omit it when it would repeat line 1);
+  3. the `Claude-Session:` line.
+
+  For the session that began on 2026-12-24, lines 2 and 3 are:
 
   ```
   Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
   Claude-Session: https://claude.ai/code/session_01YLpNXW3axwP5MioiEK8a6T
   ```
+
+  (Commits before about 10:40 UTC on 2026-12-25 carry only those two lines whichever
+  model wrote them; the owner asked for the per-model line after that.)
 
   No model identifiers anywhere else (code, comments, docs).
