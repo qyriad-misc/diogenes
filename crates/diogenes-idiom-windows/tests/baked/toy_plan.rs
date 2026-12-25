@@ -695,7 +695,47 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
                                     },
                                 }),
                             }),
-                            diogenes_plan::windows::WindowsBandPlan::Status,
+                            diogenes_plan::windows::WindowsBandPlan::Status(diogenes_plan::windows::WindowsStatusBandPlan {
+                                items: diogenes_plan::windows::WindowsCountWording {
+                                    one: diogenes_plan::PlanLabel {
+                                        text: diogenes_plan::PlanLabelText::Platform {
+                                            text: alloc::borrow::Cow::Borrowed("{count} item"),
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    other: diogenes_plan::PlanLabel {
+                                        text: diogenes_plan::PlanLabelText::Platform {
+                                            text: alloc::borrow::Cow::Borrowed("{count} items"),
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                },
+                                selected: diogenes_plan::windows::WindowsCountWording {
+                                    one: diogenes_plan::PlanLabel {
+                                        text: diogenes_plan::PlanLabelText::Platform {
+                                            text: alloc::borrow::Cow::Borrowed("{count} item selected"),
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    other: diogenes_plan::PlanLabel {
+                                        text: diogenes_plan::PlanLabelText::Platform {
+                                            text: alloc::borrow::Cow::Borrowed("{count} items selected"),
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                },
+                                selected_total: Some(
+                                    diogenes_ui_model::ColumnId("scan-size"),
+                                ),
+                                because: diogenes_plan::Because::Rule {
+                                    rule: diogenes_plan::IdiomRuleId("windows.status.counts"),
+                                    cites: "docs/decisions/0018-plan-type-gaps.md",
+                                },
+                            }),
                         ],
                     ),
                     classic_menu_bar: alloc::borrow::Cow::Borrowed(

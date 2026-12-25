@@ -116,7 +116,9 @@ pub struct WindowsPlacedAction {
     /// The action. Its wire id is the `AutomationId` of every element it
     /// becomes (0005 D5.2).
     pub action: ActionId,
-    /// Everywhere it is.
+    /// Everywhere it is. Empty for what is on no WinUI surface and has no keys of
+    /// its own, such as what only the [activation](WindowsCollectionBandPlan::activation)
+    /// of an item does. (It is still in the classic menu bar.)
     pub placements: Cow<'static, [WindowsPlacement]>,
     /// Its key tip on a WinUI surface. The classic menu bar has its own, since a
     /// clash is a matter of one surface.
@@ -250,6 +252,9 @@ pub enum WindowsActionEffect {
     OfferRecentDocuments,
     /// Puts the cursor in the search box that realises this part.
     FocusSearchBox(PartId),
+    /// Selects every item of the collection in this part, as its list does for
+    /// Ctrl+A.
+    SelectAll(PartId),
 }
 
 // ---- frames and bands ---------------------------------------------------------
@@ -300,7 +305,37 @@ pub enum WindowsBandPlan {
     WholeClient,
     /// An island at the bottom: how many items there are and are selected, and
     /// running jobs.
-    Status,
+    Status(WindowsStatusBandPlan),
+}
+
+/// What the status band says of the frame's collection. From left to right: the
+/// items, the selected ones, how large those are, and at the right end the running
+/// jobs whose surface is [`StatusBand`](WindowsJobSurface::StatusBand).
+///
+/// What does not apply is not there: with nothing selected only the first, and
+/// without a document nothing at all.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsStatusBandPlan {
+    /// How many items the collection shows: "3 items".
+    pub items: WindowsCountWording,
+    /// How many of them are selected: "1 item selected".
+    pub selected: WindowsCountWording,
+    /// The column whose values, added up over the selection, follow that: a size.
+    pub selected_total: Option<ColumnId>,
+    /// Why it says this.
+    pub because: Because,
+}
+
+/// A count in words. Each label contains the argument `{count}`, for which the
+/// realiser puts the number as the user's locale groups its digits.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsCountWording {
+    /// Of one.
+    pub one: PlanLabel,
+    /// Of any other number, none included.
+    pub other: PlanLabel,
 }
 
 /// The command island: a `CommandBar`, and beside or under it the parts that say
@@ -334,7 +369,8 @@ pub enum WindowsCommandBarLabels {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
 pub enum WindowsCommandBarItem {
-    /// An `AppBarButton`. One that cannot be invoked stays, disabled.
+    /// An `AppBarButton`. One that cannot be invoked stays, disabled, on a command
+    /// bar and in the icon row of a flyout. From a flyout's list it is left out.
     Action(ActionId),
     /// An `AppBarSeparator`.
     Separator,
@@ -391,7 +427,8 @@ pub struct WindowsColumnPlan {
 
 /// A `CommandBarFlyout`, which is what a Windows 11 context menu is
 /// (`docs/research/windows.md` §1.2). Classic chrome shows the same commands in
-/// one `TrackPopupMenu` list, primary ones first.
+/// one `TrackPopupMenu` list, primary ones first. One that would have nothing in it
+/// does not open.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
 pub struct WindowsContextFlyoutPlan {
@@ -755,7 +792,7 @@ pub enum WindowsPromptAnswer {
 pub struct WindowsJobPlan {
     /// The operation.
     pub operation: OperationId,
-    /// What it is called while it runs: "Extracting".
+    /// What it is called while it runs: "Extracting…".
     pub activity: PlanLabel,
     /// Where it shows while a frame of its document is open.
     pub with_frame: Cow<'static, [WindowsJobSurface]>,

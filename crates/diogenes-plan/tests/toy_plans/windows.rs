@@ -247,7 +247,12 @@
                                 because: rule("windows.flyout.selection-actions", FLYOUT),
                             }),
                         }),
-                        WindowsBandPlan::Status,
+                        WindowsBandPlan::Status(WindowsStatusBandPlan {
+                            items: WindowsCountWording { one: words("{count} item"), other: words("{count} items") },
+                            selected: WindowsCountWording { one: words("{count} item selected"), other: words("{count} items selected") },
+                            selected_total: Some(COLUMN_SCAN_SIZE),
+                            because: rule("windows.status.counts", "docs/decisions/0018-plan-type-gaps.md"),
+                        }),
                     ],
                     classic_menu_bar: list![
                         WindowsClassicMenu {
