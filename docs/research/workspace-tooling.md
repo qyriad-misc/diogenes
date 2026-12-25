@@ -233,7 +233,8 @@ day.
 ## The bare suite on the other two systems
 
 23. **It passes on hosted Windows and macOS runners**, `cargo test`, clippy over the workspace,
-    `layout --check` and `plan --check`, since 2026-12-25 (`ci`, job "bare … host").
+    `layout --check` and `plan --check`, since 2026-12-25
+    (runs 51838761205 and 51839294606 of `ci`; now the workflow `other hosts`).
     On Windows six tests failed at first, all for one reason: `actions/checkout` made the line ends
     `\r\n`, and the tests compare files with generated text or edit dumps they were compiled with.
     `.gitattributes` at the root now asks for `\n` everywhere. No path, lock or clock was in the way.
@@ -247,7 +248,7 @@ day.
 
 25. Public repository, so standard runners cost nothing
     (<https://docs.github.com/en/billing/concepts/product-billing/github-actions>); what is scarce is
-    concurrent macOS jobs, 5 on most plans, and one waited over ten minutes here. In seconds, 2026-12-25:
+    concurrent macOS jobs, 5 on most plans, and one had waited over 20 minutes here when it was given up. In seconds, 2026-12-25:
 
     | Job | Whole | Of which |
     |---|---|---|

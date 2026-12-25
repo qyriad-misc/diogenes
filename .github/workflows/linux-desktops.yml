@@ -24,6 +24,7 @@ on:
       - "tools/sandbox/**"
       - ".github/workflows/ci.yml"
       - ".github/workflows/kde-bindings.yml"
+      - ".github/workflows/other-hosts.yml"
       - ".github/workflows/runner-probe.yml"
       - ".github/workflows/spike-*.yml"
   pull_request:

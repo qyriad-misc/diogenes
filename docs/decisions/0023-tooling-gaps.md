@@ -52,8 +52,10 @@ check (0009 D7.4) stays the proof, and has no worker to look at before M2.A.
 
 ### 4. Which hosts the bare suite gates on
 
-0009 D4.6 calls it "the suite that runs on every host". It runs in `ci` on Linux, Windows and
-macOS, with the whole-workspace clippy of D4.5, and a failure on any is a failure of `main`.
+0009 D4.6 calls it "the suite that runs on every host". It runs in `ci` on Linux and in
+`other hosts` on Windows and macOS, with the whole-workspace clippy of D4.5, and a failure on any is
+a failure of `main`. The second runs one commit at a time and then the newest:
+runners with macOS are scarce.
 
 ### 5. Three things the build model has and 0009 has not
 

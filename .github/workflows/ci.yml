@@ -21,6 +21,7 @@
 #     until all of them are written; this job runs those that exist by name.
 #     Replace those steps with `cargo xtask check` when that command reports
 #     nothing "not written yet".
+#   - The same suite on Windows and macOS: other-hosts.yml.
 #   - `cargo xtask kde-bindings --check`, which takes minutes: kde-bindings.yml
 #     runs it when something it reads has changed.
 name: ci
@@ -146,43 +147,3 @@ jobs:
               exit 1
             fi
           done
-
-  # The same suite where the macOS and Windows frontends will be built (0009 D4.6: "the
-  # suite that runs on every host"). A path, a lock or a line end that is different there
-  # shows here and nowhere in the Linux jobs.
-  bare-elsewhere:
-    name: bare ${{ matrix.os }} host (rustup only)
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: Windows
-            runner: windows-latest
-          - os: macOS
-            runner: macos-latest
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Toolchain pinned in rust-toolchain.toml
-        run: |
-          channel=$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)
-          test -n "$channel"
-          rustup toolchain install "$channel" --profile minimal --component clippy --no-self-update
-
-      - name: cargo test (the default members; 0009 D4.6)
-        run: cargo test --locked --no-fail-fast
-
-      - name: cargo clippy (the whole workspace, warnings are errors; 0009 D4.5)
-        if: "!cancelled()"
-        run: cargo clippy --locked --workspace --all-targets -- -D warnings
-
-      - name: cargo xtask layout --check and plan --check
-        if: "!cancelled()"
-        run: |
-          cargo xtask layout --check
-          cargo xtask plan --check

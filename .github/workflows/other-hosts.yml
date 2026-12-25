@@ -1,0 +1,76 @@
+# The bare-host suite of ci.yml where the macOS and Windows frontends will be built (0009
+# D4.6: "the suite that runs on every host"; 0023 item 4). A path, a lock or a line end that
+# is different there shows here and nowhere in the Linux jobs. It gates `main` as ci does.
+#
+# A file of its own because a macOS runner can keep one waiting for half an hour, and ci is
+# to answer in minutes. For the same reason one commit is run at a time, and of those that
+# wait for their turn only the newest. (Not cancelled for a newer one once it has begun: with
+# a push every ten minutes none would ever end.)
+name: other hosts
+on:
+  push:
+    branches: [main]
+    # The last pattern that fits a path decides.
+    paths: &may-affect-the-product-workspace
+      - "**"
+      - "!docs/**"
+      # The tests of `verify` read these dumps.
+      - "docs/milestones/m1/*.txt"
+      - "!*.md"
+      - "!spikes/**"
+      - "!tools/**"
+      - "!nix/**"
+      - "!.github/workflows/**"
+      - ".github/workflows/other-hosts.yml"
+  pull_request:
+    paths: *may-affect-the-product-workspace
+
+permissions:
+  contents: read
+
+concurrency:
+  group: other-hosts-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: never
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_DEV_DEBUG: line-tables-only
+
+jobs:
+  bare-elsewhere:
+    name: bare ${{ matrix.os }} host (rustup only)
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: Windows
+            runner: windows-latest
+          - os: macOS
+            runner: macos-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain pinned in rust-toolchain.toml
+        run: |
+          channel=$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)
+          test -n "$channel"
+          rustup toolchain install "$channel" --profile minimal --component clippy --no-self-update
+
+      - name: cargo test (the default members; 0009 D4.6)
+        run: cargo test --locked --no-fail-fast
+
+      - name: cargo clippy (the whole workspace, warnings are errors; 0009 D4.5)
+        if: "!cancelled()"
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
+
+      - name: cargo xtask layout --check and plan --check
+        if: "!cancelled()"
+        run: |
+          cargo xtask layout --check
+          cargo xtask plan --check
