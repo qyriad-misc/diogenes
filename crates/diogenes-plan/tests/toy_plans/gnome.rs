@@ -193,6 +193,7 @@
                         GnomeHeaderItem {
                             control: GnomeHeaderControl::ActionButton(app(HerbariumAction::Open)),
                             icon: GnomeIconName(text!("document-open-symbolic")),
+                            face: GnomeHeaderFace::Icon,
                             tooltip: words("Open"),
                             shown_when: GnomePlanCondition::Always,
                             when_disabled: GnomeWhenDisabled::Insensitive,
@@ -201,6 +202,7 @@
                         GnomeHeaderItem {
                             control: GnomeHeaderControl::ActionButton(win(HerbariumAction::AddSpecimens)),
                             icon: GnomeIconName(text!("list-add-symbolic")),
+                            face: GnomeHeaderFace::Icon,
                             tooltip: title("add-specimens"),
                             shown_when: GnomePlanCondition::Always,
                             when_disabled: GnomeWhenDisabled::Hidden,
@@ -211,6 +213,7 @@
                         GnomeHeaderItem {
                             control: GnomeHeaderControl::PrimaryMenuButton,
                             icon: GnomeIconName(text!("open-menu-symbolic")),
+                            face: GnomeHeaderFace::Icon,
                             tooltip: words("Main Menu"),
                             shown_when: GnomePlanCondition::Always,
                             when_disabled: GnomeWhenDisabled::Insensitive,
@@ -219,6 +222,7 @@
                         GnomeHeaderItem {
                             control: GnomeHeaderControl::SearchToggle { action: win(HerbariumAction::Find), part: PART_FILTER },
                             icon: GnomeIconName(text!("edit-find-symbolic")),
+                            face: GnomeHeaderFace::Icon,
                             tooltip: words("Find"),
                             shown_when: GnomePlanCondition::WindowAtLeast { sp: 450 },
                             when_disabled: GnomeWhenDisabled::Insensitive,
@@ -227,6 +231,7 @@
                         GnomeHeaderItem {
                             control: GnomeHeaderControl::JobsButton,
                             icon: GnomeIconName(text!("folder-download-symbolic")),
+                            face: GnomeHeaderFace::Icon,
                             tooltip: words("Show Operations"),
                             shown_when: GnomePlanCondition::Always,
                             when_disabled: GnomeWhenDisabled::Insensitive,

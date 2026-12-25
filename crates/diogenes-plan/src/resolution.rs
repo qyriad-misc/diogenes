@@ -21,7 +21,9 @@ pub struct IdiomResolution<P> {
 
 /// What is wrong with a resolution. Every kind fails `--check`. The first two are
 /// overrides that have rotted (0001 D5.2), so that none outlives its reason
-/// unnoticed; the others are wording a user would see as `⟨a-key⟩`.
+/// unnoticed; the next two are wording a user would see as `⟨a-key⟩`; the last two
+/// say that the platform's rules have no answer to something, which a resolver
+/// reports and does not make up.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum IdiomDiagnostic {
     /// The rule it names did not decide the thing it names: the rule was
@@ -51,6 +53,19 @@ pub enum IdiomDiagnostic {
         /// The key it names.
         key: MessageKey,
     },
+    /// The definition asks for something of this subject's that no rule of the
+    /// platform can place, name or do. The plan holds the least that can be said of
+    /// it, or nothing.
+    Unanswered {
+        /// What asks for it.
+        subject: DeclaredRef,
+        /// What there is no answer to, and what the author can do: a sentence
+        /// without its full stop.
+        problem: &'static str,
+    },
+    /// The definition has no scene that is offered here, so there is no window to
+    /// show, not even when the app is started.
+    NoWindow,
 }
 
 impl fmt::Display for IdiomDiagnostic {
@@ -76,6 +91,11 @@ impl fmt::Display for IdiomDiagnostic {
                 "the plan tells the user the message `{}`, which the definition does not declare: \
                  correct the key in the plan fragment that names it, or add it to `AppDefinition::messages`",
                 key.0,
+            ),
+            Self::Unanswered { subject, problem } => write!(f, "this platform's rules have no answer for {subject:?}: {problem}"),
+            Self::NoWindow => f.write_str(
+                "no scene is offered on this platform, so the app has no window there: \
+                 offer one of `AppDefinition::scenes`, or offer nothing there at all",
             ),
         }
     }

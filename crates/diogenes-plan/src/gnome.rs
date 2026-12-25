@@ -165,6 +165,8 @@ pub enum GnomeActionEffect {
     OfferRecentDocuments,
     /// Reveals the search bar that realises this part, and focuses it.
     RevealSearch(PartId),
+    /// Selects everything in the list that realises this part.
+    SelectAll(PartId),
 }
 
 /// A command of the platform's, with no declared action behind it (0002 D3.4).
@@ -204,6 +206,15 @@ pub enum GnomeCatalogAction {
     /// [`GnomeEntryTransferPlan::copy`]. Derived from a collection's `drag_out`,
     /// until the clipboard has a ruling of its own (0010 D5.9).
     CopyEntries,
+    /// Closes the window: dispatches `Intent::CloseRequested`. There where the app
+    /// declares no action with that role, because every GNOME window closes on
+    /// Ctrl+W (<https://developer.gnome.org/hig/patterns/containers/windows.html>).
+    CloseWindow,
+    /// Shows and hides the window's [`UtilityPane`](GnomePartRealisation::UtilityPane),
+    /// and is a `GAction` with that boolean as its state. The platform's, because
+    /// nothing in a definition connects a toggle with a detail part (0015
+    /// Deferred 3).
+    ToggleUtilityPane,
 }
 
 /// Keys, as `gtk_accelerator_parse` reads them: `<Control>o`, `F1`.
@@ -359,8 +370,8 @@ pub enum GnomeWindowTitle {
     Fixed(PlanLabel),
 }
 
-/// One control in a header bar. It shows an icon, and its words are its tooltip
-/// ("Image buttons have a tooltip", `docs/research/gnome.md` §1.1).
+/// One control in a header bar, with its words as its tooltip ("Image buttons have
+/// a tooltip", `docs/research/gnome.md` §1.1).
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
 pub struct GnomeHeaderItem {
@@ -368,6 +379,8 @@ pub struct GnomeHeaderItem {
     pub control: GnomeHeaderControl,
     /// Its icon.
     pub icon: GnomeIconName,
+    /// Whether the icon speaks for itself.
+    pub face: GnomeHeaderFace,
     /// Its tooltip and accessible name.
     pub tooltip: PlanLabel,
     /// When it is in the header bar at all. What leaves it for want of room is
@@ -377,6 +390,19 @@ pub struct GnomeHeaderItem {
     pub when_disabled: GnomeWhenDisabled,
     /// Why it is in the header bar, here.
     pub because: Because,
+}
+
+/// What a control in a header bar shows. Never a label alone: a header bar button
+/// with one is not flat like its neighbours
+/// (<https://developer.gnome.org/hig/patterns/containers/header-bars.html>).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub enum GnomeHeaderFace {
+    /// The icon: people know it.
+    Icon,
+    /// The icon and the words of the tooltip, in an `AdwButtonContent`: they would
+    /// not know this icon by itself.
+    IconAndLabel,
 }
 
 /// The kinds of control a header bar holds.

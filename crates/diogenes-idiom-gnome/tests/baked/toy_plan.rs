@@ -452,6 +452,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                 icon: diogenes_plan::gnome::GnomeIconName(
                                     alloc::borrow::Cow::Borrowed("document-open-symbolic"),
                                 ),
+                                face: diogenes_plan::gnome::GnomeHeaderFace::Icon,
                                 tooltip: diogenes_plan::PlanLabel {
                                     text: diogenes_plan::PlanLabelText::Platform {
                                         text: alloc::borrow::Cow::Borrowed("Open"),
@@ -476,6 +477,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                 icon: diogenes_plan::gnome::GnomeIconName(
                                     alloc::borrow::Cow::Borrowed("list-add-symbolic"),
                                 ),
+                                face: diogenes_plan::gnome::GnomeHeaderFace::Icon,
                                 tooltip: diogenes_plan::PlanLabel {
                                     text: diogenes_plan::PlanLabelText::Phrase {
                                         key: diogenes_ui_model::PhraseKey("add-specimens"),
@@ -502,6 +504,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                 icon: diogenes_plan::gnome::GnomeIconName(
                                     alloc::borrow::Cow::Borrowed("open-menu-symbolic"),
                                 ),
+                                face: diogenes_plan::gnome::GnomeHeaderFace::Icon,
                                 tooltip: diogenes_plan::PlanLabel {
                                     text: diogenes_plan::PlanLabelText::Platform {
                                         text: alloc::borrow::Cow::Borrowed("Main Menu"),
@@ -529,6 +532,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                 icon: diogenes_plan::gnome::GnomeIconName(
                                     alloc::borrow::Cow::Borrowed("edit-find-symbolic"),
                                 ),
+                                face: diogenes_plan::gnome::GnomeHeaderFace::Icon,
                                 tooltip: diogenes_plan::PlanLabel {
                                     text: diogenes_plan::PlanLabelText::Platform {
                                         text: alloc::borrow::Cow::Borrowed("Find"),
@@ -550,6 +554,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                 icon: diogenes_plan::gnome::GnomeIconName(
                                     alloc::borrow::Cow::Borrowed("folder-download-symbolic"),
                                 ),
+                                face: diogenes_plan::gnome::GnomeHeaderFace::Icon,
                                 tooltip: diogenes_plan::PlanLabel {
                                     text: diogenes_plan::PlanLabelText::Platform {
                                         text: alloc::borrow::Cow::Borrowed("Show Operations"),
