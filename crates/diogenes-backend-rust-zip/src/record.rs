@@ -71,10 +71,17 @@ pub(crate) struct ZipDirectoryRecord<'a> {
     pub(crate) len: usize,
 }
 
+/// How long the digital signature at `at` is, if there is one (4.3.13): the last
+/// thing in a directory.
+pub(crate) fn directory_signature_len(reader: &mut dyn ArchiveSourceReader, window: &mut ArchiveWindow, at: u64) -> Result<Option<u64>, ArchiveError> {
+    let fixed = window.get(reader, at, DIRECTORY_SIGNATURE_FIXED_LEN, 0)?;
+    Ok(fixed.filter(|fixed| fixed.starts_with(DIRECTORY_SIGNATURE)).map(|fixed| DIRECTORY_SIGNATURE_FIXED_LEN as u64 + u64::from(u16_at(fixed, 4))))
+}
+
 /// Reads record number `ordinal`, which begins at `at`; `None` at the end of
 /// the directory.
 ///
-/// The directory's length decides where that is, and the number of entries is
+/// Where the end records begin decides where that is, and the number of entries is
 /// compared afterwards: a loop over a claimed number would be the archive's to
 /// prolong. `ahead` as in [`ArchiveWindow::get`].
 pub(crate) fn read_record<'w>(

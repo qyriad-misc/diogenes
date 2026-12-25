@@ -463,9 +463,9 @@ zip/masked-name.zip
       its own header has another name
 
 zip/own-headers-disagree.zip
-  directory at 487, 495 bytes; 8 entries
-  anomaly: OwnHeadersDisagree { name: 0, size: 2, method: 1, checksum: 2 }
-  methods: 8 Stored; encryption: NoEntries
+  directory at 559, 573 bytes; 9 entries
+  anomaly: OwnHeadersDisagree { name: 0, size: 2, method: 2, checksum: 2 }
+  methods: 8 Stored, 1 Deflate; encryption: SomeEntries
   0 "size.txt" (CP437 FormatMandates)
       File; size 10 packed 10 at 38; Stored; CRC c37b377f; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
@@ -503,6 +503,11 @@ zip/own-headers-disagree.zip
       File; size 10 packed 10 at 477; Stored; CRC c37b377f; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
+  8 "method-inside-aes.txt" (CP437 FormatMandates)
+      File; size 10 packed 10 at 549; Deflate; CRC c37b377f; Encrypted { scheme: Reported(WinZipAes) }
+      modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
+      unix -
+      its own header has another method
 
 zip/apple-inline.zip
   directory at 202, 249 bytes; 4 entries
@@ -578,6 +583,7 @@ zip/prepended-known.zip
 
 zip/appended.zip
   directory at 219, 252 bytes; 3 entries
+  anomaly: TrailingData { bytes: 22 }
   methods: 2 Stored, 1 Deflate; encryption: NoEntries
   0 "folder/" (CP437 FormatMandates)
       Directory; size 0 packed 0 at 61; Stored; CRC 00000000; Unencrypted
@@ -609,16 +615,35 @@ zip/end-in-comment.zip
       unix mode 100600 uid 1000 gid 1000
 
 zip/two-ends.zip
-  refused: malformed at 471: it ends twice: here with a directory at 219, and at 611 with one at 544
+  refused: disputed: it leads to 2 places: at 544 is a directory of 1 entry, with 493 bytes before the archive (the end record at 611 gives a length that leads there); at 219 is a directory of 3 entries (the end record at 471 gives that place). Can be opened: [67 bytes at 544, 1 entries; 252 bytes at 219, 3 entries]
 
 zip/two-ends-one-split.zip
-  refused: Unsupported(MultiVolume)
+  refused: disputed: it leads to 2 places: at 544 is a directory of 1 entry (the end record at 611 gives that place); at 219 is a directory of 3 entries (the end record at 471 gives that place). Can be opened: [67 bytes at 544, 1 entries; 252 bytes at 219, 3 entries]
 
 zip/two-directories.zip
-  refused: malformed at 39: it has two directories: one here, where it is said to start, and one at 164, going by its length
+  refused: disputed: it leads to 2 places: at 39 is the beginning of a directory that is not whole (the end record at 228 gives that place); at 164 is a directory of 1 entry, with 125 bytes before the archive (the end record at 228 gives a length that leads there). Can be opened: [64 bytes at 164, 1 entries]
+
+zip/length-of-the-last-record.zip
+  refused: disputed: it leads to 2 places: at 72 is a directory of 2 entries (the end record at 174 gives that place); at 123 is a directory of 1 entry, with 51 bytes before the archive (the end record at 174 gives a length that leads there). Can be opened: [102 bytes at 72, 2 entries; 51 bytes at 123, 1 entries]
+
+zip/zip64-and-old-directory.zip
+  refused: disputed: it leads to 2 places: at 72 is a directory of 2 entries (the zip64 end record at 230 gives that place); at 151 is a directory of 1 entry (the end record at 306 gives that place). Can be opened: [158 bytes at 72, 2 entries; 79 bytes at 151, 1 entries]
+
+zip/cut-comment-after-another-end.zip
+  refused: disputed: it leads to 2 places: at 225 is a directory of 1 entry (the end record at 276 gives that place); at 136 is a directory of 1 entry, with 85 bytes before the archive (the end record at 203 gives a length that leads there). Can be opened: [51 bytes at 225, 1 entries; 67 bytes at 136, 1 entries]
 
 zip/zip64-two-ends.zip
-  refused: malformed at 284: it has two zip64 end records, here and at 228
+  directory at 70, 158 bytes; 2 entries
+  anomaly: EndRecordWrong { about: Zip64, what: "it has two zip64 end records, at 228 and at 284" }
+  methods: 2 Stored; encryption: NoEntries
+  0 "a.txt" (CP437 FormatMandates)
+      File; size 0 packed 0 at 35; Stored; CRC 00000000; Unencrypted
+      modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
+      unix -
+  1 "b.txt" (CP437 FormatMandates)
+      File; size 0 packed 0 at 70; Stored; CRC 00000000; Unencrypted
+      modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
+      unix -
 
 zip/zip-inside.zip
   directory at 199, 113 bytes; 2 entries
@@ -636,16 +661,58 @@ zip/cut-short.zip
   refused: malformed at 100: it begins like a zip, but its directory, which is at the end, is missing: the file is probably cut short
 
 zip/cut-comment.zip
-  refused: malformed at 493: its comment is said to be 20 bytes long, and the file ends after 19
+  directory at 219, 252 bytes; 3 entries
+  anomaly: EndRecordWrong { about: CommentLength, what: "the end record at 471 says that a comment of 20 bytes follows, and the file ends after 19" }
+  methods: 2 Stored, 1 Deflate; encryption: NoEntries
+  0 "folder/" (CP437 FormatMandates)
+      Directory; size 0 packed 0 at 61; Stored; CRC 00000000; Unencrypted
+      modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
+      unix mode 040755 uid 1000 gid 1000
+  1 "folder/stored.txt" (CP437 FormatMandates)
+      File; size 7 packed 7 at 132; Stored; CRC a5539ce2; Unencrypted
+      modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment "stored"
+      unix mode 100644 uid 1000 gid 1000
+  2 "deflated.txt" (CP437 FormatMandates)
+      File; size 9 packed 14 at 205; Deflate; CRC 078afb67; Unencrypted
+      modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
+      unix mode 100600 uid 1000 gid 1000
 
 zip/cut-directory.zip
   refused: malformed at 296: in its directory, the record of entry 1 is longer than what is left of the directory; the entry before it is sound, but the rest cannot be found
 
 zip/count-too-large.zip
-  refused: malformed at 219: it is said to have 60000 entries, and its directory holds 3; readers that believe one or the other show different files
+  directory at 219, 252 bytes; 3 entries
+  anomaly: EndRecordWrong { about: EntryCount, what: "the end record at 471 says that there are 60000 entries, and there are 3" }
+  methods: 2 Stored, 1 Deflate; encryption: NoEntries
+  0 "folder/" (CP437 FormatMandates)
+      Directory; size 0 packed 0 at 61; Stored; CRC 00000000; Unencrypted
+      modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
+      unix mode 040755 uid 1000 gid 1000
+  1 "folder/stored.txt" (CP437 FormatMandates)
+      File; size 7 packed 7 at 132; Stored; CRC a5539ce2; Unencrypted
+      modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment "stored"
+      unix mode 100644 uid 1000 gid 1000
+  2 "deflated.txt" (CP437 FormatMandates)
+      File; size 9 packed 14 at 205; Deflate; CRC 078afb67; Unencrypted
+      modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
+      unix mode 100600 uid 1000 gid 1000
 
 zip/count-too-small.zip
-  refused: malformed at 219: it is said to have 1 entries, and its directory holds 3; readers that believe one or the other show different files
+  directory at 219, 252 bytes; 3 entries
+  anomaly: EndRecordWrong { about: EntryCount, what: "the end record at 471 says that there are 1 entries, and there are 3" }
+  methods: 2 Stored, 1 Deflate; encryption: NoEntries
+  0 "folder/" (CP437 FormatMandates)
+      Directory; size 0 packed 0 at 61; Stored; CRC 00000000; Unencrypted
+      modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
+      unix mode 040755 uid 1000 gid 1000
+  1 "folder/stored.txt" (CP437 FormatMandates)
+      File; size 7 packed 7 at 132; Stored; CRC a5539ce2; Unencrypted
+      modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment "stored"
+      unix mode 100644 uid 1000 gid 1000
+  2 "deflated.txt" (CP437 FormatMandates)
+      File; size 9 packed 14 at 205; Deflate; CRC 078afb67; Unencrypted
+      modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
+      unix mode 100600 uid 1000 gid 1000
 
 zip/signed.zip
   directory at 219, 262 bytes; 3 entries
@@ -669,17 +736,91 @@ zip/entry-after-signature.zip
 zip/directory-too-short.zip
   refused: malformed at 86: in its directory, the record of entry 0 is cut off; no entry can be found
 
+zip/directory-a-little-short.zip
+  directory at 219, 252 bytes; 3 entries
+  anomaly: EndRecordWrong { about: DirectoryLength, what: "the end record at 471 says that the directory is 236 bytes long, and it is 252" }
+  methods: 2 Stored, 1 Deflate; encryption: NoEntries
+  0 "folder/" (CP437 FormatMandates)
+      Directory; size 0 packed 0 at 61; Stored; CRC 00000000; Unencrypted
+      modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
+      unix mode 040755 uid 1000 gid 1000
+  1 "folder/stored.txt" (CP437 FormatMandates)
+      File; size 7 packed 7 at 132; Stored; CRC a5539ce2; Unencrypted
+      modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment "stored"
+      unix mode 100644 uid 1000 gid 1000
+  2 "deflated.txt" (CP437 FormatMandates)
+      File; size 9 packed 14 at 205; Deflate; CRC 078afb67; Unencrypted
+      modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
+      unix mode 100600 uid 1000 gid 1000
+
 zip/zip64-lies.zip
-  refused: malformed at 631: its directory is said to be 18446744073709551614 bytes long, and only 555 come before the end record
+  directory at 219, 336 bytes; 3 entries
+  anomaly: EndRecordWrong { about: EntryCount, what: "the zip64 end record at 555 says that there are 18446744073709551615 entries, and there are 3" }
+  anomaly: EndRecordWrong { about: DirectoryLength, what: "the zip64 end record at 555 says that the directory is 18446744073709551614 bytes long, and it is 336" }
+  methods: 2 Stored, 1 Deflate; encryption: NoEntries
+  0 "folder/" (CP437 FormatMandates)
+      Directory; size 0 packed 0 at 61; Stored; CRC 00000000; Unencrypted
+      modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
+      unix mode 040755 uid 1000 gid 1000
+  1 "folder/stored.txt" (CP437 FormatMandates)
+      File; size 7 packed 7 at 132; Stored; CRC a5539ce2; Unencrypted
+      modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment "stored"
+      unix mode 100644 uid 1000 gid 1000
+  2 "deflated.txt" (CP437 FormatMandates)
+      File; size 9 packed 14 at 205; Deflate; CRC 078afb67; Unencrypted
+      modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
+      unix mode 100600 uid 1000 gid 1000
 
 zip/zip64-disagrees.zip
-  refused: malformed at 631: its two end records disagree: the number of entries on this disk is 3 in one and 2 in the other (zip64, at 555)
+  directory at 219, 336 bytes; 3 entries
+  anomaly: EndRecordWrong { about: EntryCount, what: "the zip64 end record at 555 says that there are 2 entries, and there are 3" }
+  methods: 2 Stored, 1 Deflate; encryption: NoEntries
+  0 "folder/" (CP437 FormatMandates)
+      Directory; size 0 packed 0 at 61; Stored; CRC 00000000; Unencrypted
+      modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
+      unix mode 040755 uid 1000 gid 1000
+  1 "folder/stored.txt" (CP437 FormatMandates)
+      File; size 7 packed 7 at 132; Stored; CRC a5539ce2; Unencrypted
+      modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment "stored"
+      unix mode 100644 uid 1000 gid 1000
+  2 "deflated.txt" (CP437 FormatMandates)
+      File; size 9 packed 14 at 205; Deflate; CRC 078afb67; Unencrypted
+      modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
+      unix mode 100600 uid 1000 gid 1000
 
 zip/directory-outside.zip
-  refused: malformed at 471: its directory is said to start at 1879048192, but by its length it starts at 219
+  directory at 219, 252 bytes; 3 entries
+  anomaly: EndRecordWrong { about: DirectoryPlace, what: "the end record at 471 says that the directory starts at 1879048192, and it starts at 219" }
+  methods: 2 Stored, 1 Deflate; encryption: NoEntries
+  0 "folder/" (CP437 FormatMandates)
+      Directory; size 0 packed 0 at 61; Stored; CRC 00000000; Unencrypted
+      modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
+      unix mode 040755 uid 1000 gid 1000
+  1 "folder/stored.txt" (CP437 FormatMandates)
+      File; size 7 packed 7 at 132; Stored; CRC a5539ce2; Unencrypted
+      modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment "stored"
+      unix mode 100644 uid 1000 gid 1000
+  2 "deflated.txt" (CP437 FormatMandates)
+      File; size 9 packed 14 at 205; Deflate; CRC 078afb67; Unencrypted
+      modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
+      unix mode 100600 uid 1000 gid 1000
 
 zip/directory-too-long.zip
-  refused: malformed at 471: its directory is said to be 4294967280 bytes long, and only 471 come before the end record
+  directory at 219, 252 bytes; 3 entries
+  anomaly: EndRecordWrong { about: DirectoryLength, what: "the end record at 471 says that the directory is 4294967280 bytes long, and it is 252" }
+  methods: 2 Stored, 1 Deflate; encryption: NoEntries
+  0 "folder/" (CP437 FormatMandates)
+      Directory; size 0 packed 0 at 61; Stored; CRC 00000000; Unencrypted
+      modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
+      unix mode 040755 uid 1000 gid 1000
+  1 "folder/stored.txt" (CP437 FormatMandates)
+      File; size 7 packed 7 at 132; Stored; CRC a5539ce2; Unencrypted
+      modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment "stored"
+      unix mode 100644 uid 1000 gid 1000
+  2 "deflated.txt" (CP437 FormatMandates)
+      File; size 9 packed 14 at 205; Deflate; CRC 078afb67; Unencrypted
+      modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
+      unix mode 100600 uid 1000 gid 1000
 
 zip/header-outside.zip
   directory at 145, 182 bytes; 3 entries

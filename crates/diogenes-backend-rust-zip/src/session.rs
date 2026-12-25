@@ -14,10 +14,10 @@ use diogenes_archive::{
 use diogenes_archive_model::{
     ArchiveAnomaly, ArchiveAppleDoublePresence, ArchiveEncryptionExtent, ArchiveFeature, ArchiveListingSeal, ArchiveMethodUse,
     ArchiveModifiability, ArchiveOpenOptions, ArchiveReported, ArchiveSessionFacts, EntryCompanionRole, EntryCompressionMethod, EntryIndependence, EntryOwnHeaderDisagreement, EntryPath,
-    EntryRecord, EntryRef, JobArchiveCentralDirectory, JobArchiveFingerprint, classify_entry_companion,
+    EntryRecord, EntryRef, JobArchiveFingerprint, classify_entry_companion,
 };
 
-use crate::end::{ZipDirectoryPlace, find_directory};
+use crate::end::{ZipDirectoryPlace, ZipFoundDirectory, find_directory};
 use crate::entry::method_named;
 use crate::problem::ZipProblem;
 use crate::record::{ZipDirectoryRecord, ZipLocalHeader, extra_id, read_local_header, read_record};
@@ -52,6 +52,8 @@ pub(crate) struct ZipIndexedEntry {
     pub(crate) own_header_disagrees: EntryOwnHeaderDisagreement,
 }
 
+const _: () = assert!(size_of::<ZipIndexedEntry>() == 24, "there is one for each of a million entries");
+
 /// Enough for one header or record, with an ordinary name and extra fields.
 const ONE_HEADER: usize = 512;
 
@@ -83,7 +85,8 @@ impl ZipSession {
     /// open (0016 Deferred 1).
     pub(crate) fn open(source: &dyn ArchiveSource, options: &ArchiveOpenOptions, cx: &JobStageContext) -> Result<Self, ZipProblem> {
         let mut reader = source.open_seekable().map_err(ArchiveError::from_read_error)?;
-        let directory = find_directory(&mut *reader, source.len(), cx)?;
+        let found = find_directory(&mut *reader, source.len(), options.reading, cx)?;
+        let directory = found.place;
 
         let mut entries = Vec::new();
         let mut gathering = ZipFactsGathering::default();
@@ -113,22 +116,14 @@ impl ZipSession {
             at += record.len as u64;
             ordinal += 1;
         }
-        if !directory.entries.agrees_with(ordinal) {
-            return Err(ZipProblem::Malformed {
-                what: format!(
-                    "it is said to have {} entries, and its directory holds {ordinal}; readers that believe one or the other show different files",
-                    directory.entries.claimed(),
-                ),
-                at: directory.offset,
-            });
-        }
+        found.check_choice(options.reading, ordinal)?;
 
         let archive = JobArchiveFingerprint {
             size: source.len(),
             modified: source.modified(),
-            zip_central_directory: Some(JobArchiveCentralDirectory { offset: directory.offset, len: directory.len }),
+            zip_central_directory: Some(directory.into()),
         };
-        let facts = gathering.finish(&directory);
+        let facts = gathering.finish(&found, ordinal);
         Ok(Self { reader, learnt: Arc::new(ZipLearnt { archive, options: options.clone(), directory, entries, facts }) })
     }
 }
@@ -245,7 +240,8 @@ impl ZipFactsGathering {
         }
     }
 
-    fn finish(mut self, directory: &ZipDirectoryPlace) -> ArchiveSessionFacts {
+    fn finish(mut self, found: &ZipFoundDirectory, entries: u64) -> ArchiveSessionFacts {
+        let directory = &found.place;
         self.names.sort_unstable();
         let duplicates: usize = self.names.chunk_by(|a, b| a == b).map(<[_]>::len).filter(|same| *same > 1).sum();
         // Without entries the archive starts with its directory. If a header is
@@ -257,12 +253,15 @@ impl ZipFactsGathering {
             None => directory.offset,
         };
 
-        let mut anomalies = Vec::new();
+        let mut anomalies = found.anomalies(entries);
         if duplicates > 0 {
             anomalies.push(ArchiveAnomaly::DuplicateNames { count: duplicates as u64 });
         }
         if starts_at > 0 {
             anomalies.push(ArchiveAnomaly::PrependedData { bytes: starts_at });
+        }
+        if found.trailing() > 0 {
+            anomalies.push(ArchiveAnomaly::TrailingData { bytes: found.trailing() });
         }
         let ZipDisagreementCount { name, size, method, checksum } = self.own_headers_disagree;
         if name + size + method + checksum > 0 {

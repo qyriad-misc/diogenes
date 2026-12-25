@@ -12,7 +12,7 @@ use diogenes_archive::{
     ArchiveBackend, ArchiveError, ArchiveSource, ArchiveSourceReader, BackendAttemptError, JobCancelled, JobChildToken, JobStageContext,
     JobStageControl, JobSyscallToken,
 };
-use diogenes_archive_model::{ArchiveOpenOptions, BackendRefusal};
+use diogenes_archive_model::{ArchiveOpenOptions};
 use diogenes_backend_rust_zip::RustZipBackend;
 use diogenes_job_model::{JobPromptAnswer, JobPromptQuestion, JobSyscall, JobSyscallSite, JobTimestamp, JobWireOsString, JobWirePath};
 use diogenes_job_proto::JobDiagnostic;
@@ -157,7 +157,7 @@ fn a_disk_that_fails_while_the_end_is_looked_for_does_not_settle_which_it_is() {
             other => break other,
         }
     };
-    assert!(matches!(&refused, Err(BackendAttemptError::Refused(BackendRefusal::Malformed { what, .. })) if what.contains("ends twice")), "{refused:?}");
+    assert!(matches!(&refused, Err(BackendAttemptError::Disputed(dispute)) if dispute.readings.len() == 2), "{refused:?}");
     assert!(reads > 3, "it takes only {reads} reads");
 }
 

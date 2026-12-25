@@ -504,11 +504,20 @@ fn the_corpus_is_listed_as_written_down() {
 
         let refused = expected.lines().find_map(|line| line.strip_prefix("  refused: "));
         if let Some(why) = refused {
-            let JobError::NoBackendAccepted { passed_over, .. } = error(outcome) else { panic!("{name}") };
-            let [(_, refusal)] = &passed_over[..] else { panic!("{name}: {passed_over:?}") };
-            let found = match refusal {
-                BackendRefusal::Malformed { what, at } => format!("malformed at {}: {what}", at.unwrap()),
-                other => format!("{other:?}"),
+            let found = match error(outcome) {
+                JobError::ArchiveDisputed { by, asked, dispute, .. } => {
+                    assert_eq!((by, asked), (backend("rust-zip"), ArchiveReadingChoice::Undisputed));
+                    let readings = dispute.readings.iter().map(|ArchiveReading { directory, entries }| {
+                        format!("{} bytes at {}, {entries} entries", directory.len, directory.offset)
+                    });
+                    format!("disputed: {}. Can be opened: [{}]", dispute.what, readings.collect::<Vec<_>>().join("; "))
+                }
+                JobError::NoBackendAccepted { passed_over, .. } => match &passed_over[..] {
+                    [(_, BackendRefusal::Malformed { what, at })] => format!("malformed at {}: {what}", at.unwrap()),
+                    [(_, other)] => format!("{other:?}"),
+                    _ => panic!("{name}: {passed_over:?}"),
+                },
+                other => panic!("{name}: {other:?}"),
             };
             assert_eq!(found, why, "{name}");
             continue;

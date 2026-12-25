@@ -22,18 +22,26 @@
 //!
 //! - **The directory decides.** Entries, order, names, sizes and checksums are its;
 //!   an ordinal is a place in it. An entry's own header gives the place of its
-//!   data, and is compared by name (`LocalNameDisagrees`). An entry without one
-//!   is listed, with no data offset; the others are not worse for it.
-//! - **The end records must agree**, with each other and with the directory: its
-//!   length, its place, the number of entries; and there must be one end. If not, the archive is `Malformed`
-//!   and the text says what was claimed. Whichever number one believed, someone
-//!   else's program would show other files.
+//!   data, and is compared with the directory by name, size, method and checksum
+//!   (`own_header_disagrees` of the entry, `OwnHeadersDisagree` of the archive). An
+//!   entry without one is listed, with no data offset; the others are not worse for
+//!   it.
+//! - **There must be one place where the directory can start** (0024 item 1). The
+//!   records at the end say it up to six times, by place and by length. If all that
+//!   leads anywhere leads to one place, that is the archive: it is opened, and each
+//!   number that is false about it is an `EndRecordWrong`. Whoever believes that
+//!   number sees the same files, or fewer, or none. If two places are led to, two
+//!   programs show different files, and the archive is `Disputed`, which no more
+//!   lenient candidate gets to see. `end` has the rule.
+//! - **The reading that is preferred**, when someone asks for one: the last end
+//!   record's before an earlier one's, zip64 before the old fields, the place before
+//!   the length; the first of these from which whole records reach to the end
+//!   records. It is a rule and not a guess because a seal must be reproducible.
 //! - **All or nothing.** Damage inside the directory refuses the archive, and says
 //!   how many entries come before it: a part of a listing has no seal, and no job
 //!   could use it (0014 item 5).
 //! - **Data before the archive** is allowed and reported (`PrependedData`), whether
-//!   the archive knows about it or not. Data *after* it is allowed too, and there
-//!   is no anomaly to report it as.
+//!   the archive knows about it or not. So is data after it (`TrailingData`).
 //! - **Nothing is allocated for a claim.** Memory grows with the records that were
 //!   found, by 32 bytes for each, and by no number that the archive states.
 //! - **Nothing is paid for twice.** Entries may share a header or a link's target,

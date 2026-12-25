@@ -183,7 +183,7 @@ pub fn all() -> Vec<Fixture> {
     );
     add(
         "zip/own-headers-disagree.zip",
-        "Headers in front of the data that differ from the directory in something other than the name: the size,\nthe packed size, the method, the checksum. Then three that were written before the data was: with zeros,\nwhich say nothing; with a checksum that is a wrong one; and with zeros in a zip64 field. The last has its\ntrue sizes in such a field.",
+        "Headers in front of the data that differ from the directory in something other than the name: the size,\nthe packed size, the method, the checksum. Then three that were written before the data was: with zeros,\nwhich say nothing; with a checksum that is a wrong one; and with zeros in a zip64 field. Then one with its\ntrue sizes in such a field, and one of WinZip's AES whose two fields name different methods inside.",
         Zip::of(own_headers()).bytes(),
     );
     add(
@@ -251,6 +251,32 @@ pub fn all() -> Vec<Fixture> {
         }
         .bytes(),
     );
+    add(
+        "zip/length-of-the-last-record.zip",
+        "The directory's place is right, and its length is that of its last record alone. Go goes by the place and\nshows two entries, Python by the length and shows one. The shape of Go's test-badbase.zip.",
+        Zip { claim: |end| end.directory_len = 46 + 5, ..Zip::of([Entry::file("a.txt", "a"), Entry::file("b.txt", "b")]) }.bytes(),
+    );
+    add(
+        "zip/zip64-and-old-directory.zip",
+        "The zip64 end record gives the place and length of a directory of two records, the old one those of the\nsecond record alone. Neither is false by itself. Go believes the old one, Python the other.",
+        Zip {
+            zip64: true,
+            claim: |end| {
+                // One record: a name of five, and the three numbers in zip64.
+                let first = 46 + 5 + (4 + 24);
+                *end = End { entries: 1, directory_len: end.directory_len - first, directory_at: end.directory_at + first, ..*end };
+            },
+            ..Zip::of([Entry::file("a.txt", "a"), Entry::file("b.txt", "b")])
+        }
+        .bytes(),
+    );
+    add("zip/cut-comment-after-another-end.zip", "The end record's comment is cut off, and before the directory is another archive with its own end. A reader\nthat wants a comment to be whole goes back to that one. The shape of Go's comment-truncated.zip.", {
+        let another = Entry::file("not-in-the-directory", Zip::of([Entry::file("the-other-archive.txt", "")]).bytes());
+        let zip = Zip { directory: vec![0], comment: b"?".to_vec(), ..Zip::of([Entry::file("a.txt", ""), another]) };
+        let mut bytes = zip.bytes();
+        bytes.pop();
+        bytes
+    });
     add("zip/zip64-two-ends.zip", "A zip64 end record that is longer than it needs to be and holds another at its end. A reader finds the\nlong one by the locator, the short one by looking straight before it.", {
         let two = Zip::of([Entry::file("a.txt", ""), Entry::file("b.txt", "")]);
         let mut bytes = Zip { zip64: true, ..two }.bytes();
@@ -311,6 +337,11 @@ pub fn all() -> Vec<Fixture> {
             ..Zip::of([Entry { comment: b"PK\x01\x02 is it".to_vec(), ..Entry::file("a.txt", "") }])
         }
         .bytes(),
+    );
+    add(
+        "zip/directory-a-little-short.zip",
+        "The directory is said to be sixteen bytes shorter than it is, which leads into the middle of a record. The\nshape of Go's test-baddirsz.zip.",
+        Zip { claim: |end| end.directory_len -= 16, ..plain() }.bytes(),
     );
     add(
         "zip/zip64-lies.zip",
@@ -412,6 +443,12 @@ fn own_headers() -> Vec<Entry> {
         with("said-later-and-wrongly-before.txt", [!crc, 0, 0]).flags(FLAG_DATA_DESCRIPTOR),
         in_zip64(with("said-later-in-zip64.txt", [0, u32::MAX, u32::MAX]).flags(FLAG_DATA_DESCRIPTOR), [0, 0]),
         in_zip64(with("in-zip64.txt", [crc, u32::MAX, u32::MAX]), [10, 10]),
+        {
+            let aes = |method: u8| [1, 0, b'A', b'E', 3, method, 0];
+            let mut entry = Entry { method: 99, ..Entry::file("method-inside-aes.txt", data) }.flags(FLAG_ENCRYPTED).central_extra(0x9901, &aes(8));
+            entry.local_extra = Entry::file("", "").extra(0x9901, &aes(0)).local_extra;
+            entry
+        },
     ]
 }
 

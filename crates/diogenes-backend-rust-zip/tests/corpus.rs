@@ -16,7 +16,8 @@ use std::path::PathBuf;
 use diogenes_archive::testing::ToyArchiveSource;
 use diogenes_archive::{ArchiveBackend, ArchiveError, ArchiveSecrets, ArchiveSession, BackendAttemptError, JobStageContext};
 use diogenes_archive_model::{
-    ArchiveAnomaly, ArchiveAppleDoublePresence, ArchiveFeature, ArchiveListingSeal, ArchiveOpenOptions, ArchiveReported, BackendRefusal, EntryChecksum, EntryKind,
+    ArchiveAnomaly, ArchiveAppleDoublePresence, ArchiveDispute, ArchiveEncryptionScheme, ArchiveEndStatement, ArchiveFeature, ArchiveListingSeal, ArchiveOpenOptions,
+    ArchiveReading, ArchiveReadingChoice, ArchiveReported, ArchiveSessionFacts, JobArchiveCentralDirectory, BackendRefusal, EntryChecksum, EntryKind,
     EntryMetadataFacet,
     EntryNameDecodingBasis, EntryNameEncoding, EntryOwnHeaderDisagreement, EntryPath, EntryPathHazard, EntryRecord, EntryRef, EntryStoredName,
 };
@@ -37,13 +38,6 @@ fn try_open(bytes: &[u8], options: &ArchiveOpenOptions) -> Result<Box<dyn Archiv
 
 fn open(path: &str) -> Box<dyn ArchiveSession> {
     try_open(&read(path), &ArchiveOpenOptions::default()).unwrap_or_else(|error| panic!("{path}: {error:?}"))
-}
-
-fn refusal(path: &str) -> BackendRefusal {
-    match try_open(&read(path), &ArchiveOpenOptions::default()) {
-        Err(BackendAttemptError::Refused(refusal)) => refusal,
-        other => panic!("{path}: {other:?}"),
-    }
 }
 
 fn list(session: &mut dyn ArchiveSession) -> (Vec<EntryRecord>, ArchiveListingSeal) {
@@ -98,6 +92,12 @@ fn every_fixture_is_read_as_written_down() {
                 writeln!(found, "  refused: malformed at {}: {what}", at.unwrap()).unwrap();
             }
             Err(BackendAttemptError::Refused(refusal)) => writeln!(found, "  refused: {refusal:?}").unwrap(),
+            Err(BackendAttemptError::Disputed(dispute)) => {
+                let readings = dispute.readings.iter().map(|ArchiveReading { directory, entries }| {
+                    format!("{} bytes at {}, {entries} entries", directory.len, directory.offset)
+                });
+                writeln!(found, "  refused: disputed: {}. Can be opened: [{}]", dispute.what, readings.collect::<Vec<_>>().join("; ")).unwrap();
+            }
             Err(stopped) => panic!("{}: {stopped:?}", fixture.path),
         }
     }
@@ -245,13 +245,13 @@ fn a_header_that_names_its_entry_differently_is_reported() {
 #[test]
 fn a_header_is_compared_with_the_directory_on_four_points() {
     let mut session = open("zip/own-headers-disagree.zip");
-    assert_eq!(session.facts().anomalies, [ArchiveAnomaly::OwnHeadersDisagree { name: 0, size: 2, method: 1, checksum: 2 }]);
+    assert_eq!(session.facts().anomalies, [ArchiveAnomaly::OwnHeadersDisagree { name: 0, size: 2, method: 2, checksum: 2 }]);
     assert!(!session.facts().others_may_show_different_files(), "the names are the same");
 
     let none = EntryOwnHeaderDisagreement::default();
     let (size, method, checksum) =
         (EntryOwnHeaderDisagreement { size: true, ..none }, EntryOwnHeaderDisagreement { method: true, ..none }, EntryOwnHeaderDisagreement { checksum: true, ..none });
-    let expected = [size, size, method, checksum, none, checksum, none, none];
+    let expected = [size, size, method, checksum, none, checksum, none, none, method];
     let found: Vec<EntryOwnHeaderDisagreement> = list(&mut *session).0.iter().map(|record| record.own_header_disagrees).collect();
     assert_eq!(found, expected);
 }
@@ -427,33 +427,247 @@ fn an_entry_without_a_header_of_its_own_is_listed_without_an_offset() {
     assert_eq!(has_data, [false, false, true]);
 }
 
+// ---- what an end says, and where it leads (0024 item 1) -------------------------
+
+/// What becomes of an archive under the default options.
+#[derive(Debug, PartialEq)]
+enum Outcome {
+    /// So many entries, and what is said of its end that is not so.
+    Opens(u64, Vec<ArchiveEndStatement>),
+    /// How many entries each reading has, the preferred one first.
+    Disputed(Vec<u64>),
+    Malformed,
+    MultiVolume,
+    NotAZip,
+}
+
+fn outcome(bytes: &[u8]) -> Outcome {
+    match try_open(bytes, &ArchiveOpenOptions::default()) {
+        Ok(mut session) => {
+            let facts = session.facts().clone();
+            assert!(facts.compares_descriptions);
+            assert!(!facts.anomalies.iter().any(|anomaly| matches!(anomaly, ArchiveAnomaly::Disputed(_))));
+            let wrong: Vec<ArchiveEndStatement> =
+                facts.anomalies.iter().filter_map(|anomaly| if let ArchiveAnomaly::EndRecordWrong { about, .. } = anomaly { Some(*about) } else { None }).collect();
+            assert!((1..wrong.len()).all(|index| !wrong[index..].contains(&wrong[index - 1])), "one for each: {wrong:?}");
+            assert_eq!(facts.others_may_show_different_files(), !wrong.is_empty() || has_other_names(&facts));
+            Outcome::Opens(list(&mut *session).0.len() as u64, wrong)
+        }
+        Err(BackendAttemptError::Disputed(dispute)) => Outcome::Disputed(dispute.readings.iter().map(|reading| reading.entries).collect()),
+        Err(BackendAttemptError::Refused(BackendRefusal::Malformed { at: Some(_), .. })) => Outcome::Malformed,
+        Err(BackendAttemptError::Refused(BackendRefusal::Unsupported(ArchiveFeature::MultiVolume))) => Outcome::MultiVolume,
+        Err(BackendAttemptError::Refused(BackendRefusal::NotThisFormat)) => Outcome::NotAZip,
+        Err(other) => panic!("{other:?}"),
+    }
+}
+
+fn has_other_names(facts: &ArchiveSessionFacts) -> bool {
+    facts.anomalies.iter().any(|anomaly| matches!(anomaly, ArchiveAnomaly::OwnHeadersDisagree { name: 1.., .. }))
+}
+
+/// Its two tables, and what is as it was before. Every fixture that is about the end
+/// of a file is here by name; every other one opens, and nothing is wrong with its
+/// end.
 #[test]
-fn what_is_refused_is_refused_for_what_it_is() {
-    assert_eq!(refusal("zip/not-a-zip.zip"), BackendRefusal::NotThisFormat);
-    assert_eq!(refusal("tar/dup.tar"), BackendRefusal::NotThisFormat);
-    for split in ["zip/split.zip", "zip/two-ends-one-split.zip"] {
-        assert_eq!(refusal(split), BackendRefusal::Unsupported(ArchiveFeature::MultiVolume), "{split}");
-    }
-    let damaged = [
-        "cut-short",
-        "cut-comment",
-        "cut-directory",
-        "two-ends",
-        "two-directories",
-        "zip64-two-ends",
-        "entry-after-signature",
-        "count-too-large",
-        "count-too-small",
-        "zip64-lies",
-        "zip64-disagrees",
-        "directory-outside",
-        "directory-too-long",
-        "directory-too-short",
+fn an_archive_opens_if_it_leads_to_one_place_and_is_disputed_if_to_two() {
+    use ArchiveEndStatement::*;
+    let table = [
+        // Refused before, and opened now with a remark.
+        ("count-too-small", Outcome::Opens(3, vec![EntryCount])),
+        ("count-too-large", Outcome::Opens(3, vec![EntryCount])),
+        ("cut-comment", Outcome::Opens(3, vec![CommentLength])),
+        ("zip64-disagrees", Outcome::Opens(3, vec![EntryCount])),
+        ("zip64-lies", Outcome::Opens(3, vec![EntryCount, DirectoryLength])),
+        ("zip64-two-ends", Outcome::Opens(2, vec![Zip64])),
+        ("directory-outside", Outcome::Opens(3, vec![DirectoryPlace])),
+        ("directory-too-long", Outcome::Opens(3, vec![DirectoryLength])),
+        ("directory-a-little-short", Outcome::Opens(3, vec![DirectoryLength])),
+        // Refused before, and disputed now.
+        ("two-ends", Outcome::Disputed(vec![1, 3])),
+        ("two-ends-one-split", Outcome::Disputed(vec![1, 3])),
+        // The first archive's directory is not whole, going by the second's end.
+        ("two-directories", Outcome::Disputed(vec![1])),
+        // As Go shows it.
+        ("length-of-the-last-record", Outcome::Disputed(vec![2, 1])),
+        ("zip64-and-old-directory", Outcome::Disputed(vec![2, 1])),
+        ("cut-comment-after-another-end", Outcome::Disputed(vec![1, 1])),
+        // One start and no reading.
+        ("cut-directory", Outcome::Malformed),
+        ("directory-too-short", Outcome::Malformed),
+        ("entry-after-signature", Outcome::Malformed),
+        // No start.
+        ("cut-short", Outcome::Malformed),
+        ("not-a-zip", Outcome::NotAZip),
+        ("split", Outcome::MultiVolume),
     ];
-    for name in damaged {
-        let refusal = refusal(&format!("zip/{name}.zip"));
-        assert!(matches!(refusal, BackendRefusal::Malformed { at: Some(_), .. }), "{name}: {refusal:?}");
+    for (name, expected) in &table {
+        assert_eq!(outcome(&read(&format!("zip/{name}.zip"))), *expected, "{name}");
     }
+    assert_eq!(outcome(&read("tar/dup.tar")), Outcome::NotAZip);
+
+    for fixture in fixtures::all().into_iter().filter(|fixture| fixture.path.starts_with("zip/")) {
+        if table.iter().all(|(name, _)| fixture.path != format!("zip/{name}.zip")) {
+            let found = outcome(&fixture.bytes);
+            assert!(matches!(&found, Outcome::Opens(_, wrong) if wrong.is_empty()), "{}: {found:?}", fixture.path);
+        }
+    }
+}
+
+fn with_reading(reading: ArchiveReadingChoice) -> ArchiveOpenOptions {
+    ArchiveOpenOptions { reading, ..Default::default() }
+}
+
+fn dispute(bytes: &[u8], reading: ArchiveReadingChoice) -> ArchiveDispute {
+    match try_open(bytes, &with_reading(reading)) {
+        Err(BackendAttemptError::Disputed(dispute)) => *dispute,
+        other => panic!("{other:?}"),
+    }
+}
+
+/// 0024 item 2, each way of choosing: what is opened, that the dispute is reported,
+/// and that the choice and the directory are in the seal.
+#[test]
+fn a_disputed_archive_is_opened_by_whoever_says_which_reading() {
+    // The preferred reading first: the last end record's before an earlier one's,
+    // zip64 before the old fields, place before length.
+    let table: [(&str, &[&[&str]]); 6] = [
+        ("two-ends", &[&["the-other-archive.txt"], &["folder/", "folder/stored.txt", "deflated.txt"]]),
+        ("two-ends-one-split", &[&["the-other-archive.txt"], &["folder/", "folder/stored.txt", "deflated.txt"]]),
+        ("two-directories", &[&["second-archive.txt"]]),
+        ("length-of-the-last-record", &[&["a.txt", "b.txt"], &["b.txt"]]),
+        ("zip64-and-old-directory", &[&["a.txt", "b.txt"], &["b.txt"]]),
+        ("cut-comment-after-another-end", &[&["a.txt"], &["the-other-archive.txt"]]),
+    ];
+    for (name, expected) in table {
+        let bytes = read(&format!("zip/{name}.zip"));
+        let dispute = dispute(&bytes, ArchiveReadingChoice::Undisputed);
+        assert_eq!(dispute.readings.len(), expected.len(), "{name}: {dispute:?}");
+
+        let opens = |choice, reading: &ArchiveReading, expected: &[&str]| {
+            let mut session = try_open(&bytes, &with_reading(choice)).unwrap_or_else(|error| panic!("{name}: {error:?}"));
+            assert_eq!(session.facts().anomalies[0], ArchiveAnomaly::Disputed(dispute.clone()), "{name}");
+            assert!(session.facts().others_may_show_different_files());
+            let (records, seal) = list(&mut *session);
+            assert_eq!(names(&records), expected, "{name}, {choice:?}");
+            assert_eq!(seal.options.reading, choice);
+            assert_eq!(seal.archive.zip_central_directory, Some(reading.directory));
+            assert_eq!(seal.entries, reading.entries);
+            // Its data is where that directory says, moved by what is in front. Where a
+            // place and a length are of two directories, what they differ by is not
+            // that, and nothing tells the two cases apart.
+            let is_found = records.iter().all(|record| matches!(record.check.data_offset, ArchiveReported::Reported(_)));
+            let is_of_two = name == "two-directories" || (name == "length-of-the-last-record" && expected == ["b.txt"]);
+            assert_eq!(is_found, !is_of_two, "{name}, {choice:?}");
+            // As a job that is pinned by the seal opens it.
+            assert_eq!(list(&mut *try_open(&bytes, &seal.options).unwrap()), (records, seal), "{name}");
+        };
+        opens(ArchiveReadingChoice::Preferred, &dispute.readings[0], expected[0]);
+        for (reading, expected) in dispute.readings.iter().zip(expected) {
+            opens(ArchiveReadingChoice::At(reading.directory), reading, expected);
+        }
+    }
+}
+
+/// What is false about the reading that was opened is told as well, and nothing of
+/// what an end says that leads elsewhere.
+#[test]
+fn an_opened_reading_has_the_remarks_that_are_about_it() {
+    let about = |name: &str, choice: fn(&ArchiveDispute) -> ArchiveReadingChoice| -> Vec<ArchiveEndStatement> {
+        let bytes = read(&format!("zip/{name}.zip"));
+        let choice = choice(&dispute(&bytes, ArchiveReadingChoice::Undisputed));
+        let session = try_open(&bytes, &with_reading(choice)).unwrap();
+        let wrong = session.facts().anomalies.iter().filter_map(|anomaly| if let ArchiveAnomaly::EndRecordWrong { about, .. } = anomaly { Some(*about) } else { None });
+        wrong.collect()
+    };
+    let second = |dispute: &ArchiveDispute| ArchiveReadingChoice::At(dispute.readings[1].directory);
+    use ArchiveEndStatement::*;
+    assert_eq!(about("two-ends-one-split", |_| ArchiveReadingChoice::Preferred), [Volumes]);
+    assert_eq!(about("two-ends-one-split", second), []);
+    assert_eq!(about("length-of-the-last-record", |_| ArchiveReadingChoice::Preferred), [DirectoryLength]);
+    assert_eq!(about("cut-comment-after-another-end", |_| ArchiveReadingChoice::Preferred), [CommentLength]);
+}
+
+/// 0024 item 2.2.
+#[test]
+fn a_reading_that_is_not_there_is_disputed_again() {
+    let elsewhere = ArchiveReadingChoice::At(JobArchiveCentralDirectory { offset: 1, len: 46 });
+    let bytes = read("zip/two-ends.zip");
+    assert_eq!(dispute(&bytes, elsewhere), dispute(&bytes, ArchiveReadingChoice::Undisputed));
+
+    // Also of an archive that leads to one place, and naming that one opens it.
+    let bytes = read("zip/plain.zip");
+    let [only] = dispute(&bytes, elsewhere).readings[..] else { panic!("one reading") };
+    assert_eq!(only.entries, 3);
+    let session = try_open(&bytes, &with_reading(ArchiveReadingChoice::At(only.directory))).unwrap();
+    assert_eq!(session.facts().anomalies, [], "and nothing is disputed");
+
+    // Two starts, neither of them whole: there is nothing to prefer.
+    let mut bytes = read("zip/two-directories.zip");
+    let second = bytes.windows(4).rposition(|bytes| bytes == b"PK\x01\x02").unwrap();
+    bytes[second + 28..second + 30].copy_from_slice(&[0xff, 0xff]);
+    assert_eq!(dispute(&bytes, ArchiveReadingChoice::Undisputed).readings, []);
+    assert_eq!(dispute(&bytes, ArchiveReadingChoice::Preferred).readings, []);
+}
+
+/// What zip64's records and its marks, all bits set, can say that is not so.
+#[test]
+fn a_locator_is_a_statement_too() {
+    use ArchiveEndStatement::*;
+    let changed = |name: &str, change: &dyn Fn(&mut Vec<u8>, usize)| {
+        let mut bytes = read(&format!("zip/{name}.zip"));
+        let end = bytes.windows(4).rposition(|bytes| bytes == b"PK\x05\x06").unwrap();
+        change(&mut bytes, end);
+        outcome(&bytes)
+    };
+    let locator = |declared: u64| [b"PK\x06\x07\0\0\0\0", &declared.to_le_bytes()[..], &[1, 0, 0, 0]].concat();
+
+    // It says another place than the one where the record is.
+    assert_eq!(changed("zip64", &|bytes, end| bytes[end - 12] ^= 1), Outcome::Opens(2, vec![Zip64]));
+    // There is none, and the old record has it all.
+    assert_eq!(changed("dup", &|bytes, end| drop(bytes.splice(end..end, locator(7)))), Outcome::Opens(2, vec![Zip64]));
+    // The old one leaves its length to a record that is not there, or gives a place
+    // that would mean that something was put before the archive.
+    assert_eq!(changed("dup", &|bytes, end| bytes[end + 12..end + 16].fill(0xff)), Outcome::Opens(2, vec![DirectoryLength]));
+    let another_shift = |bytes: &mut Vec<u8>, end: usize| bytes[end + 16..end + 20].copy_from_slice(&[5, 0, 0, 0]);
+    assert_eq!(changed("zip64", &another_shift), Outcome::Disputed(vec![2]), "one directory, and two places for each entry");
+
+    // 0022 item 2: a real end whose directory is not to be found is not passed over
+    // for an earlier one.
+    let another_end = |bytes: &mut Vec<u8>, _: usize| bytes.extend([&locator(7)[..], b"PK\x05\x06\0\0\0\0\x01\0\x01\0\x09\0\0\0\x05\0\0\0\0\0"].concat());
+    assert_eq!(changed("dup", &another_end), Outcome::Malformed);
+    let looks_like_an_end = |bytes: &mut Vec<u8>, _: usize| bytes.extend(b"PK\x05\x06\0\0\0\0\x01\0\x01\0\x09\0\0\0\x05\0\0\0\0\0");
+    assert_eq!(changed("dup", &looks_like_an_end), Outcome::Opens(2, vec![]));
+}
+
+/// Whoever is asked what is wrong gets both numbers.
+#[test]
+fn a_false_statement_is_told_with_what_is_true() {
+    let anomalies = open("zip/count-too-small.zip").facts().anomalies.clone();
+    let [ArchiveAnomaly::EndRecordWrong { what, .. }] = &anomalies[..] else { panic!("{anomalies:?}") };
+    assert!(what.contains("there are 1 entries, and there are 3"), "{what}");
+}
+
+#[test]
+fn data_after_the_archive_is_reported() {
+    assert_eq!(open("zip/appended.zip").facts().anomalies, [ArchiveAnomaly::TrailingData { bytes: 22 }]);
+}
+
+/// There is one directory, in a second place too: at the offset that it gives, and an
+/// encrypted one where its length leads. That is one start more.
+#[test]
+fn an_encrypted_directory_is_a_place_too() {
+    let mut bytes = read("zip/plain.zip");
+    let end = bytes.windows(4).rposition(|bytes| bytes == b"PK\x05\x06").unwrap();
+    let directory = u32::from_le_bytes(bytes[end + 16..end + 20].try_into().unwrap()) as usize;
+    bytes[directory..directory + 4].copy_from_slice(b"PK\x06\x08");
+    let encrypted = BackendRefusal::Unsupported(ArchiveFeature::Encryption(ArchiveEncryptionScheme::EncryptedHeaders));
+    assert_eq!(try_open(&bytes, &ArchiveOpenOptions::default()).err(), Some(encrypted.into()));
+
+    let second = bytes.windows(4).position(|bytes| bytes == b"PK\x01\x02").unwrap();
+    bytes[end + 12..end + 16].copy_from_slice(&((end - second) as u32).to_le_bytes());
+    let dispute = dispute(&bytes, ArchiveReadingChoice::Undisputed);
+    assert!(dispute.what.contains("an encrypted directory"), "{dispute:?}");
+    assert_eq!(dispute.readings.len(), 1);
 }
 
 #[test]

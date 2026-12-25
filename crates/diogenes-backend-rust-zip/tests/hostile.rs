@@ -270,6 +270,59 @@ fn every_compression_method_there_can_be_is_counted_in_no_time() {
     assert!(cost.took < Duration::from_secs(20), "{cost:?}");
 }
 
+/// Every end record whose comment reaches exactly to the end is followed. Here are
+/// 2900 of them, one in another's comment, and all give the place of one directory
+/// of 12 000 entries. It is read to find where it ends, once and not for each, and
+/// what they say about it that is false is one remark and not 2900.
+#[test]
+fn a_directory_that_many_ends_lead_to_is_read_once_more() {
+    let sound = zip(local_header(b"f", b""), (0..12_000).map(|_| record(b"f", 0, Numbers::default())));
+    let directory_at = sound[sound.len() - 6..sound.len() - 2].to_vec();
+    let mut archive = sound[..sound.len() - 22].to_vec();
+    const ENDS: u16 = 2900;
+    for index in 0..ENDS {
+        archive.extend(b"PK\x05\x06\0\0\0\0\x01\0\x01\0\x07\0\0\0");
+        archive.extend(&directory_at);
+        archive.extend(((ENDS - 1 - index) * 22).to_le_bytes());
+    }
+
+    let cost = Cost::of(archive.clone());
+    assert_eq!(cost.ended, Ok(12_000));
+    cost.is_in_proportion();
+    let source = CountingSource { bytes: Arc::new(archive), read: Arc::default(), reads: Arc::default() };
+    let session = RustZipBackend.open(&source, &ArchiveOpenOptions::default(), &JobStageContext::detached()).unwrap();
+    let anomalies = &session.facts().anomalies;
+    let text = format!("{anomalies:?}");
+    assert!(anomalies.len() == 3 && text.contains("and 2899 more like it") && text.len() < 1000, "a count, a length and the duplicates: {text}");
+}
+
+/// Eight places to begin, each a thousand records further into one directory. Four
+/// are read, each up to where that directory ends, and no fifth.
+#[test]
+fn no_more_than_four_directories_are_read() {
+    let sound = zip(local_header(b"f", b""), (0..12_000).map(|_| record(b"f", 0, Numbers::default())));
+    let directory_end = sound.len() - 22;
+    let mut archive = sound[..directory_end].to_vec();
+    // One in another's comment, and each skips more records than the one before it.
+    const ENDS: u16 = 8;
+    let after = |index: u16| u32::from(ENDS - 1 - index) * 22;
+    for index in 0..ENDS {
+        let own_end = archive.len() as u32;
+        let len = 47 * (12_000 - 1000 * u32::from(index)) + (own_end - directory_end as u32);
+        archive.extend(b"PK\x05\x06\0\0\0\0\x01\0\x01\0");
+        archive.extend(len.to_le_bytes());
+        archive.extend((own_end - len).to_le_bytes());
+        archive.extend((after(index) as u16).to_le_bytes());
+    }
+
+    let cost = Cost::of(archive);
+    let Err(BackendAttemptError::Disputed(dispute)) = &cost.ended else { panic!("{cost:?}") };
+    assert!(dispute.what.contains("at least four places"), "{dispute:?}");
+    // Only the first end in the file is where that directory ends.
+    assert_eq!(dispute.readings.len(), 0);
+    cost.is_in_proportion();
+}
+
 /// 16 000 end records, each of which leads to a directory that is none.
 #[test]
 fn a_comment_full_of_end_records_is_gone_through_once() {
