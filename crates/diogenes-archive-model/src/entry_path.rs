@@ -218,15 +218,117 @@ pub struct EntryNameEncodingGuess {
 /// over all evidence. Otherwise, for a zip: a valid 0x7075 field; the UTF-8
 /// flag; bytes that are valid non-ASCII UTF-8; the archive-wide guess; CP437.
 ///
-/// # Panics
+/// # What the answer says about itself
 ///
-/// Always, until roadmap package M1.H writes the body.
+/// The basis is what the answer *rests on*, so it is also how a caller learns
+/// that a wish was not granted. Two encodings can be decoded here, UTF-8 and
+/// CP437 (also written `IBM437`), in any case; which others, and from what
+/// table, is open (0007 Deferred 5). An override or a guess that names another
+/// is passed over, and the basis is then not `UserOverride` or that guess's.
+///
+/// The last step has two answers. A name of ASCII alone reads the same whatever
+/// was meant, so CP437, which APPNOTE.TXT D.2 has every zip without the flag
+/// use, is `FormatMandates`. With other bytes in it the same sentence is what
+/// zip tools have always ignored, so it is `Guessed { confidence: 0 }`: nothing
+/// but the rule speaks for it, and it should be shown as a guess.
+///
+/// UTF-16 units leave nothing to decide: they are decoded as such, and an
+/// override, which is about bytes, does not apply.
+///
+/// No character is replaced for being awkward: a `\` or a NUL stays what it is,
+/// and [`entry_path_hazards`] says so.
 pub fn decode_entry_name(
     stored: EntryNameUnits<'_>,
     declared: &EntryNameDeclaration,
     override_encoding: Option<&EntryNameEncoding>,
 ) -> (String, EntryNameDecoding) {
-    unimplemented!("decode_entry_name has only its signature until roadmap package M1.H; asked for {stored:?}, {declared:?}, {override_encoding:?}")
+    use EntryNameDecodingBasis as Basis;
+
+    let bytes = match stored {
+        EntryNameUnits::Bytes(bytes) => bytes,
+        EntryNameUnits::Wide(units) => {
+            let (name, lossy) = match String::from_utf16(units) {
+                Ok(name) => (name, false),
+                Err(_) => (String::from_utf16_lossy(units), true),
+            };
+            return (name, EntryNameDecoding { encoding: EntryNameEncoding("UTF-16".to_owned()), basis: Basis::FormatMandates, lossy });
+        }
+    };
+
+    let asked_for = |encoding: Option<&EntryNameEncoding>, basis| Some((DecodableEncoding::named(encoding?)?, basis));
+    if let Some((encoding, basis)) = asked_for(override_encoding, Basis::UserOverride) {
+        return encoding.decode(bytes, basis);
+    }
+    if let Some((encoding, basis)) = asked_for(declared.mandated.as_ref(), Basis::FormatMandates) {
+        return encoding.decode(bytes, basis);
+    }
+    if let Some(name) = &declared.unicode_path {
+        return (name.clone(), EntryNameDecoding { encoding: DecodableEncoding::Utf8.name(), basis: Basis::ExtraField, lossy: false });
+    }
+    if declared.utf8_flag {
+        return DecodableEncoding::Utf8.decode(bytes, Basis::FlagSaysUtf8);
+    }
+    if !bytes.is_ascii() && std::str::from_utf8(bytes).is_ok() {
+        return DecodableEncoding::Utf8.decode(bytes, Basis::ValidUtf8);
+    }
+    if let Some(guess) = &declared.archive_guess
+        && let Some((encoding, basis)) = asked_for(Some(&guess.encoding), Basis::Guessed { confidence: guess.confidence })
+    {
+        return encoding.decode(bytes, basis);
+    }
+    DecodableEncoding::Cp437.decode(bytes, if bytes.is_ascii() { Basis::FormatMandates } else { Basis::Guessed { confidence: 0 } })
+}
+
+/// The encodings [`decode_entry_name`] has a table for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum DecodableEncoding {
+    Utf8,
+    Cp437,
+}
+
+impl DecodableEncoding {
+    fn named(encoding: &EntryNameEncoding) -> Option<Self> {
+        let is = |name: &str| encoding.0.eq_ignore_ascii_case(name);
+        match () {
+            () if is("UTF-8") || is("UTF8") => Some(Self::Utf8),
+            () if is("CP437") || is("IBM437") => Some(Self::Cp437),
+            () => None,
+        }
+    }
+
+    fn name(self) -> EntryNameEncoding {
+        EntryNameEncoding(match self { Self::Utf8 => "UTF-8", Self::Cp437 => "CP437" }.to_owned())
+    }
+
+    fn decode(self, bytes: &[u8], basis: EntryNameDecodingBasis) -> (String, EntryNameDecoding) {
+        let (name, lossy) = match self {
+            Self::Utf8 => (String::from_utf8_lossy(bytes).into_owned(), std::str::from_utf8(bytes).is_err()),
+            // Every byte is a character, so nothing is ever lost.
+            Self::Cp437 => (bytes.iter().map(|byte| cp437_character(*byte)).collect(), false),
+        };
+        (name, EntryNameDecoding { encoding: self.name(), basis, lossy })
+    }
+}
+
+/// As Unicode's own table has it, control characters included:
+/// <https://www.unicode.org/Public/MAPPINGS/VENDORS/MICSFT/PC/CP437.TXT>. The
+/// pictures DOS drew for those are not used: a NUL has to stay one, to be seen
+/// as the hazard it is.
+fn cp437_character(byte: u8) -> char {
+    const FROM_0X80: [char; 128] = [
+        'Ç', 'ü', 'é', 'â', 'ä', 'à', 'å', 'ç', 'ê', 'ë', 'è', 'ï', 'î', 'ì', 'Ä', 'Å',
+        'É', 'æ', 'Æ', 'ô', 'ö', 'ò', 'û', 'ù', 'ÿ', 'Ö', 'Ü', '¢', '£', '¥', '₧', 'ƒ',
+        'á', 'í', 'ó', 'ú', 'ñ', 'Ñ', 'ª', 'º', '¿', '⌐', '¬', '½', '¼', '¡', '«', '»',
+        '░', '▒', '▓', '│', '┤', '╡', '╢', '╖', '╕', '╣', '║', '╗', '╝', '╜', '╛', '┐',
+        '└', '┴', '┬', '├', '─', '┼', '╞', '╟', '╚', '╔', '╩', '╦', '╠', '═', '╬', '╧',
+        '╨', '╤', '╥', '╙', '╘', '╒', '╓', '╫', '╪', '┘', '┌', '█', '▄', '▌', '▐', '▀',
+        'α', 'ß', 'Γ', 'π', 'Σ', 'σ', 'µ', 'τ', 'Φ', 'Θ', 'Ω', 'δ', '∞', 'φ', 'ε', '∩',
+        '≡', '±', '≥', '≤', '⌠', '⌡', '÷', '≈', '°', '∙', '·', '√', 'ⁿ', '²', '■', '\u{a0}',
+    ];
+    match byte.checked_sub(0x80) {
+        None => char::from(byte),
+        Some(index) => FROM_0X80[usize::from(index)],
+    }
 }
 
 /// What an entry is *to another entry*: metadata that macOS stores as files
@@ -247,9 +349,22 @@ pub enum EntryCompanionRole {
 /// Companions are classified, not hidden: a backend lists them like anything
 /// else, and whether to show them is the store's decision per platform.
 ///
-/// # Panics
-///
-/// Always, until roadmap package M1.H writes the body.
+/// By its name alone, so `._x` is a companion whether or not there is an `x`
+/// beside it. Because a companion may be left out of what people see, anything
+/// in doubt is content: a file under `__MACOSX/` that is not called `._…` holds
+/// no AppleDouble, and is [`None`](EntryCompanionRole::None). The folders in
+/// there have the role of what they were made to hold. Upper and lower case
+/// count, as they do for macOS's own tools' output.
 pub fn classify_entry_companion(path: &EntryPath) -> EntryCompanionRole {
-    unimplemented!("classify_entry_companion has only its signature until roadmap package M1.H; asked about {path:?}")
+    let name = path.decoded.as_str();
+    let is_folder = name.ends_with('/');
+    let last = name.rsplit('/').next().unwrap_or(name);
+    let is_apple_double = last.len() > "._".len() && last.starts_with("._");
+
+    match name.starts_with("__MACOSX/") {
+        true if is_folder || is_apple_double => EntryCompanionRole::AppleDoubleSequestered,
+        false if is_apple_double => EntryCompanionRole::AppleDoubleInline,
+        _ if last == ".DS_Store" => EntryCompanionRole::DsStore,
+        _ => EntryCompanionRole::None,
+    }
 }

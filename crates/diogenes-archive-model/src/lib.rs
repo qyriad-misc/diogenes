@@ -23,10 +23,6 @@
 //! `diogenes-job-model`: a ruling names the type and does not say what is in
 //! it, so it has the smallest shape its description allows.
 //!
-//! Three of the functions are signatures only: `choose_backend`,
-//! `decode_entry_name` and `classify_entry_companion` panic, saying so, until
-//! roadmap package M1.H, which owns their bodies.
-//!
 //! The layer `engine` is `ARCHITECTURE.md`'s assignment (G8); no ruling
 //! states it.
 

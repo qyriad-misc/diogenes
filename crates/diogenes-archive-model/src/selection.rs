@@ -7,8 +7,8 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    ArchiveDelegateId, ArchiveDelegateTerms, ArchiveEncryptionScheme, ArchiveFormat, ArchiveListingSeal, ArchiveSessionFacts, ArchiveVerb,
-    BackendBuildIdentity, BackendCandidate, EntryCompressionMethod, JobArchiveFingerprint,
+    ArchiveAppleDoublePresence, ArchiveDelegateId, ArchiveDelegateTerms, ArchiveEncryptionScheme, ArchiveFormat, ArchiveListingSeal,
+    ArchiveSessionFacts, ArchiveVerb, BackendBuildIdentity, BackendCandidate, EntryCompressionMethod, JobArchiveFingerprint,
 };
 
 /// An order in which to try candidates, and where it applies (0007 D4).
@@ -247,20 +247,88 @@ pub struct ArchiveDocumentBackendState {
 /// order of a chain is reached there, by the worker, on D4.5's terms.
 /// `Delegate` has no room for exclusions, so an excluded delegate is not chosen.
 ///
-/// # Panics
+/// # Where the doc of the types leaves something open
 ///
-/// Always, until roadmap package M1.H writes the body.
+/// - `known` counts for nothing when the verb is `List`, for the reason above,
+///   or `Create`, which is about another archive: no fact holds, and nothing is
+///   pinned.
+/// - A delegate is chosen if it is the first candidate of the governing rule's
+///   order that is not excluded, and the verb is one a delegate performs
+///   (`ExtractAll`, `Create`; `ArchiveWholeVerb`). Several in a row are nested, so
+///   each has the next as its `otherwise`. What follows is reached through the
+///   innermost: the pinned backend, or the chain, whose rule is the whole rule
+///   as written and names the delegates again. A worker that comes to it that
+///   way has tried them.
+/// - `hand_off` is the governing rule as written, the pinned backend included.
+/// - Exclusions that cannot apply are left out, by the same test as rules, so
+///   the worker has only their format left to compare.
 pub fn choose_backend(
     request: &BackendChoiceRequest,
     rules: &[BackendRule],
     exclusions: &[BackendExclusion],
     known: Option<&ArchiveDocumentBackendState>,
 ) -> BackendChoice {
-    unimplemented!(
-        "choose_backend has only its signature until roadmap package M1.H; asked for {request:?} among {} rules and {} exclusions, known: {known:?}",
-        rules.len(),
-        exclusions.len(),
-    )
+    let known = known.filter(|_| !matches!(request.verb, ArchiveVerb::List | ArchiveVerb::Create));
+    let format = request.format.as_ref().or(known.map(|known| &known.facts.format));
+    let could_apply = |scope: &BackendRuleScope| {
+        let BackendRuleScope { platform, format: wanted, verb, facts } = scope;
+        platform.is_none_or(|platform| platform == request.platform)
+            && verb.is_none_or(|verb| verb == request.verb)
+            && facts.is_none_or(|predicate| known.is_some_and(|known| predicate.holds(&known.facts)))
+            && match (wanted, format) {
+                (Some(wanted), Some(format)) => wanted == format,
+                (None, _) | (_, None) => true,
+            }
+    };
+
+    let exclusions: Vec<BackendExclusion> = exclusions.iter().filter(|exclusion| could_apply(&exclusion.scope)).cloned().collect();
+    let mut rules: Vec<BackendRule> = rules.iter().filter(|rule| could_apply(&rule.when)).cloned().collect();
+    // Stable, so what ties stays in file order.
+    rules.sort_by_key(|rule| std::cmp::Reverse((rule.origin, rule.when.specificity())));
+    if format.is_some() {
+        rules.truncate(1);
+    }
+    let governing = format.and(rules.first()).cloned();
+
+    let excluded: Vec<BackendCandidate> = exclusions.iter().map(|exclusion| exclusion.candidate.clone()).collect();
+    let without_delegate = match known {
+        Some(known) => BackendChoice::Pinned { seal: known.seal.clone(), hand_off: governing.clone(), exclusions },
+        None => BackendChoice::Chain { rules, exclusions },
+    };
+
+    let Some(rule) = governing.filter(|_| matches!(request.verb, ArchiveVerb::ExtractAll | ArchiveVerb::Create)) else {
+        return without_delegate;
+    };
+    let leading: Vec<&ArchiveDelegateId> = rule
+        .order
+        .iter()
+        .filter(|candidate| !excluded.contains(candidate))
+        .map_while(|candidate| match candidate {
+            BackendCandidate::Delegate(delegate) => Some(delegate),
+            BackendCandidate::Backend(_) => None,
+        })
+        .collect();
+    leading.into_iter().rev().fold(without_delegate, |otherwise, delegate| BackendChoice::Delegate {
+        delegate: delegate.clone(),
+        rule: rule.clone(),
+        otherwise: Box::new(otherwise),
+    })
+}
+
+impl BackendRuleScope {
+    /// How many things it asks about (0007 D4.1).
+    fn specificity(&self) -> usize {
+        let Self { platform, format, verb, facts } = self;
+        [platform.is_some(), format.is_some(), verb.is_some(), facts.is_some()].into_iter().filter(|asked| *asked).count()
+    }
+}
+
+impl BackendFactsPredicate {
+    fn holds(self, facts: &ArchiveSessionFacts) -> bool {
+        match self {
+            Self::CarriesAppleDouble => facts.apple_double != ArchiveAppleDoublePresence::None,
+        }
+    }
 }
 
 /// The rule that governs an archive of this `format`: the first that does not
