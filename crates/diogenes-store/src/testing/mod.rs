@@ -1,0 +1,57 @@
+//! What tests of the store, of an app and of a realiser need (0011 D7).
+//!
+//! It makes *inputs* and doubles, never states: a test reaches a state by
+//! feeding inputs to [`update`](crate::update). A part of the library and not
+//! `cfg(test)`, because its users are other crates; a product has no reason to
+//! name it.
+//!
+//! To see rows in a list before any archive can be listed:
+//!
+//! ```
+//! use std::sync::Arc;
+//! use diogenes_store::testing::{self, CountingWaker, RecordingApplication, RecordingExecutor, SyntheticCollection, SyntheticStep};
+//! use diogenes_store::{
+//!     AppState, DocumentLocation, Intent, RequestOrigin, Store, StoreHandle, StoreInbox, StoreInstanceNonce, StoreState, StoreTuning,
+//! };
+//!
+//! let definition = &testing::SYNTHETIC_APP;       // or your own
+//! let inbox = StoreInbox::new(Arc::new(CountingWaker::default()));   // or your platform's
+//! let state = AppState {
+//!     store: StoreState::new(definition, StoreInstanceNonce(0)),
+//!     application: RecordingApplication::default(),
+//! };
+//! let store = Store::new(state, Box::new(RecordingExecutor::default()), inbox, StoreTuning::default());
+//! let store = StoreHandle::new(store);
+//!
+//! // A document, with an empty collection to begin with …
+//! store.dispatch(Intent::OpenRequested {
+//!     location: DocumentLocation::File("/synthetic.zip".into()),
+//!     origin: RequestOrigin::FileManager,
+//! });
+//! let document = store.with(|store| store.view().documents().next()).unwrap();
+//! let collection = &definition.collections[0];
+//!
+//! // … and rows in it. Ask for 1_000_000.
+//! let rows = SyntheticCollection::new(collection).entries(1_000).folder_every(10).snapshot();
+//! let message = store.with(|store| testing::rebuilt(store.view(), document, collection.id, rows));
+//! store.inbox().post(message);
+//! ```
+//!
+//! The next `run_turn` hands the sink the transition. [`SyntheticStep`] makes the
+//! others: spliced, permuted, with changed cells.
+
+mod application;
+mod definition;
+mod doubles;
+mod scale;
+mod synthetic;
+
+pub use application::{RecordedApplicationCall, RecordedCalls, RecordingApplication};
+pub use definition::{
+    ACTION_SHOW_DETAILS, COLLECTION, COLUMN_MODIFIED, COLUMN_NAME, COLUMN_RATIO, COLUMN_SIZE, DETAILS_SHOWN, OPERATION_EXTRACT,
+    OPERATION_OPEN, OPERATION_RENAME, PARAM_DESTINATION, PARAM_ENTRIES, PARAM_FILE, PARAM_NAME, PARAM_OVERWRITE, PARAM_PASSWORD, PROTECTED,
+    QUESTION_KEEP, SUMMARY, SYNTHETIC_APP,
+};
+pub use doubles::{CountingWaker, RecordingExecutor, RecordingSink, RecordedTurn};
+pub use scale::{ScaleSessionReport, run_scale_session};
+pub use synthetic::{SyntheticCollection, SyntheticStep, derived, rebuilt, transition};

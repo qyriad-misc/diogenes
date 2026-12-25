@@ -1,0 +1,712 @@
+//! The join between the store and the application: the trait the app
+//! implements, what crosses it, and what the app may read and cause while it is
+//! called (0011; 0013).
+
+use std::any::Any;
+use std::fmt;
+use std::fmt::Debug;
+use std::path::{Path, PathBuf};
+
+use diogenes_archive_model::{ArchiveDocumentBackendState, ArchiveSessionFacts};
+use diogenes_job_proto::JobEnd;
+use diogenes_ui_model::{
+    ActionId, AppDefinition, CellValueType, ChoiceId, CollectionId, Observable, ObservableSource, OperationId, OperationRuns, ParamId, QuestionId,
+};
+
+use crate::collection::CollectionState;
+use crate::job::{JobCommand, JobConflictPolicy, JobId, JobPromptRoute, JobWirePath};
+use crate::observable::position_of;
+use crate::state::OpenPrompt;
+use crate::{
+    ChangeSet, CollectionSelection, CollectionSnapshot, DocumentFileEvent, DocumentId, DocumentLocation, DocumentReach, Effect, EntryId,
+    FilterSpec, ObservableValue, OpenDisposition, OpenDispositionBecause, OpenDispositionCase, OpenResolution, OpenedDocument, ParamSecret,
+    ParamValue, PhraseArguments, PromptId, PromptQuestion, RequestAttendance, RequestOrigin, SelectionRef, SelectionSummary, SortSpec,
+    StoreDiagnostic, StoreJobState, StoreState, StoredCellValue,
+};
+
+// ---- the trait ------------------------------------------------------------
+
+/// The application as the store sees it: the half of `update` no library can
+/// write (0011 D2). Each method is the behaviour of something the definition
+/// declares and cannot contain.
+///
+/// Called only from inside [`update`](crate::update), on the store's thread,
+/// inside its budget. The rules of `update` are the rules here: no I/O, no
+/// toolkit, no threads, no clock. In one `update` there are any number of
+/// `compute_param`, at most one `perform`, any number of `notice`, and exactly
+/// one `derive_observables`, last.
+///
+/// `Send` keeps a door open: moving the writer off the UI thread (0003 "Revisit
+/// if"). No method has a default body, so that an app says what it does with
+/// each.
+pub trait StoreApplication: Any + Debug + Send {
+    /// An operation's behaviour. Everything was gathered, any consequence
+    /// accepted, every declared parameter is present with its declared type.
+    /// Begin with an exhaustive match on the app's own operation enum
+    /// (0001 A4).
+    fn perform(&mut self, call: OperationCall<'_>, scope: &mut StoreUpdateScope<'_>) -> OperationOutcome;
+
+    /// The behaviour of a `ParamDefault::Computed`. A heuristic: what it returns
+    /// is a default that a person or a script can replace.
+    ///
+    /// # Errors
+    ///
+    /// When there is no sensible value; use
+    /// [`NoComputedValue`](OperationRefusalReason::NoComputedValue).
+    fn compute_param(&self, request: ComputedParamRequest<'_>, view: StoreView<'_>) -> Result<ParamValue, OperationRefusal>;
+
+    /// An input arrived whose generic part the library has already applied and
+    /// whose meaning is the app's. Match without a wildcard: a variant the
+    /// library adds should not compile until the app says what it does with it.
+    fn notice(&mut self, notice: StoreNotice<'_>, scope: &mut StoreUpdateScope<'_>);
+
+    /// Restates every observable the app derives, from current state. `&self`:
+    /// derived and never stored, so no fact has two copies to keep in step.
+    /// Called after every input, so it must be cheap.
+    fn derive_observables(&self, out: &mut ObservableWriter<'_>);
+}
+
+// ---- what crosses ---------------------------------------------------------
+
+/// One call of an operation (0011 D3).
+#[derive(Debug, Clone, Copy)]
+pub struct OperationCall<'a> {
+    /// Which operation.
+    pub operation: OperationId,
+    /// What it is done to.
+    pub document: Option<DocumentId>,
+    /// A value for every declared parameter.
+    pub arguments: &'a OperationArguments,
+    /// Who caused it. Pass it on to
+    /// [`open_document`](StoreUpdateScope::open_document) as it is.
+    pub origin: OperationOrigin,
+}
+
+/// How a call of `perform` came about. Mirrors the two intents that lead there
+/// (0013 C9).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OperationOrigin {
+    /// [`Intent::ActionInvoked`](crate::Intent::ActionInvoked): one of our own
+    /// actions, wherever the platform put it.
+    Invoked {
+        /// Which.
+        action: ActionId,
+    },
+    /// [`Intent::OperationRequested`](crate::Intent::OperationRequested), or a
+    /// request being carried on from `OpenResolved`.
+    Requested {
+        /// Who asked.
+        origin: RequestOrigin,
+    },
+}
+
+impl OperationOrigin {
+    /// Whether anyone is there to be asked.
+    pub const fn attendance(self) -> RequestAttendance {
+        match self {
+            Self::Invoked { .. } => RequestAttendance::Attended,
+            Self::Requested { origin } => origin.attendance(),
+        }
+    }
+
+    /// How a job started for it puts its questions.
+    pub const fn prompt_route(self) -> JobPromptRoute {
+        self.attendance().prompt_route()
+    }
+}
+
+/// The arguments of one call, by parameter (0011 D3).
+///
+/// The typed getters answer a wrong question with a refusal and never with a
+/// panic: `call.arguments.directory(DESTINATION)?` is how an app reads one.
+#[derive(Debug, Clone, PartialEq)]
+pub struct OperationArguments {
+    // 0011 calls this a newtype over the `Vec`. The refusals its getters return
+    // name the operation, so it has to know which one.
+    operation: OperationId,
+    values: Vec<(ParamId, ParamValue)>,
+}
+
+macro_rules! typed_getters {
+    ($( $(#[$meta:meta])* $name:ident -> $returned:ty { $pattern:pat => $value:expr, wants $wanted:literal } )+) => {
+        $(
+            $(#[$meta])*
+            ///
+            /// # Errors
+            ///
+            /// `BadArgument`, if there is no such argument or it is of another type.
+            pub fn $name(&self, param: ParamId) -> Result<$returned, OperationRefusal> {
+                match self.get(param) {
+                    Some($pattern) => Ok($value),
+                    found => Err(self.wrong_type(param, $wanted, found)),
+                }
+            }
+        )+
+    };
+}
+
+impl OperationArguments {
+    /// These arguments of this operation. The store makes them for a call; an
+    /// app's test makes them to compare with.
+    pub const fn new(operation: OperationId, values: Vec<(ParamId, ParamValue)>) -> Self {
+        Self { operation, values }
+    }
+
+    /// The value of a parameter, whatever its type.
+    pub fn get(&self, param: ParamId) -> Option<&ParamValue> {
+        self.values.iter().find(|(known, _)| *known == param).map(|(_, value)| value)
+    }
+
+    typed_getters! {
+        /// Files that exist.
+        files -> &[PathBuf] { ParamValue::Files(files) => files, wants "files" }
+        /// A folder to put things in.
+        directory -> &Path { ParamValue::Directory(directory) => directory, wants "a folder" }
+        /// Where a new document goes.
+        new_file -> &Path { ParamValue::NewFile(file) => file, wants "a place for a new file" }
+        /// Selected entries. Refuses "all entries", which is no selection: an
+        /// operation whose default can be that reads
+        /// [`entries_or_all`](Self::entries_or_all).
+        entries -> &SelectionRef { ParamValue::Entries(JobWorkEntries::Selected(selection)) => selection, wants "selected entries" }
+        /// Selected entries, or all, as a job takes them. (0011 lists `entries`
+        /// alone; "all" came with 0013 C12.)
+        entries_or_all -> &JobWorkEntries { ParamValue::Entries(entries) => entries, wants "entries" }
+        /// Yes or no.
+        flag -> bool { ParamValue::Flag(flag) => *flag, wants "yes or no" }
+        /// One of the declared choices.
+        choice -> ChoiceId { ParamValue::Choice(choice) => *choice, wants "a choice" }
+        /// A whole number, within the declared bounds.
+        number -> i64 { ParamValue::Number(number) => *number, wants "a number" }
+        /// Text.
+        text -> &str { ParamValue::Text(text) => text, wants "text" }
+        /// A secret, or `None` if there is none.
+        secret -> Option<&ParamSecret> { ParamValue::Secret(secret) => secret.as_ref(), wants "a secret" }
+    }
+
+    fn wrong_type(&self, param: ParamId, wanted: &str, found: Option<&ParamValue>) -> OperationRefusal {
+        let message = match found {
+            // The value's `Debug` never shows a secret.
+            Some(value) => format!("The parameter `{}` of `{}` is {value:?}, and {wanted} is needed.", param.0, self.operation.0),
+            None => format!("`{}` was not given its parameter `{}`; {wanted} is needed.", self.operation.0, param.0),
+        };
+        OperationRefusal { operation: self.operation, reason: OperationRefusalReason::BadArgument { param }, message }
+    }
+
+    pub(crate) fn push(&mut self, param: ParamId, value: ParamValue) {
+        self.values.push((param, value));
+    }
+
+    pub(crate) fn operation(&self) -> OperationId {
+        self.operation
+    }
+}
+
+/// What came of `perform` (0011 D3).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum OperationOutcome {
+    /// State changed in this call. A remote caller is answered now.
+    Completed,
+    /// The answer is this job's end. The library parks the reply; the app does
+    /// not. For a verb that needs several jobs: the first (0011 Deferred 2).
+    AwaitsJob(JobId),
+    /// It was not done.
+    Refused(OperationRefusal),
+}
+
+/// Why an operation was not done (0011 D3).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OperationRefusal {
+    /// Which operation. Empty if what was refused is a request for something
+    /// else, such as closing a document.
+    pub operation: OperationId,
+    /// Why, for a program.
+    pub reason: OperationRefusalReason,
+    /// What happened, to what, what can be done. English until the translation
+    /// design (0002 Deferred 3).
+    pub message: String,
+}
+
+impl fmt::Display for OperationRefusal {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self.operation.0 {
+            "" => f.write_str(&self.message),
+            operation => write!(f, "`{operation}` was refused: {}", self.message),
+        }
+    }
+}
+
+impl std::error::Error for OperationRefusal {}
+
+/// Why an operation was not done, for a program to act on (0011 D3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OperationRefusalReason {
+    /// The id names nothing the definition declares.
+    Undeclared,
+    /// Missing, unknown or mistyped.
+    BadArgument {
+        /// Which parameter.
+        param: ParamId,
+    },
+    /// `compute_param` could not answer.
+    NoComputedValue {
+        /// For which parameter.
+        param: ParamId,
+    },
+    /// The app's state does not allow it.
+    NotNow,
+}
+
+/// What `compute_param` is asked (0011 D3).
+#[derive(Debug, Clone, Copy)]
+pub struct ComputedParamRequest<'a> {
+    /// Of which operation.
+    pub operation: OperationId,
+    /// Which parameter.
+    pub param: ParamId,
+    /// What the operation is done to.
+    pub document: Option<DocumentId>,
+    /// Every value bound before this one.
+    pub known: &'a OperationArguments,
+    /// Who asked for the operation. If a person is asked for this parameter, the
+    /// value seeds the dialog; otherwise it is used as it is.
+    pub origin: OperationOrigin,
+}
+
+/// What the library tells the app after it has applied an input (0011 D3;
+/// 0013 C10).
+#[derive(Debug, Clone, Copy)]
+pub enum StoreNotice<'a> {
+    /// An [`Intent::OpenRequested`](crate::Intent::OpenRequested) was resolved.
+    /// Call the app's one function for opens here, with
+    /// `OperationOrigin::Requested { origin }`; the open operation's `perform`
+    /// arm calls the same one (0013 C10.3 says what it does with each
+    /// resolution).
+    OpenResolved {
+        /// What was to be opened.
+        location: &'a DocumentLocation,
+        /// Who asked.
+        origin: RequestOrigin,
+        /// What it came to.
+        resolution: OpenResolution,
+    },
+    /// The document is about to go. Its state can still be read.
+    DocumentClosing {
+        /// Which.
+        document: DocumentId,
+    },
+    /// The platform noticed something about the document's file. A hint: verify
+    /// it with a job (0006 D1.2). After `MovedTo` the location has already
+    /// followed.
+    DocumentFile {
+        /// Which document.
+        document: DocumentId,
+        /// What.
+        event: &'a DocumentFileEvent,
+    },
+    /// A job is over, and the store has recorded it. The app is told of nothing
+    /// else a job says (0013 C13).
+    JobEnded {
+        /// Which.
+        job: JobId,
+        /// How, in full.
+        end: &'a JobEnd,
+    },
+    /// A declared question was answered. Dismissing it arrives as its
+    /// `if_dismissed`.
+    QuestionChosen {
+        /// Which prompt; what [`ask`](StoreUpdateScope::ask) returned.
+        prompt: PromptId,
+        /// Which question.
+        question: QuestionId,
+        /// The answer.
+        choice: ChoiceId,
+    },
+}
+
+// ---- what the app states to start a job -----------------------------------
+
+/// A job, as the app states it (0013 C12).
+#[derive(Debug, Clone, PartialEq)]
+pub struct JobWork {
+    /// Whose work this is, for showing: the declared operation whose `activity`
+    /// phrase titles the job. Not necessarily the one that was requested.
+    pub operation: OperationId,
+    /// The open document it belongs to. `None`: extracting without opening a
+    /// window.
+    pub document: Option<DocumentId>,
+    /// What it works on. Stated even when `document` is `Some`: a job may have
+    /// no document.
+    pub archive: DocumentLocation,
+    /// What is to be done.
+    pub kind: JobWorkKind,
+    /// May it ask? Usually `call.origin.prompt_route()`.
+    pub prompts: JobPromptRoute,
+}
+
+/// The verbs a job can be started for (0013 C12). Adding, deleting and testing
+/// are added by the packages that implement them, mirroring the job engine's.
+#[derive(Debug, Clone, PartialEq)]
+pub enum JobWorkKind {
+    /// Read the archive's entries into `JobWork::document`.
+    List,
+    /// Write entries to a folder.
+    Extract {
+        /// Which.
+        entries: JobWorkEntries,
+        /// Where.
+        destination: JobWirePath,
+        /// What to do about a name that is taken.
+        conflicts: JobConflictPolicy,
+    },
+}
+
+/// Which entries a job is about (0013 C12).
+#[derive(Debug, Clone, PartialEq)]
+pub enum JobWorkEntries {
+    /// Every one. Exists because an archive that was never listed has no
+    /// snapshot to select from.
+    All,
+    /// These.
+    Selected(SelectionRef),
+}
+
+/// A job as the executor gets it: what the app stated, and the id the store
+/// gave it (0013 C12). The executor adds what it alone knows: the fingerprint,
+/// the resolved entries, the backend.
+#[derive(Debug, Clone, PartialEq)]
+pub struct JobRequest {
+    /// Its id, unique across running instances of the app.
+    pub id: JobId,
+    /// What it is to do.
+    pub work: JobWork,
+}
+
+// ---- reading --------------------------------------------------------------
+
+/// The store's state, read-only (0011 D5): what an application, an effect
+/// executor and a realiser see.
+///
+/// Every method is O(1) or bounded by the user's gestures, and none hands out
+/// entries. What is document-sized is reached through [`CollectionSnapshot`],
+/// one entry at a time.
+#[derive(Debug, Clone, Copy)]
+pub struct StoreView<'a> {
+    pub(crate) state: &'a StoreState,
+}
+
+impl<'a> StoreView<'a> {
+    /// The definition the store runs.
+    pub fn definition(&self) -> &'static AppDefinition {
+        self.state.definition
+    }
+
+    /// An observable's current value.
+    ///
+    /// There is one value for each key, whatever the number of documents: no
+    /// ruling says which document an observable is about when several are open.
+    ///
+    /// # Panics
+    ///
+    /// If the definition does not declare the observable, or declares it to be
+    /// of another type than the handle says. Both are mistakes in the
+    /// definition's own crate and show the first time the line runs; any value
+    /// returned instead would be made up.
+    pub fn get<T: ObservableValue>(&self, key: Observable<T>) -> T {
+        let id = key.id();
+        let position = position_of(self.state.definition, id)
+            .unwrap_or_else(|| panic!("{key:?} is not declared; add it to `AppDefinition::observables`"));
+        T::from_stored(&self.state.observables[position]).unwrap_or_else(|| {
+            panic!("{key:?} was read, and the observable `{}` is declared {:?}", id.0, self.state.definition.observables[position].value)
+        })
+    }
+
+    /// The open documents, oldest first.
+    pub fn documents(&self) -> impl Iterator<Item = DocumentId> + use<'a> {
+        self.state.documents.keys().copied()
+    }
+
+    /// The open document at this location, if there is one: the synchronous read
+    /// a platform's document funnel needs (0003 A13; 0006 D4). Asks the disk
+    /// nothing.
+    pub fn document_at(&self, location: &DocumentLocation) -> Option<DocumentId> {
+        self.state.documents.iter().find(|(_, document)| document.location == *location).map(|(id, _)| *id)
+    }
+
+    /// Where a document lives.
+    pub fn location(&self, document: DocumentId) -> Option<&'a DocumentLocation> {
+        self.state.documents.get(&document).map(|document| &document.location)
+    }
+
+    /// How much around the document's file we may use. `None`: the platform has
+    /// not said, and grants whole folders as far as we know (0010 D7.3).
+    pub fn reach(&self, document: DocumentId) -> Option<DocumentReach> {
+        self.state.documents.get(&document)?.reach
+    }
+
+    /// What a collection shows. An empty one from the moment the document opens;
+    /// `None` only for a document that is not open or a collection that is not
+    /// declared.
+    pub fn snapshot(&self, document: DocumentId, collection: CollectionId) -> Option<&'a CollectionSnapshot> {
+        self.collection(document, collection).map(|state| &*state.snapshot)
+    }
+
+    /// The same snapshot, to keep: what an adapter's `shown` begins as.
+    pub fn shared_snapshot(&self, document: DocumentId, collection: CollectionId) -> Option<std::sync::Arc<CollectionSnapshot>> {
+        self.collection(document, collection).map(|state| std::sync::Arc::clone(&state.snapshot))
+    }
+
+    /// The selection, to give to an action or a job. O(1).
+    pub fn selection(&self, document: DocumentId, collection: CollectionId) -> Option<SelectionRef> {
+        self.collection(document, collection).map(CollectionState::selected)
+    }
+
+    /// How much is selected; nothing, for a collection that is not there.
+    pub fn selection_summary(&self, document: DocumentId, collection: CollectionId) -> SelectionSummary {
+        self.collection(document, collection).map_or_else(SelectionSummary::default, |state| state.selection.summary)
+    }
+
+    /// The selection as an adapter needs it: which rows of the installed
+    /// snapshot. Answers "is this row selected?".
+    pub fn collection_selection(&self, document: DocumentId, collection: CollectionId) -> Option<&'a CollectionSelection> {
+        self.collection(document, collection).map(|state| &state.selection)
+    }
+
+    /// The order the user last asked for, which a header's arrow shows at once.
+    /// The snapshot follows.
+    pub fn sort_requested(&self, document: DocumentId, collection: CollectionId) -> Option<&'a SortSpec> {
+        self.collection(document, collection).map(|state| &state.sort)
+    }
+
+    /// The filter the user last asked for. The snapshot follows.
+    pub fn filter_requested(&self, document: DocumentId, collection: CollectionId) -> Option<&'a FilterSpec> {
+        self.collection(document, collection).map(|state| &state.filter)
+    }
+
+    /// Is this folder opened up, in an outline?
+    pub fn is_expanded(&self, document: DocumentId, collection: CollectionId, entry: EntryId) -> bool {
+        self.collection(document, collection).is_some_and(|state| state.expanded.contains(&entry))
+    }
+
+    /// Every folder the user has opened up, for an adapter whose toolkit has
+    /// lost them (0003 D6.7). Bounded by gestures. One that a filter hides at
+    /// the moment is here too.
+    pub fn expanded(&self, document: DocumentId, collection: CollectionId) -> impl Iterator<Item = EntryId> + use<'a> {
+        self.collection(document, collection).into_iter().flat_map(|state| state.expanded.iter().copied())
+    }
+
+    /// The folder that a view showing one at a time is in; `None` is the root
+    /// (0002 D5.6).
+    pub fn current_folder(&self, document: DocumentId, collection: CollectionId) -> Option<EntryId> {
+        self.collection(document, collection)?.folder
+    }
+
+    /// What the last listing observed about the archive (0003 A14). `None` until
+    /// its backend is known.
+    pub fn session_facts(&self, document: DocumentId) -> Option<&'a ArchiveSessionFacts> {
+        self.state.documents.get(&document)?.archive.facts.as_ref()
+    }
+
+    /// What `choose_backend` needs to pin a job to the listing its entries are
+    /// from (0014 item 5). `None` while the archive has not been listed to the
+    /// end: no job can then address its entries, though `All` still can be asked
+    /// for. O(1) in the size of the archive.
+    pub fn archive_state(&self, document: DocumentId) -> Option<ArchiveDocumentBackendState> {
+        let archive = &self.state.documents.get(&document)?.archive;
+        Some(ArchiveDocumentBackendState {
+            seal: archive.seal.clone()?,
+            facts: archive.facts.clone()?,
+            resolution: archive.resolution.clone()?,
+        })
+    }
+
+    /// A job, running or ended.
+    pub fn job(&self, job: JobId) -> Option<&'a StoreJobState> {
+        self.state.jobs.get(&job).map(|record| &record.view)
+    }
+
+    /// Every job this store has started, oldest first, the ended ones too.
+    pub fn jobs(&self) -> impl Iterator<Item = (JobId, &'a StoreJobState)> + use<'a> {
+        self.state.jobs.iter().map(|(id, record)| (*id, &record.view))
+    }
+
+    /// The questions waiting for a person, oldest first.
+    pub fn prompts(&self) -> impl Iterator<Item = (PromptId, &'a PromptQuestion)> + use<'a> {
+        self.state.prompts.iter().map(|(id, open)| (*id, &open.question))
+    }
+
+    /// Which document a prompt is about, and so whose window asks it.
+    pub fn prompt_document(&self, prompt: PromptId) -> Option<DocumentId> {
+        self.state.prompts.get(&prompt)?.about
+    }
+
+    fn collection(&self, document: DocumentId, collection: CollectionId) -> Option<&'a CollectionState> {
+        self.state.documents.get(&document)?.collections.get(&collection)
+    }
+}
+
+// ---- causing --------------------------------------------------------------
+
+/// What the application may cause (0011 D5). It can start a generic transition;
+/// it cannot skip one.
+///
+/// There is no public constructor: a scope exists only inside
+/// [`update`](crate::update), so nothing here can be called at another time. No
+/// method calls the application back, and none is O(document).
+#[derive(Debug)]
+pub struct StoreUpdateScope<'a> {
+    state: &'a mut StoreState,
+    effects: &'a mut Vec<Effect>,
+    /// Of the input being served (0013 C9.3).
+    attendance: RequestAttendance,
+}
+
+impl<'a> StoreUpdateScope<'a> {
+    pub(crate) fn new(state: &'a mut StoreState, effects: &'a mut Vec<Effect>, attendance: RequestAttendance) -> Self {
+        Self { state, effects, attendance }
+    }
+}
+
+impl StoreUpdateScope<'_> {
+    /// The store as it is now, what this scope has already caused included.
+    pub fn view(&self) -> StoreView<'_> {
+        self.state.view()
+    }
+
+    /// Starts a job: gives it an id, records its [`StoreJobState`], and has the
+    /// executor start it. Its end arrives as [`StoreNotice::JobEnded`].
+    ///
+    /// If nobody attends the request being served, the job may not ask either,
+    /// whatever `work` says, and a diagnostic records the correction. The other
+    /// way round nothing is changed: an app may choose silence (0013 C9.3).
+    pub fn start_job(&mut self, mut work: JobWork) -> JobId {
+        let job = self.state.next_job_id();
+
+        if self.attendance == RequestAttendance::Unattended && work.prompts == JobPromptRoute::Interactive {
+            work.prompts = JobPromptRoute::Unattended;
+            self.state.diagnostics.write(StoreDiagnostic::PromptRouteCorrected { job, operation: work.operation });
+        }
+        let runs = self.state.definition.operations.iter().find(|declared| declared.id == work.operation).map(|declared| declared.runs);
+        if !matches!(runs, Some(OperationRuns::AsJob { .. })) {
+            self.state.diagnostics.write(StoreDiagnostic::JobWithoutActivity { job, operation: work.operation });
+        }
+
+        self.state.record_job(job, &work, self.attendance);
+        self.effects.push(Effect::StartJob(JobRequest { id: job, work }));
+        job
+    }
+
+    /// Tells a job something. Pause, resume and cancel follow the same rules as
+    /// a person's (0012 C8), so asking twice is asking once.
+    pub fn command_job(&mut self, job: JobId, command: JobCommand) {
+        self.effects.extend(self.state.command_job(job, command));
+    }
+
+    /// Asks for the document at `location`: the one function that admits an open
+    /// (0012 C7.4; 0013 C10), and the only one that consults the
+    /// [`OpenDispositionPolicy`](crate::OpenDispositionPolicy).
+    ///
+    /// `origin` is `call.origin`, passed through and never translated. `asked`
+    /// is what the request itself says is wanted, and is `None` if it does not.
+    ///
+    /// Creates a document only for `Browse`. It has no listing: start a `List`
+    /// job for a [`Created`](OpenedDocument::Created) one, and for no other.
+    pub fn open_document(&mut self, location: DocumentLocation, origin: OperationOrigin, asked: Option<OpenDisposition>) -> OpenResolution {
+        let open = self.view().document_at(&location);
+        let choice = self.state.open_policy.choose(OpenDispositionCase { origin, asked, already_open: open.is_some() });
+        if choice.because == OpenDispositionBecause::NobodyToAsk {
+            self.state.diagnostics.write(StoreDiagnostic::NobodyToAsk { location: location.clone() });
+        }
+
+        let document = match (open, choice.disposition) {
+            (Some(document), _) => OpenedDocument::AlreadyOpen(document),
+            (None, OpenDisposition::Browse) => match location {
+                DocumentLocation::Nested { outer, .. } if !self.state.documents.contains_key(&outer) => {
+                    self.state.diagnostics.write(StoreDiagnostic::OuterDocumentClosed { outer });
+                    OpenedDocument::NotOpen
+                }
+                location => OpenedDocument::Created(self.state.create_document(location)),
+            },
+            (None, OpenDisposition::ExtractBeside | OpenDisposition::ExtractSmart | OpenDisposition::Ask) => OpenedDocument::NotOpen,
+        };
+        OpenResolution { disposition: choice.disposition, document }
+    }
+
+    /// Closes a document: its state goes, and with it the questions about it.
+    /// Its jobs go on. The app is not told of what it did itself, so no
+    /// [`DocumentClosing`](StoreNotice::DocumentClosing) follows.
+    pub fn close_document(&mut self, document: DocumentId) {
+        if !self.state.drop_document(document) {
+            self.state.diagnostics.write(StoreDiagnostic::UnknownDocument { input: "StoreUpdateScope::close_document", document });
+        }
+    }
+
+    /// Asks a declared question, in the window of the document it is about. The
+    /// answer arrives as [`StoreNotice::QuestionChosen`]. If the definition does
+    /// not declare it nobody is asked, and a diagnostic says so.
+    pub fn ask(&mut self, question: QuestionId, arguments: PhraseArguments, about: Option<DocumentId>) -> PromptId {
+        let prompt = self.state.next_prompt_id();
+        if self.state.definition.questions.iter().any(|declared| declared.id == question) {
+            let question = PromptQuestion::Declared { question, arguments };
+            self.state.prompts.insert(prompt, OpenPrompt { question, about });
+        } else {
+            self.state.diagnostics.write(StoreDiagnostic::UndeclaredQuestion { question });
+        }
+        prompt
+    }
+
+    /// Takes a question back that no longer needs an answer. Does nothing if it
+    /// has been answered.
+    pub fn withdraw(&mut self, prompt: PromptId) {
+        self.state.prompts.remove(&prompt);
+    }
+}
+
+/// Where the application restates its observables (0011 D5). One handle that
+/// reads and writes, so that what it reads is the state being written.
+#[derive(Debug)]
+pub struct ObservableWriter<'a> {
+    state: &'a mut StoreState,
+    changed: &'a mut ChangeSet,
+}
+
+impl<'a> ObservableWriter<'a> {
+    pub(crate) fn new(state: &'a mut StoreState, changed: &'a mut ChangeSet) -> Self {
+        Self { state, changed }
+    }
+}
+
+impl ObservableWriter<'_> {
+    /// The store as it is now.
+    pub fn view(&self) -> StoreView<'_> {
+        self.state.view()
+    }
+
+    /// Says what an observable is. It counts as changed only if that differs
+    /// from what it was.
+    ///
+    /// Refused, with a diagnostic, for one that is not declared, is of another
+    /// type, or is toggled by the user, whose value is the library's to keep
+    /// (0011 D5.3). An observable that is not set keeps its value: set them all,
+    /// every time.
+    pub fn set<T: ObservableValue>(&mut self, key: Observable<T>, value: T) {
+        if let Err(because) = self.try_set(key, value.into_stored()) {
+            self.state.diagnostics.write(StoreDiagnostic::ObservableNotWritten { observable: key.id(), because });
+        }
+    }
+
+    fn try_set<T>(&mut self, key: Observable<T>, value: StoredCellValue) -> Result<(), &'static str> {
+        let position =
+            position_of(self.state.definition, key.id()).ok_or("the definition does not declare it; add it to `AppDefinition::observables`")?;
+        let declared = &self.state.definition.observables[position];
+        if matches!(declared.source, ObservableSource::ToggledByUser { .. }) {
+            return Err("it is declared `ToggledByUser`, so an action flips it and the application only reads it");
+        }
+        match value.as_cell().value_type() {
+            Some(value) if value != declared.value => return Err("it is declared to be of another type; compare the handle with its declaration"),
+            None if declared.value == CellValueType::Flag => return Err("it is a yes-or-no, which cannot be absent"),
+            Some(_) | None => {}
+        }
+        self.state.store_observable(position, value, self.changed);
+        Ok(())
+    }
+}

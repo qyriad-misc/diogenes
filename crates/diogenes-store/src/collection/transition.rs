@@ -1,0 +1,120 @@
+//! How one snapshot relates to the next.
+
+use std::ops::Range;
+use std::sync::Arc;
+
+use diogenes_ui_model::{CollectionId, ColumnId};
+
+use super::{CollectionSnapshot, EntryId, SnapshotGeneration, SnapshotRow};
+
+/// How the snapshot an adapter is showing relates to the next one. Exactly one
+/// claim (0003 D5), and what an adapter may rely on is what is claimed here and
+/// nothing more. How each toolkit replays it is that realiser's (0003 D9 and
+/// its amendments).
+///
+/// Of the selection nothing is claimed: whatever the change, the store's is
+/// already that of the new snapshot.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CollectionChange {
+    /// Same structure; positions are valid in both snapshots; these cells differ.
+    CellsChanged(Vec<CellSpan>),
+    /// At most ONE splice per parent. Outside the splices, identity and order
+    /// are unchanged. A folder that a splice takes away takes everything inside
+    /// it along, and one that it brings has its contents in the new snapshot;
+    /// neither has splices of its own.
+    Spliced(Vec<Splice>),
+    /// Under every parent: the same members in a new order.
+    Permuted,
+    /// None of the above is claimed. Positions carry nothing; identities carry
+    /// everything (translate through [`CollectionSnapshot::locate`]).
+    Rebuilt,
+}
+
+/// Cells whose values differ: `columns` of `rows` of `parent`. Positions are
+/// the same in both snapshots.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CellSpan {
+    /// Under which parent.
+    pub parent: Option<EntryId>,
+    /// Which of its rows.
+    pub rows: Range<SnapshotRow>,
+    /// Which columns.
+    pub columns: ColumnSet,
+}
+
+/// Some of a collection's columns. No ruling fixes this shape. In a `Vec`
+/// because a collection has a handful.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ColumnSet(Vec<ColumnId>);
+
+impl ColumnSet {
+    /// Is this column in the set?
+    pub fn contains(&self, column: ColumnId) -> bool {
+        self.0.contains(&column)
+    }
+
+    /// The columns, in no particular order of display.
+    pub fn iter(&self) -> impl Iterator<Item = ColumnId> + '_ {
+        self.0.iter().copied()
+    }
+}
+
+impl FromIterator<ColumnId> for ColumnSet {
+    fn from_iter<I: IntoIterator<Item = ColumnId>>(columns: I) -> Self {
+        let mut columns: Vec<_> = columns.into_iter().collect();
+        columns.sort_unstable();
+        columns.dedup();
+        Self(columns)
+    }
+}
+
+/// Rows `at .. at+removed` of the old snapshot were replaced by rows
+/// `at .. at+inserted` of the new one (0003 D5). An append is
+/// `(old_len, 0, k)`. Scattered inserts under one parent are one *covering*
+/// splice from the first changed row to the last, so an entry may be both in
+/// what is removed and in what is inserted: carry focus by identity.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Splice {
+    /// Under which parent.
+    pub parent: Option<EntryId>,
+    /// The first row, in both snapshots.
+    pub at: SnapshotRow,
+    /// How many rows of the old snapshot go.
+    pub removed: u32,
+    /// How many rows of the new one take their place.
+    pub inserted: u32,
+}
+
+/// From the snapshot that is shown to the next (0003 D5). In a
+/// [`StoreTurn`](crate::StoreTurn) there is at most one per collection of a
+/// document, so an adapter goes from `from` to `to` in one step.
+///
+/// `collection` is a declared id, the same in every open document. `from` says
+/// which adapter is meant: a generation is unique in the process, and each
+/// adapter shows its own.
+#[derive(Debug, Clone)]
+pub struct CollectionTransition {
+    /// The declared collection.
+    pub collection: CollectionId,
+    /// The generation it leads on from: `shown.generation()` of its adapter.
+    pub from: SnapshotGeneration,
+    /// What to show from now on.
+    pub to: Arc<CollectionSnapshot>,
+    /// How the two relate.
+    pub change: CollectionChange,
+}
+
+impl CollectionTransition {
+    /// This, and then a step on to `to`, as one step (0003 D5.3).
+    pub(crate) fn then(self, to: Arc<CollectionSnapshot>, change: CollectionChange) -> Self {
+        let change = match (self.change, change) {
+            (CollectionChange::Permuted, CollectionChange::Permuted) => CollectionChange::Permuted,
+            (CollectionChange::CellsChanged(mut spans), CollectionChange::CellsChanged(more)) => {
+                spans.extend(more.into_iter().filter(|span| !spans.contains(span)).collect::<Vec<_>>());
+                CollectionChange::CellsChanged(spans)
+            }
+            _ => CollectionChange::Rebuilt,
+        };
+        Self { to, change, ..self }
+    }
+}

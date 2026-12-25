@@ -1,0 +1,320 @@
+//! What went otherwise than asked, and is recorded.
+
+use std::collections::VecDeque;
+use std::fmt;
+use std::time::Duration;
+
+use diogenes_job_proto::JobDiagnostic;
+use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ObservableId, OperationId, QuestionId};
+
+use crate::job::{JobId, JobWirePath};
+use crate::{DocumentId, DocumentLocation, EntryId, OperationRefusal, PromptId, SnapshotGeneration};
+
+/// Something the store did not do, or did otherwise than it was asked. The
+/// rulings say "writes a diagnostic" and "the diagnostic log" without a type or
+/// a place; **no ruling fixes either**. This is the type, and
+/// [`Store::diagnostics`](crate::Store::diagnostics) the place.
+///
+/// `Display` is a line for a log: what happened, to what, and what to do. It is
+/// for whoever maintains the app, not for its user.
+#[derive(Debug, Clone, PartialEq)]
+pub enum StoreDiagnostic {
+    /// An action was invoked that the definition does not declare.
+    UnknownAction {
+        /// Its id.
+        action: ActionId,
+    },
+    /// An action was invoked while its `enabled` observable is false.
+    ActionNotEnabled {
+        /// The action.
+        action: ActionId,
+    },
+    /// An input is about a document that is not open.
+    UnknownDocument {
+        /// The input.
+        input: &'static str,
+        /// The document.
+        document: DocumentId,
+    },
+    /// A message is about a job this store never started.
+    UnknownJob {
+        /// The input.
+        input: &'static str,
+        /// The job.
+        job: JobId,
+    },
+    /// A second end, or an event after the end, of one job.
+    JobAlreadyEnded {
+        /// The input.
+        input: &'static str,
+        /// The job.
+        job: JobId,
+    },
+    /// An answer to a prompt that is no longer open.
+    UnknownPrompt {
+        /// The prompt.
+        prompt: PromptId,
+    },
+    /// An answer that does not fit its question. The question stays open.
+    AnswerDoesNotFit {
+        /// The prompt.
+        prompt: PromptId,
+        /// The question that was open.
+        question: QuestionId,
+        /// The choice, if the answer was one.
+        chosen: Option<ChoiceId>,
+    },
+    /// The app asked a question the definition does not declare.
+    UndeclaredQuestion {
+        /// The question.
+        question: QuestionId,
+    },
+    /// An intent names a collection the definition does not declare, or no
+    /// document is open that could have one.
+    NoSuchCollection {
+        /// The input.
+        input: &'static str,
+        /// The collection.
+        collection: CollectionId,
+    },
+    /// An intent names a collection that several open documents have, and says
+    /// no more. See [`Intent`](crate::Intent).
+    AmbiguousCollection {
+        /// The input.
+        input: &'static str,
+        /// The collection.
+        collection: CollectionId,
+        /// How many documents are open.
+        open: usize,
+    },
+    /// An intent names an entry that is not a folder of what is shown.
+    NotAFolderHere {
+        /// The input.
+        input: &'static str,
+        /// The entry.
+        entry: EntryId,
+    },
+    /// The toolkit reported a selection in a snapshot that is no longer shown
+    /// (0003 D6.5). It is given the store's back.
+    SelectionOfAnotherSnapshot {
+        /// The collection.
+        collection: CollectionId,
+        /// The snapshot it spoke of.
+        generation: SnapshotGeneration,
+    },
+    /// The toolkit reported rows its snapshot does not have. It is given the
+    /// store's selection back.
+    SelectionOutOfRange {
+        /// The collection.
+        collection: CollectionId,
+        /// The parent.
+        parent: Option<EntryId>,
+        /// The end of the range reported.
+        asked: u32,
+        /// How many rows there are.
+        rows: u32,
+    },
+    /// A worker sent a snapshot that cannot follow what is shown.
+    SnapshotRefused {
+        /// The collection.
+        collection: CollectionId,
+        /// The snapshot.
+        generation: SnapshotGeneration,
+        /// Why.
+        because: &'static str,
+    },
+    /// The app derived a value for an observable that is not declared, or not
+    /// of that type, or not the app's to derive (0011 D5.3).
+    ObservableNotWritten {
+        /// The observable.
+        observable: ObservableId,
+        /// Why.
+        because: &'static str,
+    },
+    /// The app started a job that may ask, for a request nobody attends. It was
+    /// started as one that may not (0013 C9.3).
+    PromptRouteCorrected {
+        /// The job.
+        job: JobId,
+        /// What it does.
+        operation: OperationId,
+    },
+    /// The app started a job for an operation that is not declared `AsJob`, so
+    /// no phrase says what it is doing (0013 C12.3).
+    JobWithoutActivity {
+        /// The job.
+        job: JobId,
+        /// The operation.
+        operation: OperationId,
+    },
+    /// "Ask what to do" was resolved to showing the archive, because nobody is
+    /// there (0012 C7.3).
+    NobodyToAsk {
+        /// What was to be opened.
+        location: DocumentLocation,
+    },
+    /// An archive inside an archive was not opened: the outer one has closed
+    /// (0013 Deferred 1).
+    OuterDocumentClosed {
+        /// The outer document.
+        outer: DocumentId,
+    },
+    /// An operation was refused. A person is not told (0011 Deferred 1).
+    OperationRefused(OperationRefusal),
+    /// A cancelled job left files behind (0014 Deferred 3).
+    CancelledJobLeftFiles {
+        /// The job.
+        job: JobId,
+        /// Where.
+        left: Vec<JobWirePath>,
+    },
+    /// A job says something its caller should know.
+    Job {
+        /// The job.
+        job: JobId,
+        /// What it says. Boxed, because it is three times the size of anything
+        /// else here, and these are returned as errors.
+        diagnostic: Box<JobDiagnostic>,
+    },
+    /// One `update` took longer than a user interface can spare (0003 D2.5).
+    /// How much of it was the application's is roadmap package M1.F.
+    UpdateOverBudget {
+        /// The input. 0003 D2.5 asks for its `Debug`, which would have to be
+        /// made before every `update`; this is its name.
+        input: &'static str,
+        /// How long it took.
+        took: Duration,
+        /// How long it may take. Stated for release builds.
+        budget: Duration,
+    },
+}
+
+impl fmt::Display for StoreDiagnostic {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::UnknownAction { action } => {
+                write!(f, "the action `{}` was invoked, and the definition declares none; look for a stale plan", action.0)
+            }
+            Self::ActionNotEnabled { action } => write!(
+                f,
+                "the action `{}` was invoked while it is not enabled, and nothing was done; the realiser should show it disabled",
+                action.0
+            ),
+            Self::UnknownDocument { input, document } => write!(f, "{input} is about {document:?}, which is not open; it was dropped"),
+            Self::UnknownJob { input, job } => write!(
+                f,
+                "{input} is about {job:?}, which this store did not start; it was dropped. A job starts with `StoreUpdateScope::start_job`"
+            ),
+            Self::JobAlreadyEnded { input, job } => {
+                write!(f, "{input} arrived after the end of {job:?}, which is the last thing a job host may report; it was dropped")
+            }
+            Self::UnknownPrompt { prompt } => write!(f, "{prompt:?} was answered and is no longer open; the answer was dropped"),
+            Self::AnswerDoesNotFit { prompt, question, chosen: Some(choice) } => write!(
+                f,
+                "{prompt:?} was answered `{}`, which the question `{}` does not offer; it stays open",
+                choice.0, question.0
+            ),
+            Self::AnswerDoesNotFit { prompt, question, chosen: None } => write!(
+                f,
+                "{prompt:?} asks the declared question `{}` and was answered with something other than a choice; it stays open",
+                question.0
+            ),
+            Self::UndeclaredQuestion { question } => {
+                write!(f, "the application asked `{}`, which the definition does not declare; nobody was asked", question.0)
+            }
+            Self::NoSuchCollection { input, collection } => {
+                write!(f, "{input} names the collection `{}`, and no open document has one; it was dropped", collection.0)
+            }
+            Self::AmbiguousCollection { input, collection, open } => write!(
+                f,
+                "{input} names the collection `{}` and no document, and {open} are open; nothing was changed, because the wrong one might \
+                 have been. The intent needs a document: 0003 D3 gives it none",
+                collection.0
+            ),
+            Self::NotAFolderHere { input, entry } => {
+                write!(f, "{input} names {entry:?}, which is not a folder in the snapshot shown; it was dropped")
+            }
+            Self::SelectionOfAnotherSnapshot { collection, generation } => write!(
+                f,
+                "a selection in `{}` was reported against {generation:?}, which is not shown any more; the toolkit is given the store's back",
+                collection.0
+            ),
+            Self::SelectionOutOfRange { collection, parent, asked, rows } => write!(
+                f,
+                "a selection in `{}` was reported up to row {asked} of {parent:?}, which has {rows}; the toolkit is given the store's back",
+                collection.0
+            ),
+            Self::SnapshotRefused { collection, generation, because } => {
+                write!(f, "a derived snapshot of `{}` ({generation:?}) was dropped: {because}", collection.0)
+            }
+            Self::ObservableNotWritten { observable, because } => {
+                write!(f, "the application's value for the observable `{}` was not stored: {because}", observable.0)
+            }
+            Self::PromptRouteCorrected { job, operation } => write!(
+                f,
+                "{job:?} (`{}`) was started as one that may ask, for a request nobody attends; it was started unattended",
+                operation.0
+            ),
+            Self::JobWithoutActivity { job, operation } => write!(
+                f,
+                "{job:?} was started for the operation `{}`, which is not declared to run as a job, so nothing says what it is doing; \
+                 declare it `AsJob`",
+                operation.0
+            ),
+            Self::NobodyToAsk { location } => {
+                write!(f, "opening {location:?} should have asked what to do; nobody is there to ask, so it is shown")
+            }
+            Self::OuterDocumentClosed { outer } => {
+                write!(f, "an archive inside {outer:?} was not opened, because that document has closed; open it first")
+            }
+            Self::OperationRefused(refusal) => write!(f, "{refusal}"),
+            Self::CancelledJobLeftFiles { job, left } => {
+                let left: Vec<_> = left.iter().map(|path| path.os.to_string_lossy()).collect();
+                write!(f, "{job:?} was cancelled and could not remove {}; the next launch tries again", left.join(", "))
+            }
+            Self::Job { job, diagnostic } => write!(f, "{job:?} reports: {diagnostic:?}"),
+            Self::UpdateOverBudget { input, took, budget } => {
+                write!(f, "`update` took {took:?} for {input}; it may take {budget:?}, because the interface waits for it")
+            }
+        }
+    }
+}
+
+/// The latest diagnostics. Bounded, since it is store state (0003 D2.1).
+#[derive(Debug)]
+pub(crate) struct DiagnosticLog {
+    kept: VecDeque<StoreDiagnostic>,
+    limit: usize,
+    forgotten: u64,
+}
+
+impl DiagnosticLog {
+    pub fn new(limit: usize) -> Self {
+        Self { kept: VecDeque::new(), limit, forgotten: 0 }
+    }
+
+    pub fn set_limit(&mut self, limit: usize) {
+        self.limit = limit;
+        self.trim();
+    }
+
+    pub fn write(&mut self, diagnostic: StoreDiagnostic) {
+        self.kept.push_back(diagnostic);
+        self.trim();
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = &StoreDiagnostic> {
+        self.kept.iter()
+    }
+
+    pub fn forgotten(&self) -> u64 {
+        self.forgotten
+    }
+
+    fn trim(&mut self) {
+        while self.kept.len() > self.limit {
+            self.kept.pop_front();
+            self.forgotten += 1;
+        }
+    }
+}

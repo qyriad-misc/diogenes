@@ -1,0 +1,356 @@
+//! One presentation of a collection, and the coordinates into it.
+
+use std::collections::BTreeMap;
+use std::fmt;
+use std::ops::Range;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+use diogenes_ui_model::{ColumnId, SortDirection};
+
+use super::{EntryRowKind, EntryTable};
+use crate::CellValue;
+
+/// Who an entry *is*, for the life of one open document. Never reused within
+/// it, and meaningless in another document (0003 D5).
+///
+/// Not the archive's own numbering: a job is given an `EntryRef`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct EntryId(u32);
+
+impl EntryId {
+    /// The entry a toolkit remembered by number. Only for a number that came
+    /// from [`get`](Self::get).
+    pub const fn new(number: u32) -> Self {
+        Self(number)
+    }
+
+    /// As a number, for a toolkit that can remember nothing else: Qt's
+    /// `internalId` (0004 D5.2). Below `u32::MAX`, so that adding 1 to make room
+    /// for the root cannot overflow.
+    pub const fn get(self) -> u32 {
+        self.0
+    }
+
+    pub(crate) const fn index(self) -> usize {
+        self.0 as usize
+    }
+}
+
+/// Where a row *sits* among its parent's children, in exactly one
+/// [`CollectionSnapshot`] (0003 D5). From 0. Never keep one across a
+/// transition; keep the [`EntryId`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct SnapshotRow(u32);
+
+impl SnapshotRow {
+    /// The row at this position, as a toolkit counts them.
+    pub const fn new(position: u32) -> Self {
+        Self(position)
+    }
+
+    /// Its position.
+    pub const fn get(self) -> u32 {
+        self.0
+    }
+}
+
+/// Which snapshot. Unique in the process, over all documents and collections,
+/// and increasing with every snapshot of a collection (0003 D5).
+///
+/// That it is unique is what tells apart the transitions of two documents that
+/// show the same declared collection.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct SnapshotGeneration(u64);
+
+impl SnapshotGeneration {
+    /// The generations below this are for the empty snapshots documents begin
+    /// with, which `update` numbers from its own state: it must be a function of
+    /// its arguments, and so may not touch the process-wide counter.
+    const FIRST_DERIVED: u64 = 1 << 32;
+
+    pub(crate) const fn of_empty(number: u32) -> Self {
+        Self(number as u64)
+    }
+
+    /// A new one, for a worker that has built a snapshot. Any thread.
+    pub(crate) fn next_derived() -> Self {
+        static NEXT: AtomicU64 = AtomicU64::new(SnapshotGeneration::FIRST_DERIVED);
+        Self(NEXT.fetch_add(1, Ordering::Relaxed))
+    }
+}
+
+/// What a collection is sorted by (0003 D3). No ruling fixes this shape: a
+/// column and a direction are what every platform's header can ask for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SortSpec {
+    /// The column, which must be declared sortable.
+    pub column: ColumnId,
+    /// Which end comes first.
+    pub direction: SortDirection,
+}
+
+/// What narrows a collection (0003 D3; "a text narrowing", 0002 D5). The
+/// default narrows nothing. No ruling fixes this shape, nor how `text` is
+/// matched, which is roadmap package M3.A's.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct FilterSpec {
+    /// What the user typed. Empty: everything is shown.
+    pub text: String,
+}
+
+/// What a run of rows amounts to (0003 D5). Counts the rows themselves and not
+/// what is inside a folder.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct RangeSummary {
+    /// How many rows.
+    pub rows: u64,
+    /// How many of them are folders.
+    pub directories: u64,
+    /// The sum of their sizes; one whose size is unknown adds nothing.
+    pub bytes: u64,
+}
+
+/// A question type-ahead asks (0003 A5; 0005 "Consequences", (e)).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PrefixSearch<'a> {
+    /// Among whose children.
+    pub parent: Option<EntryId>,
+    /// The first row to look at.
+    pub start: SnapshotRow,
+    /// Go on from the first row after the last one.
+    pub wrap: bool,
+    /// What the name begins with, as typed.
+    pub prefix: &'a str,
+}
+
+/// This build cannot answer a prefix search.
+///
+/// Nobody has yet found a way that is not O(n) when the order is not by name,
+/// and the snapshot may have no O(n) method (0003 A5; roadmap M7.D). An adapter
+/// that gets this does nothing with the key, and says so once in its log.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PrefixSearchUnavailable;
+
+impl fmt::Display for PrefixSearchUnavailable {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("typing a name to select it is not implemented yet: a prefix search without walking every row is roadmap package M7.D")
+    }
+}
+
+impl std::error::Error for PrefixSearchUnavailable {}
+
+/// One presentation of a collection: these entries, in this order (0003 D5).
+///
+/// Immutable and `Send + Sync`: built on a worker, read anywhere without locks,
+/// kept for as long as anyone holds the `Arc`. A forest, whose root is the
+/// parent `None`; a flat presentation has all its rows there. Children are
+/// present whether or not their parent is expanded, which is the store's to
+/// know and not the snapshot's.
+///
+/// **Every method is O(1) or O(log n).** There is deliberately no iterator and
+/// no call that touches every entry: whoever seems to need one is on the wrong
+/// thread (0003 D2.3).
+///
+/// Methods that take an [`EntryId`] expect one of this document.
+pub struct CollectionSnapshot {
+    generation: SnapshotGeneration,
+    table: Arc<EntryTable>,
+    sort: SortSpec,
+    filter: FilterSpec,
+    /// Every entry that is in this snapshot; siblings adjacent, in order.
+    order: Vec<EntryId>,
+    root: ChildSpan,
+    /// By `EntryId`: where its children are in `order`.
+    children: Vec<ChildSpan>,
+    /// By `EntryId`: where it is in `order`, or `NOWHERE`.
+    places: Vec<u32>,
+    /// Over `order`, each one longer than it: the sum of everything before.
+    directories_before: Vec<u32>,
+    bytes_before: Vec<u64>,
+}
+
+const NOWHERE: u32 = u32::MAX;
+
+#[derive(Debug, Clone, Copy, Default)]
+struct ChildSpan {
+    start: u32,
+    len: u32,
+}
+
+/// The children of each parent, in order: what a derivation decides.
+pub(crate) type ChildOrder = BTreeMap<Option<EntryId>, Vec<EntryId>>;
+
+impl CollectionSnapshot {
+    /// O(n). For workers and for the empty snapshot of a new document. What
+    /// `children` lists under a parent that is itself not shown is not shown.
+    pub(crate) fn build(
+        generation: SnapshotGeneration,
+        table: Arc<EntryTable>,
+        sort: SortSpec,
+        filter: FilterSpec,
+        children: &ChildOrder,
+    ) -> Self {
+        let entries = table.entry_count() as usize;
+        let mut order = Vec::new();
+        let mut spans = vec![ChildSpan::default(); entries];
+        let mut places = vec![NOWHERE; entries];
+
+        let mut append_children_of = |parent: Option<EntryId>, order: &mut Vec<EntryId>| {
+            let start = order.len() as u32;
+            for child in children.get(&parent).into_iter().flatten() {
+                debug_assert_eq!(table.parent(*child), parent, "{child:?} is listed under a parent that is not its own");
+                places[child.index()] = order.len() as u32;
+                order.push(*child);
+            }
+            ChildSpan { start, len: order.len() as u32 - start }
+        };
+
+        let root = append_children_of(None, &mut order);
+        let mut next = 0;
+        while next < order.len() {
+            let entry = order[next];
+            if table.kind(entry) == EntryRowKind::Directory {
+                spans[entry.index()] = append_children_of(Some(entry), &mut order);
+            }
+            next += 1;
+        }
+
+        let mut directories_before = Vec::with_capacity(order.len() + 1);
+        let mut bytes_before = Vec::with_capacity(order.len() + 1);
+        let (mut directories, mut bytes) = (0, 0_u64);
+        directories_before.push(directories);
+        bytes_before.push(bytes);
+        for entry in &order {
+            directories += u32::from(table.kind(*entry) == EntryRowKind::Directory);
+            // An archive states its sizes, and may lie: saturate, do not wrap.
+            bytes = bytes.saturating_add(table.bytes(*entry));
+            directories_before.push(directories);
+            bytes_before.push(bytes);
+        }
+
+        Self { generation, table, sort, filter, order, root, children: spans, places, directories_before, bytes_before }
+    }
+
+    /// Which snapshot this is.
+    pub fn generation(&self) -> SnapshotGeneration {
+        self.generation
+    }
+
+    /// What it is sorted by. The sort the *user* last asked for, which a header
+    /// should indicate, may be ahead of it:
+    /// [`StoreView::sort_requested`](crate::StoreView::sort_requested).
+    pub fn sort(&self) -> &SortSpec {
+        &self.sort
+    }
+
+    /// What it is narrowed by.
+    pub fn filter(&self) -> &FilterSpec {
+        &self.filter
+    }
+
+    /// How many children `parent` has here; `None` asks about the root. 0 for a
+    /// parent that is not in this snapshot.
+    pub fn child_count(&self, parent: Option<EntryId>) -> u32 {
+        self.span(parent).len
+    }
+
+    /// The child at `row` of `parent`.
+    ///
+    /// # Panics
+    ///
+    /// If `row` is not below [`child_count`](Self::child_count). It was then
+    /// taken from another snapshot, and any answer would be the wrong entry.
+    pub fn child_at(&self, parent: Option<EntryId>, row: SnapshotRow) -> EntryId {
+        let span = self.span(parent);
+        assert!(
+            row.get() < span.len,
+            "row {} of {parent:?} was asked of {:?}, which has {} rows there; a row is good for one snapshot only",
+            row.get(),
+            self.generation,
+            span.len,
+        );
+        self.order[(span.start + row.get()) as usize]
+    }
+
+    /// Where an entry is: its parent, and its row there. `None`: the entry is
+    /// not in this snapshot (filtered out, or removed).
+    pub fn locate(&self, entry: EntryId) -> Option<(Option<EntryId>, SnapshotRow)> {
+        let place = self.places.get(entry.index()).copied().filter(|place| *place != NOWHERE)?;
+        let parent = self.table.parent(entry);
+        Some((parent, SnapshotRow::new(place - self.span(parent).start)))
+    }
+
+    /// Can it be opened up, or gone into? True for every folder, an empty one
+    /// too.
+    pub fn is_expandable(&self, entry: EntryId) -> bool {
+        self.locate(entry).is_some() && self.table.kind(entry) == EntryRowKind::Directory
+    }
+
+    /// The value in one cell, for the platform to format. `Absent` also for a
+    /// column the collection does not declare.
+    pub fn cell(&self, entry: EntryId, column: ColumnId) -> CellValue<'_> {
+        self.table.cell(entry, column)
+    }
+
+    /// What `rows` of `parent` amount to: O(1) whatever their number. Rows past
+    /// the end count for nothing.
+    pub fn summarise(&self, parent: Option<EntryId>, rows: Range<SnapshotRow>) -> RangeSummary {
+        let span = self.span(parent);
+        let end = rows.end.get().min(span.len);
+        let start = rows.start.get().min(end);
+        let (first, last) = ((span.start + start) as usize, (span.start + end) as usize);
+        RangeSummary {
+            rows: u64::from(end - start),
+            directories: u64::from(self.directories_before[last] - self.directories_before[first]),
+            bytes: self.bytes_before[last] - self.bytes_before[first],
+        }
+    }
+
+    /// The first row whose name begins with what was typed, for the platform's
+    /// type-ahead. `Ok(None)`: there is none.
+    ///
+    /// # Errors
+    ///
+    /// Always, until roadmap package M7.D: see [`PrefixSearchUnavailable`].
+    pub fn find_prefix(&self, _search: PrefixSearch<'_>) -> Result<Option<SnapshotRow>, PrefixSearchUnavailable> {
+        Err(PrefixSearchUnavailable)
+    }
+
+    pub(crate) fn table(&self) -> &Arc<EntryTable> {
+        &self.table
+    }
+
+    /// The children of every parent, as `build` takes them. O(n): workers only.
+    pub(crate) fn child_order(&self) -> ChildOrder {
+        let children_in = |span: ChildSpan| self.order[span.start as usize..(span.start + span.len) as usize].to_vec();
+        let mut children = ChildOrder::from([(None, children_in(self.root))]);
+        for entry in &self.order {
+            let span = self.span(Some(*entry));
+            if span.len > 0 {
+                children.insert(Some(*entry), children_in(span));
+            }
+        }
+        children
+    }
+
+    fn span(&self, parent: Option<EntryId>) -> ChildSpan {
+        match parent {
+            None => self.root,
+            Some(parent) => self.children.get(parent.index()).copied().unwrap_or_default(),
+        }
+    }
+}
+
+/// Which it is and how large. Never the entries: a log line must not be the
+/// size of a document.
+impl fmt::Debug for CollectionSnapshot {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("CollectionSnapshot")
+            .field("generation", &self.generation.0)
+            .field("shown", &self.order.len())
+            .field("sort", &self.sort)
+            .field("filter", &self.filter)
+            .finish_non_exhaustive()
+    }
+}

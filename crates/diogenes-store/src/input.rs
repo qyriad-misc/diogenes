@@ -1,0 +1,280 @@
+//! What the store is told: what a user did, and what a worker reports
+//! (0003 D1.2, D3).
+
+use std::fmt;
+use std::path::PathBuf;
+
+use diogenes_job_proto::{JobEnd, JobEvent};
+use diogenes_ui_model::{ActionId, CollectionId, OperationId, ParamId};
+
+use crate::job::{JobControl, JobId, JobProgressSnapshot};
+use crate::{
+    DerivationEpoch, DerivedSnapshot, DocumentFileEvent, DocumentId, DocumentLocation, DocumentReach, EntryId, FilterSpec, ParamValue,
+    PromptAnswer, PromptId, ReplySlot, RequestOrigin, SelectionEdit, SnapshotGeneration, SortSpec,
+};
+
+/// Anything [`update`](crate::update) can be given (0003 D1.2).
+#[derive(Debug)]
+#[expect(clippy::large_enum_variant, reason = "as 0003 D1.2 writes it; an input is moved once, from the queue into `update`")]
+pub enum StoreInput {
+    /// A user gesture, from a realiser.
+    Intent(Intent),
+    /// From a worker, by way of the inbox.
+    Message(Message),
+    /// From an automation thread, by way of the inbox. Handled as the same
+    /// intent from a realiser would be: whether anyone can be asked follows from
+    /// the intent's origin and not from this (0012 C7.3).
+    Remote {
+        /// What is asked for.
+        intent: Intent,
+        /// Where the answer goes.
+        reply: ReplySlot,
+    },
+}
+
+impl StoreInput {
+    /// Which input this is, for a diagnostic. A name and not the `Debug` text,
+    /// because it is wanted before every `update`, most of which need none.
+    pub(crate) fn name(&self) -> &'static str {
+        match self {
+            Self::Intent(intent) | Self::Remote { intent, .. } => match intent {
+                Intent::ActionInvoked { .. } => "Intent::ActionInvoked",
+                Intent::PromptAnswered { .. } => "Intent::PromptAnswered",
+                Intent::SortRequested { .. } => "Intent::SortRequested",
+                Intent::FilterEdited { .. } => "Intent::FilterEdited",
+                Intent::SelectionEdited { .. } => "Intent::SelectionEdited",
+                Intent::ExpansionChanged { .. } => "Intent::ExpansionChanged",
+                Intent::LocationRequested { .. } => "Intent::LocationRequested",
+                Intent::OperationRequested { .. } => "Intent::OperationRequested",
+                Intent::OpenRequested { .. } => "Intent::OpenRequested",
+                Intent::CloseRequested { .. } => "Intent::CloseRequested",
+                Intent::QuitRequested => "Intent::QuitRequested",
+                Intent::JobControlRequested { .. } => "Intent::JobControlRequested",
+            },
+            Self::Message(message) => match message {
+                Message::JobEvent { .. } => "Message::JobEvent",
+                Message::JobProgressed { .. } => "Message::JobProgressed",
+                Message::JobEnded { .. } => "Message::JobEnded",
+                Message::SnapshotDerived { .. } => "Message::SnapshotDerived",
+                Message::DocumentFile { .. } => "Message::DocumentFile",
+                Message::DocumentReach { .. } => "Message::DocumentReach",
+            },
+        }
+    }
+}
+
+/// What a user did, or a script asked for (0003 D3 and its amendments 1, 16).
+/// Data that names the gesture; never a closure.
+///
+/// Dispatch one from the UI thread with
+/// [`StoreHandle::dispatch`](crate::StoreHandle::dispatch), from any other with
+/// [`StoreInbox::request`](crate::StoreInbox::request).
+///
+/// **Four of these name a collection and not a document**, as their rulings
+/// write them: `SortRequested`, `FilterEdited`, `ExpansionChanged` and
+/// `LocationRequested`. A [`CollectionId`] is a declared id and the same in every
+/// document, so while several are open the store cannot know which is meant. It
+/// then changes nothing and records
+/// [`StoreDiagnostic::AmbiguousCollection`](crate::StoreDiagnostic::AmbiguousCollection).
+/// This needs a ruling. (`SelectionEdited` has no such trouble: a generation is
+/// unique in the process.)
+#[derive(Debug, Clone, PartialEq)]
+pub enum Intent {
+    /// One of our own actions was invoked, wherever the platform put it.
+    ActionInvoked {
+        /// Which.
+        action: ActionId,
+        /// What it was invoked on.
+        context: ActionContext,
+    },
+    /// A person answered a prompt, or closed it.
+    PromptAnswered {
+        /// Which prompt.
+        prompt: PromptId,
+        /// What they said.
+        answer: PromptAnswer,
+    },
+    /// The user asked for another order: a click on a column's header.
+    SortRequested {
+        /// The declared collection.
+        collection: CollectionId,
+        /// The order.
+        sort: SortSpec,
+    },
+    /// The user changed the text that narrows the collection. With every
+    /// keystroke; the store coalesces.
+    FilterEdited {
+        /// The declared collection.
+        collection: CollectionId,
+        /// The whole filter as it is now.
+        filter: FilterSpec,
+    },
+    /// The user changed the selection; the toolkit already shows it.
+    SelectionEdited {
+        /// The declared collection.
+        collection: CollectionId,
+        /// Of the snapshot whose rows `edit` counts: `shown.generation()`.
+        generation: SnapshotGeneration,
+        /// What changed.
+        edit: SelectionEdit,
+    },
+    /// The user opened or closed a folder in an outline.
+    ExpansionChanged {
+        /// The declared collection.
+        collection: CollectionId,
+        /// The folder.
+        entry: EntryId,
+        /// Is it open now?
+        expanded: bool,
+    },
+    /// The user went to another folder, in a view that shows one at a time
+    /// (0002 D5.6).
+    LocationRequested {
+        /// The declared collection.
+        collection: CollectionId,
+        /// The folder; `None` is the root.
+        parent: Option<EntryId>,
+    },
+    /// A designed verb was called: by a script, a command line, a file
+    /// manager's menu (0002 D7.5; 0012 C7). Nothing is gathered and nothing
+    /// confirmed, for any origin: a verb that must ask is an action.
+    OperationRequested {
+        /// The operation.
+        operation: OperationId,
+        /// What it is done to.
+        document: Option<DocumentId>,
+        /// The arguments given. A parameter left out gets its default.
+        arguments: Vec<(ParamId, ParamValue)>,
+        /// Who is asking.
+        origin: RequestOrigin,
+    },
+    /// A protocol the platform defines asks us to open something (0012 C7.1).
+    OpenRequested {
+        /// What.
+        location: DocumentLocation,
+        /// Who is asking.
+        origin: RequestOrigin,
+    },
+    /// The user, or the platform, wants a document closed. Close no window: do
+    /// that when the document has left the store (0006 D4, row 6).
+    CloseRequested {
+        /// Which.
+        document: DocumentId,
+    },
+    /// The user, or the platform, wants the app to end. Every document leaves
+    /// the store; the realiser that dispatched this then ends its loop.
+    QuitRequested,
+    /// A platform's job facility wants a job paused, resumed or cancelled
+    /// (0012 C8). For a job that has ended it does nothing, and that is no
+    /// error: the click was in flight.
+    JobControlRequested {
+        /// Which job.
+        job: JobId,
+        /// What to do with it.
+        control: JobControl,
+    },
+}
+
+/// What an action was invoked on. No ruling fixes this shape; it holds what an
+/// action can need that the store cannot know.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ActionContext {
+    /// The document of the window it was invoked in. `None`: in no window, or
+    /// in one without a document. Several can be open, and only the realiser
+    /// knows which is in front.
+    pub document: Option<DocumentId>,
+    /// Files the platform's shell handed over with the action: what was selected
+    /// in the file manager (0012 "For other areas", G3).
+    pub locations: Vec<PathBuf>,
+}
+
+impl ActionContext {
+    /// Invoked in this document's window.
+    pub const fn of_document(document: DocumentId) -> Self {
+        Self { document: Some(document), locations: Vec::new() }
+    }
+}
+
+/// What a worker or the platform reports (0003 D3 and its amendments 2, 34).
+/// Post it with [`StoreInbox::post`](crate::StoreInbox::post), from any thread.
+#[expect(clippy::large_enum_variant, reason = "as 0003 D3 writes it; a message is moved once, from the queue into `update`")]
+pub enum Message {
+    /// A running job said something. First in, first out.
+    JobEvent {
+        /// Which job.
+        job: JobId,
+        /// What it said.
+        event: JobEvent,
+    },
+    /// How far a job has got. Do not post this: use
+    /// [`post_latest_progress`](crate::StoreInbox::post_latest_progress), which
+    /// keeps the latest only.
+    JobProgressed {
+        /// Which job.
+        job: JobId,
+        /// The latest sample.
+        progress: JobProgressSnapshot,
+    },
+    /// A job is over. Exactly once for each, and last.
+    JobEnded {
+        /// Which job.
+        job: JobId,
+        /// How.
+        end: JobEnd,
+    },
+    /// A derivation worker is done.
+    SnapshotDerived {
+        /// The declared collection.
+        collection: CollectionId,
+        /// From the request it answers.
+        epoch: DerivationEpoch,
+        /// The result.
+        derived: DerivedSnapshot,
+    },
+    /// The platform noticed something about a document's file (0006 D1.3).
+    DocumentFile {
+        /// Which document.
+        document: DocumentId,
+        /// What it noticed.
+        event: DocumentFileEvent,
+    },
+    /// How much around a document's file we may use (0010 D7.3). Once, when the
+    /// document has opened, by a realiser whose platform can grant single files.
+    DocumentReach {
+        /// Which document.
+        document: DocumentId,
+        /// How much.
+        reach: DocumentReach,
+    },
+}
+
+/// A batch of listed entries shows as their number: thousands of records are
+/// no use in a log.
+impl fmt::Debug for Message {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::JobEvent { job, event: JobEvent::Entries(batch) } => f
+                .debug_struct("JobEvent")
+                .field("job", job)
+                .field("event", &format_args!("Entries({} records)", batch.len()))
+                .finish(),
+            Self::JobEvent { job, event } => f.debug_struct("JobEvent").field("job", job).field("event", event).finish(),
+            Self::JobProgressed { job, progress } => {
+                f.debug_struct("JobProgressed").field("job", job).field("progress", progress).finish()
+            }
+            Self::JobEnded { job, end } => f.debug_struct("JobEnded").field("job", job).field("end", end).finish(),
+            Self::SnapshotDerived { collection, epoch, derived } => f
+                .debug_struct("SnapshotDerived")
+                .field("collection", collection)
+                .field("epoch", epoch)
+                .field("derived", derived)
+                .finish(),
+            Self::DocumentFile { document, event } => {
+                f.debug_struct("DocumentFile").field("document", document).field("event", event).finish()
+            }
+            Self::DocumentReach { document, reach } => {
+                f.debug_struct("DocumentReach").field("document", document).field("reach", reach).finish()
+            }
+        }
+    }
+}

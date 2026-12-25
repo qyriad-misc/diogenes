@@ -17,10 +17,83 @@
 //! store types only: realisers name job types as `diogenes_store::job::…`,
 //! the one place the store re-exports anything of the engine's (0012 E4, E5).
 //!
-//! Nothing is implemented here yet: roadmap package M0.3b
-//! (`docs/roadmap.md`).
+//! # Who reads what
+//!
+//! | You are writing | Begin at |
+//! |---|---|
+//! | a realiser | [`UiThreadWaker`], [`StoreHandle`], [`ChangeSink`]; for a list, the module [`collection`] |
+//! | an application | [`StoreApplication`], [`StoreUpdateScope`], [`EffectExecutor`]; to test it, [`update`] |
+//! | an automation endpoint on another thread | [`StoreInbox`], [`PendingOutcome`], [`DocumentPublication`] |
+//! | any of these, before the others exist | [`testing`] |
+//!
+//! # Threads
+//!
+//! [`Store`] and [`StoreHandle`] stay on the UI thread, by type. [`StoreInbox`],
+//! [`PendingOutcome`], [`CollectionSnapshot`] and [`DocumentPublication`] may go
+//! anywhere. Nothing on the UI thread blocks; the one call that does,
+//! [`PendingOutcome::wait`], panics there.
+//!
+//! # What is written, and what is not
+//!
+//! The types are 0003's, 0011's, 0012's and 0013's, as amended. The turn loop,
+//! opening and closing, operations requested by name, job state and controls,
+//! and declared questions work. The rest fails by name: a panic, an error or a
+//! `# Panics` section that says which roadmap package writes it (`docs/roadmap.md`:
+//! M1.F, M1.G, M2.G, M3.A, M4.A, M6.C, M7.D).
+//!
+//! **"No ruling fixes this shape"** in a doc comment marks a type that a ruling
+//! names without saying what is in it. It has the smallest shape its description
+//! allows, and whoever first needs more of it may change it, in a "Seam change:"
+//! commit.
 
 // The store runs on the UI thread and may not block it (0003 D2.6). The
 // deny-list these lints read is this crate's own `clippy.toml`;
 // `cargo xtask layout --check` fails if this attribute is removed.
 #![deny(clippy::disallowed_methods, clippy::disallowed_types)]
+#![deny(missing_docs)]
+
+mod application;
+pub mod backend;
+pub mod collection;
+mod diagnostic;
+mod document;
+mod effect;
+mod inbox;
+mod input;
+pub mod job;
+mod job_flow;
+mod job_view;
+mod observable;
+mod open;
+mod prompt;
+mod remote;
+mod state;
+mod store;
+pub mod testing;
+mod value;
+
+pub use application::{
+    ComputedParamRequest, JobRequest, JobWork, JobWorkEntries, JobWorkKind, ObservableWriter, OperationArguments, OperationCall,
+    OperationOrigin, OperationOutcome, OperationRefusal, OperationRefusalReason, StoreApplication, StoreNotice, StoreUpdateScope, StoreView,
+};
+pub use collection::{
+    CellSpan, CollectionChange, CollectionSelection, CollectionSnapshot, CollectionTransition, ColumnSet, DerivationEpoch,
+    DerivationRequest, DerivedSnapshot, EntryId, EntryTable, FilterSpec, PrefixSearch, PrefixSearchUnavailable, RangeSummary, RowRanges,
+    SelectionEdit, SelectionRef, SelectionRevision, SelectionSummary, SnapshotGeneration, SnapshotRow, SortSpec, Splice, TextCollation,
+};
+pub use diagnostic::StoreDiagnostic;
+pub use document::DocumentId;
+pub use effect::{Effect, EffectExecutor};
+pub use inbox::{StoreInbox, StoreJobObserver, UiThreadWaker};
+pub use input::{ActionContext, Intent, Message, StoreInput};
+pub use job_view::{OperationCompletion, StoreJobEnding, StoreJobState};
+pub use observable::{ChangeSet, ObservableValue};
+pub use open::{
+    DocumentFileEvent, DocumentLocation, DocumentReach, OpenDisposition, OpenDispositionBecause, OpenDispositionCase, OpenDispositionChoice,
+    OpenDispositionPolicy, OpenResolution, OpenedDocument, RequestAttendance, RequestOrigin,
+};
+pub use prompt::{ParamSecret, ParamValue, PromptAnswer, PromptId, PromptQuestion};
+pub use remote::{DocumentPublication, PendingOutcome, ReplySlot};
+pub use state::{AppState, StoreInstanceNonce, StoreState, update};
+pub use store::{ChangeSink, Store, StoreHandle, StoreTuning, StoreTurn};
+pub use value::{CellKind, CellValue, PhraseArguments, StoredCellKind, StoredCellValue};
