@@ -147,12 +147,22 @@ fn explorer_verb(session: &Session) {
     sleep(Duration::from_millis(2500));
     session.note(&format!("w5: explorer window {}; foreground {}", describe_window(explorer), foreground(session, explorer)));
     let limits = WalkLimits { max_depth: 30, max_children: 40 };
-    // Explorer hides known extensions by default, so the item may be named without ".zip".
-    let item = session
-        .uia
-        .element_from_window(explorer)
-        .ok()
-        .and_then(|root| session.uia.find_by_name(&root, "sample-archive", limits).or_else(|| session.uia.find_by_name(&root, "sample-archive.zip", limits)));
+    // Explorer hides known extensions by default, so the item may be named
+    // without ".zip". Its items view also builds its UIA tree lazily: the first
+    // walk after the window opens finds no items (runs 51766937730 and
+    // 51767372855), so look more than once.
+    let deadline = Instant::now() + Duration::from_secs(8);
+    let item = loop {
+        let found = session
+            .uia
+            .element_from_window(explorer)
+            .ok()
+            .and_then(|root| session.uia.find_by_name(&root, "sample-archive", limits).or_else(|| session.uia.find_by_name(&root, "sample-archive.zip", limits)));
+        if found.is_some() || Instant::now() >= deadline {
+            break found;
+        }
+        sleep(Duration::from_millis(700));
+    };
     let Some((x, y)) = item.as_ref().and_then(uia::centre) else {
         session.note("w5: UIA did not find the file's item in the Explorer window");
         session.shot("w5-explorer-no-item");
