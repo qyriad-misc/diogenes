@@ -57,4 +57,4 @@ jobs:
   - operation: open, activity: “Opening”, with_window: [JobsPopover], without_window: [Notification]  [gnome.job.popover-else-notification]
   - operation: open-entry, activity: “Opening”, with_window: [JobsPopover], without_window: [Notification]  [gnome.job.popover-else-notification]
 
-automation: interface: "io.github.qyriad.Diogenes1", object_path: "/io/github/qyriad/Diogenes", methods: [{ operation: open, member: "Open" }]  [gnome.automation.dbus-names]
+automation: interface: "me.qyriad.Diogenes1", object_path: "/me/qyriad/Diogenes", methods: [{ operation: open, member: "Open" }]  [gnome.automation.dbus-names]

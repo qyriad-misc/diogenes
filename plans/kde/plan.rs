@@ -668,7 +668,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
         ],
     ),
     automation: KdeAutomationPlan {
-        interface: Cow::Borrowed("io.github.qyriad.Diogenes"),
+        interface: Cow::Borrowed("me.qyriad.Diogenes"),
         object_path: Cow::Borrowed("/Diogenes"),
         methods: Cow::Borrowed(
             &[

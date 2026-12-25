@@ -553,8 +553,8 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
         ],
     ),
     automation: GnomeAutomationPlan {
-        interface: Cow::Borrowed("io.github.qyriad.Diogenes1"),
-        object_path: Cow::Borrowed("/io/github/qyriad/Diogenes"),
+        interface: Cow::Borrowed("me.qyriad.Diogenes1"),
+        object_path: Cow::Borrowed("/me/qyriad/Diogenes"),
         methods: Cow::Borrowed(
             &[
                 GnomeDbusMethod {

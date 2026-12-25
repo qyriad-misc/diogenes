@@ -81,4 +81,4 @@ jobs:
   - operation: open, activity: “Opening”, with_window: [KioJobTracker, WindowJobTracker], without_window: [KioJobTracker], reports_progress_immediately: false  [kde.job.both-trackers]
   - operation: open-entry, activity: “Opening”, with_window: [KioJobTracker, WindowJobTracker], without_window: [KioJobTracker], reports_progress_immediately: false  [kde.job.both-trackers]
 
-automation: interface: "io.github.qyriad.Diogenes", object_path: "/Diogenes", methods: [{ operation: open, member: "open" }]  [kde.automation.dbus-names]
+automation: interface: "me.qyriad.Diogenes", object_path: "/Diogenes", methods: [{ operation: open, member: "open" }]  [kde.automation.dbus-names]

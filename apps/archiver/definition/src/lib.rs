@@ -53,15 +53,16 @@ pub static ARCHIVER: AppDefinition = AppDefinition {
 
 const _: () = ARCHIVER.assert_well_formed();
 
-/// **The owner has decided neither the id nor the licence.**
+/// The id and the licence are the owner's decisions (2026-12-25).
 ///
-/// The id is provisional. It is in the form Flathub asks of an app hosted on
-/// GitHub, for the owner's own account and not the organisation's: a bundle
-/// identifier takes no `_` and a D-Bus interface name no `-`, so `qyriad-misc` has
-/// no spelling that is an id everywhere. It has to be settled before anything is
-/// installed under it, since users' settings are.
+/// The id is reverse-DNS under a domain the owner holds, `qyriad.me`. It names
+/// the app everywhere an id is wanted (bundle identifier, D-Bus name, settings
+/// schema, desktop file), which is why it avoids `_` and `-`: a bundle
+/// identifier takes no `_` and a D-Bus interface name no `-`. Users' settings
+/// are stored under it, so it must not change once anything is installed.
 ///
-/// The licence is left unstated, because a wrong one would be a promise.
+/// The licence is the European Union Public Licence 1.2, whose text is the
+/// repository's `LICENSE`.
 const IDENTITY: AppIdentityDeclaration = AppIdentityDeclaration {
     display_name: "Diogenes",
     // The workspace's, which a test compares: a pure crate may not read it from
@@ -71,5 +72,6 @@ const IDENTITY: AppIdentityDeclaration = AppIdentityDeclaration {
     website: "https://github.com/qyriad-misc/diogenes",
     issue_tracker: "https://github.com/qyriad-misc/diogenes/issues",
     copyright: "© 2026 The Diogenes contributors",
-    ..AppIdentityDeclaration::new("io.github.qyriad.Diogenes")
+    licence: "EUPL-1.2",
+    ..AppIdentityDeclaration::new("me.qyriad.Diogenes")
 };
