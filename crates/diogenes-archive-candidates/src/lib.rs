@@ -3,7 +3,8 @@
 //!
 //! Backends are crates, not features (0009 D4.3), and this crate is where
 //! they are linked: the floor everywhere; the `dlopen` backends on every
-//! Linux build; the macOS and Windows delegates on their own OS; and
+//! Linux build, and libarchive on macOS too (0016 item 5); the macOS and Windows
+//! delegates on their own OS; and
 //! `kde-kio-archive` behind this crate's one Cargo feature. Every candidate
 //! 0007 D1 names for a platform has a row on that platform, built or
 //! `NotInThisBuild`.
@@ -47,10 +48,11 @@ fn rows() -> Vec<ArchiveCandidateRow> {
         not_built(backend("rust-7z"), "the rust-7z backend is not written yet (roadmap package M6.H)"),
 
         // Loaded at run time (0007 D7).
-        #[cfg(target_os = "linux")]
+        // On macOS it is the system's own copy, which Apple treats as private:
+        // an App Store build excludes the candidate, in a rule and not here
+        // (0007 D4, note 1; 0016 item 5).
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
         not_built(backend("libarchive"), "the libarchive backend is not written yet (roadmap package M6.B)"),
-        #[cfg(target_os = "macos")]
-        not_built(backend("libarchive"), "the libarchive backend is not linked on macOS yet"),
         #[cfg(target_os = "linux")]
         not_built(delegate("gnome-autoar"), "the gnome-autoar delegate is not written yet (roadmap package M6.E)"),
 
@@ -62,9 +64,9 @@ fn rows() -> Vec<ArchiveCandidateRow> {
 
         // The platforms' own programs, run as children.
         #[cfg(target_os = "macos")]
-        not_built(delegate("macos-ditto"), "the macos-ditto delegate is not written yet"),
+        not_built(delegate("macos-ditto"), "the macos-ditto delegate is not written yet (roadmap package M6.L)"),
         #[cfg(target_os = "windows")]
-        not_built(delegate("windows-tar-exe"), "the windows-tar-exe delegate is not written yet"),
+        not_built(delegate("windows-tar-exe"), "the windows-tar-exe delegate is not written yet (roadmap package M6.M)"),
     ])
 }
 

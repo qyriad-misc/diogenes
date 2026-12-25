@@ -33,9 +33,13 @@ diogenes-backend-rust-tar = { workspace = true }
 # The `dlopen` backends, on every Linux build: 0007's per-platform candidate
 # table, not the link, decides whether they are consulted (0009 D4.3).
 [target.'cfg(target_os = "linux")'.dependencies]
-diogenes-backend-libarchive = { workspace = true }
 diogenes-backend-gnome-autoar = { workspace = true }
 diogenes-backend-kde-kio-archive = { workspace = true, optional = true }
+
+# Loaded at run time, so linking the crate asks nothing of the machine it is
+# built on or for (0007 D1; 0016 item 5).
+[target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]
+diogenes-backend-libarchive = { workspace = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 diogenes-backend-macos-ditto = { workspace = true }

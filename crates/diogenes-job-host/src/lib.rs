@@ -8,9 +8,9 @@
 //!
 //! These are the signatures only (roadmap package M0.3c). Whatever has no body
 //! yet panics, naming the package that owns it: M1.I for [`InProcessJobHost`]
-//! and [`JobHandle`], M2.A for [`WorkerProcessJobHost`], the journal, and
-//! `JobHostConfig`, 0008's place for the limits and policies a caller can
-//! change (`docs/roadmap.md`).
+//! and [`JobHandle`], M2.A for [`WorkerProcessJobHost`] and the journal. M2.A
+//! also adds `JobHostConfig`, 0008's place for the limits and policies a caller
+//! can change, in `src/config.rs` (0016 item 6; `docs/roadmap.md`).
 
 mod handle;
 mod in_process;
