@@ -1,15 +1,15 @@
-//! `cargo xtask kde-vendor [--check]`
+//! `cargo xtask kde-vendor --from <checkout> | --check`
 //!
-//! Will vendor the generated C++ units of the KDE binding, or check them against their recorded hashes (0004 D2).
+//! Will copy the listed generated C++ units from a libqt6c checkout and rewrite VENDOR.toml, or verify every vendored file's hash (0004 D2.4).
 //!
 //! Not written yet: roadmap package M1.M owns this module.
 
 use crate::failure::{CommandFailure, CommandResult, UnwrittenCommand, UnwrittenCommandArgs};
 
 pub const UNWRITTEN: UnwrittenCommand = UnwrittenCommand {
-    spelling: "kde-vendor [--check]",
-    will: "vendor the generated C++ units of the KDE binding, or check them against their recorded hashes",
-    ruled_by: "0004 D2",
+    spelling: "kde-vendor --from <checkout> | --check",
+    will: "copy the listed generated C++ units from a libqt6c checkout and rewrite VENDOR.toml, or verify every vendored file's hash",
+    ruled_by: "0004 D2.4",
     roadmap_package: "M1.M",
     module: "xtask/src/kde/",
 };
