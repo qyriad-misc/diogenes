@@ -15,7 +15,28 @@ use super::SnapshotRow;
 /// that snapshot's generation too.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct RowRanges {
-    ranges: Vec<Range<SnapshotRow>>,
+    ranges: Vec<RowRange>,
+}
+
+/// A `Range` that is `Copy`, as `Range` is not: after a sort there can be hundreds
+/// of thousands, and an edit copies them all (the publication has them too), which
+/// one `memcpy` does in time and a million clones do not.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct RowRange {
+    start: SnapshotRow,
+    end: SnapshotRow,
+}
+
+impl From<Range<SnapshotRow>> for RowRange {
+    fn from(Range { start, end }: Range<SnapshotRow>) -> Self {
+        Self { start, end }
+    }
+}
+
+impl From<RowRange> for Range<SnapshotRow> {
+    fn from(RowRange { start, end }: RowRange) -> Self {
+        start..end
+    }
 }
 
 impl RowRanges {
@@ -25,10 +46,10 @@ impl RowRanges {
     /// These rows, whatever order they come in and however they overlap. Empty
     /// and reversed ranges count for nothing.
     pub fn from_ranges(ranges: impl IntoIterator<Item = Range<SnapshotRow>>) -> Self {
-        let mut ranges: Vec<_> = ranges.into_iter().filter(|range| range.start < range.end).collect();
+        let mut ranges: Vec<_> = ranges.into_iter().filter(|range| range.start < range.end).map(RowRange::from).collect();
         ranges.sort_by_key(|range| range.start);
 
-        let mut merged: Vec<Range<SnapshotRow>> = Vec::with_capacity(ranges.len());
+        let mut merged: Vec<RowRange> = Vec::with_capacity(ranges.len());
         for range in ranges {
             match merged.last_mut() {
                 Some(last) if range.start <= last.end => last.end = last.end.max(range.end),
@@ -55,7 +76,7 @@ impl RowRanges {
 
     /// Every range, in order. Bounded by the ranges, not the rows.
     pub fn iter(&self) -> impl DoubleEndedIterator<Item = Range<SnapshotRow>> + ExactSizeIterator + '_ {
-        self.ranges.iter().cloned()
+        self.ranges.iter().copied().map(Range::from)
     }
 
     /// How many rows. Adds up the ranges.
@@ -81,7 +102,7 @@ impl RowRanges {
             Some([low, .., high]) => low.start.min(rows.start)..high.end.max(rows.end),
             _ => rows,
         };
-        self.ranges.splice(first..after, [merged]);
+        self.ranges.splice(first..after, [merged.into()]);
     }
 
     /// Takes these rows away.
@@ -96,7 +117,7 @@ impl RowRanges {
         }
         let before_it = self.ranges[first].start..rows.start;
         let behind_it = rows.end..self.ranges[after - 1].end;
-        let kept = [before_it, behind_it].into_iter().filter(|range| range.start < range.end);
+        let kept = [before_it, behind_it].into_iter().filter(|range| range.start < range.end).map(RowRange::from);
         self.ranges.splice(first..after, kept);
     }
 

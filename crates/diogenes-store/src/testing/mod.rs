@@ -44,6 +44,7 @@
 mod application;
 mod definition;
 mod doubles;
+mod records;
 mod scale;
 mod synthetic;
 
@@ -54,5 +55,6 @@ pub use definition::{
     QUESTION_KEEP, SUMMARY, SYNTHETIC_APP,
 };
 pub use doubles::{CountingWaker, RecordingExecutor, RecordingSink, RecordedTurn};
+pub use records::{entry_record, entry_records};
 pub use scale::{ScaleSessionReport, run_scale_session};
 pub use synthetic::{SyntheticCollection, SyntheticStep, derived, document_id, rebuilt, transition};

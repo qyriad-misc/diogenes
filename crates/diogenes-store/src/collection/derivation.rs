@@ -1,5 +1,5 @@
 //! What derivation workers are asked for and what they answer (0003 D7). The
-//! workers themselves are roadmap packages M1.G and M3.A.
+//! workers are [`DerivationWorkers`](super::DerivationWorkers).
 
 use std::fmt;
 use std::sync::Arc;
@@ -51,6 +51,13 @@ pub enum DerivationRequest {
         basis: DerivationBasis,
         /// What is waiting to be shown.
         derived: DerivedSnapshot,
+    },
+    /// The document has closed. Let go of what is kept of it; there is no answer.
+    /// (Not in 0017 item 6: a worker keeps a listing's table between batches, and
+    /// nothing else tells it that no more will come.)
+    Forget {
+        /// The document.
+        document: DocumentId,
     },
 }
 
@@ -105,6 +112,7 @@ impl fmt::Debug for DerivationRequest {
             Self::ProjectSelection { basis, derived } => {
                 f.debug_struct("ProjectSelection").field("basis", basis).field("to", &derived.snapshot.generation()).finish()
             }
+            Self::Forget { document } => f.debug_struct("Forget").field("document", document).finish(),
         }
     }
 }
@@ -123,16 +131,4 @@ pub struct DerivedSnapshot {
     /// The state of the selection that this was projected from. If the user has
     /// edited it since, the snapshot waits (0003 D6.4).
     pub from_revision: SelectionRevision,
-}
-
-/// A platform's own order of names, as a sort key (0003 Deferred 1).
-///
-/// `key` is appended to; two keys compared byte by byte order as the platform's
-/// file manager orders the two names. Called on derivation workers, once per
-/// text per sort: a comparator called through FFI some 2 × 10⁷ times would be
-/// too slow. Optional: without one the core's portable natural order is used
-/// (roadmap M3.A).
-pub trait TextCollation: Send + Sync + fmt::Debug {
-    /// Appends the key of `text`.
-    fn sort_key(&self, text: &str, key: &mut Vec<u8>);
 }

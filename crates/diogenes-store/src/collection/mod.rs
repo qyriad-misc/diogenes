@@ -67,20 +67,34 @@
 //! Sorting and filtering are requested (`SortRequested`, `FilterEdited`) and come
 //! back as transitions; the control sorts nothing itself.
 //!
-//! Not written yet: building a snapshot from a listing (roadmap M1.G), sorting
-//! and filtering (M3.A), prefix search (M7.D). To write an adapter before that,
-//! make snapshots with [`testing`](crate::testing).
+//! Not written yet: filtering (roadmap M3.A), prefix search (M7.D). To write an
+//! adapter without an archive, make snapshots with [`testing`](crate::testing).
+//!
+//! # Where snapshots come from
+//!
+//! An application's effect executor hands every
+//! [`Effect::Derive`](crate::Effect::Derive) to its [`DerivationWorkers`], which it
+//! has told, in an [`EntryPresentation`], what the declared columns show. That is
+//! all an application does about it. The workers turn a listing's records into an
+//! [`EntryTable`], that into snapshots, and post them; they also turn a
+//! [`SelectionRef`] into the `EntryRef`s a job is given.
 
 mod derivation;
 mod free;
+mod listing;
+mod order;
+mod present;
 mod ranges;
 mod selection;
 mod snapshot;
 mod state;
 mod table;
 mod transition;
+mod worker;
 
-pub use derivation::{DerivationBasis, DerivationEpoch, DerivationRequest, DerivedSnapshot, TextCollation};
+pub use derivation::{DerivationBasis, DerivationEpoch, DerivationRequest, DerivedSnapshot};
+pub use listing::{ArchiveWallClock, EntryArrangement, EntryFact, EntryPresentation, WallClockInUtc};
+pub use order::{PortableNaturalOrder, TextCollation};
 pub use ranges::RowRanges;
 pub use selection::{CollectionSelection, SelectionEdit, SelectionRef, SelectionRevision, SelectionSummary};
 pub use snapshot::{
@@ -89,6 +103,11 @@ pub use snapshot::{
 pub use table::EntryTable;
 pub use transition::{CellSpan, CollectionChange, CollectionTransition, ColumnSet, Splice};
 
+pub use worker::DerivationWorkers;
+
+pub(crate) use free::free_records;
+pub(crate) use listing::EntryListing;
+pub(crate) use present::{CollectionPresenter, carried_over};
 pub(crate) use snapshot::ChildOrder;
-pub(crate) use state::{CollectionState, EditRefusal, InstallRefusal};
+pub(crate) use state::{CollectionState, EditRefusal, InstallRefusal, Installation};
 pub(crate) use table::{EntryRow, EntryRowKind};

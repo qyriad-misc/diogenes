@@ -150,6 +150,15 @@ pub enum StoreDiagnostic {
         /// Why.
         because: &'static str,
     },
+    /// A derivation worker could not do what it was asked. What is shown stays.
+    DerivationFailed {
+        /// The document.
+        document: DocumentId,
+        /// The collection.
+        collection: CollectionId,
+        /// What happened, and what it means for the rows.
+        because: String,
+    },
     /// The app derived a value for an observable that is not declared, or not
     /// of that type, or not the app's to derive (0011 D5.3).
     ObservableNotWritten {
@@ -326,6 +335,7 @@ impl fmt::Display for StoreDiagnostic {
             Self::SnapshotRefused { document, collection, generation, because } => {
                 write!(f, "a derived snapshot of `{}` of {document:?} ({generation:?}) was dropped: {because}", collection.0)
             }
+            Self::DerivationFailed { document, collection, because } => write!(f, "`{}` of {document:?}: {because}", collection.0),
             Self::ObservableNotWritten { observable, because } => {
                 write!(f, "the application's value for the observable `{}` was not stored: {because}", observable.0)
             }

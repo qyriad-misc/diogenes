@@ -209,10 +209,9 @@ impl PartialEq for SelectionRef {
 impl Eq for SelectionRef {}
 
 impl SelectionRef {
-    /// What it amounts to. Costs what its ranges cost. For the selection as it is
-    /// now, [`StoreView::selection_summary`](crate::StoreView::selection_summary)
-    /// has the answer ready.
-    pub fn summary(&self) -> SelectionSummary {
+    /// What it amounts to. Costs what its ranges cost: for the selection as it is
+    /// now, `StoreView::selection_summary` has the answer ready.
+    pub(crate) fn summary(&self) -> SelectionSummary {
         summary_of(&self.by_parent, &self.snapshot)
     }
 }

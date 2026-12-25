@@ -56,6 +56,7 @@ impl StoreInput {
                 Message::JobProgressed { .. } => "Message::JobProgressed",
                 Message::JobEnded { .. } => "Message::JobEnded",
                 Message::SnapshotDerived { .. } => "Message::SnapshotDerived",
+                Message::DerivationFailed { .. } => "Message::DerivationFailed",
                 Message::DocumentFile { .. } => "Message::DocumentFile",
                 Message::DocumentReach { .. } => "Message::DocumentReach",
             },
@@ -238,6 +239,18 @@ pub enum Message {
         /// The result.
         derived: DerivedSnapshot,
     },
+    /// A derivation worker could not do what it was asked: the listing is longer
+    /// than can be shown (0003 "Consequences"), or no thread was to be had. Recorded
+    /// as a diagnostic; what is shown stays. No ruling names this variant; 0003 asks
+    /// for the message and gives it no way to the store.
+    DerivationFailed {
+        /// Of which document.
+        document: DocumentId,
+        /// The declared collection.
+        collection: CollectionId,
+        /// What happened, and what it means for the rows.
+        because: String,
+    },
     /// The platform noticed something about a document's file (0006 D1.3).
     DocumentFile {
         /// Which document.
@@ -276,6 +289,12 @@ impl fmt::Debug for Message {
                 .field("collection", collection)
                 .field("epoch", epoch)
                 .field("derived", derived)
+                .finish(),
+            Self::DerivationFailed { document, collection, because } => f
+                .debug_struct("DerivationFailed")
+                .field("document", document)
+                .field("collection", collection)
+                .field("because", because)
                 .finish(),
             Self::DocumentFile { document, event } => {
                 f.debug_struct("DocumentFile").field("document", document).field("event", event).finish()

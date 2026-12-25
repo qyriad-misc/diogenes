@@ -118,14 +118,20 @@ pub struct CollectionTransition {
 impl CollectionTransition {
     /// This, and then a step on to `to`, as one step (0003 D5.3).
     pub(crate) fn then(self, to: Arc<CollectionSnapshot>, change: CollectionChange) -> Self {
-        let change = match (self.change, change) {
-            (CollectionChange::Permuted, CollectionChange::Permuted) => CollectionChange::Permuted,
-            (CollectionChange::CellsChanged(mut spans), CollectionChange::CellsChanged(more)) => {
+        Self { to, change: self.change.then(change), ..self }
+    }
+}
+
+impl CollectionChange {
+    /// This, and then another, as one claim (0003 D5.3).
+    pub(crate) fn then(self, next: Self) -> Self {
+        match (self, next) {
+            (Self::Permuted, Self::Permuted) => Self::Permuted,
+            (Self::CellsChanged(mut spans), Self::CellsChanged(more)) => {
                 spans.extend(more.into_iter().filter(|span| !spans.contains(span)).collect::<Vec<_>>());
-                CollectionChange::CellsChanged(spans)
+                Self::CellsChanged(spans)
             }
-            _ => CollectionChange::Rebuilt,
-        };
-        Self { to, change, ..self }
+            _ => Self::Rebuilt,
+        }
     }
 }

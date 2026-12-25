@@ -256,7 +256,7 @@ fn copied(declaration: &CollectionDeclaration, from: &EntryTable, shift: impl Fn
                 value_of(column.value, number.wrapping_add(shift), name)
             }
         }));
-        table.push(&EntryRow { parent: from.parent(entry), kind: from.kind(entry), name, cells: &cells });
+        table.push(&EntryRow { parent: from.parent(entry), kind: from.kind(entry), name, cells: &cells, archived: None }).expect(FEW_ENOUGH);
     }
     table
 }
@@ -274,8 +274,10 @@ fn push(table: &mut EntryTable, declaration: &CollectionDeclaration, number: u32
     write!(name, "{} {number:07}{extension}", if is_folder { "folder" } else { "file" }).expect("writing to a String cannot fail");
 
     let cells: Vec<_> = declaration.columns.iter().map(|column| value_of(column.value, number, &name)).collect();
-    table.push(&EntryRow { parent, kind, name: &name, cells: &cells })
+    table.push(&EntryRow { parent, kind, name: &name, cells: &cells, archived: None }).expect(FEW_ENOUGH)
 }
+
+const FEW_ENOUGH: &str = "a test makes fewer than 2^32 - 1 entries";
 
 fn holds_the_name(value: CellValueType) -> bool {
     matches!(value, CellValueType::Text | CellValueType::Kind)

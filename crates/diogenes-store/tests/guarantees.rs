@@ -49,12 +49,14 @@ macro_rules! assert_not_send {
 assert_not_send!(Store);
 assert_not_send!(StoreHandle);
 
-/// `update` has no clock (0003 D1.2). The turn has one, and is one file.
+/// `update` has no clock (0003 D1.2). The turn has one, and so have the derivation
+/// threads, for the listing cadence; each is one file, and `update` calls neither.
 #[test]
-fn only_the_turn_reads_a_clock() {
+fn only_the_turn_and_the_derivation_threads_read_a_clock() {
     let mut readers = Vec::new();
     look_for_clocks(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src"), &mut readers);
-    assert_eq!(readers, ["store.rs"]);
+    readers.sort_unstable();
+    assert_eq!(readers, ["store.rs", "worker.rs"]);
 }
 
 fn look_for_clocks(directory: &Path, readers: &mut Vec<String>) {

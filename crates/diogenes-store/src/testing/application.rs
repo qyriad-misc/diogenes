@@ -7,7 +7,7 @@ use diogenes_ui_model::{ChoiceId, Observable, OperationId, ParamId, QuestionId};
 
 use crate::job::JobId;
 use crate::{
-    ComputedParamRequest, DocumentFileEvent, DocumentId, DocumentLocation, JobWork, ObservableWriter, OpenResolution, OperationArguments,
+    ComputedParamRequest, DocumentFileEvent, DocumentId, DocumentLocation, JobWork, JobWorkKind, ObservableWriter, OpenResolution, OpenedDocument, OperationArguments,
     OperationCall, OperationOrigin, OperationOutcome, OperationRefusal, OperationRefusalReason, ParamValue, PromptId, RequestOrigin,
     StoreApplication, StoreNotice, StoreUpdateScope, StoreView, StoredCellValue,
 };
@@ -47,6 +47,9 @@ pub struct RecordingApplication {
     pub jobs_on_perform: VecDeque<JobWork>,
     /// Jobs that `notice` starts, one for each notice, first to last.
     pub jobs_on_notice: VecDeque<JobWork>,
+    /// The operation in whose name it starts a `List` job for every document that
+    /// an open creates, as an archive manager does. `None`: it starts none.
+    pub lists_for: Option<OperationId>,
     /// What `compute_param` knows.
     pub computed: Vec<(ParamId, ParamValue)>,
     /// What `derive_observables` sets, every time.
@@ -125,6 +128,12 @@ impl StoreApplication for RecordingApplication {
                 RecordedApplicationCall::QuestionChosen { prompt, question, choice }
             }
         });
+        if let (StoreNotice::OpenResolved { location, origin, resolution }, Some(operation)) = (notice, self.lists_for)
+            && let OpenedDocument::Created(document) = resolution.document
+        {
+            let prompts = origin.attendance().prompt_route();
+            scope.start_job(JobWork { operation, document: Some(document), archive: location.clone(), kind: JobWorkKind::List, prompts });
+        }
         if let Some(work) = self.jobs_on_notice.pop_front() {
             scope.start_job(work);
         }

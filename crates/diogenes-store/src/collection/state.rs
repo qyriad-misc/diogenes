@@ -23,6 +23,33 @@ pub(crate) struct CollectionState {
     pub expanded: BTreeSet<EntryId>,
     /// The folder a folder-at-a-time view is in.
     pub folder: Option<EntryId>,
+    /// A snapshot that is ready and not shown, because its selection is being
+    /// projected anew (0003 D6.4).
+    held: Option<HeldSnapshot>,
+    /// Up to this one, a snapshot that comes back from the worker has been
+    /// overtaken by one derived from it, and that is as it should be.
+    overtaken: Option<SnapshotGeneration>,
+}
+
+/// The snapshot itself is with the worker that projects the selection.
+#[derive(Debug)]
+struct HeldSnapshot {
+    generation: SnapshotGeneration,
+    /// From what is shown to it.
+    change: CollectionChange,
+}
+
+/// What became of a derived snapshot.
+#[derive(Debug)]
+pub(crate) enum Installation {
+    /// It is shown, in place of the one with this generation, to which it relates
+    /// so.
+    Shown { from: SnapshotGeneration, change: CollectionChange },
+    /// The user has edited a large selection meanwhile. The old snapshot stays
+    /// until a worker has projected the newer selection onto this one.
+    Held(DerivedSnapshot),
+    /// One derived from it was here first, and says all that it would have.
+    Overtaken,
 }
 
 /// Why an edit of the selection was dropped.
@@ -55,6 +82,8 @@ impl CollectionState {
             epoch,
             expanded: BTreeSet::new(),
             folder: None,
+            held: None,
+            overtaken: None,
         }
     }
 
@@ -69,36 +98,136 @@ impl CollectionState {
         self.selection.edit(edit, &self.snapshot).map_err(EditRefusal::RowsNotThere)
     }
 
-    /// Shows a derived snapshot. Answers with the generation it replaced, and
-    /// the change.
-    ///
-    /// # Panics
-    ///
-    /// If the selection was edited while the snapshot was being derived: what
-    /// to do then (0003 D6.4) is roadmap package M1.G.
-    pub fn install(&mut self, derived: DerivedSnapshot) -> Result<(SnapshotGeneration, CollectionChange), InstallRefusal> {
+    /// Shows a derived snapshot, with a selection that is current (0003 D6.4):
+    /// one of up to `sync_projection_limit` rows is projected here if it has to be.
+    pub fn install(&mut self, derived: DerivedSnapshot, sync_projection_limit: u32) -> Result<Installation, InstallRefusal> {
         let DerivedSnapshot { snapshot, change, selection, from_revision } = derived;
         let from = self.snapshot.generation();
+        if self.overtaken >= Some(snapshot.generation()) {
+            return Ok(Installation::Overtaken);
+        }
         if snapshot.generation() <= from {
             return Err(InstallRefusal::NotNewer);
         }
         if selection.generation != snapshot.generation() {
             return Err(InstallRefusal::SelectionOfAnotherSnapshot);
         }
-        if from_revision != self.selection.revision {
-            unimplemented!(
-                "the selection was edited while {snapshot:?} was being derived (it is at {:?}, the snapshot has {from_revision:?}); \
-                 projecting it anew (0003 D6.4) is roadmap package M1.G",
-                self.selection.revision,
-            );
-        }
 
-        // The revision stays: it counts the user's edits, and the next snapshot
-        // may be on its way already with this one's.
-        self.selection = CollectionSelection { revision: from_revision, ..selection };
+        let change = match self.held.take() {
+            // The one that was held, back from the worker.
+            Some(held) if held.generation == snapshot.generation() => held.change,
+            // The worker derived this one from it, and has it still.
+            Some(held) => {
+                self.overtaken = Some(held.generation);
+                held.change.then(change)
+            }
+            None => change,
+        };
+
+        let selection = if from_revision == self.selection.revision {
+            // The revision stays: it counts the user's edits, and the next snapshot
+            // may be on its way already with this one's.
+            CollectionSelection { revision: from_revision, ..selection }
+        } else if self.selection.summary.rows <= u64::from(sync_projection_limit) {
+            self.selection.projected(&self.snapshot, &snapshot)
+        } else {
+            self.held = Some(HeldSnapshot { generation: snapshot.generation(), change: change.clone() });
+            return Ok(Installation::Held(DerivedSnapshot { snapshot, change, selection, from_revision }));
+        };
+
+        self.selection = selection;
         self.snapshot = snapshot;
         // The folder that was shown may have gone, or be filtered out.
         self.folder = self.folder.filter(|folder| self.snapshot.locate(*folder).is_some());
-        Ok((from, change))
+        Ok(Installation::Shown { from, change })
+    }
+
+    /// Another order or filter is wanted, and nothing derived for the last one will
+    /// be shown.
+    pub fn expects(&mut self, epoch: DerivationEpoch) {
+        self.epoch = epoch;
+        self.held = None;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::SnapshotRow;
+    use crate::testing::{SYNTHETIC_APP, SyntheticStep, SyntheticCollection};
+
+    const ROWS: u32 = 100;
+
+    fn all() -> SelectionEdit {
+        SelectionEdit::Add { parent: None, rows: SnapshotRow::new(0)..SnapshotRow::new(ROWS) }
+    }
+
+    fn showing_rows() -> CollectionState {
+        let declaration = &SYNTHETIC_APP.collections[0];
+        let mut state = CollectionState::new(declaration, SnapshotGeneration::of_empty(1), DerivationEpoch(1));
+        let snapshot = SyntheticCollection::new(declaration).entries(ROWS).snapshot();
+        let selection = CollectionSelection::none_of(&snapshot);
+        let derived = DerivedSnapshot { snapshot, change: CollectionChange::Rebuilt, selection, from_revision: Default::default() };
+        assert!(matches!(state.install(derived, 0), Ok(Installation::Shown { .. })));
+        state
+    }
+
+    /// What a worker makes of `from`, with the selection as `state` has it now.
+    fn derived(state: &CollectionState, from: &CollectionSnapshot, step: &SyntheticStep) -> DerivedSnapshot {
+        let (snapshot, change) = step.from_snapshot(&SYNTHETIC_APP.collections[0], from);
+        let selection = state.selection.projected(&state.snapshot, &snapshot);
+        DerivedSnapshot { snapshot, change, selection, from_revision: state.selection.revision }
+    }
+
+    #[test]
+    fn a_large_selection_edited_meanwhile_holds_the_snapshot_until_it_is_projected() {
+        let mut state = showing_rows();
+        let shown = state.snapshot.generation();
+        let next = derived(&state, &state.snapshot, &SyntheticStep::Reverse);
+        state.edit_selection(shown, all()).unwrap();
+
+        let Ok(Installation::Held(held)) = state.install(next.clone(), ROWS - 1) else { panic!() };
+        assert_eq!(state.snapshot.generation(), shown, "never shown with the selection of another moment");
+        // Edited again before it comes back: once more.
+        let projected = DerivedSnapshot { from_revision: state.selection.revision, ..held };
+        let one = SelectionEdit::Remove { parent: None, rows: SnapshotRow::new(0)..SnapshotRow::new(1) };
+        state.edit_selection(shown, one).unwrap();
+        let Ok(Installation::Held(held)) = state.install(projected, ROWS - 2) else { panic!() };
+
+        let selection = state.selection.projected(&state.snapshot, &held.snapshot);
+        let back = DerivedSnapshot { selection, from_revision: state.selection.revision, ..held };
+        let Ok(Installation::Shown { from, change }) = state.install(back, 0) else { panic!() };
+        assert_eq!((from, change), (shown, CollectionChange::Permuted));
+        assert_eq!(state.selection.summary.rows, u64::from(ROWS) - 1);
+        assert!(!state.selection.contains(None, SnapshotRow::new(ROWS - 1)), "the first row is now the last");
+        // And at the limit it is done on the spot.
+        let next = derived(&state, &state.snapshot, &SyntheticStep::Reverse);
+        state.edit_selection(state.snapshot.generation(), all()).unwrap();
+        assert!(matches!(state.install(next, ROWS), Ok(Installation::Shown { .. })));
+        assert_eq!(state.selection.summary.rows, u64::from(ROWS));
+    }
+
+    /// The worker does not know that one is held, and derives the next from it.
+    #[test]
+    fn a_snapshot_derived_from_a_held_one_takes_its_place() {
+        for (step, expected) in [
+            (SyntheticStep::Reverse, CollectionChange::Permuted),
+            (SyntheticStep::ChangeCells { parent: None, at: SnapshotRow::new(0), rows: 1 }, CollectionChange::Rebuilt),
+        ] {
+            let mut state = showing_rows();
+            let shown = state.snapshot.generation();
+            let first = derived(&state, &state.snapshot, &SyntheticStep::Reverse);
+            state.edit_selection(shown, all()).unwrap();
+            let Ok(Installation::Held(held)) = state.install(first, 0) else { panic!() };
+
+            let second = derived(&state, &held.snapshot, &step);
+            let Ok(Installation::Shown { from, change }) = state.install(second, 0) else { panic!() };
+            assert_eq!((from, change), (shown, expected), "from what is shown, not from what was held");
+
+            // The first comes back all the same, and is no mistake of anybody's.
+            let selection = state.selection.projected(&state.snapshot, &held.snapshot);
+            let back = DerivedSnapshot { selection, from_revision: state.selection.revision, ..held };
+            assert!(matches!(state.install(back, 0), Ok(Installation::Overtaken)));
+        }
     }
 }

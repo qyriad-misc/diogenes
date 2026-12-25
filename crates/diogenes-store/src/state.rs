@@ -10,7 +10,7 @@ use diogenes_ui_model::{
     ActionAvailability, ActionEffect, ActionId, AppDefinition, CollectionId, ObservableSource, OperationId, Platform, SettingDeclaration, SettingId,
 };
 
-use crate::collection::{CollectionState, EditRefusal, InstallRefusal};
+use crate::collection::{CollectionState, EditRefusal, InstallRefusal, Installation};
 use crate::diagnostic::DiagnosticLog;
 use crate::document::DocumentState;
 use crate::job::JobId;
@@ -54,6 +54,8 @@ pub struct StoreState {
     /// Remote callers waiting for a job's end.
     pub(crate) parked: BTreeMap<JobId, ReplySlot>,
     pub(crate) diagnostics: DiagnosticLog,
+    /// As in `StoreTuning`, which a store brings (0003 D6.4).
+    pub(crate) sync_projection_limit: u32,
     pub(crate) outbox: TurnOutbox,
     counters: Counters,
 }
@@ -126,6 +128,7 @@ impl StoreState {
             observables: definition.observables.iter().map(initial_value).collect(),
             parked: BTreeMap::new(),
             diagnostics: DiagnosticLog::new(StoreTuning::default().diagnostics_kept),
+            sync_projection_limit: StoreTuning::default().sync_projection_limit,
             outbox: TurnOutbox::default(),
             counters: Counters::default(),
         }
@@ -171,7 +174,7 @@ impl StoreState {
     }
 
     /// `false`: it was not open.
-    pub(crate) fn drop_document(&mut self, document: DocumentId) -> bool {
+    pub(crate) fn drop_document(&mut self, document: DocumentId, effects: &mut Vec<Effect>) -> bool {
         let was_open = self.documents.remove(&document).is_some();
         self.prompts.retain(|_, open| open.about != Some(document));
         self.outbox.transitions.retain(|(of, _), _| *of != document);
@@ -179,6 +182,7 @@ impl StoreState {
         self.outbox.platform_requests.retain(|request| *request != StorePlatformRequest::BringForward { document });
         if was_open {
             self.outbox.publish.insert(document);
+            effects.push(Effect::Derive(DerivationRequest::Forget { document }));
         }
         was_open
     }
@@ -241,7 +245,7 @@ impl StoreState {
     fn present_anew(&mut self, document: DocumentId, collection: CollectionId, effects: &mut Vec<Effect>) {
         let epoch = DerivationEpoch(count(&mut self.counters.epoch));
         let Some(state) = self.documents.get_mut(&document).and_then(|document| document.collections.get_mut(&collection)) else { return };
-        state.epoch = epoch;
+        state.expects(epoch);
         effects.extend(self.basis_of(document, collection).map(|basis| Effect::Derive(DerivationRequest::Present(basis))));
     }
 
@@ -251,6 +255,7 @@ impl StoreState {
         collection: CollectionId,
         epoch: DerivationEpoch,
         derived: DerivedSnapshot,
+        effects: &mut Vec<Effect>,
     ) -> Result<(), StoreDiagnostic> {
         // Not there: the user has closed the document since, or has asked for
         // something else, and the result is of no use (0003 D7.2).
@@ -258,7 +263,7 @@ impl StoreState {
         let Some(state) = state.filter(|state| state.epoch == epoch) else { return Ok(()) };
 
         let to = std::sync::Arc::clone(&derived.snapshot);
-        let (from, change) = state.install(derived).map_err(|refusal| StoreDiagnostic::SnapshotRefused {
+        let installed = state.install(derived, self.sync_projection_limit).map_err(|refusal| StoreDiagnostic::SnapshotRefused {
             document,
             collection,
             generation: to.generation(),
@@ -267,6 +272,15 @@ impl StoreState {
                 InstallRefusal::SelectionOfAnotherSnapshot => "the selection it came with is not one of its rows; the worker projects it (0003 D6.3)",
             },
         })?;
+        let (from, change) = match installed {
+            Installation::Shown { from, change } => (from, change),
+            Installation::Held(derived) => {
+                let basis = self.basis_of(document, collection);
+                effects.extend(basis.map(|basis| Effect::Derive(DerivationRequest::ProjectSelection { basis, derived })));
+                return Ok(());
+            }
+            Installation::Overtaken => return Ok(()),
+        };
 
         let pending = match self.outbox.transitions.remove(&(document, collection)) {
             Some(earlier) => earlier.then(to, change),
@@ -298,8 +312,7 @@ impl StoreState {
 /// # Panics
 ///
 /// For what is not written yet, naming the roadmap package that writes it: a
-/// job's prompts (M2.G) and probe results (M6.C), and a snapshot derived while the user was editing
-/// the selection (M1.G).
+/// job's prompts (M2.G) and probe results (M6.C).
 pub fn update(state: &mut AppState, input: StoreInput, changed: &mut ChangeSet) -> Vec<Effect> {
     let mut effects = Vec::new();
     let mut flow = Flow { store: &mut state.store, application: &mut state.application, effects: &mut effects, changed };
@@ -414,7 +427,13 @@ impl Flow<'_> {
                 }
             }
             Message::SnapshotDerived { document, collection, epoch, derived } => {
-                self.store.install(document, collection, epoch, derived)?;
+                self.store.install(document, collection, epoch, derived, self.effects)?;
+            }
+            Message::DerivationFailed { document, collection, because } => {
+                // Only if it still matters to someone.
+                if self.store.documents.contains_key(&document) {
+                    return Err(StoreDiagnostic::DerivationFailed { document, collection, because });
+                }
             }
             Message::DocumentFile { document, event } => {
                 self.expect_open("Message::DocumentFile", document)?;
@@ -439,7 +458,7 @@ impl Flow<'_> {
 
     fn close(&mut self, document: DocumentId) {
         self.notice(RequestAttendance::Attended, StoreNotice::DocumentClosing { document });
-        self.store.drop_document(document);
+        self.store.drop_document(document, self.effects);
     }
 
     fn action(&mut self, action: ActionId, context: &ActionContext) -> Result<OperationOutcome, StoreDiagnostic> {

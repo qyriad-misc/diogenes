@@ -31,7 +31,7 @@ pub struct StoreTuning {
     /// the derivation workers. 250 ms (0003 D7.4).
     pub listing_cadence: Duration,
     /// Up to how many selected rows the store projects itself, where the user
-    /// has overtaken a worker. 4096 (0003 D6.4). Not used before M1.G.
+    /// has overtaken a worker. 4096 (0003 D6.4).
     pub sync_projection_limit: u32,
     /// How many diagnostics are kept; the oldest go first. 256, a number no
     /// ruling gives.
@@ -64,6 +64,7 @@ pub struct Store {
     changed: ChangeSet,
     /// Any input at all since the last turn.
     touched: bool,
+    measured: MeasuredUpdates,
     /// A thread owns this, whatever its fields come to be.
     not_send: PhantomData<*const ()>,
 }
@@ -88,10 +89,11 @@ impl Store {
         let application = MeteredApplication { application: state.application, meter: meter.clone() };
         let mut state: Box<AppState> = Box::new(AppState { store: state.store, application });
         state.store.diagnostics.set_limit(tuning.diagnostics_kept);
+        state.store.sync_projection_limit = tuning.sync_projection_limit;
         let mut changed = ChangeSet::new(state.store.definition);
         state.application.derive_observables(&mut ObservableWriter::new(&mut state.store, &mut changed));
 
-        let mut store = Self { state, meter, executor, inbox, tuning, changed, touched: true, not_send: PhantomData };
+        let mut store = Self { state, meter, executor, inbox, tuning, changed, touched: true, measured: MeasuredUpdates::default(), not_send: PhantomData };
         store.publish();
         store.inbox.request_wake();
         store
@@ -127,12 +129,21 @@ impl Store {
         self.state.store.diagnostics.forgotten()
     }
 
+    /// What every `update` so far has taken: for the scale session.
+    pub(crate) fn measured(&self) -> MeasuredUpdates {
+        self.measured
+    }
+
     fn handle(&mut self, input: StoreInput) {
         let name = input.name();
         self.meter.reset();
         let began = Instant::now();
         let effects = update(&mut self.state, input, &mut self.changed);
         let took = began.elapsed();
+        self.measured.updates += 1;
+        if self.measured.slowest.is_none_or(|slowest| took > slowest.took) {
+            self.measured.slowest = Some(MeasuredUpdate { input: name, took, application: self.meter.share() });
+        }
 
         if took > self.tuning.update_budget {
             let (application, budget) = (self.meter.share(), self.tuning.update_budget);
@@ -198,6 +209,20 @@ impl Drop for Store {
     fn drop(&mut self) {
         self.inbox.close();
     }
+}
+
+/// How many inputs a store has handled, and the slowest of them.
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct MeasuredUpdates {
+    pub updates: u64,
+    pub slowest: Option<MeasuredUpdate>,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct MeasuredUpdate {
+    pub input: &'static str,
+    pub took: Duration,
+    pub application: ApplicationShare,
 }
 
 /// How long the application has taken in the `update` under way. Shared by the

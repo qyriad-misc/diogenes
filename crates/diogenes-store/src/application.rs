@@ -675,7 +675,7 @@ impl StoreUpdateScope<'_> {
     /// Its jobs go on. The app is not told of what it did itself, so no
     /// [`DocumentClosing`](StoreNotice::DocumentClosing) follows.
     pub fn close_document(&mut self, document: DocumentId) {
-        if !self.state.drop_document(document) {
+        if !self.state.drop_document(document, self.effects) {
             self.state.diagnostics.write(StoreDiagnostic::UnknownDocument { input: "StoreUpdateScope::close_document", document });
         }
     }

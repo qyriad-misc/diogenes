@@ -1,0 +1,326 @@
+//! The threads that derivations run on (0003 D7.3, D7.4).
+//!
+//! Two for each collection of each open document. The first takes requests in the
+//! order they come and turns records into columns at once, because a batch is
+//! megabytes and a listing sends hundreds in a second. The second makes snapshots,
+//! one at a time, of whatever the first has got to, and at most one in a cadence.
+//! With one thread for both, batches would lie in the queue for as long as a sort
+//! takes, and the table exists so that they need not.
+//!
+//! Neither is ever the UI thread, so this file may wait and may read a clock.
+#![expect(
+    clippy::disallowed_types,
+    clippy::disallowed_methods,
+    reason = "these are the derivation threads (0003 D7.3): waiting is what they do between requests, and nothing here is called by `update`"
+)]
+
+use std::collections::BTreeMap;
+use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
+use std::thread;
+use std::time::{Duration, Instant};
+
+use diogenes_archive_model::EntryRef;
+use diogenes_ui_model::{AppDefinition, CollectionDeclaration, CollectionId};
+
+use super::{CollectionPresenter, DerivationBasis, DerivationEpoch, DerivationRequest, EntryId, EntryListing, EntryPresentation, EntryTable, SelectionRef, carried_over};
+use crate::{DocumentId, Message, StoreInbox, StoreTuning};
+
+/// Does the store's [`Effect::Derive`](crate::Effect::Derive): turns the records of
+/// a listing into snapshots, sorts them, carries the selection over, and posts the
+/// results to the store's inbox (0003 D7).
+///
+/// An application's effect executor owns one, made before the store with the same
+/// inbox, and passes every request on. Nothing here waits, so all of it may be
+/// called on the UI thread, where an executor is.
+///
+/// The rows of a listing appear while it runs: the first as soon as there are any,
+/// and then once in [`StoreTuning::listing_cadence`] (0003 D7.4). Another order is
+/// not held back by the cadence, and whatever is being made for an older one is
+/// given up. Dropping this ends the threads as soon as each is done with what it is
+/// doing.
+#[derive(Debug)]
+pub struct DerivationWorkers {
+    definition: &'static AppDefinition,
+    presentation: EntryPresentation,
+    cadence: Duration,
+    inbox: StoreInbox,
+    running: BTreeMap<(DocumentId, CollectionId), Sender<DerivationRequest>>,
+}
+
+impl DerivationWorkers {
+    /// None are running until a document asks for something.
+    ///
+    /// # Panics
+    ///
+    /// If `presentation` does not say what a column of the listed collection, the
+    /// first declared, shows, or says something of another type than it is declared
+    /// with. Both are mistakes in the application's own code.
+    pub fn new(definition: &'static AppDefinition, presentation: EntryPresentation, inbox: StoreInbox, tuning: &StoreTuning) -> Self {
+        if let Some(listed) = definition.collections.first() {
+            presentation.assert_covers(listed);
+        }
+        Self { definition, presentation, cadence: tuning.listing_cadence, inbox, running: BTreeMap::new() }
+    }
+
+    /// Passes a request on to the threads of its collection. They answer with
+    /// [`Message::SnapshotDerived`], or [`Message::DerivationFailed`].
+    pub fn submit(&mut self, request: DerivationRequest) {
+        let basis = match &request {
+            DerivationRequest::Ingest { basis, .. } | DerivationRequest::Present(basis) | DerivationRequest::ProjectSelection { basis, .. } => basis,
+            DerivationRequest::Forget { document } => {
+                self.running.retain(|(of, _), _| of != document);
+                return;
+            }
+        };
+        let key @ (document, collection) = (basis.document, basis.collection);
+        let failed = |because: String| Message::DerivationFailed { document, collection, because };
+
+        let worker = match self.running.get(&key) {
+            Some(worker) => worker,
+            None => {
+                let Some(declaration) = self.definition.collections.iter().find(|declared| declared.id == collection) else {
+                    let because = "the definition its workers were given does not declare it, so it stays empty; give them the store's".to_owned();
+                    return self.inbox.post(failed(because));
+                };
+                match start(declaration, self.presentation.clone(), self.cadence, self.inbox.clone(), key) {
+                    Ok(worker) => self.running.entry(key).or_insert(worker),
+                    Err(error) => {
+                        let because = format!("no thread could be started to work on it ({error}); it stays as it is. Open the archive again");
+                        return self.inbox.post(failed(because));
+                    }
+                }
+            }
+        };
+        // An error: that thread has ended, and has said why.
+        let _ = worker.send(request);
+    }
+
+    /// Turns a selection into the entries a job is given, in the archive's order, on
+    /// a thread of its own, and calls `then` with them there (0003 D1.3; 0007 D5).
+    ///
+    /// A selected folder stands for everything in it that is in the snapshot, itself
+    /// included if the archive has an entry for it; what a filter hides is not in
+    /// the snapshot (0003 D6.3). Where entries are shown side by side, a folder's
+    /// row is that entry and no more. Each entry comes once.
+    ///
+    /// There is no such call on [`SelectionRef`], which an application holds inside
+    /// `update`: this is O(selected).
+    ///
+    /// # Errors
+    ///
+    /// If no thread can be started. `then` is dropped: whoever waits for the job
+    /// must be told that it was not started.
+    pub fn resolve(&self, selection: SelectionRef, then: impl FnOnce(Vec<EntryRef>) + Send + 'static) -> std::io::Result<()> {
+        thread::Builder::new().name("diogenes-resolve".to_owned()).spawn(move || then(entries_of(&selection))).map(drop)
+    }
+}
+
+/// See [`DerivationWorkers::resolve`].
+fn entries_of(selection: &SelectionRef) -> Vec<EntryRef> {
+    let (snapshot, table) = (&selection.snapshot, selection.snapshot.table());
+    let mut entries = Vec::new();
+    // A folder and something in it may both have been selected.
+    let mut is_taken = vec![false; table.entry_count() as usize];
+    let mut take = |entry: EntryId, entries: &mut Vec<EntryId>| {
+        if let Some(taken) = table.index_of(entry).map(|index| &mut is_taken[index])
+            && !std::mem::replace(taken, true)
+        {
+            entries.push(entry);
+        }
+    };
+    for (parent, rows) in &*selection.by_parent {
+        let siblings = snapshot.children_of(*parent);
+        for range in rows.iter() {
+            siblings[range.start.get() as usize..range.end.get() as usize].iter().for_each(|entry| take(*entry, &mut entries));
+        }
+    }
+    let mut next = 0;
+    while let Some(entry) = entries.get(next).copied() {
+        if table.can_contain(entry) {
+            snapshot.children_of(Some(entry)).iter().for_each(|inside| take(*inside, &mut entries));
+        }
+        next += 1;
+    }
+    let mut refs: Vec<_> = entries.into_iter().filter_map(|entry| table.entry_ref(entry)).collect();
+    refs.sort_by_key(|entry| entry.ordinal);
+    refs
+}
+
+/// What the first thread has got to, for the second.
+#[derive(Debug)]
+struct Wanted {
+    /// The table as it now is, and how it is to be presented. `None` before the
+    /// first request.
+    latest: Option<(EntryTable, DerivationBasis)>,
+    /// There is something in it that no snapshot has.
+    is_new: bool,
+    /// It is wanted now, and not when the cadence allows.
+    at_once: bool,
+    /// The first thread has ended, and nothing more will be wanted.
+    over: bool,
+}
+
+#[derive(Debug)]
+struct Exchange {
+    wanted: Mutex<Wanted>,
+    changed: Condvar,
+}
+
+impl Exchange {
+    fn wanted(&self) -> MutexGuard<'_, Wanted> {
+        // Every statement that writes to it leaves it whole.
+        self.wanted.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn change(&self, how: impl FnOnce(&mut Wanted)) {
+        how(&mut self.wanted());
+        self.changed.notify_one();
+    }
+
+    /// Is a snapshot of this epoch no longer worth finishing?
+    fn is_overtaken(&self, epoch: DerivationEpoch) -> bool {
+        let wanted = self.wanted();
+        wanted.over || wanted.latest.as_ref().is_some_and(|(_, basis)| basis.epoch > epoch)
+    }
+
+    /// Waits until there is something to present, and until `due` unless it is
+    /// wanted at once. `None`: never again.
+    fn next(&self, due: Option<Instant>) -> Option<(EntryTable, DerivationBasis)> {
+        let mut wanted = self.wanted();
+        loop {
+            if wanted.over {
+                return None;
+            }
+            let early = due.map(|due| due.saturating_duration_since(Instant::now())).filter(|early| !early.is_zero());
+            wanted = match early {
+                Some(early) if wanted.is_new && !wanted.at_once => {
+                    self.changed.wait_timeout(wanted, early).unwrap_or_else(PoisonError::into_inner).0
+                }
+                _ if !wanted.is_new => self.changed.wait(wanted).unwrap_or_else(PoisonError::into_inner),
+                _ => {
+                    (wanted.is_new, wanted.at_once) = (false, false);
+                    return wanted.latest.clone();
+                }
+            };
+        }
+    }
+}
+
+/// Which collection two threads work for, and how they reach the store. Tells the
+/// store if the thread that has it panics: the rows would otherwise stand still and
+/// nobody know why.
+#[derive(Debug, Clone)]
+struct Correspondent {
+    inbox: StoreInbox,
+    document: DocumentId,
+    collection: CollectionId,
+}
+
+impl Correspondent {
+    fn failed(&self, because: impl Into<String>) {
+        self.inbox.post(Message::DerivationFailed { document: self.document, collection: self.collection, because: because.into() });
+    }
+}
+
+impl Drop for Correspondent {
+    fn drop(&mut self) {
+        if thread::panicking() {
+            self.failed("a thread that works on it has panicked, which is a mistake in it; its rows stay as they are. Open the archive again");
+        }
+    }
+}
+
+fn start(
+    declaration: &'static CollectionDeclaration,
+    presentation: EntryPresentation,
+    cadence: Duration,
+    inbox: StoreInbox,
+    (document, collection): (DocumentId, CollectionId),
+) -> std::io::Result<Sender<DerivationRequest>> {
+    let store = Correspondent { inbox, document, collection };
+    let exchange = Arc::new(Exchange { wanted: Mutex::new(Wanted { latest: None, is_new: false, at_once: false, over: false }), changed: Condvar::new() });
+    let (requests, received) = mpsc::channel();
+
+    let presenter = CollectionPresenter::new(Arc::clone(&presentation.collation));
+    let (its_store, its_exchange) = (store.clone(), Arc::clone(&exchange));
+    thread::Builder::new().name("diogenes-present".to_owned()).spawn(move || present(presenter, &its_store, &its_exchange, cadence))?;
+
+    let listing = EntryListing::new(declaration, presentation);
+    // It ends the other when it ends, by whatever way. If it is never started, the
+    // closure is dropped, and that ends it too.
+    let ends_the_other = EndsTheOther(exchange);
+    thread::Builder::new().name("diogenes-ingest".to_owned()).spawn(move || ingest(listing, &store, &ends_the_other.0, &received))?;
+    Ok(requests)
+}
+
+#[derive(Debug)]
+struct EndsTheOther(Arc<Exchange>);
+
+impl Drop for EndsTheOther {
+    fn drop(&mut self) {
+        self.0.change(|wanted| wanted.over = true);
+    }
+}
+
+fn ingest(mut listing: EntryListing, store: &Correspondent, exchange: &Exchange, requests: &Receiver<DerivationRequest>) {
+    let mut is_full = false;
+    while let Ok(request) = requests.recv() {
+        match request {
+            DerivationRequest::Ingest { basis, listing: job, batch } => {
+                if is_full {
+                    continue;
+                }
+                if listing.take(job, batch).is_err() {
+                    is_full = true;
+                    store.failed(format!(
+                        "the archive has more entries than can be shown (at most {}, folders included). The first {} are; the rest are left out",
+                        u32::MAX - 1,
+                        listing.table().entry_count(),
+                    ));
+                }
+                exchange.change(|wanted| {
+                    wanted.latest = Some((listing.table().clone(), basis));
+                    wanted.is_new = true;
+                });
+            }
+            DerivationRequest::Present(basis) => {
+                if !basis.filter.text.is_empty() {
+                    store.failed("narrowing it by text is not written yet (roadmap package M3.A); all of its rows are shown");
+                }
+                exchange.change(|wanted| {
+                    wanted.latest = Some((listing.table().clone(), basis));
+                    (wanted.is_new, wanted.at_once) = (true, true);
+                });
+            }
+            DerivationRequest::ProjectSelection { basis, derived } => {
+                let derived = carried_over(&basis, derived.snapshot, derived.change);
+                let (document, collection, epoch) = (basis.document, basis.collection, basis.epoch);
+                // The next snapshot begins from the newer selection too.
+                exchange.change(|wanted| {
+                    if let Some((_, latest)) = &mut wanted.latest {
+                        *latest = basis;
+                    }
+                });
+                store.inbox.post(Message::SnapshotDerived { document, collection, epoch, derived });
+            }
+            // For the thread and not for its work: `submit` lets go of the sender.
+            DerivationRequest::Forget { .. } => return,
+        }
+    }
+}
+
+fn present(mut presenter: CollectionPresenter, store: &Correspondent, exchange: &Exchange, cadence: Duration) {
+    let mut due = None;
+    while let Some((table, basis)) = exchange.next(due) {
+        let Ok(presented) = presenter.present(&table, &basis, &|| exchange.is_overtaken(basis.epoch)) else { continue };
+        // A cadence from when it is ready, so that a listing that takes long to
+        // sort does not do so without a pause.
+        due = Some(Instant::now() + cadence);
+        if presented.is_behind {
+            exchange.change(|wanted| wanted.is_new = true);
+        }
+        let (document, collection, epoch) = (basis.document, basis.collection, basis.epoch);
+        store.inbox.post(Message::SnapshotDerived { document, collection, epoch, derived: presented.derived });
+    }
+}

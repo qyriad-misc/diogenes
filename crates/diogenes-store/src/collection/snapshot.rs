@@ -32,10 +32,6 @@ impl EntryId {
     pub const fn get(self) -> u32 {
         self.0
     }
-
-    pub(crate) const fn index(self) -> usize {
-        self.0 as usize
-    }
 }
 
 /// Where a row *sits* among its parent's children, in exactly one
@@ -162,9 +158,9 @@ pub struct CollectionSnapshot {
     /// Every entry that is in this snapshot; siblings adjacent, in order.
     order: Vec<EntryId>,
     root: ChildSpan,
-    /// By `EntryId`: where its children are in `order`.
+    /// By `EntryTable::index_of`: where its children are in `order`.
     children: Vec<ChildSpan>,
-    /// By `EntryId`: where it is in `order`, or `NOWHERE`.
+    /// By the same: where it is in `order`, or `NOWHERE`.
     places: Vec<u32>,
     /// Over `order`, each one longer than it: the sum of everything before.
     directories_before: Vec<u32>,
@@ -193,7 +189,7 @@ impl CollectionSnapshot {
         children: &ChildOrder,
     ) -> Self {
         let entries = table.entry_count() as usize;
-        let mut order = Vec::new();
+        let mut order = Vec::with_capacity(entries);
         let mut spans = vec![ChildSpan::default(); entries];
         let mut places = vec![NOWHERE; entries];
 
@@ -201,7 +197,9 @@ impl CollectionSnapshot {
             let start = order.len() as u32;
             for child in children.get(&parent).into_iter().flatten() {
                 debug_assert_eq!(table.parent(*child), parent, "{child:?} is listed under a parent that is not its own");
-                places[child.index()] = order.len() as u32;
+                if let Some(index) = table.index_of(*child) {
+                    places[index] = order.len() as u32;
+                }
                 order.push(*child);
             }
             ChildSpan { start, len: order.len() as u32 - start }
@@ -211,8 +209,8 @@ impl CollectionSnapshot {
         let mut next = 0;
         while next < order.len() {
             let entry = order[next];
-            if table.kind(entry) == EntryRowKind::Directory {
-                spans[entry.index()] = append_children_of(Some(entry), &mut order);
+            if let Some(index) = table.index_of(entry).filter(|_| table.can_contain(entry)) {
+                spans[index] = append_children_of(Some(entry), &mut order);
             }
             next += 1;
         }
@@ -277,20 +275,25 @@ impl CollectionSnapshot {
     /// Where an entry is: its parent, and its row there. `None`: the entry is
     /// not in this snapshot (filtered out, or removed).
     pub fn locate(&self, entry: EntryId) -> Option<(Option<EntryId>, SnapshotRow)> {
-        let place = self.places.get(entry.index()).copied().filter(|place| *place != NOWHERE)?;
+        let place = self.places.get(self.table.index_of(entry)?).copied().filter(|place| *place != NOWHERE)?;
         let parent = self.table.parent(entry);
         Some((parent, SnapshotRow::new(place - self.span(parent).start)))
     }
 
     /// Can it be opened up, or gone into? True for every folder, an empty one
-    /// too.
+    /// too; for none where the collection is declared `Flat`, whose rows are side
+    /// by side.
     pub fn is_expandable(&self, entry: EntryId) -> bool {
-        self.locate(entry).is_some() && self.table.kind(entry) == EntryRowKind::Directory
+        self.locate(entry).is_some() && self.table.can_contain(entry)
     }
 
     /// The value in one cell, for the platform to format. `Absent` also for a
-    /// column the collection does not declare.
+    /// column the collection does not declare, and for an entry of an earlier
+    /// listing of the same document.
     pub fn cell(&self, entry: EntryId, column: ColumnId) -> CellValue<'_> {
+        if self.table.index_of(entry).is_none() {
+            return CellValue::Absent;
+        }
         self.table.cell(entry, column)
     }
 
@@ -322,14 +325,29 @@ impl CollectionSnapshot {
         &self.table
     }
 
+    /// Every child of `parent`, in order. For workers: whoever walks it walks a
+    /// document.
+    pub(crate) fn children_of(&self, parent: Option<EntryId>) -> &[EntryId] {
+        let span = self.span(parent);
+        &self.order[span.start as usize..(span.start + span.len) as usize]
+    }
+
+    /// The bytes it occupies, as far as they grow with its entries and without its
+    /// table: for measuring (0003 Deferred 6).
+    pub(crate) fn heap_bytes(&self) -> usize {
+        fn of<T>(values: &Vec<T>) -> usize {
+            values.capacity() * size_of::<T>()
+        }
+        of(&self.order) + of(&self.children) + of(&self.places) + of(&self.directories_before) + of(&self.bytes_before)
+    }
+
     /// The children of every parent, as `build` takes them. O(n): workers only.
     pub(crate) fn child_order(&self) -> ChildOrder {
-        let children_in = |span: ChildSpan| self.order[span.start as usize..(span.start + span.len) as usize].to_vec();
-        let mut children = ChildOrder::from([(None, children_in(self.root))]);
+        let mut children = ChildOrder::from([(None, self.children_of(None).to_vec())]);
         for entry in &self.order {
-            let span = self.span(Some(*entry));
-            if span.len > 0 {
-                children.insert(Some(*entry), children_in(span));
+            let inside = self.children_of(Some(*entry));
+            if !inside.is_empty() {
+                children.insert(Some(*entry), inside.to_vec());
             }
         }
         children
@@ -338,7 +356,10 @@ impl CollectionSnapshot {
     fn span(&self, parent: Option<EntryId>) -> ChildSpan {
         match parent {
             None => self.root,
-            Some(parent) => self.children.get(parent.index()).copied().unwrap_or_default(),
+            Some(parent) => {
+                let index = self.table.index_of(parent);
+                index.and_then(|index| self.children.get(index)).copied().unwrap_or_default()
+            }
         }
     }
 }

@@ -6,6 +6,7 @@
 
 use diogenes_job_proto::{JobEnd, JobEvent, JobOutcome};
 
+use crate::collection::free_records;
 use crate::job::{JobCommand, JobControl, JobId, JobProgressSnapshot, JobState};
 use crate::{
     DerivationRequest, DocumentId, Effect, JobWork, JobWorkKind, RequestAttendance, StoreDiagnostic, StoreJobEnding, StoreJobState,
@@ -93,8 +94,11 @@ impl StoreState {
                 // Not looked into: moved on to a worker, whatever its size
                 // (0003 D3). For a document that has closed there is no one to
                 // want them.
-                let basis = record.lists.and_then(|document| self.listing_basis(document));
-                return Ok(basis.map(|basis| Effect::Derive(DerivationRequest::Ingest { basis, listing: job, batch })));
+                let Some(basis) = record.lists.and_then(|document| self.listing_basis(document)) else {
+                    free_records(batch);
+                    return Ok(None);
+                };
+                return Ok(Some(Effect::Derive(DerivationRequest::Ingest { basis, listing: job, batch })));
             }
             JobEvent::Diagnostic(diagnostic) => self.diagnostics.write(StoreDiagnostic::Job { job, diagnostic: Box::new(diagnostic) }),
             // Where a job runs is no view's business. When that is not where it

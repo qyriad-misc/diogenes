@@ -121,7 +121,7 @@ impl CellValue<'_> {
         }
     }
 
-    const fn is_absent(&self) -> bool {
+    pub(crate) const fn is_absent(&self) -> bool {
         matches!(self, Self::Absent | Self::Ratio { whole: 0, .. })
     }
 }

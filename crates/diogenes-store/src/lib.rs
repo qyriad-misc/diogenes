@@ -37,9 +37,10 @@
 //!
 //! The types are 0003's, 0011's, 0012's, 0013's and 0017's, as amended. The turn loop,
 //! opening and closing, actions and the questions they raise, operations requested
-//! by name, job state and controls, and declared questions work. The rest fails by name: a panic, an error or a
+//! by name, job state and controls, declared questions, and collections from a
+//! listing's records to a sorted snapshot work. The rest fails by name: a panic, an error or a
 //! `# Panics` section that says which roadmap package writes it (`docs/roadmap.md`:
-//! M1.G, M2.G, M3.A, M4.A, M6.C, M7.D).
+//! M2.G, M3.A, M4.A, M6.C, M7.D).
 //!
 //! **"No ruling fixes this shape"** in a doc comment marks a type that a ruling
 //! names without saying what is in it. It has the smallest shape its description
@@ -78,9 +79,10 @@ pub use application::{
     OperationOrigin, OperationOutcome, OperationRefusal, OperationRefusalReason, StoreApplication, StoreNotice, StoreUpdateScope, StoreView,
 };
 pub use collection::{
-    CellSpan, CollectionChange, CollectionSelection, CollectionSnapshot, CollectionTransition, ColumnSet, DerivationBasis, DerivationEpoch,
-    DerivationRequest, DerivedSnapshot, EntryId, EntryTable, FilterSpec, PrefixSearch, PrefixSearchUnavailable, RangeSummary, RowRanges,
-    SelectionEdit, SelectionRef, SelectionRevision, SelectionSummary, SnapshotGeneration, SnapshotRow, SortSpec, Splice, TextCollation,
+    ArchiveWallClock, CellSpan, CollectionChange, CollectionSelection, CollectionSnapshot, CollectionTransition, ColumnSet, DerivationBasis,
+    DerivationEpoch, DerivationRequest, DerivationWorkers, DerivedSnapshot, EntryArrangement, EntryFact, EntryId, EntryPresentation, EntryTable,
+    FilterSpec, PortableNaturalOrder, PrefixSearch, PrefixSearchUnavailable, RangeSummary, RowRanges, SelectionEdit, SelectionRef,
+    SelectionRevision, SelectionSummary, SnapshotGeneration, SnapshotRow, SortSpec, Splice, TextCollation, WallClockInUtc,
 };
 pub use diagnostic::{ApplicationMethod, ApplicationShare, StoreDiagnostic};
 pub use document::DocumentId;

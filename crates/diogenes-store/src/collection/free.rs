@@ -1,5 +1,7 @@
 //! Freeing document-sized values without the UI thread waiting for it.
 
+use diogenes_job_proto::JobEntryBatch;
+
 /// From this many entries on it is worth a thread. Freeing a million takes about
 /// 5 ms (release build, measured 2026-12-25), so this many take a tenth of
 /// `UPDATE_BUDGET`; starting a thread takes less.
@@ -19,3 +21,12 @@ pub(super) fn free_elsewhere<T: Send + 'static>(entries: usize, parts: T) {
         let _ = std::thread::Builder::new().name("diogenes-free".to_owned()).spawn(move || drop(parts));
     }
 }
+
+/// Drops a batch that nobody wants, on another thread if that takes longer than
+/// starting one. A record is several allocations and not a row of a column.
+pub(crate) fn free_records(batch: JobEntryBatch) {
+    free_elsewhere(batch.len().saturating_mul(COLUMN_ROWS_A_RECORD_IS_WORTH), batch);
+}
+
+/// By allocations: a record's path, its encoding's name, and what else it has.
+const COLUMN_ROWS_A_RECORD_IS_WORTH: usize = 10;
