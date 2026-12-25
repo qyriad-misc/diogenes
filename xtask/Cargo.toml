@@ -37,3 +37,15 @@ toml = { workspace = true }
 # the output with a version Cargo.lock pins, where rustfmt would be the host's.
 bindgen = { version = "0.72.1", default-features = false, features = ["runtime", "prettyplease"] }
 sha2 = "0.10.9"
+
+# For `plan`, which writes a plan as Rust source (0001 D3.3): `databake` makes
+# the expression, `syn` reads it back for `--explain`, `--report` and the outline,
+# and `prettyplease` formats it with a version Cargo.lock pins. `diogenes-plan`'s
+# `databake` feature is on here and in tests, and nowhere that ships.
+diogenes-plan = { workspace = true, features = ["databake"] }
+diogenes-ui-model = { workspace = true }
+databake = { workspace = true }
+prettyplease = { workspace = true }
+syn = { workspace = true, features = ["visit", "visit-mut"] }
+# With line numbers, for the source scan of `plan --check` (0001 D1.4).
+proc-macro2 = { version = "1.0.107", features = ["span-locations"] }

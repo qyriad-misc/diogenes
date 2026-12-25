@@ -78,7 +78,7 @@ enum XtaskCommand {
     Check(check::CheckArgs),
 
     /// Resolve the definition for all four platforms: write, check, explain or summarise the plans
-    Plan(UnwrittenCommandArgs),
+    Plan(plan::PlanArgs),
     /// Vendor or check the generated C++ units of the KDE binding
     KdeVendor(kde::vendor::KdeVendorArgs),
     /// Write or check the raw Rust declarations of the KDE binding
@@ -112,7 +112,7 @@ fn run(command: XtaskCommand) -> CommandResult {
         XtaskCommand::Layout(args) => layout::run(args),
         XtaskCommand::Check(args) => check::run(args),
 
-        XtaskCommand::Plan(typed) => plan::run(typed),
+        XtaskCommand::Plan(args) => plan::run(args),
         XtaskCommand::KdeVendor(args) => kde::vendor::run(args),
         XtaskCommand::KdeBindings(args) => kde::bindings::run(args),
         XtaskCommand::KdeCheck(args) => kde::check::run(args),
