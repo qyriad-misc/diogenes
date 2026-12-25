@@ -224,6 +224,8 @@ impl KdeSceneWindow {
         match (placeholder, self.collection()) {
             (Some(page), _) => self.pages.show_page(ui, page)?,
             (None, Some(collection)) => self.pages.show_page(ui, collection.view())?,
+            // An empty window beside one with a document: that nothing is open is said of the whole
+            // app and not of this window (0017 item 2). It keeps the page it has, which is true of it.
             (None, None) => {}
         }
         match &self.unreadable {

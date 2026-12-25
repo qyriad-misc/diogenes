@@ -161,7 +161,10 @@ impl GnomeSceneWindow {
         };
         let list = list.cloned();
         drop(collection);
-        if self.content.content() != content {
+        // An empty window beside one with a document has neither: that nothing is open is said of
+        // the whole app and not of this window (0017 item 2). It keeps the page it has, which is
+        // true of it, and does not go blank.
+        if content.is_some() && self.content.content() != content {
             self.content.set_content(content.as_ref());
             self.focus_content(content.as_ref(), list.as_ref());
         }
