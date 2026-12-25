@@ -584,3 +584,26 @@ identifiers so that work is not blocked.
   that type needs.
 - **C13.** 0012 ("For other areas", Motion 11) expects unconsumed `JobEvent`s to reach the
   app's handler. D4.6 is followed: they do not.
+
+### 2026-12-25: by 0013
+
+Appended after 0013 (the seam reconciliation) was decided. It settles every entry under
+"Provisional" above and Deferred 4; those are history.
+
+3. **D3, `OperationOrigin`** is `Invoked { action } | Requested { origin: RequestOrigin }`,
+   with `attendance()` and `prompt_route()`. Read `Invoked` for `Person` and `Requested` for
+   `Automation` throughout D3–D5 (0013 C9).
+4. **D5.4, the forced `Unattended`** applies when the scope's attendance is `Unattended`, in
+   `perform` and in notices; a `JobEnded` notice inherits it from the job (0013 C9.3).
+5. **D5, `open_document(location, origin: OperationOrigin, asked: Option<OpenDisposition>)`.
+   D3, `OpenResolution.document`** is an `OpenedDocument`: `NotOpen`, `AlreadyOpen` or
+   `Created` (0013 C10).
+6. **D3, `OperationCompletion`** is `Done | JobEnded(StoreJobEnding)` and lives in
+   `src/job_view.rs`. `StoreNotice::JobEnded` still hands the app a `&JobEnd` (0013 C11).
+7. **D5, `JobSummary`** is `StoreJobState`. **D5.4, `JobWork`** has the shape 0013 C12
+   gives; it states an `operation` and an `archive`.
+8. **D4.6** stands: the app is told of no `JobEvent` (0013 C13).
+9. **Deferred 4, who chooses the `OpenDisposition`:** `OpenDispositionPolicy`, in library
+   code, by 0013's table. `StoreState::with_open_disposition_policy` replaces it.
+10. **D8.4, "in `cargo test`"** is a plain `cargo test`: `archiver-core` becomes a default
+    member (0013, "Where the app's scale session runs").

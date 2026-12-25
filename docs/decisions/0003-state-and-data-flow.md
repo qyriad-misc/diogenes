@@ -736,3 +736,13 @@ an entry under "Provisional" above, that entry is history.
     "Consequences", 0003).
 23. **D2.1, what the store keeps per job** is `StoreJobState`, whose `ending` is a
     `StoreJobEnding`; both contain job-model, ui-model and store types only (0012 C8, E5).
+
+### 2026-12-25: by 0013
+
+Appended after 0013 (the seam reconciliation) was decided. Numbering continues.
+
+24. **D8.2, what a request completes with** is `OperationCompletion`, whose `JobEnded`
+    carries a `StoreJobEnding`, never a `JobEnd` (0013 C11).
+25. **D2.1, item 23.** `StoreJobEnding::Completed` counts the entries left out (0013 C11).
+26. **D2.5, item 20.** The session with `ArchiverApplication` runs in a plain `cargo test`.
+    A debug build that misses the budget is optimised, not excused (0013 Deferred 5).

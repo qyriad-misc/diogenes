@@ -704,3 +704,13 @@ an entry under "Provisional" above, that entry is history.
 14. **Job facilities.** `NSProgress.cancellationHandler` may run on any queue, so it uses
     `StoreInbox::request` with `Intent::JobControlRequested` and drops the `PendingOutcome`
     (0012 C8).
+
+### 2026-12-25: by 0013
+
+Appended after 0013 (the seam reconciliation) was decided. Numbering continues.
+
+15. **D1.3, "the store chooses the `OpenDisposition`".** By 0013's table: what the request
+    asked for; else `Browse` if it is already open; else, from a file manager, an adjustable
+    default that is `Browse`; else `Browse`. This replaces item 12's "not ruled".
+16. **D4 row 1.** `OpenPanel` is for AppKit's own panel. Our own open action reaches the
+    store as an invoked action (0013 C10.1).

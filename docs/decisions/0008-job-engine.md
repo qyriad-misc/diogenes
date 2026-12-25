@@ -751,3 +751,11 @@ an entry under "Provisional" above, that entry is history.
     the high 64 bits and a counter in the low; the store assigns it (0011 D1, D5).
 19. **Item 9, the worker's one feature** forwards to `diogenes-archive-candidates`
     (0012 C3).
+
+### 2026-12-25: by 0013
+
+Appended after 0013 (the seam reconciliation) was decided. Numbering continues.
+
+20. **§3, `JobCommitReport`** answers `entries_left_out() -> u64`: entries the job was asked
+    to handle and did not. An unattended `Skip` is thereby visible to the caller (0013 C11).
+    `JobEnd` and its parts derive `PartialEq` (0013 C11.4).

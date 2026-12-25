@@ -780,3 +780,13 @@ entry under "Provisional" there, that entry is history.
 6. **G6.** Whatever is ruled for the command line must let it state its `RequestOrigin` and
    must have a spelling that invokes an action; a bare path is `OpenRequested`
    (0012 "For other areas").
+
+### 2026-12-25: by 0013
+
+Appended after 0013 (the seam reconciliation) was decided. Numbering continues.
+
+7. **D4.6, `default-members`** also contains `archiver-core`, by name: it meets D4's "every
+   crate that needs no platform SDK", and 0011 D8.4's scale session must run in a plain
+   `cargo test`. `archiver-plans` stays out (0013, "Where the app's scale session runs").
+8. **D4.4.** The engine-layer edges `layout --check` permits include, for every such crate
+   and `diogenes-job`, the data crates it names (0013, "The engine's crate edges").

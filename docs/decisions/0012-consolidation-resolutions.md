@@ -614,3 +614,26 @@ no proto above the archive data).**
   that case in hand.
 - Motion 11 rules a store that is generic over the app's domain: C5's three edges, E5 and
   Deferred 1 should all be re-read against it.
+
+## Amendments
+
+### 2026-12-25: by 0013
+
+Appended after 0013 (the seam reconciliation) was decided. Nothing above this
+heading was changed.
+
+1. **"The crates", the edges.** `diogenes-archive-candidates` also depends on
+   `diogenes-archive-model`. The list is not complete: any engine-layer crate, and
+   `diogenes-job`, may depend on the data crates whose types it names (E1), in the data
+   crates' own order. E2 and E3 are unchanged (0013, "The engine's crate edges").
+2. **C7.4, the one function** takes an `OperationOrigin`, so the app passes on the origin it
+   was given (0013 C10). The policy it calls is ruled: 0013, "The `OpenDisposition` policy".
+3. **C7.3, the prompt route** is also inherited by a job started when an unattended job ends
+   (0013 C9.3).
+4. **C8, `StoreJobEnding::Completed`** is `Completed { entries_left_out: u64 }`, from
+   `JobCommitReport::entries_left_out()` (0013 C11). E5's file also declares
+   `OperationCompletion`.
+5. **C8, `StoreJobState.operation`** is stated by `JobWork.operation` and must be an `AsJob`
+   operation (0013 C12.3).
+6. **"For other areas", Motion 11: unconsumed `JobEvent` variants "are delivered" to the
+   app's handler.** They are not (0013 C13).

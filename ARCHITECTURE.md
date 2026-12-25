@@ -1,6 +1,6 @@
 # Architecture
 
-Read `VISION.md` first. This file maps what decisions 0001–0009, 0011 and 0012
+Read `VISION.md` first. This file maps what decisions 0001–0009 and 0011–0013
 in `docs/decisions/` decided, read together. It decides nothing. Statements cite
 their ruling as "(0003 D6.2)"; "(0001 A9)" is item 9 of that record's appended
 "Amendments". Where the rulings do not fit, or leave a hole, see
@@ -83,7 +83,7 @@ flowchart TD
     proto[diogenes-job-proto] --> jmodel & amodel
     archive[diogenes-archive] --> jmodel & amodel & proto
     backends["diogenes-backend-{id}"] --> archive
-    cands[diogenes-archive-candidates] --> archive & backends
+    cands[diogenes-archive-candidates] --> archive & backends & amodel
     jengine[diogenes-job-engine] --> archive & cands & proto & amodel & jmodel
     host[diogenes-job-host] --> proto & jmodel
     host -. "InProcessJobHost only" .-> jengine
@@ -121,7 +121,8 @@ flowchart TD
 Not drawn: the macOS and GNOME realisers' third-party bindings (`objc2`;
 `gtk4` and `libadwaita`, G1); the KDE backend's use of
 `diogenes-kde-qt6c-sys` with `core` only (0007 A2); the data crates
-`archiver-core` declares for the types it names (0012 E1). No ruling says who
+`archiver-core` declares for the types it names (0012 E1); the data-crate edges
+any engine crate may add for the same reason (0013). No ruling says who
 links `diogenes-automation-com`.
 
 ## Dependency rules, and what enforces them
@@ -244,7 +245,7 @@ toolkit (0009 D8).
 A script calling the same verb over D-Bus enters at step 5 as
 `Intent::OperationRequested` with `RequestOrigin::Automation` through
 `StoreInbox::request`. Nothing is gathered or confirmed (0002 D7.5), and the
-job is `JobPromptRoute::Unattended` because that origin is (0012 C7.3; see C9).
+job is `JobPromptRoute::Unattended` because that origin is (0012 C7.3; 0013 C9).
 
 ## The life of a definition change
 
@@ -294,7 +295,7 @@ fails on any other (0006 D6.1). Generated text artifacts are checked in under
 
 | Where | What | Source |
 |---|---|---|
-| Any host | `cargo test` over the default members: pure crates, engine, and the store's scripted 10⁶-entry scale session. `archiver-core` runs the same session with `ArchiverApplication` | 0009 D4.6; 0003 D2.5; 0011 D8.4 |
+| Any host | `cargo test` over the default members: pure crates, engine, and the store's scripted 10⁶-entry scale session. `archiver-core`, a default member by name, runs the same session with `ArchiverApplication` | 0009 D4.6; 0003 D2.5; 0011 D8.4; 0013 |
 | Any host | `cargo xtask check`: all four plans current and conformant; layout; build matrix; platform-source list; KDE vendor and binding checks | 0009 D8 |
 | Any host | The engine without a UI: `diogenes-job --spec-json … --events json-lines`; both hosts against the same transcripts; the per-backend fixture corpus | 0008 §1.3, §2; 0007 D8 |
 | Sandbox | GNOME and KDE: built in the Nix dev shell, staged, run under `tools/headless-run`: screenshot, AT-SPI dump, D-Bus dump. On KDE the gallery, and the exported action list compared with the plan | 0009 D1.4, D11.1; 0004 D7; `docs/research/linux-dev-environment.md` |
@@ -327,6 +328,8 @@ Terms the sections above already define are not repeated.
   `update` asks to be done elsewhere. All data (0003 D1, D3).
 - **Scope, notice.** How the app may cause things (`StoreUpdateScope`); what
   the library tells it after handling an input (`StoreNotice`) (0011 D3–D5).
+- **Disposition.** What "open this" means: show it, extract it, or ask
+  (`OpenDisposition`); chosen by `OpenDispositionPolicy` (0013).
 - **Origin, attendance.** Where a request from outside our windows' actions
   came from (`RequestOrigin`), and whether a person is there to be asked,
   which follows from the origin alone (0012 C7).
@@ -379,45 +382,20 @@ resolution this file carried before.
   `JobControlRequested` and carries a `JobControl`, which cannot spell an
   answer to a prompt.
 
+- **C9** (0013 C9). `OperationOrigin` is `Invoked { action }` or `Requested { origin }`.
+  As before, the prompt route is the origin's attendance. New: a job started when an
+  unattended job ends is unattended too.
+- **C10** (0013 C10). As before, `open_document` takes `asked`. New: it takes the
+  `OperationOrigin` the app was handed, untranslated, and says whether the document is new.
+- **C11** (0013 C11). As before, a remote caller gets a `StoreJobEnding`. New: `Completed`
+  counts the entries left out, so a script is told of skips.
+- **C12** (0013 C12). As before, one record, `StoreJobState`. New: `JobWork` has a shape,
+  and states its archive as well as its operation.
+- **C13** (0013 C13). As before: the app sees no `JobEvent`.
+
 ## Unresolved conflicts
 
-Nothing below is a ruling. 0011 and 0012 were judged separately on one day;
-C9–C13 are where they do not meet. The affected types are marked provisional
-in code.
-
-**C9. Who asked, on the way to `perform`.** 0011 D3–D5 give the app an
-`OperationOrigin` of `Person` or `Automation`, use `Automation` for every
-`OperationRequested`, and force `Unattended` on any job started under it. 0012
-C7.2–C7.4 make a file manager's `OperationRequested` attended, and need the
-app's arm to have "the origin it arrived with". *Provisional:*
-`OperationOrigin::Automation` becomes `Requested(RequestOrigin)`; its prompt
-route is the origin's attendance, and the forced `Unattended` applies only to
-unattended origins. *Why:* otherwise a person extracting from Explorer gets
-conflicts silently skipped, the case 0012 was decided on.
-
-**C10. What opening a document takes.** 0011 D5: `open_document(location,
-origin)`. 0012 C7.4: the one open-admitting function takes `(location, origin,
-asked: Option<OpenDisposition>)`. *Provisional:* 0012's parameters; Open from
-our own window passes `OpenPanel`. *Why:* a verb that names a disposition has
-no other way to say so.
-
-**C11. What a remote caller is told.** 0011 D3 returns
-`OperationCompletion::JobEnded(JobEnd)` to the caller, and automation
-endpoints live in realisers. 0012 E3–E5 keep proto types, `JobEnd` among them,
-from realisers. *Provisional:* it carries `StoreJobEnding`. *Why:* the type
-exists for this, and `JobEnd` names archive types.
-
-**C12. Two names for a job's state in the store.** 0011 D5's
-`StoreView::job` returns `JobSummary`, shape left to M0; 0012 C8 rules
-`StoreJobState`. It has an `operation`, which `JobWork` (0011 D5.4) does not
-state and a job started from a notice does not imply. *Provisional:* one type,
-`StoreJobState`; `JobWork` gains `operation`. *Why:* two records of one fact
-would have to be kept in step.
-
-**C13. Whether the app sees job events.** 0012 ("For other areas", Motion 11)
-delivers events the library does not consume to the app's handler; 0011 D4.6
-keeps all job events in the library. *Provisional:* 0011. *Why:* 0012 defers
-to it, and no event yet needs the app.
+No conflict between rulings is open. Nothing below is a ruling.
 
 Gaps, with the provisional choice:
 
@@ -474,9 +452,9 @@ The deferred items that most threaten the design, with what settles each.
     page (0002 Deferred 8), or for how a per-platform presentation choice
     such as hiding `__MACOSX/` (0007 D6) enters the store when a realiser may
     not decide it (0001 D4.4). Until ruled: English, no page, nothing hidden.
-11. **What "open this" should do.** The store chooses the `OpenDisposition`
-    (0006 D1.3) and no ruling says how; until one does, `Browse` for every
-    origin that did not ask for another (0011 Deferred 4).
+11. **What "open this" should do from a file manager.** Ruled: `Browse` unless the
+    request asked otherwise, with that one case adjustable (0013). Whether it is
+    the right default on macOS and GNOME is settled by using it there.
 12. **How a refused operation tells a person; whether an effect only one app
     means needs its own channel** (0011 Deferred 1, 3). Settled by the first
     operations that need them.
