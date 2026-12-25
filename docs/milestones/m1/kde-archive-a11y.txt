@@ -1,8 +1,8 @@
-# application "kwin" pid=14922 toolkit=Qt 6.11.3
+# application "kwin" pid=7050 toolkit=Qt 6.11.3
 application "kwin" desc='/nix/store/27nbq031dvl4qwvkfapj80586kq0q9sq-kwin-6.6.6/bin/.kwin_wayland-wrapped' {Application}
 
-# application "diogenes" pid=14975 toolkit=Qt 6.12.1
-application "diogenes" desc='/tmp/claude-0/s/696068242576/scratchpad/kde-realiser/target-nix/debug/archiver-kde' {Application}
+# application "diogenes" pid=7100 toolkit=Qt 6.12.1
+application "diogenes" desc='/tmp/claude-0/s/696068242576/scratchpad/kde-review/repo/target/stage/kde-nix-x86_64/bin/diogenes' {Application}
   frame "plain.zip — Diogenes" [active] @0,0 846x558
     filler @0,46 846x512
       panel "Note" [not-showing] @0,0 0x0
@@ -24,13 +24,13 @@ application "diogenes" desc='/tmp/claude-0/s/696068242576/scratchpad/kde-realise
           table column header "Modified" @696,46 150x30
           table cell "deflated.txt" [focused,focusable,selectable] (Toggle) {TableCell} @0,76 596x26
           table cell "9 B" [focusable,selectable] (Toggle) {TableCell} @596,76 100x26
-          table cell "25 12 2026 12:34" [focusable,selectable] (Toggle) {TableCell} @696,76 150x26
+          table cell "12/25/26 12:34 PM" [focusable,selectable] (Toggle) {TableCell} @696,76 150x26
           table cell "folder" [focusable,selectable] (Toggle) {TableCell} @0,102 596x26
           table cell [focusable,selectable] (Toggle) {TableCell} @596,102 100x26
-          table cell "25 12 2026 12:34" [focusable,selectable] (Toggle) {TableCell} @696,102 150x26
+          table cell "12/25/26 12:34 PM" [focusable,selectable] (Toggle) {TableCell} @696,102 150x26
           table cell "folder/stored.txt" [focusable,selectable] (Toggle) {TableCell} @0,128 596x26
           table cell "7 B" [focusable,selectable] (Toggle) {TableCell} @596,128 100x26
-          table cell "25 12 2026 12:34" [focusable,selectable] (Toggle) {TableCell} @696,128 150x26
+          table cell "12/25/26 12:34 PM" [focusable,selectable] (Toggle) {TableCell} @696,128 150x26
     menu bar [not-showing] @0,0 0x0
       menu item "File" [not-showing] (Show Menu) @0,0 41x30
         popup menu [not-showing] @0,0 0x0

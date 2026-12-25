@@ -68,6 +68,10 @@ For whoever changes the plan types:
 - a standard action of KDE's with other words, icon or key than KDE's (`KdeActionMaker`):
   Ark's "Remove from Archive", Dolphin's "Close Tab";
 - a list of recent documents on a first page;
+- how a value of each type is written (a date, a ratio, a flag) and which picture a link has: all
+  in the realisers' code (*found by the review of the KDE window*, as the two below);
+- what a program answers to `--help` and `--version` (KDE; Ark and Dolphin answer both);
+- what the user is told when an item is opened that cannot be;
 - GNOME's secondary menu;
 - which entry of a file dialog's list of types is selected at first (Windows wants "All
   files" first and the archives selected).

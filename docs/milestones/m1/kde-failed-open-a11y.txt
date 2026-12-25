@@ -1,16 +1,18 @@
-# application "kwin" pid=28071 toolkit=Qt 6.11.3
+# application "kwin" pid=7851 toolkit=Qt 6.11.3
 application "kwin" desc='/nix/store/27nbq031dvl4qwvkfapj80586kq0q9sq-kwin-6.6.6/bin/.kwin_wayland-wrapped' {Application}
 
-# application "diogenes" pid=28181 toolkit=Qt 6.12.1
-application "diogenes" desc='/tmp/claude-0/s/696068242576/scratchpad/kde-realiser/target-nix/debug/archiver-kde' {Application}
+# application "diogenes" pid=7908 toolkit=Qt 6.12.1
+application "diogenes" desc='/tmp/claude-0/s/696068242576/scratchpad/kde-review/repo/target/stage/kde-nix-x86_64/bin/diogenes' {Application}
   frame "not-a-zip.zip — Diogenes" [active] @0,0 846x558
     filler @0,46 846x512
-      panel "Error" @0,46 846x58
+      panel "Error" @0,46 846x108
         label [not-showing] @0,0 0x0
-        label "This does not look like an archive: nothing here recognises it. rust-zip: says it is not a format it reads.
-Check that it is the file you meant. If it was downloaded or copied, get it again." [focusable] (Set Focus) @11,57 824x36
+        label "Could not open archive
+This does not look like an archive: nothing here recognises it. rust-zip: says it is not a format it reads.
+Check that it is the file you meant. If it was downloaded or copied, get it again." [focusable] (Set Focus) @13,53 826x54
         button "Close" desc='Close message' [focusable,not-showing] (Press,Set Focus) @0,0 0x0
-      layered pane @0,104 846x454
+        button "Open" desc='Open an existing document' [focusable] (Press,Set Focus) @763,113 76x34
+      layered pane @0,154 846x404
         filler [not-showing] @0,0 0x0
           image [not-showing] @0,0 0x0
           filler [not-showing] @0,0 0x0
@@ -19,10 +21,10 @@ Check that it is the file you meant. If it was downloaded or copied, get it agai
             label [focusable,not-showing] (Set Focus) @0,0 0x0
           label "Open an archive to see what is in it." [not-showing] @0,0 0x0
           button "Open" desc='Open an existing document' [focusable,not-showing] (Press,Set Focus) @0,0 0x0
-        tree [focused,focusable,manages-descendants] (Set Focus) {Selection,Table} @0,104 846x454
-          table column header "Name" @0,104 596x30
-          table column header "Size" @596,104 100x30
-          table column header "Modified" @696,104 150x30
+        tree [focused,focusable,manages-descendants] (Set Focus) {Selection,Table} @0,154 846x404
+          table column header "Name" @0,154 596x30
+          table column header "Size" @596,154 100x30
+          table column header "Modified" @696,154 150x30
     menu bar [not-showing] @0,0 0x0
       menu item "File" [not-showing] (Show Menu) @0,0 41x30
         popup menu [not-showing] @0,0 0x0

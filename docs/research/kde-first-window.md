@@ -111,3 +111,114 @@ a file that is open, brings its window forward; with nothing, opens nothing.
 a header and Ctrl+M are known from the signals they send; editing a shortcut or a toolbar and
 finding it again; two monitors, scaling, a right-to-left language; the end of a session; a screen
 reader; a remote file; an archive that fails half way, which would show the warning.
+
+## Review, 2026-12-25
+
+By someone else than the author above, whose text is left as it was. Same versions. "Read" is of the
+tags v6.33.0 (Frameworks), v26.12.0 (Ark, Dolphin) and v6.12.1 (Qt).
+
+![Ark 26.12.0 with the same archive, in the same session](../milestones/m1/ark-same-archive.png)
+
+### What looked odd, and why
+
+- **"25 12 2026 12:34" is Qt's date for the locale "C"**, `dd MM yyyy` (read: `qlocale_data_p.h`), and
+  the session ran in `C.UTF-8`. The column asks for `QLocale().toString(time, ShortFormat)`: what
+  Ark does (`archivemodel.cpp` 110) and what Dolphin does unless it is set to relative dates
+  (`kfileitemlistwidget.cpp` 55–62). Run: "12/25/26 12:34 PM" in en_US, "25/12/2026 12:34" in en_GB,
+  "25.12.26 12:34" in de_DE. The app was right, and `tools/headless-run` gives KDE en_US now.
+- **Sizes** are `KFormat::formatByteSize`, which is Dolphin's own call and all of Ark's `KIO::convertSize`; it
+  reads the user's units from `kdeglobals` (seen: it looks for the file at each call).
+- **The bus name** is `me.qyriad.Diogenes` now. `KDBusService::generateServiceName` is the reversed
+  `organizationDomain` and `applicationName`, which `KAboutData::setApplicationData` sets to the
+  component; no setter. `org.kde.ark` and `org.kde.dolphin` agree only because KDE writes all of it in
+  lower case. The toolkit lends the application the id's last label while the service is made. Bus name,
+  the staged icon and the desktop file name asked for agree; the settings file and the `.rc` stay
+  `diogenes`. **Left for M4.H:** `me.qyriad.Diogenes.desktop` with `Icon=me.qyriad.Diogenes` and
+  `DBusActivatable=true`, and `me.qyriad.Diogenes.service` with that `Name=`.
+- **The icon** needed `setWindowIcon(QIcon::fromTheme(id, …))`, as in Ark's and Dolphin's `main`. It is in
+  About and in the title bar, without a desktop file: Qt sends it by `xdg-toplevel-icon`. Its edge has
+  wrong colours there on a light title bar. Qt draws it into an `ARGB32` buffer (read:
+  `qwaylandxdgtopleveliconv1.cpp` 35), and Wayland's format of that name is premultiplied. It would be
+  so for any app with a soft edge; not ours, and not reported to Qt yet.
+- **"Open…" is not in the command bar of any app that uses KDE's standard Open.** It is a
+  `KToolBarPopupAction`, which `actionCollectionToActionGroup` takes for a menu: it lists what is in it,
+  the recent files, and never the action (read: `kxmlguiwindow.cpp` 62–104, `kopenaction.cpp`). With
+  recent files those will be there, and "Open…" still not. This corrects what is said above. Dolphin
+  has no Open and so nothing to lose.
+- **The hamburger menu leaves out what is on the toolbar by design**: "Actions which are already visible on
+  QToolBars, etc. will not show up in the hamburgerMenu" (`khamburgermenu.h`).
+
+### Memory
+
+Two ways for safe code to have Qt use what was deleted, and one to send it round in a circle. All
+three are refused or impossible now, and are hazards in `tests/hazards_of_safe_code.rs`.
+
+1. `KdeApplication::run` called in a callback. What the callback had dropped was deleted by the loop that
+   it began, with Qt still at work on it (valgrind: invalid read of 8 in
+   `QWidgetPrivate::updateWidgetTransform`, freed by the inner loop).
+2. The same before `run`, by an action that opens a dialog with a loop of its own (Configure Keyboard
+   Shortcuts).
+3. A widget put into a column or a stack that is inside it.
+
+**Run without a finding, AddressSanitizer** (the C++ units, the supplement, the allocator; not Qt) **and
+valgrind 3.22**: the app opened on hostile names, rows selected, a file that is no archive and a relative
+path from second starts, a start with nothing, the archive that failed opened again, the menu bar
+shown and hidden, the hamburger menu, the file dialog, both Configure dialogs, About, the command bar, a
+window closed, `Open` over D-Bus with a URL that is no file's, and Quit with a dialog open. Under
+AddressSanitizer also the hazards, both crates' tests, and six windows of 9,000 rows sorted, spliced,
+selected and closed. In some runs valgrind reports a read of 16 bytes in `aeshash128`: that is how Qt's
+hash reads to the end of a string.
+
+**No callback was found that can panic on what an archive, a file name or a D-Bus client says.** Looked at one
+by one: the conversions that `expect` are of ids that this program made.
+
+**The crash on quitting could not be brought back.** With `delete_what_waits` taken out, 36 quits during a fade
+ended with 0, and valgrind saw nothing. The remedy is right all the same: it is what `exec` does as it
+ends (`sendPostedEvents(nullptr, DeferredDelete)`), done again for what the first round leaves,
+and it runs before any static destructor. It orders the teardown and hides nothing. That this
+was the whole cause rests on its author's stack.
+
+**KDE's shortcut editor does not survive its window.** If the window is deleted while the dialog is open, the
+dialog reads actions that are gone (valgrind: `QAction::icon` from `KShortcutsEditorItem::data`). The
+dialog is modal, so a person cannot do it; a D-Bus client that closes the window can, in every KDE app
+with that dialog. Seen in a test of the toolkit; Quit with the dialog open was clean in the app.
+
+### What the realiser decides by itself
+
+No text, shortcut, order or role is decided there. What is, and what it wants:
+
+| In the code | Verdict |
+|---|---|
+| How a date, a size, a ratio and a flag are written; which emblem a link has | **a missing noun**: Ark's way, chosen in `collection/cells.rs`. No rule can be asked about it or altered |
+| `--help` and `--version` are reported as unknown, and a window opens | **a missing noun**: Ark and Dolphin answer both (`QCommandLineParser`, `KAboutData::setupCommandLine`) |
+| Opening a file that cannot be opened does nothing | **a missing noun**: a plan cannot say what the user is told |
+| The empty window takes the first document | known, and referred to litigation (0020) |
+| 128 pixels for the picture; all widths fixed once one is dragged; "All files" in the dialog; which widget has the focus | said in the documentation of the plan's nodes |
+| A start with nothing raises the front window; the mark of the first start in `diogenesrc` | mechanics |
+
+### Hostile names, looked at
+
+![name-hazards.zip](../milestones/m1/kde-hostile-names.png)
+
+`line⏎break`, `nul�hidden.exe`, `right-to-left-�txt.exe` with a program's icon, `flag-lies-�ber.txt` for a byte that
+is not UTF-8: what the GNOME window shows, by the same `legible_text`. Two files called `café`
+and two called `thing` are two rows each. The entry without a name is an icon and an empty row
+(0020 Deferred), and a space at the end of a name cannot be seen. All 34 archives open and quit with 0;
+12 say "Could not open archive" and why.
+
+### The five things most wrong beside Ark and Dolphin
+
+1. **Paths instead of folders.** "folder/stored.txt" is a row beside "folder"; Ark shows a tree with folders
+   first. *Not built yet* (M5); that folders come first is the user's to ask for (0019 D12).
+2. **It can do nothing with what it lists.** Ark's toolbar has Extract, Add Files, Find, Preview and Remove; ours has
+   "Open" and a line with nothing after it. *Not built yet* (M2, M3).
+3. **Double-click and right-click are dead.** Neither says why, and Dolphin answers both everywhere. *Not
+   built yet*, and *a missing plan noun* for the first.
+4. **Two commands called "Open"**: one in File, one always grey in Edit, and both side by side in Configure
+   Toolbars and the shortcut editor, where only the icon tells them apart. *A missing rule*; the
+   wording is 9 in `vocabulary-findings-m1.md`.
+5. **No recent files**, in File > Open Recent, behind the toolbar's Open or on the first page, which is mostly that
+   in Ark. *A missing rule* (listed there already).
+
+After them: the first page has the picture of a package and not the app's own; "License: Custom"; F1 finds
+no handbook.

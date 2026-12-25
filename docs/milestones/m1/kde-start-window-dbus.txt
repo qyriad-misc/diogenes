@@ -1,4 +1,4 @@
-me.qyriad.diogenes  [connection :1.19, pid 5285, archiver-kde]
+me.qyriad.Diogenes  [connection :1.16, pid 8318, diogenes]
   /MainApplication
     interface org.qtproject.Qt.QApplication
       method   setStyleSheet(s) -> ()
@@ -323,7 +323,7 @@ me.qyriad.diogenes  [connection :1.19, pid 5285, archiver-kde]
       property visible: b (readwrite)
       property iconVisibleInMenu: b (readwrite)
       property shortcutVisibleInContextMenu: b (readwrite)
-  /me/qyriad/diogenes
+  /me/qyriad/Diogenes
     interface org.freedesktop.Application
       method   Activate(a{sv}) -> ()
       method   Open(asa{sv}) -> ()
