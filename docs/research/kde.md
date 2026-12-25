@@ -1233,3 +1233,59 @@ dbus-run-session --config-file=<dbus>/share/dbus-1/session.conf -- bash script.s
 7. **Registry metadata.** `curl https://crates.io/api/v1/crates/<name>` for
    every crate version and date quoted; `https://invent.kde.org/api/v4/…` for
    project and issue metadata; `kwin_wayland --help`.
+
+## Instances, windows and what Quit ends: is there a KDE guideline?
+
+As of 2026-12-25. Asked by the owner after decision 0021 ruled that Quit on KDE
+ends every window.
+
+**There is no current guideline.** [high] The KDE HIG pages read (home,
+`kde_app_design`, `simple_by_default`, `powerful_when_needed`, `layout_and_nav`,
+`displaying_content`; not read: `getting_input`, `status_changes`,
+`text_and_labels`, icons, accessibility) say nothing about one instance or
+several, a second window, or what Quit ends as against Close. The nearest
+sentences: "Don't put standard app and window management actions like "Quit"
+and "Minimize" in a hamburger menu" (<https://develop.kde.org/hig/layout_and_nav/>);
+"Don't keep running in the background as a System Tray icon when closed"
+(<https://develop.kde.org/hig/simple_by_default/>); mutable tabs are "used for
+documents or editable views", and "tab views scale poorly beyond 4 or 5 tabs"
+(<https://develop.kde.org/hig/displaying_content/>).
+
+**The one KDE text that defines the terms is an archived proposal** and it
+declines the question. The Visual Design Group's NWI page (last edited
+2020-07-02, under "Archive";
+<https://community.kde.org/KDE_Visual_Design_Group/Archive/NWI>) defines an
+application instance as a window: "For this page, an instance is **not** the
+same as a process", and "application instances need not belong to the same
+process". Its shortcut table gives Ctrl+Q as "quit current application
+instance", and it says outright that it "does not address the question whether
+"quit application" should exit only the active window".
+
+**What the applications and the framework do instead** [high unless marked]:
+
+- `KDBusService`'s default is `Multiple`: each launch is a process of its own
+  unless the application asks for `Unique`
+  (<https://lxr.kde.org/source/frameworks/kdbusaddons/src/kdbusservice.h>, read
+  through a search engine's copy; the page itself returned nothing when fetched).
+- Dolphin: "Keep a single Dolphin window, opening new folders in tabs" is off
+  by default, and "If not enabled, the new folders will be opened in new
+  instances of Dolphin"
+  (<https://docs.kde.org/trunk_kf6/en/dolphin/dolphin/configuring-dolphin.html>).
+- Ark is one process for each window (above, "Single-instance"). Okular keeps
+  several windows in one process and its Quit still closes one; Dolphin's Quit
+  closes one; Gwenview's closes all (decision 0021, "What was checked").
+- Plasma's task manager offers to start another instance of an application
+  unless its desktop file says it has a single main window
+  (`SingleMainWindow`, formerly `X-GNOME-SingleWindow`;
+  <https://gitlab.freedesktop.org/xdg/xdg-specs/-/merge_requests/53>,
+  <https://bugs.kde.org/show_bug.cgi?id=429428>). [medium: from the bug and the
+  merge request, not from reading libtaskmanager]
+
+So on KDE "a window is an instance to its user, whatever the processes are" is
+a convention of the file and document applications and not a rule anyone wrote
+down. For comparison, GNOME did write its answer down: Ctrl+W "Closes the
+current tab or window", Ctrl+Q "Closes the app, including all its windows"
+(<https://developer.gnome.org/hig/reference/keyboard.html>).
+
+To falsify: find a HIG page, or a KDE policy on community.kde.org newer than
+2020, that says what Quit ends.
