@@ -384,3 +384,33 @@ fn a_names_hazards_are_found_whatever_separates_it() {
         assert_eq!(entry_path_hazards(name), *expected, "{name:?}");
     }
 }
+
+/// Said on every platform, since a listing does not know where its entries will go
+/// (0016 item 7). And what is *not* said: a name that Windows reserves or cannot
+/// write is not one that leads out. It is changed when it is written, by
+/// `destination_name` under Windows' rules, which reports each change (0007 D6).
+#[test]
+fn what_windows_makes_of_a_name_is_flagged_if_it_leads_elsewhere() {
+    use EntryPathHazard::*;
+    let table: &[(&str, &[EntryPathHazard])] = &[
+        ("C:x", &[DriveLetter]),
+        ("c:/x", &[DriveLetter]),
+        ("C:\\..\\x", &[ParentRef, Backslash, DriveLetter]),
+        ("a/..\\..\\x", &[ParentRef, Backslash]),
+        ("\\\\server\\share\\x", &[Absolute, Backslash, EmptyComponent]),
+        ("\\\\?\\C:\\x", &[Absolute, Backslash, EmptyComponent]),
+        ("\\\\.\\COM1", &[Absolute, Backslash, EmptyComponent]),
+        ("folder\\", &[Backslash]),
+        ("é:x", &[]),
+        ("CON", &[]),
+        ("nul.txt", &[]),
+        ("COM¹", &[]),
+        ("file.txt:stream", &[]),
+        ("trailing-dot.", &[]),
+        ("trailing-space ", &[]),
+        ("what?*<>|\"", &[]),
+    ];
+    for (name, expected) in table {
+        assert_eq!(entry_path_hazards(name), *expected, "{name:?}");
+    }
+}

@@ -3,7 +3,7 @@
 
 use diogenes_archive_model::{
     ArchiveReported, EntryCompanionRole, EntryNameDeclaration, EntryNameDecoding, EntryNameDecodingBasis as Basis, EntryNameEncoding,
-    EntryNameEncodingGuess, EntryNameUnits, EntryPath, EntryStoredName, classify_entry_companion, decode_entry_name,
+    EntryNameEncodingGuess, EntryNameUnits, EntryPath, EntryStoredName, classify_entry_companion, decode_entry_name, stored_name_hash,
 };
 
 fn encoding(name: &str) -> EntryNameEncoding {
@@ -83,7 +83,9 @@ fn a_name_is_not_tidied() {
     assert_eq!(name.as_bytes(), awkward);
 }
 
-/// Both ends of each row of the table, against Unicode's CP437.TXT.
+/// Both ends of each row of the table, against Unicode's CP437.TXT; and all of it
+/// by the hash of what Python's `cp437` codec makes of the 256 bytes, so that two
+/// characters that changed places inside a row are noticed.
 #[test]
 fn cp437_is_the_whole_table() {
     let all: Vec<u8> = (0..=255).collect();
@@ -94,6 +96,7 @@ fn cp437_is_the_whole_table() {
 
     let ends: String = (0x80..=0xff).step_by(0x10).flat_map(|row: usize| [characters[row], characters[row + 15]]).collect();
     assert_eq!(ends, "ÇÅÉƒá»░┐└╧╨▀α∩≡\u{a0}");
+    assert_eq!(stored_name_hash(EntryNameUnits::Bytes(name.as_bytes())), 0xfe87_7e1b_a92b_88fb);
     assert!(!decoding.lossy);
 }
 
