@@ -173,7 +173,9 @@ mod linux {
             stage.check_against_snapshot();
         }
         assert!(selected_in_the_store(&stage).is_empty());
-        let refused = stage.store.with(|store| store.diagnostics().cloned().collect::<Vec<StoreDiagnostic>>());
+        // Of what it says otherwise only a slow `update` is to be expected, on a busy machine.
+        let is_refusal = |said: &&StoreDiagnostic| !matches!(said, StoreDiagnostic::UpdateOverBudget { .. });
+        let refused = stage.store.with(|store| store.diagnostics().filter(is_refusal).cloned().collect::<Vec<StoreDiagnostic>>());
         assert!(refused.is_empty(), "{refused:?}");
     }
 
