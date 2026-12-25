@@ -4,7 +4,7 @@
 use std::num::NonZeroU64;
 
 use diogenes_archive::{ArchiveError, ArchiveSourceReader};
-use diogenes_archive_model::ArchiveFeature;
+use diogenes_archive_model::{ArchiveFeature, EntryOwnHeaderDisagreement};
 
 use crate::end::ZipDirectoryPlace;
 use crate::entry::ZipUnicodeField;
@@ -22,8 +22,14 @@ const DIRECTORY_SIGNATURE: &[u8] = b"PK\x05\x05";
 const DIRECTORY_SIGNATURE_FIXED_LEN: usize = 6;
 
 pub(crate) const FLAG_ENCRYPTED: u16 = 1 << 0;
+/// The sizes and the checksum come after the data (4.4.4, bit 3).
+const FLAG_DATA_DESCRIPTOR: u16 = 1 << 3;
 pub(crate) const FLAG_STRONG_ENCRYPTION: u16 = 1 << 6;
 pub(crate) const FLAG_UTF8: u16 = 1 << 11;
+
+/// The method that says "see the 0x9901 field" (WinZip's AES specification:
+/// <https://www.winzip.com/en/support/aes-encryption/>).
+pub(crate) const METHOD_AES: u16 = 99;
 
 /// Extra fields whose contents are read, by their ids (4.5.2, and Info-ZIP's
 /// `proginfo/extrafld.txt` for those of others).
@@ -197,12 +203,22 @@ impl<'a> ZipExtraFields<'a> {
     }
 }
 
+/// The method an entry's data is compressed with, by number: for one of WinZip's
+/// AES, the one inside.
+pub(crate) fn method_number(method: u16, extra: ZipExtraFields<'_>) -> u16 {
+    match extra.get(extra_id::WINZIP_AES) {
+        Some(aes) if method == METHOD_AES && aes.len() >= 7 => u16_at(aes, 5),
+        _ => method,
+    }
+}
+
 /// What an entry's own header adds to its record in the directory.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct ZipLocalHeader {
     pub(crate) data_offset: NonZeroU64,
-    /// Whoever goes by this header reads the name that the directory gives.
-    pub(crate) names_agree: bool,
+    /// Where whoever goes by this header reads something else than the directory
+    /// says (0024 item 2).
+    pub(crate) disagrees: EntryOwnHeaderDisagreement,
     /// It has times or owners that the directory lacks. They are not reported,
     /// and must not be said not to be there (0007 D6).
     pub(crate) says_more: bool,
@@ -223,7 +239,8 @@ pub(crate) fn read_local_header(
     if !fixed.starts_with(LOCAL_SIGNATURE) {
         return Ok(None);
     }
-    let flags = u16_at(fixed, 6);
+    let (flags, method, crc32) = (u16_at(fixed, 6), u16_at(fixed, 8), u32_at(fixed, 14));
+    let (mut packed_size, mut size) = (u64::from(u32_at(fixed, 18)), u64::from(u32_at(fixed, 22)));
     let name_len = usize::from(u16_at(fixed, 26));
     let len = LOCAL_FIXED_LEN + name_len + usize::from(u16_at(fixed, 28));
 
@@ -240,6 +257,29 @@ pub(crate) fn read_local_header(
     let same_field = extra.unicode_path(name).is_none_or(|text| {
         record.name == text.as_bytes() || record.extra.unicode_path(record.name).as_deref() == Some(&*text)
     });
+
+    // As in the directory: those that did not fit, in this order (4.5.3). One that
+    // is missing leaves a number that is no entry's, and that is what is compared.
+    if let Some(mut wide) = extra.get(extra_id::ZIP64) {
+        for field in [&mut size, &mut packed_size] {
+            if *field == u64::from(u32::MAX)
+                && let Some(value) = split::<8>(&mut wide)
+            {
+                *field = u64::from_le_bytes(value);
+            }
+        }
+    }
+    // Written before the data was, a zero is no statement about it. A number that is
+    // there all the same is one.
+    let differs = |here: u64, there: u64| here != there && !(here == 0 && flags & FLAG_DATA_DESCRIPTOR != 0);
+    let disagrees = EntryOwnHeaderDisagreement {
+        name: name != record.name || !same_encoding || !same_field,
+        size: differs(size, record.size) || differs(packed_size, record.packed_size),
+        // WinZip's AES has the one that is used inside in a field.
+        method: method != record.method || method_number(method, extra) != method_number(record.method, record.extra),
+        checksum: differs(crc32.into(), record.crc32.into()),
+    };
+
     let says_more = [extra_id::NTFS, extra_id::EXTENDED_TIMESTAMP, extra_id::UNIX_1, extra_id::UNIX_2, extra_id::UNIX_3]
         .into_iter()
         .any(|id| {
@@ -253,7 +293,7 @@ pub(crate) fn read_local_header(
         });
     Ok(Some(ZipLocalHeader {
         data_offset: NonZeroU64::new(at + len as u64).expect("a header is before it"),
-        names_agree: name == record.name && same_encoding && same_field,
+        disagrees,
         says_more,
     }))
 }

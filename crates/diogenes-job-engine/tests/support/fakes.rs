@@ -10,7 +10,7 @@ use diogenes_archive::{
     BackendAttemptError, JobStageContext,
 };
 use diogenes_archive_model::{
-    ArchiveListingSeal, ArchiveOpenOptions, ArchiveSessionFacts, BackendId, BackendPresence, BackendRefusal, BackendSelfTestReport, EntryRecord,
+    ArchiveDispute, ArchiveListingSeal, ArchiveOpenOptions, ArchiveSessionFacts, BackendId, BackendPresence, BackendRefusal, BackendSelfTestReport, EntryRecord,
 };
 use diogenes_job_model::{JobSyscall, JobSyscallSite};
 
@@ -40,6 +40,8 @@ pub enum Misbehaviour {
     SealsSomethingElse,
     /// Half way in, the disk fails.
     MeetsAnIoError,
+    /// Not a fault, but it ends a chain as those do (0024).
+    FindsADispute(ArchiveDispute),
     /// In `open`, inside a marked system call on the archive.
     IsStuck(Gate),
     /// In `open`, a second of short waits, each inside a marked system call.
@@ -78,6 +80,7 @@ impl ArchiveBackend for MisbehavingBackend {
             Misbehaviour::PanicsWhenLookedFor => unreachable!("`presence` came first"),
             Misbehaviour::PanicsInOpen => panic!("index out of bounds: the len is 3 but the index is 7"),
             Misbehaviour::MeetsAnIoError => return Err(BackendAttemptError::Io { site, error: "Input/output error (os error 5)".to_owned() }),
+            Misbehaviour::FindsADispute(dispute) => return Err(BackendAttemptError::Disputed(Box::new(dispute.clone()))),
             Misbehaviour::IsStuck(gate) => {
                 let _inside = cx.entering(site);
                 gate.pass();

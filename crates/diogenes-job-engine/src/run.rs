@@ -62,8 +62,8 @@ pub fn run_job(spec: JobSpec, link: &mut dyn JobLink) -> JobOutcome {
 ///
 /// What a candidate returns from `open` is believed (0016 item 1). `Refused` is
 /// recorded and the next is tried. `Cancelled` ends the job as cancelled, `Io` as
-/// `JobError::Io`, and `PasswordRequired` as `JobError::PasswordRequired` for no
-/// entry in particular.
+/// `JobError::Io`, `PasswordRequired` as `JobError::PasswordRequired` for no
+/// entry in particular, and `Disputed` as `JobError::ArchiveDisputed` (0024).
 ///
 /// Only `List` jobs are done yet. The other kinds that name an archive fail
 /// without touching it, and the failure says which roadmap package does them.

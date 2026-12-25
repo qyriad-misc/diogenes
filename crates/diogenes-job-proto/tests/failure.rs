@@ -7,8 +7,11 @@ mod samples;
 
 use std::time::Duration;
 
-use diogenes_archive_model::{ArchiveDelegateId, ArchiveEncryptionScheme, ArchiveFeature, ArchiveVerb, BackendRefusal, EntryCompressionMethod};
-use diogenes_job_model::{JobFailure, JobId, JobItemLabel, JobStartError, JobSyscall, JobSyscallSite, JobWireOsString, JobWirePath};
+use diogenes_archive_model::{
+    ArchiveDelegateId, ArchiveDispute, ArchiveEncryptionScheme, ArchiveFeature, ArchiveReading, ArchiveReadingChoice, ArchiveVerb, BackendRefusal,
+    EntryCompressionMethod, JobArchiveCentralDirectory,
+};
+use diogenes_job_model::{JobFailure, JobFailureWayPast, JobId, JobItemLabel, JobStartError, JobSyscall, JobSyscallSite, JobWireOsString, JobWirePath};
 use diogenes_job_proto::{JobCommitReport, JobEnd, JobError, JobKillReason, JobOutcome, JobStagingDebt, JobWorkerExit};
 
 fn path(name: &str) -> JobWirePath {
@@ -207,6 +210,36 @@ fn when_nothing_opens_it_the_advice_fits_the_refusals() {
     // It opened, and is of a kind that can.
     let cannot_change_it = refused(vec![not_offered(ArchiveVerb::Rewrite)]);
     assert!(!cannot_change_it.what.contains("this kind of archive"), "{cannot_change_it:?}");
+}
+
+/// 0024 item 3, to the letter.
+#[test]
+fn a_disputed_archive_can_be_opened_anyway_if_there_is_something_to_open() {
+    let disputed = |entries: &[u64]| {
+        let reading = |(at, entries): (usize, &u64)| ArchiveReading { directory: JobArchiveCentralDirectory { offset: at as u64, len: 46 }, entries: *entries };
+        let dispute = ArchiveDispute { what: "offset 7 and offset 9".to_owned(), readings: entries.iter().enumerate().map(reading).collect() };
+        failed(JobError::ArchiveDisputed { archive: path("a.zip"), by: samples::backend(), asked: ArchiveReadingChoice::Undisputed, dispute: Box::new(dispute) })
+    };
+    const TWO_WAYS: &str = "This archive describes its contents in more than one way, and other apps may show different files.";
+    const GET_IT: &str = "If it was downloaded or copied, get it again.";
+    const ANYWAY: &str = " If you know where it came from, you can open it anyway.";
+
+    let two = failure_of(&disputed(&[2, 1]));
+    assert_eq!(two.what, format!("{TWO_WAYS} One description has 2 items, another has 1."));
+    assert_eq!(two.remedy, Some(format!("{GET_IT}{ANYWAY}")));
+    assert_eq!((two.to, two.way_past), (label("a.zip"), Some(JobFailureWayPast::OpenPreferredReading)));
+
+    let one = failure_of(&disputed(&[1]));
+    assert_eq!((one.what, one.way_past), (TWO_WAYS.to_owned(), Some(JobFailureWayPast::OpenPreferredReading)));
+    assert!(failure_of(&disputed(&[1, 5, 0])).what.ends_with("One description has 1 item, another has 5, another has 0."));
+
+    let none = failure_of(&disputed(&[]));
+    assert_eq!((none.what, none.remedy, none.way_past), (TWO_WAYS.to_owned(), Some(GET_IT.to_owned()), None));
+
+    let diagnosis = disputed(&[2, 1]).diagnosis().unwrap();
+    for detail in ["libarchive", "Undisputed", "offset 7 and offset 9", "2 entries by the directory at offset 0"] {
+        assert!(diagnosis.contains(detail), "{detail:?} is missing from: {diagnosis}");
+    }
 }
 
 #[test]

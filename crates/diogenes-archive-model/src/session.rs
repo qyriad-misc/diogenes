@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::{ArchiveFormat, ArchiveReported, BackendCandidate, EntryCompressionMethod, EntryMetadataSurface};
+use crate::{ArchiveFormat, ArchiveReported, BackendCandidate, EntryCompressionMethod, EntryMetadataSurface, JobArchiveCentralDirectory};
 
 /// OBSERVED, about one opened archive. The store keeps it as small state after
 /// the `List` job, and everything the app says about an existing archive comes
@@ -23,6 +23,43 @@ pub struct ArchiveSessionFacts {
     pub apple_double: ArchiveAppleDoublePresence,
     /// What THIS session reports, which may be less than the offer.
     pub reports: EntryMetadataSurface,
+    /// Whether this backend looks for contradictions at all. `false`: that
+    /// `anomalies` names none means nothing.
+    pub compares_descriptions: bool,
+}
+
+impl ArchiveSessionFacts {
+    /// Whether another program may show other files than this session lists (0024
+    /// item 3): what the notice above a listing is about.
+    ///
+    /// Not so with duplicates, data around the archive, or own headers that differ
+    /// in something other than the name: every reader found shows the same files for
+    /// those. `false` says little if `compares_descriptions` is `false`.
+    pub fn others_may_show_different_files(&self) -> bool {
+        self.anomalies.iter().any(|anomaly| match anomaly {
+            ArchiveAnomaly::Disputed(_) | ArchiveAnomaly::EndRecordWrong { .. } | ArchiveAnomaly::OpenedLeniently { .. } => true,
+            ArchiveAnomaly::OwnHeadersDisagree { name, .. } => *name > 0,
+            ArchiveAnomaly::DuplicateNames { .. } | ArchiveAnomaly::PrependedData { .. } | ArchiveAnomaly::TrailingData { .. } => false,
+        })
+    }
+}
+
+/// An archive that leads readers to different places (0024 items 1 and 2).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ArchiveDispute {
+    /// What leads where, with offsets. For the log and for scripts, not for a page.
+    pub what: String,
+    /// Those that can be opened, the preferred one first. At most 4; may be empty,
+    /// and then there is no way past.
+    pub readings: Vec<ArchiveReading>,
+}
+
+/// One set of entries that a disputed archive can be read as.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ArchiveReading {
+    /// What [`ArchiveReadingChoice::At`](crate::ArchiveReadingChoice) names it by.
+    pub directory: JobArchiveCentralDirectory,
+    pub entries: u64,
 }
 
 /// Whether one entry can be decoded without decoding others (0008 §4; placed
@@ -70,17 +107,41 @@ pub struct ArchiveMethodUse {
 /// Something about the archive that readers disagree on. Kept and shown and
 /// not resolved in silence, because these are how one archive shows two people
 /// two sets of files (0007 D2; "What was checked").
+///
+/// Each is one value for the archive, however many entries it is about: these
+/// travel in one event. Which entries have headers that disagree is said by
+/// [`EntryRecord::own_header_disagrees`](crate::EntryRecord).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ArchiveAnomaly {
     /// `count` entries have a name another entry has too.
     DuplicateNames { count: u64 },
-    /// The entry's own header and the archive's directory name it differently.
-    LocalNameDisagrees { ordinal: u64 },
     /// Data before the archive's start: a self-extractor, or something hiding.
     PrependedData { bytes: u64 },
     /// An earlier candidate called this archive malformed, in its own words
     /// (`text`), and the one in use accepted it all the same (0007 D4.2).
     OpenedLeniently { refused_by: BackendCandidate, text: String },
+    /// Opened by `Preferred` or `At`, though it leads elsewhere too.
+    Disputed(ArchiveDispute),
+    /// The archive has one directory and says something false about it. `what` has
+    /// both numbers. At most one for each `about`.
+    EndRecordWrong { about: ArchiveEndStatement, what: String },
+    /// How many entries' own headers disagree with the directory, on each point.
+    OwnHeadersDisagree { name: u64, size: u64, method: u64, checksum: u64 },
+    /// Data after the archive's end that its comment does not account for.
+    TrailingData { bytes: u64 },
+}
+
+/// What an archive's end says about its directory (0024 item 2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum ArchiveEndStatement {
+    EntryCount,
+    DirectoryPlace,
+    DirectoryLength,
+    CommentLength,
+    /// That there are more files to it.
+    Volumes,
+    /// Where the zip64 end record is, or that there is one, or only one.
+    Zip64,
 }
 
 /// Whether, and how, an archive carries macOS metadata as companion entries

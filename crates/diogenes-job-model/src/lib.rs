@@ -44,7 +44,7 @@ pub use isolation::{JobIsolation, JobIsolationReason, JobStartError};
 pub use path::{JobAccessGrant, JobWireOsString, JobWirePath};
 pub use progress::{JobAmount, JobItemLabel, JobProgressSnapshot, JobTotal};
 pub use prompt::{
-    JobConflictChoice, JobConflictPolicy, JobEntryFailedChoice, JobFailure, JobFileFacts, JobPassword, JobPrompt, JobPromptAnswer,
+    JobConflictChoice, JobConflictPolicy, JobEntryFailedChoice, JobFailure, JobFailureWayPast, JobFileFacts, JobPassword, JobPrompt, JobPromptAnswer,
     JobPromptQuestion, JobPromptRoute, JobPromptScope, JobTimestamp,
 };
 pub use state::{JobPauseOrigin, JobQueueReason, JobState, JobSyscall, JobSyscallSite};

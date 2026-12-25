@@ -62,7 +62,9 @@ fn every_type_round_trips() {
         ArchiveEncryptionScheme::EncryptedHeaders,
         ArchiveEncryptionScheme::Other(other()),
     ]);
-    wire.samples(&[ArchiveOpenOptions::default(), ArchiveOpenOptions { name_encoding: Some(encoding()) }]);
+    let readings = [ArchiveReadingChoice::Undisputed, ArchiveReadingChoice::Preferred, ArchiveReadingChoice::At(dispute().readings[0].directory)];
+    wire.samples(&readings);
+    wire.samples(&[ArchiveOpenOptions::default(), ArchiveOpenOptions { name_encoding: Some(encoding()), reading: readings[2] }]);
     wire.samples(&[
         ArchiveCreateOptions::default(),
         ArchiveCreateOptions { method: Some(EntryCompressionMethod::Zstd), level: Some(-7), encryption: Some(ArchiveEncryptionScheme::WinZipAes) },
@@ -136,9 +138,22 @@ fn every_type_round_trips() {
     wire.samples(&[ArchiveMethodUse { method: EntryCompressionMethod::Ppmd, entries: 1, readable_here: false }]);
     wire.samples(&[
         ArchiveAnomaly::DuplicateNames { count: 2 },
-        ArchiveAnomaly::LocalNameDisagrees { ordinal: 0 },
         ArchiveAnomaly::PrependedData { bytes: 512 },
         ArchiveAnomaly::OpenedLeniently { refused_by: backend(), text: other() },
+        ArchiveAnomaly::Disputed(dispute()),
+        ArchiveAnomaly::EndRecordWrong { about: ArchiveEndStatement::EntryCount, what: other() },
+        ArchiveAnomaly::OwnHeadersDisagree { name: u64::MAX, size: 0, method: 1, checksum: 2 },
+        ArchiveAnomaly::TrailingData { bytes: 7 },
+    ]);
+    wire.samples(&[dispute(), ArchiveDispute { what: String::new(), readings: Vec::new() }]);
+    wire.samples(&dispute().readings);
+    wire.samples(&[
+        ArchiveEndStatement::EntryCount,
+        ArchiveEndStatement::DirectoryPlace,
+        ArchiveEndStatement::DirectoryLength,
+        ArchiveEndStatement::CommentLength,
+        ArchiveEndStatement::Volumes,
+        ArchiveEndStatement::Zip64,
     ]);
     wire.samples(&[ArchiveAppleDoublePresence::None, ArchiveAppleDoublePresence::Sequestered, ArchiveAppleDoublePresence::Inline]);
 
@@ -217,7 +232,8 @@ fn every_type_round_trips() {
     wire.samples(&[fingerprint(), JobArchiveFingerprint { size: 0, modified: None, zip_central_directory: None }]);
     wire.samples(&[JobArchiveCentralDirectory { offset: u64::MAX, len: 22 }]);
     wire.samples(&[seal()]);
-    wire.samples(&[record()]);
+    wire.samples(&[record(), EntryRecord { own_header_disagrees: EntryOwnHeaderDisagreement::default(), ..record() }]);
+    wire.samples(&[EntryOwnHeaderDisagreement::default(), EntryOwnHeaderDisagreement { name: true, size: true, method: true, checksum: true }]);
     wire.samples(&[entry_ref()]);
     wire.samples(&[check()]);
     wire.samples(&selections());
@@ -271,6 +287,36 @@ fn every_type_round_trips() {
     wire.samples(&[ArchiveDocumentBackendState { seal: seal(), facts: facts(), resolution: resolution() }]);
 
     wire.assert_complete(env!("CARGO_MANIFEST_DIR"));
+}
+
+/// Options that somebody wrote before there was a choice of reading, or without
+/// one: whoever leaves it out has not chosen.
+#[test]
+fn a_reading_may_be_left_out() {
+    let options: ArchiveOpenOptions = serde_json::from_str("{}").expect("both may be left out");
+    assert_eq!(options, ArchiveOpenOptions::default());
+    assert_eq!(options.reading, ArchiveReadingChoice::Undisputed);
+}
+
+/// 0024 item 3, the list.
+#[test]
+fn only_some_anomalies_mean_that_others_may_show_other_files() {
+    let own_headers = |name, others| ArchiveAnomaly::OwnHeadersDisagree { name, size: others, method: others, checksum: others };
+    let table = [
+        (ArchiveAnomaly::Disputed(dispute()), true),
+        (ArchiveAnomaly::EndRecordWrong { about: ArchiveEndStatement::CommentLength, what: String::new() }, true),
+        (ArchiveAnomaly::OpenedLeniently { refused_by: backend(), text: String::new() }, true),
+        (own_headers(1, 0), true),
+        (own_headers(0, 9), false),
+        (ArchiveAnomaly::DuplicateNames { count: 2 }, false),
+        (ArchiveAnomaly::PrependedData { bytes: 1 }, false),
+        (ArchiveAnomaly::TrailingData { bytes: 1 }, false),
+    ];
+    let with = |anomalies| ArchiveSessionFacts { anomalies, ..facts() }.others_may_show_different_files();
+    for (anomaly, expected) in table {
+        assert_eq!(with(vec![ArchiveAnomaly::DuplicateNames { count: 2 }, anomaly.clone()]), expected, "{anomaly:?}");
+    }
+    assert!(!with(vec![]));
 }
 
 /// Every unit there is: a stored name is whatever the archive held, and is the

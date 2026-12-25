@@ -34,7 +34,7 @@ fn label() -> JobItemLabel {
 }
 
 fn failure() -> JobFailure {
-    JobFailure { what: "The disk is full.".to_owned(), to: Some(label()), remedy: Some("Free some space.".to_owned()) }
+    JobFailure { what: "The disk is full.".to_owned(), to: Some(label()), remedy: Some("Free some space.".to_owned()), way_past: Some(JobFailureWayPast::OpenPreferredReading) }
 }
 
 fn facts() -> JobFileFacts {
@@ -143,7 +143,8 @@ fn every_type_round_trips() {
     wire.samples(&[JobPassword("pässword\0".to_owned())]);
     wire.samples(&[facts()]);
     wire.samples(&[JobTimestamp { seconds: i64::MIN, nanos: 0 }, JobTimestamp { seconds: i64::MAX, nanos: 999_999_999 }]);
-    wire.samples(&[failure(), JobFailure { what: "It broke.".to_owned(), to: None, remedy: None }]);
+    wire.samples(&[failure(), JobFailure { what: "It broke.".to_owned(), to: None, remedy: None, way_past: None }]);
+    wire.samples(&[JobFailureWayPast::OpenPreferredReading]);
     wire.samples(&[JobConflictPolicy::Ask, JobConflictPolicy::Skip, JobConflictPolicy::Overwrite, JobConflictPolicy::KeepBoth]);
     wire.samples(&[JobPromptRoute::Interactive, JobPromptRoute::Unattended]);
 

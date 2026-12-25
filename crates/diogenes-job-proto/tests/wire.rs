@@ -10,7 +10,7 @@ mod support;
 use std::sync::Mutex;
 use std::time::Duration;
 
-use diogenes_archive_model::{ArchiveCreateOptions, ArchiveOpenOptions, BackendCandidate, BackendId, EntrySelection};
+use diogenes_archive_model::{ArchiveCreateOptions, ArchiveReadingChoice, BackendCandidate, BackendId, EntrySelection};
 use diogenes_job_model::*;
 use diogenes_job_proto::*;
 use support::WireCoverage;
@@ -34,7 +34,7 @@ fn site() -> JobSyscallSite {
 fn kinds() -> Vec<JobKind> {
     let fingerprint = samples::fingerprint;
     let mut kinds = vec![
-        JobKind::List { archive: archive(), options: ArchiveOpenOptions { name_encoding: Some(samples::encoding()) } },
+        JobKind::List { archive: archive(), options: samples::seal().options },
         JobKind::Add {
             archive: archive(),
             fingerprint: None,
@@ -123,7 +123,7 @@ fn applied() -> Vec<DestinationApplied> {
 
 fn diagnostics() -> Vec<JobDiagnostic> {
     let path = samples::path;
-    let failure = JobFailure { what: "It did not decode.".to_owned(), to: None, remedy: None };
+    let failure = JobFailure { what: "It did not decode.".to_owned(), to: None, remedy: None, way_past: None };
     let mut diagnostics = vec![
         JobDiagnostic::RanInProcess { error: JobStartError::WorkerNotSpawned { program: archive(), error: "ENOENT".to_owned() } },
         JobDiagnostic::GuaranteeDegraded { because: "this file system cannot rename without replacing".to_owned() },
@@ -156,6 +156,12 @@ fn errors() -> Vec<JobError> {
         JobError::NoBackendAccepted {
             archive: archive(),
             passed_over: samples::refusals().into_iter().map(|refusal| (samples::backend(), refusal)).collect(),
+        },
+        JobError::ArchiveDisputed {
+            archive: archive(),
+            by: samples::backend(),
+            asked: ArchiveReadingChoice::At(samples::dispute().readings[1].directory),
+            dispute: Box::new(samples::dispute()),
         },
         JobError::HandOffNotVerified {
             from: Box::new(samples::seal()),

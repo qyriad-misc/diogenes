@@ -54,12 +54,23 @@ pub trait ArchiveBackend: Debug + Send + Sync {
     /// does not look like one. `Malformed`: it does, and is broken; whoever
     /// accepts it later is recorded as lenient. `Unsupported`: a sound archive
     /// that needs something this backend lacks. `Failed`: the backend's own
-    /// trouble. Say which in the archive's terms: the text is shown when nothing
-    /// opens it.
+    /// trouble. Say which in the archive's terms: the text is for the log, and for
+    /// scripts, when nothing opens it. A person is told what kind of refusal it was
+    /// (0024 item 3).
     ///
     /// The other variants of [`BackendAttemptError`] stop the chain (0007 D4.2;
     /// 0016 item 1). What is returned is believed: the engine does not look
     /// behind it.
+    ///
+    /// # An archive that says two things
+    ///
+    /// If it leads to two sets of files, return
+    /// [`Disputed`](BackendAttemptError::Disputed) unless `options.reading` says
+    /// which to open; if it leads to one and something it says about that is false,
+    /// open it and report that (0024 item 1). A backend that does not look sets
+    /// [`compares_descriptions`](ArchiveSessionFacts::compares_descriptions) to
+    /// `false`, ignores `Undisputed` and `Preferred`, and refuses `At` with
+    /// `Unsupported(Other(..))`: it would seal a wish that it did not grant.
     ///
     /// # An encrypted directory
     ///

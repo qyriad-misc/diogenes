@@ -26,7 +26,9 @@ pub(crate) struct ArchiveToOpen<'a> {
 /// Tries candidates until one opens the archive (0007 D4.2).
 ///
 /// A refusal is recorded and the next is tried; whatever else an attempt says
-/// ends the job, and is believed (0016 item 1). Each refusal is a
+/// ends the job, and is believed (0016 item 1). An archive that is disputed ends it
+/// too: a later candidate would open it by not looking, and "refused" would be true
+/// on Windows alone, where there is no other (0024). Each refusal is a
 /// `BackendPassedOver` too, as it happens: a job that then stops has no
 /// `Planned`, and would otherwise not say whom it had asked before.
 ///
@@ -70,6 +72,10 @@ pub(crate) fn open_for_listing(
             }
             Err(BackendAttemptError::Cancelled) => return Err(JobStop::Cancelled),
             Err(BackendAttemptError::Io { site, error }) => return Err(JobError::Io { site, error }.into()),
+            Err(BackendAttemptError::Disputed(dispute)) => {
+                let (archive, asked) = (wanted.archive.clone(), wanted.options.reading);
+                return Err(JobError::ArchiveDisputed { archive, by: attempt.candidate, asked, dispute }.into());
+            }
             Err(BackendAttemptError::PasswordRequired) => {
                 return Err(JobError::PasswordRequired { archive: wanted.archive.clone(), for_entry: None }.into());
             }

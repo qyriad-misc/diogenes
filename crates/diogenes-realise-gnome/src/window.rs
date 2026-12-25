@@ -299,7 +299,7 @@ mod tests {
     fn a_document_that_could_not_be_read_says_so_in_one_of_two_ways() {
         let unreadable = GnomeUnreadable { page: adw::StatusPage::new(), banner: adw::Banner::new("Some Are Missing") };
         let wording = GnomeWording { phrases: &[], messages: &[] };
-        let failure = JobFailure { what: "“<b>\0</b>.zip” is damaged.".to_owned(), to: None, remedy: Some("Get it again.".to_owned()) };
+        let failure = JobFailure { what: "“<b>\0</b>.zip” is damaged.".to_owned(), to: None, remedy: Some("Get it again.".to_owned()), way_past: None };
         let failed = |nothing_listed| Some(DocumentListing::Failed { job: JobId(1), failure: &failure, nothing_listed });
         let shows = |listing| (unreadable.show(listing, wording).is_some(), unreadable.banner.is_revealed() && unreadable.banner.is_visible());
 

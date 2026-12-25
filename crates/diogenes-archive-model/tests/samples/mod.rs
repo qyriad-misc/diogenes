@@ -84,7 +84,18 @@ pub fn metadata() -> EntryMetadata {
 }
 
 pub fn record() -> EntryRecord {
-    EntryRecord { ordinal: 41, metadata: metadata(), check: check() }
+    EntryRecord {
+        ordinal: 41,
+        metadata: metadata(),
+        check: check(),
+        own_header_disagrees: EntryOwnHeaderDisagreement { name: true, checksum: true, ..EntryOwnHeaderDisagreement::default() },
+    }
+}
+
+/// Two readings, the second of an archive with nothing in it.
+pub fn dispute() -> ArchiveDispute {
+    let reading = |offset, len, entries| ArchiveReading { directory: JobArchiveCentralDirectory { offset, len }, entries };
+    ArchiveDispute { what: "at offset 512 one directory, at 4096 another".to_owned(), readings: vec![reading(512, 92, 2), reading(4096, 0, 0)] }
 }
 
 pub fn fingerprint() -> JobArchiveFingerprint {
@@ -99,7 +110,7 @@ pub fn seal() -> ArchiveListingSeal {
     ArchiveListingSeal {
         backend: BackendId("libarchive".to_owned()),
         build: build(),
-        options: ArchiveOpenOptions { name_encoding: Some(encoding()) },
+        options: ArchiveOpenOptions { name_encoding: Some(encoding()), reading: ArchiveReadingChoice::Preferred },
         archive: fingerprint(),
         entries: 1_000_000,
         digest: 0xcbf2_9ce4_8422_2325,
@@ -116,6 +127,7 @@ pub fn facts() -> ArchiveSessionFacts {
         anomalies: vec![ArchiveAnomaly::DuplicateNames { count: 2 }],
         apple_double: ArchiveAppleDoublePresence::Sequestered,
         reports: EntryMetadataSurface(vec![EntryMetadataFacet::UnixMode]),
+        compares_descriptions: true,
     }
 }
 

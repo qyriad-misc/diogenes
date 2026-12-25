@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::EntryNameEncoding;
+use crate::{EntryNameEncoding, JobArchiveCentralDirectory};
 
 /// A container and the stream filters around it, outermost last: a `.tar.zst`
 /// is `Tar` + `[Zstd]` (0007 D2). Two parts, because support for one says
@@ -86,14 +86,36 @@ pub enum ArchiveEncryptionScheme {
 /// Part of [`ArchiveListingSeal`](crate::ArchiveListingSeal), because the same
 /// bytes opened with other options may list differently (0007 D5). Passwords
 /// are not here and must not be: a seal is kept and shown. `Default` is "no
-/// opinion about anything". No ruling fixes this shape beyond the one field
-/// 0007 D6 names.
+/// opinion about anything". The fields are 0007 D6's and 0024 item 2's.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArchiveOpenOptions {
     /// "The names in this archive are Shift-JIS." `None`: decide by
     /// `decode_entry_name`'s own order of evidence.
     pub name_encoding: Option<EntryNameEncoding>,
+    /// May be left out where it is written by hand, like the field above.
+    #[serde(default)]
+    pub reading: ArchiveReadingChoice,
+}
+
+/// What to do with an archive that leads to more than one directory (0024 item 2).
+///
+/// A choice of reading and not a permission: "open it anyway" would leave open
+/// *what* is opened, and a seal has to be reproducible. One default for a person, a
+/// script and a file manager's verb. A backend that does not compare what an
+/// archive says twice
+/// ([`compares_descriptions`](crate::ArchiveSessionFacts::compares_descriptions))
+/// ignores the first two, and declines `At`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum ArchiveReadingChoice {
+    /// Do not open it.
+    #[default]
+    Undisputed,
+    /// Open the reading the backend's written rule prefers, and report the dispute.
+    Preferred,
+    /// Open this one: one of [`ArchiveDispute::readings`](crate::ArchiveDispute). It
+    /// may also name the only reading of an archive that nobody disputes.
+    At(JobArchiveCentralDirectory),
 }
 
 /// What a caller decides about writing an archive. `None` leaves the choice to

@@ -12,9 +12,9 @@
 //! error, which is for a script.
 
 use diogenes_archive_model::{
-    ArchiveEncryptionScheme, ArchiveFeature, ArchiveVerb, BackendCandidate, BackendRefusal, EntryCompressionMethod, EntryPath,
+    ArchiveDispute, ArchiveEncryptionScheme, ArchiveFeature, ArchiveVerb, BackendCandidate, BackendRefusal, EntryCompressionMethod, EntryPath,
 };
-use diogenes_job_model::{JobFailure, JobItemLabel, JobStartError, JobSyscall, JobSyscallSite, JobWirePath};
+use diogenes_job_model::{JobFailure, JobFailureWayPast, JobItemLabel, JobStartError, JobSyscall, JobSyscallSite, JobWirePath};
 
 use crate::{JobEnd, JobError, JobKillReason, JobOutcome, JobWorkerExit};
 
@@ -51,6 +51,7 @@ impl JobEnd {
                     what: format!("The process doing this job stopped unexpectedly ({}). {while_doing}", exit_in_words(*exit)),
                     to: last_entry.as_ref().map(label_of_entry),
                     remedy: Some(remedy.to_owned()),
+                    way_past: None,
                 })
             }
             Self::Killed { waited, why: JobKillReason::CancelNotHonoured, staging_left } => Some(JobFailure {
@@ -60,6 +61,7 @@ impl JobEnd {
                 ),
                 to: None,
                 remedy: staging_left.as_ref().map(|debt| of_left_behind(&debt.directories)),
+                way_past: None,
             }),
         }
     }
@@ -86,6 +88,15 @@ fn diagnosis_of_error(error: &JobError) -> Option<String> {
                 passed_over.iter().map(|(candidate, refusal)| format!("{}: {}", name_of(candidate), refusal_in_words(refusal))).collect();
             refusals.join("; ")
         }
+        JobError::ArchiveDisputed { by, asked, dispute, .. } => {
+            let readings: Vec<String> = dispute
+                .readings
+                .iter()
+                .map(|reading| format!("{} entries by the directory at offset {} ({} bytes)", reading.entries, reading.directory.offset, reading.directory.len))
+                .collect();
+            let readings = if readings.is_empty() { "none".to_owned() } else { readings.join("; ") };
+            format!("{} was asked for the reading {asked:?} and found that {}; what can be opened: {readings}", name_of(by), dispute.what)
+        }
         JobError::HandOffNotVerified { from, why, to, entry, matches } => format!(
             "“{}”, which listed the archive, could not do this ({}). “{}” could not take over, because {matches} of its entries match entry number {} and exactly one must.",
             from.backend.0,
@@ -110,26 +121,31 @@ fn of_start_error(error: &JobStartError) -> JobFailure {
             what: format!("The app and its helper program are from different builds ({host} and {worker}), so the job was not started."),
             to: None,
             remedy: Some("Quit the app and open it again. If that does not help, reinstall it.".to_owned()),
+            way_past: None,
         },
         JobStartError::WorkerNotSpawned { program, error } => JobFailure {
             what: format!("The app's helper program could not be started: {error}"),
             to: Some(label_of_path(program)),
             remedy: Some("If the file is missing, reinstall the app.".to_owned()),
+            way_past: None,
         },
         JobStartError::WorkerSaidNoHello { program, error } => JobFailure {
             what: format!("The app's helper program started but did not answer: {error}"),
             to: Some(label_of_path(program)),
             remedy: Some("Try again. If it keeps happening, reinstall the app.".to_owned()),
+            way_past: None,
         },
         JobStartError::JournalNotWritten { journal, error } => JobFailure {
             what: format!("The job was not started, because the record needed to clean up after it could not be written: {error}"),
             to: Some(label_of_path(journal)),
             remedy: Some("Check that this location can be written to and is not full.".to_owned()),
+            way_past: None,
         },
         JobStartError::DestinationDeviceStuck { stuck: _, site } => JobFailure {
             what: format!("The job was not started, because another job is still waiting for the same device ({}).", site_in_words(site)),
             to: Some(label_of_path(&site.path)),
             remedy: Some("Reconnect the device, or choose a destination on another one.".to_owned()),
+            way_past: None,
         },
     }
 }
@@ -140,25 +156,33 @@ fn of_error(error: &JobError) -> JobFailure {
             what: "The archive has been changed by something else since it was opened, so nothing more was done with it.".to_owned(),
             to: Some(label_of_path(archive)),
             remedy: Some("Reload the archive and try again.".to_owned()),
+            way_past: None,
         },
         JobError::ListingNoLongerMatches { archive, wanted, .. } => JobFailure {
             what: format!("Entry number {} of the archive is no longer the one that was listed, so nothing more was done with it.", wanted.ordinal),
             to: Some(label_of_path(archive)),
             remedy: Some("Reload the archive and try again.".to_owned()),
+            way_past: None,
         },
         JobError::NoBackendAccepted { archive, passed_over } => {
             let (what, remedy) = of_refusals(passed_over);
-            JobFailure { what, to: Some(label_of_path(archive)), remedy: remedy.map(str::to_owned) }
+            JobFailure { what, to: Some(label_of_path(archive)), remedy: remedy.map(str::to_owned), way_past: None }
+        }
+        JobError::ArchiveDisputed { archive, by: _, asked: _, dispute } => {
+            let (what, remedy, way_past) = of_dispute(dispute);
+            JobFailure { what, to: Some(label_of_path(archive)), remedy: Some(remedy), way_past }
         }
         JobError::HandOffNotVerified { .. } => JobFailure {
             what: "This needs another way of reading the archive than the one that listed it, and the two do not show the same entries. So nothing more was done with it.".to_owned(),
             to: None,
             remedy: Some("Reload the archive and try again.".to_owned()),
+            way_past: None,
         },
         JobError::DelegateResultDiffers { delegate: _, difference } => JobFailure {
             what: format!("What was extracted is not what the archive lists, so none of it was kept: {difference}"),
             to: None,
             remedy: Some("Try again with another backend.".to_owned()),
+            way_past: None,
         },
         JobError::PasswordRequired { archive, for_entry } => JobFailure {
             what: match for_entry {
@@ -167,11 +191,13 @@ fn of_error(error: &JobError) -> JobFailure {
             },
             to: Some(for_entry.as_ref().map_or_else(|| label_of_path(archive), label_of_entry)),
             remedy: Some("Try again with the right password.".to_owned()),
+            way_past: None,
         },
         JobError::ArchiveDamaged { archive, what: _ } => JobFailure {
             what: "The archive is damaged, and could not be read to its end.".to_owned(),
             to: Some(label_of_path(archive)),
             remedy: Some("If it was downloaded or copied, get it again.".to_owned()),
+            way_past: None,
         },
         JobError::Io { site, error } => JobFailure {
             what: format!("The job stopped while {}: {error}", site_in_words(site)),
@@ -181,11 +207,13 @@ fn of_error(error: &JobError) -> JobFailure {
             // fails half way, wants other advice, and `error` is only words.
             remedy: (site.call == JobSyscall::Open)
                 .then(|| "Check that this place exists, that you are allowed to use it, and that the disk it is on is connected.".to_owned()),
+            way_past: None,
         },
         JobError::ReplaceLeftOriginal { archive, staged, error } => JobFailure {
             what: format!("The changed archive could not be put in place of the original, which is untouched: {error}"),
             to: Some(label_of_path(archive)),
             remedy: Some(format!("The changed archive is “{}”. Move it yourself, or try again.", staged.os.to_string_lossy())),
+            way_past: None,
         },
         JobError::ReplaceLeftNameVacant { archive, original, staged, error } => JobFailure {
             what: format!("Replacing the archive failed half way, and there is now no file of its name: {error}"),
@@ -198,6 +226,7 @@ fn of_error(error: &JobError) -> JobFailure {
                 ),
                 None => format!("The changed archive is “{}”. Rename it to put it in place.", staged.os.to_string_lossy()),
             }),
+            way_past: None,
         },
     }
 }
@@ -234,6 +263,26 @@ fn of_refusals(passed_over: &[(BackendCandidate, BackendRefusal)]) -> (String, O
     } else {
         ("Nothing here could do this with the archive.".to_owned(), None)
     }
+}
+
+/// 0024 item 3's words. The two readings are told apart by nothing but how many
+/// items they have: which is right cannot be judged from a page.
+fn of_dispute(dispute: &ArchiveDispute) -> (String, String, Option<JobFailureWayPast>) {
+    let mut what = "This archive describes its contents in more than one way, and other apps may show different files.".to_owned();
+    if let [first, others @ ..] = &dispute.readings[..]
+        && !others.is_empty()
+    {
+        let items = |count: u64| if count == 1 { "1 item".to_owned() } else { format!("{count} items") };
+        let others: Vec<String> = others.iter().map(|reading| format!("another has {}", reading.entries)).collect();
+        what += &format!(" One description has {}, {}.", items(first.entries), others.join(", "));
+    }
+
+    let mut remedy = "If it was downloaded or copied, get it again.".to_owned();
+    let way_past = (!dispute.readings.is_empty()).then_some(JobFailureWayPast::OpenPreferredReading);
+    if way_past.is_some() {
+        remedy += " If you know where it came from, you can open it anyway.";
+    }
+    (what, remedy, way_past)
 }
 
 /// A clause about an archive that needs `feature`. `None` for one that has only the

@@ -134,6 +134,16 @@ pub struct JobFailure {
     /// What to do. `None` if we know of nothing: better than advice that will
     /// not help.
     pub remedy: Option<String>,
+    /// What can be done about it all the same, by whoever knows better. Where it is
+    /// `Some`, a page offers it as an action.
+    pub way_past: Option<JobFailureWayPast>,
+}
+
+/// A way past a refusal (0024 item 2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum JobFailureWayPast {
+    /// Do the same with `ArchiveReadingChoice::Preferred`.
+    OpenPreferredReading,
 }
 
 /// What a job does when a name is taken (0008 §3). Settled before the job

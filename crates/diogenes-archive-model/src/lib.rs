@@ -51,12 +51,12 @@ pub use entry_path::{
     entry_path_hazards,
 };
 pub use format::{
-    ArchiveContainer, ArchiveCreateOptions, ArchiveEncryptionScheme, ArchiveFormat, ArchiveOpenOptions, ArchiveStreamFilter,
-    EntryCompressionMethod,
+    ArchiveContainer, ArchiveCreateOptions, ArchiveEncryptionScheme, ArchiveFormat, ArchiveOpenOptions, ArchiveReadingChoice,
+    ArchiveStreamFilter, EntryCompressionMethod,
 };
 pub use identity::{
-    ArchiveListingSeal, EntryCheck, EntryOrdinalRange, EntryPredicate, EntryRecord, EntryRef, EntrySelection, JobArchiveCentralDirectory,
-    JobArchiveFingerprint, stored_name_hash,
+    ArchiveListingSeal, EntryCheck, EntryOrdinalRange, EntryOwnHeaderDisagreement, EntryPredicate, EntryRecord, EntryRef, EntrySelection,
+    JobArchiveCentralDirectory, JobArchiveFingerprint, stored_name_hash,
 };
 pub use probe::{
     ArchiveDelegatePresence, BackendCodeKind, BackendFormatSelfTest, BackendPresence, BackendProbe, BackendProbeFindings, BackendSelfTestReport,
@@ -67,6 +67,6 @@ pub use selection::{
     BackendRulePlatform, BackendRuleScope, BackendStrike, choose_backend, governing_rule,
 };
 pub use session::{
-    ArchiveAnomaly, ArchiveAppleDoublePresence, ArchiveEncryptionExtent, ArchiveMethodUse, ArchiveModifiability, ArchiveSessionFacts,
-    EntryIndependence,
+    ArchiveAnomaly, ArchiveAppleDoublePresence, ArchiveDispute, ArchiveEncryptionExtent, ArchiveEndStatement, ArchiveMethodUse,
+    ArchiveModifiability, ArchiveReading, ArchiveSessionFacts, EntryIndependence,
 };

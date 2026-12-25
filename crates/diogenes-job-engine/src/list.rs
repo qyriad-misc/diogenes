@@ -171,7 +171,7 @@ impl<'s> OutgoingEntries<'s> {
 /// No less than the bytes a record takes in a frame (0008 §2: `postcard`): its
 /// text, in full, and room for everything of a fixed size.
 fn encoded_size(record: &EntryRecord) -> usize {
-    let EntryRecord { ordinal: _, metadata, check } = record;
+    let EntryRecord { ordinal: _, metadata, check, own_header_disagrees: _ } = record;
     // Spelled out, so that a field that is added is thought about here.
     let EntryMetadata {
         path,
@@ -291,6 +291,7 @@ mod tests {
                 comment: ArchiveReported::NotStored,
             },
             check: EntryCheck { stored_name_hash: u64::MAX, size: number, checksum: ArchiveReported::NotStored, data_offset: number },
+            own_header_disagrees: Default::default(),
         }
     }
 

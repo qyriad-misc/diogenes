@@ -51,6 +51,7 @@ fn listed(format: ArchiveFormat, apple_double: ArchiveAppleDoublePresence) -> Ar
         anomalies: Vec::new(),
         apple_double,
         reports: EntryMetadataSurface::default(),
+        compares_descriptions: true,
     };
     ArchiveDocumentBackendState {
         seal: ArchiveListingSeal {

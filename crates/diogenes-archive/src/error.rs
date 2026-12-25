@@ -3,7 +3,7 @@
 use std::fmt;
 use std::io;
 
-use diogenes_archive_model::{ArchiveFeature, BackendRefusal, EntryCheck, EntryPath, EntryRef};
+use diogenes_archive_model::{ArchiveDispute, ArchiveFeature, BackendRefusal, EntryCheck, EntryPath, EntryRef};
 use diogenes_job_model::JobSyscallSite;
 use serde::{Deserialize, Serialize};
 
@@ -15,9 +15,11 @@ use crate::JobCancelled;
 /// [`begin_rewrite`](crate::ArchiveSession::begin_rewrite)).
 ///
 /// The question it answers is whether to try another candidate. After
-/// `Refused`, yes. After the others, no: 0007 D4.2's three things that stop the
+/// `Refused`, yes. After the others, no. 0007 D4.2 has three things that stop the
 /// chain, since no other candidate would fare better, and since a job that went
-/// on would call a sound archive on a dead disk damaged (0016 item 1).
+/// on would call a sound archive on a dead disk damaged (0016 item 1). The fourth,
+/// `Disputed`, stops it because another candidate *would* fare better: by not
+/// looking (0024).
 ///
 /// `?` makes one from a [`BackendRefusal`], from a [`JobCancelled`] and from an
 /// [`ArchiveError`], so reading the source while opening is
@@ -37,6 +39,10 @@ pub enum BackendAttemptError {
     /// The archive as a whole needs a password, and nobody gave one that opens
     /// it: the question was dismissed, or there was nobody to ask.
     PasswordRequired,
+    /// Readers of this archive are led to different directories, and the options do
+    /// not say which to open, or name one that is not there (0024 item 2). Boxed,
+    /// being the rarest.
+    Disputed(Box<ArchiveDispute>),
 }
 
 impl From<BackendRefusal> for BackendAttemptError {

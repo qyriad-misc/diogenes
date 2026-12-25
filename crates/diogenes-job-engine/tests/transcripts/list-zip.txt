@@ -79,6 +79,7 @@ Planned {
                         Checksum,
                     ],
                 ),
+                compares_descriptions: true,
             },
         ),
         passed_over: [],
@@ -111,8 +112,8 @@ StateChanged(
     Running,
 )
 Entries, 2 in all:
-    EntryRecord { ordinal: 0, metadata: EntryMetadata { path: EntryPath { stored: Reported(Utf8SameAsDecoded), alternates: [], decoded: "notes.txt", decoding: EntryNameDecoding { encoding: EntryNameEncoding("CP437"), basis: FormatMandates, lossy: false }, hazards: [] }, kind: Reported(File), size: Reported(4), packed_size: Reported(4), modified: Reported(EntryTimestamp { seconds: 1798202096, nanos: 0, precision: TwoSeconds, zone: LocalUnspecified }), created: NotStored, accessed: NotStored, unix: NotStored, dos_attributes: Reported(0), method: Reported(Stored), encryption: Reported(Unencrypted), checksum: Reported(Crc32(3800583600)), xattr_names: NotStored, ntfs_stream_names: NotStored, comment: NotStored }, check: EntryCheck { stored_name_hash: 8777129108885940044, size: Reported(4), checksum: Reported(Crc32(3800583600)), data_offset: Reported(39) } }
-    EntryRecord { ordinal: 1, metadata: EntryMetadata { path: EntryPath { stored: Reported(Utf8SameAsDecoded), alternates: [], decoded: "notes.txt", decoding: EntryNameDecoding { encoding: EntryNameEncoding("CP437"), basis: FormatMandates, lossy: false }, hazards: [] }, kind: Reported(File), size: Reported(4), packed_size: Reported(4), modified: Reported(EntryTimestamp { seconds: 1798202096, nanos: 0, precision: TwoSeconds, zone: LocalUnspecified }), created: NotStored, accessed: NotStored, unix: NotStored, dos_attributes: Reported(0), method: Reported(Stored), encryption: Reported(Unencrypted), checksum: Reported(Crc32(873091272)), xattr_names: NotStored, ntfs_stream_names: NotStored, comment: NotStored }, check: EntryCheck { stored_name_hash: 8777129108885940044, size: Reported(4), checksum: Reported(Crc32(873091272)), data_offset: Reported(82) } }
+    EntryRecord { ordinal: 0, metadata: EntryMetadata { path: EntryPath { stored: Reported(Utf8SameAsDecoded), alternates: [], decoded: "notes.txt", decoding: EntryNameDecoding { encoding: EntryNameEncoding("CP437"), basis: FormatMandates, lossy: false }, hazards: [] }, kind: Reported(File), size: Reported(4), packed_size: Reported(4), modified: Reported(EntryTimestamp { seconds: 1798202096, nanos: 0, precision: TwoSeconds, zone: LocalUnspecified }), created: NotStored, accessed: NotStored, unix: NotStored, dos_attributes: Reported(0), method: Reported(Stored), encryption: Reported(Unencrypted), checksum: Reported(Crc32(3800583600)), xattr_names: NotStored, ntfs_stream_names: NotStored, comment: NotStored }, check: EntryCheck { stored_name_hash: 8777129108885940044, size: Reported(4), checksum: Reported(Crc32(3800583600)), data_offset: Reported(39) }, own_header_disagrees: EntryOwnHeaderDisagreement { name: false, size: false, method: false, checksum: false } }
+    EntryRecord { ordinal: 1, metadata: EntryMetadata { path: EntryPath { stored: Reported(Utf8SameAsDecoded), alternates: [], decoded: "notes.txt", decoding: EntryNameDecoding { encoding: EntryNameEncoding("CP437"), basis: FormatMandates, lossy: false }, hazards: [] }, kind: Reported(File), size: Reported(4), packed_size: Reported(4), modified: Reported(EntryTimestamp { seconds: 1798202096, nanos: 0, precision: TwoSeconds, zone: LocalUnspecified }), created: NotStored, accessed: NotStored, unix: NotStored, dos_attributes: Reported(0), method: Reported(Stored), encryption: Reported(Unencrypted), checksum: Reported(Crc32(873091272)), xattr_names: NotStored, ntfs_stream_names: NotStored, comment: NotStored }, check: EntryCheck { stored_name_hash: 8777129108885940044, size: Reported(4), checksum: Reported(Crc32(873091272)), data_offset: Reported(82) }, own_header_disagrees: EntryOwnHeaderDisagreement { name: false, size: false, method: false, checksum: false } }
 Finished(
     Completed {
         committed: JobCommitReport {
@@ -132,6 +133,7 @@ Finished(
                     },
                     options: ArchiveOpenOptions {
                         name_encoding: None,
+                        reading: Undisputed,
                     },
                     archive: JobArchiveFingerprint {
                         size: 218,

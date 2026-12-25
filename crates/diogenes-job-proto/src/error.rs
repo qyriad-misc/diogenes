@@ -1,7 +1,7 @@
 //! Why a job as a whole could not be done.
 
 use diogenes_archive_model::{
-    ArchiveDelegateId, ArchiveListingSeal, BackendCandidate, BackendRefusal, EntryCheck, EntryPath, EntryRef, JobArchiveFingerprint,
+    ArchiveDelegateId, ArchiveDispute, ArchiveListingSeal, ArchiveReadingChoice, BackendCandidate, BackendRefusal, EntryCheck, EntryPath, EntryRef, JobArchiveFingerprint,
 };
 use diogenes_job_model::{JobSyscallSite, JobWirePath};
 use serde::{Deserialize, Serialize};
@@ -26,6 +26,10 @@ pub enum JobError {
     ListingNoLongerMatches { archive: JobWirePath, wanted: EntryRef, found: Option<EntryCheck> },
     /// Every candidate declined. The error *is* the list (0007 D4.2).
     NoBackendAccepted { archive: JobWirePath, passed_over: Vec<(BackendCandidate, BackendRefusal)> },
+    /// `by` found that readers of the archive are led to different directories, and
+    /// `asked` does not say which to open, or names one that is not there. Nobody
+    /// was asked after `by` (0024 item 2). Boxed as below.
+    ArchiveDisputed { archive: JobWirePath, by: BackendCandidate, asked: ArchiveReadingChoice, dispute: Box<ArchiveDispute> },
     /// The listing's backend would not do the job, and the next one could not
     /// be shown to mean the same entries (0007 D4.4). Both views: `why` is
     /// what the first said; `matches` is how many of the second's entries fit

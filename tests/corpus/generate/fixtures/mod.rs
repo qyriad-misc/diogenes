@@ -7,7 +7,7 @@
 mod tar;
 mod zip;
 
-use zip::{End, Entry, FLAG_ENCRYPTED, FLAG_LOCAL_HEADER_MASKED, FLAG_STRONG_ENCRYPTION, FLAG_UTF8, Zip, end_record};
+use zip::{End, Entry, FLAG_DATA_DESCRIPTOR, FLAG_ENCRYPTED, FLAG_LOCAL_HEADER_MASKED, FLAG_STRONG_ENCRYPTION, FLAG_UTF8, Zip, end_record};
 
 /// One generated file.
 #[derive(Debug, Clone)]
@@ -180,6 +180,11 @@ pub fn all() -> Vec<Fixture> {
         "zip/masked-name.zip",
         "Two names for one entry, and the flag that says that the one before the data is masked. The flag is for\narchives with an encrypted directory, which this is not (APPNOTE.TXT 4.4.4, bit 13).",
         Zip::of([Entry { local_name: Some(b"evil.txt".to_vec()), ..Entry::file("safe.txt", "").flags(FLAG_LOCAL_HEADER_MASKED) }]).bytes(),
+    );
+    add(
+        "zip/own-headers-disagree.zip",
+        "Headers in front of the data that differ from the directory in something other than the name: the size,\nthe packed size, the method, the checksum. Then three that were written before the data was: with zeros,\nwhich say nothing; with a checksum that is a wrong one; and with zeros in a zip64 field. The last has its\ntrue sizes in such a field.",
+        Zip::of(own_headers()).bytes(),
     );
     add(
         "zip/apple-inline.zip",
@@ -388,6 +393,26 @@ fn plain() -> Zip {
             like_info_zip(Entry::file("deflated.txt", "deflated\n").deflated(), 0o100_600),
         ])
     }
+}
+
+fn own_headers() -> Vec<Entry> {
+    let data = "ten bytes.";
+    let crc = zip::crc32(data.as_bytes());
+    let with = |name: &str, numbers| Entry { local_numbers: Some(numbers), ..Entry::file(name, data) };
+    let in_zip64 = |mut entry: Entry, sizes: [u64; 2]| {
+        entry.local_extra = Entry::file("", "").extra(0x0001, &sizes.map(u64::to_le_bytes).concat()).local_extra;
+        entry
+    };
+    vec![
+        with("size.txt", [crc, 10, 11]),
+        with("packed-size.txt", [crc, 9, 10]),
+        Entry { local_method: Some(zip::DEFLATE), ..Entry::file("method.txt", data) },
+        with("checksum.txt", [!crc, 10, 10]),
+        with("said-later.txt", [0, 0, 0]).flags(FLAG_DATA_DESCRIPTOR),
+        with("said-later-and-wrongly-before.txt", [!crc, 0, 0]).flags(FLAG_DATA_DESCRIPTOR),
+        in_zip64(with("said-later-in-zip64.txt", [0, u32::MAX, u32::MAX]).flags(FLAG_DATA_DESCRIPTOR), [0, 0]),
+        in_zip64(with("in-zip64.txt", [crc, u32::MAX, u32::MAX]), [10, 10]),
+    ]
 }
 
 fn times() -> Vec<Entry> {

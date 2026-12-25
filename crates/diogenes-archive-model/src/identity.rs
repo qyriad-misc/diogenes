@@ -60,6 +60,23 @@ pub struct EntryRecord {
     pub ordinal: u64,
     pub metadata: EntryMetadata,
     pub check: EntryCheck,
+    /// Not part of `check`: it describes the entry and does not identify it.
+    pub own_header_disagrees: EntryOwnHeaderDisagreement,
+}
+
+/// On which points an entry's own header, in front of its data, says something
+/// else than the archive's directory, whose word is the one that is reported (0024
+/// item 2). `Default` is "on none".
+///
+/// For an entry without a header of its own it is on none as well: that there is
+/// none is said by the missing [`EntryCheck::data_offset`].
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct EntryOwnHeaderDisagreement {
+    pub name: bool,
+    /// Packed or unpacked.
+    pub size: bool,
+    pub method: bool,
+    pub checksum: bool,
 }
 
 /// A way to say "that entry" to a later job (0007 D5). Not the store's

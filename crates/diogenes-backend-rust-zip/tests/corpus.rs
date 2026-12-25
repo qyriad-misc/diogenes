@@ -18,7 +18,7 @@ use diogenes_archive::{ArchiveBackend, ArchiveError, ArchiveSecrets, ArchiveSess
 use diogenes_archive_model::{
     ArchiveAnomaly, ArchiveAppleDoublePresence, ArchiveFeature, ArchiveListingSeal, ArchiveOpenOptions, ArchiveReported, BackendRefusal, EntryChecksum, EntryKind,
     EntryMetadataFacet,
-    EntryNameDecodingBasis, EntryNameEncoding, EntryPath, EntryPathHazard, EntryRecord, EntryRef, EntryStoredName,
+    EntryNameDecodingBasis, EntryNameEncoding, EntryOwnHeaderDisagreement, EntryPath, EntryPathHazard, EntryRecord, EntryRef, EntryStoredName,
 };
 use diogenes_backend_rust_zip::RustZipBackend;
 
@@ -127,7 +127,7 @@ fn describe(session: &mut dyn ArchiveSession, out: &mut String) {
         writeln!(out, "  AppleDouble: {:?}", facts.apple_double).unwrap();
     }
 
-    for EntryRecord { ordinal, metadata, check } in &records {
+    for EntryRecord { ordinal, metadata, check, own_header_disagrees } in &records {
         writeln!(out, "  {ordinal} {}", path(&metadata.path)).unwrap();
         let kind = match &metadata.kind {
             ArchiveReported::Reported(EntryKind::Symlink { target }) => format!("Symlink to {}", path(target)),
@@ -169,6 +169,12 @@ fn describe(session: &mut dyn ArchiveSession, out: &mut String) {
                 writeln!(out, "      unix mode {mode} uid {uid} gid {gid}").unwrap();
             }
             other => writeln!(out, "      unix {}", reported(other)).unwrap(),
+        }
+        let EntryOwnHeaderDisagreement { name, size, method, checksum } = own_header_disagrees;
+        let points = [(name, "name"), (size, "size"), (method, "method"), (checksum, "checksum")];
+        let points: Vec<&str> = points.into_iter().filter_map(|(disagrees, point)| disagrees.then_some(point)).collect();
+        if !points.is_empty() {
+            writeln!(out, "      its own header has another {}", points.join(", ")).unwrap();
         }
     }
 }
@@ -221,11 +227,33 @@ fn both_entries_of_one_name_are_listed_and_flagged() {
 #[test]
 fn a_header_that_names_its_entry_differently_is_reported() {
     let mut session = open("zip/cdlh.zip");
-    assert_eq!(session.facts().anomalies, [ArchiveAnomaly::LocalNameDisagrees { ordinal: 0 }]);
-    assert_eq!(names(&list(&mut *session).0), ["safe.txt"], "the directory decides");
+    let one_name = [ArchiveAnomaly::OwnHeadersDisagree { name: 1, size: 0, method: 0, checksum: 0 }];
+    let its_name = EntryOwnHeaderDisagreement { name: true, ..Default::default() };
+    assert_eq!(session.facts().anomalies, one_name);
+    let (records, _) = list(&mut *session);
+    assert_eq!(names(&records), ["safe.txt"], "the directory decides");
+    assert_eq!(records[0].own_header_disagrees, its_name);
     for other in ["flag-disagrees", "field-disagrees", "masked-name"] {
-        assert_eq!(open(&format!("zip/{other}.zip")).facts().anomalies, [ArchiveAnomaly::LocalNameDisagrees { ordinal: 0 }], "{other}");
+        let mut session = open(&format!("zip/{other}.zip"));
+        assert_eq!(session.facts().anomalies, one_name, "{other}");
+        assert_eq!(list(&mut *session).0[0].own_header_disagrees, its_name, "{other}");
     }
+}
+
+/// 0024 item 2, "What an own header's disagreement is". Each point by itself, and
+/// what is no statement is not taken for a false one.
+#[test]
+fn a_header_is_compared_with_the_directory_on_four_points() {
+    let mut session = open("zip/own-headers-disagree.zip");
+    assert_eq!(session.facts().anomalies, [ArchiveAnomaly::OwnHeadersDisagree { name: 0, size: 2, method: 1, checksum: 2 }]);
+    assert!(!session.facts().others_may_show_different_files(), "the names are the same");
+
+    let none = EntryOwnHeaderDisagreement::default();
+    let (size, method, checksum) =
+        (EntryOwnHeaderDisagreement { size: true, ..none }, EntryOwnHeaderDisagreement { method: true, ..none }, EntryOwnHeaderDisagreement { checksum: true, ..none });
+    let expected = [size, size, method, checksum, none, checksum, none, none];
+    let found: Vec<EntryOwnHeaderDisagreement> = list(&mut *session).0.iter().map(|record| record.own_header_disagrees).collect();
+    assert_eq!(found, expected);
 }
 
 /// 0007 "What was checked", the third row for this backend: the directory's
@@ -304,7 +332,7 @@ fn contents_are_declined() {
 #[test]
 fn an_encoding_is_honoured_or_refused() {
     let bytes = read("zip/name-encodings.zip");
-    let with = |encoding: &str| ArchiveOpenOptions { name_encoding: Some(EntryNameEncoding(encoding.to_owned())) };
+    let with = |encoding: &str| ArchiveOpenOptions { name_encoding: Some(EntryNameEncoding(encoding.to_owned())), ..Default::default() };
 
     let (records, seal) = list(&mut *try_open(&bytes, &with("cp437")).unwrap());
     assert_eq!(names(&records)[3], "declared-utf-8-├╝ber.txt", "it wins over the flag");

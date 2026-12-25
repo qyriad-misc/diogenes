@@ -6,6 +6,8 @@
 //! mistaken idea of the format is not made on both sides.
 
 pub const FLAG_ENCRYPTED: u16 = 1 << 0;
+/// The sizes and the checksum follow the data (4.4.4, bit 3).
+pub const FLAG_DATA_DESCRIPTOR: u16 = 1 << 3;
 pub const FLAG_STRONG_ENCRYPTION: u16 = 1 << 6;
 pub const FLAG_UTF8: u16 = 1 << 11;
 pub const FLAG_LOCAL_HEADER_MASKED: u16 = 1 << 13;
@@ -25,6 +27,10 @@ pub struct Entry {
     pub local_name: Option<Vec<u8>>,
     pub flags: u16,
     pub local_flags: Option<u16>,
+    pub local_method: Option<u16>,
+    /// The checksum, the packed size and the size in front of the data, if those are
+    /// to be others.
+    pub local_numbers: Option<[u32; 3]>,
     pub method: u16,
     /// The host system, and the version in the lower byte.
     pub made_by: u16,
@@ -53,6 +59,8 @@ impl Entry {
             local_name: None,
             flags: 0,
             local_flags: None,
+            local_method: None,
+            local_numbers: None,
             method: STORED,
             made_by: 20,
             external_attributes: 0,
@@ -106,16 +114,16 @@ impl Entry {
     }
 
     /// The signature, up to the crc, that both headers have in common.
-    fn common(&self, flags: u16) -> Vec<u8> {
-        [20, flags, self.method, self.dos_time, self.dos_date].map(u16::to_le_bytes).concat()
+    fn common(&self, flags: u16, method: u16) -> Vec<u8> {
+        [20, flags, method, self.dos_time, self.dos_date].map(u16::to_le_bytes).concat()
     }
 
     fn header(&self) -> Vec<u8> {
         let name = self.local_name.as_ref().unwrap_or(&self.name);
         [
             b"PK\x03\x04".to_vec(),
-            self.common(self.local_flags.unwrap_or(self.flags)),
-            [self.crc32, self.data.len() as u32, self.size].map(u32::to_le_bytes).concat(),
+            self.common(self.local_flags.unwrap_or(self.flags), self.local_method.unwrap_or(self.method)),
+            self.local_numbers.unwrap_or([self.crc32, self.data.len() as u32, self.size]).map(u32::to_le_bytes).concat(),
             [name.len(), self.local_extra.len()].map(|len| (len as u16).to_le_bytes()).concat(),
             name.clone(),
             self.local_extra.clone(),
@@ -134,7 +142,7 @@ impl Entry {
         [
             b"PK\x01\x02".to_vec(),
             self.made_by.to_le_bytes().to_vec(),
-            self.common(self.flags),
+            self.common(self.flags, self.method),
             [self.crc32, packed, size].map(u32::to_le_bytes).concat(),
             [self.name.len(), extras.len(), self.comment.len()].map(|len| (len as u16).to_le_bytes()).concat(),
             [self.disk, 0].map(u16::to_le_bytes).concat(),

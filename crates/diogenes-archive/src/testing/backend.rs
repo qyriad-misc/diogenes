@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use diogenes_archive_model::{
     ArchiveCreateOptions, ArchiveEncryptionScheme, ArchiveFeature, ArchiveOpenOptions, BackendBuildIdentity, BackendCodeKind,
-    BackendCreateOffer, BackendFormatOffer, BackendFormatSelfTest, BackendId, BackendPresence, BackendReadOffer, BackendRefusal,
+    ArchiveReadingChoice, BackendCreateOffer, BackendFormatOffer, BackendFormatSelfTest, BackendId, BackendPresence, BackendReadOffer, BackendRefusal,
     BackendSelfTestReport, BackendStoredNameOffer, EntryCompressionMethod, EntryMetadataFacet, EntryMetadataSurface, JobArchiveFingerprint,
 };
 use diogenes_job_model::{JobPromptAnswer, JobPromptQuestion, JobTimestamp, JobWireOsString, JobWirePath};
@@ -120,6 +120,10 @@ impl ArchiveBackend for ToyArchiveBackend {
     fn open(&self, source: &dyn ArchiveSource, options: &ArchiveOpenOptions, cx: &JobStageContext) -> Result<Box<dyn ArchiveSession>, BackendAttemptError> {
         if let Some(refusal) = &self.refuses_to_open {
             return Err(refusal.clone().into());
+        }
+        if let ArchiveReadingChoice::At(_) = options.reading {
+            // It does not look for a second directory, and there is no first.
+            return Err(BackendRefusal::Unsupported(ArchiveFeature::Other("a choice of directory, of which this format has none".to_owned())).into());
         }
 
         let mut reader = source.open_seekable().map_err(ArchiveError::from_read_error)?;

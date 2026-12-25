@@ -296,6 +296,7 @@ fn facts_of(independence: EntryIndependence, entries: &[ToyEntry], locked_as_a_w
         // M1.H.
         apple_double: ArchiveAppleDoublePresence::None,
         reports: toy_surface(),
+        compares_descriptions: false,
     }
 }
 
@@ -325,7 +326,7 @@ fn record_of(ordinal: u64, entry: &ToyEntry) -> EntryRecord {
         ntfs_stream_names: ArchiveReported::NotStored,
         comment: ArchiveReported::NotStored,
     };
-    EntryRecord { ordinal, metadata, check }
+    EntryRecord { ordinal, metadata, check, own_header_disagrees: Default::default() }
 }
 
 fn check_of(entry: &ToyEntry) -> EntryCheck {

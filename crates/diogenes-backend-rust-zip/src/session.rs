@@ -13,7 +13,7 @@ use diogenes_archive::{
 };
 use diogenes_archive_model::{
     ArchiveAnomaly, ArchiveAppleDoublePresence, ArchiveEncryptionExtent, ArchiveFeature, ArchiveListingSeal, ArchiveMethodUse,
-    ArchiveModifiability, ArchiveOpenOptions, ArchiveReported, ArchiveSessionFacts, EntryCompanionRole, EntryCompressionMethod, EntryIndependence, EntryPath,
+    ArchiveModifiability, ArchiveOpenOptions, ArchiveReported, ArchiveSessionFacts, EntryCompanionRole, EntryCompressionMethod, EntryIndependence, EntryOwnHeaderDisagreement, EntryPath,
     EntryRecord, EntryRef, JobArchiveCentralDirectory, JobArchiveFingerprint, classify_entry_companion,
 };
 
@@ -49,6 +49,7 @@ pub(crate) struct ZipIndexedEntry {
     /// `None`: where its own header should be, there is none.
     pub(crate) data_offset: Option<NonZeroU64>,
     pub(crate) local_header_says_more: bool,
+    pub(crate) own_header_disagrees: EntryOwnHeaderDisagreement,
 }
 
 /// Enough for one header or record, with an ordinary name and extra fields.
@@ -77,8 +78,8 @@ impl LinkTargetPlace {
 }
 
 impl ZipSession {
-    /// Reads the whole directory, and the header of every entry: which local
-    /// names disagree is a fact about the archive, and facts are known when it is
+    /// Reads the whole directory, and the header of every entry: how many of them
+    /// disagree with it is a fact about the archive, and facts are known when it is
     /// open (0016 Deferred 1).
     pub(crate) fn open(source: &dyn ArchiveSource, options: &ArchiveOpenOptions, cx: &JobStageContext) -> Result<Self, ZipProblem> {
         let mut reader = source.open_seekable().map_err(ArchiveError::from_read_error)?;
@@ -99,6 +100,7 @@ impl ZipSession {
                 record_at: at,
                 data_offset: header.map(|header| header.data_offset),
                 local_header_says_more: header.is_some_and(|header| header.says_more),
+                own_header_disagrees: header.map(|header| header.disagrees).unwrap_or_default(),
             };
             if let (Some(header), Some(header_at)) = (header, header_at) {
                 unshared.take(header.data_offset.get() - header_at, ordinal, header_at)?;
@@ -107,7 +109,7 @@ impl ZipSession {
                 unshared.take(target.len as u64, ordinal, target.at)?;
             }
             entries.push(entry);
-            gathering.add(ordinal, &record, header.is_some_and(|header| !header.names_agree), header.and(header_at), options);
+            gathering.add(&record, entry.own_header_disagrees, header.and(header_at), options);
             at += record.len as u64;
             ordinal += 1;
         }
@@ -187,6 +189,24 @@ impl ZipLocalHeaders {
     }
 }
 
+/// Numbers and not entries: every entry may be one of them (0024 item 2).
+#[derive(Debug, Clone, Copy, Default)]
+struct ZipDisagreementCount {
+    name: u64,
+    size: u64,
+    method: u64,
+    checksum: u64,
+}
+
+impl ZipDisagreementCount {
+    fn add(&mut self, entry: EntryOwnHeaderDisagreement) {
+        self.name += u64::from(entry.name);
+        self.size += u64::from(entry.size);
+        self.method += u64::from(entry.method);
+        self.checksum += u64::from(entry.checksum);
+    }
+}
+
 /// [`ArchiveSessionFacts`], from records as they go by.
 #[derive(Debug, Default)]
 struct ZipFactsGathering {
@@ -196,20 +216,18 @@ struct ZipFactsGathering {
     hasher: RandomState,
     methods: BTreeMap<u16, u64>,
     any_encrypted: bool,
-    local_names_disagree: Vec<ArchiveAnomaly>,
+    own_headers_disagree: ZipDisagreementCount,
     first_header_at: Option<u64>,
     any_without_header: bool,
     apple_double: Option<ArchiveAppleDoublePresence>,
 }
 
 impl ZipFactsGathering {
-    fn add(&mut self, ordinal: u64, record: &ZipDirectoryRecord<'_>, name_disagrees: bool, header_at: Option<u64>, options: &ArchiveOpenOptions) {
+    fn add(&mut self, record: &ZipDirectoryRecord<'_>, disagrees: EntryOwnHeaderDisagreement, header_at: Option<u64>, options: &ArchiveOpenOptions) {
         self.names.push(self.hasher.hash_one(record.name));
         *self.methods.entry(record.method_number()).or_default() += 1;
         self.any_encrypted |= record.is_encrypted();
-        if name_disagrees {
-            self.local_names_disagree.push(ArchiveAnomaly::LocalNameDisagrees { ordinal });
-        }
+        self.own_headers_disagree.add(disagrees);
         self.any_without_header |= header_at.is_none();
         self.first_header_at = self.first_header_at.into_iter().chain(header_at).min();
 
@@ -246,7 +264,10 @@ impl ZipFactsGathering {
         if starts_at > 0 {
             anomalies.push(ArchiveAnomaly::PrependedData { bytes: starts_at });
         }
-        anomalies.append(&mut self.local_names_disagree);
+        let ZipDisagreementCount { name, size, method, checksum } = self.own_headers_disagree;
+        if name + size + method + checksum > 0 {
+            anomalies.push(ArchiveAnomaly::OwnHeadersDisagree { name, size, method, checksum });
+        }
 
         // Two numbers can have one name (Zstandard's). An archive can use all 65536,
         // so where a method is has to be looked up and not looked for.
@@ -275,6 +296,7 @@ impl ZipFactsGathering {
             anomalies,
             apple_double: self.apple_double.unwrap_or(ArchiveAppleDoublePresence::None),
             reports: zip_surface(),
+            compares_descriptions: true,
         }
     }
 }
@@ -310,7 +332,7 @@ impl ZipLearnt {
 /// Until roadmap package M2.E. The offer says so as well, so a chain does not
 /// come here (0007 D2).
 fn reading_is_not_here_yet() -> ArchiveError {
-    ArchiveError::Unsupported(ArchiveFeature::Other("reading the contents of entries, which the rust-zip backend cannot do yet".to_owned()))
+    ArchiveError::Unsupported(ArchiveFeature::Other("reading the contents of entries, which is not written yet".to_owned()))
 }
 
 impl ArchiveSession for ZipSession {

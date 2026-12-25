@@ -19,12 +19,13 @@ zip/dup.zip
 
 zip/cdlh.zip
   directory at 46, 54 bytes; 1 entries
-  anomaly: LocalNameDisagrees { ordinal: 0 }
+  anomaly: OwnHeadersDisagree { name: 1, size: 0, method: 0, checksum: 0 }
   methods: 1 Stored; encryption: NoEntries
   0 "safe.txt" (CP437 FormatMandates)
       File; size 8 packed 8 at 38; Stored; CRC 5f48ce12; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
+      its own header has another name
 
 zip/rev.zip
   directory at 188, 216 bytes; 4 entries
@@ -433,28 +434,73 @@ zip/names-alike.zip
 
 zip/flag-disagrees.zip
   directory at 39, 55 bytes; 1 entries
-  anomaly: LocalNameDisagrees { ordinal: 0 }
+  anomaly: OwnHeadersDisagree { name: 1, size: 0, method: 0, checksum: 0 }
   methods: 1 Stored; encryption: NoEntries
   0 "über.txt" (UTF-8 ValidUtf8)
       File; size 0 packed 0 at 39; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
+      its own header has another name
 
 zip/field-disagrees.zip
   directory at 55, 54 bytes; 1 entries
-  anomaly: LocalNameDisagrees { ordinal: 0 }
+  anomaly: OwnHeadersDisagree { name: 1, size: 0, method: 0, checksum: 0 }
   methods: 1 Stored; encryption: NoEntries
   0 "safe.txt" (CP437 FormatMandates)
       File; size 0 packed 0 at 55; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
+      its own header has another name
 
 zip/masked-name.zip
   directory at 38, 54 bytes; 1 entries
-  anomaly: LocalNameDisagrees { ordinal: 0 }
+  anomaly: OwnHeadersDisagree { name: 1, size: 0, method: 0, checksum: 0 }
   methods: 1 Stored; encryption: NoEntries
   0 "safe.txt" (CP437 FormatMandates)
       File; size 0 packed 0 at 38; Stored; CRC 00000000; Unencrypted
+      modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
+      unix -
+      its own header has another name
+
+zip/own-headers-disagree.zip
+  directory at 487, 495 bytes; 8 entries
+  anomaly: OwnHeadersDisagree { name: 0, size: 2, method: 1, checksum: 2 }
+  methods: 8 Stored; encryption: NoEntries
+  0 "size.txt" (CP437 FormatMandates)
+      File; size 10 packed 10 at 38; Stored; CRC c37b377f; Unencrypted
+      modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
+      unix -
+      its own header has another size
+  1 "packed-size.txt" (CP437 FormatMandates)
+      File; size 10 packed 10 at 93; Stored; CRC c37b377f; Unencrypted
+      modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
+      unix -
+      its own header has another size
+  2 "method.txt" (CP437 FormatMandates)
+      File; size 10 packed 10 at 143; Stored; CRC c37b377f; Unencrypted
+      modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
+      unix -
+      its own header has another method
+  3 "checksum.txt" (CP437 FormatMandates)
+      File; size 10 packed 10 at 195; Stored; CRC c37b377f; Unencrypted
+      modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
+      unix -
+      its own header has another checksum
+  4 "said-later.txt" (CP437 FormatMandates)
+      File; size 10 packed 10 at 249; Stored; CRC c37b377f; Unencrypted
+      modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
+      unix -
+  5 "said-later-and-wrongly-before.txt" (CP437 FormatMandates)
+      File; size 10 packed 10 at 322; Stored; CRC c37b377f; Unencrypted
+      modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
+      unix -
+      its own header has another checksum
+  6 "said-later-in-zip64.txt" (CP437 FormatMandates)
+      File; size 10 packed 10 at 405; Stored; CRC c37b377f; Unencrypted
+      modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
+      unix -
+  7 "in-zip64.txt" (CP437 FormatMandates)
+      File; size 10 packed 10 at 477; Stored; CRC c37b377f; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
 
@@ -653,7 +699,7 @@ zip/header-outside.zip
 
 zip/overlap.zip
   directory at 91, 111 bytes; 2 entries
-  anomaly: LocalNameDisagrees { ordinal: 1 }
+  anomaly: OwnHeadersDisagree { name: 1, size: 0, method: 0, checksum: 0 }
   methods: 2 Stored; encryption: NoEntries
   0 "first.txt" (CP437 FormatMandates)
       File; size 6 packed 6 at 39; Stored; CRC 138cf4bb; Unencrypted
@@ -663,6 +709,7 @@ zip/overlap.zip
       File; size 6 packed 6 at 39; Stored; CRC 138cf4bb; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
+      its own header has another name
 
 zip/split.zip
   refused: Unsupported(MultiVolume)

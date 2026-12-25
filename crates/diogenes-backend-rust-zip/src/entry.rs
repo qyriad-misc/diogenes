@@ -7,7 +7,7 @@ use diogenes_archive_model::{
 };
 
 use crate::fields::{split, u16_at};
-use crate::record::{FLAG_ENCRYPTED, FLAG_STRONG_ENCRYPTION, FLAG_UTF8, ZipDirectoryRecord, extra_id};
+use crate::record::{FLAG_ENCRYPTED, FLAG_STRONG_ENCRYPTION, FLAG_UTF8, METHOD_AES, ZipDirectoryRecord, extra_id, method_number};
 use crate::session::ZipIndexedEntry;
 use crate::times::{ZipExtraTimes, dos_time};
 
@@ -20,9 +20,6 @@ mod made_on {
     pub(super) const DARWIN: u16 = 19;
 }
 
-/// The method that says "see the 0x9901 field" (WinZip's AES specification:
-/// <https://www.winzip.com/en/support/aes-encryption/>).
-const METHOD_AES: u16 = 99;
 const DOS_DIRECTORY: u32 = 0x10;
 
 impl ZipDirectoryRecord<'_> {
@@ -40,12 +37,8 @@ impl ZipDirectoryRecord<'_> {
         self.flags & FLAG_ENCRYPTED != 0 || self.method == METHOD_AES
     }
 
-    /// By number; for an entry of WinZip's AES, the one inside.
     pub(crate) fn method_number(&self) -> u16 {
-        match self.extra.get(extra_id::WINZIP_AES) {
-            Some(aes) if self.method == METHOD_AES && aes.len() >= 7 => u16_at(aes, 5),
-            _ => self.method,
-        }
+        method_number(self.method, self.extra)
     }
 
     /// Whether its data is where it points, and to be read as a name.
@@ -104,7 +97,7 @@ impl ZipDirectoryRecord<'_> {
             ntfs_stream_names: ArchiveReported::NotStored,
             comment: self.comment(options),
         };
-        EntryRecord { ordinal, metadata, check }
+        EntryRecord { ordinal, metadata, check, own_header_disagrees: indexed.own_header_disagrees }
     }
 
     fn kind(&self, link_target: Option<EntryPath>) -> ArchiveReported<EntryKind> {

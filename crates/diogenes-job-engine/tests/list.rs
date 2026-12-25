@@ -11,8 +11,8 @@ use std::time::{Duration, Instant};
 use diogenes_archive::testing::{ToyArchive, ToyArchiveBackend, ToyArchiveDelegate};
 use diogenes_archive::{ArchiveCandidateLinkage, ArchiveCandidateRow, ArchiveCandidateSet, ArchiveOperationDelegate as _};
 use diogenes_archive_model::{
-    ArchiveAnomaly, ArchiveFeature, ArchiveVerb, BackendCandidate, BackendChoice, BackendExclusion, BackendExclusionOrigin, BackendRefusal,
-    BackendResolution, BackendRuleOrigin, BackendRuleScope, EntryRecord, EntrySelection,
+    ArchiveAnomaly, ArchiveDispute, ArchiveFeature, ArchiveReading, ArchiveReadingChoice, ArchiveVerb, BackendCandidate, BackendChoice, BackendExclusion, BackendExclusionOrigin, BackendRefusal,
+    BackendResolution, BackendRuleOrigin, BackendRuleScope, EntryRecord, EntrySelection, JobArchiveCentralDirectory,
 };
 use diogenes_job_engine::{run_job, run_job_among};
 use diogenes_job_model::{
@@ -150,7 +150,7 @@ fn if_nobody_opens_it_the_error_is_the_list() {
     assert_eq!(error(outcome), JobError::NoBackendAccepted { archive: wire(&archive.0), passed_over: vec![] }, "no rule, so nobody was asked");
 }
 
-// ---- the three things that stop the chain ------------------------------------
+// ---- the four things that stop the chain -------------------------------------
 
 /// 0007 D4.2. The refusal that came before is in the events, since there is no
 /// resolution to hold it.
@@ -169,6 +169,53 @@ fn an_io_error_while_opening_stops_the_chain() {
     assert_eq!(resolution(&events), None);
     let said = format!("{events:?}");
     assert!(said.contains("BackendPassedOver"), "{said}");
+}
+
+/// 0024 item 2.5. `lenient` would open it: it does not look.
+#[test]
+fn a_disputed_archive_stops_the_chain_before_anyone_more_lenient_is_asked() {
+    let archive = toy_archive();
+    let reading = ArchiveReading { directory: JobArchiveCentralDirectory { offset: 9, len: 46 }, entries: 1 };
+    let dispute = ArchiveDispute { what: "it ends twice".to_owned(), readings: vec![reading] };
+    let candidates = set([
+        linked(ToyArchiveBackend::new("limited").refusing(BackendRefusal::NotThisFormat)),
+        linked(MisbehavingBackend::new("careful", Misbehaviour::FindsADispute(dispute.clone()))),
+        linked(ToyArchiveBackend::new("lenient")),
+    ]);
+    for asked in [ArchiveReadingChoice::Undisputed, ArchiveReadingChoice::Preferred, ArchiveReadingChoice::At(reading.directory)] {
+        let mut spec = list_spec(&archive.0, chain(["limited", "careful", "lenient"].map(backend), vec![]));
+        let JobKind::List { options, .. } = &mut spec.kind else { unreachable!() };
+        options.reading = asked;
+        let (outcome, events) = run(spec, &candidates);
+
+        let disputed = JobError::ArchiveDisputed { archive: wire(&archive.0), by: backend("careful"), asked, dispute: Box::new(dispute.clone()) };
+        assert_eq!(error(outcome), disputed);
+        assert_eq!(attempted(&events), ["limited", "careful"].map(backend));
+        assert_eq!((resolution(&events), records(&events).len()), (None, 0));
+    }
+}
+
+/// Who does not look has nothing to say about a second directory, and says that it
+/// did not look. Asked for a certain one, it must not open another in its place.
+#[test]
+fn a_backend_that_does_not_compare_declines_a_certain_reading_and_no_other() {
+    let archive = toy_archive();
+    let candidates = set([linked(ToyArchiveBackend::new("toy"))]);
+    let with = |reading| {
+        let mut spec = list_spec(&archive.0, chain([backend("toy")], vec![]));
+        let JobKind::List { options, .. } = &mut spec.kind else { unreachable!() };
+        options.reading = reading;
+        run(spec, &candidates)
+    };
+    for reading in [ArchiveReadingChoice::Undisputed, ArchiveReadingChoice::Preferred] {
+        let (outcome, events) = with(reading);
+        let JobOutcome::Completed { committed, .. } = outcome else { panic!("{outcome:?}") };
+        assert_eq!(committed.listing.unwrap().options.reading, reading, "it is in the seal");
+        assert!(!resolution(&events).unwrap().facts.as_ref().unwrap().compares_descriptions);
+    }
+    let (outcome, _) = with(ArchiveReadingChoice::At(JobArchiveCentralDirectory { offset: 0, len: 0 }));
+    let JobError::NoBackendAccepted { passed_over, .. } = error(outcome) else { panic!("another error") };
+    assert!(matches!(&passed_over[..], [(_, BackendRefusal::Unsupported(ArchiveFeature::Other(_)))]), "{passed_over:?}");
 }
 
 #[test]

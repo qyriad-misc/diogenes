@@ -326,6 +326,7 @@ fn facts() -> ArchiveSessionFacts {
         anomalies: vec![],
         apple_double: ArchiveAppleDoublePresence::None,
         reports: EntryMetadataSurface(vec![]),
+        compares_descriptions: true,
     }
 }
 
