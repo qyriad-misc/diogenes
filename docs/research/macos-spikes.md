@@ -336,3 +336,67 @@ signature at registration, in debug builds.
 - Moving a file while a job runs on it (0006 Deferred 6).
 - A real download by a browser; the quarantine attribute was set by hand.
 - Whether the action's file parameter hands over the original or a copy.
+
+## The owner's check on a real Mac (2026-12-25)
+
+Reported by the project owner after following "For the owner" above on their
+own Mac, with the S3 spike signed by an Apple Development identity. Their
+macOS version and hardware were not stated; ask before relying on a detail
+that could vary with either. Steps 1–7 only; step 8 (Move To…) is still to
+come.
+
+| Step | Asked | What the owner saw |
+|---|---|---|
+| 5 | Does running "Ping Diogenes Spike" return? | **Yes.** (Implied by the next row: the action answered "pong".) |
+| 6 | After quitting the spike app, does running the shortcut launch it? | The shortcut **did pong**, but the app **did not visibly launch**. |
+| 7 | Does "Count Archive Entries" work, and is the path the user's file or a copy? | **It worked, and it is not a copy**: the path handed to Rust was exactly the file's own path, prefixed with `/.nofollow/`. |
+
+What this settles:
+
+- **S3 passes in full.** An App Intents action declared in generated Swift,
+  compiled outside Xcode's build system into a static library and linked into
+  a Rust binary, is listed by Shortcuts *and runs*, once the app carries a
+  team identifier. The remaining doubt after the runner results was only the
+  signature, and that is what it was. Decision 0006's Shortcuts design stands
+  with no fallback.
+- **The system launches the app to run an action without showing it.** The
+  spike's intent does not ask to be opened when run, and the owner saw no
+  window or Dock activity, yet the Rust code answered. So an intent must not
+  assume there is a window, a foreground app or a user watching: this is the
+  `Unattended` case of decision 0013, as ruled, and anything an intent starts
+  must be able to finish (or report) with no UI. What becomes of the launched
+  process afterwards (does it stay running; does it appear in the Dock later)
+  was not observed.
+- **A file parameter is the original, in place**, not a copy in a temporary
+  directory. An intent that modifies the archive modifies the user's file.
+
+What it raises:
+
+- **The `/.nofollow/` prefix.** This is a path form macOS 26 gives to
+  security-scoped URLs. Apple's guidance in the developer forums is to treat a
+  `.nofollow` path as already canonical and use it as it is; the same threads
+  record a Foundation bug in which a trailing slash turns `/.nofollow/` into
+  `/.nofollow`, so that a bookmark for the root volume resolved to an empty
+  directory after the 26.1 update.
+  ([thread 798402](https://developer.apple.com/forums/thread/798402?answerId=866204022),
+  [thread 806617](https://developer.apple.com/forums/thread/806617),
+  [thread 799829](https://developer.apple.com/forums/thread/799829))
+  Confidence: the forum threads were found by search on 2026-12-25 and read in
+  summary, not in full; that Shortcuts in particular hands over such a path is
+  the owner's observation, and no Apple document was found that says so.
+  Consequences for the design, none of them yet ruled:
+  - The path must be used **as given**: not normalised, not stripped of the
+    prefix, not re-joined in a way that could add or drop a trailing slash.
+    Stripping it would also discard the no-symlink guarantee it expresses.
+  - **The same file now has two spellings.** Opened from Finder it is
+    `/Users/…/a.zip`; handed over by Shortcuts it is `/.nofollow/Users/…/a.zip`.
+    Decision 0013's "already open" check, and anything else that asks whether
+    two `DocumentLocation`s are the same file, cannot compare path text on
+    macOS. It has to compare file identity (the file's resource identifier, or
+    device and inode), which is also the only thing that is right for
+    hard links and for case-insensitive volumes.
+  - What is shown to a person (window title, recent documents, messages) must
+    not show the prefix.
+  - Whether the worker process of decision 0008 can open a `/.nofollow/` path
+    handed to it by the app, and whether the access the path represents
+    survives being passed to another process, is not known.

@@ -776,3 +776,25 @@ the owner: `docs/research/macos-spikes.md`. Nothing above this heading was chang
     signature, and `ShortcutsSupport` should be able to say so.
 12. **D6.5, Deferred 4.** Metadata made before the link was listed when merely copied in. The
     cache is sound as far as listing goes; carrying it between machines was not tried.
+
+## Owner's check (2026-12-25)
+
+Appended after the spike results above; nothing above was changed. The
+evidence and its limits are in `docs/research/macos-spikes.md`, "The owner's
+check on a real Mac".
+
+- **S3 is settled: it passes.** Signed with an Apple Development identity on
+  the owner's Mac, both actions run from Shortcuts. D6's design (one generic
+  Swift runtime, generated declarations, a static library, one C entry point)
+  stands and no fallback is taken. Release builds still need a team identity,
+  which is now known to be a requirement of running, not only of distribution.
+- **Run with the app quit, the action still answered and no app appeared.**
+  An intent runs in a process the system starts without UI. This is the
+  `Unattended` origin of decision 0013 and confirms that ruling's premise.
+- **A file parameter arrives as the user's own file, as a `/.nofollow/`-prefixed
+  path.** Two things follow that no ruling yet covers, and both need one
+  before the macOS realiser's open path is written (roadmap M8): the path
+  must be passed through untouched, and "is this archive already open?" must
+  be decided by file identity, not by comparing path text.
+- Still owed by the owner's check: the Move To… panel (spike result 8).
+
