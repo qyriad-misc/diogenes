@@ -870,6 +870,18 @@ mod macos {
                     controller.noteNewRecentDocumentURL(&url);
                 }
             }
+            "take-mod-date-from-file" => {
+                // The date a perfect commit report would carry, with nothing
+                // lost on the way: read by Foundation from the file itself.
+                if let Some(document) = first_document(mtm)
+                    && let Some(url) = document.fileURL()
+                {
+                    let fresh = NSURL::fileURLWithPath(&url.path().unwrap_or_default());
+                    let attributes = objc2_foundation::NSFileManager::defaultManager().attributesOfItemAtPath_error(&fresh.path().unwrap_or_default());
+                    let date = attributes.ok().and_then(|attributes| attributes.objectForKey(unsafe { objc2_foundation::NSFileModificationDate })).and_then(|date| date.downcast::<NSDate>().ok());
+                    document.setFileModificationDate(date.as_deref());
+                }
+            }
             "close-named" => {
                 for document in controller.documents().iter().filter(|document| describe_url(document.fileURL().as_deref()).contains(argument)) {
                     document.close();

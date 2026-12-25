@@ -74,16 +74,30 @@ ax_dump "$BUNDLE_ID" clicked
 system_events "key code 53"
 
 step save-after-commit-report
-# As s1.sh's last step, but the shell is told the new modification time first.
+# As s1.sh's last step, but the shell is told the new modification time first,
+# exactly as Foundation reads it from the file.
 cp "$FIXTURES/finder-open.dgspike" "$FIXTURES/.commit.tmp"
 touch "$FIXTURES/.commit.tmp"
 mv -f "$FIXTURES/.commit.tmp" "$FIXTURES/one.zip"
 sleep 2
-app_command "set-mod-date $(stat -f %Fm "$FIXTURES/one.zip")"
+app_command take-mod-date-from-file
 system_events "keystroke \"s\" using command down"
 sleep 3
 shot
 app_log_since_step | grep -E "save|write|ERROR"
+pkill -9 -x s1-document
+wait_for_exit s1-document 5
+
+step save-with-nothing-changed
+# The baseline: Command-S on a shell whose file nobody touched.
+launch S1_OPEN_RECENT=none -- "$FIXTURES/one.zip"
+system_events "keystroke \"s\" using command down"
+sleep 3
+shot
+app_log_since_step | grep -E "save|write|ERROR"
+pkill -9 -x s1-document
+wait_for_exit s1-document 5
+launch S1_OPEN_RECENT=none -- "$FIXTURES/one.zip"
 
 step move-panel-with-no-writable-types
 app_command status
@@ -104,6 +118,18 @@ app_os_log
 dismiss_alerts s1-document
 system_events "key code 53"
 sleep 1
+
+step move-panel-of-an-ad-hoc-swift-app
+# The control: not Rust, not our shell, built by Xcode, signed ad hoc.
+xcodebuild -project "$SPIKE_ROOT/s3-control/Control.xcodeproj" -target Control -configuration Debug \
+	SYMROOT="$DIOGENES_SPIKE_DIR/control" OBJROOT="$DIOGENES_SPIKE_DIR/control-obj" > "$SPIKE_OUT/control-build.log" 2>&1
+tail -n 2 "$SPIKE_OUT/control-build.log"
+open -a "$DIOGENES_SPIKE_DIR/control/Debug/Control.app" --env "CONTROL_FILE=$FIXTURES/one.zip" --stderr "$SPIKE_OUT/control-stderr.txt"
+sleep 8
+shot
+tail -n 5 "$SPIKE_OUT/control-stderr.txt"
+dismiss_alerts Control
+pkill -x Control
 
 step finder-open
 finder_open "$FIXTURES/finder-open.dgspike"

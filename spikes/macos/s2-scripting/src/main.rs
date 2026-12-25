@@ -33,7 +33,7 @@ mod macos {
     use objc2::{AnyThread, ClassType, DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send};
     use objc2_app_kit::{NSApplication, NSApplicationDelegate, NSApplicationTerminateReply};
     use objc2_foundation::{
-        NSAppleScript, NSArray, NSDictionary, NSNotification, NSNumber, NSObject, NSRunLoop, NSRunLoopCommonModes,
+        NSAppleEventDescriptor, NSAppleScript, NSArray, NSDictionary, NSNotification, NSNumber, NSObject, NSRunLoop, NSRunLoopCommonModes,
         NSScriptClassDescription, NSScriptCommand, NSScriptObjectSpecifier, NSString, NSTimer, NSUniqueIDSpecifier,
         ns_string,
     };
@@ -557,11 +557,14 @@ mod macos {
         };
         let mut error_info: Option<Retained<NSDictionary<NSString, AnyObject>>> = None;
         let started = std::time::Instant::now();
-        let result = unsafe { script.executeAndReturnError(Some(&mut error_info)) };
+        // Not `NSAppleScript::executeAndReturnError`: Apple's header, and so
+        // objc2-foundation 0.3.2, calls the result nonnull, but it is nil
+        // when the script fails and the generated method then panics.
+        let result: Option<Retained<NSAppleEventDescriptor>> = unsafe { msg_send![&*script, executeAndReturnError: &mut error_info] };
         let elapsed = started.elapsed();
         let output = match &error_info {
             Some(info) => format!("ERROR {info:?}"),
-            None => format!("OK {}", result.stringValue().map(|text| text.to_string()).unwrap_or_else(|| format!("{result:?}"))),
+            None => format!("OK {}", result.as_ref().and_then(|result| result.stringValue()).map(|text| text.to_string()).unwrap_or_else(|| format!("{result:?}"))),
         };
         log(format!("in-process script \"{path}\" took {} ms: {output}", elapsed.as_millis()));
         let _ = std::fs::write(format!("{path}.result"), format!("{output}\n"));
