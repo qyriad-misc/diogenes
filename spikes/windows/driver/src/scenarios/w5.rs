@@ -58,7 +58,10 @@ pub fn run(session: &Session, options: &Options) -> Result<(), String> {
 
 /// Runs Windows PowerShell with `args`, output to `<tag>.txt`. True on exit code 0.
 fn powershell(session: &Session, tag: &str, args: &[&str]) -> bool {
-    let output = Command::new("powershell.exe").arg("-NoProfile").args(args).output();
+    // Windows PowerShell 5.1, with PSModulePath removed: the workflow step that
+    // runs the driver is PowerShell 7, whose module path, inherited, makes 5.1
+    // load the wrong modules and lose the `Cert:` drive (run 51765708087).
+    let output = Command::new("powershell.exe").env_remove("PSModulePath").arg("-NoProfile").args(args).output();
     match output {
         Ok(output) => {
             let text = format!("{}\n--- stderr ---\n{}", String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
