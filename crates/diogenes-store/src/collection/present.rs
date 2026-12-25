@@ -265,3 +265,81 @@ fn sort_by_value(
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::collection::{CollectionSelection, EntryArrangement, EntryFact, EntryListing, EntryPresentation, PortableNaturalOrder};
+    use crate::job::JobId;
+    use crate::testing::{COLLECTION, COLUMN_NAME, SYNTHETIC_APP, entry_record};
+    use crate::DocumentId;
+
+    const NEVER: IsOvertaken<'static> = &|| false;
+
+    fn listing_of(job: u128, names: &[&str], listing: &mut EntryListing) {
+        let batch = names.iter().zip(0..).map(|(name, ordinal)| entry_record(ordinal, name)).collect();
+        listing.take(JobId(job), batch).unwrap();
+    }
+
+    fn names(derived: &DerivedSnapshot) -> Vec<String> {
+        let shown = &derived.snapshot;
+        shown.children_of(None).iter().map(|entry| shown.table().name(*entry).to_owned()).collect()
+    }
+
+    /// What the threads that drive this cannot be made to show every time, because it depends on
+    /// which of them is first: that a sort says whether there is more to come, and that a listing
+    /// that begins anew is not taken for the last one going on.
+    #[test]
+    fn a_new_order_says_whether_more_has_come_and_a_new_listing_leaves_nothing_behind() {
+        let declaration = &SYNTHETIC_APP.collections[0];
+        let presentation = EntryPresentation { arrangement: EntryArrangement::SideBySide, ..EntryPresentation::new([(COLUMN_NAME, EntryFact::Name)]) };
+        let mut listing = EntryListing::new(declaration, presentation);
+        let mut presenter = CollectionPresenter::new(Arc::new(PortableNaturalOrder));
+        let mut epoch = 1;
+        let mut ask = |direction, from: &Arc<CollectionSnapshot>| {
+            epoch += 1;
+            DerivationBasis {
+                document: DocumentId(1),
+                collection: COLLECTION,
+                epoch: DerivationEpoch(epoch),
+                sort: SortSpec { column: COLUMN_NAME, direction },
+                filter: FilterSpec::default(),
+                selection: CollectionSelection::none_of(from),
+                from: Arc::clone(from),
+            }
+        };
+        let (up, down) = (SortDirection::Ascending, SortDirection::Descending);
+        let nothing = Arc::new(CollectionSnapshot::build(
+            SnapshotGeneration::next_derived(),
+            Arc::new(listing.table().clone()),
+            SortSpec { column: COLUMN_NAME, direction: up },
+            FilterSpec::default(),
+            &ChildOrder::new(),
+        ));
+
+        listing_of(1, &["b", "a"], &mut listing);
+        let first = presenter.present(listing.table(), &ask(up, &nothing), NEVER).unwrap();
+        assert_eq!((names(&first.derived), first.is_behind), (vec!["a".to_owned(), "b".to_owned()], false));
+
+        // Nothing has come since.
+        let sorted = presenter.present(listing.table(), &ask(down, &first.derived.snapshot), NEVER).unwrap();
+        assert_eq!((names(&sorted.derived), &sorted.derived.change, sorted.is_behind), (vec!["b".to_owned(), "a".to_owned()], &CollectionChange::Permuted, false));
+
+        // Something has. It is not in the new order yet, and somebody must come back for it.
+        listing_of(1, &["c"], &mut listing);
+        let basis = ask(up, &sorted.derived.snapshot);
+        let behind = presenter.present(listing.table(), &basis, NEVER).unwrap();
+        assert_eq!((names(&behind.derived), &behind.derived.change, behind.is_behind), (vec!["a".to_owned(), "b".to_owned()], &CollectionChange::Permuted, true));
+        let whole = presenter.present(listing.table(), &basis, NEVER).unwrap();
+        assert_eq!((names(&whole.derived), whole.is_behind), (vec!["a".to_owned(), "b".to_owned(), "c".to_owned()], false));
+
+        // Read again: fewer than there were, and as many.
+        for (job, again) in [(2, &["z"][..]), (3, &["y", "x", "w", "v"][..])] {
+            listing_of(job, again, &mut listing);
+            let anew = presenter.present(listing.table(), &ask(up, &whole.derived.snapshot), NEVER).unwrap();
+            let mut expected: Vec<String> = again.iter().map(|name| (*name).to_owned()).collect();
+            expected.sort();
+            assert_eq!((names(&anew.derived), &anew.derived.change, anew.is_behind), (expected, &CollectionChange::Rebuilt, false));
+        }
+    }
+}
