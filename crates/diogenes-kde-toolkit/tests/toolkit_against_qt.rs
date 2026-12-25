@@ -21,9 +21,9 @@ mod linux {
 
     use diogenes_kde_toolkit::{
         KdeActionCollectionMethods, KdeActionMethods, KdeApplication, KdeCellValue, KdeItemModel, KdeItemModelSource, KdeMainWindowMethods,
-        KdeMimeDatabase, KdeRowGesture, KdeRowId, KdeRowPlace, KdeSelectedRows, KdeSortOrder, KdeStandardWindowOptions, KdeStartError,
+        KdeMimeDatabase, KdeRowGesture, KdeRowId, KdeRowPlace, KdeSelectedRows, KdeSortOrder, KdeStackedWidgetMethods, KdeStandardWindowOptions, KdeStartError,
         KdeTreeViewColumnMethods, KdeTreeViewMethods, KdeUiThread, KdeUiThreadWaker,
-        KdeWidgetMethods, KdeXmlGuiWindowMethods, new_tree_view, new_xml_gui_window, qt,
+        KdeWidgetMethods, KdeXmlGuiWindowMethods, new_stacked_widget, new_tree_view, new_widget, new_xml_gui_window, qt,
     };
 
     use crate::support::{Alive as _, IDENTITY, Rows, counting, view_of};
@@ -68,6 +68,7 @@ mod linux {
         std::fs::remove_dir_all(settings).expect("a test above has written there");
         assert_eq!(steps.get(), 2, "every step in the event loop ran");
         println!("ok  a waker runs once per wake, never at once, from any thread");
+        println!("ok  a page is deleted by removing it from its stack");
         println!("ok  closing a window deletes it, and with it its actions and widgets, replaced ones too");
         status
     }
@@ -334,6 +335,11 @@ mod linux {
         let replaced = window.set_central_widget(ui, new_tree_view(ui)).unwrap();
         let central = window.set_central_widget(ui, new_tree_view(ui)).unwrap();
         window.show(ui).unwrap();
+        // A page that is taken out of a stack which stays.
+        let stack = new_stacked_widget(ui);
+        let (removed, kept) = (stack.add_page(ui, new_tree_view(ui)).unwrap(), stack.add_page(ui, new_widget(ui)).unwrap());
+        stack.remove_page(ui, &removed).unwrap();
+        assert!(removed.is_alive(ui), "it may be what has called us");
         assert!(window.close(ui).unwrap());
 
         // The window goes in a later turn of the loop; so does each of these.
@@ -351,6 +357,7 @@ mod linux {
                 assert_eq!(gone.to_string(), "the KXmlGuiWindow this handle referred to has been deleted by Qt");
                 assert!(!replaced.is_alive(ui) && !central.is_alive(ui) && action.trigger(ui).is_err());
                 assert_eq!(Rc::strong_count(&handler), 1, "the handler went with its action");
+                assert!(!removed.is_alive(ui) && kept.is_alive(ui) && stack.is_alive(ui));
                 steps.set(steps.get() + 1);
                 KdeApplication::quit(ui);
             }

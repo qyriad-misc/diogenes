@@ -7,7 +7,7 @@ use std::ffi::c_int;
 
 use diogenes_kde_qt6c_sys as sys;
 
-use crate::class::{KdeQtDeletable, KdeUpcastsTo};
+use crate::class::{KdeQtClass, KdeQtDeletable, KdeUpcastsTo};
 use crate::ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtOwned, KdeQtParented};
 use crate::string::lent;
 use crate::thread::KdeUiThread;
@@ -198,6 +198,24 @@ pub trait KdeStackedWidgetMethods: KdeQtHandle<Class = sys::QStackedWidget> {
                 sys::QStackedWidget_AddWidget(stack, widget.cast());
             })
         })
+    }
+
+    /// `removeWidget(page)`, and `page->deleteLater()`: it is not shown any more, and is
+    /// deleted when the event loop is reached, so that a callback of the page's own may ask
+    /// for this. Handles to it then find it gone.
+    fn remove_page<W>(&self, ui: KdeUiThread, page: &KdeQtParented<W>) -> Result<(), KdeQtObjectGone>
+    where
+        W: KdeQtClass + KdeUpcastsTo<sys::QWidget> + KdeUpcastsTo<sys::QObject>,
+    {
+        let (stack, page) = (self.raw(ui)?.as_ptr(), page.raw(ui)?.as_ptr());
+        // SAFETY: both alive, on their thread, and the page a QWidget and a QObject at this
+        // address. For a widget that is no page of the stack, `removeWidget` does nothing. The
+        // object is Qt's to delete (`KdeQtParented`), and is deleted from the event loop.
+        unsafe {
+            sys::QStackedWidget_RemoveWidget(stack, page.cast());
+            sys::QObject_DeleteLater(page.cast());
+        }
+        Ok(())
     }
 
     /// `setCurrentWidget(widget)`: one of its pages; Qt says so and does nothing for
