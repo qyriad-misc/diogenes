@@ -400,3 +400,31 @@ What it raises:
   - Whether the worker process of decision 0008 can open a `/.nofollow/` path
     handed to it by the app, and whether the access the path represents
     survives being passed to another process, is not known.
+
+### The owner's machine, and the Move To… panel (2026-12-25, later the same day)
+
+The owner's check above was made on **macOS 27.3.1, on a 13-inch MacBook Air
+(M4, 2025; model identifier Mac16,12)**. So the Shortcuts results, the hidden
+launch and the `/.nofollow/` prefix are observations of **macOS 27**, one
+major version newer than the hosted runner's macOS 26.7.3.
+
+Step 8, File › Move To… in the S1 document spike, on the same machine:
+
+> `Cannot display the move panel`: `The operation couldn't be completed.
+> (com.apple.ViewBridge.error error 14.)`
+
+- This is the same failure the runner showed on macOS 26, now on macOS 27 and
+  on the owner's own hardware with an interactive session, so it is not an
+  artefact of the hosted runner.
+- The error is from ViewBridge, the system service that hosts panels drawn by
+  another process. The panel is therefore failing to be *presented*; the
+  spike's document code is not what reports the error. Why AppKit's remote
+  panel refuses our shell while an ad-hoc signed Swift app shows it (see "The
+  Move To panel" above: nine differences were undone without effect) is still
+  unexplained.
+- Not reported: whether the Where pop-up in the title-bar popover works on
+  this machine (the other half of step 8).
+- Consequence, unchanged from the spike results: Move To… is not planned on
+  macOS until this is understood (the macOS idiom rules already leave it
+  out), and Rename and the title-bar popover are what the document shell
+  offers for moving a file.
