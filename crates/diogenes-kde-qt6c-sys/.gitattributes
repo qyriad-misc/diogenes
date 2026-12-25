@@ -1,0 +1,7 @@
+# Hashed byte for byte (VENDOR.toml): no line-ending conversion on any host.
+vendor/libqt6c/** -text linguist-vendored
+# Compared byte for byte with what `cargo xtask kde-bindings` writes.
+src/bindings.rs            text eol=lf linguist-generated
+src/supplement.rs          text eol=lf linguist-generated
+src/callback_signatures.rs text eol=lf linguist-generated
+vendor/VENDOR.toml         text eol=lf

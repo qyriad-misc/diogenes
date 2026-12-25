@@ -1,0 +1,98 @@
+# The generated units of libqt6c that the KDE binding vendors and compiles:
+# one entry per C++ class unit, each with the reason it is here (0004 D2.3).
+# Nothing is vendored, compiled, bound or linked that this file does not name.
+#
+#   unit       path below libqt6c's src/, without extension
+#   links      the libraries whose symbols the unit's object refers to
+#   feature    "core": links no GUI library; "gui": anything else (0004 D2.8)
+#   because    what needs it
+#   enums      C enums to declare in Rust, from the unit's C-layer header (0004 D2.5).
+#              A unit with none does not vendor that header.
+#   callbacks  callback registrations to declare, each with the slot type the
+#              unit really casts to (0004 D2.6). One that is not listed here
+#              does not exist in Rust at all.
+#   duplicates functions the unit defines although another unit owns them.
+#              They are compiled under another name and not declared.
+#
+# After editing: `cargo xtask kde-vendor --from <libqt6c checkout>`, then
+# `cargo xtask kde-bindings --write`.
+
+# The hand-written supplement, compiled beside the units (0004 D4).
+[supplement]
+links   = ["KF6DBusAddons", "Qt6Core"]
+feature = "gui"
+because = "KDBusService (S1) and QItemSelection's ranges (S2); only the application uses either, never the job worker"
+
+[[wrapper]]
+unit      = "libqobject"
+links     = ["Qt6Core"]
+feature   = "core"
+because   = "every object's base: parent, deletion, `destroyed` (0004 D3), and the waker's receiver (0004 D5.3)"
+callbacks = ["QObject_Connect_Destroyed", "QObject_OnEvent"]
+
+[[wrapper]]
+unit    = "libqcoreapplication"
+links   = ["Qt6Core"]
+feature = "core"
+because = "`postEvent` for the waker (0004 D5.3); `quit`"
+
+[[wrapper]]
+unit    = "libqcoreevent"
+links   = ["Qt6Core"]
+feature = "core"
+because = "the event the waker posts (0004 D5.3)"
+enums   = ["QEvent__Type"]
+
+[[wrapper]]
+unit    = "extras-kcoreaddons/libkaboutdata"
+links   = ["KF6CoreAddons", "KF6Crash", "Qt6Core"]
+feature = "gui"
+because = "the application's identity, which names the config file, the .rc file and the D-Bus service (0004 D1.4)"
+enums   = ["KAboutLicense__LicenseKey"]
+# kaboutdata.h declares KCrash's crash handler as a friend, and upstream's
+# generator projects it here as well as in libkcrash: two definitions of one
+# symbol, and the reason this unit is `gui` (libKF6Crash links QtGui).
+duplicates = ["KCrash_DefaultCrashHandler"]
+
+[[wrapper]]
+unit    = "extras-kcoreaddons/libkcoreaddons"
+links   = ["KF6CoreAddons", "Qt6Core"]
+feature = "core"
+because = "the version of KDE Frameworks actually running, compared with the one built against at start-up (0009 \"Consequences\", 0004)"
+
+[[wrapper]]
+unit    = "extras-ki18n/libklocalizedstring"
+links   = ["KF6I18n", "Qt6Core"]
+feature = "core"
+because = "`setApplicationDomain`, the second step of start-up (0004 D1.4)"
+
+[[wrapper]]
+unit    = "extras-kcrash/libkcrash"
+links   = ["KF6Crash", "Qt6Core"]
+feature = "gui"
+because = "`KCrash::initialize`, the fourth step of start-up (0004 D1.4); libKF6Crash itself links QtGui"
+
+[[wrapper]]
+unit    = "libqapplication"
+links   = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "the application object and its event loop (0004 D1.4)"
+
+[[wrapper]]
+unit    = "libqwidget"
+links   = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "show, size and title of anything on screen"
+
+[[wrapper]]
+unit    = "libqmainwindow"
+links   = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "the central widget"
+
+[[wrapper]]
+unit    = "extras-kxmlgui/libkxmlguiwindow"
+links   = ["KF6XmlGui", "KF6ConfigCore", "Qt6Xml", "Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "the main window (0004 D1.1)"
+enums   = ["KXmlGuiWindow__StandardWindowOption"]

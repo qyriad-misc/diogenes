@@ -14,8 +14,25 @@ platform = "kde"
 [lints]
 workspace = true
 
+# Nothing by default: with neither feature the crate is empty and needs no
+# SDK, so whoever depends on it says which half it needs (0004 D2.8).
+[features]
+# QtCore, QtDBus and the Frameworks that link no GUI library: what the job
+# worker may use.
+core = []
+# QtWidgets, KXmlGui and the rest, and the supplement. The application only.
+gui = ["core"]
+
 # The toolkit itself, and any other third-party crate, goes under this table
 # and never under [dependencies]: this crate is empty on every other OS
 # (0009 D4.5) and must build there with nothing installed. `cargo xtask layout
 # --check` holds it to that.
 [target.'cfg(target_os = "linux")'.dependencies]
+
+# The build script runs on the host, whatever the target; it does nothing for
+# a target that is not Linux.
+[build-dependencies]
+cc = { version = "1.2", features = ["parallel"] }
+cmake-package = "0.3.1"
+serde = { workspace = true }
+toml = { workspace = true }

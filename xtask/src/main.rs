@@ -80,11 +80,11 @@ enum XtaskCommand {
     /// Resolve the definition for all four platforms: write, check, explain or summarise the plans
     Plan(UnwrittenCommandArgs),
     /// Vendor or check the generated C++ units of the KDE binding
-    KdeVendor(UnwrittenCommandArgs),
+    KdeVendor(kde::vendor::KdeVendorArgs),
     /// Write or check the raw Rust declarations of the KDE binding
-    KdeBindings(UnwrittenCommandArgs),
+    KdeBindings(kde::bindings::KdeBindingsArgs),
     /// Hold the KDE binding's hand-written supplement to its budget
-    KdeCheck(UnwrittenCommandArgs),
+    KdeCheck(kde::check::KdeCheckArgs),
     /// Unpack the Windows App SDK into what a Windows build stages
     StageWinappsdk(UnwrittenCommandArgs),
     /// Pack, and given a certificate sign, the Windows identity package
@@ -113,9 +113,9 @@ fn run(command: XtaskCommand) -> CommandResult {
         XtaskCommand::Check(args) => check::run(args),
 
         XtaskCommand::Plan(typed) => plan::run(typed),
-        XtaskCommand::KdeVendor(typed) => kde::vendor::run(typed),
-        XtaskCommand::KdeBindings(typed) => kde::bindings::run(typed),
-        XtaskCommand::KdeCheck(typed) => kde::check::run(typed),
+        XtaskCommand::KdeVendor(args) => kde::vendor::run(args),
+        XtaskCommand::KdeBindings(args) => kde::bindings::run(args),
+        XtaskCommand::KdeCheck(args) => kde::check::run(args),
         XtaskCommand::StageWinappsdk(typed) => stage_winappsdk::run(typed),
         XtaskCommand::WindowsIdentity(typed) => windows_identity::run(typed),
         XtaskCommand::CheckPlatformSources(typed) => check_platform_sources::run(typed),

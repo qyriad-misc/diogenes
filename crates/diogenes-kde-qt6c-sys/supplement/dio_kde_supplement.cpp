@@ -1,0 +1,83 @@
+// The hand-written supplement; see dio_kde_supplement.h and SUPPLEMENT.md.
+
+#include "dio_kde_supplement.h"
+
+#include <KDBusService>
+#include <QItemSelection>
+#include <QList>
+#include <QString>
+#include <QStringList>
+#include <QUrl>
+
+#include <cstdlib>
+#include <cstring>
+
+// The header restates KDBusService's options so that Rust can name them;
+// these fail the build the day KDE renumbers one.
+static_assert(int(KDBusService::Unique) == DIO_KDE_DBUS_SERVICE_UNIQUE);
+static_assert(int(KDBusService::Multiple) == DIO_KDE_DBUS_SERVICE_MULTIPLE);
+static_assert(int(KDBusService::NoExitOnFailure) == DIO_KDE_DBUS_SERVICE_NO_EXIT_ON_FAILURE);
+static_assert(int(KDBusService::Replace) == DIO_KDE_DBUS_SERVICE_REPLACE);
+
+namespace {
+
+libqt_string returned(const QString& text) {
+	const QByteArray utf8 = text.toUtf8();
+	char* copy = static_cast<char*>(std::malloc(size_t(utf8.size()) + 1));
+	std::memcpy(copy, utf8.constData(), size_t(utf8.size()) + 1);
+	return libqt_string{size_t(utf8.size()), copy};
+}
+
+/// Views into `utf8`, which must outlive them.
+QList<libqt_string> borrowed(const QList<QByteArray>& utf8) {
+	QList<libqt_string> views;
+	for (const QByteArray& text : utf8) {
+		views.append(libqt_string{size_t(text.size()), text.constData()});
+	}
+	return views;
+}
+
+} // namespace
+
+KDBusService* dio_kde_dbus_service_new(int options, QObject* parent) {
+	return new KDBusService(KDBusService::StartupOptions(options), parent);
+}
+
+bool dio_kde_dbus_service_is_registered(const KDBusService* self) {
+	return self->isRegistered();
+}
+
+libqt_string dio_kde_dbus_service_service_name(const KDBusService* self) {
+	return returned(self->serviceName());
+}
+
+libqt_string dio_kde_dbus_service_error_message(const KDBusService* self) {
+	return returned(self->errorMessage());
+}
+
+void dio_kde_dbus_service_connect_activate_requested(KDBusService* self, void* user, DioKdeActivateRequested slot) {
+	QObject::connect(self, &KDBusService::activateRequested, self, [user, slot](const QStringList& arguments, const QString& workingDirectory) {
+		QList<QByteArray> utf8;
+		for (const QString& argument : arguments) {
+			utf8.append(argument.toUtf8());
+		}
+		const QByteArray directory = workingDirectory.toUtf8();
+		slot(user, borrowed(utf8).constData(), size_t(utf8.size()), libqt_string{size_t(directory.size()), directory.constData()});
+	});
+}
+
+void dio_kde_dbus_service_connect_open_requested(KDBusService* self, void* user, DioKdeOpenRequested slot) {
+	QObject::connect(self, &KDBusService::openRequested, self, [user, slot](const QList<QUrl>& urls) {
+		QList<QByteArray> utf8;
+		for (const QUrl& url : urls) {
+			utf8.append(url.toEncoded());
+		}
+		slot(user, borrowed(utf8).constData(), size_t(utf8.size()));
+	});
+}
+
+void dio_kde_item_selection_ranges(const QItemSelection* self, void* user, DioKdeSelectionRangeSink sink) {
+	for (const QItemSelectionRange& range : *self) {
+		sink(user, range.parent().internalId(), range.top(), range.bottom());
+	}
+}

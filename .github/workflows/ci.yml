@@ -86,12 +86,15 @@ jobs:
         run: cargo test --locked
 
       # The whole workspace, not only the default members: 0009 D4.5 promises
-      # that a whole-workspace check is clean on any host. That holds on this
-      # bare runner for as long as no Linux toolkit crate needs a system
-      # library; when `diogenes-realise-gnome` gains gtk4 (or the KDE binding
-      # its Qt units), those crates need the dev shell, this step gets an
-      # `--exclude` for each, and the Nix-shell job covers them instead.
+      # that a whole-workspace check is clean on any host. The KDE binding's
+      # Rust declarations are checked in, so all Rust that uses Qt can be
+      # checked here without Qt; the variable says to leave out the C++ behind
+      # them, which needs the dev shell. When `diogenes-realise-gnome` gains
+      # gtk4, whose build scripts have no such mode, this step gets an
+      # `--exclude` for it, and the Nix-shell job covers it instead.
       - name: cargo clippy (the whole workspace, workspace lints, warnings are errors)
+        env:
+          DIOGENES_KDE_DECLARATIONS_ONLY: "1"
         run: cargo clippy --locked --workspace --all-targets -- -D warnings
 
       - name: cargo xtask layout --check

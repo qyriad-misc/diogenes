@@ -1,0 +1,17 @@
+# The hand-written C++ supplement
+
+Every function `dio_kde_supplement.h` exports, the one Qt or KDE symbol it
+projects, and why the generated ABI cannot supply it (0004 D4). `cargo xtask
+kde-check` fails if a function has no row, a row has no function, either file
+holds a string literal, or the two files together pass 300 counted lines
+(neither blank nor comment).
+
+| Function | Projects | Why the generated ABI cannot |
+|---|---|---|
+| `dio_kde_dbus_service_new` | `KDBusService::KDBusService(StartupOptions, QObject*)` | S1. libqt6c has no KDBusAddons at all. |
+| `dio_kde_dbus_service_is_registered` | `KDBusService::isRegistered` | S1, as above. |
+| `dio_kde_dbus_service_service_name` | `KDBusService::serviceName` | S1, as above. |
+| `dio_kde_dbus_service_error_message` | `KDBusService::errorMessage` | S1, as above. |
+| `dio_kde_dbus_service_connect_activate_requested` | `KDBusService::activateRequested` | S1, as above. |
+| `dio_kde_dbus_service_connect_open_requested` | `KDBusService::openRequested` | S1, as above. URLs cross percent-encoded (`QUrl::toEncoded`). |
+| `dio_kde_item_selection_ranges` | iteration of `QItemSelection` as a `QList<QItemSelectionRange>` | S2. The generator does not project an inherited `QList`; its only way to read a selection is one heap `QModelIndex` per cell. |

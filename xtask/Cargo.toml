@@ -31,3 +31,9 @@ clap = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 toml = { workspace = true }
+
+# For `kde-bindings` and `kde-vendor` (0004 D2). `runtime` loads libclang when
+# a command needs it, so building `xtask` never does; `prettyplease` formats
+# the output with a version Cargo.lock pins, where rustfmt would be the host's.
+bindgen = { version = "0.72.1", default-features = false, features = ["runtime", "prettyplease"] }
+sha2 = "0.10.9"

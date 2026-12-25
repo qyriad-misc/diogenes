@@ -1,0 +1,69 @@
+// Written by `cargo xtask kde-bindings --write` from
+// `supplement/dio_kde_supplement.h`. Do not edit.
+
+use crate::bindings::*;
+
+#[repr(C)]
+#[derive(Debug)]
+pub struct KDBusService {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QItemSelection {
+    _unused: [u8; 0],
+}
+pub const DIO_KDE_DBUS_SERVICE_UNIQUE: DioKdeDBusServiceOption = 1;
+pub const DIO_KDE_DBUS_SERVICE_MULTIPLE: DioKdeDBusServiceOption = 2;
+pub const DIO_KDE_DBUS_SERVICE_NO_EXIT_ON_FAILURE: DioKdeDBusServiceOption = 4;
+pub const DIO_KDE_DBUS_SERVICE_REPLACE: DioKdeDBusServiceOption = 8;
+pub type DioKdeDBusServiceOption = ::std::os::raw::c_uint;
+pub type DioKdeActivateRequested = ::std::option::Option<
+    unsafe extern "C" fn(
+        user: *mut ::std::os::raw::c_void,
+        arguments: *const libqt_string,
+        argument_count: usize,
+        working_directory: libqt_string,
+    ),
+>;
+pub type DioKdeOpenRequested = ::std::option::Option<
+    unsafe extern "C" fn(
+        user: *mut ::std::os::raw::c_void,
+        urls: *const libqt_string,
+        url_count: usize,
+    ),
+>;
+pub type DioKdeSelectionRangeSink = ::std::option::Option<
+    unsafe extern "C" fn(
+        user: *mut ::std::os::raw::c_void,
+        parent_internal_id: usize,
+        top: ::std::os::raw::c_int,
+        bottom: ::std::os::raw::c_int,
+    ),
+>;
+unsafe extern "C" {
+    pub fn dio_kde_dbus_service_new(
+        options: ::std::os::raw::c_int,
+        parent: *mut QObject,
+    ) -> *mut KDBusService;
+    pub fn dio_kde_dbus_service_is_registered(self_: *const KDBusService) -> bool;
+    pub fn dio_kde_dbus_service_service_name(self_: *const KDBusService) -> libqt_string;
+    pub fn dio_kde_dbus_service_error_message(
+        self_: *const KDBusService,
+    ) -> libqt_string;
+    pub fn dio_kde_dbus_service_connect_activate_requested(
+        self_: *mut KDBusService,
+        user: *mut ::std::os::raw::c_void,
+        slot: DioKdeActivateRequested,
+    );
+    pub fn dio_kde_dbus_service_connect_open_requested(
+        self_: *mut KDBusService,
+        user: *mut ::std::os::raw::c_void,
+        slot: DioKdeOpenRequested,
+    );
+    pub fn dio_kde_item_selection_ranges(
+        self_: *const QItemSelection,
+        user: *mut ::std::os::raw::c_void,
+        sink: DioKdeSelectionRangeSink,
+    );
+}

@@ -1,0 +1,169 @@
+//! The application object, and the order things are started in.
+
+use std::ffi::{CString, c_char, c_int};
+use std::fmt;
+use std::process::ExitCode;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+use diogenes_kde_qt6c_sys as sys;
+
+use crate::ownership::KdeQtOwned;
+use crate::runtime_versions::{KdeRuntimeVersions, demand_the_qt_we_were_built_against};
+use crate::string::lent;
+use crate::thread::KdeUiThread;
+
+/// Who the application is, as `KAboutData` wants it.
+#[derive(Debug, Clone, Copy)]
+pub struct KdeApplicationIdentity<'a> {
+    /// Names the config file (`<component>rc`), the `.rc` file's directory
+    /// and the last part of the D-Bus name. Lower case by convention: `ark`.
+    pub component_name: &'a str,
+    /// The gettext domain translations are looked up in.
+    pub translation_domain: &'a str,
+    /// What a person reads in the title bar and in About.
+    pub display_name: &'a str,
+    pub version: &'a str,
+    pub short_description: &'a str,
+    /// One of `qt::KABOUTLICENSE_LICENSEKEY_*`.
+    pub license: sys::KAboutLicense__LicenseKey,
+    /// `kde.org` for Ark. Reversed, it begins the D-Bus name.
+    pub organization_domain: &'a str,
+    /// The `.desktop` file's name without the extension: `org.kde.ark`. The
+    /// compositor finds the window's icon by it, and portals the application.
+    /// `KAboutData` would otherwise invent `org.kde.<component>`, whatever
+    /// the organization is.
+    pub desktop_file_name: &'a str,
+}
+
+/// The running application: a `QApplication` set up as a KDE application.
+///
+/// It is never destroyed. Widgets, icons and Qt's own statics would have to
+/// go first, in an order nobody states; every handle in this crate would have
+/// to be told; and the process is about to end anyway. The process leaves
+/// through [`KdeApplication::quit`] and the end of [`KdeApplication::run`]
+/// (0004 Deferred 4), and a [`KdeUiThread`] is good for ever.
+#[derive(Debug)]
+pub struct KdeApplication {
+    ui: KdeUiThread,
+}
+
+static STARTED: AtomicBool = AtomicBool::new(false);
+
+impl KdeApplication {
+    /// Starts Qt and KDE in the order Ark does (0004 D1.4): `QApplication`,
+    /// the translation domain, `KAboutData`, `KCrash`. The next step is
+    /// [`KdeApplication::register_on_bus`], and windows come after that.
+    ///
+    /// The calling thread becomes the UI thread; make it the main one.
+    /// `arguments` are the process's, program name first; Qt takes out the
+    /// options it knows (`-platform`, `-style`).
+    pub fn new(
+        identity: KdeApplicationIdentity<'_>,
+        arguments: impl IntoIterator<Item = std::ffi::OsString>,
+    ) -> Result<Self, KdeStartError> {
+        demand_the_qt_we_were_built_against();
+        if let Some(mismatch) = KdeRuntimeVersions::read().mismatch() {
+            // Said and not refused: most such programs work, and if this one
+            // does not, the reason is now in the log.
+            eprintln!("Warning: {mismatch}.");
+        }
+
+        let arguments: Vec<CString> = arguments
+            .into_iter()
+            .enumerate()
+            .map(|(position, argument)| {
+                CString::new(argument.into_encoded_bytes()).map_err(|_| KdeStartError::ArgumentHoldsNul { position })
+            })
+            .collect::<Result<_, _>>()?;
+
+        if STARTED.swap(true, Ordering::SeqCst) {
+            return Err(KdeStartError::AlreadyStarted);
+        }
+
+        // Qt keeps a reference to `argc` and the pointer `argv`, rewrites
+        // both, and reads them for as long as the application exists: ever.
+        let mut argv: Vec<*mut c_char> = arguments.into_iter().map(CString::into_raw).collect();
+        let argc: &'static mut c_int = Box::leak(Box::new(c_int::try_from(argv.len()).map_err(|_| KdeStartError::TooManyArguments)?));
+        argv.push(std::ptr::null_mut());
+        let argv: &'static mut [*mut c_char] = argv.leak();
+
+        // SAFETY: `argc` and `argv` are as `main` would get them, writable
+        // and valid for ever. This is the only application object of the
+        // process (`STARTED`).
+        unsafe { sys::QApplication_New(argc, argv.as_mut_ptr()) };
+        // SAFETY: constructed on this thread just now, and never destroyed.
+        let ui = unsafe { KdeUiThread::claim() };
+
+        // SAFETY: a static function that copies its argument.
+        unsafe { sys::KLocalizedString_SetApplicationDomain(lent(identity.translation_domain)) };
+        set_about_data(ui, identity);
+        // SAFETY: a static function; it reads the KAboutData set above.
+        unsafe { sys::KCrash_Initialize() };
+
+        Ok(KdeApplication { ui })
+    }
+
+    pub fn ui(&self) -> KdeUiThread {
+        self.ui
+    }
+
+    /// Runs the event loop until [`KdeApplication::quit`] or the last window
+    /// closes, and returns the process's exit status.
+    pub fn run(self) -> ExitCode {
+        // SAFETY: a static function that needs the application object, which
+        // exists, on its thread, which `self.ui` proves.
+        let status = unsafe { sys::QApplication_Exec() };
+        ExitCode::from(u8::try_from(status).unwrap_or(1))
+    }
+
+    /// Ends the event loop once Qt gets back to it.
+    pub fn quit(_ui: KdeUiThread) {
+        // SAFETY: a static function that needs the application object.
+        unsafe { sys::QCoreApplication_Quit() };
+    }
+}
+
+fn set_about_data(_ui: KdeUiThread, identity: KdeApplicationIdentity<'_>) {
+    let license = c_int::try_from(identity.license).expect("KAboutLicense's keys are small");
+    // KAboutData(componentName, displayName, version, shortDescription, licenseType)
+    // SAFETY: copies its strings and returns an object for us to delete.
+    let about: KdeQtOwned<sys::KAboutData> = unsafe {
+        KdeQtOwned::from_raw(sys::KAboutData_New(
+            lent(identity.component_name),
+            lent(identity.display_name),
+            lent(identity.version),
+            lent(identity.short_description),
+            license,
+        ))
+    };
+    let raw = about.as_ptr();
+    // SAFETY: `about` is alive until the end of this function; all three copy
+    // what they are given. The setters return `*this`, not a new object.
+    unsafe {
+        sys::KAboutData_SetOrganizationDomain(raw, lent(identity.organization_domain));
+        sys::KAboutData_SetDesktopFileName(raw, lent(identity.desktop_file_name));
+        sys::KAboutData_SetApplicationData(raw);
+    }
+}
+
+/// Why the application could not be started.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum KdeStartError {
+    AlreadyStarted,
+    ArgumentHoldsNul { position: usize },
+    TooManyArguments,
+}
+
+impl fmt::Display for KdeStartError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            KdeStartError::AlreadyStarted => write!(f, "this process already has a KDE application object, and Qt allows one per process"),
+            KdeStartError::ArgumentHoldsNul { position } => {
+                write!(f, "command-line argument {position} holds a NUL character, which cannot be passed to Qt")
+            }
+            KdeStartError::TooManyArguments => write!(f, "there are more command-line arguments than Qt can count"),
+        }
+    }
+}
+
+impl std::error::Error for KdeStartError {}
