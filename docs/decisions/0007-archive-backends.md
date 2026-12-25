@@ -784,3 +784,25 @@ Appended after 0010 (the GNOME frontend) was decided. Numbering continues.
     rule prefers it. It remains a selectable delegate where the host has it. Every other
     facility this record names for GNOME is checked against the runtime when that target is
     written (0010 D7.4, "Consequences").
+
+### 2026-12-25: by 0016
+
+Appended after 0016 (gaps in the archive traits) was decided. Numbering continues.
+
+25. **D3, what `open`, `create` and `begin_rewrite` return as an error** is
+    `BackendAttemptError`: `Refused(BackendRefusal)`, or one of D4.2's three things that stop
+    the chain. `BackendRefusal` gains `Failed { what }` (0016 item 1).
+26. **D3, `self_test`, "then read back with a floor backend".** The engine does it, in a
+    `ProbeBackends` job, through the traits. A backend tests reading only (0016 item 2).
+27. **D3, additions:** `ArchiveSource::modified`; `ArchiveIndexedReader::record` (0016 item 9).
+28. **D5, `stored_name_hash`** is computed by a function of that name in
+    `diogenes-archive-model`; **D6, `hazards`** by `entry_path_hazards`, there too (0016
+    item 7).
+29. **D6, `DestinationName`** has `components: Vec<OsString>` in place of `name: OsString`.
+    `destination_name` never answers `SymlinkEscape`, a collision or `LongPathPrefixed`; 0016
+    item 3 says who does. What keeps a job inside its destination is `DestinationRoot::enter`.
+30. **D1, `libarchive` on macOS** is linked there (0016 item 5). Item 2 above ("the `dlopen`
+    backends on every Linux build") is true of `gnome-autoar` only.
+31. **D2, `ArchiveSessionFacts`.** Which of its fields can be known when an archive is opened is
+    open, and a candidate for a motion (0016 Deferred 1). **D6, `xattr_names`:** there is no
+    way yet to read or store the values (0016 Deferred 2).

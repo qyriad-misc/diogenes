@@ -800,3 +800,10 @@ Appended after 0010 (the GNOME frontend) was decided. Numbering continues.
    GNOME 51 runtime (0010 D7.1).
 10. **D5.4, the GNOME Flatpak target** lists `gnome-autoar` under `absent_by_decision`, with
     0010 D7.4's reason.
+
+### 2026-12-25: by 0016
+
+Appended after 0016 (gaps in the archive traits) was decided. Numbering continues.
+
+11. **D4.3, "the `dlopen` backends … on every Linux build".** `diogenes-backend-libarchive` is
+    linked on macOS as well; an App Store build excludes the candidate by rule (0016 item 5).

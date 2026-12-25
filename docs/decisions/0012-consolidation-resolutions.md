@@ -657,3 +657,13 @@ Appended after 0010 (the GNOME frontend) was decided. Numbering continues.
 10. **C7.1, which intent.** Files dragged or pasted out of a GNOME window are an
     `OperationRequested` for the operation `drag_out` names, with origin `DragAndDrop` or
     `Clipboard`. A drop *into* a window is `OpenRequested`, as ruled here (0010 D5.4).
+
+### 2026-12-25: by 0016
+
+Appended after 0016 (gaps in the archive traits) was decided. Numbering continues.
+
+11. **"The crates", `diogenes-archive`** also declares `BackendAttemptError`;
+    **`diogenes-job-engine`** also `DestinationRoot`, `DestinationSlot`, `DestinationError`,
+    `DestinationNameClaims` and `destination_link_target` (0016 items 1, 3).
+12. **"For M0", M0.3c, "a fake backend in tests goes in through `run_job_among`".** That a job
+    runs on one is shown by M1.I (0016 item 8).

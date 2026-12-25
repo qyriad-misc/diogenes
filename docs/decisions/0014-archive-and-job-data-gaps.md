@@ -258,3 +258,15 @@ Not checked: macOS, where the code is the Unix code; any real backend, probe or 
 - A third crate converts between the two platform enums.
 - Something other than a listing needs to say what it learnt at its end: `JobCommitReport`
   is becoming a drawer, and the result should be per kind of job.
+
+## Amendments
+
+### 2026-12-25: by 0016
+
+Appended after 0016 (gaps in the archive traits) was decided. Nothing above this
+heading was changed.
+
+1. **Item 1.2, `ArchiveBackend::self_test`** covers reading; the engine adds the result for
+   writing to the same report (0016 item 2).
+2. **"Consequences", M0.3c, "a trait method that returns `BackendRefusal`".** Those that open or
+   create return `BackendAttemptError`, which needs no `Box` either (0016 item 1).

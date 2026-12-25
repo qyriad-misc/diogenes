@@ -788,3 +788,18 @@ Appended after 0010 (the GNOME frontend) was decided. Numbering continues.
 27. **"Consequences", quitting with jobs running, "a per-platform idiom decision".** What
     happens on GNOME when the last window closes while jobs run is not ruled. 0010
     Deferred 5 says what to do until it is.
+
+### 2026-12-25: by 0016
+
+Appended after 0016 (gaps in the archive traits) was decided. Numbering continues.
+
+28. **§4, `JobPlanFacts`** also has whether the session has an index, what the output is and
+    whether it can be staged, the number of cores, and whether closing files is slow (0016
+    item 4).
+29. **§5, vetting (item 3 above)** is `DestinationRoot::vet`; every file the engine makes goes
+    through `DestinationRoot::enter`; the escape corpus is required (0016 item 3).
+30. **§3, `add_bytes`.** The engine counts, in both directions; a backend never does (0016
+    item 9).
+31. **§3, a registered child and worker death.** The worker leads a process group, so that
+    ending it ends its children (0016 "Consequences").
+32. **§1.5, `JobHostConfig`** is M2.A's, in `diogenes-job-host` (0016 item 6).

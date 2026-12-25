@@ -1,11 +1,12 @@
 # Architecture
 
-Read `VISION.md` first. This file maps what decisions 0001–0015 in
+Read `VISION.md` first. This file maps what decisions 0001–0016 in
 `docs/decisions/` decided, read together. It decides nothing. Statements cite
 their ruling as "(0003 D6.2)"; "(0001 A9)" is item 9 of that record's appended
 "Amendments". Where the rulings do not fit, or leave a hole, see
 [Unresolved conflicts](#unresolved-conflicts). As of 2026-12-25 the
-workspace skeleton, the vocabulary and the archive and job data exist; the rest
+workspace skeleton, the vocabulary, the archive and job data and the archive
+traits exist; the rest
 is to be built, in the order `docs/roadmap.md` gives.
 
 ## The shape
@@ -221,7 +222,9 @@ toolkit (0009 D8).
    `BackendResolution` and the `JobExecutionPlan`. Workers read through
    `ArchiveIndexedReader`, write inside the staging directory, name files
    through `destination_name`, and run the `DestinationApplier`s
-   (0007 D3–D6; 0008 §4).
+   (0007 D3–D6; 0008 §4). Every file, staged or final, is made in the place
+   `DestinationRoot::enter` gives out, which goes through no link: that function
+   is what keeps extraction inside its destination (0016 item 3).
 9. **Progress.** Stages bump atomics through `JobStageContext`; the sampler
    emits `JobProgressSnapshot`s. The store's `JobObserver` forwards each to
    `StoreInbox::post_latest_progress`, which calls `UiThreadWaker::wake`
@@ -385,7 +388,9 @@ Terms the sections above already define are not repeated.
 - **Backend roles.** An entry-level *backend*, a whole-verb *delegate*, a
   *destination applier*. The **floor** is the pure-Rust backends compiled in
   everywhere (0007 D1).
-- **Chain, pin, seal, hand-off.** Candidates tried in order by opening; a
+- **Chain, pin, seal, hand-off.** Candidates tried in order by opening, until one
+  succeeds or something happens that no other could do better (`BackendAttemptError`,
+  0016 item 1); a
   listing's backend pinned to later jobs by its seal; the one verified mix
   (0007 D4–D5). One **rule** gives a chain its order; which one is settled when
   the worker knows the format (0014). The **candidate set** maps ids to the code a build carries,
@@ -411,7 +416,8 @@ other documents cite these ids.
 | G1 | the GNOME frontend. New against the provisional choice: drag-out is offered | 0010 |
 
 Gaps found while writing the archive and job data are settled by 0014, in the
-vocabulary by 0015; the records they change have amendments.
+vocabulary by 0015, and in the archive traits by 0016; the records they change
+have amendments.
 
 ## Unresolved conflicts
 
@@ -510,3 +516,6 @@ The deferred items that most threaten the design, with what settles each.
 19. **Closing the last window while jobs run, on GNOME** (0010 Deferred 5). Needs a
     short ruling. Until then: hold the application until the jobs end, then send a
     notification that reopens the window; Quit asks first.
+20. **Which facts about an archive are known when it is opened.** All of them, as
+    ruled, which costs a compressed tar a full decode in every job (0016 Deferred 1).
+    A candidate for a litigated motion, wanted before M6.A.
