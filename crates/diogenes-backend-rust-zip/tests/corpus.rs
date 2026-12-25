@@ -644,7 +644,7 @@ fn a_locator_is_a_statement_too() {
 fn a_false_statement_is_told_with_what_is_true() {
     let anomalies = open("zip/count-too-small.zip").facts().anomalies.clone();
     let [ArchiveAnomaly::EndRecordWrong { what, .. }] = &anomalies[..] else { panic!("{anomalies:?}") };
-    assert!(what.contains("there are 1 entries, and there are 3"), "{what}");
+    assert!(what.contains("the number of entries is 1, and it is 3"), "{what}");
 }
 
 #[test]

@@ -92,7 +92,7 @@ fn diagnosis_of_error(error: &JobError) -> Option<String> {
             let readings: Vec<String> = dispute
                 .readings
                 .iter()
-                .map(|reading| format!("{} entries by the directory at offset {} ({} bytes)", reading.entries, reading.directory.offset, reading.directory.len))
+                .map(|reading| format!("the directory at offset {} ({} bytes; entries: {})", reading.directory.offset, reading.directory.len, reading.entries))
                 .collect();
             let readings = if readings.is_empty() { "none".to_owned() } else { readings.join("; ") };
             format!("{} was asked for the reading {asked:?} and found that {}; what can be opened: {readings}", name_of(by), dispute.what)

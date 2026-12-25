@@ -682,7 +682,7 @@ zip/cut-directory.zip
 
 zip/count-too-large.zip
   directory at 219, 252 bytes; 3 entries
-  anomaly: EndRecordWrong { about: EntryCount, what: "the end record at 471 says that there are 60000 entries, and there are 3" }
+  anomaly: EndRecordWrong { about: EntryCount, what: "the end record at 471 says that the number of entries is 60000, and it is 3" }
   methods: 2 Stored, 1 Deflate; encryption: NoEntries
   0 "folder/" (CP437 FormatMandates)
       Directory; size 0 packed 0 at 61; Stored; CRC 00000000; Unencrypted
@@ -699,7 +699,7 @@ zip/count-too-large.zip
 
 zip/count-too-small.zip
   directory at 219, 252 bytes; 3 entries
-  anomaly: EndRecordWrong { about: EntryCount, what: "the end record at 471 says that there are 1 entries, and there are 3" }
+  anomaly: EndRecordWrong { about: EntryCount, what: "the end record at 471 says that the number of entries is 1, and it is 3" }
   methods: 2 Stored, 1 Deflate; encryption: NoEntries
   0 "folder/" (CP437 FormatMandates)
       Directory; size 0 packed 0 at 61; Stored; CRC 00000000; Unencrypted
@@ -755,7 +755,7 @@ zip/directory-a-little-short.zip
 
 zip/zip64-lies.zip
   directory at 219, 336 bytes; 3 entries
-  anomaly: EndRecordWrong { about: EntryCount, what: "the zip64 end record at 555 says that there are 18446744073709551615 entries, and there are 3" }
+  anomaly: EndRecordWrong { about: EntryCount, what: "the zip64 end record at 555 says that the number of entries is 18446744073709551615, and it is 3" }
   anomaly: EndRecordWrong { about: DirectoryLength, what: "the zip64 end record at 555 says that the directory is 18446744073709551614 bytes long, and it is 336" }
   methods: 2 Stored, 1 Deflate; encryption: NoEntries
   0 "folder/" (CP437 FormatMandates)
@@ -773,7 +773,7 @@ zip/zip64-lies.zip
 
 zip/zip64-disagrees.zip
   directory at 219, 336 bytes; 3 entries
-  anomaly: EndRecordWrong { about: EntryCount, what: "the zip64 end record at 555 says that there are 2 entries, and there are 3" }
+  anomaly: EndRecordWrong { about: EntryCount, what: "the zip64 end record at 555 says that the number of entries is 2, and it is 3" }
   methods: 2 Stored, 1 Deflate; encryption: NoEntries
   0 "folder/" (CP437 FormatMandates)
       Directory; size 0 packed 0 at 61; Stored; CRC 00000000; Unencrypted

@@ -237,7 +237,7 @@ fn a_disputed_archive_can_be_opened_anyway_if_there_is_something_to_open() {
     assert_eq!((none.what, none.remedy, none.way_past), (TWO_WAYS.to_owned(), Some(GET_IT.to_owned()), None));
 
     let diagnosis = disputed(&[2, 1]).diagnosis().unwrap();
-    for detail in ["libarchive", "Undisputed", "offset 7 and offset 9", "2 entries by the directory at offset 0"] {
+    for detail in ["libarchive", "Undisputed", "offset 7 and offset 9", "the directory at offset 0 (46 bytes; entries: 2)"] {
         assert!(diagnosis.contains(detail), "{detail:?} is missing from: {diagnosis}");
     }
 }

@@ -527,7 +527,7 @@ impl ZipEnd {
     fn false_statements(&self, place: &ZipDirectoryPlace, entries: u64, wrong: &mut dyn FnMut(ArchiveEndStatement, fmt::Arguments<'_>)) {
         for ZipEndClaim { record, offset, len, entries: count, together: _ } in &self.claims {
             if let Some(count) = count.filter(|count| !count.agrees_with(entries)) {
-                wrong(ArchiveEndStatement::EntryCount, format_args!("{record} says that there are {} entries, and there are {entries}", count.claimed()));
+                wrong(ArchiveEndStatement::EntryCount, format_args!("{record} says that the number of entries is {}, and it is {entries}", count.claimed()));
             }
             if let Some(offset) = offset.filter(|offset| offset.checked_add(place.shift) != Some(place.offset)) {
                 wrong(ArchiveEndStatement::DirectoryPlace, format_args!("{record} says that the directory starts at {offset}, and it starts at {}", place.offset));
