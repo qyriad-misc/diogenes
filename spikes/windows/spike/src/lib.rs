@@ -9,6 +9,7 @@
 pub mod crash;
 pub mod frame;
 pub mod island;
+pub mod listbench;
 pub mod listview;
 pub mod log;
 pub mod msgloop;

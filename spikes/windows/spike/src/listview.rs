@@ -13,7 +13,7 @@ use windows::Win32::UI::Controls::{
     LVS_REPORT, LVS_SHAREIMAGELISTS, LVS_SHOWSELALWAYS, LVSICF_NOINVALIDATEALL, LVSICF_NOSCROLL, NMHDR, NMLVDISPINFOW, SetWindowTheme, WC_LISTVIEWW,
 };
 use windows::Win32::Graphics::Gdi::{COLOR_WINDOW, COLOR_WINDOWTEXT, GetSysColor};
-use windows::Win32::UI::WindowsAndMessaging::{CreateWindowExW, HMENU, SendMessageW, WINDOW_EX_STYLE, WINDOW_STYLE, WS_CHILD, WS_TABSTOP, WS_VISIBLE};
+use windows::Win32::UI::WindowsAndMessaging::{CreateWindowExW, HMENU, SendMessageW, WINDOW_EX_STYLE, WINDOW_STYLE, WS_CHILD, WS_CLIPSIBLINGS, WS_TABSTOP, WS_VISIBLE};
 use windows::core::PCWSTR;
 
 use crate::{say, wide};
@@ -47,7 +47,7 @@ impl VirtualList {
         say!("list: InitCommonControlsEx(ICC_LISTVIEW_CLASSES) -> {initialised:?}");
 
         // Decision 0005 D4's starting styles.
-        let style = WS_CHILD | WS_VISIBLE | WS_TABSTOP | WINDOW_STYLE(LVS_REPORT | LVS_OWNERDATA | LVS_SHOWSELALWAYS | LVS_SHAREIMAGELISTS);
+        let style = WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_CLIPSIBLINGS | WINDOW_STYLE(LVS_REPORT | LVS_OWNERDATA | LVS_SHOWSELALWAYS | LVS_SHAREIMAGELISTS);
         let hwnd = unsafe {
             CreateWindowExW(
                 WINDOW_EX_STYLE(0),

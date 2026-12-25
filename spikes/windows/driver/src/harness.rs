@@ -57,6 +57,7 @@ pub fn main() -> ExitCode {
 
     let result = match options.scenario.as_str() {
         "w0" => scenarios::w0::run(&session, &options),
+        "w2" => scenarios::w2::run(&session, &options),
         other => Err(format!("unknown scenario {other:?}")),
     };
     match result {

@@ -14,14 +14,16 @@ pub fn run(session: &Session, options: &Options) -> Result<(), String> {
 
     // 1. MSVC build, runtime beside the exe (windows-reactor-setup's layout).
     let beside = session.stage("msvc", &options.msvc, &exes, Some((&options.runtime, "")))?;
+    // The frame's own Mica extended over the command band, the island see-through.
     let full = hello(session, "w0-msvc", &beside, "w0-hello.exe", &[])?;
     if !full {
-        // Narrow it down: is it islands as such, the CommandBar, or a backdrop?
-        hello(session, "w0-msvc-text", &beside, "w0-hello.exe", &["--island-content=text"])?;
-        hello(session, "w0-msvc-text-plain", &beside, "w0-hello.exe", &["--island-content=text", "--island-backdrop=none", "--frame-backdrop=opaque"])?;
-        hello(session, "w0-msvc-no-island-mica", &beside, "w0-hello.exe", &["--island-backdrop=none"])?;
-        hello(session, "w0-msvc-plain", &beside, "w0-hello.exe", &["--island-backdrop=none", "--frame-backdrop=opaque"])?;
+        // Narrow it down: is it islands as such, or this content?
+        hello(session, "w0-msvc-text", &beside, "w0-hello.exe", &["--island-content=text", "--frame-backdrop=opaque"])?;
     }
+    // The other way to get Mica behind the commands: the island's own backdrop.
+    hello(session, "w0-msvc-island-mica", &beside, "w0-hello.exe", &["--island-backdrop=mica", "--frame-backdrop=opaque"])?;
+    // No backdrop anywhere.
+    hello(session, "w0-msvc-plain", &beside, "w0-hello.exe", &["--frame-backdrop=opaque"])?;
 
     // 2. MSVC build, runtime in winappsdk\ (decision 0005 D8's drawing):
     //    a. nothing else; b. XAML pointed at winappsdk\resources.pri through

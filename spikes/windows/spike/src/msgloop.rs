@@ -12,7 +12,13 @@ use crate::runtime::WinuiRuntime;
 ///
 /// `translate_accelerator` is the frame's own accelerator table; it runs after
 /// the islands have had their look at the message, as in the ruling.
-pub fn run(runtime: Option<&WinuiRuntime>, mut translate_accelerator: impl FnMut(&MSG) -> bool) -> i32 {
+pub fn run(runtime: Option<&WinuiRuntime>, translate_accelerator: impl FnMut(&MSG) -> bool) -> i32 {
+    run_observed(runtime, translate_accelerator, |_, _| {})
+}
+
+/// `run`, telling `observe` how long each message took to handle. The spikes
+/// use it to time what a keystroke costs (select-all on a million rows).
+pub fn run_observed(runtime: Option<&WinuiRuntime>, mut translate_accelerator: impl FnMut(&MSG) -> bool, mut observe: impl FnMut(&MSG, std::time::Duration)) -> i32 {
     let mut message = MSG::default();
     while unsafe { GetMessageW(&mut message, None, 0, 0) }.as_bool() {
         if let Some(runtime) = runtime {
@@ -23,10 +29,12 @@ pub fn run(runtime: Option<&WinuiRuntime>, mut translate_accelerator: impl FnMut
         if translate_accelerator(&message) {
             continue;
         }
+        let started = std::time::Instant::now();
         unsafe {
             _ = TranslateMessage(&message);
             DispatchMessageW(&message);
         }
+        observe(&message, started.elapsed());
     }
     message.wParam.0 as i32
 }

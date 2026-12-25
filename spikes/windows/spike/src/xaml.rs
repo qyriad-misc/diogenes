@@ -8,7 +8,7 @@ use windows_core::{EventRevoker, IInspectable, Interface};
 use crate::ui_thread;
 use crate::winui::{
     AppBarButton, AutomationProperties, CommandBar, CommandBarDefaultLabelPosition, DependencyObject, ElementTheme, FocusManager, IAppBarButton, IButtonBase,
-    ICommandBar, ICommandBarElement, IFrameworkElement, IPanel, ITextBlock, IUIElement, IconElement, Symbol, SymbolIcon, TextBlock, UIElement, XamlRoot,
+    HorizontalAlignment, ICommandBar, ICommandBarElement, IFrameworkElement, IPanel, ITextBlock, IUIElement, IconElement, Symbol, SymbolIcon, TextBlock, UIElement, XamlRoot,
 };
 
 /// WinRT event registrations are revoked when their `EventRevoker` drops. The
@@ -52,6 +52,9 @@ pub fn command_bar(buttons: &[AppBarButton]) -> windows_core::Result<CommandBar>
     let bar = CommandBar::new()?;
     let api = bar.cast::<ICommandBar>()?;
     api.SetDefaultLabelPosition(CommandBarDefaultLabelPosition::Right)?;
+    // A CommandBar puts its primary commands at the right edge unless told
+    // otherwise; Explorer's and Photos' start at the left.
+    bar.cast::<IFrameworkElement>()?.SetHorizontalAlignment(HorizontalAlignment::Left)?;
     let primary = api.PrimaryCommands()?;
     for button in buttons {
         primary.Append(&button.cast::<ICommandBarElement>()?)?;

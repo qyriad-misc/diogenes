@@ -13,13 +13,13 @@ use windows::Win32::System::Ole::OleInitialize;
 use windows::Win32::UI::Input::KeyboardAndMouse::SetFocus;
 use windows::Win32::UI::WindowsAndMessaging::{
     AppendMenuW, CreateMenu, CreatePopupMenu, DestroyWindow, KillTimer, MB_ICONERROR, MB_OK, MF_POPUP, MF_STRING, MessageBoxW, MoveWindow, PostQuitMessage, SW_SHOW,
-    SetMenu, SetTimer, ShowWindow, WM_COMMAND, WM_DESTROY, WM_NOTIFY, WM_PAINT, WM_SETFOCUS, WM_SIZE, WM_TIMER, WS_CLIPCHILDREN, WS_OVERLAPPEDWINDOW,
+    SetMenu, SetTimer, ShowWindow, WM_COMMAND, WM_DESTROY, WM_NOTIFY, WM_PAINT, WM_SETFOCUS, WM_SIZE, WM_TIMER, WS_OVERLAPPEDWINDOW,
 };
 use windows::core::{PCWSTR, w};
 use windows_core::Interface;
 
 use crate::frame::{self, FrameBackdrop, FrameOptions};
-use crate::island::Island;
+use crate::island::{Island, IslandBackdrop};
 use crate::listview::VirtualList;
 use crate::msgloop;
 use crate::runtime::{PriLookup, RuntimeLayout, WinuiRuntime};
@@ -50,6 +50,9 @@ struct HelloState {
     painted: Cell<bool>,
     island_loaded: Cell<bool>,
     ready_logged: Cell<bool>,
+    /// Whether the frame has the system backdrop, and how far down it is extended.
+    frame_mica: Cell<bool>,
+    extended_over: Cell<i32>,
 }
 
 impl HelloState {
@@ -60,6 +63,9 @@ impl HelloState {
             let band = island.desired_height(width, frame::dpi(hwnd)).unwrap_or(frame::scaled(hwnd, 48)).max(1);
             island.move_and_resize(0, 0, width, band);
             top = band;
+            if self.frame_mica.get() && self.extended_over.replace(band) != band {
+                frame::extend_backdrop_over_top(hwnd, band);
+            }
         }
         if let Some(list) = &*self.list.borrow() {
             _ = unsafe { MoveWindow(list.hwnd, 0, top, width, (height - top).max(0), true) };
@@ -115,16 +121,20 @@ pub fn run(options: HelloOptions) -> i32 {
     };
 
     let state = Rc::new(HelloState::default());
+    let frame_mica = chrome == HelloChrome::Islands && arg_value("frame-backdrop").as_deref() != Some("opaque");
+    state.frame_mica.set(frame_mica);
     let proc_state = state.clone();
     let hwnd = frame::create_frame(
         FrameOptions {
             title: options.title,
             owner: None,
-            style: WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
+            // Not WS_CLIPCHILDREN: an island with no backdrop of its own is
+            // see-through, so the frame has to paint what is under it.
+            style: WS_OVERLAPPEDWINDOW,
             ex_style: Default::default(),
             size: Some((900, 600)),
             position: Some((40, 40)),
-            backdrop: if chrome == HelloChrome::Islands && arg_value("frame-backdrop").as_deref() != Some("opaque") { FrameBackdrop::Mica } else { FrameBackdrop::Opaque },
+            backdrop: if frame_mica { FrameBackdrop::Mica } else { FrameBackdrop::Opaque },
         },
         Rc::new(move |hwnd, message, wparam: WPARAM, lparam: LPARAM| -> Option<LRESULT> {
             let state = &proc_state;
@@ -188,7 +198,15 @@ pub fn run(options: HelloOptions) -> i32 {
 
     match chrome {
         HelloChrome::Islands => {
-            let island_mica = arg_value("island-backdrop").as_deref() != Some("none");
+            let island_mica = match arg_value("island-backdrop").as_deref() {
+                None | Some("none") => IslandBackdrop::ShowParent,
+                Some("mica") => IslandBackdrop::OwnMica,
+                Some("mica-before-content") => IslandBackdrop::OwnMicaBeforeContent,
+                Some(other) => {
+                    say!("unknown --island-backdrop={other}");
+                    return 2;
+                }
+            };
             let island = (|| -> windows_core::Result<Island> {
                 if arg_value("island-content").as_deref() == Some("text") {
                     // The least XAML there is, to tell "islands do not work" from "this control does not".

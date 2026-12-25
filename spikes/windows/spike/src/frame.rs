@@ -30,8 +30,8 @@ pub const FRAME_CLASS: PCWSTR = w!("DiogenesFrame");
 pub enum FrameBackdrop {
     /// `COLOR_WINDOW`. Nothing from DWM.
     Opaque,
-    /// `DWMSBT_MAINWINDOW` with the frame extended over the whole client area
-    /// and a black (zero-alpha) class brush, so Mica shows wherever no child paints.
+    /// `DWMSBT_MAINWINDOW` and a black (zero-alpha) class brush: Mica shows
+    /// where the frame is extended (`extend_backdrop_over_top`) and no child paints.
     Mica,
 }
 
@@ -115,11 +115,19 @@ pub fn create_frame(options: FrameOptions<'_>, proc: Rc<FrameProc>) -> windows::
         let backdrop = DWMSBT_MAINWINDOW;
         let result = unsafe { DwmSetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, (&raw const backdrop).cast(), size_of_val(&backdrop) as u32) };
         crate::say!("frame: DWMWA_SYSTEMBACKDROP_TYPE=DWMSBT_MAINWINDOW -> {result:?}");
-        let margins = MARGINS { cxLeftWidth: -1, cxRightWidth: -1, cyTopHeight: -1, cyBottomHeight: -1 };
-        let result = unsafe { DwmExtendFrameIntoClientArea(hwnd, &margins) };
-        crate::say!("frame: DwmExtendFrameIntoClientArea(-1) -> {result:?}");
     }
     Ok(hwnd)
+}
+
+/// Lets the system backdrop show through the top `height` pixels of the
+/// client area: the command band. Only that band. Extending the frame over
+/// the whole client area (margins of -1) also puts the list-view on glass,
+/// where GDI text has no alpha and all but disappears (verified by
+/// experiment, run 51760874159).
+pub fn extend_backdrop_over_top(hwnd: HWND, height: i32) {
+    let margins = MARGINS { cxLeftWidth: 0, cxRightWidth: 0, cyTopHeight: height, cyBottomHeight: 0 };
+    let result = unsafe { DwmExtendFrameIntoClientArea(hwnd, &margins) };
+    crate::say!("frame: DwmExtendFrameIntoClientArea(top = {height}) -> {result:?}");
 }
 
 /// `DWMWA_USE_IMMERSIVE_DARK_MODE`: the documented part of Win32 dark mode (the caption).

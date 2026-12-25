@@ -10,6 +10,19 @@ use crate::winui::{
     IUIElement, MicaBackdrop, RectInt32, Size, SystemBackdrop, UIElement, WindowId, XamlSourceFocusNavigationReason, XamlSourceFocusNavigationRequest,
 };
 
+/// What is behind an island's content.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum IslandBackdrop {
+    /// Nothing of its own: the island is see-through to whatever its parent
+    /// painted there (for the frame's Mica band, that is the system backdrop).
+    ShowParent,
+    /// `DesktopWindowXamlSource.SystemBackdrop = MicaBackdrop`, set after the content.
+    OwnMica,
+    /// The same, set before the content: null dereference inside
+    /// Microsoft.UI.Xaml.dll 2.6.4 (run 51760874159). Kept to reproduce it.
+    OwnMicaBeforeContent,
+}
+
 pub struct Island {
     pub source: DesktopWindowXamlSource,
     /// The `DesktopChildSiteBridge` child window that carries the content.
@@ -24,7 +37,7 @@ impl std::fmt::Debug for Island {
 }
 
 impl Island {
-    pub fn new(parent: HWND, content: &UIElement, mica: bool) -> windows_core::Result<Self> {
+    pub fn new(parent: HWND, content: &UIElement, backdrop: IslandBackdrop) -> windows_core::Result<Self> {
         say!("island: creating DesktopWindowXamlSource");
         let source = DesktopWindowXamlSource::new()?;
         let api: &IDesktopWindowXamlSource = &source;
@@ -32,13 +45,19 @@ impl Island {
         say!("island: Initialize(WindowId {:#x})", parent.0 as usize);
         api.Initialize(WindowId { value: parent.0 as u64 })?;
         say!("island: initialised");
-        if mica {
-            let backdrop: SystemBackdrop = MicaBackdrop::new()?.cast()?;
-            let result = api.SetSystemBackdrop(&backdrop);
-            say!("island: SystemBackdrop = MicaBackdrop -> {result:?}");
+        let set_mica = || -> windows_core::Result<()> {
+            let mica: SystemBackdrop = MicaBackdrop::new()?.cast()?;
+            say!("island: setting SystemBackdrop = MicaBackdrop");
+            api.SetSystemBackdrop(&mica)
+        };
+        if backdrop == IslandBackdrop::OwnMicaBeforeContent {
+            say!("island: SystemBackdrop before content -> {:?}", set_mica());
         }
         api.SetContent(content)?;
         say!("island: content set");
+        if backdrop == IslandBackdrop::OwnMica {
+            say!("island: SystemBackdrop after content -> {:?}", set_mica());
+        }
         let bridge = api.SiteBridge()?;
         // We place the island ourselves on WM_SIZE; the content fills the bridge.
         bridge.cast::<IDesktopChildSiteBridge>()?.SetResizePolicy(ContentSizePolicy::ResizeContentToParentWindow)?;
