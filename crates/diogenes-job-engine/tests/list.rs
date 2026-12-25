@@ -16,7 +16,7 @@ use diogenes_archive_model::{
 };
 use diogenes_job_engine::{run_job, run_job_among};
 use diogenes_job_model::{
-    JobCommand, JobConflictChoice, JobIsolation, JobPassword, JobPauseOrigin, JobPromptAnswer, JobPromptQuestion, JobPromptRoute, JobPromptScope, JobState, JobSyscall,
+    JobCommand, JobIsolation, JobPassword, JobPauseOrigin, JobPromptAnswer, JobPromptQuestion, JobPromptRoute, JobPromptScope, JobState, JobSyscall,
     JobTotal,
 };
 use diogenes_job_proto::{JobError, JobEvent, JobKind, JobOutcome, JobSpec};
@@ -227,22 +227,6 @@ fn a_question_waits_for_its_answer_and_can_be_put_again() {
     assert_eq!(events.iter().filter(|event| matches!(event, JobEvent::PromptRaised(_))).count(), 2);
 }
 
-/// A view that thinks it has answered will not answer again.
-#[test]
-fn an_answer_to_another_kind_of_question_chooses_nothing() {
-    let archive = locked_archive();
-    let candidates = set([linked(ToyArchiveBackend::new("toy"))]);
-    let spec = JobSpec { prompts: JobPromptRoute::Interactive, ..list_spec(&archive.0, chain([backend("toy")], vec![])) };
-    let mut raised = 0;
-    let (outcome, _) = run_replying(spec, &candidates, |event| {
-        let JobEvent::PromptRaised(prompt) = event else { return vec![] };
-        raised += 1;
-        let answer = JobPromptAnswer::Conflict { choice: JobConflictChoice::Skip, scope: JobPromptScope::ThisOne };
-        vec![JobCommand::Answer { prompt: prompt.id, answer }]
-    });
-    assert_eq!((error(outcome), raised), (JobError::PasswordRequired { archive: wire(&archive.0), for_entry: None }, 1));
-}
-
 #[test]
 fn a_cancel_withdraws_the_question() {
     let archive = locked_archive();
@@ -324,7 +308,11 @@ fn a_paused_listing_stands_still_until_it_is_resumed() {
     let archive = toy_archive();
     let candidates = set([linked(EndlessBackend::of(100_000))]);
     let mut paused = false;
-    let (outcome, events) = run_replying(list_spec(&archive.0, chain([backend("endless")], vec![])), &candidates, |event| match event {
+    let mut spec = list_spec(&archive.0, chain([backend("endless")], vec![]));
+    // Between the pause and the end of it: long enough for the rest to come, if
+    // it did.
+    spec.tuning.progress_cadence = Duration::from_millis(500);
+    let (outcome, events) = run_replying(spec, &candidates, |event| match event {
         JobEvent::Entries(_) if !paused => {
             paused = true;
             vec![JobCommand::Pause]
@@ -338,6 +326,12 @@ fn a_paused_listing_stands_still_until_it_is_resumed() {
     let states: Vec<&JobState> = events.iter().filter_map(|event| if let JobEvent::StateChanged(state) = event { Some(state) } else { None }).collect();
     let by = JobPauseOrigin::Command;
     assert_eq!(states, [&JobState::Planning, &JobState::Running, &JobState::Paused { by }, &JobState::Running]);
+
+    let is_paused = |event: &&JobEvent| **event == JobEvent::StateChanged(JobState::Paused { by });
+    let while_paused = events.iter().skip_while(|event| !is_paused(event)).skip(1).take_while(|event| !matches!(event, JobEvent::StateChanged(_)));
+    let came = while_paused.filter(|event| matches!(event, JobEvent::Entries(_))).count();
+    // Two on their way, and the one that was being filled.
+    assert!(came <= 3, "{came} batches, of 25 at the least");
 }
 
 // ---- what does not come back -------------------------------------------------
@@ -370,6 +364,19 @@ fn a_thread_that_does_not_come_back_is_given_up_on_by_name() {
         assert!(stalled_for.is_none_or(|stalled_for| stalled_for >= Duration::from_millis(50)), "{stalled_for:?}");
         gate.open();
     }
+}
+
+/// 0008 §3 has a job `Stalled` when no worker has progressed, and one that comes and
+/// goes has.
+#[test]
+fn a_disk_that_is_slow_and_answers_is_not_stalled() {
+    let archive = toy_archive();
+    let candidates = set([linked(MisbehavingBackend::new("slow", Misbehaviour::IsSlow))]);
+    let mut spec = list_spec(&archive.0, chain([backend("slow")], vec![]));
+    spec.tuning.stall_after = Duration::from_millis(500);
+    let (outcome, events) = run(spec, &candidates);
+    assert!(matches!(outcome, JobOutcome::Completed { .. }), "{outcome:?}");
+    assert!(!events.iter().any(|event| matches!(event, JobEvent::StateChanged(JobState::Stalled { .. }))), "{events:?}");
 }
 
 /// The venue decides what a panic means, so it gets it whole.
@@ -488,7 +495,7 @@ fn the_corpus_is_listed_as_written_down() {
 fn other_jobs_fail_and_name_the_package_that_will_do_them() {
     let archive = toy_archive();
     let before = std::fs::read(&archive.0).unwrap();
-    let candidates = set([linked(ToyArchiveBackend::new("toy"))]);
+    let candidates = set(["toy", "nobody-named-it"].map(|id| linked(ToyArchiveBackend::new(id))));
     let spec = JobSpec {
         kind: JobKind::Extract { archive: wire(&archive.0), fingerprint: None, selection: EntrySelection::All, destination: wire(Path::new("out")) },
         ..list_spec(&archive.0, chain([backend("toy")], vec![]))

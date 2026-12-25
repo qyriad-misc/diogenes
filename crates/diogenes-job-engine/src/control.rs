@@ -337,3 +337,22 @@ fn answers(answer: &JobPromptAnswer, question: &JobPromptQuestion) -> bool {
         JobPromptAnswer::Dismissed => true,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use diogenes_job_model::{JobConflictChoice, JobEntryFailedChoice, JobPassword, JobPromptScope};
+
+    use super::*;
+
+    /// Any other is taken for no answer, or a password would be handed to whoever
+    /// asked what to do with a file.
+    #[test]
+    fn only_an_answer_of_its_own_kind_answers_a_question() {
+        let scope = JobPromptScope::ThisOne;
+        let conflict = JobPromptAnswer::Conflict { choice: JobConflictChoice::Skip, scope };
+        let password = JobPromptAnswer::Password { password: JobPassword("open sesame".to_owned()), scope };
+        let entry_failed = JobPromptAnswer::EntryFailed { choice: JobEntryFailedChoice::Skip, scope };
+        let question = JobPromptQuestion::Password { for_entry: None, attempt: 1 };
+        assert_eq!([&conflict, &password, &entry_failed, &JobPromptAnswer::Dismissed].map(|answer| answers(answer, &question)), [false, true, false, true]);
+    }
+}

@@ -42,6 +42,8 @@ pub enum Misbehaviour {
     MeetsAnIoError,
     /// In `open`, inside a marked system call on the archive.
     IsStuck(Gate),
+    /// In `open`, a second of short waits, each inside a marked system call.
+    IsSlow,
     /// In `open`, and says nothing about it.
     IsStuckSilently(Gate),
 }
@@ -79,6 +81,12 @@ impl ArchiveBackend for MisbehavingBackend {
             Misbehaviour::IsStuck(gate) => {
                 let _inside = cx.entering(site);
                 gate.pass();
+            }
+            Misbehaviour::IsSlow => {
+                for _ in 0..100 {
+                    let _inside = cx.entering(site.clone());
+                    std::thread::sleep(Duration::from_millis(10));
+                }
             }
             Misbehaviour::IsStuckSilently(gate) => gate.pass(),
             Misbehaviour::SealsSomethingElse => {}
