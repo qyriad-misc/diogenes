@@ -6,6 +6,7 @@ use std::rc::{Rc, Weak};
 
 use adw::prelude::*;
 use diogenes_plan::gnome::{GnomeActionGroup, GnomePlan, GnomeWindowPlan};
+use diogenes_plan::{DocumentPlacementPlan, DocumentToPlace, HousedWindow, PlacedIn, place_document};
 use diogenes_store::{
     ChangeSink, DocumentId, DocumentLocation, Intent, PromptAnswer, PromptId, PromptQuestion, RequestOrigin, Store, StoreDiagnostic, StoreHandle, StorePlatformRequest,
     StoreTurn, StoreView, legible_text,
@@ -34,14 +35,24 @@ pub(crate) struct GnomeShell {
     pub(crate) wording: GnomeWording,
     app_actions: OnceCell<GnomeExportedActions>,
     windows: RefCell<Vec<Rc<GnomeSceneWindow>>>,
-    /// The questions being asked, and the task that asks each.
-    asked: RefCell<BTreeMap<PromptId, Option<glib::JoinHandle<()>>>>,
+    /// The questions being asked.
+    asked: RefCell<BTreeMap<PromptId, GnomeAskedPrompt>>,
     /// An app without a window ends. This keeps it while the store still has work: a document
     /// whose window comes in the next turn, a job that outlives its window.
     kept_alive: RefCell<Option<gio::ApplicationHoldGuard>>,
     quitting: Cell<bool>,
     /// How many of the store's diagnostics have been written to the log.
     diagnostics_logged: Cell<u64>,
+}
+
+/// A question that has been put.
+#[derive(Debug, Default)]
+struct GnomeAskedPrompt {
+    /// What asks it. `None`: nobody could be asked.
+    task: Option<glib::JoinHandle<()>>,
+    /// The window it is asked in, which is not to be given a document meanwhile. The store does
+    /// not know it: a question that is about no document is put in the window in front.
+    window: Option<adw::ApplicationWindow>,
 }
 
 impl GnomeShell {
@@ -117,17 +128,23 @@ impl GnomeShell {
 
     /// From a file manager or a command line. The windows come in the turn that follows.
     fn open(&self, files: &[gio::File]) {
+        let mut locations = Vec::with_capacity(files.len());
         for file in files {
             // `GFile` has made it absolute against the directory of whoever started us, which
             // may be another process.
             let path = file.path().map(std::path::absolute);
             match path {
-                Some(Ok(path)) => self.store.dispatch(Intent::OpenRequested { location: DocumentLocation::File(path), origin: RequestOrigin::FileManager }),
+                Some(Ok(path)) => locations.push(DocumentLocation::File(path)),
                 Some(Err(_)) | None => {
                     glib::g_warning!("diogenes", "“{}” has no path on this machine, and only what has one can be opened. Copy it here first.", file.uri());
                 }
             }
         }
+        if locations.is_empty() {
+            return;
+        }
+        // One gesture, and so one request, however many files.
+        self.store.dispatch(Intent::OpenRequested { locations, origin: RequestOrigin::FileManager, beside: None });
         self.keep_alive(true);
     }
 
@@ -135,6 +152,14 @@ impl GnomeShell {
 
     fn windows(&self) -> Vec<Rc<GnomeSceneWindow>> {
         self.windows.borrow().clone()
+    }
+
+    /// The one in front first. GTK keeps an app's windows by when each last had the focus.
+    fn windows_from_the_front(&self) -> Vec<Rc<GnomeSceneWindow>> {
+        let by_focus = self.app.windows();
+        let mut windows = self.windows();
+        windows.sort_by_key(|window| by_focus.iter().position(|other| other == window.widget.upcast_ref::<gtk::Window>()).unwrap_or(usize::MAX));
+        windows
     }
 
     fn front_window(&self) -> Option<Rc<GnomeSceneWindow>> {
@@ -219,30 +244,52 @@ impl GnomeShell {
         }
     }
 
-    /// A window for each document that has none. The empty one takes the first: it is
-    /// what is titled after the app "while no document is open".
-    fn open_windows_for_new_documents(&self, view: StoreView<'_>) -> Vec<Rc<GnomeSceneWindow>> {
-        let mut opened = Vec::new();
-        for document in view.documents() {
-            let windows = self.windows();
-            if windows.iter().any(|window| window.document() == Some(document)) {
+    /// Gives every document that has no window the one that [`place_document`] says, and
+    /// answers with the windows that took one. Before any window closes: a document may take
+    /// the place of one that has left the store.
+    fn place_new_documents(&self, view: StoreView<'_>) -> Vec<Rc<GnomeSceneWindow>> {
+        let mut took = Vec::new();
+        for (document, opening) in view.documents().filter_map(|document| Some((document, view.opening(document)?))) {
+            // Anew for each: the one before may have made a window, or filled an empty one.
+            let windows = self.windows_from_the_front();
+            let is_placed = |document: DocumentId| windows.iter().any(|window| window.document() == Some(document));
+            if is_placed(document) {
                 continue;
             }
-            let empty = windows.into_iter().find(|window| window.document().is_none());
-            let window = empty.or_else(|| self.planned_document_window().map(|plan| self.add_window(plan, view)));
-            if let Some(window) = window {
-                window.take_document(self, document);
-                opened.push(window);
-            }
+            let Some(plan) = self.planned_document_window() else { continue };
+
+            let held: Vec<Option<DocumentId>> = windows.iter().map(|window| window.document()).collect();
+            let housed = windows.iter().zip(&held).map(|(window, held)| HousedWindow { documents: held.as_slice(), is_asking: self.is_asking(window, view) });
+            let of_the_same_request = |other: DocumentId| view.opening(other).is_some_and(|other| other.request == opening.request);
+            let asked_with: Vec<DocumentId> = view.documents().filter(|other| of_the_same_request(*other) && is_placed(*other)).collect();
+            let new = DocumentToPlace { instead_of: opening.instead_of, asked_beside: opening.asked_beside, asked_with: &asked_with };
+            let placement = plan.housing.as_ref().map_or(DocumentPlacementPlan::ONE_EACH, |housing| housing.housing.placement());
+
+            let window = match place_document(placement, &new, &housed.collect::<Vec<_>>()) {
+                PlacedIn::InsteadOf { window, document: _ } | PlacedIn::Empty { window } => Rc::clone(&windows[window]),
+                PlacedIn::NewWindow => self.add_window(plan, view),
+                PlacedIn::AddedTo { .. } => {
+                    warn_not_written(format_args!("a window with several documents, as the plan has for the scene `{}`", plan.scene.0));
+                    self.add_window(plan, view)
+                }
+            };
+            window.take_document(self, document);
+            took.push(window);
         }
-        opened
+        took
+    }
+
+    /// Whether a question that is still open was put in this window.
+    fn is_asking(&self, window: &GnomeSceneWindow, view: StoreView<'_>) -> bool {
+        let asked = self.asked.borrow();
+        view.prompts().filter_map(|(prompt, _)| asked.get(&prompt)).any(|asked| asked.window.as_ref() == Some(&window.widget))
     }
 
     fn show_prompts(&self, view: StoreView<'_>) {
         let gone: Vec<_> = {
             let mut asked = self.asked.borrow_mut();
             let ids: Vec<_> = asked.keys().copied().filter(|id| !view.prompts().any(|(open, _)| open == *id)).collect();
-            ids.into_iter().filter_map(|id| asked.remove(&id).flatten()).collect()
+            ids.into_iter().filter_map(|id| asked.remove(&id)?.task).collect()
         };
         // Taking the task down takes its dialog down. For one that has answered it does nothing.
         gone.iter().for_each(glib::JoinHandle::abort);
@@ -251,32 +298,33 @@ impl GnomeShell {
             if self.asked.borrow().contains_key(&id) {
                 continue;
             }
-            let task = self.ask(id, question, view);
-            self.asked.borrow_mut().insert(id, task);
+            let asked = self.ask(id, question, view);
+            self.asked.borrow_mut().insert(id, asked);
         }
     }
 
-    fn ask(&self, prompt: PromptId, question: &PromptQuestion, view: StoreView<'_>) -> Option<glib::JoinHandle<()>> {
+    fn ask(&self, prompt: PromptId, question: &PromptQuestion, view: StoreView<'_>) -> GnomeAskedPrompt {
         if let PromptQuestion::Gather { action, initial, .. } = question
             && let Some(plan) = self.plan.gathering.iter().find(|planned| planned.action == *action)
         {
+            let window = self.window_for(view.prompt_document(prompt));
             let gathering = GnomeGathering {
                 prompt,
                 plan,
                 definition: self.definition,
                 wording: self.wording,
                 store: self.store.clone(),
-                parent: self.window_for(view.prompt_document(prompt)),
+                parent: window.clone(),
                 initial: initial.clone(),
             };
             // Begins from the loop, when this turn is over.
-            return Some(glib::spawn_future_local(gathering.ask()));
+            return GnomeAskedPrompt { task: Some(glib::spawn_future_local(gathering.ask())), window };
         }
         // Left alone it would wait for ever, and dismissing is the least destructive of
         // its answers (0002 D7.3).
         warn_not_written(format_args!("an answer to {question:?}"));
         self.store.dispatch(Intent::PromptAnswered { prompt, answer: PromptAnswer::Dismissed });
-        None
+        GnomeAskedPrompt::default()
     }
 
     /// Into the log, for whoever maintains the app. What a job says of itself is mostly how it is
@@ -310,19 +358,21 @@ impl ChangeSink for GnomeChangeSink {
         let (shell, view) = (&*self.0, store.view());
         shell.log_diagnostics(store);
 
+        let took_documents = shell.place_new_documents(view);
         shell.close_windows_of_closed_documents(view);
         for window in shell.windows() {
-            window.apply(store, turn);
+            // What a list that was made just now shows is of now, and the turn is of before.
+            let lists_already = took_documents.iter().any(|other| Rc::ptr_eq(other, &window));
+            window.apply(store, turn, lists_already);
         }
         if let Some(actions) = shell.app_actions.get() {
             actions.apply(view, &turn.changed);
         }
 
-        let opened = shell.open_windows_for_new_documents(view);
         for window in shell.windows() {
             window.show(view, shell.definition.identity.display_name);
         }
-        for window in opened {
+        for window in took_documents {
             window.widget.present();
         }
         shell.show_prompts(view);

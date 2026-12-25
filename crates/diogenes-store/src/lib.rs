@@ -35,7 +35,7 @@
 //!
 //! # What is written, and what is not
 //!
-//! The types are 0003's, 0011's, 0012's, 0013's and 0017's, as amended. The turn loop,
+//! The types are 0003's, 0011's, 0012's, 0013's, 0017's and 0021's, as amended. The turn loop,
 //! opening and closing, actions and the questions they raise, operations requested
 //! by name, job state and controls, declared questions, and collections from a
 //! listing's records to a sorted snapshot work. The rest fails by name: a panic, an error or a
@@ -86,7 +86,7 @@ pub use collection::{
     SelectionRevision, SelectionSummary, SnapshotGeneration, SnapshotRow, SortSpec, Splice, TextCollation, WallClockInUtc,
 };
 pub use diagnostic::{ApplicationMethod, ApplicationShare, StoreDiagnostic};
-pub use document::{DocumentId, DocumentListing};
+pub use document::{DocumentId, DocumentListing, DocumentOpening, OpenRequestNumber};
 pub use effect::{Effect, EffectExecutor};
 pub use inbox::{StoreInbox, StoreJobObserver, UiThreadWaker};
 pub use input::{ActionContext, Intent, Message, StoreInput};

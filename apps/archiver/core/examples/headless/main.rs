@@ -38,7 +38,7 @@ fn main() -> ExitCode {
 
     let mut session = HeadlessSession::start(|_| {});
     let location = DocumentLocation::File(archive.clone());
-    session.store.dispatch(Intent::OpenRequested { location: location.clone(), origin: RequestOrigin::FileManager });
+    session.store.dispatch(Intent::OpenRequested { locations: vec![location.clone()], origin: RequestOrigin::FileManager, beside: None });
     let document = session.store.with(|store| store.view().document_at(&location)).expect("the archiver shows what it is asked to open");
 
     // As patient as a window: a slow disk is not a failure.

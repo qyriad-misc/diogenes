@@ -26,8 +26,9 @@
 //!
 //! // A document, with an empty collection to begin with …
 //! store.dispatch(Intent::OpenRequested {
-//!     location: DocumentLocation::File("/synthetic.zip".into()),
+//!     locations: vec![DocumentLocation::File("/synthetic.zip".into())],
 //!     origin: RequestOrigin::FileManager,
+//!     beside: None,
 //! });
 //! let document = store.with(|store| store.view().documents().next()).unwrap();
 //! let collection = &definition.collections[0];

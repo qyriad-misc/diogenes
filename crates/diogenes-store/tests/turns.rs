@@ -296,7 +296,7 @@ fn published_documents_are_read_elsewhere_and_go_when_the_document_does() {
     assert_eq!(entries, 10);
     assert!(revision > first.revision);
 
-    rig.store.dispatch(Intent::CloseRequested { document });
+    rig.store.dispatch(Intent::CloseRequested { documents: vec![document] });
     assert!(inbox.publication(document).is_none());
 }
 
@@ -491,7 +491,7 @@ fn what_an_action_presents_is_asked_of_the_platform_once() {
     assert_eq!(sink.turns[1].platform_requests, [carry_out, StorePlatformRequest::BringForward { document }]);
 
     rig.open("/a.zip");
-    rig.store.dispatch(Intent::CloseRequested { document });
+    rig.store.dispatch(Intent::CloseRequested { documents: vec![document] });
     rig.store.run_turn(&mut sink);
     assert_eq!(sink.turns[2].platform_requests, [], "there is no window left to bring forward");
 }

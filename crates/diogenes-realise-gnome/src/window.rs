@@ -21,8 +21,8 @@ use crate::wording::{GnomeWording, warn_not_written};
 /// An `AdwApplicationWindow`: an `AdwToolbarView` with the header bar on top, and as its
 /// content the document's list or what stands in for it.
 ///
-/// It begins without a document or with one, and is given one at most once. It never goes
-/// back to having none: when its document leaves the store, it closes.
+/// It begins without a document, and never goes back to that: when its document leaves the store,
+/// it closes, unless another takes that one's place in the same turn.
 #[derive(Debug)]
 pub(crate) struct GnomeSceneWindow {
     pub(crate) widget: adw::ApplicationWindow,
@@ -75,7 +75,7 @@ impl GnomeSceneWindow {
             let Some(shell) = weak_shell.upgrade() else { return glib::Propagation::Proceed };
             match of_window.get() {
                 Some(document) => {
-                    shell.store.dispatch(Intent::CloseRequested { document });
+                    shell.store.dispatch(Intent::CloseRequested { documents: vec![document] });
                     glib::Propagation::Stop
                 }
                 None => {
@@ -114,9 +114,9 @@ impl GnomeSceneWindow {
         self.document.get()
     }
 
-    /// Gives an empty window its document.
+    /// Gives the window its document: an empty one, or one whose document is given up for this
+    /// one.
     pub(crate) fn take_document(&self, shell: &GnomeShell, document: DocumentId) {
-        debug_assert!(self.document.get().is_none(), "a window is given a document once");
         self.document.set(Some(document));
 
         let planned = self.plan.parts.iter().find_map(|part| match &part.realised_as {
@@ -124,14 +124,20 @@ impl GnomeSceneWindow {
             _ => None,
         });
         let collection = planned.and_then(|plan| collection_adapter(shell, document, plan));
-        *self.collection.borrow_mut() = collection;
+        let before = self.collection.replace(collection);
+        // With the cell released, for the widgets that go with it. If the window shows the old
+        // list, it does so until `show`.
+        drop(before);
     }
 
-    /// The first half of a turn: the rows, and which actions can be used.
-    pub(crate) fn apply(&self, store: &Store, turn: &StoreTurn) {
+    /// The first half of a turn: the rows, unless the list has been made in this turn, and which
+    /// actions can be used.
+    pub(crate) fn apply(&self, store: &Store, turn: &StoreTurn, lists_already: bool) {
         // Borrowed while GTK calls back into the adapter. Nothing it calls reaches this
         // cell: only `take_document` writes it, and that is called from a turn, which cannot begin in a turn.
-        if let Some(collection) = &*self.collection.borrow() {
+        if let Some(collection) = &*self.collection.borrow()
+            && !lists_already
+        {
             collection.apply(store, turn);
         }
         self.actions.apply(store.view(), &turn.changed);

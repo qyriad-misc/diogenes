@@ -41,7 +41,7 @@ fn in_utc() -> HeadlessSession {
 impl HeadlessSession {
     fn open(&mut self, path: &Path) -> DocumentId {
         let location = DocumentLocation::File(path.to_owned());
-        self.store.dispatch(Intent::OpenRequested { location: location.clone(), origin: RequestOrigin::FileManager });
+        self.store.dispatch(Intent::OpenRequested { locations: vec![location.clone()], origin: RequestOrigin::FileManager, beside: None });
         let document = self.store.with(|store| store.view().document_at(&location)).unwrap();
         self.wait_for(document);
         document
@@ -169,7 +169,7 @@ fn every_zip_in_the_corpus_ends_as_its_entries_or_as_a_reason() {
             }
             None => {
                 let failure = session.failure(document, &path);
-                assert!(failure.what.contains("rust-zip: "), "{name}: {failure:?}");
+                assert!(!failure.what.contains("rust-zip"), "{name}: {failure:?}");
                 refused += 1;
             }
         }
@@ -315,9 +315,9 @@ fn closing_an_archive_reaches_a_job_that_is_stuck() {
 
     let mut session = in_utc();
     let location = DocumentLocation::File(fifo.0.clone());
-    session.store.dispatch(Intent::OpenRequested { location: location.clone(), origin: RequestOrigin::FileManager });
+    session.store.dispatch(Intent::OpenRequested { locations: vec![location.clone()], origin: RequestOrigin::FileManager, beside: None });
     let document = session.store.with(|store| store.view().document_at(&location)).unwrap();
-    session.store.dispatch(Intent::CloseRequested { document });
+    session.store.dispatch(Intent::CloseRequested { documents: vec![document] });
     assert_eq!(session.store.with(|store| store.view().documents().count()), 0, "at once");
 
     assert!(session.run_until(PATIENCE, |store, _| listing_of(store, document).unwrap().ending.is_some()));

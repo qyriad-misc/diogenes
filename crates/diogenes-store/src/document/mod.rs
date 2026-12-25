@@ -15,6 +15,28 @@ use crate::{DocumentLocation, DocumentReach};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct DocumentId(pub(crate) u64);
 
+/// Which request for documents. Assigned by the store, a number for each input it serves, and
+/// never reused. No ruling fixes this shape.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct OpenRequestNumber(pub(crate) u64);
+
+/// How a document came to be asked for: what a realiser needs to choose its window (0021
+/// item 3), which it does with `diogenes_plan::place_document`.
+///
+/// The library fills it in, whoever calls
+/// [`open_document`](crate::StoreUpdateScope::open_document). The store knows of no window:
+/// these are the facts about the request that it alone has.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DocumentOpening {
+    /// Equal for all that one request opened.
+    pub request: OpenRequestNumber,
+    /// The document in whose window it was asked for. It may have closed since.
+    pub asked_beside: Option<DocumentId>,
+    /// The document that was given up for this one: nothing of it could be read. It has left
+    /// the store, and this takes its place.
+    pub instead_of: Option<DocumentId>,
+}
+
 /// How far the reading of a document's contents has come: what a window must know to tell a
 /// document that is empty from one that could not be read (0020 item 1).
 ///
@@ -52,6 +74,7 @@ pub enum DocumentListing<'a> {
 #[derive(Debug)]
 pub(crate) struct DocumentState {
     pub location: DocumentLocation,
+    pub opening: DocumentOpening,
     pub reach: Option<DocumentReach>,
     /// Every declared collection. The definition does not say which kind of
     /// document holds which, nor a location which kind it is.

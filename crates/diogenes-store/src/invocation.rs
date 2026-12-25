@@ -33,6 +33,11 @@ pub(crate) struct PendingInvocation {
 }
 
 impl PendingInvocation {
+    /// The document in whose window it was invoked.
+    pub(crate) fn document(&self) -> Option<DocumentId> {
+        self.document
+    }
+
     fn origin(&self) -> OperationOrigin {
         OperationOrigin::Invoked { action: self.action }
     }
@@ -180,7 +185,7 @@ impl Flow<'_> {
     }
 
     fn perform(&mut self, call: OperationCall<'_>) -> OperationOutcome {
-        self.application.perform(call, &mut StoreUpdateScope::new(self.store, self.effects, call.origin.attendance()))
+        self.application.perform(call, &mut StoreUpdateScope::new(self.store, self.effects, call.origin.attendance(), self.asked))
     }
 
     /// 0011 D4.2: validate, fill in defaults, perform.

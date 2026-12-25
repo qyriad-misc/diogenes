@@ -196,7 +196,7 @@ fn an_answer_that_does_not_fit_leaves_the_question_open() {
 fn what_waits_for_an_answer_goes_with_its_document() {
     let (mut bench, document) = bench_with_rows(RecordingApplication::default(), 1);
     bench.intent(invoke(ACTION_EXTRACT_SELECTED, Some(document)));
-    bench.intent(Intent::CloseRequested { document });
+    bench.intent(Intent::CloseRequested { documents: vec![document] });
     assert_eq!(bench.view().prompts().count(), 0);
     assert_eq!(performs(&bench), []);
 }

@@ -62,7 +62,7 @@ pub fn file(path: &str) -> DocumentLocation {
 }
 
 pub fn open(path: &str, origin: RequestOrigin) -> Intent {
-    Intent::OpenRequested { location: file(path), origin }
+    Intent::OpenRequested { locations: vec![file(path)], origin, beside: None }
 }
 
 pub fn list_job(document: Option<DocumentId>, prompts: JobPromptRoute) -> JobWork {

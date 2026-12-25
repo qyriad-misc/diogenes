@@ -574,7 +574,7 @@ fn a_closed_document_leaves_nothing_behind() {
     window.list(records(&["a", "b"]));
     let snapshot = std::sync::Arc::downgrade(&window.shown());
     window.sink.turns.clear();
-    window.store.dispatch(Intent::CloseRequested { document: window.document });
+    window.store.dispatch(Intent::CloseRequested { documents: vec![window.document] });
     window.store.run_turn(&mut window.sink);
     let began = Instant::now();
     while snapshot.strong_count() > 0 {

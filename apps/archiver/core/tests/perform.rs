@@ -4,10 +4,11 @@
 use archiver_core::ArchiverApplication;
 use archiver_definition::ids::{ENTRIES, ENTRY_CAN_BE_OPENED, NOTHING_OPEN, PARAM_ARCHIVE, PARAM_ENTRIES};
 use archiver_definition::{ARCHIVER, ArchiverAction, ArchiverOperation};
-use diogenes_store::job::{JobCommand, JobPromptRoute};
+use diogenes_job_proto::JobEnd;
+use diogenes_store::job::{JobCommand, JobPromptRoute, JobStartError};
 use diogenes_store::testing::{SyntheticCollection, rebuilt};
 use diogenes_store::{
-    ActionContext, AppState, ChangeSet, DocumentId, DocumentLocation, Effect, Intent, JobRequest, JobWork, JobWorkEntries, JobWorkKind,
+    ActionContext, AppState, ChangeSet, DocumentId, DocumentLocation, Effect, Intent, JobRequest, JobWork, JobWorkEntries, JobWorkKind, Message,
     OpenDisposition, OpenDispositionPolicy, OperationRefusalReason, ParamValue, PromptAnswer, PromptQuestion, RequestOrigin, SnapshotRow,
     StoreDiagnostic, StoreInput, StoreInstanceNonce, StoreState, StoreView, update,
 };
@@ -49,7 +50,7 @@ impl Bench {
     }
 
     fn open(&mut self, path: &str) -> DocumentId {
-        self.intent(Intent::OpenRequested { location: file(path), origin: RequestOrigin::FileManager });
+        self.intent(Intent::OpenRequested { locations: vec![file(path)], origin: RequestOrigin::FileManager, beside: None });
         self.view().document_at(&file(path)).unwrap()
     }
 
@@ -88,7 +89,7 @@ fn started(effects: &[Effect]) -> &JobRequest {
 #[test]
 fn opening_lists_the_archive_into_its_document() {
     let mut bench = Bench::new();
-    let effects = bench.intent(Intent::OpenRequested { location: file("/a.zip"), origin: RequestOrigin::OpenPanel });
+    let effects = bench.intent(Intent::OpenRequested { locations: vec![file("/a.zip")], origin: RequestOrigin::OpenPanel, beside: None });
     let document = bench.view().document_at(&file("/a.zip")).unwrap();
     let work = JobWork {
         operation: ArchiverOperation::Open.id(),
@@ -109,7 +110,7 @@ fn whoever_asks_and_however_they_get_the_same() {
         let (mut opened, mut performed) = (Bench::new(), Bench::new());
         // The second time it is there already.
         for time in ["first", "second"] {
-            let by_open = opened.intent(Intent::OpenRequested { location: file("/a.zip"), origin });
+            let by_open = opened.intent(Intent::OpenRequested { locations: vec![file("/a.zip")], origin, beside: None });
             let by_operation = performed.intent(requested(&["/a.zip"], origin));
             assert_eq!(format!("{by_open:?}"), format!("{by_operation:?}"), "{origin:?}, the {time} time");
             assert_eq!(by_open.len(), usize::from(time == "first"));
@@ -157,6 +158,33 @@ fn several_files_are_several_archives() {
     assert_eq!(bench.diagnostics(), Vec::<&StoreDiagnostic>::new());
 }
 
+/// 0021 item 3: our own Open, in the window of something that is no archive. What was asked for
+/// takes its place, and a closed dialog leaves it alone.
+#[test]
+fn opening_from_the_window_of_a_file_that_is_no_archive_gives_that_up() {
+    let mut bench = Bench::new();
+    let effects = bench.intent(Intent::OpenRequested { locations: vec![file("/not-a-zip")], origin: RequestOrigin::FileManager, beside: None });
+    let (failed, listing) = (bench.view().documents().next().unwrap(), started(&effects).id);
+    let end = JobEnd::NotStarted { error: JobStartError::BuildMismatch { host: "a".to_owned(), worker: "b".to_owned() } };
+    bench.give(StoreInput::Message(Message::JobEnded { job: listing, end }));
+
+    let ask = |bench: &mut Bench, answer: PromptAnswer| {
+        bench.intent(Intent::ActionInvoked { action: ArchiverAction::Open.id(), context: ActionContext::of_document(failed) });
+        let prompt = bench.view().prompts().next().unwrap().0;
+        bench.intent(Intent::PromptAnswered { prompt, answer });
+    };
+    ask(&mut bench, PromptAnswer::Dismissed);
+    assert_eq!(bench.view().documents().collect::<Vec<_>>(), [failed]);
+
+    let chosen = ParamValue::Files(vec!["/a.zip".into(), "/b.zip".into()]);
+    ask(&mut bench, PromptAnswer::Gathered(vec![(PARAM_ARCHIVE, chosen)]));
+    let open: Vec<_> = bench.view().documents().collect();
+    assert_eq!(open.iter().map(|document| bench.view().location(*document).unwrap().clone()).collect::<Vec<_>>(), [file("/a.zip"), file("/b.zip")]);
+    let openings: Vec<_> = open.iter().map(|document| bench.view().opening(*document).unwrap()).collect();
+    assert_eq!(openings.iter().map(|opening| opening.instead_of).collect::<Vec<_>>(), [Some(failed), None]);
+    assert!(openings.iter().all(|opening| opening.asked_beside == Some(failed) && opening.request == openings[0].request));
+}
+
 #[test]
 fn a_dialog_that_is_closed_opens_nothing() {
     let mut bench = Bench::new();
@@ -172,9 +200,9 @@ fn the_window_knows_whether_anything_is_open() {
     let first = bench.open("/a.zip");
     let second = bench.open("/b.zip");
     assert!(!bench.view().get(NOTHING_OPEN));
-    bench.intent(Intent::CloseRequested { document: first });
+    bench.intent(Intent::CloseRequested { documents: vec![first] });
     assert!(!bench.view().get(NOTHING_OPEN));
-    bench.intent(Intent::CloseRequested { document: second });
+    bench.intent(Intent::CloseRequested { documents: vec![second] });
     assert!(bench.view().get(NOTHING_OPEN));
 }
 
@@ -185,7 +213,7 @@ fn closing_an_archive_stops_its_listing_and_no_other() {
     let listing_of = |bench: &Bench, document| bench.view().jobs().find(|(_, job)| job.document == Some(document)).unwrap().0;
     let (first_listing, second_listing) = (listing_of(&bench, first), listing_of(&bench, second));
 
-    let effects = bench.intent(Intent::CloseRequested { document: first });
+    let effects = bench.intent(Intent::CloseRequested { documents: vec![first] });
     let cancelled = |effects: &[Effect]| -> Vec<_> {
         let commands = effects.iter().filter_map(|effect| match effect {
             Effect::CommandJob { job, command: JobCommand::Cancel } => Some(*job),
@@ -238,7 +266,7 @@ fn of_several_that_were_to_extract_each_is_named() {
 fn an_open_that_was_to_extract_is_refused() {
     for from_file_manager in [OpenDisposition::ExtractBeside, OpenDisposition::ExtractSmart, OpenDisposition::Ask] {
         let mut bench = Bench::with_policy(OpenDispositionPolicy { from_file_manager });
-        assert!(bench.intent(Intent::OpenRequested { location: file("/a.zip"), origin: RequestOrigin::FileManager }).is_empty());
+        assert!(bench.intent(Intent::OpenRequested { locations: vec![file("/a.zip")], origin: RequestOrigin::FileManager, beside: None }).is_empty());
         let refused = bench.0.application.refused_open().unwrap();
         assert_eq!(refused.reason, OperationRefusalReason::NotNow);
         assert!(refused.message.contains("/a.zip") && refused.message.contains("M5.B"), "{refused:?}");
@@ -260,7 +288,7 @@ fn an_archive_inside_another_is_refused_and_leaves_no_document() {
     bench.give(StoreInput::Message(shown));
     let entry = bench.view().snapshot(outer, ENTRIES).unwrap().child_at(None, SnapshotRow::new(0));
 
-    let effects = bench.intent(Intent::OpenRequested { location: DocumentLocation::Nested { outer, entry }, origin: RequestOrigin::DragAndDrop });
+    let effects = bench.intent(Intent::OpenRequested { locations: vec![DocumentLocation::Nested { outer, entry }], origin: RequestOrigin::DragAndDrop, beside: None });
     assert!(!effects.iter().any(|effect| matches!(effect, Effect::StartJob(_))), "{effects:?}");
     assert_eq!(bench.view().documents().collect::<Vec<_>>(), [outer]);
     assert!(bench.0.application.refused_open().unwrap().message.contains("M5.C"));

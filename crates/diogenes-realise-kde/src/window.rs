@@ -28,8 +28,8 @@ const PICTURE_EXTENT: i32 = 128;
 /// A `KXmlGuiWindow`: its menus and toolbars are KXmlGui's, and its central widget holds
 /// the document's list or what stands in for it.
 ///
-/// It begins without a document or with one, and is given one at most once. It never goes
-/// back to having none: when its document leaves the store, it closes.
+/// It begins without a document, and never goes back to that: when its document leaves the store,
+/// it closes, unless another takes that one's place in the same turn.
 #[derive(Debug)]
 pub(crate) struct KdeSceneWindow {
     pub(crate) widget: KdeQtParented<qt::KXmlGuiWindow>,
@@ -120,7 +120,7 @@ impl KdeSceneWindow {
         widget.on_close_asked(ui, move |_ui| {
             let Some(shell) = weak.upgrade() else { return true };
             if let Some(document) = of_window.get() {
-                shell.store.dispatch(Intent::CloseRequested { document });
+                shell.store.dispatch(Intent::CloseRequested { documents: vec![document] });
                 if shell.store.with(|store| store.view().location(document).is_some()) {
                     return false;
                 }
@@ -163,10 +163,14 @@ impl KdeSceneWindow {
         self.widget.close(ui).map(drop)
     }
 
-    /// Gives an empty window its document.
+    /// Gives the window its document: an empty one, or one whose document is given up for this
+    /// one.
     pub(crate) fn take_document(&self, ui: KdeUiThread, shell: &KdeShell, document: DocumentId) -> Result<(), KdeQtObjectGone> {
-        debug_assert!(self.document.get().is_none(), "a window is given a document once");
         self.document.set(Some(document));
+        if let Some(before) = self.collection.take() {
+            // The view first: its model goes with the adapter.
+            self.pages.remove_page(ui, before.view())?;
+        }
 
         let planned = self.plan.parts.iter().find_map(|part| match &part.realised_as {
             KdePartRealisation::TreeView(plan) => Some(plan),
@@ -196,9 +200,10 @@ impl KdeSceneWindow {
         }
     }
 
-    /// The first half of a turn: the rows, and which actions can be used.
-    pub(crate) fn apply(&self, ui: KdeUiThread, store: &Store, turn: &StoreTurn) -> Result<(), KdeQtObjectGone> {
-        if let Some(collection) = self.collection() {
+    /// The first half of a turn: the rows, unless the list has been made in this turn, and which
+    /// actions can be used.
+    pub(crate) fn apply(&self, ui: KdeUiThread, store: &Store, turn: &StoreTurn, lists_already: bool) -> Result<(), KdeQtObjectGone> {
+        if let Some(collection) = self.collection().filter(|_| !lists_already) {
             collection.apply(ui, store, turn)?;
         }
         self.actions.apply(ui, store.view(), &turn.changed)

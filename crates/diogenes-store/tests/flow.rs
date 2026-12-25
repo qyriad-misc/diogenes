@@ -97,8 +97,8 @@ fn an_archive_inside_a_closed_one_is_not_opened() {
     let message = rebuilt(bench.view(), outer, COLLECTION, rows);
     bench.message(message);
     let entry = bench.view().snapshot(outer, COLLECTION).unwrap().child_at(None, SnapshotRow::new(0));
-    let nested = Intent::OpenRequested { location: DocumentLocation::Nested { outer, entry }, origin: RequestOrigin::Recents };
-    bench.intent(Intent::CloseRequested { document: outer });
+    let nested = Intent::OpenRequested { locations: vec![DocumentLocation::Nested { outer, entry }], origin: RequestOrigin::Recents, beside: None };
+    bench.intent(Intent::CloseRequested { documents: vec![outer] });
     bench.intent(nested);
     assert_eq!(bench.view().documents().count(), 0);
     assert_eq!(bench.diagnostics(), [StoreDiagnostic::OuterDocumentClosed { outer }]);
@@ -109,7 +109,7 @@ fn closing_and_quitting_tell_the_app_while_the_document_is_there() {
     let mut bench = Bench::new(RecordingApplication::default());
     let first = bench.open("/a.zip");
     let second = bench.open("/b.zip");
-    bench.intent(Intent::CloseRequested { document: first });
+    bench.intent(Intent::CloseRequested { documents: vec![first] });
     assert_eq!(bench.view().documents().collect::<Vec<_>>(), [second]);
     let third = bench.open("/c.zip");
     assert!(third > second, "an id is never used again");
@@ -120,7 +120,7 @@ fn closing_and_quitting_tell_the_app_while_the_document_is_there() {
         bench.state.application.calls.to_vec().into_iter().filter(|call| matches!(call, RecordedApplicationCall::DocumentClosing { .. })).collect();
     assert_eq!(closing, [first, second, third].map(|document| RecordedApplicationCall::DocumentClosing { document }));
 
-    bench.intent(Intent::CloseRequested { document: first });
+    bench.intent(Intent::CloseRequested { documents: vec![first] });
     assert_eq!(bench.diagnostics(), [StoreDiagnostic::UnknownDocument { input: "Intent::CloseRequested", document: first }]);
 }
 
@@ -171,7 +171,7 @@ fn an_app_may_choose_silence_and_a_document_event_is_attended() {
     let document = bench.view().documents().next().unwrap();
     let effects = bench.message(Message::DocumentFile { document, event: DocumentFileEvent::Vanished });
     assert_eq!(started(&effects)[0].1, JobPromptRoute::Interactive);
-    let effects = bench.intent(Intent::CloseRequested { document });
+    let effects = bench.intent(Intent::CloseRequested { documents: vec![document] });
     assert_eq!(started(&effects)[0].1, JobPromptRoute::Interactive);
 }
 
@@ -303,7 +303,7 @@ fn a_declared_question_is_asked_answered_and_goes_with_its_document() {
     assert_eq!(state.application.chosen, [(first, ChoiceId("drop")), (second, ChoiceId("keep"))]);
 
     let document = state.store.view().prompt_document(third).unwrap();
-    feed(&mut state, Intent::CloseRequested { document });
+    feed(&mut state, Intent::CloseRequested { documents: vec![document] });
     assert_eq!(state.store.view().prompts().count(), 0);
     feed(&mut state, answer(third, PromptAnswer::Dismissed));
 
@@ -426,7 +426,7 @@ fn a_document_says_whether_it_could_be_read() {
     let job = list(&mut bench);
     bench.message(Message::JobEnded { job, end: completed(JobCommitReport::default()) });
     assert_eq!(bench.view().listing(document), Some(DocumentListing::Complete));
-    bench.intent(Intent::CloseRequested { document });
+    bench.intent(Intent::CloseRequested { documents: vec![document] });
     assert_eq!(bench.view().listing(document), None);
 }
 
@@ -445,7 +445,7 @@ fn entries_are_moved_on_to_a_worker_and_never_kept_or_logged() {
     assert!(matches!(&effects[..], [Effect::Derive(DerivationRequest::Ingest { basis, listing, batch })]
         if basis.document == document && *listing == job && batch.is_empty()));
 
-    bench.intent(Intent::CloseRequested { document });
+    bench.intent(Intent::CloseRequested { documents: vec![document] });
     assert!(bench.message(message()).is_empty(), "nobody wants them any more");
 }
 
@@ -705,7 +705,7 @@ fn an_input_about_one_document_leaves_the_other_alone() {
     assert_eq!(view.selection_summary(second, COLLECTION).rows, 0);
     assert_eq!(view.snapshot(second, COLLECTION).unwrap().child_count(None), 0);
 
-    bench.intent(Intent::CloseRequested { document });
+    bench.intent(Intent::CloseRequested { documents: vec![document] });
     bench.intent(Intent::SortRequested { document, collection: COLLECTION, sort });
     assert_eq!(bench.diagnostics(), [StoreDiagnostic::UnknownDocument { input: "Intent::SortRequested", document }]);
 }

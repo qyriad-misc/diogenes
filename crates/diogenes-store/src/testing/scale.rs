@@ -116,7 +116,7 @@ pub fn run_scale_session<A: StoreApplication>(definition: &'static AppDefinition
     session.sort_every_way();
     session.edit_during_a_sort();
     session.invoke_every_action();
-    session.dispatch(Intent::CloseRequested { document: session.document });
+    session.dispatch(Intent::CloseRequested { documents: vec![session.document] });
     session.settle();
 
     session.store.with(|store| {
@@ -257,7 +257,7 @@ impl Session {
         let store = StoreHandle::new(store);
 
         let location = DocumentLocation::File("/scale.zip".into());
-        store.dispatch(Intent::OpenRequested { location: location.clone(), origin: RequestOrigin::FileManager });
+        store.dispatch(Intent::OpenRequested { locations: vec![location.clone()], origin: RequestOrigin::FileManager, beside: None });
         let document = store.with(|store| store.view().document_at(&location)).expect("the application's policy shows what is opened");
         let presenter = CollectionPresenter::new(Arc::clone(&presentation.collation));
         let elsewhere = Elsewhere::new(Derivations { listing: EntryListing::new(collection, presentation), presenter });

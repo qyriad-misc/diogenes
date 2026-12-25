@@ -357,6 +357,7 @@ impl<A: StoreApplication> StoreApplication for MeteredApplication<A> {
 ///   [`jobs`](StoreView::jobs): one that is new, one that has gone. Ids are never
 ///   reused, so comparing ids is enough. Of a job compare the
 ///   [`StoreJobState`](crate::StoreJobState) too;
+/// - of a document that is new, [`opening`](StoreView::opening), to choose its window;
 /// - for each document's window, [`location`](StoreView::location) for its
 ///   title;
 /// - for each collection, [`sort_requested`](StoreView::sort_requested) for the
@@ -397,7 +398,8 @@ pub enum StorePlatformRequest {
         /// sheet shows, which window closes. It may itself have closed since.
         document: Option<DocumentId>,
     },
-    /// Someone asked to open what is open already: put its window in front
+    /// Someone asked to open what is open already: put its window in front, and in a window
+    /// of several documents that one
     /// (0013, the policy table's second row).
     BringForward {
         /// Which document.
@@ -410,16 +412,23 @@ pub enum StorePlatformRequest {
 pub trait ChangeSink: Debug {
     /// Called on the UI thread, once for each turn in which anything happened.
     ///
-    /// In this order: close what documents have left; apply the transitions;
-    /// give back the selections of `turn.selections_set_by_store`; set what
-    /// `turn.changed` names; open windows for new documents, and show and take
-    /// down prompts and jobs; then do `turn.platform_requests`, which may be
-    /// about a window just opened.
+    /// In this order (0021 item 4):
+    ///
+    /// 1. Place every document that has no window yet, one at a time and in the order of
+    ///    [`StoreView::documents`], with `diogenes_plan::place_document`, and carry each
+    ///    answer out before asking for the next. What it needs is in
+    ///    [`StoreView::opening`]. This comes before anything closes, because a document may
+    ///    take the place of one that has left. Raise no window yet.
+    /// 2. Close what documents have left.
+    /// 3. Apply the transitions; give back the selections of
+    ///    `turn.selections_set_by_store`; set what `turn.changed` names.
+    /// 4. Raise the windows that took documents. Show and take down prompts and jobs.
+    /// 5. Do `turn.platform_requests`, which may be about a window just made.
     ///
     /// A widget that is made reads its first values itself, from the store as it
-    /// is: `turn` says only what differs since the last turn, and a transition
-    /// for a document that has no window yet is passed over. That holds for the
-    /// first turn too.
+    /// is: `turn` says only what differs since the last turn. A transition or a
+    /// selection for a document that was placed in *this* turn is therefore passed over:
+    /// its view has it already. That holds for the first turn too.
     ///
     /// The store may be read
     /// throughout, by toolkit callbacks that this sets off too; what they

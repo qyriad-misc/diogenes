@@ -77,10 +77,7 @@ impl Stage {
         };
         let executor = RecordingExecutor::default();
         let store = StoreHandle::new(Store::new(state, Box::new(executor.clone()), inbox, StoreTuning::default()));
-        store.dispatch(Intent::OpenRequested {
-            location: DocumentLocation::File("/synthetic.zip".into()),
-            origin: RequestOrigin::FileManager,
-        });
+        store.dispatch(Intent::OpenRequested { locations: vec![DocumentLocation::File("/synthetic.zip".into())], origin: RequestOrigin::FileManager, beside: None });
         let document = store.with(|store| store.view().documents().next()).expect("the recording application opens what it is asked to");
         let adapter = GnomeCollectionAdapter::new(GnomeCollectionAdapterParts {
             store: store.clone(),

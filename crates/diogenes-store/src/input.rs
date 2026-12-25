@@ -157,17 +157,27 @@ pub enum Intent {
         origin: RequestOrigin,
     },
     /// A protocol the platform defines asks us to open something (0012 C7.1).
+    ///
+    /// One gesture is one intent: three files from the file manager are one of these, not
+    /// three, and [`StoreView::opening`](crate::StoreView::opening) then says of each that
+    /// it came with the others. Where a platform calls once for each file, as AppKit does,
+    /// each is a request of its own (0021 item 3.1).
     OpenRequested {
-        /// What.
-        location: DocumentLocation,
+        /// What, in the order in which they are to be opened. Each is resolved by itself.
+        locations: Vec<DocumentLocation>,
         /// Who is asking.
         origin: RequestOrigin,
+        /// The document in whose window it was asked for: where a file was dropped, or
+        /// where a menu of recent documents is. `None` if it came from outside, as from a
+        /// file manager, a command line or a script. It may have closed since.
+        beside: Option<DocumentId>,
     },
-    /// The user, or the platform, wants a document closed. Close no window: do
-    /// that when the document has left the store (0006 D4, row 6).
+    /// The user, or the platform, wants documents closed: one for a tab, all of a window's
+    /// for the window. It is one decision about all it names (0021 item 3.5). Close no
+    /// window: do that when its documents have left the store (0006 D4, row 6).
     CloseRequested {
-        /// Which.
-        document: DocumentId,
+        /// Which. One that is not open is recorded, and the others are closed.
+        documents: Vec<DocumentId>,
     },
     /// The user, or the platform, wants the app to end. Every document leaves
     /// the store; the realiser that dispatched this then ends its loop.
@@ -189,7 +199,8 @@ pub enum Intent {
 pub struct ActionContext {
     /// The document of the window it was invoked in. `None`: in no window, or
     /// in one without a document. Several can be open, and only the realiser
-    /// knows which is in front.
+    /// knows which is in front. What the action opens is opened beside it
+    /// ([`DocumentOpening::asked_beside`](crate::DocumentOpening::asked_beside)).
     pub document: Option<DocumentId>,
     /// Files the platform's shell handed over with the action: what was selected
     /// in the file manager (0012 "For other areas", G3).

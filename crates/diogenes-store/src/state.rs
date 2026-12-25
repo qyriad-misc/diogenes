@@ -10,6 +10,7 @@ use diogenes_ui_model::{
     ActionAvailability, ActionEffect, ActionId, AppDefinition, CollectionId, ObservableSource, OperationId, Platform, SettingDeclaration, SettingId,
 };
 
+use crate::application::OpenAsked;
 use crate::collection::{CollectionState, EditRefusal, InstallRefusal, Installation};
 use crate::diagnostic::DiagnosticLog;
 use crate::document::DocumentState;
@@ -18,7 +19,7 @@ use crate::invocation::PendingInvocation;
 use crate::job_flow::JobRecord;
 use crate::observable::{initial_value, position_of};
 use crate::{
-    ActionContext, ChangeSet, CollectionTransition, DerivationBasis, DerivationEpoch, DerivationRequest, DerivedSnapshot,
+    ActionContext, ChangeSet, CollectionTransition, DocumentListing, DocumentOpening, OpenRequestNumber, DerivationBasis, DerivationEpoch, DerivationRequest, DerivedSnapshot,
     DocumentFileEvent, DocumentId, DocumentLocation, DocumentPublication, Effect, Intent, Message, ObservableWriter,
     OpenDispositionPolicy, OperationCompletion, OperationOrigin, OperationOutcome, OperationRefusal,
     OperationRefusalReason, PromptAnswer, PromptId, PromptQuestion, ReplySlot, RequestAttendance,
@@ -86,6 +87,7 @@ pub(crate) struct TurnOutbox {
 #[derive(Debug, Default)]
 struct Counters {
     document: u64,
+    open_request: u64,
     prompt: u64,
     job: u64,
     epoch: u64,
@@ -159,7 +161,7 @@ impl StoreState {
         PromptId(count(&mut self.counters.prompt))
     }
 
-    pub(crate) fn create_document(&mut self, location: DocumentLocation) -> DocumentId {
+    pub(crate) fn create_document(&mut self, location: DocumentLocation, asked: OpenAsked) -> DocumentId {
         let id = DocumentId(count(&mut self.counters.document));
         let mut collections = BTreeMap::new();
         for declared in self.definition.collections {
@@ -168,9 +170,22 @@ impl StoreState {
             let epoch = DerivationEpoch(count(&mut self.counters.epoch));
             collections.insert(declared.id, CollectionState::new(declared, generation, epoch));
         }
-        self.documents.insert(id, DocumentState { location, reach: None, collections, archive: Default::default() });
+        let opening = DocumentOpening { request: asked.request, asked_beside: asked.beside, instead_of: None };
+        self.documents.insert(id, DocumentState { location, opening, reach: None, collections, archive: Default::default() });
         self.outbox.publish.insert(id);
         id
+    }
+
+    /// The document in whose window this input asks for something, if it does so in one
+    /// (0021 item 3.2).
+    fn asked_beside(&self, input: &StoreInput) -> Option<DocumentId> {
+        let (StoreInput::Intent(intent) | StoreInput::Remote { intent, .. }) = input else { return None };
+        match intent {
+            Intent::OpenRequested { beside, .. } => *beside,
+            Intent::ActionInvoked { context, .. } => context.document,
+            Intent::PromptAnswered { prompt, .. } => self.prompts.get(prompt)?.invocation.as_ref()?.document(),
+            _ => None,
+        }
     }
 
     /// `false`: it was not open.
@@ -315,7 +330,9 @@ impl StoreState {
 /// job's prompts (M2.G) and probe results (M6.C).
 pub fn update(state: &mut AppState, input: StoreInput, changed: &mut ChangeSet) -> Vec<Effect> {
     let mut effects = Vec::new();
-    let mut flow = Flow { store: &mut state.store, application: &mut state.application, effects: &mut effects, changed };
+    let beside = state.store.asked_beside(&input);
+    let asked = OpenAsked { request: OpenRequestNumber(count(&mut state.store.counters.open_request)), beside };
+    let mut flow = Flow { store: &mut state.store, application: &mut state.application, effects: &mut effects, changed, asked };
 
     match input {
         StoreInput::Intent(intent) => match flow.intent(intent) {
@@ -334,6 +351,8 @@ pub fn update(state: &mut AppState, input: StoreInput, changed: &mut ChangeSet) 
         }
     }
 
+    flow.give_up_a_failed_document();
+
     // Last, on every input without exception (0011 D4.7).
     state.application.derive_observables(&mut ObservableWriter::new(&mut state.store, changed));
     effects
@@ -346,11 +365,13 @@ pub(crate) struct Flow<'a> {
     pub application: &'a mut dyn StoreApplication,
     pub effects: &'a mut Vec<Effect>,
     changed: &'a mut ChangeSet,
+    /// What every scope of this `update` records of a document it opens.
+    pub asked: OpenAsked,
 }
 
 impl Flow<'_> {
     fn notice(&mut self, attendance: RequestAttendance, notice: StoreNotice<'_>) {
-        self.application.notice(notice, &mut StoreUpdateScope::new(self.store, self.effects, attendance));
+        self.application.notice(notice, &mut StoreUpdateScope::new(self.store, self.effects, attendance, self.asked));
     }
 
     /// `Err`: it was dropped, and nothing changed.
@@ -392,16 +413,15 @@ impl Flow<'_> {
             Intent::OperationRequested { operation, document, arguments, origin } => {
                 return Ok(self.operation_requested(operation, document, arguments, origin).unwrap_or_else(OperationOutcome::Refused));
             }
-            Intent::OpenRequested { location, origin } => {
+            Intent::OpenRequested { locations, origin, beside: _ } => {
                 let by = OperationOrigin::Requested { origin };
-                let mut scope = StoreUpdateScope::new(self.store, self.effects, origin.attendance());
-                let resolution = scope.open_document(location.clone(), by, None);
-                self.notice(origin.attendance(), StoreNotice::OpenResolved { location: &location, origin, resolution });
+                for location in &locations {
+                    let mut scope = StoreUpdateScope::new(self.store, self.effects, origin.attendance(), self.asked);
+                    let resolution = scope.open_document(location.clone(), by, None);
+                    self.notice(origin.attendance(), StoreNotice::OpenResolved { location, origin, resolution });
+                }
             }
-            Intent::CloseRequested { document } => {
-                self.expect_open("Intent::CloseRequested", document)?;
-                self.close(document);
-            }
+            Intent::CloseRequested { documents } => self.close_all(documents)?,
             Intent::QuitRequested => {
                 let open: Vec<_> = self.store.documents.keys().copied().collect();
                 open.into_iter().for_each(|document| self.close(document));
@@ -457,6 +477,39 @@ impl Flow<'_> {
 
     fn expect_open(&self, input: &'static str, document: DocumentId) -> Result<(), StoreDiagnostic> {
         if self.store.documents.contains_key(&document) { Ok(()) } else { Err(StoreDiagnostic::UnknownDocument { input, document }) }
+    }
+
+    /// One gesture, whatever it closes. `Err`: none of them was open, so that a script which
+    /// asked for one is refused.
+    fn close_all(&mut self, documents: Vec<DocumentId>) -> Result<(), StoreDiagnostic> {
+        let (open, gone): (Vec<_>, Vec<_>) = documents.into_iter().partition(|document| self.store.documents.contains_key(document));
+        let mut gone = gone.into_iter().map(|document| StoreDiagnostic::UnknownDocument { input: "Intent::CloseRequested", document });
+        let refusal = if open.is_empty() { gone.next() } else { None };
+        gone.for_each(|diagnostic| self.store.diagnostics.write(diagnostic));
+
+        for document in open {
+            // It was, when this was asked for. The app may have closed it since, with another.
+            if self.store.documents.contains_key(&document) {
+                self.close(document);
+            }
+        }
+        refusal.map_or(Ok(()), Err)
+    }
+
+    /// 0021 item 3.4: a document of which nothing could be read is given up for the first
+    /// one that this input opened in its window. Where nothing was opened (the file is open
+    /// already, the open was refused, the question dismissed), or the same file is being
+    /// listed again, it stays.
+    fn give_up_a_failed_document(&mut self) {
+        let Some(failed) = self.asked.beside else { return };
+        if !matches!(self.store.view().listing(failed), Some(DocumentListing::Failed { nothing_listed: true, .. })) {
+            return;
+        }
+        // In the order of creation, because an id is a number that is counted up.
+        let opened = self.store.documents.values_mut().find(|document| document.opening.request == self.asked.request);
+        let Some(opened) = opened else { return };
+        opened.opening.instead_of = Some(failed);
+        self.close(failed);
     }
 
     fn close(&mut self, document: DocumentId) {

@@ -7,6 +7,7 @@ use std::rc::{Rc, Weak};
 
 use diogenes_kde_toolkit::{KdeApplication, KdeQtObjectGone, KdeQtParented, KdeUiThread, KdeWidgetMethods, qt};
 use diogenes_plan::kde::{KdeBeforeConsequence, KdeGatheringDialog, KdePlan, KdeWindowPlan};
+use diogenes_plan::{DocumentPlacementPlan, DocumentToPlace, HousedWindow, PlacedIn, place_document};
 use diogenes_store::{
     ChangeSink, DocumentId, DocumentLocation, Intent, PromptAnswer, PromptId, PromptQuestion, RequestOrigin, Store, StoreDiagnostic, StoreHandle,
     StorePlatformRequest, StoreTurn, StoreView,
@@ -26,13 +27,23 @@ pub(crate) struct KdeShell {
     pub(crate) store: StoreHandle,
     pub(crate) wording: KdeWording,
     windows: RefCell<Vec<Rc<KdeSceneWindow>>>,
-    /// The prompts that have been shown, each with the dialog that asks, if one does.
-    asked: RefCell<BTreeMap<PromptId, Option<KdeQtParented<qt::QFileDialog>>>>,
+    /// The prompts that have been shown.
+    asked: RefCell<BTreeMap<PromptId, KdeAskedPrompt>>,
     /// The first turn is over, and so there is or has been a window.
     has_begun: Cell<bool>,
     quitting: Cell<bool>,
     /// How many of the store's diagnostics have been reported.
     diagnostics_reported: Cell<u64>,
+}
+
+/// A question that has been put.
+#[derive(Debug, Default)]
+struct KdeAskedPrompt {
+    /// What asks it, until it is answered. `None`: nobody could be asked.
+    dialog: Option<KdeQtParented<qt::QFileDialog>>,
+    /// The window it is asked in, which is not to be given a document meanwhile. The store does
+    /// not know it: a question that is about no document is put in the window in front.
+    window: Weak<KdeSceneWindow>,
 }
 
 impl KdeShell {
@@ -61,8 +72,10 @@ impl KdeShell {
 
     /// From a file manager or a command line. The windows come in the turn that follows.
     pub(crate) fn open_files(&self, files: impl IntoIterator<Item = PathBuf>) {
-        for file in files {
-            self.store.dispatch(Intent::OpenRequested { location: DocumentLocation::File(file), origin: RequestOrigin::FileManager });
+        // One gesture, and so one request, however many files.
+        let locations: Vec<_> = files.into_iter().map(DocumentLocation::File).collect();
+        if !locations.is_empty() {
+            self.store.dispatch(Intent::OpenRequested { locations, origin: RequestOrigin::FileManager, beside: None });
         }
     }
 
@@ -80,6 +93,15 @@ impl KdeShell {
 
     fn windows(&self) -> Vec<Rc<KdeSceneWindow>> {
         self.windows.borrow().clone()
+    }
+
+    /// The one in front first, then the newest first: Qt does not say in which order the
+    /// others lie.
+    fn windows_from_the_front(&self, ui: KdeUiThread) -> Vec<Rc<KdeSceneWindow>> {
+        let mut windows = self.windows();
+        windows.reverse();
+        windows.sort_by_key(|window| window.widget.is_active_window(ui) != Ok(true));
+        windows
     }
 
     fn front_window(&self, ui: KdeUiThread) -> Option<Rc<KdeSceneWindow>> {
@@ -142,14 +164,14 @@ impl KdeShell {
 
     /// Notes that this prompt has its answer. `false`: it has gone, and wants none.
     pub(crate) fn has_been_answered(&self, prompt: PromptId) -> bool {
-        self.asked.borrow_mut().get_mut(&prompt).is_some_and(|dialog| dialog.take().is_some())
+        self.asked.borrow_mut().get_mut(&prompt).is_some_and(|asked| asked.dialog.take().is_some())
     }
 
     fn show_prompts(self: &Rc<Self>, ui: KdeUiThread, view: StoreView<'_>) {
         let gone: Vec<_> = {
             let mut asked = self.asked.borrow_mut();
             let ids: Vec<_> = asked.keys().copied().filter(|id| !view.prompts().any(|(open, _)| open == *id)).collect();
-            ids.into_iter().filter_map(|id| asked.remove(&id).flatten()).collect()
+            ids.into_iter().filter_map(|id| asked.remove(&id)?.dialog).collect()
         };
         for dialog in gone {
             let _ = dialog.close(ui); // Gone: with its window.
@@ -159,18 +181,18 @@ impl KdeShell {
             if self.asked.borrow().contains_key(&id) {
                 continue;
             }
-            let dialog = self.ask(ui, id, question, view);
-            self.asked.borrow_mut().insert(id, dialog);
+            let asked = self.ask(ui, id, question, view);
+            self.asked.borrow_mut().insert(id, asked);
         }
     }
 
-    fn ask(self: &Rc<Self>, ui: KdeUiThread, prompt: PromptId, question: &PromptQuestion, view: StoreView<'_>) -> Option<KdeQtParented<qt::QFileDialog>> {
+    fn ask(self: &Rc<Self>, ui: KdeUiThread, prompt: PromptId, question: &PromptQuestion, view: StoreView<'_>) -> KdeAskedPrompt {
         let answer = match question {
             PromptQuestion::Gather { action, initial, .. } => {
                 let planned = self.plan.gathering.iter().find(|planned| planned.action == *action).map(|planned| &planned.dialog);
                 if let (Some(KdeGatheringDialog::FileDialog(plan)), Some(window)) = (planned, self.window_for(ui, view.prompt_document(prompt))) {
                     match ask_for_file(ui, self, prompt, plan, initial, &window.widget) {
-                        Ok(dialog) => return Some(dialog),
+                        Ok(dialog) => return KdeAskedPrompt { dialog: Some(dialog), window: Rc::downgrade(&window) },
                         Err(gone) => report(format_args!("nobody could be asked for a file: {gone}")),
                     }
                 } else {
@@ -187,7 +209,7 @@ impl KdeShell {
             }
         };
         self.store.dispatch(Intent::PromptAnswered { prompt, answer });
-        None
+        KdeAskedPrompt::default()
     }
 
     fn proceeds_without_asking(&self, action: ActionId) -> bool {
@@ -200,6 +222,7 @@ impl KdeShell {
         let view = store.view();
         self.report_diagnostics(store);
 
+        let mut took_documents = self.place_new_documents(ui, view);
         for window in self.windows() {
             if window.document().is_some_and(|document| view.location(document).is_none()) {
                 let _ = window.close_after_its_document(ui); // Gone: it was first.
@@ -208,23 +231,24 @@ impl KdeShell {
         // From here on, that a window has gone means that the user closed it while Qt was
         // called: what was to be shown in it need not be.
         for window in self.windows() {
-            let _ = window.apply(ui, store, turn);
+            // What a list that was made just now shows is of now, and the turn is of before.
+            let lists_already = took_documents.iter().any(|other| Rc::ptr_eq(other, &window));
+            let _ = window.apply(ui, store, turn, lists_already);
         }
 
-        let mut opened = self.open_windows_for_new_documents(ui, view);
         if !self.has_begun.replace(true)
             && self.windows.borrow().is_empty()
             && let Some(plan) = self.planned_window(self.plan.empty_start.window)
         {
             match self.add_window(ui, plan, view) {
-                Ok(window) => opened.push(window),
+                Ok(window) => took_documents.push(window),
                 Err(gone) => report(format_args!("the first window could not be made: {gone}")),
             }
         }
         for window in self.windows() {
             let _ = window.show(ui, view);
         }
-        for window in opened {
+        for window in took_documents {
             let _ = window.widget.bring_to_front(ui).and_then(|()| window.focus_content(ui));
         }
         self.show_prompts(ui, view);
@@ -249,28 +273,47 @@ impl KdeShell {
         }
     }
 
-    /// A window for each document that has none. The empty one takes the first: it is the
-    /// window that asked for it.
-    fn open_windows_for_new_documents(&self, ui: KdeUiThread, view: StoreView<'_>) -> Vec<Rc<KdeSceneWindow>> {
-        let mut opened = Vec::new();
-        for document in view.documents() {
-            if self.window_of(document).is_some() {
+    /// Gives every document that has no window the one that [`place_document`] says, and
+    /// answers with the windows that took one. Before any window closes: a document may take
+    /// the place of one that has left the store.
+    fn place_new_documents(&self, ui: KdeUiThread, view: StoreView<'_>) -> Vec<Rc<KdeSceneWindow>> {
+        let mut took = Vec::new();
+        for (document, opening) in view.documents().filter_map(|document| Some((document, view.opening(document)?))) {
+            // Anew for each: the one before may have made a window, or filled an empty one.
+            let windows = self.windows_from_the_front(ui);
+            let is_placed = |document: DocumentId| windows.iter().any(|window| window.document() == Some(document));
+            if is_placed(document) {
                 continue;
             }
-            let empty = self.windows().into_iter().find(|window| window.document().is_none());
-            let window = match empty {
-                Some(empty) => Ok(empty),
-                None => match self.planned_document_window() {
-                    Some(plan) => self.add_window(ui, plan, view),
-                    None => continue,
-                },
+            let Some(plan) = self.planned_document_window() else { continue };
+
+            let held: Vec<Option<DocumentId>> = windows.iter().map(|window| window.document()).collect();
+            let housed = windows.iter().zip(&held).map(|(window, held)| HousedWindow { documents: held.as_slice(), is_asking: self.is_asking(window, view) });
+            let of_the_same_request = |other: DocumentId| view.opening(other).is_some_and(|other| other.request == opening.request);
+            let asked_with: Vec<DocumentId> = view.documents().filter(|other| of_the_same_request(*other) && is_placed(*other)).collect();
+            let new = DocumentToPlace { instead_of: opening.instead_of, asked_beside: opening.asked_beside, asked_with: &asked_with };
+            let placement = plan.housing.as_ref().map_or(DocumentPlacementPlan::ONE_EACH, |housing| housing.housing.placement());
+
+            let window = match place_document(placement, &new, &housed.collect::<Vec<_>>()) {
+                PlacedIn::InsteadOf { window, document: _ } | PlacedIn::Empty { window } => Ok(Rc::clone(&windows[window])),
+                PlacedIn::NewWindow => self.add_window(ui, plan, view),
+                PlacedIn::AddedTo { .. } => {
+                    report_not_written(format_args!("a window with several documents, as the plan has for the scene `{}`", plan.scene.0));
+                    self.add_window(ui, plan, view)
+                }
             };
             match window.and_then(|window| window.take_document(ui, self, document).map(|()| window)) {
-                Ok(window) => opened.push(window),
+                Ok(window) => took.push(window),
                 Err(gone) => report(format_args!("{document:?} could not be shown: {gone}")),
             }
         }
-        opened
+        took
+    }
+
+    /// Whether a question that is still open was put in this window.
+    fn is_asking(&self, window: &Rc<KdeSceneWindow>, view: StoreView<'_>) -> bool {
+        let asked = self.asked.borrow();
+        view.prompts().filter_map(|(prompt, _)| asked.get(&prompt)).any(|asked| std::ptr::eq(asked.window.as_ptr(), Rc::as_ptr(window)))
     }
 
     fn carry_out(&self, ui: KdeUiThread, action: ActionId, document: Option<DocumentId>) {

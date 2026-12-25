@@ -19,8 +19,8 @@ use crate::job::{JobCommand, JobConflictPolicy, JobId, JobPromptRoute, JobWirePa
 use crate::observable::position_of;
 use crate::state::OpenPrompt;
 use crate::{
-    ChangeSet, CollectionSelection, CollectionSnapshot, DocumentFileEvent, DocumentId, DocumentListing, DocumentLocation, DocumentReach, Effect, EntryId,
-    FilterSpec, ObservableValue, OpenDisposition, OpenDispositionBecause, OpenDispositionCase, OpenResolution, OpenedDocument, ParamSecret,
+    ChangeSet, CollectionSelection, CollectionSnapshot, DocumentFileEvent, DocumentId, DocumentListing, DocumentLocation, DocumentOpening, DocumentReach, Effect, EntryId,
+    FilterSpec, ObservableValue, OpenRequestNumber, OpenDisposition, OpenDispositionBecause, OpenDispositionCase, OpenResolution, OpenedDocument, ParamSecret,
     ParamValue, PhraseArguments, PromptId, PromptQuestion, RequestAttendance, RequestOrigin, SelectionRef, SelectionSummary, SortSpec,
     StoreDiagnostic, StoreJobEnding, StoreJobState, StorePlatformRequest, StoreState, StoredCellValue,
 };
@@ -279,7 +279,8 @@ pub struct ComputedParamRequest<'a> {
 /// 0013 C10).
 #[derive(Debug, Clone, Copy)]
 pub enum StoreNotice<'a> {
-    /// An [`Intent::OpenRequested`](crate::Intent::OpenRequested) was resolved.
+    /// One location of an [`Intent::OpenRequested`](crate::Intent::OpenRequested) was
+    /// resolved. There is one of these for each, in the order they were given.
     /// Call the app's one function for opens here, with
     /// `OperationOrigin::Requested { origin }`; the open operation's `perform`
     /// arm calls the same one (0013 C10.3 says what it does with each
@@ -472,6 +473,12 @@ impl<'a> StoreView<'a> {
         self.state.documents.get(&document).map(|document| &document.location)
     }
 
+    /// How a document came to be asked for: with which others, beside which, and instead of
+    /// which. `None`: it is not open. Constant while the document is open.
+    pub fn opening(&self, document: DocumentId) -> Option<DocumentOpening> {
+        self.state.documents.get(&document).map(|document| document.opening)
+    }
+
     /// How much around the document's file we may use. `None`: the platform has
     /// not said, and grants whole folders as far as we know (0010 D7.3).
     pub fn reach(&self, document: DocumentId) -> Option<DocumentReach> {
@@ -606,11 +613,20 @@ pub struct StoreUpdateScope<'a> {
     effects: &'a mut Vec<Effect>,
     /// Of the input being served (0013 C9.3).
     attendance: RequestAttendance,
+    /// Likewise (0021 item 3.3).
+    asked: OpenAsked,
+}
+
+/// What the store knows of the request it is serving, for the documents it may open.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct OpenAsked {
+    pub request: OpenRequestNumber,
+    pub beside: Option<DocumentId>,
 }
 
 impl<'a> StoreUpdateScope<'a> {
-    pub(crate) fn new(state: &'a mut StoreState, effects: &'a mut Vec<Effect>, attendance: RequestAttendance) -> Self {
-        Self { state, effects, attendance }
+    pub(crate) fn new(state: &'a mut StoreState, effects: &'a mut Vec<Effect>, attendance: RequestAttendance, asked: OpenAsked) -> Self {
+        Self { state, effects, attendance, asked }
     }
 }
 
@@ -660,6 +676,10 @@ impl StoreUpdateScope<'_> {
     /// it forward ([`BringForward`](StorePlatformRequest::BringForward)).
     /// Creates a document only for `Browse`. It has no listing: start a `List`
     /// job for a [`Created`](OpenedDocument::Created) one, and for no other.
+    ///
+    /// The store itself records what the document was asked for with and beside
+    /// ([`DocumentOpening`]). If that one could not be read at all, the store gives it up
+    /// when the input has been served (0021 item 3.4).
     pub fn open_document(&mut self, location: DocumentLocation, origin: OperationOrigin, asked: Option<OpenDisposition>) -> OpenResolution {
         let open = self.view().document_at(&location);
         let choice = self.state.open_policy.choose(OpenDispositionCase { origin, asked, already_open: open.is_some() });
@@ -677,7 +697,7 @@ impl StoreUpdateScope<'_> {
                     self.state.diagnostics.write(StoreDiagnostic::OuterDocumentClosed { outer });
                     OpenedDocument::NotOpen
                 }
-                location => OpenedDocument::Created(self.state.create_document(location)),
+                location => OpenedDocument::Created(self.state.create_document(location, self.asked)),
             },
             (None, OpenDisposition::ExtractBeside | OpenDisposition::ExtractSmart | OpenDisposition::Ask) => OpenedDocument::NotOpen,
         };
