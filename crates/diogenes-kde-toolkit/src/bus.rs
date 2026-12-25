@@ -25,8 +25,8 @@ pub enum KdeInstancePolicy {
 /// The program was started again, or a D-Bus client activated it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct KdeActivation {
-    /// As the other process received them, program name first; empty when a
-    /// client called `Activate`.
+    /// As the other process received them, program name first. When a client
+    /// called `Activate`, this process's own program name and nothing else.
     pub arguments: Vec<String>,
     /// What relative paths among them are relative to.
     pub working_directory: String,

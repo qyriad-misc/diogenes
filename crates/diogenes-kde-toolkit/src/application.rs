@@ -47,6 +47,9 @@ pub struct KdeApplicationIdentity<'a> {
 /// to be told; and the process is about to end anyway. The process leaves
 /// through [`KdeApplication::quit`] and the end of [`KdeApplication::run`]
 /// (0004 Deferred 4), and a [`KdeUiThread`] is good for ever.
+///
+/// So nothing waits for work on Qt's own thread pool, as `~QCoreApplication`
+/// would: whoever puts some there ends it before `run` returns.
 #[derive(Debug)]
 pub struct KdeApplication {
     ui: KdeUiThread,

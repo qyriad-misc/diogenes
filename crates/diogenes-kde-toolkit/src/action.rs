@@ -16,7 +16,9 @@ pub trait KdeActionCollectionMethods: KdeQtHandle<Class = sys::KActionCollection
     /// `addAction(const QString& name)`: a new, empty action.
     ///
     /// `name` is what the `.rc` file, D-Bus and the accessibility tree know
-    /// it by. An action of the same name is replaced and deleted.
+    /// it by. An action that had the name leaves the collection and is not
+    /// deleted: it stays a child of the collection, handler and all, until
+    /// that goes. So change an action rather than adding it again.
     fn add_action(&self, ui: KdeUiThread, name: &str) -> Result<KdeQtParented<sys::QAction>, KdeQtObjectGone> {
         // SAFETY: alive, on its thread; the name is copied. The collection is
         // the new action's parent.
