@@ -24,7 +24,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                 made_by: diogenes_plan::kde::KdeActionMaker::KStandardAction(
                     diogenes_plan::kde::KdeStandardAction::OpenRecent,
                 ),
-                effect: diogenes_plan::kde::KdeActionEffect::StoreOnly,
+                effect: diogenes_plan::kde::KdeActionEffect::OfferRecentDocuments,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("kde.action.standard"),
                     cites: "https://invent.kde.org/frameworks/kconfig/-/blob/master/src/gui/kstandardactions_p.h",
@@ -439,7 +439,31 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                         save: true,
                         create: true,
                     },
-                    menu_bar_initially_visible: true,
+                    menu_bar_initially_visible: false,
+                    hamburger_menu: diogenes_plan::kde::KdeHamburgerMenuPlan {
+                        items: alloc::borrow::Cow::Borrowed(
+                            &[
+                                diogenes_plan::kde::KdeHamburgerMenuItem::Action(
+                                    diogenes_plan::kde::KdeActionName(
+                                        alloc::borrow::Cow::Borrowed("add-specimens"),
+                                    ),
+                                ),
+                                diogenes_plan::kde::KdeHamburgerMenuItem::Separator,
+                                diogenes_plan::kde::KdeHamburgerMenuItem::MenuOfMenuBar(
+                                    alloc::borrow::Cow::Borrowed("herbarium"),
+                                ),
+                                diogenes_plan::kde::KdeHamburgerMenuItem::MenuOfMenuBar(
+                                    alloc::borrow::Cow::Borrowed("settings"),
+                                ),
+                            ],
+                        ),
+                        because: diogenes_plan::Because::Rule {
+                            rule: diogenes_plan::IdiomRuleId(
+                                "kde.hamburger.what-matters",
+                            ),
+                            cites: "https://develop.kde.org/hig/layout_and_nav/#menus",
+                        },
+                    },
                     menu_bar: alloc::borrow::Cow::Borrowed(
                         &[
                             diogenes_plan::kde::KdeMenuPlan {

@@ -102,7 +102,7 @@
     KdePlan {
         actions: list![
             standard(HerbariumAction::Open, "file_open", KdeStandardAction::Open, KdeActionEffect::StoreOnly),
-            standard(HerbariumAction::OpenRecent, "file_open_recent", KdeStandardAction::OpenRecent, KdeActionEffect::StoreOnly),
+            standard(HerbariumAction::OpenRecent, "file_open_recent", KdeStandardAction::OpenRecent, KdeActionEffect::OfferRecentDocuments),
             standard(HerbariumAction::Close, "file_close", KdeStandardAction::Close, KdeActionEffect::CloseWindow),
             standard(HerbariumAction::Quit, "file_quit", KdeStandardAction::Quit, KdeActionEffect::Quit),
             KdeActionPlan {
@@ -171,7 +171,16 @@
                 frame: KdeWindowFrame::XmlGuiWindow(KdeXmlGuiPlan {
                     xml_file: text!("herbariumui.rc"),
                     setup_gui: KdeSetupGuiOptions { tool_bar: true, keys: true, status_bar: false, save: true, create: true },
-                    menu_bar_initially_visible: true,
+                    menu_bar_initially_visible: false,
+                    hamburger_menu: KdeHamburgerMenuPlan {
+                        items: list![
+                            KdeHamburgerMenuItem::Action(KdeActionName(text!("add-specimens"))),
+                            KdeHamburgerMenuItem::Separator,
+                            KdeHamburgerMenuItem::MenuOfMenuBar(text!("herbarium")),
+                            KdeHamburgerMenuItem::MenuOfMenuBar(text!("settings")),
+                        ],
+                        because: rule("kde.hamburger.what-matters", "https://develop.kde.org/hig/layout_and_nav/#menus"),
+                    },
                     menu_bar: list![
                         KdeMenuPlan {
                             name: text!("file"),

@@ -190,6 +190,11 @@ pub enum KdeActionEffect {
     Quit,
     /// Shows the filter bar that realises this part, and focuses it.
     ShowFilterBar(PartId),
+    /// Selects everything in the view of this collection: `QAbstractItemView::selectAll`.
+    SelectAll(CollectionId),
+    /// Nothing by itself: the action is a `KRecentFilesAction`, whose menu lists the
+    /// documents opened lately. Picking one opens it.
+    OfferRecentDocuments,
 }
 
 /// An action of the platform's, with no declared action behind it.
@@ -287,15 +292,50 @@ pub struct KdeXmlGuiPlan {
     pub xml_file: Cow<'static, str>,
     /// The first argument of `setupGUI`.
     pub setup_gui: KdeSetupGuiOptions,
-    /// Whether a new user sees the menu bar. Ark's does; Dolphin's does not
-    /// (`docs/research/kde.md` §1.1).
+    /// Whether somebody who has not chosen yet sees the menu bar. If not, it has to
+    /// be hidden *after* `setupGUI`, and only while the configuration has no
+    /// `MenuBar` entry: with `Save`, `setupGUI` shows it again, as happens to Ark
+    /// (`docs/research/kde-idiom-rules.md`).
     pub menu_bar_initially_visible: bool,
-    /// The menus our actions are in, in the order of the merged menu bar.
+    /// What the button on the toolbar opens while the menu bar is hidden.
+    pub hamburger_menu: KdeHamburgerMenuPlan,
+    /// The menus of the merged menu bar that have something of ours or of the
+    /// catalog in them, in its order. The separators KDE's file puts between its
+    /// sections are there too, where something stands on either side.
     pub menu_bar: Cow<'static, [KdeMenuPlan]>,
     /// The toolbars our actions are in.
     pub tool_bars: Cow<'static, [KdeToolBarPlan]>,
     /// Why these options.
     pub because: Because,
+}
+
+/// The menu of the `KHamburgerMenu`: what is given to its `setMenu`.
+///
+/// "Choose a curated list of the most important actions for the hamburger menu,
+/// which will appear when the menubar is hidden"
+/// (<https://develop.kde.org/hig/layout_and_nav/#menus>). `KHamburgerMenu` adds the
+/// Help menu, and one that holds everything that is in the menu bar and not here,
+/// and leaves out what is on the toolbar already; so nothing has to be complete.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeHamburgerMenuPlan {
+    /// Its items, in order.
+    pub items: Cow<'static, [KdeHamburgerMenuItem]>,
+    /// Why these.
+    pub because: Because,
+}
+
+/// One item of the hamburger menu.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdeHamburgerMenuItem {
+    /// An action.
+    Action(KdeActionName),
+    /// A line between groups.
+    Separator,
+    /// A whole menu of the menu bar, by its [`name`](KdeMenuPlan::name):
+    /// `guiFactory()->container(name, window)`.
+    MenuOfMenuBar(Cow<'static, str>),
 }
 
 /// `KXmlGuiWindow::StandardWindowOptions`, one field per flag.
@@ -487,9 +527,10 @@ pub enum KdePartRealisation {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
 pub enum KdePanelHost {
-    /// A `QSplitter` beside the view, as in Ark.
+    /// A `QSplitter` beside the view.
     Splitter,
-    /// A `QDockWidget`, which the user can move, as in Dolphin.
+    /// A `QDockWidget`, which the user can move, as in Dolphin, and since 2023 in
+    /// Ark (<https://invent.kde.org/utilities/ark/-/commit/2101682b1>).
     DockWidget,
 }
 
