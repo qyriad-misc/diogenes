@@ -3,6 +3,8 @@
 //! Ark 26.12.0 is followed (`part/archivemodel.cpp`, `ArchiveModel::data`), being the
 //! platform's archive manager:
 //!
+//! - **Text** is an entry's name, or something else out of an archive, and shows what
+//!   would be invisible or turn it round (0020 item 6).
 //! - **A size** is `KIO::convertSize`, which is `KFormat::formatByteSize`: "4.0 KiB",
 //!   or in powers of ten for who has set that in `kdeglobals`. Dolphin does the same.
 //! - **A time** is `QLocale::toString(…, QLocale::ShortFormat)`: date and time as the
@@ -17,7 +19,10 @@
 //!   an archive's reader does not say which it is.
 
 use diogenes_kde_toolkit::{KdeLocaleFormat, KdeMimeDatabase, KdeMimeType, KdeUiThread};
-use diogenes_store::{CellKind, CellValue};
+use diogenes_store::{CellKind, CellValue, legible_text};
+
+/// As the Icon Naming Specification has it.
+const LINK_EMBLEM: &str = "emblem-symbolic-link";
 
 /// How values are written. The module says why like this.
 #[derive(Debug)]
@@ -35,7 +40,7 @@ impl KdeCellFormat {
     /// The text of one cell.
     pub fn text(&self, value: CellValue<'_>) -> String {
         match value {
-            CellValue::Text(text) => text.to_owned(),
+            CellValue::Text(text) => legible_text(text).into_owned(),
             CellValue::ByteCount(bytes) => self.locale.byte_size(bytes),
             // Beyond what QDateTime can hold: say what the archive said, as `date` takes it.
             CellValue::Timestamp(instant) => self.locale.short_date_time(instant.seconds).unwrap_or_else(|| format!("@{}", instant.seconds)),
@@ -51,8 +56,25 @@ impl KdeCellFormat {
         }
     }
 
+    /// The icon theme's names for the picture of this, the better first.
+    pub(super) fn icon_of(&self, kind: CellKind<'_>) -> (String, String) {
+        match (self.type_of(kind), kind) {
+            // Breeze has no picture for the type, and this for a link (as a file
+            // manager's emblem).
+            (Some(link), CellKind::Symlink) => (link.icon, LINK_EMBLEM.to_owned()),
+            (Some(found), _) => (found.icon, found.generic_icon),
+            (None, _) => self.icon_of_anything(),
+        }
+    }
+
+    /// What is shown for a file of which nothing is known.
+    pub(super) fn icon_of_anything(&self) -> (String, String) {
+        let unknown = self.types.type_of_name("");
+        (unknown.icon, unknown.generic_icon)
+    }
+
     /// `None`: a device, a pipe or a socket, and which is not known.
-    pub(super) fn type_of(&self, kind: CellKind<'_>) -> Option<KdeMimeType> {
+    fn type_of(&self, kind: CellKind<'_>) -> Option<KdeMimeType> {
         match kind {
             CellKind::Directory => self.types.type_called("inode/directory"),
             CellKind::Symlink => self.types.type_called("inode/symlink"),

@@ -1,54 +1,52 @@
-//! What a window says when its archive could not be read.
+//! What a window says of an archive that could not be read, or not to its end (0020
+//! item 1).
 //!
-//! **This is the one place where the realiser goes beyond the plan, and it is
-//! provisional.** The plan says where the *job* that reads a document shows (0002 D6.3:
-//! on KDE, at the bottom of the window), and has no noun for a document that could not
-//! be shown. Without a word such a window looks like an empty archive. So until decision
-//! 0020 gives the store a state for it and the plan a noun, the words with which the job
-//! ended are where that job is planned to be seen, for as long as the document is open,
-//! in the widget that KDE has for a lasting message.
-//!
-//! When there is that state, [`KdeListingFailure::show`] reads it instead of the jobs,
-//! and its place and widget are the plan's.
+//! The plan has no node for it yet: `UnreadablePart` is offered on GNOME alone until KDE's
+//! rules have a row for it. The ruling says what is shown meanwhile, and this is that and
+//! no more: the failure's own words, in a `KMessageWidget` over the list. When there is a
+//! node, [`KdeListingFailure::new`] is given it, and with it a heading and a way out.
+
+use std::cell::Cell;
 
 use diogenes_kde_toolkit::{
     KdeColumnMethods, KdeMessageKind, KdeMessagePosition, KdeMessageWidgetMethods, KdeQtObjectGone, KdeQtParented, KdeRowFill, KdeUiThread, KdeWidgetMethods,
     new_message_widget, qt,
 };
-use diogenes_plan::kde::{KdeJobPlan, KdeJobSurface};
-use diogenes_store::job::JobFailure;
-use diogenes_store::{DocumentId, StoreJobEnding, StoreView};
+use diogenes_store::job::{JobFailure, JobId};
+use diogenes_store::{DocumentId, DocumentListing, StoreView, legible_text};
 
-/// The message at the bottom of a window, hidden while there is nothing to say.
+use crate::wording::report;
+
+/// The message at the top of a window's content, hidden while there is nothing to say.
 #[derive(Debug)]
 pub(crate) struct KdeListingFailure {
     message: KdeQtParented<qt::KMessageWidget>,
-    jobs: &'static [KdeJobPlan],
+    /// The listing it speaks of. An archive that is opened again is listed anew.
+    said: Cell<Option<JobId>>,
 }
 
 impl KdeListingFailure {
-    pub(crate) fn below(ui: KdeUiThread, column: &KdeQtParented<qt::QVBoxLayout>, jobs: &'static [KdeJobPlan]) -> Result<Self, KdeQtObjectGone> {
-        let message = new_message_widget(ui, KdeMessageKind::Error, KdeMessagePosition::Footer);
-        Ok(Self { message: column.add_row(ui, message, 0, KdeRowFill::FullWidth)?, jobs })
+    /// The next row of `column`.
+    pub(crate) fn new(ui: KdeUiThread, column: &KdeQtParented<qt::QVBoxLayout>) -> Result<Self, KdeQtObjectGone> {
+        let message = column.add_row(ui, new_message_widget(ui, KdeMessagePosition::Header), 0, KdeRowFill::FullWidth)?;
+        Ok(Self { message, said: Cell::new(None) })
     }
 
     pub(crate) fn show(&self, ui: KdeUiThread, view: StoreView<'_>, document: Option<DocumentId>) -> Result<(), KdeQtObjectGone> {
-        let latest = view.jobs().filter(|(_, job)| job.document.is_some() && job.document == document && self.is_planned_here(job.operation)).last();
-        let failure = latest.and_then(|(_, job)| match &job.ending {
-            Some(StoreJobEnding::Failed(failure)) => Some(failure),
-            Some(StoreJobEnding::Completed { .. } | StoreJobEnding::Cancelled) | None => None,
-        });
-        if let Some(JobFailure { what, remedy, .. }) = failure {
-            let text = remedy.iter().fold(what.clone(), |text, remedy| text + "\n" + remedy);
-            self.message.set_message(ui, &text)?;
+        let failed = match document.and_then(|document| view.listing(document)) {
+            Some(DocumentListing::Failed { job, failure, nothing_listed }) => Some((job, failure, nothing_listed)),
+            Some(DocumentListing::Underway { .. } | DocumentListing::Complete | DocumentListing::Stopped) | None => None,
+        };
+        if self.said.replace(failed.map(|(job, ..)| job)) == failed.map(|(job, ..)| job) {
+            return Ok(());
         }
-        if self.message.is_wanted_visible(ui)? != failure.is_some() {
-            self.message.set_visible(ui, failure.is_some())?;
-        }
-        Ok(())
-    }
+        let Some((_, JobFailure { what, remedy, .. }, nothing_listed)) = failed else {
+            return self.message.set_visible(ui, false);
+        };
 
-    fn is_planned_here(&self, operation: diogenes_ui_model::OperationId) -> bool {
-        self.jobs.iter().any(|job| job.operation == operation && job.with_window.contains(&KdeJobSurface::WindowJobTracker))
+        report("the plan has no node for an archive that could not be read (0020 item 1), so the reason is shown without a heading or a way out");
+        let lines: Vec<_> = [Some(what), remedy.as_ref()].into_iter().flatten().map(|line| legible_text(line)).collect();
+        self.message.set_message(ui, if nothing_listed { KdeMessageKind::Error } else { KdeMessageKind::Warning }, &lines.join("\n"))?;
+        self.message.set_visible(ui, true)
     }
 }

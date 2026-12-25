@@ -7,8 +7,8 @@ use std::sync::Arc;
 use diogenes_kde_toolkit::{KdeCellValue, KdeItemModelSource, KdeRowId, KdeRowPlace, qt};
 use diogenes_plan::kde::KdeColumnPlan;
 use diogenes_plan::render_label;
-use diogenes_store::{CellKind, CellValue, CollectionSnapshot, EntryId, SnapshotRow, Splice};
-use diogenes_ui_model::{CellValueType, CollectionDeclaration, ColumnAlignment, ColumnId, PhraseDeclaration};
+use diogenes_store::{CellKind, CollectionSnapshot, EntryId, SnapshotRow, Splice};
+use diogenes_ui_model::{CollectionDeclaration, ColumnAlignment, ColumnId, PhraseDeclaration};
 
 use super::KdeCellFormat;
 
@@ -27,8 +27,6 @@ pub(super) fn entry_of(row: KdeRowId) -> Option<EntryId> {
 #[derive(Debug)]
 pub(super) struct KdeCollectionRows {
     columns: Vec<KdeShownColumn>,
-    /// The declared column that says what sort of thing an entry is, if there is one.
-    kind: Option<ColumnId>,
     format: KdeCellFormat,
     /// Never borrowed across a call into the toolkit, which asks back.
     state: RefCell<KdeRowsState>,
@@ -129,7 +127,6 @@ impl KdeCollectionRows {
         });
         Self {
             columns: columns.collect(),
-            kind: declaration.columns.iter().find(|column| column.value == CellValueType::Kind).map(|column| column.id),
             format,
             state: RefCell::new(KdeRowsState { shown, step: None }),
         }
@@ -170,20 +167,11 @@ impl KdeCollectionRows {
         change(self.state.borrow_mut().step.as_mut().expect("the adapter began the splices"));
     }
 
-    /// Without a declared column that says so, a folder is what can be gone into, and
-    /// the rest are taken for files, each by its name. In a flat list nothing can be
-    /// gone into, so a folder or a link there has a file's icon.
-    fn icon(&self, snapshot: &CollectionSnapshot, entry: EntryId, named_by: ColumnId) -> KdeCellValue {
-        let kind = match (self.kind.map(|kind| snapshot.cell(entry, kind)), snapshot.cell(entry, named_by)) {
-            (Some(CellValue::Kind(kind)), _) => kind,
-            _ if snapshot.is_expandable(entry) => CellKind::Directory,
-            (_, CellValue::Text(name)) => CellKind::File { name },
-            _ => CellKind::File { name: "" },
-        };
-        match self.format.type_of(kind) {
-            Some(found) => KdeCellValue::ThemeIconOr { name: found.icon, otherwise: found.generic_icon },
-            None => KdeCellValue::Unset,
-        }
+    /// The picture of what sort of thing it is, by its name if it is a file. Always one,
+    /// or the name would stand where the pictures of the others are.
+    fn icon(&self, kind: Option<CellKind<'_>>) -> KdeCellValue {
+        let (name, otherwise) = kind.map_or_else(|| self.format.icon_of_anything(), |kind| self.format.icon_of(kind));
+        KdeCellValue::ThemeIconOr { name, otherwise }
     }
 }
 
@@ -211,7 +199,7 @@ impl KdeItemModelSource for KdeCollectionRows {
         let (Some(entry), Some(column)) = (entry_of(row), self.columns.get(column)) else { return KdeCellValue::Unset };
         match role {
             qt::QT_ITEMDATAROLE_DISPLAYROLE => KdeCellValue::Text(self.format.text(self.state.borrow().describing(entry).cell(entry, column.column))),
-            qt::QT_ITEMDATAROLE_DECORATIONROLE if column.shows_icon => self.icon(self.state.borrow().describing(entry), entry, column.column),
+            qt::QT_ITEMDATAROLE_DECORATIONROLE if column.shows_icon => self.icon(self.state.borrow().describing(entry).kind(entry)),
             qt::QT_ITEMDATAROLE_TEXTALIGNMENTROLE if column.alignment == ColumnAlignment::Trailing => KdeCellValue::Integer(TRAILING),
             _ => KdeCellValue::Unset,
         }

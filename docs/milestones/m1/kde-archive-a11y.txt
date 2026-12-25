@@ -1,0 +1,71 @@
+# application "kwin" pid=14922 toolkit=Qt 6.11.3
+application "kwin" desc='/nix/store/27nbq031dvl4qwvkfapj80586kq0q9sq-kwin-6.6.6/bin/.kwin_wayland-wrapped' {Application}
+
+# application "diogenes" pid=14975 toolkit=Qt 6.12.1
+application "diogenes" desc='/tmp/claude-0/s/696068242576/scratchpad/kde-realiser/target-nix/debug/archiver-kde' {Application}
+  frame "plain.zip — Diogenes" [active] @0,0 846x558
+    filler @0,46 846x512
+      panel "Note" [not-showing] @0,0 0x0
+        label [not-showing] @0,0 0x0
+        label [focusable,not-showing] (Set Focus) @0,0 0x0
+        button "Close" desc='Close message' [focusable,not-showing] (Press,Set Focus) @0,0 0x0
+      layered pane @0,46 846x512
+        filler [not-showing] @0,0 0x0
+          image [not-showing] @0,0 0x0
+          filler [not-showing] @0,0 0x0
+            label "No archive open" [focusable,not-showing] (Set Focus) @0,0 0x0
+            label [not-showing] @0,0 0x0
+            label [focusable,not-showing] (Set Focus) @0,0 0x0
+          label "Open an archive to see what is in it." [not-showing] @0,0 0x0
+          button "Open" desc='Open an existing document' [focusable,not-showing] (Press,Set Focus) @0,0 0x0
+        tree [focused,focusable,manages-descendants] (Set Focus) {Selection,Table} @0,46 846x512
+          table column header "Name" @0,46 596x30
+          table column header "Size" @596,46 100x30
+          table column header "Modified" @696,46 150x30
+          table cell "deflated.txt" [focused,focusable,selectable] (Toggle) {TableCell} @0,76 596x26
+          table cell "9 B" [focusable,selectable] (Toggle) {TableCell} @596,76 100x26
+          table cell "25 12 2026 12:34" [focusable,selectable] (Toggle) {TableCell} @696,76 150x26
+          table cell "folder" [focusable,selectable] (Toggle) {TableCell} @0,102 596x26
+          table cell [focusable,selectable] (Toggle) {TableCell} @596,102 100x26
+          table cell "25 12 2026 12:34" [focusable,selectable] (Toggle) {TableCell} @696,102 150x26
+          table cell "folder/stored.txt" [focusable,selectable] (Toggle) {TableCell} @0,128 596x26
+          table cell "7 B" [focusable,selectable] (Toggle) {TableCell} @596,128 100x26
+          table cell "25 12 2026 12:34" [focusable,selectable] (Toggle) {TableCell} @696,128 150x26
+    menu bar [not-showing] @0,0 0x0
+      menu item "File" [not-showing] (Show Menu) @0,0 41x30
+        popup menu [not-showing] @0,0 0x0
+          menu item "Open…" [not-showing] (Press) @4,4 153x29
+          separator [not-showing,insensitive] @4,33 153x5
+          menu item "Close" [not-showing] (Press) @4,38 153x29
+          separator [not-showing,insensitive] @4,67 153x5
+          menu item "Quit" [not-showing] (Press) @4,72 153x29
+      menu item "Edit" [not-showing] (Show Menu) @41,0 44x30
+        popup menu [not-showing] @0,0 0x0
+          menu item "Open" [not-showing,insensitive] (Press) @4,4 86x29
+      menu item "Settings" [not-showing] (Show Menu) @85,0 70x30
+        popup menu [not-showing] @0,0 0x0
+          menu item "Show Menubar" [not-showing] (Press) @4,4 340x29
+          menu item "Show Toolbar" [checked,not-showing] (Press) @4,33 340x29
+          separator [not-showing,insensitive] @4,62 340x5
+          menu item "Configure Language…" [not-showing] (Press) @4,67 340x29
+          menu item "Configure Keyboard Shortcuts…" [not-showing] (Press) @4,96 340x29
+          menu item "Configure Toolbars…" [not-showing] (Press) @4,125 340x29
+      separator [not-showing,insensitive]
+      menu item "Help" [not-showing] (Show Menu) @155,0 49x30
+        popup menu [not-showing] @0,0 0x0
+          menu item "Diogenes Handbook" [not-showing] (Press) @4,4 250x29
+          menu item "What's This?" [not-showing] (Press) @4,33 250x29
+          menu item "Find Action…" [not-showing] (Press) @4,62 250x29
+          separator [not-showing,insensitive] @4,91 250x5
+          menu item "Report Bug…" [not-showing] (Press) @4,96 250x29
+          separator [not-showing,insensitive] @4,125 250x5
+          menu item "About Diogenes" [not-showing] (Press) @4,130 250x29
+          menu item "About KDE" [not-showing] (Press) @4,159 250x29
+    tool bar "Main Toolbar" @0,0 846x46
+      check box [not-showing] (Toggle,Press) @0,0 0x0
+      button "Open" desc='Open an existing document' [focusable] @6,6 78x34
+      filler @84,6 8x34
+      filler @92,6 714x34
+      push button menu "Open Menu" desc='Open Menu' [focusable] @806,6 34x34
+    filler [not-showing] @0,0 0x0
+

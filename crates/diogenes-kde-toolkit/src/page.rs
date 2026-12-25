@@ -198,13 +198,7 @@ pub enum KdeMessagePosition {
 }
 
 /// `new KMessageWidget()`, hidden, without a button that closes it.
-pub fn new_message_widget(ui: KdeUiThread, kind: KdeMessageKind, position: KdeMessagePosition) -> KdeQtOwned<sys::KMessageWidget> {
-    let kind = match kind {
-        KdeMessageKind::Positive => sys::KMESSAGEWIDGET_MESSAGETYPE_POSITIVE,
-        KdeMessageKind::Information => sys::KMESSAGEWIDGET_MESSAGETYPE_INFORMATION,
-        KdeMessageKind::Warning => sys::KMESSAGEWIDGET_MESSAGETYPE_WARNING,
-        KdeMessageKind::Error => sys::KMESSAGEWIDGET_MESSAGETYPE_ERROR,
-    };
+pub fn new_message_widget(ui: KdeUiThread, position: KdeMessagePosition) -> KdeQtOwned<sys::KMessageWidget> {
     let position = match position {
         KdeMessagePosition::Inline => sys::KMESSAGEWIDGET_POSITION_INLINE,
         KdeMessagePosition::Header => sys::KMESSAGEWIDGET_POSITION_HEADER,
@@ -217,7 +211,6 @@ pub fn new_message_widget(ui: KdeUiThread, kind: KdeMessageKind, position: KdeMe
         sys::KMessageWidget_SetTextFormat(message.as_ptr(), PLAIN_TEXT);
         sys::KMessageWidget_SetWordWrap(message.as_ptr(), true);
         sys::KMessageWidget_SetCloseButtonVisible(message.as_ptr(), false);
-        sys::KMessageWidget_SetMessageType(message.as_ptr(), c_int::try_from(kind).expect("MessageType's values are small"));
         sys::KMessageWidget_SetPosition(message.as_ptr(), c_int::try_from(position).expect("Position's values are small"));
         sys::QWidget_SetVisible(message.as_ptr().cast(), false);
         message
@@ -226,10 +219,20 @@ pub fn new_message_widget(ui: KdeUiThread, kind: KdeMessageKind, position: KdeMe
 
 /// `KMessageWidget`'s methods.
 pub trait KdeMessageWidgetMethods: KdeQtHandle<Class = sys::KMessageWidget> {
-    /// `setText(const QString&)`
-    fn set_message(&self, ui: KdeUiThread, text: &str) -> Result<(), KdeQtObjectGone> {
+    /// `setMessageType(kind)` and `setText(const QString&)`
+    fn set_message(&self, ui: KdeUiThread, kind: KdeMessageKind, text: &str) -> Result<(), KdeQtObjectGone> {
+        let kind = match kind {
+            KdeMessageKind::Positive => sys::KMESSAGEWIDGET_MESSAGETYPE_POSITIVE,
+            KdeMessageKind::Information => sys::KMESSAGEWIDGET_MESSAGETYPE_INFORMATION,
+            KdeMessageKind::Warning => sys::KMESSAGEWIDGET_MESSAGETYPE_WARNING,
+            KdeMessageKind::Error => sys::KMESSAGEWIDGET_MESSAGETYPE_ERROR,
+        };
+        let message = self.raw(ui)?.as_ptr();
         // SAFETY: alive, on its thread; the text is copied.
-        unsafe { sys::KMessageWidget_SetText(self.raw(ui)?.as_ptr(), lent(text)) };
+        unsafe {
+            sys::KMessageWidget_SetMessageType(message, c_int::try_from(kind).expect("MessageType's values are small"));
+            sys::KMessageWidget_SetText(message, lent(text));
+        }
         Ok(())
     }
 }

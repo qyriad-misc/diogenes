@@ -10,7 +10,7 @@ use diogenes_kde_toolkit::{
     new_centred_label, new_centred_title, new_picture, new_stacked_widget, new_widget, new_xml_gui_window, qt,
 };
 use diogenes_plan::kde::{KdeActionEffect, KdePartRealisation, KdeSetupGuiOptions, KdeWelcomePagePlan, KdeWindowFrame, KdeWindowPlan, KdeXmlGuiPlan};
-use diogenes_store::{DocumentId, DocumentLocation, Intent, Store, StoreTurn, StoreView};
+use diogenes_store::{DocumentId, DocumentLocation, Intent, Store, StoreTurn, StoreView, legible_text};
 use diogenes_ui_model::{CollectionId, Observable};
 
 use crate::actions::{KdeWindowActions, make_catalog_actions};
@@ -67,8 +67,8 @@ impl KdeSceneWindow {
         let content = widget.set_central_widget(ui, new_widget(ui))?;
         let column = lay_out_as_column(ui, &content)?;
         column.set_seamless(ui)?;
+        let failure = KdeListingFailure::new(ui, &column)?;
         let pages = column.add_row(ui, new_stacked_widget(ui), 1, KdeRowFill::FullWidth)?;
-        let failure = KdeListingFailure::below(ui, &column, &shell.plan.jobs)?;
         let mut placeholders = Vec::new();
         for part in &*plan.parts {
             match &part.realised_as {
@@ -207,7 +207,7 @@ impl KdeSceneWindow {
     /// Everything that is compared and not announced: title, content, failure.
     pub(crate) fn show(&self, ui: KdeUiThread, view: StoreView<'_>) -> Result<(), KdeQtObjectGone> {
         let name = self.document.get().and_then(|document| view.location(document)).and_then(name_of);
-        self.widget.set_caption(ui, &name.unwrap_or_default())?;
+        self.widget.set_caption(ui, &legible_text(&name.unwrap_or_default()))?;
 
         let placeholder = self.placeholders.iter().find(|(shown_when, _)| view.get(*shown_when)).map(|(_, page)| page);
         match (placeholder, self.collection()) {

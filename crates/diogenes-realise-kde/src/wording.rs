@@ -4,6 +4,7 @@
 use std::fmt;
 
 use diogenes_plan::{PlanLabel, PlanMessage, PlanMnemonicMarker, render_label, render_label_with_mnemonic, render_message};
+use diogenes_store::legible_text;
 use diogenes_ui_model::{AppDefinition, MessageDeclaration, PhraseDeclaration};
 
 /// Renders labels and messages with the app's catalogues.
@@ -36,7 +37,8 @@ impl KdeWording {
 /// For whoever maintains the app or packages it. Never for its user: that goes in a
 /// window.
 pub(crate) fn report(what: impl fmt::Display) {
-    eprintln!("diogenes: {what}");
+    // May quote a name out of an archive, and a terminal obeys control characters.
+    eprintln!("diogenes: {}", legible_text(&what.to_string()));
 }
 
 /// The plan asks for something that no roadmap package has written here yet. Said and not
