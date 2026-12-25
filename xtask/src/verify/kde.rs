@@ -10,7 +10,7 @@ use archiver_definition::ids::COLUMN_SIZE;
 use archiver_idiom::KDE_OVERRIDES;
 use diogenes_idiom_kde::{KdeIdiomRules, resolve_kde};
 use diogenes_plan::kde::{
-    KdeActionEffect, KdeActionMaker, KdeActionName, KdeFileDialogPlan, KdeGatheringDialog, KdeMenuItem, KdeMenuPlan, KdePartRealisation, KdePlan, KdePlanCondition, KdeToolBarItem, KdeToolBarPlan, KdeWelcomePagePlan,
+    KdeActionMaker, KdeActionName, KdeActionPlan, KdeFileDialogPlan, KdeGatheringDialog, KdeMenuItem, KdeMenuPlan, KdePartRealisation, KdePlan, KdePlanCondition, KdeStandardAction, KdeToolBarItem, KdeToolBarPlan, KdeWelcomePagePlan,
     KdeWindowFrame, KdeWindowPlan, KdeXmlGuiPlan,
 };
 use diogenes_plan::{PlanLabel, render_label, render_message};
@@ -359,8 +359,11 @@ impl DesktopChecks for KdeChecks {
         }
     }
 
+    /// KDE's Quit closes one window (0019 D15). Each run has shown by now that there is one
+    /// window (`compare`), and so this still ends the app: the last window's closing does.
     fn ask_to_quit(&self, session: &AppSession) -> Result<(), String> {
-        let quits = self.plan.actions.iter().find(|action| action.effect == KdeActionEffect::Quit).ok_or("the plan has no action that quits")?;
+        let is_quit = |action: &&KdeActionPlan| action.made_by == KdeActionMaker::KStandardAction(KdeStandardAction::Quit);
+        let quits = self.plan.actions.iter().find(is_quit).ok_or("the plan has no Quit of KDE's")?;
         self.activate(session, &quits.name)
     }
 }

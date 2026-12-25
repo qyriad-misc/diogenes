@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use diogenes_kde_toolkit::{KdeActionCollectionMethods, KdeActionMethods, KdeQtObjectGone, KdeQtParented, KdeUiThread, qt};
 use diogenes_plan::kde::{KdeActionEffect, KdeActionMaker, KdeActionName, KdeCatalogActionMaker, KdeStandardAction};
-use diogenes_store::{ActionContext, DocumentId, Intent, StoreView};
+use diogenes_store::{DocumentId, StoreView};
 use diogenes_ui_model::{ActionAvailability, ActionId, Observable};
 
 use crate::shell::KdeShell;
@@ -68,11 +68,19 @@ impl KdeWindowActions {
                 }
             };
 
+            if let Some(description) = &planned.description {
+                let text = shell.wording.plain(description);
+                action.set_tool_tip(ui, &text)?;
+                action.set_whats_this(ui, &text)?;
+            }
+
             // The store decides, and hands back what is the platform's to do (0017 item 4).
             if planned.effect != KdeActionEffect::FrameworkHandles {
-                let (store, document, id) = (shell.store.clone(), Rc::clone(document), planned.action);
+                let (shell, document, id) = (shell.weak(), Rc::clone(document), planned.action);
                 action.on_triggered(ui, move |_ui| {
-                    store.dispatch(Intent::ActionInvoked { action: id, context: ActionContext { document: document.get(), locations: Vec::new() } });
+                    if let Some(shell) = shell.upgrade() {
+                        shell.invoke(id, &document);
+                    }
                 })?;
             }
             let follows = match shell.availability(planned.action) {

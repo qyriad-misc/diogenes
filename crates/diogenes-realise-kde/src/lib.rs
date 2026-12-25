@@ -43,7 +43,7 @@ mod wording;
 use std::process::ExitCode;
 use std::rc::Rc;
 
-use diogenes_kde_toolkit::KdeApplication;
+use diogenes_kde_toolkit::{KdeApplication, KdeQtParented, qt};
 use diogenes_plan::PlanDigest;
 use diogenes_plan::kde::{KdePlan, KdeWindowFrame};
 use diogenes_store::StoreHandle;
@@ -88,7 +88,14 @@ pub struct KdeRealisedApp {
 }
 
 impl KdeRealisedApp {
-    /// Runs until the last window has closed or the person quits.
+    /// The windows there are, oldest first. For whoever drives the app from its own process,
+    /// as a test does.
+    pub fn windows(&self) -> Vec<KdeQtParented<qt::KXmlGuiWindow>> {
+        self.shell.windows().iter().map(|window| window.widget.clone()).collect()
+    }
+
+    /// Runs until the last window has closed, or an action ends the app where the plan has
+    /// one that does.
     pub fn run(self) -> ExitCode {
         let status = self.application.run();
         drop(self.shell);

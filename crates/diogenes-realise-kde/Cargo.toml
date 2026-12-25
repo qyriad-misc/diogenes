@@ -33,5 +33,9 @@ diogenes-kde-toolkit = { workspace = true }
 name = "collection"
 harness = false
 
+[[test]]
+name = "closing"
+harness = false
+
 [[example]]
 name = "kde-collection-at-scale"

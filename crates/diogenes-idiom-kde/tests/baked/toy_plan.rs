@@ -11,6 +11,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                     diogenes_plan::kde::KdeStandardAction::Open,
                 ),
                 effect: diogenes_plan::kde::KdeActionEffect::StoreOnly,
+                description: None,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("kde.action.standard"),
                     cites: "https://invent.kde.org/frameworks/kconfig/-/blob/master/src/gui/kstandardactions_p.h",
@@ -25,6 +26,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                     diogenes_plan::kde::KdeStandardAction::OpenRecent,
                 ),
                 effect: diogenes_plan::kde::KdeActionEffect::OfferRecentDocuments,
+                description: None,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("kde.action.standard"),
                     cites: "https://invent.kde.org/frameworks/kconfig/-/blob/master/src/gui/kstandardactions_p.h",
@@ -39,6 +41,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                     diogenes_plan::kde::KdeStandardAction::Close,
                 ),
                 effect: diogenes_plan::kde::KdeActionEffect::CloseWindow,
+                description: None,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("kde.action.standard"),
                     cites: "https://invent.kde.org/frameworks/kconfig/-/blob/master/src/gui/kstandardactions_p.h",
@@ -52,7 +55,8 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                 made_by: diogenes_plan::kde::KdeActionMaker::KStandardAction(
                     diogenes_plan::kde::KdeStandardAction::Quit,
                 ),
-                effect: diogenes_plan::kde::KdeActionEffect::Quit,
+                effect: diogenes_plan::kde::KdeActionEffect::CloseWindow,
+                description: None,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("kde.action.standard"),
                     cites: "https://invent.kde.org/frameworks/kconfig/-/blob/master/src/gui/kstandardactions_p.h",
@@ -65,6 +69,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                 ),
                 made_by: diogenes_plan::kde::KdeActionMaker::HelpMenu,
                 effect: diogenes_plan::kde::KdeActionEffect::FrameworkHandles,
+                description: None,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("kde.action.about-from-help-menu"),
                     cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/master/src/kxmlguiwindow.cpp",
@@ -79,6 +84,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                     diogenes_plan::kde::KdeStandardAction::Preferences,
                 ),
                 effect: diogenes_plan::kde::KdeActionEffect::ShowConfigDialog,
+                description: None,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("kde.action.standard"),
                     cites: "https://invent.kde.org/frameworks/kconfig/-/blob/master/src/gui/kstandardactions_p.h",
@@ -112,6 +118,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                     ),
                 }),
                 effect: diogenes_plan::kde::KdeActionEffect::StoreOnly,
+                description: None,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("kde.action.named"),
                     cites: "docs/research/kde.md §1.1",
@@ -139,6 +146,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                     default_shortcuts: alloc::borrow::Cow::Borrowed(&[]),
                 }),
                 effect: diogenes_plan::kde::KdeActionEffect::StoreOnly,
+                description: None,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("kde.action.named"),
                     cites: "docs/research/kde.md §1.1",
@@ -166,6 +174,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                     default_shortcuts: alloc::borrow::Cow::Borrowed(&[]),
                 }),
                 effect: diogenes_plan::kde::KdeActionEffect::StoreOnly,
+                description: None,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("kde.action.named"),
                     cites: "docs/research/kde.md §1.1",
@@ -193,6 +202,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                     default_shortcuts: alloc::borrow::Cow::Borrowed(&[]),
                 }),
                 effect: diogenes_plan::kde::KdeActionEffect::StoreOnly,
+                description: None,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("kde.action.named"),
                     cites: "docs/research/kde.md §1.1",
@@ -207,6 +217,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                     diogenes_plan::kde::KdeStandardAction::DeleteFile,
                 ),
                 effect: diogenes_plan::kde::KdeActionEffect::StoreOnly,
+                description: None,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("kde.action.standard"),
                     cites: "https://invent.kde.org/frameworks/kconfig/-/blob/master/src/gui/kstandardactions_p.h",
@@ -234,6 +245,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                     default_shortcuts: alloc::borrow::Cow::Borrowed(&[]),
                 }),
                 effect: diogenes_plan::kde::KdeActionEffect::StoreOnly,
+                description: None,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("kde.action.named"),
                     cites: "docs/research/kde.md §1.1",
@@ -268,6 +280,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                 effect: diogenes_plan::kde::KdeActionEffect::ShowWindow(
                     diogenes_ui_model::SceneId("properties"),
                 ),
+                description: None,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("kde.action.role-properties"),
                     cites: "https://invent.kde.org/utilities/ark/-/blob/master/part/part.cpp",
@@ -284,6 +297,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                 effect: diogenes_plan::kde::KdeActionEffect::ShowFilterBar(
                     diogenes_ui_model::PartId("filter"),
                 ),
+                description: None,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("kde.action.standard"),
                     cites: "https://invent.kde.org/frameworks/kconfig/-/blob/master/src/gui/kstandardactions_p.h",
@@ -311,6 +325,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                     default_shortcuts: alloc::borrow::Cow::Borrowed(&[]),
                 }),
                 effect: diogenes_plan::kde::KdeActionEffect::StoreOnly,
+                description: None,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("kde.action.named"),
                     cites: "docs/research/kde.md §1.1",

@@ -98,6 +98,14 @@ pub trait KdeActionMethods: KdeQtHandle<Class = sys::QAction> {
         Ok(())
     }
 
+    /// `setWhatsThis(const QString&)`: what "What's This?" (Shift+F1) says of it. KXmlGui's
+    /// tool tips offer it with Shift, unless it says the same as the tool tip.
+    fn set_whats_this(&self, ui: KdeUiThread, text: &str) -> Result<(), KdeQtObjectGone> {
+        // SAFETY: as for `set_text`.
+        unsafe { sys::QAction_SetWhatsThis(self.raw(ui)?.as_ptr(), lent(text)) };
+        Ok(())
+    }
+
     /// `setIcon(QIcon::fromTheme(name))`: a freedesktop icon name.
     fn set_icon_name(&self, ui: KdeUiThread, name: &str) -> Result<(), KdeQtObjectGone> {
         let action = self.raw(ui)?.as_ptr();

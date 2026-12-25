@@ -588,14 +588,42 @@ const fn in_a_const<Row: Clone>(table: &KdeRuleTable<Row>) -> &[Row] {
 const ROLES: &[KdeRoleRule] = &[
     standard(StandardActionRole::New, KdeStandardAction::New, "New", "kde.action.role-new"),
     standard(StandardActionRole::Open, KdeStandardAction::Open, "Open", "kde.action.role-open"),
-    standard(StandardActionRole::OpenRecent, KdeStandardAction::OpenRecent, "Open Recent", "kde.action.role-open-recent"),
-    standard(StandardActionRole::Close, KdeStandardAction::Close, "Close", "kde.action.role-close"),
-    standard(StandardActionRole::Quit, KdeStandardAction::Quit, "Quit", "kde.action.role-quit"),
+    KdeRoleRule {
+        effect: Some(KdeActionEffect::OfferRecentDocuments),
+        ..standard(StandardActionRole::OpenRecent, KdeStandardAction::OpenRecent, "Open Recent", "kde.action.role-open-recent")
+    },
+    // With tabs it has the effect that `kde.catalog.close-tab-else-window` has then.
+    KdeRoleRule {
+        effect: Some(KdeActionEffect::CloseWindow),
+        ..standard(StandardActionRole::Close, KdeStandardAction::Close, "Close", "kde.action.role-close")
+    },
+    // The apps differ: Gwenview's Quit is `closeAllWindows` (app/mainwindow.cpp 389). The
+    // owner chose, "for now". The question before several tabs go is not this rule's: it is
+    // asked however the window is closed (0021 item 5, note 3).
+    KdeRoleRule {
+        role: StandardActionRole::Quit,
+        is: KdeRoleAction::KStandardAction(KdeStandardAction::Quit),
+        verb: "Quit",
+        effect: Some(KdeActionEffect::CloseWindow),
+        // KDE's tool tip is "Quit application", and it has nothing to say to "What's
+        // This?". Dolphin says "This closes this window." to the second and keeps the first.
+        description: Some("Close this window"),
+        rule: KdeRule::new(
+            "kde.action.quit-closes-the-window",
+            "Quit is KDE's own action and closes the window it was invoked in, with all that is open there, as the window's close button does; \
+             other windows stay.",
+            "docs/decisions/0019-owner-directions-2026-12-25.md D15; it is `close()` of the window in Dolphin and in Okular: \
+             https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinmainwindow.cpp#L861 and \
+             https://invent.kde.org/graphics/okular/-/blob/v26.12.0/shell/shell.cpp#L575",
+        ),
+    },
     standard(StandardActionRole::Preferences, KdeStandardAction::Preferences, "Configure", "kde.action.role-preferences"),
     KdeRoleRule {
         role: StandardActionRole::About,
         is: KdeRoleAction::HelpMenu("help_about_app"),
         verb: "About",
+        effect: None,
+        description: None,
         rule: KdeRule::new(
             "kde.action.role-about",
             "About is made by KDE's Help menu, which words it and shows the dialog.",
@@ -606,6 +634,8 @@ const ROLES: &[KdeRoleRule] = &[
         role: StandardActionRole::Help,
         is: KdeRoleAction::HelpMenu("help_contents"),
         verb: "Help",
+        effect: None,
+        description: None,
         rule: KdeRule::new(
             "kde.action.role-help",
             "Help is the handbook item that KDE's Help menu makes.",
@@ -624,6 +654,8 @@ const ROLES: &[KdeRoleRule] = &[
         role: StandardActionRole::Properties,
         is: KdeRoleAction::Ours { words: "Properties", access_key: 'p', icon: "document-properties", shortcuts: &["Alt+Return"] },
         verb: "Properties",
+        effect: None,
+        description: None,
         rule: KdeRule::new(
             "kde.action.role-properties",
             "Facts about a thing are called \"Properties\" and have Alt+Return.",
@@ -635,7 +667,7 @@ const ROLES: &[KdeRoleRule] = &[
 const IS_KDES_OWN: &str = "It is one of KDE's own standard actions, which KDE names, draws, translates and gives its keys.";
 
 const fn standard(role: StandardActionRole, is: KdeStandardAction, verb: &'static str, id: &'static str) -> KdeRoleRule {
-    KdeRoleRule { role, is: KdeRoleAction::KStandardAction(is), verb, rule: KdeRule::new(id, IS_KDES_OWN, STANDARD_ACTIONS) }
+    KdeRoleRule { role, is: KdeRoleAction::KStandardAction(is), verb, effect: None, description: None, rule: KdeRule::new(id, IS_KDES_OWN, STANDARD_ACTIONS) }
 }
 
 const ICON_INTENTS: &[KdeIconRule] = &[

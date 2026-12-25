@@ -162,11 +162,13 @@ impl<'a> KdeResolver<'a> {
         let subject = DeclaredRef::Action(action.id);
         // Until a standard action's own takes its place.
         let mut name: &'static str = action.id.0;
+        let mut description = None;
 
         let (made_by, rule) = match action.naming {
             ActionNaming::Standard(role) => match self.role_row(role) {
                 Some(row) => {
                     let (is, rule) = self.role_action(action, row);
+                    description = row.description.map(wording::words);
                     match is {
                         KdeRoleAction::KStandardAction(standard) => {
                             name = standard_action_name(standard);
@@ -209,6 +211,7 @@ impl<'a> KdeResolver<'a> {
             name: KdeActionName(Cow::Borrowed(name)),
             effect: self.action_effect(action, &made_by),
             made_by,
+            description,
             because: rule.because(),
         }
     }
@@ -266,9 +269,7 @@ impl<'a> KdeResolver<'a> {
             ActionEffect::Presents(Presentable::Settings) => KdeActionEffect::ShowConfigDialog,
             ActionEffect::Presents(Presentable::Scene(scene)) => KdeActionEffect::ShowWindow(scene),
             ActionEffect::RoleDefined => match role_of(action) {
-                Some(StandardActionRole::Close) => KdeActionEffect::CloseWindow,
-                Some(StandardActionRole::Quit) => KdeActionEffect::Quit,
-                Some(StandardActionRole::OpenRecent) => KdeActionEffect::OfferRecentDocuments,
+                Some(role) if let Some(effect) = self.role_row(role).and_then(|row| row.effect) => effect,
                 Some(StandardActionRole::Find) => match self.browsers().find_map(filter_of) {
                     Some(part) => KdeActionEffect::ShowFilterBar(part),
                     None => {

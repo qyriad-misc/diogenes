@@ -9,7 +9,7 @@ use diogenes_kde_toolkit::{KdeApplication, KdeQtObjectGone, KdeQtParented, KdeUi
 use diogenes_plan::kde::{KdeBeforeConsequence, KdeGatheringDialog, KdePlan, KdeWindowPlan};
 use diogenes_plan::{DocumentPlacementPlan, DocumentToPlace, HousedWindow, PlacedIn, place_document};
 use diogenes_store::{
-    ChangeSink, DocumentId, DocumentLocation, Intent, PromptAnswer, PromptId, PromptQuestion, RequestOrigin, Store, StoreDiagnostic, StoreHandle,
+    ActionContext, ChangeSink, DocumentId, DocumentLocation, Intent, PromptAnswer, PromptId, PromptQuestion, RequestOrigin, Store, StoreDiagnostic, StoreHandle,
     StorePlatformRequest, StoreTurn, StoreView,
 };
 use diogenes_ui_model::{ActionId, AppDefinition, SceneDeclaration, SceneId};
@@ -31,6 +31,9 @@ pub(crate) struct KdeShell {
     asked: RefCell<BTreeMap<PromptId, KdeAskedPrompt>>,
     /// The first turn is over, and so there is or has been a window.
     has_begun: Cell<bool>,
+    /// The gestures that no turn has followed yet.
+    invoked: RefCell<Vec<KdeInvocation>>,
+    /// The whole app is to end, and not one window.
     quitting: Cell<bool>,
     /// How many of the store's diagnostics have been reported.
     diagnostics_reported: Cell<u64>,
@@ -46,6 +49,17 @@ struct KdeAskedPrompt {
     window: Weak<KdeSceneWindow>,
 }
 
+/// An action that was invoked in a window. The store hands it back with its document and
+/// knows of no window (0021 item 3.6), but what an action does may be about the window: one
+/// without a document can be closed too, and a document may have left its own meanwhile.
+#[derive(Debug)]
+struct KdeInvocation {
+    action: ActionId,
+    document: Option<DocumentId>,
+    /// Which window: see [`KdeSceneWindow::is_of`].
+    window: Rc<Cell<Option<DocumentId>>>,
+}
+
 impl KdeShell {
     pub(crate) fn new(plan: &'static KdePlan, definition: &'static AppDefinition, store: StoreHandle) -> Rc<Self> {
         Rc::new_cyclic(|this| Self {
@@ -57,6 +71,7 @@ impl KdeShell {
             windows: RefCell::default(),
             asked: RefCell::default(),
             has_begun: Cell::new(false),
+            invoked: RefCell::default(),
             quitting: Cell::new(false),
             diagnostics_reported: Cell::new(0),
         })
@@ -91,7 +106,7 @@ impl KdeShell {
 
     // ---- windows ----------------------------------------------------------
 
-    fn windows(&self) -> Vec<Rc<KdeSceneWindow>> {
+    pub(crate) fn windows(&self) -> Vec<Rc<KdeSceneWindow>> {
         self.windows.borrow().clone()
     }
 
@@ -155,6 +170,14 @@ impl KdeShell {
         drop(gone);
     }
 
+    /// Somebody chose an action in the window that this is the document of.
+    pub(crate) fn invoke(&self, action: ActionId, window: &Rc<Cell<Option<DocumentId>>>) {
+        let document = window.get();
+        self.invoked.borrow_mut().push(KdeInvocation { action, document, window: Rc::clone(window) });
+        self.store.dispatch(Intent::ActionInvoked { action, context: ActionContext { document, locations: Vec::new() } });
+    }
+
+    /// Every window, and the app.
     pub(crate) fn quit(&self) {
         self.quitting.set(true);
         self.store.dispatch(Intent::QuitRequested);
@@ -221,6 +244,9 @@ impl KdeShell {
     fn apply(self: &Rc<Self>, ui: KdeUiThread, store: &Store, turn: &StoreTurn) {
         let view = store.view();
         self.report_diagnostics(store);
+        // What the turn asks to have carried out came of these. One that is made while it is
+        // applied is the next turn's.
+        let mut invoked = self.invoked.take();
 
         let mut took_documents = self.place_new_documents(ui, view);
         for window in self.windows() {
@@ -255,7 +281,7 @@ impl KdeShell {
 
         for request in &turn.platform_requests {
             match *request {
-                StorePlatformRequest::CarryOut { action, document } => self.carry_out(ui, action, document),
+                StorePlatformRequest::CarryOut { action, document } => self.carry_out(ui, action, document, &mut invoked),
                 StorePlatformRequest::BringForward { document } => {
                     if let Some(window) = self.window_of(document) {
                         let _ = window.widget.bring_to_front(ui);
@@ -316,11 +342,22 @@ impl KdeShell {
         view.prompts().filter_map(|(prompt, _)| asked.get(&prompt)).any(|asked| std::ptr::eq(asked.window.as_ptr(), Rc::as_ptr(window)))
     }
 
-    fn carry_out(&self, ui: KdeUiThread, action: ActionId, document: Option<DocumentId>) {
+    /// In the window it was invoked in, and in no other if that one has closed: then there is
+    /// nothing left to do.
+    fn carry_out(&self, ui: KdeUiThread, action: ActionId, document: Option<DocumentId>, invoked: &mut Vec<KdeInvocation>) {
         let Some(planned) = self.plan.actions.iter().find(|planned| planned.action == action) else {
             return report(format_args!("the store asks for `{}`, which is not in the plan. This is a mistake in the resolver.", action.0));
         };
-        let window = self.window_for(ui, document).map(|window| window.widget.clone());
+        let window = match (invoked.iter().position(|gesture| (gesture.action, gesture.document) == (action, document)), document) {
+            (Some(at), _) => {
+                let gesture = invoked.remove(at);
+                self.windows().into_iter().find(|window| window.is_of(&gesture.window))
+            }
+            // By something that is in no window.
+            (None, Some(document)) => self.window_of(document),
+            (None, None) => self.front_window(ui),
+        };
+        let window = window.map(|window| window.widget.clone());
         self.carry_out_effect(ui, planned.effect, window.as_ref(), document);
     }
 

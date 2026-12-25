@@ -35,6 +35,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 name: KdeActionName(Cow::Borrowed("file_open")),
                 made_by: KdeActionMaker::KStandardAction(KdeStandardAction::Open),
                 effect: KdeActionEffect::StoreOnly,
+                description: None,
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.action.role-open"),
                     cites: "https://invent.kde.org/frameworks/kconfig/-/blob/v6.33.0/src/gui/kstandardactions_p.h",
@@ -56,6 +57,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                     default_shortcuts: Cow::Borrowed(&[]),
                 }),
                 effect: KdeActionEffect::StoreOnly,
+                description: None,
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.action.named"),
                     cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/part.cpp",
@@ -77,6 +79,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                     default_shortcuts: Cow::Borrowed(&[]),
                 }),
                 effect: KdeActionEffect::StoreOnly,
+                description: None,
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.action.named"),
                     cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/part.cpp",
@@ -87,6 +90,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 name: KdeActionName(Cow::Borrowed("help_about_app")),
                 made_by: KdeActionMaker::HelpMenu,
                 effect: KdeActionEffect::FrameworkHandles,
+                description: None,
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.action.role-about"),
                     cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/khelpmenu.cpp",
@@ -96,10 +100,17 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 action: ActionId("quit"),
                 name: KdeActionName(Cow::Borrowed("file_quit")),
                 made_by: KdeActionMaker::KStandardAction(KdeStandardAction::Quit),
-                effect: KdeActionEffect::Quit,
+                effect: KdeActionEffect::CloseWindow,
+                description: Some(PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Close this window"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                }),
                 because: Because::Rule {
-                    rule: IdiomRuleId("kde.action.role-quit"),
-                    cites: "https://invent.kde.org/frameworks/kconfig/-/blob/v6.33.0/src/gui/kstandardactions_p.h",
+                    rule: IdiomRuleId("kde.action.quit-closes-the-window"),
+                    cites: "docs/decisions/0019-owner-directions-2026-12-25.md D15; it is `close()` of the window in Dolphin and in Okular: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinmainwindow.cpp#L861 and https://invent.kde.org/graphics/okular/-/blob/v26.12.0/shell/shell.cpp#L575",
                 },
             },
         ],

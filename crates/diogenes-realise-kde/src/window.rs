@@ -115,7 +115,7 @@ impl KdeSceneWindow {
         Ok(Self { widget, plan, actions, pages, placeholders, unreadable, in_doubt, document, collection: RefCell::default() })
     }
 
-    /// However it is asked for (the button, the key, the compositor, the end of the
+    /// However it is asked for (the button, Close, Quit, the compositor, the end of the
     /// session), closing goes one way: the store is asked to close the document, and the
     /// window goes when that has gone (0006 D4, row 6). That is mostly at once, and else in
     /// the turn that finds it gone. A window without a document has nobody to ask.
@@ -128,6 +128,8 @@ impl KdeSceneWindow {
         let (weak, of_window) = (shell.weak(), Rc::clone(document));
         widget.on_close_asked(ui, move |_ui| {
             let Some(shell) = weak.upgrade() else { return true };
+            // One intent for all the window's documents, of which there is one until there are
+            // tabs. The question before several close goes before it (0021 item 5, note 3).
             if let Some(document) = of_window.get() {
                 shell.store.dispatch(Intent::CloseRequested { documents: vec![document] });
                 if shell.store.with(|store| store.view().location(document).is_some()) {
@@ -307,7 +309,8 @@ impl KdeShell {
     ) {
         match effect {
             KdeActionEffect::StoreOnly | KdeActionEffect::FrameworkHandles | KdeActionEffect::OfferRecentDocuments => {}
-            // Which dispatches `CloseRequested`, if there is a document to close.
+            // The same `closeEvent` as from the title bar, and so the same `CloseRequested`
+            // (`ask_the_store_before_closing`).
             KdeActionEffect::CloseWindow => {
                 if let Some(window) = window {
                     let _ = window.close(ui); // Gone: then it has closed.

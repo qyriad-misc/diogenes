@@ -5,11 +5,11 @@
 # that decided. Its citation: `cargo xtask plan --explain kde <wire-id>`.
 
 actions:
-  - action: open, name: file_open, made_by: KStandardAction Open, effect: StoreOnly  [kde.action.role-open]
-  - action: open-entry, name: open-entry, made_by: Custom { label: “Open” (access key o), icon: document-preview, default_shortcuts: none }, effect: StoreOnly  [kde.action.named]
-  - action: open-anyway, name: open-anyway, made_by: Custom { label: “Open Anyway” (access key a), icon: document-preview, default_shortcuts: none }, effect: StoreOnly  [kde.action.named]
-  - action: about, name: help_about_app, made_by: HelpMenu, effect: FrameworkHandles  [kde.action.role-about]
-  - action: quit, name: file_quit, made_by: KStandardAction Quit, effect: Quit  [kde.action.role-quit]
+  - action: open, name: file_open, made_by: KStandardAction Open, effect: StoreOnly, description: none  [kde.action.role-open]
+  - action: open-entry, name: open-entry, made_by: Custom { label: “Open” (access key o), icon: document-preview, default_shortcuts: none }, effect: StoreOnly, description: none  [kde.action.named]
+  - action: open-anyway, name: open-anyway, made_by: Custom { label: “Open Anyway” (access key a), icon: document-preview, default_shortcuts: none }, effect: StoreOnly, description: none  [kde.action.named]
+  - action: about, name: help_about_app, made_by: HelpMenu, effect: FrameworkHandles, description: none  [kde.action.role-about]
+  - action: quit, name: file_quit, made_by: KStandardAction Quit, effect: CloseWindow, description: “Close this window”  [kde.action.quit-closes-the-window]
 
 catalog_actions:
   - name: options_show_menubar, made_by: KStandardAction ShowMenubar, effect: FrameworkHandles  [kde.catalog.show-menubar]

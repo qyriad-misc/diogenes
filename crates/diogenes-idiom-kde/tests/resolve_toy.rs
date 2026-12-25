@@ -256,6 +256,36 @@ fn a_caller_can_do_without_a_close_action() {
     assert_eq!(menu(&plan, "file"), ["file_open", "file_open_recent", "----", "file_quit"]);
 }
 
+/// 0019 D15. Quit and the window's own close button are one gesture, so it has the effect
+/// that says just that, with the reason beside it.
+#[test]
+fn quit_closes_the_window_it_was_invoked_in() {
+    let plan = plan();
+    let quit = action(&plan, HerbariumAction::Quit);
+    assert_eq!((&*quit.name.0, &quit.made_by), ("file_quit", &KdeActionMaker::KStandardAction(KdeStandardAction::Quit)));
+    assert_eq!(quit.effect, KdeActionEffect::CloseWindow);
+    let Because::Rule { rule, cites } = quit.because else { panic!("{:?}", quit.because) };
+    assert_eq!(rule.0, "kde.action.quit-closes-the-window");
+    for shown_by in ["docs/decisions/0019-owner-directions-2026-12-25.md D15", "dolphinmainwindow.cpp", "shell/shell.cpp"] {
+        assert!(cites.contains(shown_by), "{cites}");
+    }
+    // KDE's own tool tip is "Quit application".
+    assert_eq!(quit.description.as_ref().map(said).as_deref(), Some("Close this window"));
+    // Nothing else ends every window either.
+    assert!(!format!("{plan:?}").contains("effect: Quit"));
+}
+
+/// Gwenview's does, and "for now" is what the owner said: it is one field of one row.
+#[test]
+fn a_caller_can_have_quit_end_every_window() {
+    let mut rules = KdeIdiomRules::STANDARD;
+    let quits = rules.roles.to_mut().iter_mut().find(|row| row.role == StandardActionRole::Quit).expect("there is a row for Quit");
+    (quits.effect, quits.description) = (Some(KdeActionEffect::Quit), None);
+    let plan = resolve_kde(&HERBARIUM_APP, &rules, &[]).plan;
+    let quit = action(&plan, HerbariumAction::Quit);
+    assert_eq!((quit.effect, &quit.description), (KdeActionEffect::Quit, &None));
+}
+
 /// "Delete" is for good and asks first. "Move to Trash" is not, and does not.
 #[test]
 fn what_can_be_got_back_is_moved_to_the_trash() {

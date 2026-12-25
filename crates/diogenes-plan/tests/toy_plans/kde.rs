@@ -16,6 +16,7 @@
                 name: KdeActionName(text!(name)),
                 made_by: KdeActionMaker::KStandardAction(is),
                 effect,
+                description: None,
                 because: rule("kde.action.standard", STANDARD_ACTIONS),
             }
         }
@@ -31,6 +32,7 @@
                     default_shortcuts: list![],
                 }),
                 effect: KdeActionEffect::StoreOnly,
+                description: None,
                 because: rule("kde.action.named", IDIOMS),
             }
         }
@@ -104,12 +106,13 @@
             standard(HerbariumAction::Open, "file_open", KdeStandardAction::Open, KdeActionEffect::StoreOnly),
             standard(HerbariumAction::OpenRecent, "file_open_recent", KdeStandardAction::OpenRecent, KdeActionEffect::OfferRecentDocuments),
             standard(HerbariumAction::Close, "file_close", KdeStandardAction::Close, KdeActionEffect::CloseWindow),
-            standard(HerbariumAction::Quit, "file_quit", KdeStandardAction::Quit, KdeActionEffect::Quit),
+            standard(HerbariumAction::Quit, "file_quit", KdeStandardAction::Quit, KdeActionEffect::CloseWindow),
             KdeActionPlan {
                 action: HerbariumAction::About.id(),
                 name: KdeActionName(text!("help_about_app")),
                 made_by: KdeActionMaker::HelpMenu,
                 effect: KdeActionEffect::FrameworkHandles,
+                description: None,
                 because: rule("kde.action.about-from-help-menu", FREE_ACTIONS),
             },
             standard(HerbariumAction::Preferences, "options_configure", KdeStandardAction::Preferences, KdeActionEffect::ShowConfigDialog),
@@ -122,6 +125,7 @@
                     default_shortcuts: list![KdeKeySequence(text!("Ctrl+Shift+A"))],
                 }),
                 effect: KdeActionEffect::StoreOnly,
+                description: None,
                 because: rule("kde.action.named", IDIOMS),
             },
             custom(HerbariumAction::ExportTo, title("export-to").with_ellipsis().with_access_key('x'), "document-export"),
@@ -138,6 +142,7 @@
                     default_shortcuts: list![KdeKeySequence(text!("Alt+Return"))],
                 }),
                 effect: KdeActionEffect::ShowWindow(SCENE_PROPERTIES),
+                description: None,
                 because: rule("kde.action.role-properties", "https://invent.kde.org/utilities/ark/-/blob/master/part/part.cpp"),
             },
             standard(HerbariumAction::Find, "edit_find", KdeStandardAction::Find, KdeActionEffect::ShowFilterBar(PART_FILTER)),
@@ -150,6 +155,7 @@
                     default_shortcuts: list![],
                 }),
                 effect: KdeActionEffect::StoreOnly,
+                description: None,
                 because: rule("kde.action.named", IDIOMS),
             },
         ],

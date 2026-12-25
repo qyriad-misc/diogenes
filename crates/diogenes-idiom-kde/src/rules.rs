@@ -187,6 +187,11 @@ pub struct KdeRoleRule {
     /// The role's verb by itself, for the title of a dialog it opens and for the
     /// question asked before it.
     pub verb: &'static str,
+    /// What it does where the definition leaves that to the role. `None`: the role has no
+    /// effect of its own, or the resolver has to find what it acts on (Find, Select All).
+    pub effect: Option<KdeActionEffect>,
+    /// What is said of it instead of KDE's own words, where those would be untrue.
+    pub description: Option<&'static str>,
     /// Why.
     pub rule: KdeRule,
 }

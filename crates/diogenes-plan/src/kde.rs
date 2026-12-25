@@ -92,6 +92,10 @@ pub struct KdeActionPlan {
     pub made_by: KdeActionMaker,
     /// What triggering it makes the toolkit do.
     pub effect: KdeActionEffect,
+    /// What is said of it where it is pointed at, and to "What's This?": its tool tip and
+    /// its `whatsThis`, both. `None`: whatever its maker gives it. For a standard action
+    /// whose own words would be untrue here. None that `HelpMenu` makes has one.
+    pub description: Option<PlanLabel>,
     /// Why it is made like this.
     pub because: Because,
 }
@@ -186,14 +190,21 @@ pub enum KdeActionEffect {
     ShowConfigDialog,
     /// Shows the window of another scene.
     ShowWindow(SceneId),
-    /// Closes the window it was triggered in: dispatches `Intent::CloseRequested`.
+    /// Closes the window it was triggered in with every document in it, just as that
+    /// window's own close button does: one `Intent::CloseRequested` for them all. Other
+    /// windows stay, and with the last one the app ends.
     ///
-    /// KDE's Close closes the current tab in a window that has tabs (0019 D2). No
-    /// [`KdeWindowFrame`] has any, so there is no variant for that yet. When one
-    /// has, which of the two an action closes is the resolver's to say, here, and
-    /// not the realiser's to find out.
+    /// It is what Quit does (0019 D15). It is what Close does too, as long as no window has
+    /// tabs: in one that has, KDE's Close closes the current tab (0019 D2). The variant for
+    /// that comes with the tabs (`CloseTabElseWindow`, 0021 item 5), and Quit keeps this one.
+    /// Which of the two an action has is the resolver's to say, here, and not the realiser's
+    /// to find out.
     CloseWindow,
-    /// Quits: dispatches `Intent::QuitRequested`, and the store decides.
+    /// Ends the app with every window it has: dispatches `Intent::QuitRequested`, and the
+    /// store decides.
+    ///
+    /// None of the standard rules gives it to anything since 0019 D15. It is there for a
+    /// caller whose rules say otherwise, as Gwenview's would.
     Quit,
     /// Shows the filter bar that realises this part, and focuses it.
     ShowFilterBar(PartId),
