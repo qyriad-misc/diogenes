@@ -27,8 +27,9 @@ looking at the captures, and nobody who uses GNOME every day has seen them.
 
 ## Is it a GNOME app?
 
-**The empty window: yes.** Put beside File Roller's it would not stand out. What gives it away is
-the large grey symbolic icon, where File Roller has its own colourful one.
+**The empty window: yes.** It has the shape File Roller's source describes (File Roller itself
+was not run). What gives it away is the large grey symbolic icon, where File Roller names its
+own.
 
 **The window with an archive: nearly.** It is plain, but plain as GNOME is. What is wrong with it:
 
@@ -49,8 +50,8 @@ The three doubts of `gnome-idiom-rules.md`:
    faint icon in the corner beside a large blue button that does the same. It is untidy
    and does no harm.
 3. **A popover for a listing.** Wrong, and worse than expected. For an ordinary archive the button
-   comes and goes before one can read it. For 400 000 entries it says "Opening" behind an icon
-   while the list fills in plain sight. And the icon, `content-loading-symbolic`, is three dots:
+   was gone by the first capture, two seconds in; it can only flash. For 400 000 entries it was
+   there while the list was still empty, and says of the work no more than the list will. And the icon, `content-loading-symbolic`, is three dots:
    it looks like a second menu and not like progress.
 
 ## A failed open looks like an empty archive
