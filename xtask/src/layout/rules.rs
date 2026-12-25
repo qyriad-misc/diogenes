@@ -16,13 +16,11 @@
 //!
 //! WHAT THIS CHECK CANNOT SEE, so that nobody takes a pass for more than it
 //! is:
-//! - What a third-party crate is. `gtk4` declared by the store or the job
-//!   engine breaks "no toolkit" and no rule here, because nothing in a
-//!   manifest says that `gtk4` is a toolkit. Only a ui-toolkit crate's own
-//!   third-party dependencies are examined (they must be gated to its OS),
-//!   and the few crates whose ruling closes their third-party list. The
-//!   closure check reads what a built artefact links and is what catches
-//!   the rest (0009 D7.4; roadmap M2.F).
+//! - What a third-party crate is, unless its name is in GUI_CRATES: nothing in
+//!   a manifest says that `gtk4` is a toolkit, so the known bindings are
+//!   listed. One that is not listed, or that comes in through another crate, is
+//!   seen only by the closure check, which reads what a built artefact links
+//!   (0009 D7.4; roadmap M2.F).
 //! - Most of what source says. It reads crate-level lint attributes, and
 //!   scans named crates for re-exports (`pub use` of another crate's item):
 //!   textual scans, a floor and not a proof. A private `use` followed by a
@@ -240,6 +238,17 @@ pub static LAYOUT_RULES: &[LayoutRule] = &[
                   `diogenes-job-proto`. This sees our own crates only; a third-party toolkit is caught by the \
                   closure check on the built worker (0009 D7.4).",
         find: find_toolkit_or_host_below_the_engine,
+    },
+    LayoutRule {
+        id: "gui-bindings-in-toolkit-crates-only",
+        statement: "Only a ui-toolkit crate, and a product binary for one platform, depends on somebody else's \
+                    binding of a GUI toolkit (GUI_CRATES).",
+        decision: "0001 D7; 0003 D2.6; 0008 §2; 0009 D4.4 (the list of names is this check's; 0023 item 3)",
+        because: "The rules above see our own crates. An engine crate that declares `gtk4` breaks none of them, puts \
+                  a toolkit into the worker, and into every other platform's build, all the same.",
+        instead: "Put what needs the toolkit into that platform's `diogenes-realise-*`, and hand the caller a value. \
+                  Libraries that have no windows, such as `glib` and `gio`, are not on the list.",
+        find: find_gui_bindings_out_of_place,
     },
     LayoutRule {
         id: "engine-layer-re-exports-nothing",
@@ -1093,6 +1102,29 @@ fn find_toolkit_or_host_below_the_engine(graph: &WorkspaceGraph) -> Vec<String> 
     found
 }
 
+/// Rust bindings of GUI toolkits, by name or prefix.
+const GUI_CRATES: &[&str] = &[
+    "gtk4*", "gdk4*", "gsk4*", "libadwaita*", "gtk", "gtk-sys", "gdk", "gdk-sys", "relm4*",
+    "cxx-qt*", "qmetaobject*", "qttypes*",
+    "objc2-app-kit", "cocoa", "cacao",
+    "winui3*", "webview2*",
+];
+
+fn find_gui_bindings_out_of_place(graph: &WorkspaceGraph) -> Vec<String> {
+    let may = |krate: &WorkspaceCrate| match krate.layer() {
+        Some(CrateLayer::UiToolkit) => true,
+        Some(CrateLayer::ProductBinary) => krate.platform() != Some(CratePlatform::All) && krate.name != "diogenes-shellext-windows",
+        _ => false,
+    };
+    let mut found = Vec::new();
+    for krate in graph.crates.values().filter(|krate| !may(krate)) {
+        for edge in krate.dependencies.iter().filter(|edge| GUI_CRATES.iter().any(|pattern| matches_pattern(&edge.to, pattern))) {
+            found.push(format!("{}; {} binds a GUI toolkit", describe_edge(krate, edge), edge.to));
+        }
+    }
+    found
+}
+
 fn find_engine_layer_reexports(graph: &WorkspaceGraph) -> Vec<String> {
     let mut found = Vec::new();
 
@@ -1461,6 +1493,17 @@ mod tests {
         the_crate(&mut graph, "diogenes-plan").role = Err("it has no `[package.metadata.diogenes]` table".to_owned());
 
         assert_finds("crate-metadata", &graph, "diogenes-plan (crates/diogenes-plan/Cargo.toml): it has no");
+    }
+
+    #[test]
+    fn gui_bindings_in_toolkit_crates_only_and_not_through_a_target_table() {
+        let mut graph = checked_in_workspace();
+        add_edge(&mut graph, "diogenes-job-engine", "gtk4", DependencyKind::Normal);
+        add_gated_edge(&mut graph, "diogenes-store", "libadwaita", DependencyKind::Normal, Some("cfg(target_os = \"linux\")"), false);
+        add_edge(&mut graph, "diogenes-job", "objc2-app-kit", DependencyKind::Normal);
+        for crate_name in ["diogenes-job-engine → gtk4", "diogenes-store → libadwaita", "diogenes-job → objc2-app-kit"] {
+            assert_finds("gui-bindings-in-toolkit-crates-only", &graph, crate_name);
+        }
     }
 
     #[test]
