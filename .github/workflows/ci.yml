@@ -152,8 +152,6 @@ jobs:
   # shows here and nowhere in the Linux jobs.
   bare-elsewhere:
     name: bare ${{ matrix.os }} host (rustup only)
-    # Until what it finds the first time is dealt with.
-    continue-on-error: true
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     strategy:
