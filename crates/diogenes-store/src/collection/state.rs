@@ -142,6 +142,18 @@ impl CollectionState {
         Ok(Installation::Shown { from, change })
     }
 
+    /// Goes to another folder, and answers whether it is another. Nothing is selected in it, and
+    /// what was selected in the last one no longer is: a view of one folder does not show it, and
+    /// what cannot be seen is not selected (0003 D6.3; 0020 item 3).
+    pub fn go_to(&mut self, folder: Option<EntryId>) -> bool {
+        if self.folder == folder {
+            return false;
+        }
+        self.folder = folder;
+        self.selection.edit(SelectionEdit::ReplaceAll(Default::default()), &self.snapshot).expect("no rows are always there");
+        true
+    }
+
     /// Another order or filter is wanted, and nothing derived for the last one will
     /// be shown.
     pub fn expects(&mut self, epoch: DerivationEpoch) {

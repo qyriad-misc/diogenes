@@ -384,7 +384,10 @@ impl Flow<'_> {
                 if let Some(entry) = parent.filter(|entry| !state.snapshot.is_expandable(*entry)) {
                     return Err(StoreDiagnostic::NotAFolderHere { input: "Intent::LocationRequested", entry });
                 }
-                state.folder = parent;
+                if state.go_to(parent) {
+                    self.store.outbox.selections_set_by_store.insert((document, collection));
+                    self.store.outbox.publish.insert(document);
+                }
             }
             Intent::OperationRequested { operation, document, arguments, origin } => {
                 return Ok(self.operation_requested(operation, document, arguments, origin).unwrap_or_else(OperationOutcome::Refused));

@@ -646,6 +646,32 @@ fn folders_are_opened_and_entered_and_files_are_not() {
     assert_eq!(bench.view().current_folder(document, COLLECTION), None, "the folder has gone");
 }
 
+/// What cannot be seen is not selected (0003 D6.3): one folder at a time is shown, and an
+/// action on the selection must not reach what is in another (0020 item 3).
+#[test]
+fn nothing_stays_selected_in_a_folder_one_has_left() {
+    let (mut bench, document) = bench_with_rows(20);
+    let folder = bench.view().snapshot(document, COLLECTION).unwrap().child_at(None, SnapshotRow::new(0));
+    let go_to = |bench: &mut Bench, parent| bench.intent(Intent::LocationRequested { document, collection: COLLECTION, parent });
+    let selected = |bench: &Bench| bench.view().selection_summary(document, COLLECTION).rows;
+
+    edit(&mut bench, document, SelectionEdit::Add { parent: None, rows: rows(0..2) });
+    go_to(&mut bench, None);
+    assert_eq!(selected(&bench), 2, "it was there already");
+    go_to(&mut bench, Some(folder));
+    assert_eq!(selected(&bench), 0);
+    edit(&mut bench, document, SelectionEdit::Add { parent: Some(folder), rows: rows(0..1) });
+    assert_eq!(selected(&bench), 1);
+    go_to(&mut bench, None);
+    assert_eq!(selected(&bench), 0);
+
+    // Refused, and nothing is lost for it.
+    edit(&mut bench, document, SelectionEdit::Add { parent: None, rows: rows(0..1) });
+    let inside = bench.view().snapshot(document, COLLECTION).unwrap().child_at(Some(folder), SnapshotRow::new(0));
+    go_to(&mut bench, Some(inside));
+    assert_eq!(selected(&bench), 1);
+}
+
 /// A declared collection is the same id in every document, so every input names
 /// both (0017 item 1).
 #[test]
@@ -657,12 +683,12 @@ fn an_input_about_one_document_leaves_the_other_alone() {
     let filter = FilterSpec { text: "rs".into() };
     let folder = bench.view().snapshot(first, COLLECTION).unwrap().child_at(None, SnapshotRow::new(0));
 
-    edit(&mut bench, first, SelectionEdit::Add { parent: None, rows: rows(0..1) });
     let message = derived(bench.view(), first, COLLECTION, &SyntheticStep::Reverse);
     bench.message(message);
     let document = first;
     bench.intent(Intent::ExpansionChanged { document, collection: COLLECTION, entry: folder, expanded: true });
     bench.intent(Intent::LocationRequested { document, collection: COLLECTION, parent: Some(folder) });
+    edit(&mut bench, first, SelectionEdit::Add { parent: Some(folder), rows: rows(0..1) });
     let effects = bench.intent(Intent::SortRequested { document, collection: COLLECTION, sort });
     assert!(matches!(&effects[..], [Effect::Derive(DerivationRequest::Present(basis))] if basis.document == first));
     bench.intent(Intent::FilterEdited { document, collection: COLLECTION, filter: filter.clone() });

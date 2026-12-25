@@ -132,7 +132,9 @@ pub enum Intent {
         expanded: bool,
     },
     /// The user went to another folder, in a view that shows one at a time
-    /// (0002 D5.6).
+    /// (0002 D5.6). Nothing is selected there, or anywhere any more: the turn
+    /// names the collection in `selections_set_by_store` (0020 item 3). A view
+    /// that shows a whole tree does not send this.
     LocationRequested {
         /// Of which document.
         document: DocumentId,
