@@ -97,3 +97,12 @@ fn any_declared_thing_can_be_named() {
         r#"Param { operation: OperationId("export"), param: ParamId("destination") }"#,
     );
 }
+
+/// The store asks before a destructive operation and may not name the hint
+/// that says so (0017 item 3).
+#[test]
+fn what_is_destructive_can_be_asked_without_naming_a_hint() {
+    let destructive: Vec<_> = HERBARIUM_APP.operations.iter().filter(|operation| operation.is_destructive()).map(|operation| operation.id.0).collect();
+    assert_eq!(destructive, ["discard"]);
+    assert!(diogenes_ui_model::OperationDeclaration::new(diogenes_ui_model::OperationId("new")).is_destructive(), "until somebody says otherwise");
+}

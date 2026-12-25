@@ -53,6 +53,17 @@ impl OperationDeclaration {
             offered_on: PlatformSet::ALL,
         }
     }
+
+    /// Can it cost the user something, so that a person who invokes it is asked
+    /// first (0002 D7.2)?
+    ///
+    /// For the store, which raises that question on every platform and may not
+    /// name the hint this is read from (0017 item 3). Not for a realiser: it
+    /// learns of the question by being handed one, and its plan says whether and
+    /// how to put it.
+    pub const fn is_destructive(&self) -> bool {
+        matches!(self.consequence, OperationConsequence::Destructive { .. })
+    }
 }
 
 /// What an operation is done to (0002 D2).
