@@ -53,6 +53,21 @@ pub static HERBARIUM_APP: AppDefinition = AppDefinition {
                 value: CellValueType::ByteCount,
                 ..FactDeclaration::new(FACT_TOTAL_SIZE)
             },
+            FactDeclaration {
+                label: PHRASE_SPECIMENS,
+                value: CellValueType::Count,
+                ..FactDeclaration::new(FactId("specimen-count"))
+            },
+            FactDeclaration {
+                label: PhraseKey("identified"),
+                value: CellValueType::Ratio,
+                ..FactDeclaration::new(FactId("identified"))
+            },
+            FactDeclaration {
+                label: PhraseKey("locked"),
+                value: CellValueType::Flag,
+                ..FactDeclaration::new(FactId("locked"))
+            },
         ],
         ..FactSheetDeclaration::new(HERBARIUM_FACTS)
     }],
@@ -103,7 +118,7 @@ const OBSERVABLES: &[ObservableDeclaration] = &[
         source: ObservableSource::ToggledByUser { initially: true },
         ..ObservableDeclaration::new(DETAILS_SHOWN.id())
     },
-    ObservableDeclaration { value: ObservableValueType::Cell(CellValueType::Timestamp), ..ObservableDeclaration::new(LAST_CHANGED) },
+    ObservableDeclaration { value: CellValueType::Timestamp, ..ObservableDeclaration::new(LAST_CHANGED) },
 ];
 
 const SPECIMEN_COLLECTION: CollectionDeclaration = CollectionDeclaration {
@@ -614,6 +629,8 @@ const PHRASES: &[PhraseDeclaration] = &[
     phrase("kind", "Kind", "Kind"),
     phrase("curator", "Curator", "Curator"),
     phrase("total-size", "Total Size", "Total size"),
+    phrase("identified", "Identified", "Identified"),
+    phrase("locked", "Locked", "Locked"),
     phrase("opening", "Opening", "Opening"),
     phrase("adding", "Adding", "Adding"),
     phrase("exporting", "Exporting", "Exporting"),

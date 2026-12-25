@@ -561,7 +561,7 @@ fn a_flag_that_is_declared_as_something_else() {
     assert_only_problem(
         with_action(HerbariumAction::Unlock, |unlock| unlock.enabled = ActionAvailability::When(Observable::new(LAST_CHANGED))),
         "the `enabled` of action `unlock` needs a yes or no, and observable `last-changed` is declared with another type. Declare it as \
-         `ObservableValueType::Flag`, or name one that is.",
+         `CellValueType::Flag`, or name one that is.",
     );
 }
 
@@ -735,6 +735,22 @@ fn a_column_that_claims_what_its_values_do_not_have() {
         with_column(2, |collected| collected.summable = true),
         "column `collected` of collection `specimens` is summable, and adding up values of its type means nothing. Remove `summable`.",
     );
+
+    let problems_of = |value, sort, summable| {
+        with_collection(|specimens| {
+            specimens.columns = changed(specimens.columns, |columns| {
+                columns[1] = ColumnDeclaration { value, sort, summable, ..columns[1] };
+            });
+        })
+        .problems()
+        .count()
+    };
+    use CellValueType::*;
+    for value in [Text, ByteCount, Timestamp, Kind, Count, Ratio, Flag] {
+        assert_eq!(problems_of(value, ColumnSort::ByValue, false), 0, "{value:?} by value");
+        assert_eq!(problems_of(value, ColumnSort::ByCollatedText, false), usize::from(!matches!(value, Text | Kind)), "{value:?} as text");
+        assert_eq!(problems_of(value, ColumnSort::ByValue, true), usize::from(!matches!(value, ByteCount | Count)), "{value:?} summed");
+    }
 }
 
 #[test]

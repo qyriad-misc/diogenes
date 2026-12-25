@@ -75,7 +75,7 @@ pub use action::{
     ActionAvailability, ActionDeclaration, ActionEffect, ActionGroupDeclaration, ActionNaming, ActionRelevance, ParamBinding,
     ParamBindingEntry, Presentable,
 };
-pub use app::{AppDefinition, AppIdentityDeclaration, ObservableDeclaration, ObservableSource, ObservableValueType};
+pub use app::{AppDefinition, AppIdentityDeclaration, ObservableDeclaration, ObservableSource};
 pub use automation::{
     AutomationClassDeclaration, AutomationDeclaration, AutomationPropertyDeclaration, AutomationPropertySource, AutomationSubject,
     FourCharCode,

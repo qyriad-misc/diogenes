@@ -139,8 +139,11 @@ pub struct ObservableDeclaration {
     /// Which observable this is; the id under an
     /// [`Observable<T>`](crate::Observable) handle.
     pub id: ObservableId,
-    /// What kind of value it has.
-    pub value: ObservableValueType,
+    /// What kind of value it has. [`Flag`](CellValueType::Flag) is the only one
+    /// that can enable an action, show a part or be toggled. The types are
+    /// those of cells and facts, because automation properties are drawn from
+    /// observables, columns and facts alike (0002 D2.4).
+    pub value: CellValueType,
     /// Who decides its value.
     pub source: ObservableSource,
     /// Where it exists at all (0001 D1.3).
@@ -151,23 +154,8 @@ impl ObservableDeclaration {
     /// A yes-or-no the app derives from its state, everywhere: what most
     /// observables are.
     pub const fn new(id: ObservableId) -> Self {
-        Self { id, value: ObservableValueType::Flag, source: ObservableSource::DerivedByApp, offered_on: PlatformSet::ALL }
+        Self { id, value: CellValueType::Flag, source: ObservableSource::DerivedByApp, offered_on: PlatformSet::ALL }
     }
-}
-
-/// What kind of value an observable has.
-///
-/// **No ruling fixes this list** (0002 "Amendments", G3). It is the yes-or-no
-/// the vocabulary itself needs, and the cell types, because automation
-/// properties are drawn from observables, columns and facts alike
-/// (0002 D2.4).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ObservableValueType {
-    /// Yes or no: an `Observable<bool>`. The only type that can enable an
-    /// action, show a part or be toggled.
-    Flag,
-    /// A value a cell or a fact could also hold.
-    Cell(CellValueType),
 }
 
 /// Who decides an observable's value (0011 D5.3).

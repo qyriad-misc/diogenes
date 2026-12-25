@@ -14,7 +14,7 @@
 use diogenes_ui_hints::{CollectionShape, ColumnStanding, DetailSubject, QuestionChoiceRole, StandardActionRole};
 
 use crate::{
-    ActionAvailability, ActionDeclaration, ActionEffect, ActionGroupDeclaration, ActionGroupId, ActionId, ActionNaming, ActionRelevance, AppDefinition, AutomationClassDeclaration, AutomationPropertySource, AutomationSubject, BrowserSceneDeclaration, CellValueType, ChoiceDeclaration, CollectionDeclaration, CollectionId, CollectionPart, ColumnClaim, ColumnId, ColumnSort, ConstantTaken, DeclaredName, DeclaredWithin, DefinitionHolder, DefinitionProblem, DefinitionSite, DetailPart, DocumentKindDeclaration, DocumentKindId, DragOutDeclaration, DropInDeclaration, FactId, FactSheetDeclaration, FactSheetId, MessageBreach, MessageDeclaration, MessageKey, NounPhrase, Observable, ObservableDeclaration, ObservableId, ObservableSource, ObservableValueType, OperationDeclaration, OperationId, OperationRuns, OperationScripting, OperationTarget, ParamBinding, ParamBindingEntry, ParamConstant, ParamDeclaration, ParamDefault, ParamId, ParamType, PartId, PhraseBreach, PhraseDeclaration, PhraseKey, PhraseStyle, PlatformSet, Presentable, QuestionDeclaration, SceneDeclaration, SceneId, SettingDeclaration, SettingId, SettingType, SettingsPageDeclaration, SuppliedValue, TextRule, WireIdFamily,
+    ActionAvailability, ActionDeclaration, ActionEffect, ActionGroupDeclaration, ActionGroupId, ActionId, ActionNaming, ActionRelevance, AppDefinition, AutomationClassDeclaration, AutomationPropertySource, AutomationSubject, BrowserSceneDeclaration, CellValueType, ChoiceDeclaration, CollectionDeclaration, CollectionId, CollectionPart, ColumnClaim, ColumnId, ColumnSort, ConstantTaken, DeclaredName, DeclaredWithin, DefinitionHolder, DefinitionProblem, DefinitionSite, DetailPart, DocumentKindDeclaration, DocumentKindId, DragOutDeclaration, DropInDeclaration, FactId, FactSheetDeclaration, FactSheetId, MessageBreach, MessageDeclaration, MessageKey, NounPhrase, Observable, ObservableDeclaration, ObservableId, ObservableSource, OperationDeclaration, OperationId, OperationRuns, OperationScripting, OperationTarget, ParamBinding, ParamBindingEntry, ParamConstant, ParamDeclaration, ParamDefault, ParamId, ParamType, PartId, PhraseBreach, PhraseDeclaration, PhraseKey, PhraseStyle, PlatformSet, Presentable, QuestionDeclaration, SceneDeclaration, SceneId, SettingDeclaration, SettingId, SettingType, SettingsPageDeclaration, SuppliedValue, TextRule, WireIdFamily,
 };
 
 impl AppDefinition {
@@ -497,7 +497,7 @@ impl ProblemSearch<'_> {
     const fn flag_resolves(&mut self, flag: Observable<bool>, from: DefinitionSite) -> Option<&'static ObservableDeclaration> {
         let found = self.observable_resolves(flag.id(), from);
         if let Some(observable) = found
-            && !matches!(observable.value, ObservableValueType::Flag)
+            && !matches!(observable.value, CellValueType::Flag)
         {
             self.report(DefinitionProblem::ObservableIsNotAFlag { observable: flag.id(), from });
         }
@@ -556,7 +556,7 @@ impl ProblemSearch<'_> {
             if matches!(column.sort, ColumnSort::ByCollatedText) && !matches!(column.value, CellValueType::Text | CellValueType::Kind) {
                 self.report(DefinitionProblem::ColumnClaimDoesNotFit { column: column_name, claim: ColumnClaim::SortsAsText });
             }
-            if column.summable && !matches!(column.value, CellValueType::ByteCount) {
+            if column.summable && !matches!(column.value, CellValueType::ByteCount | CellValueType::Count) {
                 self.report(DefinitionProblem::ColumnClaimDoesNotFit { column: column_name, claim: ColumnClaim::Summable });
             }
             if matches!(column.standing, ColumnStanding::Identifying) {

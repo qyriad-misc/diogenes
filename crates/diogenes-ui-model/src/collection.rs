@@ -88,9 +88,10 @@ impl ColumnDeclaration {
 /// (0003 D5.5). The store's `CellValue` has one variant for each of these, and
 /// one for "absent", which any of them may be.
 ///
-/// The names are those 0003 D5.5 lists. **No ruling closes the list**
-/// (0002 "Amendments", G3): in particular a plain count and a ratio have no
-/// type yet.
+/// The first four are those 0003 D5.5 lists; the last three are 0015 D4's. A
+/// member is here because platforms *present* such a value in their own way
+/// (which edge, which unit, which word), and not to choose a format: there is
+/// deliberately none for "text in a fixed-width font" or "two decimals".
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CellValueType {
     /// Text to be shown as it is.
@@ -101,6 +102,20 @@ pub enum CellValueType {
     Timestamp,
     /// What sort of file it is, which the platform puts in its own words.
     Kind,
+    /// How many of something there are, as a whole number: digits grouped as
+    /// the user's locale groups them. The title or label says of what ("Files"),
+    /// so this is not the "12 items" some file managers show in place of a
+    /// folder's size; that is theirs to make from the item's noun.
+    Count,
+    /// How large one quantity is as a part of another: shown as a percentage,
+    /// written as the user's locale writes one. A quarter is 25 %; more than the
+    /// whole is possible, since compressing can enlarge. Which quantity is
+    /// divided by which is for the title or label to make plain: archivers
+    /// disagree about "ratio".
+    Ratio,
+    /// Yes or no, in the platform's own words or as the mark it uses for them.
+    /// Also what an [`Observable<bool>`](crate::Observable) is declared as.
+    Flag,
 }
 
 /// Which edge a column's values line up on (0002 D1, from 0005).

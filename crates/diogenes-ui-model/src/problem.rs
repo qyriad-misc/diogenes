@@ -507,7 +507,7 @@ impl DefinitionProblem {
                 text.say_site(from);
                 text.say(" needs a yes or no, and ");
                 text.say_id("observable", observable.0);
-                text.say(" is declared with another type. Declare it as `ObservableValueType::Flag`, or name one that is.");
+                text.say(" is declared with another type. Declare it as `CellValueType::Flag`, or name one that is.");
             }
             Self::ToggledObservableIsDerived { action, observable } => {
                 text.say_id("action", action.0);
