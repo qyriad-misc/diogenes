@@ -79,6 +79,11 @@ A scar that lives only in a commit message or a chat transcript is lost.
   (`cargo test -p <crate>`). Before saying a package is done, verify what you
   pushed on a clean clone of `origin/main` in a scratch directory, and say
   that is what you ran.
+- **Disk is finite and shared.** A clean clone plus its `target/` is several
+  gigabytes, and this machine has filled up from abandoned ones. Keep scratch
+  work in one directory of your own under the session scratchpad, and delete
+  its build output (clones, `target/` directories) when your package is done.
+  Never delete a directory you did not create.
 - **Do not weaken the experiment to make it pass.** If the native route is
   hard (a binding is missing, a toolkit wants its own language), the answer is
   a small generic shim or a recorded limitation — not a web view, not a
