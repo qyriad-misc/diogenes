@@ -1,0 +1,387 @@
+//! What holds for every GNOME plan, whoever's app it is and whatever the rules and
+//! overrides were (0001 D3.6; 0002 D10.4).
+
+use std::fmt;
+
+use diogenes_plan::gnome::{
+    GnomeActionGroup, GnomeAlertAnswer, GnomeAlertDialogPlan, GnomeBeforeConsequence, GnomeCommand, GnomeFormRow, GnomeGatheringStep, GnomeHeaderControl,
+    GnomePartRealisation, GnomePlan, GnomeResponseAppearance,
+};
+use diogenes_ui_model::{
+    ActionDeclaration, ActionEffect, ActionId, ActionRelevance, AppDefinition, OperationDeclaration, OperationRuns, OperationScripting, ParamBinding,
+    ParamDefault, ParamId, PartId, SceneDeclaration,
+};
+
+use crate::resolve::is_offered;
+use crate::wording::{commands_in, menus_of};
+
+/// Something every plan has to satisfy and this one does not.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GnomeConformanceFailure {
+    /// Which property: "C2", as `docs/decisions/0002-abstraction-vocabulary.md`
+    /// D10.4 counts them, or "GNOME" for what only a GNOME plan can get wrong.
+    pub property: &'static str,
+    /// What is wrong with what.
+    pub problem: String,
+}
+
+impl fmt::Display for GnomeConformanceFailure {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}: {}", self.property, self.problem)
+    }
+}
+
+/// Everything about `plan` that no GNOME plan of `definition` may have. Empty when
+/// all is well.
+///
+/// C5, that every override applied and changed something, is not here: it is what
+/// `resolve_gnome`'s diagnostics say. C6 and half of C7 are about the definition;
+/// they are here because what they protect against is an action that no plan can
+/// offer.
+pub fn gnome_conformance(plan: &GnomePlan, definition: &AppDefinition) -> Vec<GnomeConformanceFailure> {
+    let mut check = Check { plan, definition, failures: Vec::new() };
+    check.c1_everything_named_is_offered();
+    check.c2_every_action_can_be_reached_by_keyboard();
+    check.c3_the_header_bar_is_never_the_only_way();
+    check.c4_nothing_destructive_is_a_default();
+    check.c6_every_action_is_relevant_somewhere();
+    check.c7_every_parameter_has_a_value();
+    check.c8_every_destructive_action_has_a_consequence();
+    check.c9_every_verb_is_scripted_or_says_why_not();
+    check.c10_every_part_has_a_node();
+    check.c11_every_job_shows_somewhere();
+    check.c12_every_question_can_be_answered();
+    check.gnome_no_name_and_no_key_is_given_twice();
+    check.failures
+}
+
+#[derive(Debug)]
+struct Check<'a> {
+    plan: &'a GnomePlan,
+    definition: &'a AppDefinition,
+    failures: Vec<GnomeConformanceFailure>,
+}
+
+impl<'a> Check<'a> {
+    fn fail(&mut self, property: &'static str, problem: String) {
+        self.failures.push(GnomeConformanceFailure { property, problem });
+    }
+
+    fn offered_actions(&self) -> impl Iterator<Item = &'a ActionDeclaration> + use<'a> {
+        self.definition.actions.iter().filter(|action| is_offered(action.offered_on))
+    }
+
+    fn offered_operations(&self) -> impl Iterator<Item = &'a OperationDeclaration> + use<'a> {
+        self.definition.operations.iter().filter(|operation| is_offered(operation.offered_on))
+    }
+
+    fn performed_by(&self, action: &ActionDeclaration) -> Option<&'a OperationDeclaration> {
+        let ActionEffect::Performs { operation, .. } = action.effect else { return None };
+        self.offered_operations().find(|declared| declared.id == operation)
+    }
+
+    /// The parts offered in the scenes that are.
+    fn offered_parts(&self) -> Vec<PartId> {
+        let mut parts = Vec::new();
+        for scene in self.definition.scenes.iter().filter(|scene| is_offered(scene.offered_on())) {
+            match scene {
+                SceneDeclaration::FactSheet(sheet) => parts.push((sheet.detail.id, sheet.detail.offered_on)),
+                SceneDeclaration::Browser(browser) => {
+                    parts.push((browser.collection.id, browser.collection.offered_on));
+                    parts.extend(browser.location.map(|part| (part.id, part.offered_on)));
+                    parts.extend(browser.filter.map(|part| (part.id, part.offered_on)));
+                    parts.extend(browser.detail.map(|part| (part.id, part.offered_on)));
+                    parts.extend(browser.placeholders.iter().map(|part| (part.id, part.offered_on)));
+                    parts.extend(browser.notices.iter().map(|part| (part.id, part.offered_on)));
+                    parts.extend(browser.hand_written.iter().map(|part| (part.id, part.offered_on)));
+                }
+            }
+        }
+        parts.into_iter().filter(|(_, offered_on)| is_offered(*offered_on)).map(|(part, _)| part).collect()
+    }
+
+    fn planned_parts(&self) -> Vec<PartId> {
+        self.plan.windows.iter().flat_map(|window| window.parts.iter()).map(|part| part.part).collect()
+    }
+
+    /// Every action any node names.
+    fn named_actions(&self) -> Vec<ActionId> {
+        let plan = self.plan;
+        let mut named: Vec<ActionId> = plan.actions.iter().map(|action| action.name.id).collect();
+        named.extend(plan.gathering.iter().map(|gathering| gathering.action));
+        named.extend(plan.consequences.iter().map(|consequence| consequence.action));
+        let in_menus = menus_of(plan).into_iter().flat_map(commands_in);
+        let in_shortcuts = plan.shortcuts_dialog.sections.iter().flat_map(|section| section.items.iter().copied());
+        named.extend(in_menus.chain(in_shortcuts).filter_map(|command| match command {
+            GnomeCommand::Action(name) => Some(name.id),
+            GnomeCommand::Catalog(_) => None,
+        }));
+        named.extend(self.header_actions());
+        for part in plan.windows.iter().flat_map(|window| window.parts.iter()) {
+            match &part.realised_as {
+                GnomePartRealisation::ColumnView(view) => named.push(view.activation),
+                GnomePartRealisation::StatusPage(page) => named.extend(page.button.as_ref().map(|button| button.action.id)),
+                GnomePartRealisation::Banner(banner) => named.extend(banner.button.map(|name| name.id)),
+                _ => {}
+            }
+        }
+        named
+    }
+
+    fn header_actions(&self) -> Vec<ActionId> {
+        let items = self.plan.windows.iter().flat_map(|window| window.header_bar.start.iter().chain(window.header_bar.end.iter()));
+        items
+            .filter_map(|item| match item.control {
+                GnomeHeaderControl::ActionButton(name) | GnomeHeaderControl::SearchToggle { action: name, .. } => Some(name.id),
+                GnomeHeaderControl::PrimaryMenuButton | GnomeHeaderControl::JobsButton => None,
+            })
+            .collect()
+    }
+
+    fn is_in_a_menu(&self, action: ActionId) -> bool {
+        menus_of(self.plan).into_iter().flat_map(commands_in).any(|command| matches!(command, GnomeCommand::Action(name) if name.id == action))
+    }
+
+    fn c1_everything_named_is_offered(&mut self) {
+        for action in self.named_actions() {
+            if !self.offered_actions().any(|declared| declared.id == action) {
+                self.fail("C1", format!("the plan names the action `{}`, which is not offered on GNOME", action.0));
+            }
+        }
+        let offered = self.offered_parts();
+        for part in self.planned_parts() {
+            if !offered.contains(&part) {
+                self.fail("C1", format!("the plan has the part `{}`, which no scene offered on GNOME has", part.0));
+            }
+        }
+        let scenes: Vec<_> = self.definition.scenes.iter().filter(|scene| is_offered(scene.offered_on())).map(SceneDeclaration::id).collect();
+        for scene in self.plan.windows.iter().map(|window| window.scene).chain([self.plan.empty_start.window]) {
+            if !scenes.contains(&scene) {
+                self.fail("C1", format!("the plan has a window for the scene `{}`, which is not offered on GNOME", scene.0));
+            }
+        }
+        let operations: Vec<_> = self.offered_operations().map(|operation| operation.id).collect();
+        let named = self.plan.jobs.iter().map(|job| job.operation).chain(self.plan.automation.methods.iter().map(|method| method.operation));
+        for operation in named {
+            if !operations.contains(&operation) {
+                self.fail("C1", format!("the plan names the operation `{}`, which is not offered on GNOME", operation.0));
+            }
+        }
+        for question in self.plan.questions.iter().map(|question| question.question) {
+            if !self.definition.questions.iter().any(|declared| declared.id == question && is_offered(declared.offered_on)) {
+                self.fail("C1", format!("the plan puts the question `{}`, which is not offered on GNOME", question.0));
+            }
+        }
+    }
+
+    /// GNOME has no surface that lists everything. What stands in for one is the
+    /// menus (F10, Shift+F10), the keys in the shortcuts dialog, and Return on an
+    /// item of a list.
+    fn c2_every_action_can_be_reached_by_keyboard(&mut self) {
+        for action in self.plan.actions.iter() {
+            let id = action.name.id;
+            let has_a_known_key = !action.accelerators.is_empty()
+                && self.plan.shortcuts_dialog.sections.iter().any(|section| section.items.contains(&GnomeCommand::Action(action.name)));
+            let opens_an_item = self
+                .plan
+                .windows
+                .iter()
+                .flat_map(|window| window.parts.iter())
+                .any(|part| matches!(&part.realised_as, GnomePartRealisation::ColumnView(view) if view.activation == id));
+            if !self.is_in_a_menu(id) && !has_a_known_key && !opens_an_item {
+                self.fail("C2", format!("the action `{}` is in no menu, has no keys, and is not what opening an item does", id.0));
+            }
+        }
+        for declared in self.offered_actions() {
+            if !self.plan.actions.iter().any(|action| action.name.id == declared.id) {
+                self.fail("C2", format!("the action `{}` is offered on GNOME and is not in the plan", declared.id.0));
+            }
+        }
+    }
+
+    fn c3_the_header_bar_is_never_the_only_way(&mut self) {
+        for action in self.header_actions() {
+            if !self.is_in_a_menu(action) {
+                self.fail("C3", format!("the action `{}` is in a header bar and in no menu", action.0));
+            }
+        }
+    }
+
+    fn c4_nothing_destructive_is_a_default(&mut self) {
+        for (whose, dialog) in self.alerts() {
+            for response in dialog.responses.iter().filter(|response| response.is_default) {
+                if response.appearance == GnomeResponseAppearance::Destructive {
+                    self.fail("C4", format!("Return chooses something destructive in the dialog for `{whose}`"));
+                }
+            }
+        }
+    }
+
+    fn alerts(&self) -> Vec<(&'static str, &'a GnomeAlertDialogPlan)> {
+        let questions = self.plan.questions.iter().map(|question| (question.question.0, &question.dialog));
+        let consequences = self.plan.consequences.iter().filter_map(|consequence| match &consequence.before {
+            GnomeBeforeConsequence::Ask(dialog) => Some((consequence.action.0, dialog)),
+            GnomeBeforeConsequence::ProceedWithoutAsking => None,
+        });
+        questions.chain(consequences).collect()
+    }
+
+    fn c6_every_action_is_relevant_somewhere(&mut self) {
+        let mut relevant: Vec<ActionId> = Vec::new();
+        let ids = |relevances: &[ActionRelevance]| relevances.iter().map(|relevance| relevance.action).collect::<Vec<_>>();
+        relevant.extend(ids(self.definition.app_actions));
+        for scene in self.definition.scenes.iter().filter(|scene| is_offered(scene.offered_on())) {
+            match scene {
+                SceneDeclaration::FactSheet(sheet) => relevant.extend(ids(sheet.actions)),
+                SceneDeclaration::Browser(browser) => {
+                    relevant.extend(ids(browser.actions));
+                    relevant.extend(ids(browser.collection.selection_actions));
+                    relevant.push(browser.collection.activation);
+                    relevant.extend(browser.placeholders.iter().filter(|part| is_offered(part.offered_on)).filter_map(|part| part.way_out));
+                    relevant.extend(browser.notices.iter().filter(|part| is_offered(part.offered_on)).filter_map(|part| part.remedy));
+                }
+            }
+        }
+        for action in self.offered_actions().filter(|action| !relevant.contains(&action.id)) {
+            self.fail("C6", format!("the action `{}` is offered on GNOME and relevant nowhere there", action.id.0));
+        }
+    }
+
+    fn c7_every_parameter_has_a_value(&mut self) {
+        for action in self.offered_actions() {
+            let Some(operation) = self.performed_by(action) else { continue };
+            let ActionEffect::Performs { bindings, .. } = action.effect else { continue };
+            let gathered: Vec<ParamId> = self
+                .plan
+                .gathering
+                .iter()
+                .filter(|gathering| gathering.action == action.id)
+                .flat_map(|gathering| gathering.steps.iter())
+                .flat_map(params_of)
+                .collect();
+
+            for param in operation.params.iter().filter(|param| is_offered(param.offered_on)) {
+                let binding = bindings.iter().find(|entry| entry.param == param.id).map(|entry| entry.binding);
+                let has_a_value = !matches!(binding, None | Some(ParamBinding::Default)) || param.default != ParamDefault::Required;
+                if !has_a_value {
+                    self.fail("C7", format!("the action `{}` leaves the required parameter `{}` without a value", action.id.0, param.id.0));
+                }
+                if binding == Some(ParamBinding::Ask) && !gathered.contains(&param.id) {
+                    self.fail("C7", format!("the action `{}` asks for `{}`, and nothing in the plan does", action.id.0, param.id.0));
+                }
+            }
+        }
+    }
+
+    fn c8_every_destructive_action_has_a_consequence(&mut self) {
+        for action in self.offered_actions() {
+            let is_destructive = self.performed_by(action).is_some_and(OperationDeclaration::is_destructive);
+            let is_planned = self.plan.consequences.iter().any(|consequence| consequence.action == action.id);
+            if is_destructive && !is_planned {
+                self.fail("C8", format!("the action `{}` destroys something, and the plan does not say what precedes that", action.id.0));
+            }
+        }
+    }
+
+    fn c9_every_verb_is_scripted_or_says_why_not(&mut self) {
+        for operation in self.offered_operations() {
+            let is_planned = self.plan.automation.methods.iter().any(|method| method.operation == operation.id && !method.member.is_empty());
+            match operation.scripting {
+                OperationScripting::Scripted { .. } if !is_planned => {
+                    self.fail("C9", format!("the operation `{}` is scripted, and no D-Bus method performs it", operation.id.0));
+                }
+                OperationScripting::NotScripted { reason: "" } => {
+                    self.fail("C9", format!("the operation `{}` is not scripted and does not say why", operation.id.0));
+                }
+                OperationScripting::NotScripted { .. } if is_planned => {
+                    self.fail("C9", format!("the operation `{}` is not scripted, and a D-Bus method performs it", operation.id.0));
+                }
+                _ => {}
+            }
+        }
+    }
+
+    fn c10_every_part_has_a_node(&mut self) {
+        let planned = self.planned_parts();
+        for part in self.offered_parts() {
+            if !planned.contains(&part) {
+                self.fail("C10", format!("the plan says nothing of the part `{}`", part.0));
+            }
+        }
+    }
+
+    fn c11_every_job_shows_somewhere(&mut self) {
+        for operation in self.offered_operations().filter(|operation| matches!(operation.runs, OperationRuns::AsJob { .. })) {
+            match self.plan.jobs.iter().find(|job| job.operation == operation.id) {
+                None => self.fail("C11", format!("the operation `{}` runs as a job, and the plan does not say where that shows", operation.id.0)),
+                Some(job) if job.with_window.is_empty() || job.without_window.is_empty() => {
+                    self.fail("C11", format!("the job of `{}` shows nowhere, with a window or without one", operation.id.0));
+                }
+                Some(_) => {}
+            }
+        }
+    }
+
+    fn c12_every_question_can_be_answered(&mut self) {
+        for question in self.definition.questions.iter().filter(|question| is_offered(question.offered_on)) {
+            let Some(planned) = self.plan.questions.iter().find(|planned| planned.question == question.id) else {
+                self.fail("C12", format!("the plan does not say how the question `{}` is put", question.id.0));
+                continue;
+            };
+            for choice in question.choices.iter().filter(|choice| is_offered(choice.offered_on)) {
+                if !planned.dialog.responses.iter().any(|response| response.answer == GnomeAlertAnswer::Choose(choice.id)) {
+                    self.fail("C12", format!("the choice `{}` of the question `{}` has no button", choice.id.0, question.id.0));
+                }
+            }
+        }
+        for (whose, dialog) in self.alerts() {
+            let closing = dialog.responses.iter().filter(|response| response.is_close).count();
+            let default = dialog.responses.iter().filter(|response| response.is_default).count();
+            if closing != 1 || default > 1 {
+                self.fail("C12", format!("in the dialog for `{whose}`, Escape chooses {closing} buttons and Return {default}"));
+            }
+        }
+    }
+
+    fn gnome_no_name_and_no_key_is_given_twice(&mut self) {
+        let (actions, catalog) = (&self.plan.actions, &self.plan.catalog_actions);
+        let mut names: Vec<(GnomeActionGroup, &str)> = actions.iter().map(|action| (action.name.group, action.name.id.0)).collect();
+        names.extend(catalog.iter().map(|action| (action.group, &*action.name)));
+        for (index, (group, name)) in names.iter().enumerate() {
+            if names[..index].contains(&(*group, name)) {
+                self.fail("GNOME", format!("two actions of the group {group:?} are named `{name}`"));
+            }
+        }
+
+        let mut keys: Vec<&str> = actions.iter().flat_map(|action| action.accelerators.iter()).map(|keys| &*keys.0).collect();
+        keys.extend(catalog.iter().flat_map(|action| action.accelerators.iter()).map(|keys| &*keys.0));
+        for (index, key) in keys.iter().enumerate() {
+            if keys[..index].contains(key) {
+                self.fail("GNOME", format!("two actions have the keys {key}"));
+            }
+        }
+
+        for menu in menus_of(self.plan) {
+            let access_keys: Vec<char> = commands_in(menu)
+                .into_iter()
+                .filter_map(|command| match command {
+                    GnomeCommand::Action(name) => actions.iter().find(|action| action.name == name).map(|action| &action.label),
+                    GnomeCommand::Catalog(wanted) => catalog.iter().find(|action| action.action == wanted).map(|action| &action.label),
+                })
+                .filter_map(|label| label.access_key)
+                .collect();
+            for (index, key) in access_keys.iter().enumerate() {
+                if access_keys[..index].contains(key) {
+                    self.fail("GNOME", format!("two items of one menu have the access key `{key}`"));
+                }
+            }
+        }
+    }
+}
+
+fn params_of(step: &GnomeGatheringStep) -> Vec<ParamId> {
+    match step {
+        GnomeGatheringStep::FileDialog(dialog) => vec![dialog.param],
+        GnomeGatheringStep::Form(form) => form.rows.iter().map(|row: &GnomeFormRow| row.param).collect(),
+    }
+}

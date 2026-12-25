@@ -1,0 +1,86 @@
+//! Every label and message of a plan, to find the ones whose words nobody wrote.
+
+use diogenes_plan::gnome::{
+    GnomeAlertDialogPlan, GnomeBeforeConsequence, GnomeFileFilter, GnomeGatheringStep, GnomePartRealisation, GnomePlan, GnomeWindowTitle,
+};
+use diogenes_plan::{IdiomDiagnostic, PlanLabel, PlanMessage};
+use diogenes_ui_model::AppDefinition;
+
+/// A diagnostic for each phrase and message that is named and not declared.
+pub(crate) fn wording_in(plan: &GnomePlan, definition: &AppDefinition) -> Vec<IdiomDiagnostic> {
+    let (labels, messages) = everything_said(plan);
+    let phrases = labels.iter().filter_map(|label| label.undeclared_phrase(definition.phrases)).map(|key| IdiomDiagnostic::UndeclaredPhrase { key });
+    let messages = messages.iter().filter_map(|told| told.undeclared_message(definition.messages)).map(|key| IdiomDiagnostic::UndeclaredMessage { key });
+
+    let mut missing = Vec::new();
+    for diagnostic in phrases.chain(messages) {
+        if !missing.contains(&diagnostic) {
+            missing.push(diagnostic);
+        }
+    }
+    missing
+}
+
+fn everything_said(plan: &GnomePlan) -> (Vec<&PlanLabel>, Vec<&PlanMessage>) {
+    let mut labels: Vec<&PlanLabel> = Vec::new();
+    let mut messages: Vec<&PlanMessage> = Vec::new();
+
+    labels.extend(plan.actions.iter().map(|action| &action.label));
+    labels.extend(plan.catalog_actions.iter().map(|action| &action.label));
+    labels.extend(plan.shortcuts_dialog.sections.iter().map(|section| &section.title));
+    labels.extend(plan.jobs.iter().map(|job| &job.activity));
+
+    for window in plan.windows.iter() {
+        if let GnomeWindowTitle::Fixed(title) = &window.header_bar.title {
+            labels.push(title);
+        }
+        labels.extend(window.header_bar.start.iter().chain(window.header_bar.end.iter()).map(|item| &item.tooltip));
+        for part in window.parts.iter() {
+            match &part.realised_as {
+                GnomePartRealisation::ColumnView(view) => labels.extend(view.columns.iter().map(|column| &column.title)),
+                GnomePartRealisation::SearchBar { placeholder } => labels.push(placeholder),
+                GnomePartRealisation::StatusPage(page) => {
+                    labels.push(&page.title);
+                    messages.extend(&page.description);
+                }
+                GnomePartRealisation::Banner(banner) => messages.push(&banner.message),
+                GnomePartRealisation::PathBar
+                | GnomePartRealisation::UtilityPane { .. }
+                | GnomePartRealisation::PropertyRows
+                | GnomePartRealisation::HandWritten
+                | GnomePartRealisation::NotRealisedHere => {}
+            }
+        }
+    }
+    for menu in crate::wording::menus_of(plan) {
+        labels.extend(menu.sections.iter().filter_map(|section| section.label.as_ref()));
+    }
+
+    for step in plan.gathering.iter().flat_map(|gathering| gathering.steps.iter()) {
+        match step {
+            GnomeGatheringStep::FileDialog(dialog) => {
+                labels.extend([&dialog.title, &dialog.accept_label]);
+                if let GnomeFileFilter::Documents { label, all_files_label, .. } = &dialog.offers {
+                    labels.extend([label, all_files_label]);
+                }
+            }
+            GnomeGatheringStep::Form(form) => {
+                labels.extend([&form.heading, &form.cancel_label, &form.accept_label]);
+                labels.extend(form.rows.iter().map(|row| &row.label));
+            }
+        }
+    }
+
+    let mut alerts: Vec<&GnomeAlertDialogPlan> = plan.questions.iter().map(|question| &question.dialog).collect();
+    alerts.extend(plan.consequences.iter().filter_map(|consequence| match &consequence.before {
+        GnomeBeforeConsequence::Ask(dialog) => Some(dialog),
+        GnomeBeforeConsequence::ProceedWithoutAsking => None,
+    }));
+    for alert in alerts {
+        labels.push(&alert.heading);
+        labels.extend(alert.responses.iter().map(|response| &response.label));
+        messages.extend(&alert.body);
+    }
+
+    (labels, messages)
+}

@@ -1,0 +1,139 @@
+# The GNOME rules: what was read for them, and what they make of the archive manager
+
+As of 2026-12-25. Written by roadmap package M1.B. The rules are the rows of
+`crates/diogenes-idiom-gnome/src/standard.rs`, and each has its own citation;
+this file is about what no single row can say.
+
+**Read:** the source of the Human Interface Guidelines
+(<https://gitlab.gnome.org/Teams/Websites/developer.gnome.org-hig>, commit
+`97028eac`, last changed 2026-06-20; served at
+<https://developer.gnome.org/hig/>), and on their main branches File Roller, Files,
+Image Viewer (Loupe), Document Viewer (Papers) and Audio Player (Decibels).
+**Not run:** anything. No window has been built from this plan yet (M1.K), so
+everything below is a judgement of a description.
+
+## The archive manager on GNOME
+
+The whole plan is `apps/archiver/idiom/tests/snapshots/gnome_plan.txt`, with the
+reason on every node. In short, labels as they are shown (`_` marks the access key):
+
+```text
+window "browser"           AdwApplicationWindow, 890 × 550; also what an empty start shows
+  header bar
+    title                  the archive's name; "Diogenes" while none is open
+    start                  [document-open-symbolic]  tooltip "Open"            app.open
+    end, outermost first   [open-menu-symbolic]      tooltip "Main Menu"
+                           [content-loading-symbolic] tooltip "Show Operations", only while a job runs
+  primary menu
+    _Open…                 app.open       Ctrl+O
+    ----
+    _Keyboard Shortcuts    app.shortcuts  Ctrl+?     supplied by the platform
+    _About Diogenes        app.about
+  entry-list               GtkColumnView, all entries, extended selection, no context menu
+    Name                   with the icon, takes the width that is left
+    Size                   150 px
+    Modified               250 px
+    double click, Return   win.open-entry (disabled until M5)
+  nothing-open             AdwStatusPage while `nothing-open`
+    [package-x-generic-symbolic]
+    No Archive Open
+    Open an archive to see what is in it
+    ( _Open… )             pill, suggested-action                              app.open
+shortcuts dialog
+  General                  Open…, Quit (Ctrl+Q), Keyboard Shortcuts, Close Window (Ctrl+W)
+"Open" asks with           GtkFileDialog, open one; filters "Archives" and "All Files"
+jobs                       a popover in the header bar; a notification if there is no window
+D-Bus                      io.github.qyriad.Diogenes1, method Open
+```
+
+No override was needed or wanted.
+
+### What it gets right
+
+File Roller is GNOME's own archive manager, and was read only after most of the
+rules were written. The plan agrees with it on the title (the archive's name, else
+the app's), the empty page ("No Archive Opened", a description, a pill button
+"Open"), the menu's shape (opening first; Keyboard Shortcuts and About last; no
+Quit), and `app.open`.
+(<https://gitlab.gnome.org/GNOME/file-roller/-/blob/master/src/fr-window.c>,
+lines 4862–4970; `src/ui/gears-menu.ui`.)
+
+The fuller sketch of `crates/diogenes-ui-model/tests/archive_manager_sketch.rs`,
+resolved once with the same rules, gives a header bar of Open, New, "Extract Here",
+"Extract To" and Add at the start, Search and the main menu at the end. File
+Roller's is "Extract…" and Add, Search and the main menu. The Extract button has an
+icon *and* its label in both.
+
+### What it gets wrong, or may
+
+1. **Open in the header bar.** The guidelines name "open" among the buttons for the
+   start of a header bar, and the definition says that a user would be surprised not
+   to see it. But *none* of the four first-party apps that open a document has it
+   there: File Roller, Image Viewer, Document Viewer and Audio Player all have
+   "Open…" in the primary menu and on the empty page. The rule follows the
+   guidelines. A GNOME maintainer might well ask for the button to go.
+   (File Roller as above; Loupe `src/widgets/image_window.ui`; Papers
+   `shell/resources/pps-window.blp`; Decibels `data/header.blp`, `data/empty.blp`.)
+2. **Open three times on the first screen**: header bar, menu, page. The header
+   bar's could go while the page shows its own, and a plan cannot say so: a header
+   item's condition is a width, not an observable.
+3. **"Show Operations" while an archive opens.** The entries arriving in the list
+   *are* the progress. The guidelines want it "inline", in "a close visual
+   relationship with the content". A popover is right for extracting.
+4. **The picture on the empty page is a small grey icon.** The guidelines want an
+   illustration on the page an app starts with, "rich and colourful". File Roller
+   uses its own app icon.
+5. **The column widths** are File Roller's, whose list is an older widget. To be
+   looked at in M1.L.
+
+## What the guidelines need and a definition cannot say
+
+Each was met while writing a rule. None is worked around with a rule about the
+archiver.
+
+| Fact | Where it is wanted | What happens now |
+|---|---|---|
+| A job whose progress is the filling of a list | 3 above | every job shows in the popover |
+| Opening is how one gets *into* this app, and not what one does in it | 1 above | prominence says the same of both |
+| Whether several windows can be open, and an empty one asked for | "New Window" is the first item of Image Viewer's and Audio Player's menus | not offered |
+| An illustration for the first page | 4 above | the icon of its intent |
+| What a scene is called | the title of a dialog | the words of the action that presents it, else the document's noun |
+| Where the documentation is | the role Help, F1 | a diagnostic; the role's effect is fixed and has nothing to show |
+| That something can be undone | "undo is typically a better option than a confirmation dialog" | 0002 Deferred 5. Irreversible things are asked about; what goes to the trash is not, and there is no toast |
+| Which files a parameter takes | the filter of a file dialog | inferred from the role Open (`plan-vocabulary.md`) |
+
+Not a gap: that every window closes on Ctrl+W. The archiver declares no Close, and
+the plan has one all the same, as a catalog node (0001 D4.6). Other platforms
+will want theirs.
+
+## What the guidelines do not say
+
+18 of the 76 rules have no source and begin their citation with "no source found".
+They follow a named app, or say that the choice is ours. The silences behind them:
+
+- whether a menu hides or disables what cannot be used;
+- the order of a context menu, and whether what destroys something stands apart;
+- which side of the header bar search is on;
+- any width at which something should leave the header bar;
+- which gesture opens an item: they say to avoid double clicks
+  (`guidelines/pointer-touch`), and Files opens on one by default;
+- keys for Delete and Rename;
+- what a list's columns are like, beyond how sorting is shown;
+- which icon conveys what.
+
+Two places where the guidelines and the toolkit's documentation disagree:
+
+- "Each view should only ever include a single button using either the suggested or
+  destructive styles" (`patterns/controls/buttons`), while the example of
+  `AdwAlertDialog` has one of each. The rule follows the example.
+- The guidelines allow twelve items in a menu. The sketch of the full archive
+  manager comes to sixteen in the primary menu. Document Viewer solves that with a
+  second menu for the document ("Document Menu", `view-more-symbolic`), which the
+  guidelines call a secondary menu. There is no rule and no plan noun for one yet;
+  M2 or M3 will want it.
+
+## The words "Find" and "Search"
+
+The guidelines keep them apart: search narrows a list, find goes from match to match
+(`patterns/nav/search`). The role `Find` is defined as revealing the *filter* part,
+so on GNOME it is called "Search", with Find's key, Ctrl+F.

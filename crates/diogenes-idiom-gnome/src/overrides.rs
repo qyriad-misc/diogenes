@@ -26,6 +26,13 @@ pub struct GnomeOverride {
     pub cites: &'static str,
 }
 
+impl GnomeOverride {
+    /// Whether it is about keys, which the shortcuts dialog is made from.
+    pub(crate) fn is_of_keys(&self) -> bool {
+        matches!(self.change, GnomeOverrideChange::Accelerators(_))
+    }
+}
+
 /// What an override does instead of the rule (0001 D5.2–D5.3).
 ///
 /// All of it is arrangement. Nothing here can declare an action or take an
@@ -33,11 +40,14 @@ pub struct GnomeOverride {
 #[expect(clippy::large_enum_variant, reason = "overrides are a few constants, and a constant cannot hold a box")]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum GnomeOverrideChange {
-    /// Put an action on this surface: move it, reorder it, or add it there.
+    /// Put an action on this surface: move it, reorder it, or add it there. It
+    /// leaves the surface where the superseded rule had put it. If that rule had
+    /// left it out, it is added and stays where it otherwise is.
     Place {
         /// Where.
         on: GnomeSurface,
-        /// In front of this one; at the end if `None`.
+        /// In front of this one; at the end if `None`, which in the primary menu
+        /// is the end of the app's own items, before the standard ones.
         before: Option<ActionId>,
         /// When it is there. Only a header bar has a say in this.
         shown_when: GnomePlanCondition,
