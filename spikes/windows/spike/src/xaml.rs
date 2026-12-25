@@ -35,12 +35,16 @@ pub fn app_bar_button(label: &str, symbol: Symbol, id: &str, access_key: Option<
     let button = AppBarButton::new()?;
     let api = button.cast::<IAppBarButton>()?;
     api.SetLabel(label)?;
+    crate::say!("xaml: AppBarButton {id}: created and labelled");
     api.SetIcon(&SymbolIcon::CreateInstanceWithSymbol(symbol)?.cast::<IconElement>()?)?;
+    crate::say!("xaml: AppBarButton {id}: icon set");
     set_automation_id(&button, id)?;
+    crate::say!("xaml: AppBarButton {id}: automation id set");
     if let Some(key) = access_key {
         button.cast::<IUIElement>()?.SetAccessKey(key)?;
     }
     keep(button.cast::<IButtonBase>()?.Click(ui_thread::routed(on_click)))?;
+    crate::say!("xaml: AppBarButton {id}: Click handler attached");
     Ok(button)
 }
 

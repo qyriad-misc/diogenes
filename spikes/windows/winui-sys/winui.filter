@@ -22,6 +22,8 @@ Microsoft.UI.Xaml.XamlTypeInfo.XamlControlsXamlMetaDataProvider
 Microsoft.UI.Xaml.Controls.XamlControlsResources
 Microsoft.UI.Xaml.ResourceDictionary
 Microsoft.UI.Xaml.Hosting.WindowsXamlManager
+Microsoft.UI.Xaml.ResourceManagerRequestedEventArgs
+Microsoft.Windows.ApplicationModel.Resources.ResourceManager
 
 // --- islands ---
 Microsoft.UI.WindowId

@@ -17817,6 +17817,20 @@ pub struct IRectangleGeometry_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
 }
 windows_core::imp::define_winrt_interface!(
+    IResourceContext,
+    IResourceContext_Vtbl,
+    0x96fb48dc_f77d_55ff_af12_34861e3d4939
+);
+windows_core::imp::interface_hierarchy!(
+    IResourceContext,
+    windows_core::IUnknown,
+    windows_core::IInspectable
+);
+#[repr(C)]
+pub struct IResourceContext_Vtbl {
+    pub base__: windows_core::IInspectable_Vtbl,
+}
+windows_core::imp::define_winrt_interface!(
     IResourceDictionary,
     IResourceDictionary_Vtbl,
     0x1b690975_a710_5783_a6e1_15836f6186c2
@@ -17907,12 +17921,171 @@ pub struct IResourceDictionaryFactory_Vtbl {
     ) -> windows_core::HRESULT,
 }
 windows_core::imp::define_winrt_interface!(
+    IResourceManager,
+    IResourceManager_Vtbl,
+    0xac2291ef_81be_5c99_a0ae_bcee0180b8a8
+);
+windows_core::imp::interface_hierarchy!(
+    IResourceManager,
+    windows_core::IUnknown,
+    windows_core::IInspectable
+);
+impl IResourceManager {
+    pub fn MainResourceMap(&self) -> windows_core::Result<ResourceMap> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).MainResourceMap)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn CreateResourceContext(&self) -> windows_core::Result<ResourceContext> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).CreateResourceContext)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn ResourceNotFound<F>(
+        &self,
+        handler: F,
+    ) -> windows_core::Result<windows_core::EventRevoker>
+    where
+        F: Fn(windows_core::Ref<ResourceManager>, windows_core::Ref<ResourceNotFoundEventArgs>)
+            + Send
+            + Sync
+            + 'static,
+    {
+        let handler: TypedEventHandler<ResourceManager, ResourceNotFoundEventArgs> = {
+            let com = windows_core::imp::DelegateBox::<
+                TypedEventHandler<ResourceManager, ResourceNotFoundEventArgs>,
+                F,
+            >::new(
+                &TypedEventHandlerBox::<ResourceManager, ResourceNotFoundEventArgs, F>::VTABLE,
+                handler,
+            );
+            unsafe { core::mem::transmute(windows_core::imp::box_new(com)) }
+        };
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            let token__ = (windows_core::Interface::vtable(self).ResourceNotFound)(
+                windows_core::Interface::as_raw(self),
+                windows_core::Interface::as_raw(&handler),
+                &mut result__,
+            )
+            .map(|| result__)?;
+            Ok(windows_core::EventRevoker::new(
+                self.clone(),
+                token__,
+                windows_core::Interface::vtable(self).RemoveResourceNotFound,
+            ))
+        }
+    }
+}
+#[repr(C)]
+pub struct IResourceManager_Vtbl {
+    pub base__: windows_core::IInspectable_Vtbl,
+    pub MainResourceMap: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
+    pub CreateResourceContext: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
+    pub ResourceNotFound: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut i64,
+    ) -> windows_core::HRESULT,
+    pub RemoveResourceNotFound:
+        unsafe extern "system" fn(*mut core::ffi::c_void, i64) -> windows_core::HRESULT,
+}
+windows_core::imp::define_winrt_interface!(
+    IResourceManager2,
+    IResourceManager2_Vtbl,
+    0x7ec10160_a154_5c42_8268_30e306b1f585
+);
+#[repr(C)]
+pub struct IResourceManager2_Vtbl {
+    pub base__: windows_core::IInspectable_Vtbl,
+}
+windows_core::imp::define_winrt_interface!(
+    IResourceManagerFactory,
+    IResourceManagerFactory_Vtbl,
+    0xd6acf18f_458a_535b_a5c4_ac2dc4e49099
+);
+#[repr(C)]
+pub struct IResourceManagerFactory_Vtbl {
+    pub base__: windows_core::IInspectable_Vtbl,
+    pub CreateInstance: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+        *mut *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
+}
+windows_core::imp::define_winrt_interface!(
     IResourceManagerRequestedEventArgs,
     IResourceManagerRequestedEventArgs_Vtbl,
     0xc35f4cf1_fcd6_5c6b_9be2_4cfaefb68b2a
 );
+impl IResourceManagerRequestedEventArgs {
+    pub fn CustomResourceManager(&self) -> windows_core::Result<IResourceManager> {
+        unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(self).CustomResourceManager)(
+                windows_core::Interface::as_raw(self),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        }
+    }
+    pub fn SetCustomResourceManager<P0>(&self, value: P0) -> windows_core::Result<()>
+    where
+        P0: windows_core::Param<IResourceManager>,
+    {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetCustomResourceManager)(
+                windows_core::Interface::as_raw(self),
+                value.param().abi(),
+            )
+            .ok()
+        }
+    }
+}
 #[repr(C)]
 pub struct IResourceManagerRequestedEventArgs_Vtbl {
+    pub base__: windows_core::IInspectable_Vtbl,
+    pub CustomResourceManager: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
+    pub SetCustomResourceManager: unsafe extern "system" fn(
+        *mut core::ffi::c_void,
+        *mut core::ffi::c_void,
+    ) -> windows_core::HRESULT,
+}
+windows_core::imp::define_winrt_interface!(
+    IResourceMap,
+    IResourceMap_Vtbl,
+    0x4abbd9bc_df4e_5c7b_812c_7e7bb0c22377
+);
+#[repr(C)]
+pub struct IResourceMap_Vtbl {
+    pub base__: windows_core::IInspectable_Vtbl,
+}
+windows_core::imp::define_winrt_interface!(
+    IResourceNotFoundEventArgs,
+    IResourceNotFoundEventArgs_Vtbl,
+    0x64abb08b_e77d_5b26_830f_15941e0e8200
+);
+#[repr(C)]
+pub struct IResourceNotFoundEventArgs_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
 }
 windows_core::imp::define_winrt_interface!(
@@ -28566,6 +28739,35 @@ impl windows_core::RuntimeType for RequiresPointer {
 }
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ResourceContext(windows_core::IUnknown);
+windows_core::imp::interface_hierarchy!(
+    ResourceContext,
+    windows_core::IUnknown,
+    windows_core::IInspectable,
+    IResourceContext
+);
+impl windows_core::RuntimeType for ResourceContext {
+    const SIGNATURE: windows_core::imp::ConstBuffer =
+        windows_core::imp::ConstBuffer::for_class::<Self, IResourceContext>();
+}
+unsafe impl windows_core::Interface for ResourceContext {
+    type Vtable = <IResourceContext as windows_core::Interface>::Vtable;
+    const IID: windows_core::GUID = <IResourceContext as windows_core::Interface>::IID;
+    const INSPECTABLE: bool = true;
+}
+impl core::ops::Deref for ResourceContext {
+    type Target = IResourceContext;
+    fn deref(&self) -> &Self::Target {
+        unsafe { core::mem::transmute(self) }
+    }
+}
+impl windows_core::RuntimeName for ResourceContext {
+    const NAME: &'static str = "Microsoft.Windows.ApplicationModel.Resources.ResourceContext";
+}
+unsafe impl Send for ResourceContext {}
+unsafe impl Sync for ResourceContext {}
+#[repr(transparent)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ResourceDictionary(windows_core::IUnknown);
 windows_core::imp::interface_hierarchy!(
     ResourceDictionary,
@@ -28621,6 +28823,73 @@ unsafe impl Send for ResourceDictionary {}
 unsafe impl Sync for ResourceDictionary {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ResourceManager(windows_core::IUnknown);
+windows_core::imp::interface_hierarchy!(
+    ResourceManager,
+    windows_core::IUnknown,
+    windows_core::IInspectable,
+    IResourceManager
+);
+impl ResourceManager {
+    pub fn new() -> windows_core::Result<Self> {
+        Self::IActivationFactory(|f| f.ActivateInstance::<Self>())
+    }
+    fn IActivationFactory<
+        R,
+        F: FnOnce(&windows_core::imp::IGenericFactory) -> windows_core::Result<R>,
+    >(
+        callback: F,
+    ) -> windows_core::Result<R> {
+        static SHARED: windows_core::imp::FactoryCache<
+            ResourceManager,
+            windows_core::imp::IGenericFactory,
+        > = windows_core::imp::FactoryCache::new();
+        SHARED.call(callback)
+    }
+    pub fn CreateInstance(filename: &str) -> windows_core::Result<Self> {
+        Self::IResourceManagerFactory(|this| unsafe {
+            let mut result__ = core::mem::zeroed();
+            (windows_core::Interface::vtable(this).CreateInstance)(
+                windows_core::Interface::as_raw(this),
+                core::mem::transmute_copy(&windows_core::HSTRING::from(filename)),
+                &mut result__,
+            )
+            .and_then(|| windows_core::imp::from_abi(result__))
+        })
+    }
+    fn IResourceManagerFactory<
+        R,
+        F: FnOnce(&IResourceManagerFactory) -> windows_core::Result<R>,
+    >(
+        callback: F,
+    ) -> windows_core::Result<R> {
+        static SHARED: windows_core::imp::FactoryCache<ResourceManager, IResourceManagerFactory> =
+            windows_core::imp::FactoryCache::new();
+        SHARED.call(callback)
+    }
+}
+impl windows_core::RuntimeType for ResourceManager {
+    const SIGNATURE: windows_core::imp::ConstBuffer =
+        windows_core::imp::ConstBuffer::for_class::<Self, IResourceManager>();
+}
+unsafe impl windows_core::Interface for ResourceManager {
+    type Vtable = <IResourceManager as windows_core::Interface>::Vtable;
+    const IID: windows_core::GUID = <IResourceManager as windows_core::Interface>::IID;
+    const INSPECTABLE: bool = true;
+}
+impl core::ops::Deref for ResourceManager {
+    type Target = IResourceManager;
+    fn deref(&self) -> &Self::Target {
+        unsafe { core::mem::transmute(self) }
+    }
+}
+impl windows_core::RuntimeName for ResourceManager {
+    const NAME: &'static str = "Microsoft.Windows.ApplicationModel.Resources.ResourceManager";
+}
+unsafe impl Send for ResourceManager {}
+unsafe impl Sync for ResourceManager {}
+#[repr(transparent)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ResourceManagerRequestedEventArgs(windows_core::IUnknown);
 windows_core::imp::interface_hierarchy!(
     ResourceManagerRequestedEventArgs,
@@ -28648,6 +28917,63 @@ impl windows_core::RuntimeName for ResourceManagerRequestedEventArgs {
 }
 unsafe impl Send for ResourceManagerRequestedEventArgs {}
 unsafe impl Sync for ResourceManagerRequestedEventArgs {}
+#[repr(transparent)]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ResourceMap(windows_core::IUnknown);
+windows_core::imp::interface_hierarchy!(
+    ResourceMap,
+    windows_core::IUnknown,
+    windows_core::IInspectable
+);
+impl windows_core::RuntimeType for ResourceMap {
+    const SIGNATURE: windows_core::imp::ConstBuffer =
+        windows_core::imp::ConstBuffer::for_class::<Self, IResourceMap>();
+}
+unsafe impl windows_core::Interface for ResourceMap {
+    type Vtable = <IResourceMap as windows_core::Interface>::Vtable;
+    const IID: windows_core::GUID = <IResourceMap as windows_core::Interface>::IID;
+    const INSPECTABLE: bool = true;
+}
+impl core::ops::Deref for ResourceMap {
+    type Target = IResourceMap;
+    fn deref(&self) -> &Self::Target {
+        unsafe { core::mem::transmute(self) }
+    }
+}
+impl windows_core::RuntimeName for ResourceMap {
+    const NAME: &'static str = "Microsoft.Windows.ApplicationModel.Resources.ResourceMap";
+}
+unsafe impl Send for ResourceMap {}
+unsafe impl Sync for ResourceMap {}
+#[repr(transparent)]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ResourceNotFoundEventArgs(windows_core::IUnknown);
+windows_core::imp::interface_hierarchy!(
+    ResourceNotFoundEventArgs,
+    windows_core::IUnknown,
+    windows_core::IInspectable
+);
+impl windows_core::RuntimeType for ResourceNotFoundEventArgs {
+    const SIGNATURE: windows_core::imp::ConstBuffer =
+        windows_core::imp::ConstBuffer::for_class::<Self, IResourceNotFoundEventArgs>();
+}
+unsafe impl windows_core::Interface for ResourceNotFoundEventArgs {
+    type Vtable = <IResourceNotFoundEventArgs as windows_core::Interface>::Vtable;
+    const IID: windows_core::GUID = <IResourceNotFoundEventArgs as windows_core::Interface>::IID;
+    const INSPECTABLE: bool = true;
+}
+impl core::ops::Deref for ResourceNotFoundEventArgs {
+    type Target = IResourceNotFoundEventArgs;
+    fn deref(&self) -> &Self::Target {
+        unsafe { core::mem::transmute(self) }
+    }
+}
+impl windows_core::RuntimeName for ResourceNotFoundEventArgs {
+    const NAME: &'static str =
+        "Microsoft.Windows.ApplicationModel.Resources.ResourceNotFoundEventArgs";
+}
+unsafe impl Send for ResourceNotFoundEventArgs {}
+unsafe impl Sync for ResourceNotFoundEventArgs {}
 windows_core::imp::define_interface!(
     RightTappedEventHandler,
     RightTappedEventHandler_Vtbl,

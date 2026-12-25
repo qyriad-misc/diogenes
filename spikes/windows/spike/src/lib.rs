@@ -6,6 +6,7 @@
 //! that each spike binary can ask its one question and log what Windows did.
 #![cfg(windows)]
 
+pub mod crash;
 pub mod frame;
 pub mod island;
 pub mod listview;

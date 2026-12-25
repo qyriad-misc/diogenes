@@ -17,8 +17,8 @@ use windows::core::{BOOL, PCWSTR, s};
 use windows_core::{HRESULT, HSTRING, Interface, Ref, implement_decl};
 
 use crate::winui::{
-    Application, DispatcherQueueController, IApplication, IApplicationOverrides, IApplicationOverrides_Impl, IClosable, IDispatcherQueueController2,
-    IResourceDictionary, IXamlMetadataProvider, IXamlMetadataProvider_Impl, IXamlType, LaunchActivatedEventArgs, ResourceDictionary, TypeName,
+    Application, DispatcherQueueController, IApplication, IApplication2, IApplicationOverrides, IApplicationOverrides_Impl, IClosable,
+    IDispatcherQueueController2, IResourceDictionary, IResourceManager, IResourceManagerRequestedEventArgs, ResourceManager, ResourceManagerRequestedEventArgs, IXamlMetadataProvider, IXamlMetadataProvider_Impl, IXamlType, LaunchActivatedEventArgs, ResourceDictionary, TypeName,
     WindowsXamlManager, XamlControlsResources, XamlControlsXamlMetaDataProvider, XmlnsDefinition,
 };
 use crate::{say, wide};
@@ -32,6 +32,16 @@ pub enum RuntimeLayout {
     /// 0005 D8. The manifest then names `winappsdk\X.dll` and the directory is
     /// added to the DLL search path before anything is activated.
     Subdirectory,
+}
+
+/// How XAML finds `resources.pri` (its own theme resources live there).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PriLookup {
+    /// Whatever XAML does by itself: look beside the exe.
+    Default,
+    /// Answer `Application.ResourceManagerRequested` with a `ResourceManager`
+    /// over `<runtime dir>\resources.pri`.
+    PointedAtRuntimeDir,
 }
 
 /// The steps of D2 that can fail, in order.
@@ -136,7 +146,7 @@ pub fn exe_dir() -> PathBuf {
 
 impl WinuiRuntime {
     /// Steps 3–5 of decision 0005 D2, each timed in the log.
-    pub fn start(layout: RuntimeLayout) -> Result<Self, WindowsRuntimeProblem> {
+    pub fn start(layout: RuntimeLayout, pri: PriLookup) -> Result<Self, WindowsRuntimeProblem> {
         // Step 3: locate. Nothing from the runtime is a load-time import, so a
         // missing directory is reported here instead of by the loader's dialog.
         let runtime_dir = match layout {
@@ -165,6 +175,26 @@ impl WinuiRuntime {
 
         let application = Application::compose(SpikeXamlApp::default()).map_err(|e| problem(WindowsRuntimeStep::XamlApplication, e))?;
         say!("runtime: Application subclass composed (no Application::Start)");
+
+        if pri == PriLookup::PointedAtRuntimeDir {
+            // XAML asks for its resource manager once, the first time it needs a
+            // resource; this event is the documented way to hand it one that
+            // reads a .pri from somewhere other than the exe's directory.
+            let pri_path = runtime_dir.join("resources.pri").to_string_lossy().into_owned();
+            let registered = application.cast::<IApplication2>().and_then(|app| {
+                app.ResourceManagerRequested(crate::ui_thread::handler::<windows_core::IInspectable, ResourceManagerRequestedEventArgs, _>(move |_, args| {
+                    let result = (|| -> windows_core::Result<()> {
+                        let manager = ResourceManager::CreateInstance(&pri_path)?;
+                        args.ok()?.cast::<IResourceManagerRequestedEventArgs>()?.SetCustomResourceManager(&manager.cast::<IResourceManager>()?)
+                    })();
+                    say!("runtime: ResourceManagerRequested; custom manager over {pri_path} -> {result:?}");
+                }))
+            });
+            match registered {
+                Ok(revoker) => std::mem::forget(revoker),
+                Err(error) => say!("runtime: could not subscribe to ResourceManagerRequested: {error:?}"),
+            }
+        }
 
         let manager = WindowsXamlManager::InitializeForCurrentThread().map_err(|e| problem(WindowsRuntimeStep::XamlManager, e))?;
         say!("runtime: WindowsXamlManager initialised; OnLaunched ran so far: {}", ON_LAUNCHED_RAN.load(Ordering::Relaxed));

@@ -166,6 +166,12 @@ impl Session {
         fs::create_dir_all(&dir).map_err(|error| format!("create {}: {error}", dir.display()))?;
         for exe in exes {
             link_or_copy(&exe_dir.join(exe), &dir.join(exe))?;
+            // MSVC builds have their debug info in `<name with underscores>.pdb`;
+            // the spikes' crash handler symbolises its backtrace from it.
+            let pdb = exe.replace('-', "_").replace(".exe", ".pdb");
+            if exe_dir.join(&pdb).is_file() {
+                link_or_copy(&exe_dir.join(&pdb), &dir.join(&pdb))?;
+            }
         }
         if let Some((runtime, sub)) = runtime {
             let files = copy_tree(runtime, &dir.join(sub))?;
@@ -177,7 +183,7 @@ impl Session {
     }
 }
 
-fn link_or_copy(from: &Path, to: &Path) -> Result<(), String> {
+pub fn link_or_copy(from: &Path, to: &Path) -> Result<(), String> {
     _ = fs::remove_file(to);
     if fs::hard_link(from, to).is_ok() {
         return Ok(());
@@ -185,7 +191,7 @@ fn link_or_copy(from: &Path, to: &Path) -> Result<(), String> {
     fs::copy(from, to).map(drop).map_err(|error| format!("copy {} to {}: {error}", from.display(), to.display()))
 }
 
-fn copy_tree(from: &Path, to: &Path) -> Result<usize, String> {
+pub fn copy_tree(from: &Path, to: &Path) -> Result<usize, String> {
     fs::create_dir_all(to).map_err(|error| format!("create {}: {error}", to.display()))?;
     let mut files = 0;
     for entry in fs::read_dir(from).map_err(|error| format!("read {}: {error}", from.display()))? {

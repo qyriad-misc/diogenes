@@ -25,16 +25,20 @@ impl std::fmt::Debug for Island {
 
 impl Island {
     pub fn new(parent: HWND, content: &UIElement, mica: bool) -> windows_core::Result<Self> {
+        say!("island: creating DesktopWindowXamlSource");
         let source = DesktopWindowXamlSource::new()?;
         let api: &IDesktopWindowXamlSource = &source;
         // A WindowId is the HWND value; Win32Interop.GetWindowIdFromWindow does this cast.
+        say!("island: Initialize(WindowId {:#x})", parent.0 as usize);
         api.Initialize(WindowId { value: parent.0 as u64 })?;
+        say!("island: initialised");
         if mica {
             let backdrop: SystemBackdrop = MicaBackdrop::new()?.cast()?;
             let result = api.SetSystemBackdrop(&backdrop);
             say!("island: SystemBackdrop = MicaBackdrop -> {result:?}");
         }
         api.SetContent(content)?;
+        say!("island: content set");
         let bridge = api.SiteBridge()?;
         // We place the island ourselves on WM_SIZE; the content fills the bridge.
         bridge.cast::<IDesktopChildSiteBridge>()?.SetResizePolicy(ContentSizePolicy::ResizeContentToParentWindow)?;

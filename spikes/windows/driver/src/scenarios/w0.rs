@@ -5,7 +5,7 @@
 use std::thread::sleep;
 use std::time::Duration;
 
-use crate::harness::{Options, Session, Spike, foreground};
+use crate::harness::{Options, Session, Spike, copy_tree, foreground, link_or_copy};
 use crate::input;
 use crate::uia::{self, WalkLimits};
 
@@ -14,11 +14,36 @@ pub fn run(session: &Session, options: &Options) -> Result<(), String> {
 
     // 1. MSVC build, runtime beside the exe (windows-reactor-setup's layout).
     let beside = session.stage("msvc", &options.msvc, &exes, Some((&options.runtime, "")))?;
-    hello(session, "w0-msvc", &beside, "w0-hello.exe", &[])?;
+    let full = hello(session, "w0-msvc", &beside, "w0-hello.exe", &[])?;
+    if !full {
+        // Narrow it down: is it islands as such, the CommandBar, or a backdrop?
+        hello(session, "w0-msvc-text", &beside, "w0-hello.exe", &["--island-content=text"])?;
+        hello(session, "w0-msvc-text-plain", &beside, "w0-hello.exe", &["--island-content=text", "--island-backdrop=none", "--frame-backdrop=opaque"])?;
+        hello(session, "w0-msvc-no-island-mica", &beside, "w0-hello.exe", &["--island-backdrop=none"])?;
+        hello(session, "w0-msvc-plain", &beside, "w0-hello.exe", &["--island-backdrop=none", "--frame-backdrop=opaque"])?;
+    }
 
-    // 2. MSVC build, runtime in winappsdk\ (decision 0005 D8's drawing).
+    // 2. MSVC build, runtime in winappsdk\ (decision 0005 D8's drawing):
+    //    a. nothing else; b. XAML pointed at winappsdk\resources.pri through
+    //    Application.ResourceManagerRequested; c. the .pri files and the
+    //    Microsoft.UI.Xaml asset directory also beside the exe.
     let subdir = session.stage("msvc-subdir", &options.msvc, &exes, Some((&options.runtime, "winappsdk")))?;
-    hello(session, "w0-msvc-subdir", &subdir, "w0-hello-subdir.exe", &[])?;
+    hello(session, "w0-subdir", &subdir, "w0-hello-subdir.exe", &[])?;
+    hello(session, "w0-subdir-custom-pri", &subdir, "w0-hello-subdir.exe", &["--pri=custom"])?;
+    let subdir_pri = session.stage("msvc-subdir-pri", &options.msvc, &exes, Some((&options.runtime, "winappsdk")))?;
+    let mut beside_exe = Vec::new();
+    for entry in std::fs::read_dir(&options.runtime).map_err(|error| format!("read {}: {error}", options.runtime.display()))?.flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if name.to_ascii_lowercase().ends_with(".pri") {
+            link_or_copy(&entry.path(), &subdir_pri.join(&name))?;
+            beside_exe.push(name);
+        } else if name.eq_ignore_ascii_case("Microsoft.UI.Xaml") && entry.path().is_dir() {
+            copy_tree(&entry.path(), &subdir_pri.join(&name))?;
+            beside_exe.push(name + "\\");
+        }
+    }
+    session.note(&format!("stage msvc-subdir-pri: also beside the exe: {}", beside_exe.join(", ")));
+    hello(session, "w0-subdir-pri-beside", &subdir_pri, "w0-hello-subdir.exe", &[])?;
 
     // 3. The exe cross-built on Linux for gnullvm, runtime beside it.
     match &options.gnullvm {
@@ -36,9 +61,6 @@ pub fn run(session: &Session, options: &Options) -> Result<(), String> {
     let code = absent.wait_exit(Duration::from_secs(20));
     session.note(&format!("w0-absent: exit code {code:?} (3 expected)"));
     absent.echo(session, "FATAL");
-    if code.is_none() {
-        session.shot("w0-absent-still-running");
-    }
     drop(absent);
 
     // 5. No runtime, classic chrome: the frame and the list must not need it.
@@ -46,26 +68,32 @@ pub fn run(session: &Session, options: &Options) -> Result<(), String> {
     Ok(())
 }
 
-fn hello(session: &Session, tag: &str, dir: &std::path::Path, exe: &str, args: &[&str]) -> Result<(), String> {
+/// Runs one variant; true if it became ready and its buttons (if any) worked.
+fn hello(session: &Session, tag: &str, dir: &std::path::Path, exe: &str, args: &[&str]) -> Result<bool, String> {
+    let mut args = args.to_vec();
+    args.push("--no-dialog");
+    let args = &args[..];
     let mut spike = Spike::launch(session, tag, dir, exe, args)?;
+    let mut worked = true;
     let ready = spike.wait_log("READY", Duration::from_secs(45));
     let hwnd = spike.window("DiogenesFrame", Duration::from_secs(2));
     if !ready {
         session.note(&format!("{tag}: NOT READY within 45s (exited: {:?}); window: {hwnd:?}", spike.exited()));
-        spike.echo(session, "FATAL");
-        session.shot(&format!("{tag}-not-ready"));
-        if let Some(hwnd) = hwnd {
-            session.uia_dump(hwnd, &format!("{tag}-not-ready"), WalkLimits::default());
+        spike.echo(session, "FATAL ");
+        spike.echo(session, "CRASH");
+        session.note(&format!("{tag}: last log line: {}", spike.log_text().lines().last().unwrap_or("(empty log)")));
+        if hwnd.is_some() {
+            session.shot(&format!("{tag}-not-ready"));
         }
         spike.close(session, hwnd);
-        return Ok(());
+        return Ok(false);
     }
     spike.echo(session, "READY");
     let Some(hwnd) = hwnd else {
         session.note(&format!("{tag}: READY but no visible DiogenesFrame window was found"));
         session.shot(&format!("{tag}-no-window"));
         spike.close(session, None);
-        return Ok(());
+        return Ok(false);
     };
     spike.wait_log("MEMORY", Duration::from_secs(6));
     spike.echo(session, "MEMORY");
@@ -86,8 +114,17 @@ fn hello(session: &Session, tag: &str, dir: &std::path::Path, exe: &str, args: &
                 let invoked = uia::invoke(&extract);
                 let logged = spike.wait_log("CLICK extract", Duration::from_secs(5));
                 session.note(&format!("{tag}: UIA found id=extract; Invoke -> {invoked:?}; spike logged the click: {logged}"));
+                worked &= logged;
             }
-            None => session.note(&format!("{tag}: UIA DID NOT FIND an element with AutomationId \"extract\"")),
+            None if args.contains(&"--island-content=text") => {
+                let text = session.uia.find_by_automation_id(&root, "hello-text", WalkLimits::default()).is_some();
+                session.note(&format!("{tag}: UIA finds the island's TextBlock (id=hello-text): {text}"));
+                worked &= text;
+            }
+            None => {
+                session.note(&format!("{tag}: UIA DID NOT FIND an element with AutomationId \"extract\""));
+                worked = false;
+            }
         }
         // ... and through the mouse.
         match session.uia.find_by_automation_id(&root, "add", WalkLimits::default()).and_then(|add| uia::centre(&add)) {
@@ -104,6 +141,7 @@ fn hello(session: &Session, tag: &str, dir: &std::path::Path, exe: &str, args: &
     if code != Some(0) {
         session.note(&format!("{tag}: UNEXPECTED exit code {code:?}"));
     }
+    spike.echo(session, "CRASH");
     spike.echo(session, "runtime: ");
-    Ok(())
+    Ok(worked && code == Some(0))
 }

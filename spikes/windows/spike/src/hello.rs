@@ -22,7 +22,7 @@ use crate::frame::{self, FrameBackdrop, FrameOptions};
 use crate::island::Island;
 use crate::listview::VirtualList;
 use crate::msgloop;
-use crate::runtime::{RuntimeLayout, WinuiRuntime};
+use crate::runtime::{PriLookup, RuntimeLayout, WinuiRuntime};
 use crate::winui::{IFrameworkElement, Symbol, UIElement};
 use crate::{arg_flag, arg_value, say, ui_thread, wide, xaml};
 
@@ -79,6 +79,7 @@ impl HelloState {
 }
 
 pub fn run(options: HelloOptions) -> i32 {
+    crate::crash::install();
     say!("{}: main reached {:.0} ms after process creation", options.title, msgloop::ms_since_process_creation());
     let chrome = match arg_value("windows-chrome").as_deref() {
         None | Some("islands") => HelloChrome::Islands,
@@ -99,7 +100,7 @@ pub fn run(options: HelloOptions) -> i32 {
             say!("chrome: classic (HMENU); the Windows App Runtime is not loaded");
             None
         }
-        HelloChrome::Islands => match WinuiRuntime::start(options.layout) {
+        HelloChrome::Islands => match WinuiRuntime::start(options.layout, if arg_value("pri").as_deref() == Some("custom") { PriLookup::PointedAtRuntimeDir } else { PriLookup::Default }) {
             Ok(runtime) => Some(runtime),
             Err(problem) => {
                 say!("FATAL {problem}");
@@ -123,7 +124,7 @@ pub fn run(options: HelloOptions) -> i32 {
             ex_style: Default::default(),
             size: Some((900, 600)),
             position: Some((40, 40)),
-            backdrop: if chrome == HelloChrome::Islands { FrameBackdrop::Mica } else { FrameBackdrop::Opaque },
+            backdrop: if chrome == HelloChrome::Islands && arg_value("frame-backdrop").as_deref() != Some("opaque") { FrameBackdrop::Mica } else { FrameBackdrop::Opaque },
         },
         Rc::new(move |hwnd, message, wparam: WPARAM, lparam: LPARAM| -> Option<LRESULT> {
             let state = &proc_state;
@@ -187,10 +188,21 @@ pub fn run(options: HelloOptions) -> i32 {
 
     match chrome {
         HelloChrome::Islands => {
+            let island_mica = arg_value("island-backdrop").as_deref() != Some("none");
             let island = (|| -> windows_core::Result<Island> {
+                if arg_value("island-content").as_deref() == Some("text") {
+                    // The least XAML there is, to tell "islands do not work" from "this control does not".
+                    let text = xaml::text_block("Hello from a WinUI island")?;
+                    xaml::set_automation_id(&text, "hello-text")?;
+                    state.island_loaded.set(true);
+                    return Island::new(hwnd, &text.cast::<UIElement>()?, island_mica);
+                }
+                say!("island: building AppBarButtons");
                 let extract = xaml::app_bar_button("Extract", Symbol::OpenFile, "extract", Some("E"), || say!("CLICK extract"))?;
                 let add = xaml::app_bar_button("Add", Symbol::Add, "add", Some("A"), || say!("CLICK add"))?;
+                say!("island: building CommandBar");
                 let bar = xaml::command_bar(&[extract, add])?;
+                say!("island: CommandBar built");
                 let loaded_state = state.clone();
                 xaml::keep(bar.cast::<IFrameworkElement>()?.Loaded(ui_thread::routed(move || {
                     say!("island: CommandBar Loaded");
@@ -198,7 +210,7 @@ pub fn run(options: HelloOptions) -> i32 {
                     loaded_state.layout(hwnd);
                     loaded_state.maybe_ready(hwnd, HelloChrome::Islands);
                 })))?;
-                Island::new(hwnd, &bar.cast::<UIElement>()?, true)
+                Island::new(hwnd, &bar.cast::<UIElement>()?, island_mica)
             })();
             match island {
                 Ok(island) => *state.island.borrow_mut() = Some(island),
