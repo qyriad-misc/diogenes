@@ -75,8 +75,13 @@ pub enum JobKind {
     Delete { archive: JobWirePath, fingerprint: JobArchiveFingerprint, selection: EntrySelection },
     /// Decode, compare checksums, write nothing.
     Test { archive: JobWirePath, fingerprint: Option<JobArchiveFingerprint>, selection: EntrySelection },
-    /// Load and self-test every candidate this build carries (0007 D4.7). A
-    /// job, because loading foreign code can crash the process that does it.
+    /// Load and self-test every candidate (0007 D4.7), each reported as a
+    /// `JobEvent::BackendProbed`. A job, because loading foreign code can crash
+    /// the process that does it.
+    ///
+    /// `JobSpec::backend` is a `Chain` with no rules. Its exclusions hold: a
+    /// candidate that crashed the last probe is excluded from the next, and
+    /// reported as `Excluded` without being called (0014 item 1).
     ProbeBackends,
 }
 

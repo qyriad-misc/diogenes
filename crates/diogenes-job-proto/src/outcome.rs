@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use diogenes_archive_model::{ArchiveListingSeal, BackendId, EntryPath, JobArchiveFingerprint};
+use diogenes_archive_model::{ArchiveListingSeal, BackendCandidate, EntryPath, JobArchiveFingerprint};
 use diogenes_job_model::{JobStartError, JobSyscallSite, JobWirePath};
 use serde::{Deserialize, Serialize};
 
@@ -32,19 +32,21 @@ pub enum JobOutcome {
 pub enum JobEnd {
     Reported(JobOutcome),
     NotStarted { error: JobStartError },
-    /// It went away without an outcome. `backend` is an input to that
-    /// backend's health (0007 D4.6): the last one attempted. `last_entry` is
-    /// from the last progress seen, so near the culprit and not proof of it.
-    /// `stderr_tail` is at most the last 64 lines.
-    WorkerDied { exit: JobWorkerExit, backend: BackendId, last_entry: Option<EntryPath>, stderr_tail: String },
+    /// It went away without an outcome. `candidate` is from the last
+    /// `JobDiagnostic::BackendAttempting` the host saw, and an input to that
+    /// candidate's health (0007 D4.6). `None` if the worker died before trying
+    /// any, which is nobody's strike (0014 item 2). `last_entry` is from the last
+    /// progress seen, so near the culprit and not proof of it. `stderr_tail` is
+    /// at most the last 64 lines.
+    WorkerDied { exit: JobWorkerExit, candidate: Option<BackendCandidate>, last_entry: Option<EntryPath>, stderr_tail: String },
     /// The host ended it. `staging_left` is what the host then could not
     /// remove; the journal keeps it for the next launch.
     Killed { waited: Duration, why: JobKillReason, staging_left: Option<JobStagingDebt> },
 }
 
 /// What has its final name now, and what the job learnt that outlives it. No
-/// ruling fixes this shape; two require what it can answer (0008 A7, A20), and
-/// `listing` is filed here for want of a better place, as its comment says.
+/// ruling fixes the whole shape; three require what it can answer (0008 A7,
+/// A20; 0014 item 5).
 ///
 /// `Default` is a job that committed nothing.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -59,10 +61,13 @@ pub struct JobCommitReport {
     /// modification time reaches the platform shell from here, without asking
     /// the disk (0008 A7; 0006 D2.4).
     pub archive: Option<JobArchiveFingerprint>,
-    /// The seal of the listing, from a completed `List` job. The store needs
-    /// it to address entries later (0007 D4.3), the worker alone can make it,
-    /// and no ruling says how it crosses. A field here adds no variant to the
-    /// ruled event stream or outcome.
+    /// The seal of the listing this job sent as `JobEvent::Entries`: `Some` in
+    /// `JobOutcome::Completed` of a `List` job, and `None` everywhere else.
+    ///
+    /// It counts and digests every record, so it cannot exist before the last
+    /// one, and a listing that was stopped has none: such a listing can be shown,
+    /// and no job can address its entries, because there is nothing to pin the
+    /// job to (0007 D4.3; 0014 item 5).
     pub listing: Option<ArchiveListingSeal>,
 }
 

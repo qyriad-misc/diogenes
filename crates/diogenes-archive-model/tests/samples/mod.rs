@@ -187,14 +187,47 @@ pub fn resolution() -> BackendResolution {
         build: build(),
         facts: Some(facts()),
         passed_over: refusals().into_iter().map(|refusal| (delegate(), refusal)).collect(),
-        governed_by: rule(),
+        governed_by: Some(rule()),
         hand_off: Some(hand_off()),
     }
 }
 
+/// Every way a probe can turn out, for a backend and for a delegate.
+pub fn probes() -> Vec<BackendProbe> {
+    let ArchiveSessionFacts { format, .. } = facts();
+    let offer = BackendFormatOffer {
+        format: format.clone(),
+        list: true,
+        read: BackendReadOffer::SequentialOnly,
+        create: None,
+        rewrite_carrying_over: false,
+        encryption_read: Vec::new(),
+        stored_names: BackendStoredNameOffer::Raw,
+        name_encoding_override: true,
+        reports: EntryMetadataSurface(vec![EntryMetadataFacet::UnixMode]),
+        stores: EntryMetadataSurface::default(),
+    };
+    let findings = BackendProbeFindings {
+        presence: BackendPresence { build: build(), offers: vec![offer], code: BackendCodeKind::Foreign },
+        self_test: BackendSelfTestReport {
+            formats: vec![
+                BackendFormatSelfTest { format: format.clone(), failure: None },
+                BackendFormatSelfTest { format, failure: Some("read 3 bytes of 4".to_owned()) },
+            ],
+        },
+    };
+    let ditto = || ArchiveDelegateId("macos-ditto".to_owned());
+    vec![
+        BackendProbe::Backend { id: BackendId("libarchive".to_owned()), found: Ok(findings) },
+        BackendProbe::Backend { id: BackendId("libarchive".to_owned()), found: Err(refusals().remove(0)) },
+        BackendProbe::Delegate { id: ditto(), found: Ok(ArchiveDelegatePresence { build: build(), code: BackendCodeKind::Rust }) },
+        BackendProbe::Delegate { id: ditto(), found: Err(refusals().remove(1)) },
+    ]
+}
+
 /// One choice of every kind; the last holds another choice.
 pub fn choices() -> Vec<BackendChoice> {
-    let chain = BackendChoice::Chain { rule: rule(), exclusions: vec![exclusion()] };
+    let chain = BackendChoice::Chain { rules: vec![rule()], exclusions: vec![exclusion()] };
     vec![
         chain.clone(),
         BackendChoice::Pinned { seal: seal(), hand_off: Some(rule()), exclusions: Vec::new() },

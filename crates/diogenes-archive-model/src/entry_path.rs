@@ -41,6 +41,40 @@ pub enum EntryStoredName {
     Utf8SameAsDecoded,
 }
 
+/// A stored name with the shorthand undone: the units themselves, which is what
+/// decoding, and `EntryCheck::stored_name_hash`, work on (0014 item 3).
+///
+/// A view, made where it is used. It cannot cross the job boundary and does not
+/// need to: the [`EntryStoredName`] it is made from does.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EntryNameUnits<'a> {
+    Bytes(&'a [u8]),
+    Wide(&'a [u16]),
+}
+
+impl EntryStoredName {
+    /// The stored units. `decoded` is the `EntryPath::decoded` beside this
+    /// name, which holds them if this is [`Self::Utf8SameAsDecoded`].
+    pub fn units<'a>(&'a self, decoded: &'a str) -> EntryNameUnits<'a> {
+        match self {
+            Self::Bytes(bytes) => EntryNameUnits::Bytes(bytes),
+            Self::Wide(units) => EntryNameUnits::Wide(units),
+            Self::Utf8SameAsDecoded => EntryNameUnits::Bytes(decoded.as_bytes()),
+        }
+    }
+}
+
+impl EntryPath {
+    /// The stored units, or `None` if the backend did not hand them over: then
+    /// this name cannot be decoded again without listing again (0007 D6).
+    pub fn stored_units(&self) -> Option<EntryNameUnits<'_>> {
+        match &self.stored {
+            ArchiveReported::Reported(stored) => Some(stored.units(&self.decoded)),
+            ArchiveReported::NotStored | ArchiveReported::NotReportedByBackend => None,
+        }
+    }
+}
+
 /// A second name for one entry (0007 D6). Kept even when unused: names that
 /// disagree are how two programs extract different files.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -108,12 +142,11 @@ pub enum EntryPathHazard {
 }
 
 /// What an archive says, or suggests, about how its names are encoded: the
-/// evidence `decode_entry_name` weighs. No ruling fixes this shape.
+/// evidence `decode_entry_name` weighs (0014 item 3). `Default` is an archive
+/// that says nothing.
 ///
-/// 0007 D6 gives that function three inputs and an order of evidence with more
-/// than three kinds in it, among them a guess made over the whole archive.
-/// They are gathered here, under `declared`, rather than adding parameters to
-/// a ruled signature. `Default` is an archive that says nothing.
+/// Evidence and not a conclusion: a field here is set because the archive or a
+/// detector said so, and which of them wins is that function's to decide.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EntryNameDeclaration {
     /// The format allows only one encoding.
@@ -138,7 +171,12 @@ pub struct EntryNameEncodingGuess {
 
 /// Turns a stored name into the one people see (0007 D6). One shared function,
 /// not each backend's habit, so that an archive reads the same whichever
-/// backend opened it, and so that "Reopen names as…" needs no I/O.
+/// backend opened it, and so that "Reopen names as…" needs no I/O: the store
+/// calls it again with [`EntryPath::stored_units`].
+///
+/// `stored` is the units and not an [`EntryStoredName`], one of whose variants
+/// says "the same as `decoded`", which is what this function is asked for (0014
+/// item 3).
 ///
 /// `override_encoding` (0007 calls it `override`, which Rust reserves) wins
 /// over all evidence. Otherwise, for a zip: a valid 0x7075 field; the UTF-8
@@ -148,7 +186,7 @@ pub struct EntryNameEncodingGuess {
 ///
 /// Always, until roadmap package M1.H writes the body.
 pub fn decode_entry_name(
-    stored: &EntryStoredName,
+    stored: EntryNameUnits<'_>,
     declared: &EntryNameDeclaration,
     override_encoding: Option<&EntryNameEncoding>,
 ) -> (String, EntryNameDecoding) {

@@ -224,6 +224,20 @@ fn every_type_round_trips() {
     wire.samples(&[EntryOrdinalRange { first: entry_ref(), last: entry_ref() }]);
     wire.samples(&[EntryPredicate { globs: vec![other()] }]);
 
+    // probe.rs
+    wire.samples(&probes());
+    for probe in probes() {
+        if let BackendProbe::Backend { found: Ok(findings), .. } = probe {
+            wire.samples(std::slice::from_ref(&findings.presence));
+            wire.samples(&findings.self_test.formats);
+            wire.samples(&[findings.self_test.clone(), BackendSelfTestReport::default()]);
+            wire.samples(&[findings]);
+        } else if let BackendProbe::Delegate { found: Ok(presence), .. } = probe {
+            wire.samples(&[presence]);
+        }
+    }
+    wire.samples(&[BackendCodeKind::Rust, BackendCodeKind::Foreign]);
+
     // selection.rs
     wire.samples(&[rule()]);
     wire.samples(&[BackendRuleId(other())]);
@@ -243,7 +257,7 @@ fn every_type_round_trips() {
         BackendExclusionOrigin::Distribution,
     ]);
     wire.samples(&choices());
-    wire.samples(&[resolution()]);
+    wire.samples(&[resolution(), BackendResolution { governed_by: None, ..resolution() }]);
     wire.samples(&[hand_off()]);
     wire.samples(&refusals());
     wire.samples(&[
@@ -267,6 +281,21 @@ fn a_stored_name_keeps_every_unit() {
     assert_round_trips(&EntryStoredName::Wide((0..=u16::MAX).collect()));
 }
 
+/// The shorthand leaves nothing out: the units of a name are the same however
+/// it is written, and a name the backend did not hand over has none.
+#[test]
+fn a_stored_name_has_its_units_even_when_it_is_the_shorthand() {
+    let in_utf8 = |stored| EntryPath { stored, decoded: "日本.txt".to_owned(), ..path() };
+    let short = in_utf8(ArchiveReported::Reported(EntryStoredName::Utf8SameAsDecoded));
+    let long = in_utf8(ArchiveReported::Reported(EntryStoredName::Bytes("日本.txt".into())));
+    assert_eq!(short.stored_units(), Some(EntryNameUnits::Bytes("日本.txt".as_bytes())));
+    assert_eq!(short.stored_units(), long.stored_units());
+
+    let wide = in_utf8(ArchiveReported::Reported(EntryStoredName::Wide(vec![0xd800, 0x41])));
+    assert_eq!(wide.stored_units(), Some(EntryNameUnits::Wide(&[0xd800, 0x41])));
+    assert_eq!(in_utf8(ArchiveReported::NotReportedByBackend).stored_units(), None);
+}
+
 /// "Neither is ever replaced by a default" (0007 D6): the two ways of not
 /// knowing, and knowing zero, stay three things on the wire.
 #[test]
@@ -284,4 +313,32 @@ fn a_later_origin_outranks_an_earlier_one() {
     assert!(BackendRuleOrigin::ShippedDefault < BackendRuleOrigin::UserSetting);
     assert!(BackendRuleOrigin::UserSetting < BackendRuleOrigin::Automation);
     assert!(BackendRuleOrigin::Automation < BackendRuleOrigin::JobOverride);
+}
+
+/// A RAR called `x.zip`: the rule that governs is the one for what the archive
+/// is, and a rule for no format in particular waits its turn (0014 item 4).
+#[test]
+fn the_rule_that_governs_is_for_the_format_that_was_found() {
+    let format = |container| ArchiveFormat { container, filters: Vec::new() };
+    let rule_for = |id: &str, format| BackendRule {
+        id: BackendRuleId(id.to_owned()),
+        when: BackendRuleScope { format, ..BackendRuleScope::default() },
+        ..rule()
+    };
+    let rules = [
+        rule_for("zip", Some(format(ArchiveContainer::Zip))),
+        rule_for("rar", Some(format(ArchiveContainer::Rar))),
+        rule_for("anything", None),
+        rule_for("cab, too late", Some(format(ArchiveContainer::Cab))),
+    ];
+    let governs = |rules: &[BackendRule], container| governing_rule(rules, &format(container)).map(|rule| rule.id.0.clone());
+    assert_eq!(governs(&rules, ArchiveContainer::Rar).as_deref(), Some("rar"));
+    assert_eq!(governs(&rules, ArchiveContainer::Cab).as_deref(), Some("anything"));
+    assert_eq!(governs(&rules[..2], ArchiveContainer::Cab), None);
+}
+
+#[test]
+fn a_probe_says_whom_it_is_about() {
+    let candidates: Vec<BackendCandidate> = probes().iter().map(BackendProbe::candidate).collect();
+    assert_eq!(candidates, [backend(), backend(), delegate(), delegate()]);
 }

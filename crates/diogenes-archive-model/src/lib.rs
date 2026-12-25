@@ -23,7 +23,7 @@
 //! `diogenes-job-model`: a ruling names the type and does not say what is in
 //! it, so it has the smallest shape its description allows.
 //!
-//! The three functions are signatures only: `choose_backend`,
+//! Three of the functions are signatures only: `choose_backend`,
 //! `decode_entry_name` and `classify_entry_companion` panic, saying so, until
 //! roadmap package M1.H, which owns their bodies.
 //!
@@ -36,6 +36,7 @@ mod entry;
 mod entry_path;
 mod format;
 mod identity;
+mod probe;
 mod selection;
 mod session;
 
@@ -50,7 +51,7 @@ pub use entry::{
 };
 pub use entry_path::{
     EntryAlternateName, EntryAlternateNameSource, EntryCompanionRole, EntryNameDeclaration, EntryNameDecoding, EntryNameDecodingBasis,
-    EntryNameEncoding, EntryNameEncodingGuess, EntryPath, EntryPathHazard, EntryStoredName, classify_entry_companion, decode_entry_name,
+    EntryNameEncoding, EntryNameEncodingGuess, EntryNameUnits, EntryPath, EntryPathHazard, EntryStoredName, classify_entry_companion, decode_entry_name,
 };
 pub use format::{
     ArchiveContainer, ArchiveCreateOptions, ArchiveEncryptionScheme, ArchiveFormat, ArchiveOpenOptions, ArchiveStreamFilter,
@@ -60,10 +61,13 @@ pub use identity::{
     ArchiveListingSeal, EntryCheck, EntryOrdinalRange, EntryPredicate, EntryRecord, EntryRef, EntrySelection, JobArchiveCentralDirectory,
     JobArchiveFingerprint,
 };
+pub use probe::{
+    ArchiveDelegatePresence, BackendCodeKind, BackendFormatSelfTest, BackendPresence, BackendProbe, BackendProbeFindings, BackendSelfTestReport,
+};
 pub use selection::{
     ArchiveDocumentBackendState, ArchiveFeature, BackendChoice, BackendChoiceRequest, BackendExclusion, BackendExclusionOrigin,
     BackendFactsPredicate, BackendHandOff, BackendRefusal, BackendResolution, BackendRule, BackendRuleId, BackendRuleOrigin,
-    BackendRulePlatform, BackendRuleScope, BackendStrike, choose_backend,
+    BackendRulePlatform, BackendRuleScope, BackendStrike, choose_backend, governing_rule,
 };
 pub use session::{
     ArchiveAnomaly, ArchiveAppleDoublePresence, ArchiveEncryptionExtent, ArchiveMethodUse, ArchiveModifiability, ArchiveSessionFacts,

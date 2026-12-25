@@ -7,7 +7,7 @@ mod samples;
 
 use std::time::Duration;
 
-use diogenes_archive_model::{ArchiveDelegateId, BackendId};
+use diogenes_archive_model::ArchiveDelegateId;
 use diogenes_job_model::{JobFailure, JobId, JobItemLabel, JobStartError, JobSyscall, JobSyscallSite, JobWireOsString, JobWirePath};
 use diogenes_job_proto::{JobCommitReport, JobEnd, JobError, JobKillReason, JobOutcome, JobStagingDebt, JobWorkerExit};
 
@@ -75,14 +75,15 @@ fn not_starting_says_why() {
 
 #[test]
 fn a_dead_worker_names_its_backend_and_the_last_entry() {
-    let died = |exit| {
+    let died_using = |candidate, exit| {
         failure_of(&JobEnd::WorkerDied {
             exit,
-            backend: BackendId("libarchive".to_owned()),
+            candidate,
             last_entry: Some(samples::path()),
             stderr_tail: "SECRET INTERNALS".to_owned(),
         })
     };
+    let died = |exit| died_using(Some(samples::backend()), exit);
     let failure = died(JobWorkerExit::Signal(11));
     assert!(failure.what.contains("libarchive") && failure.what.contains("signal 11"), "{failure:?}");
     assert!(!failure.what.contains("SECRET"), "the tail is for a log, not a sentence: {failure:?}");
@@ -91,6 +92,11 @@ fn a_dead_worker_names_its_backend_and_the_last_entry() {
     // Windows: STATUS_ACCESS_VIOLATION, as people look it up.
     let failure = died(JobWorkerExit::Code(0xC000_0005_u32.cast_signed()));
     assert!(failure.what.contains("0xC0000005"), "{failure:?}");
+
+    // A delegate kills a worker as well as a backend can, and a worker can die of neither.
+    assert!(died_using(Some(samples::delegate()), JobWorkerExit::Signal(11)).what.contains("macos-ditto"));
+    let failure = died_using(None, JobWorkerExit::Signal(9));
+    assert!(!failure.what.contains("using"), "nobody is blamed: {failure:?}");
 }
 
 #[test]

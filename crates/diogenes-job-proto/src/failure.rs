@@ -37,11 +37,19 @@ impl JobEnd {
                 Some(failure)
             }
             Self::NotStarted { error } => Some(of_start_error(error)),
-            Self::WorkerDied { exit, backend, last_entry, stderr_tail: _ } => Some(JobFailure {
-                what: format!("The process doing this job stopped unexpectedly ({}). It was using “{}”.", exit_in_words(*exit), backend.0),
-                to: last_entry.as_ref().map(label_of_entry),
-                remedy: Some("Trying again with another backend may avoid the problem.".to_owned()),
-            }),
+            Self::WorkerDied { exit, candidate, last_entry, stderr_tail: _ } => {
+                let (while_doing, remedy) = match candidate {
+                    Some(candidate) => {
+                        (format!("It was using “{}”.", name_of(candidate)), "Trying again with another backend may avoid the problem.")
+                    }
+                    None => ("It had not begun to read an archive.".to_owned(), "Try again. If it keeps happening, reinstall the app."),
+                };
+                Some(JobFailure {
+                    what: format!("The process doing this job stopped unexpectedly ({}). {while_doing}", exit_in_words(*exit)),
+                    to: last_entry.as_ref().map(label_of_entry),
+                    remedy: Some(remedy.to_owned()),
+                })
+            }
             Self::Killed { waited, why: JobKillReason::CancelNotHonoured, staging_left } => Some(JobFailure {
                 what: format!(
                     "The job did not stop when it was cancelled, and was ended after {} seconds. It could not report what it had finished.",

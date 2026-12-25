@@ -1,6 +1,6 @@
 //! What a job says while it runs.
 
-use diogenes_archive_model::{BackendId, BackendResolution, EntryRecord};
+use diogenes_archive_model::{BackendProbe, BackendResolution, EntryRecord};
 use diogenes_job_model::{JobIsolation, JobIsolationReason, JobProgressSnapshot, JobPrompt, JobPromptId, JobState};
 use serde::{Deserialize, Serialize};
 
@@ -18,11 +18,10 @@ use crate::{JobDiagnostic, JobExecutionPlan, JobOutcome};
 pub enum JobEvent {
     /// Always first, and from the host: where the job runs and why there.
     Hosted { isolation: JobIsolation, reason: JobIsolationReason },
-    /// Why this backend and why this shape. `backend` names the chosen
-    /// candidate (0007 "Consequences", 0008); for a delegate, which has no
-    /// `BackendId`, it is the delegate's id as text, and `resolution.chosen`
-    /// says which kind it is.
-    Planned { backend: BackendId, plan: JobExecutionPlan, resolution: BackendResolution },
+    /// Why this backend, or this delegate, and why this shape. Who was chosen
+    /// is `resolution.chosen` and is said nowhere else (0014 item 2). A
+    /// `ProbeBackends` job chooses nobody and does not send this.
+    Planned { plan: JobExecutionPlan, resolution: BackendResolution },
     StateChanged(JobState),
     /// The ONLY lossy variant: latest wins.
     Progress(JobProgressSnapshot),
@@ -32,6 +31,10 @@ pub enum JobEvent {
     Diagnostic(JobDiagnostic),
     /// From a `List` job: at most 4096 entries or 50 ms' worth.
     Entries(JobEntryBatch),
+    /// From a `ProbeBackends` job: one for each candidate, sent as soon as it
+    /// has been probed. The next one may crash the process, and what is known by
+    /// then must have left it (0014 item 1).
+    BackendProbed(BackendProbe),
     /// Always last from the engine. A job can end without it: see
     /// [`JobEnd`](crate::JobEnd).
     Finished(JobOutcome),

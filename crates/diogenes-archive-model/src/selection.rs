@@ -45,9 +45,12 @@ pub struct BackendRuleScope {
     pub facts: Option<BackendFactsPredicate>,
 }
 
-/// The platforms 0007 D4's tables of default orders have a column for. Its own
-/// type, because `Platform` is `diogenes-ui-model`'s and this crate may depend
-/// on no UI crate (0009 D4.4). No ruling fixes this shape.
+/// The platforms 0007 D4's tables of default orders have a column for.
+///
+/// Its own type although `diogenes-ui-model` has a `Platform`: this crate is in
+/// the worker's closure and depends on `diogenes-job-model` alone (0012 "The
+/// crates"). `diogenes-store`, which sees both, has the one conversion, an
+/// exhaustive `match` (0014 item 6).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum BackendRulePlatform {
     Macos,
@@ -103,8 +106,16 @@ pub enum BackendExclusionOrigin {
 #[serde(deny_unknown_fields)]
 #[expect(clippy::large_enum_variant, reason = "as 0007 D4 writes it; there is one per job, so its size costs nothing")]
 pub enum BackendChoice {
-    /// The first of the rule's order that opens the archive.
-    Chain { rule: BackendRule, exclusions: Vec<BackendExclusion> },
+    /// The first candidate that opens the archive, in the order of the one rule
+    /// that governs.
+    ///
+    /// Which one that is depends on the format, and nobody knows an existing
+    /// archive's format until the worker has looked at it. So `rules` is every
+    /// rule that could still govern, highest precedence first (D4.1), and the
+    /// worker, having sniffed, takes [`governing_rule`]. Everything else a scope
+    /// asks about is settled already. One rule still governs; orders are never
+    /// merged (0014 item 4).
+    Chain { rules: Vec<BackendRule>, exclusions: Vec<BackendExclusion> },
     /// The backend that made the listing the job's entries come from, and no
     /// other: "list with one, extract with another" cannot be asked for (D4.3).
     /// `hand_off` is the one sanctioned exception, and it is verified (D4.4).
@@ -124,7 +135,9 @@ pub struct BackendResolution {
     pub facts: Option<ArchiveSessionFacts>,
     /// In order, with the candidate's own text.
     pub passed_over: Vec<(BackendCandidate, BackendRefusal)>,
-    pub governed_by: BackendRule,
+    /// The rule whose order put `chosen` where it was. `None`: no rule did. The
+    /// listing's own backend serves the jobs on its entries (D4.3; 0014 item 4).
+    pub governed_by: Option<BackendRule>,
     pub hand_off: Option<BackendHandOff>,
 }
 
@@ -192,16 +205,15 @@ pub struct BackendStrike {
     pub format: Option<ArchiveFormat>,
 }
 
-/// What a job wants of a backend, as far as the caller knows. No ruling fixes
-/// this shape: 0007 D4 passes the type and does not show it, and these are
+/// What a job wants of a backend, as far as the caller knows (0014 item 4):
 /// what a [`BackendRuleScope`] can ask about, apart from the facts.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BackendChoiceRequest {
     pub platform: BackendRulePlatform,
     pub verb: ArchiveVerb,
-    /// The format to create; or, for an existing archive, what its name or an
-    /// earlier listing suggests. The archive is not looked at to find out:
-    /// that is the worker's to do (0007 D4.2). `None`: no idea.
+    /// The format to create. `None` for an archive that exists, whose format is
+    /// in what is known of the document or is the worker's to find out. Never a
+    /// guess from a file name: the worker has the name too, and the file.
     pub format: Option<ArchiveFormat>,
 }
 
@@ -222,6 +234,14 @@ pub struct ArchiveDocumentBackendState {
 /// `rules` in file order. `known` is what earlier jobs learnt about the
 /// document; without it no rule about facts applies and nothing can be pinned.
 ///
+/// The format counts as known if it is to be created, or if `known` has it and
+/// the verb is not `List`, since a file is listed again because it may be
+/// another file now. A rule that needs a format is left out if it is known to be
+/// another, and kept in [`BackendChoice::Chain`] if it is not known.
+/// [`BackendChoice::Delegate`] is chosen only when it is known; a delegate in the
+/// order of a chain is reached there, by the worker, on D4.5's terms.
+/// `Delegate` has no room for exclusions, so an excluded delegate is not chosen.
+///
 /// # Panics
 ///
 /// Always, until roadmap package M1.H writes the body.
@@ -236,4 +256,14 @@ pub fn choose_backend(
         rules.len(),
         exclusions.len(),
     )
+}
+
+/// The rule that governs an archive of this `format`: the first that does not
+/// ask for another. `rules` as [`BackendChoice::Chain`] carries them. `None`: no
+/// rule speaks of this format, so nothing is tried.
+///
+/// The last step of D4.1, apart from the rest because it alone needs to know
+/// what the archive is (0014 item 4).
+pub fn governing_rule<'r>(rules: &'r [BackendRule], format: &ArchiveFormat) -> Option<&'r BackendRule> {
+    rules.iter().find(|rule| rule.when.format.as_ref().is_none_or(|wanted| wanted == format))
 }

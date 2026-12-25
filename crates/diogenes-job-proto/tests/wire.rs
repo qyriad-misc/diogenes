@@ -230,7 +230,7 @@ fn every_type_round_trips() {
     let amount = JobAmount { done: 1, total: JobTotal::AtLeast(2) };
     let mut events = vec![
         JobEvent::Hosted { isolation: JobIsolation::WorkerProcess, reason: JobIsolationReason::DefaultPolicy },
-        JobEvent::Planned { backend: BackendId("libarchive".to_owned()), plan: plan(), resolution: samples::resolution() },
+        JobEvent::Planned { plan: plan(), resolution: samples::resolution() },
         JobEvent::StateChanged(JobState::Running),
         JobEvent::Progress(JobProgressSnapshot { bytes: amount, entries: amount, current_entry: None, bytes_per_second: None }),
         JobEvent::PromptRaised(JobPrompt { id: JobPromptId(1), question: JobPromptQuestion::Password { for_entry: None, attempt: 2 } }),
@@ -238,6 +238,7 @@ fn every_type_round_trips() {
         JobEvent::Entries(vec![samples::record(); 3]),
         JobEvent::Entries(JobEntryBatch::new()),
     ];
+    events.extend(samples::probes().into_iter().map(JobEvent::BackendProbed));
     events.extend(diagnostics().into_iter().map(JobEvent::Diagnostic));
     events.extend(outcomes().into_iter().map(JobEvent::Finished));
     wire.samples(&events);
@@ -258,7 +259,7 @@ fn every_type_round_trips() {
         JobEnd::NotStarted { error: JobStartError::BuildMismatch { host: "a".to_owned(), worker: "b".to_owned() } },
         JobEnd::WorkerDied {
             exit: JobWorkerExit::Signal(11),
-            backend: BackendId("libarchive".to_owned()),
+            candidate: Some(samples::delegate()),
             last_entry: Some(samples::path()),
             stderr_tail: "a\nb".to_owned(),
         },

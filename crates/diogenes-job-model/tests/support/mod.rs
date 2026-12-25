@@ -61,6 +61,8 @@ impl WireCoverage {
     /// Every `pub struct` and `pub enum` of the crate at `manifest_dir` has
     /// been through `samples`, and none of its code names what may not cross
     /// the boundary (0008 §3; 0012 C4). A scan of lines: a floor, not a proof.
+    /// A type with a lifetime is passed over: it borrows, so it could not be
+    /// decoded, and a type that crosses cannot hold one without borrowing too.
     #[track_caller]
     pub fn assert_complete(&self, manifest_dir: &str) {
         let mut declared = BTreeSet::new();
@@ -73,7 +75,9 @@ impl WireCoverage {
                 for banned in ["Instant", "Arc<", "Rc<", "Fn(", "FnMut(", "FnOnce(", "dyn "] {
                     assert!(!code.contains(banned), "{}: `{banned}` cannot cross the boundary: {line}", path.display());
                 }
-                if let Some(rest) = code.strip_prefix("pub struct ").or_else(|| code.strip_prefix("pub enum ")) {
+                if let Some(rest) = code.strip_prefix("pub struct ").or_else(|| code.strip_prefix("pub enum "))
+                    && !rest.contains("<'")
+                {
                     declared.insert(rest.split(|c: char| !c.is_alphanumeric()).next().unwrap_or(rest).to_owned());
                 }
             }
