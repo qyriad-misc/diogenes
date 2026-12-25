@@ -184,3 +184,21 @@ ten: interrupted, it had worked for only 1.5 ms. That is the rule doing what it 
 
 Not known: whether Windows' or macOS' allocators make a UI thread wait like this. There the session
 subtracts nothing.
+
+## Many files opened by one gesture
+
+As of 2026-12-25, on the machine of the sections above. Since 0021 one `OpenRequested` holds every file of a
+request, and is one `update`. Verified by experiment: a throwaway test, release build, a
+`RecordingApplication` that starts a listing for each; one run.
+
+| Files | Opening them | Closing them all, in one `CloseRequested` |
+|---|---|---|
+| 3 | 0.03 ms | 0.02 ms |
+| 50 | 0.29 ms | 0.09 ms |
+| 200 | 1.8 ms | 0.38 ms |
+| 500 | 7.8 ms | 0.67 ms |
+
+So **about 200 files at once are within the budget of 2 ms, and more are not**: the store says so in a
+diagnostic. It grows with the square of the number, because `document_at` compares each file with every
+document that is open. Nothing is done about it: by then the desktop has been asked for 200 windows. If
+tabs make such a request sensible, keep the open locations in a map.

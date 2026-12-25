@@ -457,3 +457,5 @@ What the text did not say, or could not be built as written, and what was done.
 10. **Item 4, "then raise the windows that took documents".** They are raised in the order of the files. KWin
     then has the last in front. GTK puts several new windows on the screen in the reverse order, so under
     sway the first of the *new* ones is in front (`docs/research/gnome-first-window.md`).
+11. **Item 3.1, one gesture in one `update`.** About 200 files are within the 2 ms of 0003 D2.5; 500 took
+    7.8 ms (`docs/research/store-collections-at-scale.md`). Not split up, because the request is the unit.
