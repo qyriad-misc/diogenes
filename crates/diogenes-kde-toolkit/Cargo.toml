@@ -34,3 +34,7 @@ name = "kde-window-with-rows"
 [[test]]
 name = "toolkit_against_qt"
 harness = false
+
+[[test]]
+name = "hazards_of_safe_code"
+harness = false

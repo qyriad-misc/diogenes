@@ -1,6 +1,6 @@
 //! What every function that C++ calls has to do, and where it finds its state.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::fmt::Debug;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -25,14 +25,60 @@ pub(crate) fn enter<R>(running: &'static str, body: impl FnOnce(KdeUiThread) -> 
         eprintln!("diogenes-kde-toolkit: Qt ran {running} on a thread that is not the UI thread. Aborting.");
         std::process::abort();
     };
-    match catch_unwind(AssertUnwindSafe(|| body(ui))) {
+    RUNNING.set(RUNNING.get() + 1);
+    let returned = finish_or_abort(|| format!("{running}, called by Qt"), || body(ui));
+    RUNNING.set(RUNNING.get() - 1);
+    returned
+}
+
+/// [`enter`] for the virtual functions by which Qt asks a
+/// `KdeItemModelSource` something. Views ask from the middle of loops over
+/// their own layout, which nothing called from there may change; so until
+/// the answer is given, the toolkit refuses to be used
+/// ([`refuse_while_answering`]).
+pub(crate) fn enter_to_answer<R>(running: &'static str, body: impl FnOnce(KdeUiThread) -> R) -> R {
+    enter(running, |ui| {
+        let outer = ANSWERING.replace(true);
+        let answer = body(ui);
+        ANSWERING.set(outer);
+        answer
+    })
+}
+
+/// Runs what must not be left half done, whatever it does.
+pub(crate) fn finish_or_abort<R>(running: impl FnOnce() -> String, body: impl FnOnce() -> R) -> R {
+    match catch_unwind(AssertUnwindSafe(body)) {
         Ok(returned) => returned,
         Err(_payload) => {
             // The panic hook has printed the message and the place.
-            eprintln!("diogenes-kde-toolkit: the panic above happened in {running}, called by Qt. Aborting: a panic cannot pass through C++.");
+            eprintln!("diogenes-kde-toolkit: the panic above happened in {}. Aborting: Qt cannot be left in the middle of that.", running());
             std::process::abort();
         }
     }
+}
+
+// Neither has a destructor, so both can be read while the thread is ending.
+thread_local! {
+    /// How many callbacks are running, one inside another.
+    static RUNNING: Cell<u32> = const { Cell::new(0) };
+    static ANSWERING: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Whether there may be frames of Qt below the caller, whose objects must
+/// not be deleted under them.
+pub(crate) fn is_running() -> bool {
+    RUNNING.get() > 0
+}
+
+/// Panics if a source is using the toolkit instead of answering. That panic
+/// ends the process, because it is in a callback.
+#[track_caller]
+pub(crate) fn refuse_while_answering() {
+    assert!(
+        !ANSWERING.get(),
+        "a KdeItemModelSource called the toolkit while Qt was waiting for its answer, in the middle of painting or laying \
+         out a view. It may only answer; use a KdeUiThreadWaker to do something afterwards"
+    );
 }
 
 /// Per-object Rust state for generated callbacks, which receive `self` and

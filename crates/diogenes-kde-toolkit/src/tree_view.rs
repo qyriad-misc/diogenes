@@ -6,14 +6,14 @@ use std::fmt;
 use diogenes_kde_qt6c_sys as sys;
 
 use crate::callback::{self, KdeCallbackState};
-use crate::item_model::{KdeItemModel, KdeRowId};
+use crate::item_model::{self, KdeItemModel, KdeRowId};
 use crate::ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtOwned, KdeQtParented};
 use crate::thread::KdeUiThread;
 
 /// `new QTreeView()`: ours until something adopts it.
-pub fn new_tree_view(_ui: KdeUiThread) -> KdeQtOwned<sys::QTreeView> {
-    // SAFETY: the application object exists (`_ui`); a new object without a parent.
-    unsafe { KdeQtOwned::from_raw(sys::QTreeView_New2()) }
+pub fn new_tree_view(ui: KdeUiThread) -> KdeQtOwned<sys::QTreeView> {
+    // SAFETY: the application object exists (`ui`); a new object without a parent.
+    unsafe { KdeQtOwned::from_raw_object(ui, sys::QTreeView_New2()) }
 }
 
 /// Selected rows `top..=bottom` below `parent`.
@@ -30,7 +30,11 @@ pub trait KdeTreeViewMethods: KdeQtHandle<Class = sys::QTreeView> {
     /// it for as long as the view should show it. Qt gives the view a new
     /// selection model, so [`KdeTreeViewMethods::on_selection_changed`] comes
     /// after this.
+    ///
+    /// Refused, with a panic, while any model is being changed: a view cannot
+    /// swap its model in the middle of being told of a change.
     fn set_model(&self, ui: KdeUiThread, model: &KdeItemModel) -> Result<(), KdeQtObjectGone> {
+        item_model::refuse_during_a_change();
         // SAFETY: both alive, on their thread. A view forgets a model that is destroyed.
         unsafe { sys::QTreeView_SetModel(self.raw(ui)?.as_ptr(), model.raw(ui)?.as_ptr()) };
         Ok(())
@@ -60,15 +64,17 @@ pub trait KdeTreeViewMethods: KdeQtHandle<Class = sys::QTreeView> {
         Ok(())
     }
 
-    /// `setSelectionMode`: one of `qt::QABSTRACTITEMVIEW_SELECTIONMODE_*`.
+    /// `setSelectionMode`: one of `qt::QABSTRACTITEMVIEW_SELECTIONMODE_*`, or a panic.
     fn set_selection_mode(&self, ui: KdeUiThread, mode: sys::QAbstractItemView__SelectionMode) -> Result<(), KdeQtObjectGone> {
+        assert!(mode <= sys::QABSTRACTITEMVIEW_SELECTIONMODE_CONTIGUOUSSELECTION, "{mode} is not one of Qt's selection modes");
         let mode = c_int::try_from(mode).expect("SelectionMode's values are small");
         // SAFETY: alive, on its thread; a QTreeView starts with its QAbstractItemView (upcasts.rs).
         unsafe { sys::QAbstractItemView_SetSelectionMode(self.raw(ui)?.as_ptr().cast(), mode) };
         Ok(())
     }
 
-    /// `setExpanded(index, bool)`
+    /// `setExpanded(index, bool)`. Nothing happens if the view shows another
+    /// model, or the row does not exist.
     fn set_expanded(&self, ui: KdeUiThread, model: &KdeItemModel, row: KdeRowId, expanded: bool) -> Result<(), KdeQtObjectGone> {
         let index = model.index_of(ui, row, 0);
         // SAFETY: both alive, on their thread.
@@ -76,11 +82,19 @@ pub trait KdeTreeViewMethods: KdeQtHandle<Class = sys::QTreeView> {
         Ok(())
     }
 
-    /// `selectionModel()->select(index, ClearAndSelect or Select, with Rows)`
+    /// `selectionModel()->select(index, ClearAndSelect or Select, with Rows)`.
+    /// Nothing happens if the view shows another model; Qt itself would
+    /// select that model's row here. A row that does not exist clears the
+    /// selection, unless `keep_others`.
     fn select_row(&self, ui: KdeUiThread, model: &KdeItemModel, row: KdeRowId, keep_others: bool) -> Result<(), KdeQtObjectGone> {
         let how = if keep_others { sys::QITEMSELECTIONMODEL_SELECTIONFLAG_SELECT } else { sys::QITEMSELECTIONMODEL_SELECTIONFLAG_CLEARANDSELECT };
         let how = c_int::try_from(how | sys::QITEMSELECTIONMODEL_SELECTIONFLAG_ROWS).expect("SelectionFlag's values are small");
         let index = model.index_of(ui, row, 0);
+        // SAFETY: alive, on its thread; a QTreeView starts with its QAbstractItemView (upcasts.rs).
+        let shown = unsafe { sys::QAbstractItemView_Model(self.raw(ui)?.as_ptr().cast()) };
+        if shown != model.raw(ui)?.as_ptr() {
+            return Ok(());
+        }
         if let Some(selection) = selection_model(ui, self)? {
             // SAFETY: alive, on its thread; the index is alive.
             unsafe { sys::QItemSelectionModel_Select(selection.raw(ui)?.as_ptr(), index.as_ptr(), how) };
@@ -114,6 +128,10 @@ pub trait KdeTreeViewMethods: KdeQtHandle<Class = sys::QTreeView> {
 
     /// Runs `changed` after the selection has changed. Call it after
     /// [`KdeTreeViewMethods::set_model`], and again after setting another model.
+    ///
+    /// Removing selected rows changes the selection too, and runs `changed`
+    /// from the middle of [`KdeItemModel::remove_rows`]. It may read there,
+    /// and must leave changing a model for later (see that function).
     fn on_selection_changed(&self, ui: KdeUiThread, changed: impl Fn(KdeUiThread) + 'static) -> Result<(), KdeQtObjectGone> {
         let Some(model) = selection_model(ui, self)? else {
             return Ok(());

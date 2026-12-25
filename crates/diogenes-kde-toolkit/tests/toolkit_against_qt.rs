@@ -11,30 +11,21 @@ fn main() -> std::process::ExitCode {
 fn main() {}
 
 #[cfg(target_os = "linux")]
+mod support;
+
+#[cfg(target_os = "linux")]
 mod linux {
-    use std::cell::{Cell, RefCell};
-    use std::collections::HashMap;
+    use std::cell::Cell;
     use std::process::ExitCode;
     use std::rc::Rc;
 
     use diogenes_kde_toolkit::{
-        KdeActionCollectionMethods, KdeActionMethods, KdeApplication, KdeApplicationIdentity, KdeCellValue, KdeItemModel,
-        KdeItemModelSource, KdeMainWindowMethods, KdeQtHandle, KdeRowId, KdeRowPlace, KdeSelectedRows, KdeStandardWindowOptions,
-        KdeStartError, KdeTreeViewMethods, KdeUiThread, KdeUiThreadWaker, KdeWidgetMethods, KdeXmlGuiWindowMethods, new_tree_view,
-        new_xml_gui_window, qt,
+        KdeActionCollectionMethods, KdeActionMethods, KdeApplication, KdeItemModel, KdeItemModelSource, KdeMainWindowMethods, KdeRowId,
+        KdeSelectedRows, KdeStandardWindowOptions, KdeStartError, KdeTreeViewMethods, KdeUiThread, KdeUiThreadWaker,
+        KdeWidgetMethods, KdeXmlGuiWindowMethods, new_tree_view, new_xml_gui_window, qt,
     };
 
-    const IDENTITY: KdeApplicationIdentity<'static> = KdeApplicationIdentity {
-        component_name: "toolkit-against-qt",
-        translation_domain: "toolkit-against-qt",
-        display_name: "Toolkit Against Qt",
-        version: "0.0.0",
-        short_description: "The tests of diogenes-kde-toolkit",
-        license: qt::KABOUTLICENSE_LICENSEKEY_UNKNOWN,
-        organization_domain: "example.org",
-        desktop_file_name: "org.example.toolkit-against-qt",
-        bug_address: "https://example.org/bugs",
-    };
+    use crate::support::{Alive as _, IDENTITY, Rows, counting, view_of};
 
     type Test = fn(KdeUiThread);
 
@@ -80,14 +71,6 @@ mod linux {
         drop(new_tree_view(ui));
     }
 
-    /// A liveness probe spelled as what it means here.
-    trait Alive: KdeQtHandle {
-        fn is_alive(&self, ui: KdeUiThread) -> bool {
-            self.raw(ui).is_ok()
-        }
-    }
-    impl<H: KdeQtHandle> Alive for H {}
-
     fn actions_are_in_the_windows_collection(ui: KdeUiThread) {
         let window = new_xml_gui_window(ui);
         let actions = window.action_collection(ui).unwrap();
@@ -121,79 +104,9 @@ mod linux {
         assert!(!names.iter().any(|name| name == "options_configure_toolbars"), "only what was asked for: {names:?}");
     }
 
-    fn counting(counter: &Rc<Cell<u32>>) -> impl Fn(KdeUiThread) + 'static {
-        let counter = Rc::clone(counter);
-        move |_ui| counter.set(counter.get() + 1)
-    }
-
     // ------------------------------------------------------------- the model
 
-    /// Rows as a list of children per parent, changed in place.
-    #[derive(Debug, Default)]
-    struct Rows {
-        below: RefCell<HashMap<KdeRowId, Vec<KdeRowId>>>,
-    }
-
-    impl Rows {
-        fn new(below: impl IntoIterator<Item = (usize, Vec<usize>)>) -> Rc<Self> {
-            let below = below.into_iter().map(|(parent, rows)| (KdeRowId(parent), rows.into_iter().map(KdeRowId).collect()));
-            Rc::new(Rows { below: RefCell::new(below.collect()) })
-        }
-
-        fn edit(&self, parent: KdeRowId, edit: impl FnOnce(&mut Vec<KdeRowId>)) {
-            edit(self.below.borrow_mut().entry(parent).or_default());
-        }
-    }
-
-    impl KdeItemModelSource for Rows {
-        fn row_count(&self, parent: KdeRowId) -> usize {
-            self.below.borrow().get(&parent).map_or(0, Vec::len)
-        }
-
-        fn column_count(&self) -> usize {
-            2
-        }
-
-        fn row_at(&self, parent: KdeRowId, row: usize) -> Option<KdeRowId> {
-            self.below.borrow().get(&parent)?.get(row).copied()
-        }
-
-        fn place_of(&self, wanted: KdeRowId) -> Option<KdeRowPlace> {
-            self.below
-                .borrow()
-                .iter()
-                .find_map(|(&parent, rows)| Some(KdeRowPlace { parent, row: rows.iter().position(|&row| row == wanted)? }))
-        }
-
-        fn cell(&self, row: KdeRowId, column: usize, role: qt::Qt__ItemDataRole) -> KdeCellValue {
-            match role {
-                qt::QT_ITEMDATAROLE_DISPLAYROLE => KdeCellValue::Text(format!("Muschel {} · {column}", row.0)),
-                qt::QT_ITEMDATAROLE_DECORATIONROLE if column == 0 => KdeCellValue::ThemeIcon("folder".to_owned()),
-                _ => KdeCellValue::Unset,
-            }
-        }
-
-        fn heading(&self, column: usize, role: qt::Qt__ItemDataRole) -> KdeCellValue {
-            match role {
-                qt::QT_ITEMDATAROLE_DISPLAYROLE => KdeCellValue::Text(["Name", "Size"][column].to_owned()),
-                _ => KdeCellValue::Unset,
-            }
-        }
-    }
-
     const ROOT: KdeRowId = KdeRowId::ROOT;
-
-    /// Shown once, so that the view has laid out and painted: that is when Qt asks for everything.
-    fn view_of(ui: KdeUiThread, model: &KdeItemModel) -> diogenes_kde_toolkit::KdeQtParented<qt::QTreeView> {
-        let window = new_xml_gui_window(ui);
-        let view = window.set_central_widget(ui, new_tree_view(ui)).unwrap();
-        view.set_uniform_row_heights(ui, true).unwrap();
-        view.set_selection_mode(ui, qt::QABSTRACTITEMVIEW_SELECTIONMODE_EXTENDEDSELECTION).unwrap();
-        view.set_model(ui, model).unwrap();
-        window.show(ui).unwrap();
-        KdeApplication::process_events(ui);
-        view
-    }
 
     fn select_all_is_one_range(ui: KdeUiThread) {
         let rows = Rows::new([(0, (1..=1000).collect())]);

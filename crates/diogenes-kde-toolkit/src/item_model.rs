@@ -3,6 +3,7 @@
 //! The toolkit owns the protocol: indexes, heap values, bracketed changes.
 //! What the rows are is a [`KdeItemModelSource`], which knows nothing of Qt.
 
+use std::cell::Cell;
 use std::ffi::c_int;
 use std::fmt::Debug;
 use std::ptr;
@@ -51,8 +52,17 @@ pub enum KdeCellValue {
 ///
 /// Qt calls these while it is inside a call the realiser made
 /// (`endInsertRows` asks for the row count before it returns). So a source
-/// behind a `RefCell` must not be borrowed across any call into this crate
-/// (0004 D3.4).
+/// behind a `RefCell` must not be mutably borrowed across any call into this
+/// crate (0004 D3.4). The compiler does not see that; the `RefCell` does, and
+/// its panic ends the process.
+///
+/// It may only answer. A method that calls the toolkit (a handle's method, a
+/// change of a model, `process_events`) ends the process, with a sentence:
+/// Qt asks from the middle of loops over what such a call changes. Waking a
+/// `KdeUiThreadWaker` and dropping things are allowed.
+///
+/// What it answers has to change only inside a change of the model that shows
+/// it ([`KdeItemModel::insert_rows`] and its neighbours).
 pub trait KdeItemModelSource: Debug {
     /// The number of rows below `parent`.
     fn row_count(&self, parent: KdeRowId) -> usize;
@@ -78,7 +88,9 @@ pub trait KdeItemModelSource: Debug {
 /// A `QAbstractItemModel` over a [`KdeItemModelSource`].
 ///
 /// Dropping it deletes the model; a view that still shows it then shows
-/// nothing, which Qt provides for.
+/// nothing, which Qt provides for. Dropped inside a callback, it is deleted
+/// once the callback has returned (see [`KdeQtOwned`]), and the source is
+/// asked until then.
 #[derive(Debug)]
 pub struct KdeItemModel {
     model: KdeQtOwned<sys::QAbstractItemModel>,
@@ -94,10 +106,43 @@ thread_local! {
     static SOURCES: KdeCallbackState<ModelState> = const { KdeCallbackState::new() };
 }
 
+/// One of the indexes that views hold on to across changes.
+#[derive(Debug, Clone, Copy)]
+struct PersistentRow {
+    row: KdeRowId,
+    place: KdeRowPlace,
+    column: c_int,
+}
+
+thread_local! {
+    /// Of any model: a view reacts to a change of one by reading others.
+    static CHANGING: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Panics if Qt has been told that a change begins and not that it has ended,
+/// or is waiting for an answer.
+#[track_caller]
+pub(crate) fn refuse_during_a_change() {
+    callback::refuse_while_answering();
+    assert!(
+        !CHANGING.get(),
+        "a callback asked for this while a model is being changed, and Qt's views are not ready for it. Do it afterwards, \
+         with a KdeUiThreadWaker"
+    );
+}
+
+/// Runs a change from its begin to its end. Being left in between would leave
+/// Qt's views half told for good, so a panic ends the process.
+fn in_one_change(change: impl FnOnce()) {
+    CHANGING.set(true);
+    callback::finish_or_abort(|| "a change of the item model's rows".to_owned(), change);
+    CHANGING.set(false);
+}
+
 impl KdeItemModel {
     pub fn new(ui: KdeUiThread, source: Rc<dyn KdeItemModelSource>) -> Self {
         // SAFETY: a new object without a parent, which we keep.
-        let model: KdeQtOwned<sys::QAbstractItemModel> = unsafe { KdeQtOwned::from_raw(sys::QAbstractItemModel_New()) };
+        let model: KdeQtOwned<sys::QAbstractItemModel> = unsafe { KdeQtOwned::from_raw_object(ui, sys::QAbstractItemModel_New()) };
         // Before the overrides: from the first of them on, Qt may ask.
         callback::table(&SOURCES)
             .insert(ui, &model, ModelState { source: Rc::clone(&source) })
@@ -121,84 +166,189 @@ impl KdeItemModel {
     /// Rows `first..=last` will exist below `parent`. `switch` makes the
     /// source show them; until it runs, the source must answer as before.
     ///
-    /// `parent` must exist in both states.
+    /// # Panics
+    ///
+    /// If `parent` does not exist or `first..=last` is not a place to insert
+    /// at. The process ends if `switch` panics, or if the source does not
+    /// afterwards have exactly the rows announced: Qt's views would go on
+    /// with memory of rows that are not there. The same holds for the other
+    /// changes.
+    ///
+    /// Qt tells the view, and so perhaps a selection callback, while the
+    /// change is under way. Another change, [`set_model`] and
+    /// [`process_events`] are then refused, with a panic that ends the
+    /// process; do them afterwards, from a [`KdeUiThreadWaker`].
+    ///
+    /// [`set_model`]: crate::KdeTreeViewMethods::set_model
+    /// [`process_events`]: crate::KdeApplication::process_events
+    /// [`KdeUiThreadWaker`]: crate::KdeUiThreadWaker
     pub fn insert_rows(&self, ui: KdeUiThread, parent: KdeRowId, first: usize, last: usize, switch: impl FnOnce()) {
-        let parent = self.index_of(ui, parent, 0);
-        // SAFETY: our model, on its thread, constructed as the subclass these
-        // protected functions need; the index is alive. Each begin has its end.
-        unsafe { sys::QAbstractItemModel_BeginInsertRows(self.model.as_ptr(), parent.as_ptr(), to_int(first), to_int(last)) };
-        switch();
-        // SAFETY: as above.
-        unsafe { sys::QAbstractItemModel_EndInsertRows(self.model.as_ptr()) };
+        refuse_during_a_change();
+        let before = self.row_count_below(parent);
+        assert!(first <= last && first <= before, "rows {first}..={last} cannot be inserted below {parent:?}, which has {before}");
+        let count = last - first + 1;
+        let shifted = |place: KdeRowPlace| match place {
+            KdeRowPlace { row, .. } if place.parent == parent && row >= first => Some(KdeRowPlace { row: row + count, ..place }),
+            _ => Some(place),
+        };
+
+        let parent_index = self.index_of(ui, parent, 0);
+        in_one_change(|| {
+            // SAFETY: our model, on its thread, constructed as the subclass these
+            // protected functions need; the index is alive. Each begin has its
+            // end, because `in_one_change` returns only from the end of this.
+            unsafe { sys::QAbstractItemModel_BeginInsertRows(self.model.as_ptr(), parent_index.as_ptr(), to_int(first), to_int(last)) };
+            self.switch_as_announced(parent, before + count, shifted, switch);
+            // SAFETY: as above.
+            unsafe { sys::QAbstractItemModel_EndInsertRows(self.model.as_ptr()) };
+        });
     }
 
-    /// Rows `first..=last` below `parent` will be gone once `switch` has run.
+    /// Rows `first..=last` below `parent`, and all below them, will be gone
+    /// once `switch` has run. See [`KdeItemModel::insert_rows`] for the rules.
     pub fn remove_rows(&self, ui: KdeUiThread, parent: KdeRowId, first: usize, last: usize, switch: impl FnOnce()) {
-        let parent = self.index_of(ui, parent, 0);
-        // SAFETY: as in `insert_rows`.
-        unsafe { sys::QAbstractItemModel_BeginRemoveRows(self.model.as_ptr(), parent.as_ptr(), to_int(first), to_int(last)) };
-        switch();
-        // SAFETY: as in `insert_rows`.
-        unsafe { sys::QAbstractItemModel_EndRemoveRows(self.model.as_ptr()) };
+        refuse_during_a_change();
+        let before = self.row_count_below(parent);
+        assert!(first <= last && last < before, "rows {first}..={last} cannot be removed below {parent:?}, which has {before}");
+        let count = last - first + 1;
+        let shifted = |place: KdeRowPlace| match place {
+            KdeRowPlace { row, .. } if place.parent == parent && row > last => Some(KdeRowPlace { row: row - count, ..place }),
+            KdeRowPlace { row, .. } if place.parent == parent && row >= first => None,
+            _ => Some(place),
+        };
+
+        let parent_index = self.index_of(ui, parent, 0);
+        in_one_change(|| {
+            // SAFETY: as in `insert_rows`.
+            unsafe { sys::QAbstractItemModel_BeginRemoveRows(self.model.as_ptr(), parent_index.as_ptr(), to_int(first), to_int(last)) };
+            self.switch_as_announced(parent, before - count, shifted, switch);
+            // SAFETY: as in `insert_rows`.
+            unsafe { sys::QAbstractItemModel_EndRemoveRows(self.model.as_ptr()) };
+        });
     }
 
-    /// Everything may be different after `switch`. The view loses selection,
-    /// current row and expansion.
+    /// Everything may be different after `switch`, the number of columns
+    /// included. The view loses selection, current row and expansion.
     pub fn reset(&self, _ui: KdeUiThread, switch: impl FnOnce()) {
-        // SAFETY: as in `insert_rows`.
-        unsafe { sys::QAbstractItemModel_BeginResetModel(self.model.as_ptr()) };
-        switch();
-        // SAFETY: as in `insert_rows`.
-        unsafe { sys::QAbstractItemModel_EndResetModel(self.model.as_ptr()) };
+        refuse_during_a_change();
+        in_one_change(|| {
+            // SAFETY: as in `insert_rows`.
+            unsafe { sys::QAbstractItemModel_BeginResetModel(self.model.as_ptr()) };
+            switch();
+            // SAFETY: as in `insert_rows`.
+            unsafe { sys::QAbstractItemModel_EndResetModel(self.model.as_ptr()) };
+        });
     }
 
     /// The same rows under the same parents, in another order after `switch`:
     /// a sort. Selection, current row and expansion follow their rows, which
     /// are found again through [`KdeItemModelSource::place_of`]; a row that is
     /// then gone is dropped from all three.
+    /// See [`KdeItemModel::insert_rows`] for the rules.
     pub fn permute_rows(&self, _ui: KdeUiThread, switch: impl FnOnce()) {
+        refuse_during_a_change();
         let model = self.model.as_ptr();
         let all_parents = sys::libqt_list { len: 0, data: sys::libqt_list__bindgen_ty_1 { ptr: ptr::null_mut() } };
         const VERTICAL_SORT: c_int = sys::QABSTRACTITEMMODEL_LAYOUTCHANGEHINT_VERTICALSORTHINT as c_int;
 
-        // layoutAboutToBeChanged(parents, hint)
-        // SAFETY: our model, on its thread. An empty list is not read.
-        unsafe { sys::QAbstractItemModel_LayoutAboutToBeChanged2(model, all_parents, VERTICAL_SORT) };
+        in_one_change(|| {
+            // layoutAboutToBeChanged(parents, hint)
+            // SAFETY: our model, on its thread. An empty list is not read.
+            unsafe { sys::QAbstractItemModel_LayoutAboutToBeChanged2(model, all_parents, VERTICAL_SORT) };
 
-        // Views made the persistent indexes they need just now, so the list is taken here.
-        // SAFETY: our model, constructed as the subclass this protected
-        // function needs; returns `QList<QModelIndex>` as copies for us to delete.
-        let from: KdeReturnedValues<sys::QModelIndex> =
-            unsafe { KdeReturnedValues::from_raw(sys::QAbstractItemModel_PersistentIndexList(model)) };
+            // Views made the persistent indexes they need just now, so the list is taken here.
+            let from = self.persistent_indexes();
+            let rows = self.rows_of(&from);
+            switch();
+
+            // One row in one column has one index before (`rows_of`), and so
+            // has one after, which `changePersistentIndexList` relies on.
+            let to: Vec<KdeQtOwned<sys::QModelIndex>> = rows
+                .iter()
+                .map(|persistent| match self.source.place_of(persistent.row) {
+                    Some(place) => new_index(model, to_int(place.row), persistent.column, persistent.row),
+                    None => no_index(),
+                })
+                .collect();
+            let mut pointers: Vec<*mut sys::QModelIndex> = to.iter().map(KdeQtOwned::as_ptr).collect();
+            let to_list = sys::libqt_list { len: pointers.len(), data: sys::libqt_list__bindgen_ty_1 { ptr: pointers.as_mut_ptr().cast() } };
+
+            // SAFETY: both lists hold pointers to live indexes, equally many, and
+            // both are copied before the call returns. Then the end of what was begun.
+            unsafe {
+                sys::QAbstractItemModel_ChangePersistentIndexList(model, from.as_raw(), to_list);
+                // layoutChanged(parents, hint)
+                sys::QAbstractItemModel_LayoutChanged2(model, all_parents, VERTICAL_SORT);
+            }
+        });
+    }
+
+    /// Runs `switch` and checks that the source then says what Qt was told.
+    ///
+    /// Qt keeps a table of the indexes that views hold on to, by place and
+    /// id, and shifts those behind the change. If two of them come to say the
+    /// same, one is forgotten, and later refers to a model that is deleted.
+    /// They stay different as long as every row is where it is said to be.
+    fn switch_as_announced(&self, parent: KdeRowId, rows_after: usize, moved: impl Fn(KdeRowPlace) -> Option<KdeRowPlace>, switch: impl FnOnce()) {
+        let persistent = self.rows_of(&self.persistent_indexes());
+        let parent_place = self.source.place_of(parent);
         switch();
 
-        let to: Vec<KdeQtOwned<sys::QModelIndex>> = from
-            .pointers()
-            .iter()
-            .map(|&index| {
-                // SAFETY: an element of `from`, alive until `from` is dropped.
-                let (row, column) = unsafe { (KdeRowId(sys::QModelIndex_InternalId(index)), sys::QModelIndex_Column(index)) };
-                match self.source.place_of(row) {
-                    Some(place) => new_index(model, to_int(place.row), column, row),
-                    None => no_index(),
-                }
-            })
-            .collect();
-        let mut pointers: Vec<*mut sys::QModelIndex> = to.iter().map(KdeQtOwned::as_ptr).collect();
-        let to_list = sys::libqt_list { len: pointers.len(), data: sys::libqt_list__bindgen_ty_1 { ptr: pointers.as_mut_ptr().cast() } };
-
-        // SAFETY: both lists hold pointers to live indexes, equally many, and
-        // both are copied before the call returns. Then the end of what was begun.
-        unsafe {
-            sys::QAbstractItemModel_ChangePersistentIndexList(model, from.as_raw(), to_list);
-            // layoutChanged(parents, hint)
-            sys::QAbstractItemModel_LayoutChanged2(model, all_parents, VERTICAL_SORT);
+        let rows_now = self.source.row_count(parent);
+        assert_eq!(rows_now, rows_after, "the source has {rows_now} rows below {parent:?} after a change that announced {rows_after}");
+        if parent != KdeRowId::ROOT {
+            assert_eq!(self.source.place_of(parent), parent_place, "{parent:?} moved while rows below it were changed");
         }
+        for PersistentRow { row, place, .. } in persistent {
+            // A row that is gone has no place to share: removed, or below one that was.
+            if let (Some(expected), Some(now)) = (moved(place), self.source.place_of(row)) {
+                assert_eq!(now, expected, "{row:?} is not where the change that was announced would put it");
+            }
+        }
+    }
+
+    fn persistent_indexes(&self) -> KdeReturnedValues<sys::QModelIndex> {
+        // SAFETY: our model, constructed as the subclass this protected
+        // function needs; returns `QList<QModelIndex>` as copies for us to delete.
+        unsafe { KdeReturnedValues::from_raw(sys::QAbstractItemModel_PersistentIndexList(self.model.as_ptr())) }
+    }
+
+    /// What each index is about, and the proof that no two are the same
+    /// row's: a row that is not where its index says has been moved without
+    /// the model being told.
+    fn rows_of(&self, indexes: &KdeReturnedValues<sys::QModelIndex>) -> Vec<PersistentRow> {
+        let read = |&index: &*mut sys::QModelIndex| {
+            // SAFETY: an element of `indexes`, alive as long as that is.
+            unsafe { (KdeRowId(sys::QModelIndex_InternalId(index)), sys::QModelIndex_Row(index), sys::QModelIndex_Column(index)) }
+        };
+        let rows = indexes.pointers().iter().map(read).map(|(row, stated, column)| {
+            let place = self.source.place_of(row).filter(|place| to_int(place.row) == stated);
+            let place = place.unwrap_or_else(|| {
+                panic!(
+                    "a view knows {row:?} as row {stated} of its parent, and the source now says {:?}: the rows were changed \
+                     without the model being told (insert_rows, remove_rows, permute_rows, reset)",
+                    self.source.place_of(row)
+                )
+            });
+            PersistentRow { row, place, column }
+        });
+        rows.collect()
+    }
+
+    /// The rows below a parent that must exist: to Qt, one that does not is the root.
+    #[track_caller]
+    fn row_count_below(&self, parent: KdeRowId) -> usize {
+        assert!(parent == KdeRowId::ROOT || self.source.place_of(parent).is_some(), "rows were to change below {parent:?}, which does not exist");
+        self.source.row_count(parent)
     }
 
     /// The cells of rows `first..=last` below `parent` now answer
     /// differently; the rows are the same.
     pub fn cells_changed(&self, _ui: KdeUiThread, parent: KdeRowId, first: usize, last: usize) {
+        callback::refuse_while_answering();
+        if first > last {
+            return;
+        }
         let last_column = self.source.column_count().saturating_sub(1);
         let corner = |row: usize, column: usize| self.source.row_at(parent, row).map(|id| new_index(self.model.as_ptr(), to_int(row), to_int(column), id));
         // A row that is not there has nothing on screen to refresh.
@@ -290,7 +440,7 @@ fn source_of(model: *const sys::QAbstractItemModel) -> Option<Rc<ModelState>> {
 // never null: the generated code moves the value out and deletes it.
 
 unsafe extern "C" fn model_index(model: *const sys::QAbstractItemModel, row: c_int, column: c_int, parent: *mut sys::QModelIndex) -> *mut sys::QModelIndex {
-    callback::enter("QAbstractItemModel::index", |_ui| {
+    callback::enter_to_answer("QAbstractItemModel::index", |_ui| {
         // SAFETY: lent by Qt, as said above.
         let parent = unsafe { row_of(parent) };
         let index = source_of(model).and_then(|state| {
@@ -304,7 +454,7 @@ unsafe extern "C" fn model_index(model: *const sys::QAbstractItemModel, row: c_i
 }
 
 unsafe extern "C" fn model_parent(model: *const sys::QAbstractItemModel, child: *mut sys::QModelIndex) -> *mut sys::QModelIndex {
-    callback::enter("QAbstractItemModel::parent", |_ui| {
+    callback::enter_to_answer("QAbstractItemModel::parent", |_ui| {
         // SAFETY: lent by Qt, as said above.
         let child = unsafe { row_of(child) };
         let index = source_of(model).and_then(|state| {
@@ -320,7 +470,7 @@ unsafe extern "C" fn model_parent(model: *const sys::QAbstractItemModel, child: 
 }
 
 unsafe extern "C" fn model_row_count(model: *const sys::QAbstractItemModel, parent: *mut sys::QModelIndex) -> c_int {
-    callback::enter("QAbstractItemModel::rowCount", |_ui| {
+    callback::enter_to_answer("QAbstractItemModel::rowCount", |_ui| {
         // SAFETY: lent by Qt, as said above. An invalid index has column -1.
         let (row, column) = unsafe { (row_of(parent), sys::QModelIndex_Column(parent)) };
         if column > 0 {
@@ -331,11 +481,11 @@ unsafe extern "C" fn model_row_count(model: *const sys::QAbstractItemModel, pare
 }
 
 unsafe extern "C" fn model_column_count(model: *const sys::QAbstractItemModel, _parent: *mut sys::QModelIndex) -> c_int {
-    callback::enter("QAbstractItemModel::columnCount", |_ui| source_of(model).map_or(0, |state| to_int(state.source.column_count())))
+    callback::enter_to_answer("QAbstractItemModel::columnCount", |_ui| source_of(model).map_or(0, |state| to_int(state.source.column_count())))
 }
 
 unsafe extern "C" fn model_data(model: *const sys::QAbstractItemModel, index: *mut sys::QModelIndex, role: c_int) -> *mut sys::QVariant {
-    callback::enter("QAbstractItemModel::data", |_ui| {
+    callback::enter_to_answer("QAbstractItemModel::data", |_ui| {
         // SAFETY: lent by Qt, as said above.
         let (row, column) = unsafe { (row_of(index), sys::QModelIndex_Column(index)) };
         let value = source_of(model).filter(|_| row != KdeRowId::ROOT).and_then(|state| {
@@ -346,7 +496,7 @@ unsafe extern "C" fn model_data(model: *const sys::QAbstractItemModel, index: *m
 }
 
 unsafe extern "C" fn model_header_data(model: *const sys::QAbstractItemModel, section: c_int, orientation: c_int, role: c_int) -> *mut sys::QVariant {
-    callback::enter("QAbstractItemModel::headerData", |_ui| {
+    callback::enter_to_answer("QAbstractItemModel::headerData", |_ui| {
         let horizontal = sys::Qt__Orientation::try_from(orientation) == Ok(sys::QT_ORIENTATION_HORIZONTAL);
         let value = source_of(model).filter(|_| horizontal).and_then(|state| {
             let column = usize::try_from(section).ok().filter(|&column| column < state.source.column_count())?;

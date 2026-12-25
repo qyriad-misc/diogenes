@@ -5,11 +5,13 @@
 //! `primary_base_chains! { … }` in the form `A => B => C;`.
 //!
 //! Two things check a row. Statically, a class with more than one base must
-//! name the first, according to libqt6c's INHERITANCE.md. At run time, in a
-//! debug build, a pointer that enters a handle is compared with what the
-//! object's own `qt_metacast` returns for each class of its row
-//! (`ownership::assert_is_a`), which would differ if a base did not start
-//! where the object does.
+//! name the first, according to libqt6c's INHERITANCE.md. At run time, in
+//! every build, a QObject that enters a handle, and one that is about to be
+//! used through a `KdeQtParented`, is asked where its part of the handle's
+//! class is (`ownership::where_as`), and that must be where its QObject part
+//! is. One question answers for the whole row: each base lies inside the
+//! class derived from it and none at a negative offset, so if the two ends
+//! start at one address, everything between them does too.
 
 use diogenes_kde_qt6c_sys::*;
 

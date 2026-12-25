@@ -8,6 +8,7 @@ use std::rc::Rc;
 
 use diogenes_kde_qt6c_sys as sys;
 
+use crate::callback;
 use crate::class::{KdeQtClass, KdeQtDeletable, KdeUpcastsTo};
 use crate::lifetime::{self, Whereabouts};
 use crate::thread::KdeUiThread;
@@ -28,7 +29,10 @@ pub unsafe trait KdeQtHandle {
 }
 
 /// A C++ object we own: a parentless QObject, or a value the ABI returned on
-/// the heap. Dropping it deletes it.
+/// the heap. Dropping it deletes it: a QObject at once, except inside a
+/// callback, where Qt may be in the middle of using the very object. There it
+/// is deleted by the event loop once the callback has returned
+/// (`QObject::deleteLater`), and until then may still be seen and asked.
 ///
 /// Giving it to a function that adopts it consumes it and yields a
 /// [`KdeQtParented`], so nothing can be deleted by both sides. It cannot
@@ -46,6 +50,23 @@ impl<T: KdeQtDeletable> KdeQtOwned<T> {
         // The generated constructors are `new T(…)`, which throws and does
         // not return null; C++ exceptions end the process at the boundary.
         KdeQtOwned(NonNull::new(raw).unwrap_or_else(|| panic!("the generated ABI returned no {}", T::CLASS_NAME)))
+    }
+
+    /// [`KdeQtOwned::from_raw`] for a QObject.
+    ///
+    /// # Safety
+    ///
+    /// As for `from_raw`; and the object belongs to this thread.
+    pub(crate) unsafe fn from_raw_object(_ui: KdeUiThread, raw: *mut T::Raw) -> Self
+    where
+        T: KdeUpcastsTo<sys::QObject>,
+    {
+        // SAFETY: the caller's promise, for both.
+        unsafe {
+            let owned = Self::from_raw(raw);
+            assert_is_a::<T>(raw);
+            owned
+        }
     }
 
     /// For values, which are not QObjects and have no thread. Valid while
@@ -87,12 +108,19 @@ unsafe impl<T: KdeQtDeletable> KdeQtHandle for KdeQtOwned<T> {
     type Class = T;
 
     fn raw(&self, _ui: KdeUiThread) -> Result<NonNull<T::Raw>, KdeQtObjectGone> {
+        callback::refuse_while_answering();
         Ok(self.0)
     }
 }
 
 impl<T: KdeQtDeletable> Drop for KdeQtOwned<T> {
     fn drop(&mut self) {
+        if T::IS_AN_OBJECT && callback::is_running() {
+            // SAFETY: as below; a class with `IS_AN_OBJECT` starts with its
+            // QObject. This is the last use of the pointer by Rust.
+            unsafe { sys::QObject_DeleteLater(self.0.as_ptr().cast()) };
+            return;
+        }
         // SAFETY: we own the object (`from_raw`), nothing adopted it (that
         // would have consumed `self` without dropping it), and this is its
         // thread, which a `KdeQtOwned` cannot leave.
@@ -126,7 +154,7 @@ impl<T: KdeUpcastsTo<sys::QObject>> KdeQtParented<T> {
     pub(crate) unsafe fn from_raw(ui: KdeUiThread, raw: *mut T::Raw) -> Self {
         // SAFETY: the caller's promise; the cast is `KdeUpcastsTo`'s.
         let whereabouts = unsafe {
-            assert_is_a::<T>(ui, raw);
+            assert_is_a::<T>(raw);
             lifetime::whereabouts(ui, raw.cast())
         };
         KdeQtParented { whereabouts, class: PhantomData }
@@ -146,7 +174,14 @@ unsafe impl<T: KdeQtClass> KdeQtHandle for KdeQtParented<T> {
     type Class = T;
 
     fn raw(&self, _ui: KdeUiThread) -> Result<NonNull<T::Raw>, KdeQtObjectGone> {
-        NonNull::new(self.whereabouts.get().cast()).ok_or(KdeQtObjectGone { class: T::CLASS_NAME })
+        callback::refuse_while_answering();
+        let gone = KdeQtObjectGone { class: T::CLASS_NAME };
+        let object = NonNull::new(self.whereabouts.get()).ok_or(gone)?;
+        // Null while the destructor of one of T's bases runs: what is left is not a T.
+        // SAFETY: not yet through `~QObject`, or `whereabouts` would be null.
+        let as_class = NonNull::new(unsafe { where_as::<T>(object.as_ptr()) }).ok_or(gone)?;
+        assert_eq!(as_class.cast(), object, "{}", TableIsWrong(T::CLASS_NAME));
+        Ok(as_class)
     }
 }
 
@@ -164,27 +199,42 @@ impl fmt::Display for KdeQtObjectGone {
 
 impl std::error::Error for KdeQtObjectGone {}
 
-/// In a debug build, asks the object itself whether it is a `T` that starts
-/// where its QObject does; that is what the cast table claims of every class
-/// between the two.
+/// Where the object's part of class `T` is, in its own words; null if it is
+/// not a `T`, or no longer one because a base's destructor is running.
+///
+/// # Safety
+///
+/// `object` points to a QObject on this thread that has not been through `~QObject`.
+unsafe fn where_as<T: KdeQtClass>(object: *mut sys::QObject) -> *mut T::Raw {
+    // SAFETY: the caller's promise; `qt_metacast` is virtual, reads the name
+    // and returns a pointer into the object or null.
+    unsafe { sys::QObject_Metacast(object, T::CLASS_NAME_FOR_QT.as_ptr()).cast() }
+}
+
+/// Asks the object itself whether it is a `T` that starts where its QObject
+/// does; that is what the cast table claims of every class between the two.
 ///
 /// # Safety
 ///
 /// `raw` points to a live QObject on this thread, at the address of its
 /// QObject part.
-unsafe fn assert_is_a<T: KdeUpcastsTo<sys::QObject>>(_ui: KdeUiThread, raw: *mut T::Raw) {
-    if !cfg!(debug_assertions) {
-        return;
+unsafe fn assert_is_a<T: KdeUpcastsTo<sys::QObject>>(raw: *mut T::Raw) {
+    // SAFETY: the caller's promise.
+    let as_class = unsafe { where_as::<T>(raw.cast()) };
+    assert_eq!(as_class, raw, "{}", TableIsWrong(T::CLASS_NAME));
+}
+
+/// What a pointer that is not what its handle says means.
+#[derive(Debug)]
+struct TableIsWrong(&'static str);
+
+impl fmt::Display for TableIsWrong {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "a handle for {} has a pointer of which Qt says that it is no {0}, or that a {0} does not start with its QObject: \
+             the cast table (upcasts.rs) is wrong",
+            self.0
+        )
     }
-    let name = std::ffi::CString::new(T::CLASS_NAME).expect("a class name holds no NUL");
-    // SAFETY: the caller's promise; `qt_metacast` is virtual, reads the name
-    // and returns a pointer into the object or null.
-    let as_class = unsafe { sys::QObject_Metacast(raw.cast(), name.as_ptr()) };
-    assert_eq!(
-        as_class.cast::<T::Raw>(),
-        raw,
-        "a pointer entered a handle for {} and Qt says the object is no {0}, or does not start with one: \
-         the cast table (upcasts.rs) is wrong",
-        T::CLASS_NAME
-    );
 }

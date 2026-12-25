@@ -7,6 +7,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use diogenes_kde_qt6c_sys as sys;
 
+use crate::item_model;
 use crate::ownership::KdeQtOwned;
 use crate::runtime_versions::{KdeRuntimeVersions, demand_the_qt_we_were_built_against};
 use crate::string::lent;
@@ -123,7 +124,10 @@ impl KdeApplication {
     /// `QCoreApplication::processEvents()`: handles what is waiting and
     /// returns. For tests; an application that calls this in a handler makes
     /// Qt re-enter it. Objects deleted "later" are deleted by the loop only.
+    ///
+    /// Refused, with a panic, while a model is being changed or asked.
     pub fn process_events(_ui: KdeUiThread) {
+        item_model::refuse_during_a_change();
         // SAFETY: a static function that needs the application object.
         unsafe { sys::QCoreApplication_ProcessEvents() };
     }

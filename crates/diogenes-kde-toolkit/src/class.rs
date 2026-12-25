@@ -1,5 +1,6 @@
 //! Which C++ classes exist here, and which pointer casts between them are sound.
 
+use std::ffi::CStr;
 use std::fmt::Debug;
 
 use diogenes_kde_qt6c_sys as sys;
@@ -12,6 +13,8 @@ use diogenes_kde_qt6c_sys as sys;
 pub unsafe trait KdeQtClass: Debug + 'static {
     type Raw: Debug;
     const CLASS_NAME: &'static str;
+    /// The same, for asking an object with `qt_metacast`.
+    const CLASS_NAME_FOR_QT: &'static CStr;
 }
 
 /// A class whose objects Rust can delete.
@@ -19,9 +22,13 @@ pub unsafe trait KdeQtClass: Debug + 'static {
 /// # Safety
 ///
 /// `DELETE` runs `delete` on a pointer to `Self::Raw`, and that is right for
-/// any object of the class.
+/// any object of the class. `IS_AN_OBJECT` is true exactly if the class
+/// starts with a QObject.
 pub unsafe trait KdeQtDeletable: KdeQtClass {
     const DELETE: unsafe extern "C" fn(*mut Self::Raw);
+    /// Whether Qt may be in the middle of one of its functions, so that it
+    /// must not be deleted from a callback at once. Values are only copied.
+    const IS_AN_OBJECT: bool;
 }
 
 /// `Self` has `Base` as its **first, non-virtual base at every step**, so
@@ -37,23 +44,38 @@ pub unsafe trait KdeQtDeletable: KdeQtClass {
 pub unsafe trait KdeUpcastsTo<Base: KdeQtClass>: KdeQtClass {}
 
 /// Declares classes by the name both C++ and bindgen use; one with
-/// `, delete` names the function that deletes it, and is one that this crate
-/// really does own somewhere.
+/// `, delete_value` or `, delete_object` names the function that deletes it,
+/// and is one that this crate really does own somewhere.
 macro_rules! qt_classes {
-    ($($class:ident $(, delete $delete:ident)?;)*) => { $(
+    ($($class:ident $(, delete_value $delete_value:ident)? $(, delete_object $delete_object:ident)?;)*) => { $(
         // SAFETY: bindgen names the opaque type after the class it stands for.
         unsafe impl KdeQtClass for sys::$class {
             type Raw = sys::$class;
             const CLASS_NAME: &'static str = stringify!($class);
+            const CLASS_NAME_FOR_QT: &'static CStr = match CStr::from_bytes_with_nul(concat!(stringify!($class), "\0").as_bytes()) {
+                Ok(name) => name,
+                Err(_) => panic!("a class name holds no NUL"),
+            };
         }
         $(
-            // SAFETY: the generated function is `delete self;` on this class.
+            // SAFETY: the generated function is `delete self;` on this class, which is no QObject.
             unsafe impl KdeQtDeletable for sys::$class {
-                const DELETE: unsafe extern "C" fn(*mut Self::Raw) = sys::$delete;
+                const DELETE: unsafe extern "C" fn(*mut Self::Raw) = sys::$delete_value;
+                const IS_AN_OBJECT: bool = false;
+            }
+        )?
+        $(
+            const _: () = starts_with_a_qobject::<sys::$class>();
+            // SAFETY: the generated function is `delete self;` on this class; the line above.
+            unsafe impl KdeQtDeletable for sys::$class {
+                const DELETE: unsafe extern "C" fn(*mut Self::Raw) = sys::$delete_object;
+                const IS_AN_OBJECT: bool = true;
             }
         )?
     )* };
 }
+
+const fn starts_with_a_qobject<T: KdeUpcastsTo<sys::QObject>>() {}
 
 qt_classes! {
     QObject;
@@ -66,18 +88,18 @@ qt_classes! {
     QGuiApplication;
     QApplication;
     KDBusService;
-    KAboutData, delete KAboutData_Delete;
+    KAboutData, delete_value KAboutData_Delete;
     KActionCollection;
     QAction;
-    QIcon, delete QIcon_Delete;
-    QKeySequence, delete QKeySequence_Delete;
-    QVariant, delete QVariant_Delete;
-    QModelIndex, delete QModelIndex_Delete;
-    QAbstractItemModel, delete QAbstractItemModel_Delete;
-    QItemSelection, delete QItemSelection_Delete;
+    QIcon, delete_value QIcon_Delete;
+    QKeySequence, delete_value QKeySequence_Delete;
+    QVariant, delete_value QVariant_Delete;
+    QModelIndex, delete_value QModelIndex_Delete;
+    QAbstractItemModel, delete_object QAbstractItemModel_Delete;
+    QItemSelection, delete_value QItemSelection_Delete;
     QItemSelectionModel;
     QFrame;
     QAbstractScrollArea;
     QAbstractItemView;
-    QTreeView, delete QTreeView_Delete;
+    QTreeView, delete_object QTreeView_Delete;
 }

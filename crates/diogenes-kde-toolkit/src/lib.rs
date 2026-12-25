@@ -15,10 +15,27 @@
 //!   function that adopts it, which consumes the first.
 //! - **A Qt-owned object can be gone.** So calls on one return
 //!   [`KdeQtObjectGone`] instead of touching freed memory.
-//! - **Casts** go through [`KdeUpcastsTo`] and its table, `upcasts.rs`.
+//! - **Casts** go through [`KdeUpcastsTo`] and its table, `upcasts.rs`; the
+//!   object is asked, in every build, whether the table is right about it.
 //! - **Callbacks** run in `callback::enter`, which stops a panic from
-//!   unwinding into C++, and never hold a `RefCell` borrow while they or
-//!   anything else call into Qt, because Qt calls back.
+//!   unwinding into C++: **a panic in a callback ends the process.** They hold
+//!   no `RefCell` borrow of this crate's while they or anything else call
+//!   into Qt, because Qt calls back.
+//!
+//! What a realiser may not do, and what happens if it does. None of it is
+//! undefined behaviour, and most of it ends the process with a sentence
+//! (`tests/hazards_of_safe_code.rs` does each):
+//!
+//! - use the toolkit from a [`KdeItemModelSource`], which may only answer;
+//! - change a model, or give a view another, from a callback that runs while
+//!   a model is being changed: a selection callback does, when a selected row
+//!   is removed. Wake a [`KdeUiThreadWaker`] and do it then;
+//! - change what a source answers without a change of its [`KdeItemModel`];
+//! - hold a mutable borrow of its own across a call into this crate, if a
+//!   callback or a source borrows the same.
+//!
+//! Dropping a [`KdeQtOwned`] or [`KdeItemModel`] is allowed anywhere; inside
+//! a callback the object goes a little later.
 
 // Empty when built for another OS, so that a whole-workspace check is clean
 // on any host (0009 D4.5).
