@@ -33,6 +33,10 @@ pub struct KdeApplicationIdentity<'a> {
     /// `KAboutData` would otherwise invent `org.kde.<component>`, whatever
     /// the organization is.
     pub desktop_file_name: &'a str,
+    /// Where Help, Report Bug… goes: an address or a URL. `KAboutData` would
+    /// otherwise send reports to KDE's tracker, and offer a donation to KDE,
+    /// for a program that is not KDE's (0004, amendment 14).
+    pub bug_address: &'a str,
 }
 
 /// The running application: a `QApplication` set up as a KDE application.
@@ -116,6 +120,14 @@ impl KdeApplication {
         ExitCode::from(u8::try_from(status).unwrap_or(1))
     }
 
+    /// `QCoreApplication::processEvents()`: handles what is waiting and
+    /// returns. For tests; an application that calls this in a handler makes
+    /// Qt re-enter it. Objects deleted "later" are deleted by the loop only.
+    pub fn process_events(_ui: KdeUiThread) {
+        // SAFETY: a static function that needs the application object.
+        unsafe { sys::QCoreApplication_ProcessEvents() };
+    }
+
     /// Ends the event loop once Qt gets back to it.
     pub fn quit(_ui: KdeUiThread) {
         // SAFETY: a static function that needs the application object.
@@ -137,11 +149,12 @@ fn set_about_data(_ui: KdeUiThread, identity: KdeApplicationIdentity<'_>) {
         ))
     };
     let raw = about.as_ptr();
-    // SAFETY: `about` is alive until the end of this function; all three copy
+    // SAFETY: `about` is alive until the end of this function; all copy
     // what they are given. The setters return `*this`, not a new object.
     unsafe {
         sys::KAboutData_SetOrganizationDomain(raw, lent(identity.organization_domain));
         sys::KAboutData_SetDesktopFileName(raw, lent(identity.desktop_file_name));
+        sys::KAboutData_SetBugAddress(raw, lent(identity.bug_address));
         sys::KAboutData_SetApplicationData(raw);
     }
 }

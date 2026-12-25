@@ -20,21 +20,57 @@ file. Run and seen:
   `.desktop` file of that name is installed.
 - A menu bar with Settings (Show Statusbar, Configure Language…, Configure
   Keyboard Shortcuts…, Configure Toolbars…) and Help (Handbook, What's This?,
-  Find Action…, Report Bug…, Donate, About Empty Window, About KDE), then an
+  Find Action…, Report Bug…, About Empty Window, About KDE), then an
   empty central area and an empty status bar.
 - On the bus as `org.example.kde-empty-window`, with
   `/kde_empty_window/MainWindow_1`; hyphens in the component name become
-  underscores in the object path. `org.kde.KMainWindow.actions` lists eleven
+  underscores in the object path. `org.kde.KMainWindow.actions` lists ten
   actions that nobody registered: `open_kcommand_bar`,
   `options_configure_keybinding`, `options_show_statusbar`,
   `options_configure_toolbars`, `help_contents`, `help_whats_this`,
   `help_report_bug`, `switch_application_language`, `help_about_app`,
-  `help_about_kde`, `help_donate`. **A comparison of that list with a plan has
+  `help_about_kde`. An eleventh, `help_donate`, appears while the bug address
+  is KDE's own. **A comparison of that list with a plan has
   to allow for them.**
 - A second start printed nothing, ended with status 0, and the first printed
   its arguments and working directory (`KDBusService::Unique`, S1).
   `org.qtproject.Qt.QWidget.close` over D-Bus closed the window and the
   process ended with status 0.
+
+## Actions and rows
+
+`docs/milestones/m1/kde-window-with-rows.png` is the toolkit's second example:
+three standard actions, a `QTreeView` over 100,000 rows answered by Rust, one
+row selected, no `.rc` file. Run and seen: `KStandardAction` alone put Open
+and Quit under File, Select All under Edit, and an Open button on a toolbar,
+all from `ui_standards.rc`; rows with themed icons, right-aligned sizes, and
+Breeze's rounded selection.
+
+`cargo test -p diogenes-kde-toolkit` tries the toolkit's promises on the real
+Qt, on the `offscreen` platform. Run: under valgrind 3.27.1 the same test
+program reports 0 errors (a window closed with its actions and widgets, a
+model dropped before its view, sorts, insertions and removals under a
+selection, 1,000 wakes from four threads). Leaks were not examined, and
+AddressSanitizer (0004 Deferred 4) was not used.
+
+A window's collection holds `open_kcommand_bar` from birth, before `setupGUI`.
+
+## Size and time
+
+| | units | lines of `.cpp`, `.hpp`, `.hxx` | `cargo build` of the `-sys` crate from nothing, debug |
+|---|---|---|---|
+| for the empty window | 11 | 15,462 | 34 s |
+| with actions, model and view | 22 | 36,734 | 45 s |
+| of those, `core` | 9 | | 23 s |
+
+Each time includes compiling the build script's own dependencies and about
+8 s of CMake. With the 22 units, the vendored directory is 3.0 MB. Adding a
+unit compiles that unit only.
+
+Run: each archive, linked whole with `-Wl,-z,defs` against exactly the
+libraries `wrappers.toml` names for the feature, has no undefined and no
+doubly defined symbol, and `ldd` on the `core` one finds no QtGui and no
+QtWidgets.
 
 ## Traps
 
@@ -46,7 +82,7 @@ file. Run and seen:
    `setXMLFile` before and `createGUI(m_part)` after (`app/mainwindow.cpp`,
    211–219), for its KPart. A window with no part, which 0004 D1.2 rules,
    needs `ToolBar | Keys | Save | Create`; otherwise it has no menus at all,
-   and nothing is printed.
+   and nothing is printed. 0018 has since ruled so (0004, amendment 13).
 
 2. **Two vendored units define one symbol.** `kaboutdata.h` names
    `KCrash::defaultCrashHandler` as a friend, and the generator projects it:
@@ -61,7 +97,8 @@ file. Run and seen:
    name**, and `setOrganizationDomain` does not change it. Run: with the
    domain `example.org` the portal was asked for `org.kde.kde-empty-window`.
    `setDesktopFileName` has to be called too; `KdeApplicationIdentity` makes
-   the name a field one cannot leave out.
+   the name a field one cannot leave out. The same holds for the bug address
+   (0004, amendment 14).
 
 4. **`KMainWindow` sets `Qt::WA_DeleteOnClose`** (read: `kmainwindow.cpp`,
    `KMainWindowPrivate::init`). A window with no parent is nevertheless not
@@ -73,17 +110,22 @@ file. Run and seen:
    the status that one replies, whatever is given. The second is what a user
    wants; it does mean that `register_on_bus` may not return.
 
-6. **The generated callbacks take over what they are given back.** Read: in
+6. **Handles must not cost anything that stays.** `selectionModel()` is asked
+   for at every selection change; a handle that connected `destroyed` each
+   time it was made would grow without end. All handles to one object share one
+   connection (`lifetime.rs`).
+
+7. **The generated callbacks take over what they are given back.** Read: in
    `libqabstractitemmodel.hxx`, `index` and `data` do `auto value =
    std::move(*returned); delete returned;`. A callback returning a pointer to
    a value must return a new object, never null and never one it keeps.
 
-7. **`qtlibc.h` defines unused static functions**, which `-Wall -Werror`
+8. **`qtlibc.h` defines unused static functions**, which `-Wall -Werror`
    rejects in the supplement; its directory is given with `-isystem`. Naming
    `/usr/include` that way instead breaks the C++ library's `#include_next`,
    so the build script leaves that one out.
 
-8. **Nix's compiler wrapper defines `_FORTIFY_SOURCE`**, about which glibc
+9. **Nix's compiler wrapper defines `_FORTIFY_SOURCE`**, about which glibc
    warns when nothing is optimised. With `-Werror` that is an error in a debug
    build, so the supplement is always compiled with at least `-O1`.
 

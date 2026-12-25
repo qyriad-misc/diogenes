@@ -1,7 +1,7 @@
-# application "kwin" pid=17900 toolkit=Qt 6.11.3
+# application "kwin" pid=3504 toolkit=Qt 6.11.3
 application "kwin" desc='/nix/store/27nbq031dvl4qwvkfapj80586kq0q9sq-kwin-6.6.6/bin/.kwin_wayland-wrapped' {Application}
 
-# application "kde-empty-window" pid=17954 toolkit=Qt 6.12.1
+# application "kde-empty-window" pid=3556 toolkit=Qt 6.12.1
 application "kde-empty-window" desc='/home/user/diogenes/target/debug/examples/kde-empty-window' {Application}
   frame "Empty Window" [active] @0,0 800x500
     status bar @0,477 800x23
@@ -23,9 +23,7 @@ application "kde-empty-window" desc='/home/user/diogenes/target/debug/examples/k
           separator [not-showing,insensitive] @4,91 284x5
           menu item "Report Bug…" [not-showing] (Press) @4,96 284x29
           separator [not-showing,insensitive] @4,125 284x5
-          menu item "Donate" [not-showing] (Press) @4,130 284x29
-          separator [not-showing,insensitive] @4,159 284x5
-          menu item "About Empty Window" [not-showing] (Press) @4,164 284x29
-          menu item "About KDE" [not-showing] (Press) @4,193 284x29
+          menu item "About Empty Window" [not-showing] (Press) @4,130 284x29
+          menu item "About KDE" [not-showing] (Press) @4,159 284x29
     filler [not-showing] @0,0 0x0
 

@@ -25,3 +25,12 @@ diogenes-kde-qt6c-sys = { workspace = true, features = ["gui"] }
 
 [[example]]
 name = "kde-empty-window"
+
+[[example]]
+name = "kde-window-with-rows"
+
+# One process, one QApplication, on the main thread: what Rust's test harness
+# does not give a test.
+[[test]]
+name = "toolkit_against_qt"
+harness = false

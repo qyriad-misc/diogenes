@@ -237,24 +237,25 @@ impl Scratch {
 
     fn declare(&self, wrappers: &Wrappers, feature: WrapperFeature, known_types: &[String]) -> Result<String, CommandFailure> {
         let mut builder = self.builder(known_types);
+        let mut headers = Vec::new();
         let of_this_feature: Vec<&Wrapper> = wrappers.units.iter().filter(|wrapper| wrapper.feature == feature).collect();
         for wrapper in of_this_feature {
-            let header = self.root.join("vendor/libqt6c").join(wrapper.file("hpp"));
-            builder = builder.header(header.to_string_lossy()).allowlist_file(format!(".*/{}\\.hpp", wrapper.unit));
+            headers.push(self.root.join("vendor/libqt6c").join(wrapper.file("hpp")));
+            builder = builder.allowlist_file(format!(".*/{}\\.hpp", wrapper.unit));
             if !wrapper.enums.is_empty() {
-                builder = builder.header(self.root.join("vendor/libqt6c").join(wrapper.file("h")).to_string_lossy());
+                headers.push(self.root.join("vendor/libqt6c").join(wrapper.file("h")));
             }
             for name in &wrapper.enums {
                 builder = builder.allowlist_type(name);
             }
         }
-        generate_with(builder, "the vendored units")
+        generate_with(builder, &headers, "the vendored units")
     }
 
     fn declare_supplement(&self, known_types: &[String]) -> Result<String, CommandFailure> {
         let header = self.root.join("supplement/dio_kde_supplement.h");
-        let builder = self.builder(known_types).header(header.to_string_lossy()).allowlist_file(".*/dio_kde_supplement\\.h");
-        generate_with(builder, "the supplement")
+        let builder = self.builder(known_types).allowlist_file(".*/dio_kde_supplement\\.h");
+        generate_with(builder, &[header], "the supplement")
     }
 }
 
@@ -265,7 +266,7 @@ impl Drop for Scratch {
     }
 }
 
-fn generate_with(builder: bindgen::Builder, of: &str) -> Result<String, CommandFailure> {
+fn generate_with(builder: bindgen::Builder, headers: &[PathBuf], of: &str) -> Result<String, CommandFailure> {
     // Loading libclang panics inside bindgen when there is none.
     if std::panic::catch_unwind(bindgen::clang_version).is_err() {
         return Err(CommandFailure::CouldNotRun {
@@ -276,7 +277,8 @@ fn generate_with(builder: bindgen::Builder, of: &str) -> Result<String, CommandF
                 .to_owned(),
         });
     }
-    let bindings = builder.generate().map_err(|error| CommandFailure::CouldNotRun {
+    let includes: String = headers.iter().map(|header| format!("#include \"{}\"\n", header.display())).collect();
+    let bindings = builder.header_contents("diogenes_kde_bindings.h", &includes).generate().map_err(|error| CommandFailure::CouldNotRun {
         doing: format!("declaring {of} in Rust"),
         problem: error.to_string(),
         remedy: "if clang names a missing header, add a stand-in for it to SYSTEM_HEADERS in xtask/src/kde/bindings.rs".to_owned(),

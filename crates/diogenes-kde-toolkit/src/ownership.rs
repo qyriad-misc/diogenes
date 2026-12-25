@@ -1,18 +1,24 @@
 //! Who deletes a C++ object, as a type.
 
-use std::cell::Cell;
 use std::fmt;
+use std::marker::PhantomData;
+use std::mem::ManuallyDrop;
 use std::ptr::NonNull;
 use std::rc::Rc;
 
 use diogenes_kde_qt6c_sys as sys;
 
 use crate::class::{KdeQtClass, KdeQtDeletable, KdeUpcastsTo};
-use crate::lifetime;
+use crate::lifetime::{self, Whereabouts};
 use crate::thread::KdeUiThread;
 
 /// Something that can say where its C++ object is, if it still is.
-pub trait KdeQtHandle {
+///
+/// # Safety
+///
+/// `raw` returns a pointer to a live object of the class `Self::Class`, on
+/// the UI thread, or an error. Every safe method in this crate relies on it.
+pub unsafe trait KdeQtHandle {
     type Class: KdeQtClass;
 
     /// The object, alive at this moment. Any call into Qt may end that, so
@@ -47,9 +53,37 @@ impl<T: KdeQtDeletable> KdeQtOwned<T> {
     pub(crate) fn as_ptr(&self) -> *mut T::Raw {
         self.0.as_ptr()
     }
+
+    /// For a function that deletes what it is given, or a callback whose
+    /// caller deletes what it returns.
+    #[must_use = "the object is leaked unless something takes the pointer"]
+    pub(crate) fn give_up(self) -> *mut T::Raw {
+        ManuallyDrop::new(self).0.as_ptr()
+    }
+
+    /// The object has just been given a parent by the call `adopt` makes.
+    ///
+    /// # Safety
+    ///
+    /// `adopt` makes something of Qt's the owner of the pointer it is given.
+    pub(crate) unsafe fn adopted(self, ui: KdeUiThread, adopt: impl FnOnce(*mut T::Raw)) -> KdeQtParented<T>
+    where
+        T: KdeUpcastsTo<sys::QObject>,
+    {
+        let raw = self.give_up();
+        // The handle first: adoption may already run callbacks, and one of
+        // them could delete the object.
+        // SAFETY: we owned it until the line above, so it is alive; its
+        // deletion becomes Qt's affair with the next line.
+        let handle = unsafe { KdeQtParented::from_raw(ui, raw) };
+        adopt(raw);
+        handle
+    }
 }
 
-impl<T: KdeQtDeletable> KdeQtHandle for KdeQtOwned<T> {
+// SAFETY: we own the object, so it lives as long as `self`; a `KdeQtOwned`
+// cannot leave the thread it was made on, which is the UI thread.
+unsafe impl<T: KdeQtDeletable> KdeQtHandle for KdeQtOwned<T> {
     type Class = T;
 
     fn raw(&self, _ui: KdeUiThread) -> Result<NonNull<T::Raw>, KdeQtObjectGone> {
@@ -72,11 +106,15 @@ impl<T: KdeQtDeletable> Drop for KdeQtOwned<T> {
 /// The handle is cleared through `QObject::destroyed`. Clones refer to the
 /// same object, and dropping the last deletes nothing.
 #[derive(Debug)]
-pub struct KdeQtParented<T: KdeQtClass>(Rc<Cell<*mut T::Raw>>);
+pub struct KdeQtParented<T: KdeQtClass> {
+    /// As a pointer to its QObject, which a `T` starts with (`from_raw`).
+    whereabouts: Whereabouts,
+    class: PhantomData<*mut T::Raw>,
+}
 
 impl<T: KdeQtClass> Clone for KdeQtParented<T> {
     fn clone(&self) -> Self {
-        KdeQtParented(Rc::clone(&self.0))
+        KdeQtParented { whereabouts: Rc::clone(&self.whereabouts), class: PhantomData }
     }
 }
 
@@ -86,21 +124,29 @@ impl<T: KdeUpcastsTo<sys::QObject>> KdeQtParented<T> {
     /// `raw` points to a live object of class `T`, on this thread, whose
     /// deletion is Qt's affair.
     pub(crate) unsafe fn from_raw(ui: KdeUiThread, raw: *mut T::Raw) -> Self {
-        // SAFETY: the caller's promise.
-        unsafe { assert_is_a::<T>(ui, raw) };
-        let cell = Rc::new(Cell::new(raw));
-        let handle = KdeQtParented(Rc::clone(&cell));
-        lifetime::when_destroyed(ui, &handle, move || cell.set(std::ptr::null_mut()))
-            .expect("the caller promises that the object is alive");
-        handle
+        // SAFETY: the caller's promise; the cast is `KdeUpcastsTo`'s.
+        let whereabouts = unsafe {
+            assert_is_a::<T>(ui, raw);
+            lifetime::whereabouts(ui, raw.cast())
+        };
+        KdeQtParented { whereabouts, class: PhantomData }
     }
 }
 
-impl<T: KdeQtClass> KdeQtHandle for KdeQtParented<T> {
+impl<T: KdeQtClass> KdeQtParented<T> {
+    /// [`KdeQtHandle::raw`] as a plain pointer.
+    pub(crate) fn as_ptr_now(&self, ui: KdeUiThread) -> Result<*mut T::Raw, KdeQtObjectGone> {
+        self.raw(ui).map(NonNull::as_ptr)
+    }
+}
+
+// SAFETY: `whereabouts` is set to a live `T` on this thread (`from_raw`) and to
+// null when that is destroyed.
+unsafe impl<T: KdeQtClass> KdeQtHandle for KdeQtParented<T> {
     type Class = T;
 
     fn raw(&self, _ui: KdeUiThread) -> Result<NonNull<T::Raw>, KdeQtObjectGone> {
-        NonNull::new(self.0.get()).ok_or(KdeQtObjectGone { class: T::CLASS_NAME })
+        NonNull::new(self.whereabouts.get().cast()).ok_or(KdeQtObjectGone { class: T::CLASS_NAME })
     }
 }
 

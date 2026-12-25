@@ -1,0 +1,6944 @@
+#pragma once
+#ifndef LIBQABSTRACTITEMVIEW_H
+#define LIBQABSTRACTITEMVIEW_H
+
+#include <stdbool.h>
+#include <stddef.h>
+
+#include "libqttypedefs.h"
+#include "qtlibc.h"
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html)
+
+/// q_abstractitemview_new constructs a new QAbstractItemView object.
+///
+/// @param parent QWidget*
+///
+QAbstractItemView* q_abstractitemview_new(void* parent);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html)
+
+/// q_abstractitemview_new2 constructs a new QAbstractItemView object.
+///
+QAbstractItemView* q_abstractitemview_new2();
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#metaObject)
+///
+/// @param self const QAbstractItemView*
+///
+const QMetaObject* q_abstractitemview_meta_object(const void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#metaObject)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback const QMetaObject* func(const QAbstractItemView* self)
+///
+void q_abstractitemview_on_meta_object(void* self, const QMetaObject* (*callback)(const void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#metaObject)
+///
+/// Base class method implementation
+///
+/// @param self const QAbstractItemView*
+///
+const QMetaObject* q_abstractitemview_super_meta_object(const void* self);
+
+/// @param self QAbstractItemView*
+/// @param param1 const char*
+///
+void* q_abstractitemview_metacast(void* self, const char* param1);
+
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback void* func(QAbstractItemView* self, const char* param1)
+///
+void q_abstractitemview_on_metacast(void* self, void* (*callback)(void*, const char*));
+
+/// Base class method implementation
+///
+/// @param self QAbstractItemView*
+/// @param param1 const char*
+///
+void* q_abstractitemview_super_metacast(void* self, const char* param1);
+
+/// @param self QAbstractItemView*
+/// @param param1 enum QMetaObject__Call
+/// @param param2 int
+/// @param param3 void*
+///
+int32_t q_abstractitemview_metacall(void* self, int32_t param1, int param2, void* param3);
+
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback int32_t func(QAbstractItemView* self, enum QMetaObject__Call param1, int param2, void* param3)
+///
+void q_abstractitemview_on_metacall(void* self, int32_t (*callback)(void*, int32_t, int, void*));
+
+/// Base class method implementation
+///
+/// @param self QAbstractItemView*
+/// @param param1 enum QMetaObject__Call
+/// @param param2 int
+/// @param param3 void*
+///
+int32_t q_abstractitemview_super_metacall(void* self, int32_t param1, int param2, void* param3);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#tr)
+///
+/// @warning Caller is responsible for freeing the returned memory using `libqt_free()`
+///
+/// @param s const char*
+///
+const char* q_abstractitemview_tr(const char* s);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#setModel)
+///
+/// @param self QAbstractItemView*
+/// @param model QAbstractItemModel*
+///
+void q_abstractitemview_set_model(void* self, void* model);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#setModel)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QAbstractItemModel* model)
+///
+void q_abstractitemview_on_set_model(void* self, void (*callback)(void*, void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#setModel)
+///
+/// Base class method implementation
+///
+/// @param self QAbstractItemView*
+/// @param model QAbstractItemModel*
+///
+void q_abstractitemview_super_set_model(void* self, void* model);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#model)
+///
+/// @param self const QAbstractItemView*
+///
+QAbstractItemModel* q_abstractitemview_model(const void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#setSelectionModel)
+///
+/// @param self QAbstractItemView*
+/// @param selectionModel QItemSelectionModel*
+///
+void q_abstractitemview_set_selection_model(void* self, void* selectionModel);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#setSelectionModel)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QItemSelectionModel* selectionModel)
+///
+void q_abstractitemview_on_set_selection_model(void* self, void (*callback)(void*, void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#setSelectionModel)
+///
+/// Base class method implementation
+///
+/// @param self QAbstractItemView*
+/// @param selectionModel QItemSelectionModel*
+///
+void q_abstractitemview_super_set_selection_model(void* self, void* selectionModel);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#selectionModel)
+///
+/// @param self const QAbstractItemView*
+///
+QItemSelectionModel* q_abstractitemview_selection_model(const void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#setItemDelegate)
+///
+/// @param self QAbstractItemView*
+/// @param delegate QAbstractItemDelegate*
+///
+void q_abstractitemview_set_item_delegate(void* self, void* delegate);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#itemDelegate)
+///
+/// @param self const QAbstractItemView*
+///
+QAbstractItemDelegate* q_abstractitemview_item_delegate(const void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#setSelectionMode)
+///
+/// @param self QAbstractItemView*
+/// @param mode enum QAbstractItemView__SelectionMode
+///
+void q_abstractitemview_set_selection_mode(void* self, int32_t mode);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#selectionMode)
+///
+/// @param self const QAbstractItemView*
+///
+/// @return enum QAbstractItemView__SelectionMode
+///
+int32_t q_abstractitemview_selection_mode(const void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#setSelectionBehavior)
+///
+/// @param self QAbstractItemView*
+/// @param behavior enum QAbstractItemView__SelectionBehavior
+///
+void q_abstractitemview_set_selection_behavior(void* self, int32_t behavior);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#selectionBehavior)
+///
+/// @param self const QAbstractItemView*
+///
+/// @return enum QAbstractItemView__SelectionBehavior
+///
+int32_t q_abstractitemview_selection_behavior(const void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#currentIndex)
+///
+/// @param self const QAbstractItemView*
+///
+QModelIndex* q_abstractitemview_current_index(const void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#rootIndex)
+///
+/// @param self const QAbstractItemView*
+///
+QModelIndex* q_abstractitemview_root_index(const void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#setEditTriggers)
+///
+/// @param self QAbstractItemView*
+/// @param triggers flag of enum QAbstractItemView__EditTrigger
+///
+void q_abstractitemview_set_edit_triggers(void* self, int32_t triggers);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#editTriggers)
+///
+/// @param self const QAbstractItemView*
+///
+/// @return flag of enum QAbstractItemView__EditTrigger
+///
+int32_t q_abstractitemview_edit_triggers(const void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#setVerticalScrollMode)
+///
+/// @param self QAbstractItemView*
+/// @param mode enum QAbstractItemView__ScrollMode
+///
+void q_abstractitemview_set_vertical_scroll_mode(void* self, int32_t mode);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#verticalScrollMode)
+///
+/// @param self const QAbstractItemView*
+///
+/// @return enum QAbstractItemView__ScrollMode
+///
+int32_t q_abstractitemview_vertical_scroll_mode(const void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#resetVerticalScrollMode)
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_reset_vertical_scroll_mode(void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#setHorizontalScrollMode)
+///
+/// @param self QAbstractItemView*
+/// @param mode enum QAbstractItemView__ScrollMode
+///
+void q_abstractitemview_set_horizontal_scroll_mode(void* self, int32_t mode);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#horizontalScrollMode)
+///
+/// @param self const QAbstractItemView*
+///
+/// @return enum QAbstractItemView__ScrollMode
+///
+int32_t q_abstractitemview_horizontal_scroll_mode(const void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#resetHorizontalScrollMode)
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_reset_horizontal_scroll_mode(void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#setAutoScroll)
+///
+/// @param self QAbstractItemView*
+/// @param enable bool
+///
+void q_abstractitemview_set_auto_scroll(void* self, bool enable);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#hasAutoScroll)
+///
+/// @param self const QAbstractItemView*
+///
+bool q_abstractitemview_has_auto_scroll(const void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#setAutoScrollMargin)
+///
+/// @param self QAbstractItemView*
+/// @param margin int
+///
+void q_abstractitemview_set_auto_scroll_margin(void* self, int margin);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#autoScrollMargin)
+///
+/// @param self const QAbstractItemView*
+///
+int32_t q_abstractitemview_auto_scroll_margin(const void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#setTabKeyNavigation)
+///
+/// @param self QAbstractItemView*
+/// @param enable bool
+///
+void q_abstractitemview_set_tab_key_navigation(void* self, bool enable);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#tabKeyNavigation)
+///
+/// @param self const QAbstractItemView*
+///
+bool q_abstractitemview_tab_key_navigation(const void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#setDropIndicatorShown)
+///
+/// @param self QAbstractItemView*
+/// @param enable bool
+///
+void q_abstractitemview_set_drop_indicator_shown(void* self, bool enable);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#showDropIndicator)
+///
+/// @param self const QAbstractItemView*
+///
+bool q_abstractitemview_show_drop_indicator(const void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#setDragEnabled)
+///
+/// @param self QAbstractItemView*
+/// @param enable bool
+///
+void q_abstractitemview_set_drag_enabled(void* self, bool enable);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#dragEnabled)
+///
+/// @param self const QAbstractItemView*
+///
+bool q_abstractitemview_drag_enabled(const void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#setDragDropOverwriteMode)
+///
+/// @param self QAbstractItemView*
+/// @param overwrite bool
+///
+void q_abstractitemview_set_drag_drop_overwrite_mode(void* self, bool overwrite);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#dragDropOverwriteMode)
+///
+/// @param self const QAbstractItemView*
+///
+bool q_abstractitemview_drag_drop_overwrite_mode(const void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#setDragDropMode)
+///
+/// @param self QAbstractItemView*
+/// @param behavior enum QAbstractItemView__DragDropMode
+///
+void q_abstractitemview_set_drag_drop_mode(void* self, int32_t behavior);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#dragDropMode)
+///
+/// @param self const QAbstractItemView*
+///
+/// @return enum QAbstractItemView__DragDropMode
+///
+int32_t q_abstractitemview_drag_drop_mode(const void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#setDefaultDropAction)
+///
+/// @param self QAbstractItemView*
+/// @param dropAction enum Qt__DropAction
+///
+void q_abstractitemview_set_default_drop_action(void* self, int32_t dropAction);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#defaultDropAction)
+///
+/// @param self const QAbstractItemView*
+///
+/// @return enum Qt__DropAction
+///
+int32_t q_abstractitemview_default_drop_action(const void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#setAlternatingRowColors)
+///
+/// @param self QAbstractItemView*
+/// @param enable bool
+///
+void q_abstractitemview_set_alternating_row_colors(void* self, bool enable);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#alternatingRowColors)
+///
+/// @param self const QAbstractItemView*
+///
+bool q_abstractitemview_alternating_row_colors(const void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#setIconSize)
+///
+/// @param self QAbstractItemView*
+/// @param size QSize*
+///
+void q_abstractitemview_set_icon_size(void* self, const void* size);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#iconSize)
+///
+/// @param self const QAbstractItemView*
+///
+QSize* q_abstractitemview_icon_size(const void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#setTextElideMode)
+///
+/// @param self QAbstractItemView*
+/// @param mode enum Qt__TextElideMode
+///
+void q_abstractitemview_set_text_elide_mode(void* self, int32_t mode);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#textElideMode)
+///
+/// @param self const QAbstractItemView*
+///
+/// @return enum Qt__TextElideMode
+///
+int32_t q_abstractitemview_text_elide_mode(const void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#keyboardSearch)
+///
+/// @param self QAbstractItemView*
+/// @param search const char*
+///
+void q_abstractitemview_keyboard_search(void* self, const char* search);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#keyboardSearch)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, const char* search)
+///
+void q_abstractitemview_on_keyboard_search(void* self, void (*callback)(void*, const char*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#keyboardSearch)
+///
+/// Base class method implementation
+///
+/// @param self QAbstractItemView*
+/// @param search const char*
+///
+void q_abstractitemview_super_keyboard_search(void* self, const char* search);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#visualRect)
+///
+/// @warning This method must be implemented with `q_abstractitemview_on_visual_rect` before it can be called.
+///
+/// @param self const QAbstractItemView*
+/// @param index QModelIndex*
+///
+QRect* q_abstractitemview_visual_rect(const void* self, const void* index);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#visualRect)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback QRect* func(const QAbstractItemView* self, QModelIndex* index)
+///
+/// @warning Memory for the returned type of the callback is freed by the library.
+///
+void q_abstractitemview_on_visual_rect(void* self, QRect* (*callback)(const void*, const void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#scrollTo)
+///
+/// @warning This method must be implemented with `q_abstractitemview_on_scroll_to` before it can be called.
+///
+/// @param self QAbstractItemView*
+/// @param index QModelIndex*
+/// @param hint enum QAbstractItemView__ScrollHint
+///
+void q_abstractitemview_scroll_to(void* self, const void* index, int32_t hint);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#scrollTo)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QModelIndex* index, enum QAbstractItemView__ScrollHint hint)
+///
+void q_abstractitemview_on_scroll_to(void* self, void (*callback)(void*, const void*, int32_t));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#indexAt)
+///
+/// @warning This method must be implemented with `q_abstractitemview_on_index_at` before it can be called.
+///
+/// @param self const QAbstractItemView*
+/// @param point QPoint*
+///
+QModelIndex* q_abstractitemview_index_at(const void* self, const void* point);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#indexAt)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback QModelIndex* func(const QAbstractItemView* self, QPoint* point)
+///
+/// @warning Memory for the returned type of the callback is freed by the library.
+///
+void q_abstractitemview_on_index_at(void* self, QModelIndex* (*callback)(const void*, const void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#sizeHintForIndex)
+///
+/// @param self const QAbstractItemView*
+/// @param index QModelIndex*
+///
+QSize* q_abstractitemview_size_hint_for_index(const void* self, const void* index);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#sizeHintForRow)
+///
+/// @param self const QAbstractItemView*
+/// @param row int
+///
+int32_t q_abstractitemview_size_hint_for_row(const void* self, int row);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#sizeHintForRow)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback int32_t func(const QAbstractItemView* self, int row)
+///
+void q_abstractitemview_on_size_hint_for_row(void* self, int32_t (*callback)(const void*, int));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#sizeHintForRow)
+///
+/// Base class method implementation
+///
+/// @param self const QAbstractItemView*
+/// @param row int
+///
+int32_t q_abstractitemview_super_size_hint_for_row(const void* self, int row);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#sizeHintForColumn)
+///
+/// @param self const QAbstractItemView*
+/// @param column int
+///
+int32_t q_abstractitemview_size_hint_for_column(const void* self, int column);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#sizeHintForColumn)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback int32_t func(const QAbstractItemView* self, int column)
+///
+void q_abstractitemview_on_size_hint_for_column(void* self, int32_t (*callback)(const void*, int));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#sizeHintForColumn)
+///
+/// Base class method implementation
+///
+/// @param self const QAbstractItemView*
+/// @param column int
+///
+int32_t q_abstractitemview_super_size_hint_for_column(const void* self, int column);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#openPersistentEditor)
+///
+/// @param self QAbstractItemView*
+/// @param index QModelIndex*
+///
+void q_abstractitemview_open_persistent_editor(void* self, const void* index);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#closePersistentEditor)
+///
+/// @param self QAbstractItemView*
+/// @param index QModelIndex*
+///
+void q_abstractitemview_close_persistent_editor(void* self, const void* index);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#isPersistentEditorOpen)
+///
+/// @param self const QAbstractItemView*
+/// @param index QModelIndex*
+///
+bool q_abstractitemview_is_persistent_editor_open(const void* self, const void* index);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#setIndexWidget)
+///
+/// @param self QAbstractItemView*
+/// @param index QModelIndex*
+/// @param widget QWidget*
+///
+void q_abstractitemview_set_index_widget(void* self, const void* index, void* widget);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#indexWidget)
+///
+/// @param self const QAbstractItemView*
+/// @param index QModelIndex*
+///
+QWidget* q_abstractitemview_index_widget(const void* self, const void* index);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#setItemDelegateForRow)
+///
+/// @param self QAbstractItemView*
+/// @param row int
+/// @param delegate QAbstractItemDelegate*
+///
+void q_abstractitemview_set_item_delegate_for_row(void* self, int row, void* delegate);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#itemDelegateForRow)
+///
+/// @param self const QAbstractItemView*
+/// @param row int
+///
+QAbstractItemDelegate* q_abstractitemview_item_delegate_for_row(const void* self, int row);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#setItemDelegateForColumn)
+///
+/// @param self QAbstractItemView*
+/// @param column int
+/// @param delegate QAbstractItemDelegate*
+///
+void q_abstractitemview_set_item_delegate_for_column(void* self, int column, void* delegate);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#itemDelegateForColumn)
+///
+/// @param self const QAbstractItemView*
+/// @param column int
+///
+QAbstractItemDelegate* q_abstractitemview_item_delegate_for_column(const void* self, int column);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#itemDelegate)
+///
+/// @param self const QAbstractItemView*
+/// @param index QModelIndex*
+///
+QAbstractItemDelegate* q_abstractitemview_item_delegate2(const void* self, const void* index);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#itemDelegateForIndex)
+///
+/// @param self const QAbstractItemView*
+/// @param index QModelIndex*
+///
+QAbstractItemDelegate* q_abstractitemview_item_delegate_for_index(const void* self, const void* index);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#itemDelegateForIndex)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback QAbstractItemDelegate* func(const QAbstractItemView* self, QModelIndex* index)
+///
+void q_abstractitemview_on_item_delegate_for_index(void* self, QAbstractItemDelegate* (*callback)(const void*, const void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#itemDelegateForIndex)
+///
+/// Base class method implementation
+///
+/// @param self const QAbstractItemView*
+/// @param index QModelIndex*
+///
+QAbstractItemDelegate* q_abstractitemview_super_item_delegate_for_index(const void* self, const void* index);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#inputMethodQuery)
+///
+/// @param self const QAbstractItemView*
+/// @param query enum Qt__InputMethodQuery
+///
+QVariant* q_abstractitemview_input_method_query(const void* self, int32_t query);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#inputMethodQuery)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback QVariant* func(const QAbstractItemView* self, enum Qt__InputMethodQuery query)
+///
+/// @warning Memory for the returned type of the callback is freed by the library.
+///
+void q_abstractitemview_on_input_method_query(void* self, QVariant* (*callback)(const void*, int32_t));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#inputMethodQuery)
+///
+/// Base class method implementation
+///
+/// @param self const QAbstractItemView*
+/// @param query enum Qt__InputMethodQuery
+///
+QVariant* q_abstractitemview_super_input_method_query(const void* self, int32_t query);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#reset)
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_reset(void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#reset)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self)
+///
+void q_abstractitemview_on_reset(void* self, void (*callback)(void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#reset)
+///
+/// Base class method implementation
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_super_reset(void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#setRootIndex)
+///
+/// @param self QAbstractItemView*
+/// @param index QModelIndex*
+///
+void q_abstractitemview_set_root_index(void* self, const void* index);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#setRootIndex)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QModelIndex* index)
+///
+void q_abstractitemview_on_set_root_index(void* self, void (*callback)(void*, const void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#setRootIndex)
+///
+/// Base class method implementation
+///
+/// @param self QAbstractItemView*
+/// @param index QModelIndex*
+///
+void q_abstractitemview_super_set_root_index(void* self, const void* index);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#doItemsLayout)
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_do_items_layout(void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#doItemsLayout)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self)
+///
+void q_abstractitemview_on_do_items_layout(void* self, void (*callback)(void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#doItemsLayout)
+///
+/// Base class method implementation
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_super_do_items_layout(void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#selectAll)
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_select_all(void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#selectAll)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self)
+///
+void q_abstractitemview_on_select_all(void* self, void (*callback)(void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#selectAll)
+///
+/// Base class method implementation
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_super_select_all(void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#edit)
+///
+/// @param self QAbstractItemView*
+/// @param index QModelIndex*
+///
+void q_abstractitemview_edit(void* self, const void* index);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#clearSelection)
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_clear_selection(void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#setCurrentIndex)
+///
+/// @param self QAbstractItemView*
+/// @param index QModelIndex*
+///
+void q_abstractitemview_set_current_index(void* self, const void* index);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#scrollToTop)
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_scroll_to_top(void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#scrollToBottom)
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_scroll_to_bottom(void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#update)
+///
+/// @param self QAbstractItemView*
+/// @param index QModelIndex*
+///
+void q_abstractitemview_update(void* self, const void* index);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#dataChanged)
+///
+/// @param self QAbstractItemView*
+/// @param topLeft QModelIndex*
+/// @param bottomRight QModelIndex*
+/// @param roles libqt_list of int
+///
+void q_abstractitemview_data_changed(void* self, const void* topLeft, const void* bottomRight, libqt_list roles);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#dataChanged)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QModelIndex* topLeft, QModelIndex* bottomRight, libqt_list of int roles)
+///
+void q_abstractitemview_on_data_changed(void* self, void (*callback)(void*, const void*, const void*, libqt_list));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#dataChanged)
+///
+/// Base class method implementation
+///
+/// @param self QAbstractItemView*
+/// @param topLeft QModelIndex*
+/// @param bottomRight QModelIndex*
+/// @param roles libqt_list of int
+///
+void q_abstractitemview_super_data_changed(void* self, const void* topLeft, const void* bottomRight, libqt_list roles);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#rowsInserted)
+///
+/// @param self QAbstractItemView*
+/// @param parent QModelIndex*
+/// @param start int
+/// @param end int
+///
+void q_abstractitemview_rows_inserted(void* self, const void* parent, int start, int end);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#rowsInserted)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QModelIndex* parent, int start, int end)
+///
+void q_abstractitemview_on_rows_inserted(void* self, void (*callback)(void*, const void*, int, int));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#rowsInserted)
+///
+/// Base class method implementation
+///
+/// @param self QAbstractItemView*
+/// @param parent QModelIndex*
+/// @param start int
+/// @param end int
+///
+void q_abstractitemview_super_rows_inserted(void* self, const void* parent, int start, int end);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#rowsAboutToBeRemoved)
+///
+/// @param self QAbstractItemView*
+/// @param parent QModelIndex*
+/// @param start int
+/// @param end int
+///
+void q_abstractitemview_rows_about_to_be_removed(void* self, const void* parent, int start, int end);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#rowsAboutToBeRemoved)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QModelIndex* parent, int start, int end)
+///
+void q_abstractitemview_on_rows_about_to_be_removed(void* self, void (*callback)(void*, const void*, int, int));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#rowsAboutToBeRemoved)
+///
+/// Base class method implementation
+///
+/// @param self QAbstractItemView*
+/// @param parent QModelIndex*
+/// @param start int
+/// @param end int
+///
+void q_abstractitemview_super_rows_about_to_be_removed(void* self, const void* parent, int start, int end);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#selectionChanged)
+///
+/// @param self QAbstractItemView*
+/// @param selected QItemSelection*
+/// @param deselected QItemSelection*
+///
+void q_abstractitemview_selection_changed(void* self, const void* selected, const void* deselected);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#selectionChanged)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QItemSelection* selected, QItemSelection* deselected)
+///
+void q_abstractitemview_on_selection_changed(void* self, void (*callback)(void*, const void*, const void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#selectionChanged)
+///
+/// Base class method implementation
+///
+/// @param self QAbstractItemView*
+/// @param selected QItemSelection*
+/// @param deselected QItemSelection*
+///
+void q_abstractitemview_super_selection_changed(void* self, const void* selected, const void* deselected);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#currentChanged)
+///
+/// @param self QAbstractItemView*
+/// @param current QModelIndex*
+/// @param previous QModelIndex*
+///
+void q_abstractitemview_current_changed(void* self, const void* current, const void* previous);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#currentChanged)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QModelIndex* current, QModelIndex* previous)
+///
+void q_abstractitemview_on_current_changed(void* self, void (*callback)(void*, const void*, const void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#currentChanged)
+///
+/// Base class method implementation
+///
+/// @param self QAbstractItemView*
+/// @param current QModelIndex*
+/// @param previous QModelIndex*
+///
+void q_abstractitemview_super_current_changed(void* self, const void* current, const void* previous);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#updateEditorData)
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_update_editor_data(void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#updateEditorData)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self)
+///
+void q_abstractitemview_on_update_editor_data(void* self, void (*callback)(void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#updateEditorData)
+///
+/// Base class method implementation
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_super_update_editor_data(void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#updateEditorGeometries)
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_update_editor_geometries(void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#updateEditorGeometries)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self)
+///
+void q_abstractitemview_on_update_editor_geometries(void* self, void (*callback)(void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#updateEditorGeometries)
+///
+/// Base class method implementation
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_super_update_editor_geometries(void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#updateGeometries)
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_update_geometries(void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#updateGeometries)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self)
+///
+void q_abstractitemview_on_update_geometries(void* self, void (*callback)(void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#updateGeometries)
+///
+/// Base class method implementation
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_super_update_geometries(void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#verticalScrollbarAction)
+///
+/// @param self QAbstractItemView*
+/// @param action int
+///
+void q_abstractitemview_vertical_scrollbar_action(void* self, int action);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#verticalScrollbarAction)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, int action)
+///
+void q_abstractitemview_on_vertical_scrollbar_action(void* self, void (*callback)(void*, int));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#verticalScrollbarAction)
+///
+/// Base class method implementation
+///
+/// @param self QAbstractItemView*
+/// @param action int
+///
+void q_abstractitemview_super_vertical_scrollbar_action(void* self, int action);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#horizontalScrollbarAction)
+///
+/// @param self QAbstractItemView*
+/// @param action int
+///
+void q_abstractitemview_horizontal_scrollbar_action(void* self, int action);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#horizontalScrollbarAction)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, int action)
+///
+void q_abstractitemview_on_horizontal_scrollbar_action(void* self, void (*callback)(void*, int));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#horizontalScrollbarAction)
+///
+/// Base class method implementation
+///
+/// @param self QAbstractItemView*
+/// @param action int
+///
+void q_abstractitemview_super_horizontal_scrollbar_action(void* self, int action);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#verticalScrollbarValueChanged)
+///
+/// @param self QAbstractItemView*
+/// @param value int
+///
+void q_abstractitemview_vertical_scrollbar_value_changed(void* self, int value);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#verticalScrollbarValueChanged)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, int value)
+///
+void q_abstractitemview_on_vertical_scrollbar_value_changed(void* self, void (*callback)(void*, int));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#verticalScrollbarValueChanged)
+///
+/// Base class method implementation
+///
+/// @param self QAbstractItemView*
+/// @param value int
+///
+void q_abstractitemview_super_vertical_scrollbar_value_changed(void* self, int value);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#horizontalScrollbarValueChanged)
+///
+/// @param self QAbstractItemView*
+/// @param value int
+///
+void q_abstractitemview_horizontal_scrollbar_value_changed(void* self, int value);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#horizontalScrollbarValueChanged)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, int value)
+///
+void q_abstractitemview_on_horizontal_scrollbar_value_changed(void* self, void (*callback)(void*, int));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#horizontalScrollbarValueChanged)
+///
+/// Base class method implementation
+///
+/// @param self QAbstractItemView*
+/// @param value int
+///
+void q_abstractitemview_super_horizontal_scrollbar_value_changed(void* self, int value);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#closeEditor)
+///
+/// @param self QAbstractItemView*
+/// @param editor QWidget*
+/// @param hint enum QAbstractItemDelegate__EndEditHint
+///
+void q_abstractitemview_close_editor(void* self, void* editor, int32_t hint);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#closeEditor)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QWidget* editor, enum QAbstractItemDelegate__EndEditHint hint)
+///
+void q_abstractitemview_on_close_editor(void* self, void (*callback)(void*, void*, int32_t));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#closeEditor)
+///
+/// Base class method implementation
+///
+/// @param self QAbstractItemView*
+/// @param editor QWidget*
+/// @param hint enum QAbstractItemDelegate__EndEditHint
+///
+void q_abstractitemview_super_close_editor(void* self, void* editor, int32_t hint);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#commitData)
+///
+/// @param self QAbstractItemView*
+/// @param editor QWidget*
+///
+void q_abstractitemview_commit_data(void* self, void* editor);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#commitData)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QWidget* editor)
+///
+void q_abstractitemview_on_commit_data(void* self, void (*callback)(void*, void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#commitData)
+///
+/// Base class method implementation
+///
+/// @param self QAbstractItemView*
+/// @param editor QWidget*
+///
+void q_abstractitemview_super_commit_data(void* self, void* editor);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#editorDestroyed)
+///
+/// @param self QAbstractItemView*
+/// @param editor QObject*
+///
+void q_abstractitemview_editor_destroyed(void* self, void* editor);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#editorDestroyed)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QObject* editor)
+///
+void q_abstractitemview_on_editor_destroyed(void* self, void (*callback)(void*, void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#editorDestroyed)
+///
+/// Base class method implementation
+///
+/// @param self QAbstractItemView*
+/// @param editor QObject*
+///
+void q_abstractitemview_super_editor_destroyed(void* self, void* editor);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#pressed)
+///
+/// @param self QAbstractItemView*
+/// @param index QModelIndex*
+///
+void q_abstractitemview_pressed(void* self, const void* index);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#pressed)
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QModelIndex* index)
+///
+void q_abstractitemview_on_pressed(void* self, void (*callback)(void*, const void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#clicked)
+///
+/// @param self QAbstractItemView*
+/// @param index QModelIndex*
+///
+void q_abstractitemview_clicked(void* self, const void* index);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#clicked)
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QModelIndex* index)
+///
+void q_abstractitemview_on_clicked(void* self, void (*callback)(void*, const void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#doubleClicked)
+///
+/// @param self QAbstractItemView*
+/// @param index QModelIndex*
+///
+void q_abstractitemview_double_clicked(void* self, const void* index);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#doubleClicked)
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QModelIndex* index)
+///
+void q_abstractitemview_on_double_clicked(void* self, void (*callback)(void*, const void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#activated)
+///
+/// @param self QAbstractItemView*
+/// @param index QModelIndex*
+///
+void q_abstractitemview_activated(void* self, const void* index);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#activated)
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QModelIndex* index)
+///
+void q_abstractitemview_on_activated(void* self, void (*callback)(void*, const void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#entered)
+///
+/// @param self QAbstractItemView*
+/// @param index QModelIndex*
+///
+void q_abstractitemview_entered(void* self, const void* index);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#entered)
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QModelIndex* index)
+///
+void q_abstractitemview_on_entered(void* self, void (*callback)(void*, const void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#viewportEntered)
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_viewport_entered(void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#viewportEntered)
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self)
+///
+void q_abstractitemview_on_viewport_entered(void* self, void (*callback)(void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#iconSizeChanged)
+///
+/// @param self QAbstractItemView*
+/// @param size QSize*
+///
+void q_abstractitemview_icon_size_changed(void* self, const void* size);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#iconSizeChanged)
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QSize* size)
+///
+void q_abstractitemview_on_icon_size_changed(void* self, void (*callback)(void*, const void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#moveCursor)
+///
+/// @warning This method must be implemented with `q_abstractitemview_on_move_cursor` before it can be called.
+///
+/// @param self QAbstractItemView*
+/// @param cursorAction enum QAbstractItemView__CursorAction
+/// @param modifiers flag of enum Qt__KeyboardModifier
+///
+QModelIndex* q_abstractitemview_move_cursor(void* self, int32_t cursorAction, int32_t modifiers);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#moveCursor)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback QModelIndex* func(QAbstractItemView* self, enum QAbstractItemView__CursorAction cursorAction, flag of enum Qt__KeyboardModifier modifiers)
+///
+/// @warning Memory for the returned type of the callback is freed by the library.
+///
+void q_abstractitemview_on_move_cursor(void* self, QModelIndex* (*callback)(void*, int32_t, int32_t));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#horizontalOffset)
+///
+/// @warning This method must be implemented with `q_abstractitemview_on_horizontal_offset` before it can be called.
+///
+/// @param self const QAbstractItemView*
+///
+int32_t q_abstractitemview_horizontal_offset(const void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#horizontalOffset)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback int32_t func(const QAbstractItemView* self)
+///
+void q_abstractitemview_on_horizontal_offset(void* self, int32_t (*callback)(const void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#verticalOffset)
+///
+/// @warning This method must be implemented with `q_abstractitemview_on_vertical_offset` before it can be called.
+///
+/// @param self const QAbstractItemView*
+///
+int32_t q_abstractitemview_vertical_offset(const void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#verticalOffset)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback int32_t func(const QAbstractItemView* self)
+///
+void q_abstractitemview_on_vertical_offset(void* self, int32_t (*callback)(const void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#isIndexHidden)
+///
+/// @warning This method must be implemented with `q_abstractitemview_on_is_index_hidden` before it can be called.
+///
+/// @param self const QAbstractItemView*
+/// @param index QModelIndex*
+///
+bool q_abstractitemview_is_index_hidden(const void* self, const void* index);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#isIndexHidden)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback bool func(const QAbstractItemView* self, QModelIndex* index)
+///
+void q_abstractitemview_on_is_index_hidden(void* self, bool (*callback)(const void*, const void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#setSelection)
+///
+/// @warning This method must be implemented with `q_abstractitemview_on_set_selection` before it can be called.
+///
+/// @param self QAbstractItemView*
+/// @param rect QRect*
+/// @param command flag of enum QItemSelectionModel__SelectionFlag
+///
+void q_abstractitemview_set_selection(void* self, const void* rect, int32_t command);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#setSelection)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QRect* rect, flag of enum QItemSelectionModel__SelectionFlag command)
+///
+void q_abstractitemview_on_set_selection(void* self, void (*callback)(void*, const void*, int32_t));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#visualRegionForSelection)
+///
+/// @warning This method must be implemented with `q_abstractitemview_on_visual_region_for_selection` before it can be called.
+///
+/// @param self const QAbstractItemView*
+/// @param selection QItemSelection*
+///
+QRegion* q_abstractitemview_visual_region_for_selection(const void* self, const void* selection);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#visualRegionForSelection)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback QRegion* func(const QAbstractItemView* self, QItemSelection* selection)
+///
+/// @warning Memory for the returned type of the callback is freed by the library.
+///
+void q_abstractitemview_on_visual_region_for_selection(void* self, QRegion* (*callback)(const void*, const void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#selectedIndexes)
+///
+/// @param self const QAbstractItemView*
+///
+/// @return libqt_list of QModelIndex*
+///
+libqt_list q_abstractitemview_selected_indexes(const void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#selectedIndexes)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback libqt_list of QModelIndex* func(const QAbstractItemView* self)
+///
+void q_abstractitemview_on_selected_indexes(void* self, libqt_list (*callback)(const void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#selectedIndexes)
+///
+/// Base class method implementation
+///
+/// @param self const QAbstractItemView*
+///
+/// @return libqt_list of QModelIndex*
+///
+libqt_list q_abstractitemview_super_selected_indexes(const void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#edit)
+///
+/// @param self QAbstractItemView*
+/// @param index QModelIndex*
+/// @param trigger enum QAbstractItemView__EditTrigger
+/// @param event QEvent*
+///
+bool q_abstractitemview_edit2(void* self, const void* index, int32_t trigger, void* event);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#edit)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback bool func(QAbstractItemView* self, QModelIndex* index, enum QAbstractItemView__EditTrigger trigger, QEvent* event)
+///
+void q_abstractitemview_on_edit2(void* self, bool (*callback)(void*, const void*, int32_t, void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#edit)
+///
+/// Base class method implementation
+///
+/// @param self QAbstractItemView*
+/// @param index QModelIndex*
+/// @param trigger enum QAbstractItemView__EditTrigger
+/// @param event QEvent*
+///
+bool q_abstractitemview_super_edit2(void* self, const void* index, int32_t trigger, void* event);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#selectionCommand)
+///
+/// @param self const QAbstractItemView*
+/// @param index QModelIndex*
+/// @param event QEvent*
+///
+/// @return flag of enum QItemSelectionModel__SelectionFlag
+///
+int32_t q_abstractitemview_selection_command(const void* self, const void* index, const void* event);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#selectionCommand)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback int32_t func(const QAbstractItemView* self, QModelIndex* index, QEvent* event)
+///
+void q_abstractitemview_on_selection_command(void* self, int32_t (*callback)(const void*, const void*, const void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#selectionCommand)
+///
+/// Base class method implementation
+///
+/// @param self const QAbstractItemView*
+/// @param index QModelIndex*
+/// @param event QEvent*
+///
+/// @return flag of enum QItemSelectionModel__SelectionFlag
+///
+int32_t q_abstractitemview_super_selection_command(const void* self, const void* index, const void* event);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#startDrag)
+///
+/// @param self QAbstractItemView*
+/// @param supportedActions flag of enum Qt__DropAction
+///
+void q_abstractitemview_start_drag(void* self, int32_t supportedActions);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#startDrag)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, flag of enum Qt__DropAction supportedActions)
+///
+void q_abstractitemview_on_start_drag(void* self, void (*callback)(void*, int32_t));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#startDrag)
+///
+/// Base class method implementation
+///
+/// @param self QAbstractItemView*
+/// @param supportedActions flag of enum Qt__DropAction
+///
+void q_abstractitemview_super_start_drag(void* self, int32_t supportedActions);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#initViewItemOption)
+///
+/// @param self const QAbstractItemView*
+/// @param option QStyleOptionViewItem*
+///
+void q_abstractitemview_init_view_item_option(const void* self, void* option);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#initViewItemOption)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(const QAbstractItemView* self, QStyleOptionViewItem* option)
+///
+void q_abstractitemview_on_init_view_item_option(void* self, void (*callback)(const void*, void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#initViewItemOption)
+///
+/// Base class method implementation
+///
+/// @param self const QAbstractItemView*
+/// @param option QStyleOptionViewItem*
+///
+void q_abstractitemview_super_init_view_item_option(const void* self, void* option);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#state)
+///
+/// @param self const QAbstractItemView*
+///
+/// @return enum QAbstractItemView__State
+///
+int32_t q_abstractitemview_state(const void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#setState)
+///
+/// @param self QAbstractItemView*
+/// @param state enum QAbstractItemView__State
+///
+void q_abstractitemview_set_state(void* self, int32_t state);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#scheduleDelayedItemsLayout)
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_schedule_delayed_items_layout(void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#executeDelayedItemsLayout)
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_execute_delayed_items_layout(void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#setDirtyRegion)
+///
+/// @param self QAbstractItemView*
+/// @param region QRegion*
+///
+void q_abstractitemview_set_dirty_region(void* self, const void* region);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#scrollDirtyRegion)
+///
+/// @param self QAbstractItemView*
+/// @param dx int
+/// @param dy int
+///
+void q_abstractitemview_scroll_dirty_region(void* self, int dx, int dy);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#dirtyRegionOffset)
+///
+/// @param self const QAbstractItemView*
+///
+QPoint* q_abstractitemview_dirty_region_offset(const void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#startAutoScroll)
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_start_auto_scroll(void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#stopAutoScroll)
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_stop_auto_scroll(void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#doAutoScroll)
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_do_auto_scroll(void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#focusNextPrevChild)
+///
+/// @param self QAbstractItemView*
+/// @param next bool
+///
+bool q_abstractitemview_focus_next_prev_child(void* self, bool next);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#focusNextPrevChild)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback bool func(QAbstractItemView* self, bool next)
+///
+void q_abstractitemview_on_focus_next_prev_child(void* self, bool (*callback)(void*, bool));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#focusNextPrevChild)
+///
+/// Base class method implementation
+///
+/// @param self QAbstractItemView*
+/// @param next bool
+///
+bool q_abstractitemview_super_focus_next_prev_child(void* self, bool next);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#event)
+///
+/// @param self QAbstractItemView*
+/// @param event QEvent*
+///
+bool q_abstractitemview_event(void* self, void* event);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#event)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback bool func(QAbstractItemView* self, QEvent* event)
+///
+void q_abstractitemview_on_event(void* self, bool (*callback)(void*, void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#event)
+///
+/// Base class method implementation
+///
+/// @param self QAbstractItemView*
+/// @param event QEvent*
+///
+bool q_abstractitemview_super_event(void* self, void* event);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#viewportEvent)
+///
+/// @param self QAbstractItemView*
+/// @param event QEvent*
+///
+bool q_abstractitemview_viewport_event(void* self, void* event);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#viewportEvent)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback bool func(QAbstractItemView* self, QEvent* event)
+///
+void q_abstractitemview_on_viewport_event(void* self, bool (*callback)(void*, void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#viewportEvent)
+///
+/// Base class method implementation
+///
+/// @param self QAbstractItemView*
+/// @param event QEvent*
+///
+bool q_abstractitemview_super_viewport_event(void* self, void* event);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#mousePressEvent)
+///
+/// @param self QAbstractItemView*
+/// @param event QMouseEvent*
+///
+void q_abstractitemview_mouse_press_event(void* self, void* event);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#mousePressEvent)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QMouseEvent* event)
+///
+void q_abstractitemview_on_mouse_press_event(void* self, void (*callback)(void*, void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#mousePressEvent)
+///
+/// Base class method implementation
+///
+/// @param self QAbstractItemView*
+/// @param event QMouseEvent*
+///
+void q_abstractitemview_super_mouse_press_event(void* self, void* event);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#mouseMoveEvent)
+///
+/// @param self QAbstractItemView*
+/// @param event QMouseEvent*
+///
+void q_abstractitemview_mouse_move_event(void* self, void* event);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#mouseMoveEvent)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QMouseEvent* event)
+///
+void q_abstractitemview_on_mouse_move_event(void* self, void (*callback)(void*, void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#mouseMoveEvent)
+///
+/// Base class method implementation
+///
+/// @param self QAbstractItemView*
+/// @param event QMouseEvent*
+///
+void q_abstractitemview_super_mouse_move_event(void* self, void* event);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#mouseReleaseEvent)
+///
+/// @param self QAbstractItemView*
+/// @param event QMouseEvent*
+///
+void q_abstractitemview_mouse_release_event(void* self, void* event);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#mouseReleaseEvent)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QMouseEvent* event)
+///
+void q_abstractitemview_on_mouse_release_event(void* self, void (*callback)(void*, void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#mouseReleaseEvent)
+///
+/// Base class method implementation
+///
+/// @param self QAbstractItemView*
+/// @param event QMouseEvent*
+///
+void q_abstractitemview_super_mouse_release_event(void* self, void* event);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#mouseDoubleClickEvent)
+///
+/// @param self QAbstractItemView*
+/// @param event QMouseEvent*
+///
+void q_abstractitemview_mouse_double_click_event(void* self, void* event);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#mouseDoubleClickEvent)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QMouseEvent* event)
+///
+void q_abstractitemview_on_mouse_double_click_event(void* self, void (*callback)(void*, void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#mouseDoubleClickEvent)
+///
+/// Base class method implementation
+///
+/// @param self QAbstractItemView*
+/// @param event QMouseEvent*
+///
+void q_abstractitemview_super_mouse_double_click_event(void* self, void* event);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#dragEnterEvent)
+///
+/// @param self QAbstractItemView*
+/// @param event QDragEnterEvent*
+///
+void q_abstractitemview_drag_enter_event(void* self, void* event);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#dragEnterEvent)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QDragEnterEvent* event)
+///
+void q_abstractitemview_on_drag_enter_event(void* self, void (*callback)(void*, void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#dragEnterEvent)
+///
+/// Base class method implementation
+///
+/// @param self QAbstractItemView*
+/// @param event QDragEnterEvent*
+///
+void q_abstractitemview_super_drag_enter_event(void* self, void* event);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#dragMoveEvent)
+///
+/// @param self QAbstractItemView*
+/// @param event QDragMoveEvent*
+///
+void q_abstractitemview_drag_move_event(void* self, void* event);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#dragMoveEvent)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QDragMoveEvent* event)
+///
+void q_abstractitemview_on_drag_move_event(void* self, void (*callback)(void*, void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#dragMoveEvent)
+///
+/// Base class method implementation
+///
+/// @param self QAbstractItemView*
+/// @param event QDragMoveEvent*
+///
+void q_abstractitemview_super_drag_move_event(void* self, void* event);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#dragLeaveEvent)
+///
+/// @param self QAbstractItemView*
+/// @param event QDragLeaveEvent*
+///
+void q_abstractitemview_drag_leave_event(void* self, void* event);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#dragLeaveEvent)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QDragLeaveEvent* event)
+///
+void q_abstractitemview_on_drag_leave_event(void* self, void (*callback)(void*, void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#dragLeaveEvent)
+///
+/// Base class method implementation
+///
+/// @param self QAbstractItemView*
+/// @param event QDragLeaveEvent*
+///
+void q_abstractitemview_super_drag_leave_event(void* self, void* event);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#dropEvent)
+///
+/// @param self QAbstractItemView*
+/// @param event QDropEvent*
+///
+void q_abstractitemview_drop_event(void* self, void* event);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#dropEvent)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QDropEvent* event)
+///
+void q_abstractitemview_on_drop_event(void* self, void (*callback)(void*, void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#dropEvent)
+///
+/// Base class method implementation
+///
+/// @param self QAbstractItemView*
+/// @param event QDropEvent*
+///
+void q_abstractitemview_super_drop_event(void* self, void* event);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#focusInEvent)
+///
+/// @param self QAbstractItemView*
+/// @param event QFocusEvent*
+///
+void q_abstractitemview_focus_in_event(void* self, void* event);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#focusInEvent)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QFocusEvent* event)
+///
+void q_abstractitemview_on_focus_in_event(void* self, void (*callback)(void*, void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#focusInEvent)
+///
+/// Base class method implementation
+///
+/// @param self QAbstractItemView*
+/// @param event QFocusEvent*
+///
+void q_abstractitemview_super_focus_in_event(void* self, void* event);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#focusOutEvent)
+///
+/// @param self QAbstractItemView*
+/// @param event QFocusEvent*
+///
+void q_abstractitemview_focus_out_event(void* self, void* event);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#focusOutEvent)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QFocusEvent* event)
+///
+void q_abstractitemview_on_focus_out_event(void* self, void (*callback)(void*, void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#focusOutEvent)
+///
+/// Base class method implementation
+///
+/// @param self QAbstractItemView*
+/// @param event QFocusEvent*
+///
+void q_abstractitemview_super_focus_out_event(void* self, void* event);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#keyPressEvent)
+///
+/// @param self QAbstractItemView*
+/// @param event QKeyEvent*
+///
+void q_abstractitemview_key_press_event(void* self, void* event);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#keyPressEvent)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QKeyEvent* event)
+///
+void q_abstractitemview_on_key_press_event(void* self, void (*callback)(void*, void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#keyPressEvent)
+///
+/// Base class method implementation
+///
+/// @param self QAbstractItemView*
+/// @param event QKeyEvent*
+///
+void q_abstractitemview_super_key_press_event(void* self, void* event);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#resizeEvent)
+///
+/// @param self QAbstractItemView*
+/// @param event QResizeEvent*
+///
+void q_abstractitemview_resize_event(void* self, void* event);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#resizeEvent)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QResizeEvent* event)
+///
+void q_abstractitemview_on_resize_event(void* self, void (*callback)(void*, void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#resizeEvent)
+///
+/// Base class method implementation
+///
+/// @param self QAbstractItemView*
+/// @param event QResizeEvent*
+///
+void q_abstractitemview_super_resize_event(void* self, void* event);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#timerEvent)
+///
+/// @param self QAbstractItemView*
+/// @param event QTimerEvent*
+///
+void q_abstractitemview_timer_event(void* self, void* event);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#timerEvent)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QTimerEvent* event)
+///
+void q_abstractitemview_on_timer_event(void* self, void (*callback)(void*, void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#timerEvent)
+///
+/// Base class method implementation
+///
+/// @param self QAbstractItemView*
+/// @param event QTimerEvent*
+///
+void q_abstractitemview_super_timer_event(void* self, void* event);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#inputMethodEvent)
+///
+/// @param self QAbstractItemView*
+/// @param event QInputMethodEvent*
+///
+void q_abstractitemview_input_method_event(void* self, void* event);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#inputMethodEvent)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QInputMethodEvent* event)
+///
+void q_abstractitemview_on_input_method_event(void* self, void (*callback)(void*, void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#inputMethodEvent)
+///
+/// Base class method implementation
+///
+/// @param self QAbstractItemView*
+/// @param event QInputMethodEvent*
+///
+void q_abstractitemview_super_input_method_event(void* self, void* event);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#eventFilter)
+///
+/// @param self QAbstractItemView*
+/// @param object QObject*
+/// @param event QEvent*
+///
+bool q_abstractitemview_event_filter(void* self, void* object, void* event);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#eventFilter)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback bool func(QAbstractItemView* self, QObject* object, QEvent* event)
+///
+void q_abstractitemview_on_event_filter(void* self, bool (*callback)(void*, void*, void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#eventFilter)
+///
+/// Base class method implementation
+///
+/// @param self QAbstractItemView*
+/// @param object QObject*
+/// @param event QEvent*
+///
+bool q_abstractitemview_super_event_filter(void* self, void* object, void* event);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#dropIndicatorPosition)
+///
+/// @param self const QAbstractItemView*
+///
+/// @return enum QAbstractItemView__DropIndicatorPosition
+///
+int32_t q_abstractitemview_drop_indicator_position(const void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#viewportSizeHint)
+///
+/// @param self const QAbstractItemView*
+///
+QSize* q_abstractitemview_viewport_size_hint(const void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#viewportSizeHint)
+///
+/// Allows for overriding the related default method
+///
+/// @param self QAbstractItemView*
+/// @param callback QSize* func(const QAbstractItemView* self)
+///
+/// @warning Memory for the returned type of the callback is freed by the library.
+///
+void q_abstractitemview_on_viewport_size_hint(void* self, QSize* (*callback)(const void*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#viewportSizeHint)
+///
+/// Base class method implementation
+///
+/// @param self const QAbstractItemView*
+///
+QSize* q_abstractitemview_super_viewport_size_hint(const void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#tr)
+///
+/// @warning Caller is responsible for freeing the returned memory using `libqt_free()`
+///
+/// @param s const char*
+/// @param c const char*
+///
+const char* q_abstractitemview_tr2(const char* s, const char* c);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#tr)
+///
+/// @warning Caller is responsible for freeing the returned memory using `libqt_free()`
+///
+/// @param s const char*
+/// @param c const char*
+/// @param n int
+///
+const char* q_abstractitemview_tr3(const char* s, const char* c, int n);
+
+/// Inherited from QAbstractScrollArea
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractscrollarea.html#verticalScrollBarPolicy)
+///
+/// @param self const QAbstractItemView*
+///
+/// @return enum Qt__ScrollBarPolicy
+///
+int32_t q_abstractitemview_vertical_scroll_bar_policy(const void* self);
+
+/// Inherited from QAbstractScrollArea
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractscrollarea.html#setVerticalScrollBarPolicy)
+///
+/// @param self QAbstractItemView*
+/// @param verticalScrollBarPolicy enum Qt__ScrollBarPolicy
+///
+void q_abstractitemview_set_vertical_scroll_bar_policy(void* self, int32_t verticalScrollBarPolicy);
+
+/// Inherited from QAbstractScrollArea
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractscrollarea.html#verticalScrollBar)
+///
+/// @param self const QAbstractItemView*
+///
+QScrollBar* q_abstractitemview_vertical_scroll_bar(const void* self);
+
+/// Inherited from QAbstractScrollArea
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractscrollarea.html#setVerticalScrollBar)
+///
+/// @param self QAbstractItemView*
+/// @param scrollbar QScrollBar*
+///
+void q_abstractitemview_set_vertical_scroll_bar(void* self, void* scrollbar);
+
+/// Inherited from QAbstractScrollArea
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractscrollarea.html#horizontalScrollBarPolicy)
+///
+/// @param self const QAbstractItemView*
+///
+/// @return enum Qt__ScrollBarPolicy
+///
+int32_t q_abstractitemview_horizontal_scroll_bar_policy(const void* self);
+
+/// Inherited from QAbstractScrollArea
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractscrollarea.html#setHorizontalScrollBarPolicy)
+///
+/// @param self QAbstractItemView*
+/// @param horizontalScrollBarPolicy enum Qt__ScrollBarPolicy
+///
+void q_abstractitemview_set_horizontal_scroll_bar_policy(void* self, int32_t horizontalScrollBarPolicy);
+
+/// Inherited from QAbstractScrollArea
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractscrollarea.html#horizontalScrollBar)
+///
+/// @param self const QAbstractItemView*
+///
+QScrollBar* q_abstractitemview_horizontal_scroll_bar(const void* self);
+
+/// Inherited from QAbstractScrollArea
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractscrollarea.html#setHorizontalScrollBar)
+///
+/// @param self QAbstractItemView*
+/// @param scrollbar QScrollBar*
+///
+void q_abstractitemview_set_horizontal_scroll_bar(void* self, void* scrollbar);
+
+/// Inherited from QAbstractScrollArea
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractscrollarea.html#cornerWidget)
+///
+/// @param self const QAbstractItemView*
+///
+QWidget* q_abstractitemview_corner_widget(const void* self);
+
+/// Inherited from QAbstractScrollArea
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractscrollarea.html#setCornerWidget)
+///
+/// @param self QAbstractItemView*
+/// @param widget QWidget*
+///
+void q_abstractitemview_set_corner_widget(void* self, void* widget);
+
+/// Inherited from QAbstractScrollArea
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractscrollarea.html#addScrollBarWidget)
+///
+/// @param self QAbstractItemView*
+/// @param widget QWidget*
+/// @param alignment flag of enum Qt__AlignmentFlag
+///
+void q_abstractitemview_add_scroll_bar_widget(void* self, void* widget, int32_t alignment);
+
+/// Inherited from QAbstractScrollArea
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractscrollarea.html#scrollBarWidgets)
+///
+/// @param self QAbstractItemView*
+/// @param alignment flag of enum Qt__AlignmentFlag
+///
+/// @return libqt_list of QWidget*
+///
+libqt_list q_abstractitemview_scroll_bar_widgets(void* self, int32_t alignment);
+
+/// Inherited from QAbstractScrollArea
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractscrollarea.html#viewport)
+///
+/// @param self const QAbstractItemView*
+///
+QWidget* q_abstractitemview_viewport(const void* self);
+
+/// Inherited from QAbstractScrollArea
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractscrollarea.html#setViewport)
+///
+/// @param self QAbstractItemView*
+/// @param widget QWidget*
+///
+void q_abstractitemview_set_viewport(void* self, void* widget);
+
+/// Inherited from QAbstractScrollArea
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractscrollarea.html#maximumViewportSize)
+///
+/// @param self const QAbstractItemView*
+///
+QSize* q_abstractitemview_maximum_viewport_size(const void* self);
+
+/// Inherited from QAbstractScrollArea
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractscrollarea.html#sizeAdjustPolicy)
+///
+/// @param self const QAbstractItemView*
+///
+/// @return enum QAbstractScrollArea__SizeAdjustPolicy
+///
+int32_t q_abstractitemview_size_adjust_policy(const void* self);
+
+/// Inherited from QAbstractScrollArea
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractscrollarea.html#setSizeAdjustPolicy)
+///
+/// @param self QAbstractItemView*
+/// @param policy enum QAbstractScrollArea__SizeAdjustPolicy
+///
+void q_abstractitemview_set_size_adjust_policy(void* self, int32_t policy);
+
+/// Inherited from QFrame
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qframe.html#frameStyle)
+///
+/// @param self const QAbstractItemView*
+///
+int32_t q_abstractitemview_frame_style(const void* self);
+
+/// Inherited from QFrame
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qframe.html#setFrameStyle)
+///
+/// @param self QAbstractItemView*
+/// @param frameStyle int
+///
+void q_abstractitemview_set_frame_style(void* self, int frameStyle);
+
+/// Inherited from QFrame
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qframe.html#frameWidth)
+///
+/// @param self const QAbstractItemView*
+///
+int32_t q_abstractitemview_frame_width(const void* self);
+
+/// Inherited from QFrame
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qframe.html#frameShape)
+///
+/// @param self const QAbstractItemView*
+///
+/// @return enum QFrame__Shape
+///
+int32_t q_abstractitemview_frame_shape(const void* self);
+
+/// Inherited from QFrame
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qframe.html#setFrameShape)
+///
+/// @param self QAbstractItemView*
+/// @param frameShape enum QFrame__Shape
+///
+void q_abstractitemview_set_frame_shape(void* self, int32_t frameShape);
+
+/// Inherited from QFrame
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qframe.html#frameShadow)
+///
+/// @param self const QAbstractItemView*
+///
+/// @return enum QFrame__Shadow
+///
+int32_t q_abstractitemview_frame_shadow(const void* self);
+
+/// Inherited from QFrame
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qframe.html#setFrameShadow)
+///
+/// @param self QAbstractItemView*
+/// @param frameShadow enum QFrame__Shadow
+///
+void q_abstractitemview_set_frame_shadow(void* self, int32_t frameShadow);
+
+/// Inherited from QFrame
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qframe.html#lineWidth)
+///
+/// @param self const QAbstractItemView*
+///
+int32_t q_abstractitemview_line_width(const void* self);
+
+/// Inherited from QFrame
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qframe.html#setLineWidth)
+///
+/// @param self QAbstractItemView*
+/// @param lineWidth int
+///
+void q_abstractitemview_set_line_width(void* self, int lineWidth);
+
+/// Inherited from QFrame
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qframe.html#midLineWidth)
+///
+/// @param self const QAbstractItemView*
+///
+int32_t q_abstractitemview_mid_line_width(const void* self);
+
+/// Inherited from QFrame
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qframe.html#setMidLineWidth)
+///
+/// @param self QAbstractItemView*
+/// @param midLineWidth int
+///
+void q_abstractitemview_set_mid_line_width(void* self, int midLineWidth);
+
+/// Inherited from QFrame
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qframe.html#frameRect)
+///
+/// @param self const QAbstractItemView*
+///
+QRect* q_abstractitemview_frame_rect(const void* self);
+
+/// Inherited from QFrame
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qframe.html#setFrameRect)
+///
+/// @param self QAbstractItemView*
+/// @param frameRect QRect*
+///
+void q_abstractitemview_set_frame_rect(void* self, const void* frameRect);
+
+/// Inherited from QWidget
+///
+/// Upcasts to a QPaintDevice object
+///
+/// @param self const QAbstractItemView*
+///
+QPaintDevice* q_abstractitemview_as_q_paint_device(const void* self);
+
+/// Inherited from QWidget
+///
+/// Downcasts to a QAbstractItemView object
+///
+/// @param _qpaintdevice QPaintDevice*
+///
+QAbstractItemView* q_abstractitemview_from_q_paint_device(const void* _qpaintdevice);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#winId)
+///
+/// @param self const QAbstractItemView*
+///
+uintptr_t q_abstractitemview_win_id(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#createWinId)
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_create_win_id(void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#internalWinId)
+///
+/// @param self const QAbstractItemView*
+///
+uintptr_t q_abstractitemview_internal_win_id(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#effectiveWinId)
+///
+/// @param self const QAbstractItemView*
+///
+uintptr_t q_abstractitemview_effective_win_id(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#style)
+///
+/// @param self const QAbstractItemView*
+///
+QStyle* q_abstractitemview_style(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setStyle)
+///
+/// @param self QAbstractItemView*
+/// @param style QStyle*
+///
+void q_abstractitemview_set_style(void* self, void* style);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#isTopLevel)
+///
+/// @param self const QAbstractItemView*
+///
+bool q_abstractitemview_is_top_level(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#isWindow)
+///
+/// @param self const QAbstractItemView*
+///
+bool q_abstractitemview_is_window(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#isModal)
+///
+/// @param self const QAbstractItemView*
+///
+bool q_abstractitemview_is_modal(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#windowModality)
+///
+/// @param self const QAbstractItemView*
+///
+/// @return enum Qt__WindowModality
+///
+int32_t q_abstractitemview_window_modality(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setWindowModality)
+///
+/// @param self QAbstractItemView*
+/// @param windowModality enum Qt__WindowModality
+///
+void q_abstractitemview_set_window_modality(void* self, int32_t windowModality);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#isEnabled)
+///
+/// @param self const QAbstractItemView*
+///
+bool q_abstractitemview_is_enabled(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#isEnabledTo)
+///
+/// @param self const QAbstractItemView*
+/// @param param1 QWidget*
+///
+bool q_abstractitemview_is_enabled_to(const void* self, const void* param1);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setEnabled)
+///
+/// @param self QAbstractItemView*
+/// @param enabled bool
+///
+void q_abstractitemview_set_enabled(void* self, bool enabled);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setDisabled)
+///
+/// @param self QAbstractItemView*
+/// @param disabled bool
+///
+void q_abstractitemview_set_disabled(void* self, bool disabled);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setWindowModified)
+///
+/// @param self QAbstractItemView*
+/// @param windowModified bool
+///
+void q_abstractitemview_set_window_modified(void* self, bool windowModified);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#frameGeometry)
+///
+/// @param self const QAbstractItemView*
+///
+QRect* q_abstractitemview_frame_geometry(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#geometry)
+///
+/// @param self const QAbstractItemView*
+///
+const QRect* q_abstractitemview_geometry(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#normalGeometry)
+///
+/// @param self const QAbstractItemView*
+///
+QRect* q_abstractitemview_normal_geometry(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#x)
+///
+/// @param self const QAbstractItemView*
+///
+int32_t q_abstractitemview_x(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#y)
+///
+/// @param self const QAbstractItemView*
+///
+int32_t q_abstractitemview_y(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#pos)
+///
+/// @param self const QAbstractItemView*
+///
+QPoint* q_abstractitemview_pos(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#frameSize)
+///
+/// @param self const QAbstractItemView*
+///
+QSize* q_abstractitemview_frame_size(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#size)
+///
+/// @param self const QAbstractItemView*
+///
+QSize* q_abstractitemview_size(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#width)
+///
+/// @param self const QAbstractItemView*
+///
+int32_t q_abstractitemview_width(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#height)
+///
+/// @param self const QAbstractItemView*
+///
+int32_t q_abstractitemview_height(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#rect)
+///
+/// @param self const QAbstractItemView*
+///
+QRect* q_abstractitemview_rect(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#childrenRect)
+///
+/// @param self const QAbstractItemView*
+///
+QRect* q_abstractitemview_children_rect(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#childrenRegion)
+///
+/// @param self const QAbstractItemView*
+///
+QRegion* q_abstractitemview_children_region(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#minimumSize)
+///
+/// @param self const QAbstractItemView*
+///
+QSize* q_abstractitemview_minimum_size(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#maximumSize)
+///
+/// @param self const QAbstractItemView*
+///
+QSize* q_abstractitemview_maximum_size(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#minimumWidth)
+///
+/// @param self const QAbstractItemView*
+///
+int32_t q_abstractitemview_minimum_width(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#minimumHeight)
+///
+/// @param self const QAbstractItemView*
+///
+int32_t q_abstractitemview_minimum_height(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#maximumWidth)
+///
+/// @param self const QAbstractItemView*
+///
+int32_t q_abstractitemview_maximum_width(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#maximumHeight)
+///
+/// @param self const QAbstractItemView*
+///
+int32_t q_abstractitemview_maximum_height(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setMinimumSize)
+///
+/// @param self QAbstractItemView*
+/// @param minimumSize QSize*
+///
+void q_abstractitemview_set_minimum_size(void* self, const void* minimumSize);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setMinimumSize)
+///
+/// @param self QAbstractItemView*
+/// @param minw int
+/// @param minh int
+///
+void q_abstractitemview_set_minimum_size2(void* self, int minw, int minh);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setMaximumSize)
+///
+/// @param self QAbstractItemView*
+/// @param maximumSize QSize*
+///
+void q_abstractitemview_set_maximum_size(void* self, const void* maximumSize);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setMaximumSize)
+///
+/// @param self QAbstractItemView*
+/// @param maxw int
+/// @param maxh int
+///
+void q_abstractitemview_set_maximum_size2(void* self, int maxw, int maxh);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setMinimumWidth)
+///
+/// @param self QAbstractItemView*
+/// @param minw int
+///
+void q_abstractitemview_set_minimum_width(void* self, int minw);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setMinimumHeight)
+///
+/// @param self QAbstractItemView*
+/// @param minh int
+///
+void q_abstractitemview_set_minimum_height(void* self, int minh);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setMaximumWidth)
+///
+/// @param self QAbstractItemView*
+/// @param maxw int
+///
+void q_abstractitemview_set_maximum_width(void* self, int maxw);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setMaximumHeight)
+///
+/// @param self QAbstractItemView*
+/// @param maxh int
+///
+void q_abstractitemview_set_maximum_height(void* self, int maxh);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#sizeIncrement)
+///
+/// @param self const QAbstractItemView*
+///
+QSize* q_abstractitemview_size_increment(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setSizeIncrement)
+///
+/// @param self QAbstractItemView*
+/// @param sizeIncrement QSize*
+///
+void q_abstractitemview_set_size_increment(void* self, const void* sizeIncrement);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setSizeIncrement)
+///
+/// @param self QAbstractItemView*
+/// @param w int
+/// @param h int
+///
+void q_abstractitemview_set_size_increment2(void* self, int w, int h);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#baseSize)
+///
+/// @param self const QAbstractItemView*
+///
+QSize* q_abstractitemview_base_size(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setBaseSize)
+///
+/// @param self QAbstractItemView*
+/// @param baseSize QSize*
+///
+void q_abstractitemview_set_base_size(void* self, const void* baseSize);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setBaseSize)
+///
+/// @param self QAbstractItemView*
+/// @param basew int
+/// @param baseh int
+///
+void q_abstractitemview_set_base_size2(void* self, int basew, int baseh);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setFixedSize)
+///
+/// @param self QAbstractItemView*
+/// @param fixedSize QSize*
+///
+void q_abstractitemview_set_fixed_size(void* self, const void* fixedSize);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setFixedSize)
+///
+/// @param self QAbstractItemView*
+/// @param w int
+/// @param h int
+///
+void q_abstractitemview_set_fixed_size2(void* self, int w, int h);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setFixedWidth)
+///
+/// @param self QAbstractItemView*
+/// @param w int
+///
+void q_abstractitemview_set_fixed_width(void* self, int w);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setFixedHeight)
+///
+/// @param self QAbstractItemView*
+/// @param h int
+///
+void q_abstractitemview_set_fixed_height(void* self, int h);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#mapToGlobal)
+///
+/// @param self const QAbstractItemView*
+/// @param param1 QPointF*
+///
+QPointF* q_abstractitemview_map_to_global(const void* self, const void* param1);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#mapToGlobal)
+///
+/// @param self const QAbstractItemView*
+/// @param param1 QPoint*
+///
+QPoint* q_abstractitemview_map_to_global2(const void* self, const void* param1);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#mapFromGlobal)
+///
+/// @param self const QAbstractItemView*
+/// @param param1 QPointF*
+///
+QPointF* q_abstractitemview_map_from_global(const void* self, const void* param1);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#mapFromGlobal)
+///
+/// @param self const QAbstractItemView*
+/// @param param1 QPoint*
+///
+QPoint* q_abstractitemview_map_from_global2(const void* self, const void* param1);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#mapToParent)
+///
+/// @param self const QAbstractItemView*
+/// @param param1 QPointF*
+///
+QPointF* q_abstractitemview_map_to_parent(const void* self, const void* param1);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#mapToParent)
+///
+/// @param self const QAbstractItemView*
+/// @param param1 QPoint*
+///
+QPoint* q_abstractitemview_map_to_parent2(const void* self, const void* param1);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#mapFromParent)
+///
+/// @param self const QAbstractItemView*
+/// @param param1 QPointF*
+///
+QPointF* q_abstractitemview_map_from_parent(const void* self, const void* param1);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#mapFromParent)
+///
+/// @param self const QAbstractItemView*
+/// @param param1 QPoint*
+///
+QPoint* q_abstractitemview_map_from_parent2(const void* self, const void* param1);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#mapTo)
+///
+/// @param self const QAbstractItemView*
+/// @param param1 QWidget*
+/// @param param2 QPointF*
+///
+QPointF* q_abstractitemview_map_to(const void* self, const void* param1, const void* param2);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#mapTo)
+///
+/// @param self const QAbstractItemView*
+/// @param param1 QWidget*
+/// @param param2 QPoint*
+///
+QPoint* q_abstractitemview_map_to2(const void* self, const void* param1, const void* param2);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#mapFrom)
+///
+/// @param self const QAbstractItemView*
+/// @param param1 QWidget*
+/// @param param2 QPointF*
+///
+QPointF* q_abstractitemview_map_from(const void* self, const void* param1, const void* param2);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#mapFrom)
+///
+/// @param self const QAbstractItemView*
+/// @param param1 QWidget*
+/// @param param2 QPoint*
+///
+QPoint* q_abstractitemview_map_from2(const void* self, const void* param1, const void* param2);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#window)
+///
+/// @param self const QAbstractItemView*
+///
+QWidget* q_abstractitemview_window(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#nativeParentWidget)
+///
+/// @param self const QAbstractItemView*
+///
+QWidget* q_abstractitemview_native_parent_widget(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#topLevelWidget)
+///
+/// @param self const QAbstractItemView*
+///
+QWidget* q_abstractitemview_top_level_widget(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#palette)
+///
+/// @param self const QAbstractItemView*
+///
+const QPalette* q_abstractitemview_palette(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setPalette)
+///
+/// @param self QAbstractItemView*
+/// @param palette QPalette*
+///
+void q_abstractitemview_set_palette(void* self, const void* palette);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setBackgroundRole)
+///
+/// @param self QAbstractItemView*
+/// @param backgroundRole enum QPalette__ColorRole
+///
+void q_abstractitemview_set_background_role(void* self, int32_t backgroundRole);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#backgroundRole)
+///
+/// @param self const QAbstractItemView*
+///
+/// @return enum QPalette__ColorRole
+///
+int32_t q_abstractitemview_background_role(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setForegroundRole)
+///
+/// @param self QAbstractItemView*
+/// @param foregroundRole enum QPalette__ColorRole
+///
+void q_abstractitemview_set_foreground_role(void* self, int32_t foregroundRole);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#foregroundRole)
+///
+/// @param self const QAbstractItemView*
+///
+/// @return enum QPalette__ColorRole
+///
+int32_t q_abstractitemview_foreground_role(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#font)
+///
+/// @param self const QAbstractItemView*
+///
+const QFont* q_abstractitemview_font(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setFont)
+///
+/// @param self QAbstractItemView*
+/// @param font QFont*
+///
+void q_abstractitemview_set_font(void* self, const void* font);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#fontMetrics)
+///
+/// @param self const QAbstractItemView*
+///
+QFontMetrics* q_abstractitemview_font_metrics(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#fontInfo)
+///
+/// @param self const QAbstractItemView*
+///
+QFontInfo* q_abstractitemview_font_info(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#cursor)
+///
+/// @param self const QAbstractItemView*
+///
+QCursor* q_abstractitemview_cursor(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setCursor)
+///
+/// @param self QAbstractItemView*
+/// @param cursor QCursor*
+///
+void q_abstractitemview_set_cursor(void* self, const void* cursor);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#unsetCursor)
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_unset_cursor(void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setMouseTracking)
+///
+/// @param self QAbstractItemView*
+/// @param enable bool
+///
+void q_abstractitemview_set_mouse_tracking(void* self, bool enable);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#hasMouseTracking)
+///
+/// @param self const QAbstractItemView*
+///
+bool q_abstractitemview_has_mouse_tracking(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#underMouse)
+///
+/// @param self const QAbstractItemView*
+///
+bool q_abstractitemview_under_mouse(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setTabletTracking)
+///
+/// @param self QAbstractItemView*
+/// @param enable bool
+///
+void q_abstractitemview_set_tablet_tracking(void* self, bool enable);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#hasTabletTracking)
+///
+/// @param self const QAbstractItemView*
+///
+bool q_abstractitemview_has_tablet_tracking(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setMask)
+///
+/// @param self QAbstractItemView*
+/// @param mask QBitmap*
+///
+void q_abstractitemview_set_mask(void* self, const void* mask);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setMask)
+///
+/// @param self QAbstractItemView*
+/// @param mask QRegion*
+///
+void q_abstractitemview_set_mask2(void* self, const void* mask);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#mask)
+///
+/// @param self const QAbstractItemView*
+///
+QRegion* q_abstractitemview_mask(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#clearMask)
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_clear_mask(void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#render)
+///
+/// @param self QAbstractItemView*
+/// @param target QPaintDevice*
+///
+void q_abstractitemview_render(void* self, void* target);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#render)
+///
+/// @param self QAbstractItemView*
+/// @param painter QPainter*
+///
+void q_abstractitemview_render2(void* self, void* painter);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#grab)
+///
+/// @param self QAbstractItemView*
+///
+QPixmap* q_abstractitemview_grab(void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#graphicsEffect)
+///
+/// @param self const QAbstractItemView*
+///
+QGraphicsEffect* q_abstractitemview_graphics_effect(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setGraphicsEffect)
+///
+/// @param self QAbstractItemView*
+/// @param effect QGraphicsEffect*
+///
+void q_abstractitemview_set_graphics_effect(void* self, void* effect);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#grabGesture)
+///
+/// @param self QAbstractItemView*
+/// @param type enum Qt__GestureType
+///
+void q_abstractitemview_grab_gesture(void* self, int32_t type);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#ungrabGesture)
+///
+/// @param self QAbstractItemView*
+/// @param type enum Qt__GestureType
+///
+void q_abstractitemview_ungrab_gesture(void* self, int32_t type);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setWindowTitle)
+///
+/// @param self QAbstractItemView*
+/// @param windowTitle const char*
+///
+void q_abstractitemview_set_window_title(void* self, const char* windowTitle);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setStyleSheet)
+///
+/// @param self QAbstractItemView*
+/// @param styleSheet const char*
+///
+void q_abstractitemview_set_style_sheet(void* self, const char* styleSheet);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#styleSheet)
+///
+/// @warning Caller is responsible for freeing the returned memory using `libqt_free()`
+///
+/// @param self const QAbstractItemView*
+///
+const char* q_abstractitemview_style_sheet(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#windowTitle)
+///
+/// @warning Caller is responsible for freeing the returned memory using `libqt_free()`
+///
+/// @param self const QAbstractItemView*
+///
+const char* q_abstractitemview_window_title(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setWindowIcon)
+///
+/// @param self QAbstractItemView*
+/// @param icon QIcon*
+///
+void q_abstractitemview_set_window_icon(void* self, const void* icon);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#windowIcon)
+///
+/// @param self const QAbstractItemView*
+///
+QIcon* q_abstractitemview_window_icon(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setWindowIconText)
+///
+/// @param self QAbstractItemView*
+/// @param windowIconText const char*
+///
+void q_abstractitemview_set_window_icon_text(void* self, const char* windowIconText);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#windowIconText)
+///
+/// @warning Caller is responsible for freeing the returned memory using `libqt_free()`
+///
+/// @param self const QAbstractItemView*
+///
+const char* q_abstractitemview_window_icon_text(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setWindowRole)
+///
+/// @param self QAbstractItemView*
+/// @param windowRole const char*
+///
+void q_abstractitemview_set_window_role(void* self, const char* windowRole);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#windowRole)
+///
+/// @warning Caller is responsible for freeing the returned memory using `libqt_free()`
+///
+/// @param self const QAbstractItemView*
+///
+const char* q_abstractitemview_window_role(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setWindowFilePath)
+///
+/// @param self QAbstractItemView*
+/// @param filePath const char*
+///
+void q_abstractitemview_set_window_file_path(void* self, const char* filePath);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#windowFilePath)
+///
+/// @warning Caller is responsible for freeing the returned memory using `libqt_free()`
+///
+/// @param self const QAbstractItemView*
+///
+const char* q_abstractitemview_window_file_path(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setWindowOpacity)
+///
+/// @param self QAbstractItemView*
+/// @param level double
+///
+void q_abstractitemview_set_window_opacity(void* self, double level);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#windowOpacity)
+///
+/// @param self const QAbstractItemView*
+///
+double q_abstractitemview_window_opacity(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#isWindowModified)
+///
+/// @param self const QAbstractItemView*
+///
+bool q_abstractitemview_is_window_modified(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setToolTip)
+///
+/// @param self QAbstractItemView*
+/// @param toolTip const char*
+///
+void q_abstractitemview_set_tool_tip(void* self, const char* toolTip);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#toolTip)
+///
+/// @warning Caller is responsible for freeing the returned memory using `libqt_free()`
+///
+/// @param self const QAbstractItemView*
+///
+const char* q_abstractitemview_tool_tip(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setToolTipDuration)
+///
+/// @param self QAbstractItemView*
+/// @param msec int
+///
+void q_abstractitemview_set_tool_tip_duration(void* self, int msec);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#toolTipDuration)
+///
+/// @param self const QAbstractItemView*
+///
+int32_t q_abstractitemview_tool_tip_duration(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setStatusTip)
+///
+/// @param self QAbstractItemView*
+/// @param statusTip const char*
+///
+void q_abstractitemview_set_status_tip(void* self, const char* statusTip);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#statusTip)
+///
+/// @warning Caller is responsible for freeing the returned memory using `libqt_free()`
+///
+/// @param self const QAbstractItemView*
+///
+const char* q_abstractitemview_status_tip(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setWhatsThis)
+///
+/// @param self QAbstractItemView*
+/// @param whatsThis const char*
+///
+void q_abstractitemview_set_whats_this(void* self, const char* whatsThis);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#whatsThis)
+///
+/// @warning Caller is responsible for freeing the returned memory using `libqt_free()`
+///
+/// @param self const QAbstractItemView*
+///
+const char* q_abstractitemview_whats_this(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#accessibleName)
+///
+/// @warning Caller is responsible for freeing the returned memory using `libqt_free()`
+///
+/// @param self const QAbstractItemView*
+///
+const char* q_abstractitemview_accessible_name(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setAccessibleName)
+///
+/// @param self QAbstractItemView*
+/// @param name const char*
+///
+void q_abstractitemview_set_accessible_name(void* self, const char* name);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#accessibleDescription)
+///
+/// @warning Caller is responsible for freeing the returned memory using `libqt_free()`
+///
+/// @param self const QAbstractItemView*
+///
+const char* q_abstractitemview_accessible_description(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setAccessibleDescription)
+///
+/// @param self QAbstractItemView*
+/// @param description const char*
+///
+void q_abstractitemview_set_accessible_description(void* self, const char* description);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setLayoutDirection)
+///
+/// @param self QAbstractItemView*
+/// @param direction enum Qt__LayoutDirection
+///
+void q_abstractitemview_set_layout_direction(void* self, int32_t direction);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#layoutDirection)
+///
+/// @param self const QAbstractItemView*
+///
+/// @return enum Qt__LayoutDirection
+///
+int32_t q_abstractitemview_layout_direction(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#unsetLayoutDirection)
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_unset_layout_direction(void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setLocale)
+///
+/// @param self QAbstractItemView*
+/// @param locale QLocale*
+///
+void q_abstractitemview_set_locale(void* self, const void* locale);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#locale)
+///
+/// @param self const QAbstractItemView*
+///
+QLocale* q_abstractitemview_locale(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#unsetLocale)
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_unset_locale(void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#isRightToLeft)
+///
+/// @param self const QAbstractItemView*
+///
+bool q_abstractitemview_is_right_to_left(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#isLeftToRight)
+///
+/// @param self const QAbstractItemView*
+///
+bool q_abstractitemview_is_left_to_right(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setFocus)
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_set_focus(void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#isActiveWindow)
+///
+/// @param self const QAbstractItemView*
+///
+bool q_abstractitemview_is_active_window(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#activateWindow)
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_activate_window(void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#clearFocus)
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_clear_focus(void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setFocus)
+///
+/// @param self QAbstractItemView*
+/// @param reason enum Qt__FocusReason
+///
+void q_abstractitemview_set_focus2(void* self, int32_t reason);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#focusPolicy)
+///
+/// @param self const QAbstractItemView*
+///
+/// @return enum Qt__FocusPolicy
+///
+int32_t q_abstractitemview_focus_policy(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setFocusPolicy)
+///
+/// @param self QAbstractItemView*
+/// @param policy enum Qt__FocusPolicy
+///
+void q_abstractitemview_set_focus_policy(void* self, int32_t policy);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#hasFocus)
+///
+/// @param self const QAbstractItemView*
+///
+bool q_abstractitemview_has_focus(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setTabOrder)
+///
+/// @param param1 QWidget*
+/// @param param2 QWidget*
+///
+void q_abstractitemview_set_tab_order(void* param1, void* param2);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setFocusProxy)
+///
+/// @param self QAbstractItemView*
+/// @param focusProxy QWidget*
+///
+void q_abstractitemview_set_focus_proxy(void* self, void* focusProxy);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#focusProxy)
+///
+/// @param self const QAbstractItemView*
+///
+QWidget* q_abstractitemview_focus_proxy(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#contextMenuPolicy)
+///
+/// @param self const QAbstractItemView*
+///
+/// @return enum Qt__ContextMenuPolicy
+///
+int32_t q_abstractitemview_context_menu_policy(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setContextMenuPolicy)
+///
+/// @param self QAbstractItemView*
+/// @param policy enum Qt__ContextMenuPolicy
+///
+void q_abstractitemview_set_context_menu_policy(void* self, int32_t policy);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#grabMouse)
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_grab_mouse(void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#grabMouse)
+///
+/// @param self QAbstractItemView*
+/// @param param1 QCursor*
+///
+void q_abstractitemview_grab_mouse2(void* self, const void* param1);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#releaseMouse)
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_release_mouse(void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#grabKeyboard)
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_grab_keyboard(void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#releaseKeyboard)
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_release_keyboard(void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#grabShortcut)
+///
+/// @param self QAbstractItemView*
+/// @param key QKeySequence*
+///
+int32_t q_abstractitemview_grab_shortcut(void* self, const void* key);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#releaseShortcut)
+///
+/// @param self QAbstractItemView*
+/// @param id int
+///
+void q_abstractitemview_release_shortcut(void* self, int id);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setShortcutEnabled)
+///
+/// @param self QAbstractItemView*
+/// @param id int
+///
+void q_abstractitemview_set_shortcut_enabled(void* self, int id);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setShortcutAutoRepeat)
+///
+/// @param self QAbstractItemView*
+/// @param id int
+///
+void q_abstractitemview_set_shortcut_auto_repeat(void* self, int id);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#mouseGrabber)
+///
+QWidget* q_abstractitemview_mouse_grabber();
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#keyboardGrabber)
+///
+QWidget* q_abstractitemview_keyboard_grabber();
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#updatesEnabled)
+///
+/// @param self const QAbstractItemView*
+///
+bool q_abstractitemview_updates_enabled(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setUpdatesEnabled)
+///
+/// @param self QAbstractItemView*
+/// @param enable bool
+///
+void q_abstractitemview_set_updates_enabled(void* self, bool enable);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#graphicsProxyWidget)
+///
+/// @param self const QAbstractItemView*
+///
+QGraphicsProxyWidget* q_abstractitemview_graphics_proxy_widget(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#repaint)
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_repaint(void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#update)
+///
+/// @param self QAbstractItemView*
+/// @param x int
+/// @param y int
+/// @param w int
+/// @param h int
+///
+void q_abstractitemview_update2(void* self, int x, int y, int w, int h);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#update)
+///
+/// @param self QAbstractItemView*
+/// @param param1 QRect*
+///
+void q_abstractitemview_update3(void* self, const void* param1);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#update)
+///
+/// @param self QAbstractItemView*
+/// @param param1 QRegion*
+///
+void q_abstractitemview_update4(void* self, const void* param1);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#repaint)
+///
+/// @param self QAbstractItemView*
+/// @param x int
+/// @param y int
+/// @param w int
+/// @param h int
+///
+void q_abstractitemview_repaint2(void* self, int x, int y, int w, int h);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#repaint)
+///
+/// @param self QAbstractItemView*
+/// @param param1 QRect*
+///
+void q_abstractitemview_repaint3(void* self, const void* param1);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#repaint)
+///
+/// @param self QAbstractItemView*
+/// @param param1 QRegion*
+///
+void q_abstractitemview_repaint4(void* self, const void* param1);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setHidden)
+///
+/// @param self QAbstractItemView*
+/// @param hidden bool
+///
+void q_abstractitemview_set_hidden(void* self, bool hidden);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#show)
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_show(void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#hide)
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_hide(void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#showMinimized)
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_show_minimized(void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#showMaximized)
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_show_maximized(void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#showFullScreen)
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_show_full_screen(void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#showNormal)
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_show_normal(void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#close)
+///
+/// @param self QAbstractItemView*
+///
+bool q_abstractitemview_close(void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#raise)
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_raise(void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#lower)
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_lower(void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#stackUnder)
+///
+/// @param self QAbstractItemView*
+/// @param param1 QWidget*
+///
+void q_abstractitemview_stack_under(void* self, void* param1);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#move)
+///
+/// @param self QAbstractItemView*
+/// @param x int
+/// @param y int
+///
+void q_abstractitemview_move(void* self, int x, int y);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#move)
+///
+/// @param self QAbstractItemView*
+/// @param param1 QPoint*
+///
+void q_abstractitemview_move2(void* self, const void* param1);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#resize)
+///
+/// @param self QAbstractItemView*
+/// @param w int
+/// @param h int
+///
+void q_abstractitemview_resize(void* self, int w, int h);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#resize)
+///
+/// @param self QAbstractItemView*
+/// @param param1 QSize*
+///
+void q_abstractitemview_resize2(void* self, const void* param1);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setGeometry)
+///
+/// @param self QAbstractItemView*
+/// @param x int
+/// @param y int
+/// @param w int
+/// @param h int
+///
+void q_abstractitemview_set_geometry(void* self, int x, int y, int w, int h);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setGeometry)
+///
+/// @param self QAbstractItemView*
+/// @param geometry QRect*
+///
+void q_abstractitemview_set_geometry2(void* self, const void* geometry);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#saveGeometry)
+///
+/// @warning Caller is responsible for freeing the returned memory using `libqt_free()`
+///
+/// @param self const QAbstractItemView*
+///
+const char* q_abstractitemview_save_geometry(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#restoreGeometry)
+///
+/// @param self QAbstractItemView*
+/// @param geometry const char*
+///
+bool q_abstractitemview_restore_geometry(void* self, const char* geometry);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#adjustSize)
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_adjust_size(void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#isVisible)
+///
+/// @param self const QAbstractItemView*
+///
+bool q_abstractitemview_is_visible(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#isVisibleTo)
+///
+/// @param self const QAbstractItemView*
+/// @param param1 QWidget*
+///
+bool q_abstractitemview_is_visible_to(const void* self, const void* param1);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#isHidden)
+///
+/// @param self const QAbstractItemView*
+///
+bool q_abstractitemview_is_hidden(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#isMinimized)
+///
+/// @param self const QAbstractItemView*
+///
+bool q_abstractitemview_is_minimized(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#isMaximized)
+///
+/// @param self const QAbstractItemView*
+///
+bool q_abstractitemview_is_maximized(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#isFullScreen)
+///
+/// @param self const QAbstractItemView*
+///
+bool q_abstractitemview_is_full_screen(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#windowState)
+///
+/// @param self const QAbstractItemView*
+///
+/// @return flag of enum Qt__WindowState
+///
+int32_t q_abstractitemview_window_state(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setWindowState)
+///
+/// @param self QAbstractItemView*
+/// @param state flag of enum Qt__WindowState
+///
+void q_abstractitemview_set_window_state(void* self, int32_t state);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#overrideWindowState)
+///
+/// @param self QAbstractItemView*
+/// @param state flag of enum Qt__WindowState
+///
+void q_abstractitemview_override_window_state(void* self, int32_t state);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#sizePolicy)
+///
+/// @param self const QAbstractItemView*
+///
+QSizePolicy* q_abstractitemview_size_policy(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setSizePolicy)
+///
+/// @param self QAbstractItemView*
+/// @param sizePolicy QSizePolicy*
+///
+void q_abstractitemview_set_size_policy(void* self, void* sizePolicy);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setSizePolicy)
+///
+/// @param self QAbstractItemView*
+/// @param horizontal enum QSizePolicy__Policy
+/// @param vertical enum QSizePolicy__Policy
+///
+void q_abstractitemview_set_size_policy2(void* self, int32_t horizontal, int32_t vertical);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#visibleRegion)
+///
+/// @param self const QAbstractItemView*
+///
+QRegion* q_abstractitemview_visible_region(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setContentsMargins)
+///
+/// @param self QAbstractItemView*
+/// @param left int
+/// @param top int
+/// @param right int
+/// @param bottom int
+///
+void q_abstractitemview_set_contents_margins(void* self, int left, int top, int right, int bottom);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setContentsMargins)
+///
+/// @param self QAbstractItemView*
+/// @param margins QMargins*
+///
+void q_abstractitemview_set_contents_margins2(void* self, const void* margins);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#contentsMargins)
+///
+/// @param self const QAbstractItemView*
+///
+QMargins* q_abstractitemview_contents_margins(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#contentsRect)
+///
+/// @param self const QAbstractItemView*
+///
+QRect* q_abstractitemview_contents_rect(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#layout)
+///
+/// @param self const QAbstractItemView*
+///
+QLayout* q_abstractitemview_layout(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setLayout)
+///
+/// @param self QAbstractItemView*
+/// @param layout QLayout*
+///
+void q_abstractitemview_set_layout(void* self, void* layout);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#updateGeometry)
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_update_geometry(void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setParent)
+///
+/// @param self QAbstractItemView*
+/// @param parent QWidget*
+///
+void q_abstractitemview_set_parent(void* self, void* parent);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setParent)
+///
+/// @param self QAbstractItemView*
+/// @param parent QWidget*
+/// @param f flag of enum Qt__WindowType
+///
+void q_abstractitemview_set_parent2(void* self, void* parent, int32_t f);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#scroll)
+///
+/// @param self QAbstractItemView*
+/// @param dx int
+/// @param dy int
+///
+void q_abstractitemview_scroll(void* self, int dx, int dy);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#scroll)
+///
+/// @param self QAbstractItemView*
+/// @param dx int
+/// @param dy int
+/// @param param3 QRect*
+///
+void q_abstractitemview_scroll2(void* self, int dx, int dy, const void* param3);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#focusWidget)
+///
+/// @param self const QAbstractItemView*
+///
+QWidget* q_abstractitemview_focus_widget(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#nextInFocusChain)
+///
+/// @param self const QAbstractItemView*
+///
+QWidget* q_abstractitemview_next_in_focus_chain(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#previousInFocusChain)
+///
+/// @param self const QAbstractItemView*
+///
+QWidget* q_abstractitemview_previous_in_focus_chain(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#acceptDrops)
+///
+/// @param self const QAbstractItemView*
+///
+bool q_abstractitemview_accept_drops(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setAcceptDrops)
+///
+/// @param self QAbstractItemView*
+/// @param on bool
+///
+void q_abstractitemview_set_accept_drops(void* self, bool on);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#addAction)
+///
+/// @param self QAbstractItemView*
+/// @param action QAction*
+///
+void q_abstractitemview_add_action(void* self, void* action);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#addActions)
+///
+/// @param self QAbstractItemView*
+/// @param actions libqt_list of QAction*
+///
+void q_abstractitemview_add_actions(void* self, libqt_list actions);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#insertActions)
+///
+/// @param self QAbstractItemView*
+/// @param before QAction*
+/// @param actions libqt_list of QAction*
+///
+void q_abstractitemview_insert_actions(void* self, void* before, libqt_list actions);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#insertAction)
+///
+/// @param self QAbstractItemView*
+/// @param before QAction*
+/// @param action QAction*
+///
+void q_abstractitemview_insert_action(void* self, void* before, void* action);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#removeAction)
+///
+/// @param self QAbstractItemView*
+/// @param action QAction*
+///
+void q_abstractitemview_remove_action(void* self, void* action);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#actions)
+///
+/// @param self const QAbstractItemView*
+///
+/// @return libqt_list of QAction*
+///
+libqt_list q_abstractitemview_actions(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#addAction)
+///
+/// @param self QAbstractItemView*
+/// @param text const char*
+///
+QAction* q_abstractitemview_add_action2(void* self, const char* text);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#addAction)
+///
+/// @param self QAbstractItemView*
+/// @param icon QIcon*
+/// @param text const char*
+///
+QAction* q_abstractitemview_add_action3(void* self, const void* icon, const char* text);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#addAction)
+///
+/// @param self QAbstractItemView*
+/// @param text const char*
+/// @param shortcut QKeySequence*
+///
+QAction* q_abstractitemview_add_action4(void* self, const char* text, const void* shortcut);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#addAction)
+///
+/// @param self QAbstractItemView*
+/// @param icon QIcon*
+/// @param text const char*
+/// @param shortcut QKeySequence*
+///
+QAction* q_abstractitemview_add_action5(void* self, const void* icon, const char* text, const void* shortcut);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#parentWidget)
+///
+/// @param self const QAbstractItemView*
+///
+QWidget* q_abstractitemview_parent_widget(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setWindowFlags)
+///
+/// @param self QAbstractItemView*
+/// @param type flag of enum Qt__WindowType
+///
+void q_abstractitemview_set_window_flags(void* self, int32_t type);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#windowFlags)
+///
+/// @param self const QAbstractItemView*
+///
+/// @return flag of enum Qt__WindowType
+///
+int32_t q_abstractitemview_window_flags(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setWindowFlag)
+///
+/// @param self QAbstractItemView*
+/// @param param1 enum Qt__WindowType
+///
+void q_abstractitemview_set_window_flag(void* self, int32_t param1);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#overrideWindowFlags)
+///
+/// @param self QAbstractItemView*
+/// @param type flag of enum Qt__WindowType
+///
+void q_abstractitemview_override_window_flags(void* self, int32_t type);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#windowType)
+///
+/// @param self const QAbstractItemView*
+///
+/// @return enum Qt__WindowType
+///
+int32_t q_abstractitemview_window_type(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#find)
+///
+/// @param param1 uintptr_t
+///
+QWidget* q_abstractitemview_find(uintptr_t param1);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#childAt)
+///
+/// @param self const QAbstractItemView*
+/// @param x int
+/// @param y int
+///
+QWidget* q_abstractitemview_child_at(const void* self, int x, int y);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#childAt)
+///
+/// @param self const QAbstractItemView*
+/// @param p QPoint*
+///
+QWidget* q_abstractitemview_child_at2(const void* self, const void* p);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#childAt)
+///
+/// @param self const QAbstractItemView*
+/// @param p QPointF*
+///
+QWidget* q_abstractitemview_child_at3(const void* self, const void* p);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setAttribute)
+///
+/// @param self QAbstractItemView*
+/// @param param1 enum Qt__WidgetAttribute
+///
+void q_abstractitemview_set_attribute(void* self, int32_t param1);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#testAttribute)
+///
+/// @param self const QAbstractItemView*
+/// @param param1 enum Qt__WidgetAttribute
+///
+bool q_abstractitemview_test_attribute(const void* self, int32_t param1);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#ensurePolished)
+///
+/// @param self const QAbstractItemView*
+///
+void q_abstractitemview_ensure_polished(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#isAncestorOf)
+///
+/// @param self const QAbstractItemView*
+/// @param child QWidget*
+///
+bool q_abstractitemview_is_ancestor_of(const void* self, const void* child);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#autoFillBackground)
+///
+/// @param self const QAbstractItemView*
+///
+bool q_abstractitemview_auto_fill_background(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setAutoFillBackground)
+///
+/// @param self QAbstractItemView*
+/// @param enabled bool
+///
+void q_abstractitemview_set_auto_fill_background(void* self, bool enabled);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#backingStore)
+///
+/// @param self const QAbstractItemView*
+///
+QBackingStore* q_abstractitemview_backing_store(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#windowHandle)
+///
+/// @param self const QAbstractItemView*
+///
+QWindow* q_abstractitemview_window_handle(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#screen)
+///
+/// @param self const QAbstractItemView*
+///
+QScreen* q_abstractitemview_screen(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setScreen)
+///
+/// @param self QAbstractItemView*
+/// @param screen QScreen*
+///
+void q_abstractitemview_set_screen(void* self, void* screen);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#createWindowContainer)
+///
+/// @param window QWindow*
+///
+QWidget* q_abstractitemview_create_window_container(void* window);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#windowTitleChanged)
+///
+/// @param self QAbstractItemView*
+/// @param title const char*
+///
+void q_abstractitemview_window_title_changed(void* self, const char* title);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#windowTitleChanged)
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, const char* title)
+///
+void q_abstractitemview_on_window_title_changed(void* self, void (*callback)(void*, const char*));
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#windowIconChanged)
+///
+/// @param self QAbstractItemView*
+/// @param icon QIcon*
+///
+void q_abstractitemview_window_icon_changed(void* self, const void* icon);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#windowIconChanged)
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QIcon* icon)
+///
+void q_abstractitemview_on_window_icon_changed(void* self, void (*callback)(void*, const void*));
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#windowIconTextChanged)
+///
+/// @param self QAbstractItemView*
+/// @param iconText const char*
+///
+void q_abstractitemview_window_icon_text_changed(void* self, const char* iconText);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#windowIconTextChanged)
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, const char* iconText)
+///
+void q_abstractitemview_on_window_icon_text_changed(void* self, void (*callback)(void*, const char*));
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#customContextMenuRequested)
+///
+/// @param self QAbstractItemView*
+/// @param pos QPoint*
+///
+void q_abstractitemview_custom_context_menu_requested(void* self, const void* pos);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#customContextMenuRequested)
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QPoint* pos)
+///
+void q_abstractitemview_on_custom_context_menu_requested(void* self, void (*callback)(void*, const void*));
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#inputMethodHints)
+///
+/// @param self const QAbstractItemView*
+///
+/// @return flag of enum Qt__InputMethodHint
+///
+int32_t q_abstractitemview_input_method_hints(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setInputMethodHints)
+///
+/// @param self QAbstractItemView*
+/// @param hints flag of enum Qt__InputMethodHint
+///
+void q_abstractitemview_set_input_method_hints(void* self, int32_t hints);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#render)
+///
+/// @param self QAbstractItemView*
+/// @param target QPaintDevice*
+/// @param targetOffset QPoint*
+///
+void q_abstractitemview_render22(void* self, void* target, const void* targetOffset);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#render)
+///
+/// @param self QAbstractItemView*
+/// @param target QPaintDevice*
+/// @param targetOffset QPoint*
+/// @param sourceRegion QRegion*
+///
+void q_abstractitemview_render3(void* self, void* target, const void* targetOffset, const void* sourceRegion);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#render)
+///
+/// @param self QAbstractItemView*
+/// @param target QPaintDevice*
+/// @param targetOffset QPoint*
+/// @param sourceRegion QRegion*
+/// @param renderFlags flag of enum QWidget__RenderFlag
+///
+void q_abstractitemview_render4(void* self, void* target, const void* targetOffset, const void* sourceRegion, int32_t renderFlags);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#render)
+///
+/// @param self QAbstractItemView*
+/// @param painter QPainter*
+/// @param targetOffset QPoint*
+///
+void q_abstractitemview_render23(void* self, void* painter, const void* targetOffset);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#render)
+///
+/// @param self QAbstractItemView*
+/// @param painter QPainter*
+/// @param targetOffset QPoint*
+/// @param sourceRegion QRegion*
+///
+void q_abstractitemview_render32(void* self, void* painter, const void* targetOffset, const void* sourceRegion);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#render)
+///
+/// @param self QAbstractItemView*
+/// @param painter QPainter*
+/// @param targetOffset QPoint*
+/// @param sourceRegion QRegion*
+/// @param renderFlags flag of enum QWidget__RenderFlag
+///
+void q_abstractitemview_render42(void* self, void* painter, const void* targetOffset, const void* sourceRegion, int32_t renderFlags);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#grab)
+///
+/// @param self QAbstractItemView*
+/// @param rectangle QRect*
+///
+QPixmap* q_abstractitemview_grab1(void* self, const void* rectangle);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#grabGesture)
+///
+/// @param self QAbstractItemView*
+/// @param type enum Qt__GestureType
+/// @param flags flag of enum Qt__GestureFlag
+///
+void q_abstractitemview_grab_gesture2(void* self, int32_t type, int32_t flags);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#grabShortcut)
+///
+/// @param self QAbstractItemView*
+/// @param key QKeySequence*
+/// @param context enum Qt__ShortcutContext
+///
+int32_t q_abstractitemview_grab_shortcut2(void* self, const void* key, int32_t context);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setShortcutEnabled)
+///
+/// @param self QAbstractItemView*
+/// @param id int
+/// @param enable bool
+///
+void q_abstractitemview_set_shortcut_enabled2(void* self, int id, bool enable);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setShortcutAutoRepeat)
+///
+/// @param self QAbstractItemView*
+/// @param id int
+/// @param enable bool
+///
+void q_abstractitemview_set_shortcut_auto_repeat2(void* self, int id, bool enable);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setWindowFlag)
+///
+/// @param self QAbstractItemView*
+/// @param param1 enum Qt__WindowType
+/// @param on bool
+///
+void q_abstractitemview_set_window_flag2(void* self, int32_t param1, bool on);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setAttribute)
+///
+/// @param self QAbstractItemView*
+/// @param param1 enum Qt__WidgetAttribute
+/// @param on bool
+///
+void q_abstractitemview_set_attribute2(void* self, int32_t param1, bool on);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#createWindowContainer)
+///
+/// @param window QWindow*
+/// @param parent QWidget*
+///
+QWidget* q_abstractitemview_create_window_container2(void* window, void* parent);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#createWindowContainer)
+///
+/// @param window QWindow*
+/// @param parent QWidget*
+/// @param flags flag of enum Qt__WindowType
+///
+QWidget* q_abstractitemview_create_window_container3(void* window, void* parent, int32_t flags);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#objectName)
+///
+/// @warning Caller is responsible for freeing the returned memory using `libqt_free()`
+///
+/// @param self const QAbstractItemView*
+///
+const char* q_abstractitemview_object_name(const void* self);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#setObjectName)
+///
+/// @param self QAbstractItemView*
+/// @param name const char*
+///
+void q_abstractitemview_set_object_name(void* self, const char* name);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#isWidgetType)
+///
+/// @param self const QAbstractItemView*
+///
+bool q_abstractitemview_is_widget_type(const void* self);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#isWindowType)
+///
+/// @param self const QAbstractItemView*
+///
+bool q_abstractitemview_is_window_type(const void* self);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#isQuickItemType)
+///
+/// @param self const QAbstractItemView*
+///
+bool q_abstractitemview_is_quick_item_type(const void* self);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#signalsBlocked)
+///
+/// @param self const QAbstractItemView*
+///
+bool q_abstractitemview_signals_blocked(const void* self);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#blockSignals)
+///
+/// @param self QAbstractItemView*
+/// @param b bool
+///
+bool q_abstractitemview_block_signals(void* self, bool b);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#thread)
+///
+/// @param self const QAbstractItemView*
+///
+QThread* q_abstractitemview_thread(const void* self);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#moveToThread)
+///
+/// @param self QAbstractItemView*
+/// @param thread QThread*
+///
+bool q_abstractitemview_move_to_thread(void* self, void* thread);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#startTimer)
+///
+/// @param self QAbstractItemView*
+/// @param interval int
+///
+int32_t q_abstractitemview_start_timer(void* self, int interval);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#startTimer)
+///
+/// @param self QAbstractItemView*
+/// @param time int64_t of nanoseconds
+///
+int32_t q_abstractitemview_start_timer2(void* self, int64_t time);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#killTimer)
+///
+/// @param self QAbstractItemView*
+/// @param id int
+///
+void q_abstractitemview_kill_timer(void* self, int id);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#killTimer)
+///
+/// @param self QAbstractItemView*
+/// @param id enum Qt__TimerId
+///
+void q_abstractitemview_kill_timer2(void* self, int32_t id);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#children)
+///
+/// @param self const QAbstractItemView*
+///
+/// @return libqt_list of QObject*
+///
+libqt_list q_abstractitemview_children(const void* self);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#installEventFilter)
+///
+/// @param self QAbstractItemView*
+/// @param filterObj QObject*
+///
+void q_abstractitemview_install_event_filter(void* self, void* filterObj);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#removeEventFilter)
+///
+/// @param self QAbstractItemView*
+/// @param obj QObject*
+///
+void q_abstractitemview_remove_event_filter(void* self, void* obj);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#connect)
+///
+/// @param sender QObject*
+/// @param signal const char*
+/// @param receiver QObject*
+/// @param member const char*
+///
+QMetaObject__Connection* q_abstractitemview_connect(const void* sender, const char* signal, const void* receiver, const char* member);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#connect)
+///
+/// @param sender QObject*
+/// @param signal QMetaMethod*
+/// @param receiver QObject*
+/// @param method QMetaMethod*
+///
+QMetaObject__Connection* q_abstractitemview_connect2(const void* sender, const void* signal, const void* receiver, const void* method);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#connect)
+///
+/// @param self const QAbstractItemView*
+/// @param sender QObject*
+/// @param signal const char*
+/// @param member const char*
+///
+QMetaObject__Connection* q_abstractitemview_connect3(const void* self, const void* sender, const char* signal, const char* member);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#disconnect)
+///
+/// @param sender QObject*
+/// @param signal const char*
+/// @param receiver QObject*
+/// @param member const char*
+///
+bool q_abstractitemview_disconnect(const void* sender, const char* signal, const void* receiver, const char* member);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#disconnect)
+///
+/// @param sender QObject*
+/// @param signal QMetaMethod*
+/// @param receiver QObject*
+/// @param member QMetaMethod*
+///
+bool q_abstractitemview_disconnect2(const void* sender, const void* signal, const void* receiver, const void* member);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#disconnect)
+///
+/// @param self const QAbstractItemView*
+///
+bool q_abstractitemview_disconnect3(const void* self);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#disconnect)
+///
+/// @param self const QAbstractItemView*
+/// @param receiver QObject*
+///
+bool q_abstractitemview_disconnect4(const void* self, const void* receiver);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#disconnect)
+///
+/// @param param1 QMetaObject__Connection*
+///
+bool q_abstractitemview_disconnect5(const void* param1);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#dumpObjectTree)
+///
+/// @param self const QAbstractItemView*
+///
+void q_abstractitemview_dump_object_tree(const void* self);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#dumpObjectInfo)
+///
+/// @param self const QAbstractItemView*
+///
+void q_abstractitemview_dump_object_info(const void* self);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#setProperty)
+///
+/// @param self QAbstractItemView*
+/// @param name const char*
+/// @param value QVariant*
+///
+bool q_abstractitemview_set_property(void* self, const char* name, const void* value);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#property)
+///
+/// @param self const QAbstractItemView*
+/// @param name const char*
+///
+QVariant* q_abstractitemview_property(const void* self, const char* name);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#dynamicPropertyNames)
+///
+/// @warning Caller is responsible for freeing the returned memory using `free()`
+///
+/// @param self const QAbstractItemView*
+///
+const char** q_abstractitemview_dynamic_property_names(const void* self);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#bindingStorage)
+///
+/// @param self QAbstractItemView*
+///
+QBindingStorage* q_abstractitemview_binding_storage(void* self);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#bindingStorage)
+///
+/// @param self const QAbstractItemView*
+///
+const QBindingStorage* q_abstractitemview_binding_storage2(const void* self);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#destroyed)
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_destroyed(void* self);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#destroyed)
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self)
+///
+void q_abstractitemview_on_destroyed(void* self, void (*callback)(void*));
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#parent)
+///
+/// @param self const QAbstractItemView*
+///
+QObject* q_abstractitemview_parent(const void* self);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#inherits)
+///
+/// @param self const QAbstractItemView*
+/// @param classname const char*
+///
+bool q_abstractitemview_inherits(const void* self, const char* classname);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#deleteLater)
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_delete_later(void* self);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#startTimer)
+///
+/// @param self QAbstractItemView*
+/// @param interval int
+/// @param timerType enum Qt__TimerType
+///
+int32_t q_abstractitemview_start_timer22(void* self, int interval, int32_t timerType);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#startTimer)
+///
+/// @param self QAbstractItemView*
+/// @param time int64_t of nanoseconds
+/// @param timerType enum Qt__TimerType
+///
+int32_t q_abstractitemview_start_timer23(void* self, int64_t time, int32_t timerType);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#connect)
+///
+/// @param sender QObject*
+/// @param signal const char*
+/// @param receiver QObject*
+/// @param member const char*
+/// @param param5 enum Qt__ConnectionType
+///
+QMetaObject__Connection* q_abstractitemview_connect5(const void* sender, const char* signal, const void* receiver, const char* member, int32_t param5);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#connect)
+///
+/// @param sender QObject*
+/// @param signal QMetaMethod*
+/// @param receiver QObject*
+/// @param method QMetaMethod*
+/// @param type enum Qt__ConnectionType
+///
+QMetaObject__Connection* q_abstractitemview_connect52(const void* sender, const void* signal, const void* receiver, const void* method, int32_t type);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#connect)
+///
+/// @param self const QAbstractItemView*
+/// @param sender QObject*
+/// @param signal const char*
+/// @param member const char*
+/// @param type enum Qt__ConnectionType
+///
+QMetaObject__Connection* q_abstractitemview_connect4(const void* self, const void* sender, const char* signal, const char* member, int32_t type);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#disconnect)
+///
+/// @param self const QAbstractItemView*
+/// @param signal const char*
+///
+bool q_abstractitemview_disconnect1(const void* self, const char* signal);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#disconnect)
+///
+/// @param self const QAbstractItemView*
+/// @param signal const char*
+/// @param receiver QObject*
+///
+bool q_abstractitemview_disconnect22(const void* self, const char* signal, const void* receiver);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#disconnect)
+///
+/// @param self const QAbstractItemView*
+/// @param signal const char*
+/// @param receiver QObject*
+/// @param member const char*
+///
+bool q_abstractitemview_disconnect32(const void* self, const char* signal, const void* receiver, const char* member);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#disconnect)
+///
+/// @param self const QAbstractItemView*
+/// @param receiver QObject*
+/// @param member const char*
+///
+bool q_abstractitemview_disconnect23(const void* self, const void* receiver, const char* member);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#destroyed)
+///
+/// @param self QAbstractItemView*
+/// @param param1 QObject*
+///
+void q_abstractitemview_destroyed1(void* self, void* param1);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#destroyed)
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QObject* param1)
+///
+void q_abstractitemview_on_destroyed1(void* self, void (*callback)(void*, void*));
+
+/// Inherited from QPaintDevice
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qpaintdevice.html#paintingActive)
+///
+/// @param self const QAbstractItemView*
+///
+bool q_abstractitemview_painting_active(const void* self);
+
+/// Inherited from QPaintDevice
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qpaintdevice.html#widthMM)
+///
+/// @param self const QAbstractItemView*
+///
+int32_t q_abstractitemview_width_m_m(const void* self);
+
+/// Inherited from QPaintDevice
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qpaintdevice.html#heightMM)
+///
+/// @param self const QAbstractItemView*
+///
+int32_t q_abstractitemview_height_m_m(const void* self);
+
+/// Inherited from QPaintDevice
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qpaintdevice.html#logicalDpiX)
+///
+/// @param self const QAbstractItemView*
+///
+int32_t q_abstractitemview_logical_dpi_x(const void* self);
+
+/// Inherited from QPaintDevice
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qpaintdevice.html#logicalDpiY)
+///
+/// @param self const QAbstractItemView*
+///
+int32_t q_abstractitemview_logical_dpi_y(const void* self);
+
+/// Inherited from QPaintDevice
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qpaintdevice.html#physicalDpiX)
+///
+/// @param self const QAbstractItemView*
+///
+int32_t q_abstractitemview_physical_dpi_x(const void* self);
+
+/// Inherited from QPaintDevice
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qpaintdevice.html#physicalDpiY)
+///
+/// @param self const QAbstractItemView*
+///
+int32_t q_abstractitemview_physical_dpi_y(const void* self);
+
+/// Inherited from QPaintDevice
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qpaintdevice.html#devicePixelRatio)
+///
+/// @param self const QAbstractItemView*
+///
+double q_abstractitemview_device_pixel_ratio(const void* self);
+
+/// Inherited from QPaintDevice
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qpaintdevice.html#devicePixelRatioF)
+///
+/// @param self const QAbstractItemView*
+///
+double q_abstractitemview_device_pixel_ratio_f(const void* self);
+
+/// Inherited from QPaintDevice
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qpaintdevice.html#colorCount)
+///
+/// @param self const QAbstractItemView*
+///
+int32_t q_abstractitemview_color_count(const void* self);
+
+/// Inherited from QPaintDevice
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qpaintdevice.html#depth)
+///
+/// @param self const QAbstractItemView*
+///
+int32_t q_abstractitemview_depth(const void* self);
+
+/// Inherited from QPaintDevice
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qpaintdevice.html#devicePixelRatioFScale)
+///
+double q_abstractitemview_device_pixel_ratio_f_scale();
+
+/// Inherited from QPaintDevice
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qpaintdevice.html#encodeMetricF)
+///
+/// @param metric enum QPaintDevice__PaintDeviceMetric
+/// @param value double
+///
+int32_t q_abstractitemview_encode_metric_f(int32_t metric, double value);
+
+/// Inherited from QAbstractScrollArea
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractscrollarea.html#minimumSizeHint)
+///
+/// Wrapper to allow calling virtual or protected method
+///
+/// @param self const QAbstractItemView*
+///
+QSize* q_abstractitemview_minimum_size_hint(const void* self);
+
+/// Inherited from QAbstractScrollArea
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractscrollarea.html#minimumSizeHint)
+///
+/// Wrapper to allow calling base class virtual or protected method
+///
+/// @param self const QAbstractItemView*
+///
+QSize* q_abstractitemview_super_minimum_size_hint(const void* self);
+
+/// Inherited from QAbstractScrollArea
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractscrollarea.html#minimumSizeHint)
+///
+/// Wrapper to allow overriding base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param callback QSize* func(QAbstractItemView* self)
+///
+/// @warning Memory for the returned type of the callback is freed by the library.
+///
+void q_abstractitemview_on_minimum_size_hint(void* self, QSize* (*callback)(const void*));
+
+/// Inherited from QAbstractScrollArea
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractscrollarea.html#sizeHint)
+///
+/// Wrapper to allow calling virtual or protected method
+///
+/// @param self const QAbstractItemView*
+///
+QSize* q_abstractitemview_size_hint(const void* self);
+
+/// Inherited from QAbstractScrollArea
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractscrollarea.html#sizeHint)
+///
+/// Wrapper to allow calling base class virtual or protected method
+///
+/// @param self const QAbstractItemView*
+///
+QSize* q_abstractitemview_super_size_hint(const void* self);
+
+/// Inherited from QAbstractScrollArea
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractscrollarea.html#sizeHint)
+///
+/// Wrapper to allow overriding base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param callback QSize* func(QAbstractItemView* self)
+///
+/// @warning Memory for the returned type of the callback is freed by the library.
+///
+void q_abstractitemview_on_size_hint(void* self, QSize* (*callback)(const void*));
+
+/// Inherited from QAbstractScrollArea
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractscrollarea.html#setupViewport)
+///
+/// Wrapper to allow calling virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param viewport QWidget*
+///
+void q_abstractitemview_setup_viewport(void* self, void* viewport);
+
+/// Inherited from QAbstractScrollArea
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractscrollarea.html#setupViewport)
+///
+/// Wrapper to allow calling base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param viewport QWidget*
+///
+void q_abstractitemview_super_setup_viewport(void* self, void* viewport);
+
+/// Inherited from QAbstractScrollArea
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractscrollarea.html#setupViewport)
+///
+/// Wrapper to allow overriding base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QWidget* viewport)
+///
+void q_abstractitemview_on_setup_viewport(void* self, void (*callback)(void*, void*));
+
+/// Inherited from QAbstractScrollArea
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractscrollarea.html#paintEvent)
+///
+/// Wrapper to allow calling virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param param1 QPaintEvent*
+///
+void q_abstractitemview_paint_event(void* self, void* param1);
+
+/// Inherited from QAbstractScrollArea
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractscrollarea.html#paintEvent)
+///
+/// Wrapper to allow calling base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param param1 QPaintEvent*
+///
+void q_abstractitemview_super_paint_event(void* self, void* param1);
+
+/// Inherited from QAbstractScrollArea
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractscrollarea.html#paintEvent)
+///
+/// Wrapper to allow overriding base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QPaintEvent* param1)
+///
+void q_abstractitemview_on_paint_event(void* self, void (*callback)(void*, void*));
+
+/// Inherited from QAbstractScrollArea
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractscrollarea.html#wheelEvent)
+///
+/// Wrapper to allow calling virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param param1 QWheelEvent*
+///
+void q_abstractitemview_wheel_event(void* self, void* param1);
+
+/// Inherited from QAbstractScrollArea
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractscrollarea.html#wheelEvent)
+///
+/// Wrapper to allow calling base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param param1 QWheelEvent*
+///
+void q_abstractitemview_super_wheel_event(void* self, void* param1);
+
+/// Inherited from QAbstractScrollArea
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractscrollarea.html#wheelEvent)
+///
+/// Wrapper to allow overriding base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QWheelEvent* param1)
+///
+void q_abstractitemview_on_wheel_event(void* self, void (*callback)(void*, void*));
+
+/// Inherited from QAbstractScrollArea
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractscrollarea.html#contextMenuEvent)
+///
+/// Wrapper to allow calling virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param param1 QContextMenuEvent*
+///
+void q_abstractitemview_context_menu_event(void* self, void* param1);
+
+/// Inherited from QAbstractScrollArea
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractscrollarea.html#contextMenuEvent)
+///
+/// Wrapper to allow calling base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param param1 QContextMenuEvent*
+///
+void q_abstractitemview_super_context_menu_event(void* self, void* param1);
+
+/// Inherited from QAbstractScrollArea
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractscrollarea.html#contextMenuEvent)
+///
+/// Wrapper to allow overriding base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QContextMenuEvent* param1)
+///
+void q_abstractitemview_on_context_menu_event(void* self, void (*callback)(void*, void*));
+
+/// Inherited from QAbstractScrollArea
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractscrollarea.html#scrollContentsBy)
+///
+/// Wrapper to allow calling virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param dx int
+/// @param dy int
+///
+void q_abstractitemview_scroll_contents_by(void* self, int dx, int dy);
+
+/// Inherited from QAbstractScrollArea
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractscrollarea.html#scrollContentsBy)
+///
+/// Wrapper to allow calling base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param dx int
+/// @param dy int
+///
+void q_abstractitemview_super_scroll_contents_by(void* self, int dx, int dy);
+
+/// Inherited from QAbstractScrollArea
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractscrollarea.html#scrollContentsBy)
+///
+/// Wrapper to allow overriding base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, int dx, int dy)
+///
+void q_abstractitemview_on_scroll_contents_by(void* self, void (*callback)(void*, int, int));
+
+/// Inherited from QFrame
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qframe.html#changeEvent)
+///
+/// Wrapper to allow calling virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param param1 QEvent*
+///
+void q_abstractitemview_change_event(void* self, void* param1);
+
+/// Inherited from QFrame
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qframe.html#changeEvent)
+///
+/// Wrapper to allow calling base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param param1 QEvent*
+///
+void q_abstractitemview_super_change_event(void* self, void* param1);
+
+/// Inherited from QFrame
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qframe.html#changeEvent)
+///
+/// Wrapper to allow overriding base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QEvent* param1)
+///
+void q_abstractitemview_on_change_event(void* self, void (*callback)(void*, void*));
+
+/// Inherited from QFrame
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qframe.html#initStyleOption)
+///
+/// Wrapper to allow calling virtual or protected method
+///
+/// @param self const QAbstractItemView*
+/// @param option QStyleOptionFrame*
+///
+void q_abstractitemview_init_style_option(const void* self, void* option);
+
+/// Inherited from QFrame
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qframe.html#initStyleOption)
+///
+/// Wrapper to allow calling base class virtual or protected method
+///
+/// @param self const QAbstractItemView*
+/// @param option QStyleOptionFrame*
+///
+void q_abstractitemview_super_init_style_option(const void* self, void* option);
+
+/// Inherited from QFrame
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qframe.html#initStyleOption)
+///
+/// Wrapper to allow overriding base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QStyleOptionFrame* option)
+///
+void q_abstractitemview_on_init_style_option(void* self, void (*callback)(const void*, void*));
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#devType)
+///
+/// Wrapper to allow calling virtual or protected method
+///
+/// @param self const QAbstractItemView*
+///
+int32_t q_abstractitemview_dev_type(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#devType)
+///
+/// Wrapper to allow calling base class virtual or protected method
+///
+/// @param self const QAbstractItemView*
+///
+int32_t q_abstractitemview_super_dev_type(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#devType)
+///
+/// Wrapper to allow overriding base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param callback int32_t func(QAbstractItemView* self)
+///
+void q_abstractitemview_on_dev_type(void* self, int32_t (*callback)(const void*));
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setVisible)
+///
+/// Wrapper to allow calling virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param visible bool
+///
+void q_abstractitemview_set_visible(void* self, bool visible);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setVisible)
+///
+/// Wrapper to allow calling base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param visible bool
+///
+void q_abstractitemview_super_set_visible(void* self, bool visible);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#setVisible)
+///
+/// Wrapper to allow overriding base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, bool visible)
+///
+void q_abstractitemview_on_set_visible(void* self, void (*callback)(void*, bool));
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#heightForWidth)
+///
+/// Wrapper to allow calling virtual or protected method
+///
+/// @param self const QAbstractItemView*
+/// @param param1 int
+///
+int32_t q_abstractitemview_height_for_width(const void* self, int param1);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#heightForWidth)
+///
+/// Wrapper to allow calling base class virtual or protected method
+///
+/// @param self const QAbstractItemView*
+/// @param param1 int
+///
+int32_t q_abstractitemview_super_height_for_width(const void* self, int param1);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#heightForWidth)
+///
+/// Wrapper to allow overriding base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param callback int32_t func(QAbstractItemView* self, int param1)
+///
+void q_abstractitemview_on_height_for_width(void* self, int32_t (*callback)(const void*, int));
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#hasHeightForWidth)
+///
+/// Wrapper to allow calling virtual or protected method
+///
+/// @param self const QAbstractItemView*
+///
+bool q_abstractitemview_has_height_for_width(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#hasHeightForWidth)
+///
+/// Wrapper to allow calling base class virtual or protected method
+///
+/// @param self const QAbstractItemView*
+///
+bool q_abstractitemview_super_has_height_for_width(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#hasHeightForWidth)
+///
+/// Wrapper to allow overriding base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param callback bool func(QAbstractItemView* self)
+///
+void q_abstractitemview_on_has_height_for_width(void* self, bool (*callback)(const void*));
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#paintEngine)
+///
+/// Wrapper to allow calling virtual or protected method
+///
+/// @param self const QAbstractItemView*
+///
+QPaintEngine* q_abstractitemview_paint_engine(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#paintEngine)
+///
+/// Wrapper to allow calling base class virtual or protected method
+///
+/// @param self const QAbstractItemView*
+///
+QPaintEngine* q_abstractitemview_super_paint_engine(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#paintEngine)
+///
+/// Wrapper to allow overriding base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param callback QPaintEngine* func(QAbstractItemView* self)
+///
+void q_abstractitemview_on_paint_engine(void* self, QPaintEngine* (*callback)(const void*));
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#keyReleaseEvent)
+///
+/// Wrapper to allow calling virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param event QKeyEvent*
+///
+void q_abstractitemview_key_release_event(void* self, void* event);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#keyReleaseEvent)
+///
+/// Wrapper to allow calling base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param event QKeyEvent*
+///
+void q_abstractitemview_super_key_release_event(void* self, void* event);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#keyReleaseEvent)
+///
+/// Wrapper to allow overriding base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QKeyEvent* event)
+///
+void q_abstractitemview_on_key_release_event(void* self, void (*callback)(void*, void*));
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#enterEvent)
+///
+/// Wrapper to allow calling virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param event QEnterEvent*
+///
+void q_abstractitemview_enter_event(void* self, void* event);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#enterEvent)
+///
+/// Wrapper to allow calling base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param event QEnterEvent*
+///
+void q_abstractitemview_super_enter_event(void* self, void* event);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#enterEvent)
+///
+/// Wrapper to allow overriding base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QEnterEvent* event)
+///
+void q_abstractitemview_on_enter_event(void* self, void (*callback)(void*, void*));
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#leaveEvent)
+///
+/// Wrapper to allow calling virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param event QEvent*
+///
+void q_abstractitemview_leave_event(void* self, void* event);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#leaveEvent)
+///
+/// Wrapper to allow calling base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param event QEvent*
+///
+void q_abstractitemview_super_leave_event(void* self, void* event);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#leaveEvent)
+///
+/// Wrapper to allow overriding base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QEvent* event)
+///
+void q_abstractitemview_on_leave_event(void* self, void (*callback)(void*, void*));
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#moveEvent)
+///
+/// Wrapper to allow calling virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param event QMoveEvent*
+///
+void q_abstractitemview_move_event(void* self, void* event);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#moveEvent)
+///
+/// Wrapper to allow calling base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param event QMoveEvent*
+///
+void q_abstractitemview_super_move_event(void* self, void* event);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#moveEvent)
+///
+/// Wrapper to allow overriding base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QMoveEvent* event)
+///
+void q_abstractitemview_on_move_event(void* self, void (*callback)(void*, void*));
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#closeEvent)
+///
+/// Wrapper to allow calling virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param event QCloseEvent*
+///
+void q_abstractitemview_close_event(void* self, void* event);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#closeEvent)
+///
+/// Wrapper to allow calling base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param event QCloseEvent*
+///
+void q_abstractitemview_super_close_event(void* self, void* event);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#closeEvent)
+///
+/// Wrapper to allow overriding base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QCloseEvent* event)
+///
+void q_abstractitemview_on_close_event(void* self, void (*callback)(void*, void*));
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#tabletEvent)
+///
+/// Wrapper to allow calling virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param event QTabletEvent*
+///
+void q_abstractitemview_tablet_event(void* self, void* event);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#tabletEvent)
+///
+/// Wrapper to allow calling base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param event QTabletEvent*
+///
+void q_abstractitemview_super_tablet_event(void* self, void* event);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#tabletEvent)
+///
+/// Wrapper to allow overriding base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QTabletEvent* event)
+///
+void q_abstractitemview_on_tablet_event(void* self, void (*callback)(void*, void*));
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#actionEvent)
+///
+/// Wrapper to allow calling virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param event QActionEvent*
+///
+void q_abstractitemview_action_event(void* self, void* event);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#actionEvent)
+///
+/// Wrapper to allow calling base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param event QActionEvent*
+///
+void q_abstractitemview_super_action_event(void* self, void* event);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#actionEvent)
+///
+/// Wrapper to allow overriding base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QActionEvent* event)
+///
+void q_abstractitemview_on_action_event(void* self, void (*callback)(void*, void*));
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#showEvent)
+///
+/// Wrapper to allow calling virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param event QShowEvent*
+///
+void q_abstractitemview_show_event(void* self, void* event);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#showEvent)
+///
+/// Wrapper to allow calling base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param event QShowEvent*
+///
+void q_abstractitemview_super_show_event(void* self, void* event);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#showEvent)
+///
+/// Wrapper to allow overriding base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QShowEvent* event)
+///
+void q_abstractitemview_on_show_event(void* self, void (*callback)(void*, void*));
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#hideEvent)
+///
+/// Wrapper to allow calling virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param event QHideEvent*
+///
+void q_abstractitemview_hide_event(void* self, void* event);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#hideEvent)
+///
+/// Wrapper to allow calling base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param event QHideEvent*
+///
+void q_abstractitemview_super_hide_event(void* self, void* event);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#hideEvent)
+///
+/// Wrapper to allow overriding base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QHideEvent* event)
+///
+void q_abstractitemview_on_hide_event(void* self, void (*callback)(void*, void*));
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#nativeEvent)
+///
+/// Wrapper to allow calling virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param eventType const char*
+/// @param message void*
+/// @param result intptr_t*
+///
+bool q_abstractitemview_native_event(void* self, const char* eventType, void* message, intptr_t* result);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#nativeEvent)
+///
+/// Wrapper to allow calling base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param eventType const char*
+/// @param message void*
+/// @param result intptr_t*
+///
+bool q_abstractitemview_super_native_event(void* self, const char* eventType, void* message, intptr_t* result);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#nativeEvent)
+///
+/// Wrapper to allow overriding base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param callback bool func(QAbstractItemView* self, libqt_string eventType, void* message, intptr_t* result)
+///
+void q_abstractitemview_on_native_event(void* self, bool (*callback)(void*, libqt_string, void*, intptr_t*));
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#metric)
+///
+/// Wrapper to allow calling virtual or protected method
+///
+/// @param self const QAbstractItemView*
+/// @param param1 enum QPaintDevice__PaintDeviceMetric
+///
+int32_t q_abstractitemview_metric(const void* self, int32_t param1);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#metric)
+///
+/// Wrapper to allow calling base class virtual or protected method
+///
+/// @param self const QAbstractItemView*
+/// @param param1 enum QPaintDevice__PaintDeviceMetric
+///
+int32_t q_abstractitemview_super_metric(const void* self, int32_t param1);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#metric)
+///
+/// Wrapper to allow overriding base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param callback int32_t func(QAbstractItemView* self, enum QPaintDevice__PaintDeviceMetric param1)
+///
+void q_abstractitemview_on_metric(void* self, int32_t (*callback)(const void*, int32_t));
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#initPainter)
+///
+/// Wrapper to allow calling virtual or protected method
+///
+/// @param self const QAbstractItemView*
+/// @param painter QPainter*
+///
+void q_abstractitemview_init_painter(const void* self, void* painter);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#initPainter)
+///
+/// Wrapper to allow calling base class virtual or protected method
+///
+/// @param self const QAbstractItemView*
+/// @param painter QPainter*
+///
+void q_abstractitemview_super_init_painter(const void* self, void* painter);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#initPainter)
+///
+/// Wrapper to allow overriding base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QPainter* painter)
+///
+void q_abstractitemview_on_init_painter(void* self, void (*callback)(const void*, void*));
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#redirected)
+///
+/// Wrapper to allow calling virtual or protected method
+///
+/// @param self const QAbstractItemView*
+/// @param offset QPoint*
+///
+QPaintDevice* q_abstractitemview_redirected(const void* self, void* offset);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#redirected)
+///
+/// Wrapper to allow calling base class virtual or protected method
+///
+/// @param self const QAbstractItemView*
+/// @param offset QPoint*
+///
+QPaintDevice* q_abstractitemview_super_redirected(const void* self, void* offset);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#redirected)
+///
+/// Wrapper to allow overriding base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param callback QPaintDevice* func(QAbstractItemView* self, QPoint* offset)
+///
+void q_abstractitemview_on_redirected(void* self, QPaintDevice* (*callback)(const void*, void*));
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#sharedPainter)
+///
+/// Wrapper to allow calling virtual or protected method
+///
+/// @param self const QAbstractItemView*
+///
+QPainter* q_abstractitemview_shared_painter(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#sharedPainter)
+///
+/// Wrapper to allow calling base class virtual or protected method
+///
+/// @param self const QAbstractItemView*
+///
+QPainter* q_abstractitemview_super_shared_painter(const void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#sharedPainter)
+///
+/// Wrapper to allow overriding base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param callback QPainter* func(QAbstractItemView* self)
+///
+void q_abstractitemview_on_shared_painter(void* self, QPainter* (*callback)(const void*));
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#childEvent)
+///
+/// Wrapper to allow calling virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param event QChildEvent*
+///
+void q_abstractitemview_child_event(void* self, void* event);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#childEvent)
+///
+/// Wrapper to allow calling base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param event QChildEvent*
+///
+void q_abstractitemview_super_child_event(void* self, void* event);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#childEvent)
+///
+/// Wrapper to allow overriding base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QChildEvent* event)
+///
+void q_abstractitemview_on_child_event(void* self, void (*callback)(void*, void*));
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#customEvent)
+///
+/// Wrapper to allow calling virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param event QEvent*
+///
+void q_abstractitemview_custom_event(void* self, void* event);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#customEvent)
+///
+/// Wrapper to allow calling base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param event QEvent*
+///
+void q_abstractitemview_super_custom_event(void* self, void* event);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#customEvent)
+///
+/// Wrapper to allow overriding base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QEvent* event)
+///
+void q_abstractitemview_on_custom_event(void* self, void (*callback)(void*, void*));
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#connectNotify)
+///
+/// Wrapper to allow calling virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param signal QMetaMethod*
+///
+void q_abstractitemview_connect_notify(void* self, const void* signal);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#connectNotify)
+///
+/// Wrapper to allow calling base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param signal QMetaMethod*
+///
+void q_abstractitemview_super_connect_notify(void* self, const void* signal);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#connectNotify)
+///
+/// Wrapper to allow overriding base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QMetaMethod* signal)
+///
+void q_abstractitemview_on_connect_notify(void* self, void (*callback)(void*, const void*));
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#disconnectNotify)
+///
+/// Wrapper to allow calling virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param signal QMetaMethod*
+///
+void q_abstractitemview_disconnect_notify(void* self, const void* signal);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#disconnectNotify)
+///
+/// Wrapper to allow calling base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param signal QMetaMethod*
+///
+void q_abstractitemview_super_disconnect_notify(void* self, const void* signal);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#disconnectNotify)
+///
+/// Wrapper to allow overriding base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QMetaMethod* signal)
+///
+void q_abstractitemview_on_disconnect_notify(void* self, void (*callback)(void*, const void*));
+
+/// Inherited from QAbstractScrollArea
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractscrollarea.html#setViewportMargins)
+///
+/// Wrapper to allow calling virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param left int
+/// @param top int
+/// @param right int
+/// @param bottom int
+///
+void q_abstractitemview_set_viewport_margins(void* self, int left, int top, int right, int bottom);
+
+/// Inherited from QAbstractScrollArea
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractscrollarea.html#setViewportMargins)
+///
+/// Wrapper to allow calling base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param left int
+/// @param top int
+/// @param right int
+/// @param bottom int
+///
+void q_abstractitemview_super_set_viewport_margins(void* self, int left, int top, int right, int bottom);
+
+/// Inherited from QAbstractScrollArea
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractscrollarea.html#setViewportMargins)
+///
+/// Wrapper to allow overriding base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, int left, int top, int right, int bottom)
+///
+void q_abstractitemview_on_set_viewport_margins(void* self, void (*callback)(void*, int, int, int, int));
+
+/// Inherited from QAbstractScrollArea
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractscrollarea.html#viewportMargins)
+///
+/// Wrapper to allow calling virtual or protected method
+///
+/// @param self const QAbstractItemView*
+///
+QMargins* q_abstractitemview_viewport_margins(const void* self);
+
+/// Inherited from QAbstractScrollArea
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractscrollarea.html#viewportMargins)
+///
+/// Wrapper to allow calling base class virtual or protected method
+///
+/// @param self const QAbstractItemView*
+///
+QMargins* q_abstractitemview_super_viewport_margins(const void* self);
+
+/// Inherited from QAbstractScrollArea
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractscrollarea.html#viewportMargins)
+///
+/// Wrapper to allow overriding base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param callback QMargins* func(QAbstractItemView* self)
+///
+/// @warning Memory for the returned type of the callback is freed by the library.
+///
+void q_abstractitemview_on_viewport_margins(void* self, QMargins* (*callback)(const void*));
+
+/// Inherited from QFrame
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qframe.html#drawFrame)
+///
+/// Wrapper to allow calling virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param param1 QPainter*
+///
+void q_abstractitemview_draw_frame(void* self, void* param1);
+
+/// Inherited from QFrame
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qframe.html#drawFrame)
+///
+/// Wrapper to allow calling base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param param1 QPainter*
+///
+void q_abstractitemview_super_draw_frame(void* self, void* param1);
+
+/// Inherited from QFrame
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qframe.html#drawFrame)
+///
+/// Wrapper to allow overriding base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, QPainter* param1)
+///
+void q_abstractitemview_on_draw_frame(void* self, void (*callback)(void*, void*));
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#updateMicroFocus)
+///
+/// Wrapper to allow calling virtual or protected method
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_update_micro_focus(void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#updateMicroFocus)
+///
+/// Wrapper to allow calling base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_super_update_micro_focus(void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#updateMicroFocus)
+///
+/// Wrapper to allow overriding base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self)
+///
+void q_abstractitemview_on_update_micro_focus(void* self, void (*callback)(void*));
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#create)
+///
+/// Wrapper to allow calling virtual or protected method
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_create(void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#create)
+///
+/// Wrapper to allow calling base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_super_create(void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#create)
+///
+/// Wrapper to allow overriding base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self)
+///
+void q_abstractitemview_on_create(void* self, void (*callback)(void*));
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#destroy)
+///
+/// Wrapper to allow calling virtual or protected method
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_destroy(void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#destroy)
+///
+/// Wrapper to allow calling base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_super_destroy(void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#destroy)
+///
+/// Wrapper to allow overriding base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self)
+///
+void q_abstractitemview_on_destroy(void* self, void (*callback)(void*));
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#focusNextChild)
+///
+/// Wrapper to allow calling virtual or protected method
+///
+/// @param self QAbstractItemView*
+///
+bool q_abstractitemview_focus_next_child(void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#focusNextChild)
+///
+/// Wrapper to allow calling base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+///
+bool q_abstractitemview_super_focus_next_child(void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#focusNextChild)
+///
+/// Wrapper to allow overriding base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param callback bool func(QAbstractItemView* self)
+///
+void q_abstractitemview_on_focus_next_child(void* self, bool (*callback)(void*));
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#focusPreviousChild)
+///
+/// Wrapper to allow calling virtual or protected method
+///
+/// @param self QAbstractItemView*
+///
+bool q_abstractitemview_focus_previous_child(void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#focusPreviousChild)
+///
+/// Wrapper to allow calling base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+///
+bool q_abstractitemview_super_focus_previous_child(void* self);
+
+/// Inherited from QWidget
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qwidget.html#focusPreviousChild)
+///
+/// Wrapper to allow overriding base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param callback bool func(QAbstractItemView* self)
+///
+void q_abstractitemview_on_focus_previous_child(void* self, bool (*callback)(void*));
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#sender)
+///
+/// Wrapper to allow calling virtual or protected method
+///
+/// @param self const QAbstractItemView*
+///
+QObject* q_abstractitemview_sender(const void* self);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#sender)
+///
+/// Wrapper to allow calling base class virtual or protected method
+///
+/// @param self const QAbstractItemView*
+///
+QObject* q_abstractitemview_super_sender(const void* self);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#sender)
+///
+/// Wrapper to allow overriding base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param callback QObject* func(QAbstractItemView* self)
+///
+void q_abstractitemview_on_sender(void* self, QObject* (*callback)(const void*));
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#senderSignalIndex)
+///
+/// Wrapper to allow calling virtual or protected method
+///
+/// @param self const QAbstractItemView*
+///
+int32_t q_abstractitemview_sender_signal_index(const void* self);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#senderSignalIndex)
+///
+/// Wrapper to allow calling base class virtual or protected method
+///
+/// @param self const QAbstractItemView*
+///
+int32_t q_abstractitemview_super_sender_signal_index(const void* self);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#senderSignalIndex)
+///
+/// Wrapper to allow overriding base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param callback int32_t func(QAbstractItemView* self)
+///
+void q_abstractitemview_on_sender_signal_index(void* self, int32_t (*callback)(const void*));
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#receivers)
+///
+/// Wrapper to allow calling virtual or protected method
+///
+/// @param self const QAbstractItemView*
+/// @param signal const char*
+///
+int32_t q_abstractitemview_receivers(const void* self, const char* signal);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#receivers)
+///
+/// Wrapper to allow calling base class virtual or protected method
+///
+/// @param self const QAbstractItemView*
+/// @param signal const char*
+///
+int32_t q_abstractitemview_super_receivers(const void* self, const char* signal);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#receivers)
+///
+/// Wrapper to allow overriding base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param callback int32_t func(QAbstractItemView* self, const char* signal)
+///
+void q_abstractitemview_on_receivers(void* self, int32_t (*callback)(const void*, const char*));
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#isSignalConnected)
+///
+/// Wrapper to allow calling virtual or protected method
+///
+/// @param self const QAbstractItemView*
+/// @param signal QMetaMethod*
+///
+bool q_abstractitemview_is_signal_connected(const void* self, const void* signal);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#isSignalConnected)
+///
+/// Wrapper to allow calling base class virtual or protected method
+///
+/// @param self const QAbstractItemView*
+/// @param signal QMetaMethod*
+///
+bool q_abstractitemview_super_is_signal_connected(const void* self, const void* signal);
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#isSignalConnected)
+///
+/// Wrapper to allow overriding base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param callback bool func(QAbstractItemView* self, QMetaMethod* signal)
+///
+void q_abstractitemview_on_is_signal_connected(void* self, bool (*callback)(const void*, const void*));
+
+/// Inherited from QPaintDevice
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qpaintdevice.html#getDecodedMetricF)
+///
+/// Wrapper to allow calling virtual or protected method
+///
+/// @param self const QAbstractItemView*
+/// @param metricA enum QPaintDevice__PaintDeviceMetric
+/// @param metricB enum QPaintDevice__PaintDeviceMetric
+///
+double q_abstractitemview_get_decoded_metric_f(const void* self, int32_t metricA, int32_t metricB);
+
+/// Inherited from QPaintDevice
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qpaintdevice.html#getDecodedMetricF)
+///
+/// Wrapper to allow calling base class virtual or protected method
+///
+/// @param self const QAbstractItemView*
+/// @param metricA enum QPaintDevice__PaintDeviceMetric
+/// @param metricB enum QPaintDevice__PaintDeviceMetric
+///
+double q_abstractitemview_super_get_decoded_metric_f(const void* self, int32_t metricA, int32_t metricB);
+
+/// Inherited from QPaintDevice
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qpaintdevice.html#getDecodedMetricF)
+///
+/// Wrapper to allow overriding base class virtual or protected method
+///
+/// @param self QAbstractItemView*
+/// @param callback double func(QAbstractItemView* self, enum QPaintDevice__PaintDeviceMetric metricA, enum QPaintDevice__PaintDeviceMetric metricB)
+///
+void q_abstractitemview_on_get_decoded_metric_f(void* self, double (*callback)(const void*, int32_t, int32_t));
+
+/// Inherited from QObject
+///
+/// [Upstream resources](https://doc.qt.io/qt-6/qobject.html#objectNameChanged)
+///
+/// Wrapper to allow calling private signal
+///
+/// @param self QAbstractItemView*
+/// @param callback void func(QAbstractItemView* self, const char* objectName)
+///
+void q_abstractitemview_on_object_name_changed(void* self, void (*callback)(void*, const char*));
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#dtor.QAbstractItemView)
+///
+/// Delete this object from C++ memory.
+///
+/// @param self QAbstractItemView*
+///
+void q_abstractitemview_delete(void* self);
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#public-types)
+
+typedef enum {
+    QABSTRACTITEMVIEW_SELECTIONMODE_NOSELECTION = 0,
+    QABSTRACTITEMVIEW_SELECTIONMODE_SINGLESELECTION = 1,
+    QABSTRACTITEMVIEW_SELECTIONMODE_MULTISELECTION = 2,
+    QABSTRACTITEMVIEW_SELECTIONMODE_EXTENDEDSELECTION = 3,
+    QABSTRACTITEMVIEW_SELECTIONMODE_CONTIGUOUSSELECTION = 4
+} QAbstractItemView__SelectionMode;
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#public-types)
+
+typedef enum {
+    QABSTRACTITEMVIEW_SELECTIONBEHAVIOR_SELECTITEMS = 0,
+    QABSTRACTITEMVIEW_SELECTIONBEHAVIOR_SELECTROWS = 1,
+    QABSTRACTITEMVIEW_SELECTIONBEHAVIOR_SELECTCOLUMNS = 2
+} QAbstractItemView__SelectionBehavior;
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#public-types)
+
+typedef enum {
+    QABSTRACTITEMVIEW_SCROLLHINT_ENSUREVISIBLE = 0,
+    QABSTRACTITEMVIEW_SCROLLHINT_POSITIONATTOP = 1,
+    QABSTRACTITEMVIEW_SCROLLHINT_POSITIONATBOTTOM = 2,
+    QABSTRACTITEMVIEW_SCROLLHINT_POSITIONATCENTER = 3
+} QAbstractItemView__ScrollHint;
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#public-types)
+
+typedef enum {
+    QABSTRACTITEMVIEW_EDITTRIGGER_NOEDITTRIGGERS = 0,
+    QABSTRACTITEMVIEW_EDITTRIGGER_CURRENTCHANGED = 1,
+    QABSTRACTITEMVIEW_EDITTRIGGER_DOUBLECLICKED = 2,
+    QABSTRACTITEMVIEW_EDITTRIGGER_SELECTEDCLICKED = 4,
+    QABSTRACTITEMVIEW_EDITTRIGGER_EDITKEYPRESSED = 8,
+    QABSTRACTITEMVIEW_EDITTRIGGER_ANYKEYPRESSED = 16,
+    QABSTRACTITEMVIEW_EDITTRIGGER_ALLEDITTRIGGERS = 31
+} QAbstractItemView__EditTrigger;
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#public-types)
+
+typedef enum {
+    QABSTRACTITEMVIEW_SCROLLMODE_SCROLLPERITEM = 0,
+    QABSTRACTITEMVIEW_SCROLLMODE_SCROLLPERPIXEL = 1
+} QAbstractItemView__ScrollMode;
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#public-types)
+
+typedef enum {
+    QABSTRACTITEMVIEW_DRAGDROPMODE_NODRAGDROP = 0,
+    QABSTRACTITEMVIEW_DRAGDROPMODE_DRAGONLY = 1,
+    QABSTRACTITEMVIEW_DRAGDROPMODE_DROPONLY = 2,
+    QABSTRACTITEMVIEW_DRAGDROPMODE_DRAGDROP = 3,
+    QABSTRACTITEMVIEW_DRAGDROPMODE_INTERNALMOVE = 4
+} QAbstractItemView__DragDropMode;
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#public-types)
+
+typedef enum {
+    QABSTRACTITEMVIEW_CURSORACTION_MOVEUP = 0,
+    QABSTRACTITEMVIEW_CURSORACTION_MOVEDOWN = 1,
+    QABSTRACTITEMVIEW_CURSORACTION_MOVELEFT = 2,
+    QABSTRACTITEMVIEW_CURSORACTION_MOVERIGHT = 3,
+    QABSTRACTITEMVIEW_CURSORACTION_MOVEHOME = 4,
+    QABSTRACTITEMVIEW_CURSORACTION_MOVEEND = 5,
+    QABSTRACTITEMVIEW_CURSORACTION_MOVEPAGEUP = 6,
+    QABSTRACTITEMVIEW_CURSORACTION_MOVEPAGEDOWN = 7,
+    QABSTRACTITEMVIEW_CURSORACTION_MOVENEXT = 8,
+    QABSTRACTITEMVIEW_CURSORACTION_MOVEPREVIOUS = 9
+} QAbstractItemView__CursorAction;
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#public-types)
+
+typedef enum {
+    QABSTRACTITEMVIEW_STATE_NOSTATE = 0,
+    QABSTRACTITEMVIEW_STATE_DRAGGINGSTATE = 1,
+    QABSTRACTITEMVIEW_STATE_DRAGSELECTINGSTATE = 2,
+    QABSTRACTITEMVIEW_STATE_EDITINGSTATE = 3,
+    QABSTRACTITEMVIEW_STATE_EXPANDINGSTATE = 4,
+    QABSTRACTITEMVIEW_STATE_COLLAPSINGSTATE = 5,
+    QABSTRACTITEMVIEW_STATE_ANIMATINGSTATE = 6
+} QAbstractItemView__State;
+
+/// [Upstream resources](https://doc.qt.io/qt-6/qabstractitemview.html#public-types)
+
+typedef enum {
+    QABSTRACTITEMVIEW_DROPINDICATORPOSITION_ONITEM = 0,
+    QABSTRACTITEMVIEW_DROPINDICATORPOSITION_ABOVEITEM = 1,
+    QABSTRACTITEMVIEW_DROPINDICATORPOSITION_BELOWITEM = 2,
+    QABSTRACTITEMVIEW_DROPINDICATORPOSITION_ONVIEWPORT = 3
+} QAbstractItemView__DropIndicatorPosition;
+
+#endif

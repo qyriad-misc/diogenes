@@ -5,7 +5,8 @@ use std::ops::BitOr;
 
 use diogenes_kde_qt6c_sys as sys;
 
-use crate::ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtParented};
+use crate::class::{KdeQtDeletable, KdeUpcastsTo};
+use crate::ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtOwned, KdeQtParented};
 use crate::string::lent;
 use crate::thread::KdeUiThread;
 
@@ -69,6 +70,31 @@ pub trait KdeXmlGuiWindowMethods: KdeQtHandle<Class = sys::KXmlGuiWindow> {
         unsafe { sys::KXmlGuiWindow_SetupGUI22(self.raw(ui)?.as_ptr(), options.for_abi(), lent(ui_rc)) };
         Ok(())
     }
+
+    /// `KXMLGUIClient::actionCollection()`, where every action of the
+    /// application goes, before `setup_gui` (0004 D1.2).
+    fn action_collection(&self, ui: KdeUiThread) -> Result<KdeQtParented<sys::KActionCollection>, KdeQtObjectGone> {
+        // SAFETY: alive and a KXmlGuiWindow, on its thread. The client makes
+        // its collection on demand and deletes it with itself.
+        Ok(unsafe { KdeQtParented::from_raw(ui, sys::KXmlGuiWindow_ActionCollection(self.raw(ui)?.as_ptr())) })
+    }
 }
+
+/// `QMainWindow`'s methods, on a handle to any main window.
+pub trait KdeMainWindowMethods: KdeQtHandle<Class: KdeUpcastsTo<sys::QMainWindow>> {
+    /// `QMainWindow::setCentralWidget(QWidget*)`: the window adopts the
+    /// widget, and deletes the one it had.
+    fn set_central_widget<W>(&self, ui: KdeUiThread, widget: KdeQtOwned<W>) -> Result<KdeQtParented<W>, KdeQtObjectGone>
+    where
+        W: KdeQtDeletable + KdeUpcastsTo<sys::QWidget> + KdeUpcastsTo<sys::QObject>,
+    {
+        let window = self.raw(ui)?.as_ptr().cast();
+        // SAFETY: the window is alive, on its thread, and a QMainWindow at
+        // this address; it becomes the widget's parent.
+        Ok(unsafe { widget.adopted(ui, |widget| sys::QMainWindow_SetCentralWidget(window, widget.cast())) })
+    }
+}
+
+impl<H: KdeQtHandle<Class: KdeUpcastsTo<sys::QMainWindow>>> KdeMainWindowMethods for H {}
 
 impl<H: KdeQtHandle<Class = sys::KXmlGuiWindow>> KdeXmlGuiWindowMethods for H {}

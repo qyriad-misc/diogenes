@@ -44,5 +44,16 @@ primary_base_chains! {
     QGuiApplication => QCoreApplication => QObject;
     QApplication => QGuiApplication => QCoreApplication => QObject;
 
+    // Not QWidget's second base, QPaintDevice, for any of these.
+    QFrame => QWidget => QObject;
+    QAbstractScrollArea => QFrame => QWidget => QObject;
+    QAbstractItemView => QAbstractScrollArea => QFrame => QWidget => QObject;
+    QTreeView => QAbstractItemView => QAbstractScrollArea => QFrame => QWidget => QObject;
+
+    QAbstractItemModel => QObject;
+    QItemSelectionModel => QObject;
+
+    QAction => QObject;
+    KActionCollection => QObject;
     KDBusService => QObject;
 }

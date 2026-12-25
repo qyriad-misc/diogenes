@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use std::fmt::Debug;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::rc::Rc;
+use std::thread::LocalKey;
 
 use crate::class::{KdeQtClass, KdeUpcastsTo};
 use crate::lifetime;
@@ -52,7 +53,7 @@ impl<S: Debug + 'static> KdeCallbackTable<S> {
     /// Gives `object` its state, replacing any it had, until it is destroyed.
     pub fn insert<H>(self: &Rc<Self>, ui: KdeUiThread, object: &H, state: S) -> Result<Rc<S>, KdeQtObjectGone>
     where
-        H: KdeQtHandle,
+        H: KdeQtHandle + ?Sized,
         H::Class: KdeUpcastsTo<sys::QObject>,
     {
         let address = object.raw(ui)?.as_ptr() as usize;
@@ -80,4 +81,31 @@ impl<S: Debug + 'static> KdeCallbackTable<S> {
     pub fn get<T: KdeQtClass>(&self, object: *const T::Raw) -> Option<Rc<S>> {
         self.by_object.borrow().get(&(object as usize)).cloned()
     }
+}
+
+/// The table of one kind of callback, in a `thread_local!`: a callback gets
+/// no user data, so it has to know by itself where to look.
+#[derive(Debug)]
+pub(crate) struct KdeCallbackState<S: Debug>(RefCell<Option<Rc<KdeCallbackTable<S>>>>);
+
+impl<S: Debug> KdeCallbackState<S> {
+    pub(crate) const fn new() -> Self {
+        KdeCallbackState(RefCell::new(None))
+    }
+}
+
+/// The table, to register something in.
+pub(crate) fn table<S: Debug + 'static>(state: &'static LocalKey<KdeCallbackState<S>>) -> Rc<KdeCallbackTable<S>> {
+    state.with(|state| Rc::clone(state.0.borrow_mut().get_or_insert_with(KdeCallbackTable::new)))
+}
+
+/// The state of the object a callback was called for.
+///
+/// `None` also when the thread is ending and its table has gone: C++ may
+/// still destroy objects then, and their callbacks find nothing to do.
+pub(crate) fn state_of<T: KdeQtClass, S: Debug + 'static>(
+    state: &'static LocalKey<KdeCallbackState<S>>,
+    object: *const T::Raw,
+) -> Option<Rc<S>> {
+    state.try_with(|state| state.0.borrow().as_ref()?.get::<T>(object)).ok()?
 }

@@ -37,7 +37,8 @@ pub unsafe trait KdeQtDeletable: KdeQtClass {
 pub unsafe trait KdeUpcastsTo<Base: KdeQtClass>: KdeQtClass {}
 
 /// Declares classes by the name both C++ and bindgen use; one with
-/// `, delete` names the function that deletes it.
+/// `, delete` names the function that deletes it, and is one that this crate
+/// really does own somewhere.
 macro_rules! qt_classes {
     ($($class:ident $(, delete $delete:ident)?;)*) => { $(
         // SAFETY: bindgen names the opaque type after the class it stands for.
@@ -55,14 +56,28 @@ macro_rules! qt_classes {
 }
 
 qt_classes! {
-    QObject, delete QObject_Delete;
-    QWidget, delete QWidget_Delete;
-    QMainWindow, delete QMainWindow_Delete;
+    QObject;
+    QWidget;
+    QMainWindow;
     KMainWindow;
-    KXmlGuiWindow, delete KXmlGuiWindow_Delete;
+    // Not deletable: Qt deletes one when it is closed (`new_xml_gui_window`).
+    KXmlGuiWindow;
     QCoreApplication;
     QGuiApplication;
     QApplication;
     KDBusService;
     KAboutData, delete KAboutData_Delete;
+    KActionCollection;
+    QAction;
+    QIcon, delete QIcon_Delete;
+    QKeySequence, delete QKeySequence_Delete;
+    QVariant, delete QVariant_Delete;
+    QModelIndex, delete QModelIndex_Delete;
+    QAbstractItemModel, delete QAbstractItemModel_Delete;
+    QItemSelection, delete QItemSelection_Delete;
+    QItemSelectionModel;
+    QFrame;
+    QAbstractScrollArea;
+    QAbstractItemView;
+    QTreeView, delete QTreeView_Delete;
 }

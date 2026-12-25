@@ -49,6 +49,7 @@ mod linux {
             license: qt::KABOUTLICENSE_LICENSEKEY_UNKNOWN,
             organization_domain: "example.org",
             desktop_file_name: "org.example.kde-empty-window",
+            bug_address: "https://example.org/bugs",
         };
         let application = KdeApplication::new(identity, std::env::args_os())?;
         let ui = application.ui();

@@ -8,11 +8,6 @@ use crate::bindings::*;
 pub struct KDBusService {
     _unused: [u8; 0],
 }
-#[repr(C)]
-#[derive(Debug)]
-pub struct QItemSelection {
-    _unused: [u8; 0],
-}
 pub const DIO_KDE_DBUS_SERVICE_UNIQUE: DioKdeDBusServiceOption = 1;
 pub const DIO_KDE_DBUS_SERVICE_MULTIPLE: DioKdeDBusServiceOption = 2;
 pub const DIO_KDE_DBUS_SERVICE_NO_EXIT_ON_FAILURE: DioKdeDBusServiceOption = 4;

@@ -96,3 +96,84 @@ links   = ["KF6XmlGui", "KF6ConfigCore", "Qt6Xml", "Qt6Widgets", "Qt6Gui", "Qt6C
 feature = "gui"
 because = "the main window (0004 D1.1)"
 enums   = ["KXmlGuiWindow__StandardWindowOption"]
+
+[[wrapper]]
+unit    = "extras-kxmlgui/libkactioncollection"
+links   = ["KF6XmlGui", "KF6ConfigCore", "Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "every action lives in the window's own collection (0004 D1.2)"
+
+[[wrapper]]
+unit    = "extras-kconfigwidgets/libkstandardaction"
+links   = ["KF6ConfigWidgets", "KF6WidgetsAddons", "Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "an action with a standard role is KDE's own (0004 D1.2, D5.1)"
+enums   = ["KStandardAction__StandardAction"]
+
+[[wrapper]]
+unit      = "libqaction"
+links     = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature   = "gui"
+because   = "what is in the collection: text, icon, enablement, `triggered` (0004 D5.1)"
+callbacks = ["QAction_Connect_Triggered"]
+
+[[wrapper]]
+unit    = "libqicon"
+links   = ["Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "`QIcon::fromTheme`, for actions and rows"
+
+[[wrapper]]
+unit    = "libqkeysequence"
+links   = ["Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "default shortcuts (0004 D5.1)"
+
+[[wrapper]]
+unit    = "libqnamespace"
+links   = ["Qt6Core"]
+feature = "core"
+because = "the enums of namespace Qt that the item model and its view speak in"
+enums   = ["Qt__ItemDataRole", "Qt__Orientation", "Qt__SortOrder", "Qt__AlignmentFlag", "Qt__CheckState"]
+
+[[wrapper]]
+unit    = "libqvariant"
+links   = ["Qt6Core"]
+feature = "core"
+because = "what `data()` returns"
+
+[[wrapper]]
+unit      = "libqabstractitemmodel"
+links     = ["Qt6Core"]
+feature   = "core"
+because   = "the collection adapter is its overrides in Rust (0004 D5.2)"
+enums     = ["QAbstractItemModel__LayoutChangeHint"]
+callbacks = [
+    "QAbstractItemModel_OnIndex",
+    "QAbstractItemModel_OnParent",
+    "QAbstractItemModel_OnRowCount",
+    "QAbstractItemModel_OnColumnCount",
+    "QAbstractItemModel_OnData",
+    "QAbstractItemModel_OnHeaderData",
+]
+
+[[wrapper]]
+unit      = "libqitemselectionmodel"
+links     = ["Qt6Core"]
+feature   = "core"
+because   = "what is selected, read as ranges through the supplement's S2 (0004 D5.2)"
+enums     = ["QItemSelectionModel__SelectionFlag"]
+callbacks = ["QItemSelectionModel_Connect_SelectionChanged"]
+
+[[wrapper]]
+unit    = "libqabstractitemview"
+links   = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "selection mode and the selection model of the tree view"
+enums   = ["QAbstractItemView__SelectionMode", "QAbstractItemView__EditTrigger"]
+
+[[wrapper]]
+unit    = "libqtreeview"
+links   = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "the entry list; a table is one without children (0004 D5.2)"

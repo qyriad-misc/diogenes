@@ -1,4 +1,4 @@
-org.example.kde-empty-window  [connection :1.15, pid 17954, kde-empty-windo]
+org.example.kde-empty-window  [connection :1.14, pid 3556, kde-empty-windo]
   /MainApplication
     interface org.qtproject.Qt.QApplication
       method   setStyleSheet(s) -> ()

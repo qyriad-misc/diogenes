@@ -104,6 +104,25 @@ const _: () = {
     ][::std::mem::offset_of!(libqt_list, data) - 8usize];
 };
 #[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct libqt_map {
+    pub len: usize,
+    pub keys: *mut ::std::os::raw::c_void,
+    pub values: *mut ::std::os::raw::c_void,
+}
+#[allow(clippy::unnecessary_operation, clippy::identity_op)]
+const _: () = {
+    ["Size of libqt_map"][::std::mem::size_of::<libqt_map>() - 24usize];
+    ["Alignment of libqt_map"][::std::mem::align_of::<libqt_map>() - 8usize];
+    ["Offset of field: libqt_map::len"][::std::mem::offset_of!(libqt_map, len) - 0usize];
+    [
+        "Offset of field: libqt_map::keys",
+    ][::std::mem::offset_of!(libqt_map, keys) - 8usize];
+    [
+        "Offset of field: libqt_map::values",
+    ][::std::mem::offset_of!(libqt_map, values) - 16usize];
+};
+#[repr(C)]
 #[derive(Debug)]
 pub struct QBindingStorage {
     _unused: [u8; 0],
@@ -210,7 +229,182 @@ pub struct KLocalizedString {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct QAbstractItemModel {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QAbstractListModel {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QAbstractTableModel {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QBitArray {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct QChar {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QDataStream {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QDate {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QDateTime {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QEasingCurve {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QItemSelection {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QItemSelectionModel {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QItemSelectionRange {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QJsonArray {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QJsonDocument {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QJsonObject {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QJsonValue {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QKeyCombination {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QLine {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QLineF {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QLocale {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QMetaType {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QMimeData {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QModelIndex {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QModelRoleData {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QModelRoleDataSpan {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QPartialOrdering {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QPersistentModelIndex {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QPoint {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QPointF {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QRect {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QRectF {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QSize {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QSizeF {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QTime {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QUrl {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QUuid {
     _unused: [u8; 0],
 }
 pub const QEVENT_TYPE_NONE: QEvent__Type = 0;
@@ -392,6 +586,69 @@ pub const QEVENT_TYPE_PARENTWINDOWCHANGE: QEvent__Type = 226;
 pub const QEVENT_TYPE_USER: QEvent__Type = 1000;
 pub const QEVENT_TYPE_MAXUSER: QEvent__Type = 65535;
 pub type QEvent__Type = ::std::os::raw::c_uint;
+pub const QT_ORIENTATION_HORIZONTAL: Qt__Orientation = 1;
+pub const QT_ORIENTATION_VERTICAL: Qt__Orientation = 2;
+pub type Qt__Orientation = ::std::os::raw::c_uint;
+pub const QT_SORTORDER_ASCENDINGORDER: Qt__SortOrder = 0;
+pub const QT_SORTORDER_DESCENDINGORDER: Qt__SortOrder = 1;
+pub type Qt__SortOrder = ::std::os::raw::c_uint;
+pub const QT_ALIGNMENTFLAG_ALIGNLEFT: Qt__AlignmentFlag = 1;
+pub const QT_ALIGNMENTFLAG_ALIGNLEADING: Qt__AlignmentFlag = 1;
+pub const QT_ALIGNMENTFLAG_ALIGNRIGHT: Qt__AlignmentFlag = 2;
+pub const QT_ALIGNMENTFLAG_ALIGNTRAILING: Qt__AlignmentFlag = 2;
+pub const QT_ALIGNMENTFLAG_ALIGNHCENTER: Qt__AlignmentFlag = 4;
+pub const QT_ALIGNMENTFLAG_ALIGNJUSTIFY: Qt__AlignmentFlag = 8;
+pub const QT_ALIGNMENTFLAG_ALIGNABSOLUTE: Qt__AlignmentFlag = 16;
+pub const QT_ALIGNMENTFLAG_ALIGNHORIZONTAL_MASK: Qt__AlignmentFlag = 31;
+pub const QT_ALIGNMENTFLAG_ALIGNTOP: Qt__AlignmentFlag = 32;
+pub const QT_ALIGNMENTFLAG_ALIGNBOTTOM: Qt__AlignmentFlag = 64;
+pub const QT_ALIGNMENTFLAG_ALIGNVCENTER: Qt__AlignmentFlag = 128;
+pub const QT_ALIGNMENTFLAG_ALIGNBASELINE: Qt__AlignmentFlag = 256;
+pub const QT_ALIGNMENTFLAG_ALIGNVERTICAL_MASK: Qt__AlignmentFlag = 480;
+pub const QT_ALIGNMENTFLAG_ALIGNCENTER: Qt__AlignmentFlag = 132;
+pub type Qt__AlignmentFlag = ::std::os::raw::c_uint;
+pub const QT_CHECKSTATE_UNCHECKED: Qt__CheckState = 0;
+pub const QT_CHECKSTATE_PARTIALLYCHECKED: Qt__CheckState = 1;
+pub const QT_CHECKSTATE_CHECKED: Qt__CheckState = 2;
+pub type Qt__CheckState = ::std::os::raw::c_uint;
+pub const QT_ITEMDATAROLE_DISPLAYROLE: Qt__ItemDataRole = 0;
+pub const QT_ITEMDATAROLE_DECORATIONROLE: Qt__ItemDataRole = 1;
+pub const QT_ITEMDATAROLE_EDITROLE: Qt__ItemDataRole = 2;
+pub const QT_ITEMDATAROLE_TOOLTIPROLE: Qt__ItemDataRole = 3;
+pub const QT_ITEMDATAROLE_STATUSTIPROLE: Qt__ItemDataRole = 4;
+pub const QT_ITEMDATAROLE_WHATSTHISROLE: Qt__ItemDataRole = 5;
+pub const QT_ITEMDATAROLE_FONTROLE: Qt__ItemDataRole = 6;
+pub const QT_ITEMDATAROLE_TEXTALIGNMENTROLE: Qt__ItemDataRole = 7;
+pub const QT_ITEMDATAROLE_BACKGROUNDROLE: Qt__ItemDataRole = 8;
+pub const QT_ITEMDATAROLE_FOREGROUNDROLE: Qt__ItemDataRole = 9;
+pub const QT_ITEMDATAROLE_CHECKSTATEROLE: Qt__ItemDataRole = 10;
+pub const QT_ITEMDATAROLE_ACCESSIBLETEXTROLE: Qt__ItemDataRole = 11;
+pub const QT_ITEMDATAROLE_ACCESSIBLEDESCRIPTIONROLE: Qt__ItemDataRole = 12;
+pub const QT_ITEMDATAROLE_SIZEHINTROLE: Qt__ItemDataRole = 13;
+pub const QT_ITEMDATAROLE_INITIALSORTORDERROLE: Qt__ItemDataRole = 14;
+pub const QT_ITEMDATAROLE_DISPLAYPROPERTYROLE: Qt__ItemDataRole = 27;
+pub const QT_ITEMDATAROLE_DECORATIONPROPERTYROLE: Qt__ItemDataRole = 28;
+pub const QT_ITEMDATAROLE_TOOLTIPPROPERTYROLE: Qt__ItemDataRole = 29;
+pub const QT_ITEMDATAROLE_STATUSTIPPROPERTYROLE: Qt__ItemDataRole = 30;
+pub const QT_ITEMDATAROLE_WHATSTHISPROPERTYROLE: Qt__ItemDataRole = 31;
+pub const QT_ITEMDATAROLE_USERROLE: Qt__ItemDataRole = 256;
+pub type Qt__ItemDataRole = ::std::os::raw::c_uint;
+pub const QABSTRACTITEMMODEL_LAYOUTCHANGEHINT_NOLAYOUTCHANGEHINT: QAbstractItemModel__LayoutChangeHint = 0;
+pub const QABSTRACTITEMMODEL_LAYOUTCHANGEHINT_VERTICALSORTHINT: QAbstractItemModel__LayoutChangeHint = 1;
+pub const QABSTRACTITEMMODEL_LAYOUTCHANGEHINT_HORIZONTALSORTHINT: QAbstractItemModel__LayoutChangeHint = 2;
+pub type QAbstractItemModel__LayoutChangeHint = ::std::os::raw::c_uint;
+pub const QITEMSELECTIONMODEL_SELECTIONFLAG_NOUPDATE: QItemSelectionModel__SelectionFlag = 0;
+pub const QITEMSELECTIONMODEL_SELECTIONFLAG_CLEAR: QItemSelectionModel__SelectionFlag = 1;
+pub const QITEMSELECTIONMODEL_SELECTIONFLAG_SELECT: QItemSelectionModel__SelectionFlag = 2;
+pub const QITEMSELECTIONMODEL_SELECTIONFLAG_DESELECT: QItemSelectionModel__SelectionFlag = 4;
+pub const QITEMSELECTIONMODEL_SELECTIONFLAG_TOGGLE: QItemSelectionModel__SelectionFlag = 8;
+pub const QITEMSELECTIONMODEL_SELECTIONFLAG_CURRENT: QItemSelectionModel__SelectionFlag = 16;
+pub const QITEMSELECTIONMODEL_SELECTIONFLAG_ROWS: QItemSelectionModel__SelectionFlag = 32;
+pub const QITEMSELECTIONMODEL_SELECTIONFLAG_COLUMNS: QItemSelectionModel__SelectionFlag = 64;
+pub const QITEMSELECTIONMODEL_SELECTIONFLAG_SELECTCURRENT: QItemSelectionModel__SelectionFlag = 18;
+pub const QITEMSELECTIONMODEL_SELECTIONFLAG_TOGGLECURRENT: QItemSelectionModel__SelectionFlag = 24;
+pub const QITEMSELECTIONMODEL_SELECTIONFLAG_CLEARANDSELECT: QItemSelectionModel__SelectionFlag = 3;
+pub type QItemSelectionModel__SelectionFlag = ::std::os::raw::c_uint;
 unsafe extern "C" {
     pub fn qobject_QFindChildrenHelper(
         parent: *const QObject,
@@ -1291,6 +1548,2338 @@ unsafe extern "C" {
         context: *const ::std::os::raw::c_char,
         text: *const ::std::os::raw::c_char,
     ) -> libqt_string;
+    pub fn QKeyCombination_New(other: *const QKeyCombination) -> *mut QKeyCombination;
+    pub fn QKeyCombination_New2(other: *mut QKeyCombination) -> *mut QKeyCombination;
+    pub fn QKeyCombination_New3() -> *mut QKeyCombination;
+    pub fn QKeyCombination_New4(
+        modifiers: ::std::os::raw::c_int,
+    ) -> *mut QKeyCombination;
+    pub fn QKeyCombination_New5(
+        modifiers: ::std::os::raw::c_int,
+    ) -> *mut QKeyCombination;
+    pub fn QKeyCombination_New6(param1: *const QKeyCombination) -> *mut QKeyCombination;
+    pub fn QKeyCombination_New7(key: ::std::os::raw::c_int) -> *mut QKeyCombination;
+    pub fn QKeyCombination_New8(
+        modifiers: ::std::os::raw::c_int,
+        key: ::std::os::raw::c_int,
+    ) -> *mut QKeyCombination;
+    pub fn QKeyCombination_New9(
+        modifiers: ::std::os::raw::c_int,
+        key: ::std::os::raw::c_int,
+    ) -> *mut QKeyCombination;
+    pub fn QKeyCombination_CopyAssign(
+        self_: *mut QKeyCombination,
+        other: *mut QKeyCombination,
+    );
+    pub fn QKeyCombination_MoveAssign(
+        self_: *mut QKeyCombination,
+        other: *mut QKeyCombination,
+    );
+    pub fn QKeyCombination_KeyboardModifiers(
+        self_: *const QKeyCombination,
+    ) -> ::std::os::raw::c_int;
+    pub fn QKeyCombination_Key(self_: *const QKeyCombination) -> ::std::os::raw::c_int;
+    pub fn QKeyCombination_FromCombined(
+        combined: ::std::os::raw::c_int,
+    ) -> *mut QKeyCombination;
+    pub fn QKeyCombination_ToCombined(
+        self_: *const QKeyCombination,
+    ) -> ::std::os::raw::c_int;
+    pub fn QKeyCombination_ToInt(self_: *const QKeyCombination) -> ::std::os::raw::c_int;
+    pub fn QKeyCombination_Delete(self_: *mut QKeyCombination);
+    pub fn QVariant_New() -> *mut QVariant;
+    pub fn QVariant_New2(type_: *mut QMetaType) -> *mut QVariant;
+    pub fn QVariant_New3(other: *const QVariant) -> *mut QVariant;
+    pub fn QVariant_New4(i: ::std::os::raw::c_int) -> *mut QVariant;
+    pub fn QVariant_New5(ui: ::std::os::raw::c_uint) -> *mut QVariant;
+    pub fn QVariant_New6(ll: ::std::os::raw::c_longlong) -> *mut QVariant;
+    pub fn QVariant_New7(ull: ::std::os::raw::c_ulonglong) -> *mut QVariant;
+    pub fn QVariant_New8(b: bool) -> *mut QVariant;
+    pub fn QVariant_New9(d: f64) -> *mut QVariant;
+    pub fn QVariant_New10(f: f32) -> *mut QVariant;
+    pub fn QVariant_New11(qchar: *mut QChar) -> *mut QVariant;
+    pub fn QVariant_New12(date: *mut QDate) -> *mut QVariant;
+    pub fn QVariant_New13(time: *mut QTime) -> *mut QVariant;
+    pub fn QVariant_New14(bitarray: *const QBitArray) -> *mut QVariant;
+    pub fn QVariant_New15(bytearray: libqt_string) -> *mut QVariant;
+    pub fn QVariant_New16(datetime: *const QDateTime) -> *mut QVariant;
+    pub fn QVariant_New17(hash: libqt_map) -> *mut QVariant;
+    pub fn QVariant_New18(jsonArray: *const QJsonArray) -> *mut QVariant;
+    pub fn QVariant_New19(jsonObject: *const QJsonObject) -> *mut QVariant;
+    pub fn QVariant_New20(list: libqt_list) -> *mut QVariant;
+    pub fn QVariant_New21(locale: *const QLocale) -> *mut QVariant;
+    pub fn QVariant_New22(map: libqt_map) -> *mut QVariant;
+    pub fn QVariant_New23(re: *const QRegularExpression) -> *mut QVariant;
+    pub fn QVariant_New24(string: libqt_string) -> *mut QVariant;
+    pub fn QVariant_New25(stringlist: libqt_list) -> *mut QVariant;
+    pub fn QVariant_New26(url: *const QUrl) -> *mut QVariant;
+    pub fn QVariant_New27(jsonValue: *const QJsonValue) -> *mut QVariant;
+    pub fn QVariant_New28(modelIndex: *const QModelIndex) -> *mut QVariant;
+    pub fn QVariant_New29(uuid: *mut QUuid) -> *mut QVariant;
+    pub fn QVariant_New30(size: *mut QSize) -> *mut QVariant;
+    pub fn QVariant_New31(size: *mut QSizeF) -> *mut QVariant;
+    pub fn QVariant_New32(pt: *mut QPoint) -> *mut QVariant;
+    pub fn QVariant_New33(pt: *mut QPointF) -> *mut QVariant;
+    pub fn QVariant_New34(line: *mut QLine) -> *mut QVariant;
+    pub fn QVariant_New35(line: *mut QLineF) -> *mut QVariant;
+    pub fn QVariant_New36(rect: *mut QRect) -> *mut QVariant;
+    pub fn QVariant_New37(rect: *mut QRectF) -> *mut QVariant;
+    pub fn QVariant_New38(easing: *const QEasingCurve) -> *mut QVariant;
+    pub fn QVariant_New39(jsonDocument: *const QJsonDocument) -> *mut QVariant;
+    pub fn QVariant_New40(modelIndex: *const QPersistentModelIndex) -> *mut QVariant;
+    pub fn QVariant_New41(str_: *const ::std::os::raw::c_char) -> *mut QVariant;
+    pub fn QVariant_New42(string: libqt_string) -> *mut QVariant;
+    pub fn QVariant_New43(type_: ::std::os::raw::c_int) -> *mut QVariant;
+    pub fn QVariant_New44(
+        type_: *mut QMetaType,
+        copy: *const ::std::os::raw::c_void,
+    ) -> *mut QVariant;
+    pub fn QVariant_OperatorAssign(self_: *mut QVariant, other: *const QVariant);
+    pub fn QVariant_Swap(self_: *mut QVariant, other: *mut QVariant);
+    pub fn QVariant_UserType(self_: *const QVariant) -> ::std::os::raw::c_int;
+    pub fn QVariant_TypeId(self_: *const QVariant) -> ::std::os::raw::c_int;
+    pub fn QVariant_TypeName(self_: *const QVariant) -> *const ::std::os::raw::c_char;
+    pub fn QVariant_MetaType(self_: *const QVariant) -> *mut QMetaType;
+    pub fn QVariant_CanConvert(
+        self_: *const QVariant,
+        targetType: *mut QMetaType,
+    ) -> bool;
+    pub fn QVariant_Convert(self_: *mut QVariant, type_: *mut QMetaType) -> bool;
+    pub fn QVariant_CanView(self_: *const QVariant, targetType: *mut QMetaType) -> bool;
+    pub fn QVariant_CanConvert2(
+        self_: *const QVariant,
+        targetTypeId: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QVariant_Convert2(
+        self_: *mut QVariant,
+        targetTypeId: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QVariant_IsValid(self_: *const QVariant) -> bool;
+    pub fn QVariant_IsNull(self_: *const QVariant) -> bool;
+    pub fn QVariant_Clear(self_: *mut QVariant);
+    pub fn QVariant_Detach(self_: *mut QVariant);
+    pub fn QVariant_IsDetached(self_: *const QVariant) -> bool;
+    pub fn QVariant_ToInt(self_: *const QVariant) -> ::std::os::raw::c_int;
+    pub fn QVariant_ToUInt(self_: *const QVariant) -> ::std::os::raw::c_uint;
+    pub fn QVariant_ToLongLong(self_: *const QVariant) -> ::std::os::raw::c_longlong;
+    pub fn QVariant_ToULongLong(self_: *const QVariant) -> ::std::os::raw::c_ulonglong;
+    pub fn QVariant_ToBool(self_: *const QVariant) -> bool;
+    pub fn QVariant_ToDouble(self_: *const QVariant) -> f64;
+    pub fn QVariant_ToFloat(self_: *const QVariant) -> f32;
+    pub fn QVariant_ToReal(self_: *const QVariant) -> f64;
+    pub fn QVariant_ToByteArray(self_: *const QVariant) -> libqt_string;
+    pub fn QVariant_ToBitArray(self_: *const QVariant) -> *mut QBitArray;
+    pub fn QVariant_ToString(self_: *const QVariant) -> libqt_string;
+    pub fn QVariant_ToStringList(self_: *const QVariant) -> libqt_list;
+    pub fn QVariant_ToChar(self_: *const QVariant) -> *mut QChar;
+    pub fn QVariant_ToDate(self_: *const QVariant) -> *mut QDate;
+    pub fn QVariant_ToTime(self_: *const QVariant) -> *mut QTime;
+    pub fn QVariant_ToDateTime(self_: *const QVariant) -> *mut QDateTime;
+    pub fn QVariant_ToList(self_: *const QVariant) -> libqt_list;
+    pub fn QVariant_ToMap(self_: *const QVariant) -> libqt_map;
+    pub fn QVariant_ToHash(self_: *const QVariant) -> libqt_map;
+    pub fn QVariant_ToPoint(self_: *const QVariant) -> *mut QPoint;
+    pub fn QVariant_ToPointF(self_: *const QVariant) -> *mut QPointF;
+    pub fn QVariant_ToRect(self_: *const QVariant) -> *mut QRect;
+    pub fn QVariant_ToSize(self_: *const QVariant) -> *mut QSize;
+    pub fn QVariant_ToSizeF(self_: *const QVariant) -> *mut QSizeF;
+    pub fn QVariant_ToLine(self_: *const QVariant) -> *mut QLine;
+    pub fn QVariant_ToLineF(self_: *const QVariant) -> *mut QLineF;
+    pub fn QVariant_ToRectF(self_: *const QVariant) -> *mut QRectF;
+    pub fn QVariant_ToLocale(self_: *const QVariant) -> *mut QLocale;
+    pub fn QVariant_ToRegularExpression(
+        self_: *const QVariant,
+    ) -> *mut QRegularExpression;
+    pub fn QVariant_ToEasingCurve(self_: *const QVariant) -> *mut QEasingCurve;
+    pub fn QVariant_ToUuid(self_: *const QVariant) -> *mut QUuid;
+    pub fn QVariant_ToUrl(self_: *const QVariant) -> *mut QUrl;
+    pub fn QVariant_ToJsonValue(self_: *const QVariant) -> *mut QJsonValue;
+    pub fn QVariant_ToJsonObject(self_: *const QVariant) -> *mut QJsonObject;
+    pub fn QVariant_ToJsonArray(self_: *const QVariant) -> *mut QJsonArray;
+    pub fn QVariant_ToJsonDocument(self_: *const QVariant) -> *mut QJsonDocument;
+    pub fn QVariant_ToModelIndex(self_: *const QVariant) -> *mut QModelIndex;
+    pub fn QVariant_ToPersistentModelIndex(
+        self_: *const QVariant,
+    ) -> *mut QPersistentModelIndex;
+    pub fn QVariant_Load(self_: *mut QVariant, ds: *mut QDataStream);
+    pub fn QVariant_Save(self_: *const QVariant, ds: *mut QDataStream);
+    pub fn QVariant_Type(self_: *const QVariant) -> ::std::os::raw::c_int;
+    pub fn QVariant_TypeToName(
+        typeId: ::std::os::raw::c_int,
+    ) -> *const ::std::os::raw::c_char;
+    pub fn QVariant_NameToType(
+        name: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn QVariant_Data(self_: *mut QVariant) -> *mut ::std::os::raw::c_void;
+    pub fn QVariant_ConstData(self_: *const QVariant) -> *const ::std::os::raw::c_void;
+    pub fn QVariant_Data2(self_: *const QVariant) -> *const ::std::os::raw::c_void;
+    pub fn QVariant_SetValue(self_: *mut QVariant, avalue: *const QVariant);
+    pub fn QVariant_FromMetaType(type_: *mut QMetaType) -> *mut QVariant;
+    pub fn QVariant_Compare(
+        lhs: *const QVariant,
+        rhs: *const QVariant,
+    ) -> *mut QPartialOrdering;
+    pub fn QVariant_ToInt1(
+        self_: *const QVariant,
+        ok: *mut bool,
+    ) -> ::std::os::raw::c_int;
+    pub fn QVariant_ToUInt1(
+        self_: *const QVariant,
+        ok: *mut bool,
+    ) -> ::std::os::raw::c_uint;
+    pub fn QVariant_ToLongLong1(
+        self_: *const QVariant,
+        ok: *mut bool,
+    ) -> ::std::os::raw::c_longlong;
+    pub fn QVariant_ToULongLong1(
+        self_: *const QVariant,
+        ok: *mut bool,
+    ) -> ::std::os::raw::c_ulonglong;
+    pub fn QVariant_ToDouble1(self_: *const QVariant, ok: *mut bool) -> f64;
+    pub fn QVariant_ToFloat1(self_: *const QVariant, ok: *mut bool) -> f32;
+    pub fn QVariant_ToReal1(self_: *const QVariant, ok: *mut bool) -> f64;
+    pub fn QVariant_FromMetaType2(
+        type_: *mut QMetaType,
+        copy: *const ::std::os::raw::c_void,
+    ) -> *mut QVariant;
+    pub fn QVariant_Delete(self_: *mut QVariant);
+    pub fn QModelRoleData_New(role: ::std::os::raw::c_int) -> *mut QModelRoleData;
+    pub fn QModelRoleData_New2(param1: *const QModelRoleData) -> *mut QModelRoleData;
+    pub fn QModelRoleData_Role(self_: *const QModelRoleData) -> ::std::os::raw::c_int;
+    pub fn QModelRoleData_Data(self_: *mut QModelRoleData) -> *mut QVariant;
+    pub fn QModelRoleData_Data2(self_: *const QModelRoleData) -> *mut QVariant;
+    pub fn QModelRoleData_ClearData(self_: *mut QModelRoleData);
+    pub fn QModelRoleData_OperatorAssign(
+        self_: *mut QModelRoleData,
+        param1: *const QModelRoleData,
+    );
+    pub fn QModelRoleData_Delete(self_: *mut QModelRoleData);
+    pub fn QModelRoleDataSpan_New(
+        other: *const QModelRoleDataSpan,
+    ) -> *mut QModelRoleDataSpan;
+    pub fn QModelRoleDataSpan_New2(
+        other: *mut QModelRoleDataSpan,
+    ) -> *mut QModelRoleDataSpan;
+    pub fn QModelRoleDataSpan_New3() -> *mut QModelRoleDataSpan;
+    pub fn QModelRoleDataSpan_New4(
+        modelRoleData: *mut QModelRoleData,
+    ) -> *mut QModelRoleDataSpan;
+    pub fn QModelRoleDataSpan_New5(
+        modelRoleData: *mut QModelRoleData,
+        len: isize,
+    ) -> *mut QModelRoleDataSpan;
+    pub fn QModelRoleDataSpan_New6(
+        param1: *const QModelRoleDataSpan,
+    ) -> *mut QModelRoleDataSpan;
+    pub fn QModelRoleDataSpan_CopyAssign(
+        self_: *mut QModelRoleDataSpan,
+        other: *mut QModelRoleDataSpan,
+    );
+    pub fn QModelRoleDataSpan_MoveAssign(
+        self_: *mut QModelRoleDataSpan,
+        other: *mut QModelRoleDataSpan,
+    );
+    pub fn QModelRoleDataSpan_Size(self_: *const QModelRoleDataSpan) -> isize;
+    pub fn QModelRoleDataSpan_Length(self_: *const QModelRoleDataSpan) -> isize;
+    pub fn QModelRoleDataSpan_Data(
+        self_: *const QModelRoleDataSpan,
+    ) -> *mut QModelRoleData;
+    pub fn QModelRoleDataSpan_Begin(
+        self_: *const QModelRoleDataSpan,
+    ) -> *mut QModelRoleData;
+    pub fn QModelRoleDataSpan_End(
+        self_: *const QModelRoleDataSpan,
+    ) -> *mut QModelRoleData;
+    pub fn QModelRoleDataSpan_OperatorSubscript(
+        self_: *const QModelRoleDataSpan,
+        index: isize,
+    ) -> *mut QModelRoleData;
+    pub fn QModelRoleDataSpan_DataForRole(
+        self_: *const QModelRoleDataSpan,
+        role: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QModelRoleDataSpan_Delete(self_: *mut QModelRoleDataSpan);
+    pub fn QModelIndex_New(other: *const QModelIndex) -> *mut QModelIndex;
+    pub fn QModelIndex_New2(other: *mut QModelIndex) -> *mut QModelIndex;
+    pub fn QModelIndex_New3() -> *mut QModelIndex;
+    pub fn QModelIndex_New4(param1: *const QModelIndex) -> *mut QModelIndex;
+    pub fn QModelIndex_CopyAssign(self_: *mut QModelIndex, other: *mut QModelIndex);
+    pub fn QModelIndex_MoveAssign(self_: *mut QModelIndex, other: *mut QModelIndex);
+    pub fn QModelIndex_Row(self_: *const QModelIndex) -> ::std::os::raw::c_int;
+    pub fn QModelIndex_Column(self_: *const QModelIndex) -> ::std::os::raw::c_int;
+    pub fn QModelIndex_InternalId(self_: *const QModelIndex) -> usize;
+    pub fn QModelIndex_InternalPointer(
+        self_: *const QModelIndex,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QModelIndex_ConstInternalPointer(
+        self_: *const QModelIndex,
+    ) -> *const ::std::os::raw::c_void;
+    pub fn QModelIndex_Parent(self_: *const QModelIndex) -> *mut QModelIndex;
+    pub fn QModelIndex_Sibling(
+        self_: *const QModelIndex,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+    ) -> *mut QModelIndex;
+    pub fn QModelIndex_SiblingAtColumn(
+        self_: *const QModelIndex,
+        column: ::std::os::raw::c_int,
+    ) -> *mut QModelIndex;
+    pub fn QModelIndex_SiblingAtRow(
+        self_: *const QModelIndex,
+        row: ::std::os::raw::c_int,
+    ) -> *mut QModelIndex;
+    pub fn QModelIndex_Data(self_: *const QModelIndex) -> *mut QVariant;
+    pub fn QModelIndex_MultiData(
+        self_: *const QModelIndex,
+        roleDataSpan: *mut QModelRoleDataSpan,
+    );
+    pub fn QModelIndex_Flags(self_: *const QModelIndex) -> ::std::os::raw::c_int;
+    pub fn QModelIndex_Model(self_: *const QModelIndex) -> *mut QAbstractItemModel;
+    pub fn QModelIndex_IsValid(self_: *const QModelIndex) -> bool;
+    pub fn QModelIndex_Data1(
+        self_: *const QModelIndex,
+        role: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QModelIndex_Delete(self_: *mut QModelIndex);
+    pub fn qabstractitemmodel_QHash(
+        index: *const QPersistentModelIndex,
+        seed: usize,
+    ) -> usize;
+    pub fn qabstractitemmodel_QHash2(
+        index: *const QPersistentModelIndex,
+        seed: usize,
+    ) -> usize;
+    pub fn qabstractitemmodel_QHash3(index: *const QModelIndex, seed: usize) -> usize;
+    pub fn QPersistentModelIndex_New() -> *mut QPersistentModelIndex;
+    pub fn QPersistentModelIndex_New2(
+        index: *const QModelIndex,
+    ) -> *mut QPersistentModelIndex;
+    pub fn QPersistentModelIndex_New3(
+        other: *const QPersistentModelIndex,
+    ) -> *mut QPersistentModelIndex;
+    pub fn QPersistentModelIndex_OperatorAssign(
+        self_: *mut QPersistentModelIndex,
+        other: *const QPersistentModelIndex,
+    );
+    pub fn QPersistentModelIndex_Swap(
+        self_: *mut QPersistentModelIndex,
+        other: *mut QPersistentModelIndex,
+    );
+    pub fn QPersistentModelIndex_OperatorAssign2(
+        self_: *mut QPersistentModelIndex,
+        other: *const QModelIndex,
+    );
+    pub fn QPersistentModelIndex_ToQModelIndex(
+        self_: *const QPersistentModelIndex,
+    ) -> *mut QModelIndex;
+    pub fn QPersistentModelIndex_Row(
+        self_: *const QPersistentModelIndex,
+    ) -> ::std::os::raw::c_int;
+    pub fn QPersistentModelIndex_Column(
+        self_: *const QPersistentModelIndex,
+    ) -> ::std::os::raw::c_int;
+    pub fn QPersistentModelIndex_InternalPointer(
+        self_: *const QPersistentModelIndex,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QPersistentModelIndex_ConstInternalPointer(
+        self_: *const QPersistentModelIndex,
+    ) -> *const ::std::os::raw::c_void;
+    pub fn QPersistentModelIndex_InternalId(
+        self_: *const QPersistentModelIndex,
+    ) -> usize;
+    pub fn QPersistentModelIndex_Parent(
+        self_: *const QPersistentModelIndex,
+    ) -> *mut QModelIndex;
+    pub fn QPersistentModelIndex_Sibling(
+        self_: *const QPersistentModelIndex,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+    ) -> *mut QModelIndex;
+    pub fn QPersistentModelIndex_Data(
+        self_: *const QPersistentModelIndex,
+    ) -> *mut QVariant;
+    pub fn QPersistentModelIndex_MultiData(
+        self_: *const QPersistentModelIndex,
+        roleDataSpan: *mut QModelRoleDataSpan,
+    );
+    pub fn QPersistentModelIndex_Flags(
+        self_: *const QPersistentModelIndex,
+    ) -> ::std::os::raw::c_int;
+    pub fn QPersistentModelIndex_Model(
+        self_: *const QPersistentModelIndex,
+    ) -> *mut QAbstractItemModel;
+    pub fn QPersistentModelIndex_IsValid(self_: *const QPersistentModelIndex) -> bool;
+    pub fn QPersistentModelIndex_Data1(
+        self_: *const QPersistentModelIndex,
+        role: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QPersistentModelIndex_Delete(self_: *mut QPersistentModelIndex);
+    pub fn QAbstractItemModel_New() -> *mut QAbstractItemModel;
+    pub fn QAbstractItemModel_New2(parent: *mut QObject) -> *mut QAbstractItemModel;
+    pub fn QAbstractItemModel_MetaObject(
+        self_: *const QAbstractItemModel,
+    ) -> *mut QMetaObject;
+    pub fn QAbstractItemModel_Metacast(
+        self_: *mut QAbstractItemModel,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QAbstractItemModel_Metacall(
+        self_: *mut QAbstractItemModel,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractItemModel_HasIndex(
+        self_: *const QAbstractItemModel,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QAbstractItemModel_Index(
+        self_: *const QAbstractItemModel,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> *mut QModelIndex;
+    pub fn QAbstractItemModel_Parent(
+        self_: *const QAbstractItemModel,
+        child: *const QModelIndex,
+    ) -> *mut QModelIndex;
+    pub fn QAbstractItemModel_Sibling(
+        self_: *const QAbstractItemModel,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+        idx: *const QModelIndex,
+    ) -> *mut QModelIndex;
+    pub fn QAbstractItemModel_RowCount(
+        self_: *const QAbstractItemModel,
+        parent: *const QModelIndex,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractItemModel_ColumnCount(
+        self_: *const QAbstractItemModel,
+        parent: *const QModelIndex,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractItemModel_HasChildren(
+        self_: *const QAbstractItemModel,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractItemModel_Data(
+        self_: *const QAbstractItemModel,
+        index: *const QModelIndex,
+        role: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QAbstractItemModel_SetData(
+        self_: *mut QAbstractItemModel,
+        index: *const QModelIndex,
+        value: *const QVariant,
+        role: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QAbstractItemModel_HeaderData(
+        self_: *const QAbstractItemModel,
+        section: ::std::os::raw::c_int,
+        orientation: ::std::os::raw::c_int,
+        role: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QAbstractItemModel_SetHeaderData(
+        self_: *mut QAbstractItemModel,
+        section: ::std::os::raw::c_int,
+        orientation: ::std::os::raw::c_int,
+        value: *const QVariant,
+        role: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QAbstractItemModel_ItemData(
+        self_: *const QAbstractItemModel,
+        index: *const QModelIndex,
+    ) -> libqt_map;
+    pub fn QAbstractItemModel_SetItemData(
+        self_: *mut QAbstractItemModel,
+        index: *const QModelIndex,
+        roles: libqt_map,
+    ) -> bool;
+    pub fn QAbstractItemModel_ClearItemData(
+        self_: *mut QAbstractItemModel,
+        index: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractItemModel_MimeTypes(self_: *const QAbstractItemModel) -> libqt_list;
+    pub fn QAbstractItemModel_MimeData(
+        self_: *const QAbstractItemModel,
+        indexes: libqt_list,
+    ) -> *mut QMimeData;
+    pub fn QAbstractItemModel_CanDropMimeData(
+        self_: *const QAbstractItemModel,
+        data: *const QMimeData,
+        action: ::std::os::raw::c_int,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractItemModel_DropMimeData(
+        self_: *mut QAbstractItemModel,
+        data: *const QMimeData,
+        action: ::std::os::raw::c_int,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractItemModel_SupportedDropActions(
+        self_: *const QAbstractItemModel,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractItemModel_SupportedDragActions(
+        self_: *const QAbstractItemModel,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractItemModel_InsertRows(
+        self_: *mut QAbstractItemModel,
+        row: ::std::os::raw::c_int,
+        count: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractItemModel_InsertColumns(
+        self_: *mut QAbstractItemModel,
+        column: ::std::os::raw::c_int,
+        count: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractItemModel_RemoveRows(
+        self_: *mut QAbstractItemModel,
+        row: ::std::os::raw::c_int,
+        count: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractItemModel_RemoveColumns(
+        self_: *mut QAbstractItemModel,
+        column: ::std::os::raw::c_int,
+        count: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractItemModel_MoveRows(
+        self_: *mut QAbstractItemModel,
+        sourceParent: *const QModelIndex,
+        sourceRow: ::std::os::raw::c_int,
+        count: ::std::os::raw::c_int,
+        destinationParent: *const QModelIndex,
+        destinationChild: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QAbstractItemModel_MoveColumns(
+        self_: *mut QAbstractItemModel,
+        sourceParent: *const QModelIndex,
+        sourceColumn: ::std::os::raw::c_int,
+        count: ::std::os::raw::c_int,
+        destinationParent: *const QModelIndex,
+        destinationChild: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QAbstractItemModel_InsertRow(
+        self_: *mut QAbstractItemModel,
+        row: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QAbstractItemModel_InsertColumn(
+        self_: *mut QAbstractItemModel,
+        column: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QAbstractItemModel_RemoveRow(
+        self_: *mut QAbstractItemModel,
+        row: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QAbstractItemModel_RemoveColumn(
+        self_: *mut QAbstractItemModel,
+        column: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QAbstractItemModel_MoveRow(
+        self_: *mut QAbstractItemModel,
+        sourceParent: *const QModelIndex,
+        sourceRow: ::std::os::raw::c_int,
+        destinationParent: *const QModelIndex,
+        destinationChild: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QAbstractItemModel_MoveColumn(
+        self_: *mut QAbstractItemModel,
+        sourceParent: *const QModelIndex,
+        sourceColumn: ::std::os::raw::c_int,
+        destinationParent: *const QModelIndex,
+        destinationChild: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QAbstractItemModel_FetchMore(
+        self_: *mut QAbstractItemModel,
+        parent: *const QModelIndex,
+    );
+    pub fn QAbstractItemModel_CanFetchMore(
+        self_: *const QAbstractItemModel,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractItemModel_Flags(
+        self_: *const QAbstractItemModel,
+        index: *const QModelIndex,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractItemModel_Sort(
+        self_: *mut QAbstractItemModel,
+        column: ::std::os::raw::c_int,
+        order: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractItemModel_Buddy(
+        self_: *const QAbstractItemModel,
+        index: *const QModelIndex,
+    ) -> *mut QModelIndex;
+    pub fn QAbstractItemModel_Match(
+        self_: *const QAbstractItemModel,
+        start: *const QModelIndex,
+        role: ::std::os::raw::c_int,
+        value: *const QVariant,
+        hits: ::std::os::raw::c_int,
+        flags: ::std::os::raw::c_int,
+    ) -> libqt_list;
+    pub fn QAbstractItemModel_Span(
+        self_: *const QAbstractItemModel,
+        index: *const QModelIndex,
+    ) -> *mut QSize;
+    pub fn QAbstractItemModel_RoleNames(self_: *const QAbstractItemModel) -> libqt_map;
+    pub fn QAbstractItemModel_CheckIndex(
+        self_: *const QAbstractItemModel,
+        index: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractItemModel_MultiData(
+        self_: *const QAbstractItemModel,
+        index: *const QModelIndex,
+        roleDataSpan: *mut QModelRoleDataSpan,
+    );
+    pub fn QAbstractItemModel_DataChanged(
+        self_: *mut QAbstractItemModel,
+        topLeft: *const QModelIndex,
+        bottomRight: *const QModelIndex,
+    );
+    pub fn QAbstractItemModel_HeaderDataChanged(
+        self_: *mut QAbstractItemModel,
+        orientation: ::std::os::raw::c_int,
+        first: ::std::os::raw::c_int,
+        last: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractItemModel_LayoutChanged(self_: *mut QAbstractItemModel);
+    pub fn QAbstractItemModel_LayoutAboutToBeChanged(self_: *mut QAbstractItemModel);
+    pub fn QAbstractItemModel_Submit(self_: *mut QAbstractItemModel) -> bool;
+    pub fn QAbstractItemModel_Revert(self_: *mut QAbstractItemModel);
+    pub fn QAbstractItemModel_ResetInternalData(self_: *mut QAbstractItemModel);
+    pub fn QAbstractItemModel_HasIndex3(
+        self_: *const QAbstractItemModel,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractItemModel_InsertRow2(
+        self_: *mut QAbstractItemModel,
+        row: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractItemModel_InsertColumn2(
+        self_: *mut QAbstractItemModel,
+        column: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractItemModel_RemoveRow2(
+        self_: *mut QAbstractItemModel,
+        row: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractItemModel_RemoveColumn2(
+        self_: *mut QAbstractItemModel,
+        column: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractItemModel_CheckIndex2(
+        self_: *const QAbstractItemModel,
+        index: *const QModelIndex,
+        options: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QAbstractItemModel_DataChanged3(
+        self_: *mut QAbstractItemModel,
+        topLeft: *const QModelIndex,
+        bottomRight: *const QModelIndex,
+        roles: libqt_list,
+    );
+    pub fn QAbstractItemModel_LayoutChanged1(
+        self_: *mut QAbstractItemModel,
+        parents: libqt_list,
+    );
+    pub fn QAbstractItemModel_LayoutChanged2(
+        self_: *mut QAbstractItemModel,
+        parents: libqt_list,
+        hint: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractItemModel_LayoutAboutToBeChanged1(
+        self_: *mut QAbstractItemModel,
+        parents: libqt_list,
+    );
+    pub fn QAbstractItemModel_LayoutAboutToBeChanged2(
+        self_: *mut QAbstractItemModel,
+        parents: libqt_list,
+        hint: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractItemModel_SuperMetaObject(
+        self_: *const QAbstractItemModel,
+    ) -> *mut QMetaObject;
+    pub fn QAbstractItemModel_SuperMetacast(
+        self_: *mut QAbstractItemModel,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QAbstractItemModel_SuperMetacall(
+        self_: *mut QAbstractItemModel,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractItemModel_SuperSibling(
+        self_: *const QAbstractItemModel,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+        idx: *const QModelIndex,
+    ) -> *mut QModelIndex;
+    pub fn QAbstractItemModel_SuperHasChildren(
+        self_: *const QAbstractItemModel,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractItemModel_SuperSetData(
+        self_: *mut QAbstractItemModel,
+        index: *const QModelIndex,
+        value: *const QVariant,
+        role: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QAbstractItemModel_SuperHeaderData(
+        self_: *const QAbstractItemModel,
+        section: ::std::os::raw::c_int,
+        orientation: ::std::os::raw::c_int,
+        role: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QAbstractItemModel_SuperSetHeaderData(
+        self_: *mut QAbstractItemModel,
+        section: ::std::os::raw::c_int,
+        orientation: ::std::os::raw::c_int,
+        value: *const QVariant,
+        role: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QAbstractItemModel_SuperItemData(
+        self_: *const QAbstractItemModel,
+        index: *const QModelIndex,
+    ) -> libqt_map;
+    pub fn QAbstractItemModel_SuperSetItemData(
+        self_: *mut QAbstractItemModel,
+        index: *const QModelIndex,
+        roles: libqt_map,
+    ) -> bool;
+    pub fn QAbstractItemModel_SuperClearItemData(
+        self_: *mut QAbstractItemModel,
+        index: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractItemModel_SuperMimeTypes(
+        self_: *const QAbstractItemModel,
+    ) -> libqt_list;
+    pub fn QAbstractItemModel_SuperMimeData(
+        self_: *const QAbstractItemModel,
+        indexes: libqt_list,
+    ) -> *mut QMimeData;
+    pub fn QAbstractItemModel_SuperCanDropMimeData(
+        self_: *const QAbstractItemModel,
+        data: *const QMimeData,
+        action: ::std::os::raw::c_int,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractItemModel_SuperDropMimeData(
+        self_: *mut QAbstractItemModel,
+        data: *const QMimeData,
+        action: ::std::os::raw::c_int,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractItemModel_SuperSupportedDropActions(
+        self_: *const QAbstractItemModel,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractItemModel_SuperSupportedDragActions(
+        self_: *const QAbstractItemModel,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractItemModel_SuperInsertRows(
+        self_: *mut QAbstractItemModel,
+        row: ::std::os::raw::c_int,
+        count: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractItemModel_SuperInsertColumns(
+        self_: *mut QAbstractItemModel,
+        column: ::std::os::raw::c_int,
+        count: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractItemModel_SuperRemoveRows(
+        self_: *mut QAbstractItemModel,
+        row: ::std::os::raw::c_int,
+        count: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractItemModel_SuperRemoveColumns(
+        self_: *mut QAbstractItemModel,
+        column: ::std::os::raw::c_int,
+        count: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractItemModel_SuperMoveRows(
+        self_: *mut QAbstractItemModel,
+        sourceParent: *const QModelIndex,
+        sourceRow: ::std::os::raw::c_int,
+        count: ::std::os::raw::c_int,
+        destinationParent: *const QModelIndex,
+        destinationChild: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QAbstractItemModel_SuperMoveColumns(
+        self_: *mut QAbstractItemModel,
+        sourceParent: *const QModelIndex,
+        sourceColumn: ::std::os::raw::c_int,
+        count: ::std::os::raw::c_int,
+        destinationParent: *const QModelIndex,
+        destinationChild: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QAbstractItemModel_SuperFetchMore(
+        self_: *mut QAbstractItemModel,
+        parent: *const QModelIndex,
+    );
+    pub fn QAbstractItemModel_SuperCanFetchMore(
+        self_: *const QAbstractItemModel,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractItemModel_SuperFlags(
+        self_: *const QAbstractItemModel,
+        index: *const QModelIndex,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractItemModel_SuperSort(
+        self_: *mut QAbstractItemModel,
+        column: ::std::os::raw::c_int,
+        order: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractItemModel_SuperBuddy(
+        self_: *const QAbstractItemModel,
+        index: *const QModelIndex,
+    ) -> *mut QModelIndex;
+    pub fn QAbstractItemModel_SuperMatch(
+        self_: *const QAbstractItemModel,
+        start: *const QModelIndex,
+        role: ::std::os::raw::c_int,
+        value: *const QVariant,
+        hits: ::std::os::raw::c_int,
+        flags: ::std::os::raw::c_int,
+    ) -> libqt_list;
+    pub fn QAbstractItemModel_SuperSpan(
+        self_: *const QAbstractItemModel,
+        index: *const QModelIndex,
+    ) -> *mut QSize;
+    pub fn QAbstractItemModel_SuperRoleNames(
+        self_: *const QAbstractItemModel,
+    ) -> libqt_map;
+    pub fn QAbstractItemModel_SuperMultiData(
+        self_: *const QAbstractItemModel,
+        index: *const QModelIndex,
+        roleDataSpan: *mut QModelRoleDataSpan,
+    );
+    pub fn QAbstractItemModel_SuperSubmit(self_: *mut QAbstractItemModel) -> bool;
+    pub fn QAbstractItemModel_SuperRevert(self_: *mut QAbstractItemModel);
+    pub fn QAbstractItemModel_SuperResetInternalData(self_: *mut QAbstractItemModel);
+    pub fn QAbstractItemModel_Event(
+        self_: *mut QAbstractItemModel,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QAbstractItemModel_SuperEvent(
+        self_: *mut QAbstractItemModel,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QAbstractItemModel_EventFilter(
+        self_: *mut QAbstractItemModel,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QAbstractItemModel_SuperEventFilter(
+        self_: *mut QAbstractItemModel,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QAbstractItemModel_TimerEvent(
+        self_: *mut QAbstractItemModel,
+        event: *mut QTimerEvent,
+    );
+    pub fn QAbstractItemModel_SuperTimerEvent(
+        self_: *mut QAbstractItemModel,
+        event: *mut QTimerEvent,
+    );
+    pub fn QAbstractItemModel_ChildEvent(
+        self_: *mut QAbstractItemModel,
+        event: *mut QChildEvent,
+    );
+    pub fn QAbstractItemModel_SuperChildEvent(
+        self_: *mut QAbstractItemModel,
+        event: *mut QChildEvent,
+    );
+    pub fn QAbstractItemModel_CustomEvent(
+        self_: *mut QAbstractItemModel,
+        event: *mut QEvent,
+    );
+    pub fn QAbstractItemModel_SuperCustomEvent(
+        self_: *mut QAbstractItemModel,
+        event: *mut QEvent,
+    );
+    pub fn QAbstractItemModel_ConnectNotify(
+        self_: *mut QAbstractItemModel,
+        signal: *const QMetaMethod,
+    );
+    pub fn QAbstractItemModel_SuperConnectNotify(
+        self_: *mut QAbstractItemModel,
+        signal: *const QMetaMethod,
+    );
+    pub fn QAbstractItemModel_DisconnectNotify(
+        self_: *mut QAbstractItemModel,
+        signal: *const QMetaMethod,
+    );
+    pub fn QAbstractItemModel_SuperDisconnectNotify(
+        self_: *mut QAbstractItemModel,
+        signal: *const QMetaMethod,
+    );
+    pub fn QAbstractItemModel_CreateIndex(
+        self_: *const QAbstractItemModel,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+    ) -> *mut QModelIndex;
+    pub fn QAbstractItemModel_CreateIndex2(
+        self_: *const QAbstractItemModel,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+        id: usize,
+    ) -> *mut QModelIndex;
+    pub fn QAbstractItemModel_EncodeData(
+        self_: *const QAbstractItemModel,
+        indexes: libqt_list,
+        stream: *mut QDataStream,
+    );
+    pub fn QAbstractItemModel_DecodeData(
+        self_: *mut QAbstractItemModel,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+        stream: *mut QDataStream,
+    ) -> bool;
+    pub fn QAbstractItemModel_BeginInsertRows(
+        self_: *mut QAbstractItemModel,
+        parent: *const QModelIndex,
+        first: ::std::os::raw::c_int,
+        last: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractItemModel_EndInsertRows(self_: *mut QAbstractItemModel);
+    pub fn QAbstractItemModel_BeginRemoveRows(
+        self_: *mut QAbstractItemModel,
+        parent: *const QModelIndex,
+        first: ::std::os::raw::c_int,
+        last: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractItemModel_EndRemoveRows(self_: *mut QAbstractItemModel);
+    pub fn QAbstractItemModel_BeginMoveRows(
+        self_: *mut QAbstractItemModel,
+        sourceParent: *const QModelIndex,
+        sourceFirst: ::std::os::raw::c_int,
+        sourceLast: ::std::os::raw::c_int,
+        destinationParent: *const QModelIndex,
+        destinationRow: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QAbstractItemModel_EndMoveRows(self_: *mut QAbstractItemModel);
+    pub fn QAbstractItemModel_BeginInsertColumns(
+        self_: *mut QAbstractItemModel,
+        parent: *const QModelIndex,
+        first: ::std::os::raw::c_int,
+        last: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractItemModel_EndInsertColumns(self_: *mut QAbstractItemModel);
+    pub fn QAbstractItemModel_BeginRemoveColumns(
+        self_: *mut QAbstractItemModel,
+        parent: *const QModelIndex,
+        first: ::std::os::raw::c_int,
+        last: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractItemModel_EndRemoveColumns(self_: *mut QAbstractItemModel);
+    pub fn QAbstractItemModel_BeginMoveColumns(
+        self_: *mut QAbstractItemModel,
+        sourceParent: *const QModelIndex,
+        sourceFirst: ::std::os::raw::c_int,
+        sourceLast: ::std::os::raw::c_int,
+        destinationParent: *const QModelIndex,
+        destinationColumn: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QAbstractItemModel_EndMoveColumns(self_: *mut QAbstractItemModel);
+    pub fn QAbstractItemModel_BeginResetModel(self_: *mut QAbstractItemModel);
+    pub fn QAbstractItemModel_EndResetModel(self_: *mut QAbstractItemModel);
+    pub fn QAbstractItemModel_ChangePersistentIndex(
+        self_: *mut QAbstractItemModel,
+        from: *const QModelIndex,
+        to: *const QModelIndex,
+    );
+    pub fn QAbstractItemModel_ChangePersistentIndexList(
+        self_: *mut QAbstractItemModel,
+        from: libqt_list,
+        to: libqt_list,
+    );
+    pub fn QAbstractItemModel_PersistentIndexList(
+        self_: *const QAbstractItemModel,
+    ) -> libqt_list;
+    pub fn QAbstractItemModel_CreateIndex3(
+        self_: *const QAbstractItemModel,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+        data: *const ::std::os::raw::c_void,
+    ) -> *mut QModelIndex;
+    pub fn QAbstractItemModel_Sender(self_: *const QAbstractItemModel) -> *mut QObject;
+    pub fn QAbstractItemModel_SenderSignalIndex(
+        self_: *const QAbstractItemModel,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractItemModel_Receivers(
+        self_: *const QAbstractItemModel,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractItemModel_IsSignalConnected(
+        self_: *const QAbstractItemModel,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn QAbstractItemModel_Delete(self_: *mut QAbstractItemModel);
+    pub fn QAbstractTableModel_New() -> *mut QAbstractTableModel;
+    pub fn QAbstractTableModel_New2(parent: *mut QObject) -> *mut QAbstractTableModel;
+    pub fn QAbstractTableModel_MetaObject(
+        self_: *const QAbstractTableModel,
+    ) -> *mut QMetaObject;
+    pub fn QAbstractTableModel_Metacast(
+        self_: *mut QAbstractTableModel,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QAbstractTableModel_Metacall(
+        self_: *mut QAbstractTableModel,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractTableModel_Index(
+        self_: *const QAbstractTableModel,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> *mut QModelIndex;
+    pub fn QAbstractTableModel_Sibling(
+        self_: *const QAbstractTableModel,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+        idx: *const QModelIndex,
+    ) -> *mut QModelIndex;
+    pub fn QAbstractTableModel_DropMimeData(
+        self_: *mut QAbstractTableModel,
+        data: *const QMimeData,
+        action: ::std::os::raw::c_int,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractTableModel_Flags(
+        self_: *const QAbstractTableModel,
+        index: *const QModelIndex,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractTableModel_SuperMetaObject(
+        self_: *const QAbstractTableModel,
+    ) -> *mut QMetaObject;
+    pub fn QAbstractTableModel_SuperMetacast(
+        self_: *mut QAbstractTableModel,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QAbstractTableModel_SuperMetacall(
+        self_: *mut QAbstractTableModel,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractTableModel_SuperIndex(
+        self_: *const QAbstractTableModel,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> *mut QModelIndex;
+    pub fn QAbstractTableModel_SuperSibling(
+        self_: *const QAbstractTableModel,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+        idx: *const QModelIndex,
+    ) -> *mut QModelIndex;
+    pub fn QAbstractTableModel_SuperDropMimeData(
+        self_: *mut QAbstractTableModel,
+        data: *const QMimeData,
+        action: ::std::os::raw::c_int,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractTableModel_SuperFlags(
+        self_: *const QAbstractTableModel,
+        index: *const QModelIndex,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractTableModel_RowCount(
+        self_: *const QAbstractTableModel,
+        parent: *const QModelIndex,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractTableModel_ColumnCount(
+        self_: *const QAbstractTableModel,
+        parent: *const QModelIndex,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractTableModel_Data(
+        self_: *const QAbstractTableModel,
+        index: *const QModelIndex,
+        role: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QAbstractTableModel_SetData(
+        self_: *mut QAbstractTableModel,
+        index: *const QModelIndex,
+        value: *const QVariant,
+        role: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QAbstractTableModel_SuperSetData(
+        self_: *mut QAbstractTableModel,
+        index: *const QModelIndex,
+        value: *const QVariant,
+        role: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QAbstractTableModel_HeaderData(
+        self_: *const QAbstractTableModel,
+        section: ::std::os::raw::c_int,
+        orientation: ::std::os::raw::c_int,
+        role: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QAbstractTableModel_SuperHeaderData(
+        self_: *const QAbstractTableModel,
+        section: ::std::os::raw::c_int,
+        orientation: ::std::os::raw::c_int,
+        role: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QAbstractTableModel_SetHeaderData(
+        self_: *mut QAbstractTableModel,
+        section: ::std::os::raw::c_int,
+        orientation: ::std::os::raw::c_int,
+        value: *const QVariant,
+        role: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QAbstractTableModel_SuperSetHeaderData(
+        self_: *mut QAbstractTableModel,
+        section: ::std::os::raw::c_int,
+        orientation: ::std::os::raw::c_int,
+        value: *const QVariant,
+        role: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QAbstractTableModel_ItemData(
+        self_: *const QAbstractTableModel,
+        index: *const QModelIndex,
+    ) -> libqt_map;
+    pub fn QAbstractTableModel_SuperItemData(
+        self_: *const QAbstractTableModel,
+        index: *const QModelIndex,
+    ) -> libqt_map;
+    pub fn QAbstractTableModel_SetItemData(
+        self_: *mut QAbstractTableModel,
+        index: *const QModelIndex,
+        roles: libqt_map,
+    ) -> bool;
+    pub fn QAbstractTableModel_SuperSetItemData(
+        self_: *mut QAbstractTableModel,
+        index: *const QModelIndex,
+        roles: libqt_map,
+    ) -> bool;
+    pub fn QAbstractTableModel_ClearItemData(
+        self_: *mut QAbstractTableModel,
+        index: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractTableModel_SuperClearItemData(
+        self_: *mut QAbstractTableModel,
+        index: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractTableModel_MimeTypes(
+        self_: *const QAbstractTableModel,
+    ) -> libqt_list;
+    pub fn QAbstractTableModel_SuperMimeTypes(
+        self_: *const QAbstractTableModel,
+    ) -> libqt_list;
+    pub fn QAbstractTableModel_MimeData(
+        self_: *const QAbstractTableModel,
+        indexes: libqt_list,
+    ) -> *mut QMimeData;
+    pub fn QAbstractTableModel_SuperMimeData(
+        self_: *const QAbstractTableModel,
+        indexes: libqt_list,
+    ) -> *mut QMimeData;
+    pub fn QAbstractTableModel_CanDropMimeData(
+        self_: *const QAbstractTableModel,
+        data: *const QMimeData,
+        action: ::std::os::raw::c_int,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractTableModel_SuperCanDropMimeData(
+        self_: *const QAbstractTableModel,
+        data: *const QMimeData,
+        action: ::std::os::raw::c_int,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractTableModel_SupportedDropActions(
+        self_: *const QAbstractTableModel,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractTableModel_SuperSupportedDropActions(
+        self_: *const QAbstractTableModel,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractTableModel_SupportedDragActions(
+        self_: *const QAbstractTableModel,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractTableModel_SuperSupportedDragActions(
+        self_: *const QAbstractTableModel,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractTableModel_InsertRows(
+        self_: *mut QAbstractTableModel,
+        row: ::std::os::raw::c_int,
+        count: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractTableModel_SuperInsertRows(
+        self_: *mut QAbstractTableModel,
+        row: ::std::os::raw::c_int,
+        count: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractTableModel_InsertColumns(
+        self_: *mut QAbstractTableModel,
+        column: ::std::os::raw::c_int,
+        count: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractTableModel_SuperInsertColumns(
+        self_: *mut QAbstractTableModel,
+        column: ::std::os::raw::c_int,
+        count: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractTableModel_RemoveRows(
+        self_: *mut QAbstractTableModel,
+        row: ::std::os::raw::c_int,
+        count: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractTableModel_SuperRemoveRows(
+        self_: *mut QAbstractTableModel,
+        row: ::std::os::raw::c_int,
+        count: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractTableModel_RemoveColumns(
+        self_: *mut QAbstractTableModel,
+        column: ::std::os::raw::c_int,
+        count: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractTableModel_SuperRemoveColumns(
+        self_: *mut QAbstractTableModel,
+        column: ::std::os::raw::c_int,
+        count: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractTableModel_MoveRows(
+        self_: *mut QAbstractTableModel,
+        sourceParent: *const QModelIndex,
+        sourceRow: ::std::os::raw::c_int,
+        count: ::std::os::raw::c_int,
+        destinationParent: *const QModelIndex,
+        destinationChild: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QAbstractTableModel_SuperMoveRows(
+        self_: *mut QAbstractTableModel,
+        sourceParent: *const QModelIndex,
+        sourceRow: ::std::os::raw::c_int,
+        count: ::std::os::raw::c_int,
+        destinationParent: *const QModelIndex,
+        destinationChild: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QAbstractTableModel_MoveColumns(
+        self_: *mut QAbstractTableModel,
+        sourceParent: *const QModelIndex,
+        sourceColumn: ::std::os::raw::c_int,
+        count: ::std::os::raw::c_int,
+        destinationParent: *const QModelIndex,
+        destinationChild: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QAbstractTableModel_SuperMoveColumns(
+        self_: *mut QAbstractTableModel,
+        sourceParent: *const QModelIndex,
+        sourceColumn: ::std::os::raw::c_int,
+        count: ::std::os::raw::c_int,
+        destinationParent: *const QModelIndex,
+        destinationChild: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QAbstractTableModel_FetchMore(
+        self_: *mut QAbstractTableModel,
+        parent: *const QModelIndex,
+    );
+    pub fn QAbstractTableModel_SuperFetchMore(
+        self_: *mut QAbstractTableModel,
+        parent: *const QModelIndex,
+    );
+    pub fn QAbstractTableModel_CanFetchMore(
+        self_: *const QAbstractTableModel,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractTableModel_SuperCanFetchMore(
+        self_: *const QAbstractTableModel,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractTableModel_Sort(
+        self_: *mut QAbstractTableModel,
+        column: ::std::os::raw::c_int,
+        order: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractTableModel_SuperSort(
+        self_: *mut QAbstractTableModel,
+        column: ::std::os::raw::c_int,
+        order: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractTableModel_Buddy(
+        self_: *const QAbstractTableModel,
+        index: *const QModelIndex,
+    ) -> *mut QModelIndex;
+    pub fn QAbstractTableModel_SuperBuddy(
+        self_: *const QAbstractTableModel,
+        index: *const QModelIndex,
+    ) -> *mut QModelIndex;
+    pub fn QAbstractTableModel_Match(
+        self_: *const QAbstractTableModel,
+        start: *const QModelIndex,
+        role: ::std::os::raw::c_int,
+        value: *const QVariant,
+        hits: ::std::os::raw::c_int,
+        flags: ::std::os::raw::c_int,
+    ) -> libqt_list;
+    pub fn QAbstractTableModel_SuperMatch(
+        self_: *const QAbstractTableModel,
+        start: *const QModelIndex,
+        role: ::std::os::raw::c_int,
+        value: *const QVariant,
+        hits: ::std::os::raw::c_int,
+        flags: ::std::os::raw::c_int,
+    ) -> libqt_list;
+    pub fn QAbstractTableModel_Span(
+        self_: *const QAbstractTableModel,
+        index: *const QModelIndex,
+    ) -> *mut QSize;
+    pub fn QAbstractTableModel_SuperSpan(
+        self_: *const QAbstractTableModel,
+        index: *const QModelIndex,
+    ) -> *mut QSize;
+    pub fn QAbstractTableModel_RoleNames(self_: *const QAbstractTableModel) -> libqt_map;
+    pub fn QAbstractTableModel_SuperRoleNames(
+        self_: *const QAbstractTableModel,
+    ) -> libqt_map;
+    pub fn QAbstractTableModel_MultiData(
+        self_: *const QAbstractTableModel,
+        index: *const QModelIndex,
+        roleDataSpan: *mut QModelRoleDataSpan,
+    );
+    pub fn QAbstractTableModel_SuperMultiData(
+        self_: *const QAbstractTableModel,
+        index: *const QModelIndex,
+        roleDataSpan: *mut QModelRoleDataSpan,
+    );
+    pub fn QAbstractTableModel_Submit(self_: *mut QAbstractTableModel) -> bool;
+    pub fn QAbstractTableModel_SuperSubmit(self_: *mut QAbstractTableModel) -> bool;
+    pub fn QAbstractTableModel_Revert(self_: *mut QAbstractTableModel);
+    pub fn QAbstractTableModel_SuperRevert(self_: *mut QAbstractTableModel);
+    pub fn QAbstractTableModel_ResetInternalData(self_: *mut QAbstractTableModel);
+    pub fn QAbstractTableModel_SuperResetInternalData(self_: *mut QAbstractTableModel);
+    pub fn QAbstractTableModel_Event(
+        self_: *mut QAbstractTableModel,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QAbstractTableModel_SuperEvent(
+        self_: *mut QAbstractTableModel,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QAbstractTableModel_EventFilter(
+        self_: *mut QAbstractTableModel,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QAbstractTableModel_SuperEventFilter(
+        self_: *mut QAbstractTableModel,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QAbstractTableModel_TimerEvent(
+        self_: *mut QAbstractTableModel,
+        event: *mut QTimerEvent,
+    );
+    pub fn QAbstractTableModel_SuperTimerEvent(
+        self_: *mut QAbstractTableModel,
+        event: *mut QTimerEvent,
+    );
+    pub fn QAbstractTableModel_ChildEvent(
+        self_: *mut QAbstractTableModel,
+        event: *mut QChildEvent,
+    );
+    pub fn QAbstractTableModel_SuperChildEvent(
+        self_: *mut QAbstractTableModel,
+        event: *mut QChildEvent,
+    );
+    pub fn QAbstractTableModel_CustomEvent(
+        self_: *mut QAbstractTableModel,
+        event: *mut QEvent,
+    );
+    pub fn QAbstractTableModel_SuperCustomEvent(
+        self_: *mut QAbstractTableModel,
+        event: *mut QEvent,
+    );
+    pub fn QAbstractTableModel_ConnectNotify(
+        self_: *mut QAbstractTableModel,
+        signal: *const QMetaMethod,
+    );
+    pub fn QAbstractTableModel_SuperConnectNotify(
+        self_: *mut QAbstractTableModel,
+        signal: *const QMetaMethod,
+    );
+    pub fn QAbstractTableModel_DisconnectNotify(
+        self_: *mut QAbstractTableModel,
+        signal: *const QMetaMethod,
+    );
+    pub fn QAbstractTableModel_SuperDisconnectNotify(
+        self_: *mut QAbstractTableModel,
+        signal: *const QMetaMethod,
+    );
+    pub fn QAbstractTableModel_CreateIndex(
+        self_: *const QAbstractTableModel,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+    ) -> *mut QModelIndex;
+    pub fn QAbstractTableModel_EncodeData(
+        self_: *const QAbstractTableModel,
+        indexes: libqt_list,
+        stream: *mut QDataStream,
+    );
+    pub fn QAbstractTableModel_DecodeData(
+        self_: *mut QAbstractTableModel,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+        stream: *mut QDataStream,
+    ) -> bool;
+    pub fn QAbstractTableModel_BeginInsertRows(
+        self_: *mut QAbstractTableModel,
+        parent: *const QModelIndex,
+        first: ::std::os::raw::c_int,
+        last: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractTableModel_EndInsertRows(self_: *mut QAbstractTableModel);
+    pub fn QAbstractTableModel_BeginRemoveRows(
+        self_: *mut QAbstractTableModel,
+        parent: *const QModelIndex,
+        first: ::std::os::raw::c_int,
+        last: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractTableModel_EndRemoveRows(self_: *mut QAbstractTableModel);
+    pub fn QAbstractTableModel_BeginMoveRows(
+        self_: *mut QAbstractTableModel,
+        sourceParent: *const QModelIndex,
+        sourceFirst: ::std::os::raw::c_int,
+        sourceLast: ::std::os::raw::c_int,
+        destinationParent: *const QModelIndex,
+        destinationRow: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QAbstractTableModel_EndMoveRows(self_: *mut QAbstractTableModel);
+    pub fn QAbstractTableModel_BeginInsertColumns(
+        self_: *mut QAbstractTableModel,
+        parent: *const QModelIndex,
+        first: ::std::os::raw::c_int,
+        last: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractTableModel_EndInsertColumns(self_: *mut QAbstractTableModel);
+    pub fn QAbstractTableModel_BeginRemoveColumns(
+        self_: *mut QAbstractTableModel,
+        parent: *const QModelIndex,
+        first: ::std::os::raw::c_int,
+        last: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractTableModel_EndRemoveColumns(self_: *mut QAbstractTableModel);
+    pub fn QAbstractTableModel_BeginMoveColumns(
+        self_: *mut QAbstractTableModel,
+        sourceParent: *const QModelIndex,
+        sourceFirst: ::std::os::raw::c_int,
+        sourceLast: ::std::os::raw::c_int,
+        destinationParent: *const QModelIndex,
+        destinationColumn: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QAbstractTableModel_EndMoveColumns(self_: *mut QAbstractTableModel);
+    pub fn QAbstractTableModel_BeginResetModel(self_: *mut QAbstractTableModel);
+    pub fn QAbstractTableModel_EndResetModel(self_: *mut QAbstractTableModel);
+    pub fn QAbstractTableModel_ChangePersistentIndex(
+        self_: *mut QAbstractTableModel,
+        from: *const QModelIndex,
+        to: *const QModelIndex,
+    );
+    pub fn QAbstractTableModel_ChangePersistentIndexList(
+        self_: *mut QAbstractTableModel,
+        from: libqt_list,
+        to: libqt_list,
+    );
+    pub fn QAbstractTableModel_PersistentIndexList(
+        self_: *const QAbstractTableModel,
+    ) -> libqt_list;
+    pub fn QAbstractTableModel_Sender(self_: *const QAbstractTableModel) -> *mut QObject;
+    pub fn QAbstractTableModel_SenderSignalIndex(
+        self_: *const QAbstractTableModel,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractTableModel_Receivers(
+        self_: *const QAbstractTableModel,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractTableModel_IsSignalConnected(
+        self_: *const QAbstractTableModel,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn QAbstractTableModel_Delete(self_: *mut QAbstractTableModel);
+    pub fn QAbstractListModel_New() -> *mut QAbstractListModel;
+    pub fn QAbstractListModel_New2(parent: *mut QObject) -> *mut QAbstractListModel;
+    pub fn QAbstractListModel_MetaObject(
+        self_: *const QAbstractListModel,
+    ) -> *mut QMetaObject;
+    pub fn QAbstractListModel_Metacast(
+        self_: *mut QAbstractListModel,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QAbstractListModel_Metacall(
+        self_: *mut QAbstractListModel,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractListModel_Index(
+        self_: *const QAbstractListModel,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> *mut QModelIndex;
+    pub fn QAbstractListModel_Sibling(
+        self_: *const QAbstractListModel,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+        idx: *const QModelIndex,
+    ) -> *mut QModelIndex;
+    pub fn QAbstractListModel_DropMimeData(
+        self_: *mut QAbstractListModel,
+        data: *const QMimeData,
+        action: ::std::os::raw::c_int,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractListModel_Flags(
+        self_: *const QAbstractListModel,
+        index: *const QModelIndex,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractListModel_SuperMetaObject(
+        self_: *const QAbstractListModel,
+    ) -> *mut QMetaObject;
+    pub fn QAbstractListModel_SuperMetacast(
+        self_: *mut QAbstractListModel,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QAbstractListModel_SuperMetacall(
+        self_: *mut QAbstractListModel,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractListModel_SuperIndex(
+        self_: *const QAbstractListModel,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> *mut QModelIndex;
+    pub fn QAbstractListModel_SuperSibling(
+        self_: *const QAbstractListModel,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+        idx: *const QModelIndex,
+    ) -> *mut QModelIndex;
+    pub fn QAbstractListModel_SuperDropMimeData(
+        self_: *mut QAbstractListModel,
+        data: *const QMimeData,
+        action: ::std::os::raw::c_int,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractListModel_SuperFlags(
+        self_: *const QAbstractListModel,
+        index: *const QModelIndex,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractListModel_RowCount(
+        self_: *const QAbstractListModel,
+        parent: *const QModelIndex,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractListModel_Data(
+        self_: *const QAbstractListModel,
+        index: *const QModelIndex,
+        role: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QAbstractListModel_SetData(
+        self_: *mut QAbstractListModel,
+        index: *const QModelIndex,
+        value: *const QVariant,
+        role: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QAbstractListModel_SuperSetData(
+        self_: *mut QAbstractListModel,
+        index: *const QModelIndex,
+        value: *const QVariant,
+        role: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QAbstractListModel_HeaderData(
+        self_: *const QAbstractListModel,
+        section: ::std::os::raw::c_int,
+        orientation: ::std::os::raw::c_int,
+        role: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QAbstractListModel_SuperHeaderData(
+        self_: *const QAbstractListModel,
+        section: ::std::os::raw::c_int,
+        orientation: ::std::os::raw::c_int,
+        role: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QAbstractListModel_SetHeaderData(
+        self_: *mut QAbstractListModel,
+        section: ::std::os::raw::c_int,
+        orientation: ::std::os::raw::c_int,
+        value: *const QVariant,
+        role: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QAbstractListModel_SuperSetHeaderData(
+        self_: *mut QAbstractListModel,
+        section: ::std::os::raw::c_int,
+        orientation: ::std::os::raw::c_int,
+        value: *const QVariant,
+        role: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QAbstractListModel_ItemData(
+        self_: *const QAbstractListModel,
+        index: *const QModelIndex,
+    ) -> libqt_map;
+    pub fn QAbstractListModel_SuperItemData(
+        self_: *const QAbstractListModel,
+        index: *const QModelIndex,
+    ) -> libqt_map;
+    pub fn QAbstractListModel_SetItemData(
+        self_: *mut QAbstractListModel,
+        index: *const QModelIndex,
+        roles: libqt_map,
+    ) -> bool;
+    pub fn QAbstractListModel_SuperSetItemData(
+        self_: *mut QAbstractListModel,
+        index: *const QModelIndex,
+        roles: libqt_map,
+    ) -> bool;
+    pub fn QAbstractListModel_ClearItemData(
+        self_: *mut QAbstractListModel,
+        index: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractListModel_SuperClearItemData(
+        self_: *mut QAbstractListModel,
+        index: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractListModel_MimeTypes(self_: *const QAbstractListModel) -> libqt_list;
+    pub fn QAbstractListModel_SuperMimeTypes(
+        self_: *const QAbstractListModel,
+    ) -> libqt_list;
+    pub fn QAbstractListModel_MimeData(
+        self_: *const QAbstractListModel,
+        indexes: libqt_list,
+    ) -> *mut QMimeData;
+    pub fn QAbstractListModel_SuperMimeData(
+        self_: *const QAbstractListModel,
+        indexes: libqt_list,
+    ) -> *mut QMimeData;
+    pub fn QAbstractListModel_CanDropMimeData(
+        self_: *const QAbstractListModel,
+        data: *const QMimeData,
+        action: ::std::os::raw::c_int,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractListModel_SuperCanDropMimeData(
+        self_: *const QAbstractListModel,
+        data: *const QMimeData,
+        action: ::std::os::raw::c_int,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractListModel_SupportedDropActions(
+        self_: *const QAbstractListModel,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractListModel_SuperSupportedDropActions(
+        self_: *const QAbstractListModel,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractListModel_SupportedDragActions(
+        self_: *const QAbstractListModel,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractListModel_SuperSupportedDragActions(
+        self_: *const QAbstractListModel,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractListModel_InsertRows(
+        self_: *mut QAbstractListModel,
+        row: ::std::os::raw::c_int,
+        count: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractListModel_SuperInsertRows(
+        self_: *mut QAbstractListModel,
+        row: ::std::os::raw::c_int,
+        count: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractListModel_InsertColumns(
+        self_: *mut QAbstractListModel,
+        column: ::std::os::raw::c_int,
+        count: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractListModel_SuperInsertColumns(
+        self_: *mut QAbstractListModel,
+        column: ::std::os::raw::c_int,
+        count: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractListModel_RemoveRows(
+        self_: *mut QAbstractListModel,
+        row: ::std::os::raw::c_int,
+        count: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractListModel_SuperRemoveRows(
+        self_: *mut QAbstractListModel,
+        row: ::std::os::raw::c_int,
+        count: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractListModel_RemoveColumns(
+        self_: *mut QAbstractListModel,
+        column: ::std::os::raw::c_int,
+        count: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractListModel_SuperRemoveColumns(
+        self_: *mut QAbstractListModel,
+        column: ::std::os::raw::c_int,
+        count: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractListModel_MoveRows(
+        self_: *mut QAbstractListModel,
+        sourceParent: *const QModelIndex,
+        sourceRow: ::std::os::raw::c_int,
+        count: ::std::os::raw::c_int,
+        destinationParent: *const QModelIndex,
+        destinationChild: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QAbstractListModel_SuperMoveRows(
+        self_: *mut QAbstractListModel,
+        sourceParent: *const QModelIndex,
+        sourceRow: ::std::os::raw::c_int,
+        count: ::std::os::raw::c_int,
+        destinationParent: *const QModelIndex,
+        destinationChild: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QAbstractListModel_MoveColumns(
+        self_: *mut QAbstractListModel,
+        sourceParent: *const QModelIndex,
+        sourceColumn: ::std::os::raw::c_int,
+        count: ::std::os::raw::c_int,
+        destinationParent: *const QModelIndex,
+        destinationChild: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QAbstractListModel_SuperMoveColumns(
+        self_: *mut QAbstractListModel,
+        sourceParent: *const QModelIndex,
+        sourceColumn: ::std::os::raw::c_int,
+        count: ::std::os::raw::c_int,
+        destinationParent: *const QModelIndex,
+        destinationChild: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QAbstractListModel_FetchMore(
+        self_: *mut QAbstractListModel,
+        parent: *const QModelIndex,
+    );
+    pub fn QAbstractListModel_SuperFetchMore(
+        self_: *mut QAbstractListModel,
+        parent: *const QModelIndex,
+    );
+    pub fn QAbstractListModel_CanFetchMore(
+        self_: *const QAbstractListModel,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractListModel_SuperCanFetchMore(
+        self_: *const QAbstractListModel,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractListModel_Sort(
+        self_: *mut QAbstractListModel,
+        column: ::std::os::raw::c_int,
+        order: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractListModel_SuperSort(
+        self_: *mut QAbstractListModel,
+        column: ::std::os::raw::c_int,
+        order: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractListModel_Buddy(
+        self_: *const QAbstractListModel,
+        index: *const QModelIndex,
+    ) -> *mut QModelIndex;
+    pub fn QAbstractListModel_SuperBuddy(
+        self_: *const QAbstractListModel,
+        index: *const QModelIndex,
+    ) -> *mut QModelIndex;
+    pub fn QAbstractListModel_Match(
+        self_: *const QAbstractListModel,
+        start: *const QModelIndex,
+        role: ::std::os::raw::c_int,
+        value: *const QVariant,
+        hits: ::std::os::raw::c_int,
+        flags: ::std::os::raw::c_int,
+    ) -> libqt_list;
+    pub fn QAbstractListModel_SuperMatch(
+        self_: *const QAbstractListModel,
+        start: *const QModelIndex,
+        role: ::std::os::raw::c_int,
+        value: *const QVariant,
+        hits: ::std::os::raw::c_int,
+        flags: ::std::os::raw::c_int,
+    ) -> libqt_list;
+    pub fn QAbstractListModel_Span(
+        self_: *const QAbstractListModel,
+        index: *const QModelIndex,
+    ) -> *mut QSize;
+    pub fn QAbstractListModel_SuperSpan(
+        self_: *const QAbstractListModel,
+        index: *const QModelIndex,
+    ) -> *mut QSize;
+    pub fn QAbstractListModel_RoleNames(self_: *const QAbstractListModel) -> libqt_map;
+    pub fn QAbstractListModel_SuperRoleNames(
+        self_: *const QAbstractListModel,
+    ) -> libqt_map;
+    pub fn QAbstractListModel_MultiData(
+        self_: *const QAbstractListModel,
+        index: *const QModelIndex,
+        roleDataSpan: *mut QModelRoleDataSpan,
+    );
+    pub fn QAbstractListModel_SuperMultiData(
+        self_: *const QAbstractListModel,
+        index: *const QModelIndex,
+        roleDataSpan: *mut QModelRoleDataSpan,
+    );
+    pub fn QAbstractListModel_Submit(self_: *mut QAbstractListModel) -> bool;
+    pub fn QAbstractListModel_SuperSubmit(self_: *mut QAbstractListModel) -> bool;
+    pub fn QAbstractListModel_Revert(self_: *mut QAbstractListModel);
+    pub fn QAbstractListModel_SuperRevert(self_: *mut QAbstractListModel);
+    pub fn QAbstractListModel_ResetInternalData(self_: *mut QAbstractListModel);
+    pub fn QAbstractListModel_SuperResetInternalData(self_: *mut QAbstractListModel);
+    pub fn QAbstractListModel_Event(
+        self_: *mut QAbstractListModel,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QAbstractListModel_SuperEvent(
+        self_: *mut QAbstractListModel,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QAbstractListModel_EventFilter(
+        self_: *mut QAbstractListModel,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QAbstractListModel_SuperEventFilter(
+        self_: *mut QAbstractListModel,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QAbstractListModel_TimerEvent(
+        self_: *mut QAbstractListModel,
+        event: *mut QTimerEvent,
+    );
+    pub fn QAbstractListModel_SuperTimerEvent(
+        self_: *mut QAbstractListModel,
+        event: *mut QTimerEvent,
+    );
+    pub fn QAbstractListModel_ChildEvent(
+        self_: *mut QAbstractListModel,
+        event: *mut QChildEvent,
+    );
+    pub fn QAbstractListModel_SuperChildEvent(
+        self_: *mut QAbstractListModel,
+        event: *mut QChildEvent,
+    );
+    pub fn QAbstractListModel_CustomEvent(
+        self_: *mut QAbstractListModel,
+        event: *mut QEvent,
+    );
+    pub fn QAbstractListModel_SuperCustomEvent(
+        self_: *mut QAbstractListModel,
+        event: *mut QEvent,
+    );
+    pub fn QAbstractListModel_ConnectNotify(
+        self_: *mut QAbstractListModel,
+        signal: *const QMetaMethod,
+    );
+    pub fn QAbstractListModel_SuperConnectNotify(
+        self_: *mut QAbstractListModel,
+        signal: *const QMetaMethod,
+    );
+    pub fn QAbstractListModel_DisconnectNotify(
+        self_: *mut QAbstractListModel,
+        signal: *const QMetaMethod,
+    );
+    pub fn QAbstractListModel_SuperDisconnectNotify(
+        self_: *mut QAbstractListModel,
+        signal: *const QMetaMethod,
+    );
+    pub fn QAbstractListModel_CreateIndex(
+        self_: *const QAbstractListModel,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+    ) -> *mut QModelIndex;
+    pub fn QAbstractListModel_EncodeData(
+        self_: *const QAbstractListModel,
+        indexes: libqt_list,
+        stream: *mut QDataStream,
+    );
+    pub fn QAbstractListModel_DecodeData(
+        self_: *mut QAbstractListModel,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+        stream: *mut QDataStream,
+    ) -> bool;
+    pub fn QAbstractListModel_BeginInsertRows(
+        self_: *mut QAbstractListModel,
+        parent: *const QModelIndex,
+        first: ::std::os::raw::c_int,
+        last: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractListModel_EndInsertRows(self_: *mut QAbstractListModel);
+    pub fn QAbstractListModel_BeginRemoveRows(
+        self_: *mut QAbstractListModel,
+        parent: *const QModelIndex,
+        first: ::std::os::raw::c_int,
+        last: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractListModel_EndRemoveRows(self_: *mut QAbstractListModel);
+    pub fn QAbstractListModel_BeginMoveRows(
+        self_: *mut QAbstractListModel,
+        sourceParent: *const QModelIndex,
+        sourceFirst: ::std::os::raw::c_int,
+        sourceLast: ::std::os::raw::c_int,
+        destinationParent: *const QModelIndex,
+        destinationRow: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QAbstractListModel_EndMoveRows(self_: *mut QAbstractListModel);
+    pub fn QAbstractListModel_BeginInsertColumns(
+        self_: *mut QAbstractListModel,
+        parent: *const QModelIndex,
+        first: ::std::os::raw::c_int,
+        last: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractListModel_EndInsertColumns(self_: *mut QAbstractListModel);
+    pub fn QAbstractListModel_BeginRemoveColumns(
+        self_: *mut QAbstractListModel,
+        parent: *const QModelIndex,
+        first: ::std::os::raw::c_int,
+        last: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractListModel_EndRemoveColumns(self_: *mut QAbstractListModel);
+    pub fn QAbstractListModel_BeginMoveColumns(
+        self_: *mut QAbstractListModel,
+        sourceParent: *const QModelIndex,
+        sourceFirst: ::std::os::raw::c_int,
+        sourceLast: ::std::os::raw::c_int,
+        destinationParent: *const QModelIndex,
+        destinationColumn: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QAbstractListModel_EndMoveColumns(self_: *mut QAbstractListModel);
+    pub fn QAbstractListModel_BeginResetModel(self_: *mut QAbstractListModel);
+    pub fn QAbstractListModel_EndResetModel(self_: *mut QAbstractListModel);
+    pub fn QAbstractListModel_ChangePersistentIndex(
+        self_: *mut QAbstractListModel,
+        from: *const QModelIndex,
+        to: *const QModelIndex,
+    );
+    pub fn QAbstractListModel_ChangePersistentIndexList(
+        self_: *mut QAbstractListModel,
+        from: libqt_list,
+        to: libqt_list,
+    );
+    pub fn QAbstractListModel_PersistentIndexList(
+        self_: *const QAbstractListModel,
+    ) -> libqt_list;
+    pub fn QAbstractListModel_Sender(self_: *const QAbstractListModel) -> *mut QObject;
+    pub fn QAbstractListModel_SenderSignalIndex(
+        self_: *const QAbstractListModel,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractListModel_Receivers(
+        self_: *const QAbstractListModel,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractListModel_IsSignalConnected(
+        self_: *const QAbstractListModel,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn QAbstractListModel_Delete(self_: *mut QAbstractListModel);
+    pub fn QItemSelectionRange_New() -> *mut QItemSelectionRange;
+    pub fn QItemSelectionRange_New2(
+        topL: *const QModelIndex,
+        bottomR: *const QModelIndex,
+    ) -> *mut QItemSelectionRange;
+    pub fn QItemSelectionRange_New3(
+        index: *const QModelIndex,
+    ) -> *mut QItemSelectionRange;
+    pub fn QItemSelectionRange_New4(
+        param1: *const QItemSelectionRange,
+    ) -> *mut QItemSelectionRange;
+    pub fn QItemSelectionRange_Swap(
+        self_: *mut QItemSelectionRange,
+        other: *mut QItemSelectionRange,
+    );
+    pub fn QItemSelectionRange_Top(
+        self_: *const QItemSelectionRange,
+    ) -> ::std::os::raw::c_int;
+    pub fn QItemSelectionRange_Left(
+        self_: *const QItemSelectionRange,
+    ) -> ::std::os::raw::c_int;
+    pub fn QItemSelectionRange_Bottom(
+        self_: *const QItemSelectionRange,
+    ) -> ::std::os::raw::c_int;
+    pub fn QItemSelectionRange_Right(
+        self_: *const QItemSelectionRange,
+    ) -> ::std::os::raw::c_int;
+    pub fn QItemSelectionRange_Width(
+        self_: *const QItemSelectionRange,
+    ) -> ::std::os::raw::c_int;
+    pub fn QItemSelectionRange_Height(
+        self_: *const QItemSelectionRange,
+    ) -> ::std::os::raw::c_int;
+    pub fn QItemSelectionRange_TopLeft(
+        self_: *const QItemSelectionRange,
+    ) -> *mut QPersistentModelIndex;
+    pub fn QItemSelectionRange_BottomRight(
+        self_: *const QItemSelectionRange,
+    ) -> *mut QPersistentModelIndex;
+    pub fn QItemSelectionRange_Parent(
+        self_: *const QItemSelectionRange,
+    ) -> *mut QModelIndex;
+    pub fn QItemSelectionRange_Model(
+        self_: *const QItemSelectionRange,
+    ) -> *mut QAbstractItemModel;
+    pub fn QItemSelectionRange_Contains(
+        self_: *const QItemSelectionRange,
+        index: *const QModelIndex,
+    ) -> bool;
+    pub fn QItemSelectionRange_Contains2(
+        self_: *const QItemSelectionRange,
+        row: ::std::os::raw::c_int,
+        column: ::std::os::raw::c_int,
+        parentIndex: *const QModelIndex,
+    ) -> bool;
+    pub fn QItemSelectionRange_Intersects(
+        self_: *const QItemSelectionRange,
+        other: *const QItemSelectionRange,
+    ) -> bool;
+    pub fn QItemSelectionRange_Intersected(
+        self_: *const QItemSelectionRange,
+        other: *const QItemSelectionRange,
+    ) -> *mut QItemSelectionRange;
+    pub fn QItemSelectionRange_IsValid(self_: *const QItemSelectionRange) -> bool;
+    pub fn QItemSelectionRange_IsEmpty(self_: *const QItemSelectionRange) -> bool;
+    pub fn QItemSelectionRange_Indexes(self_: *const QItemSelectionRange) -> libqt_list;
+    pub fn QItemSelectionRange_OperatorAssign(
+        self_: *mut QItemSelectionRange,
+        param1: *const QItemSelectionRange,
+    );
+    pub fn QItemSelectionRange_Delete(self_: *mut QItemSelectionRange);
+    pub fn QItemSelectionModel_New() -> *mut QItemSelectionModel;
+    pub fn QItemSelectionModel_New2(
+        model: *mut QAbstractItemModel,
+        parent: *mut QObject,
+    ) -> *mut QItemSelectionModel;
+    pub fn QItemSelectionModel_New3(
+        model: *mut QAbstractItemModel,
+    ) -> *mut QItemSelectionModel;
+    pub fn QItemSelectionModel_MetaObject(
+        self_: *const QItemSelectionModel,
+    ) -> *mut QMetaObject;
+    pub fn QItemSelectionModel_Metacast(
+        self_: *mut QItemSelectionModel,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QItemSelectionModel_Metacall(
+        self_: *mut QItemSelectionModel,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QItemSelectionModel_CurrentIndex(
+        self_: *const QItemSelectionModel,
+    ) -> *mut QModelIndex;
+    pub fn QItemSelectionModel_IsSelected(
+        self_: *const QItemSelectionModel,
+        index: *const QModelIndex,
+    ) -> bool;
+    pub fn QItemSelectionModel_IsRowSelected(
+        self_: *const QItemSelectionModel,
+        row: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QItemSelectionModel_IsColumnSelected(
+        self_: *const QItemSelectionModel,
+        column: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QItemSelectionModel_RowIntersectsSelection(
+        self_: *const QItemSelectionModel,
+        row: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QItemSelectionModel_ColumnIntersectsSelection(
+        self_: *const QItemSelectionModel,
+        column: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QItemSelectionModel_HasSelection(self_: *const QItemSelectionModel) -> bool;
+    pub fn QItemSelectionModel_SelectedIndexes(
+        self_: *const QItemSelectionModel,
+    ) -> libqt_list;
+    pub fn QItemSelectionModel_SelectedRows(
+        self_: *const QItemSelectionModel,
+    ) -> libqt_list;
+    pub fn QItemSelectionModel_SelectedColumns(
+        self_: *const QItemSelectionModel,
+    ) -> libqt_list;
+    pub fn QItemSelectionModel_Selection(
+        self_: *const QItemSelectionModel,
+    ) -> *mut QItemSelection;
+    pub fn QItemSelectionModel_Model(
+        self_: *const QItemSelectionModel,
+    ) -> *mut QAbstractItemModel;
+    pub fn QItemSelectionModel_Model2(
+        self_: *mut QItemSelectionModel,
+    ) -> *mut QAbstractItemModel;
+    pub fn QItemSelectionModel_SetModel(
+        self_: *mut QItemSelectionModel,
+        model: *mut QAbstractItemModel,
+    );
+    pub fn QItemSelectionModel_SetCurrentIndex(
+        self_: *mut QItemSelectionModel,
+        index: *const QModelIndex,
+        command: ::std::os::raw::c_int,
+    );
+    pub fn QItemSelectionModel_Select(
+        self_: *mut QItemSelectionModel,
+        index: *const QModelIndex,
+        command: ::std::os::raw::c_int,
+    );
+    pub fn QItemSelectionModel_Select2(
+        self_: *mut QItemSelectionModel,
+        selection: *const QItemSelection,
+        command: ::std::os::raw::c_int,
+    );
+    pub fn QItemSelectionModel_Clear(self_: *mut QItemSelectionModel);
+    pub fn QItemSelectionModel_Reset(self_: *mut QItemSelectionModel);
+    pub fn QItemSelectionModel_ClearSelection(self_: *mut QItemSelectionModel);
+    pub fn QItemSelectionModel_ClearCurrentIndex(self_: *mut QItemSelectionModel);
+    pub fn QItemSelectionModel_SelectionChanged(
+        self_: *mut QItemSelectionModel,
+        selected: *const QItemSelection,
+        deselected: *const QItemSelection,
+    );
+    pub fn QItemSelectionModel_CurrentChanged(
+        self_: *mut QItemSelectionModel,
+        current: *const QModelIndex,
+        previous: *const QModelIndex,
+    );
+    pub fn QItemSelectionModel_CurrentRowChanged(
+        self_: *mut QItemSelectionModel,
+        current: *const QModelIndex,
+        previous: *const QModelIndex,
+    );
+    pub fn QItemSelectionModel_CurrentColumnChanged(
+        self_: *mut QItemSelectionModel,
+        current: *const QModelIndex,
+        previous: *const QModelIndex,
+    );
+    pub fn QItemSelectionModel_ModelChanged(
+        self_: *mut QItemSelectionModel,
+        model: *mut QAbstractItemModel,
+    );
+    pub fn QItemSelectionModel_IsRowSelected2(
+        self_: *const QItemSelectionModel,
+        row: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QItemSelectionModel_IsColumnSelected2(
+        self_: *const QItemSelectionModel,
+        column: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QItemSelectionModel_RowIntersectsSelection2(
+        self_: *const QItemSelectionModel,
+        row: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QItemSelectionModel_ColumnIntersectsSelection2(
+        self_: *const QItemSelectionModel,
+        column: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QItemSelectionModel_SelectedRows1(
+        self_: *const QItemSelectionModel,
+        column: ::std::os::raw::c_int,
+    ) -> libqt_list;
+    pub fn QItemSelectionModel_SelectedColumns1(
+        self_: *const QItemSelectionModel,
+        row: ::std::os::raw::c_int,
+    ) -> libqt_list;
+    pub fn QItemSelectionModel_SuperMetaObject(
+        self_: *const QItemSelectionModel,
+    ) -> *mut QMetaObject;
+    pub fn QItemSelectionModel_SuperMetacast(
+        self_: *mut QItemSelectionModel,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QItemSelectionModel_SuperMetacall(
+        self_: *mut QItemSelectionModel,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QItemSelectionModel_SuperSetCurrentIndex(
+        self_: *mut QItemSelectionModel,
+        index: *const QModelIndex,
+        command: ::std::os::raw::c_int,
+    );
+    pub fn QItemSelectionModel_SuperSelect(
+        self_: *mut QItemSelectionModel,
+        index: *const QModelIndex,
+        command: ::std::os::raw::c_int,
+    );
+    pub fn QItemSelectionModel_SuperSelect2(
+        self_: *mut QItemSelectionModel,
+        selection: *const QItemSelection,
+        command: ::std::os::raw::c_int,
+    );
+    pub fn QItemSelectionModel_SuperClear(self_: *mut QItemSelectionModel);
+    pub fn QItemSelectionModel_SuperReset(self_: *mut QItemSelectionModel);
+    pub fn QItemSelectionModel_SuperClearCurrentIndex(self_: *mut QItemSelectionModel);
+    pub fn QItemSelectionModel_Event(
+        self_: *mut QItemSelectionModel,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QItemSelectionModel_SuperEvent(
+        self_: *mut QItemSelectionModel,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QItemSelectionModel_EventFilter(
+        self_: *mut QItemSelectionModel,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QItemSelectionModel_SuperEventFilter(
+        self_: *mut QItemSelectionModel,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QItemSelectionModel_TimerEvent(
+        self_: *mut QItemSelectionModel,
+        event: *mut QTimerEvent,
+    );
+    pub fn QItemSelectionModel_SuperTimerEvent(
+        self_: *mut QItemSelectionModel,
+        event: *mut QTimerEvent,
+    );
+    pub fn QItemSelectionModel_ChildEvent(
+        self_: *mut QItemSelectionModel,
+        event: *mut QChildEvent,
+    );
+    pub fn QItemSelectionModel_SuperChildEvent(
+        self_: *mut QItemSelectionModel,
+        event: *mut QChildEvent,
+    );
+    pub fn QItemSelectionModel_CustomEvent(
+        self_: *mut QItemSelectionModel,
+        event: *mut QEvent,
+    );
+    pub fn QItemSelectionModel_SuperCustomEvent(
+        self_: *mut QItemSelectionModel,
+        event: *mut QEvent,
+    );
+    pub fn QItemSelectionModel_ConnectNotify(
+        self_: *mut QItemSelectionModel,
+        signal: *const QMetaMethod,
+    );
+    pub fn QItemSelectionModel_SuperConnectNotify(
+        self_: *mut QItemSelectionModel,
+        signal: *const QMetaMethod,
+    );
+    pub fn QItemSelectionModel_DisconnectNotify(
+        self_: *mut QItemSelectionModel,
+        signal: *const QMetaMethod,
+    );
+    pub fn QItemSelectionModel_SuperDisconnectNotify(
+        self_: *mut QItemSelectionModel,
+        signal: *const QMetaMethod,
+    );
+    pub fn QItemSelectionModel_EmitSelectionChanged(
+        self_: *mut QItemSelectionModel,
+        newSelection: *const QItemSelection,
+        oldSelection: *const QItemSelection,
+    );
+    pub fn QItemSelectionModel_Sender(self_: *const QItemSelectionModel) -> *mut QObject;
+    pub fn QItemSelectionModel_SenderSignalIndex(
+        self_: *const QItemSelectionModel,
+    ) -> ::std::os::raw::c_int;
+    pub fn QItemSelectionModel_Receivers(
+        self_: *const QItemSelectionModel,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn QItemSelectionModel_IsSignalConnected(
+        self_: *const QItemSelectionModel,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn QItemSelectionModel_Delete(self_: *mut QItemSelectionModel);
+    pub fn QItemSelection_New() -> *mut QItemSelection;
+    pub fn QItemSelection_New2(
+        topLeft: *const QModelIndex,
+        bottomRight: *const QModelIndex,
+    ) -> *mut QItemSelection;
+    pub fn QItemSelection_New3(param1: *const QItemSelection) -> *mut QItemSelection;
+    pub fn QItemSelection_Select(
+        self_: *mut QItemSelection,
+        topLeft: *const QModelIndex,
+        bottomRight: *const QModelIndex,
+    );
+    pub fn QItemSelection_Contains(
+        self_: *const QItemSelection,
+        index: *const QModelIndex,
+    ) -> bool;
+    pub fn QItemSelection_Indexes(self_: *const QItemSelection) -> libqt_list;
+    pub fn QItemSelection_Merge(
+        self_: *mut QItemSelection,
+        other: *const QItemSelection,
+        command: ::std::os::raw::c_int,
+    );
+    pub fn QItemSelection_Split(
+        range: *const QItemSelectionRange,
+        other: *const QItemSelectionRange,
+        result: *mut QItemSelection,
+    );
+    pub fn QItemSelection_Delete(self_: *mut QItemSelection);
 }
 
 /// The units that link a GUI library (0004 D2.8).
@@ -1300,25 +3889,6 @@ pub use gui_units::*;
 mod gui_units {
 use super::*;
 
-#[repr(C)]
-#[derive(Debug, Copy, Clone)]
-pub struct libqt_map {
-    pub len: usize,
-    pub keys: *mut ::std::os::raw::c_void,
-    pub values: *mut ::std::os::raw::c_void,
-}
-#[allow(clippy::unnecessary_operation, clippy::identity_op)]
-const _: () = {
-    ["Size of libqt_map"][::std::mem::size_of::<libqt_map>() - 24usize];
-    ["Alignment of libqt_map"][::std::mem::align_of::<libqt_map>() - 8usize];
-    ["Offset of field: libqt_map::len"][::std::mem::offset_of!(libqt_map, len) - 0usize];
-    [
-        "Offset of field: libqt_map::keys",
-    ][::std::mem::offset_of!(libqt_map, keys) - 8usize];
-    [
-        "Offset of field: libqt_map::values",
-    ][::std::mem::offset_of!(libqt_map, values) - 16usize];
-};
 #[repr(C)]
 #[derive(Debug)]
 pub struct KAboutComponent {
@@ -1351,16 +3921,6 @@ pub struct QCommandLineParser {
 }
 #[repr(C)]
 #[derive(Debug)]
-pub struct QJsonObject {
-    _unused: [u8; 0],
-}
-#[repr(C)]
-#[derive(Debug)]
-pub struct QUrl {
-    _unused: [u8; 0],
-}
-#[repr(C)]
-#[derive(Debug)]
 pub struct KActionCollection {
     _unused: [u8; 0],
 }
@@ -1376,7 +3936,32 @@ pub struct KConfigGroup {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct KHamburgerMenu {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct KMainWindow {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KRecentFilesAction {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KStandardAction {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KToggleAction {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KToggleFullScreenAction {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -1401,12 +3986,32 @@ pub struct KXmlGuiWindow {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct QAbstractItemDelegate {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QAbstractItemView {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QAbstractScrollArea {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct QAction {
     _unused: [u8; 0],
 }
 #[repr(C)]
 #[derive(Debug)]
 pub struct QActionEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QActionGroup {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -1501,6 +4106,11 @@ pub struct QFontMetrics {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct QFrame {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct QGraphicsEffect {
     _unused: [u8; 0],
 }
@@ -1516,12 +4126,22 @@ pub struct QGuiApplication {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct QHeaderView {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct QHideEvent {
     _unused: [u8; 0],
 }
 #[repr(C)]
 #[derive(Debug)]
 pub struct QIcon {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QIconEngine {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -1542,11 +4162,6 @@ pub struct QKeySequence {
 #[repr(C)]
 #[derive(Debug)]
 pub struct QLayout {
-    _unused: [u8; 0],
-}
-#[repr(C)]
-#[derive(Debug)]
-pub struct QLocale {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -1611,21 +4226,6 @@ pub struct QPixmap {
 }
 #[repr(C)]
 #[derive(Debug)]
-pub struct QPoint {
-    _unused: [u8; 0],
-}
-#[repr(C)]
-#[derive(Debug)]
-pub struct QPointF {
-    _unused: [u8; 0],
-}
-#[repr(C)]
-#[derive(Debug)]
-pub struct QRect {
-    _unused: [u8; 0],
-}
-#[repr(C)]
-#[derive(Debug)]
 pub struct QRegion {
     _unused: [u8; 0],
 }
@@ -1646,11 +4246,6 @@ pub struct QShowEvent {
 }
 #[repr(C)]
 #[derive(Debug)]
-pub struct QSize {
-    _unused: [u8; 0],
-}
-#[repr(C)]
-#[derive(Debug)]
 pub struct QSizePolicy {
     _unused: [u8; 0],
 }
@@ -1666,12 +4261,27 @@ pub struct QStyle {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct QStyleOptionFrame {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QStyleOptionViewItem {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct QTabletEvent {
     _unused: [u8; 0],
 }
 #[repr(C)]
 #[derive(Debug)]
 pub struct QToolBar {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QTreeView {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -1718,6 +4328,88 @@ pub const KXMLGUIWINDOW_STANDARDWINDOWOPTION_SAVE: KXmlGuiWindow__StandardWindow
 pub const KXMLGUIWINDOW_STANDARDWINDOWOPTION_CREATE: KXmlGuiWindow__StandardWindowOption = 16;
 pub const KXMLGUIWINDOW_STANDARDWINDOWOPTION_DEFAULT: KXmlGuiWindow__StandardWindowOption = 31;
 pub type KXmlGuiWindow__StandardWindowOption = ::std::os::raw::c_uint;
+pub const KSTANDARDACTION_STANDARDACTION_ACTIONNONE: KStandardAction__StandardAction = 0;
+pub const KSTANDARDACTION_STANDARDACTION_NEW: KStandardAction__StandardAction = 1;
+pub const KSTANDARDACTION_STANDARDACTION_OPEN: KStandardAction__StandardAction = 2;
+pub const KSTANDARDACTION_STANDARDACTION_OPENRECENT: KStandardAction__StandardAction = 3;
+pub const KSTANDARDACTION_STANDARDACTION_SAVE: KStandardAction__StandardAction = 4;
+pub const KSTANDARDACTION_STANDARDACTION_SAVEAS: KStandardAction__StandardAction = 5;
+pub const KSTANDARDACTION_STANDARDACTION_REVERT: KStandardAction__StandardAction = 6;
+pub const KSTANDARDACTION_STANDARDACTION_CLOSE: KStandardAction__StandardAction = 7;
+pub const KSTANDARDACTION_STANDARDACTION_PRINT: KStandardAction__StandardAction = 8;
+pub const KSTANDARDACTION_STANDARDACTION_PRINTPREVIEW: KStandardAction__StandardAction = 9;
+pub const KSTANDARDACTION_STANDARDACTION_MAIL: KStandardAction__StandardAction = 10;
+pub const KSTANDARDACTION_STANDARDACTION_QUIT: KStandardAction__StandardAction = 11;
+pub const KSTANDARDACTION_STANDARDACTION_UNDO: KStandardAction__StandardAction = 12;
+pub const KSTANDARDACTION_STANDARDACTION_REDO: KStandardAction__StandardAction = 13;
+pub const KSTANDARDACTION_STANDARDACTION_CUT: KStandardAction__StandardAction = 14;
+pub const KSTANDARDACTION_STANDARDACTION_COPY: KStandardAction__StandardAction = 15;
+pub const KSTANDARDACTION_STANDARDACTION_PASTE: KStandardAction__StandardAction = 16;
+pub const KSTANDARDACTION_STANDARDACTION_SELECTALL: KStandardAction__StandardAction = 17;
+pub const KSTANDARDACTION_STANDARDACTION_DESELECT: KStandardAction__StandardAction = 18;
+pub const KSTANDARDACTION_STANDARDACTION_FIND: KStandardAction__StandardAction = 19;
+pub const KSTANDARDACTION_STANDARDACTION_FINDNEXT: KStandardAction__StandardAction = 20;
+pub const KSTANDARDACTION_STANDARDACTION_FINDPREV: KStandardAction__StandardAction = 21;
+pub const KSTANDARDACTION_STANDARDACTION_REPLACE: KStandardAction__StandardAction = 22;
+pub const KSTANDARDACTION_STANDARDACTION_ACTUALSIZE: KStandardAction__StandardAction = 23;
+pub const KSTANDARDACTION_STANDARDACTION_FITTOPAGE: KStandardAction__StandardAction = 24;
+pub const KSTANDARDACTION_STANDARDACTION_FITTOWIDTH: KStandardAction__StandardAction = 25;
+pub const KSTANDARDACTION_STANDARDACTION_FITTOHEIGHT: KStandardAction__StandardAction = 26;
+pub const KSTANDARDACTION_STANDARDACTION_ZOOMIN: KStandardAction__StandardAction = 27;
+pub const KSTANDARDACTION_STANDARDACTION_ZOOMOUT: KStandardAction__StandardAction = 28;
+pub const KSTANDARDACTION_STANDARDACTION_ZOOM: KStandardAction__StandardAction = 29;
+pub const KSTANDARDACTION_STANDARDACTION_REDISPLAY: KStandardAction__StandardAction = 30;
+pub const KSTANDARDACTION_STANDARDACTION_UP: KStandardAction__StandardAction = 31;
+pub const KSTANDARDACTION_STANDARDACTION_BACK: KStandardAction__StandardAction = 32;
+pub const KSTANDARDACTION_STANDARDACTION_FORWARD: KStandardAction__StandardAction = 33;
+pub const KSTANDARDACTION_STANDARDACTION_HOME: KStandardAction__StandardAction = 34;
+pub const KSTANDARDACTION_STANDARDACTION_PRIOR: KStandardAction__StandardAction = 35;
+pub const KSTANDARDACTION_STANDARDACTION_NEXT: KStandardAction__StandardAction = 36;
+pub const KSTANDARDACTION_STANDARDACTION_GOTO: KStandardAction__StandardAction = 37;
+pub const KSTANDARDACTION_STANDARDACTION_GOTOPAGE: KStandardAction__StandardAction = 38;
+pub const KSTANDARDACTION_STANDARDACTION_GOTOLINE: KStandardAction__StandardAction = 39;
+pub const KSTANDARDACTION_STANDARDACTION_FIRSTPAGE: KStandardAction__StandardAction = 40;
+pub const KSTANDARDACTION_STANDARDACTION_LASTPAGE: KStandardAction__StandardAction = 41;
+pub const KSTANDARDACTION_STANDARDACTION_DOCUMENTBACK: KStandardAction__StandardAction = 42;
+pub const KSTANDARDACTION_STANDARDACTION_DOCUMENTFORWARD: KStandardAction__StandardAction = 43;
+pub const KSTANDARDACTION_STANDARDACTION_ADDBOOKMARK: KStandardAction__StandardAction = 44;
+pub const KSTANDARDACTION_STANDARDACTION_EDITBOOKMARKS: KStandardAction__StandardAction = 45;
+pub const KSTANDARDACTION_STANDARDACTION_SPELLING: KStandardAction__StandardAction = 46;
+pub const KSTANDARDACTION_STANDARDACTION_SHOWMENUBAR: KStandardAction__StandardAction = 47;
+pub const KSTANDARDACTION_STANDARDACTION_SHOWTOOLBAR: KStandardAction__StandardAction = 48;
+pub const KSTANDARDACTION_STANDARDACTION_SHOWSTATUSBAR: KStandardAction__StandardAction = 49;
+pub const KSTANDARDACTION_STANDARDACTION_KEYBINDINGS: KStandardAction__StandardAction = 50;
+pub const KSTANDARDACTION_STANDARDACTION_PREFERENCES: KStandardAction__StandardAction = 51;
+pub const KSTANDARDACTION_STANDARDACTION_CONFIGURETOOLBARS: KStandardAction__StandardAction = 52;
+pub const KSTANDARDACTION_STANDARDACTION_HELPCONTENTS: KStandardAction__StandardAction = 53;
+pub const KSTANDARDACTION_STANDARDACTION_WHATSTHIS: KStandardAction__StandardAction = 54;
+pub const KSTANDARDACTION_STANDARDACTION_REPORTBUG: KStandardAction__StandardAction = 55;
+pub const KSTANDARDACTION_STANDARDACTION_ABOUTAPP: KStandardAction__StandardAction = 56;
+pub const KSTANDARDACTION_STANDARDACTION_ABOUTKDE: KStandardAction__StandardAction = 57;
+pub const KSTANDARDACTION_STANDARDACTION_CONFIGURENOTIFICATIONS: KStandardAction__StandardAction = 58;
+pub const KSTANDARDACTION_STANDARDACTION_FULLSCREEN: KStandardAction__StandardAction = 59;
+pub const KSTANDARDACTION_STANDARDACTION_CLEAR: KStandardAction__StandardAction = 60;
+pub const KSTANDARDACTION_STANDARDACTION_SWITCHAPPLICATIONLANGUAGE: KStandardAction__StandardAction = 61;
+pub const KSTANDARDACTION_STANDARDACTION_DELETEFILE: KStandardAction__StandardAction = 62;
+pub const KSTANDARDACTION_STANDARDACTION_RENAMEFILE: KStandardAction__StandardAction = 63;
+pub const KSTANDARDACTION_STANDARDACTION_MOVETOTRASH: KStandardAction__StandardAction = 64;
+pub const KSTANDARDACTION_STANDARDACTION_DONATE: KStandardAction__StandardAction = 65;
+pub const KSTANDARDACTION_STANDARDACTION_HAMBURGERMENU: KStandardAction__StandardAction = 66;
+pub type KStandardAction__StandardAction = ::std::os::raw::c_uint;
+pub const QABSTRACTITEMVIEW_SELECTIONMODE_NOSELECTION: QAbstractItemView__SelectionMode = 0;
+pub const QABSTRACTITEMVIEW_SELECTIONMODE_SINGLESELECTION: QAbstractItemView__SelectionMode = 1;
+pub const QABSTRACTITEMVIEW_SELECTIONMODE_MULTISELECTION: QAbstractItemView__SelectionMode = 2;
+pub const QABSTRACTITEMVIEW_SELECTIONMODE_EXTENDEDSELECTION: QAbstractItemView__SelectionMode = 3;
+pub const QABSTRACTITEMVIEW_SELECTIONMODE_CONTIGUOUSSELECTION: QAbstractItemView__SelectionMode = 4;
+pub type QAbstractItemView__SelectionMode = ::std::os::raw::c_uint;
+pub const QABSTRACTITEMVIEW_EDITTRIGGER_NOEDITTRIGGERS: QAbstractItemView__EditTrigger = 0;
+pub const QABSTRACTITEMVIEW_EDITTRIGGER_CURRENTCHANGED: QAbstractItemView__EditTrigger = 1;
+pub const QABSTRACTITEMVIEW_EDITTRIGGER_DOUBLECLICKED: QAbstractItemView__EditTrigger = 2;
+pub const QABSTRACTITEMVIEW_EDITTRIGGER_SELECTEDCLICKED: QAbstractItemView__EditTrigger = 4;
+pub const QABSTRACTITEMVIEW_EDITTRIGGER_EDITKEYPRESSED: QAbstractItemView__EditTrigger = 8;
+pub const QABSTRACTITEMVIEW_EDITTRIGGER_ANYKEYPRESSED: QAbstractItemView__EditTrigger = 16;
+pub const QABSTRACTITEMVIEW_EDITTRIGGER_ALLEDITTRIGGERS: QAbstractItemView__EditTrigger = 31;
+pub type QAbstractItemView__EditTrigger = ::std::os::raw::c_uint;
 unsafe extern "C" {
     pub fn KAboutPerson_New() -> *mut KAboutPerson;
     pub fn KAboutPerson_New2(other: *const KAboutPerson) -> *mut KAboutPerson;
@@ -4114,5 +6806,2813 @@ unsafe extern "C" {
     ) -> libqt_string;
     pub fn KXmlGuiWindow_LoadStandardsXmlFile(self_: *mut KXmlGuiWindow);
     pub fn KXmlGuiWindow_Delete(self_: *mut KXmlGuiWindow);
+    pub fn KActionCollection_New(parent: *mut QObject) -> *mut KActionCollection;
+    pub fn KActionCollection_New2(
+        parent: *mut QObject,
+        cName: libqt_string,
+    ) -> *mut KActionCollection;
+    pub fn KActionCollection_MetaObject(
+        self_: *const KActionCollection,
+    ) -> *mut QMetaObject;
+    pub fn KActionCollection_Metacast(
+        self_: *mut KActionCollection,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn KActionCollection_Metacall(
+        self_: *mut KActionCollection,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn KActionCollection_AllCollections() -> libqt_list;
+    pub fn KActionCollection_Clear(self_: *mut KActionCollection);
+    pub fn KActionCollection_AssociateWidget(
+        self_: *const KActionCollection,
+        widget: *mut QWidget,
+    );
+    pub fn KActionCollection_AddAssociatedWidget(
+        self_: *mut KActionCollection,
+        widget: *mut QWidget,
+    );
+    pub fn KActionCollection_RemoveAssociatedWidget(
+        self_: *mut KActionCollection,
+        widget: *mut QWidget,
+    );
+    pub fn KActionCollection_AssociatedWidgets(
+        self_: *const KActionCollection,
+    ) -> libqt_list;
+    pub fn KActionCollection_ClearAssociatedWidgets(self_: *mut KActionCollection);
+    pub fn KActionCollection_ConfigGroup(
+        self_: *const KActionCollection,
+    ) -> libqt_string;
+    pub fn KActionCollection_ConfigIsGlobal(self_: *const KActionCollection) -> bool;
+    pub fn KActionCollection_SetConfigGroup(
+        self_: *mut KActionCollection,
+        group: libqt_string,
+    );
+    pub fn KActionCollection_SetConfigGlobal(
+        self_: *mut KActionCollection,
+        global: bool,
+    );
+    pub fn KActionCollection_ReadSettings(self_: *mut KActionCollection);
+    pub fn KActionCollection_ImportGlobalShortcuts(
+        self_: *mut KActionCollection,
+        config: *mut KConfigGroup,
+    );
+    pub fn KActionCollection_ExportGlobalShortcuts(
+        self_: *const KActionCollection,
+        config: *mut KConfigGroup,
+    );
+    pub fn KActionCollection_WriteSettings(self_: *const KActionCollection);
+    pub fn KActionCollection_Count(
+        self_: *const KActionCollection,
+    ) -> ::std::os::raw::c_int;
+    pub fn KActionCollection_IsEmpty(self_: *const KActionCollection) -> bool;
+    pub fn KActionCollection_Action(
+        self_: *const KActionCollection,
+        index: ::std::os::raw::c_int,
+    ) -> *mut QAction;
+    pub fn KActionCollection_Action2(
+        self_: *const KActionCollection,
+        name: libqt_string,
+    ) -> *mut QAction;
+    pub fn KActionCollection_Actions(self_: *const KActionCollection) -> libqt_list;
+    pub fn KActionCollection_ActionsWithoutGroup(
+        self_: *const KActionCollection,
+    ) -> libqt_list;
+    pub fn KActionCollection_ActionGroups(self_: *const KActionCollection) -> libqt_list;
+    pub fn KActionCollection_SetComponentName(
+        self_: *mut KActionCollection,
+        componentName: libqt_string,
+    );
+    pub fn KActionCollection_ComponentName(
+        self_: *const KActionCollection,
+    ) -> libqt_string;
+    pub fn KActionCollection_SetComponentDisplayName(
+        self_: *mut KActionCollection,
+        displayName: libqt_string,
+    );
+    pub fn KActionCollection_ComponentDisplayName(
+        self_: *const KActionCollection,
+    ) -> libqt_string;
+    pub fn KActionCollection_ParentGUIClient(
+        self_: *const KActionCollection,
+    ) -> *mut KXMLGUIClient;
+    pub fn KActionCollection_Inserted(
+        self_: *mut KActionCollection,
+        action: *mut QAction,
+    );
+    pub fn KActionCollection_Changed(self_: *mut KActionCollection);
+    pub fn KActionCollection_ActionHovered(
+        self_: *mut KActionCollection,
+        action: *mut QAction,
+    );
+    pub fn KActionCollection_ActionTriggered(
+        self_: *mut KActionCollection,
+        action: *mut QAction,
+    );
+    pub fn KActionCollection_ConnectNotify(
+        self_: *mut KActionCollection,
+        signal: *const QMetaMethod,
+    );
+    pub fn KActionCollection_SlotActionTriggered(self_: *mut KActionCollection);
+    pub fn KActionCollection_AddAction(
+        self_: *mut KActionCollection,
+        name: libqt_string,
+        action: *mut QAction,
+    ) -> *mut QAction;
+    pub fn KActionCollection_AddActions(
+        self_: *mut KActionCollection,
+        actions: libqt_list,
+    );
+    pub fn KActionCollection_RemoveAction(
+        self_: *mut KActionCollection,
+        action: *mut QAction,
+    );
+    pub fn KActionCollection_TakeAction(
+        self_: *mut KActionCollection,
+        action: *mut QAction,
+    ) -> *mut QAction;
+    pub fn KActionCollection_AddAction2(
+        self_: *mut KActionCollection,
+        actionType: ::std::os::raw::c_int,
+    ) -> *mut QAction;
+    pub fn KActionCollection_AddAction3(
+        self_: *mut KActionCollection,
+        actionType: ::std::os::raw::c_int,
+        name: libqt_string,
+    ) -> *mut QAction;
+    pub fn KActionCollection_AddAction4(
+        self_: *mut KActionCollection,
+        actionType: ::std::os::raw::c_int,
+    ) -> *mut QAction;
+    pub fn KActionCollection_AddAction5(
+        self_: *mut KActionCollection,
+        name: libqt_string,
+    ) -> *mut QAction;
+    pub fn KActionCollection_DefaultShortcut(action: *mut QAction) -> *mut QKeySequence;
+    pub fn KActionCollection_DefaultShortcuts(action: *mut QAction) -> libqt_list;
+    pub fn KActionCollection_SetDefaultShortcut(
+        action: *mut QAction,
+        shortcut: *const QKeySequence,
+    );
+    pub fn KActionCollection_SetDefaultShortcuts(
+        action: *mut QAction,
+        shortcuts: libqt_list,
+    );
+    pub fn KActionCollection_IsShortcutsConfigurable(action: *mut QAction) -> bool;
+    pub fn KActionCollection_SetShortcutsConfigurable(
+        action: *mut QAction,
+        configurable: bool,
+    );
+    pub fn KActionCollection_ReadSettings1(
+        self_: *mut KActionCollection,
+        config: *mut KConfigGroup,
+    );
+    pub fn KActionCollection_ExportGlobalShortcuts2(
+        self_: *const KActionCollection,
+        config: *mut KConfigGroup,
+        writeDefaults: bool,
+    );
+    pub fn KActionCollection_WriteSettings1(
+        self_: *const KActionCollection,
+        config: *mut KConfigGroup,
+    );
+    pub fn KActionCollection_WriteSettings2(
+        self_: *const KActionCollection,
+        config: *mut KConfigGroup,
+        writeDefaults: bool,
+    );
+    pub fn KActionCollection_WriteSettings3(
+        self_: *const KActionCollection,
+        config: *mut KConfigGroup,
+        writeDefaults: bool,
+        oneAction: *mut QAction,
+    );
+    pub fn KActionCollection_AddAction22(
+        self_: *mut KActionCollection,
+        actionType: ::std::os::raw::c_int,
+        receiver: *const QObject,
+    ) -> *mut QAction;
+    pub fn KActionCollection_AddAction32(
+        self_: *mut KActionCollection,
+        actionType: ::std::os::raw::c_int,
+        receiver: *const QObject,
+        member: *const ::std::os::raw::c_char,
+    ) -> *mut QAction;
+    pub fn KActionCollection_AddAction33(
+        self_: *mut KActionCollection,
+        actionType: ::std::os::raw::c_int,
+        name: libqt_string,
+        receiver: *const QObject,
+    ) -> *mut QAction;
+    pub fn KActionCollection_AddAction42(
+        self_: *mut KActionCollection,
+        actionType: ::std::os::raw::c_int,
+        name: libqt_string,
+        receiver: *const QObject,
+        member: *const ::std::os::raw::c_char,
+    ) -> *mut QAction;
+    pub fn KActionCollection_AddAction23(
+        self_: *mut KActionCollection,
+        name: libqt_string,
+        receiver: *const QObject,
+    ) -> *mut QAction;
+    pub fn KActionCollection_AddAction34(
+        self_: *mut KActionCollection,
+        name: libqt_string,
+        receiver: *const QObject,
+        member: *const ::std::os::raw::c_char,
+    ) -> *mut QAction;
+    pub fn KActionCollection_SuperMetaObject(
+        self_: *const KActionCollection,
+    ) -> *mut QMetaObject;
+    pub fn KActionCollection_SuperMetacast(
+        self_: *mut KActionCollection,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn KActionCollection_SuperMetacall(
+        self_: *mut KActionCollection,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn KActionCollection_SuperConnectNotify(
+        self_: *mut KActionCollection,
+        signal: *const QMetaMethod,
+    );
+    pub fn KActionCollection_SuperSlotActionTriggered(self_: *mut KActionCollection);
+    pub fn KActionCollection_Event(
+        self_: *mut KActionCollection,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn KActionCollection_SuperEvent(
+        self_: *mut KActionCollection,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn KActionCollection_EventFilter(
+        self_: *mut KActionCollection,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn KActionCollection_SuperEventFilter(
+        self_: *mut KActionCollection,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn KActionCollection_TimerEvent(
+        self_: *mut KActionCollection,
+        event: *mut QTimerEvent,
+    );
+    pub fn KActionCollection_SuperTimerEvent(
+        self_: *mut KActionCollection,
+        event: *mut QTimerEvent,
+    );
+    pub fn KActionCollection_ChildEvent(
+        self_: *mut KActionCollection,
+        event: *mut QChildEvent,
+    );
+    pub fn KActionCollection_SuperChildEvent(
+        self_: *mut KActionCollection,
+        event: *mut QChildEvent,
+    );
+    pub fn KActionCollection_CustomEvent(
+        self_: *mut KActionCollection,
+        event: *mut QEvent,
+    );
+    pub fn KActionCollection_SuperCustomEvent(
+        self_: *mut KActionCollection,
+        event: *mut QEvent,
+    );
+    pub fn KActionCollection_DisconnectNotify(
+        self_: *mut KActionCollection,
+        signal: *const QMetaMethod,
+    );
+    pub fn KActionCollection_SuperDisconnectNotify(
+        self_: *mut KActionCollection,
+        signal: *const QMetaMethod,
+    );
+    pub fn KActionCollection_Sender(self_: *const KActionCollection) -> *mut QObject;
+    pub fn KActionCollection_SenderSignalIndex(
+        self_: *const KActionCollection,
+    ) -> ::std::os::raw::c_int;
+    pub fn KActionCollection_Receivers(
+        self_: *const KActionCollection,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn KActionCollection_IsSignalConnected(
+        self_: *const KActionCollection,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn KActionCollection_Delete(self_: *mut KActionCollection);
+    pub fn KStandardAction_Create(
+        id: ::std::os::raw::c_int,
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_KCreateInternal(
+        id: ::std::os::raw::c_int,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_Name(id: ::std::os::raw::c_int) -> libqt_string;
+    pub fn KStandardAction_StdNames() -> libqt_list;
+    pub fn KStandardAction_ActionIds() -> libqt_list;
+    pub fn KStandardAction_ShortcutForActionId(
+        id: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn KStandardAction_OpenNew(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_Open(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_OpenRecent(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut KRecentFilesAction;
+    pub fn KStandardAction_Save(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_SaveAs(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_Revert(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_Close(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_Print(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_PrintPreview(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_Mail(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_Quit(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_Undo(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_Redo(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_Cut(parent: *mut QObject) -> *mut QAction;
+    pub fn KStandardAction_Copy(parent: *mut QObject) -> *mut QAction;
+    pub fn KStandardAction_Paste(parent: *mut QObject) -> *mut QAction;
+    pub fn KStandardAction_Clear(parent: *mut QObject) -> *mut QAction;
+    pub fn KStandardAction_SelectAll(parent: *mut QObject) -> *mut QAction;
+    pub fn KStandardAction_Cut2(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_Copy2(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_Paste2(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_Clear2(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_SelectAll2(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_Deselect(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_Find(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_FindNext(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_FindPrev(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_Replace(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_ActualSize(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_FitToPage(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_FitToWidth(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_FitToHeight(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_ZoomIn(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_ZoomOut(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_Zoom(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_Redisplay(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_Up(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_Back(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_Forward(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_Home(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_Prior(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_Next(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_GoTo(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_GotoPage(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_GotoLine(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_FirstPage(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_LastPage(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_DocumentBack(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_DocumentForward(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_AddBookmark(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_EditBookmarks(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_Spelling(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_ShowMenubar(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut KToggleAction;
+    pub fn KStandardAction_ShowStatusbar(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut KToggleAction;
+    pub fn KStandardAction_FullScreen(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        window: *mut QWidget,
+        parent: *mut QObject,
+    ) -> *mut KToggleFullScreenAction;
+    pub fn KStandardAction_KeyBindings(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_Preferences(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_ConfigureToolbars(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_ConfigureNotifications(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_SwitchApplicationLanguage(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_HelpContents(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_WhatsThis(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_ReportBug(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_AboutApp(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_AboutKDE(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_DeleteFile(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_RenameFile(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_MoveToTrash(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_Donate(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn KStandardAction_HamburgerMenu(
+        recvr: *const QObject,
+        slot: *const ::std::os::raw::c_char,
+        parent: *mut QObject,
+    ) -> *mut KHamburgerMenu;
+    pub fn QAction_New() -> *mut QAction;
+    pub fn QAction_New2(text: libqt_string) -> *mut QAction;
+    pub fn QAction_New3(icon: *const QIcon, text: libqt_string) -> *mut QAction;
+    pub fn QAction_New4(parent: *mut QObject) -> *mut QAction;
+    pub fn QAction_New5(text: libqt_string, parent: *mut QObject) -> *mut QAction;
+    pub fn QAction_New6(
+        icon: *const QIcon,
+        text: libqt_string,
+        parent: *mut QObject,
+    ) -> *mut QAction;
+    pub fn QAction_MetaObject(self_: *const QAction) -> *mut QMetaObject;
+    pub fn QAction_Metacast(
+        self_: *mut QAction,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QAction_Metacall(
+        self_: *mut QAction,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAction_AssociatedObjects(self_: *const QAction) -> libqt_list;
+    pub fn QAction_SetActionGroup(self_: *mut QAction, group: *mut QActionGroup);
+    pub fn QAction_ActionGroup(self_: *const QAction) -> *mut QActionGroup;
+    pub fn QAction_SetIcon(self_: *mut QAction, icon: *const QIcon);
+    pub fn QAction_Icon(self_: *const QAction) -> *mut QIcon;
+    pub fn QAction_SetText(self_: *mut QAction, text: libqt_string);
+    pub fn QAction_Text(self_: *const QAction) -> libqt_string;
+    pub fn QAction_SetIconText(self_: *mut QAction, text: libqt_string);
+    pub fn QAction_IconText(self_: *const QAction) -> libqt_string;
+    pub fn QAction_SetToolTip(self_: *mut QAction, tip: libqt_string);
+    pub fn QAction_ToolTip(self_: *const QAction) -> libqt_string;
+    pub fn QAction_SetStatusTip(self_: *mut QAction, statusTip: libqt_string);
+    pub fn QAction_StatusTip(self_: *const QAction) -> libqt_string;
+    pub fn QAction_SetWhatsThis(self_: *mut QAction, what: libqt_string);
+    pub fn QAction_WhatsThis(self_: *const QAction) -> libqt_string;
+    pub fn QAction_SetPriority(self_: *mut QAction, priority: ::std::os::raw::c_int);
+    pub fn QAction_Priority(self_: *const QAction) -> ::std::os::raw::c_int;
+    pub fn QAction_SetSeparator(self_: *mut QAction, b: bool);
+    pub fn QAction_IsSeparator(self_: *const QAction) -> bool;
+    pub fn QAction_SetShortcut(self_: *mut QAction, shortcut: *const QKeySequence);
+    pub fn QAction_Shortcut(self_: *const QAction) -> *mut QKeySequence;
+    pub fn QAction_SetShortcuts(self_: *mut QAction, shortcuts: libqt_list);
+    pub fn QAction_SetShortcuts2(self_: *mut QAction, shortcuts: ::std::os::raw::c_int);
+    pub fn QAction_Shortcuts(self_: *const QAction) -> libqt_list;
+    pub fn QAction_SetShortcutContext(
+        self_: *mut QAction,
+        context: ::std::os::raw::c_int,
+    );
+    pub fn QAction_ShortcutContext(self_: *const QAction) -> ::std::os::raw::c_int;
+    pub fn QAction_SetAutoRepeat(self_: *mut QAction, autoRepeat: bool);
+    pub fn QAction_AutoRepeat(self_: *const QAction) -> bool;
+    pub fn QAction_SetFont(self_: *mut QAction, font: *const QFont);
+    pub fn QAction_Font(self_: *const QAction) -> *mut QFont;
+    pub fn QAction_SetCheckable(self_: *mut QAction, checkable: bool);
+    pub fn QAction_IsCheckable(self_: *const QAction) -> bool;
+    pub fn QAction_Data(self_: *const QAction) -> *mut QVariant;
+    pub fn QAction_SetData(self_: *mut QAction, var: *const QVariant);
+    pub fn QAction_IsChecked(self_: *const QAction) -> bool;
+    pub fn QAction_IsEnabled(self_: *const QAction) -> bool;
+    pub fn QAction_IsVisible(self_: *const QAction) -> bool;
+    pub fn QAction_Activate(self_: *mut QAction, event: ::std::os::raw::c_int);
+    pub fn QAction_SetMenuRole(self_: *mut QAction, menuRole: ::std::os::raw::c_int);
+    pub fn QAction_MenuRole(self_: *const QAction) -> ::std::os::raw::c_int;
+    pub fn QAction_SetIconVisibleInMenu(self_: *mut QAction, visible: bool);
+    pub fn QAction_IsIconVisibleInMenu(self_: *const QAction) -> bool;
+    pub fn QAction_SetShortcutVisibleInContextMenu(self_: *mut QAction, show: bool);
+    pub fn QAction_IsShortcutVisibleInContextMenu(self_: *const QAction) -> bool;
+    pub fn QAction_ShowStatusText(self_: *mut QAction) -> bool;
+    pub fn QAction_Event(self_: *mut QAction, param1: *mut QEvent) -> bool;
+    pub fn QAction_Trigger(self_: *mut QAction);
+    pub fn QAction_Hover(self_: *mut QAction);
+    pub fn QAction_SetChecked(self_: *mut QAction, checked: bool);
+    pub fn QAction_Toggle(self_: *mut QAction);
+    pub fn QAction_SetEnabled(self_: *mut QAction, enabled: bool);
+    pub fn QAction_ResetEnabled(self_: *mut QAction);
+    pub fn QAction_SetDisabled(self_: *mut QAction, b: bool);
+    pub fn QAction_SetVisible(self_: *mut QAction, visible: bool);
+    pub fn QAction_Changed(self_: *mut QAction);
+    pub fn QAction_EnabledChanged(self_: *mut QAction, enabled: bool);
+    pub fn QAction_CheckableChanged(self_: *mut QAction, checkable: bool);
+    pub fn QAction_VisibleChanged(self_: *mut QAction);
+    pub fn QAction_Triggered(self_: *mut QAction);
+    pub fn QAction_Hovered(self_: *mut QAction);
+    pub fn QAction_Toggled(self_: *mut QAction, param1: bool);
+    pub fn QAction_ShowStatusText1(self_: *mut QAction, object: *mut QObject) -> bool;
+    pub fn QAction_Triggered1(self_: *mut QAction, checked: bool);
+    pub fn QAction_SuperMetaObject(self_: *const QAction) -> *mut QMetaObject;
+    pub fn QAction_SuperMetacast(
+        self_: *mut QAction,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QAction_SuperMetacall(
+        self_: *mut QAction,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAction_SuperEvent(self_: *mut QAction, param1: *mut QEvent) -> bool;
+    pub fn QAction_EventFilter(
+        self_: *mut QAction,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QAction_SuperEventFilter(
+        self_: *mut QAction,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QAction_TimerEvent(self_: *mut QAction, event: *mut QTimerEvent);
+    pub fn QAction_SuperTimerEvent(self_: *mut QAction, event: *mut QTimerEvent);
+    pub fn QAction_ChildEvent(self_: *mut QAction, event: *mut QChildEvent);
+    pub fn QAction_SuperChildEvent(self_: *mut QAction, event: *mut QChildEvent);
+    pub fn QAction_CustomEvent(self_: *mut QAction, event: *mut QEvent);
+    pub fn QAction_SuperCustomEvent(self_: *mut QAction, event: *mut QEvent);
+    pub fn QAction_ConnectNotify(self_: *mut QAction, signal: *const QMetaMethod);
+    pub fn QAction_SuperConnectNotify(self_: *mut QAction, signal: *const QMetaMethod);
+    pub fn QAction_DisconnectNotify(self_: *mut QAction, signal: *const QMetaMethod);
+    pub fn QAction_SuperDisconnectNotify(
+        self_: *mut QAction,
+        signal: *const QMetaMethod,
+    );
+    pub fn QAction_Sender(self_: *const QAction) -> *mut QObject;
+    pub fn QAction_SenderSignalIndex(self_: *const QAction) -> ::std::os::raw::c_int;
+    pub fn QAction_Receivers(
+        self_: *const QAction,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAction_IsSignalConnected(
+        self_: *const QAction,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn QAction_Delete(self_: *mut QAction);
+    pub fn QIcon_New() -> *mut QIcon;
+    pub fn QIcon_New2(pixmap: *const QPixmap) -> *mut QIcon;
+    pub fn QIcon_New3(other: *const QIcon) -> *mut QIcon;
+    pub fn QIcon_New4(fileName: libqt_string) -> *mut QIcon;
+    pub fn QIcon_New5(engine: *mut QIconEngine) -> *mut QIcon;
+    pub fn QIcon_OperatorAssign(self_: *mut QIcon, other: *const QIcon);
+    pub fn QIcon_Swap(self_: *mut QIcon, other: *mut QIcon);
+    pub fn QIcon_ToQVariant(self_: *const QIcon) -> *mut QVariant;
+    pub fn QIcon_Pixmap(self_: *const QIcon, size: *const QSize) -> *mut QPixmap;
+    pub fn QIcon_Pixmap2(
+        self_: *const QIcon,
+        w: ::std::os::raw::c_int,
+        h: ::std::os::raw::c_int,
+    ) -> *mut QPixmap;
+    pub fn QIcon_Pixmap3(
+        self_: *const QIcon,
+        extent: ::std::os::raw::c_int,
+    ) -> *mut QPixmap;
+    pub fn QIcon_Pixmap4(
+        self_: *const QIcon,
+        size: *const QSize,
+        devicePixelRatio: f64,
+    ) -> *mut QPixmap;
+    pub fn QIcon_Pixmap5(
+        self_: *const QIcon,
+        window: *mut QWindow,
+        size: *const QSize,
+    ) -> *mut QPixmap;
+    pub fn QIcon_ActualSize(self_: *const QIcon, size: *const QSize) -> *mut QSize;
+    pub fn QIcon_ActualSize2(
+        self_: *const QIcon,
+        window: *mut QWindow,
+        size: *const QSize,
+    ) -> *mut QSize;
+    pub fn QIcon_Name(self_: *const QIcon) -> libqt_string;
+    pub fn QIcon_Paint(self_: *const QIcon, painter: *mut QPainter, rect: *const QRect);
+    pub fn QIcon_Paint2(
+        self_: *const QIcon,
+        painter: *mut QPainter,
+        x: ::std::os::raw::c_int,
+        y: ::std::os::raw::c_int,
+        w: ::std::os::raw::c_int,
+        h: ::std::os::raw::c_int,
+    );
+    pub fn QIcon_IsNull(self_: *const QIcon) -> bool;
+    pub fn QIcon_IsDetached(self_: *const QIcon) -> bool;
+    pub fn QIcon_Detach(self_: *mut QIcon);
+    pub fn QIcon_CacheKey(self_: *const QIcon) -> ::std::os::raw::c_longlong;
+    pub fn QIcon_AddPixmap(self_: *mut QIcon, pixmap: *const QPixmap);
+    pub fn QIcon_AddFile(self_: *mut QIcon, fileName: libqt_string);
+    pub fn QIcon_AvailableSizes(self_: *const QIcon) -> libqt_list;
+    pub fn QIcon_SetIsMask(self_: *mut QIcon, isMask: bool);
+    pub fn QIcon_IsMask(self_: *const QIcon) -> bool;
+    pub fn QIcon_FromTheme(name: libqt_string) -> *mut QIcon;
+    pub fn QIcon_FromTheme2(name: libqt_string, fallback: *const QIcon) -> *mut QIcon;
+    pub fn QIcon_HasThemeIcon(name: libqt_string) -> bool;
+    pub fn QIcon_FromTheme3(icon: ::std::os::raw::c_int) -> *mut QIcon;
+    pub fn QIcon_FromTheme4(
+        icon: ::std::os::raw::c_int,
+        fallback: *const QIcon,
+    ) -> *mut QIcon;
+    pub fn QIcon_HasThemeIcon2(icon: ::std::os::raw::c_int) -> bool;
+    pub fn QIcon_ThemeSearchPaths() -> libqt_list;
+    pub fn QIcon_SetThemeSearchPaths(searchpath: libqt_list);
+    pub fn QIcon_FallbackSearchPaths() -> libqt_list;
+    pub fn QIcon_SetFallbackSearchPaths(paths: libqt_list);
+    pub fn QIcon_ThemeName() -> libqt_string;
+    pub fn QIcon_SetThemeName(path: libqt_string);
+    pub fn QIcon_FallbackThemeName() -> libqt_string;
+    pub fn QIcon_SetFallbackThemeName(name: libqt_string);
+    pub fn QIcon_Pixmap22(
+        self_: *const QIcon,
+        size: *const QSize,
+        mode: ::std::os::raw::c_int,
+    ) -> *mut QPixmap;
+    pub fn QIcon_Pixmap32(
+        self_: *const QIcon,
+        size: *const QSize,
+        mode: ::std::os::raw::c_int,
+        state: ::std::os::raw::c_int,
+    ) -> *mut QPixmap;
+    pub fn QIcon_Pixmap33(
+        self_: *const QIcon,
+        w: ::std::os::raw::c_int,
+        h: ::std::os::raw::c_int,
+        mode: ::std::os::raw::c_int,
+    ) -> *mut QPixmap;
+    pub fn QIcon_Pixmap42(
+        self_: *const QIcon,
+        w: ::std::os::raw::c_int,
+        h: ::std::os::raw::c_int,
+        mode: ::std::os::raw::c_int,
+        state: ::std::os::raw::c_int,
+    ) -> *mut QPixmap;
+    pub fn QIcon_Pixmap23(
+        self_: *const QIcon,
+        extent: ::std::os::raw::c_int,
+        mode: ::std::os::raw::c_int,
+    ) -> *mut QPixmap;
+    pub fn QIcon_Pixmap34(
+        self_: *const QIcon,
+        extent: ::std::os::raw::c_int,
+        mode: ::std::os::raw::c_int,
+        state: ::std::os::raw::c_int,
+    ) -> *mut QPixmap;
+    pub fn QIcon_Pixmap35(
+        self_: *const QIcon,
+        size: *const QSize,
+        devicePixelRatio: f64,
+        mode: ::std::os::raw::c_int,
+    ) -> *mut QPixmap;
+    pub fn QIcon_Pixmap43(
+        self_: *const QIcon,
+        size: *const QSize,
+        devicePixelRatio: f64,
+        mode: ::std::os::raw::c_int,
+        state: ::std::os::raw::c_int,
+    ) -> *mut QPixmap;
+    pub fn QIcon_Pixmap36(
+        self_: *const QIcon,
+        window: *mut QWindow,
+        size: *const QSize,
+        mode: ::std::os::raw::c_int,
+    ) -> *mut QPixmap;
+    pub fn QIcon_Pixmap44(
+        self_: *const QIcon,
+        window: *mut QWindow,
+        size: *const QSize,
+        mode: ::std::os::raw::c_int,
+        state: ::std::os::raw::c_int,
+    ) -> *mut QPixmap;
+    pub fn QIcon_ActualSize22(
+        self_: *const QIcon,
+        size: *const QSize,
+        mode: ::std::os::raw::c_int,
+    ) -> *mut QSize;
+    pub fn QIcon_ActualSize3(
+        self_: *const QIcon,
+        size: *const QSize,
+        mode: ::std::os::raw::c_int,
+        state: ::std::os::raw::c_int,
+    ) -> *mut QSize;
+    pub fn QIcon_ActualSize32(
+        self_: *const QIcon,
+        window: *mut QWindow,
+        size: *const QSize,
+        mode: ::std::os::raw::c_int,
+    ) -> *mut QSize;
+    pub fn QIcon_ActualSize4(
+        self_: *const QIcon,
+        window: *mut QWindow,
+        size: *const QSize,
+        mode: ::std::os::raw::c_int,
+        state: ::std::os::raw::c_int,
+    ) -> *mut QSize;
+    pub fn QIcon_Paint3(
+        self_: *const QIcon,
+        painter: *mut QPainter,
+        rect: *const QRect,
+        alignment: ::std::os::raw::c_int,
+    );
+    pub fn QIcon_Paint4(
+        self_: *const QIcon,
+        painter: *mut QPainter,
+        rect: *const QRect,
+        alignment: ::std::os::raw::c_int,
+        mode: ::std::os::raw::c_int,
+    );
+    pub fn QIcon_Paint5(
+        self_: *const QIcon,
+        painter: *mut QPainter,
+        rect: *const QRect,
+        alignment: ::std::os::raw::c_int,
+        mode: ::std::os::raw::c_int,
+        state: ::std::os::raw::c_int,
+    );
+    pub fn QIcon_Paint6(
+        self_: *const QIcon,
+        painter: *mut QPainter,
+        x: ::std::os::raw::c_int,
+        y: ::std::os::raw::c_int,
+        w: ::std::os::raw::c_int,
+        h: ::std::os::raw::c_int,
+        alignment: ::std::os::raw::c_int,
+    );
+    pub fn QIcon_Paint7(
+        self_: *const QIcon,
+        painter: *mut QPainter,
+        x: ::std::os::raw::c_int,
+        y: ::std::os::raw::c_int,
+        w: ::std::os::raw::c_int,
+        h: ::std::os::raw::c_int,
+        alignment: ::std::os::raw::c_int,
+        mode: ::std::os::raw::c_int,
+    );
+    pub fn QIcon_Paint8(
+        self_: *const QIcon,
+        painter: *mut QPainter,
+        x: ::std::os::raw::c_int,
+        y: ::std::os::raw::c_int,
+        w: ::std::os::raw::c_int,
+        h: ::std::os::raw::c_int,
+        alignment: ::std::os::raw::c_int,
+        mode: ::std::os::raw::c_int,
+        state: ::std::os::raw::c_int,
+    );
+    pub fn QIcon_AddPixmap2(
+        self_: *mut QIcon,
+        pixmap: *const QPixmap,
+        mode: ::std::os::raw::c_int,
+    );
+    pub fn QIcon_AddPixmap3(
+        self_: *mut QIcon,
+        pixmap: *const QPixmap,
+        mode: ::std::os::raw::c_int,
+        state: ::std::os::raw::c_int,
+    );
+    pub fn QIcon_AddFile2(self_: *mut QIcon, fileName: libqt_string, size: *const QSize);
+    pub fn QIcon_AddFile3(
+        self_: *mut QIcon,
+        fileName: libqt_string,
+        size: *const QSize,
+        mode: ::std::os::raw::c_int,
+    );
+    pub fn QIcon_AddFile4(
+        self_: *mut QIcon,
+        fileName: libqt_string,
+        size: *const QSize,
+        mode: ::std::os::raw::c_int,
+        state: ::std::os::raw::c_int,
+    );
+    pub fn QIcon_AvailableSizes1(
+        self_: *const QIcon,
+        mode: ::std::os::raw::c_int,
+    ) -> libqt_list;
+    pub fn QIcon_AvailableSizes2(
+        self_: *const QIcon,
+        mode: ::std::os::raw::c_int,
+        state: ::std::os::raw::c_int,
+    ) -> libqt_list;
+    pub fn QIcon_Delete(self_: *mut QIcon);
+    pub fn qicon_h_FindAtNxFile(
+        baseFileName: libqt_string,
+        targetDevicePixelRatio: f64,
+        sourceDevicePixelRatio: *mut f64,
+    ) -> libqt_string;
+    pub fn qkeysequence_h_QHash(key: *const QKeySequence, seed: usize) -> usize;
+    pub fn QKeySequence_New() -> *mut QKeySequence;
+    pub fn QKeySequence_New2(key: libqt_string) -> *mut QKeySequence;
+    pub fn QKeySequence_New3(k1: ::std::os::raw::c_int) -> *mut QKeySequence;
+    pub fn QKeySequence_New4(k1: *mut QKeyCombination) -> *mut QKeySequence;
+    pub fn QKeySequence_New5(ks: *const QKeySequence) -> *mut QKeySequence;
+    pub fn QKeySequence_New6(key: ::std::os::raw::c_int) -> *mut QKeySequence;
+    pub fn QKeySequence_New7(
+        key: libqt_string,
+        format: ::std::os::raw::c_int,
+    ) -> *mut QKeySequence;
+    pub fn QKeySequence_New8(
+        k1: ::std::os::raw::c_int,
+        k2: ::std::os::raw::c_int,
+    ) -> *mut QKeySequence;
+    pub fn QKeySequence_New9(
+        k1: ::std::os::raw::c_int,
+        k2: ::std::os::raw::c_int,
+        k3: ::std::os::raw::c_int,
+    ) -> *mut QKeySequence;
+    pub fn QKeySequence_New10(
+        k1: ::std::os::raw::c_int,
+        k2: ::std::os::raw::c_int,
+        k3: ::std::os::raw::c_int,
+        k4: ::std::os::raw::c_int,
+    ) -> *mut QKeySequence;
+    pub fn QKeySequence_New11(
+        k1: *mut QKeyCombination,
+        k2: *mut QKeyCombination,
+    ) -> *mut QKeySequence;
+    pub fn QKeySequence_New12(
+        k1: *mut QKeyCombination,
+        k2: *mut QKeyCombination,
+        k3: *mut QKeyCombination,
+    ) -> *mut QKeySequence;
+    pub fn QKeySequence_New13(
+        k1: *mut QKeyCombination,
+        k2: *mut QKeyCombination,
+        k3: *mut QKeyCombination,
+        k4: *mut QKeyCombination,
+    ) -> *mut QKeySequence;
+    pub fn QKeySequence_Count(self_: *const QKeySequence) -> ::std::os::raw::c_int;
+    pub fn QKeySequence_IsEmpty(self_: *const QKeySequence) -> bool;
+    pub fn QKeySequence_ToString(self_: *const QKeySequence) -> libqt_string;
+    pub fn QKeySequence_FromString(str_: libqt_string) -> *mut QKeySequence;
+    pub fn QKeySequence_ListFromString(str_: libqt_string) -> libqt_list;
+    pub fn QKeySequence_ListToString(list: libqt_list) -> libqt_string;
+    pub fn QKeySequence_Matches(
+        self_: *const QKeySequence,
+        seq: *const QKeySequence,
+    ) -> ::std::os::raw::c_int;
+    pub fn QKeySequence_Mnemonic(text: libqt_string) -> *mut QKeySequence;
+    pub fn QKeySequence_KeyBindings(key: ::std::os::raw::c_int) -> libqt_list;
+    pub fn QKeySequence_ToQVariant(self_: *const QKeySequence) -> *mut QVariant;
+    pub fn QKeySequence_OperatorSubscript(
+        self_: *const QKeySequence,
+        i: ::std::os::raw::c_uint,
+    ) -> *mut QKeyCombination;
+    pub fn QKeySequence_OperatorAssign(
+        self_: *mut QKeySequence,
+        other: *const QKeySequence,
+    );
+    pub fn QKeySequence_Swap(self_: *mut QKeySequence, other: *mut QKeySequence);
+    pub fn QKeySequence_OperatorEqual(
+        self_: *const QKeySequence,
+        other: *const QKeySequence,
+    ) -> bool;
+    pub fn QKeySequence_OperatorNotEqual(
+        self_: *const QKeySequence,
+        other: *const QKeySequence,
+    ) -> bool;
+    pub fn QKeySequence_OperatorLesser(
+        self_: *const QKeySequence,
+        ks: *const QKeySequence,
+    ) -> bool;
+    pub fn QKeySequence_OperatorGreater(
+        self_: *const QKeySequence,
+        other: *const QKeySequence,
+    ) -> bool;
+    pub fn QKeySequence_OperatorLesserOrEqual(
+        self_: *const QKeySequence,
+        other: *const QKeySequence,
+    ) -> bool;
+    pub fn QKeySequence_OperatorGreaterOrEqual(
+        self_: *const QKeySequence,
+        other: *const QKeySequence,
+    ) -> bool;
+    pub fn QKeySequence_IsDetached(self_: *const QKeySequence) -> bool;
+    pub fn QKeySequence_ToString1(
+        self_: *const QKeySequence,
+        format: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QKeySequence_FromString2(
+        str_: libqt_string,
+        format: ::std::os::raw::c_int,
+    ) -> *mut QKeySequence;
+    pub fn QKeySequence_ListFromString2(
+        str_: libqt_string,
+        format: ::std::os::raw::c_int,
+    ) -> libqt_list;
+    pub fn QKeySequence_ListToString2(
+        list: libqt_list,
+        format: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QKeySequence_Delete(self_: *mut QKeySequence);
+    pub fn QAbstractItemView_New(parent: *mut QWidget) -> *mut QAbstractItemView;
+    pub fn QAbstractItemView_New2() -> *mut QAbstractItemView;
+    pub fn QAbstractItemView_MetaObject(
+        self_: *const QAbstractItemView,
+    ) -> *mut QMetaObject;
+    pub fn QAbstractItemView_Metacast(
+        self_: *mut QAbstractItemView,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QAbstractItemView_Metacall(
+        self_: *mut QAbstractItemView,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractItemView_SetModel(
+        self_: *mut QAbstractItemView,
+        model: *mut QAbstractItemModel,
+    );
+    pub fn QAbstractItemView_Model(
+        self_: *const QAbstractItemView,
+    ) -> *mut QAbstractItemModel;
+    pub fn QAbstractItemView_SetSelectionModel(
+        self_: *mut QAbstractItemView,
+        selectionModel: *mut QItemSelectionModel,
+    );
+    pub fn QAbstractItemView_SelectionModel(
+        self_: *const QAbstractItemView,
+    ) -> *mut QItemSelectionModel;
+    pub fn QAbstractItemView_SetItemDelegate(
+        self_: *mut QAbstractItemView,
+        delegate: *mut QAbstractItemDelegate,
+    );
+    pub fn QAbstractItemView_ItemDelegate(
+        self_: *const QAbstractItemView,
+    ) -> *mut QAbstractItemDelegate;
+    pub fn QAbstractItemView_SetSelectionMode(
+        self_: *mut QAbstractItemView,
+        mode: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractItemView_SelectionMode(
+        self_: *const QAbstractItemView,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractItemView_SetSelectionBehavior(
+        self_: *mut QAbstractItemView,
+        behavior: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractItemView_SelectionBehavior(
+        self_: *const QAbstractItemView,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractItemView_CurrentIndex(
+        self_: *const QAbstractItemView,
+    ) -> *mut QModelIndex;
+    pub fn QAbstractItemView_RootIndex(
+        self_: *const QAbstractItemView,
+    ) -> *mut QModelIndex;
+    pub fn QAbstractItemView_SetEditTriggers(
+        self_: *mut QAbstractItemView,
+        triggers: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractItemView_EditTriggers(
+        self_: *const QAbstractItemView,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractItemView_SetVerticalScrollMode(
+        self_: *mut QAbstractItemView,
+        mode: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractItemView_VerticalScrollMode(
+        self_: *const QAbstractItemView,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractItemView_ResetVerticalScrollMode(self_: *mut QAbstractItemView);
+    pub fn QAbstractItemView_SetHorizontalScrollMode(
+        self_: *mut QAbstractItemView,
+        mode: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractItemView_HorizontalScrollMode(
+        self_: *const QAbstractItemView,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractItemView_ResetHorizontalScrollMode(self_: *mut QAbstractItemView);
+    pub fn QAbstractItemView_SetAutoScroll(self_: *mut QAbstractItemView, enable: bool);
+    pub fn QAbstractItemView_HasAutoScroll(self_: *const QAbstractItemView) -> bool;
+    pub fn QAbstractItemView_SetAutoScrollMargin(
+        self_: *mut QAbstractItemView,
+        margin: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractItemView_AutoScrollMargin(
+        self_: *const QAbstractItemView,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractItemView_SetTabKeyNavigation(
+        self_: *mut QAbstractItemView,
+        enable: bool,
+    );
+    pub fn QAbstractItemView_TabKeyNavigation(self_: *const QAbstractItemView) -> bool;
+    pub fn QAbstractItemView_SetDropIndicatorShown(
+        self_: *mut QAbstractItemView,
+        enable: bool,
+    );
+    pub fn QAbstractItemView_ShowDropIndicator(self_: *const QAbstractItemView) -> bool;
+    pub fn QAbstractItemView_SetDragEnabled(self_: *mut QAbstractItemView, enable: bool);
+    pub fn QAbstractItemView_DragEnabled(self_: *const QAbstractItemView) -> bool;
+    pub fn QAbstractItemView_SetDragDropOverwriteMode(
+        self_: *mut QAbstractItemView,
+        overwrite: bool,
+    );
+    pub fn QAbstractItemView_DragDropOverwriteMode(
+        self_: *const QAbstractItemView,
+    ) -> bool;
+    pub fn QAbstractItemView_SetDragDropMode(
+        self_: *mut QAbstractItemView,
+        behavior: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractItemView_DragDropMode(
+        self_: *const QAbstractItemView,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractItemView_SetDefaultDropAction(
+        self_: *mut QAbstractItemView,
+        dropAction: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractItemView_DefaultDropAction(
+        self_: *const QAbstractItemView,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractItemView_SetAlternatingRowColors(
+        self_: *mut QAbstractItemView,
+        enable: bool,
+    );
+    pub fn QAbstractItemView_AlternatingRowColors(
+        self_: *const QAbstractItemView,
+    ) -> bool;
+    pub fn QAbstractItemView_SetIconSize(
+        self_: *mut QAbstractItemView,
+        size: *const QSize,
+    );
+    pub fn QAbstractItemView_IconSize(self_: *const QAbstractItemView) -> *mut QSize;
+    pub fn QAbstractItemView_SetTextElideMode(
+        self_: *mut QAbstractItemView,
+        mode: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractItemView_TextElideMode(
+        self_: *const QAbstractItemView,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractItemView_KeyboardSearch(
+        self_: *mut QAbstractItemView,
+        search: libqt_string,
+    );
+    pub fn QAbstractItemView_VisualRect(
+        self_: *const QAbstractItemView,
+        index: *const QModelIndex,
+    ) -> *mut QRect;
+    pub fn QAbstractItemView_ScrollTo(
+        self_: *mut QAbstractItemView,
+        index: *const QModelIndex,
+        hint: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractItemView_IndexAt(
+        self_: *const QAbstractItemView,
+        point: *const QPoint,
+    ) -> *mut QModelIndex;
+    pub fn QAbstractItemView_SizeHintForIndex(
+        self_: *const QAbstractItemView,
+        index: *const QModelIndex,
+    ) -> *mut QSize;
+    pub fn QAbstractItemView_SizeHintForRow(
+        self_: *const QAbstractItemView,
+        row: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractItemView_SizeHintForColumn(
+        self_: *const QAbstractItemView,
+        column: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractItemView_OpenPersistentEditor(
+        self_: *mut QAbstractItemView,
+        index: *const QModelIndex,
+    );
+    pub fn QAbstractItemView_ClosePersistentEditor(
+        self_: *mut QAbstractItemView,
+        index: *const QModelIndex,
+    );
+    pub fn QAbstractItemView_IsPersistentEditorOpen(
+        self_: *const QAbstractItemView,
+        index: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractItemView_SetIndexWidget(
+        self_: *mut QAbstractItemView,
+        index: *const QModelIndex,
+        widget: *mut QWidget,
+    );
+    pub fn QAbstractItemView_IndexWidget(
+        self_: *const QAbstractItemView,
+        index: *const QModelIndex,
+    ) -> *mut QWidget;
+    pub fn QAbstractItemView_SetItemDelegateForRow(
+        self_: *mut QAbstractItemView,
+        row: ::std::os::raw::c_int,
+        delegate: *mut QAbstractItemDelegate,
+    );
+    pub fn QAbstractItemView_ItemDelegateForRow(
+        self_: *const QAbstractItemView,
+        row: ::std::os::raw::c_int,
+    ) -> *mut QAbstractItemDelegate;
+    pub fn QAbstractItemView_SetItemDelegateForColumn(
+        self_: *mut QAbstractItemView,
+        column: ::std::os::raw::c_int,
+        delegate: *mut QAbstractItemDelegate,
+    );
+    pub fn QAbstractItemView_ItemDelegateForColumn(
+        self_: *const QAbstractItemView,
+        column: ::std::os::raw::c_int,
+    ) -> *mut QAbstractItemDelegate;
+    pub fn QAbstractItemView_ItemDelegate2(
+        self_: *const QAbstractItemView,
+        index: *const QModelIndex,
+    ) -> *mut QAbstractItemDelegate;
+    pub fn QAbstractItemView_ItemDelegateForIndex(
+        self_: *const QAbstractItemView,
+        index: *const QModelIndex,
+    ) -> *mut QAbstractItemDelegate;
+    pub fn QAbstractItemView_InputMethodQuery(
+        self_: *const QAbstractItemView,
+        query: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QAbstractItemView_Reset(self_: *mut QAbstractItemView);
+    pub fn QAbstractItemView_SetRootIndex(
+        self_: *mut QAbstractItemView,
+        index: *const QModelIndex,
+    );
+    pub fn QAbstractItemView_DoItemsLayout(self_: *mut QAbstractItemView);
+    pub fn QAbstractItemView_SelectAll(self_: *mut QAbstractItemView);
+    pub fn QAbstractItemView_Edit(
+        self_: *mut QAbstractItemView,
+        index: *const QModelIndex,
+    );
+    pub fn QAbstractItemView_ClearSelection(self_: *mut QAbstractItemView);
+    pub fn QAbstractItemView_SetCurrentIndex(
+        self_: *mut QAbstractItemView,
+        index: *const QModelIndex,
+    );
+    pub fn QAbstractItemView_ScrollToTop(self_: *mut QAbstractItemView);
+    pub fn QAbstractItemView_ScrollToBottom(self_: *mut QAbstractItemView);
+    pub fn QAbstractItemView_Update(
+        self_: *mut QAbstractItemView,
+        index: *const QModelIndex,
+    );
+    pub fn QAbstractItemView_DataChanged(
+        self_: *mut QAbstractItemView,
+        topLeft: *const QModelIndex,
+        bottomRight: *const QModelIndex,
+        roles: libqt_list,
+    );
+    pub fn QAbstractItemView_RowsInserted(
+        self_: *mut QAbstractItemView,
+        parent: *const QModelIndex,
+        start: ::std::os::raw::c_int,
+        end: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractItemView_RowsAboutToBeRemoved(
+        self_: *mut QAbstractItemView,
+        parent: *const QModelIndex,
+        start: ::std::os::raw::c_int,
+        end: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractItemView_SelectionChanged(
+        self_: *mut QAbstractItemView,
+        selected: *const QItemSelection,
+        deselected: *const QItemSelection,
+    );
+    pub fn QAbstractItemView_CurrentChanged(
+        self_: *mut QAbstractItemView,
+        current: *const QModelIndex,
+        previous: *const QModelIndex,
+    );
+    pub fn QAbstractItemView_UpdateEditorData(self_: *mut QAbstractItemView);
+    pub fn QAbstractItemView_UpdateEditorGeometries(self_: *mut QAbstractItemView);
+    pub fn QAbstractItemView_UpdateGeometries(self_: *mut QAbstractItemView);
+    pub fn QAbstractItemView_VerticalScrollbarAction(
+        self_: *mut QAbstractItemView,
+        action: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractItemView_HorizontalScrollbarAction(
+        self_: *mut QAbstractItemView,
+        action: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractItemView_VerticalScrollbarValueChanged(
+        self_: *mut QAbstractItemView,
+        value: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractItemView_HorizontalScrollbarValueChanged(
+        self_: *mut QAbstractItemView,
+        value: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractItemView_CloseEditor(
+        self_: *mut QAbstractItemView,
+        editor: *mut QWidget,
+        hint: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractItemView_CommitData(
+        self_: *mut QAbstractItemView,
+        editor: *mut QWidget,
+    );
+    pub fn QAbstractItemView_EditorDestroyed(
+        self_: *mut QAbstractItemView,
+        editor: *mut QObject,
+    );
+    pub fn QAbstractItemView_Pressed(
+        self_: *mut QAbstractItemView,
+        index: *const QModelIndex,
+    );
+    pub fn QAbstractItemView_Clicked(
+        self_: *mut QAbstractItemView,
+        index: *const QModelIndex,
+    );
+    pub fn QAbstractItemView_DoubleClicked(
+        self_: *mut QAbstractItemView,
+        index: *const QModelIndex,
+    );
+    pub fn QAbstractItemView_Activated(
+        self_: *mut QAbstractItemView,
+        index: *const QModelIndex,
+    );
+    pub fn QAbstractItemView_Entered(
+        self_: *mut QAbstractItemView,
+        index: *const QModelIndex,
+    );
+    pub fn QAbstractItemView_ViewportEntered(self_: *mut QAbstractItemView);
+    pub fn QAbstractItemView_IconSizeChanged(
+        self_: *mut QAbstractItemView,
+        size: *const QSize,
+    );
+    pub fn QAbstractItemView_MoveCursor(
+        self_: *mut QAbstractItemView,
+        cursorAction: ::std::os::raw::c_int,
+        modifiers: ::std::os::raw::c_int,
+    ) -> *mut QModelIndex;
+    pub fn QAbstractItemView_HorizontalOffset(
+        self_: *const QAbstractItemView,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractItemView_VerticalOffset(
+        self_: *const QAbstractItemView,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractItemView_IsIndexHidden(
+        self_: *const QAbstractItemView,
+        index: *const QModelIndex,
+    ) -> bool;
+    pub fn QAbstractItemView_SetSelection(
+        self_: *mut QAbstractItemView,
+        rect: *const QRect,
+        command: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractItemView_VisualRegionForSelection(
+        self_: *const QAbstractItemView,
+        selection: *const QItemSelection,
+    ) -> *mut QRegion;
+    pub fn QAbstractItemView_SelectedIndexes(
+        self_: *const QAbstractItemView,
+    ) -> libqt_list;
+    pub fn QAbstractItemView_Edit2(
+        self_: *mut QAbstractItemView,
+        index: *const QModelIndex,
+        trigger: ::std::os::raw::c_int,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QAbstractItemView_SelectionCommand(
+        self_: *const QAbstractItemView,
+        index: *const QModelIndex,
+        event: *const QEvent,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractItemView_StartDrag(
+        self_: *mut QAbstractItemView,
+        supportedActions: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractItemView_InitViewItemOption(
+        self_: *const QAbstractItemView,
+        option: *mut QStyleOptionViewItem,
+    );
+    pub fn QAbstractItemView_FocusNextPrevChild(
+        self_: *mut QAbstractItemView,
+        next: bool,
+    ) -> bool;
+    pub fn QAbstractItemView_Event(
+        self_: *mut QAbstractItemView,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QAbstractItemView_ViewportEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QAbstractItemView_MousePressEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QMouseEvent,
+    );
+    pub fn QAbstractItemView_MouseMoveEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QMouseEvent,
+    );
+    pub fn QAbstractItemView_MouseReleaseEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QMouseEvent,
+    );
+    pub fn QAbstractItemView_MouseDoubleClickEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QMouseEvent,
+    );
+    pub fn QAbstractItemView_DragEnterEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QDragEnterEvent,
+    );
+    pub fn QAbstractItemView_DragMoveEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QDragMoveEvent,
+    );
+    pub fn QAbstractItemView_DragLeaveEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QDragLeaveEvent,
+    );
+    pub fn QAbstractItemView_DropEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QDropEvent,
+    );
+    pub fn QAbstractItemView_FocusInEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QFocusEvent,
+    );
+    pub fn QAbstractItemView_FocusOutEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QFocusEvent,
+    );
+    pub fn QAbstractItemView_KeyPressEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QKeyEvent,
+    );
+    pub fn QAbstractItemView_ResizeEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QResizeEvent,
+    );
+    pub fn QAbstractItemView_TimerEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QTimerEvent,
+    );
+    pub fn QAbstractItemView_InputMethodEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QInputMethodEvent,
+    );
+    pub fn QAbstractItemView_EventFilter(
+        self_: *mut QAbstractItemView,
+        object: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QAbstractItemView_ViewportSizeHint(
+        self_: *const QAbstractItemView,
+    ) -> *mut QSize;
+    pub fn QAbstractItemView_SuperMetaObject(
+        self_: *const QAbstractItemView,
+    ) -> *mut QMetaObject;
+    pub fn QAbstractItemView_SuperMetacast(
+        self_: *mut QAbstractItemView,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QAbstractItemView_SuperMetacall(
+        self_: *mut QAbstractItemView,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractItemView_SuperSetModel(
+        self_: *mut QAbstractItemView,
+        model: *mut QAbstractItemModel,
+    );
+    pub fn QAbstractItemView_SuperSetSelectionModel(
+        self_: *mut QAbstractItemView,
+        selectionModel: *mut QItemSelectionModel,
+    );
+    pub fn QAbstractItemView_SuperKeyboardSearch(
+        self_: *mut QAbstractItemView,
+        search: libqt_string,
+    );
+    pub fn QAbstractItemView_SuperSizeHintForRow(
+        self_: *const QAbstractItemView,
+        row: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractItemView_SuperSizeHintForColumn(
+        self_: *const QAbstractItemView,
+        column: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractItemView_SuperItemDelegateForIndex(
+        self_: *const QAbstractItemView,
+        index: *const QModelIndex,
+    ) -> *mut QAbstractItemDelegate;
+    pub fn QAbstractItemView_SuperInputMethodQuery(
+        self_: *const QAbstractItemView,
+        query: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QAbstractItemView_SuperReset(self_: *mut QAbstractItemView);
+    pub fn QAbstractItemView_SuperSetRootIndex(
+        self_: *mut QAbstractItemView,
+        index: *const QModelIndex,
+    );
+    pub fn QAbstractItemView_SuperDoItemsLayout(self_: *mut QAbstractItemView);
+    pub fn QAbstractItemView_SuperSelectAll(self_: *mut QAbstractItemView);
+    pub fn QAbstractItemView_SuperDataChanged(
+        self_: *mut QAbstractItemView,
+        topLeft: *const QModelIndex,
+        bottomRight: *const QModelIndex,
+        roles: libqt_list,
+    );
+    pub fn QAbstractItemView_SuperRowsInserted(
+        self_: *mut QAbstractItemView,
+        parent: *const QModelIndex,
+        start: ::std::os::raw::c_int,
+        end: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractItemView_SuperRowsAboutToBeRemoved(
+        self_: *mut QAbstractItemView,
+        parent: *const QModelIndex,
+        start: ::std::os::raw::c_int,
+        end: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractItemView_SuperSelectionChanged(
+        self_: *mut QAbstractItemView,
+        selected: *const QItemSelection,
+        deselected: *const QItemSelection,
+    );
+    pub fn QAbstractItemView_SuperCurrentChanged(
+        self_: *mut QAbstractItemView,
+        current: *const QModelIndex,
+        previous: *const QModelIndex,
+    );
+    pub fn QAbstractItemView_SuperUpdateEditorData(self_: *mut QAbstractItemView);
+    pub fn QAbstractItemView_SuperUpdateEditorGeometries(self_: *mut QAbstractItemView);
+    pub fn QAbstractItemView_SuperUpdateGeometries(self_: *mut QAbstractItemView);
+    pub fn QAbstractItemView_SuperVerticalScrollbarAction(
+        self_: *mut QAbstractItemView,
+        action: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractItemView_SuperHorizontalScrollbarAction(
+        self_: *mut QAbstractItemView,
+        action: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractItemView_SuperVerticalScrollbarValueChanged(
+        self_: *mut QAbstractItemView,
+        value: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractItemView_SuperHorizontalScrollbarValueChanged(
+        self_: *mut QAbstractItemView,
+        value: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractItemView_SuperCloseEditor(
+        self_: *mut QAbstractItemView,
+        editor: *mut QWidget,
+        hint: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractItemView_SuperCommitData(
+        self_: *mut QAbstractItemView,
+        editor: *mut QWidget,
+    );
+    pub fn QAbstractItemView_SuperEditorDestroyed(
+        self_: *mut QAbstractItemView,
+        editor: *mut QObject,
+    );
+    pub fn QAbstractItemView_SuperSelectedIndexes(
+        self_: *const QAbstractItemView,
+    ) -> libqt_list;
+    pub fn QAbstractItemView_SuperEdit2(
+        self_: *mut QAbstractItemView,
+        index: *const QModelIndex,
+        trigger: ::std::os::raw::c_int,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QAbstractItemView_SuperSelectionCommand(
+        self_: *const QAbstractItemView,
+        index: *const QModelIndex,
+        event: *const QEvent,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractItemView_SuperStartDrag(
+        self_: *mut QAbstractItemView,
+        supportedActions: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractItemView_SuperInitViewItemOption(
+        self_: *const QAbstractItemView,
+        option: *mut QStyleOptionViewItem,
+    );
+    pub fn QAbstractItemView_SuperFocusNextPrevChild(
+        self_: *mut QAbstractItemView,
+        next: bool,
+    ) -> bool;
+    pub fn QAbstractItemView_SuperEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QAbstractItemView_SuperViewportEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QAbstractItemView_SuperMousePressEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QMouseEvent,
+    );
+    pub fn QAbstractItemView_SuperMouseMoveEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QMouseEvent,
+    );
+    pub fn QAbstractItemView_SuperMouseReleaseEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QMouseEvent,
+    );
+    pub fn QAbstractItemView_SuperMouseDoubleClickEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QMouseEvent,
+    );
+    pub fn QAbstractItemView_SuperDragEnterEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QDragEnterEvent,
+    );
+    pub fn QAbstractItemView_SuperDragMoveEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QDragMoveEvent,
+    );
+    pub fn QAbstractItemView_SuperDragLeaveEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QDragLeaveEvent,
+    );
+    pub fn QAbstractItemView_SuperDropEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QDropEvent,
+    );
+    pub fn QAbstractItemView_SuperFocusInEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QFocusEvent,
+    );
+    pub fn QAbstractItemView_SuperFocusOutEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QFocusEvent,
+    );
+    pub fn QAbstractItemView_SuperKeyPressEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QKeyEvent,
+    );
+    pub fn QAbstractItemView_SuperResizeEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QResizeEvent,
+    );
+    pub fn QAbstractItemView_SuperTimerEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QTimerEvent,
+    );
+    pub fn QAbstractItemView_SuperInputMethodEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QInputMethodEvent,
+    );
+    pub fn QAbstractItemView_SuperEventFilter(
+        self_: *mut QAbstractItemView,
+        object: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QAbstractItemView_SuperViewportSizeHint(
+        self_: *const QAbstractItemView,
+    ) -> *mut QSize;
+    pub fn QAbstractItemView_MinimumSizeHint(
+        self_: *const QAbstractItemView,
+    ) -> *mut QSize;
+    pub fn QAbstractItemView_SuperMinimumSizeHint(
+        self_: *const QAbstractItemView,
+    ) -> *mut QSize;
+    pub fn QAbstractItemView_SizeHint(self_: *const QAbstractItemView) -> *mut QSize;
+    pub fn QAbstractItemView_SuperSizeHint(
+        self_: *const QAbstractItemView,
+    ) -> *mut QSize;
+    pub fn QAbstractItemView_SetupViewport(
+        self_: *mut QAbstractItemView,
+        viewport: *mut QWidget,
+    );
+    pub fn QAbstractItemView_SuperSetupViewport(
+        self_: *mut QAbstractItemView,
+        viewport: *mut QWidget,
+    );
+    pub fn QAbstractItemView_PaintEvent(
+        self_: *mut QAbstractItemView,
+        param1: *mut QPaintEvent,
+    );
+    pub fn QAbstractItemView_SuperPaintEvent(
+        self_: *mut QAbstractItemView,
+        param1: *mut QPaintEvent,
+    );
+    pub fn QAbstractItemView_WheelEvent(
+        self_: *mut QAbstractItemView,
+        param1: *mut QWheelEvent,
+    );
+    pub fn QAbstractItemView_SuperWheelEvent(
+        self_: *mut QAbstractItemView,
+        param1: *mut QWheelEvent,
+    );
+    pub fn QAbstractItemView_ContextMenuEvent(
+        self_: *mut QAbstractItemView,
+        param1: *mut QContextMenuEvent,
+    );
+    pub fn QAbstractItemView_SuperContextMenuEvent(
+        self_: *mut QAbstractItemView,
+        param1: *mut QContextMenuEvent,
+    );
+    pub fn QAbstractItemView_ScrollContentsBy(
+        self_: *mut QAbstractItemView,
+        dx: ::std::os::raw::c_int,
+        dy: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractItemView_SuperScrollContentsBy(
+        self_: *mut QAbstractItemView,
+        dx: ::std::os::raw::c_int,
+        dy: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractItemView_ChangeEvent(
+        self_: *mut QAbstractItemView,
+        param1: *mut QEvent,
+    );
+    pub fn QAbstractItemView_SuperChangeEvent(
+        self_: *mut QAbstractItemView,
+        param1: *mut QEvent,
+    );
+    pub fn QAbstractItemView_InitStyleOption(
+        self_: *const QAbstractItemView,
+        option: *mut QStyleOptionFrame,
+    );
+    pub fn QAbstractItemView_SuperInitStyleOption(
+        self_: *const QAbstractItemView,
+        option: *mut QStyleOptionFrame,
+    );
+    pub fn QAbstractItemView_DevType(
+        self_: *const QAbstractItemView,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractItemView_SuperDevType(
+        self_: *const QAbstractItemView,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractItemView_SetVisible(self_: *mut QAbstractItemView, visible: bool);
+    pub fn QAbstractItemView_SuperSetVisible(
+        self_: *mut QAbstractItemView,
+        visible: bool,
+    );
+    pub fn QAbstractItemView_HeightForWidth(
+        self_: *const QAbstractItemView,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractItemView_SuperHeightForWidth(
+        self_: *const QAbstractItemView,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractItemView_HasHeightForWidth(self_: *const QAbstractItemView) -> bool;
+    pub fn QAbstractItemView_SuperHasHeightForWidth(
+        self_: *const QAbstractItemView,
+    ) -> bool;
+    pub fn QAbstractItemView_PaintEngine(
+        self_: *const QAbstractItemView,
+    ) -> *mut QPaintEngine;
+    pub fn QAbstractItemView_SuperPaintEngine(
+        self_: *const QAbstractItemView,
+    ) -> *mut QPaintEngine;
+    pub fn QAbstractItemView_KeyReleaseEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QKeyEvent,
+    );
+    pub fn QAbstractItemView_SuperKeyReleaseEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QKeyEvent,
+    );
+    pub fn QAbstractItemView_EnterEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QEnterEvent,
+    );
+    pub fn QAbstractItemView_SuperEnterEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QEnterEvent,
+    );
+    pub fn QAbstractItemView_LeaveEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QEvent,
+    );
+    pub fn QAbstractItemView_SuperLeaveEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QEvent,
+    );
+    pub fn QAbstractItemView_MoveEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QMoveEvent,
+    );
+    pub fn QAbstractItemView_SuperMoveEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QMoveEvent,
+    );
+    pub fn QAbstractItemView_CloseEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QCloseEvent,
+    );
+    pub fn QAbstractItemView_SuperCloseEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QCloseEvent,
+    );
+    pub fn QAbstractItemView_TabletEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QTabletEvent,
+    );
+    pub fn QAbstractItemView_SuperTabletEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QTabletEvent,
+    );
+    pub fn QAbstractItemView_ActionEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QActionEvent,
+    );
+    pub fn QAbstractItemView_SuperActionEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QActionEvent,
+    );
+    pub fn QAbstractItemView_ShowEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QShowEvent,
+    );
+    pub fn QAbstractItemView_SuperShowEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QShowEvent,
+    );
+    pub fn QAbstractItemView_HideEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QHideEvent,
+    );
+    pub fn QAbstractItemView_SuperHideEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QHideEvent,
+    );
+    pub fn QAbstractItemView_NativeEvent(
+        self_: *mut QAbstractItemView,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn QAbstractItemView_SuperNativeEvent(
+        self_: *mut QAbstractItemView,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn QAbstractItemView_Metric(
+        self_: *const QAbstractItemView,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractItemView_SuperMetric(
+        self_: *const QAbstractItemView,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractItemView_InitPainter(
+        self_: *const QAbstractItemView,
+        painter: *mut QPainter,
+    );
+    pub fn QAbstractItemView_SuperInitPainter(
+        self_: *const QAbstractItemView,
+        painter: *mut QPainter,
+    );
+    pub fn QAbstractItemView_Redirected(
+        self_: *const QAbstractItemView,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn QAbstractItemView_SuperRedirected(
+        self_: *const QAbstractItemView,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn QAbstractItemView_SharedPainter(
+        self_: *const QAbstractItemView,
+    ) -> *mut QPainter;
+    pub fn QAbstractItemView_SuperSharedPainter(
+        self_: *const QAbstractItemView,
+    ) -> *mut QPainter;
+    pub fn QAbstractItemView_ChildEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QChildEvent,
+    );
+    pub fn QAbstractItemView_SuperChildEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QChildEvent,
+    );
+    pub fn QAbstractItemView_CustomEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QEvent,
+    );
+    pub fn QAbstractItemView_SuperCustomEvent(
+        self_: *mut QAbstractItemView,
+        event: *mut QEvent,
+    );
+    pub fn QAbstractItemView_ConnectNotify(
+        self_: *mut QAbstractItemView,
+        signal: *const QMetaMethod,
+    );
+    pub fn QAbstractItemView_SuperConnectNotify(
+        self_: *mut QAbstractItemView,
+        signal: *const QMetaMethod,
+    );
+    pub fn QAbstractItemView_DisconnectNotify(
+        self_: *mut QAbstractItemView,
+        signal: *const QMetaMethod,
+    );
+    pub fn QAbstractItemView_SuperDisconnectNotify(
+        self_: *mut QAbstractItemView,
+        signal: *const QMetaMethod,
+    );
+    pub fn QAbstractItemView_State(
+        self_: *const QAbstractItemView,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractItemView_SetState(
+        self_: *mut QAbstractItemView,
+        state: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractItemView_ScheduleDelayedItemsLayout(self_: *mut QAbstractItemView);
+    pub fn QAbstractItemView_ExecuteDelayedItemsLayout(self_: *mut QAbstractItemView);
+    pub fn QAbstractItemView_SetDirtyRegion(
+        self_: *mut QAbstractItemView,
+        region: *const QRegion,
+    );
+    pub fn QAbstractItemView_ScrollDirtyRegion(
+        self_: *mut QAbstractItemView,
+        dx: ::std::os::raw::c_int,
+        dy: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractItemView_DirtyRegionOffset(
+        self_: *const QAbstractItemView,
+    ) -> *mut QPoint;
+    pub fn QAbstractItemView_StartAutoScroll(self_: *mut QAbstractItemView);
+    pub fn QAbstractItemView_StopAutoScroll(self_: *mut QAbstractItemView);
+    pub fn QAbstractItemView_DoAutoScroll(self_: *mut QAbstractItemView);
+    pub fn QAbstractItemView_DropIndicatorPosition(
+        self_: *const QAbstractItemView,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractItemView_SetViewportMargins(
+        self_: *mut QAbstractItemView,
+        left: ::std::os::raw::c_int,
+        top: ::std::os::raw::c_int,
+        right: ::std::os::raw::c_int,
+        bottom: ::std::os::raw::c_int,
+    );
+    pub fn QAbstractItemView_ViewportMargins(
+        self_: *const QAbstractItemView,
+    ) -> *mut QMargins;
+    pub fn QAbstractItemView_DrawFrame(
+        self_: *mut QAbstractItemView,
+        param1: *mut QPainter,
+    );
+    pub fn QAbstractItemView_UpdateMicroFocus(self_: *mut QAbstractItemView);
+    pub fn QAbstractItemView_Create(self_: *mut QAbstractItemView);
+    pub fn QAbstractItemView_Destroy(self_: *mut QAbstractItemView);
+    pub fn QAbstractItemView_FocusNextChild(self_: *mut QAbstractItemView) -> bool;
+    pub fn QAbstractItemView_FocusPreviousChild(self_: *mut QAbstractItemView) -> bool;
+    pub fn QAbstractItemView_Sender(self_: *const QAbstractItemView) -> *mut QObject;
+    pub fn QAbstractItemView_SenderSignalIndex(
+        self_: *const QAbstractItemView,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractItemView_Receivers(
+        self_: *const QAbstractItemView,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn QAbstractItemView_IsSignalConnected(
+        self_: *const QAbstractItemView,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn QAbstractItemView_GetDecodedMetricF(
+        self_: *const QAbstractItemView,
+        metricA: ::std::os::raw::c_int,
+        metricB: ::std::os::raw::c_int,
+    ) -> f64;
+    pub fn QAbstractItemView_Delete(self_: *mut QAbstractItemView);
+    pub fn QTreeView_New(parent: *mut QWidget) -> *mut QTreeView;
+    pub fn QTreeView_New2() -> *mut QTreeView;
+    pub fn QTreeView_MetaObject(self_: *const QTreeView) -> *mut QMetaObject;
+    pub fn QTreeView_Metacast(
+        self_: *mut QTreeView,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QTreeView_Metacall(
+        self_: *mut QTreeView,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTreeView_SetModel(self_: *mut QTreeView, model: *mut QAbstractItemModel);
+    pub fn QTreeView_SetRootIndex(self_: *mut QTreeView, index: *const QModelIndex);
+    pub fn QTreeView_SetSelectionModel(
+        self_: *mut QTreeView,
+        selectionModel: *mut QItemSelectionModel,
+    );
+    pub fn QTreeView_Header(self_: *const QTreeView) -> *mut QHeaderView;
+    pub fn QTreeView_SetHeader(self_: *mut QTreeView, header: *mut QHeaderView);
+    pub fn QTreeView_AutoExpandDelay(self_: *const QTreeView) -> ::std::os::raw::c_int;
+    pub fn QTreeView_SetAutoExpandDelay(
+        self_: *mut QTreeView,
+        delay: ::std::os::raw::c_int,
+    );
+    pub fn QTreeView_Indentation(self_: *const QTreeView) -> ::std::os::raw::c_int;
+    pub fn QTreeView_SetIndentation(self_: *mut QTreeView, i: ::std::os::raw::c_int);
+    pub fn QTreeView_ResetIndentation(self_: *mut QTreeView);
+    pub fn QTreeView_RootIsDecorated(self_: *const QTreeView) -> bool;
+    pub fn QTreeView_SetRootIsDecorated(self_: *mut QTreeView, show: bool);
+    pub fn QTreeView_UniformRowHeights(self_: *const QTreeView) -> bool;
+    pub fn QTreeView_SetUniformRowHeights(self_: *mut QTreeView, uniform: bool);
+    pub fn QTreeView_ItemsExpandable(self_: *const QTreeView) -> bool;
+    pub fn QTreeView_SetItemsExpandable(self_: *mut QTreeView, enable: bool);
+    pub fn QTreeView_ExpandsOnDoubleClick(self_: *const QTreeView) -> bool;
+    pub fn QTreeView_SetExpandsOnDoubleClick(self_: *mut QTreeView, enable: bool);
+    pub fn QTreeView_ColumnViewportPosition(
+        self_: *const QTreeView,
+        column: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTreeView_ColumnWidth(
+        self_: *const QTreeView,
+        column: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTreeView_SetColumnWidth(
+        self_: *mut QTreeView,
+        column: ::std::os::raw::c_int,
+        width: ::std::os::raw::c_int,
+    );
+    pub fn QTreeView_ColumnAt(
+        self_: *const QTreeView,
+        x: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTreeView_IsColumnHidden(
+        self_: *const QTreeView,
+        column: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QTreeView_SetColumnHidden(
+        self_: *mut QTreeView,
+        column: ::std::os::raw::c_int,
+        hide: bool,
+    );
+    pub fn QTreeView_IsHeaderHidden(self_: *const QTreeView) -> bool;
+    pub fn QTreeView_SetHeaderHidden(self_: *mut QTreeView, hide: bool);
+    pub fn QTreeView_IsRowHidden(
+        self_: *const QTreeView,
+        row: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QTreeView_SetRowHidden(
+        self_: *mut QTreeView,
+        row: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+        hide: bool,
+    );
+    pub fn QTreeView_IsFirstColumnSpanned(
+        self_: *const QTreeView,
+        row: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+    ) -> bool;
+    pub fn QTreeView_SetFirstColumnSpanned(
+        self_: *mut QTreeView,
+        row: ::std::os::raw::c_int,
+        parent: *const QModelIndex,
+        span: bool,
+    );
+    pub fn QTreeView_IsExpanded(
+        self_: *const QTreeView,
+        index: *const QModelIndex,
+    ) -> bool;
+    pub fn QTreeView_SetExpanded(
+        self_: *mut QTreeView,
+        index: *const QModelIndex,
+        expand: bool,
+    );
+    pub fn QTreeView_SetSortingEnabled(self_: *mut QTreeView, enable: bool);
+    pub fn QTreeView_IsSortingEnabled(self_: *const QTreeView) -> bool;
+    pub fn QTreeView_SetAnimated(self_: *mut QTreeView, enable: bool);
+    pub fn QTreeView_IsAnimated(self_: *const QTreeView) -> bool;
+    pub fn QTreeView_SetAllColumnsShowFocus(self_: *mut QTreeView, enable: bool);
+    pub fn QTreeView_AllColumnsShowFocus(self_: *const QTreeView) -> bool;
+    pub fn QTreeView_SetWordWrap(self_: *mut QTreeView, on: bool);
+    pub fn QTreeView_WordWrap(self_: *const QTreeView) -> bool;
+    pub fn QTreeView_SetTreePosition(
+        self_: *mut QTreeView,
+        logicalIndex: ::std::os::raw::c_int,
+    );
+    pub fn QTreeView_TreePosition(self_: *const QTreeView) -> ::std::os::raw::c_int;
+    pub fn QTreeView_KeyboardSearch(self_: *mut QTreeView, search: libqt_string);
+    pub fn QTreeView_VisualRect(
+        self_: *const QTreeView,
+        index: *const QModelIndex,
+    ) -> *mut QRect;
+    pub fn QTreeView_ScrollTo(
+        self_: *mut QTreeView,
+        index: *const QModelIndex,
+        hint: ::std::os::raw::c_int,
+    );
+    pub fn QTreeView_IndexAt(
+        self_: *const QTreeView,
+        p: *const QPoint,
+    ) -> *mut QModelIndex;
+    pub fn QTreeView_IndexAbove(
+        self_: *const QTreeView,
+        index: *const QModelIndex,
+    ) -> *mut QModelIndex;
+    pub fn QTreeView_IndexBelow(
+        self_: *const QTreeView,
+        index: *const QModelIndex,
+    ) -> *mut QModelIndex;
+    pub fn QTreeView_DoItemsLayout(self_: *mut QTreeView);
+    pub fn QTreeView_Reset(self_: *mut QTreeView);
+    pub fn QTreeView_DataChanged(
+        self_: *mut QTreeView,
+        topLeft: *const QModelIndex,
+        bottomRight: *const QModelIndex,
+        roles: libqt_list,
+    );
+    pub fn QTreeView_SelectAll(self_: *mut QTreeView);
+    pub fn QTreeView_Expanded(self_: *mut QTreeView, index: *const QModelIndex);
+    pub fn QTreeView_Collapsed(self_: *mut QTreeView, index: *const QModelIndex);
+    pub fn QTreeView_HideColumn(self_: *mut QTreeView, column: ::std::os::raw::c_int);
+    pub fn QTreeView_ShowColumn(self_: *mut QTreeView, column: ::std::os::raw::c_int);
+    pub fn QTreeView_Expand(self_: *mut QTreeView, index: *const QModelIndex);
+    pub fn QTreeView_Collapse(self_: *mut QTreeView, index: *const QModelIndex);
+    pub fn QTreeView_ResizeColumnToContents(
+        self_: *mut QTreeView,
+        column: ::std::os::raw::c_int,
+    );
+    pub fn QTreeView_SortByColumn(
+        self_: *mut QTreeView,
+        column: ::std::os::raw::c_int,
+        order: ::std::os::raw::c_int,
+    );
+    pub fn QTreeView_ExpandAll(self_: *mut QTreeView);
+    pub fn QTreeView_ExpandRecursively(self_: *mut QTreeView, index: *const QModelIndex);
+    pub fn QTreeView_CollapseAll(self_: *mut QTreeView);
+    pub fn QTreeView_ExpandToDepth(self_: *mut QTreeView, depth: ::std::os::raw::c_int);
+    pub fn QTreeView_VerticalScrollbarValueChanged(
+        self_: *mut QTreeView,
+        value: ::std::os::raw::c_int,
+    );
+    pub fn QTreeView_ScrollContentsBy(
+        self_: *mut QTreeView,
+        dx: ::std::os::raw::c_int,
+        dy: ::std::os::raw::c_int,
+    );
+    pub fn QTreeView_RowsInserted(
+        self_: *mut QTreeView,
+        parent: *const QModelIndex,
+        start: ::std::os::raw::c_int,
+        end: ::std::os::raw::c_int,
+    );
+    pub fn QTreeView_RowsAboutToBeRemoved(
+        self_: *mut QTreeView,
+        parent: *const QModelIndex,
+        start: ::std::os::raw::c_int,
+        end: ::std::os::raw::c_int,
+    );
+    pub fn QTreeView_MoveCursor(
+        self_: *mut QTreeView,
+        cursorAction: ::std::os::raw::c_int,
+        modifiers: ::std::os::raw::c_int,
+    ) -> *mut QModelIndex;
+    pub fn QTreeView_HorizontalOffset(self_: *const QTreeView) -> ::std::os::raw::c_int;
+    pub fn QTreeView_VerticalOffset(self_: *const QTreeView) -> ::std::os::raw::c_int;
+    pub fn QTreeView_SetSelection(
+        self_: *mut QTreeView,
+        rect: *const QRect,
+        command: ::std::os::raw::c_int,
+    );
+    pub fn QTreeView_VisualRegionForSelection(
+        self_: *const QTreeView,
+        selection: *const QItemSelection,
+    ) -> *mut QRegion;
+    pub fn QTreeView_SelectedIndexes(self_: *const QTreeView) -> libqt_list;
+    pub fn QTreeView_ChangeEvent(self_: *mut QTreeView, event: *mut QEvent);
+    pub fn QTreeView_TimerEvent(self_: *mut QTreeView, event: *mut QTimerEvent);
+    pub fn QTreeView_PaintEvent(self_: *mut QTreeView, event: *mut QPaintEvent);
+    pub fn QTreeView_DrawRow(
+        self_: *const QTreeView,
+        painter: *mut QPainter,
+        options: *const QStyleOptionViewItem,
+        index: *const QModelIndex,
+    );
+    pub fn QTreeView_DrawBranches(
+        self_: *const QTreeView,
+        painter: *mut QPainter,
+        rect: *const QRect,
+        index: *const QModelIndex,
+    );
+    pub fn QTreeView_MousePressEvent(self_: *mut QTreeView, event: *mut QMouseEvent);
+    pub fn QTreeView_MouseReleaseEvent(self_: *mut QTreeView, event: *mut QMouseEvent);
+    pub fn QTreeView_MouseDoubleClickEvent(
+        self_: *mut QTreeView,
+        event: *mut QMouseEvent,
+    );
+    pub fn QTreeView_MouseMoveEvent(self_: *mut QTreeView, event: *mut QMouseEvent);
+    pub fn QTreeView_KeyPressEvent(self_: *mut QTreeView, event: *mut QKeyEvent);
+    pub fn QTreeView_DragMoveEvent(self_: *mut QTreeView, event: *mut QDragMoveEvent);
+    pub fn QTreeView_ViewportEvent(self_: *mut QTreeView, event: *mut QEvent) -> bool;
+    pub fn QTreeView_UpdateGeometries(self_: *mut QTreeView);
+    pub fn QTreeView_ViewportSizeHint(self_: *const QTreeView) -> *mut QSize;
+    pub fn QTreeView_SizeHintForColumn(
+        self_: *const QTreeView,
+        column: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTreeView_HorizontalScrollbarAction(
+        self_: *mut QTreeView,
+        action: ::std::os::raw::c_int,
+    );
+    pub fn QTreeView_IsIndexHidden(
+        self_: *const QTreeView,
+        index: *const QModelIndex,
+    ) -> bool;
+    pub fn QTreeView_SelectionChanged(
+        self_: *mut QTreeView,
+        selected: *const QItemSelection,
+        deselected: *const QItemSelection,
+    );
+    pub fn QTreeView_CurrentChanged(
+        self_: *mut QTreeView,
+        current: *const QModelIndex,
+        previous: *const QModelIndex,
+    );
+    pub fn QTreeView_ExpandRecursively2(
+        self_: *mut QTreeView,
+        index: *const QModelIndex,
+        depth: ::std::os::raw::c_int,
+    );
+    pub fn QTreeView_SuperMetaObject(self_: *const QTreeView) -> *mut QMetaObject;
+    pub fn QTreeView_SuperMetacast(
+        self_: *mut QTreeView,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QTreeView_SuperMetacall(
+        self_: *mut QTreeView,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTreeView_SuperSetModel(
+        self_: *mut QTreeView,
+        model: *mut QAbstractItemModel,
+    );
+    pub fn QTreeView_SuperSetRootIndex(self_: *mut QTreeView, index: *const QModelIndex);
+    pub fn QTreeView_SuperSetSelectionModel(
+        self_: *mut QTreeView,
+        selectionModel: *mut QItemSelectionModel,
+    );
+    pub fn QTreeView_SuperKeyboardSearch(self_: *mut QTreeView, search: libqt_string);
+    pub fn QTreeView_SuperVisualRect(
+        self_: *const QTreeView,
+        index: *const QModelIndex,
+    ) -> *mut QRect;
+    pub fn QTreeView_SuperScrollTo(
+        self_: *mut QTreeView,
+        index: *const QModelIndex,
+        hint: ::std::os::raw::c_int,
+    );
+    pub fn QTreeView_SuperIndexAt(
+        self_: *const QTreeView,
+        p: *const QPoint,
+    ) -> *mut QModelIndex;
+    pub fn QTreeView_SuperDoItemsLayout(self_: *mut QTreeView);
+    pub fn QTreeView_SuperReset(self_: *mut QTreeView);
+    pub fn QTreeView_SuperDataChanged(
+        self_: *mut QTreeView,
+        topLeft: *const QModelIndex,
+        bottomRight: *const QModelIndex,
+        roles: libqt_list,
+    );
+    pub fn QTreeView_SuperSelectAll(self_: *mut QTreeView);
+    pub fn QTreeView_SuperVerticalScrollbarValueChanged(
+        self_: *mut QTreeView,
+        value: ::std::os::raw::c_int,
+    );
+    pub fn QTreeView_SuperScrollContentsBy(
+        self_: *mut QTreeView,
+        dx: ::std::os::raw::c_int,
+        dy: ::std::os::raw::c_int,
+    );
+    pub fn QTreeView_SuperRowsInserted(
+        self_: *mut QTreeView,
+        parent: *const QModelIndex,
+        start: ::std::os::raw::c_int,
+        end: ::std::os::raw::c_int,
+    );
+    pub fn QTreeView_SuperRowsAboutToBeRemoved(
+        self_: *mut QTreeView,
+        parent: *const QModelIndex,
+        start: ::std::os::raw::c_int,
+        end: ::std::os::raw::c_int,
+    );
+    pub fn QTreeView_SuperMoveCursor(
+        self_: *mut QTreeView,
+        cursorAction: ::std::os::raw::c_int,
+        modifiers: ::std::os::raw::c_int,
+    ) -> *mut QModelIndex;
+    pub fn QTreeView_SuperHorizontalOffset(
+        self_: *const QTreeView,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTreeView_SuperVerticalOffset(
+        self_: *const QTreeView,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTreeView_SuperSetSelection(
+        self_: *mut QTreeView,
+        rect: *const QRect,
+        command: ::std::os::raw::c_int,
+    );
+    pub fn QTreeView_SuperVisualRegionForSelection(
+        self_: *const QTreeView,
+        selection: *const QItemSelection,
+    ) -> *mut QRegion;
+    pub fn QTreeView_SuperSelectedIndexes(self_: *const QTreeView) -> libqt_list;
+    pub fn QTreeView_SuperChangeEvent(self_: *mut QTreeView, event: *mut QEvent);
+    pub fn QTreeView_SuperTimerEvent(self_: *mut QTreeView, event: *mut QTimerEvent);
+    pub fn QTreeView_SuperPaintEvent(self_: *mut QTreeView, event: *mut QPaintEvent);
+    pub fn QTreeView_SuperDrawRow(
+        self_: *const QTreeView,
+        painter: *mut QPainter,
+        options: *const QStyleOptionViewItem,
+        index: *const QModelIndex,
+    );
+    pub fn QTreeView_SuperDrawBranches(
+        self_: *const QTreeView,
+        painter: *mut QPainter,
+        rect: *const QRect,
+        index: *const QModelIndex,
+    );
+    pub fn QTreeView_SuperMousePressEvent(
+        self_: *mut QTreeView,
+        event: *mut QMouseEvent,
+    );
+    pub fn QTreeView_SuperMouseReleaseEvent(
+        self_: *mut QTreeView,
+        event: *mut QMouseEvent,
+    );
+    pub fn QTreeView_SuperMouseDoubleClickEvent(
+        self_: *mut QTreeView,
+        event: *mut QMouseEvent,
+    );
+    pub fn QTreeView_SuperMouseMoveEvent(self_: *mut QTreeView, event: *mut QMouseEvent);
+    pub fn QTreeView_SuperKeyPressEvent(self_: *mut QTreeView, event: *mut QKeyEvent);
+    pub fn QTreeView_SuperDragMoveEvent(
+        self_: *mut QTreeView,
+        event: *mut QDragMoveEvent,
+    );
+    pub fn QTreeView_SuperViewportEvent(
+        self_: *mut QTreeView,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QTreeView_SuperUpdateGeometries(self_: *mut QTreeView);
+    pub fn QTreeView_SuperViewportSizeHint(self_: *const QTreeView) -> *mut QSize;
+    pub fn QTreeView_SuperSizeHintForColumn(
+        self_: *const QTreeView,
+        column: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTreeView_SuperHorizontalScrollbarAction(
+        self_: *mut QTreeView,
+        action: ::std::os::raw::c_int,
+    );
+    pub fn QTreeView_SuperIsIndexHidden(
+        self_: *const QTreeView,
+        index: *const QModelIndex,
+    ) -> bool;
+    pub fn QTreeView_SuperSelectionChanged(
+        self_: *mut QTreeView,
+        selected: *const QItemSelection,
+        deselected: *const QItemSelection,
+    );
+    pub fn QTreeView_SuperCurrentChanged(
+        self_: *mut QTreeView,
+        current: *const QModelIndex,
+        previous: *const QModelIndex,
+    );
+    pub fn QTreeView_SizeHintForRow(
+        self_: *const QTreeView,
+        row: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTreeView_SuperSizeHintForRow(
+        self_: *const QTreeView,
+        row: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTreeView_ItemDelegateForIndex(
+        self_: *const QTreeView,
+        index: *const QModelIndex,
+    ) -> *mut QAbstractItemDelegate;
+    pub fn QTreeView_SuperItemDelegateForIndex(
+        self_: *const QTreeView,
+        index: *const QModelIndex,
+    ) -> *mut QAbstractItemDelegate;
+    pub fn QTreeView_InputMethodQuery(
+        self_: *const QTreeView,
+        query: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QTreeView_SuperInputMethodQuery(
+        self_: *const QTreeView,
+        query: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QTreeView_UpdateEditorData(self_: *mut QTreeView);
+    pub fn QTreeView_SuperUpdateEditorData(self_: *mut QTreeView);
+    pub fn QTreeView_UpdateEditorGeometries(self_: *mut QTreeView);
+    pub fn QTreeView_SuperUpdateEditorGeometries(self_: *mut QTreeView);
+    pub fn QTreeView_VerticalScrollbarAction(
+        self_: *mut QTreeView,
+        action: ::std::os::raw::c_int,
+    );
+    pub fn QTreeView_SuperVerticalScrollbarAction(
+        self_: *mut QTreeView,
+        action: ::std::os::raw::c_int,
+    );
+    pub fn QTreeView_HorizontalScrollbarValueChanged(
+        self_: *mut QTreeView,
+        value: ::std::os::raw::c_int,
+    );
+    pub fn QTreeView_SuperHorizontalScrollbarValueChanged(
+        self_: *mut QTreeView,
+        value: ::std::os::raw::c_int,
+    );
+    pub fn QTreeView_CloseEditor(
+        self_: *mut QTreeView,
+        editor: *mut QWidget,
+        hint: ::std::os::raw::c_int,
+    );
+    pub fn QTreeView_SuperCloseEditor(
+        self_: *mut QTreeView,
+        editor: *mut QWidget,
+        hint: ::std::os::raw::c_int,
+    );
+    pub fn QTreeView_CommitData(self_: *mut QTreeView, editor: *mut QWidget);
+    pub fn QTreeView_SuperCommitData(self_: *mut QTreeView, editor: *mut QWidget);
+    pub fn QTreeView_EditorDestroyed(self_: *mut QTreeView, editor: *mut QObject);
+    pub fn QTreeView_SuperEditorDestroyed(self_: *mut QTreeView, editor: *mut QObject);
+    pub fn QTreeView_Edit2(
+        self_: *mut QTreeView,
+        index: *const QModelIndex,
+        trigger: ::std::os::raw::c_int,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QTreeView_SuperEdit2(
+        self_: *mut QTreeView,
+        index: *const QModelIndex,
+        trigger: ::std::os::raw::c_int,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QTreeView_SelectionCommand(
+        self_: *const QTreeView,
+        index: *const QModelIndex,
+        event: *const QEvent,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTreeView_SuperSelectionCommand(
+        self_: *const QTreeView,
+        index: *const QModelIndex,
+        event: *const QEvent,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTreeView_StartDrag(
+        self_: *mut QTreeView,
+        supportedActions: ::std::os::raw::c_int,
+    );
+    pub fn QTreeView_SuperStartDrag(
+        self_: *mut QTreeView,
+        supportedActions: ::std::os::raw::c_int,
+    );
+    pub fn QTreeView_InitViewItemOption(
+        self_: *const QTreeView,
+        option: *mut QStyleOptionViewItem,
+    );
+    pub fn QTreeView_SuperInitViewItemOption(
+        self_: *const QTreeView,
+        option: *mut QStyleOptionViewItem,
+    );
+    pub fn QTreeView_FocusNextPrevChild(self_: *mut QTreeView, next: bool) -> bool;
+    pub fn QTreeView_SuperFocusNextPrevChild(self_: *mut QTreeView, next: bool) -> bool;
+    pub fn QTreeView_Event(self_: *mut QTreeView, event: *mut QEvent) -> bool;
+    pub fn QTreeView_SuperEvent(self_: *mut QTreeView, event: *mut QEvent) -> bool;
+    pub fn QTreeView_DragEnterEvent(self_: *mut QTreeView, event: *mut QDragEnterEvent);
+    pub fn QTreeView_SuperDragEnterEvent(
+        self_: *mut QTreeView,
+        event: *mut QDragEnterEvent,
+    );
+    pub fn QTreeView_DragLeaveEvent(self_: *mut QTreeView, event: *mut QDragLeaveEvent);
+    pub fn QTreeView_SuperDragLeaveEvent(
+        self_: *mut QTreeView,
+        event: *mut QDragLeaveEvent,
+    );
+    pub fn QTreeView_DropEvent(self_: *mut QTreeView, event: *mut QDropEvent);
+    pub fn QTreeView_SuperDropEvent(self_: *mut QTreeView, event: *mut QDropEvent);
+    pub fn QTreeView_FocusInEvent(self_: *mut QTreeView, event: *mut QFocusEvent);
+    pub fn QTreeView_SuperFocusInEvent(self_: *mut QTreeView, event: *mut QFocusEvent);
+    pub fn QTreeView_FocusOutEvent(self_: *mut QTreeView, event: *mut QFocusEvent);
+    pub fn QTreeView_SuperFocusOutEvent(self_: *mut QTreeView, event: *mut QFocusEvent);
+    pub fn QTreeView_ResizeEvent(self_: *mut QTreeView, event: *mut QResizeEvent);
+    pub fn QTreeView_SuperResizeEvent(self_: *mut QTreeView, event: *mut QResizeEvent);
+    pub fn QTreeView_InputMethodEvent(
+        self_: *mut QTreeView,
+        event: *mut QInputMethodEvent,
+    );
+    pub fn QTreeView_SuperInputMethodEvent(
+        self_: *mut QTreeView,
+        event: *mut QInputMethodEvent,
+    );
+    pub fn QTreeView_EventFilter(
+        self_: *mut QTreeView,
+        object: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QTreeView_SuperEventFilter(
+        self_: *mut QTreeView,
+        object: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QTreeView_MinimumSizeHint(self_: *const QTreeView) -> *mut QSize;
+    pub fn QTreeView_SuperMinimumSizeHint(self_: *const QTreeView) -> *mut QSize;
+    pub fn QTreeView_SizeHint(self_: *const QTreeView) -> *mut QSize;
+    pub fn QTreeView_SuperSizeHint(self_: *const QTreeView) -> *mut QSize;
+    pub fn QTreeView_SetupViewport(self_: *mut QTreeView, viewport: *mut QWidget);
+    pub fn QTreeView_SuperSetupViewport(self_: *mut QTreeView, viewport: *mut QWidget);
+    pub fn QTreeView_WheelEvent(self_: *mut QTreeView, param1: *mut QWheelEvent);
+    pub fn QTreeView_SuperWheelEvent(self_: *mut QTreeView, param1: *mut QWheelEvent);
+    pub fn QTreeView_ContextMenuEvent(
+        self_: *mut QTreeView,
+        param1: *mut QContextMenuEvent,
+    );
+    pub fn QTreeView_SuperContextMenuEvent(
+        self_: *mut QTreeView,
+        param1: *mut QContextMenuEvent,
+    );
+    pub fn QTreeView_InitStyleOption(
+        self_: *const QTreeView,
+        option: *mut QStyleOptionFrame,
+    );
+    pub fn QTreeView_SuperInitStyleOption(
+        self_: *const QTreeView,
+        option: *mut QStyleOptionFrame,
+    );
+    pub fn QTreeView_DevType(self_: *const QTreeView) -> ::std::os::raw::c_int;
+    pub fn QTreeView_SuperDevType(self_: *const QTreeView) -> ::std::os::raw::c_int;
+    pub fn QTreeView_SetVisible(self_: *mut QTreeView, visible: bool);
+    pub fn QTreeView_SuperSetVisible(self_: *mut QTreeView, visible: bool);
+    pub fn QTreeView_HeightForWidth(
+        self_: *const QTreeView,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTreeView_SuperHeightForWidth(
+        self_: *const QTreeView,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTreeView_HasHeightForWidth(self_: *const QTreeView) -> bool;
+    pub fn QTreeView_SuperHasHeightForWidth(self_: *const QTreeView) -> bool;
+    pub fn QTreeView_PaintEngine(self_: *const QTreeView) -> *mut QPaintEngine;
+    pub fn QTreeView_SuperPaintEngine(self_: *const QTreeView) -> *mut QPaintEngine;
+    pub fn QTreeView_KeyReleaseEvent(self_: *mut QTreeView, event: *mut QKeyEvent);
+    pub fn QTreeView_SuperKeyReleaseEvent(self_: *mut QTreeView, event: *mut QKeyEvent);
+    pub fn QTreeView_EnterEvent(self_: *mut QTreeView, event: *mut QEnterEvent);
+    pub fn QTreeView_SuperEnterEvent(self_: *mut QTreeView, event: *mut QEnterEvent);
+    pub fn QTreeView_LeaveEvent(self_: *mut QTreeView, event: *mut QEvent);
+    pub fn QTreeView_SuperLeaveEvent(self_: *mut QTreeView, event: *mut QEvent);
+    pub fn QTreeView_MoveEvent(self_: *mut QTreeView, event: *mut QMoveEvent);
+    pub fn QTreeView_SuperMoveEvent(self_: *mut QTreeView, event: *mut QMoveEvent);
+    pub fn QTreeView_CloseEvent(self_: *mut QTreeView, event: *mut QCloseEvent);
+    pub fn QTreeView_SuperCloseEvent(self_: *mut QTreeView, event: *mut QCloseEvent);
+    pub fn QTreeView_TabletEvent(self_: *mut QTreeView, event: *mut QTabletEvent);
+    pub fn QTreeView_SuperTabletEvent(self_: *mut QTreeView, event: *mut QTabletEvent);
+    pub fn QTreeView_ActionEvent(self_: *mut QTreeView, event: *mut QActionEvent);
+    pub fn QTreeView_SuperActionEvent(self_: *mut QTreeView, event: *mut QActionEvent);
+    pub fn QTreeView_ShowEvent(self_: *mut QTreeView, event: *mut QShowEvent);
+    pub fn QTreeView_SuperShowEvent(self_: *mut QTreeView, event: *mut QShowEvent);
+    pub fn QTreeView_HideEvent(self_: *mut QTreeView, event: *mut QHideEvent);
+    pub fn QTreeView_SuperHideEvent(self_: *mut QTreeView, event: *mut QHideEvent);
+    pub fn QTreeView_NativeEvent(
+        self_: *mut QTreeView,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn QTreeView_SuperNativeEvent(
+        self_: *mut QTreeView,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn QTreeView_Metric(
+        self_: *const QTreeView,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTreeView_SuperMetric(
+        self_: *const QTreeView,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTreeView_InitPainter(self_: *const QTreeView, painter: *mut QPainter);
+    pub fn QTreeView_SuperInitPainter(self_: *const QTreeView, painter: *mut QPainter);
+    pub fn QTreeView_Redirected(
+        self_: *const QTreeView,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn QTreeView_SuperRedirected(
+        self_: *const QTreeView,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn QTreeView_SharedPainter(self_: *const QTreeView) -> *mut QPainter;
+    pub fn QTreeView_SuperSharedPainter(self_: *const QTreeView) -> *mut QPainter;
+    pub fn QTreeView_ChildEvent(self_: *mut QTreeView, event: *mut QChildEvent);
+    pub fn QTreeView_SuperChildEvent(self_: *mut QTreeView, event: *mut QChildEvent);
+    pub fn QTreeView_CustomEvent(self_: *mut QTreeView, event: *mut QEvent);
+    pub fn QTreeView_SuperCustomEvent(self_: *mut QTreeView, event: *mut QEvent);
+    pub fn QTreeView_ConnectNotify(self_: *mut QTreeView, signal: *const QMetaMethod);
+    pub fn QTreeView_SuperConnectNotify(
+        self_: *mut QTreeView,
+        signal: *const QMetaMethod,
+    );
+    pub fn QTreeView_DisconnectNotify(self_: *mut QTreeView, signal: *const QMetaMethod);
+    pub fn QTreeView_SuperDisconnectNotify(
+        self_: *mut QTreeView,
+        signal: *const QMetaMethod,
+    );
+    pub fn QTreeView_ColumnResized(
+        self_: *mut QTreeView,
+        column: ::std::os::raw::c_int,
+        oldSize: ::std::os::raw::c_int,
+        newSize: ::std::os::raw::c_int,
+    );
+    pub fn QTreeView_ColumnCountChanged(
+        self_: *mut QTreeView,
+        oldCount: ::std::os::raw::c_int,
+        newCount: ::std::os::raw::c_int,
+    );
+    pub fn QTreeView_ColumnMoved(self_: *mut QTreeView);
+    pub fn QTreeView_Reexpand(self_: *mut QTreeView);
+    pub fn QTreeView_RowsRemoved(
+        self_: *mut QTreeView,
+        parent: *const QModelIndex,
+        first: ::std::os::raw::c_int,
+        last: ::std::os::raw::c_int,
+    );
+    pub fn QTreeView_DrawTree(
+        self_: *const QTreeView,
+        painter: *mut QPainter,
+        region: *const QRegion,
+    );
+    pub fn QTreeView_IndexRowSizeHint(
+        self_: *const QTreeView,
+        index: *const QModelIndex,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTreeView_RowHeight(
+        self_: *const QTreeView,
+        index: *const QModelIndex,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTreeView_State(self_: *const QTreeView) -> ::std::os::raw::c_int;
+    pub fn QTreeView_SetState(self_: *mut QTreeView, state: ::std::os::raw::c_int);
+    pub fn QTreeView_ScheduleDelayedItemsLayout(self_: *mut QTreeView);
+    pub fn QTreeView_ExecuteDelayedItemsLayout(self_: *mut QTreeView);
+    pub fn QTreeView_SetDirtyRegion(self_: *mut QTreeView, region: *const QRegion);
+    pub fn QTreeView_ScrollDirtyRegion(
+        self_: *mut QTreeView,
+        dx: ::std::os::raw::c_int,
+        dy: ::std::os::raw::c_int,
+    );
+    pub fn QTreeView_DirtyRegionOffset(self_: *const QTreeView) -> *mut QPoint;
+    pub fn QTreeView_StartAutoScroll(self_: *mut QTreeView);
+    pub fn QTreeView_StopAutoScroll(self_: *mut QTreeView);
+    pub fn QTreeView_DoAutoScroll(self_: *mut QTreeView);
+    pub fn QTreeView_DropIndicatorPosition(
+        self_: *const QTreeView,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTreeView_SetViewportMargins(
+        self_: *mut QTreeView,
+        left: ::std::os::raw::c_int,
+        top: ::std::os::raw::c_int,
+        right: ::std::os::raw::c_int,
+        bottom: ::std::os::raw::c_int,
+    );
+    pub fn QTreeView_ViewportMargins(self_: *const QTreeView) -> *mut QMargins;
+    pub fn QTreeView_DrawFrame(self_: *mut QTreeView, param1: *mut QPainter);
+    pub fn QTreeView_UpdateMicroFocus(self_: *mut QTreeView);
+    pub fn QTreeView_Create(self_: *mut QTreeView);
+    pub fn QTreeView_Destroy(self_: *mut QTreeView);
+    pub fn QTreeView_FocusNextChild(self_: *mut QTreeView) -> bool;
+    pub fn QTreeView_FocusPreviousChild(self_: *mut QTreeView) -> bool;
+    pub fn QTreeView_Sender(self_: *const QTreeView) -> *mut QObject;
+    pub fn QTreeView_SenderSignalIndex(self_: *const QTreeView) -> ::std::os::raw::c_int;
+    pub fn QTreeView_Receivers(
+        self_: *const QTreeView,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTreeView_IsSignalConnected(
+        self_: *const QTreeView,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn QTreeView_GetDecodedMetricF(
+        self_: *const QTreeView,
+        metricA: ::std::os::raw::c_int,
+        metricB: ::std::os::raw::c_int,
+    ) -> f64;
+    pub fn QTreeView_Delete(self_: *mut QTreeView);
 }
 }

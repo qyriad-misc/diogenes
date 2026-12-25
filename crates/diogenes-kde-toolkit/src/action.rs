@@ -1,0 +1,201 @@
+//! Actions, and the collection the window keeps them in (0004 D1.2, D5.1).
+
+use std::ffi::c_int;
+use std::fmt;
+
+use diogenes_kde_qt6c_sys as sys;
+
+use crate::callback::{self, KdeCallbackState};
+use crate::list::KdeReturnedList;
+use crate::ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtOwned, KdeQtParented};
+use crate::string::{KdeReturnedString, lent};
+use crate::thread::KdeUiThread;
+
+/// `KActionCollection`'s methods.
+pub trait KdeActionCollectionMethods: KdeQtHandle<Class = sys::KActionCollection> {
+    /// `addAction(const QString& name)`: a new, empty action.
+    ///
+    /// `name` is what the `.rc` file, D-Bus and the accessibility tree know
+    /// it by. An action of the same name is replaced and deleted.
+    fn add_action(&self, ui: KdeUiThread, name: &str) -> Result<KdeQtParented<sys::QAction>, KdeQtObjectGone> {
+        // SAFETY: alive, on its thread; the name is copied. The collection is
+        // the new action's parent.
+        Ok(unsafe { KdeQtParented::from_raw(ui, sys::KActionCollection_AddAction5(self.raw(ui)?.as_ptr(), lent(name))) })
+    }
+
+    /// `KStandardAction::create(id, nullptr, nullptr, collection)`: KDE's own
+    /// action for a standard role, with its name, text, icon and shortcut,
+    /// added to the collection by its being the parent.
+    ///
+    /// `None` for `ActionNone` and for an id this version does not know.
+    fn add_standard_action(
+        &self,
+        ui: KdeUiThread,
+        id: sys::KStandardAction__StandardAction,
+    ) -> Result<Option<KdeQtParented<sys::QAction>>, KdeQtObjectGone> {
+        let id = c_int::try_from(id).expect("KStandardAction's ids are small");
+        let collection = self.raw(ui)?.as_ptr();
+        // SAFETY: the collection is alive, on its thread, and starts with its
+        // QObject (upcasts.rs). With no receiver, no slot is looked at.
+        let action = unsafe { sys::KStandardAction_Create(id, std::ptr::null(), std::ptr::null(), collection.cast()) };
+        if action.is_null() {
+            return Ok(None);
+        }
+        // SAFETY: just constructed, with the collection as its parent.
+        Ok(Some(unsafe { KdeQtParented::from_raw(ui, action) }))
+    }
+
+    /// `action(const QString& name)`
+    fn action(&self, ui: KdeUiThread, name: &str) -> Result<Option<KdeQtParented<sys::QAction>>, KdeQtObjectGone> {
+        // SAFETY: alive, on its thread.
+        let action = unsafe { sys::KActionCollection_Action2(self.raw(ui)?.as_ptr(), lent(name)) };
+        // SAFETY: an action in a collection is alive (the collection drops
+        // one that is destroyed), and is deleted by its parent.
+        Ok((!action.is_null()).then(|| unsafe { KdeQtParented::from_raw(ui, action) }))
+    }
+
+    /// The names of `actions()`, in the collection's order.
+    fn action_names(&self, ui: KdeUiThread) -> Result<Vec<String>, KdeQtObjectGone> {
+        // SAFETY: alive, on its thread; returns `QList<QAction*>`.
+        let actions: KdeReturnedList<sys::QAction> =
+            unsafe { KdeReturnedList::from_raw(sys::KActionCollection_Actions(self.raw(ui)?.as_ptr())) };
+        let names = actions.pointers().iter().map(|&action| {
+            // SAFETY: actions of the collection just asked are alive, and
+            // reading a name runs nothing that could delete one. A QAction
+            // starts with its QObject (upcasts.rs).
+            unsafe { read_object_name(action.cast()) }
+        });
+        Ok(names.collect())
+    }
+}
+
+impl<H: KdeQtHandle<Class = sys::KActionCollection>> KdeActionCollectionMethods for H {}
+
+/// # Safety
+///
+/// `object` is alive, on this thread.
+unsafe fn read_object_name(object: *mut sys::QObject) -> String {
+    // SAFETY: the caller's promise; returns a string for us to free.
+    let name = unsafe { KdeReturnedString::from_raw(sys::QObject_ObjectName(object)) };
+    name.as_str().into_owned()
+}
+
+/// `QAction`'s methods.
+pub trait KdeActionMethods: KdeQtHandle<Class = sys::QAction> {
+    /// `setText(const QString&)`: with `&` before the mnemonic letter.
+    fn set_text(&self, ui: KdeUiThread, text: &str) -> Result<(), KdeQtObjectGone> {
+        // SAFETY: alive, on its thread; the text is copied.
+        unsafe { sys::QAction_SetText(self.raw(ui)?.as_ptr(), lent(text)) };
+        Ok(())
+    }
+
+    /// `setToolTip(const QString&)`
+    fn set_tool_tip(&self, ui: KdeUiThread, text: &str) -> Result<(), KdeQtObjectGone> {
+        // SAFETY: as for `set_text`.
+        unsafe { sys::QAction_SetToolTip(self.raw(ui)?.as_ptr(), lent(text)) };
+        Ok(())
+    }
+
+    /// `setIcon(QIcon::fromTheme(name))`: a freedesktop icon name.
+    fn set_icon_name(&self, ui: KdeUiThread, name: &str) -> Result<(), KdeQtObjectGone> {
+        let action = self.raw(ui)?.as_ptr();
+        // SAFETY: `fromTheme` returns a value for us to delete; `setIcon`
+        // copies it, and the action is alive, on its thread.
+        unsafe {
+            let icon: KdeQtOwned<sys::QIcon> = KdeQtOwned::from_raw(sys::QIcon_FromTheme(lent(name)));
+            sys::QAction_SetIcon(action, icon.as_ptr());
+        }
+        Ok(())
+    }
+
+    /// `setEnabled(bool)`
+    fn set_enabled(&self, ui: KdeUiThread, enabled: bool) -> Result<(), KdeQtObjectGone> {
+        // SAFETY: as for `set_text`.
+        unsafe { sys::QAction_SetEnabled(self.raw(ui)?.as_ptr(), enabled) };
+        Ok(())
+    }
+
+    /// `isEnabled()`
+    fn is_enabled(&self, ui: KdeUiThread) -> Result<bool, KdeQtObjectGone> {
+        // SAFETY: as for `set_text`.
+        Ok(unsafe { sys::QAction_IsEnabled(self.raw(ui)?.as_ptr()) })
+    }
+
+    /// `setCheckable(bool)`
+    fn set_checkable(&self, ui: KdeUiThread, checkable: bool) -> Result<(), KdeQtObjectGone> {
+        // SAFETY: as for `set_text`.
+        unsafe { sys::QAction_SetCheckable(self.raw(ui)?.as_ptr(), checkable) };
+        Ok(())
+    }
+
+    /// `setChecked(bool)`: emits `toggled`, not `triggered`.
+    fn set_checked(&self, ui: KdeUiThread, checked: bool) -> Result<(), KdeQtObjectGone> {
+        // SAFETY: as for `set_text`.
+        unsafe { sys::QAction_SetChecked(self.raw(ui)?.as_ptr(), checked) };
+        Ok(())
+    }
+
+    /// `KActionCollection::setDefaultShortcut(action, QKeySequence::fromString(text))`,
+    /// in Qt's portable form: `Ctrl+Shift+E`. Not `QAction::setShortcut`,
+    /// after which the shortcut editor would have no default to go back to.
+    fn set_default_shortcut(&self, ui: KdeUiThread, portable: &str) -> Result<(), KdeQtObjectGone> {
+        let action = self.raw(ui)?.as_ptr();
+        // SAFETY: as for `set_icon_name`.
+        unsafe {
+            let keys: KdeQtOwned<sys::QKeySequence> = KdeQtOwned::from_raw(sys::QKeySequence_FromString(lent(portable)));
+            sys::KActionCollection_SetDefaultShortcut(action, keys.as_ptr());
+        }
+        Ok(())
+    }
+
+    /// `objectName()`: the name it has in its collection.
+    fn name(&self, ui: KdeUiThread) -> Result<String, KdeQtObjectGone> {
+        // SAFETY: alive, on its thread; a QAction starts with its QObject (upcasts.rs).
+        Ok(unsafe { read_object_name(self.raw(ui)?.as_ptr().cast()) })
+    }
+
+    /// `trigger()`: as if it had been chosen from a menu.
+    fn trigger(&self, ui: KdeUiThread) -> Result<(), KdeQtObjectGone> {
+        // SAFETY: as for `set_text`.
+        unsafe { sys::QAction_Trigger(self.raw(ui)?.as_ptr()) };
+        Ok(())
+    }
+
+    /// Runs `chosen` whenever the action is triggered: by menu, toolbar,
+    /// shortcut, command bar or D-Bus. An action has one; giving it another
+    /// replaces the first.
+    fn on_triggered(&self, ui: KdeUiThread, chosen: impl Fn(KdeUiThread) + 'static) -> Result<(), KdeQtObjectGone> {
+        let action = self.raw(ui)?.as_ptr();
+        let table = callback::table(&TRIGGERED);
+        let already_connected = table.get::<sys::QAction>(action).is_some();
+        table.insert(ui, self, OnTriggered(Box::new(chosen)))?;
+        if !already_connected {
+            // SAFETY: alive, on its thread; the slot captures nothing.
+            unsafe { sys::QAction_Connect_Triggered(action, action_triggered) };
+        }
+        Ok(())
+    }
+}
+
+impl<H: KdeQtHandle<Class = sys::QAction>> KdeActionMethods for H {}
+
+struct OnTriggered(Box<dyn Fn(KdeUiThread)>);
+
+impl fmt::Debug for OnTriggered {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("OnTriggered(…)")
+    }
+}
+
+thread_local! {
+    static TRIGGERED: KdeCallbackState<OnTriggered> = const { KdeCallbackState::new() };
+}
+
+/// Slot of `QAction::triggered`, for every action.
+unsafe extern "C" fn action_triggered(action: *mut sys::QAction) {
+    callback::enter("the slot of QAction::triggered", |ui| {
+        if let Some(chosen) = callback::state_of::<sys::QAction, _>(&TRIGGERED, action) {
+            (chosen.0)(ui);
+        }
+    });
+}
