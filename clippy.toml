@@ -33,8 +33,8 @@
 #   - `clippy::iter_over_hash_type` sees a `for` loop over a hash container,
 #     and the list below sees the named iterating methods; neither sees
 #     `map.into_iter()`, `vec.extend(map)` or a `collect()` from one.
-# Those are for the source scan of `cargo xtask plan --check` (0001 D1.4;
-# roadmap M1.E), and until it exists, for review.
+# The `cfg` forms and `std::env::consts` are found by the source scan of `cargo
+# xtask plan --check` (0001 D1.4). The rest is for review.
 #
 # FOLLOWING THE LETTER, AND TWO READINGS. The ruling bans the four modules
 # whole. `Duration`, and the address types of `std::net`, read no clock and

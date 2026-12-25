@@ -47,6 +47,17 @@ pub fn in_one_line(node: &PlanNode, definition: &AppDefinition) -> String {
     says.join(", ")
 }
 
+/// Which one of its kind a node is, for saying where something is: `browser`, “File”.
+pub fn in_a_word(node: &PlanNode, definition: &AppDefinition) -> Option<String> {
+    let outline = Outline { definition, text: String::new() };
+    let telling = ["scene", "part", "column", "action", "operation", "question", "name", "title"];
+    let value = telling.iter().find_map(|field| node.field(field)).filter(|value| **value != PlanValue::Nothing)?;
+    match value {
+        PlanValue::Text(text) => Some(text.clone()),
+        value => outline.inline(value),
+    }
+}
+
 #[derive(Debug)]
 struct Outline<'a> {
     definition: &'a AppDefinition,

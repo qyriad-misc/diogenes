@@ -1,0 +1,196 @@
+//! Where in each plan an action can be put, and which are there.
+//!
+//! The one thing here that has to be told about the plan types: that
+//! `GnomeHeaderBarPlan::start` is "the start of the header bar". A test holds every
+//! row to a field that exists; a new surface needs a row, and until it has one
+//! `--explain` still lists its nodes and only leaves it out of the first sentence.
+
+use diogenes_ui_model::Platform;
+
+use super::platforms::ResolvedPlatform;
+use super::tree::{PlanNode, PlanValue};
+
+#[derive(Debug)]
+pub struct SurfaceKind {
+    pub platform: Platform,
+    /// The struct it is a field of, and the field.
+    pub of: &'static str,
+    pub field: &'static str,
+    /// As in prose, after "in" or "on".
+    pub name: &'static str,
+    /// The second part of the ids of the rules about it: `kde.<this>.…`.
+    pub rules: &'static str,
+}
+
+impl SurfaceKind {
+    /// Whether it holds as many commands as there are, so that one not being there is
+    /// worth a word. A placeholder has the one button it was declared with.
+    pub fn is_a_list(&self) -> bool {
+        !matches!(self.field, "activation" | "button" | "empty_start")
+    }
+}
+
+const fn surface(platform: Platform, of: &'static str, field: &'static str, name: &'static str, rules: &'static str) -> SurfaceKind {
+    SurfaceKind { platform, of, field, name, rules }
+}
+
+const SURFACES: &[SurfaceKind] = &[
+    surface(Platform::Gnome, "GnomeHeaderBarPlan", "start", "the header bar, at its start", "header"),
+    surface(Platform::Gnome, "GnomeHeaderBarPlan", "end", "the header bar, at its end", "header"),
+    surface(Platform::Gnome, "GnomeWindowPlan", "primary_menu", "the primary menu", "menu"),
+    surface(Platform::Gnome, "GnomeColumnViewPlan", "context_menu", "the context menu", "context-menu"),
+    surface(Platform::Gnome, "GnomeColumnViewPlan", "activation", "what opening an item of the list does", "collection"),
+    surface(Platform::Gnome, "GnomeStatusPagePlan", "button", "the button of a placeholder page", "placeholder"),
+    surface(Platform::Gnome, "GnomeBannerPlan", "button", "the button of a banner", "part"),
+    surface(Platform::Gnome, "GnomePlan", "shortcuts_dialog", "the shortcuts dialog", "shortcuts"),
+
+    surface(Platform::Kde, "KdeXmlGuiPlan", "menu_bar", "the menu bar", "menu"),
+    surface(Platform::Kde, "KdeXmlGuiPlan", "tool_bars", "the toolbar", "toolbar"),
+    surface(Platform::Kde, "KdeXmlGuiPlan", "hamburger_menu", "the hamburger menu", "hamburger"),
+    surface(Platform::Kde, "KdeTreeViewPlan", "context_menu", "the context menu", "context-menu"),
+    surface(Platform::Kde, "KdeTreeViewPlan", "activation", "what opening an item of the list does", "collection"),
+    surface(Platform::Kde, "KdeWelcomePagePlan", "button", "the button of the welcome page", "placeholder"),
+    surface(Platform::Kde, "KdeMessageWidgetPlan", "button", "the button of a message widget", "part"),
+
+    surface(Platform::Macos, "MacosPlan", "menu_bar", "the menu bar", "menu"),
+    surface(Platform::Macos, "MacosWindowPlan", "toolbar", "the toolbar", "toolbar"),
+    surface(Platform::Macos, "MacosTablePlan", "context_menu", "the context menu", "context"),
+    surface(Platform::Macos, "MacosTablePlan", "activation", "what opening an item of the list does", "collection"),
+    surface(Platform::Macos, "MacosPlaceholderPlan", "button", "the button of a placeholder", "part"),
+    surface(Platform::Macos, "MacosNoticePlan", "button", "the button of a notice", "part"),
+    surface(Platform::Macos, "MacosPlan", "empty_start", "what the app starts with when nothing is open", "start"),
+
+    surface(Platform::Windows, "WindowsCommandBandPlan", "primary", "the command bar", "command-bar"),
+    surface(Platform::Windows, "WindowsCommandBandPlan", "secondary", "the command bar's overflow", "command-bar"),
+    surface(Platform::Windows, "WindowsCollectionBandPlan", "context_flyout", "the context menu", "flyout"),
+    surface(Platform::Windows, "WindowsCollectionBandPlan", "activation", "what opening an item of the list does", "collection"),
+    surface(Platform::Windows, "WindowsPlaceholderPlan", "button", "the button of a placeholder", "placeholder"),
+    surface(Platform::Windows, "WindowsInfoBarPlan", "button", "the button of an InfoBar", "part"),
+    surface(Platform::Windows, "WindowsFramePlan", "classic_menu_bar", "the classic menu bar (only with --windows-chrome=classic)", "classic-menu"),
+];
+
+/// What an entry of a surface is.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PlacedCommand {
+    /// A declared action.
+    Declared(String),
+    /// Something the platform supplies and nobody declared (0001 D4.6).
+    Catalog(String),
+}
+
+/// One surface of one plan, with what is on it in its order.
+#[derive(Debug)]
+pub struct PlannedSurface {
+    pub kind: &'static SurfaceKind,
+    pub commands: Vec<PlacedCommand>,
+}
+
+/// Every surface the plan has, those of a kind taken together, in the table's order.
+pub fn surfaces_of(resolved: &ResolvedPlatform) -> Vec<PlannedSurface> {
+    let names = KdeNames::of(&resolved.tree);
+    let of_platform = SURFACES.iter().filter(|kind| kind.platform == resolved.platform);
+    of_platform
+        .filter_map(|kind| {
+            let mut is_there = false;
+            let mut commands = Vec::new();
+            resolved.tree.every_node(&mut |node| {
+                if node.type_name == kind.of && let Some(surface) = node.field(kind.field) {
+                    is_there = true;
+                    surface.every_node(&mut |node| commands.extend(command_named(node, &names)));
+                }
+            });
+            is_there.then_some(PlannedSurface { kind, commands })
+        })
+        .collect()
+}
+
+/// The command this node names, if naming one is what it does.
+fn command_named(node: &PlanNode, names: &KdeNames) -> Option<PlacedCommand> {
+    let name = || node.newtype().and_then(PlanValue::as_name).map(str::to_owned);
+    match node.type_name.as_str() {
+        "ActionId" => name().map(PlacedCommand::Declared),
+        "KdeActionName" => name().map(|name| match names.action_called(&name) {
+            Some(action) => PlacedCommand::Declared(action.to_owned()),
+            None => PlacedCommand::Catalog(name),
+        }),
+        "GnomeCommand" if node.variant.as_deref() == Some("Catalog") => catalog_word(&node.fields.first()?.1),
+        "MacosCatalogItemPlan" => catalog_word(node.field("item")?),
+        _ => None,
+    }
+}
+
+fn catalog_word(value: &PlanValue) -> Option<PlacedCommand> {
+    match value {
+        PlanValue::Word(word) => Some(PlacedCommand::Catalog(word.clone())),
+        _ => None,
+    }
+}
+
+/// KDE's menus and toolbars name an action as its collection does, `file_open`; the
+/// other three plans use its wire id throughout.
+#[derive(Debug, Default)]
+pub struct KdeNames {
+    /// The wire id, and the name.
+    of: Vec<(String, String)>,
+}
+
+impl KdeNames {
+    pub fn of(plan: &PlanValue) -> Self {
+        let mut names = Self::default();
+        plan.every_node(&mut |node| {
+            if node.type_name == "KdeActionPlan"
+                && let Some(action) = node.field("action").and_then(PlanValue::as_name)
+                && let Some(name) = node.field("name").and_then(PlanValue::as_name)
+            {
+                names.of.push((action.to_owned(), name.to_owned()));
+            }
+        });
+        names
+    }
+
+    fn action_called(&self, name: &str) -> Option<&str> {
+        self.of.iter().find(|(_, called)| called == name).map(|(action, _)| action.as_str())
+    }
+
+    pub fn name_of(&self, action: &str) -> Option<&str> {
+        self.of.iter().find(|(wire_id, _)| wire_id == action).map(|(_, name)| name.as_str())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_surface_is_a_field_of_a_plan_type() {
+        for kind in SURFACES {
+            let module = match kind.platform {
+                Platform::Gnome => include_str!("../../../crates/diogenes-plan/src/gnome.rs"),
+                Platform::Kde => include_str!("../../../crates/diogenes-plan/src/kde.rs"),
+                Platform::Macos => include_str!("../../../crates/diogenes-plan/src/macos.rs"),
+                Platform::Windows => include_str!("../../../crates/diogenes-plan/src/windows.rs"),
+            };
+            let module = syn::parse_file(module).expect("the plan types are Rust");
+            let has_it = module.items.iter().any(|item| match item {
+                syn::Item::Struct(declared) if declared.ident == kind.of => {
+                    declared.fields.iter().any(|field| field.ident.as_ref().is_some_and(|name| name == kind.field))
+                }
+                _ => false,
+            });
+            assert!(has_it, "{}::{} is not in the plan types any more: correct its row in `SURFACES`", kind.of, kind.field);
+        }
+    }
+
+    /// The question the whole project turns on, asked of the plans.
+    #[test]
+    fn open_is_where_each_platform_wants_it() {
+        let places = |platform| -> Vec<&str> {
+            let open = PlacedCommand::Declared("open".to_owned());
+            surfaces_of(&ResolvedPlatform::of(platform)).iter().filter(|surface| surface.commands.contains(&open)).map(|surface| surface.kind.name).collect()
+        };
+        assert!(places(Platform::Gnome).contains(&"the header bar, at its start"));
+        assert!(places(Platform::Kde).contains(&"the toolbar") && places(Platform::Kde).contains(&"the menu bar"));
+        assert!(places(Platform::Macos).contains(&"the menu bar") && !places(Platform::Macos).contains(&"the toolbar"));
+        assert!(places(Platform::Windows).contains(&"the command bar"));
+    }
+}

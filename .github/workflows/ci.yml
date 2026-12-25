@@ -103,6 +103,13 @@ jobs:
       - name: cargo xtask layout --report
         run: cargo xtask layout --report
 
+      # What is under plans/ is what the definition, the rules and the overrides
+      # give, and every plan is sound (0001 D3.4). Clippy above has already built
+      # `archiver-plans`, whose build script compares the plans alone; this looks at
+      # the artifacts and the outlines too, and at each conformance property.
+      - name: cargo xtask plan --check
+        run: cargo xtask plan --check
+
       # One Cargo invocation per product binary, always (0009 D7.2).
       - name: Product binaries built for the wrong OS say so and exit 2 (0009 D4.5)
         run: |
