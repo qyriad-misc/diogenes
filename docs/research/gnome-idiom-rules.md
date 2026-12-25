@@ -50,8 +50,9 @@ No override was needed or wanted.
 
 ### What it gets right
 
-File Roller is GNOME's own archive manager, and was read only after most of the
-rules were written. The plan agrees with it on the title (the archive's name, else
+File Roller is GNOME's own archive manager. Its window code was read only once the
+tables had a first version (its context menus before that; the column widths and the
+side for search were then taken from it). The plan agrees with it on the title (the archive's name, else
 the app's), the empty page ("No Archive Opened", a description, a pill button
 "Open"), the menu's shape (opening first; Keyboard Shortcuts and About last; no
 Quit), and `app.open`.
