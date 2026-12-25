@@ -339,6 +339,15 @@
                         because: rule("kde.part.placeholder", ARK_WINDOW),
                     },
                     KdePartPlan {
+                        part: PART_UNREADABLE,
+                        realised_as: KdePartRealisation::Unreadable(KdeUnreadablePlan {
+                            heading: title("herbarium-unreadable"),
+                            incomplete: title("herbarium-incomplete"),
+                            button: Some(KdeActionName(text!("file_open"))),
+                        }),
+                        because: rule("kde.part.unreadable", "https://invent.kde.org/utilities/ark/-/blob/master/part/part.cpp"),
+                    },
+                    KdePartPlan {
                         part: PART_LOCKED,
                         realised_as: KdePartRealisation::MessageWidget(KdeMessageWidgetPlan {
                             shown_when: LOCKED.id(),

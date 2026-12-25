@@ -321,6 +321,15 @@ impl KdeIdiomRules {
                 HIG_WELCOMING,
             ),
         },
+        // Ark, `Part::slotLoadingFinished`: `displayMsgWidget(KMessageWidget::Error, …)` over a
+        // view it has emptied. Ark offers nothing to do about it. That the message has a
+        // button is Dolphin's, `DolphinViewContainer::showMessage`: "Open with Ark" where it
+        // cannot go into an archive, "Create Folder" where there is none (0020 item 1).
+        unreadable: KdeRule::new(
+            "kde.part.unreadable",
+            "Why a document could not be read is in a message at the top of the view, with a button for what to do next.",
+            ARK_PART,
+        ),
         notice: KdeNoticeRule {
             message_type: KdeMessageType::Information,
             // It is there for as long as it is true.

@@ -4,7 +4,7 @@ use std::borrow::Cow;
 
 use diogenes_plan::kde::{
     KdeActionName, KdeActionPlan, KdeCatalogActionPlan, KdeCollectionExtent, KdeColumnPlan, KdeColumnWidth, KdeHamburgerMenuItem, KdeHamburgerMenuPlan,
-    KdeActionMaker, KdeIconName, KdeMenuEntry, KdeMenuItem, KdeMenuPlan, KdeMessageWidgetPlan, KdePartPlan, KdePartRealisation, KdePlan, KdePlanCondition, KdeRcFile,
+    KdeActionMaker, KdeIconName, KdeMenuEntry, KdeMenuItem, KdeMenuPlan, KdeMessageWidgetPlan, KdePartPlan, KdePartRealisation, KdePlan, KdePlanCondition, KdeRcFile, KdeUnreadablePlan,
     KdeToolBarEntry, KdeToolBarItem, KdeToolBarPlan, KdeToolBarPriority, KdeTreeViewPlan, KdeWelcomePagePlan, KdeWindowFrame, KdeWindowPlan,
     KdeXmlGuiPlan,
 };
@@ -324,6 +324,15 @@ impl<'a> KdeResolver<'a> {
                 button,
             };
             parts.push(self.part(placeholder.id, KdePartRealisation::WelcomePage(page), self.rules.placeholder.page));
+        }
+        if let Some(unreadable) = scene.unreadable.filter(|part| is_offered(part.offered_on)) {
+            let line = |phrase| PlanLabel::phrase(phrase, self.rules.wording.labels.0);
+            let widget = KdeUnreadablePlan {
+                heading: line(unreadable.heading),
+                incomplete: line(unreadable.incomplete),
+                button: unreadable.way_out.and_then(|action| name_of(actions, action)),
+            };
+            parts.push(self.part(unreadable.id, KdePartRealisation::Unreadable(widget), self.rules.unreadable));
         }
         for notice in scene.notices.iter().filter(|part| is_offered(part.offered_on)) {
             let rule = self.rules.notice;

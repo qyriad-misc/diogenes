@@ -17,7 +17,7 @@
 //! | `shell` | what happens in a turn; which document is in which window |
 //! | `window`, `actions`, `menu_bar` | one window, from its `KdeWindowPlan`; KXmlGui builds its menus and toolbars |
 //! | `gather` | what asks |
-//! | `failure` | an archive that could not be read, for which the plan has no node yet |
+//! | `failure` | what is said of an archive that could not be read |
 //! | `rc_file` | whether the installed `.rc` is this program's |
 //! | [`collection`] | the list |
 //!

@@ -1,35 +1,52 @@
-//! What a window says of an archive that could not be read, or not to its end (0020
-//! item 1).
-//!
-//! The plan has no node for it yet: `UnreadablePart` is offered on GNOME alone until KDE's
-//! rules have a row for it. The ruling says what is shown meanwhile, and this is that and
-//! no more: the failure's own words, in a `KMessageWidget` over the list. When there is a
-//! node, [`KdeListingFailure::new`] is given it, and with it a heading and a way out.
+//! What a window says of an archive that could not be read, or not to its end: a
+//! `KdeUnreadablePlan`.
 
 use std::cell::Cell;
 
 use diogenes_kde_toolkit::{
-    KdeColumnMethods, KdeMessageKind, KdeMessagePosition, KdeMessageWidgetMethods, KdeQtObjectGone, KdeQtParented, KdeRowFill, KdeUiThread, KdeWidgetMethods,
+    KdeActionCollectionMethods, KdeColumnMethods, KdeMessageKind, KdeMessagePosition, KdeMessageWidgetMethods, KdeQtObjectGone, KdeQtParented, KdeRowFill, KdeUiThread, KdeWidgetMethods,
     new_message_widget, qt,
 };
+use diogenes_plan::kde::KdeUnreadablePlan;
 use diogenes_store::job::{JobFailure, JobId};
 use diogenes_store::{DocumentId, DocumentListing, StoreView, legible_text};
 
-use crate::wording::report;
+use crate::wording::{KdeWording, report};
 
 /// The message at the top of a window's content, hidden while there is nothing to say.
 #[derive(Debug)]
-pub(crate) struct KdeListingFailure {
+pub(crate) struct KdeUnreadable {
     message: KdeQtParented<qt::KMessageWidget>,
+    heading: String,
+    incomplete: String,
+    button: Option<KdeQtParented<qt::QAction>>,
     /// The listing it speaks of. An archive that is opened again is listed anew.
     said: Cell<Option<JobId>>,
 }
 
-impl KdeListingFailure {
+impl KdeUnreadable {
     /// The next row of `column`.
-    pub(crate) fn new(ui: KdeUiThread, column: &KdeQtParented<qt::QVBoxLayout>) -> Result<Self, KdeQtObjectGone> {
-        let message = column.add_row(ui, new_message_widget(ui, KdeMessagePosition::Header), 0, KdeRowFill::FullWidth)?;
-        Ok(Self { message, said: Cell::new(None) })
+    pub(crate) fn new(
+        ui: KdeUiThread,
+        wording: KdeWording,
+        plan: &KdeUnreadablePlan,
+        column: &KdeQtParented<qt::QVBoxLayout>,
+        actions: &KdeQtParented<qt::KActionCollection>,
+    ) -> Result<Self, KdeQtObjectGone> {
+        let button = match &plan.button {
+            Some(name) => actions.action(ui, &name.0)?,
+            None => None,
+        };
+        if let (Some(missing), None) = (&plan.button, &button) {
+            report(format_args!("what says that an archive could not be read is to have a button for `{}`, and the window has no such action", missing.0));
+        }
+        Ok(Self {
+            message: column.add_row(ui, new_message_widget(ui, KdeMessagePosition::Header), 0, KdeRowFill::FullWidth)?,
+            heading: wording.plain(&plan.heading),
+            incomplete: wording.plain(&plan.incomplete),
+            button,
+            said: Cell::new(None),
+        })
     }
 
     pub(crate) fn show(&self, ui: KdeUiThread, view: StoreView<'_>, document: Option<DocumentId>) -> Result<(), KdeQtObjectGone> {
@@ -44,9 +61,12 @@ impl KdeListingFailure {
             return self.message.set_visible(ui, false);
         };
 
-        report("the plan has no node for an archive that could not be read (0020 item 1), so the reason is shown without a heading or a way out");
-        let lines: Vec<_> = [Some(what), remedy.as_ref()].into_iter().flatten().map(|line| legible_text(line)).collect();
-        self.message.set_message(ui, if nothing_listed { KdeMessageKind::Error } else { KdeMessageKind::Warning }, &lines.join("\n"))?;
+        let (kind, first_line, button) =
+            if nothing_listed { (KdeMessageKind::Error, &self.heading, self.button.as_ref()) } else { (KdeMessageKind::Warning, &self.incomplete, None) };
+        let reasons = [Some(what), remedy.as_ref()].into_iter().flatten().map(|line| legible_text(line));
+        let lines: Vec<_> = std::iter::once(first_line.as_str().into()).chain(reasons).collect();
+        self.message.set_message(ui, kind, &lines.join("\n"))?;
+        self.message.set_button(ui, button)?;
         self.message.set_visible(ui, true)
     }
 }

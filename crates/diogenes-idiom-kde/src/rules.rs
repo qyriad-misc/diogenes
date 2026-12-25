@@ -146,6 +146,8 @@ pub struct KdeIdiomRules {
     pub detail_in_fact_sheet: KdeRule,
     /// What stands in for a list that is not there.
     pub placeholder: KdePlaceholderRule,
+    /// A document that could not be read.
+    pub unreadable: KdeRule,
     /// A lasting condition.
     pub notice: KdeNoticeRule,
 
@@ -574,7 +576,7 @@ impl KdeIdiomRules {
             context_menu, context_activation_first, context_by_relevance,
             setup_gui, menu_bar_at_first, browser_window, fact_sheet_window, dialog_title, empty_start,
             collection, hierarchy, activation, columns, column_widths: _, column_width,
-            location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, notice,
+            location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, unreadable, notice,
             gathering, one_dialog, open_lists_documents, consequences, choices: _, question, jobs, automation,
         } = self;
 
@@ -586,7 +588,7 @@ impl KdeIdiomRules {
             *context_menu, *context_activation_first, *context_by_relevance,
             setup_gui.rule, menu_bar_at_first.rule, browser_window.rule, fact_sheet_window.rule, *dialog_title, *empty_start,
             *collection, hierarchy.rule, activation.rule, *column_width,
-            *location, filter.rule, detail_in_browser.rule, *detail_in_fact_sheet, placeholder.page, placeholder.way_out, notice.rule,
+            *location, filter.rule, detail_in_browser.rule, *detail_in_fact_sheet, placeholder.page, placeholder.way_out, *unreadable, notice.rule,
             *one_dialog, *open_lists_documents, *question, jobs.rule, *automation,
         ];
         every.extend(roles.iter().map(|row| row.rule));

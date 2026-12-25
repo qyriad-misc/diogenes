@@ -1268,6 +1268,36 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                             },
                         },
                         diogenes_plan::kde::KdePartPlan {
+                            part: diogenes_ui_model::PartId("unreadable"),
+                            realised_as: diogenes_plan::kde::KdePartRealisation::Unreadable(diogenes_plan::kde::KdeUnreadablePlan {
+                                heading: diogenes_plan::PlanLabel {
+                                    text: diogenes_plan::PlanLabelText::Phrase {
+                                        key: diogenes_ui_model::PhraseKey("herbarium-unreadable"),
+                                        casing: diogenes_plan::PlanCasing::Title,
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                incomplete: diogenes_plan::PlanLabel {
+                                    text: diogenes_plan::PlanLabelText::Phrase {
+                                        key: diogenes_ui_model::PhraseKey("herbarium-incomplete"),
+                                        casing: diogenes_plan::PlanCasing::Title,
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                button: Some(
+                                    diogenes_plan::kde::KdeActionName(
+                                        alloc::borrow::Cow::Borrowed("file_open"),
+                                    ),
+                                ),
+                            }),
+                            because: diogenes_plan::Because::Rule {
+                                rule: diogenes_plan::IdiomRuleId("kde.part.unreadable"),
+                                cites: "https://invent.kde.org/utilities/ark/-/blob/master/part/part.cpp",
+                            },
+                        },
+                        diogenes_plan::kde::KdePartPlan {
                             part: diogenes_ui_model::PartId("locked"),
                             realised_as: diogenes_plan::kde::KdePartRealisation::MessageWidget(diogenes_plan::kde::KdeMessageWidgetPlan {
                                 shown_when: diogenes_ui_model::ObservableId("locked"),

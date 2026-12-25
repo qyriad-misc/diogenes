@@ -528,6 +528,8 @@ pub enum KdePartRealisation {
     WelcomePage(KdeWelcomePagePlan),
     /// A `KMessageWidget` above the view.
     MessageWidget(KdeMessageWidgetPlan),
+    /// What is said of a document that could not be read, or not to its end.
+    Unreadable(KdeUnreadablePlan),
     /// The widget the binary registered for this part, under the info panel
     /// (0002 D5.5). Its `because` is [`Because::Authored`].
     HandWritten,
@@ -652,6 +654,24 @@ pub struct KdeMessageWidgetPlan {
     /// Whether the user can close it.
     pub closable: bool,
     /// The action it offers: `addAction`.
+    pub button: Option<KdeActionName>,
+}
+
+/// A `KMessageWidget` above the view, as Ark has it, for a document that could not be read
+/// (0020 item 1). When there is something to say is the store's to know
+/// (`StoreView::listing`), as is whether anything was read.
+///
+/// Nothing was: of type `Error`, over a list that is empty. Something was: `Warning`.
+/// It cannot be closed, or the list would be left to speak for itself. Under its first line
+/// are the failure's own words, what happened and what one can do.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeUnreadablePlan {
+    /// Its first line if nothing was read.
+    pub heading: PlanLabel,
+    /// Its first line if something was.
+    pub incomplete: PlanLabel,
+    /// The action it offers if nothing was read: `addAction`.
     pub button: Option<KdeActionName>,
 }
 

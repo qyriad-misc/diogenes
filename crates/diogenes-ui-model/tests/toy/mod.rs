@@ -474,7 +474,7 @@ const BROWSER: BrowserSceneDeclaration = BrowserSceneDeclaration {
         incomplete: PhraseKey("herbarium-incomplete"),
         way_out: Some(HerbariumAction::Open.id()),
         // The other plans have no node for it yet (0020 item 1).
-        offered_on: PlatformSet::of(&[Platform::Gnome]),
+        offered_on: PlatformSet::of(&[Platform::Kde, Platform::Gnome]),
         ..UnreadablePart::new(PART_UNREADABLE)
     }),
     notices: &[NoticePart {

@@ -51,6 +51,7 @@ const SURFACES: &[SurfaceKind] = &[
     surface(Platform::Kde, "KdeTreeViewPlan", "context_menu", "the context menu", "context-menu"),
     surface(Platform::Kde, "KdeTreeViewPlan", "activation", "what opening an item of the list does", "collection"),
     surface(Platform::Kde, "KdeWelcomePagePlan", "button", "the button of the welcome page", "placeholder"),
+    surface(Platform::Kde, "KdeUnreadablePlan", "button", "the button of the message about a document that could not be read", "part"),
     surface(Platform::Kde, "KdeMessageWidgetPlan", "button", "the button of a message widget", "part"),
 
     surface(Platform::Macos, "MacosPlan", "menu_bar", "the menu bar", "menu"),

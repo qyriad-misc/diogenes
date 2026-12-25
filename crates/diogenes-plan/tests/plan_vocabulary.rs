@@ -50,7 +50,18 @@ const PARTS_WITH_FLOWER: [PartId; 8] = [
     PART_PROPERTIES,
 ];
 
-/// And what 0020 item 1 has planned for GNOME alone so far.
+/// And what 0020 item 1 has planned for KDE and GNOME so far; GNOME has a region written
+/// by hand besides.
+const PARTS_ON_KDE: [PartId; 8] = [
+    PART_SPECIMENS,
+    PART_LOCATION,
+    PART_FILTER,
+    PART_DETAILS,
+    PART_NOTHING_OPEN,
+    PART_UNREADABLE,
+    PART_LOCKED,
+    PART_PROPERTIES,
+];
 const PARTS_ON_GNOME: [PartId; 9] = [
     PART_SPECIMENS,
     PART_LOCATION,
@@ -108,7 +119,7 @@ fn the_gnome_plan_covers_the_toy() {
 fn the_kde_plan_covers_the_toy() {
     let plan = &written::KDE_PLAN;
     assert_eq!(collect!(plan.actions, action), every_action());
-    assert_eq!(plan.windows.iter().flat_map(|window| window.parts.iter()).map(|part| part.part).collect::<Vec<_>>(), PARTS_EVERYWHERE);
+    assert_eq!(plan.windows.iter().flat_map(|window| window.parts.iter()).map(|part| part.part).collect::<Vec<_>>(), PARTS_ON_KDE);
     assert_eq!(collect!(plan.gathering, action), ids_of(&ASKING));
     assert_eq!(collect!(plan.consequences, action), [HerbariumAction::Discard.id()]);
     assert_eq!(collect!(plan.questions, question), [HerbariumQuestion::UnknownSpecies.id()]);

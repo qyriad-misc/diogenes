@@ -270,6 +270,20 @@ pub trait KdeMessageWidgetMethods: KdeQtHandle<Class = sys::KMessageWidget> {
         }
         Ok(())
     }
+
+    /// `clearActions()`, then `addAction(action)`: this is the one button, or there is none.
+    /// The action stays whose it was.
+    fn set_button<A: KdeQtHandle<Class = sys::QAction>>(&self, ui: KdeUiThread, action: Option<&A>) -> Result<(), KdeQtObjectGone> {
+        let message = self.raw(ui)?.as_ptr();
+        // SAFETY: both alive, on their thread. The widget forgets an action that is destroyed.
+        unsafe {
+            sys::KMessageWidget_ClearActions(message);
+            if let Some(action) = action {
+                sys::KMessageWidget_AddAction(message, action.raw(ui)?.as_ptr());
+            }
+        }
+        Ok(())
+    }
 }
 
 impl<H: KdeQtHandle<Class = sys::KMessageWidget>> KdeMessageWidgetMethods for H {}

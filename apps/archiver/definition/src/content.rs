@@ -63,10 +63,10 @@ pub(crate) const SCENES: &[SceneDeclaration] = &[SceneDeclaration::Browser(Brows
         heading: PHRASE_ARCHIVE_UNREADABLE,
         incomplete: PHRASE_ARCHIVE_INCOMPLETE,
         way_out: Some(ArchiverAction::Open.id()),
-        // Not a difference between platforms, but between plans: the other three have no
+        // Not a difference between platforms, but between plans: the other two have no
         // node for it yet, and a part that is offered must have one. Each platform's rule
         // (0020 item 1) removes its own absence from here, and the last one this line.
-        offered_on: PlatformSet::of(&[Platform::Gnome]),
+        offered_on: PlatformSet::of(&[Platform::Kde, Platform::Gnome]),
         ..UnreadablePart::new(PART_UNREADABLE)
     }),
     ..BrowserSceneDeclaration::new(SCENE_BROWSER)

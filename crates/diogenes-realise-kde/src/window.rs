@@ -15,7 +15,7 @@ use diogenes_ui_model::{CollectionId, Observable};
 
 use crate::actions::{KdeWindowActions, make_catalog_actions};
 use crate::collection::{KdeCollectionAdapter, KdeCollectionAdapterParts};
-use crate::failure::KdeListingFailure;
+use crate::failure::KdeUnreadable;
 use crate::menu_bar;
 use crate::shell::KdeShell;
 use crate::wording::{report, report_not_written};
@@ -38,7 +38,7 @@ pub(crate) struct KdeSceneWindow {
     pages: KdeQtParented<qt::QStackedWidget>,
     /// What stands in for the content, and when, in the plan's order.
     placeholders: Vec<(Observable<bool>, KdeQtParented<qt::QWidget>)>,
-    failure: KdeListingFailure,
+    unreadable: Option<KdeUnreadable>,
     document: Rc<Cell<Option<DocumentId>>>,
     /// The document's list. There is one as long as there is a document.
     collection: RefCell<Option<Rc<KdeCollectionAdapter>>>,
@@ -67,7 +67,13 @@ impl KdeSceneWindow {
         let content = widget.set_central_widget(ui, new_widget(ui))?;
         let column = lay_out_as_column(ui, &content)?;
         column.set_seamless(ui)?;
-        let failure = KdeListingFailure::new(ui, &column)?;
+        // Above the pages, wherever in the plan it is.
+        let mut unreadable = None;
+        for part in &*plan.parts {
+            if let KdePartRealisation::Unreadable(planned) = &part.realised_as {
+                unreadable = Some(KdeUnreadable::new(ui, shell.wording, planned, &column, &collection)?);
+            }
+        }
         let pages = column.add_row(ui, new_stacked_widget(ui), 1, KdeRowFill::FullWidth)?;
         let mut placeholders = Vec::new();
         for part in &*plan.parts {
@@ -78,7 +84,7 @@ impl KdeSceneWindow {
                     placeholders.push((Observable::new(page.shown_when), built));
                 }
                 // Made when there is a document whose collection it shows.
-                KdePartRealisation::TreeView(_) | KdePartRealisation::NotRealisedHere => {}
+                KdePartRealisation::TreeView(_) | KdePartRealisation::Unreadable(_) | KdePartRealisation::NotRealisedHere => {}
                 KdePartRealisation::Breadcrumb
                 | KdePartRealisation::FilterBar { .. }
                 | KdePartRealisation::InfoPanel { .. }
@@ -97,7 +103,7 @@ impl KdeSceneWindow {
             }
             KdeWindowFrame::Dialog { .. } => report_not_written(format_args!("the scene `{}` as a dialog", plan.scene.0)),
         }
-        Ok(Self { widget, plan, actions, pages, placeholders, failure, document, collection: RefCell::default() })
+        Ok(Self { widget, plan, actions, pages, placeholders, unreadable, document, collection: RefCell::default() })
     }
 
     /// However it is asked for (the button, the key, the compositor, the end of the
@@ -215,7 +221,10 @@ impl KdeSceneWindow {
             (None, Some(collection)) => self.pages.show_page(ui, collection.view())?,
             (None, None) => {}
         }
-        self.failure.show(ui, view, self.document.get())
+        match &self.unreadable {
+            Some(unreadable) => unreadable.show(ui, view, self.document.get()),
+            None => Ok(()),
+        }
     }
 }
 

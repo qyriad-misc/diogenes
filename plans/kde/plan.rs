@@ -17,8 +17,8 @@ use diogenes_plan::kde::{
     KdeJobPlan, KdeJobSurface, KdeMenuEntry, KdeMenuItem, KdeMenuPlan, KdePartPlan,
     KdePartRealisation, KdePlan, KdePlanCondition, KdeRcFile, KdeSetupGuiOptions,
     KdeStandardAction, KdeToolBarEntry, KdeToolBarItem, KdeToolBarPlan,
-    KdeToolBarPriority, KdeTreeViewPlan, KdeWelcomePagePlan, KdeWindowFrame,
-    KdeWindowPlan, KdeXmlGuiPlan,
+    KdeToolBarPriority, KdeTreeViewPlan, KdeUnreadablePlan, KdeWelcomePagePlan,
+    KdeWindowFrame, KdeWindowPlan, KdeXmlGuiPlan,
 };
 use diogenes_ui_model::{
     ActionId, CollectionId, ColumnId, DocumentKindId, MessageKey, ObservableId,
@@ -617,6 +617,32 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                             because: Because::Rule {
                                 rule: IdiomRuleId("kde.part.placeholder"),
                                 cites: "https://develop.kde.org/hig/simple_by_default/#be-welcoming-not-demanding-or-baffling",
+                            },
+                        },
+                        KdePartPlan {
+                            part: PartId("unreadable"),
+                            realised_as: KdePartRealisation::Unreadable(KdeUnreadablePlan {
+                                heading: PlanLabel {
+                                    text: PlanLabelText::Phrase {
+                                        key: PhraseKey("archive-unreadable"),
+                                        casing: PlanCasing::Sentence,
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                incomplete: PlanLabel {
+                                    text: PlanLabelText::Phrase {
+                                        key: PhraseKey("archive-incomplete"),
+                                        casing: PlanCasing::Sentence,
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                button: Some(KdeActionName(Cow::Borrowed("file_open"))),
+                            }),
+                            because: Because::Rule {
+                                rule: IdiomRuleId("kde.part.unreadable"),
+                                cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/part.cpp",
                             },
                         },
                     ],
