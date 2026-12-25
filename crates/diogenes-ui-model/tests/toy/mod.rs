@@ -83,7 +83,15 @@ pub static HERBARIUM_APP: AppDefinition = AppDefinition {
     ],
     scenes: &[SceneDeclaration::Browser(BROWSER), SceneDeclaration::FactSheet(PROPERTIES)],
     questions: &QUESTIONS,
-    settings: SettingsDeclaration { pages: &[EXPORT_PAGE] },
+    settings: SettingsDeclaration {
+        pages: &[EXPORT_PAGE],
+        without_page: &[SettingDeclaration {
+            label: PhraseKey("trusted-sources"),
+            value: SettingType::Text,
+            default: ParamConstant::Text(""),
+            ..SettingDeclaration::new(SETTING_TRUSTED_SOURCES)
+        }],
+    },
     automation: AutomationDeclaration { classes: AUTOMATION_CLASSES },
 };
 
@@ -573,7 +581,12 @@ const AUTOMATION_CLASSES: &[AutomationClassDeclaration] = &[
         represents: AutomationSubject::Application,
         name: "application",
         code: FourCharCode(*b"capp"),
-        properties: &[],
+        properties: &[AutomationPropertyDeclaration {
+            name: "trusted sources",
+            code: FourCharCode(*b"HeTr"),
+            reads: AutomationPropertySource::Setting(SETTING_TRUSTED_SOURCES),
+            offered_on: PlatformSet::ALL,
+        }],
         elements: &[AutomationSubject::Document(HERBARIUM)],
         offered_on: PlatformSet::ALL,
     },
@@ -642,6 +655,7 @@ const PHRASES: &[PhraseDeclaration] = &[
     phrase("label", "Label", "Label"),
     phrase("resolution", "Resolution", "Resolution"),
     phrase("with-notes", "Include Field Notes", "Include field notes"),
+    phrase("trusted-sources", "Trusted Sources", "Trusted sources"),
     phrase("password", "Password", "Password"),
     PhraseDeclaration { access_key: Some('a'), ..phrase("add-specimens", "Add Specimens", "Add specimens") },
     PhraseDeclaration { access_key: Some('x'), ..phrase("export-to", "Export To", "Export to") },

@@ -18,6 +18,6 @@ pub const EMPTY: AppDefinition = AppDefinition {
     app_actions: &[],
     scenes: &[],
     questions: &[],
-    settings: SettingsDeclaration { pages: &[] },
+    settings: SettingsDeclaration { pages: &[], without_page: &[] },
     automation: AutomationDeclaration { classes: &[] },
 };

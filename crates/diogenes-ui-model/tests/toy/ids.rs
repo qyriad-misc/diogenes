@@ -111,6 +111,7 @@ pub const SETTING_RESOLUTION: Setting<i64> = Setting::new(SettingId("export-reso
 pub const SETTING_WITH_NOTES: Setting<bool> = Setting::new(SettingId("export-with-notes"));
 pub const SETTING_CONTENT: SettingId = SettingId("export-content");
 pub const SETTING_FOLDER: SettingId = SettingId("export-folder");
+pub const SETTING_TRUSTED_SOURCES: SettingId = SettingId("trusted-sources");
 pub const SETTING_CAPTION: SettingId = SettingId("export-caption");
 
 pub const NOTHING_OPEN: Observable<bool> = Observable::new(ObservableId("nothing-open"));

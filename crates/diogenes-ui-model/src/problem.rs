@@ -158,6 +158,14 @@ pub enum DefinitionProblem {
         /// What it says.
         claim: ColumnClaim,
     },
+    /// A class that does not represent the application has a property that reads
+    /// a setting (0015 D3).
+    SettingOutsideApplication {
+        /// The setting.
+        setting: SettingId,
+        /// The property.
+        from: DefinitionSite,
+    },
     /// Scripts would find two things under one name or code. These are ids too,
     /// kept in other people's files (0006 D5.1), though of no wire-id family.
     NotDistinctForScripts {
@@ -651,6 +659,15 @@ impl DefinitionProblem {
                     }
                     ColumnClaim::Summable => " is summable, and adding up values of its type means nothing. Remove `summable`.",
                 });
+            }
+            Self::SettingOutsideApplication { setting, from } => {
+                text.say_site(from);
+                text.say(" is ");
+                text.say_id("setting", setting.0);
+                text.say(
+                    ", and the class does not represent the application. A setting belongs to the user and not to a document or an item: \
+                     move the property to the class that represents `AutomationSubject::Application`.",
+                );
             }
             Self::NotDistinctForScripts { from } => {
                 text.say_site(from);

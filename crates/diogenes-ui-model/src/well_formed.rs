@@ -14,7 +14,7 @@
 use diogenes_ui_hints::{CollectionShape, ColumnStanding, DetailSubject, QuestionChoiceRole, StandardActionRole};
 
 use crate::{
-    ActionAvailability, ActionDeclaration, ActionEffect, ActionGroupDeclaration, ActionGroupId, ActionId, ActionNaming, ActionRelevance, AppDefinition, AutomationClassDeclaration, AutomationPropertySource, AutomationSubject, BrowserSceneDeclaration, CellValueType, ChoiceDeclaration, CollectionDeclaration, CollectionId, CollectionPart, ColumnClaim, ColumnId, ColumnSort, ConstantTaken, DeclaredName, DeclaredWithin, DefinitionHolder, DefinitionProblem, DefinitionSite, DetailPart, DocumentKindDeclaration, DocumentKindId, DragOutDeclaration, DropInDeclaration, FactId, FactSheetDeclaration, FactSheetId, MessageBreach, MessageDeclaration, MessageKey, NounPhrase, Observable, ObservableDeclaration, ObservableId, ObservableSource, OperationDeclaration, OperationId, OperationRuns, OperationScripting, OperationTarget, ParamBinding, ParamBindingEntry, ParamConstant, ParamDeclaration, ParamDefault, ParamId, ParamType, PartId, PhraseBreach, PhraseDeclaration, PhraseKey, PhraseStyle, PlatformSet, Presentable, QuestionDeclaration, SceneDeclaration, SceneId, SettingDeclaration, SettingId, SettingType, SettingsPageDeclaration, SuppliedValue, TextRule, WireIdFamily,
+    ActionAvailability, ActionDeclaration, ActionEffect, ActionGroupDeclaration, ActionGroupId, ActionId, ActionNaming, ActionRelevance, AppDefinition, AutomationClassDeclaration, AutomationPropertySource, AutomationSubject, BrowserSceneDeclaration, CellValueType, ChoiceDeclaration, CollectionDeclaration, CollectionId, CollectionPart, ColumnClaim, ColumnId, ColumnSort, ConstantTaken, DeclaredName, DeclaredWithin, DefinitionHolder, DefinitionProblem, DefinitionSite, DetailPart, DocumentKindDeclaration, DocumentKindId, DragOutDeclaration, DropInDeclaration, FactId, FactSheetDeclaration, FactSheetId, MessageBreach, MessageDeclaration, MessageKey, NounPhrase, Observable, ObservableDeclaration, ObservableId, ObservableSource, OperationDeclaration, OperationId, OperationRuns, OperationScripting, OperationTarget, ParamBinding, ParamBindingEntry, ParamConstant, ParamDeclaration, ParamDefault, ParamId, ParamType, PartId, PhraseBreach, PhraseDeclaration, PhraseKey, PhraseStyle, PlatformSet, Presentable, QuestionDeclaration, SceneDeclaration, SceneId, SettingDeclaration, SettingId, SettingType, SettingsDeclaration, SettingsPageDeclaration, SuppliedValue, TextRule, WireIdFamily,
 };
 
 impl AppDefinition {
@@ -200,6 +200,9 @@ impl ProblemSearch<'_> {
         for_each!(page in definition.settings.pages => {
             offered!(self on page.offered_on => { self.check_settings_page(page); });
         });
+        for_each!(setting in definition.settings.without_page => {
+            offered!(self on setting.offered_on => { self.check_setting(setting); });
+        });
         for_each!(class, index in definition.automation.classes => {
             offered!(self on class.offered_on => { self.check_automation_class(class); });
             self.class_is_distinct(class, index);
@@ -262,11 +265,11 @@ impl ProblemSearch<'_> {
         }
 
         let mut index = 0;
-        while let Some((setting, _)) = nth_setting(definition.settings.pages, index) {
+        while let Some((setting, _)) = nth_setting(&definition.settings, index) {
             let mut seen_before = false;
             let mut earlier = 0;
             while earlier < index {
-                if let Some((other, _)) = nth_setting(definition.settings.pages, earlier)
+                if let Some((other, _)) = nth_setting(&definition.settings, earlier)
                     && same(setting.id.0, other.id.0)
                 {
                     seen_before = true;
@@ -472,7 +475,7 @@ impl ProblemSearch<'_> {
     const fn setting_resolves(&mut self, id: SettingId, from: DefinitionSite) -> Option<&'static SettingDeclaration> {
         let mut index = 0;
         let name = declared(WireIdFamily::Setting, id.0);
-        while let Some((setting, offered_on)) = nth_setting(self.definition.settings.pages, index) {
+        while let Some((setting, offered_on)) = nth_setting(&self.definition.settings, index) {
             if same(setting.id.0, id.0) {
                 self.exists_where_needed(offered_on, name, from);
                 return Some(setting);
@@ -980,6 +983,12 @@ impl ProblemSearch<'_> {
                             self.unresolved(declared(WireIdFamily::Column, column.0), from);
                         }
                     },
+                    AutomationPropertySource::Setting(setting) => {
+                        self.setting_resolves(setting, from);
+                        if !matches!(class.represents, AutomationSubject::Application) {
+                            self.report(DefinitionProblem::SettingOutsideApplication { setting, from });
+                        }
+                    }
                     AutomationPropertySource::Fact { sheet, fact } => {
                         if let Some(sheet) = self.fact_sheet_resolves(sheet, from) {
                             self.fact_resolves(fact, sheet, from);
@@ -1144,10 +1153,11 @@ const fn nth_part(scenes: &'static [SceneDeclaration], wanted: usize) -> Option<
     None
 }
 
-/// The *n*th setting of all the pages and groups, and where it exists.
-const fn nth_setting(pages: &'static [SettingsPageDeclaration], wanted: usize) -> Option<(&'static SettingDeclaration, PlatformSet)> {
+/// The *n*th setting, of all the pages and groups and then of those without a
+/// page, and where it exists.
+const fn nth_setting(settings: &SettingsDeclaration, wanted: usize) -> Option<(&'static SettingDeclaration, PlatformSet)> {
     let mut passed = 0;
-    for_each!(page in pages => {
+    for_each!(page in settings.pages => {
         for_each!(group in page.groups => {
             if wanted - passed < group.settings.len() {
                 let setting = &group.settings[wanted - passed];
@@ -1156,6 +1166,10 @@ const fn nth_setting(pages: &'static [SettingsPageDeclaration], wanted: usize) -
             passed += group.settings.len();
         });
     });
+    if wanted - passed < settings.without_page.len() {
+        let setting = &settings.without_page[wanted - passed];
+        return Some((setting, setting.offered_on));
+    }
     None
 }
 

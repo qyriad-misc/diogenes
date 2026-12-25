@@ -62,7 +62,7 @@ fn with_question(change: impl FnOnce(&mut QuestionDeclaration)) -> AppDefinition
 
 fn with_page(change: impl FnOnce(&mut SettingsPageDeclaration)) -> AppDefinition {
     let pages = changed(HERBARIUM_APP.settings.pages, |pages| change(&mut pages[0]));
-    AppDefinition { settings: SettingsDeclaration { pages }, ..HERBARIUM_APP }
+    AppDefinition { settings: SettingsDeclaration { pages, ..HERBARIUM_APP.settings }, ..HERBARIUM_APP }
 }
 
 /// Changes a setting, by its place on the toy's one page.
@@ -554,6 +554,46 @@ fn a_column_read_by_a_class_that_has_none() {
         "the `reads` of automation property `locked` of class `herbarium` names column `scan-size`, but the class does not represent an \
          item. Only a class that represents a collection's item has columns to read.",
     );
+}
+
+/// 0015 D3.
+#[test]
+fn a_setting_read_through_automation() {
+    let read_by = |class: usize, setting| {
+        with_automation_class(class, |class| {
+            class.properties =
+                changed(class.properties, |properties| properties[0].reads = AutomationPropertySource::Setting(setting));
+        })
+    };
+    assert_eq!(read_by(0, SETTING_CONTENT).problems().count(), 0);
+    assert_dangles(read_by(0, SettingId("missing")), "`reads` of automation property `trusted sources` of class `application`", "setting `missing`");
+    assert_only_problem(
+        read_by(1, SETTING_CONTENT),
+        "the `reads` of automation property `locked` of class `herbarium` is setting `export-content`, and the class does not represent \
+         the application. A setting belongs to the user and not to a document or an item: move the property to the class that represents \
+         `AutomationSubject::Application`.",
+    );
+
+    // One without a page is checked like any other, and its id is as taken.
+    let without_page = |change: fn(&mut SettingDeclaration)| {
+        let without_page = changed(HERBARIUM_APP.settings.without_page, |settings| change(&mut settings[0]));
+        AppDefinition { settings: SettingsDeclaration { without_page, ..HERBARIUM_APP.settings }, ..HERBARIUM_APP }
+    };
+    assert_dangles(without_page(|setting| setting.label = PhraseKey("missing")), "`label` of setting `trusted-sources`", "phrase `missing`");
+    let duplicate = without_page(|setting| setting.id = SETTING_CAPTION);
+    assert!(duplicate.problems().any(|problem| problem.to_string().starts_with("setting `export-caption` is declared more than once.")));
+}
+
+#[test]
+fn only_a_setting_can_be_set_by_a_script() {
+    assert!(AutomationPropertySource::Setting(SETTING_CONTENT).is_settable());
+    for reads in [
+        AutomationPropertySource::Observable(LOCKED.id()),
+        AutomationPropertySource::Column(COLUMN_NAME),
+        AutomationPropertySource::Fact { sheet: HERBARIUM_FACTS, fact: FACT_CURATOR },
+    ] {
+        assert!(!reads.is_settable(), "{reads:?}");
+    }
 }
 
 #[test]

@@ -2,10 +2,10 @@
 
 use std::fmt;
 
-use crate::{CollectionId, ColumnId, DocumentKindId, FactId, FactSheetId, ObservableId, PlatformSet};
+use crate::{CollectionId, ColumnId, DocumentKindId, FactId, FactSheetId, ObservableId, PlatformSet, SettingId};
 
 /// The *nouns* of the scripting surface: which objects there are, what can be
-/// read from them, and which contain which.
+/// read from them (and, for a setting, set), and which contain which.
 ///
 /// There is no verb list. The verbs are the operations whose `scripting` is
 /// `Scripted`, and their signatures are their `params` (0002 D2.4). The same
@@ -53,7 +53,8 @@ pub enum AutomationSubject {
     Item(CollectionId),
 }
 
-/// Something that can be read from an automation object.
+/// Something that can be read from an automation object, and set if
+/// [its source](AutomationPropertySource::is_settable) allows it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AutomationPropertyDeclaration {
     /// What scripts call it: "packed size".
@@ -82,6 +83,21 @@ pub enum AutomationPropertySource {
         /// The fact.
         fact: FactId,
     },
+    /// A setting. The user's, not a document's, so only the class that
+    /// represents the application has them (0015 D3).
+    Setting(SettingId),
+}
+
+impl AutomationPropertySource {
+    /// Can a script change it?
+    ///
+    /// Derived and not declared: a setting is the one source whose value is the
+    /// user's to choose, and a script acts for the user. Everything else
+    /// reports, and is changed by an operation (0015 D3). A value the setting
+    /// cannot have is refused, not clamped.
+    pub const fn is_settable(self) -> bool {
+        matches!(self, Self::Setting(_))
+    }
 }
 
 /// Four bytes by which Apple events know a class, a property or an event.

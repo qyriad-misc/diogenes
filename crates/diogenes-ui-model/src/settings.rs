@@ -11,12 +11,17 @@ use crate::{ChoiceDeclaration, MessageKey, ParamConstant, PhraseKey, PlatformSet
 /// whether settings are a window, a dialog or a page are each plan's
 /// (0002 D6.2).
 ///
-/// No `offered_on`: a platform without settings is one where no page is
-/// offered.
+/// No `offered_on`: a platform without settings is one where none is offered.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SettingsDeclaration {
     /// The pages, in reading order.
     pub pages: &'static [SettingsPageDeclaration],
+    /// Settings that are stored, and that scripts and the command line can
+    /// reach, but that no page shows: such as one no [`SettingType`] can show
+    /// yet (the order of archive backends, 0002 Deferred 8). Not a place for
+    /// what would merely crowd a page; that is what a second group is for
+    /// (0015 D3).
+    pub without_page: &'static [SettingDeclaration],
 }
 
 /// Settings about one subject, which a platform with pages or tabs shows
