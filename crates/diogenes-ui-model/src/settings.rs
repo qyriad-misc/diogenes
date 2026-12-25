@@ -1,0 +1,111 @@
+//! What a user can set.
+
+use diogenes_ui_hints::SemanticIcon;
+
+use crate::{ChoiceDeclaration, ParamConstant, PhraseKey, PlatformSet, SettingId, SettingsPageId};
+
+/// Everything the user can set, as a schema.
+///
+/// The schema yields both the storage (GSettings, `KConfig`, defaults) and the
+/// interface. Which control shows a setting, whether changes apply at once, and
+/// whether settings are a window, a dialog or a page are each plan's
+/// (0002 D6.2).
+///
+/// No `offered_on`: a platform without settings is one where no page is
+/// offered.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SettingsDeclaration {
+    /// The pages, in reading order.
+    pub pages: &'static [SettingsPageDeclaration],
+}
+
+/// Settings about one subject, which a platform with pages or tabs shows
+/// together (0002 D6.2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SettingsPageDeclaration {
+    /// Which page this is.
+    pub id: SettingsPageId,
+    /// What the user reads on its tab or in its list.
+    pub title: PhraseKey,
+    /// What its icon should make a user think of, where it gets one.
+    pub icon: SemanticIcon,
+    /// Its groups, in reading order.
+    pub groups: &'static [SettingsGroupDeclaration],
+    /// Where the page exists at all (0001 D1.3).
+    pub offered_on: PlatformSet,
+}
+
+impl SettingsPageDeclaration {
+    /// An empty page. Its title must be stated.
+    pub const fn new(id: SettingsPageId) -> Self {
+        Self { id, title: PhraseKey::UNSTATED, icon: SemanticIcon::Settings, groups: &[], offered_on: PlatformSet::ALL }
+    }
+}
+
+/// Settings on a page that a user would consider together (0002 D6.2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SettingsGroupDeclaration {
+    /// What they have in common, if it needs saying.
+    pub title: Option<PhraseKey>,
+    /// The settings, in reading order.
+    pub settings: &'static [SettingDeclaration],
+    /// Where the group exists at all (0001 D1.3).
+    pub offered_on: PlatformSet,
+}
+
+/// One thing the user can set (0002 D6.2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SettingDeclaration {
+    /// Which setting this is; the id under a [`Setting<T>`](crate::Setting)
+    /// handle, and the key it is stored under.
+    pub id: SettingId,
+    /// What the user reads beside it.
+    pub label: PhraseKey,
+    /// What it changes, where the label does not say it.
+    pub explanation: Option<PhraseKey>,
+    /// What it can be set to.
+    pub value: SettingType,
+    /// What it is until the user sets it.
+    pub default: ParamConstant,
+    /// Where it exists at all (0001 D1.3).
+    pub offered_on: PlatformSet,
+}
+
+impl SettingDeclaration {
+    /// A yes-or-no that is off. Its label must be stated.
+    pub const fn new(id: SettingId) -> Self {
+        Self {
+            id,
+            label: PhraseKey::UNSTATED,
+            explanation: None,
+            value: SettingType::Flag,
+            default: ParamConstant::Flag(false),
+            offered_on: PlatformSet::ALL,
+        }
+    }
+}
+
+/// What a setting can be set to (0002 D6.2). Which control that takes is each
+/// platform's.
+///
+/// There is deliberately no member for an ordered choice out of a set found at
+/// run time, such as the order of archive backends (0002 Deferred 8).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SettingType {
+    /// Yes or no.
+    Flag,
+    /// One of these.
+    Choice(&'static [ChoiceDeclaration]),
+    /// A whole number from `min` to `max`, both included.
+    Number {
+        /// The least it may be.
+        min: i64,
+        /// The most it may be.
+        max: i64,
+    },
+    /// A folder on the user's machine, or none yet
+    /// ([`ParamConstant::NoDirectoryChosen`]).
+    Directory,
+    /// Text.
+    Text,
+}

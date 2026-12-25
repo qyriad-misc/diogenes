@@ -1,0 +1,59 @@
+//! Wording.
+
+use crate::{PhraseKey, PlatformSet};
+
+/// Something the app says to a user, in the two casings platforms need.
+///
+/// A phrase is words only: no ellipsis, no mnemonic marker (`&Open`,
+/// `_Open`), no trailing punctuation. Whether a label ends in "…" depends on
+/// the platform's rule and on what invoking it does there, so each plan adds
+/// it (0002 D3.2, D8.1).
+///
+/// Both casings are written out, in every locale; nothing computes one from
+/// the other, because no rule for doing so survives a proper noun or a second
+/// language. Arguments are named, `{archive}`, and are supplied as typed values
+/// that each platform formats its own way (0002 D8.1).
+///
+/// v1 is English only, and this table is the catalogue (0002 D8.3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PhraseDeclaration {
+    /// What the rest of the definition calls it.
+    pub key: PhraseKey,
+    /// As a title: "Extract To".
+    pub title_style: &'static str,
+    /// As a sentence: "Extract to".
+    pub sentence_style: &'static str,
+    /// The letter that would best serve as its access key. A hint: the plan
+    /// resolves clashes, and a platform may not use access keys at all.
+    pub access_key: Option<char>,
+    /// For translators: what it is and where it appears. "Noun, not a verb."
+    pub note: &'static str,
+    /// Where it is used at all (0001 D1.3).
+    pub offered_on: PlatformSet,
+}
+
+impl PhraseDeclaration {
+    /// A phrase whose wording is still to be written. An unwritten casing is
+    /// reported as a problem.
+    pub const fn new(key: PhraseKey) -> Self {
+        Self { key, title_style: "", sentence_style: "", access_key: None, note: "", offered_on: PlatformSet::ALL }
+    }
+}
+
+/// What one thing of a kind is called, and what several are: "archive",
+/// "archives".
+///
+/// Two phrases, because no rule turns one into the other (0002 D1). A language
+/// with more than two plural forms will need more than this; that waits for
+/// the decision on translation (0002 Deferred 3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NounPhrase {
+    /// What exactly one is called.
+    pub one: PhraseKey,
+    /// What any other number of them is called.
+    pub many: PhraseKey,
+}
+
+impl NounPhrase {
+    pub(crate) const UNSTATED: Self = Self { one: PhraseKey::UNSTATED, many: PhraseKey::UNSTATED };
+}

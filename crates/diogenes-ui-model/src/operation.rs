@@ -1,0 +1,268 @@
+//! Operations: what can be done, whoever asks.
+
+use diogenes_ui_hints::{OperationConsequence, OperationReversal};
+
+use crate::{ChoiceId, CollectionId, DocumentKindId, FourCharCode, OperationId, ParamId, PhraseKey, PlatformSet, SettingId};
+
+/// What can be done, with everything it needs, and nothing about how a person
+/// is asked.
+///
+/// This is *the* verb: the scripting command, the D-Bus and COM method, the
+/// command-line subcommand and the App Intent are all this one declaration.
+/// What a person meets is an [`ActionDeclaration`](crate::ActionDeclaration);
+/// several may perform one operation. "Extract Here" and "Extract To…" are two
+/// actions over `extract`, and a script sees one verb (0002 D2, D3.1).
+///
+/// Because the parameters are here, adding one changes the gathering UI on
+/// four platforms, the scripting command and the command line in one edit
+/// (0002 D7.1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct OperationDeclaration {
+    /// Which operation this is, and what scripts call it.
+    pub id: OperationId,
+    /// What it is done to.
+    pub target: OperationTarget,
+    /// Everything it needs to know.
+    pub params: &'static [ParamDeclaration],
+    /// What it can cost the user.
+    pub consequence: OperationConsequence,
+    /// Whether it is over at once or is a job.
+    pub runs: OperationRuns,
+    /// Whether scripts may call it, or why not.
+    pub scripting: OperationScripting,
+    /// Where it exists at all (0001 D1.3).
+    pub offered_on: PlatformSet,
+}
+
+impl OperationDeclaration {
+    /// An operation on the application, without parameters, done at once.
+    ///
+    /// Two defaults stand for "nobody has said yet" and are chosen to be
+    /// noticed and harmless. It counts as irreversibly destructive, so that a
+    /// forgotten consequence asks once too often instead of once too rarely.
+    /// It is not scripted, for an empty reason, which the conformance check of
+    /// 0002 D10.4 (C9) does not accept.
+    pub const fn new(id: OperationId) -> Self {
+        Self {
+            id,
+            target: OperationTarget::Application,
+            params: &[],
+            consequence: OperationConsequence::Destructive { reversal: OperationReversal::Irreversible },
+            runs: OperationRuns::InUpdate,
+            scripting: OperationScripting::NotScripted { reason: "" },
+            offered_on: PlatformSet::ALL,
+        }
+    }
+}
+
+/// What an operation is done to (0002 D2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OperationTarget {
+    /// The app: it makes sense with no document open.
+    Application,
+    /// An open document of this kind.
+    Document(DocumentKindId),
+}
+
+/// Whether an operation is over when the input that caused it is handled
+/// (0002 D2, D6.3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OperationRuns {
+    /// It changes the app's own state and is done. It may not wait for a disk.
+    InUpdate,
+    /// It takes as long as it takes, reports progress and can be cancelled.
+    /// Where that shows (window, Dock, taskbar, Plasma's tracker) is each
+    /// plan's.
+    AsJob {
+        /// What the app is doing meanwhile: "Extracting".
+        activity: PhraseKey,
+    },
+}
+
+/// Whether scripts may call an operation (0002 D2, D10.4 C9).
+///
+/// Every operation answers, so that one missing from a scripting dictionary is
+/// missing on purpose. The verb set is the same on all four platforms.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OperationScripting {
+    /// They may, under the operation's wire id and with its parameters. A
+    /// script is never asked anything (0002 D2.3).
+    Scripted {
+        /// The Apple event that invokes it on macOS.
+        apple_event: AppleEventCode,
+        /// Is it worth offering to Shortcuts as well? Not every verb makes
+        /// sense as a step in someone's automation.
+        in_shortcuts: bool,
+    },
+    /// They may not.
+    NotScripted {
+        /// Why not, for whoever looks for the verb and does not find it.
+        reason: &'static str,
+    },
+}
+
+/// The Apple event a scripted operation answers to.
+///
+/// Stated by the author and never hashed from a name (0006 D5.1): compiled
+/// scripts keep the code and not the word, so it must not change.
+///
+/// **No ruling fixes this shape** (0002 "Amendments", G3). A command's code in
+/// a scripting definition is eight characters, two four-character codes, unlike
+/// the four of a class or property (`sdef(5)`,
+/// <https://keith.github.io/xcode-man-pages/sdef.5.html>); hence two fields.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct AppleEventCode {
+    /// The event class: by convention the code of the app's suite, the same
+    /// for all its verbs.
+    pub class: FourCharCode,
+    /// The event itself, distinct among the app's verbs.
+    pub event: FourCharCode,
+}
+
+/// One thing an operation needs to know (0002 D2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ParamDeclaration {
+    /// Which parameter this is, among its operation's.
+    pub id: ParamId,
+    /// What the user reads beside it where it is gathered.
+    pub label: PhraseKey,
+    /// What may be given for it.
+    pub value: ParamType,
+    /// What it is when nobody gives anything.
+    pub default: ParamDefault,
+    /// Where it exists at all (0001 D1.3).
+    pub offered_on: PlatformSet,
+}
+
+impl ParamDeclaration {
+    /// A required parameter of free text. Its label must be stated.
+    pub const fn new(id: ParamId) -> Self {
+        Self {
+            id,
+            label: PhraseKey::UNSTATED,
+            value: ParamType::Text(TextRule::FreeText),
+            default: ParamDefault::Required,
+            offered_on: PlatformSet::ALL,
+        }
+    }
+}
+
+/// What may be given for a parameter (0002 D2).
+///
+/// A meaning and not a control: `DestinationDirectory` is what lets a platform
+/// answer with its own folder chooser.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ParamType {
+    /// Files that exist: an archive to open, sources to add.
+    ExistingFiles {
+        /// May there be more than one?
+        many: bool,
+    },
+    /// A folder to put things in.
+    DestinationDirectory,
+    /// Where a document that does not exist yet goes.
+    NewFile {
+        /// The kind of document it will be.
+        kind: DocumentKindId,
+    },
+    /// Items of a collection. They reach the operation as data, built off the
+    /// UI thread from a reference to the selection (0003 D1.3).
+    Entries {
+        /// The collection they are from.
+        of: CollectionId,
+    },
+    /// Yes or no.
+    Flag,
+    /// One of these.
+    Choice(&'static [ChoiceDeclaration]),
+    /// A whole number from `min` to `max`, both included.
+    Number {
+        /// The least it may be.
+        min: i64,
+        /// The most it may be.
+        max: i64,
+    },
+    /// Text, of this sort.
+    Text(TextRule),
+    /// Text that must not be shown, logged or remembered: a password. Its
+    /// run-time value has a `Debug` that redacts it.
+    Secret,
+}
+
+/// What sort of text a parameter takes, so that a platform can check it, and
+/// tell the user, while they type.
+///
+/// The members are ruled (0002 D2); what each admits is not.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TextRule {
+    /// The name of an item in a document. Which characters that allows is for
+    /// the code that knows the format.
+    EntryName,
+    /// A name out of some list known only at run time, such as a backend's id.
+    /// Checked against that list when it is given.
+    Identifier,
+    /// Anything.
+    FreeText,
+}
+
+/// One of a closed list of answers, to a parameter or a setting (0002 D2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ChoiceDeclaration {
+    /// Which choice this is, among its siblings; also what a script writes.
+    pub id: ChoiceId,
+    /// What the user reads.
+    pub label: PhraseKey,
+    /// Where it can be chosen at all (0001 D1.3).
+    pub offered_on: PlatformSet,
+}
+
+impl ChoiceDeclaration {
+    /// A choice, everywhere. Its label must be stated.
+    pub const fn new(id: ChoiceId) -> Self {
+        Self { id, label: PhraseKey::UNSTATED, offered_on: PlatformSet::ALL }
+    }
+}
+
+/// What a parameter is when nobody gives anything for it (0002 D2).
+///
+/// A person or a script that omits a parameter gets this. Only `Required` has
+/// no answer: a script that omits one gets an error naming the parameter
+/// (0002 D2.3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ParamDefault {
+    /// There is no sensible default; it has to be given.
+    Required,
+    /// Always this.
+    Fixed(ParamConstant),
+    /// Whatever the user has set.
+    FromSetting(SettingId),
+    /// Worked out by the app from the circumstances, in
+    /// `StoreApplication::compute_param`: smart extract's destination. The
+    /// rule is app logic, overridable, with its reasoning written down beside
+    /// it (0002 D2.1).
+    Computed,
+}
+
+/// A value written in the definition itself: a default, or what an action
+/// always passes.
+///
+/// It must be a value that the parameter or setting could take.
+///
+/// **No ruling fixes this shape** (0002 "Amendments", G3). There is one variant
+/// per type that can have such a value; files, folders, items and secrets
+/// cannot, since none is known when the app is compiled.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ParamConstant {
+    /// For a `Flag`.
+    Flag(bool),
+    /// For a `Choice`: one of its own.
+    Choice(ChoiceId),
+    /// For a `Number`, within its bounds.
+    Number(i64),
+    /// For a `Text`.
+    Text(&'static str),
+    /// For a `Directory` *setting* only: none has been chosen yet. Such a
+    /// setting must have a default (0002 D6.2), and no folder is known to exist
+    /// on every machine.
+    NoDirectoryChosen,
+}

@@ -1,0 +1,455 @@
+//! What can be wrong with a definition, and how each problem reads.
+
+use std::fmt;
+
+use diogenes_ui_hints::StandardActionRole;
+
+use crate::{ActionId, CollectionId, ObservableId, ParamConstant, PhraseKey, QuestionId, SceneId, WireIdFamily};
+
+/// Something that makes a definition ill-formed: what is wrong, with which
+/// declared thing, and what to do about it.
+///
+/// `Display` is the whole diagnostic, and the same text is what a failed
+/// [`AppDefinition::assert_well_formed`](crate::AppDefinition::assert_well_formed)
+/// prints at compile time. Each variant cites the rule it reports.
+///
+/// The variants are this crate's; 0002 D10.5 rules what is checked.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DefinitionProblem {
+    /// Ids are unique within a family, or within the thing that owns them for
+    /// a parameter, column, fact or choice (0001 D1.1; 0002 D10.5).
+    DuplicateId {
+        /// The id declared twice.
+        name: DeclaredName,
+    },
+    /// Wire ids are kebab-case (0002 D1), because they become D-Bus names,
+    /// file contents and command-line words.
+    MalformedId {
+        /// The thing with such an id.
+        name: DeclaredName,
+    },
+    /// Every reference resolves (0002 D10.5).
+    UnresolvedReference {
+        /// What is referred to and does not exist. An empty id is one a
+        /// declaration's `new` left for the author to state.
+        to: DeclaredName,
+        /// What refers to it.
+        from: DefinitionSite,
+    },
+    /// An `Observable<bool>` refers to an observable declared to be something
+    /// else, so the reference does not resolve to what it says
+    /// (0002 D10.5, read with 0001 D2.3).
+    ObservableIsNotAFlag {
+        /// The observable.
+        observable: ObservableId,
+        /// What takes it for a yes-or-no.
+        from: DefinitionSite,
+    },
+    /// An action toggles an observable that is declared as the app's to derive.
+    /// Library and app would each believe the value is theirs (0011 D5.3).
+    ToggledObservableIsDerived {
+        /// The action.
+        action: ActionId,
+        /// The observable.
+        observable: ObservableId,
+    },
+    /// A browser of a hierarchical collection declares a location part, because
+    /// no platform has to show a tree (0002 D5.3).
+    HierarchyWithoutLocation {
+        /// The browser scene.
+        scene: SceneId,
+        /// Its collection.
+        collection: CollectionId,
+    },
+    /// `RoleDefined` is for the standard roles whose effect is fixed
+    /// (0002 D3).
+    EffectNotDefinedByRole {
+        /// The action.
+        action: ActionId,
+        /// Its role, if it has one.
+        role: Option<StandardActionRole>,
+    },
+    /// A collection has an identifying column (0002 D1).
+    NoIdentifyingColumn {
+        /// The collection.
+        collection: CollectionId,
+    },
+    /// A collection has only one identifying column (0002 D1).
+    ExtraIdentifyingColumn {
+        /// The second or later such column.
+        column: DeclaredName,
+    },
+    /// Both casings of a phrase are written out, and neither carries what a
+    /// platform adds (0002 D8.1).
+    PhraseBreach {
+        /// The phrase.
+        phrase: PhraseKey,
+        /// Which casing of it.
+        style: PhraseStyle,
+        /// What is wrong with it.
+        breach: PhraseBreach,
+    },
+    /// Dismissing a question never does the destructive thing (0002 D7.3).
+    DismissalIsDestructive {
+        /// The question.
+        question: QuestionId,
+        /// The choice it is dismissed to.
+        choice: DeclaredName,
+    },
+    /// A constant is not a value its parameter or setting can take. For a
+    /// choice this is a reference that does not resolve (0002 D10.5); for the
+    /// other types **no ruling asks for the check**.
+    ConstantDoesNotFit {
+        /// Where the constant stands.
+        from: DefinitionSite,
+        /// The constant.
+        constant: ParamConstant,
+        /// What could stand there, in words: "yes or no".
+        takes: &'static str,
+    },
+}
+
+/// A declared thing as a diagnostic names it: "parameter `destination` of
+/// operation `extract`".
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DeclaredName {
+    /// What sort of thing it is.
+    pub family: WireIdFamily,
+    /// Its wire id.
+    pub id: &'static str,
+    /// What its id is unique within.
+    pub within: DeclaredWithin,
+}
+
+/// What a declared thing's id is unique within, and so what it has to be named
+/// together with.
+///
+/// 0002 D10.5 rules "unique within a family". **No ruling says how that reads
+/// for things declared inside another**; over the whole definition it would
+/// forbid two operations each to have a `destination`, a word scripts see.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DeclaredWithin {
+    /// The whole definition.
+    Definition,
+    /// One declared thing: a parameter's operation, a column's collection, a
+    /// fact's sheet, a choice's question or setting.
+    Owner(WireIdFamily, &'static str),
+    /// One parameter of one operation: a choice of that parameter's.
+    Param {
+        /// The operation's id.
+        operation: &'static str,
+        /// The parameter's id.
+        param: &'static str,
+    },
+}
+
+/// A place in a definition: a field of something declared.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DefinitionSite {
+    /// The thing.
+    pub holder: DefinitionHolder,
+    /// The field, as written in Rust: "way_out".
+    pub field: &'static str,
+}
+
+/// What a [`DefinitionSite`]'s field is a field of.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DefinitionHolder {
+    /// The [`AppDefinition`](crate::AppDefinition) itself.
+    Definition,
+    /// Something with a wire id.
+    Declared(DeclaredName),
+    /// The automation class scripts know by this name.
+    AutomationClass(&'static str),
+    /// A property of an automation class.
+    AutomationProperty {
+        /// The class's name.
+        class: &'static str,
+        /// The property's name.
+        property: &'static str,
+    },
+}
+
+/// One of the two casings of a phrase (0002 D8).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PhraseStyle {
+    /// `title_style`.
+    Title,
+    /// `sentence_style`.
+    Sentence,
+}
+
+/// What a phrase carries, or lacks, that it must not (0002 D8.1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PhraseBreach {
+    /// Nothing is written.
+    NotWritten,
+    /// It has an ellipsis, `…` or `...`.
+    Ellipsis,
+    /// It has a `&` or `_` directly before a letter or digit, which toolkits
+    /// read as "this is the access key".
+    MnemonicMarker,
+    /// It ends in `.`, `,`, `:`, `;`, `!` or `?`.
+    TrailingPunctuation,
+}
+
+impl fmt::Display for DefinitionProblem {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.text().pieces().iter().try_for_each(|piece| f.write_str(piece))
+    }
+}
+
+/// A diagnostic, as the pieces it is made of.
+///
+/// A `const fn` cannot format, but it can gather pieces. One text therefore
+/// serves both the runtime diagnostic and the compile error, and the two
+/// cannot come to say different things.
+#[derive(Debug)]
+struct ProblemText {
+    pieces: [&'static str; Self::MOST_PIECES],
+    count: usize,
+}
+
+impl ProblemText {
+    /// Comfortably more than the longest message needs. Going over it is a
+    /// panic in whatever test or build has that problem.
+    const MOST_PIECES: usize = 40;
+
+    const fn new() -> Self {
+        Self { pieces: [""; Self::MOST_PIECES], count: 0 }
+    }
+
+    fn pieces(&self) -> &[&'static str] {
+        &self.pieces[..self.count]
+    }
+
+    const fn say(&mut self, piece: &'static str) {
+        self.pieces[self.count] = piece;
+        self.count += 1;
+    }
+
+    const fn say_id(&mut self, noun: &'static str, id: &'static str) {
+        self.say(noun);
+        self.say(" `");
+        self.say(id);
+        self.say("`");
+    }
+
+    const fn say_name(&mut self, name: &DeclaredName) {
+        self.say_id(name.family.noun(), name.id);
+        match name.within {
+            DeclaredWithin::Definition => {}
+            DeclaredWithin::Owner(family, id) => {
+                self.say(" of ");
+                self.say_id(family.noun(), id);
+            }
+            DeclaredWithin::Param { operation, param } => {
+                self.say(" of ");
+                self.say_id(WireIdFamily::Param.noun(), param);
+                self.say(" of ");
+                self.say_id(WireIdFamily::Operation.noun(), operation);
+            }
+        }
+    }
+
+    /// "the `way_out` of scene part `nothing-open`"
+    const fn say_site(&mut self, site: &DefinitionSite) {
+        self.say("the `");
+        self.say(site.field);
+        self.say("` of ");
+        match &site.holder {
+            DefinitionHolder::Definition => self.say("the definition"),
+            DefinitionHolder::Declared(name) => self.say_name(name),
+            DefinitionHolder::AutomationClass(class) => self.say_id("automation class", class),
+            DefinitionHolder::AutomationProperty { class, property } => {
+                self.say_id("automation property", property);
+                self.say(" of ");
+                self.say_id("class", class);
+            }
+        }
+    }
+}
+
+/// Where a thing of this family is declared, for "declare it in …".
+const fn where_declared(family: WireIdFamily) -> &'static str {
+    match family {
+        WireIdFamily::Action => "`AppDefinition::actions`",
+        WireIdFamily::Operation => "`AppDefinition::operations`",
+        WireIdFamily::Param => "that operation's `params`",
+        WireIdFamily::ActionGroup => "`AppDefinition::groups`",
+        WireIdFamily::Scene | WireIdFamily::Part => "`AppDefinition::scenes`",
+        WireIdFamily::Collection => "`AppDefinition::collections`",
+        WireIdFamily::Column => "that collection's `columns`",
+        WireIdFamily::FactSheet => "`AppDefinition::fact_sheets`",
+        WireIdFamily::Fact => "that fact sheet's `facts`",
+        WireIdFamily::Question => "`AppDefinition::questions`",
+        WireIdFamily::Choice => "the `choices` it is one of",
+        WireIdFamily::DocumentKind => "`AppDefinition::documents`",
+        WireIdFamily::SettingsPage | WireIdFamily::Setting => "`AppDefinition::settings`",
+        WireIdFamily::Observable => "`AppDefinition::observables`",
+        WireIdFamily::Phrase => "`AppDefinition::phrases`",
+    }
+}
+
+impl DefinitionProblem {
+    const fn text(&self) -> ProblemText {
+        let mut text = ProblemText::new();
+        match self {
+            Self::DuplicateId { name } => {
+                text.say_name(name);
+                text.say(" is declared more than once. An id stands for one thing, in files users keep: give one of them another id, or remove it.");
+            }
+            Self::MalformedId { name } => {
+                text.say_name(name);
+                text.say(
+                    " does not have a kebab-case id. Write lower-case letters and digits, starting with a letter, in words joined by \
+                     single hyphens, like `extract-here`.",
+                );
+            }
+            Self::UnresolvedReference { to, from } => {
+                text.say_site(from);
+                if to.id.is_empty() {
+                    text.say(" is not stated. Name a declared ");
+                    text.say(to.family.noun());
+                    text.say(".");
+                } else if matches!(to.family, WireIdFamily::Column) && matches!(to.within, DeclaredWithin::Definition) {
+                    text.say(" names ");
+                    text.say_name(to);
+                    text.say(", but the class does not represent an item. Only a class that represents a collection's item has columns to read.");
+                } else {
+                    text.say(" names ");
+                    text.say_name(to);
+                    text.say(", which is not declared. Declare it in ");
+                    text.say(where_declared(to.family));
+                    text.say(", or correct the id.");
+                }
+            }
+            Self::ObservableIsNotAFlag { observable, from } => {
+                text.say_site(from);
+                text.say(" needs a yes or no, and ");
+                text.say_id("observable", observable.0);
+                text.say(" is declared with another type. Declare it as `ObservableValueType::Flag`, or name one that is.");
+            }
+            Self::ToggledObservableIsDerived { action, observable } => {
+                text.say_id("action", action.0);
+                text.say(" toggles ");
+                text.say_id("observable", observable.0);
+                text.say(
+                    ", which is declared as derived by the app. What a user toggles is stored by the library: declare its `source` as \
+                     `ObservableSource::ToggledByUser`, or do not toggle it.",
+                );
+            }
+            Self::HierarchyWithoutLocation { scene, collection } => {
+                text.say_id("scene", scene.0);
+                text.say(" browses ");
+                text.say_id("collection", collection.0);
+                text.say(
+                    ", whose items contain items, and has no `location`. A platform that shows one level at a time would have no way to \
+                     move between levels: add a `LocationPart`.",
+                );
+            }
+            Self::EffectNotDefinedByRole { action, role } => {
+                text.say_id("action", action.0);
+                text.say(match role {
+                    None => " has the effect `RoleDefined` and no standard role to define it. ",
+                    Some(_) => " has the effect `RoleDefined`, and its standard role does not fix one. ",
+                });
+                text.say(
+                    "Only Close, Quit, OpenRecent, SelectAll, Find and Help do. State what it does: `Performs`, `Presents` or `Toggles`.",
+                );
+            }
+            Self::NoIdentifyingColumn { collection } => {
+                text.say_id("collection", collection.0);
+                text.say(
+                    " has no identifying column, so nothing says which item is which or carries its icon. Give the column that names the \
+                     item the standing `Identifying`.",
+                );
+            }
+            Self::ExtraIdentifyingColumn { column } => {
+                text.say_name(column);
+                text.say(
+                    " is identifying, and so is an earlier column. Exactly one can carry the icon and be matched by typing: give this one \
+                     another standing.",
+                );
+            }
+            Self::PhraseBreach { phrase, style, breach } => {
+                text.say("the `");
+                text.say(match style {
+                    PhraseStyle::Title => "title_style",
+                    PhraseStyle::Sentence => "sentence_style",
+                });
+                text.say("` of ");
+                text.say_id("phrase", phrase.0);
+                text.say(match breach {
+                    PhraseBreach::NotWritten => " is empty. Write out both casings; neither is computed from the other.",
+                    PhraseBreach::Ellipsis => " has an ellipsis. Remove it: each platform's plan adds one where its own rule asks for it.",
+                    PhraseBreach::MnemonicMarker => {
+                        " has a `&` or `_` directly before a letter or digit, which toolkits read as an access key. Remove it, and state \
+                         the letter in `access_key`."
+                    }
+                    PhraseBreach::TrailingPunctuation => " ends in punctuation. Remove it: whether a label or sentence ends in any is the platform's convention.",
+                });
+            }
+            Self::DismissalIsDestructive { question, choice } => {
+                text.say_id("question", question.0);
+                text.say(" is dismissed to ");
+                text.say_id("choice", choice.id);
+                text.say(
+                    ", which proceeds destructively. Closing a question must be the least destructive answer: name another choice in \
+                     `if_dismissed`.",
+                );
+            }
+            Self::ConstantDoesNotFit { from, constant, takes } => {
+                text.say_site(from);
+                match constant {
+                    ParamConstant::Flag(_) => text.say(" is a yes or no"),
+                    ParamConstant::Choice(choice) => {
+                        text.say(" is ");
+                        text.say_id("choice", choice.0);
+                    }
+                    ParamConstant::Number(_) => text.say(" is this number"),
+                    ParamConstant::Text(_) => text.say(" is text"),
+                    ParamConstant::NoDirectoryChosen => text.say(" is `NoDirectoryChosen`"),
+                }
+                text.say(", and what stands there can only be ");
+                text.say(takes);
+                text.say(". Change the constant, or the declared type.");
+            }
+        }
+        text
+    }
+
+    /// Fails the build with this problem as the compiler's message.
+    ///
+    /// 0002 D10.5 takes it that "a const panic cannot compose a message". It
+    /// cannot format one, but it can print a string that a `const fn` has
+    /// assembled, so the compile error names the id too.
+    #[track_caller]
+    pub(crate) const fn panic_at_compile_time(&self) -> ! {
+        const LONGEST: usize = 1024;
+        const AND_THE_REST: &str = " (`cargo xtask plan --check` lists every problem of the definition.)";
+
+        let mut text = self.text();
+        text.say(AND_THE_REST);
+
+        let mut message = [0u8; LONGEST];
+        let mut length = 0;
+        let mut index = 0;
+        while index < text.count {
+            let piece = text.pieces[index].as_bytes();
+            let mut at = 0;
+            while at < piece.len() && length < LONGEST {
+                message[length] = piece[at];
+                length += 1;
+                at += 1;
+            }
+            index += 1;
+        }
+
+        match std::str::from_utf8(message.split_at(length).0) {
+            Ok(message) => panic!("{}", message),
+            // Only a message cut off inside a character ends here.
+            Err(_) => panic!("the definition is ill-formed; `cargo xtask plan --check` says how"),
+        }
+    }
+}

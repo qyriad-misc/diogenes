@@ -1,0 +1,934 @@
+//! The well-formedness rules: what a definition must satisfy before any
+//! platform looks at it (0001 D1.1; 0002 D10.5).
+//!
+//! There is one implementation, in `const fn`s, for the check at compile time
+//! and the full report at run time. A `const fn` cannot collect a list, so
+//! [`ProblemSearch`] looks for the *n*th problem instead: the first is what
+//! fails the build, and asking for each in turn yields them all.
+//!
+//! These rules are about the definition alone. Whether what a platform makes
+//! of it is complete is a conformance property of its plan (0002 D10.4): that
+//! every action is relevant somewhere, that every required parameter is bound,
+//! that an unscripted operation says why.
+
+use diogenes_ui_hints::{CollectionShape, ColumnStanding, QuestionChoiceRole, StandardActionRole};
+
+use crate::{
+    ActionAvailability, ActionDeclaration, ActionEffect, ActionGroupDeclaration, ActionGroupId, ActionId, ActionNaming, ActionRelevance, AppDefinition, AutomationClassDeclaration, AutomationPropertySource, AutomationSubject, BrowserSceneDeclaration, ChoiceDeclaration, CollectionDeclaration, CollectionId, CollectionPart, ColumnId, DeclaredName, DeclaredWithin, DefinitionHolder, DefinitionProblem, DefinitionSite, DetailPart, DocumentKindDeclaration, DocumentKindId, FactId, FactSheetDeclaration, FactSheetId, NounPhrase, Observable, ObservableDeclaration, ObservableId, ObservableSource, ObservableValueType, OperationDeclaration, OperationId, OperationRuns, OperationTarget, ParamBinding, ParamConstant, ParamDeclaration, ParamDefault, ParamId, ParamType, PartId, PhraseBreach, PhraseDeclaration, PhraseKey, PhraseStyle, Presentable, QuestionDeclaration, SceneDeclaration, SceneId, SettingDeclaration, SettingId, SettingType, SettingsPageDeclaration, TextRule, WireIdFamily,
+};
+
+impl AppDefinition {
+    /// Fails the build if the definition is ill-formed, saying what is wrong
+    /// with which declared thing.
+    ///
+    /// Written once beside the definition, `const _: () =
+    /// ARCHIVER.assert_well_formed();`, it turns a duplicate id, a dangling
+    /// reference or any other broken rule into a compile error (E0080)
+    /// (0001 D1.1; 0002 D10.5). It stops at the first; [`problems`] reports
+    /// them all.
+    ///
+    /// Called at run time it panics with the same message.
+    ///
+    /// The check compares ids pairwise. It was tried up to 400 phrases with 150
+    /// actions (as of 2026-12-25, rustc 1.97.0); at 600 with 200 the compiler
+    /// asks whether it is stuck (the lint `long_running_const_eval`), which its
+    /// message says may be allowed.
+    ///
+    /// [`problems`]: Self::problems
+    // So that the compiler points at the app's line, and not into this crate.
+    #[track_caller]
+    pub const fn assert_well_formed(&self) {
+        if let Some(problem) = self.nth_problem(0) {
+            problem.panic_at_compile_time();
+        }
+    }
+
+    /// Everything that makes the definition ill-formed; empty if nothing does.
+    ///
+    /// Run by `cargo xtask plan --check` (0002 D10.5), so that an author with
+    /// five mistakes learns of five.
+    pub fn problems(&self) -> impl Iterator<Item = DefinitionProblem> {
+        (0..).map_while(|index| self.nth_problem(index))
+    }
+
+    const fn nth_problem(&self, index: usize) -> Option<DefinitionProblem> {
+        let mut search = ProblemSearch { definition: self, still_to_pass: index, found: None };
+        search.check_definition();
+        search.found
+    }
+}
+
+/// `for item in slice`, which a `const fn` cannot say. The body may not
+/// `continue`.
+macro_rules! for_each {
+    ($item:ident in $slice:expr => $body:block) => {{
+        let slice = $slice;
+        let mut index = 0;
+        while index < slice.len() {
+            let $item = &slice[index];
+            $body
+            index += 1;
+        }
+    }};
+}
+
+/// Declares `const fn`s that find a declaration by its id.
+macro_rules! finders {
+    ($( $name:ident: $id:ident in $table:ident -> $declaration:ident; )+) => {
+        $(
+            const fn $name(&self, id: $id) -> Option<&'static $declaration> {
+                for_each!(declared in self.definition.$table => {
+                    if same(declared.id.0, id.0) {
+                        return Some(declared);
+                    }
+                });
+                None
+            }
+        )+
+    };
+}
+
+/// Reports, for each item of a table, an id that is malformed or that an
+/// earlier item already has.
+macro_rules! check_ids {
+    ($search:ident, $family:ident, $within:expr, $table:expr, $item:ident => $id:expr) => {{
+        let table = $table;
+        let within: DeclaredWithin = $within;
+        let mut index = 0;
+        while index < table.len() {
+            let id: &'static str = { let $item = &table[index]; $id };
+            let mut seen_before = false;
+            let mut earlier = 0;
+            while earlier < index {
+                if same(id, { let $item = &table[earlier]; $id }) {
+                    seen_before = true;
+                    break;
+                }
+                earlier += 1;
+            }
+            $search.check_id(DeclaredName { family: WireIdFamily::$family, id, within }, seen_before);
+            index += 1;
+        }
+    }};
+}
+
+/// A walk over a definition that passes over some problems and keeps the next.
+#[derive(Debug)]
+struct ProblemSearch<'d> {
+    definition: &'d AppDefinition,
+    still_to_pass: usize,
+    found: Option<DefinitionProblem>,
+}
+
+impl ProblemSearch<'_> {
+    const fn report(&mut self, problem: DefinitionProblem) {
+        if self.found.is_some() {
+            return;
+        }
+        if self.still_to_pass == 0 {
+            self.found = Some(problem);
+        } else {
+            self.still_to_pass -= 1;
+        }
+    }
+
+    const fn check_definition(&mut self) {
+        let definition = self.definition;
+
+        self.check_ids_unique_and_well_spelt();
+
+        for_each!(phrase in definition.phrases => { self.check_phrase(phrase); });
+        for_each!(document in definition.documents => {
+            let name = declared(WireIdFamily::DocumentKind, document.id.0);
+            self.noun_resolves(document.noun, at(name, "noun.one"), at(name, "noun.many"));
+        });
+        for_each!(collection in definition.collections => { self.check_collection(collection); });
+        for_each!(sheet in definition.fact_sheets => {
+            for_each!(fact in sheet.facts => {
+                let fact_name = owned(WireIdFamily::Fact, fact.id.0, WireIdFamily::FactSheet, sheet.id.0);
+                self.phrase_resolves(fact.label, at(fact_name, "label"));
+            });
+        });
+        for_each!(operation in definition.operations => { self.check_operation(operation); });
+        for_each!(group in definition.groups => {
+            self.optional_phrase_resolves(group.noun, at(declared(WireIdFamily::ActionGroup, group.id.0), "noun"));
+        });
+        for_each!(action in definition.actions => { self.check_action(action); });
+        self.relevances_resolve(
+            definition.app_actions,
+            DefinitionSite { holder: DefinitionHolder::Definition, field: "app_actions" },
+        );
+        for_each!(scene in definition.scenes => { self.check_scene(scene); });
+        for_each!(question in definition.questions => { self.check_question(question); });
+        for_each!(page in definition.settings.pages => { self.check_settings_page(page); });
+        for_each!(class in definition.automation.classes => { self.check_automation_class(class); });
+    }
+
+    // ---- Ids ----
+
+    const fn check_ids_unique_and_well_spelt(&mut self) {
+        let definition = self.definition;
+
+        check_ids!(self, Phrase, DeclaredWithin::Definition, definition.phrases, phrase => phrase.key.0);
+        check_ids!(self, Observable, DeclaredWithin::Definition, definition.observables, observable => observable.id.0);
+        check_ids!(self, DocumentKind, DeclaredWithin::Definition, definition.documents, document => document.id.0);
+        check_ids!(self, Collection, DeclaredWithin::Definition, definition.collections, collection => collection.id.0);
+        check_ids!(self, FactSheet, DeclaredWithin::Definition, definition.fact_sheets, sheet => sheet.id.0);
+        check_ids!(self, Operation, DeclaredWithin::Definition, definition.operations, operation => operation.id.0);
+        check_ids!(self, ActionGroup, DeclaredWithin::Definition, definition.groups, group => group.id.0);
+        check_ids!(self, Action, DeclaredWithin::Definition, definition.actions, action => action.id.0);
+        check_ids!(self, Scene, DeclaredWithin::Definition, definition.scenes, scene => scene.id().0);
+        check_ids!(self, Question, DeclaredWithin::Definition, definition.questions, question => question.id.0);
+        check_ids!(self, SettingsPage, DeclaredWithin::Definition, definition.settings.pages, page => page.id.0);
+
+        // Families whose members are named together with what owns them (see
+        // `DeclaredWithin`: a reading, not a ruling).
+        for_each!(collection in definition.collections => {
+            check_ids!(self, Column, DeclaredWithin::Owner(WireIdFamily::Collection, collection.id.0), collection.columns, column => column.id.0);
+        });
+        for_each!(sheet in definition.fact_sheets => {
+            check_ids!(self, Fact, DeclaredWithin::Owner(WireIdFamily::FactSheet, sheet.id.0), sheet.facts, fact => fact.id.0);
+        });
+        for_each!(operation in definition.operations => {
+            check_ids!(self, Param, DeclaredWithin::Owner(WireIdFamily::Operation, operation.id.0), operation.params, param => param.id.0);
+            for_each!(param in operation.params => {
+                if let ParamType::Choice(choices) = param.value {
+                    check_ids!(self, Choice, DeclaredWithin::Param { operation: operation.id.0, param: param.id.0 }, choices, choice => choice.id.0);
+                }
+            });
+        });
+        for_each!(question in definition.questions => {
+            check_ids!(self, Choice, DeclaredWithin::Owner(WireIdFamily::Question, question.id.0), question.choices, choice => choice.id.0);
+        });
+
+        // Families spread over several tables.
+        let mut index = 0;
+        while let Some(part) = nth_part(definition.scenes, index) {
+            let mut seen_before = false;
+            let mut earlier = 0;
+            while earlier < index {
+                if let Some(other) = nth_part(definition.scenes, earlier)
+                    && same(part.0, other.0)
+                {
+                    seen_before = true;
+                }
+                earlier += 1;
+            }
+            self.check_id(declared(WireIdFamily::Part, part.0), seen_before);
+            index += 1;
+        }
+
+        let mut index = 0;
+        while let Some(setting) = nth_setting(definition.settings.pages, index) {
+            let mut seen_before = false;
+            let mut earlier = 0;
+            while earlier < index {
+                if let Some(other) = nth_setting(definition.settings.pages, earlier)
+                    && same(setting.id.0, other.id.0)
+                {
+                    seen_before = true;
+                }
+                earlier += 1;
+            }
+            self.check_id(declared(WireIdFamily::Setting, setting.id.0), seen_before);
+            if let SettingType::Choice(choices) = setting.value {
+                check_ids!(self, Choice, DeclaredWithin::Owner(WireIdFamily::Setting, setting.id.0), choices, choice => choice.id.0);
+            }
+            index += 1;
+        }
+    }
+
+    const fn check_id(&mut self, name: DeclaredName, seen_before: bool) {
+        if !is_kebab_case(name.id) {
+            self.report(DefinitionProblem::MalformedId { name });
+        } else if seen_before {
+            self.report(DefinitionProblem::DuplicateId { name });
+        }
+    }
+
+    // ---- References ----
+
+    finders! {
+        find_document: DocumentKindId in documents -> DocumentKindDeclaration;
+        find_collection: CollectionId in collections -> CollectionDeclaration;
+        find_fact_sheet: FactSheetId in fact_sheets -> FactSheetDeclaration;
+        find_observable: ObservableId in observables -> ObservableDeclaration;
+        find_operation: OperationId in operations -> OperationDeclaration;
+        find_group: ActionGroupId in groups -> ActionGroupDeclaration;
+        find_action: ActionId in actions -> ActionDeclaration;
+    }
+
+    const fn unresolved(&mut self, to: DeclaredName, from: DefinitionSite) {
+        self.report(DefinitionProblem::UnresolvedReference { to, from });
+    }
+
+    const fn phrase_resolves(&mut self, key: PhraseKey, from: DefinitionSite) {
+        for_each!(phrase in self.definition.phrases => {
+            if same(phrase.key.0, key.0) {
+                return;
+            }
+        });
+        self.unresolved(declared(WireIdFamily::Phrase, key.0), from);
+    }
+
+    const fn optional_phrase_resolves(&mut self, key: Option<PhraseKey>, from: DefinitionSite) {
+        if let Some(key) = key {
+            self.phrase_resolves(key, from);
+        }
+    }
+
+    const fn noun_resolves(&mut self, noun: NounPhrase, one: DefinitionSite, many: DefinitionSite) {
+        self.phrase_resolves(noun.one, one);
+        self.phrase_resolves(noun.many, many);
+    }
+
+    const fn document_resolves(&mut self, id: DocumentKindId, from: DefinitionSite) {
+        if self.find_document(id).is_none() {
+            self.unresolved(declared(WireIdFamily::DocumentKind, id.0), from);
+        }
+    }
+
+    const fn collection_resolves(&mut self, id: CollectionId, from: DefinitionSite) -> Option<&'static CollectionDeclaration> {
+        let found = self.find_collection(id);
+        if found.is_none() {
+            self.unresolved(declared(WireIdFamily::Collection, id.0), from);
+        }
+        found
+    }
+
+    const fn action_resolves(&mut self, id: ActionId, from: DefinitionSite) {
+        if self.find_action(id).is_none() {
+            self.unresolved(declared(WireIdFamily::Action, id.0), from);
+        }
+    }
+
+    const fn optional_action_resolves(&mut self, id: Option<ActionId>, from: DefinitionSite) {
+        if let Some(id) = id {
+            self.action_resolves(id, from);
+        }
+    }
+
+    const fn relevances_resolve(&mut self, relevances: &[ActionRelevance], from: DefinitionSite) {
+        for_each!(relevance in relevances => { self.action_resolves(relevance.action, from); });
+    }
+
+    const fn operation_resolves(&mut self, id: OperationId, from: DefinitionSite) -> Option<&'static OperationDeclaration> {
+        let found = self.find_operation(id);
+        if found.is_none() {
+            self.unresolved(declared(WireIdFamily::Operation, id.0), from);
+        }
+        found
+    }
+
+    const fn param_resolves(
+        &mut self,
+        id: ParamId,
+        operation: &OperationDeclaration,
+        from: DefinitionSite,
+    ) -> Option<&'static ParamDeclaration> {
+        for_each!(param in operation.params => {
+            if same(param.id.0, id.0) {
+                return Some(param);
+            }
+        });
+        self.unresolved(owned(WireIdFamily::Param, id.0, WireIdFamily::Operation, operation.id.0), from);
+        None
+    }
+
+    const fn column_resolves(&mut self, id: ColumnId, collection: &CollectionDeclaration, from: DefinitionSite) {
+        for_each!(column in collection.columns => {
+            if same(column.id.0, id.0) {
+                return;
+            }
+        });
+        self.unresolved(owned(WireIdFamily::Column, id.0, WireIdFamily::Collection, collection.id.0), from);
+    }
+
+    const fn fact_sheet_resolves(&mut self, id: FactSheetId, from: DefinitionSite) -> Option<&'static FactSheetDeclaration> {
+        let found = self.find_fact_sheet(id);
+        if found.is_none() {
+            self.unresolved(declared(WireIdFamily::FactSheet, id.0), from);
+        }
+        found
+    }
+
+    const fn fact_resolves(&mut self, id: FactId, sheet: &FactSheetDeclaration, from: DefinitionSite) {
+        for_each!(fact in sheet.facts => {
+            if same(fact.id.0, id.0) {
+                return;
+            }
+        });
+        self.unresolved(owned(WireIdFamily::Fact, id.0, WireIdFamily::FactSheet, sheet.id.0), from);
+    }
+
+    const fn scene_resolves(&mut self, id: SceneId, from: DefinitionSite) {
+        for_each!(scene in self.definition.scenes => {
+            if same(scene.id().0, id.0) {
+                return;
+            }
+        });
+        self.unresolved(declared(WireIdFamily::Scene, id.0), from);
+    }
+
+    const fn setting_resolves(&mut self, id: SettingId, from: DefinitionSite) {
+        let mut index = 0;
+        while let Some(setting) = nth_setting(self.definition.settings.pages, index) {
+            if same(setting.id.0, id.0) {
+                return;
+            }
+            index += 1;
+        }
+        self.unresolved(declared(WireIdFamily::Setting, id.0), from);
+    }
+
+    const fn observable_resolves(&mut self, id: ObservableId, from: DefinitionSite) -> Option<&'static ObservableDeclaration> {
+        let found = self.find_observable(id);
+        if found.is_none() {
+            self.unresolved(declared(WireIdFamily::Observable, id.0), from);
+        }
+        found
+    }
+
+    /// An `Observable<bool>` is declared, and declared as a yes-or-no.
+    const fn flag_resolves(&mut self, flag: Observable<bool>, from: DefinitionSite) -> Option<&'static ObservableDeclaration> {
+        let found = self.observable_resolves(flag.id(), from);
+        if let Some(observable) = found
+            && !matches!(observable.value, ObservableValueType::Flag)
+        {
+            self.report(DefinitionProblem::ObservableIsNotAFlag { observable: flag.id(), from });
+        }
+        found
+    }
+
+    // ---- The rules of each kind of declaration ----
+
+    const fn check_phrase(&mut self, phrase: &PhraseDeclaration) {
+        self.check_phrase_style(phrase.key, PhraseStyle::Title, phrase.title_style);
+        self.check_phrase_style(phrase.key, PhraseStyle::Sentence, phrase.sentence_style);
+    }
+
+    /// 0002 D8.1.
+    const fn check_phrase_style(&mut self, phrase: PhraseKey, style: PhraseStyle, text: &'static str) {
+        if text.is_empty() {
+            self.report(DefinitionProblem::PhraseBreach { phrase, style, breach: PhraseBreach::NotWritten });
+            return;
+        }
+        if has_ellipsis(text) {
+            self.report(DefinitionProblem::PhraseBreach { phrase, style, breach: PhraseBreach::Ellipsis });
+        } else if ends_in_punctuation(text) {
+            self.report(DefinitionProblem::PhraseBreach { phrase, style, breach: PhraseBreach::TrailingPunctuation });
+        }
+        if has_mnemonic_marker(text) {
+            self.report(DefinitionProblem::PhraseBreach { phrase, style, breach: PhraseBreach::MnemonicMarker });
+        }
+    }
+
+    const fn check_collection(&mut self, collection: &CollectionDeclaration) {
+        let name = declared(WireIdFamily::Collection, collection.id.0);
+        self.noun_resolves(collection.item, at(name, "item.one"), at(name, "item.many"));
+        self.column_resolves(collection.default_sort.0, collection, at(name, "default_sort"));
+
+        let mut has_identifying = false;
+        for_each!(column in collection.columns => {
+            let column_name = owned(WireIdFamily::Column, column.id.0, WireIdFamily::Collection, collection.id.0);
+            self.phrase_resolves(column.title, at(column_name, "title"));
+            if matches!(column.standing, ColumnStanding::Identifying) {
+                if has_identifying {
+                    self.report(DefinitionProblem::ExtraIdentifyingColumn { column: column_name });
+                }
+                has_identifying = true;
+            }
+        });
+        if !has_identifying {
+            self.report(DefinitionProblem::NoIdentifyingColumn { collection: collection.id });
+        }
+    }
+
+    const fn check_operation(&mut self, operation: &OperationDeclaration) {
+        let name = declared(WireIdFamily::Operation, operation.id.0);
+        if let OperationTarget::Document(kind) = operation.target {
+            self.document_resolves(kind, at(name, "target"));
+        }
+        if let OperationRuns::AsJob { activity } = operation.runs {
+            self.phrase_resolves(activity, at(name, "runs.activity"));
+        }
+
+        for_each!(param in operation.params => {
+            let param_name = owned(WireIdFamily::Param, param.id.0, WireIdFamily::Operation, operation.id.0);
+            self.phrase_resolves(param.label, at(param_name, "label"));
+
+            match param.value {
+                ParamType::NewFile { kind } => self.document_resolves(kind, at(param_name, "value.kind")),
+                ParamType::Entries { of } => {
+                    self.collection_resolves(of, at(param_name, "value.of"));
+                }
+                ParamType::Choice(choices) => {
+                    let of_param = DeclaredWithin::Param { operation: operation.id.0, param: param.id.0 };
+                    self.choice_labels_resolve(choices, of_param);
+                }
+                ParamType::ExistingFiles { .. }
+                | ParamType::DestinationDirectory
+                | ParamType::Flag
+                | ParamType::Number { .. }
+                | ParamType::Text(_)
+                | ParamType::Secret => {}
+            }
+
+            match param.default {
+                ParamDefault::Fixed(constant) => self.constant_fits(constant, param.value, at(param_name, "default")),
+                ParamDefault::FromSetting(setting) => self.setting_resolves(setting, at(param_name, "default")),
+                ParamDefault::Required | ParamDefault::Computed => {}
+            }
+        });
+    }
+
+    const fn choice_labels_resolve(&mut self, choices: &[ChoiceDeclaration], within: DeclaredWithin) {
+        for_each!(choice in choices => {
+            let name = DeclaredName { family: WireIdFamily::Choice, id: choice.id.0, within };
+            self.phrase_resolves(choice.label, at(name, "label"));
+        });
+    }
+
+    const fn constant_fits(&mut self, constant: ParamConstant, value: ParamType, from: DefinitionSite) {
+        let takes = match value {
+            ParamType::Flag => {
+                if matches!(constant, ParamConstant::Flag(_)) {
+                    return;
+                }
+                "a yes or no"
+            }
+            ParamType::Choice(choices) => {
+                if let ParamConstant::Choice(chosen) = constant {
+                    for_each!(choice in choices => {
+                        if same(choice.id.0, chosen.0) {
+                            return;
+                        }
+                    });
+                }
+                "one of the declared choices"
+            }
+            ParamType::Number { min, max } => {
+                if let ParamConstant::Number(number) = constant
+                    && min <= number
+                    && number <= max
+                {
+                    return;
+                }
+                "a number within the declared bounds"
+            }
+            ParamType::Text(_) => {
+                if matches!(constant, ParamConstant::Text(_)) {
+                    return;
+                }
+                "text"
+            }
+            ParamType::ExistingFiles { .. }
+            | ParamType::DestinationDirectory
+            | ParamType::NewFile { .. }
+            | ParamType::Entries { .. }
+            | ParamType::Secret => "something known only at run time",
+        };
+        self.report(DefinitionProblem::ConstantDoesNotFit { from, constant, takes });
+    }
+
+    const fn check_action(&mut self, action: &ActionDeclaration) {
+        let name = declared(WireIdFamily::Action, action.id.0);
+
+        if let ActionNaming::Named { phrase, .. } = action.naming {
+            self.phrase_resolves(phrase, at(name, "naming.phrase"));
+        }
+        if self.find_group(action.group).is_none() {
+            self.unresolved(declared(WireIdFamily::ActionGroup, action.group.0), at(name, "group"));
+        }
+        if let ActionAvailability::When(flag) = action.enabled {
+            self.flag_resolves(flag, at(name, "enabled"));
+        }
+
+        match action.effect {
+            ActionEffect::Performs { operation, bindings } => {
+                if let Some(operation) = self.operation_resolves(operation, at(name, "effect.operation")) {
+                    for_each!(entry in bindings => {
+                        let param = self.param_resolves(entry.param, operation, at(name, "effect.bindings"));
+                        if let Some(param) = param
+                            && let ParamBinding::Fixed(constant) = entry.binding
+                        {
+                            self.constant_fits(constant, param.value, at(name, "effect.bindings"));
+                        }
+                    });
+                }
+            }
+            ActionEffect::Presents(Presentable::Scene(scene)) => self.scene_resolves(scene, at(name, "effect")),
+            ActionEffect::Presents(Presentable::Settings | Presentable::About) => {}
+            ActionEffect::Toggles(flag) => {
+                if let Some(observable) = self.flag_resolves(flag, at(name, "effect"))
+                    && matches!(observable.source, ObservableSource::DerivedByApp)
+                {
+                    self.report(DefinitionProblem::ToggledObservableIsDerived { action: action.id, observable: flag.id() });
+                }
+            }
+            ActionEffect::RoleDefined => {
+                let role = match action.naming {
+                    ActionNaming::Standard(role) => Some(role),
+                    ActionNaming::Named { .. } => None,
+                };
+                if !matches!(role, Some(role) if role_fixes_an_effect(role)) {
+                    self.report(DefinitionProblem::EffectNotDefinedByRole { action: action.id, role });
+                }
+            }
+        }
+    }
+
+    const fn check_scene(&mut self, scene: &SceneDeclaration) {
+        match scene {
+            SceneDeclaration::Browser(browser) => self.check_browser(browser),
+            SceneDeclaration::FactSheet(sheet) => {
+                let name = declared(WireIdFamily::Scene, sheet.id.0);
+                self.document_resolves(sheet.document, at(name, "document"));
+                self.check_detail(&sheet.detail);
+                self.relevances_resolve(sheet.actions, at(name, "actions"));
+            }
+        }
+    }
+
+    const fn check_browser(&mut self, browser: &BrowserSceneDeclaration) {
+        let name = declared(WireIdFamily::Scene, browser.id.0);
+        self.document_resolves(browser.document, at(name, "document"));
+        self.relevances_resolve(browser.actions, at(name, "actions"));
+
+        if let Some(collection) = self.check_collection_part(&browser.collection)
+            && matches!(collection.shape, CollectionShape::Hierarchical)
+            && browser.location.is_none()
+        {
+            self.report(DefinitionProblem::HierarchyWithoutLocation { scene: browser.id, collection: collection.id });
+        }
+        if let Some(detail) = &browser.detail {
+            self.check_detail(detail);
+        }
+
+        for_each!(placeholder in browser.placeholders => {
+            let part = declared(WireIdFamily::Part, placeholder.id.0);
+            self.flag_resolves(placeholder.shown_when, at(part, "shown_when"));
+            self.phrase_resolves(placeholder.heading, at(part, "heading"));
+            self.optional_phrase_resolves(placeholder.explanation, at(part, "explanation"));
+            self.optional_action_resolves(placeholder.way_out, at(part, "way_out"));
+        });
+        for_each!(notice in browser.notices => {
+            let part = declared(WireIdFamily::Part, notice.id.0);
+            self.flag_resolves(notice.shown_when, at(part, "shown_when"));
+            self.phrase_resolves(notice.message, at(part, "message"));
+            self.optional_action_resolves(notice.remedy, at(part, "remedy"));
+        });
+        for_each!(region in browser.hand_written => {
+            let part = declared(WireIdFamily::Part, region.id.0);
+            for_each!(observable in region.reads => {
+                self.observable_resolves(*observable, at(part, "reads"));
+            });
+            for_each!(action in region.invokes => { self.action_resolves(*action, at(part, "invokes")); });
+        });
+    }
+
+    const fn check_collection_part(&mut self, part: &CollectionPart) -> Option<&'static CollectionDeclaration> {
+        let name = declared(WireIdFamily::Part, part.id.0);
+        let collection = self.collection_resolves(part.collection, at(name, "collection"));
+        self.action_resolves(part.activation, at(name, "activation"));
+        self.relevances_resolve(part.selection_actions, at(name, "selection_actions"));
+
+        if let Some(drag) = part.drag_out
+            && let Some(operation) = self.operation_resolves(drag.performs, at(name, "drag_out.performs"))
+        {
+            self.param_resolves(drag.destination, operation, at(name, "drag_out.destination"));
+            self.param_resolves(drag.entries, operation, at(name, "drag_out.entries"));
+        }
+        if let Some(drop) = part.drop_in
+            && let Some(operation) = self.operation_resolves(drop.performs, at(name, "drop_in.performs"))
+        {
+            self.param_resolves(drop.sources, operation, at(name, "drop_in.sources"));
+        }
+        collection
+    }
+
+    const fn check_detail(&mut self, detail: &DetailPart) {
+        self.fact_sheet_resolves(detail.facts, at(declared(WireIdFamily::Part, detail.id.0), "facts"));
+    }
+
+    const fn check_question(&mut self, question: &QuestionDeclaration) {
+        let name = declared(WireIdFamily::Question, question.id.0);
+        self.phrase_resolves(question.heading, at(name, "heading"));
+        self.optional_phrase_resolves(question.body, at(name, "body"));
+
+        let mut dismissal_resolves = false;
+        for_each!(choice in question.choices => {
+            let choice_name = owned(WireIdFamily::Choice, choice.id.0, WireIdFamily::Question, question.id.0);
+            self.phrase_resolves(choice.label, at(choice_name, "label"));
+            if same(choice.id.0, question.if_dismissed.0) {
+                dismissal_resolves = true;
+                if matches!(choice.role, QuestionChoiceRole::ProceedDestructively) {
+                    self.report(DefinitionProblem::DismissalIsDestructive { question: question.id, choice: choice_name });
+                }
+            }
+        });
+        if !dismissal_resolves {
+            let choice = owned(WireIdFamily::Choice, question.if_dismissed.0, WireIdFamily::Question, question.id.0);
+            self.unresolved(choice, at(name, "if_dismissed"));
+        }
+    }
+
+    const fn check_settings_page(&mut self, page: &SettingsPageDeclaration) {
+        let page_name = declared(WireIdFamily::SettingsPage, page.id.0);
+        self.phrase_resolves(page.title, at(page_name, "title"));
+
+        for_each!(group in page.groups => {
+            self.optional_phrase_resolves(group.title, at(page_name, "groups.title"));
+            for_each!(setting in group.settings => { self.check_setting(setting); });
+        });
+    }
+
+    const fn check_setting(&mut self, setting: &SettingDeclaration) {
+        let name = declared(WireIdFamily::Setting, setting.id.0);
+        self.phrase_resolves(setting.label, at(name, "label"));
+        self.optional_phrase_resolves(setting.explanation, at(name, "explanation"));
+
+        // A setting's types are a parameter's, but for the folder, whose only
+        // constant is "none chosen yet".
+        let value = match setting.value {
+            SettingType::Flag => ParamType::Flag,
+            SettingType::Choice(choices) => {
+                self.choice_labels_resolve(choices, DeclaredWithin::Owner(WireIdFamily::Setting, setting.id.0));
+                ParamType::Choice(choices)
+            }
+            SettingType::Number { min, max } => ParamType::Number { min, max },
+            SettingType::Text => ParamType::Text(TextRule::FreeText),
+            SettingType::Directory => {
+                if !matches!(setting.default, ParamConstant::NoDirectoryChosen) {
+                    self.report(DefinitionProblem::ConstantDoesNotFit {
+                        from: at(name, "default"),
+                        constant: setting.default,
+                        takes: "`NoDirectoryChosen`",
+                    });
+                }
+                return;
+            }
+        };
+        self.constant_fits(setting.default, value, at(name, "default"));
+    }
+
+    const fn check_automation_class(&mut self, class: &AutomationClassDeclaration) {
+        let holder = DefinitionHolder::AutomationClass(class.name);
+        let collection = self.automation_subject_resolves(class.represents, DefinitionSite { holder, field: "represents" });
+        for_each!(element in class.elements => {
+            self.automation_subject_resolves(*element, DefinitionSite { holder, field: "elements" });
+        });
+
+        for_each!(property in class.properties => {
+            let from = DefinitionSite {
+                holder: DefinitionHolder::AutomationProperty { class: class.name, property: property.name },
+                field: "reads",
+            };
+            match property.reads {
+                AutomationPropertySource::Observable(observable) => {
+                    self.observable_resolves(observable, from);
+                }
+                AutomationPropertySource::Column(column) => match (collection, class.represents) {
+                    (Some(collection), _) => self.column_resolves(column, collection, from),
+                    // The collection itself did not resolve, and that is reported.
+                    (None, AutomationSubject::Item(_)) => {}
+                    (None, AutomationSubject::Application | AutomationSubject::Document(_)) => {
+                        self.unresolved(declared(WireIdFamily::Column, column.0), from);
+                    }
+                },
+                AutomationPropertySource::Fact { sheet, fact } => {
+                    if let Some(sheet) = self.fact_sheet_resolves(sheet, from) {
+                        self.fact_resolves(fact, sheet, from);
+                    }
+                }
+            }
+        });
+    }
+
+    /// Resolves what an automation class stands for; the collection, if it is
+    /// one's item.
+    const fn automation_subject_resolves(
+        &mut self,
+        subject: AutomationSubject,
+        from: DefinitionSite,
+    ) -> Option<&'static CollectionDeclaration> {
+        match subject {
+            AutomationSubject::Application => None,
+            AutomationSubject::Document(kind) => {
+                self.document_resolves(kind, from);
+                None
+            }
+            AutomationSubject::Item(collection) => self.collection_resolves(collection, from),
+        }
+    }
+}
+
+/// The roles whose effect is the role's own (0002 D3, `RoleDefined`).
+const fn role_fixes_an_effect(role: StandardActionRole) -> bool {
+    match role {
+        StandardActionRole::Close
+        | StandardActionRole::Quit
+        | StandardActionRole::OpenRecent
+        | StandardActionRole::SelectAll
+        | StandardActionRole::Find
+        | StandardActionRole::Help => true,
+        StandardActionRole::New
+        | StandardActionRole::Open
+        | StandardActionRole::Preferences
+        | StandardActionRole::About
+        | StandardActionRole::Cut
+        | StandardActionRole::Copy
+        | StandardActionRole::Paste
+        | StandardActionRole::Delete
+        | StandardActionRole::Rename
+        | StandardActionRole::Properties => false,
+    }
+}
+
+// ---- Naming things in diagnostics ----
+
+const fn declared(family: WireIdFamily, id: &'static str) -> DeclaredName {
+    DeclaredName { family, id, within: DeclaredWithin::Definition }
+}
+
+const fn owned(family: WireIdFamily, id: &'static str, owner_family: WireIdFamily, owner: &'static str) -> DeclaredName {
+    DeclaredName { family, id, within: DeclaredWithin::Owner(owner_family, owner) }
+}
+
+const fn at(name: DeclaredName, field: &'static str) -> DefinitionSite {
+    DefinitionSite { holder: DefinitionHolder::Declared(name), field }
+}
+
+// ---- Families spread over several tables ----
+
+/// The *n*th part of all the scenes, in the order their fields are declared.
+const fn nth_part(scenes: &'static [SceneDeclaration], wanted: usize) -> Option<PartId> {
+    let mut passed = 0;
+
+    /// Counts one part, and returns it if it is the one wanted.
+    macro_rules! pass {
+        ($part:expr) => {
+            if passed == wanted {
+                return Some($part.id);
+            }
+            passed += 1;
+        };
+    }
+
+    for_each!(scene in scenes => {
+        match scene {
+            SceneDeclaration::Browser(browser) => {
+                pass!(browser.collection);
+                if let Some(location) = &browser.location {
+                    pass!(location);
+                }
+                if let Some(filter) = &browser.filter {
+                    pass!(filter);
+                }
+                if let Some(detail) = &browser.detail {
+                    pass!(detail);
+                }
+                for_each!(placeholder in browser.placeholders => { pass!(placeholder); });
+                for_each!(notice in browser.notices => { pass!(notice); });
+                for_each!(region in browser.hand_written => { pass!(region); });
+            }
+            SceneDeclaration::FactSheet(sheet) => {
+                pass!(sheet.detail);
+            }
+        }
+    });
+    None
+}
+
+/// The *n*th setting of all the pages and groups.
+const fn nth_setting(pages: &'static [SettingsPageDeclaration], wanted: usize) -> Option<&'static SettingDeclaration> {
+    let mut passed = 0;
+    for_each!(page in pages => {
+        for_each!(group in page.groups => {
+            if wanted - passed < group.settings.len() {
+                return Some(&group.settings[wanted - passed]);
+            }
+            passed += group.settings.len();
+        });
+    });
+    None
+}
+
+// ---- Text, in `const` ----
+
+/// `a == b`, which `str` cannot yet say in a `const fn`.
+///
+/// Compares from the end, because ids of one family tend to begin alike and
+/// this is what the whole check spends its time on. The compiler refuses
+/// (`long_running_const_eval`) a constant that takes too many steps.
+const fn same(a: &str, b: &str) -> bool {
+    let (a, b) = (a.as_bytes(), b.as_bytes());
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut index = a.len();
+    while index > 0 {
+        index -= 1;
+        if a[index] != b[index] {
+            return false;
+        }
+    }
+    true
+}
+
+/// Lower-case letters and digits, starting with a letter, in words joined by
+/// single hyphens.
+const fn is_kebab_case(id: &str) -> bool {
+    let id = id.as_bytes();
+    if id.is_empty() || !id[0].is_ascii_lowercase() {
+        return false;
+    }
+    let mut index = 1;
+    while index < id.len() {
+        let follows_a_hyphen = id[index - 1] == b'-';
+        let ok = id[index].is_ascii_lowercase()
+            || id[index].is_ascii_digit()
+            || (id[index] == b'-' && !follows_a_hyphen && index + 1 < id.len());
+        if !ok {
+            return false;
+        }
+        index += 1;
+    }
+    true
+}
+
+const fn has_ellipsis(text: &str) -> bool {
+    let text = text.as_bytes();
+    let mut index = 0;
+    while index + 2 < text.len() {
+        let three = (text[index], text[index + 1], text[index + 2]);
+        // `…` is E2 80 A6 in UTF-8.
+        if matches!(three, (b'.', b'.', b'.') | (0xE2, 0x80, 0xA6)) {
+            return true;
+        }
+        index += 1;
+    }
+    false
+}
+
+const fn ends_in_punctuation(text: &str) -> bool {
+    matches!(text.as_bytes(), [.., b'.' | b',' | b':' | b';' | b'!' | b'?'])
+}
+
+/// A `&` or `_` directly before a letter or digit, outside an argument's
+/// braces: `{archive_name}` marks no access key.
+const fn has_mnemonic_marker(text: &str) -> bool {
+    let text = text.as_bytes();
+    let mut inside_argument = false;
+    let mut index = 0;
+    while index + 1 < text.len() {
+        match text[index] {
+            b'{' => inside_argument = true,
+            b'}' => inside_argument = false,
+            b'&' | b'_' if !inside_argument && (text[index + 1].is_ascii_alphanumeric() || !text[index + 1].is_ascii()) => return true,
+            _ => {}
+        }
+        index += 1;
+    }
+    false
+}
