@@ -18,7 +18,9 @@ pub enum JobOutcome {
     /// [`JobCommitReport::entries_left_out`].
     Completed { committed: JobCommitReport, diagnostics: Vec<JobDiagnostic> },
     /// `abandoned`: threads that never came back from a system call. `debris`:
-    /// what the job staged and could not remove.
+    /// what the job staged and could not remove, for the next launch to sweep
+    /// up. A finished archive that a `JobError::ReplaceLeft…` tells the person
+    /// to keep is therefore never in it.
     Cancelled { committed: JobCommitReport, abandoned: Vec<JobAbandonedWorker>, debris: Vec<JobWirePath> },
     Failed { error: JobError, committed: JobCommitReport, abandoned: Vec<JobAbandonedWorker>, debris: Vec<JobWirePath> },
 }

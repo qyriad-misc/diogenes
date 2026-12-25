@@ -11,7 +11,7 @@ use diogenes_archive_model::{
 };
 use diogenes_job_model::{JobFailure, JobItemLabel, JobStartError, JobSyscall, JobSyscallSite, JobWirePath};
 
-use crate::{JobEnd, JobError, JobKillReason, JobOutcome, JobStagingDebt, JobWorkerExit};
+use crate::{JobEnd, JobError, JobKillReason, JobOutcome, JobWorkerExit};
 
 impl JobEnd {
     /// What to tell a person. `None` for an end that is not a failure: the job
@@ -20,12 +20,22 @@ impl JobEnd {
     /// A completed job that left entries out is not a failure either; that is
     /// [`JobCommitReport::entries_left_out`](crate::JobCommitReport::entries_left_out)'s
     /// to say. A *killed* one is, although someone did ask it to stop: it died
-    /// before it could say what it had finished. (That last is a reading; no
-    /// ruling says which way `Killed` goes.)
+    /// before it could say what it had finished, and its debris must be shown
+    /// (0008 "Consequences"), which a plain "cancelled" has no room for.
     pub fn failure(&self) -> Option<JobFailure> {
         match self {
             Self::Reported(JobOutcome::Completed { .. } | JobOutcome::Cancelled { .. }) => None,
-            Self::Reported(JobOutcome::Failed { error, .. }) => Some(of_error(error)),
+            Self::Reported(JobOutcome::Failed { error, debris, .. }) => {
+                let mut failure = of_error(error);
+                if !debris.is_empty() {
+                    let left_behind = of_left_behind(debris);
+                    failure.remedy = Some(match failure.remedy {
+                        Some(remedy) => format!("{remedy} {left_behind}"),
+                        None => left_behind,
+                    });
+                }
+                Some(failure)
+            }
             Self::NotStarted { error } => Some(of_start_error(error)),
             Self::WorkerDied { exit, backend, last_entry, stderr_tail: _ } => Some(JobFailure {
                 what: format!("The process doing this job stopped unexpectedly ({}). It was using “{}”.", exit_in_words(*exit), backend.0),
@@ -38,7 +48,7 @@ impl JobEnd {
                     waited.as_secs()
                 ),
                 to: None,
-                remedy: staging_left.as_ref().map(of_debt),
+                remedy: staging_left.as_ref().map(|debt| of_left_behind(&debt.directories)),
             }),
         }
     }
@@ -154,9 +164,9 @@ fn of_error(error: &JobError) -> JobFailure {
     }
 }
 
-fn of_debt(debt: &JobStagingDebt) -> String {
-    let directories: Vec<String> = debt.directories.iter().map(|directory| format!("“{}”", directory.os.to_string_lossy())).collect();
-    format!("Unfinished files were left in {}. The app will try to remove them when it next starts.", directories.join(", "))
+fn of_left_behind(places: &[JobWirePath]) -> String {
+    let places: Vec<String> = places.iter().map(|place| format!("“{}”", place.os.to_string_lossy())).collect();
+    format!("Unfinished files were left in {}. The app will try to remove them when it next starts.", places.join(", "))
 }
 
 fn label_of_path(path: &JobWirePath) -> JobItemLabel {

@@ -102,6 +102,28 @@ fn a_killed_job_says_where_it_left_its_files() {
     assert_eq!(failure_of(&killed(None)).remedy, None, "nothing is left, so there is nothing to do");
 }
 
+/// What could not be removed is told beside why the job failed, not instead of
+/// it, and whether or not there was other advice to give.
+#[test]
+fn a_failed_job_says_what_it_left_behind() {
+    let site = JobSyscallSite { call: JobSyscall::Write, path: path("/mnt/nas/big") };
+    let no_advice = JobError::Io { site, error: "No space left on device".to_owned() };
+    let advice = JobError::ArchiveDamaged { archive: path("a.zip"), what: "unexpected end of data".to_owned() };
+    for error in [no_advice, advice] {
+        let alone = failure_of(&failed(error.clone()));
+        let with_debris = failure_of(&JobEnd::Reported(JobOutcome::Failed {
+            error,
+            committed: JobCommitReport::default(),
+            abandoned: Vec::new(),
+            debris: vec![path("/mnt/nas/.diogenes-staging-1")],
+        }));
+        assert_eq!(with_debris.what, alone.what);
+        let remedy = with_debris.remedy.expect("something is left");
+        assert!(remedy.starts_with(alone.remedy.as_deref().unwrap_or("")), "{remedy}");
+        assert!(remedy.contains("/mnt/nas/.diogenes-staging-1"), "{remedy}");
+    }
+}
+
 #[test]
 fn a_changed_archive_is_named() {
     let (listed, found) = (samples::fingerprint(), samples::fingerprint());

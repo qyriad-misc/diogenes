@@ -188,6 +188,12 @@ fn a_windows_file_name_that_is_not_unicode_comes_back_as_itself() {
 }
 
 #[test]
+fn a_name_for_reading_marks_what_is_not_unicode() {
+    assert_eq!(ill_formed_unix().to_string_lossy(), "/tmp/caf\u{fffd}/\u{fffd}\n.zip");
+    assert_eq!(ill_formed_windows().to_string_lossy(), "C:\\é\u{fffd}x\u{fffd}\u{fffd}\u{fffd}");
+}
+
+#[test]
 fn debug_shows_names_legibly_and_tells_ill_formed_ones_apart() {
     assert_eq!(format!("{:?}", ill_formed_unix()), r#"Unix("/tmp/caf\xe9/\x80\n.zip")"#);
     assert_eq!(format!("{:?}", ill_formed_windows()), r#"Windows("C:\\é\u{d800}x\u{dc00}\u{dc00}\u{d800}")"#);
