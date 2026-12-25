@@ -1,0 +1,42 @@
+# application "archiver-gnome" pid=11488 toolkit=GTK 4.24.1
+application "archiver-gnome" desc='Diogenes' [not-showing,insensitive] {Application}
+  frame "Diogenes" (window.close,win.close,default.activate) @0,0 890x550
+    panel @0,0 890x550
+      panel @0,0 890x550
+        panel @0,0 890x550
+          grouping @0,0 890x550
+            grouping "No Archive Open" @0,46 890x504
+              scroll pane [focusable] @0,46 890x504
+                panel @0,46 890x504
+                  panel @12,143 866x310
+                    grouping @12,143 866x230
+                      panel @146,143 597x230
+                        panel @146,307 597x66
+                          label "No Archive Open" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @146,307 597x33
+                          label "Open an archive to see what is in it" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @146,352 597x21
+                    button "Open…" [focusable] (click) @386,409 118x44
+                      label "Open…" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @386,409 54x24
+            grouping @0,0 890x46
+              panel @0,0 890x46
+                panel @0,0 890x46
+                  grouping @-1,0 892x46
+                    panel @-1,0 892x46
+                      panel @-1,0 892x46
+                        panel @-1,0 40x34
+                          panel @-1,0 34x34
+                            button "Open" [focusable] (click) @-1,0 34x34
+                        panel @392,0 92x34
+                          panel @392,-6 92x46
+                            panel @392,8 92x18
+                              label "Diogenes" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @392,8 92x18
+                        panel @797,0 80x34
+                          panel @803,0 74x34
+                            button "Main Menu" @803,0 34x34
+                              toggle button "Main Menu" [focusable] (click) @803,0 34x34
+                                panel @807,0 16x24
+                            grouping @843,0 34x34
+                              button "Close" desc='Close the window' [focusable] (click) @843,0 34x34
+            grouping @0,550 890x0
+              panel @0,550 890x0
+                panel @0,550 890x0
+

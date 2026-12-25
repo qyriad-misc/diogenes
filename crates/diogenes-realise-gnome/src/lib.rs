@@ -36,6 +36,10 @@ mod waker;
 mod window;
 mod wording;
 
+#[cfg(test)]
+#[path = "../../diogenes-plan/tests/toy_plans/mod.rs"]
+mod toy_plans;
+
 use std::process::ExitCode;
 use std::rc::Rc;
 

@@ -1,0 +1,27 @@
+me.qyriad.Diogenes  [connection :1.3, pid 11488, archiver-gnome]
+  /me/qyriad/Diogenes
+    interface org.gtk.Actions
+      method   List() -> (as)
+      method   Describe(s) -> ((bgav))
+      method   DescribeAll() -> (a{s(bgav)})
+      method   Activate(sava{sv}) -> ()
+      method   SetState(sva{sv}) -> ()
+      signal   Changed(asa{sb}a{sv}a{s(bgav)})
+    interface org.gtk.Application
+      method   Activate(a{sv}) -> ()
+      method   Open(assa{sv}) -> ()
+      method   CommandLine(oaaya{sv}) -> (i)
+      property Busy: b (read)
+    interface org.freedesktop.Application
+      method   Activate(a{sv}) -> ()
+      method   Open(asa{sv}) -> ()
+      method   ActivateAction(sava{sv}) -> ()
+  /me/qyriad/Diogenes/window/1
+    interface org.gtk.Actions
+      method   List() -> (as)
+      method   Describe(s) -> ((bgav))
+      method   DescribeAll() -> (a{s(bgav)})
+      method   Activate(sava{sv}) -> ()
+      method   SetState(sva{sv}) -> ()
+      signal   Changed(asa{sb}a{sv}a{s(bgav)})
+

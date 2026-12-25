@@ -1,0 +1,3 @@
+# org.gtk.Actions.DescribeAll (enabled, parameter type, state): /me/qyriad/Diogenes, then /me/qyriad/Diogenes/window/1
+({'shortcuts': (true, signature '', @av []), 'open': (true, '', []), 'about': (true, '', []), 'quit': (true, '', [])},)
+({'close': (true, signature '', @av []), 'open-entry': (false, '', [])},)

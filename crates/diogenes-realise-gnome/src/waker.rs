@@ -72,3 +72,32 @@ impl fmt::Debug for GnomeTurnRegistration {
         f.write_str("GnomeTurnRegistration")
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::cell::Cell;
+    use std::rc::Rc;
+
+    use super::*;
+
+    /// On the UI thread too, where `g_main_context_invoke` would call at once and `run_turn` panic.
+    #[test]
+    fn a_wake_runs_a_turn_later_and_never_inside_itself() {
+        let context = glib::MainContext::default();
+        let _ui_thread = context.acquire().expect("no other test runs the default context");
+        let turns = Rc::new(Cell::new(0));
+        let counted = Rc::clone(&turns);
+        let registration = GnomeTurnRegistration::new(move || counted.set(counted.get() + 1));
+
+        GnomeUiThreadWaker.wake();
+        std::thread::spawn(|| GnomeUiThreadWaker.wake()).join().expect("a wake does not panic");
+        assert_eq!(turns.get(), 0);
+        while context.iteration(false) {}
+        assert_eq!(turns.get(), 2, "one turn for each wake: none is lost and none is doubled");
+
+        GnomeUiThreadWaker.wake();
+        drop(registration);
+        while context.iteration(false) {}
+        assert_eq!(turns.get(), 2, "a wake that comes after the app has gone finds nothing to run");
+    }
+}

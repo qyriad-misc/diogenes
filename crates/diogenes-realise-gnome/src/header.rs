@@ -130,3 +130,39 @@ fn menu_model(plan: &GnomePlan, menu: &GnomeMenuPlan, wording: GnomeWording) -> 
     }
     model
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::toy_plans;
+
+    /// The label, if there is one, and the detailed name of every item, by section.
+    fn read(menu: &gio::Menu) -> Vec<Vec<(String, String)>> {
+        let text = |model: &gio::MenuModel, item, attribute| {
+            model.item_attribute_value(item, attribute, None).and_then(|value| value.get::<String>()).unwrap_or_default()
+        };
+        let section = |at| {
+            let section = menu.item_link(at, "section").expect("a planned menu is made of sections");
+            (0..section.n_items()).map(|item| (text(&section, item, "action"), text(&section, item, "label"))).collect()
+        };
+        (0..menu.n_items()).map(section).collect()
+    }
+
+    /// Order, division and words are the plan's. (GIO's menus need no display.)
+    #[test]
+    fn a_menu_is_the_one_planned() {
+        let plan = &toy_plans::written::GNOME_PLAN;
+        let planned = plan.windows[0].primary_menu.as_ref().expect("the toy's browser has a primary menu");
+        // A phrase shows as its key, which tells them apart as well as its words would.
+        let wording = GnomeWording { phrases: &[], messages: &[] };
+
+        let made = read(&menu_model(plan, planned, wording));
+        let expected: Vec<Vec<_>> = planned
+            .sections
+            .iter()
+            .map(|section| section.items.iter().map(|item| resolve_command(plan, item.command).expect("planned")).map(|(name, label)| (name, wording.with_mnemonic(label))).collect())
+            .collect();
+        assert_eq!(made, expected);
+        assert_eq!(made[0][0].0, "app.open");
+    }
+}

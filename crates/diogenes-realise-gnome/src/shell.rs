@@ -7,7 +7,7 @@ use std::rc::{Rc, Weak};
 use adw::prelude::*;
 use diogenes_plan::gnome::{GnomeActionGroup, GnomePlan, GnomeWindowPlan};
 use diogenes_store::{
-    ChangeSink, DocumentId, DocumentLocation, Intent, PromptAnswer, PromptId, PromptQuestion, RequestOrigin, Store, StoreHandle, StorePlatformRequest,
+    ChangeSink, DocumentId, DocumentLocation, Intent, PromptAnswer, PromptId, PromptQuestion, RequestOrigin, Store, StoreDiagnostic, StoreHandle, StorePlatformRequest,
     StoreTurn, StoreView,
 };
 use diogenes_ui_model::{AppDefinition, SceneDeclaration, SceneId};
@@ -16,7 +16,7 @@ use gtk::{gio, glib};
 use crate::actions::{GnomeExportedActions, carry_out, export_catalog_actions, set_accelerators};
 use crate::gather::GnomeGathering;
 use crate::window::GnomeSceneWindow;
-use crate::wording::{GnomeWording, warn_not_written};
+use crate::wording::{GnomeWording, warn_not_written, without_nul};
 
 /// The running app, on the UI thread.
 ///
@@ -279,7 +279,8 @@ impl GnomeShell {
         None
     }
 
-    /// Into the log, for whoever maintains the app.
+    /// Into the log, for whoever maintains the app. What a job says of itself is mostly how it is
+    /// getting on, and shows only when asked for (`G_MESSAGES_DEBUG=diogenes`).
     fn log_diagnostics(&self, store: &Store) {
         let logged = self.diagnostics_logged.get();
         let forgotten = store.diagnostics_forgotten();
@@ -287,7 +288,12 @@ impl GnomeShell {
         for diagnostic in store.diagnostics() {
             count += 1;
             if count > logged {
-                glib::g_message!("diogenes", "{diagnostic}");
+                let line = diagnostic.to_string();
+                let line = without_nul(&line);
+                match diagnostic {
+                    StoreDiagnostic::Job { .. } => glib::g_info!("diogenes", "{line}"),
+                    _ => glib::g_message!("diogenes", "{line}"),
+                }
             }
         }
         self.diagnostics_logged.set(count);

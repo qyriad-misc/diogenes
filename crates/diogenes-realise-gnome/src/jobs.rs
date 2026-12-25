@@ -8,7 +8,7 @@ use diogenes_store::{DocumentId, StoreJobEnding, StoreJobState, StoreView};
 use gtk::pango;
 use gtk::prelude::*;
 
-use crate::wording::{GnomeWording, warn_not_written};
+use crate::wording::{GnomeWording, warn_not_written, without_nul};
 
 /// The space between and around rows. The plan says that there is a row and not what
 /// room it has; these are the steps GNOME's own spacing goes in.
@@ -139,12 +139,12 @@ impl GnomeJobRow {
             Some(StoreJobEnding::Failed(failure)) => Some(failure),
             Some(StoreJobEnding::Completed { .. } | StoreJobEnding::Cancelled) | None => None,
         };
-        self.what.set_label(failure.map_or(activity, |JobFailure { what, .. }| what));
+        self.what.set_label(&without_nul(failure.map_or(activity, |JobFailure { what, .. }| what)));
         self.progress.set_visible(failure.is_none());
 
         let remedy = failure.and_then(|failure| failure.remedy.as_deref());
         self.remedy.set_visible(remedy.is_some());
-        self.remedy.set_label(remedy.unwrap_or_default());
+        self.remedy.set_label(&without_nul(remedy.unwrap_or_default()));
 
         match job.progress.as_ref().and_then(|progress| fraction(progress.bytes).or_else(|| fraction(progress.entries))) {
             Some(fraction) => self.progress.set_fraction(fraction),
@@ -159,5 +159,20 @@ fn fraction(amount: JobAmount) -> Option<f64> {
         #[expect(clippy::cast_precision_loss, reason = "a bar has a few hundred pixels")]
         JobTotal::Known(total) if total > 0 => Some((amount.done as f64 / total as f64).min(1.0)),
         JobTotal::Known(_) | JobTotal::AtLeast(_) | JobTotal::Unknown => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_bar_shows_a_share_only_of_a_total_that_will_not_move() {
+        let of = |done, total| fraction(JobAmount { done, total });
+        assert_eq!(of(1, JobTotal::Known(4)), Some(0.25));
+        assert_eq!(of(9, JobTotal::Known(4)), Some(1.0));
+        assert_eq!(of(0, JobTotal::Known(0)), None);
+        assert_eq!(of(1, JobTotal::AtLeast(4)), None);
+        assert_eq!(of(1, JobTotal::Unknown), None);
     }
 }
