@@ -17,6 +17,8 @@ mod units;
 /// on a machine without Qt, and cannot link.
 const DECLARATIONS_ONLY: &str = "DIOGENES_KDE_DECLARATIONS_ONLY";
 
+const NO_SUCH_LIBRARY: &str = "diogenes_kde_built_with_DIOGENES_KDE_DECLARATIONS_ONLY_cannot_link";
+
 fn main() {
     println!("cargo::rerun-if-env-changed={DECLARATIONS_ONLY}");
     for input in ["wrappers.toml", "vendor", "supplement"] {
@@ -33,8 +35,13 @@ fn main() {
     if std::env::var_os(DECLARATIONS_ONLY).is_some_and(|value| !value.is_empty() && value != "0") {
         println!(
             "cargo::warning={DECLARATIONS_ONLY} is set: the C++ of the KDE binding is not compiled. This is enough to \
-             check Rust code against it; anything linked from this build will miss every Qt symbol."
+             check Rust code against it; nothing can be linked from this build."
         );
+        // An executable misses its symbols at link time, if it uses any, and
+        // a shared library only when it is loaded. So that neither can come
+        // into being by accident, the linker is asked for a library that does
+        // not exist and whose name is the explanation.
+        println!("cargo::rustc-link-lib=dylib={NO_SUCH_LIBRARY}");
         return;
     }
 

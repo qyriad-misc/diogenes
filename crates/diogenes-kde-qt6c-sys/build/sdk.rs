@@ -219,10 +219,11 @@ struct KdeSdkManifest {
 }
 
 fn probe_manifest(libraries: &BTreeSet<String>) -> Result<KdeSdkLocation, String> {
-    let path = PathBuf::from(std::env::var_os(MANIFEST).ok_or_else(|| format!("{MANIFEST} is not set"))?);
+    let path = PathBuf::from(std::env::var_os(MANIFEST).ok_or_else(|| format!("{MANIFEST} is not set; it would name a TOML file that describes an SDK"))?);
     println!("cargo::rerun-if-changed={}", path.display());
 
-    let text = std::fs::read_to_string(&path).map_err(|error| format!("{}: {error}", path.display()))?;
+    let text = std::fs::read_to_string(&path)
+        .map_err(|error| format!("{MANIFEST} names {}, which cannot be read: {error}", path.display()))?;
     let manifest: KdeSdkManifest = toml::from_str(&text).map_err(|error| format!("{}: {error}", path.display()))?;
     let base = path.parent().unwrap_or(Path::new("")).to_path_buf();
     let resolve = |directories: Vec<PathBuf>| directories.into_iter().map(|directory| base.join(directory)).collect();
@@ -242,7 +243,7 @@ fn probe_manifest(libraries: &BTreeSet<String>) -> Result<KdeSdkLocation, String
 
 fn probe_environment(libraries: &BTreeSet<String>) -> Result<KdeSdkLocation, String> {
     let paths = |variable: &str| -> Result<Vec<PathBuf>, String> {
-        let value = std::env::var_os(variable).ok_or_else(|| format!("{variable} is not set"))?;
+        let value = std::env::var_os(variable).ok_or_else(|| format!("{variable} is not set; {INCLUDE_DIRS} and {LIB_DIRS} go together, each a list of directories"))?;
         Ok(std::env::split_paths(&value).collect())
     };
     let directories = Directories { include: paths(INCLUDE_DIRS)?, lib: paths(LIB_DIRS)? };
@@ -289,7 +290,7 @@ fn ask_cmake(library: &str) -> Result<Directories, String> {
     let (package, target) = cmake_target(library);
     let found = match cmake_package::find_package(&package).find() {
         Ok(found) => found,
-        Err(cmake_package::Error::CMakeNotFound) => return Err("no `cmake` on PATH".to_owned()),
+        Err(cmake_package::Error::CMakeNotFound) => return Err("no `cmake` on PATH; install CMake 3.19 or later".to_owned()),
         Err(error) => return Err(format!("find_package({package}) failed ({error}). {}", cmakes_own_words(&package))),
     };
     let target = found.target(&target).ok_or_else(|| format!("the CMake package {package} has no target {target}"))?;
@@ -344,7 +345,13 @@ fn probe_pkg_config(libraries: &BTreeSet<String>) -> Result<KdeSdkLocation, Stri
     let frameworks = prefixes
         .iter()
         .find(|prefix| prefix.join("include/KF6/KCoreAddons").is_dir())
-        .ok_or_else(|| format!("Qt was found, and no include/KF6/KCoreAddons under {}", list(&prefixes)))?;
+        .ok_or_else(|| {
+            format!(
+                "Qt was found, and no include/KF6/KCoreAddons under {}. Install the development packages of KDE Frameworks 6 \
+                 there, or, if they are elsewhere, set {INCLUDE_DIRS} and {LIB_DIRS}",
+                list(&prefixes)
+            )
+        })?;
     let modules = std::fs::read_dir(frameworks.join("include/KF6")).map_err(|error| format!("{}: {error}", frameworks.display()))?;
     include.push(frameworks.join("include/KF6"));
     include.extend(modules.filter_map(Result::ok).map(|module| module.path()).filter(|path| path.is_dir()));
@@ -354,14 +361,18 @@ fn probe_pkg_config(libraries: &BTreeSet<String>) -> Result<KdeSdkLocation, Stri
 }
 
 fn pkg_config(options: &[&str], modules: &[&str]) -> Result<String, String> {
-    let program = std::env::var_os("PKG_CONFIG").unwrap_or_else(|| "pkg-config".into());
+    let program = std::env::var_os("PKG_CONFIG").filter(|program| !program.is_empty()).unwrap_or_else(|| "pkg-config".into());
     let output = Command::new(&program)
         .args(options)
         .args(modules)
         .output()
-        .map_err(|error| format!("`{}` could not be run: {error}", program.display()))?;
+        .map_err(|error| format!("`{}` could not be run ({error}); install pkg-config or pkgconf, or set PKG_CONFIG to one", program.display()))?;
     if !output.status.success() {
-        return Err(format!("pkg-config: {}", String::from_utf8_lossy(&output.stderr).trim()));
+        return Err(format!(
+            "pkg-config does not find {}: {}\nInstall the development packages of Qt 6 (base), or set PKG_CONFIG_PATH to where their .pc files are",
+            modules.join(", "),
+            String::from_utf8_lossy(&output.stderr).trim()
+        ));
     }
     Ok(String::from_utf8_lossy(&output.stdout).into_owned())
 }
