@@ -347,7 +347,6 @@ fn a_panic_in_a_backend_comes_out_of_the_engine_after_the_candidate_was_named() 
     for (how, says) in [
         (Misbehaviour::PanicsWhenLookedFor, "not what it seemed"),
         (Misbehaviour::PanicsInOpen, "index is 7"),
-        (Misbehaviour::SealsSomethingElse, "sealed a listing"),
     ] {
         let refusing = ToyArchiveBackend::new("innocent").refusing(BackendRefusal::NotThisFormat);
         let candidates = set([linked(refusing), linked(MisbehavingBackend::new("faulty", how))]);
@@ -360,6 +359,21 @@ fn a_panic_in_a_backend_comes_out_of_the_engine_after_the_candidate_was_named() 
         assert_eq!(attempted(&link.events).last(), Some(&backend("faulty")));
         assert!(!link.events.iter().any(|event| matches!(event, JobEvent::Finished(_))));
     }
+}
+
+/// Its entries were sent and can be seen; nothing can address them. It is an error
+/// like any other of the backend's own, and not a crash of anything.
+#[test]
+fn a_seal_that_is_not_of_the_listing_fails_the_job_and_names_the_backend() {
+    let archive = toy_archive();
+    let candidates = set([linked(MisbehavingBackend::new("faulty", Misbehaviour::SealsSomethingElse))]);
+    let (outcome, events) = run(list_spec(&archive.0, chain([backend("faulty")], vec![])), &candidates);
+
+    assert_eq!(records(&events).len(), 1);
+    let JobError::NoBackendAccepted { passed_over, .. } = error(outcome) else { panic!("another error") };
+    let [(candidate, BackendRefusal::Failed { what })] = &passed_over[..] else { panic!("{passed_over:?}") };
+    assert_eq!(*candidate, backend("faulty"));
+    assert!(what.starts_with("it vouched for 2 entries") && what.contains("and gave 1"), "{what}");
 }
 
 // ---- the real one ------------------------------------------------------------

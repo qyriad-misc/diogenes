@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 
 use diogenes_archive::{ArchiveCandidateSet, ArchiveError, ArchiveListingDigest};
 use diogenes_archive_model::{
-    ArchiveListingSeal, ArchiveOpenOptions, ArchiveReported, BackendCandidate, BackendChoice, BackendRefusal, BackendResolution, EntryCheck,
+    ArchiveListingSeal, ArchiveOpenOptions, ArchiveReported, BackendChoice, BackendRefusal, BackendResolution, EntryCheck,
     EntryChecksum, EntryKind, EntryMetadata, EntryPath, EntryRecord, EntryStoredName, EntryUnixAttributes,
 };
 use diogenes_job_model::{JobIsolation, JobWirePath};
@@ -45,7 +45,10 @@ pub(crate) fn list_archive(request: ListingRequest, stage: &JobStage) -> Result<
     let seal = session
         .list(&mut |record| outgoing.send(record), &stage.cx)
         .map_err(|error| stop_for(error, &archive, Some(&resolution)))?;
-    outgoing.finish(&seal, &resolution.chosen)?;
+    if let Err(FalseSeal { sealed, sent }) = outgoing.finish(&seal)? {
+        let what = format!("it vouched for {} entries (digest {:016x}) and gave {} ({:016x})", sealed.0, sealed.1, sent.0, sent.1);
+        return Err(stop_for(ArchiveError::FacilityFailed { what }, &archive, Some(&resolution)));
+    }
     Ok(JobCommitReport { listing: Some(seal), ..JobCommitReport::default() })
 }
 
@@ -102,6 +105,14 @@ const LONGEST_WAIT: Duration = Duration::from_millis(50);
 /// counts more than there will be.
 const MOST_BYTES: usize = 8 * 1024 * 1024;
 
+/// A seal that is not of the listing it came with: number of entries, and digest.
+/// Every later job would address entries by it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct FalseSeal {
+    sealed: (u64, u64),
+    sent: (u64, u64),
+}
+
 /// Records on their way out, folded into the digest and never kept (0014).
 #[derive(Debug)]
 struct OutgoingEntries<'s> {
@@ -149,18 +160,11 @@ impl<'s> OutgoingEntries<'s> {
 
     /// Sends the last batch, and compares what was sent with what the backend
     /// vouches for.
-    ///
-    /// # Panics
-    ///
-    /// If they differ. Every later job would address entries by a seal that is
-    /// not of them, so this is a backend that cannot be used, and a panic is how
-    /// a job ends that is its candidate's fault: with the candidate named, so that
-    /// the next attempt leaves it out (0007 D4.6).
-    fn finish(mut self, seal: &ArchiveListingSeal, listed_by: &BackendCandidate) -> Result<(), JobStop> {
+    fn finish(mut self, seal: &ArchiveListingSeal) -> Result<Result<(), FalseSeal>, JobStop> {
         self.close_batch()?;
+        let sealed = (seal.entries, seal.digest);
         let sent = (self.digest.entries(), self.digest.digest());
-        assert_eq!((seal.entries, seal.digest), sent, "{listed_by:?} sealed a listing (number of entries, digest) that is not the one it gave");
-        Ok(())
+        Ok(if sealed == sent { Ok(()) } else { Err(FalseSeal { sealed, sent }) })
     }
 }
 
