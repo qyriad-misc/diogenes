@@ -444,3 +444,12 @@ fn a_window_of_documents_that_does_not_say_how_it_houses_them_does_not_conform()
         assert!(matches!(&failures[..], [failure] if failure.property == "C13"), "{failures:?}");
     }
 }
+
+/// 0025 item 1, C14: nothing is open when an empty start asks for a file.
+#[test]
+fn an_empty_start_does_not_invoke_what_waits_for_a_document() {
+    let mut plan = plan();
+    plan.empty_start.shows = MacosEmptyStart::OpenPanel(HerbariumAction::AddSpecimens.id());
+    let failures = macos_conformance(&plan, &HERBARIUM_APP);
+    assert!(matches!(&failures[..], [failure] if failure.property == "C14"), "{failures:?}");
+}

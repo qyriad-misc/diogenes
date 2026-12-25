@@ -51,14 +51,14 @@ fn a_dispatch_is_applied_at_once_and_shown_in_the_next_turn() {
     rig.store.run_turn(&mut sink);
     let wakes = rig.waker.wakes();
 
-    assert!(rig.store.read(DETAILS_SHOWN));
+    assert!(rig.store.read(DETAILS_SHOWN, None));
     rig.store.dispatch(toggle());
-    assert!(!rig.store.read(DETAILS_SHOWN), "a read straight after sees it");
+    assert!(!rig.store.read(DETAILS_SHOWN, None), "a read straight after sees it");
     assert_eq!(sink.turns.len(), 1, "no widget is touched in `dispatch`");
     assert_eq!(rig.waker.wakes(), wakes + 1);
 
     rig.store.run_turn(&mut sink);
-    assert_eq!(sink.turns[1].changed, [DETAILS_SHOWN.id()]);
+    assert_eq!(sink.turns[1].changed, [(None, DETAILS_SHOWN.id())]);
 
     rig.store.run_turn(&mut sink);
     assert_eq!(sink.turns.len(), 2, "a wake with nothing behind it is not a turn for the sink");
@@ -145,11 +145,11 @@ impl ChangeSink for ReentrantSink {
         if self.applied > 1 {
             return;
         }
-        let before = self.store.read(DETAILS_SHOWN);
+        let before = self.store.read(DETAILS_SHOWN, None);
         for _ in 0..self.dispatches {
             self.store.dispatch(toggle());
         }
-        assert_eq!(self.store.read(DETAILS_SHOWN), before, "queued: what is being shown does not change under the sink");
+        assert_eq!(self.store.read(DETAILS_SHOWN, None), before, "queued: what is being shown does not change under the sink");
         self.store.run_turn(&mut RecordingSink::default());
     }
 }
@@ -162,7 +162,7 @@ fn a_dispatch_from_inside_apply_is_applied_after_it_and_followed_by_a_turn() {
 
     rig.store.run_turn(&mut sink);
     assert_eq!(sink.applied, 1);
-    assert!(!rig.store.read(DETAILS_SHOWN), "all three, in order, once `apply` was over");
+    assert!(!rig.store.read(DETAILS_SHOWN, None), "all three, in order, once `apply` was over");
     assert_eq!(rig.waker.wakes(), wakes + 2, "one from the dispatch; one for the turn that ran inside `apply` and could do nothing");
 
     rig.store.run_turn(&mut sink);
@@ -174,9 +174,9 @@ fn a_dispatch_while_the_store_is_read_waits_until_it_is_not() {
     let rig = Rig::new(RecordingApplication::default(), StoreTuning::default());
     rig.store.with(|store| {
         rig.store.dispatch(toggle());
-        assert!(store.view().get(DETAILS_SHOWN));
+        assert!(store.view().get(DETAILS_SHOWN, None));
     });
-    assert!(!rig.store.read(DETAILS_SHOWN));
+    assert!(!rig.store.read(DETAILS_SHOWN, None));
 }
 
 #[test]
@@ -416,10 +416,10 @@ fn an_update_over_budget_is_recorded_with_its_input() {
 fn observables_are_derived_before_the_first_turn() {
     let derived = vec![(diogenes_ui_model::Observable::new(PROTECTED.id()), StoredCellValue::Flag(true))];
     let rig = Rig::new(RecordingApplication { derived, ..Default::default() }, StoreTuning::default());
-    assert!(rig.store.read(PROTECTED));
+    assert!(rig.store.read(PROTECTED, None));
     let mut sink = RecordingSink::default();
     rig.store.run_turn(&mut sink);
-    assert_eq!(sink.turns[0].changed, [PROTECTED.id()]);
+    assert_eq!(sink.turns[0].changed, [(None, PROTECTED.id())]);
 }
 
 /// An event loop that ran while the store was being read has used up the wake.

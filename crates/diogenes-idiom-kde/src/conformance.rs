@@ -40,6 +40,9 @@ impl fmt::Display for KdeConformanceFailure {
 /// `resolve_kde`'s diagnostics say. C6 and half of C7 are about the definition;
 /// they are here because what they protect against is an action that no plan can
 /// offer.
+///
+/// Nor is C14 (0025 item 1), that an action which waits for a document is in no place
+/// that has none: this plan has no such place. A tray menu brings the check with it.
 pub fn kde_conformance(plan: &KdePlan, definition: &AppDefinition) -> Vec<KdeConformanceFailure> {
     let mut check = Check { plan, definition, failures: Vec::new() };
     check.c1_everything_named_is_offered();

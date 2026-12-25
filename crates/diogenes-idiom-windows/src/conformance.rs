@@ -41,6 +41,9 @@ impl fmt::Display for WindowsConformanceFailure {
 /// `resolve_windows`'s diagnostics say. C6 and half of C7 are about the definition;
 /// they are here because what they protect against is an action that no plan can
 /// offer.
+///
+/// Nor is C14 (0025 item 1), that an action which waits for a document is in no place
+/// that has none: this plan has no such place. A jump list brings the check with it.
 pub fn windows_conformance(plan: &WindowsPlan, definition: &AppDefinition) -> Vec<WindowsConformanceFailure> {
     let mut check = Check { plan, definition, failures: Vec::new() };
     check.c1_everything_named_is_offered();

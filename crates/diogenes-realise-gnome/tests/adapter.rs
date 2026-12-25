@@ -411,7 +411,7 @@ fn activating_a_file_selects_it_and_invokes_the_planned_action() {
     let stage = stage();
     stage.show(SyntheticCollection::new(DECLARATION).entries(20).snapshot());
     let model = stage.adapter.model();
-    let shown_details = || stage.store.read(diogenes_store::testing::DETAILS_SHOWN);
+    let shown_details = || stage.store.read(diogenes_store::testing::DETAILS_SHOWN, None);
     assert!(shown_details());
 
     stage.adapter.column_view().emit_by_name::<()>("activate", &[&7_u32]);

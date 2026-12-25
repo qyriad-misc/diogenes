@@ -30,7 +30,7 @@ mod wording;
 
 pub use ids::{ArchiverAction, ArchiverOperation};
 
-use diogenes_ui_model::{AppDefinition, AppIdentityDeclaration, AutomationDeclaration, ObservableDeclaration, SettingsDeclaration};
+use diogenes_ui_model::{AppDefinition, AppIdentityDeclaration, AutomationDeclaration, ObservableDeclaration, ObservableScope, SettingsDeclaration};
 
 /// The archive manager.
 pub static ARCHIVER: AppDefinition = AppDefinition {
@@ -38,7 +38,7 @@ pub static ARCHIVER: AppDefinition = AppDefinition {
     identity: IDENTITY,
     phrases: wording::PHRASES,
     messages: wording::MESSAGES,
-    observables: &[ObservableDeclaration::new(ids::NOTHING_OPEN.id()), ObservableDeclaration::new(ids::ENTRY_CAN_BE_OPENED.id())],
+    observables: &[ObservableDeclaration::new(ids::ENTRY_CAN_BE_OPENED.id(), ObservableScope::OfADocument)],
     documents: content::DOCUMENTS,
     collections: content::COLLECTIONS,
     fact_sheets: &[],

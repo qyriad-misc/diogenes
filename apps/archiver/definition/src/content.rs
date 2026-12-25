@@ -3,7 +3,7 @@
 use diogenes_ui_hints::{ColumnStanding, SemanticIcon};
 use diogenes_ui_model::{
     AutomationClassDeclaration, AutomationSubject, BrowserSceneDeclaration, CellValueType, CollectionDeclaration, CollectionPart, ColumnAlignment,
-    ColumnDeclaration, ColumnSort, ContentTypeDeclaration, DocumentKindDeclaration, DocumentWindowSharing, FourCharCode, NounPhrase, PlaceholderPart, Platform, PlatformSet, SceneDeclaration,
+    ColumnDeclaration, ColumnSort, ContentTypeDeclaration, DocumentKindDeclaration, DocumentWindowSharing, FourCharCode, NounPhrase, PlaceholderCondition, PlaceholderPart, Platform, PlatformSet, SceneDeclaration,
     SortDirection, UnreadablePart,
 };
 
@@ -52,7 +52,7 @@ pub(crate) const SCENES: &[SceneDeclaration] = &[SceneDeclaration::Browser(Brows
         ..CollectionPart::new(PART_ENTRY_LIST)
     },
     placeholders: &[PlaceholderPart {
-        shown_when: NOTHING_OPEN,
+        shown_when: PlaceholderCondition::NoDocument,
         heading: PHRASE_NO_ARCHIVE_OPEN,
         explanation: Some(MESSAGE_NO_ARCHIVE_OPEN),
         icon: SemanticIcon::Container,

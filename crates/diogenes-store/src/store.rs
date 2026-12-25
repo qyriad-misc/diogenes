@@ -93,7 +93,7 @@ impl Store {
         state.store.diagnostics.set_limit(tuning.diagnostics_kept);
         state.store.sync_projection_limit = tuning.sync_projection_limit;
         let mut changed = ChangeSet::new(state.store.definition);
-        state.application.derive_observables(&mut ObservableWriter::new(&mut state.store, &mut changed));
+        crate::state::derive_observables(&mut state, &mut changed);
 
         let mut store = Self { state, meter, executor, inbox, tuning, changed, touched: true, measured: MeasuredUpdates::default(), thread_clock: None, not_send: PhantomData };
         store.publish();
@@ -365,7 +365,7 @@ impl<A: StoreApplication> StoreApplication for MeteredApplication<A> {
 ///   [`current_folder`](StoreView::current_folder).
 #[derive(Debug)]
 pub struct StoreTurn {
-    /// The observables whose value differs.
+    /// The observables whose value differs, the app's and each document's.
     pub changed: ChangeSet,
     /// At most one for each collection of each document.
     pub transitions: Vec<CollectionTransition>,
@@ -421,7 +421,9 @@ pub trait ChangeSink: Debug {
     ///    take the place of one that has left. Raise no window yet.
     /// 2. Close what documents have left.
     /// 3. Apply the transitions; give back the selections of
-    ///    `turn.selections_set_by_store`; set what `turn.changed` names.
+    ///    `turn.selections_set_by_store`; in each window or tab, set what `turn.changed`
+    ///    names of the document it shows, or, if that is another one than it was, everything
+    ///    (0025 item 3).
     /// 4. Raise the windows that took documents. Show and take down prompts and jobs.
     /// 5. Do `turn.platform_requests`, which may be about a window just made.
     ///
@@ -472,15 +474,16 @@ impl StoreHandle {
         self.inbox.request_wake();
     }
 
-    /// An observable's value now: for a toolkit that *asks*, as
-    /// `validateMenuItem:` does (0003 D7.1). Any time, `apply` included.
+    /// An observable's value now, where `document` is: for a toolkit that *asks*, as
+    /// `validateMenuItem:` does (0003 D7.1). Any time, `apply` included. For whether an
+    /// action can be used, ask [`StoreView::is_available`] through [`with`](Self::with).
     ///
     /// # Panics
     ///
     /// As [`StoreView::get`]. And, as [`with`](Self::with), from inside an
     /// effect executor.
-    pub fn read<T: ObservableValue>(&self, key: Observable<T>) -> T {
-        self.with(|store| store.view().get(key))
+    pub fn read<T: ObservableValue>(&self, key: Observable<T>, document: Option<DocumentId>) -> T {
+        self.with(|store| store.view().get(key, document))
     }
 
     /// Reads anything else.

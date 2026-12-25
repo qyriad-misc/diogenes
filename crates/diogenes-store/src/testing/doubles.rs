@@ -58,8 +58,8 @@ pub struct RecordingSink {
 /// What a [`RecordingSink`] kept of one [`StoreTurn`].
 #[derive(Debug)]
 pub struct RecordedTurn {
-    /// The observables that changed, in the order declared.
-    pub changed: Vec<ObservableId>,
+    /// The observables that changed: the app's, then each document's, in the order declared.
+    pub changed: Vec<(Option<DocumentId>, ObservableId)>,
     /// The transitions.
     pub transitions: Vec<CollectionTransition>,
     /// The collections whose selection is to be given back.

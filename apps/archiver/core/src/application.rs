@@ -11,7 +11,7 @@
 #![deny(clippy::disallowed_methods, clippy::disallowed_types)]
 
 use archiver_definition::ArchiverOperation;
-use archiver_definition::ids::{ENTRY_CAN_BE_OPENED, NOTHING_OPEN, PARAM_ARCHIVE};
+use archiver_definition::ids::{ENTRY_CAN_BE_OPENED, PARAM_ARCHIVE};
 use diogenes_store::job::{JobCommand, JobPromptRoute};
 use diogenes_store::{
     ComputedParamRequest, DocumentId, DocumentListing, DocumentLocation, JobWork, JobWorkKind, ObservableWriter, OpenDisposition, OpenResolution, OpenedDocument,
@@ -104,11 +104,10 @@ impl StoreApplication for ArchiverApplication {
     }
 
     fn derive_observables(&self, out: &mut ObservableWriter<'_>) {
-        // About the app, so it does not matter how many windows there are.
-        let nothing_open = out.view().documents().next().is_none();
-        out.set(NOTHING_OPEN, nothing_open);
-        // Whatever is selected: nothing can open it before roadmap package M5.C.
-        out.set(ENTRY_CAN_BE_OPENED, false);
+        out.each_document(|out| {
+            // Whatever is selected: nothing can open it before roadmap package M5.C.
+            out.set(ENTRY_CAN_BE_OPENED, false);
+        });
     }
 }
 

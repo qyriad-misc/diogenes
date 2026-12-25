@@ -115,8 +115,6 @@ pub const SETTING_FOLDER: SettingId = SettingId("export-folder");
 pub const SETTING_TRUSTED_SOURCES: SettingId = SettingId("trusted-sources");
 pub const SETTING_CAPTION: SettingId = SettingId("export-caption");
 
-pub const NOTHING_OPEN: Observable<bool> = Observable::new(ObservableId("nothing-open"));
-pub const DOCUMENT_OPEN: Observable<bool> = Observable::new(ObservableId("document-open"));
 pub const ANYTHING_SELECTED: Observable<bool> = Observable::new(ObservableId("anything-selected"));
 pub const LOCKED: Observable<bool> = Observable::new(ObservableId("locked"));
 pub const DETAILS_SHOWN: Observable<bool> = Observable::new(ObservableId("details-shown"));

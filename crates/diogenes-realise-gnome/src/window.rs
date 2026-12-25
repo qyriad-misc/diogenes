@@ -8,6 +8,7 @@ use diogenes_plan::gnome::{
     GnomeActionGroup, GnomeCatalogAction, GnomeColumnViewPlan, GnomePartRealisation, GnomeStatusPageButton, GnomeStatusPagePlan,
     GnomeUnreadablePlan, GnomeWindowPlan, GnomeWindowShape,
 };
+use diogenes_plan::PlanPlaceholderCondition;
 use diogenes_store::{DocumentId, DocumentListing, DocumentLocation, Intent, Store, StoreTurn, StoreView, legible_text};
 use diogenes_ui_model::Observable;
 use gtk::glib;
@@ -32,7 +33,7 @@ pub(crate) struct GnomeSceneWindow {
     content: adw::ToolbarView,
     actions: GnomeExportedActions,
     /// What stands in for the content, and when, in the plan's order.
-    placeholders: Vec<(Observable<bool>, adw::StatusPage)>,
+    placeholders: Vec<(PlanPlaceholderCondition, adw::StatusPage)>,
     /// What says that the document could not be read, if the plan has it.
     unreadable: Option<GnomeUnreadable>,
     document: Rc<Cell<Option<DocumentId>>>,
@@ -86,7 +87,7 @@ impl GnomeSceneWindow {
         });
 
         let placeholders = plan.parts.iter().filter_map(|part| match &part.realised_as {
-            GnomePartRealisation::StatusPage(page) => Some((Observable::new(page.shown_when), status_page(shell, page))),
+            GnomePartRealisation::StatusPage(page) => Some((page.shown_when, status_page(shell, page))),
             GnomePartRealisation::ColumnView(_) | GnomePartRealisation::Unreadable(_) | GnomePartRealisation::NotRealisedHere => None,
             GnomePartRealisation::PathBar
             | GnomePartRealisation::SearchBar { .. }
@@ -140,7 +141,7 @@ impl GnomeSceneWindow {
         {
             collection.apply(store, turn);
         }
-        self.actions.apply(store.view(), &turn.changed);
+        self.actions.apply(store.view(), self.document.get(), &turn.changed);
     }
 
     /// Everything that is compared and not announced: title, content, jobs.
@@ -150,9 +151,14 @@ impl GnomeSceneWindow {
         self.header.title.set_title(&title);
         self.widget.set_title(Some(&title));
 
-        let listing = self.document.get().and_then(|document| view.listing(document));
+        let shown = self.document.get();
+        let listing = shown.and_then(|document| view.listing(document));
         let unreadable = self.unreadable.as_ref().and_then(|unreadable| unreadable.show(listing, self.wording));
-        let placeholder = || self.placeholders.iter().find(|(shown_when, _)| view.get(*shown_when)).map(|(_, page)| page);
+        let holds = |condition: PlanPlaceholderCondition| match condition {
+            PlanPlaceholderCondition::NoDocument => shown.is_none(),
+            PlanPlaceholderCondition::While(observable) => view.get(Observable::new(observable), shown),
+        };
+        let placeholder = || self.placeholders.iter().find(|(shown_when, _)| holds(*shown_when)).map(|(_, page)| page);
         let collection = self.collection.borrow();
         let list = collection.as_ref().map(GnomeCollectionAdapter::column_view);
         let content: Option<gtk::Widget> = match unreadable.or_else(placeholder) {
@@ -161,10 +167,7 @@ impl GnomeSceneWindow {
         };
         let list = list.cloned();
         drop(collection);
-        // An empty window beside one with a document has neither: that nothing is open is said of
-        // the whole app and not of this window (0017 item 2). It keeps the page it has, which is
-        // true of it, and does not go blank.
-        if content.is_some() && self.content.content() != content {
+        if self.content.content() != content {
             self.content.set_content(content.as_ref());
             self.focus_content(content.as_ref(), list.as_ref());
         }

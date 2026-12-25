@@ -59,8 +59,8 @@ impl GnomeChecks {
         }
     }
 
-    fn planned_actions(&self, group: GnomeActionGroup) -> Vec<PlannedAction> {
-        let own = self.plan.actions.iter().filter(|action| action.name.group == group).map(|action| PlannedAction::declared(action.name.id.0.to_owned(), action.name.id));
+    fn planned_actions(&self, group: GnomeActionGroup, has_document: bool) -> Vec<PlannedAction> {
+        let own = self.plan.actions.iter().filter(|action| action.name.group == group).map(|action| PlannedAction::declared(action.name.id.0.to_owned(), action.name.id, has_document));
         let catalog = self.plan.catalog_actions.iter().filter(|action| action.group == group).map(|action| PlannedAction::of_the_catalog(action.name.to_string()));
         own.chain(catalog).collect()
     }
@@ -81,7 +81,7 @@ impl GnomeChecks {
         call(session, object, "Activate", &["sava{sv}", action.id.0, "0", "0"]).map(drop)
     }
 
-    fn compare_actions(&self, session: &AppSession, group: GnomeActionGroup) -> Result<ComparisonOutcome, String> {
+    fn compare_actions(&self, session: &AppSession, scenario: &Scenario, group: GnomeActionGroup) -> Result<ComparisonOutcome, String> {
         /// Whether it is enabled, the type of its parameter, and its state.
         type Description = (bool, serde_json::Value, serde_json::Value);
 
@@ -90,7 +90,7 @@ impl GnomeChecks {
         keep(session, &format!("actions-{group:?}.json").to_lowercase(), &answer)?;
         let (described,): (BTreeMap<String, Description>,) = results_in(&answer)?;
         let exported: Vec<ExportedAction> = described.into_iter().map(|(name, (is_enabled, ..))| ExportedAction { name, is_enabled }).collect();
-        Ok(compare_exported_actions(&self.planned_actions(group), &exported, &path))
+        Ok(compare_exported_actions(&self.planned_actions(group, scenario.document.is_some()), &exported, &path))
     }
 
     /// `may_have_jobs`: nothing has been asked of the app yet, so there can be none.
@@ -237,8 +237,8 @@ impl DesktopChecks for GnomeChecks {
     }
 
     fn compare(&self, session: &AppSession, scenario: &Scenario, report: &mut VerifyReport) {
-        report.compared(scenario.name, "actions in app.", self.compare_actions(session, GnomeActionGroup::App));
-        report.compared(scenario.name, "actions in win.", self.compare_actions(session, GnomeActionGroup::Win));
+        report.compared(scenario.name, "actions in app.", self.compare_actions(session, scenario, GnomeActionGroup::App));
+        report.compared(scenario.name, "actions in win.", self.compare_actions(session, scenario, GnomeActionGroup::Win));
 
         let window = self.window();
         let title = match &window.header_bar.title {

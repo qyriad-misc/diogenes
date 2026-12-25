@@ -16,7 +16,8 @@
 //! | where an action matters, and how much | an [`ActionRelevance`] in the list of that context |
 //! | what a document holds | a [`CollectionDeclaration`], or a [`FactSheetDeclaration`] |
 //! | that there is a window for it | a [`SceneDeclaration`], whose slots are parts |
-//! | when something holds | an [`Observable<bool>`](Observable) and its [`ObservableDeclaration`] |
+//! | when something holds, of the app or of a document | an [`Observable<bool>`](Observable) and its [`ObservableDeclaration`] |
+//! | that something needs a document, or stands where there is none | [`ActionAvailability::InADocument`], [`PlaceholderCondition::NoDocument`] |
 //! | what something is called | a [`PhraseDeclaration`], referred to by [`PhraseKey`] |
 //! | what the user is told, in sentences | a [`MessageDeclaration`], referred to by [`MessageKey`] |
 //! | what the user can set | a [`SettingDeclaration`] |
@@ -75,7 +76,7 @@ pub use action::{
     ActionAvailability, ActionDeclaration, ActionEffect, ActionGroupDeclaration, ActionNaming, ActionRelevance, ParamBinding,
     ParamBindingEntry, Presentable,
 };
-pub use app::{AppDefinition, AppIdentityDeclaration, ObservableDeclaration, ObservableSource};
+pub use app::{AppDefinition, AppIdentityDeclaration, ObservableDeclaration, ObservableScope, ObservableSource};
 pub use automation::{
     AutomationClassDeclaration, AutomationDeclaration, AutomationPropertyDeclaration, AutomationPropertySource, AutomationSubject,
     FourCharCode,
@@ -102,6 +103,6 @@ pub use problem::{
 pub use question::{QuestionChoiceDeclaration, QuestionDeclaration};
 pub use scene::{
     BrowserSceneDeclaration, CollectionPart, DetailPart, DragOutDeclaration, DropInDeclaration, FactSheetSceneDeclaration, FilterPart,
-    HandWrittenPart, LocationPart, NoticePart, PlaceholderPart, SceneDeclaration, UnreadablePart,
+    HandWrittenPart, LocationPart, NoticePart, PlaceholderCondition, PlaceholderPart, SceneDeclaration, UnreadablePart,
 };
 pub use settings::{SettingDeclaration, SettingType, SettingsDeclaration, SettingsGroupDeclaration, SettingsPageDeclaration};

@@ -6,7 +6,7 @@
 use alloc::borrow::Cow;
 use diogenes_plan::{
     Because, IdiomRuleId, PlanCasing, PlanDigest, PlanLabel, PlanLabelText, PlanMessage,
-    PlanMessageText,
+    PlanMessageText, PlanPlaceholderCondition,
 };
 use diogenes_plan::kde::{
     KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeActivationGesture,
@@ -22,8 +22,8 @@ use diogenes_plan::kde::{
     KdeXmlGuiPlan,
 };
 use diogenes_ui_model::{
-    ActionId, CollectionId, ColumnId, DocumentKindId, MessageKey, ObservableId,
-    OperationId, ParamId, PartId, PhraseKey, SceneId,
+    ActionId, CollectionId, ColumnId, DocumentKindId, MessageKey, OperationId, ParamId,
+    PartId, PhraseKey, SceneId,
 };
 
 /// What Diogenes is on KDE Plasma.
@@ -597,7 +597,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                         KdePartPlan {
                             part: PartId("nothing-open"),
                             realised_as: KdePartRealisation::WelcomePage(KdeWelcomePagePlan {
-                                shown_when: ObservableId("nothing-open"),
+                                shown_when: PlanPlaceholderCondition::NoDocument,
                                 icon: KdeIconName(Cow::Borrowed("package-x-generic")),
                                 heading: PlanLabel {
                                     text: PlanLabelText::Phrase {

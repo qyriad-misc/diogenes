@@ -268,7 +268,8 @@ struct ExportedAction {
 struct PlannedAction {
     /// As the bus names it.
     name: String,
-    /// `None` where the definition leaves it to the app's state, which no plan has.
+    /// In the window that was looked at. `None` where the definition leaves it to the app's
+    /// state, which no plan has.
     is_enabled: Option<bool>,
 }
 
@@ -278,10 +279,13 @@ impl PlannedAction {
         Self { name, is_enabled: Some(true) }
     }
 
-    fn declared(name: String, id: ActionId) -> Self {
+    fn declared(name: String, id: ActionId, has_document: bool) -> Self {
         let declared = ARCHIVER.actions.iter().find(|action| action.id == id).expect("plan --check: a planned action is declared");
         let is_enabled = match declared.enabled {
             ActionAvailability::Always => Some(true),
+            ActionAvailability::InADocument => Some(has_document),
+            // Whatever a document's observable says, it says it of no window without one.
+            ActionAvailability::When(_) if !has_document && ARCHIVER.waits_for_a_document(declared) => Some(false),
             ActionAvailability::When(_) => None,
         };
         Self { name, is_enabled }
@@ -299,7 +303,7 @@ fn compare_exported_actions(planned: &[PlannedAction], exported: &[ExportedActio
         let as_text = |is_enabled| if is_enabled { "enabled" } else { "disabled" };
         match planned.iter().find(|planned| planned.name == action.name).map(|planned| planned.is_enabled) {
             Some(Some(wanted)) if wanted != action.is_enabled => {
-                differences.push(format!("`{}` should be {} whatever the app does; it is {}", action.name, as_text(wanted), as_text(action.is_enabled)));
+                differences.push(format!("`{}` should be {} in this window whatever the app does; it is {}", action.name, as_text(wanted), as_text(action.is_enabled)));
             }
             Some(None) => left_to_the_app.push(format!("`{}` is {}, which the app decides", action.name, as_text(action.is_enabled))),
             _ => {}

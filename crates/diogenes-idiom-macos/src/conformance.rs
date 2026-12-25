@@ -51,6 +51,7 @@ pub fn macos_conformance(plan: &MacosPlan, definition: &AppDefinition) -> Vec<Ma
     check.c11_every_job_shows_somewhere();
     check.c12_every_question_can_be_answered();
     check.c13_every_window_of_documents_says_how_it_houses_them();
+    check.c14_what_waits_for_a_document_is_where_there_is_one();
     check.macos_the_menu_bar_is_complete();
     check.macos_no_key_is_given_twice();
     check.macos_toolbars_hold_what_they_allow();
@@ -337,6 +338,16 @@ impl<'a> Check<'a> {
                     self.fail("C13", format!("the window of the fact sheet `{}` is said to house documents, and shows only facts about one", sheet.id.0));
                 }
             }
+        }
+    }
+
+    /// 0025 item 1. The panel of an empty start is the one place so far where nothing is
+    /// open; a Dock menu joins it when the plan gets one. The menu bar is no such place:
+    /// AppKit asks, for the window an item is aimed at.
+    fn c14_what_waits_for_a_document_is_where_there_is_one(&mut self) {
+        let MacosEmptyStart::OpenPanel(asks) = self.plan.empty_start.shows else { return };
+        if self.offered_actions().any(|action| action.id == asks && self.definition.waits_for_a_document(action)) {
+            self.fail("C14", format!("an empty start invokes the action `{}`, which waits for a document", asks.0));
         }
     }
 

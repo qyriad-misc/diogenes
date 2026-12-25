@@ -14,7 +14,7 @@
 use diogenes_ui_hints::{CollectionShape, ColumnStanding, DetailSubject, QuestionChoiceRole, StandardActionRole};
 
 use crate::{
-    ActionAvailability, ActionDeclaration, ActionEffect, ActionGroupDeclaration, ActionGroupId, ActionId, ActionNaming, ActionRelevance, AppDefinition, AutomationClassDeclaration, AutomationPropertySource, AutomationSubject, BrowserSceneDeclaration, CellValueType, ChoiceDeclaration, CollectionDeclaration, CollectionId, CollectionPart, ColumnClaim, ColumnId, ColumnSort, ConstantTaken, DeclaredName, DeclaredWithin, DefinitionHolder, DefinitionProblem, DefinitionSite, DetailPart, DocumentKindDeclaration, DocumentKindId, DragOutDeclaration, DropInDeclaration, FactId, FactSheetDeclaration, FactSheetId, MessageBreach, MessageDeclaration, MessageKey, NounPhrase, Observable, ObservableDeclaration, ObservableId, ObservableSource, OperationDeclaration, OperationId, OperationRuns, OperationScripting, OperationTarget, ParamBinding, ParamBindingEntry, ParamConstant, ParamDeclaration, ParamDefault, ParamId, ParamType, PartId, PhraseBreach, PhraseDeclaration, PhraseKey, PhraseStyle, PlatformSet, Presentable, QuestionDeclaration, SceneDeclaration, SceneId, SettingDeclaration, SettingId, SettingType, SettingsDeclaration, SettingsPageDeclaration, SuppliedValue, TextRule, WireIdFamily,
+    ActionAvailability, ActionDeclaration, ActionEffect, ActionGroupDeclaration, ActionGroupId, ActionId, ActionNaming, ActionRelevance, AppDefinition, AutomationClassDeclaration, AutomationPropertySource, AutomationSubject, BrowserSceneDeclaration, CellValueType, ChoiceDeclaration, CollectionDeclaration, CollectionId, CollectionPart, ColumnClaim, ColumnId, ColumnSort, ConstantTaken, DeclaredName, DeclaredWithin, DefinitionHolder, DefinitionProblem, DefinitionSite, DetailPart, DocumentKindDeclaration, DocumentKindId, DragOutDeclaration, DropInDeclaration, FactId, FactSheetDeclaration, FactSheetId, MessageBreach, MessageDeclaration, MessageKey, NounPhrase, Observable, ObservableDeclaration, ObservableId, ObservableScope, ObservableSource, OperationDeclaration, OperationId, OperationRuns, OperationScripting, OperationTarget, ParamBinding, ParamBindingEntry, ParamConstant, ParamDeclaration, ParamDefault, ParamId, ParamType, PartId, PhraseBreach, PhraseDeclaration, PhraseKey, PhraseStyle, PlaceholderCondition, PlatformSet, Presentable, QuestionDeclaration, SceneDeclaration, SceneId, SettingDeclaration, SettingId, SettingType, SettingsDeclaration, SettingsPageDeclaration, SuppliedValue, TextRule, WireIdFamily,
 };
 
 impl AppDefinition {
@@ -725,6 +725,9 @@ impl ProblemSearch<'_> {
         if let ActionAvailability::When(flag) = action.enabled {
             self.flag_resolves(flag, at(name, "enabled"));
         }
+        if self.acts_on_a_document(action) && !self.definition.waits_for_a_document(action) {
+            self.report(DefinitionProblem::OfferedWithoutItsDocument { action: action.id });
+        }
 
         match action.effect {
             ActionEffect::Performs { operation, bindings } => {
@@ -754,7 +757,7 @@ impl ProblemSearch<'_> {
             ActionEffect::Presents(Presentable::Settings | Presentable::About) => {}
             ActionEffect::Toggles(flag) => {
                 if let Some(observable) = self.flag_resolves(flag, at(name, "effect"))
-                    && matches!(observable.source, ObservableSource::DerivedByApp)
+                    && matches!(observable.source, ObservableSource::DerivedByApp { .. })
                 {
                     self.report(DefinitionProblem::ToggledObservableIsDerived { action: action.id, observable: flag.id() });
                 }
@@ -768,6 +771,27 @@ impl ProblemSearch<'_> {
                     self.report(DefinitionProblem::EffectNotDefinedByRole { action: action.id, role });
                 }
             }
+        }
+    }
+
+    /// Is what it does done to a document, or about one? One whose operation or
+    /// scene is not declared is reported where it is named.
+    const fn acts_on_a_document(&self, action: &ActionDeclaration) -> bool {
+        match action.effect {
+            ActionEffect::Performs { operation, .. } => {
+                matches!(self.find_operation(operation), Some(operation) if matches!(operation.target, OperationTarget::Document(_)))
+            }
+            ActionEffect::Presents(Presentable::Scene(shown)) => {
+                for_each!(scene in self.definition.scenes => {
+                    if let SceneDeclaration::FactSheet(sheet) = scene
+                        && same(sheet.id.0, shown.0)
+                    {
+                        return true;
+                    }
+                });
+                false
+            }
+            ActionEffect::Presents(Presentable::Settings | Presentable::About) | ActionEffect::Toggles(_) | ActionEffect::RoleDefined => false,
         }
     }
 
@@ -814,7 +838,19 @@ impl ProblemSearch<'_> {
         for_each!(placeholder in browser.placeholders => {
             let part = declared(WireIdFamily::Part, placeholder.id.0);
             offered!(self on placeholder.offered_on => {
-                self.flag_resolves(placeholder.shown_when, at(part, "shown_when"));
+                match placeholder.shown_when {
+                    PlaceholderCondition::NoDocument => {
+                        if let Some(way_out) = placeholder.way_out
+                            && let Some(action) = self.find_action(way_out)
+                            && self.definition.waits_for_a_document(action)
+                        {
+                            self.report(DefinitionProblem::WayOutNeedsADocument { part: placeholder.id, action: way_out });
+                        }
+                    }
+                    PlaceholderCondition::While(flag) => {
+                        self.flag_resolves(flag, at(part, "shown_when"));
+                    }
+                }
                 self.phrase_resolves(placeholder.heading, at(part, "heading"));
                 self.optional_message_resolves(placeholder.explanation, at(part, "explanation"));
                 self.optional_action_resolves(placeholder.way_out, at(part, "way_out"));
@@ -981,7 +1017,12 @@ impl ProblemSearch<'_> {
             offered!(self on property.offered_on => {
                 match property.reads {
                     AutomationPropertySource::Observable(observable) => {
-                        self.observable_resolves(observable, from);
+                        if let Some(found) = self.observable_resolves(observable, from)
+                            && !class_has_scope(class.represents, found.scope())
+                        {
+                            let (scope, of) = (found.scope(), class.represents);
+                            self.report(DefinitionProblem::ObservableOfAnotherScope { observable, from, scope, of });
+                        }
                     }
                     AutomationPropertySource::Column(column) => match (collection, class.represents) {
                         (Some(collection), _) => self.column_resolves(column, collection, from),
@@ -1044,6 +1085,29 @@ impl ProblemSearch<'_> {
     }
 }
 
+impl AppDefinition {
+    /// Is this action shut wherever there is no document (0025 item 1)? Then it has
+    /// no business in a place that has none, which is conformance property C14 of a
+    /// plan.
+    ///
+    /// Of an action enabled by an observable that is not declared the answer is yes:
+    /// that is reported where it is named, and is not a second problem.
+    pub const fn waits_for_a_document(&self, action: &ActionDeclaration) -> bool {
+        match action.enabled {
+            ActionAvailability::Always => false,
+            ActionAvailability::InADocument => true,
+            ActionAvailability::When(flag) => {
+                for_each!(observable in self.observables => {
+                    if same(observable.id.0, flag.id().0) {
+                        return matches!(observable.scope(), ObservableScope::OfADocument);
+                    }
+                });
+                true
+            }
+        }
+    }
+}
+
 /// The roles whose effect is the role's own (0002 D3, `RoleDefined`).
 const fn role_fixes_an_effect(role: StandardActionRole) -> bool {
     match role {
@@ -1064,6 +1128,15 @@ const fn role_fixes_an_effect(role: StandardActionRole) -> bool {
         | StandardActionRole::Rename
         | StandardActionRole::Properties => false,
     }
+}
+
+/// Does an object of this class have the observables of this scope (0025 item 1)?
+/// An item has none: what is true of one is a column or a fact.
+const fn class_has_scope(class: AutomationSubject, scope: ObservableScope) -> bool {
+    matches!(
+        (class, scope),
+        (AutomationSubject::Application, ObservableScope::OfTheApp) | (AutomationSubject::Document(_), ObservableScope::OfADocument)
+    )
 }
 
 /// Is the parameter of `bindings[index]` also bound by an earlier entry?

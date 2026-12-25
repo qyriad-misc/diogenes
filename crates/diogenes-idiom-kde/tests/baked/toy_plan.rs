@@ -1238,7 +1238,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                         diogenes_plan::kde::KdePartPlan {
                             part: diogenes_ui_model::PartId("nothing-open"),
                             realised_as: diogenes_plan::kde::KdePartRealisation::WelcomePage(diogenes_plan::kde::KdeWelcomePagePlan {
-                                shown_when: diogenes_ui_model::ObservableId("nothing-open"),
+                                shown_when: diogenes_plan::PlanPlaceholderCondition::NoDocument,
                                 icon: diogenes_plan::kde::KdeIconName(
                                     alloc::borrow::Cow::Borrowed("package-x-generic"),
                                 ),

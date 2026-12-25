@@ -129,7 +129,12 @@ impl AppIdentityDeclaration {
 ///
 /// Actions are enabled by one, notices and placeholders are shown by one, and
 /// automation can read one. The definition names it; the store holds its value
-/// (0003 D7.1).
+/// (0003 D7.1). Each is about the app or about a document, and says which
+/// ([`ObservableScope`]).
+///
+/// It never says that a document is open. That is said where it is needed, by
+/// [`InADocument`](crate::ActionAvailability::InADocument) and
+/// [`NoDocument`](crate::PlaceholderCondition::NoDocument) (0025 item 1).
 ///
 /// **No ruling fixes this shape** (0002 "Amendments", G3). What is ruled is
 /// that it lets the library tell an observable that some action toggles from
@@ -152,10 +157,28 @@ pub struct ObservableDeclaration {
 
 impl ObservableDeclaration {
     /// A yes-or-no the app derives from its state, everywhere: what most
-    /// observables are.
-    pub const fn new(id: ObservableId) -> Self {
-        Self { id, value: CellValueType::Flag, source: ObservableSource::DerivedByApp, offered_on: PlatformSet::ALL }
+    /// observables are. `scope` has no default, because either would hide a
+    /// choice (0025 item 1).
+    pub const fn new(id: ObservableId, scope: ObservableScope) -> Self {
+        Self { id, value: CellValueType::Flag, source: ObservableSource::DerivedByApp { scope }, offered_on: PlatformSet::ALL }
     }
+
+    /// What it is about. What a user toggles is the app's (0025 item 4).
+    pub const fn scope(&self) -> ObservableScope {
+        match self.source {
+            ObservableSource::DerivedByApp { scope } => scope,
+            ObservableSource::ToggledByUser { .. } => ObservableScope::OfTheApp,
+        }
+    }
+}
+
+/// What an observable is about (0025 item 1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ObservableScope {
+    /// One value, whatever is open.
+    OfTheApp,
+    /// One for each open document. It comes and goes with the document.
+    OfADocument,
 }
 
 /// Who decides an observable's value (0011 D5.3).
@@ -163,10 +186,14 @@ impl ObservableDeclaration {
 pub enum ObservableSource {
     /// The app restates it from its state after every input, in
     /// `StoreApplication::derive_observables`.
-    DerivedByApp,
+    DerivedByApp {
+        /// Whether there is one value or one for each document.
+        scope: ObservableScope,
+    },
     /// The user flips it, through an action whose effect is
     /// [`Toggles`](crate::ActionEffect::Toggles). The library stores it; the
-    /// app only reads it, and a write of the app's is refused.
+    /// app only reads it, and a write of the app's is refused. One value, in
+    /// every window: there is no document's toggle (0025 item 4).
     ToggledByUser {
         /// Its value until the user first flips it.
         initially: bool,

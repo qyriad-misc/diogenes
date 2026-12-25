@@ -3,7 +3,7 @@
 use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionId, AppDefinition, AppIdentityDeclaration, AutomationDeclaration, CellValueType, ChoiceId,
     CollectionDeclaration, CollectionId, ColumnDeclaration, ColumnId, ColumnSort, Observable, ObservableDeclaration, ObservableId,
-    ObservableSource, OperationDeclaration, OperationId, OperationRuns, ParamBinding, ParamBindingEntry, ParamConstant, ParamDeclaration, ParamDefault, ParamId, ParamType,
+    ObservableScope, ObservableSource, OperationDeclaration, OperationId, OperationRuns, ParamBinding, ParamBindingEntry, ParamConstant, ParamDeclaration, ParamDefault, ParamId, ParamType,
     PhraseKey, Presentable, QuestionChoiceDeclaration, QuestionDeclaration, QuestionId, SettingsDeclaration, SortDirection,
 };
 
@@ -40,9 +40,9 @@ pub const ACTION_EXTRACT_SELECTED: ActionId = ActionId("extract-selected");
 pub const ACTION_RESET_NAME: ActionId = ActionId("reset-name");
 /// Toggled by the user; at first true.
 pub const DETAILS_SHOWN: Observable<bool> = Observable::new(ObservableId("details-shown"));
-/// Derived by the application.
+/// Derived by the application, about itself.
 pub const PROTECTED: Observable<bool> = Observable::new(ObservableId("protected"));
-/// Derived by the application, and text.
+/// Derived by the application, about itself, and text.
 pub const SUMMARY: Observable<StoredCellValue> = Observable::new(ObservableId("summary"));
 /// Offers `keep` and `drop`; dismissed, it is `keep`.
 pub const QUESTION_KEEP: QuestionId = QuestionId("keep");
@@ -72,12 +72,12 @@ pub static SYNTHETIC_APP: AppDefinition = AppDefinition {
     phrases: &[],
     messages: &[],
     observables: &[
-        ObservableDeclaration::new(PROTECTED.id()),
+        ObservableDeclaration::new(PROTECTED.id(), ObservableScope::OfTheApp),
         ObservableDeclaration {
             source: ObservableSource::ToggledByUser { initially: true },
-            ..ObservableDeclaration::new(DETAILS_SHOWN.id())
+            ..ObservableDeclaration::new(DETAILS_SHOWN.id(), ObservableScope::OfTheApp)
         },
-        ObservableDeclaration { value: CellValueType::Text, ..ObservableDeclaration::new(SUMMARY.id()) },
+        ObservableDeclaration { value: CellValueType::Text, ..ObservableDeclaration::new(SUMMARY.id(), ObservableScope::OfTheApp) },
     ],
     documents: &[],
     collections: &[CollectionDeclaration {

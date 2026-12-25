@@ -386,7 +386,7 @@
                     GnomePartPlan {
                         part: PART_NOTHING_OPEN,
                         realised_as: GnomePartRealisation::StatusPage(GnomeStatusPagePlan {
-                            shown_when: NOTHING_OPEN.id(),
+                            shown_when: PlanPlaceholderCondition::NoDocument,
                             icon: GnomeIconName(text!("package-x-generic-symbolic")),
                             title: title("nothing-open"),
                             // One sentence, so GNOME's stop is left out (0015 D2.3).

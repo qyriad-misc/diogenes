@@ -296,7 +296,7 @@ impl<'a> GnomeResolver<'a> {
             let icon = self.icon(subject, placeholder.icon).map_or("", |row| row.icon);
             let button = placeholder.way_out.map(|action| self.way_out(action));
             let page = GnomeStatusPagePlan {
-                shown_when: placeholder.shown_when.id(),
+                shown_when: placeholder.shown_when.into(),
                 icon: GnomeIconName(Cow::Borrowed(icon)),
                 title: PlanLabel { access_key: None, ..self.heading(placeholder.heading) },
                 description: placeholder.explanation.map(|message| wording::told(message, self.definition.messages)),

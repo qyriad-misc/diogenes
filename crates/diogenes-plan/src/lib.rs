@@ -15,7 +15,8 @@
 //! | [`macos`] | [`MacosPlan`](macos::MacosPlan) | the menu bar, `NSToolbar` identifiers and priorities, sheets, the scripting dictionary |
 //! | [`windows`] | [`WindowsPlan`](windows::WindowsPlan) | frames and their bands, command bar placements, accelerators, the classic menu bar |
 //!
-//! They share ids, provenance and the way wording is looked up, all of it in
+//! They share ids, provenance, the way wording is looked up and when a
+//! placeholder is shown ([`PlanPlaceholderCondition`]), all of it in
 //! this module, and one function, [`place_document`], which evaluates a datum of
 //! theirs so that realisers go on holding no rules (0001 D3.2, amended by 0021).
 //! Nothing else. Two of them having a type of
@@ -67,6 +68,7 @@
 #![deny(missing_docs)]
 
 mod because;
+mod condition;
 mod digest;
 pub mod gnome;
 mod housing;
@@ -77,6 +79,7 @@ pub mod windows;
 mod wording;
 
 pub use because::{Because, IdiomRuleId};
+pub use condition::PlanPlaceholderCondition;
 pub use digest::{PlanDigest, PlanSealedArtifact};
 pub use housing::{DocumentPlacement, DocumentPlacementPlan, DocumentToPlace, HousedWindow, PlacedIn, place_document};
 pub use resolution::{IdiomDiagnostic, IdiomResolution};

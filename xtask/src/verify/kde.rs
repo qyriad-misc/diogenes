@@ -106,8 +106,8 @@ impl KdeChecks {
         }
     }
 
-    fn planned_actions(&self) -> Vec<PlannedAction> {
-        let own = self.plan.actions.iter().map(|action| PlannedAction::declared(action.name.0.to_string(), action.action));
+    fn planned_actions(&self, has_document: bool) -> Vec<PlannedAction> {
+        let own = self.plan.actions.iter().map(|action| PlannedAction::declared(action.name.0.to_string(), action.action, has_document));
         own.chain(self.plan.catalog_actions.iter().map(|action| PlannedAction::of_the_catalog(action.name.0.to_string()))).collect()
     }
 
@@ -128,7 +128,7 @@ impl KdeChecks {
         own.chain(self.plan.catalog_actions.iter().map(|action| (action.name.0.to_string(), kde_s(&action.name)))).collect()
     }
 
-    fn compare_actions(&self, session: &AppSession) -> Result<ComparisonOutcome, String> {
+    fn compare_actions(&self, session: &AppSession, scenario: &Scenario) -> Result<ComparisonOutcome, String> {
         let window = find_window(&session.read_capture(DBUS_DUMP)?)?;
         let answer = call(session, window.main_window(), "actions", &[])?;
         keep(session, "actions.json", &answer)?;
@@ -138,7 +138,7 @@ impl KdeChecks {
             let (is_enabled,): (bool,) = results_in(&call(session, window.main_window(), "actionIsEnabled", &["s", &name])?)?;
             exported.push(ExportedAction { name, is_enabled });
         }
-        Ok(compare_exported_actions(&self.planned_actions(), &exported, &format!("{} {}", window.bus_name, window.path)))
+        Ok(compare_exported_actions(&self.planned_actions(scenario.document.is_some()), &exported, &format!("{} {}", window.bus_name, window.path)))
     }
 
     /// As a click would. KDE answers whether there is such an action and it is enabled.
@@ -288,7 +288,7 @@ impl DesktopChecks for KdeChecks {
     }
 
     fn compare(&self, session: &AppSession, scenario: &Scenario, report: &mut VerifyReport) {
-        report.compared(scenario.name, "actions", self.compare_actions(session));
+        report.compared(scenario.name, "actions", self.compare_actions(session, scenario));
         let words = self.action_words();
 
         let tree = match dumped_tree(session) {

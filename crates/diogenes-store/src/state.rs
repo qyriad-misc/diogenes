@@ -7,7 +7,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use diogenes_ui_model::{
-    ActionAvailability, ActionEffect, ActionId, AppDefinition, CollectionId, ObservableSource, OperationId, Platform, SettingDeclaration, SettingId,
+    ActionEffect, ActionId, AppDefinition, CollectionId, ObservableScope, ObservableSource, OperationId, Platform, SettingDeclaration, SettingId,
 };
 
 use crate::application::OpenAsked;
@@ -17,7 +17,7 @@ use crate::document::DocumentState;
 use crate::job::JobId;
 use crate::invocation::PendingInvocation;
 use crate::job_flow::JobRecord;
-use crate::observable::{initial_value, position_of};
+use crate::observable::{initial_values, position_of};
 use crate::{
     ActionContext, ChangeSet, CollectionTransition, DocumentListing, DocumentOpening, OpenRequestNumber, DerivationBasis, DerivationEpoch, DerivationRequest, DerivedSnapshot,
     DocumentFileEvent, DocumentId, DocumentLocation, DocumentPublication, Effect, Intent, Message, ObservableWriter,
@@ -50,8 +50,11 @@ pub struct StoreState {
     pub(crate) documents: BTreeMap<DocumentId, DocumentState>,
     pub(crate) jobs: BTreeMap<JobId, JobRecord>,
     pub(crate) prompts: BTreeMap<PromptId, OpenPrompt>,
-    /// One for each declared observable, in the order declared.
+    /// One for each declared observable, in the order declared. A document's are not kept
+    /// here and stay as they began, which is what one is where there is no document.
     pub(crate) observables: Vec<StoredCellValue>,
+    /// That `DocumentObservablesNotDerived` has been said, which is said once.
+    said_not_derived: bool,
     /// Remote callers waiting for a job's end.
     pub(crate) parked: BTreeMap<JobId, ReplySlot>,
     pub(crate) diagnostics: DiagnosticLog,
@@ -127,7 +130,8 @@ impl StoreState {
             documents: BTreeMap::new(),
             jobs: BTreeMap::new(),
             prompts: BTreeMap::new(),
-            observables: definition.observables.iter().map(initial_value).collect(),
+            observables: initial_values(definition),
+            said_not_derived: false,
             parked: BTreeMap::new(),
             diagnostics: DiagnosticLog::new(StoreTuning::default().diagnostics_kept),
             sync_projection_limit: StoreTuning::default().sync_projection_limit,
@@ -171,7 +175,8 @@ impl StoreState {
             collections.insert(declared.id, CollectionState::new(declared, generation, epoch));
         }
         let opening = DocumentOpening { request: asked.request, asked_beside: asked.beside, instead_of: None };
-        self.documents.insert(id, DocumentState { location, opening, reach: None, collections, archive: Default::default() });
+        let observables = initial_values(self.definition);
+        self.documents.insert(id, DocumentState { location, opening, reach: None, collections, archive: Default::default(), observables });
         self.outbox.publish.insert(id);
         id
     }
@@ -202,11 +207,26 @@ impl StoreState {
         was_open
     }
 
+    /// Of one of the app's.
     pub(crate) fn store_observable(&mut self, position: usize, value: StoredCellValue, changed: &mut ChangeSet) {
         if self.observables[position] != value {
             self.observables[position] = value;
-            changed.insert(position);
+            changed.insert_of_the_app(position);
         }
+    }
+
+    /// What the observable at `position` is where `document` is (0025 item 2).
+    pub(crate) fn observable(&self, position: usize, document: Option<DocumentId>) -> &StoredCellValue {
+        let of_document = match self.definition.observables[position].scope() {
+            ObservableScope::OfTheApp => None,
+            ObservableScope::OfADocument => document.and_then(|document| self.documents.get(&document)),
+        };
+        &of_document.map_or(&self.observables, |document| &document.observables)[position]
+    }
+
+    fn has_document_observables(&self) -> bool {
+        let mut derived = self.definition.observables.iter().filter(|declared| declared.offered_on.contains(self.platform));
+        derived.any(|declared| declared.scope() == ObservableScope::OfADocument)
     }
 
     /// What to publish of a document. `None`: it has closed, or there is no
@@ -353,9 +373,24 @@ pub fn update(state: &mut AppState, input: StoreInput, changed: &mut ChangeSet) 
 
     flow.give_up_a_failed_document();
 
+    changed.keep_only(|document| state.store.documents.contains_key(&document));
     // Last, on every input without exception (0011 D4.7).
-    state.application.derive_observables(&mut ObservableWriter::new(&mut state.store, changed));
+    derive_observables(state, changed);
     effects
+}
+
+/// Has the application restate them: the app's, and those of every open document
+/// (0025 item 2.2).
+pub(crate) fn derive_observables(state: &mut AppState, changed: &mut ChangeSet) {
+    let mut out = ObservableWriter::new(&mut state.store, changed);
+    state.application.derive_observables(&mut out);
+    let went_through_documents = out.went_through_documents();
+
+    let store = &mut state.store;
+    if !went_through_documents && !store.said_not_derived && !store.documents.is_empty() && store.has_document_observables() {
+        store.said_not_derived = true;
+        store.diagnostics.write(StoreDiagnostic::DocumentObservablesNotDerived);
+    }
 }
 
 /// One `update` under way.
@@ -523,15 +558,14 @@ impl Flow<'_> {
         if !declared.offered_on.contains(self.store.platform) {
             return Err(StoreDiagnostic::ActionNotOfferedHere { action, platform: self.store.platform });
         }
-        if let ActionAvailability::When(enabled) = declared.enabled
-            && !self.store.view().get(enabled)
-        {
+        // By the document it was invoked in, whichever window is in front.
+        if !self.store.view().is_available(action, context.document) {
             return Err(StoreDiagnostic::ActionNotEnabled { action });
         }
 
         match declared.effect {
             ActionEffect::Toggles(observable) => {
-                let now = self.store.view().get(observable);
+                let now = self.store.view().get(observable, None);
                 let position = position_of(self.store.definition, observable.id());
                 debug_assert!(matches!(
                     position.map(|position| self.store.definition.observables[position].source),

@@ -6,7 +6,7 @@
 use alloc::borrow::Cow;
 use diogenes_plan::{
     Because, IdiomRuleId, PlanCasing, PlanLabel, PlanLabelText, PlanMessage,
-    PlanMessageText,
+    PlanMessageText, PlanPlaceholderCondition,
 };
 use diogenes_plan::windows::{
     WindowsAccelerator, WindowsAccessKey, WindowsActionEffect, WindowsActionPlan,
@@ -23,8 +23,8 @@ use diogenes_plan::windows::{
     WindowsScenePlan, WindowsStatusBandPlan, WindowsVirtualKey, WindowsWindowHousingPlan,
 };
 use diogenes_ui_model::{
-    ActionId, CollectionId, ColumnId, DocumentKindId, MessageKey, ObservableId,
-    OperationId, ParamId, PartId, PhraseKey, SceneId,
+    ActionId, CollectionId, ColumnId, DocumentKindId, MessageKey, OperationId, ParamId,
+    PartId, PhraseKey, SceneId,
 };
 
 /// What Diogenes is on Windows.
@@ -367,7 +367,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                         WindowsPartPlan {
                             part: PartId("nothing-open"),
                             realised_as: WindowsPartRealisation::Placeholder(WindowsPlaceholderPlan {
-                                shown_when: ObservableId("nothing-open"),
+                                shown_when: PlanPlaceholderCondition::NoDocument,
                                 glyph: WindowsGlyph('\u{e7b8}'),
                                 heading: PlanLabel {
                                     text: PlanLabelText::Phrase {

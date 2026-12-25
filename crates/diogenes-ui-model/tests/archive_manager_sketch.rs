@@ -39,6 +39,10 @@ const fn when(flag: Observable<bool>, action: ActionDeclaration) -> ActionDeclar
     ActionDeclaration { enabled: ActionAvailability::When(flag), ..action }
 }
 
+const fn in_a_document(action: ActionDeclaration) -> ActionDeclaration {
+    ActionDeclaration { enabled: ActionAvailability::InADocument, ..action }
+}
+
 const fn performs(operation: &'static str, bindings: &'static [ParamBindingEntry]) -> ActionEffect {
     ActionEffect::Performs { operation: OperationId(operation), bindings }
 }
@@ -120,7 +124,6 @@ const ARCHIVE: DocumentKindId = DocumentKindId("archive");
 const ENTRIES: CollectionId = CollectionId("entries");
 const LIFECYCLE: ActionGroupId = ActionGroupId("lifecycle");
 const APPLICATION: ActionGroupId = ActionGroupId("application");
-const NOTHING_OPEN: Observable<bool> = flag("nothing-open");
 const BENIGN: OperationConsequence = OperationConsequence::Benign;
 const IRREVERSIBLE: OperationConsequence = OperationConsequence::Destructive { reversal: OperationReversal::Irreversible };
 const OF_ARCHIVE: OperationTarget = OperationTarget::Document(ARCHIVE);
@@ -159,7 +162,7 @@ const OPEN_ACTION: ActionDeclaration = standard("open", Role::Open, LIFECYCLE, p
 const ABOUT_ACTION: ActionDeclaration = standard("about", Role::About, APPLICATION, ActionEffect::Presents(Presentable::About));
 const QUIT_ACTION: ActionDeclaration = standard("quit", Role::Quit, APPLICATION, ActionEffect::RoleDefined);
 const NOTHING_OPEN_PART: PlaceholderPart = PlaceholderPart {
-    shown_when: NOTHING_OPEN,
+    shown_when: PlaceholderCondition::NoDocument,
     heading: PhraseKey("no-archive-open"),
     explanation: Some(MessageKey("no-archive-open")),
     icon: SemanticIcon::Container,
@@ -194,9 +197,8 @@ static M1: AppDefinition = AppDefinition {
     ],
     messages: &[message("no-archive-open", "Open an archive to see what is in it.")],
     observables: &[
-        ObservableDeclaration::new(NOTHING_OPEN.id()),
         // The way to declare an action and disable it until it works.
-        ObservableDeclaration::new(ObservableId("entries-can-be-opened")),
+        ObservableDeclaration::new(ObservableId("entries-can-be-opened"), ObservableScope::OfADocument),
     ],
     documents: &[ARCHIVE_KIND],
     collections: &[CollectionDeclaration {
@@ -255,7 +257,6 @@ const _: () = M1.assert_well_formed();
 const CONTENT: ActionGroupId = ActionGroupId("content");
 const ENTRY: ActionGroupId = ActionGroupId("entry");
 const VIEW: ActionGroupId = ActionGroupId("view");
-const ARCHIVE_OPEN: Observable<bool> = flag("archive-open");
 const CAN_MODIFY: Observable<bool> = flag("archive-can-be-modified");
 const READ_ONLY: Observable<bool> = flag("archive-is-read-only");
 const SELECTED: Observable<bool> = flag("anything-selected");
@@ -294,15 +295,13 @@ static ARCHIVE_MANAGER: AppDefinition = AppDefinition {
         message("smart-extract", "Makes a folder only if the archive does not already hold a single one."),
     ],
     observables: &[
-        ObservableDeclaration::new(NOTHING_OPEN.id()),
-        ObservableDeclaration::new(ARCHIVE_OPEN.id()),
-        ObservableDeclaration::new(CAN_MODIFY.id()),
-        ObservableDeclaration::new(READ_ONLY.id()),
-        ObservableDeclaration::new(SELECTED.id()),
-        ObservableDeclaration::new(SELECTED_AND_CAN_MODIFY.id()),
+        ObservableDeclaration::new(CAN_MODIFY.id(), ObservableScope::OfADocument),
+        ObservableDeclaration::new(READ_ONLY.id(), ObservableScope::OfADocument),
+        ObservableDeclaration::new(SELECTED.id(), ObservableScope::OfADocument),
+        ObservableDeclaration::new(SELECTED_AND_CAN_MODIFY.id(), ObservableScope::OfADocument),
         ObservableDeclaration {
             source: ObservableSource::ToggledByUser { initially: false },
-            ..ObservableDeclaration::new(DETAILS_SHOWN.id())
+            ..ObservableDeclaration::new(DETAILS_SHOWN.id(), ObservableScope::OfTheApp)
         },
     ],
     collections: &[CollectionDeclaration {
@@ -579,12 +578,11 @@ const ACTIONS: &[ActionDeclaration] = &[
     OPEN_ACTION,
     standard("open-recent", Role::OpenRecent, LIFECYCLE, ActionEffect::RoleDefined),
     standard("close", Role::Close, LIFECYCLE, ActionEffect::RoleDefined),
-    when(ARCHIVE_OPEN, named("extract-here", SemanticIcon::Extract, CONTENT, performs("extract", &[]))),
-    when(ARCHIVE_OPEN, named("extract-to", SemanticIcon::Extract, CONTENT, performs("extract", &[bind("destination", Ask)]))),
+    in_a_document(named("extract-here", SemanticIcon::Extract, CONTENT, performs("extract", &[]))),
+    in_a_document(named("extract-to", SemanticIcon::Extract, CONTENT, performs("extract", &[bind("destination", Ask)]))),
     when(CAN_MODIFY, named("add", SemanticIcon::Insert, CONTENT, performs("add", &[bind("sources", Ask)]))),
-    when(ARCHIVE_OPEN, named("test", SemanticIcon::Verify, CONTENT, performs("test", &[]))),
-    when(
-        ARCHIVE_OPEN,
+    in_a_document(named("test", SemanticIcon::Verify, CONTENT, performs("test", &[]))),
+    in_a_document(
         standard("properties", Role::Properties, CONTENT, ActionEffect::Presents(Presentable::Scene(SceneId("properties")))),
     ),
     standard("find", Role::Find, CONTENT, ActionEffect::RoleDefined),

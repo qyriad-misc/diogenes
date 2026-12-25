@@ -809,8 +809,8 @@ fn observables_are_derived_once_for_every_input_and_change_only_if_they_differ()
     let summary = |text: &str| (SUMMARY, StoredCellValue::Text(text.into()));
     let mut bench = Bench::new(RecordingApplication { derived: vec![summary("one")], ..Default::default() });
     let document = bench.open("/a.zip");
-    assert!(bench.changed.contains(SUMMARY));
-    assert!(!bench.changed.contains(PROTECTED));
+    assert!(bench.changed.contains(SUMMARY, Some(document)));
+    assert!(!bench.changed.contains(PROTECTED, None));
 
     bench.changed = diogenes_store::ChangeSet::new(&SYNTHETIC_APP);
     bench.message(Message::DocumentFile { document, event: DocumentFileEvent::Vanished });
@@ -830,8 +830,8 @@ fn what_is_not_the_apps_to_say_is_not_stored() {
     ];
     let mut bench = Bench::new(RecordingApplication { derived, ..Default::default() });
     bench.intent(Intent::QuitRequested);
-    assert!(bench.view().get(diogenes_store::testing::DETAILS_SHOWN));
-    assert!(!bench.view().get(PROTECTED));
+    assert!(bench.view().get(diogenes_store::testing::DETAILS_SHOWN, None));
+    assert!(!bench.view().get(PROTECTED, None));
     assert_eq!(bench.diagnostics().len(), 4);
 }
 
@@ -898,14 +898,4 @@ fn what_is_not_offered_here_does_not_exist_here() {
     assert_eq!(*no_action, StoreDiagnostic::ActionNotOfferedHere { action: ACTION, platform: Platform::Kde });
     assert_eq!(no_operation.reason, OperationRefusalReason::Undeclared);
     assert_eq!(no_param.reason, OperationRefusalReason::BadArgument { param: PARAM_NAME });
-}
-
-#[test]
-fn there_is_an_only_document_while_there_is_one() {
-    let mut bench = Bench::new(RecordingApplication::default());
-    assert_eq!(bench.view().only_document(), None);
-    let first = bench.open("/a.zip");
-    assert_eq!(bench.view().only_document(), Some(first));
-    bench.open("/b.zip");
-    assert_eq!(bench.view().only_document(), None);
 }

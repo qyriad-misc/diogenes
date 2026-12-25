@@ -2,7 +2,7 @@
 //! and state out (0011 D7.1).
 
 use archiver_core::ArchiverApplication;
-use archiver_definition::ids::{ENTRIES, ENTRY_CAN_BE_OPENED, NOTHING_OPEN, PARAM_ARCHIVE, PARAM_ENTRIES};
+use archiver_definition::ids::{ENTRIES, ENTRY_CAN_BE_OPENED, PARAM_ARCHIVE, PARAM_ENTRIES};
 use archiver_definition::{ARCHIVER, ArchiverAction, ArchiverOperation};
 use diogenes_job_proto::JobEnd;
 use diogenes_store::job::{JobCommand, JobPromptRoute, JobStartError};
@@ -195,18 +195,6 @@ fn a_dialog_that_is_closed_opens_nothing() {
 }
 
 #[test]
-fn the_window_knows_whether_anything_is_open() {
-    let mut bench = Bench::new();
-    let first = bench.open("/a.zip");
-    let second = bench.open("/b.zip");
-    assert!(!bench.view().get(NOTHING_OPEN));
-    bench.intent(Intent::CloseRequested { documents: vec![first] });
-    assert!(!bench.view().get(NOTHING_OPEN));
-    bench.intent(Intent::CloseRequested { documents: vec![second] });
-    assert!(bench.view().get(NOTHING_OPEN));
-}
-
-#[test]
 fn closing_an_archive_stops_its_listing_and_no_other() {
     let mut bench = Bench::new();
     let (first, second) = (bench.open("/a.zip"), bench.open("/b.zip"));
@@ -248,7 +236,8 @@ fn an_operation_that_is_not_there_yet_says_so_and_what_to_do() {
             }
         }
     }
-    assert!(!bench.view().get(ENTRY_CAN_BE_OPENED), "and so no person is offered it");
+    assert!(!bench.view().get(ENTRY_CAN_BE_OPENED, Some(document)), "and so no person is offered it");
+    assert!(!bench.view().is_available(ArchiverAction::OpenEntry.id(), Some(document)));
 }
 
 /// 0013 Deferred 3 with 0021 Deferred 3: a refusal among several is told, with its file.

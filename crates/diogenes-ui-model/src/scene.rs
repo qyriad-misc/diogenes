@@ -267,8 +267,9 @@ impl DetailPart {
 pub struct PlaceholderPart {
     /// Which part this is.
     pub id: PartId,
-    /// When there is no content, for this reason.
-    pub shown_when: Observable<bool>,
+    /// When there is no content, for this reason. Several are tried in the order
+    /// declared, and the first that holds is shown.
+    pub shown_when: PlaceholderCondition,
     /// What is missing.
     pub heading: PhraseKey,
     /// What that means, or what to do, where the heading does not say it.
@@ -288,7 +289,7 @@ impl PlaceholderPart {
     pub const fn new(id: PartId) -> Self {
         Self {
             id,
-            shown_when: Observable::new(ObservableId::UNSTATED),
+            shown_when: PlaceholderCondition::While(Observable::new(ObservableId::UNSTATED)),
             heading: PhraseKey::UNSTATED,
             explanation: None,
             icon: SemanticIcon::Document,
@@ -296,6 +297,16 @@ impl PlaceholderPart {
             offered_on: PlatformSet::ALL,
         }
     }
+}
+
+/// When a placeholder stands in for content (0025 item 1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PlaceholderCondition {
+    /// The window or tab holds no document, whatever else is open.
+    NoDocument,
+    /// While this holds: of the document that is shown, if it is a
+    /// [document's](crate::ObservableScope::OfADocument).
+    While(Observable<bool>),
 }
 
 /// What stands in for a document's contents when they could not be read (0020
@@ -336,7 +347,8 @@ impl UnreadablePart {
 pub struct NoticePart {
     /// Which part this is.
     pub id: PartId,
-    /// While the condition lasts.
+    /// While the condition lasts. An app's observable shows it in every window, a
+    /// document's in that document's.
     pub shown_when: Observable<bool>,
     /// What the condition is.
     pub message: MessageKey,

@@ -55,15 +55,8 @@ pub const PART_ENTRY_LIST: PartId = PartId("entry-list");
 pub const PART_NOTHING_OPEN: PartId = PartId("nothing-open");
 pub const PART_UNREADABLE: PartId = PartId("unreadable");
 
-/// No archive is open. About the app, so it does not matter how many windows
-/// there are.
-pub const NOTHING_OPEN: Observable<bool> = Observable::new(ObservableId("nothing-open"));
-
-/// Something is selected in the open archive that can be opened.
-///
-/// About a document, so it is derived from the only one that is open, and is
-/// false while none or several are (0017 item 2). Until roadmap milestone M5 can
-/// open an entry, it is always false.
+/// Something is selected in this archive that can be opened. Until roadmap milestone
+/// M5 can open an entry, it is always false.
 pub const ENTRY_CAN_BE_OPENED: Observable<bool> = Observable::new(ObservableId("entry-can-be-opened"));
 
 pub const PHRASE_ARCHIVE: PhraseKey = PhraseKey("archive");

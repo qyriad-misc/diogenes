@@ -328,7 +328,7 @@
                     WindowsPartPlan {
                         part: PART_NOTHING_OPEN,
                         realised_as: WindowsPartRealisation::Placeholder(WindowsPlaceholderPlan {
-                            shown_when: NOTHING_OPEN.id(),
+                            shown_when: PlanPlaceholderCondition::NoDocument,
                             glyph: WindowsGlyph('\u{E7B8}'),
                             heading: sentence("nothing-open"),
                             explanation: Some(told("nothing-open", true)),

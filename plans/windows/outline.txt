@@ -32,7 +32,7 @@ scenes:
     parts:
       - part: entry-list, realised_as: CollectionBand  [windows.collection.details-view]
       - part: nothing-open  [windows.part.placeholder]
-        realised_as: Placeholder, shown_when: nothing-open, glyph: U+E7B8, heading: “No archive open”, explanation: “Open an archive to see what is in it.”
+        realised_as: Placeholder, shown_when: NoDocument, glyph: U+E7B8, heading: “No archive open”, explanation: “Open an archive to see what is in it.”
           button: action: open, accent: true  [windows.placeholder.way-out-accented]
     housing: housing: OneDocument  [windows.window.one-document-for-now]
 

@@ -1568,7 +1568,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                         diogenes_plan::macos::MacosPartPlan {
                             part: diogenes_ui_model::PartId("nothing-open"),
                             realised_as: diogenes_plan::macos::MacosPartRealisation::Placeholder(diogenes_plan::macos::MacosPlaceholderPlan {
-                                shown_when: diogenes_ui_model::ObservableId("nothing-open"),
+                                shown_when: diogenes_plan::PlanPlaceholderCondition::NoDocument,
                                 symbol: diogenes_plan::macos::MacosSymbolName(
                                     alloc::borrow::Cow::Borrowed("shippingbox"),
                                 ),

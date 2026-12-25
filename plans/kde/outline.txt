@@ -69,7 +69,7 @@ windows:
             - column: name, title: “Name”, width: Remaining, shows_icon: true, initially_visible: true  [kde.column.identifying-takes-the-rest]
             - column: size, title: “Size”, width: Pixels 100, shows_icon: false, initially_visible: true  [kde.column.width-by-value]
             - column: modified, title: “Modified”, width: Pixels 150, shows_icon: false, initially_visible: true  [kde.column.width-by-value]
-      - part: nothing-open, realised_as: WelcomePage { shown_when: nothing-open, icon: package-x-generic, heading: “No archive open”, explanation: “Open an archive to see what is in it.”, button: file_open }  [kde.part.placeholder]
+      - part: nothing-open, realised_as: WelcomePage { shown_when: NoDocument, icon: package-x-generic, heading: “No archive open”, explanation: “Open an archive to see what is in it.”, button: file_open }  [kde.part.placeholder]
       - part: unreadable, realised_as: Unreadable { heading: “Could not open archive”, incomplete: “Some files are not listed”, button: file_open }  [kde.part.unreadable]
     housing: housing: OneDocument  [kde.window.one-document-for-now]
 

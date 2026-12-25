@@ -54,6 +54,8 @@ pub struct RecordingApplication {
     pub computed: Vec<(ParamId, ParamValue)>,
     /// What `derive_observables` sets, every time.
     pub derived: Vec<(Observable<StoredCellValue>, StoredCellValue)>,
+    /// What it sets of every open document, every time.
+    pub derived_of_each_document: Vec<(Observable<StoredCellValue>, StoredCellValue)>,
 }
 
 /// The calls a [`RecordingApplication`] has had. Compares with an array or a
@@ -144,5 +146,10 @@ impl StoreApplication for RecordingApplication {
         for (key, value) in &self.derived {
             out.set(*key, value.clone());
         }
+        out.each_document(|out| {
+            for (key, value) in &self.derived_of_each_document {
+                out.set(*key, value.clone());
+            }
+        });
     }
 }

@@ -11,7 +11,7 @@ use diogenes_plan::macos::{
 use diogenes_ui_hints::{CollectionShape, StandardActionRole};
 use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionGroupId, ActionId, BrowserSceneDeclaration, CollectionDeclaration, CollectionPart, ColumnDeclaration, DeclaredRef,
-    FactSheetSceneDeclaration, OperationDeclaration, PartId, PlaceholderPart, Presentable, SceneDeclaration,
+    FactSheetSceneDeclaration, OperationDeclaration, PartId, PlaceholderCondition, PlaceholderPart, Presentable, SceneDeclaration,
 };
 
 use super::menu_bar::menu_item;
@@ -185,17 +185,17 @@ impl<'a> MacosResolver<'a> {
         parts
     }
 
-    /// One whose way out is what an empty start does anyway stands for "there is no
-    /// document". Without a document there is no window for it to be in.
+    /// Without a document there is no window for it to be in, unless an empty start
+    /// makes one: an app with nothing to open begins with its window (0025
+    /// "Amendments").
     fn placeholder(&mut self, placeholder: &PlaceholderPart, start: &MacosEmptyStartPlan) -> MacosPartPlan {
-        if let (MacosEmptyStart::OpenPanel(asks), Some(way_out)) = (start.shows, placeholder.way_out)
-            && asks == way_out
-        {
+        let has_window = matches!(start.shows, MacosEmptyStart::Window(_));
+        if placeholder.shown_when == PlaceholderCondition::NoDocument && !has_window {
             return self.part(placeholder.id, MacosPartRealisation::NotRealisedHere, self.rules.placeholder_without_window);
         }
         let symbol = self.symbol(DeclaredRef::Part(placeholder.id), placeholder.icon).unwrap_or_default();
         let page = MacosPlaceholderPlan {
-            shown_when: placeholder.shown_when.id(),
+            shown_when: placeholder.shown_when.into(),
             symbol: MacosSymbolName(Cow::Borrowed(symbol)),
             heading: self.title(placeholder.heading),
             explanation: placeholder.explanation.map(wording::told),

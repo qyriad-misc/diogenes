@@ -10,7 +10,7 @@ use std::borrow::Cow;
 
 use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId};
 
-use crate::{Because, DocumentPlacementPlan, PlanLabel, PlanMessage};
+use crate::{Because, DocumentPlacementPlan, PlanLabel, PlanMessage, PlanPlaceholderCondition};
 
 /// A whole application's interface on GNOME.
 ///
@@ -659,8 +659,8 @@ pub enum GnomeCopyOutPolicy {
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
 pub struct GnomeStatusPagePlan {
-    /// The declared observable that puts it there.
-    pub shown_when: ObservableId,
+    /// What puts it there. The first of a window's that holds is shown.
+    pub shown_when: PlanPlaceholderCondition,
     /// Its icon.
     pub icon: GnomeIconName,
     /// Its title.

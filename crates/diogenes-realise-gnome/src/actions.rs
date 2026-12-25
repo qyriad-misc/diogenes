@@ -1,6 +1,8 @@
 //! The plan's actions as `GAction`s (0010 D2). GTK exports them on the session bus by
 //! itself, which is why there are neither more nor fewer than the plan has.
 
+use std::cell::Cell;
+
 use diogenes_plan::gnome::{GnomeActionEffect, GnomeActionGroup, GnomeActionName, GnomeActionPlan, GnomeCatalogAction, GnomeCatalogActionPlan, GnomeCommand, GnomePlan};
 use diogenes_plan::PlanLabel;
 use diogenes_store::{ActionContext, ChangeSet, DocumentId, Intent, StoreView};
@@ -13,12 +15,23 @@ use crate::wording::warn_not_written;
 
 /// The declared actions of one group, exported in one place: the application, or a window.
 ///
-/// Its only task is their sensitivity. It follows the observable that the definition
-/// names, through `set_enabled` and nothing else; what shows an action follows the action
-/// (0010 D2.1).
+/// Its only task is their sensitivity, which is what the store says of each and of the
+/// document shown there (0025 item 3), through `set_enabled` and nothing else; what shows an
+/// action follows the action (0010 D2.1).
 #[derive(Debug)]
 pub(crate) struct GnomeExportedActions {
-    conditional: Vec<(gio::SimpleAction, Observable<bool>)>,
+    conditional: Vec<GnomeConditionalAction>,
+    /// Of which document they were last read.
+    read_of: Cell<Option<DocumentId>>,
+}
+
+/// An action that cannot always be used.
+#[derive(Debug)]
+struct GnomeConditionalAction {
+    action: gio::SimpleAction,
+    id: ActionId,
+    /// What it waits for beside a document; if that is all, `None`.
+    follows: Option<Observable<bool>>,
 }
 
 impl GnomeExportedActions {
@@ -31,6 +44,8 @@ impl GnomeExportedActions {
         document: impl Fn(&GnomeShell) -> Option<DocumentId> + Clone + 'static,
         view: StoreView<'_>,
     ) -> Self {
+        // Nothing is shown yet: a window is made empty, and the application has none.
+        let shown = None;
         let mut conditional = Vec::new();
         for planned in shell.plan.actions.iter().filter(|planned| planned.name.group == group) {
             let action = gio::SimpleAction::new(planned.name.id.0, None);
@@ -43,18 +58,26 @@ impl GnomeExportedActions {
                     shell.store.dispatch(Intent::ActionInvoked { action: id, context });
                 }
             });
-            if let Some(ActionAvailability::When(condition)) = availability(shell.definition, id) {
-                action.set_enabled(view.get(condition));
-                conditional.push((action.clone(), condition));
-            }
             map.add_action(&action);
+            let follows = match availability(shell.definition, id) {
+                Some(ActionAvailability::Always) | None => continue,
+                Some(ActionAvailability::InADocument) => None,
+                Some(ActionAvailability::When(condition)) => Some(condition),
+            };
+            action.set_enabled(view.is_available(id, shown));
+            conditional.push(GnomeConditionalAction { action, id, follows });
         }
-        Self { conditional }
+        Self { conditional, read_of: Cell::new(shown) }
     }
 
-    pub(crate) fn apply(&self, view: StoreView<'_>, changed: &ChangeSet) {
-        for (action, condition) in self.conditional.iter().filter(|(_, condition)| changed.contains(*condition)) {
-            action.set_enabled(view.get(*condition));
+    /// `shown` is the document they would act on. If that is another than it was, all are read
+    /// again, whatever has changed in the store.
+    pub(crate) fn apply(&self, view: StoreView<'_>, shown: Option<DocumentId>, changed: &ChangeSet) {
+        let is_another = self.read_of.replace(shown) != shown;
+        for GnomeConditionalAction { action, id, follows } in &self.conditional {
+            if is_another || follows.is_some_and(|condition| changed.contains(condition, shown)) {
+                action.set_enabled(view.is_available(*id, shown));
+            }
         }
     }
 }

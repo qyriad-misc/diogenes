@@ -190,7 +190,7 @@ impl<'a> WindowsResolver<'a> {
             WindowsPlaceholderButton { action, accent: true, because: rule.because() }
         });
         let page = WindowsPlaceholderPlan {
-            shown_when: placeholder.shown_when.id(),
+            shown_when: placeholder.shown_when.into(),
             glyph: WindowsGlyph(glyph),
             heading: self.label(placeholder.heading),
             explanation: placeholder.explanation.map(wording::told),

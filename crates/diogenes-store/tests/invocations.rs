@@ -212,12 +212,12 @@ fn a_selection_needs_a_document_to_be_in() {
 
 #[test]
 fn an_action_that_is_not_enabled_asks_nothing() {
-    use diogenes_ui_model::{ActionAvailability, ActionDeclaration, ActionEffect, AppDefinition, Observable, ObservableDeclaration, ObservableId};
+    use diogenes_ui_model::{ActionAvailability, ActionDeclaration, ActionEffect, AppDefinition, Observable, ObservableDeclaration, ObservableId, ObservableScope};
     const NEVER: Observable<bool> = Observable::new(ObservableId("never"));
     const ACTION: ActionId = ActionId("impossible");
     static DEFINITION: std::sync::LazyLock<&'static AppDefinition> = std::sync::LazyLock::new(|| {
         Box::leak(Box::new(AppDefinition {
-            observables: const { &[ObservableDeclaration::new(NEVER.id())] },
+            observables: const { &[ObservableDeclaration::new(NEVER.id(), ObservableScope::OfTheApp)] },
             actions: const {
                 &[ActionDeclaration {
                     effect: ActionEffect::Performs { operation: OPERATION_OPEN, bindings: &[] },

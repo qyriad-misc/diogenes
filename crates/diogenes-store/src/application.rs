@@ -10,13 +10,13 @@ use std::path::{Path, PathBuf};
 use diogenes_archive_model::{ArchiveDocumentBackendState, ArchiveSessionFacts};
 use diogenes_job_proto::JobEnd;
 use diogenes_ui_model::{
-    ActionId, AppDefinition, CellValueType, ChoiceId, CollectionId, Observable, ObservableSource, OperationId, OperationRuns, ParamDeclaration, ParamId, Platform,
+    ActionAvailability, ActionId, AppDefinition, CellValueType, ChoiceId, CollectionId, Observable, ObservableId, ObservableScope, ObservableSource, OperationId, OperationRuns, ParamDeclaration, ParamId, Platform,
     QuestionId,
 };
 
 use crate::collection::CollectionState;
 use crate::job::{JobCommand, JobConflictPolicy, JobId, JobPromptRoute, JobWirePath};
-use crate::observable::position_of;
+use crate::observable::{ObservableBits, position_of};
 use crate::state::OpenPrompt;
 use crate::{
     ChangeSet, CollectionSelection, CollectionSnapshot, DocumentFileEvent, DocumentId, DocumentListing, DocumentLocation, DocumentOpening, DocumentReach, Effect, EntryId,
@@ -62,9 +62,15 @@ pub trait StoreApplication: Any + Debug + Send {
     /// library adds should not compile until the app says what it does with it.
     fn notice(&mut self, notice: StoreNotice<'_>, scope: &mut StoreUpdateScope<'_>);
 
-    /// Restates every observable the app derives, from current state. `&self`:
-    /// derived and never stored, so no fact has two copies to keep in step.
-    /// Called after every input, so it must be cheap.
+    /// Restates every observable the app derives, from current state: its own with
+    /// [`set`](ObservableWriter::set), and each open document's in
+    /// [`each_document`](ObservableWriter::each_document), of *all* of them, whatever the
+    /// input was about. `&self`: derived and never stored, so no fact has two copies to
+    /// keep in step.
+    ///
+    /// Called after every input, so it must be cheap. Do work over
+    /// [`jobs`](StoreView::jobs) once and before the documents, not once for each: the
+    /// ended ones are among them, too (0025 item 2.6).
     fn derive_observables(&self, out: &mut ObservableWriter<'_>);
 }
 
@@ -423,11 +429,13 @@ impl<'a> StoreView<'a> {
         self.state.platform
     }
 
-    /// An observable's current value.
+    /// An observable's current value, where `document` is.
     ///
-    /// There is one value for each key, whatever the number of documents.
-    /// **Provisional** (0017 item 2): an observable that is about a document is
-    /// derived with [`only_document`](Self::only_document).
+    /// `document` is the one the reader stands in: the one its window or tab shows, or the
+    /// object a script holds. `None`: there is none. An observable of the app's is the same
+    /// for each. One of a document's is its initial value (`false`, or absent) for `None`
+    /// and for a document that is not open, so that it enables and shows nothing
+    /// (0025 item 2).
     ///
     /// # Panics
     ///
@@ -435,30 +443,32 @@ impl<'a> StoreView<'a> {
     /// of another type than the handle says. Both are mistakes in the
     /// definition's own crate and show the first time the line runs; any value
     /// returned instead would be made up.
-    pub fn get<T: ObservableValue>(&self, key: Observable<T>) -> T {
+    pub fn get<T: ObservableValue>(&self, key: Observable<T>, document: Option<DocumentId>) -> T {
         let id = key.id();
         let position = position_of(self.state.definition, id)
             .unwrap_or_else(|| panic!("{key:?} is not declared; add it to `AppDefinition::observables`"));
-        T::from_stored(&self.state.observables[position]).unwrap_or_else(|| {
+        T::from_stored(self.state.observable(position, document)).unwrap_or_else(|| {
             panic!("{key:?} was read, and the observable `{}` is declared {:?}", id.0, self.state.definition.observables[position].value)
         })
+    }
+
+    /// Can this action be used here? The one answer, for the store's own check and for a
+    /// realiser that shows it. `document` is as in [`get`](Self::get); an action that is
+    /// [`InADocument`](ActionAvailability::InADocument) wants one that is open. `false`
+    /// too for an action that is not declared or not offered on this platform.
+    pub fn is_available(&self, action: ActionId, document: Option<DocumentId>) -> bool {
+        let Some(declared) = self.state.definition.actions.iter().find(|declared| declared.id == action) else { return false };
+        declared.offered_on.contains(self.state.platform)
+            && match declared.enabled {
+                ActionAvailability::Always => true,
+                ActionAvailability::InADocument => document.is_some_and(|document| self.state.documents.contains_key(&document)),
+                ActionAvailability::When(enabled) => self.get(enabled, document),
+            }
     }
 
     /// The open documents, oldest first.
     pub fn documents(&self) -> impl Iterator<Item = DocumentId> + use<'a> {
         self.state.documents.keys().copied()
-    }
-
-    /// The open document, if there is exactly one.
-    ///
-    /// **Provisional** (0017 item 2), for `derive_observables`: an observable has
-    /// one value for the whole app, so one that depends on a document can be
-    /// right only while there is one. With none or several, derive what enables
-    /// and shows nothing. Do not use it for anything else: an operation and an
-    /// intent say which document they are about.
-    pub fn only_document(&self) -> Option<DocumentId> {
-        let mut open = self.documents();
-        open.next().filter(|_| open.next().is_none())
     }
 
     /// The open document at this location, if there is one: the synchronous read
@@ -734,17 +744,23 @@ impl StoreUpdateScope<'_> {
     }
 }
 
-/// Where the application restates its observables (0011 D5). One handle that
+/// Where the application restates its observables (0011 D5; 0025 item 2). One handle that
 /// reads and writes, so that what it reads is the state being written.
 #[derive(Debug)]
 pub struct ObservableWriter<'a> {
     state: &'a mut StoreState,
     changed: &'a mut ChangeSet,
+    cursor: DeclaredCursor,
+    went_through_documents: bool,
 }
 
 impl<'a> ObservableWriter<'a> {
     pub(crate) fn new(state: &'a mut StoreState, changed: &'a mut ChangeSet) -> Self {
-        Self { state, changed }
+        Self { state, changed, cursor: DeclaredCursor::default(), went_through_documents: false }
+    }
+
+    pub(crate) fn went_through_documents(&self) -> bool {
+        self.went_through_documents
     }
 }
 
@@ -754,32 +770,122 @@ impl ObservableWriter<'_> {
         self.state.view()
     }
 
-    /// Says what an observable is. It counts as changed only if that differs
-    /// from what it was.
+    /// Says what an observable [of the app's](ObservableScope::OfTheApp) is. It counts as
+    /// changed only if that differs from what it was.
     ///
     /// Refused, with a diagnostic, for one that is not declared, is of another
-    /// type, or is toggled by the user, whose value is the library's to keep
-    /// (0011 D5.3). An observable that is not set keeps its value: set them all,
+    /// type, is a document's, or is toggled by the user, whose value is the library's to
+    /// keep (0011 D5.3). An observable that is not set keeps its value: set them all,
     /// every time.
     pub fn set<T: ObservableValue>(&mut self, key: Observable<T>, value: T) {
-        if let Err(because) = self.try_set(key, value.into_stored()) {
-            self.state.diagnostics.write(StoreDiagnostic::ObservableNotWritten { observable: key.id(), because });
+        let value = value.into_stored();
+        match self.cursor.position_to_write(self.state.definition, key.id(), &value, ObservableScope::OfTheApp) {
+            Ok(position) => self.state.store_observable(position, value, self.changed),
+            Err(because) => self.state.diagnostics.write(StoreDiagnostic::ObservableNotWritten { observable: key.id(), because }),
         }
     }
 
-    fn try_set<T>(&mut self, key: Observable<T>, value: StoredCellValue) -> Result<(), &'static str> {
-        let position =
-            position_of(self.state.definition, key.id()).ok_or("the definition does not declare it; add it to `AppDefinition::observables`")?;
-        let declared = &self.state.definition.observables[position];
+    /// Calls `derive` for every open document, oldest first, to say what each of that
+    /// document's observables is.
+    ///
+    /// For all of them, on every input: it is not told what the input was about, because a
+    /// value that was left alone would be a second copy to keep in step
+    /// (0025 "Why all documents, every time").
+    pub fn each_document(&mut self, mut derive: impl FnMut(&mut DocumentObservableWriter<'_>)) {
+        self.went_through_documents = true;
+        let documents: Vec<DocumentId> = self.state.documents.keys().copied().collect();
+        let mut changed = ObservableBits::none(self.state.definition);
+        for document in documents {
+            derive(&mut DocumentObservableWriter { state: self.state, document, changed: &mut changed, cursor: &mut self.cursor });
+            if !changed.is_empty() {
+                self.changed.insert_of(document, &changed);
+                changed.clear();
+            }
+        }
+    }
+}
+
+/// Where the application restates the observables of one document (0025 item 2).
+#[derive(Debug)]
+pub struct DocumentObservableWriter<'a> {
+    state: &'a mut StoreState,
+    document: DocumentId,
+    changed: &'a mut ObservableBits,
+    cursor: &'a mut DeclaredCursor,
+}
+
+impl DocumentObservableWriter<'_> {
+    /// The document whose observables these are.
+    pub fn document(&self) -> DocumentId {
+        self.document
+    }
+
+    /// The whole store as it is now: what is true of one document may follow from another,
+    /// as of an archive and one opened from inside it.
+    pub fn view(&self) -> StoreView<'_> {
+        self.state.view()
+    }
+
+    /// Says what an observable [of a document's](ObservableScope::OfADocument) is, of this
+    /// one. Refused as [`ObservableWriter::set`] is, and for one of the app's.
+    pub fn set<T: ObservableValue>(&mut self, key: Observable<T>, value: T) {
+        let value = value.into_stored();
+        match self.cursor.position_to_write(self.state.definition, key.id(), &value, ObservableScope::OfADocument) {
+            Ok(position) => {
+                // It is open: `each_document` only goes through those that are, and nothing
+                // closes one meanwhile.
+                if let Some(held) = self.state.documents.get_mut(&self.document).map(|document| &mut document.observables[position])
+                    && *held != value
+                {
+                    *held = value;
+                    self.changed.insert(position);
+                }
+            }
+            Err(because) => self.state.diagnostics.write(StoreDiagnostic::ObservableNotWritten { observable: key.id(), because }),
+        }
+    }
+}
+
+/// Finds declared observables for whoever writes them all in the order declared: it looks
+/// first after the one written last (0025 item 2.5). Without it, a hundred open documents
+/// cost about twice as much.
+#[derive(Debug, Default)]
+struct DeclaredCursor {
+    next: usize,
+}
+
+impl DeclaredCursor {
+    /// Where the observable stands, if a value like this one can be written to it as one of
+    /// `scope`.
+    fn position_to_write(
+        &mut self,
+        definition: &AppDefinition,
+        id: ObservableId,
+        value: &StoredCellValue,
+        scope: ObservableScope,
+    ) -> Result<usize, &'static str> {
+        let table = definition.observables;
+        let position = (self.next..table.len()).chain(0..self.next).find(|position| table[*position].id == id);
+        let position = position.ok_or("the definition does not declare it; add it to `AppDefinition::observables`")?;
+        self.next = position + 1;
+
+        let declared = &table[position];
         if matches!(declared.source, ObservableSource::ToggledByUser { .. }) {
             return Err("it is declared `ToggledByUser`, so an action flips it and the application only reads it");
         }
-        match value.as_cell().value_type() {
-            Some(value) if value != declared.value => return Err("it is declared to be of another type; compare the handle with its declaration"),
-            None if declared.value == CellValueType::Flag => return Err("it is a yes-or-no, which cannot be absent"),
-            Some(_) | None => {}
+        match (declared.scope(), scope) {
+            (ObservableScope::OfADocument, ObservableScope::OfTheApp) => {
+                return Err("it is declared `OfADocument`; set it for each, in `ObservableWriter::each_document`");
+            }
+            (ObservableScope::OfTheApp, ObservableScope::OfADocument) => {
+                return Err("it is declared `OfTheApp`; set it once, with `ObservableWriter::set`, and not for a document");
+            }
+            (ObservableScope::OfTheApp, ObservableScope::OfTheApp) | (ObservableScope::OfADocument, ObservableScope::OfADocument) => {}
         }
-        self.state.store_observable(position, value, self.changed);
-        Ok(())
+        match value.as_cell().value_type() {
+            Some(value) if value != declared.value => Err("it is declared to be of another type; compare the handle with its declaration"),
+            None if declared.value == CellValueType::Flag => Err("it is a yes-or-no, which cannot be absent"),
+            Some(_) | None => Ok(position),
+        }
     }
 }

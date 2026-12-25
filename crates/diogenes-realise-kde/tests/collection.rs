@@ -247,7 +247,7 @@ mod linux {
     fn opening_a_row_selects_it_and_invokes_the_planned_action(ui: KdeUiThread) {
         let stage = stage(ui, 100);
         let (view, model) = (stage.adapter.view(), stage.adapter.model());
-        let details_shown = || stage.store.read(testing::DETAILS_SHOWN);
+        let details_shown = || stage.store.read(testing::DETAILS_SHOWN, None);
         assert!(details_shown());
 
         view.activate_row(ui, model, at_the_root(&stage, 42)).unwrap();

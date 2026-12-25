@@ -332,7 +332,7 @@ impl<'a> KdeResolver<'a> {
                 name_of(actions, action)
             });
             let page = KdeWelcomePagePlan {
-                shown_when: placeholder.shown_when.id(),
+                shown_when: placeholder.shown_when.into(),
                 icon: KdeIconName(icon.into()),
                 heading: PlanLabel::phrase(placeholder.heading, self.rules.wording.labels.0),
                 explanation: placeholder.explanation.map(wording::told),

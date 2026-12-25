@@ -992,7 +992,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                         diogenes_plan::gnome::GnomePartPlan {
                             part: diogenes_ui_model::PartId("nothing-open"),
                             realised_as: diogenes_plan::gnome::GnomePartRealisation::StatusPage(diogenes_plan::gnome::GnomeStatusPagePlan {
-                                shown_when: diogenes_ui_model::ObservableId("nothing-open"),
+                                shown_when: diogenes_plan::PlanPlaceholderCondition::NoDocument,
                                 icon: diogenes_plan::gnome::GnomeIconName(
                                     alloc::borrow::Cow::Borrowed("package-x-generic-symbolic"),
                                 ),

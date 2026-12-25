@@ -6,7 +6,7 @@
 use alloc::borrow::Cow;
 use diogenes_plan::{
     Because, IdiomRuleId, PlanCasing, PlanLabel, PlanLabelText, PlanMessage,
-    PlanMessageText,
+    PlanMessageText, PlanPlaceholderCondition,
 };
 use diogenes_plan::gnome::{
     GnomeAccelerator, GnomeActionEffect, GnomeActionGroup, GnomeActionName,
@@ -23,8 +23,8 @@ use diogenes_plan::gnome::{
     GnomeWindowShape, GnomeWindowTitle,
 };
 use diogenes_ui_model::{
-    ActionId, CollectionId, ColumnId, DocumentKindId, MessageKey, ObservableId,
-    OperationId, ParamId, PartId, PhraseKey, SceneId,
+    ActionId, CollectionId, ColumnId, DocumentKindId, MessageKey, OperationId, ParamId,
+    PartId, PhraseKey, SceneId,
 };
 
 /// What Diogenes is on GNOME.
@@ -378,7 +378,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                         GnomePartPlan {
                             part: PartId("nothing-open"),
                             realised_as: GnomePartRealisation::StatusPage(GnomeStatusPagePlan {
-                                shown_when: ObservableId("nothing-open"),
+                                shown_when: PlanPlaceholderCondition::NoDocument,
                                 icon: GnomeIconName(
                                     Cow::Borrowed("package-x-generic-symbolic"),
                                 ),

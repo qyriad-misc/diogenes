@@ -330,7 +330,7 @@
                     KdePartPlan {
                         part: PART_NOTHING_OPEN,
                         realised_as: KdePartRealisation::WelcomePage(KdeWelcomePagePlan {
-                            shown_when: NOTHING_OPEN.id(),
+                            shown_when: PlanPlaceholderCondition::NoDocument,
                             icon: KdeIconName(text!("package-x-generic")),
                             heading: title("nothing-open"),
                             explanation: Some(told("nothing-open", true)),

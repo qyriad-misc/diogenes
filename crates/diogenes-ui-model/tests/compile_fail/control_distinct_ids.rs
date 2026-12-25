@@ -4,12 +4,12 @@
 #[path = "empty.rs"]
 mod empty;
 
-use diogenes_ui_model::{AppDefinition, ObservableDeclaration, ObservableId};
+use diogenes_ui_model::{AppDefinition, ObservableDeclaration, ObservableId, ObservableScope};
 
 static DEFINITION: AppDefinition = AppDefinition {
     observables: &[
-        ObservableDeclaration::new(ObservableId("read-only")),
-        ObservableDeclaration::new(ObservableId("anything-selected")),
+        ObservableDeclaration::new(ObservableId("read-only"), ObservableScope::OfADocument),
+        ObservableDeclaration::new(ObservableId("anything-selected"), ObservableScope::OfADocument),
     ],
     ..empty::EMPTY
 };

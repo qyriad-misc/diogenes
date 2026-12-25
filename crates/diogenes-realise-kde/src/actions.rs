@@ -11,14 +11,22 @@ use diogenes_ui_model::{ActionAvailability, ActionId, Observable};
 use crate::shell::KdeShell;
 use crate::wording::{report, report_not_written};
 
-/// The actions of ours in one window, to be enabled and disabled.
+/// The actions of ours in one window, to be enabled and disabled: what the store says of each
+/// and of the document shown there (0025 item 3).
 #[derive(Debug)]
-pub(crate) struct KdeWindowActions(Vec<KdeConditionalAction>);
+pub(crate) struct KdeWindowActions {
+    conditional: Vec<KdeConditionalAction>,
+    /// Of which document they were last read.
+    read_of: Cell<Option<DocumentId>>,
+}
 
+/// An action that cannot always be used.
 #[derive(Debug)]
 struct KdeConditionalAction {
     action: KdeQtParented<qt::QAction>,
-    enabled_when: Observable<bool>,
+    id: ActionId,
+    /// What it waits for beside a document; if that is all, `None`.
+    follows: Option<Observable<bool>>,
 }
 
 /// The catalog's actions that a window has to be joined with once it has menus.
@@ -67,18 +75,30 @@ impl KdeWindowActions {
                     store.dispatch(Intent::ActionInvoked { action: id, context: ActionContext { document: document.get(), locations: Vec::new() } });
                 })?;
             }
-            if let Some(enabled_when) = shell.enabled_when(planned.action) {
-                action.set_enabled(ui, view.get(enabled_when))?;
-                conditional.push(KdeConditionalAction { action, enabled_when });
-            }
+            let follows = match shell.availability(planned.action) {
+                Some(ActionAvailability::Always) | None => continue,
+                Some(ActionAvailability::InADocument) => None,
+                Some(ActionAvailability::When(condition)) => Some(condition),
+            };
+            action.set_enabled(ui, view.is_available(planned.action, document.get()))?;
+            conditional.push(KdeConditionalAction { action, id: planned.action, follows });
         }
-        Ok(Self(conditional))
+        Ok(Self { conditional, read_of: Cell::new(document.get()) })
     }
 
-    pub(crate) fn apply(&self, ui: KdeUiThread, view: StoreView<'_>, changed: &diogenes_store::ChangeSet) -> Result<(), KdeQtObjectGone> {
-        for KdeConditionalAction { action, enabled_when } in &self.0 {
-            if changed.contains(*enabled_when) {
-                action.set_enabled(ui, view.get(*enabled_when))?;
+    /// `shown` is the document they would act on. If that is another than it was, all are read
+    /// again, whatever has changed in the store.
+    pub(crate) fn apply(
+        &self,
+        ui: KdeUiThread,
+        view: StoreView<'_>,
+        shown: Option<DocumentId>,
+        changed: &diogenes_store::ChangeSet,
+    ) -> Result<(), KdeQtObjectGone> {
+        let is_another = self.read_of.replace(shown) != shown;
+        for KdeConditionalAction { action, id, follows } in &self.conditional {
+            if is_another || follows.is_some_and(|condition| changed.contains(condition, shown)) {
+                action.set_enabled(ui, view.is_available(*id, shown))?;
             }
         }
         Ok(())
@@ -161,12 +181,8 @@ const fn id_of(standard: KdeStandardAction) -> qt::KStandardAction__StandardActi
 }
 
 impl KdeShell {
-    /// `None`: whenever it is offered.
-    fn enabled_when(&self, action: ActionId) -> Option<Observable<bool>> {
-        let declared = self.definition.actions.iter().find(|declared| declared.id == action)?;
-        match declared.enabled {
-            ActionAvailability::Always => None,
-            ActionAvailability::When(observable) => Some(observable),
-        }
+    /// `None`: the definition does not declare it.
+    fn availability(&self, action: ActionId) -> Option<ActionAvailability> {
+        self.definition.actions.iter().find(|declared| declared.id == action).map(|declared| declared.enabled)
     }
 }

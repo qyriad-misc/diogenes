@@ -366,7 +366,8 @@ impl ChangeSink for GnomeChangeSink {
             window.apply(store, turn, lists_already);
         }
         if let Some(actions) = shell.app_actions.get() {
-            actions.apply(view, &turn.changed);
+            // Of no document: what waits for one is not among them (0025 item 1, C14).
+            actions.apply(view, None, &turn.changed);
         }
 
         for window in shell.windows() {

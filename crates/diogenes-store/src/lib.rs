@@ -76,7 +76,7 @@ pub mod testing;
 mod value;
 
 pub use application::{
-    ComputedParamRequest, JobRequest, JobWork, JobWorkEntries, JobWorkKind, ObservableWriter, OperationArguments, OperationCall,
+    ComputedParamRequest, DocumentObservableWriter, JobRequest, JobWork, JobWorkEntries, JobWorkKind, ObservableWriter, OperationArguments, OperationCall,
     OperationOrigin, OperationOutcome, OperationRefusal, OperationRefusalReason, StoreApplication, StoreNotice, StoreUpdateScope, StoreView,
 };
 pub use collection::{

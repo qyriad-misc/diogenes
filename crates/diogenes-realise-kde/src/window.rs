@@ -10,6 +10,7 @@ use diogenes_kde_toolkit::{
     new_centred_label, new_centred_title, new_picture, new_stacked_widget, new_widget, new_xml_gui_window, qt,
 };
 use diogenes_plan::kde::{KdeActionEffect, KdePartRealisation, KdeSetupGuiOptions, KdeWelcomePagePlan, KdeWindowFrame, KdeWindowPlan, KdeXmlGuiPlan};
+use diogenes_plan::PlanPlaceholderCondition;
 use diogenes_store::{DocumentId, DocumentLocation, Intent, Store, StoreTurn, StoreView, legible_text};
 use diogenes_ui_model::{CollectionId, Observable};
 
@@ -37,7 +38,7 @@ pub(crate) struct KdeSceneWindow {
     actions: KdeWindowActions,
     pages: KdeQtParented<qt::QStackedWidget>,
     /// What stands in for the content, and when, in the plan's order.
-    placeholders: Vec<(Observable<bool>, KdeQtParented<qt::QWidget>)>,
+    placeholders: Vec<(PlanPlaceholderCondition, KdeQtParented<qt::QWidget>)>,
     unreadable: Option<KdeUnreadable>,
     document: Rc<Cell<Option<DocumentId>>>,
     /// The document's list. There is one as long as there is a document.
@@ -81,7 +82,7 @@ impl KdeSceneWindow {
                 KdePartRealisation::WelcomePage(page) => {
                     let built = pages.add_page(ui, new_widget(ui))?;
                     fill_page(ui, shell, page, &built, &collection)?;
-                    placeholders.push((Observable::new(page.shown_when), built));
+                    placeholders.push((page.shown_when, built));
                 }
                 // Made when there is a document whose collection it shows.
                 KdePartRealisation::TreeView(_) | KdePartRealisation::Unreadable(_) | KdePartRealisation::NotRealisedHere => {}
@@ -206,7 +207,7 @@ impl KdeSceneWindow {
         if let Some(collection) = self.collection().filter(|_| !lists_already) {
             collection.apply(ui, store, turn)?;
         }
-        self.actions.apply(ui, store.view(), &turn.changed)
+        self.actions.apply(ui, store.view(), self.document.get(), &turn.changed)
     }
 
     /// The keyboard goes to the document's list, so that arrow keys and Ctrl+A work
@@ -217,19 +218,23 @@ impl KdeSceneWindow {
 
     /// Everything that is compared and not announced: title, content, failure.
     pub(crate) fn show(&self, ui: KdeUiThread, view: StoreView<'_>) -> Result<(), KdeQtObjectGone> {
-        let name = self.document.get().and_then(|document| view.location(document)).and_then(name_of);
+        let shown = self.document.get();
+        let name = shown.and_then(|document| view.location(document)).and_then(name_of);
         self.widget.set_caption(ui, &legible_text(&name.unwrap_or_default()))?;
 
-        let placeholder = self.placeholders.iter().find(|(shown_when, _)| view.get(*shown_when)).map(|(_, page)| page);
+        let holds = |condition: PlanPlaceholderCondition| match condition {
+            PlanPlaceholderCondition::NoDocument => shown.is_none(),
+            PlanPlaceholderCondition::While(observable) => view.get(Observable::new(observable), shown),
+        };
+        let placeholder = self.placeholders.iter().find(|(shown_when, _)| holds(*shown_when)).map(|(_, page)| page);
         match (placeholder, self.collection()) {
             (Some(page), _) => self.pages.show_page(ui, page)?,
             (None, Some(collection)) => self.pages.show_page(ui, collection.view())?,
-            // An empty window beside one with a document: that nothing is open is said of the whole
-            // app and not of this window (0017 item 2). It keeps the page it has, which is true of it.
+            // The plan has nothing for a window without a document.
             (None, None) => {}
         }
         match &self.unreadable {
-            Some(unreadable) => unreadable.show(ui, view, self.document.get()),
+            Some(unreadable) => unreadable.show(ui, view, shown),
             None => Ok(()),
         }
     }

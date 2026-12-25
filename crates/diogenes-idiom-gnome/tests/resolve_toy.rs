@@ -392,3 +392,18 @@ fn a_window_of_documents_that_does_not_say_how_it_houses_them_does_not_conform()
         assert!(matches!(&failures[..], [failure] if failure.property == "C13"), "{failures:?}");
     }
 }
+
+/// 0025 item 1, C14: what is listed for the app goes into `app.`, which the shell and the
+/// bus reach without a window.
+#[test]
+fn an_action_that_waits_for_a_document_is_no_action_of_the_apps() {
+    // `InADocument`, and `When` something of a document's.
+    for action in [HerbariumAction::AddSpecimens, HerbariumAction::Unlock] {
+        let mut app_actions = HERBARIUM_APP.app_actions.to_vec();
+        app_actions.push(ActionRelevance { action: action.id(), prominence: diogenes_ui_hints::ActionProminence::Reachable });
+        let definition = AppDefinition { app_actions: app_actions.leak(), ..HERBARIUM_APP };
+        let failures = gnome_conformance(&resolve_gnome(&definition, &GnomeIdiomRules::STANDARD, &[]).plan, &definition);
+        assert!(failures.iter().any(|failure| failure.property == "C14" && failure.problem.contains(action.id().0)), "{failures:?}");
+    }
+    assert_eq!(gnome_conformance(&plan(), &HERBARIUM_APP), []);
+}

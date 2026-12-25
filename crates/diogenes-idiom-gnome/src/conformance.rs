@@ -52,6 +52,7 @@ pub fn gnome_conformance(plan: &GnomePlan, definition: &AppDefinition) -> Vec<Gn
     check.c11_every_job_shows_somewhere();
     check.c12_every_question_can_be_answered();
     check.c13_every_window_of_documents_says_how_it_houses_them();
+    check.c14_what_waits_for_a_document_is_where_there_is_one();
     check.gnome_no_name_and_no_key_is_given_twice();
     check.failures
 }
@@ -338,6 +339,19 @@ impl<'a> Check<'a> {
                 (SceneDeclaration::FactSheet(sheet), Some(_)) => {
                     self.fail("C13", format!("the window of the fact sheet `{}` is said to house documents, and shows only facts about one", sheet.id.0));
                 }
+            }
+        }
+    }
+
+    /// 0025 item 1. `app.` actions are the application's own, reached from its menu in
+    /// the shell and over the bus, with no window and so with no document.
+    fn c14_what_waits_for_a_document_is_where_there_is_one(&mut self) {
+        for action in self.offered_actions().filter(|action| self.definition.waits_for_a_document(action)) {
+            if self.plan.actions.iter().any(|planned| planned.name.id == action.id && planned.name.group == GnomeActionGroup::App) {
+                self.fail(
+                    "C14",
+                    format!("the action `{}` waits for a document, and is in the group `app.`, which has none: list it in a scene", action.id.0),
+                );
             }
         }
     }

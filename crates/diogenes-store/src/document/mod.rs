@@ -7,7 +7,7 @@ use diogenes_ui_model::CollectionId;
 
 use crate::collection::CollectionState;
 use crate::job::{JobFailure, JobId};
-use crate::{DocumentLocation, DocumentReach};
+use crate::{DocumentLocation, DocumentReach, StoredCellValue};
 
 /// Which open document. Assigned by the store and never reused while the app
 /// runs: a document closed and opened again is another one. No ruling fixes
@@ -80,6 +80,9 @@ pub(crate) struct DocumentState {
     /// document holds which, nor a location which kind it is.
     pub collections: BTreeMap<CollectionId, CollectionState>,
     pub archive: DocumentArchiveState,
+    /// One for each declared observable, in the order declared; the app's, which are not
+    /// kept here, stay as they began.
+    pub observables: Vec<StoredCellValue>,
 }
 
 /// What jobs have learnt about a document's archive (0003 A14; 0014 item 5).

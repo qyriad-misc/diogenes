@@ -118,15 +118,13 @@ const QUESTIONS: [QuestionDeclaration; HerbariumQuestion::ALL.len()] =
     declare_all!(HerbariumQuestion -> QuestionDeclaration, QuestionId);
 
 const OBSERVABLES: &[ObservableDeclaration] = &[
-    ObservableDeclaration::new(NOTHING_OPEN.id()),
-    ObservableDeclaration::new(DOCUMENT_OPEN.id()),
-    ObservableDeclaration::new(ANYTHING_SELECTED.id()),
-    ObservableDeclaration::new(LOCKED.id()),
+    ObservableDeclaration::new(ANYTHING_SELECTED.id(), ObservableScope::OfADocument),
+    ObservableDeclaration::new(LOCKED.id(), ObservableScope::OfADocument),
     ObservableDeclaration {
         source: ObservableSource::ToggledByUser { initially: true },
-        ..ObservableDeclaration::new(DETAILS_SHOWN.id())
+        ..ObservableDeclaration::new(DETAILS_SHOWN.id(), ObservableScope::OfTheApp)
     },
-    ObservableDeclaration { value: CellValueType::Timestamp, ..ObservableDeclaration::new(LAST_CHANGED) },
+    ObservableDeclaration { value: CellValueType::Timestamp, ..ObservableDeclaration::new(LAST_CHANGED, ObservableScope::OfADocument) },
 ];
 
 const SPECIMEN_COLLECTION: CollectionDeclaration = CollectionDeclaration {
@@ -357,7 +355,7 @@ impl HerbariumAction {
                         ParamBindingEntry { param: PARAM_LABEL, binding: ParamBinding::Default },
                     ],
                 },
-                enabled: ActionAvailability::When(DOCUMENT_OPEN),
+                enabled: ActionAvailability::InADocument,
                 ..ActionDeclaration::new(self.id())
             },
             Self::ExportTo => ActionDeclaration {
@@ -411,7 +409,7 @@ impl HerbariumAction {
                 naming: ActionNaming::Standard(StandardActionRole::Properties),
                 group: GROUP_HERBARIUM,
                 effect: ActionEffect::Presents(Presentable::Scene(SCENE_PROPERTIES)),
-                enabled: ActionAvailability::When(DOCUMENT_OPEN),
+                enabled: ActionAvailability::InADocument,
                 ..ActionDeclaration::new(self.id())
             },
             Self::Find => ActionDeclaration {
@@ -462,7 +460,7 @@ const BROWSER: BrowserSceneDeclaration = BrowserSceneDeclaration {
         ..DetailPart::new(PART_DETAILS)
     }),
     placeholders: &[PlaceholderPart {
-        shown_when: NOTHING_OPEN,
+        shown_when: PlaceholderCondition::NoDocument,
         heading: PhraseKey("nothing-open"),
         explanation: Some(MessageKey("nothing-open")),
         icon: SemanticIcon::Container,

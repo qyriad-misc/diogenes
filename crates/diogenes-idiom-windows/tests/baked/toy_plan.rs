@@ -1006,7 +1006,7 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
                         diogenes_plan::windows::WindowsPartPlan {
                             part: diogenes_ui_model::PartId("nothing-open"),
                             realised_as: diogenes_plan::windows::WindowsPartRealisation::Placeholder(diogenes_plan::windows::WindowsPlaceholderPlan {
-                                shown_when: diogenes_ui_model::ObservableId("nothing-open"),
+                                shown_when: diogenes_plan::PlanPlaceholderCondition::NoDocument,
                                 glyph: diogenes_plan::windows::WindowsGlyph('\u{e7b8}'),
                                 heading: diogenes_plan::PlanLabel {
                                     text: diogenes_plan::PlanLabelText::Phrase {

@@ -124,7 +124,7 @@ fn a_duplicate_id_in_every_family() {
     let cases = [
         (AppDefinition { phrases: twice(toy.phrases), ..toy }, "phrase `herbarium`"),
         (AppDefinition { messages: twice(toy.messages), ..toy }, "message `nothing-open`"),
-        (AppDefinition { observables: twice(toy.observables), ..toy }, "observable `nothing-open`"),
+        (AppDefinition { observables: twice(toy.observables), ..toy }, "observable `anything-selected`"),
         (AppDefinition { documents: twice(toy.documents), ..toy }, "document kind `herbarium`"),
         (AppDefinition { operations: twice(toy.operations), ..toy }, "operation `open`"),
         (AppDefinition { groups: twice(toy.groups), ..toy }, "action group `lifecycle`"),
@@ -195,7 +195,7 @@ fn an_id_that_is_not_kebab_case() {
     for id in ["LastChanged", "last_changed", "last--changed", "-last", "last-", "9-lives", "", "naïve"] {
         let definition = AppDefinition {
             observables: changed(HERBARIUM_APP.observables, |observables| {
-                observables.push(ObservableDeclaration::new(ObservableId(id)));
+                observables.push(ObservableDeclaration::new(ObservableId(id), ObservableScope::OfTheApp));
             }),
             ..HERBARIUM_APP
         };
@@ -439,7 +439,7 @@ fn a_dangling_reference_from_every_field_of_scenes() {
     let placeholder = |change: fn(&mut PlaceholderPart)| {
         with_browser(|browser| browser.placeholders = changed(browser.placeholders, |parts| change(&mut parts[0])))
     };
-    assert_dangles(placeholder(|part| part.shown_when = NOWHERE), "`shown_when` of scene part `nothing-open`", "observable `missing`");
+    assert_dangles(placeholder(|part| part.shown_when = PlaceholderCondition::While(NOWHERE)), "`shown_when` of scene part `nothing-open`", "observable `missing`");
     assert_dangles(placeholder(|part| part.heading = PhraseKey("missing")), "`heading` of scene part `nothing-open`", "phrase `missing`");
     assert_dangles(placeholder(|part| part.explanation = Some(MessageKey("missing"))), "`explanation` of scene part `nothing-open`", "message `missing`");
     assert_dangles(placeholder(|part| part.way_out = Some(ActionId("missing"))), "`way_out` of scene part `nothing-open`", "action `missing`");
@@ -616,6 +616,88 @@ fn a_toggle_of_something_the_app_derives() {
         with_action(HerbariumAction::ShowDetails, |show| show.effect = ActionEffect::Toggles(LOCKED)),
         "action `show-details` toggles observable `locked`, which is declared as derived by the app. What a user toggles is stored by the \
          library: declare its `source` as `ObservableSource::ToggledByUser`, or do not toggle it.",
+    );
+}
+
+// ---- Whose an observable is (0025 item 1) ----
+
+/// What our test definitions used to say. It is refused for what it does: with one
+/// value for the whole app, it is true in an empty window beside a full one.
+#[test]
+fn an_observable_for_a_document_is_open() {
+    const DOCUMENT_OPEN: Observable<bool> = Observable::new(ObservableId("document-open"));
+    let observables = changed(HERBARIUM_APP.observables, |observables| {
+        observables.push(ObservableDeclaration::new(DOCUMENT_OPEN.id(), ObservableScope::OfTheApp));
+    });
+    for action in [HerbariumAction::AddSpecimens, HerbariumAction::Properties] {
+        for (enabled, is_a_problem) in [
+            (ActionAvailability::When(DOCUMENT_OPEN), true),
+            (ActionAvailability::Always, true),
+            (ActionAvailability::InADocument, false),
+            (ActionAvailability::When(LOCKED), false),
+        ] {
+            let definition = AppDefinition { observables, ..with_action(action, |declared| declared.enabled = enabled) };
+            let expected = is_a_problem.then_some(DefinitionProblem::OfferedWithoutItsDocument { action: action.id() });
+            assert_eq!(definition.problems().collect::<Vec<_>>(), Vec::from_iter(expected), "{action:?}, {enabled:?}");
+        }
+    }
+    assert_only_problem(
+        with_action(HerbariumAction::Properties, |properties| properties.enabled = ActionAvailability::Always),
+        "action `properties` does something to a document, and its `enabled` holds where there is none. Say \
+         `ActionAvailability::InADocument`, or `When` with an observable that is declared `OfADocument`. An observable of the app's that \
+         says \"a document is open\" would light the action in an empty window.",
+    );
+}
+
+#[test]
+fn a_way_out_that_is_always_shut() {
+    let leads_to = |way_out: HerbariumAction, shown_when| {
+        with_browser(|browser| {
+            browser.placeholders = changed(browser.placeholders, |parts| {
+                (parts[0].way_out, parts[0].shown_when) = (Some(way_out.id()), shown_when);
+            });
+        })
+    };
+    // `InADocument`, and `When` something of a document's.
+    for action in [HerbariumAction::AddSpecimens, HerbariumAction::Unlock] {
+        let problem = DefinitionProblem::WayOutNeedsADocument { part: PART_NOTHING_OPEN, action: action.id() };
+        assert_eq!(leads_to(action, PlaceholderCondition::NoDocument).problems().collect::<Vec<_>>(), [problem]);
+        assert_eq!(leads_to(action, PlaceholderCondition::While(LOCKED)).problems().count(), 0, "there is a document there");
+    }
+    assert_only_problem(
+        leads_to(HerbariumAction::Unlock, PlaceholderCondition::NoDocument),
+        "scene part `nothing-open` is shown where there is no document, and its `way_out` is action `unlock`, which can be used only where \
+         there is one: it would always be shut. Name an action that gets the user a document.",
+    );
+}
+
+#[test]
+fn a_class_that_reads_an_observable_of_another_scope() {
+    let reading = |class: usize, observable: ObservableId| {
+        let property = AutomationPropertyDeclaration {
+            name: "state",
+            code: FourCharCode(*b"HeSt"),
+            reads: AutomationPropertySource::Observable(observable),
+            offered_on: PlatformSet::ALL,
+        };
+        let classes = changed(HERBARIUM_APP.automation.classes, |classes| {
+            classes[class].properties = changed(classes[class].properties, |properties| properties.push(property));
+        });
+        AppDefinition { automation: AutomationDeclaration { classes }, ..HERBARIUM_APP }
+    };
+    let (application, document, item) = (0, 1, 2);
+    let is_refused = |definition: AppDefinition| {
+        let problems: Vec<_> = definition.problems().collect();
+        assert!(matches!(&problems[..], [] | [DefinitionProblem::ObservableOfAnotherScope { .. }]), "{problems:?}");
+        !problems.is_empty()
+    };
+    assert_eq!([application, document, item].map(|class| is_refused(reading(class, DETAILS_SHOWN.id()))), [false, true, true]);
+    assert_eq!([application, document, item].map(|class| is_refused(reading(class, LAST_CHANGED))), [true, false, true]);
+
+    assert_only_problem(
+        reading(application, LOCKED.id()),
+        "the `reads` of automation property `state` of class `application` is observable `locked`, which is declared `OfADocument`, and the \
+         class represents the application, which cannot say whose value to read. Move the property to the class that represents the document.",
     );
 }
 

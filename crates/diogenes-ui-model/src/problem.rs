@@ -4,7 +4,7 @@ use std::fmt;
 
 use diogenes_ui_hints::StandardActionRole;
 
-use crate::{ActionId, CollectionId, MessageKey, ObservableId, ParamConstant, PartId, PhraseKey, Platform, PlatformSet, QuestionId, SceneId, SettingId, WireIdFamily};
+use crate::{ActionId, AutomationSubject, CollectionId, MessageKey, ObservableId, ObservableScope, ParamConstant, PartId, PhraseKey, Platform, PlatformSet, QuestionId, SceneId, SettingId, WireIdFamily};
 
 /// Something that makes a definition ill-formed: what is wrong, with which
 /// declared thing, and what to do about it.
@@ -165,6 +165,35 @@ pub enum DefinitionProblem {
         setting: SettingId,
         /// The property.
         from: DefinitionSite,
+    },
+    /// An automation class for the application reads what is the app's, one for a
+    /// document what is a document's, and one for an item no observable (0025
+    /// item 1).
+    ObservableOfAnotherScope {
+        /// The observable.
+        observable: ObservableId,
+        /// The property.
+        from: DefinitionSite,
+        /// Whose the observable is.
+        scope: ObservableScope,
+        /// What the class stands for.
+        of: AutomationSubject,
+    },
+    /// The way out of a window without a document waits for a document, so it
+    /// would always be shut (0025 item 1).
+    WayOutNeedsADocument {
+        /// The placeholder, whose condition is `NoDocument`.
+        part: PartId,
+        /// Its way out.
+        action: ActionId,
+    },
+    /// What an action does is done to a document, and it is offered where there is
+    /// none: `Always`, or while something of the app's holds. The second is what
+    /// an observable for "a document is open" comes to, and it would light the
+    /// action in an empty window beside a full one (0025 "Amendments").
+    OfferedWithoutItsDocument {
+        /// The action.
+        action: ActionId,
     },
     /// Scripts would find two things under one name or code. These are ids too,
     /// kept in other people's files (0006 D5.1), though of no wire-id family.
@@ -667,6 +696,44 @@ impl DefinitionProblem {
                 text.say(
                     ", and the class does not represent the application. A setting belongs to the user and not to a document or an item: \
                      move the property to the class that represents `AutomationSubject::Application`.",
+                );
+            }
+            Self::ObservableOfAnotherScope { observable, from, scope, of } => {
+                text.say_site(from);
+                text.say(" is ");
+                text.say_id("observable", observable.0);
+                text.say(match scope {
+                    ObservableScope::OfTheApp => ", which is declared `OfTheApp`, and the class represents ",
+                    ObservableScope::OfADocument => ", which is declared `OfADocument`, and the class represents ",
+                });
+                text.say(match of {
+                    AutomationSubject::Application => {
+                        "the application, which cannot say whose value to read. Move the property to the class that represents the document."
+                    }
+                    AutomationSubject::Document(_) => {
+                        "a document. Move the property to the class that represents `AutomationSubject::Application`, or declare the \
+                         observable `OfADocument` if each document has its own."
+                    }
+                    AutomationSubject::Item(_) => {
+                        "an item, of which no observable is true or false. Read a column or a fact, or move the property to the class of \
+                         what the observable is about."
+                    }
+                });
+            }
+            Self::WayOutNeedsADocument { part, action } => {
+                text.say_id("scene part", part.0);
+                text.say(" is shown where there is no document, and its `way_out` is ");
+                text.say_id("action", action.0);
+                text.say(
+                    ", which can be used only where there is one: it would always be shut. Name an action that gets the user a document.",
+                );
+            }
+            Self::OfferedWithoutItsDocument { action } => {
+                text.say_id("action", action.0);
+                text.say(
+                    " does something to a document, and its `enabled` holds where there is none. Say `ActionAvailability::InADocument`, or \
+                     `When` with an observable that is declared `OfADocument`. An observable of the app's that says \"a document is open\" \
+                     would light the action in an empty window.",
                 );
             }
             Self::NotDistinctForScripts { from } => {

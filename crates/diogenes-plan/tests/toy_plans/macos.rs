@@ -394,7 +394,7 @@
                     MacosPartPlan {
                         part: PART_NOTHING_OPEN,
                         realised_as: MacosPartRealisation::Placeholder(MacosPlaceholderPlan {
-                            shown_when: NOTHING_OPEN.id(),
+                            shown_when: PlanPlaceholderCondition::NoDocument,
                             symbol: MacosSymbolName(text!("shippingbox")),
                             heading: title("nothing-open"),
                             explanation: Some(told("nothing-open", true)),
