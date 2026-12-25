@@ -1,0 +1,94 @@
+//! The toy definition: that one `static` can hold every kind of declaration,
+//! and that what is derived from it is derived as ruled.
+//!
+//! That it is well-formed is checked where it is declared, by the compiler.
+
+mod toy;
+
+use diogenes_ui_model::*;
+use toy::HERBARIUM_APP;
+use toy::ids::*;
+
+fn action(action: HerbariumAction) -> &'static ActionDeclaration {
+    HERBARIUM_APP.actions.iter().find(|declared| declared.id == action.id()).expect("every member of the enum is declared")
+}
+
+#[test]
+fn a_well_formed_definition_has_no_problems() {
+    let problems: Vec<String> = HERBARIUM_APP.problems().map(|problem| problem.to_string()).collect();
+    assert_eq!(problems, Vec::<String>::new());
+}
+
+/// Moves the definition to another thread, as a `static` must allow, and
+/// prints it, as every type must.
+#[test]
+fn a_definition_is_shareable_data_with_a_debug_form() {
+    let printed = std::thread::spawn(|| format!("{HERBARIUM_APP:?}")).join().unwrap();
+
+    assert!(printed.contains(r#"Observable<bool>("details-shown")"#), "a handle shows its type and id");
+    assert!(printed.contains(r#"FourCharCode(b"HeSp")"#), "a code shows its characters");
+    assert!(printed.contains("offered_on: {Macos, Gnome}"), "a platform set shows its members");
+}
+
+/// 0002 D3.1: "Extract Here" and "Extract To…" are two actions over one
+/// operation, and only the one that binds a parameter `Ask` asks.
+#[test]
+fn asking_is_derived_from_the_bindings() {
+    // In a `const`, where an app may want to state it.
+    const { assert!(HerbariumAction::ExportTo.declaration().asks()) };
+    assert!(!action(HerbariumAction::ExportHere).asks());
+
+    // Destructive, so some platform may ask about the consequence. That is in
+    // its plan and is not this question (0002 D3.2).
+    assert!(!action(HerbariumAction::Discard).asks());
+    assert!(!action(HerbariumAction::Properties).asks());
+}
+
+#[test]
+fn the_tables_follow_the_closed_enums() {
+    let declared: Vec<ActionId> = HERBARIUM_APP.actions.iter().map(|action| action.id).collect();
+    let closed: Vec<ActionId> = HerbariumAction::ALL.iter().map(|action| action.id()).collect();
+    assert_eq!(declared, closed);
+
+    for operation in HerbariumOperation::ALL {
+        assert_eq!(HerbariumOperation::from_id(operation.id()), Some(*operation));
+    }
+    assert_eq!(HerbariumOperation::from_id(OperationId("water")), None);
+}
+
+#[test]
+fn a_scene_says_which_it_is_whatever_its_shape() {
+    let scenes: Vec<SceneId> = HERBARIUM_APP.scenes.iter().map(SceneDeclaration::id).collect();
+    assert_eq!(scenes, [SCENE_BROWSER, SCENE_PROPERTIES]);
+    assert!(HERBARIUM_APP.scenes.iter().all(|scene| scene.offered_on() == PlatformSet::ALL));
+}
+
+#[test]
+fn a_platform_set_holds_what_it_was_given() {
+    let linux = PlatformSet::of(&[Platform::Gnome, Platform::Kde]);
+    assert!(linux.contains(Platform::Kde) && !linux.contains(Platform::Windows));
+    assert_eq!(linux.iter().collect::<Vec<_>>(), [Platform::Kde, Platform::Gnome]);
+    assert_eq!(PlatformSet::ALL.without(Platform::Macos).without(Platform::Windows), linux);
+}
+
+/// The override subjects of 0002 "Consequences", 0001 (a), all eight.
+#[test]
+fn any_declared_thing_can_be_named() {
+    let subjects = [
+        DeclaredRef::Action(HerbariumAction::Open.id()),
+        DeclaredRef::Operation(HerbariumOperation::Open.id()),
+        DeclaredRef::Param { operation: HerbariumOperation::Export.id(), param: PARAM_DESTINATION },
+        DeclaredRef::Group(GROUP_SPECIMEN),
+        DeclaredRef::Scene(SCENE_BROWSER),
+        DeclaredRef::Part(PART_FILTER),
+        DeclaredRef::Question(HerbariumQuestion::UnknownSpecies.id()),
+        DeclaredRef::Setting(SETTING_RESOLUTION.id()),
+    ];
+    for (index, subject) in subjects.iter().enumerate() {
+        assert_eq!(subjects.iter().position(|other| other == subject), Some(index), "{subject:?} equals another subject");
+    }
+    assert_eq!(
+        format!("{:?}", subjects[2]),
+        r#"Param { operation: OperationId("export"), param: ParamId("destination") }"#,
+    );
+}

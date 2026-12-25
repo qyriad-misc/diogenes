@@ -1,0 +1,5 @@
+error[E0080]: evaluation panicked: observable `read-only` is declared more than once. An id stands for one thing, in files users keep: give one of them another id, or remove it. (`cargo xtask plan --check` lists every problem of the definition.)
+  --> tests/compile_fail/duplicate_id.rs:16:15
+   |
+16 | const _: () = DEFINITION.assert_well_formed();
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ evaluation of `_` failed here

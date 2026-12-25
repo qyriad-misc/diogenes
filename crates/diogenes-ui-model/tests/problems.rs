@@ -1,0 +1,743 @@
+//! Every well-formedness rule, broken once: what `AppDefinition::problems()`
+//! says about it (0002 D10.5).
+//!
+//! Each test starts from the toy definition, which has no problems, and breaks
+//! one thing. So each also shows that nothing else is reported with it.
+
+mod toy;
+
+use diogenes_ui_hints::{ColumnStanding, QuestionChoiceRole, SemanticIcon, StandardActionRole};
+use diogenes_ui_model::*;
+use toy::HERBARIUM_APP;
+use toy::ids::*;
+
+/// The toy's table with one change made to it. Leaked, because a definition
+/// is made of `'static` data and a test has no other way to compute some.
+fn changed<T: Clone>(table: &[T], change: impl FnOnce(&mut Vec<T>)) -> &'static [T] {
+    let mut table = table.to_vec();
+    change(&mut table);
+    table.leak()
+}
+
+fn with_action(action: HerbariumAction, change: impl FnOnce(&mut ActionDeclaration)) -> AppDefinition {
+    let index = HerbariumAction::ALL.iter().position(|other| *other == action).unwrap();
+    AppDefinition { actions: changed(HERBARIUM_APP.actions, |actions| change(&mut actions[index])), ..HERBARIUM_APP }
+}
+
+fn with_operation(operation: HerbariumOperation, change: impl FnOnce(&mut OperationDeclaration)) -> AppDefinition {
+    let index = HerbariumOperation::ALL.iter().position(|other| *other == operation).unwrap();
+    AppDefinition { operations: changed(HERBARIUM_APP.operations, |operations| change(&mut operations[index])), ..HERBARIUM_APP }
+}
+
+/// Changes one parameter of the operation `export`.
+fn with_export_param(param: ParamId, change: impl FnOnce(&mut ParamDeclaration)) -> AppDefinition {
+    with_operation(HerbariumOperation::Export, |export| {
+        export.params = changed(export.params, |params| change(params.iter_mut().find(|declared| declared.id == param).unwrap()));
+    })
+}
+
+fn with_collection(change: impl FnOnce(&mut CollectionDeclaration)) -> AppDefinition {
+    AppDefinition { collections: changed(HERBARIUM_APP.collections, |collections| change(&mut collections[0])), ..HERBARIUM_APP }
+}
+
+fn with_browser(change: impl FnOnce(&mut BrowserSceneDeclaration)) -> AppDefinition {
+    let scenes = changed(HERBARIUM_APP.scenes, |scenes| match &mut scenes[0] {
+        SceneDeclaration::Browser(browser) => change(browser),
+        SceneDeclaration::FactSheet(_) => panic!("the toy's first scene is its browser"),
+    });
+    AppDefinition { scenes, ..HERBARIUM_APP }
+}
+
+fn with_fact_sheet_scene(change: impl FnOnce(&mut FactSheetSceneDeclaration)) -> AppDefinition {
+    let scenes = changed(HERBARIUM_APP.scenes, |scenes| match &mut scenes[1] {
+        SceneDeclaration::FactSheet(sheet) => change(sheet),
+        SceneDeclaration::Browser(_) => panic!("the toy's second scene is its fact sheet"),
+    });
+    AppDefinition { scenes, ..HERBARIUM_APP }
+}
+
+fn with_question(change: impl FnOnce(&mut QuestionDeclaration)) -> AppDefinition {
+    AppDefinition { questions: changed(HERBARIUM_APP.questions, |questions| change(&mut questions[0])), ..HERBARIUM_APP }
+}
+
+fn with_page(change: impl FnOnce(&mut SettingsPageDeclaration)) -> AppDefinition {
+    let pages = changed(HERBARIUM_APP.settings.pages, |pages| change(&mut pages[0]));
+    AppDefinition { settings: SettingsDeclaration { pages }, ..HERBARIUM_APP }
+}
+
+/// Changes a setting, by its place on the toy's one page.
+fn with_setting(group: usize, setting: usize, change: impl FnOnce(&mut SettingDeclaration)) -> AppDefinition {
+    with_page(|page| {
+        page.groups = changed(page.groups, |groups| {
+            groups[group].settings = changed(groups[group].settings, |settings| change(&mut settings[setting]));
+        });
+    })
+}
+
+fn with_automation_class(index: usize, change: impl FnOnce(&mut AutomationClassDeclaration)) -> AppDefinition {
+    let classes = changed(HERBARIUM_APP.automation.classes, |classes| change(&mut classes[index]));
+    AppDefinition { automation: AutomationDeclaration { classes }, ..HERBARIUM_APP }
+}
+
+fn with_phrase(phrase: PhraseDeclaration) -> AppDefinition {
+    AppDefinition { phrases: changed(HERBARIUM_APP.phrases, |phrases| phrases.push(phrase)), ..HERBARIUM_APP }
+}
+
+#[track_caller]
+fn assert_only_problem(definition: AppDefinition, message: &str) {
+    let problems: Vec<String> = definition.problems().map(|problem| problem.to_string()).collect();
+    assert_eq!(problems, [message]);
+}
+
+/// `definition` has one problem: `from` names `to`, which is not declared.
+#[track_caller]
+fn assert_dangles(definition: AppDefinition, from: &str, to: &str) {
+    let problems: Vec<String> = definition.problems().map(|problem| problem.to_string()).collect();
+    let [problem] = problems.as_slice() else { panic!("one problem expected, not {problems:#?}") };
+    let expected = format!("the {from} names {to}, which is not declared. Declare it in ");
+    assert!(problem.starts_with(&expected), "\n  expected: {expected}…\n  reported: {problem}");
+}
+
+// ---- Ids unique within a family ----
+
+#[test]
+fn a_duplicate_id() {
+    let definition = AppDefinition {
+        actions: changed(HERBARIUM_APP.actions, |actions| actions.push(HerbariumAction::Quit.declaration())),
+        ..HERBARIUM_APP
+    };
+    assert_only_problem(
+        definition,
+        "action `quit` is declared more than once. An id stands for one thing, in files users keep: give one of them another id, or \
+         remove it.",
+    );
+}
+
+/// One case per family: each has its own table to look through.
+#[test]
+fn a_duplicate_id_in_every_family() {
+    fn twice<T: Clone>(table: &[T]) -> &'static [T] {
+        changed(table, |table| table.push(table[0].clone()))
+    }
+
+    let toy = HERBARIUM_APP;
+    let cases = [
+        (AppDefinition { phrases: twice(toy.phrases), ..toy }, "phrase `herbarium`"),
+        (AppDefinition { observables: twice(toy.observables), ..toy }, "observable `nothing-open`"),
+        (AppDefinition { documents: twice(toy.documents), ..toy }, "document kind `herbarium`"),
+        (AppDefinition { operations: twice(toy.operations), ..toy }, "operation `open`"),
+        (AppDefinition { groups: twice(toy.groups), ..toy }, "action group `lifecycle`"),
+        (AppDefinition { questions: twice(toy.questions), ..toy }, "question `unknown-species`"),
+        (
+            with_browser(|browser| {
+                // Two parts of one scene, in different slots.
+                browser.filter = Some(FilterPart::new(PART_LOCATION));
+            }),
+            "scene part `location`",
+        ),
+        (
+            // Two parts of different scenes.
+            with_fact_sheet_scene(|sheet| sheet.detail.id = PART_DETAILS),
+            "scene part `details`",
+        ),
+        (with_fact_sheet_scene(|sheet| sheet.id = SCENE_BROWSER), "scene `browser`"),
+        (with_collection(|collection| collection.columns = changed(collection.columns, |columns| columns[2].id = COLUMN_KIND)), "column `kind` of collection `specimens`"),
+        (with_operation(HerbariumOperation::Discard, |discard| discard.params = twice(discard.params)), "parameter `specimens` of operation `discard`"),
+        (
+            with_export_param(PARAM_CONTENT, |content| {
+                let ParamType::Choice(choices) = content.value else { unreachable!() };
+                content.value = ParamType::Choice(twice(choices));
+            }),
+            "choice `scans` of parameter `content` of operation `export`",
+        ),
+        (with_question(|question| question.choices = twice(question.choices)), "choice `keep-as-unknown` of question `unknown-species`"),
+        // Two settings of different groups.
+        (with_setting(1, 2, |caption| caption.id = SETTING_CONTENT), "setting `export-content`"),
+        (
+            with_setting(1, 0, |content| {
+                let SettingType::Choice(choices) = content.value else { unreachable!() };
+                content.value = SettingType::Choice(twice(choices));
+            }),
+            "choice `scans` of setting `export-content`",
+        ),
+        (
+            AppDefinition {
+                fact_sheets: changed(toy.fact_sheets, |sheets| sheets[0].facts = twice(sheets[0].facts)),
+                ..toy
+            },
+            "fact `curator` of fact sheet `herbarium-facts`",
+        ),
+    ];
+
+    for (definition, name) in cases {
+        let duplicates: Vec<String> = definition
+            .problems()
+            .filter(|problem| matches!(problem, DefinitionProblem::DuplicateId { .. }))
+            .map(|problem| problem.to_string())
+            .collect();
+        assert_eq!(duplicates.len(), 1, "{name}: {duplicates:#?}");
+        assert!(duplicates[0].starts_with(&format!("{name} is declared more than once.")), "{}", duplicates[0]);
+    }
+}
+
+/// Families are separate, and so are the parameters of two operations: the toy
+/// has an action and an operation `open`, and three operations with a
+/// parameter `specimens`.
+#[test]
+fn the_same_id_in_two_families_is_no_duplicate() {
+    assert_eq!(HerbariumAction::Open.id().0, HerbariumOperation::Open.id().0);
+    assert_eq!(HERBARIUM_APP.problems().count(), 0);
+}
+
+#[test]
+fn an_id_that_is_not_kebab_case() {
+    for id in ["LastChanged", "last_changed", "last--changed", "-last", "last-", "9-lives", "", "naïve"] {
+        let definition = AppDefinition {
+            observables: changed(HERBARIUM_APP.observables, |observables| {
+                observables.push(ObservableDeclaration::new(ObservableId(id)));
+            }),
+            ..HERBARIUM_APP
+        };
+        assert_only_problem(
+            definition,
+            &format!(
+                "observable `{id}` does not have a kebab-case id. Write lower-case letters and digits, starting with a letter, in words \
+                 joined by single hyphens, like `extract-here`."
+            ),
+        );
+    }
+}
+
+// ---- Every reference resolves ----
+
+#[test]
+fn a_dangling_reference() {
+    let definition = AppDefinition {
+        app_actions: changed(HERBARIUM_APP.app_actions, |relevances| relevances[0].action = ActionId("opne")),
+        ..HERBARIUM_APP
+    };
+    assert_only_problem(
+        definition,
+        "the `app_actions` of the definition names action `opne`, which is not declared. Declare it in `AppDefinition::actions`, or \
+         correct the id.",
+    );
+}
+
+/// A reference that `new` left for the author to state is told apart from one
+/// that is misspelt.
+#[test]
+fn a_reference_that_was_never_stated() {
+    let definition = AppDefinition {
+        actions: changed(HERBARIUM_APP.actions, |actions| actions.push(ActionDeclaration::new(ActionId("water")))),
+        ..HERBARIUM_APP
+    };
+    let problems: Vec<String> = definition.problems().map(|problem| problem.to_string()).collect();
+    assert_eq!(
+        problems,
+        [
+            "the `naming.phrase` of action `water` is not stated. Name a declared phrase.",
+            "the `group` of action `water` is not stated. Name a declared action group.",
+            "action `water` has the effect `RoleDefined` and no standard role to define it. Only Close, Quit, OpenRecent, SelectAll, Find \
+             and Help do. State what it does: `Performs`, `Presents` or `Toggles`.",
+        ],
+    );
+}
+
+#[test]
+fn a_dangling_reference_from_every_field_of_documents_collections_and_facts() {
+    let missing = PhraseKey("missing");
+    let toy = HERBARIUM_APP;
+
+    assert_dangles(
+        AppDefinition { documents: changed(toy.documents, |documents| documents[0].noun.one = missing), ..toy },
+        "`noun.one` of document kind `herbarium`",
+        "phrase `missing`",
+    );
+    assert_dangles(with_collection(|specimens| specimens.item.many = missing), "`item.many` of collection `specimens`", "phrase `missing`");
+    assert_dangles(
+        with_collection(|specimens| specimens.columns = changed(specimens.columns, |columns| columns[1].title = missing)),
+        "`title` of column `scan-size` of collection `specimens`",
+        "phrase `missing`",
+    );
+    assert_dangles(
+        with_collection(|specimens| specimens.default_sort.0 = ColumnId("missing")),
+        "`default_sort` of collection `specimens`",
+        "column `missing` of collection `specimens`",
+    );
+    assert_dangles(
+        AppDefinition {
+            fact_sheets: changed(toy.fact_sheets, |sheets| sheets[0].facts = changed(sheets[0].facts, |facts| facts[0].label = missing)),
+            ..toy
+        },
+        "`label` of fact `curator` of fact sheet `herbarium-facts`",
+        "phrase `missing`",
+    );
+}
+
+#[test]
+fn a_dangling_reference_from_every_field_of_operations() {
+    let missing = PhraseKey("missing");
+
+    assert_dangles(
+        with_operation(HerbariumOperation::Discard, |discard| discard.target = OperationTarget::Document(DocumentKindId("missing"))),
+        "`target` of operation `discard`",
+        "document kind `missing`",
+    );
+    assert_dangles(
+        with_operation(HerbariumOperation::Discard, |discard| discard.runs = OperationRuns::AsJob { activity: missing }),
+        "`runs.activity` of operation `discard`",
+        "phrase `missing`",
+    );
+    assert_dangles(
+        with_export_param(PARAM_DESTINATION, |destination| destination.label = missing),
+        "`label` of parameter `destination` of operation `export`",
+        "phrase `missing`",
+    );
+    assert_dangles(
+        with_export_param(PARAM_SPECIMENS, |specimens| specimens.value = ParamType::Entries { of: CollectionId("missing") }),
+        "`value.of` of parameter `specimens` of operation `export`",
+        "collection `missing`",
+    );
+    assert_dangles(
+        with_export_param(PARAM_DESTINATION, |destination| destination.value = ParamType::NewFile { kind: DocumentKindId("missing") }),
+        "`value.kind` of parameter `destination` of operation `export`",
+        "document kind `missing`",
+    );
+    assert_dangles(
+        with_export_param(PARAM_RESOLUTION, |resolution| resolution.default = ParamDefault::FromSetting(SettingId("missing"))),
+        "`default` of parameter `resolution` of operation `export`",
+        "setting `missing`",
+    );
+    assert_dangles(
+        with_export_param(PARAM_CONTENT, |content| {
+            let ParamType::Choice(choices) = content.value else { unreachable!() };
+            content.value = ParamType::Choice(changed(choices, |choices| choices[1].label = missing));
+        }),
+        "`label` of choice `labels-only` of parameter `content` of operation `export`",
+        "phrase `missing`",
+    );
+}
+
+#[test]
+fn a_dangling_reference_from_every_field_of_groups_and_actions() {
+    assert_dangles(
+        AppDefinition {
+            groups: changed(HERBARIUM_APP.groups, |groups| groups[1].noun = Some(PhraseKey("missing"))),
+            ..HERBARIUM_APP
+        },
+        "`noun` of action group `herbarium`",
+        "phrase `missing`",
+    );
+    assert_dangles(
+        with_action(HerbariumAction::Unlock, |unlock| {
+            unlock.naming = ActionNaming::Named { phrase: PhraseKey("missing"), icon: SemanticIcon::Document, shortcut: None };
+        }),
+        "`naming.phrase` of action `unlock`",
+        "phrase `missing`",
+    );
+    assert_dangles(
+        with_action(HerbariumAction::Unlock, |unlock| unlock.group = ActionGroupId("missing")),
+        "`group` of action `unlock`",
+        "action group `missing`",
+    );
+    assert_dangles(
+        with_action(HerbariumAction::Unlock, |unlock| {
+            unlock.enabled = ActionAvailability::When(Observable::new(ObservableId("missing")));
+        }),
+        "`enabled` of action `unlock`",
+        "observable `missing`",
+    );
+    assert_dangles(
+        with_action(HerbariumAction::Unlock, |unlock| {
+            unlock.effect = ActionEffect::Performs { operation: OperationId("missing"), bindings: &[] };
+        }),
+        "`effect.operation` of action `unlock`",
+        "operation `missing`",
+    );
+    assert_dangles(
+        with_action(HerbariumAction::Unlock, |unlock| {
+            unlock.effect = ActionEffect::Performs {
+                operation: HerbariumOperation::Unlock.id(),
+                bindings: &[ParamBindingEntry { param: PARAM_DESTINATION, binding: ParamBinding::Ask }],
+            };
+        }),
+        "`effect.bindings` of action `unlock`",
+        "parameter `destination` of operation `unlock`",
+    );
+    assert_dangles(
+        with_action(HerbariumAction::Properties, |properties| {
+            properties.effect = ActionEffect::Presents(Presentable::Scene(SceneId("missing")));
+        }),
+        "`effect` of action `properties`",
+        "scene `missing`",
+    );
+    assert_dangles(
+        with_action(HerbariumAction::ShowDetails, |show| {
+            show.effect = ActionEffect::Toggles(Observable::new(ObservableId("missing")));
+        }),
+        "`effect` of action `show-details`",
+        "observable `missing`",
+    );
+}
+
+#[test]
+fn a_dangling_reference_from_every_field_of_scenes() {
+    let missing = ActionId("missing");
+    const NOWHERE: Observable<bool> = Observable::new(ObservableId("missing"));
+
+    assert_dangles(with_browser(|browser| browser.document = DocumentKindId("missing")), "`document` of scene `browser`", "document kind `missing`");
+    assert_dangles(
+        with_browser(|browser| browser.actions = changed(browser.actions, |actions| actions[0].action = missing)),
+        "`actions` of scene `browser`",
+        "action `missing`",
+    );
+    assert_dangles(
+        with_browser(|browser| browser.collection.collection = CollectionId("missing")),
+        "`collection` of scene part `specimen-list`",
+        "collection `missing`",
+    );
+    assert_dangles(with_browser(|browser| browser.collection.activation = missing), "`activation` of scene part `specimen-list`", "action `missing`");
+    assert_dangles(
+        with_browser(|browser| {
+            browser.collection.selection_actions = changed(browser.collection.selection_actions, |actions| actions[0].action = missing);
+        }),
+        "`selection_actions` of scene part `specimen-list`",
+        "action `missing`",
+    );
+
+    let drag = |change: fn(&mut DragOutDeclaration)| with_browser(|browser| change(browser.collection.drag_out.as_mut().unwrap()));
+    assert_dangles(drag(|drag| drag.performs = OperationId("missing")), "`drag_out.performs` of scene part `specimen-list`", "operation `missing`");
+    assert_dangles(
+        drag(|drag| drag.destination = ParamId("missing")),
+        "`drag_out.destination` of scene part `specimen-list`",
+        "parameter `missing` of operation `export`",
+    );
+    assert_dangles(
+        drag(|drag| drag.entries = ParamId("missing")),
+        "`drag_out.entries` of scene part `specimen-list`",
+        "parameter `missing` of operation `export`",
+    );
+
+    let drop = |change: fn(&mut DropInDeclaration)| with_browser(|browser| change(browser.collection.drop_in.as_mut().unwrap()));
+    assert_dangles(drop(|drop| drop.performs = OperationId("missing")), "`drop_in.performs` of scene part `specimen-list`", "operation `missing`");
+    assert_dangles(
+        drop(|drop| drop.sources = ParamId("missing")),
+        "`drop_in.sources` of scene part `specimen-list`",
+        "parameter `missing` of operation `add-specimens`",
+    );
+
+    assert_dangles(
+        with_browser(|browser| browser.detail.as_mut().unwrap().facts = FactSheetId("missing")),
+        "`facts` of scene part `details`",
+        "fact sheet `missing`",
+    );
+
+    let placeholder = |change: fn(&mut PlaceholderPart)| {
+        with_browser(|browser| browser.placeholders = changed(browser.placeholders, |parts| change(&mut parts[0])))
+    };
+    assert_dangles(placeholder(|part| part.shown_when = NOWHERE), "`shown_when` of scene part `nothing-open`", "observable `missing`");
+    assert_dangles(placeholder(|part| part.heading = PhraseKey("missing")), "`heading` of scene part `nothing-open`", "phrase `missing`");
+    assert_dangles(placeholder(|part| part.explanation = Some(PhraseKey("missing"))), "`explanation` of scene part `nothing-open`", "phrase `missing`");
+    assert_dangles(placeholder(|part| part.way_out = Some(ActionId("missing"))), "`way_out` of scene part `nothing-open`", "action `missing`");
+
+    let notice =
+        |change: fn(&mut NoticePart)| with_browser(|browser| browser.notices = changed(browser.notices, |parts| change(&mut parts[0])));
+    assert_dangles(notice(|part| part.shown_when = NOWHERE), "`shown_when` of scene part `locked`", "observable `missing`");
+    assert_dangles(notice(|part| part.message = PhraseKey("missing")), "`message` of scene part `locked`", "phrase `missing`");
+    assert_dangles(notice(|part| part.remedy = Some(ActionId("missing"))), "`remedy` of scene part `locked`", "action `missing`");
+
+    let region = |change: fn(&mut HandWrittenPart)| {
+        with_browser(|browser| browser.hand_written = changed(browser.hand_written, |parts| change(&mut parts[0])))
+    };
+    assert_dangles(region(|part| part.reads = &[ObservableId("missing")]), "`reads` of scene part `pressed-flower`", "observable `missing`");
+    assert_dangles(region(|part| part.invokes = &[ActionId("missing")]), "`invokes` of scene part `pressed-flower`", "action `missing`");
+
+    assert_dangles(
+        with_fact_sheet_scene(|sheet| sheet.document = DocumentKindId("missing")),
+        "`document` of scene `properties`",
+        "document kind `missing`",
+    );
+    assert_dangles(
+        with_fact_sheet_scene(|sheet| sheet.detail.facts = FactSheetId("missing")),
+        "`facts` of scene part `properties-facts`",
+        "fact sheet `missing`",
+    );
+    assert_dangles(
+        with_fact_sheet_scene(|sheet| sheet.actions = changed(sheet.actions, |actions| actions[0].action = missing)),
+        "`actions` of scene `properties`",
+        "action `missing`",
+    );
+}
+
+#[test]
+fn a_dangling_reference_from_every_field_of_questions_settings_and_automation() {
+    let missing = PhraseKey("missing");
+
+    assert_dangles(with_question(|question| question.heading = missing), "`heading` of question `unknown-species`", "phrase `missing`");
+    assert_dangles(with_question(|question| question.body = Some(missing)), "`body` of question `unknown-species`", "phrase `missing`");
+    assert_dangles(
+        with_question(|question| question.choices = changed(question.choices, |choices| choices[0].label = missing)),
+        "`label` of choice `keep-as-unknown` of question `unknown-species`",
+        "phrase `missing`",
+    );
+    assert_dangles(
+        with_question(|question| question.if_dismissed = ChoiceId("missing")),
+        "`if_dismissed` of question `unknown-species`",
+        "choice `missing` of question `unknown-species`",
+    );
+
+    assert_dangles(with_page(|page| page.title = missing), "`title` of settings page `export`", "phrase `missing`");
+    assert_dangles(
+        with_page(|page| page.groups = changed(page.groups, |groups| groups[0].title = Some(missing))),
+        "`groups.title` of settings page `export`",
+        "phrase `missing`",
+    );
+    assert_dangles(with_setting(0, 1, |notes| notes.label = missing), "`label` of setting `export-with-notes`", "phrase `missing`");
+    assert_dangles(
+        with_setting(0, 1, |notes| notes.explanation = Some(missing)),
+        "`explanation` of setting `export-with-notes`",
+        "phrase `missing`",
+    );
+    assert_dangles(
+        with_setting(1, 0, |content| {
+            let SettingType::Choice(choices) = content.value else { unreachable!() };
+            content.value = SettingType::Choice(changed(choices, |choices| choices[0].label = missing));
+        }),
+        "`label` of choice `scans` of setting `export-content`",
+        "phrase `missing`",
+    );
+
+    assert_dangles(
+        with_automation_class(1, |class| class.represents = AutomationSubject::Document(DocumentKindId("missing"))),
+        "`represents` of automation class `herbarium`",
+        "document kind `missing`",
+    );
+    assert_dangles(
+        // Its one property reads a column, and is not reported a second time.
+        with_automation_class(2, |class| class.represents = AutomationSubject::Item(CollectionId("missing"))),
+        "`represents` of automation class `specimen`",
+        "collection `missing`",
+    );
+    assert_dangles(
+        with_automation_class(1, |class| class.elements = &[AutomationSubject::Item(CollectionId("missing"))]),
+        "`elements` of automation class `herbarium`",
+        "collection `missing`",
+    );
+    for (reads, to) in [
+        (AutomationPropertySource::Observable(ObservableId("missing")), "observable `missing`"),
+        (AutomationPropertySource::Column(ColumnId("missing")), "column `missing` of collection `specimens`"),
+        (AutomationPropertySource::Fact { sheet: FactSheetId("missing"), fact: FACT_CURATOR }, "fact sheet `missing`"),
+        (
+            AutomationPropertySource::Fact { sheet: HERBARIUM_FACTS, fact: FactId("missing") },
+            "fact `missing` of fact sheet `herbarium-facts`",
+        ),
+    ] {
+        assert_dangles(
+            with_automation_class(2, |class| class.properties = changed(class.properties, |properties| properties[0].reads = reads)),
+            "`reads` of automation property `scan size` of class `specimen`",
+            to,
+        );
+    }
+}
+
+#[test]
+fn a_column_read_by_a_class_that_has_none() {
+    assert_only_problem(
+        with_automation_class(1, |class| {
+            class.properties =
+                changed(class.properties, |properties| properties[0].reads = AutomationPropertySource::Column(COLUMN_SCAN_SIZE));
+        }),
+        "the `reads` of automation property `locked` of class `herbarium` names column `scan-size`, but the class does not represent an \
+         item. Only a class that represents a collection's item has columns to read.",
+    );
+}
+
+#[test]
+fn a_flag_that_is_declared_as_something_else() {
+    assert_only_problem(
+        with_action(HerbariumAction::Unlock, |unlock| unlock.enabled = ActionAvailability::When(Observable::new(LAST_CHANGED))),
+        "the `enabled` of action `unlock` needs a yes or no, and observable `last-changed` is declared with another type. Declare it as \
+         `ObservableValueType::Flag`, or name one that is.",
+    );
+}
+
+#[test]
+fn a_toggle_of_something_the_app_derives() {
+    assert_only_problem(
+        with_action(HerbariumAction::ShowDetails, |show| show.effect = ActionEffect::Toggles(LOCKED)),
+        "action `show-details` toggles observable `locked`, which is declared as derived by the app. What a user toggles is stored by the \
+         library: declare its `source` as `ObservableSource::ToggledByUser`, or do not toggle it.",
+    );
+}
+
+#[test]
+fn a_constant_that_does_not_fit() {
+    assert_only_problem(
+        with_export_param(PARAM_CONTENT, |content| {
+            content.default = ParamDefault::Fixed(ParamConstant::Choice(HerbariumChoice::CancelAdding.id()));
+        }),
+        "the `default` of parameter `content` of operation `export` is choice `cancel-adding`, and what stands there can only be one of \
+         the declared choices. Change the constant, or the declared type.",
+    );
+
+    let mistakes = [
+        with_export_param(PARAM_RESOLUTION, |resolution| resolution.default = ParamDefault::Fixed(ParamConstant::Number(71))),
+        with_export_param(PARAM_RESOLUTION, |resolution| resolution.default = ParamDefault::Fixed(ParamConstant::Number(1201))),
+        with_export_param(PARAM_WITH_NOTES, |notes| notes.default = ParamDefault::Fixed(ParamConstant::Number(1))),
+        with_export_param(PARAM_DESTINATION, |place| place.default = ParamDefault::Fixed(ParamConstant::NoDirectoryChosen)),
+        with_operation(HerbariumOperation::AddSpecimens, |add| {
+            add.params = changed(add.params, |params| params[1].default = ParamDefault::Fixed(ParamConstant::Flag(true)));
+        }),
+        with_action(HerbariumAction::ExportHere, |export| {
+            export.effect = ActionEffect::Performs {
+                operation: HerbariumOperation::Export.id(),
+                bindings: &[ParamBindingEntry { param: PARAM_WITH_NOTES, binding: ParamBinding::Fixed(ParamConstant::Text("yes")) }],
+            };
+        }),
+        with_setting(0, 0, |resolution| resolution.default = ParamConstant::Number(0)),
+        with_setting(1, 1, |folder| folder.default = ParamConstant::Text("/tmp")),
+    ];
+    for definition in mistakes {
+        let problems: Vec<DefinitionProblem> = definition.problems().collect();
+        assert!(matches!(problems.as_slice(), [DefinitionProblem::ConstantDoesNotFit { .. }]), "{problems:#?}");
+    }
+}
+
+// ---- The other rules of 0002 D10.5 ----
+
+#[test]
+fn a_hierarchy_without_a_location() {
+    assert_only_problem(
+        with_browser(|browser| browser.location = None),
+        "scene `browser` browses collection `specimens`, whose items contain items, and has no `location`. A platform that shows one level \
+         at a time would have no way to move between levels: add a `LocationPart`.",
+    );
+}
+
+#[test]
+fn a_role_defined_effect_where_no_role_defines_one() {
+    assert_only_problem(
+        with_action(HerbariumAction::Discard, |discard| discard.effect = ActionEffect::RoleDefined),
+        "action `discard` has the effect `RoleDefined`, and its standard role does not fix one. Only Close, Quit, OpenRecent, SelectAll, \
+         Find and Help do. State what it does: `Performs`, `Presents` or `Toggles`.",
+    );
+}
+
+/// The roles 0002 D3 lists under `RoleDefined`, and no others.
+#[test]
+fn exactly_the_ruled_roles_define_their_effect() {
+    use StandardActionRole::*;
+
+    let every_role = [
+        New, Open, OpenRecent, Close, Quit, Preferences, About, Help, Cut, Copy, Paste, SelectAll, Find, Delete, Rename, Properties,
+    ];
+    let defining: Vec<StandardActionRole> = every_role
+        .into_iter()
+        .filter(|role| {
+            let definition = with_action(HerbariumAction::Discard, |action| {
+                action.naming = ActionNaming::Standard(*role);
+                action.effect = ActionEffect::RoleDefined;
+            });
+            definition.problems().count() == 0
+        })
+        .collect();
+    assert_eq!(defining, [OpenRecent, Close, Quit, Help, SelectAll, Find]);
+}
+
+#[test]
+fn not_exactly_one_identifying_column() {
+    let with_standing = |column: usize, standing| {
+        with_collection(|specimens| specimens.columns = changed(specimens.columns, |columns| columns[column].standing = standing))
+    };
+    assert_only_problem(
+        with_standing(0, ColumnStanding::ShownByDefault),
+        "collection `specimens` has no identifying column, so nothing says which item is which or carries its icon. Give the column that \
+         names the item the standing `Identifying`.",
+    );
+    assert_only_problem(
+        with_standing(2, ColumnStanding::Identifying),
+        "column `collected` of collection `specimens` is identifying, and so is an earlier column. Exactly one can carry the icon and be \
+         matched by typing: give this one another standing.",
+    );
+}
+
+#[test]
+fn a_dismissal_that_destroys() {
+    assert_only_problem(
+        with_question(|question| question.if_dismissed = HerbariumChoice::DropSpecimens.id()),
+        "question `unknown-species` is dismissed to choice `drop-specimens`, which proceeds destructively. Closing a question must be the \
+         least destructive answer: name another choice in `if_dismissed`.",
+    );
+    // By its role, not its name.
+    let every_role_but_the_destructive_one =
+        [QuestionChoiceRole::Proceed, QuestionChoiceRole::Alternative, QuestionChoiceRole::Decline, QuestionChoiceRole::Cancel];
+    for role in every_role_but_the_destructive_one {
+        let definition = with_question(|question| question.choices = changed(question.choices, |choices| choices[2].role = role));
+        assert_eq!(definition.problems().count(), 0, "{role:?}");
+    }
+}
+
+#[test]
+fn a_phrase_that_carries_what_a_platform_adds() {
+    let breaches = |text: &'static str| -> Vec<PhraseBreach> {
+        let phrase = PhraseDeclaration { title_style: "Fine", sentence_style: text, ..PhraseDeclaration::new(PhraseKey("under-test")) };
+        with_phrase(phrase)
+            .problems()
+            .map(|problem| match problem {
+                DefinitionProblem::PhraseBreach { phrase: PhraseKey("under-test"), style: PhraseStyle::Sentence, breach } => breach,
+                other => panic!("{other}"),
+            })
+            .collect()
+    };
+
+    assert_eq!(breaches(""), [PhraseBreach::NotWritten]);
+    assert_eq!(breaches("Export to…"), [PhraseBreach::Ellipsis]);
+    assert_eq!(breaches("Export to..."), [PhraseBreach::Ellipsis]);
+    assert_eq!(breaches("&Export"), [PhraseBreach::MnemonicMarker]);
+    assert_eq!(breaches("E_xport"), [PhraseBreach::MnemonicMarker]);
+    assert_eq!(breaches("&Export…"), [PhraseBreach::Ellipsis, PhraseBreach::MnemonicMarker]);
+    for ending in ["Done.", "Name:", "Drop them?", "Done!", "First,", "First;"] {
+        assert_eq!(breaches(ending), [PhraseBreach::TrailingPunctuation], "{ending}");
+    }
+
+    // What looks like a breach and is not.
+    for fine in ["Ferns & mosses", "{last_changed} specimens", "Nos. 1 to 10", "Export (all)", "Étagère", "1.5"] {
+        assert_eq!(breaches(fine), [], "{fine}");
+    }
+}
+
+#[test]
+fn a_phrase_breach_says_which_casing_and_what_to_do() {
+    let phrase = |title_style, sentence_style| {
+        with_phrase(PhraseDeclaration { title_style, sentence_style, ..PhraseDeclaration::new(PhraseKey("export-all")) })
+    };
+    assert_only_problem(
+        phrase("Export All", ""),
+        "the `sentence_style` of phrase `export-all` is empty. Write out both casings; neither is computed from the other.",
+    );
+    assert_only_problem(
+        phrase("Export All…", "Export all"),
+        "the `title_style` of phrase `export-all` has an ellipsis. Remove it: each platform's plan adds one where its own rule asks for it.",
+    );
+    assert_only_problem(
+        phrase("&Export All", "Export all"),
+        "the `title_style` of phrase `export-all` has a `&` or `_` directly before a letter or digit, which toolkits read as an access \
+         key. Remove it, and state the letter in `access_key`.",
+    );
+    assert_only_problem(
+        phrase("Export All", "Export all."),
+        "the `sentence_style` of phrase `export-all` ends in punctuation. Remove it: whether a label or sentence ends in any is the \
+         platform's convention.",
+    );
+}
+
+/// The check at compile time is the same check with the same words.
+#[test]
+fn asserting_panics_with_the_first_problem() {
+    let definition = with_browser(|browser| browser.location = None);
+    let expected = definition.problems().next().unwrap().to_string();
+
+    let panic = std::panic::catch_unwind(|| definition.assert_well_formed()).unwrap_err();
+    let message = panic.downcast_ref::<String>().expect("a formatted panic message");
+    assert_eq!(*message, format!("{expected} (`cargo xtask plan --check` lists every problem of the definition.)"));
+}

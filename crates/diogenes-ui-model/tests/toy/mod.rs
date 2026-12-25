@@ -1,0 +1,643 @@
+//! A toy application: a herbarium, a collection of pressed plants kept in one
+//! file. It is nobody's product. It exists to use every kind of declaration
+//! the vocabulary has, at least once, in one well-formed `static`.
+//!
+//! A crate that may depend on both `diogenes-ui-model` and `diogenes-ui-hints`
+//! can use it in its own tests with
+//! `#[path = "../../diogenes-ui-model/tests/toy/mod.rs"] mod toy;`.
+
+#![allow(dead_code, reason = "each test crate that includes this uses its own part of it")]
+
+pub mod ids;
+
+use diogenes_ui_hints::{
+    ActionGroupAbout, ActionProminence, CollectionShape, ColumnStanding, DetailSubject, OperationConsequence, OperationReversal,
+    QuestionChoiceRole, SemanticIcon, ShortcutIntent, ShortcutKey, StandardActionRole,
+};
+use diogenes_ui_model::*;
+use ids::*;
+
+/// The herbarium, defined.
+pub static HERBARIUM_APP: AppDefinition = AppDefinition {
+    component: "herbarium",
+    identity: AppIdentityDeclaration {
+        display_name: "Herbarium",
+        version: "0.0.0",
+        summary: "Keep pressed plants",
+        website: "https://example.org/herbarium",
+        issue_tracker: "https://example.org/herbarium/issues",
+        licence: "MPL-2.0",
+        copyright: "© 2026 Nobody in particular",
+        credits: &["Nobody in particular"],
+        ..AppIdentityDeclaration::new("org.example.Herbarium")
+    },
+    phrases: PHRASES,
+    observables: OBSERVABLES,
+    documents: &[DocumentKindDeclaration {
+        noun: NounPhrase { one: PHRASE_HERBARIUM, many: PHRASE_HERBARIA },
+        content_types: &[ContentTypeDeclaration {
+            uniform_type_identifier: Some("org.example.herbarium"),
+            extensions: &["herbarium"],
+            ..ContentTypeDeclaration::new("application/vnd.example.herbarium")
+        }],
+        commit_policy: DocumentCommitPolicy::WriteThrough,
+        ..DocumentKindDeclaration::new(HERBARIUM)
+    }],
+    collections: &[SPECIMEN_COLLECTION],
+    fact_sheets: &[FactSheetDeclaration {
+        facts: &[
+            FactDeclaration { label: PhraseKey("curator"), ..FactDeclaration::new(FACT_CURATOR) },
+            FactDeclaration {
+                label: PhraseKey("total-size"),
+                value: CellValueType::ByteCount,
+                ..FactDeclaration::new(FACT_TOTAL_SIZE)
+            },
+        ],
+        ..FactSheetDeclaration::new(HERBARIUM_FACTS)
+    }],
+    operations: &OPERATIONS,
+    groups: GROUPS,
+    actions: &ACTIONS,
+    app_actions: &[
+        ActionRelevance { action: HerbariumAction::Open.id(), prominence: ActionProminence::InView },
+        ActionRelevance { action: HerbariumAction::OpenRecent.id(), prominence: ActionProminence::InViewIfRoom },
+        ActionRelevance { action: HerbariumAction::Preferences.id(), prominence: ActionProminence::Reachable },
+        ActionRelevance { action: HerbariumAction::About.id(), prominence: ActionProminence::Reachable },
+        ActionRelevance { action: HerbariumAction::Quit.id(), prominence: ActionProminence::Reachable },
+    ],
+    scenes: &[SceneDeclaration::Browser(BROWSER), SceneDeclaration::FactSheet(PROPERTIES)],
+    questions: &QUESTIONS,
+    settings: SettingsDeclaration { pages: &[EXPORT_PAGE] },
+    automation: AutomationDeclaration { classes: AUTOMATION_CLASSES },
+};
+
+const _: () = HERBARIUM_APP.assert_well_formed();
+
+/// Assembles a table from a closed enum's exhaustive `declaration`
+/// (0001 D2.1's "const loop over ALL").
+macro_rules! declare_all {
+    ($keys:ident -> $declaration:ident, $id:ident) => {{
+        let mut table = [$declaration::new($id("")); $keys::ALL.len()];
+        let mut index = 0;
+        while index < table.len() {
+            table[index] = $keys::ALL[index].declaration();
+            index += 1;
+        }
+        table
+    }};
+}
+
+const ACTIONS: [ActionDeclaration; HerbariumAction::ALL.len()] = declare_all!(HerbariumAction -> ActionDeclaration, ActionId);
+const OPERATIONS: [OperationDeclaration; HerbariumOperation::ALL.len()] =
+    declare_all!(HerbariumOperation -> OperationDeclaration, OperationId);
+const QUESTIONS: [QuestionDeclaration; HerbariumQuestion::ALL.len()] =
+    declare_all!(HerbariumQuestion -> QuestionDeclaration, QuestionId);
+
+const OBSERVABLES: &[ObservableDeclaration] = &[
+    ObservableDeclaration::new(NOTHING_OPEN.id()),
+    ObservableDeclaration::new(DOCUMENT_OPEN.id()),
+    ObservableDeclaration::new(ANYTHING_SELECTED.id()),
+    ObservableDeclaration::new(LOCKED.id()),
+    ObservableDeclaration {
+        source: ObservableSource::ToggledByUser { initially: true },
+        ..ObservableDeclaration::new(DETAILS_SHOWN.id())
+    },
+    ObservableDeclaration { value: ObservableValueType::Cell(CellValueType::Timestamp), ..ObservableDeclaration::new(LAST_CHANGED) },
+];
+
+const SPECIMEN_COLLECTION: CollectionDeclaration = CollectionDeclaration {
+    item: NounPhrase { one: PHRASE_SPECIMEN, many: PHRASE_SPECIMENS },
+    // Families contain genera contain species.
+    shape: CollectionShape::Hierarchical,
+    columns: &[
+        ColumnDeclaration {
+            title: PhraseKey("name"),
+            standing: ColumnStanding::Identifying,
+            ..ColumnDeclaration::new(COLUMN_NAME)
+        },
+        ColumnDeclaration {
+            title: PhraseKey("scan-size"),
+            value: CellValueType::ByteCount,
+            alignment: ColumnAlignment::Trailing,
+            sort: ColumnSort::ByValue,
+            summable: true,
+            ..ColumnDeclaration::new(COLUMN_SCAN_SIZE)
+        },
+        ColumnDeclaration {
+            title: PhraseKey("collected"),
+            value: CellValueType::Timestamp,
+            sort: ColumnSort::ByValue,
+            ..ColumnDeclaration::new(COLUMN_COLLECTED)
+        },
+        ColumnDeclaration {
+            title: PhraseKey("kind"),
+            value: CellValueType::Kind,
+            sort: ColumnSort::NotSortable,
+            standing: ColumnStanding::AvailableOnRequest,
+            ..ColumnDeclaration::new(COLUMN_KIND)
+        },
+    ],
+    default_sort: (COLUMN_NAME, SortDirection::Ascending),
+    ..CollectionDeclaration::new(SPECIMENS)
+};
+
+impl HerbariumOperation {
+    /// Exhaustive: a new operation does not compile until it is declared.
+    pub const fn declaration(self) -> OperationDeclaration {
+        const fn scripted(event: &[u8; 4], in_shortcuts: bool) -> OperationScripting {
+            OperationScripting::Scripted {
+                apple_event: AppleEventCode { class: FourCharCode(*b"Herb"), event: FourCharCode(*event) },
+                in_shortcuts,
+            }
+        }
+        const SPECIMENS_PARAM: ParamDeclaration = ParamDeclaration {
+            label: PHRASE_SPECIMENS,
+            value: ParamType::Entries { of: SPECIMENS },
+            ..ParamDeclaration::new(PARAM_SPECIMENS)
+        };
+
+        match self {
+            Self::Open => OperationDeclaration {
+                params: const { &[ParamDeclaration {
+                    label: PHRASE_HERBARIUM,
+                    value: ParamType::ExistingFiles { many: false },
+                    ..ParamDeclaration::new(PARAM_FILE)
+                }] },
+                consequence: OperationConsequence::Benign,
+                runs: OperationRuns::AsJob { activity: PhraseKey("opening") },
+                scripting: scripted(b"Open", false),
+                ..OperationDeclaration::new(self.id())
+            },
+            Self::AddSpecimens => OperationDeclaration {
+                target: OperationTarget::Document(HERBARIUM),
+                params: const { &[
+                    ParamDeclaration {
+                        label: PhraseKey("scans"),
+                        value: ParamType::ExistingFiles { many: true },
+                        ..ParamDeclaration::new(PARAM_SOURCES)
+                    },
+                    ParamDeclaration {
+                        label: PhraseKey("label"),
+                        value: ParamType::Text(TextRule::EntryName),
+                        default: ParamDefault::Fixed(ParamConstant::Text("Unnamed")),
+                        ..ParamDeclaration::new(PARAM_LABEL)
+                    },
+                ] },
+                consequence: OperationConsequence::Benign,
+                runs: OperationRuns::AsJob { activity: PhraseKey("adding") },
+                scripting: scripted(b"AddS", true),
+                ..OperationDeclaration::new(self.id())
+            },
+            Self::Export => OperationDeclaration {
+                target: OperationTarget::Document(HERBARIUM),
+                params: const { &[
+                    SPECIMENS_PARAM,
+                    ParamDeclaration {
+                        label: PhraseKey("destination"),
+                        value: ParamType::DestinationDirectory,
+                        // Beside the herbarium, unless there is something there.
+                        default: ParamDefault::Computed,
+                        ..ParamDeclaration::new(PARAM_DESTINATION)
+                    },
+                    ParamDeclaration {
+                        label: PhraseKey("content"),
+                        value: ParamType::Choice(EXPORT_CONTENTS),
+                        default: ParamDefault::Fixed(ParamConstant::Choice(HerbariumChoice::Scans.id())),
+                        ..ParamDeclaration::new(PARAM_CONTENT)
+                    },
+                    ParamDeclaration {
+                        label: PhraseKey("resolution"),
+                        value: ParamType::Number { min: 72, max: 1200 },
+                        default: ParamDefault::FromSetting(SETTING_RESOLUTION.id()),
+                        ..ParamDeclaration::new(PARAM_RESOLUTION)
+                    },
+                    ParamDeclaration {
+                        label: PhraseKey("with-notes"),
+                        value: ParamType::Flag,
+                        default: ParamDefault::FromSetting(SETTING_WITH_NOTES.id()),
+                        ..ParamDeclaration::new(PARAM_WITH_NOTES)
+                    },
+                ] },
+                consequence: OperationConsequence::Benign,
+                runs: OperationRuns::AsJob { activity: PhraseKey("exporting") },
+                scripting: scripted(b"Expt", true),
+                ..OperationDeclaration::new(self.id())
+            },
+            Self::View => OperationDeclaration {
+                target: OperationTarget::Document(HERBARIUM),
+                params: &[SPECIMENS_PARAM],
+                consequence: OperationConsequence::Benign,
+                scripting: OperationScripting::NotScripted { reason: "it only shows a window; a script reads the item's properties" },
+                ..OperationDeclaration::new(self.id())
+            },
+            Self::Discard => OperationDeclaration {
+                target: OperationTarget::Document(HERBARIUM),
+                params: &[SPECIMENS_PARAM],
+                consequence: OperationConsequence::Destructive { reversal: OperationReversal::Irreversible },
+                runs: OperationRuns::AsJob { activity: PhraseKey("discarding") },
+                scripting: scripted(b"Disc", false),
+                ..OperationDeclaration::new(self.id())
+            },
+            Self::Unlock => OperationDeclaration {
+                target: OperationTarget::Document(HERBARIUM),
+                params: const { &[ParamDeclaration {
+                    label: PhraseKey("password"),
+                    value: ParamType::Secret,
+                    ..ParamDeclaration::new(PARAM_PASSWORD)
+                }] },
+                consequence: OperationConsequence::Benign,
+                scripting: scripted(b"Unlk", false),
+                ..OperationDeclaration::new(self.id())
+            },
+        }
+    }
+}
+
+const EXPORT_CONTENTS: &[ChoiceDeclaration] = &[
+    ChoiceDeclaration { label: PhraseKey("scans"), ..ChoiceDeclaration::new(HerbariumChoice::Scans.id()) },
+    ChoiceDeclaration { label: PhraseKey("labels-only"), ..ChoiceDeclaration::new(HerbariumChoice::LabelsOnly.id()) },
+];
+
+const GROUPS: &[ActionGroupDeclaration] = &[
+    ActionGroupDeclaration { about: ActionGroupAbout::DocumentLifecycle, ..ActionGroupDeclaration::new(GROUP_LIFECYCLE) },
+    ActionGroupDeclaration {
+        about: ActionGroupAbout::DocumentContent,
+        noun: Some(PHRASE_HERBARIUM),
+        ..ActionGroupDeclaration::new(GROUP_HERBARIUM)
+    },
+    ActionGroupDeclaration {
+        about: ActionGroupAbout::Selection,
+        noun: Some(PHRASE_SPECIMEN),
+        ..ActionGroupDeclaration::new(GROUP_SPECIMEN)
+    },
+    ActionGroupDeclaration { about: ActionGroupAbout::Presentation, ..ActionGroupDeclaration::new(GROUP_PRESENTATION) },
+    ActionGroupDeclaration { about: ActionGroupAbout::Application, ..ActionGroupDeclaration::new(GROUP_APPLICATION) },
+];
+
+impl HerbariumAction {
+    /// Exhaustive: a new action does not compile until it is declared.
+    pub const fn declaration(self) -> ActionDeclaration {
+        const SELECTED: ParamBindingEntry = ParamBindingEntry { param: PARAM_SPECIMENS, binding: ParamBinding::CurrentSelection };
+
+        match self {
+            Self::Open => ActionDeclaration {
+                naming: ActionNaming::Standard(StandardActionRole::Open),
+                group: GROUP_LIFECYCLE,
+                effect: ActionEffect::Performs {
+                    operation: HerbariumOperation::Open.id(),
+                    bindings: &[ParamBindingEntry { param: PARAM_FILE, binding: ParamBinding::Ask }],
+                },
+                ..ActionDeclaration::new(self.id())
+            },
+            Self::OpenRecent => ActionDeclaration {
+                naming: ActionNaming::Standard(StandardActionRole::OpenRecent),
+                group: GROUP_LIFECYCLE,
+                effect: ActionEffect::RoleDefined,
+                ..ActionDeclaration::new(self.id())
+            },
+            Self::Close => ActionDeclaration {
+                naming: ActionNaming::Standard(StandardActionRole::Close),
+                group: GROUP_LIFECYCLE,
+                effect: ActionEffect::RoleDefined,
+                ..ActionDeclaration::new(self.id())
+            },
+            Self::Quit => ActionDeclaration {
+                naming: ActionNaming::Standard(StandardActionRole::Quit),
+                group: GROUP_APPLICATION,
+                effect: ActionEffect::RoleDefined,
+                ..ActionDeclaration::new(self.id())
+            },
+            Self::About => ActionDeclaration {
+                naming: ActionNaming::Standard(StandardActionRole::About),
+                group: GROUP_APPLICATION,
+                effect: ActionEffect::Presents(Presentable::About),
+                ..ActionDeclaration::new(self.id())
+            },
+            Self::Preferences => ActionDeclaration {
+                naming: ActionNaming::Standard(StandardActionRole::Preferences),
+                group: GROUP_APPLICATION,
+                effect: ActionEffect::Presents(Presentable::Settings),
+                ..ActionDeclaration::new(self.id())
+            },
+            Self::AddSpecimens => ActionDeclaration {
+                naming: ActionNaming::Named {
+                    phrase: PhraseKey("add-specimens"),
+                    icon: SemanticIcon::Insert,
+                    shortcut: Some(ShortcutIntent { primary: true, shift: true, alternate: false, key: ShortcutKey::Character('a') }),
+                },
+                group: GROUP_HERBARIUM,
+                effect: ActionEffect::Performs {
+                    operation: HerbariumOperation::AddSpecimens.id(),
+                    bindings: &[
+                        ParamBindingEntry { param: PARAM_SOURCES, binding: ParamBinding::Ask },
+                        ParamBindingEntry { param: PARAM_LABEL, binding: ParamBinding::Default },
+                    ],
+                },
+                enabled: ActionAvailability::When(DOCUMENT_OPEN),
+                ..ActionDeclaration::new(self.id())
+            },
+            Self::ExportTo => ActionDeclaration {
+                naming: ActionNaming::Named { phrase: PhraseKey("export-to"), icon: SemanticIcon::Extract, shortcut: None },
+                group: GROUP_SPECIMEN,
+                effect: ActionEffect::Performs {
+                    operation: HerbariumOperation::Export.id(),
+                    bindings: &[SELECTED, ParamBindingEntry { param: PARAM_DESTINATION, binding: ParamBinding::Ask }],
+                },
+                enabled: ActionAvailability::When(ANYTHING_SELECTED),
+                ..ActionDeclaration::new(self.id())
+            },
+            Self::ExportHere => ActionDeclaration {
+                naming: ActionNaming::Named { phrase: PhraseKey("export-here"), icon: SemanticIcon::Extract, shortcut: None },
+                group: GROUP_SPECIMEN,
+                effect: ActionEffect::Performs {
+                    operation: HerbariumOperation::Export.id(),
+                    bindings: &[
+                        SELECTED,
+                        ParamBindingEntry { param: PARAM_WITH_NOTES, binding: ParamBinding::Fixed(ParamConstant::Flag(true)) },
+                    ],
+                },
+                enabled: ActionAvailability::When(ANYTHING_SELECTED),
+                ..ActionDeclaration::new(self.id())
+            },
+            Self::ViewSpecimen => ActionDeclaration {
+                naming: ActionNaming::Named { phrase: PhraseKey("view-specimen"), icon: SemanticIcon::Preview, shortcut: None },
+                group: GROUP_SPECIMEN,
+                effect: ActionEffect::Performs { operation: HerbariumOperation::View.id(), bindings: &[SELECTED] },
+                enabled: ActionAvailability::When(ANYTHING_SELECTED),
+                ..ActionDeclaration::new(self.id())
+            },
+            Self::Discard => ActionDeclaration {
+                naming: ActionNaming::Standard(StandardActionRole::Delete),
+                group: GROUP_SPECIMEN,
+                effect: ActionEffect::Performs { operation: HerbariumOperation::Discard.id(), bindings: &[SELECTED] },
+                enabled: ActionAvailability::When(ANYTHING_SELECTED),
+                ..ActionDeclaration::new(self.id())
+            },
+            Self::Unlock => ActionDeclaration {
+                naming: ActionNaming::Named { phrase: PhraseKey("unlock"), icon: SemanticIcon::Container, shortcut: None },
+                group: GROUP_HERBARIUM,
+                effect: ActionEffect::Performs {
+                    operation: HerbariumOperation::Unlock.id(),
+                    bindings: &[ParamBindingEntry { param: PARAM_PASSWORD, binding: ParamBinding::Ask }],
+                },
+                enabled: ActionAvailability::When(LOCKED),
+                ..ActionDeclaration::new(self.id())
+            },
+            Self::Properties => ActionDeclaration {
+                naming: ActionNaming::Standard(StandardActionRole::Properties),
+                group: GROUP_HERBARIUM,
+                effect: ActionEffect::Presents(Presentable::Scene(SCENE_PROPERTIES)),
+                enabled: ActionAvailability::When(DOCUMENT_OPEN),
+                ..ActionDeclaration::new(self.id())
+            },
+            Self::Find => ActionDeclaration {
+                naming: ActionNaming::Standard(StandardActionRole::Find),
+                group: GROUP_HERBARIUM,
+                effect: ActionEffect::RoleDefined,
+                ..ActionDeclaration::new(self.id())
+            },
+            Self::ShowDetails => ActionDeclaration {
+                naming: ActionNaming::Named { phrase: PhraseKey("show-details"), icon: SemanticIcon::Document, shortcut: None },
+                group: GROUP_PRESENTATION,
+                effect: ActionEffect::Toggles(DETAILS_SHOWN),
+                ..ActionDeclaration::new(self.id())
+            },
+        }
+    }
+}
+
+const BROWSER: BrowserSceneDeclaration = BrowserSceneDeclaration {
+    document: HERBARIUM,
+    collection: CollectionPart {
+        collection: SPECIMENS,
+        activation: HerbariumAction::ViewSpecimen.id(),
+        selection_actions: &[
+            ActionRelevance { action: HerbariumAction::ViewSpecimen.id(), prominence: ActionProminence::InView },
+            ActionRelevance { action: HerbariumAction::ExportTo.id(), prominence: ActionProminence::InViewIfRoom },
+            ActionRelevance { action: HerbariumAction::ExportHere.id(), prominence: ActionProminence::Reachable },
+            ActionRelevance { action: HerbariumAction::Discard.id(), prominence: ActionProminence::Reachable },
+        ],
+        drag_out: Some(DragOutDeclaration {
+            performs: HerbariumOperation::Export.id(),
+            destination: PARAM_DESTINATION,
+            entries: PARAM_SPECIMENS,
+            offered_on: PlatformSet::ALL,
+        }),
+        drop_in: Some(DropInDeclaration {
+            performs: HerbariumOperation::AddSpecimens.id(),
+            sources: PARAM_SOURCES,
+            offered_on: PlatformSet::ALL,
+        }),
+        ..CollectionPart::new(PART_SPECIMENS)
+    },
+    location: Some(LocationPart::new(PART_LOCATION)),
+    filter: Some(FilterPart::new(PART_FILTER)),
+    detail: Some(DetailPart {
+        describes: DetailSubject::SelectionElseDocument,
+        facts: HERBARIUM_FACTS,
+        ..DetailPart::new(PART_DETAILS)
+    }),
+    placeholders: &[PlaceholderPart {
+        shown_when: NOTHING_OPEN,
+        heading: PhraseKey("nothing-open"),
+        explanation: Some(PhraseKey("nothing-open-explanation")),
+        icon: SemanticIcon::Container,
+        way_out: Some(HerbariumAction::Open.id()),
+        ..PlaceholderPart::new(PART_NOTHING_OPEN)
+    }],
+    notices: &[NoticePart {
+        shown_when: LOCKED,
+        message: PhraseKey("herbarium-is-locked"),
+        remedy: Some(HerbariumAction::Unlock.id()),
+        ..NoticePart::new(PART_LOCKED)
+    }],
+    hand_written: &[HandWrittenPart {
+        purpose: "draws the selected specimen's scan, which no fact or column can say",
+        reads: &[ANYTHING_SELECTED.id()],
+        invokes: &[HerbariumAction::ViewSpecimen.id()],
+        offered_on: PlatformSet::of(&[Platform::Macos, Platform::Gnome]),
+        ..HandWrittenPart::new(PART_PRESSED_FLOWER)
+    }],
+    actions: &[
+        ActionRelevance { action: HerbariumAction::AddSpecimens.id(), prominence: ActionProminence::InView },
+        ActionRelevance { action: HerbariumAction::Find.id(), prominence: ActionProminence::InViewIfRoom },
+        ActionRelevance { action: HerbariumAction::Properties.id(), prominence: ActionProminence::Reachable },
+        ActionRelevance { action: HerbariumAction::ShowDetails.id(), prominence: ActionProminence::Reachable },
+        ActionRelevance { action: HerbariumAction::Close.id(), prominence: ActionProminence::Reachable },
+    ],
+    ..BrowserSceneDeclaration::new(SCENE_BROWSER)
+};
+
+const PROPERTIES: FactSheetSceneDeclaration = FactSheetSceneDeclaration {
+    document: HERBARIUM,
+    detail: DetailPart { facts: HERBARIUM_FACTS, ..DetailPart::new(PART_PROPERTIES) },
+    actions: &[ActionRelevance { action: HerbariumAction::Close.id(), prominence: ActionProminence::Reachable }],
+    ..FactSheetSceneDeclaration::new(SCENE_PROPERTIES)
+};
+
+impl HerbariumQuestion {
+    /// Exhaustive: a new question does not compile until it is declared.
+    pub const fn declaration(self) -> QuestionDeclaration {
+        match self {
+            Self::UnknownSpecies => QuestionDeclaration {
+                heading: PhraseKey("unknown-species"),
+                body: Some(PhraseKey("unknown-species-body")),
+                choices: const { &[
+                    QuestionChoiceDeclaration {
+                        label: PhraseKey("keep-as-unknown"),
+                        role: QuestionChoiceRole::Proceed,
+                        ..QuestionChoiceDeclaration::new(HerbariumChoice::KeepAsUnknown.id())
+                    },
+                    QuestionChoiceDeclaration {
+                        label: PhraseKey("drop-specimens"),
+                        role: QuestionChoiceRole::ProceedDestructively,
+                        ..QuestionChoiceDeclaration::new(HerbariumChoice::DropSpecimens.id())
+                    },
+                    QuestionChoiceDeclaration {
+                        label: PhraseKey("cancel-adding"),
+                        role: QuestionChoiceRole::Cancel,
+                        ..QuestionChoiceDeclaration::new(HerbariumChoice::CancelAdding.id())
+                    },
+                ] },
+                if_dismissed: HerbariumChoice::CancelAdding.id(),
+                ..QuestionDeclaration::new(self.id())
+            },
+        }
+    }
+}
+
+const EXPORT_PAGE: SettingsPageDeclaration = SettingsPageDeclaration {
+    title: PhraseKey("exporting"),
+    icon: SemanticIcon::Extract,
+    groups: &[
+        SettingsGroupDeclaration {
+            title: Some(PhraseKey("scans")),
+            settings: &[
+                SettingDeclaration {
+                    label: PhraseKey("resolution"),
+                    explanation: Some(PhraseKey("resolution-explanation")),
+                    value: SettingType::Number { min: 72, max: 1200 },
+                    default: ParamConstant::Number(300),
+                    ..SettingDeclaration::new(SETTING_RESOLUTION.id())
+                },
+                SettingDeclaration { label: PhraseKey("with-notes"), ..SettingDeclaration::new(SETTING_WITH_NOTES.id()) },
+            ],
+            offered_on: PlatformSet::ALL,
+        },
+        SettingsGroupDeclaration {
+            title: None,
+            settings: &[
+                SettingDeclaration {
+                    label: PhraseKey("content"),
+                    value: SettingType::Choice(EXPORT_CONTENTS),
+                    default: ParamConstant::Choice(HerbariumChoice::Scans.id()),
+                    ..SettingDeclaration::new(SETTING_CONTENT)
+                },
+                SettingDeclaration {
+                    label: PhraseKey("destination"),
+                    value: SettingType::Directory,
+                    default: ParamConstant::NoDirectoryChosen,
+                    ..SettingDeclaration::new(SETTING_FOLDER)
+                },
+                SettingDeclaration {
+                    label: PhraseKey("label"),
+                    value: SettingType::Text,
+                    default: ParamConstant::Text(""),
+                    ..SettingDeclaration::new(SETTING_CAPTION)
+                },
+            ],
+            offered_on: PlatformSet::ALL,
+        },
+    ],
+    ..SettingsPageDeclaration::new(PAGE_EXPORT)
+};
+
+const AUTOMATION_CLASSES: &[AutomationClassDeclaration] = &[
+    AutomationClassDeclaration {
+        represents: AutomationSubject::Application,
+        name: "application",
+        code: FourCharCode(*b"capp"),
+        properties: &[],
+        elements: &[AutomationSubject::Document(HERBARIUM)],
+        offered_on: PlatformSet::ALL,
+    },
+    AutomationClassDeclaration {
+        represents: AutomationSubject::Document(HERBARIUM),
+        name: "herbarium",
+        code: FourCharCode(*b"HeDo"),
+        properties: &[
+            AutomationPropertyDeclaration {
+                name: "locked",
+                code: FourCharCode(*b"HeLk"),
+                reads: AutomationPropertySource::Observable(LOCKED.id()),
+                offered_on: PlatformSet::ALL,
+            },
+            AutomationPropertyDeclaration {
+                name: "curator",
+                code: FourCharCode(*b"HeCu"),
+                reads: AutomationPropertySource::Fact { sheet: HERBARIUM_FACTS, fact: FACT_CURATOR },
+                offered_on: PlatformSet::ALL,
+            },
+        ],
+        elements: &[AutomationSubject::Item(SPECIMENS)],
+        offered_on: PlatformSet::ALL,
+    },
+    AutomationClassDeclaration {
+        represents: AutomationSubject::Item(SPECIMENS),
+        name: "specimen",
+        code: FourCharCode(*b"HeSp"),
+        properties: &[AutomationPropertyDeclaration {
+            name: "scan size",
+            code: FourCharCode(*b"HeSz"),
+            reads: AutomationPropertySource::Column(COLUMN_SCAN_SIZE),
+            offered_on: PlatformSet::ALL,
+        }],
+        elements: &[],
+        offered_on: PlatformSet::ALL,
+    },
+];
+
+/// A phrase, tersely: this table is the one place a definition is mostly text.
+const fn phrase(key: &'static str, title_style: &'static str, sentence_style: &'static str) -> PhraseDeclaration {
+    PhraseDeclaration { title_style, sentence_style, ..PhraseDeclaration::new(PhraseKey(key)) }
+}
+
+const PHRASES: &[PhraseDeclaration] = &[
+    PhraseDeclaration { note: "Noun: a file of pressed plants. Also a menu title", ..phrase("herbarium", "Herbarium", "herbarium") },
+    phrase("herbaria", "Herbaria", "herbaria"),
+    phrase("specimen", "Specimen", "specimen"),
+    phrase("specimens", "Specimens", "specimens"),
+    phrase("name", "Name", "Name"),
+    phrase("scan-size", "Scan Size", "Scan size"),
+    phrase("collected", "Collected", "Collected"),
+    phrase("kind", "Kind", "Kind"),
+    phrase("curator", "Curator", "Curator"),
+    phrase("total-size", "Total Size", "Total size"),
+    phrase("opening", "Opening", "Opening"),
+    phrase("adding", "Adding", "Adding"),
+    phrase("exporting", "Exporting", "Exporting"),
+    phrase("discarding", "Discarding", "Discarding"),
+    phrase("destination", "Destination", "Destination"),
+    phrase("content", "What to Export", "What to export"),
+    phrase("scans", "Scans", "Scans"),
+    phrase("labels-only", "Labels Only", "Labels only"),
+    phrase("label", "Label", "Label"),
+    phrase("resolution", "Resolution", "Resolution"),
+    phrase("resolution-explanation", "Dots per Inch", "Dots per inch"),
+    phrase("with-notes", "Include Field Notes", "Include field notes"),
+    phrase("password", "Password", "Password"),
+    PhraseDeclaration { access_key: Some('a'), ..phrase("add-specimens", "Add Specimens", "Add specimens") },
+    PhraseDeclaration { access_key: Some('x'), ..phrase("export-to", "Export To", "Export to") },
+    phrase("export-here", "Export Here", "Export here"),
+    phrase("view-specimen", "View", "View"),
+    phrase("unlock", "Unlock", "Unlock"),
+    phrase("show-details", "Show Details", "Show details"),
+    phrase("nothing-open", "No Herbarium Open", "No herbarium open"),
+    phrase("nothing-open-explanation", "Open One to See Its Specimens", "Open one to see its specimens"),
+    phrase("herbarium-is-locked", "{herbarium} Is Locked", "{herbarium} is locked"),
+    phrase("unknown-species", "Unknown Species", "Unknown species"),
+    phrase("unknown-species-body", "{count} Specimens Match No Known Species", "{count} specimens match no known species"),
+    phrase("keep-as-unknown", "Keep as Unknown", "Keep as unknown"),
+    phrase("drop-specimens", "Drop Specimens", "Drop specimens"),
+    phrase("cancel-adding", "Cancel", "Cancel"),
+];

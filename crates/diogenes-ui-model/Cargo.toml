@@ -16,3 +16,9 @@ workspace = true
 
 [dependencies]
 diogenes-ui-hints = { workspace = true }
+
+[dev-dependencies]
+# Compile-fail tests that compare the compiler's whole message, so that one
+# cannot pass by failing for another reason. (A `compile_fail` doctest checks
+# neither the message nor, on a stable compiler, the error code.)
+trybuild = "1.0.128"
