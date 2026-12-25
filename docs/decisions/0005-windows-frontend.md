@@ -794,3 +794,105 @@ an entry under "Provisional" above, that entry is history.
 12. **Pickers and `Gather::initial`.** The initial value is data. Whether a computed
     directory is applied with `SetFolder` or `SetDefaultFolder` is `WindowsPlan`'s decision;
     Microsoft advises against the first (0011 "Consequences", 0005, "What was checked").
+
+## Spike results (2026-12-25)
+
+Appended by the spike effort; nothing above this heading was changed. D11's six spikes ran
+on the hosted runner `windows-latest` (image `windows-2025-vs2026`, Windows Server 2025
+build 26100.34034, x64), Windows App SDK 2.6.4 self-contained, Rust 1.97.0, in nine jobs of
+workflow `spike-windows` (run ids 51665205418 to 51767779596). Code: `spikes/windows/`.
+Evidence, numbers, screenshots and how each claim can be re-checked:
+`docs/research/windows-spikes.md`. This section only says what the results do to the ruling.
+
+**The primary route stands. No fallback (F1–F4) is triggered.** A Win32 frame we own hosts
+WinUI islands through `DesktopWindowXamlSource` without `Application::Start`, from Rust,
+with no XAML compiler, C# or C++.
+
+| Spike | Verdict | What decided it |
+|---|---|---|
+| W0 | pass | MSVC exe and Linux-cross-built gnullvm exe both launch; `CommandBar` island on screen, in the UIA tree by `AutomationId`, invoked through UIA and by mouse; 10⁶-row list beside it; about 200–300 ms cold start, 57 MiB working set |
+| W1 | pass, one limitation | Tab and Shift+Tab cross three bands and wrap with no trap; one `HACCEL` fires exactly once from every band, in either loop order, and stands aside for a XAML text box; islands follow a live theme switch by themselves; a real `WM_DPICHANGED` re-lays-out both halves |
+| W2 | partial | Select-all 0.01–0.03 ms; UIA reports Selection, Grid, Table, Scroll. Re-applying 5 × 10⁵ one-row ranges takes 1.4–2.4 s: fails the 100 ms criterion |
+| W3 | pass, with a requirement | Contents requested only after the drop; files land on the desktop through Explorer's own target; source UI gap 76 ms with the stream in the MTA, 1576 ms with it on the UI thread |
+| W4 | pass; IME not exercised | Modal, focus in the `PasswordBox` on open, typing with no click, Enter, Esc, Tab wrap. The runner has no IME |
+| W5 | pass | Self-signed identity package registers; the exe reports its package and WinUI still starts self-contained; the verb is in File Explorer's Windows 11 menu and runs our Rust `IExplorerCommand` DLL; with nothing registered the `<msix>` element changes nothing |
+
+### What the results change
+
+Each item names the part of this record it amends. They are findings, not new rulings; a
+later consolidation may restate them.
+
+1. **D3, backdrop.** "each island's `SystemBackdrop` set to a `MicaBackdrop`" is replaced.
+   The command island has no backdrop of its own: it is see-through, the frame has
+   `DWMSBT_MAINWINDOW` and a zero-alpha class brush, and
+   `DwmExtendFrameIntoClientArea` extends the frame over **the command band only**,
+   re-applied when the band's height changes. Extending over the whole client area puts
+   the GDI list-view on glass and its text fades out. A band that is not adjacent to the
+   caption (status) uses the island's own `MicaBackdrop`, set **after** `Content`: set
+   before, Microsoft.UI.Xaml 2.6.4 dereferences null. The frame is not `WS_CLIPCHILDREN`
+   (it must paint under see-through islands); the list is `WS_CLIPSIBLINGS`.
+2. **D2, start-up.** Confirmed as written, with two facts: `OnLaunched` is called by
+   `WindowsXamlManager::InitializeForCurrentThread`; and the loop order
+   (`ContentPreTranslateMessage`, then the frame's accelerators) is right and needs no change.
+3. **D8, layout.** The `winappsdk\` subdirectory works only with all three of: manifest
+   `<file>` names carrying the subdirectory, `SetDllDirectoryW` before anything is
+   activated, and an answer to `Application.ResourceManagerRequested` that hands XAML a
+   `ResourceManager` over `winappsdk\resources.pri`. Without the last, start-up fails at
+   `XamlControlsResources`. `WindowsRuntimeStep` gains nothing; `runtime::locate()` does
+   this work.
+4. **D8.4 and W0, gnullvm.** The cross-built exe launches on Windows. It must be built with
+   `-C target-feature=+crt-static` (otherwise it imports llvm-mingw's `libunwind.dll`), and
+   its manifest must be linked as a `.res` resource: `/MANIFEST:EMBED` through lld needs
+   `mt.exe` and fails on Linux. The `cargo-xwin` alternative is not needed.
+5. **D4, selection choreography.** The row "`selections_set_by_store`" takes the fallback
+   D11 names for W2: apply the visible range at once and the rest in ≤ 10 ms idle slices
+   (about 2,000–3,500 rows per slice measured). Addition: **always in ascending row
+   order**; descending insertion is quadratic in the control (did not finish 5 × 10⁵ rows
+   in 20 s). `WM_SETREDRAW` does not help. Reading a selection back with
+   `LVM_GETNEXTITEM` costs about 1–1.5 µs per selected row.
+6. **D4, theme, and F2.** `DarkMode_Explorer` alone leaves the header light. The dark list
+   is: `DarkMode_Explorer` on the list, `DarkMode_ItemsView` on the header, the header's
+   text colour by `NM_CUSTOMDRAW` (sent to the list-view, which is therefore subclassed),
+   the documented colour messages for the body, and the system app mode dark (the scroll
+   bar is dark only then). Two undocumented names, not one; no uxtheme ordinals were
+   needed on build 26100. F2 (documented colours only) leaves a light header and scroll bar.
+7. **D4, drag out.** The `IStream` handed out for `CFSTR_FILECONTENTS` must be created
+   off the UI thread (in the MTA, non-agile, marshalled to the UI thread as a proxy), and
+   `GetData` must not wait on a job. Then Explorer's asynchronous read never touches the UI
+   thread. A target that reads inside `Drop` freezes the source for the length of its
+   `Drop` whatever we do: a limitation of OLE drag and drop, recorded.
+8. **D6.4, Alt.** With focus in the list, Alt reaches the command island only if the frame
+   forwards it (`NavigateFocus` on `WM_SYSKEYDOWN`/`VK_MENU`) and swallows
+   `SC_KEYMENU` with `lParam == 0`. Then Alt-chords work from the list. A lone Alt tap
+   from the list moves focus into the command island but does not show KeyTips; a second
+   tap does. F10 (which is `WM_SYSKEYDOWN`) works as the fallback this record named.
+   Recorded limitation; deferred item 3 is settled.
+9. **D6.2, prompts.** Focus is set on the content's `Loaded`, not before (earlier, typing
+   goes nowhere). A whole-client island answers `TakeFocusRequested` by re-entering at the
+   other end, or Tab is trapped at the last control. Enable the owner before destroying
+   the prompt. `XamlReader::Load` resolves `{StaticResource}` against the application's
+   merged resources.
+10. **D3, bands.** XAML measures nothing before content is loaded; a band is laid out
+    again on its content's `Loaded` and `SizeChanged`. Closing a
+    `DesktopWindowXamlSource` that has focus re-enters the frame's window procedure before
+    `Close` returns.
+11. **D7, bindings.** windows-bindgen 0.104 refuses `compose` with its `full` style, its
+    `modules` layout does not compile once events are selected, and the flat layout needs
+    `Windows.UI.Composition` and `Windows.System.DispatcherQueue` excluded. The product
+    crate's bindings are therefore flat and minimal: instance members are called on
+    interfaces after a cast. `#[implement]` demands `Send + Sync` of every COM object.
+12. **Deferred 2** (Wine and the manifest): settled. Wine 11 accepts the exe with the
+    reg-free WinRT section embedded and runs classic chrome; tier 1 needs no separate
+    manifest. Under Wine the runtime's dispatcher queue creation never returns, so tier 1
+    stays classic-only, as ruled.
+13. **Deferred 4** (UIA for the list): settled. Column semantics are present (Grid, Table,
+    GridItem, TableItem).
+
+### Still open after the spikes
+
+- IME composition in an island of an owned frame (W4): no IME on the runner. Tier 3.
+- Real Mica across the seam: the runner shows what appear to be Mica's solid fallback
+  colours. Caption, command band and status band agree to the pixel in light and dark;
+  how the real material looks is for tier 3.
+- High contrast; a dark app on a light system; Windows 11 client SKUs; `windows-11-arm`.
+- The signing certificate (deferred item 7) is unchanged: the spike trusted its own.
