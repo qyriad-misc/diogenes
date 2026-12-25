@@ -88,10 +88,10 @@ impl GnomeHeaderBar {
         }
         match item.shown_when {
             GnomePlanCondition::Always => {}
-            // An `AdwBreakpoint` (0010 D1.3). A window with one no longer has a smallest size of
-            // its own and must be given it, and the plan has no noun for that.
+            // An `AdwBreakpoint` (0010 D1.3). An `AdwApplicationWindow` may become 360×200 of
+            // itself, which is all that one needs (0020 item 5).
             GnomePlanCondition::WindowNarrowerThan { .. } | GnomePlanCondition::WindowAtLeast { .. } => {
-                warn_not_written(format_args!("“{words}” in the header bar only at some widths (it does not say how small the window may become)"));
+                warn_not_written(format_args!("“{words}” in the header bar only at some widths"));
             }
         }
         Some(control)

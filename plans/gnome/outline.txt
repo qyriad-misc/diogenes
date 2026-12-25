@@ -41,6 +41,9 @@ windows:
       - part: nothing-open  [gnome.part.placeholder]
         realised_as: StatusPage, shown_when: nothing-open, icon: package-x-generic-symbolic, title: “No Archive Open”, description: “Open an archive to see what is in it”
           button: action: app.open, suggested: true  [gnome.placeholder.way-out-suggested]
+      - part: unreadable  [gnome.part.unreadable]
+        realised_as: Unreadable, icon: dialog-error-symbolic, title: “Could Not Open Archive”, incomplete: “Some Files Are Not Listed”
+          button: action: app.open, suggested: true  [gnome.placeholder.way-out-suggested]
 
 empty_start: window: browser  [gnome.start.browser-with-placeholder]
 

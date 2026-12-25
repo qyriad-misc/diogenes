@@ -92,6 +92,7 @@ impl<'a> Check<'a> {
                     parts.extend(browser.filter.map(|part| (part.id, part.offered_on)));
                     parts.extend(browser.detail.map(|part| (part.id, part.offered_on)));
                     parts.extend(browser.placeholders.iter().map(|part| (part.id, part.offered_on)));
+                    parts.extend(browser.unreadable.map(|part| (part.id, part.offered_on)));
                     parts.extend(browser.notices.iter().map(|part| (part.id, part.offered_on)));
                     parts.extend(browser.hand_written.iter().map(|part| (part.id, part.offered_on)));
                 }
@@ -121,6 +122,7 @@ impl<'a> Check<'a> {
             match &part.realised_as {
                 GnomePartRealisation::ColumnView(view) => named.push(view.activation),
                 GnomePartRealisation::StatusPage(page) => named.extend(page.button.as_ref().map(|button| button.action.id)),
+                GnomePartRealisation::Unreadable(page) => named.extend(page.button.as_ref().map(|button| button.action.id)),
                 GnomePartRealisation::Banner(banner) => named.extend(banner.button.map(|name| name.id)),
                 _ => {}
             }
@@ -238,6 +240,7 @@ impl<'a> Check<'a> {
                     relevant.extend(ids(browser.collection.selection_actions));
                     relevant.push(browser.collection.activation);
                     relevant.extend(browser.placeholders.iter().filter(|part| is_offered(part.offered_on)).filter_map(|part| part.way_out));
+                    relevant.extend(browser.unreadable.filter(|part| is_offered(part.offered_on)).and_then(|part| part.way_out));
                     relevant.extend(browser.notices.iter().filter(|part| is_offered(part.offered_on)).filter_map(|part| part.remedy));
                 }
             }

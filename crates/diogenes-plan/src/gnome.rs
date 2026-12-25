@@ -422,8 +422,13 @@ pub enum GnomeHeaderControl {
     /// The `GtkMenuButton` of the window's primary menu, with `primary` set, so
     /// that F10 opens it.
     PrimaryMenuButton,
-    /// The `GtkMenuButton` whose popover lists running jobs. Shown only while
-    /// there are any, as in Files (`docs/research/gnome.md` §1.3).
+    /// The `GtkMenuButton` whose popover lists the jobs of the window's document.
+    /// Shown only while there is a row, as in Files (`docs/research/gnome.md`
+    /// §1.3).
+    ///
+    /// A job has a row while it runs. One that failed keeps it, with the failure's
+    /// words, until the window closes; but not a listing that failed with nothing
+    /// read, for which the document's own page speaks (0020 item 5).
     JobsButton,
 }
 
@@ -470,6 +475,9 @@ pub enum GnomePartRealisation {
     PropertyRows,
     /// An `AdwStatusPage`, in place of the content.
     StatusPage(GnomeStatusPagePlan),
+    /// What a document that could not be read shows: an `AdwStatusPage` in place
+    /// of its contents, or an `AdwBanner` above those there are (0020 item 1).
+    Unreadable(GnomeUnreadablePlan),
     /// An `AdwBanner`, under the header bar.
     Banner(GnomeBannerPlan),
     /// The widget the binary registered for this part, at the end of the
@@ -483,7 +491,9 @@ pub enum GnomePartRealisation {
 ///
 /// As in Files' list view, the user can resize its columns, and it has neither
 /// row nor column separators. Until the user sorts, it is in the declared
-/// `default_sort`.
+/// `default_sort`. It has the keyboard focus when it comes to be shown, so that
+/// the arrow keys work at once; so has the button of a page that is shown in its
+/// place (0020 item 5).
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
 pub struct GnomeColumnViewPlan {
@@ -628,6 +638,27 @@ pub struct GnomeStatusPagePlan {
     pub description: Option<PlanMessage>,
     /// The button that leads out, if any.
     pub button: Option<GnomeStatusPageButton>,
+}
+
+/// How a document that could not be read is shown (0020 item 1).
+///
+/// When, is the store's to say, of each document by itself: `StoreView::listing`
+/// is `Failed`. If nothing was read, there is an `AdwStatusPage` in place of the
+/// content, whose description is the failure's `what` and, in a paragraph of its
+/// own, its `remedy`. If something was, the content stays, and over it, under the
+/// header bar, there is an `AdwBanner`; the failure's words are then in its job's
+/// row.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub struct GnomeUnreadablePlan {
+    /// The page's icon.
+    pub icon: GnomeIconName,
+    /// The page's title.
+    pub title: PlanLabel,
+    /// The page's button, which leads out, if any.
+    pub button: Option<GnomeStatusPageButton>,
+    /// The banner's title. It has no button.
+    pub incomplete: PlanLabel,
 }
 
 /// The button of a status page: centred under the text, in the style class

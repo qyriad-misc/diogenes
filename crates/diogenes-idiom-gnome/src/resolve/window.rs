@@ -6,7 +6,7 @@ use diogenes_plan::gnome::{
     GnomeActionPlan, GnomeBannerPlan, GnomeCatalogAction, GnomeCatalogActionPlan, GnomeCollectionExtent, GnomeColumnPlan, GnomeColumnViewPlan,
     GnomeColumnWidth, GnomeCommand, GnomeEntryTransferPlan, GnomeHeaderBarPlan, GnomeHeaderControl, GnomeHeaderFace, GnomeHeaderItem, GnomeIconName,
     GnomeMenuItem, GnomeMenuPlan, GnomeMenuSection, GnomePartPlan, GnomePartRealisation, GnomePlanCondition, GnomeStatusPageButton, GnomeStatusPagePlan,
-    GnomeWhenDisabled, GnomeWindowPlan, GnomeWindowShape, GnomeWindowTitle,
+    GnomeUnreadablePlan, GnomeWhenDisabled, GnomeWindowPlan, GnomeWindowShape, GnomeWindowTitle,
 };
 use diogenes_plan::{Because, PlanLabel};
 use diogenes_ui_hints::{ActionGroupAbout, CollectionShape, StandardActionRole};
@@ -146,6 +146,7 @@ impl<'a> GnomeResolver<'a> {
     /// selection: a section for each group, and the standard items at the end.
     fn primary_menu(&mut self, scene: &BrowserSceneDeclaration, actions: &[GnomeActionPlan], catalog: &[GnomeCatalogActionPlan]) -> GnomeMenuPlan {
         let ways_out = scene.placeholders.iter().filter(|part| is_offered(part.offered_on)).filter_map(|part| part.way_out);
+        let ways_out = ways_out.chain(scene.unreadable.filter(|part| is_offered(part.offered_on)).and_then(|part| part.way_out));
         let remedies = scene.notices.iter().filter(|part| is_offered(part.offered_on)).filter_map(|part| part.remedy);
         let on_buttons: Vec<ActionId> = ways_out.chain(remedies).collect();
         let belongs_here =
@@ -278,11 +279,7 @@ impl<'a> GnomeResolver<'a> {
         for placeholder in scene.placeholders.iter().filter(|part| is_offered(part.offered_on)) {
             let subject = DeclaredRef::Part(placeholder.id);
             let icon = self.icon(subject, placeholder.icon).map_or("", |row| row.icon);
-            let button = placeholder.way_out.map(|action| {
-                let rule = self.rules.placeholder_way_out;
-                self.record(DeclaredRef::Action(action), &rule);
-                GnomeStatusPageButton { action: self.action_name(action), suggested: true, because: rule.because() }
-            });
+            let button = placeholder.way_out.map(|action| self.way_out(action));
             let page = GnomeStatusPagePlan {
                 shown_when: placeholder.shown_when.id(),
                 icon: GnomeIconName(Cow::Borrowed(icon)),
@@ -291,6 +288,16 @@ impl<'a> GnomeResolver<'a> {
                 button,
             };
             parts.push(self.part(placeholder.id, GnomePartRealisation::StatusPage(page), self.rules.placeholder));
+        }
+        if let Some(unreadable) = scene.unreadable.filter(|part| is_offered(part.offered_on)) {
+            let heading = |phrase| PlanLabel { access_key: None, ..self.heading(phrase) };
+            let page = GnomeUnreadablePlan {
+                icon: GnomeIconName(Cow::Borrowed(self.rules.unreadable.icon)),
+                title: heading(unreadable.heading),
+                incomplete: heading(unreadable.incomplete),
+                button: unreadable.way_out.map(|action| self.way_out(action)),
+            };
+            parts.push(self.part(unreadable.id, GnomePartRealisation::Unreadable(page), self.rules.unreadable.rule));
         }
         for notice in scene.notices.iter().filter(|part| is_offered(part.offered_on)) {
             let banner = GnomeBannerPlan {
@@ -308,6 +315,13 @@ impl<'a> GnomeResolver<'a> {
             });
         }
         parts
+    }
+
+    /// The button of a page that stands in for content, whatever the reason.
+    fn way_out(&mut self, action: ActionId) -> GnomeStatusPageButton {
+        let rule = self.rules.placeholder_way_out;
+        self.record(DeclaredRef::Action(action), &rule);
+        GnomeStatusPageButton { action: self.action_name(action), suggested: true, because: rule.because() }
     }
 
     fn part(&mut self, part: diogenes_ui_model::PartId, realised_as: GnomePartRealisation, rule: GnomeRule) -> GnomePartPlan {

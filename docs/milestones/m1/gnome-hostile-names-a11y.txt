@@ -1,0 +1,199 @@
+# application "archiver-gnome" pid=15206 toolkit=GTK 4.24.1
+application "archiver-gnome" desc='Diogenes' [not-showing,insensitive] {Application}
+  frame "name-hazards.zip" (window.close,win.close,default.activate) @0,0 890x550
+    panel @0,0 890x550
+      panel @0,0 890x550
+        panel @0,0 890x550
+          grouping @0,0 890x550
+            scroll pane [focusable] @0,46 890x504
+              tree table @0,46 890x504
+                table row "Name Size Modified" [focusable] (listitem.scroll-to) @0,46 890x30
+                  filler "Name" @0,46 490x30
+                    panel @0,46 478x24
+                      label "Name" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @0,46 35x24
+                      panel @41,46 16x24
+                  filler "Size" @490,46 150x30
+                    panel @490,46 137x24
+                      label "Size" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @490,46 25x24
+                      panel @521,46 16x24
+                  filler "Modified" @640,46 250x30
+                    panel @640,46 237x24
+                      label "Modified" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @640,46 53x24
+                      panel @699,46 16x24
+                list [focusable] (list.unselect-all,list.select-all) {Selection} @0,76 890x474
+                  table row "..\parent-on-windows.txt" [focusable,selectable] (listitem.scroll-to) @0,36 890x34
+                    table cell "..\parent-on-windows.txt" [selectable] (listitem.scroll-to) @0,36 490x34
+                      panel @0,36 478x18
+                        label "..\parent-on-windows.txt" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,36 456x18
+                    table cell "0 bytes" [selectable] (listitem.scroll-to) @490,36 150x34
+                      panel @490,36 137x18
+                        label "0 bytes" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @490,36 137x18
+                    table cell "12/25/26 12:34" [selectable] (listitem.scroll-to) @640,36 250x34
+                      panel @640,36 237x18
+                        label "12/25/26 12:34" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @640,36 237x18
+                  table row "\\server\share\unc.txt" [focusable,selectable] (listitem.scroll-to) @0,70 890x34
+                    table cell "\\server\share\unc.txt" [selectable] (listitem.scroll-to) @0,70 490x34
+                      panel @0,70 478x18
+                        label "\\server\share\unc.txt" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,70 456x18
+                    table cell "0 bytes" [selectable] (listitem.scroll-to) @490,70 150x34
+                      panel @490,70 137x18
+                        label "0 bytes" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @490,70 137x18
+                    table cell "12/25/26 12:34" [selectable] (listitem.scroll-to) @640,70 250x34
+                      panel @640,70 237x18
+                        label "12/25/26 12:34" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @640,70 237x18
+                  table row "aux.txt" [focusable,selectable] (listitem.scroll-to) @0,104 890x34
+                    table cell "aux.txt" [selectable] (listitem.scroll-to) @0,104 490x34
+                      panel @0,104 478x18
+                        label "aux.txt" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,104 456x18
+                    table cell "0 bytes" [selectable] (listitem.scroll-to) @490,104 150x34
+                      panel @490,104 137x18
+                        label "0 bytes" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @490,104 137x18
+                    table cell "12/25/26 12:34" [selectable] (listitem.scroll-to) @640,104 250x34
+                      panel @640,104 237x18
+                        label "12/25/26 12:34" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @640,104 237x18
+                  table row "C:\drive.txt" [focusable,selectable] (listitem.scroll-to) @0,138 890x34
+                    table cell "C:\drive.txt" [selectable] (listitem.scroll-to) @0,138 490x34
+                      panel @0,138 478x18
+                        label "C:\drive.txt" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,138 456x18
+                    table cell "0 bytes" [selectable] (listitem.scroll-to) @490,138 150x34
+                      panel @490,138 137x18
+                        label "0 bytes" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @490,138 137x18
+                    table cell "12/25/26 12:34" [selectable] (listitem.scroll-to) @640,138 250x34
+                      panel @640,138 237x18
+                        label "12/25/26 12:34" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @640,138 237x18
+                  table row "C:relative-to-drive.txt" [focusable,selectable] (listitem.scroll-to) @0,172 890x34
+                    table cell "C:relative-to-drive.txt" [selectable] (listitem.scroll-to) @0,172 490x34
+                      panel @0,172 478x18
+                        label "C:relative-to-drive.txt" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,172 456x18
+                    table cell "0 bytes" [selectable] (listitem.scroll-to) @490,172 150x34
+                      panel @490,172 137x18
+                        label "0 bytes" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @490,172 137x18
+                    table cell "12/25/26 12:34" [selectable] (listitem.scroll-to) @640,172 250x34
+                      panel @640,172 237x18
+                        label "12/25/26 12:34" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @640,172 237x18
+                  table row "CON" [focusable,selectable] (listitem.scroll-to) @0,206 890x34
+                    table cell "CON" [selectable] (listitem.scroll-to) @0,206 490x34
+                      panel @0,206 478x18
+                        label "CON" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,206 456x18
+                    table cell "0 bytes" [selectable] (listitem.scroll-to) @490,206 150x34
+                      panel @490,206 137x18
+                        label "0 bytes" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @490,206 137x18
+                    table cell "12/25/26 12:34" [selectable] (listitem.scroll-to) @640,206 250x34
+                      panel @640,206 237x18
+                        label "12/25/26 12:34" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @640,206 237x18
+                  table row "double//slash.txt" [focusable,selectable] (listitem.scroll-to) @0,240 890x34
+                    table cell "double//slash.txt" [selectable] (listitem.scroll-to) @0,240 490x34
+                      panel @0,240 478x18
+                        label "double//slash.txt" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,240 456x18
+                    table cell "0 bytes" [selectable] (listitem.scroll-to) @490,240 150x34
+                      panel @490,240 137x18
+                        label "0 bytes" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @490,240 137x18
+                    table cell "12/25/26 12:34" [selectable] (listitem.scroll-to) @640,240 250x34
+                      panel @640,240 237x18
+                        label "12/25/26 12:34" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @640,240 237x18
+                  table row "folder\by-windows-tool.txt" [focusable,selectable] (listitem.scroll-to) @0,274 890x34
+                    table cell "folder\by-windows-tool.txt" [selectable] (listitem.scroll-to) @0,274 490x34
+                      panel @0,274 478x18
+                        label "folder\by-windows-tool.txt" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,274 456x18
+                    table cell "0 bytes" [selectable] (listitem.scroll-to) @490,274 150x34
+                      panel @490,274 137x18
+                        label "0 bytes" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @490,274 137x18
+                    table cell "12/25/26 12:34" [selectable] (listitem.scroll-to) @640,274 250x34
+                      panel @640,274 237x18
+                        label "12/25/26 12:34" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @640,274 237x18
+                  table row "in/../../parent.txt" [focusable,selectable] (listitem.scroll-to) @0,308 890x34
+                    table cell "in/../../parent.txt" [selectable] (listitem.scroll-to) @0,308 490x34
+                      panel @0,308 478x18
+                        label "in/../../parent.txt" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,308 456x18
+                    table cell "0 bytes" [selectable] (listitem.scroll-to) @490,308 150x34
+                      panel @490,308 137x18
+                        label "0 bytes" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @490,308 137x18
+                    table cell "12/25/26 12:34" [selectable] (listitem.scroll-to) @640,308 250x34
+                      panel @640,308 237x18
+                        label "12/25/26 12:34" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @640,308 237x18
+                  table row "line⏎break" [focusable,selectable] (listitem.scroll-to) @0,342 890x34
+                    table cell "line⏎break" [selectable] (listitem.scroll-to) @0,342 490x34
+                      panel @0,342 478x18
+                        label "line⏎break" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,342 456x18
+                    table cell "0 bytes" [selectable] (listitem.scroll-to) @490,342 150x34
+                      panel @490,342 137x18
+                        label "0 bytes" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @490,342 137x18
+                    table cell "12/25/26 12:34" [selectable] (listitem.scroll-to) @640,342 250x34
+                      panel @640,342 237x18
+                        label "12/25/26 12:34" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @640,342 237x18
+                  table row "nul�hidden.exe" [focusable,selectable] (listitem.scroll-to) @0,376 890x36
+                    table cell "nul�hidden.exe" [selectable] (listitem.scroll-to) @0,376 490x36
+                      panel @0,376 478x20
+                        label "nul�hidden.exe" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,376 456x20
+                    table cell "0 bytes" [selectable] (listitem.scroll-to) @490,376 150x36
+                      panel @490,376 137x20
+                        label "0 bytes" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @490,376 137x20
+                    table cell "12/25/26 12:34" [selectable] (listitem.scroll-to) @640,376 250x36
+                      panel @640,376 237x20
+                        label "12/25/26 12:34" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @640,376 237x20
+                  table row "right-to-left-�txt.exe" [focusable,selectable] (listitem.scroll-to) @0,412 890x36
+                    table cell "right-to-left-�txt.exe" [selectable] (listitem.scroll-to) @0,412 490x36
+                      panel @0,412 478x20
+                        label "right-to-left-�txt.exe" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,412 456x20
+                    table cell "0 bytes" [selectable] (listitem.scroll-to) @490,412 150x36
+                      panel @490,412 137x20
+                        label "0 bytes" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @490,412 137x20
+                    table cell "12/25/26 12:34" [selectable] (listitem.scroll-to) @640,412 250x36
+                      panel @640,412 237x20
+                        label "12/25/26 12:34" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @640,412 237x20
+                  table row "stream.txt:hidden" [focusable,selectable] (listitem.scroll-to) @0,448 890x34
+                    table cell "stream.txt:hidden" [selectable] (listitem.scroll-to) @0,448 490x34
+                      panel @0,448 478x18
+                        label "stream.txt:hidden" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,448 456x18
+                    table cell "0 bytes" [selectable] (listitem.scroll-to) @490,448 150x34
+                      panel @490,448 137x18
+                        label "0 bytes" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @490,448 137x18
+                    table cell "12/25/26 12:34" [selectable] (listitem.scroll-to) @640,448 250x34
+                      panel @640,448 237x18
+                        label "12/25/26 12:34" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @640,448 237x18
+                  table row "trailing-dot." [selected,focusable,selectable] (listitem.scroll-to) @0,482 890x34
+                    table cell "trailing-dot." [selected,selectable] (listitem.scroll-to) @0,482 490x34
+                      panel @0,482 478x18
+                        label "trailing-dot." (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,482 456x18
+                    table cell "0 bytes" [selected,selectable] (listitem.scroll-to) @490,482 150x34
+                      panel @490,482 137x18
+                        label "0 bytes" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @490,482 137x18
+                    table cell "12/25/26 12:34" [selected,selectable] (listitem.scroll-to) @640,482 250x34
+                      panel @640,482 237x18
+                        label "12/25/26 12:34" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @640,482 237x18
+                  table row "trailing-space " [focusable,selectable] (listitem.scroll-to) @0,516 890x34
+                    table cell "trailing-space " [selectable] (listitem.scroll-to) @0,516 490x34
+                      panel @0,516 478x18
+                        label "trailing-space " (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,516 456x18
+                    table cell "0 bytes" [selectable] (listitem.scroll-to) @490,516 150x34
+                      panel @490,516 137x18
+                        label "0 bytes" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @490,516 137x18
+                    table cell "12/25/26 12:34" [selectable] (listitem.scroll-to) @640,516 250x34
+                      panel @640,516 237x18
+                        label "12/25/26 12:34" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @640,516 237x18
+              scroll bar {Value} @879,76 11x474
+                panel {Value} @879,76 11x474
+            grouping @0,0 890x46
+              panel @0,0 890x46
+                panel @0,0 890x46
+                  grouping @-1,0 892x46
+                    panel @-1,0 892x46
+                      panel @-1,0 892x46
+                        panel @-1,0 40x34
+                          panel @-1,0 34x34
+                            button "Open" [focusable] (click) @-1,0 34x34
+                        panel @361,0 155x34
+                          panel @361,-6 155x46
+                            panel @361,8 155x18
+                              label "name-hazards.zip" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @361,8 155x18
+                        panel @797,0 80x34
+                          panel @803,0 74x34
+                            button "Main Menu" @803,0 34x34
+                              toggle button "Main Menu" [focusable] (click) @803,0 34x34
+                                panel @807,0 16x24
+                            grouping @843,0 34x34
+                              button "Close" desc='Close the window' [focusable] (click) @843,0 34x34
+            grouping @0,550 890x0
+              panel @0,550 890x0
+                panel @0,550 890x0
+

@@ -1,0 +1,44 @@
+# application "archiver-gnome" pid=8830 toolkit=GTK 4.24.1
+application "archiver-gnome" desc='Diogenes' [not-showing,insensitive] {Application}
+  frame "not-a-zip.zip" (window.close,win.close,default.activate) @0,0 890x550
+    panel @0,0 890x550
+      panel @0,0 890x550
+        panel @0,0 890x550
+          grouping @0,0 890x550
+            grouping "Could Not Open Archive" @0,46 890x504
+              scroll pane [focusable] @0,46 890x504
+                panel @0,46 890x504
+                  panel @12,112 866x372
+                    grouping @12,112 866x292
+                      panel @146,112 597x292
+                        panel @146,276 597x128
+                          label "Could Not Open Archive" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @146,276 597x33
+                          label "This does not look like an archive: nothing here recognises it. rust-zip: says it is not a format it reads.
+
+Check that it is the file you meant. If it was downloaded or copied, get it again." (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @146,321 597x83
+                    button "Open…" [focusable] (click) @386,440 118x44
+                      label "Open…" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @386,440 54x24
+            grouping @0,0 890x46
+              panel @0,0 890x46
+                panel @0,0 890x46
+                  grouping @-1,0 892x46
+                    panel @-1,0 892x46
+                      panel @-1,0 892x46
+                        panel @-1,0 40x34
+                          panel @-1,0 34x34
+                            button "Open" [focusable] (click) @-1,0 34x34
+                        panel @379,0 118x34
+                          panel @379,-6 118x46
+                            panel @379,8 118x18
+                              label "not-a-zip.zip" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @379,8 118x18
+                        panel @797,0 80x34
+                          panel @803,0 74x34
+                            button "Main Menu" @803,0 34x34
+                              toggle button "Main Menu" [focusable] (click) @803,0 34x34
+                                panel @807,0 16x24
+                            grouping @843,0 34x34
+                              button "Close" desc='Close the window' [focusable] (click) @843,0 34x34
+            grouping @0,550 890x0
+              panel @0,550 890x0
+                panel @0,550 890x0
+

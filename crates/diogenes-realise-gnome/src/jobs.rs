@@ -4,7 +4,7 @@ use std::cell::RefCell;
 
 use diogenes_plan::gnome::{GnomeJobSurface, GnomePlan};
 use diogenes_store::job::{JobAmount, JobFailure, JobId, JobTotal};
-use diogenes_store::{DocumentId, StoreJobEnding, StoreJobState, StoreView, legible_text};
+use diogenes_store::{DocumentId, DocumentListing, StoreJobEnding, StoreJobState, StoreView, legible_text};
 use gtk::pango;
 use gtk::prelude::*;
 
@@ -19,10 +19,8 @@ const WRAP_AT: i32 = 40;
 
 /// The `GtkMenuButton` whose popover lists the jobs of a window's document.
 ///
-/// It is there while a job runs, and after one has failed for as long as the document is
-/// open. **The plan does not say the second**: it knows running jobs only. A failure that
-/// went with its job would leave an empty list and no word of why, so its row stays, with
-/// the words the job itself ended with.
+/// Which jobs have a row, and how long, is what `GnomeHeaderControl::JobsButton` says of
+/// every such button.
 #[derive(Debug)]
 pub(crate) struct GnomeJobsButton {
     button: gtk::MenuButton,
@@ -53,9 +51,13 @@ impl GnomeJobsButton {
 
     /// Compares what the store has with what is shown, as nothing announces a change in a job.
     pub(crate) fn show(&self, view: StoreView<'_>, document: Option<DocumentId>) {
+        let told_by_page = match document.and_then(|document| view.listing(document)) {
+            Some(DocumentListing::Failed { job, nothing_listed: true, .. }) => Some(job),
+            _ => None,
+        };
         let shown: Vec<_> = view
             .jobs()
-            .filter(|(_, job)| document.is_some() && job.document == document && is_shown(job))
+            .filter(|(id, job)| document.is_some() && job.document == document && is_shown(job) && Some(*id) != told_by_page)
             .filter(|(_, job)| self.is_planned_here(job))
             .collect();
 

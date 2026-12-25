@@ -1030,6 +1030,47 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                             },
                         },
                         diogenes_plan::gnome::GnomePartPlan {
+                            part: diogenes_ui_model::PartId("unreadable"),
+                            realised_as: diogenes_plan::gnome::GnomePartRealisation::Unreadable(diogenes_plan::gnome::GnomeUnreadablePlan {
+                                icon: diogenes_plan::gnome::GnomeIconName(
+                                    alloc::borrow::Cow::Borrowed("dialog-error-symbolic"),
+                                ),
+                                title: diogenes_plan::PlanLabel {
+                                    text: diogenes_plan::PlanLabelText::Phrase {
+                                        key: diogenes_ui_model::PhraseKey("herbarium-unreadable"),
+                                        casing: diogenes_plan::PlanCasing::Title,
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                button: Some(diogenes_plan::gnome::GnomeStatusPageButton {
+                                    action: diogenes_plan::gnome::GnomeActionName {
+                                        group: diogenes_plan::gnome::GnomeActionGroup::App,
+                                        id: diogenes_ui_model::ActionId("open"),
+                                    },
+                                    suggested: true,
+                                    because: diogenes_plan::Because::Rule {
+                                        rule: diogenes_plan::IdiomRuleId(
+                                            "gnome.placeholder.way-out-suggested",
+                                        ),
+                                        cites: "https://developer.gnome.org/hig/patterns/feedback/placeholders.html",
+                                    },
+                                }),
+                                incomplete: diogenes_plan::PlanLabel {
+                                    text: diogenes_plan::PlanLabelText::Phrase {
+                                        key: diogenes_ui_model::PhraseKey("herbarium-incomplete"),
+                                        casing: diogenes_plan::PlanCasing::Title,
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                            }),
+                            because: diogenes_plan::Because::Rule {
+                                rule: diogenes_plan::IdiomRuleId("gnome.part.unreadable"),
+                                cites: "https://developer.gnome.org/hig/patterns/feedback/dialogs.html",
+                            },
+                        },
+                        diogenes_plan::gnome::GnomePartPlan {
                             part: diogenes_ui_model::PartId("locked"),
                             realised_as: diogenes_plan::gnome::GnomePartRealisation::Banner(diogenes_plan::gnome::GnomeBannerPlan {
                                 shown_when: diogenes_ui_model::ObservableId("locked"),

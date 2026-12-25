@@ -53,6 +53,7 @@ pub const GROUP_APPLICATION: ActionGroupId = ActionGroupId("application");
 pub const SCENE_BROWSER: SceneId = SceneId("browser");
 pub const PART_ENTRY_LIST: PartId = PartId("entry-list");
 pub const PART_NOTHING_OPEN: PartId = PartId("nothing-open");
+pub const PART_UNREADABLE: PartId = PartId("unreadable");
 
 /// No archive is open. About the app, so it does not matter how many windows
 /// there are.
@@ -75,5 +76,7 @@ pub const PHRASE_MODIFIED: PhraseKey = PhraseKey("modified");
 pub const PHRASE_OPENING: PhraseKey = PhraseKey("opening");
 pub const PHRASE_OPEN_ENTRY: PhraseKey = PhraseKey("open-entry");
 pub const PHRASE_NO_ARCHIVE_OPEN: PhraseKey = PhraseKey("no-archive-open");
+pub const PHRASE_ARCHIVE_UNREADABLE: PhraseKey = PhraseKey("archive-unreadable");
+pub const PHRASE_ARCHIVE_INCOMPLETE: PhraseKey = PhraseKey("archive-incomplete");
 
 pub const MESSAGE_NO_ARCHIVE_OPEN: MessageKey = MessageKey("no-archive-open");

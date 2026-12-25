@@ -400,6 +400,20 @@
                         because: rule("gnome.part.placeholder", PLACEHOLDERS),
                     },
                     GnomePartPlan {
+                        part: PART_UNREADABLE,
+                        realised_as: GnomePartRealisation::Unreadable(GnomeUnreadablePlan {
+                            icon: GnomeIconName(text!("dialog-error-symbolic")),
+                            title: title("herbarium-unreadable"),
+                            button: Some(GnomeStatusPageButton {
+                                action: app(HerbariumAction::Open),
+                                suggested: true,
+                                because: rule("gnome.placeholder.way-out-suggested", PLACEHOLDERS),
+                            }),
+                            incomplete: title("herbarium-incomplete"),
+                        }),
+                        because: rule("gnome.part.unreadable", "https://developer.gnome.org/hig/patterns/feedback/dialogs.html"),
+                    },
+                    GnomePartPlan {
                         part: PART_LOCKED,
                         realised_as: GnomePartRealisation::Banner(GnomeBannerPlan {
                             shown_when: LOCKED.id(),

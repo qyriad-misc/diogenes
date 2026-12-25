@@ -18,8 +18,9 @@ use diogenes_plan::gnome::{
     GnomeHeaderItem, GnomeIconName, GnomeJobPlan, GnomeJobSurface, GnomeMenuItem,
     GnomeMenuPlan, GnomeMenuSection, GnomePartPlan, GnomePartRealisation, GnomePlan,
     GnomePlanCondition, GnomeSelectionIdiom, GnomeShortcutsDialogPlan,
-    GnomeShortcutsSection, GnomeStatusPageButton, GnomeStatusPagePlan, GnomeWhenDisabled,
-    GnomeWindowPlan, GnomeWindowShape, GnomeWindowTitle,
+    GnomeShortcutsSection, GnomeStatusPageButton, GnomeStatusPagePlan,
+    GnomeUnreadablePlan, GnomeWhenDisabled, GnomeWindowPlan, GnomeWindowShape,
+    GnomeWindowTitle,
 };
 use diogenes_ui_model::{
     ActionId, CollectionId, ColumnId, DocumentKindId, MessageKey, ObservableId,
@@ -410,6 +411,43 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                             because: Because::Rule {
                                 rule: IdiomRuleId("gnome.part.placeholder"),
                                 cites: "https://developer.gnome.org/hig/patterns/feedback/placeholders.html",
+                            },
+                        },
+                        GnomePartPlan {
+                            part: PartId("unreadable"),
+                            realised_as: GnomePartRealisation::Unreadable(GnomeUnreadablePlan {
+                                icon: GnomeIconName(Cow::Borrowed("dialog-error-symbolic")),
+                                title: PlanLabel {
+                                    text: PlanLabelText::Phrase {
+                                        key: PhraseKey("archive-unreadable"),
+                                        casing: PlanCasing::Title,
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                button: Some(GnomeStatusPageButton {
+                                    action: GnomeActionName {
+                                        group: GnomeActionGroup::App,
+                                        id: ActionId("open"),
+                                    },
+                                    suggested: true,
+                                    because: Because::Rule {
+                                        rule: IdiomRuleId("gnome.placeholder.way-out-suggested"),
+                                        cites: "https://developer.gnome.org/hig/patterns/feedback/placeholders.html",
+                                    },
+                                }),
+                                incomplete: PlanLabel {
+                                    text: PlanLabelText::Phrase {
+                                        key: PhraseKey("archive-incomplete"),
+                                        casing: PlanCasing::Title,
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                            }),
+                            because: Because::Rule {
+                                rule: IdiomRuleId("gnome.part.unreadable"),
+                                cites: "https://developer.gnome.org/hig/patterns/feedback/dialogs.html (error dialogs are to be avoided where possible); as in Document Viewer (`error_page`), https://gitlab.gnome.org/GNOME/papers/-/raw/main/shell/resources/pps-window.blp, as read on 2026-12-25",
                             },
                         },
                     ],

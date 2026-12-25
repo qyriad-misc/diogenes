@@ -8,7 +8,8 @@
 //!
 //! It holds what roadmap milestone M1 can use and no more: an archive can be
 //! opened and what is in it is listed (`docs/roadmap.md`, "The definition for
-//! M1"). It names no platform. How it looks on one is in `plans/`.
+//! M1"). It names no platform, but where one part waits for the other plans (0020
+//! item 1). How it looks on one is in `plans/`.
 
 // A pure crate (0001 D1.4): nothing here may observe the machine it runs on.
 // The deny-list these lints read is the `clippy.toml` at the repository root;

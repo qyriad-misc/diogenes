@@ -20,6 +20,8 @@ pub(crate) const PHRASES: &[PhraseDeclaration] = &[
     phrase(PHRASE_OPENING, "Opening", "Opening", "What the app is doing while it opens an archive, or a file in one"),
     PhraseDeclaration { access_key: Some('o'), ..phrase(PHRASE_OPEN_ENTRY, "Open", "Open", "Verb: open the selected file in an archive") },
     phrase(PHRASE_NO_ARCHIVE_OPEN, "No Archive Open", "No archive open", "Heading of a window that shows nothing yet. \"Open\" is an adjective"),
+    phrase(PHRASE_ARCHIVE_UNREADABLE, "Could Not Open Archive", "Could not open archive", "Heading where an archive's files would be. The reason follows below, in sentences"),
+    phrase(PHRASE_ARCHIVE_INCOMPLETE, "Some Files Are Not Listed", "Some files are not listed", "Above a list of files that ends too early, because the archive could be read only in part"),
 ];
 
 pub(crate) const MESSAGES: &[MessageDeclaration] = &[MessageDeclaration {

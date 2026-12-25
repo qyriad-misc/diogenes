@@ -2,6 +2,8 @@
 //! realiser cannot execute yet.
 
 use diogenes_plan::{PlanLabel, PlanMessage, PlanMnemonicMarker, render_label, render_label_with_mnemonic, render_message};
+use diogenes_store::job::JobFailure;
+use diogenes_store::legible_text;
 use diogenes_ui_model::{AppDefinition, MessageDeclaration, PhraseDeclaration};
 use gtk::glib;
 
@@ -30,6 +32,15 @@ impl GnomeWording {
     /// For what reads Pango markup out of the text.
     pub(crate) fn message_as_markup(self, message: &PlanMessage) -> String {
         glib::markup_escape_text(&render_message(message, self.messages)).into()
+    }
+
+    /// What happened and, in a paragraph of its own, what can be done, for what reads Pango
+    /// markup out of the text. The words are the job's: they were made at run time and may quote a
+    /// name from an archive.
+    pub(crate) fn failure_as_markup(self, failure: &JobFailure) -> String {
+        let paragraphs = [Some(failure.what.as_str()), failure.remedy.as_deref()];
+        let paragraphs: Vec<_> = paragraphs.into_iter().flatten().map(|words| glib::markup_escape_text(&legible_text(words))).collect();
+        paragraphs.join("\n\n")
     }
 }
 

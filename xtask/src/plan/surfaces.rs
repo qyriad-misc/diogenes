@@ -41,6 +41,7 @@ const SURFACES: &[SurfaceKind] = &[
     surface(Platform::Gnome, "GnomeColumnViewPlan", "context_menu", "the context menu", "context-menu"),
     surface(Platform::Gnome, "GnomeColumnViewPlan", "activation", "what opening an item of the list does", "collection"),
     surface(Platform::Gnome, "GnomeStatusPagePlan", "button", "the button of a placeholder page", "placeholder"),
+    surface(Platform::Gnome, "GnomeUnreadablePlan", "button", "the button of the page for a document that could not be read", "placeholder"),
     surface(Platform::Gnome, "GnomeBannerPlan", "button", "the button of a banner", "part"),
     surface(Platform::Gnome, "GnomePlan", "shortcuts_dialog", "the shortcuts dialog", "shortcuts"),
 

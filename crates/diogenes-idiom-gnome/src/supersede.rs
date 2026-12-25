@@ -280,6 +280,7 @@ fn relabel(plan: &mut GnomePlan, subject: DeclaredRef, label: &PlanLabel, becaus
             let part = part_mut(plan, id)?;
             match &mut part.realised_as {
                 GnomePartRealisation::StatusPage(page) => page.title = label.clone(),
+                GnomePartRealisation::Unreadable(page) => page.title = label.clone(),
                 GnomePartRealisation::SearchBar { placeholder } => *placeholder = label.clone(),
                 _ => return Err(Refused::NothingToChange),
             }

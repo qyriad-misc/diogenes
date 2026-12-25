@@ -159,6 +159,8 @@ pub struct GnomeIdiomRules {
     pub placeholder: GnomeRule,
     /// The button in it.
     pub placeholder_way_out: GnomeRule,
+    /// A document that could not be read.
+    pub unreadable: GnomeUnreadableRule,
     /// A lasting condition.
     pub notice: GnomeRule,
 
@@ -321,6 +323,15 @@ pub struct GnomeControlRule {
     /// Its tooltip.
     pub tooltip: &'static str,
     /// Why.
+    pub rule: GnomeRule,
+}
+
+/// What says that a document could not be read.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GnomeUnreadableRule {
+    /// The picture on its page.
+    pub icon: &'static str,
+    /// Why there is a page, and not a dialog.
     pub rule: GnomeRule,
 }
 
@@ -557,7 +568,7 @@ impl GnomeIdiomRules {
             context_menu, context_activation_first, context_by_relevance, context_destructive_last, shortcuts_dialog,
             browser_window, fact_sheet_window, dialog_header, empty_start,
             collection, hierarchy, activation, selection, columns, column_widths: _, column_width, entry_transfer,
-            location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, placeholder_way_out, notice,
+            location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, placeholder_way_out, unreadable, notice,
             gathering, open_lists_documents, consequences, choices: _, question, jobs, automation,
         } = self;
 
@@ -569,7 +580,7 @@ impl GnomeIdiomRules {
             *context_menu, *context_activation_first, *context_by_relevance, *context_destructive_last, *shortcuts_dialog,
             browser_window.rule, fact_sheet_window.rule, *dialog_header, *empty_start,
             *collection, hierarchy.rule, activation.rule, selection.rule, *column_width, entry_transfer.rule,
-            *location, *filter, detail_in_browser.rule, *detail_in_fact_sheet, *placeholder, *placeholder_way_out, *notice,
+            *location, *filter, detail_in_browser.rule, *detail_in_fact_sheet, *placeholder, *placeholder_way_out, unreadable.rule, *notice,
             *open_lists_documents, *question, jobs.button.rule, *automation,
         ];
         every.extend(roles.iter().map(|row| row.rule));

@@ -50,6 +50,19 @@ const PARTS_WITH_FLOWER: [PartId; 8] = [
     PART_PROPERTIES,
 ];
 
+/// And what 0020 item 1 has planned for GNOME alone so far.
+const PARTS_ON_GNOME: [PartId; 9] = [
+    PART_SPECIMENS,
+    PART_LOCATION,
+    PART_FILTER,
+    PART_DETAILS,
+    PART_NOTHING_OPEN,
+    PART_UNREADABLE,
+    PART_LOCKED,
+    PART_PRESSED_FLOWER,
+    PART_PROPERTIES,
+];
+
 const ASKING: [HerbariumAction; 4] =
     [HerbariumAction::Open, HerbariumAction::AddSpecimens, HerbariumAction::ExportTo, HerbariumAction::Unlock];
 const AS_JOBS: [HerbariumOperation; 4] =
@@ -83,7 +96,7 @@ macro_rules! collect {
 fn the_gnome_plan_covers_the_toy() {
     let plan = &written::GNOME_PLAN;
     assert_eq!(collect!(plan.actions, name.id), every_action());
-    assert_eq!(plan.windows.iter().flat_map(|window| window.parts.iter()).map(|part| part.part).collect::<Vec<_>>(), PARTS_WITH_FLOWER);
+    assert_eq!(plan.windows.iter().flat_map(|window| window.parts.iter()).map(|part| part.part).collect::<Vec<_>>(), PARTS_ON_GNOME);
     assert_eq!(collect!(plan.gathering, action), ids_of(&ASKING));
     assert_eq!(collect!(plan.consequences, action), [HerbariumAction::Discard.id()]);
     assert_eq!(collect!(plan.questions, question), [HerbariumQuestion::UnknownSpecies.id()]);

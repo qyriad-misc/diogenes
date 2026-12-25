@@ -360,6 +360,17 @@ impl GnomeIdiomRules {
             "The button on such a page is drawn as the thing to do next.",
             PLACEHOLDERS,
         ),
+        unreadable: GnomeUnreadableRule {
+            // Document Viewer's. Image Viewer has a broken image, being about images.
+            icon: "dialog-error-symbolic",
+            rule: GnomeRule::new(
+                "gnome.part.unreadable",
+                "A document that could not be read has a page in its place that says so and why, and not a dialog.",
+                "https://developer.gnome.org/hig/patterns/feedback/dialogs.html (error dialogs are to be avoided where possible); as in \
+                 Document Viewer (`error_page`), \
+                 https://gitlab.gnome.org/GNOME/papers/-/raw/main/shell/resources/pps-window.blp, as read on 2026-12-25",
+            ),
+        },
         notice: GnomeRule::new(
             "gnome.part.notice",
             "A lasting condition is a banner along the top of the view.",

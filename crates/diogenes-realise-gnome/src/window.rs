@@ -5,9 +5,10 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use diogenes_plan::gnome::{
-    GnomeActionGroup, GnomeCatalogAction, GnomeColumnViewPlan, GnomePartRealisation, GnomeStatusPagePlan, GnomeWindowPlan, GnomeWindowShape,
+    GnomeActionGroup, GnomeCatalogAction, GnomeColumnViewPlan, GnomePartRealisation, GnomeStatusPageButton, GnomeStatusPagePlan,
+    GnomeUnreadablePlan, GnomeWindowPlan, GnomeWindowShape,
 };
-use diogenes_store::{DocumentId, DocumentLocation, Intent, Store, StoreTurn, StoreView, legible_text};
+use diogenes_store::{DocumentId, DocumentListing, DocumentLocation, Intent, Store, StoreTurn, StoreView, legible_text};
 use diogenes_ui_model::Observable;
 use gtk::glib;
 
@@ -32,6 +33,8 @@ pub(crate) struct GnomeSceneWindow {
     actions: GnomeExportedActions,
     /// What stands in for the content, and when, in the plan's order.
     placeholders: Vec<(Observable<bool>, adw::StatusPage)>,
+    /// What says that the document could not be read, if the plan has it.
+    unreadable: Option<GnomeUnreadable>,
     document: Rc<Cell<Option<DocumentId>>>,
     /// The document's list. There is one as long as there is a document.
     collection: RefCell<Option<GnomeCollectionAdapter>>,
@@ -84,7 +87,7 @@ impl GnomeSceneWindow {
 
         let placeholders = plan.parts.iter().filter_map(|part| match &part.realised_as {
             GnomePartRealisation::StatusPage(page) => Some((Observable::new(page.shown_when), status_page(shell, page))),
-            GnomePartRealisation::ColumnView(_) | GnomePartRealisation::NotRealisedHere => None,
+            GnomePartRealisation::ColumnView(_) | GnomePartRealisation::Unreadable(_) | GnomePartRealisation::NotRealisedHere => None,
             GnomePartRealisation::PathBar
             | GnomePartRealisation::SearchBar { .. }
             | GnomePartRealisation::UtilityPane { .. }
@@ -96,8 +99,15 @@ impl GnomeSceneWindow {
             }
         });
         let placeholders = placeholders.collect();
+        let unreadable = plan.parts.iter().find_map(|part| match &part.realised_as {
+            GnomePartRealisation::Unreadable(planned) => Some(GnomeUnreadable::new(shell, planned)),
+            _ => None,
+        });
+        if let Some(unreadable) = &unreadable {
+            content.add_top_bar(&unreadable.banner);
+        }
 
-        Self { widget, plan, wording: shell.wording, header, content, actions, placeholders, document, collection: RefCell::default() }
+        Self { widget, plan, wording: shell.wording, header, content, actions, placeholders, unreadable, document, collection: RefCell::default() }
     }
 
     pub(crate) fn document(&self) -> Option<DocumentId> {
@@ -134,19 +144,78 @@ impl GnomeSceneWindow {
         self.header.title.set_title(&title);
         self.widget.set_title(Some(&title));
 
-        let placeholder = self.placeholders.iter().find(|(shown_when, _)| view.get(*shown_when)).map(|(_, page)| page);
+        let listing = self.document.get().and_then(|document| view.listing(document));
+        let unreadable = self.unreadable.as_ref().and_then(|unreadable| unreadable.show(listing, self.wording));
+        let placeholder = || self.placeholders.iter().find(|(shown_when, _)| view.get(*shown_when)).map(|(_, page)| page);
         let collection = self.collection.borrow();
-        let content: Option<&gtk::Widget> = match placeholder {
-            Some(page) => Some(page.upcast_ref()),
-            None => collection.as_ref().map(|collection| collection.widget().upcast_ref()),
+        let list = collection.as_ref().map(GnomeCollectionAdapter::column_view);
+        let content: Option<gtk::Widget> = match unreadable.or_else(placeholder) {
+            Some(page) => Some(page.clone().upcast()),
+            None => collection.as_ref().map(|collection| collection.widget().clone().upcast()),
         };
-        if self.content.content().as_ref() != content {
-            self.content.set_content(content);
+        let list = list.cloned();
+        drop(collection);
+        if self.content.content() != content {
+            self.content.set_content(content.as_ref());
+            self.focus_content(content.as_ref(), list.as_ref());
         }
 
         if let Some(jobs) = &self.header.jobs {
             jobs.show(view, self.document.get());
         }
+    }
+}
+
+impl GnomeSceneWindow {
+    /// What has just come to be shown has the focus, and in it the list or the page's button.
+    fn focus_content(&self, content: Option<&gtk::Widget>, list: Option<&gtk::ColumnView>) {
+        // A dialog in the window has it, and gives it back to whatever had it before.
+        if self.widget.visible_dialog().is_some() {
+            return;
+        }
+        match (content, list) {
+            (Some(content), Some(list)) if list.is_ancestor(content) => {
+                list.grab_focus();
+            }
+            (Some(content), _) => {
+                content.child_focus(gtk::DirectionType::TabForward);
+            }
+            (None, _) => {}
+        }
+    }
+}
+
+/// The two ways of a `GnomeUnreadablePlan`: a page for when there is nothing else, and a
+/// banner for when there is something and not all.
+#[derive(Debug)]
+struct GnomeUnreadable {
+    page: adw::StatusPage,
+    banner: adw::Banner,
+}
+
+impl GnomeUnreadable {
+    fn new(shell: &GnomeShell, plan: &GnomeUnreadablePlan) -> Self {
+        let page = adw::StatusPage::builder().icon_name(&*plan.icon.0).title(shell.wording.plain(&plan.title)).build();
+        page.set_child(plan.button.as_ref().and_then(|button| way_out(shell, button)).as_ref());
+        let banner = adw::Banner::new(&shell.wording.plain(&plan.incomplete));
+        // The words are a phrase of the app's, and not markup.
+        banner.set_use_markup(false);
+        Self { page, banner }
+    }
+
+    /// Brings both up to date. `Some`: the page, which is to be the content.
+    fn show(&self, listing: Option<DocumentListing<'_>>, wording: GnomeWording) -> Option<&adw::StatusPage> {
+        let (failure, nothing_listed) = match listing {
+            Some(DocumentListing::Failed { failure, nothing_listed, .. }) => (Some(failure), nothing_listed),
+            Some(DocumentListing::Underway { .. } | DocumentListing::Complete | DocumentListing::Stopped) | None => (None, false),
+        };
+        let is_incomplete = failure.is_some() && !nothing_listed;
+        self.banner.set_revealed(is_incomplete);
+        // One that is not revealed is still in the accessibility tree, and says what is not so.
+        self.banner.set_visible(is_incomplete);
+        let failure = failure.filter(|_| nothing_listed)?;
+        self.page.set_description(Some(&wording.failure_as_markup(failure)));
+        Some(&self.page)
     }
 }
 
@@ -165,22 +234,24 @@ fn status_page(shell: &GnomeShell, plan: &GnomeStatusPagePlan) -> adw::StatusPag
     if let Some(description) = &plan.description {
         page.set_description(Some(&wording.message_as_markup(description)));
     }
-    if let Some(planned) = &plan.button
-        && let Some(action) = planned_action(shell.plan, planned.action)
-    {
-        let button = gtk::Button::builder()
-            .label(wording.with_mnemonic(&action.label))
-            .use_underline(true)
-            .action_name(planned.action.detailed())
-            .halign(gtk::Align::Center)
-            .css_classes(["pill"])
-            .build();
-        if planned.suggested {
-            button.add_css_class("suggested-action");
-        }
-        page.set_child(Some(&button));
-    }
+    page.set_child(plan.button.as_ref().and_then(|button| way_out(shell, button)).as_ref());
     page
+}
+
+/// The button of a page, with the words of its action.
+fn way_out(shell: &GnomeShell, plan: &GnomeStatusPageButton) -> Option<gtk::Button> {
+    let action = planned_action(shell.plan, plan.action)?;
+    let button = gtk::Button::builder()
+        .label(shell.wording.with_mnemonic(&action.label))
+        .use_underline(true)
+        .action_name(plan.action.detailed())
+        .halign(gtk::Align::Center)
+        .css_classes(["pill"])
+        .build();
+    if plan.suggested {
+        button.add_css_class("suggested-action");
+    }
+    Some(button)
 }
 
 /// What a person calls the document. `None` for one inside another archive, whose temporary
@@ -207,5 +278,30 @@ impl GnomeShell {
             }
             GnomeCatalogAction::CopyEntries | GnomeCatalogAction::ToggleUtilityPane => warn_not_written(format_args!("the command {action:?}")),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use diogenes_store::job::{JobFailure, JobId};
+
+    use super::*;
+
+    /// 0020 item 1: nothing read, a page; something read, a banner; and neither for a document
+    /// that is merely empty, or no longer unreadable.
+    #[gtk::test]
+    fn a_document_that_could_not_be_read_says_so_in_one_of_two_ways() {
+        let unreadable = GnomeUnreadable { page: adw::StatusPage::new(), banner: adw::Banner::new("Some Are Missing") };
+        let wording = GnomeWording { phrases: &[], messages: &[] };
+        let failure = JobFailure { what: "“<b>\0</b>.zip” is damaged.".to_owned(), to: None, remedy: Some("Get it again.".to_owned()) };
+        let failed = |nothing_listed| Some(DocumentListing::Failed { job: JobId(1), failure: &failure, nothing_listed });
+        let shows = |listing| (unreadable.show(listing, wording).is_some(), unreadable.banner.is_revealed() && unreadable.banner.is_visible());
+
+        assert_eq!(shows(Some(DocumentListing::Underway { job: JobId(1) })), (false, false));
+        assert_eq!(shows(failed(true)), (true, false));
+        assert_eq!(unreadable.page.description().as_deref(), Some("“&lt;b&gt;\u{FFFD}&lt;/b&gt;.zip” is damaged.\n\nGet it again."));
+        assert_eq!(shows(failed(false)), (false, true));
+        assert_eq!(shows(Some(DocumentListing::Complete)), (false, false));
+        assert_eq!(shows(None), (false, false));
     }
 }

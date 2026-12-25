@@ -3,8 +3,8 @@
 use diogenes_ui_hints::{ColumnStanding, SemanticIcon};
 use diogenes_ui_model::{
     AutomationClassDeclaration, AutomationSubject, BrowserSceneDeclaration, CellValueType, CollectionDeclaration, CollectionPart, ColumnAlignment,
-    ColumnDeclaration, ColumnSort, ContentTypeDeclaration, DocumentKindDeclaration, FourCharCode, NounPhrase, PlaceholderPart, PlatformSet, SceneDeclaration,
-    SortDirection,
+    ColumnDeclaration, ColumnSort, ContentTypeDeclaration, DocumentKindDeclaration, FourCharCode, NounPhrase, PlaceholderPart, Platform, PlatformSet, SceneDeclaration,
+    SortDirection, UnreadablePart,
 };
 
 use crate::ids::*;
@@ -59,6 +59,16 @@ pub(crate) const SCENES: &[SceneDeclaration] = &[SceneDeclaration::Browser(Brows
         way_out: Some(ArchiverAction::Open.id()),
         ..PlaceholderPart::new(PART_NOTHING_OPEN)
     }],
+    unreadable: Some(UnreadablePart {
+        heading: PHRASE_ARCHIVE_UNREADABLE,
+        incomplete: PHRASE_ARCHIVE_INCOMPLETE,
+        way_out: Some(ArchiverAction::Open.id()),
+        // Not a difference between platforms, but between plans: the other three have no
+        // node for it yet, and a part that is offered must have one. Each platform's rule
+        // (0020 item 1) removes its own absence from here, and the last one this line.
+        offered_on: PlatformSet::of(&[Platform::Gnome]),
+        ..UnreadablePart::new(PART_UNREADABLE)
+    }),
     ..BrowserSceneDeclaration::new(SCENE_BROWSER)
 })];
 
