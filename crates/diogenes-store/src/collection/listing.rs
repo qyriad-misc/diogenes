@@ -227,6 +227,12 @@ impl EntryListing {
         Ok(())
     }
 
+    /// As if the archive had been listed again and again: three numbers are left.
+    #[cfg(test)]
+    pub fn leave_room_for_three(&mut self) {
+        self.table = self.table.beginning_at(u32::MAX - 4);
+    }
+
     fn add(&mut self, record: &EntryRecord, cells: &mut Vec<StoredCellValue>) -> Result<(), TableFull> {
         let path = record.metadata.path.decoded.as_str();
         let kind = kind_of(&record.metadata);
@@ -441,8 +447,7 @@ mod tests {
     fn a_listing_longer_than_there_are_numbers_is_refused_and_keeps_what_it_has() {
         for arrangement in [EntryArrangement::InFolders, EntryArrangement::SideBySide] {
             let mut listing = listing(arrangement);
-            // As if it had been listed again and again: three numbers are left.
-            listing.table = listing.table.beginning_at(u32::MAX - 4);
+            listing.leave_room_for_three();
             assert_eq!(take(&mut listing, 1, &["a", "b", "c", "d"]), Err(TableFull));
             assert_eq!(listing.table().entry_count(), 3);
             let last = listing.table().ids().last().unwrap();

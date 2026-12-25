@@ -88,15 +88,17 @@ pub(crate) struct DocumentState {
 /// What jobs have learnt about a document's archive (0003 A14; 0014 item 5).
 #[derive(Debug, Default)]
 pub(crate) struct DocumentArchiveState {
-    /// The latest listing, running or ended.
+    /// The latest listing, running or ended. What an earlier one still says is not heard.
     pub listing: Option<JobId>,
-    /// Whether any listing has yielded an entry: the snapshot keeps what an earlier one found
-    /// until a later one finds something.
-    pub has_entries: bool,
+    /// The listing whose entries are shown, or are on their way to be. Not always the latest:
+    /// the snapshot keeps what an earlier one found until a later one finds something, or ends
+    /// and has found that there is nothing.
+    pub entries_of: Option<JobId>,
     /// Of the last listing that ran to its end. `None` while there is none:
     /// no job can address an entry.
     pub seal: Option<ArchiveListingSeal>,
-    /// As the listing's backend observed them.
+    /// As the listing's backend observed them. Of no listing whose entries are neither shown
+    /// nor to come.
     pub facts: Option<ArchiveSessionFacts>,
     /// Of the latest job, whichever it was.
     pub resolution: Option<BackendResolution>,

@@ -7,6 +7,7 @@
 use diogenes_job_proto::{JobEnd, JobEvent, JobOutcome};
 
 use crate::collection::free_records;
+use crate::document::DocumentState;
 use crate::job::{JobCommand, JobControl, JobId, JobProgressSnapshot, JobState};
 use crate::{
     DerivationRequest, DocumentId, Effect, JobWork, JobWorkKind, RequestAttendance, StoreDiagnostic, StoreJobEnding, StoreJobState,
@@ -33,8 +34,13 @@ impl StoreState {
         // Until the archive is listed to its end again, nothing says what its
         // entries' numbers mean.
         if let Some(document) = lists.and_then(|document| self.documents.get_mut(&document)) {
-            document.archive.seal = None;
-            document.archive.listing = Some(job);
+            let archive = &mut document.archive;
+            archive.seal = None;
+            archive.listing = Some(job);
+            // What was observed is about entries. Where none are shown, it is about nothing.
+            if archive.entries_of.is_none() {
+                archive.facts = None;
+            }
         }
         let view = StoreJobState {
             operation: work.operation,
@@ -83,22 +89,26 @@ impl StoreState {
             }
             JobEvent::Progress(progress) => record.view.progress = Some(progress),
             JobEvent::Planned { plan: _, resolution } => {
-                let is_listing = record.lists.is_some();
-                if let Some(document) = record.view.document.and_then(|document| self.documents.get_mut(&document)) {
-                    if is_listing {
+                if record.lists.is_some() {
+                    if let Some((_, document)) = being_read_by(&mut self.documents, record, job) {
                         document.archive.facts.clone_from(&resolution.facts);
+                        document.archive.resolution = Some(resolution);
                     }
+                } else if let Some(document) = record.view.document.and_then(|document| self.documents.get_mut(&document)) {
                     document.archive.resolution = Some(resolution);
                 }
             }
             JobEvent::Entries(batch) => {
-                if let Some(document) = record.lists.and_then(|document| self.documents.get_mut(&document)) {
-                    document.archive.has_entries |= !batch.is_empty();
-                }
+                let document = being_read_by(&mut self.documents, record, job).map(|(id, document)| {
+                    if !batch.is_empty() {
+                        document.archive.entries_of = Some(job);
+                    }
+                    id
+                });
                 // Not looked into: moved on to a worker, whatever its size
-                // (0003 D3). For a document that has closed there is no one to
-                // want them.
-                let Some(basis) = record.lists.and_then(|document| self.listing_basis(document)) else {
+                // (0003 D3). For a document that has closed, or is being read anew,
+                // there is no one to want them.
+                let Some(basis) = document.and_then(|document| self.listing_basis(document)) else {
                     free_records(batch);
                     return Ok(None);
                 };
@@ -125,13 +135,10 @@ impl StoreState {
 
     /// Records the end. Answers with who was there when the job was started, and
     /// with what a view is told.
-    pub(crate) fn job_ended(&mut self, job: JobId, end: &JobEnd) -> Result<(RequestAttendance, StoreJobEnding), StoreDiagnostic> {
+    pub(crate) fn job_ended(&mut self, job: JobId, end: &JobEnd, effects: &mut Vec<Effect>) -> Result<(RequestAttendance, StoreJobEnding), StoreDiagnostic> {
         let record = running(&mut self.jobs, "Message::JobEnded", job)?;
         let ending = match (end, end.failure()) {
-            (_, Some(failure)) => {
-                self.diagnostics.write(StoreDiagnostic::JobFailed { job, end: Box::new(end.clone()) });
-                StoreJobEnding::Failed(failure)
-            }
+            (_, Some(failure)) => StoreJobEnding::Failed(failure),
             (JobEnd::Reported(JobOutcome::Completed { committed, .. }), None) => {
                 StoreJobEnding::Completed { entries_left_out: committed.entries_left_out() }
             }
@@ -140,12 +147,19 @@ impl StoreState {
         };
         record.view.control_pending = None;
         record.view.ending = Some(ending.clone());
-        let (attendance, lists) = (record.attendance, record.lists);
+        let attendance = record.attendance;
 
         match end {
             JobEnd::Reported(JobOutcome::Completed { committed, .. }) => {
-                if let Some(document) = lists.and_then(|document| self.documents.get_mut(&document)) {
-                    document.archive.seal.clone_from(&committed.listing);
+                if let Some((id, DocumentState { archive, .. })) = being_read_by(&mut self.documents, record, job) {
+                    archive.seal.clone_from(&committed.listing);
+                    // It found nothing, and nothing has said so to the worker, which has
+                    // the entries of an earlier listing: they are not in the archive.
+                    if archive.entries_of.is_some_and(|earlier| earlier != job) {
+                        archive.entries_of = None;
+                        let basis = self.listing_basis(id);
+                        effects.extend(basis.map(|basis| Effect::Derive(DerivationRequest::Ingest { basis, listing: job, batch: Vec::new() })));
+                    }
                 }
             }
             JobEnd::Reported(JobOutcome::Cancelled { debris, .. }) if !debris.is_empty() => {
@@ -158,10 +172,19 @@ impl StoreState {
 }
 
 type Jobs = std::collections::BTreeMap<JobId, JobRecord>;
+type Documents = std::collections::BTreeMap<DocumentId, Box<DocumentState>>;
 
 fn running<'a>(jobs: &'a mut Jobs, input: &'static str, job: JobId) -> Result<&'a mut JobRecord, StoreDiagnostic> {
     let record = jobs.get_mut(&job).ok_or(StoreDiagnostic::UnknownJob { input, job })?;
     if record.view.ending.is_some() { Err(StoreDiagnostic::JobAlreadyEnded { input, job }) } else { Ok(record) }
+}
+
+/// The document whose contents this job reads, unless it has closed, or another job has been
+/// started to read them since. What an overtaken listing still says is about an archive as it
+/// was, and must not be taken for what is being read now.
+fn being_read_by<'a>(documents: &'a mut Documents, record: &JobRecord, job: JobId) -> Option<(DocumentId, &'a mut DocumentState)> {
+    let id = record.lists?;
+    documents.get_mut(&id).filter(|document| document.archive.listing == Some(job)).map(|document| (id, &mut **document))
 }
 
 /// Does this state show that the job has done as it was told?

@@ -264,15 +264,16 @@ impl Drop for EndsTheOther {
 }
 
 fn ingest(mut listing: EntryListing, store: &Correspondent, exchange: &Exchange, requests: &Receiver<DerivationRequest>) {
-    let mut is_full = false;
+    // The listing that has more than there is room for. The next one begins the table anew.
+    let mut too_long = None;
     while let Ok(request) = requests.recv() {
         match request {
             DerivationRequest::Ingest { basis, listing: job, batch } => {
-                if is_full {
+                if too_long == Some(job) {
                     continue;
                 }
                 if listing.take(job, batch).is_err() {
-                    is_full = true;
+                    too_long = Some(job);
                     store.failed(format!(
                         "the archive has more entries than can be shown (at most {}, folders included). The first {} are; the rest are left out",
                         u32::MAX - 1,
@@ -322,5 +323,49 @@ fn present(mut presenter: CollectionPresenter, store: &Correspondent, exchange: 
         }
         let (document, collection, epoch) = (basis.document, basis.collection, basis.epoch);
         store.inbox.post(Message::SnapshotDerived { document, collection, epoch, derived: presented.derived });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::job::JobId;
+    use crate::testing::{COLLECTION, COLUMN_NAME, CountingWaker, SYNTHETIC_APP, entry_records};
+    use crate::{CollectionSelection, CollectionSnapshot, EntryArrangement, EntryFact, FilterSpec, SnapshotGeneration, SortSpec, StoreInput};
+    use diogenes_ui_model::SortDirection;
+
+    /// A listing that is too long is told of once, and says nothing about the next one: the
+    /// document would otherwise stay as it is, whatever is read into it.
+    #[test]
+    fn a_listing_that_was_too_long_does_not_keep_the_next_one_out() {
+        let declaration = &SYNTHETIC_APP.collections[0];
+        let presentation = EntryPresentation { arrangement: EntryArrangement::SideBySide, ..EntryPresentation::new([(COLUMN_NAME, EntryFact::Name)]) };
+        let mut listing = EntryListing::new(declaration, presentation);
+        listing.leave_room_for_three();
+        let sort = SortSpec { column: COLUMN_NAME, direction: SortDirection::Ascending };
+        let from = Arc::new(CollectionSnapshot::build(SnapshotGeneration::next_derived(), Arc::new(listing.table().clone()), sort, FilterSpec::default(), &Default::default()));
+        let basis = DerivationBasis {
+            document: DocumentId(1),
+            collection: COLLECTION,
+            epoch: DerivationEpoch(1),
+            sort,
+            filter: FilterSpec::default(),
+            selection: CollectionSelection::none_of(&from),
+            from,
+        };
+        let inbox = StoreInbox::new(Arc::new(CountingWaker::default()));
+        let store = Correspondent { inbox: inbox.clone(), document: DocumentId(1), collection: COLLECTION };
+        let exchange = Exchange { wanted: Mutex::new(Wanted { latest: None, is_new: false, at_once: false, over: false }), changed: Condvar::new() };
+        let (requests, received) = mpsc::channel();
+        for job in [1, 1, 2, 2] {
+            requests.send(DerivationRequest::Ingest { basis: basis.clone(), listing: JobId(job), batch: entry_records(0..5) }).unwrap();
+        }
+        drop(requests);
+
+        // The numbers of the entries there were are used up, so of the second none fits either;
+        // that it was tried is what there is to see.
+        ingest(listing, &store, &exchange, &received);
+        let told = std::iter::from_fn(|| inbox.take_next()).filter(|said| matches!(said, StoreInput::Message(Message::DerivationFailed { .. }))).count();
+        assert_eq!(told, 2, "once for each listing, and not once for each batch");
     }
 }

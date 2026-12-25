@@ -23,7 +23,7 @@ use crate::{
     DocumentFileEvent, DocumentId, DocumentLocation, DocumentPublication, Effect, Intent, Message, ObservableWriter,
     OpenDispositionPolicy, OperationCompletion, OperationOrigin, OperationOutcome, OperationRefusal,
     OperationRefusalReason, PromptAnswer, PromptId, PromptQuestion, ReplySlot, RequestAttendance,
-    SnapshotGeneration, StoreApplication, StoreDiagnostic, StoreInput, StoreNotice, StorePlatformRequest, StoreTuning, StoreUpdateScope, StoreView,
+    SnapshotGeneration, StoreApplication, StoreDiagnostic, StoreInput, StoreJobEnding, StoreNotice, StorePlatformRequest, StoreTuning, StoreUpdateScope, StoreView,
     StoredCellValue,
 };
 
@@ -487,12 +487,15 @@ impl Flow<'_> {
             }
             Message::JobProgressed { job, progress } => self.store.job_progressed(job, progress)?,
             Message::JobEnded { job, end } => {
-                let (attendance, ending) = self.store.job_ended(job, &end)?;
+                let (attendance, ending) = self.store.job_ended(job, &end, self.effects)?;
                 self.notice(attendance, StoreNotice::JobEnded { job, end: &end });
                 // After the notice, so that whoever is answered finds the app's
                 // reaction applied (0011 D4.4).
                 if let Some(reply) = self.store.parked.remove(&job) {
-                    self.store.outbox.answers.push((reply, Ok(OperationCompletion::JobEnded(ending))));
+                    self.store.outbox.answers.push((reply, Ok(OperationCompletion::JobEnded(ending.clone()))));
+                }
+                if let StoreJobEnding::Failed(_) = ending {
+                    self.store.diagnostics.write(StoreDiagnostic::JobFailed { job, end: Box::new(end) });
                 }
             }
             Message::SnapshotDerived { document, collection, epoch, derived } => {

@@ -13,15 +13,15 @@ use common::file;
 use diogenes_archive_model::{
     ArchiveReported, EntryChecksum, EntryKind, EntryRecord, EntryRef, EntryTimestamp, EntryTimestampPrecision, EntryTimestampZone,
 };
-use diogenes_job_proto::JobEvent;
-use diogenes_store::job::{JobId, JobTimestamp};
+use diogenes_job_proto::{JobCommitReport, JobEnd, JobEvent, JobOutcome};
+use diogenes_store::job::{JobId, JobPromptRoute, JobTimestamp};
 use diogenes_store::testing::{
-    COLLECTION, COLUMN_MODIFIED, COLUMN_NAME, COLUMN_RATIO, COLUMN_SIZE, CountingWaker, OPERATION_OPEN, RecordingApplication, RecordingSink, SYNTHETIC_APP,
+    ACTION_RESET_NAME, COLLECTION, COLUMN_MODIFIED, COLUMN_NAME, COLUMN_RATIO, COLUMN_SIZE, CountingWaker, OPERATION_OPEN, RecordingApplication, RecordingSink, SYNTHETIC_APP,
     entry_record, entry_records,
 };
 use diogenes_store::{
-    AppState, ArchiveWallClock, CellValue, CollectionChange, CollectionSnapshot, CollectionTransition, DerivationWorkers, DocumentId, Effect,
-    EffectExecutor, EntryArrangement, EntryFact, EntryId, EntryPresentation, FilterSpec, Intent, Message, RequestOrigin,
+    ActionContext, AppState, ArchiveWallClock, CellValue, CollectionChange, CollectionSnapshot, CollectionTransition, DerivationWorkers, DocumentId, Effect,
+    EffectExecutor, EntryArrangement, EntryFact, EntryId, EntryPresentation, FilterSpec, Intent, Message, PromptAnswer, RequestOrigin,
     SelectionEdit, SnapshotRow, SortSpec, Store, StoreDiagnostic, StoreHandle, StoreInbox, StoreState, StoreTuning, StoreView, TextCollation,
 };
 use diogenes_ui_model::{ColumnId, SortDirection};
@@ -70,7 +70,11 @@ impl Window {
         let inbox = StoreInbox::new(std::sync::Arc::new(CountingWaker::default()));
         let workers = DerivationWorkers::new(&SYNTHETIC_APP, presentation, inbox.clone(), &tuning);
         let executor = WorkingExecutor { workers: Rc::new(RefCell::new(workers)), lists: Rc::default() };
-        let application = RecordingApplication { lists_for: Some(OPERATION_OPEN), ..Default::default() };
+        // Read it once more, whenever an operation is performed. Its id is what it is in any
+        // store that has opened one document.
+        let first = common::Bench::new(RecordingApplication::default()).open("/a.zip");
+        let again = common::list_job(Some(first), JobPromptRoute::Interactive);
+        let application = RecordingApplication { lists_for: Some(OPERATION_OPEN), jobs_on_perform: [again].into(), ..Default::default() };
         let state = AppState { store: StoreState::new(&SYNTHETIC_APP, common::PLATFORM, common::NONCE), application };
         let store = StoreHandle::new(Store::new(state, Box::new(executor.clone()), inbox, tuning));
         store.dispatch(common::open("/a.zip", RequestOrigin::FileManager));
@@ -530,6 +534,31 @@ fn a_selection_is_resolved_to_what_the_archive_was_listed_with() {
 }
 
 // ---- failures, and the end ---------------------------------------------------------------
+
+/// It was read in part, and then again when nothing was in it any more.
+#[test]
+fn an_archive_that_is_empty_by_now_shows_nothing_of_what_was_in_it() {
+    let ended = |job, outcome| Message::JobEnded { job, end: JobEnd::Reported(outcome) };
+    let mut window = Window::new(in_folders(), Duration::ZERO);
+    window.list(records(&["f/a", "b"]));
+    window.select(None, 0..2);
+    let stopped = JobOutcome::Cancelled { committed: Default::default(), abandoned: vec![], debris: vec![] };
+    window.store.inbox().post(ended(window.job(), stopped));
+
+    let document = window.document;
+    window.store.dispatch(Intent::ActionInvoked { action: ACTION_RESET_NAME, context: ActionContext::of_document(document) });
+    let (prompt, _) = window.store.with(|store| store.view().prompts().next().map(|(prompt, question)| (prompt, question.clone()))).unwrap();
+    window.store.dispatch(Intent::PromptAnswered { prompt, answer: PromptAnswer::Proceed });
+    window.store.run_turn(&mut window.sink);
+    let again = window.job();
+    let committed = JobCommitReport { listing: None, ..Default::default() };
+    window.store.inbox().post(ended(again, JobOutcome::Completed { committed, diagnostics: vec![] }));
+    window.until("nothing", |view, shown| {
+        shown.child_count(None) == 0 && view.selection_summary(document, COLLECTION) == Default::default()
+    });
+    assert_eq!(window.transitions().last().map(|transition| transition.change.clone()), Some(CollectionChange::Rebuilt));
+    assert_eq!(window.diagnostics(), []);
+}
 
 #[test]
 fn a_filter_is_refused_by_name_and_hides_nothing() {

@@ -35,7 +35,8 @@ pub enum DerivationRequest {
         /// filters.
         basis: DerivationBasis,
         /// The job that lists. Records of another job than the last begin the
-        /// table anew: the archive is being listed again.
+        /// table anew: the archive is being listed again. That holds without any
+        /// records too, which is how a worker is told that this time there are none.
         listing: JobId,
         /// The records, in listing order. To be turned into columns and
         /// dropped.
