@@ -35,14 +35,11 @@
         }
     }
     helper! {
-        fn action(placed: WindowsPlacedAction, label: PlanLabel, glyph: Option<char>, effect: WindowsActionEffect) -> WindowsActionPlan {
+        fn action(placed: WindowsPlacedAction, label: PlanLabel, glyph: Option<WindowsGlyph>, effect: WindowsActionEffect) -> WindowsActionPlan {
             WindowsActionPlan {
                 placed,
                 label,
-                glyph: match glyph {
-                    Some(glyph) => Some(WindowsGlyph(glyph)),
-                    None => None,
-                },
+                glyph,
                 effect,
                 because: rule("windows.action.role-else-named", IDIOMS),
             }
@@ -90,7 +87,7 @@
                     with_control('o', false)
                 ),
                 words("Open"),
-                Some('\u{E8E5}'),
+                Some(WindowsGlyph('\u{E8E5}')),
                 WindowsActionEffect::StoreOnly
             ),
             action(
@@ -120,7 +117,7 @@
             action(
                 placed(HerbariumAction::Preferences, list![SECONDARY], None, None),
                 words("Settings"),
-                Some('\u{E713}'),
+                Some(WindowsGlyph('\u{E713}')),
                 WindowsActionEffect::ShowSettings
             ),
             action(
@@ -137,7 +134,7 @@
                     })
                 ),
                 sentence("add-specimens"),
-                Some('\u{E710}'),
+                Some(WindowsGlyph('\u{E710}')),
                 WindowsActionEffect::StoreOnly
             ),
             action(
@@ -154,14 +151,14 @@
                     None
                 ),
                 sentence("export-to"),
-                Some('\u{EDE1}'),
+                Some(WindowsGlyph('\u{EDE1}')),
                 WindowsActionEffect::StoreOnly
             ),
             action(placed(HerbariumAction::ExportHere, list![FLYOUT_LIST], None, None), sentence("export-here"), None, WindowsActionEffect::StoreOnly),
             action(
                 placed(HerbariumAction::ViewSpecimen, list![FLYOUT_LIST], None, None),
                 sentence("view-specimen"),
-                Some('\u{E890}'),
+                Some(WindowsGlyph('\u{E890}')),
                 WindowsActionEffect::StoreOnly
             ),
             action(
@@ -175,10 +172,10 @@
                     })
                 ),
                 words("Delete"),
-                Some('\u{E74D}'),
+                Some(WindowsGlyph('\u{E74D}')),
                 WindowsActionEffect::StoreOnly
             ),
-            action(placed(HerbariumAction::Unlock, list![SECONDARY], None, None), sentence("unlock"), Some('\u{E785}'), WindowsActionEffect::StoreOnly),
+            action(placed(HerbariumAction::Unlock, list![SECONDARY], None, None), sentence("unlock"), Some(WindowsGlyph('\u{E785}')), WindowsActionEffect::StoreOnly),
             action(
                 placed(
                     HerbariumAction::Properties,
@@ -196,7 +193,7 @@
             action(
                 placed(HerbariumAction::Find, list![WindowsPlacement::AcceleratorOnly], None, with_control('f', false)),
                 words("Find"),
-                Some('\u{E721}'),
+                Some(WindowsGlyph('\u{E721}')),
                 WindowsActionEffect::FocusSearchBox(PART_FILTER)
             ),
             action(placed(HerbariumAction::ShowDetails, list![SECONDARY], None, None), sentence("show-details"), None, WindowsActionEffect::StoreOnly),
