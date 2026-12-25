@@ -50,6 +50,10 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: never
+  # The runner's disk is small. Nobody builds twice here, and nobody attaches a
+  # debugger; a backtrace still has its line numbers.
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_DEV_DEBUG: line-tables-only
 
 jobs:
   bare-linux:
@@ -71,15 +75,17 @@ jobs:
           rustup toolchain install "$channel" --profile minimal --component clippy --no-self-update
           echo "channel=$channel" >> "$GITHUB_OUTPUT"
 
+      # No `restore-keys`: Cargo never deletes what it no longer needs, so a
+      # `target` restored for one lock file and saved for the next only grows,
+      # until the runner's disk is full ("No space left on device", from commit
+      # 2e785e4 on). A changed lock file starts from nothing.
       - uses: actions/cache@v4
         with:
           path: |
             ~/.cargo/registry/index
             ~/.cargo/registry/cache
             target
-          key: ci-bare-linux-${{ steps.toolchain.outputs.channel }}-${{ hashFiles('Cargo.lock') }}
-          restore-keys: |
-            ci-bare-linux-${{ steps.toolchain.outputs.channel }}-
+          key: ci-bare-linux-lean-${{ steps.toolchain.outputs.channel }}-${{ hashFiles('Cargo.lock') }}
 
       # `--locked` throughout: a change that needs a new Cargo.lock commits it.
       - name: cargo test (the default members; 0009 D4.6)
