@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use diogenes_job_host::{InProcessJobHost, JobHost};
-use diogenes_job_model::{JobIsolation, JobIsolationReason, JobProgressSnapshot, JobTotal};
+use diogenes_job_model::{JobCommand, JobIsolation, JobIsolationReason, JobProgressSnapshot, JobPromptAnswer, JobPromptId, JobTotal};
 #[cfg(unix)]
 use diogenes_job_model::{JobState, JobSyscall};
 use diogenes_job_proto::{JobDiagnostic, JobEnd, JobEvent, JobObserver, JobOutcome, JobSpec, JobWorkerExit};
@@ -188,6 +188,50 @@ fn a_backend_that_panics_ends_its_job_and_not_the_app() {
     assert!(stderr_tail.contains("index is 7"), "{stderr_tail}");
     assert!(end.failure().unwrap().what.contains("faulty"));
     assert_eq!(heard.try_iter().filter(|(_, heard)| matches!(heard, Heard::Ended(_))).count(), 1);
+}
+
+/// The last thing that was read is where to look for what killed it.
+#[test]
+fn a_backend_that_dies_half_way_is_told_with_its_last_entry() {
+    let host = InProcessJobHost::running(|spec, link| {
+        diogenes_job_engine::run_job(spec, link);
+        panic!("one entry too many")
+    });
+    let (observer, _heard) = ForwardingObserver::new();
+    let end = host.start(zip_spec(&corpus().join("zip/rev.zip")), observer).wait();
+    let JobEnd::WorkerDied { last_entry: Some(last), .. } = &end else { panic!("{end:?}") };
+    assert_eq!(last.decoded, "a.txt", "the last of its directory");
+}
+
+/// In order, and each as what it is.
+#[test]
+fn what_a_handle_is_told_arrives_at_the_job() {
+    let (arrived, commands) = channel();
+    let arrived = Mutex::new(arrived);
+    let host = InProcessJobHost::running(move |_, link| {
+        loop {
+            match link.poll() {
+                Some(command) => {
+                    let is_last = command == JobCommand::Cancel;
+                    arrived.lock().unwrap().send(command).unwrap();
+                    if is_last {
+                        return JobOutcome::Cancelled { committed: Default::default(), abandoned: vec![], debris: vec![] };
+                    }
+                }
+                None => std::thread::sleep(Duration::from_millis(1)),
+            }
+        }
+    });
+    let (observer, _heard) = ForwardingObserver::new();
+    let handle = host.start(zip_spec(Path::new("nowhere")), observer);
+    handle.pause();
+    handle.answer(JobPromptId(7), JobPromptAnswer::Dismissed);
+    handle.resume();
+    handle.cancel();
+    handle.wait();
+
+    let answer = JobCommand::Answer { prompt: JobPromptId(7), answer: JobPromptAnswer::Dismissed };
+    assert_eq!(commands.try_iter().collect::<Vec<_>>(), [JobCommand::Pause, answer, JobCommand::Resume, JobCommand::Cancel]);
 }
 
 /// An observer that breaks its own contract.
