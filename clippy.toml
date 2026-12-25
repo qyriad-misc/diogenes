@@ -11,23 +11,47 @@
 # lints that use these lists are `allow` for the workspace (root Cargo.toml).
 # A pure crate turns them on at its crate root:
 #
-#     #![deny(clippy::disallowed_methods, clippy::disallowed_types, clippy::iter_over_hash_type)]
+#     #![deny(
+#         clippy::disallowed_methods,
+#         clippy::disallowed_types,
+#         clippy::disallowed_macros,
+#         clippy::iter_over_hash_type
+#     )]
 #
 # and `cargo xtask layout --check` fails for a pure crate that does not. The
 # pure crates are every `ui-pure` crate and `diogenes-build-model`.
 # `diogenes-store` has a different rule and its own file beside it.
 #
-# WHAT THIS CANNOT SEE. Clippy can ban a function or a type, not a module, so
-# each banned module is spelled out item by item; an item std gains later is
-# not banned until it is added here. `#[cfg]` on a target and `cfg!` are
-# banned by the same ruling and are found by the source scan of
-# `cargo xtask plan --check`, not by clippy. `for … in &map` over a hash
-# container is caught by `clippy::iter_over_hash_type`, which needs no list.
+# WHAT THIS CANNOT SEE. Clippy can ban a function, a type or a macro, not a
+# module and not a constant, so each banned module is spelled out item by
+# item, and:
+#   - an item std gains later is not banned until it is added here;
+#   - the constants of `std::env::consts` (`OS`, `ARCH`, `FAMILY`, …) name the
+#     host and cannot be listed;
+#   - `#[cfg]` on a target and `cfg!` are banned by the same ruling and
+#     cannot be listed either;
+#   - `clippy::iter_over_hash_type` sees a `for` loop over a hash container,
+#     and the list below sees the named iterating methods; neither sees
+#     `map.into_iter()`, `vec.extend(map)` or a `collect()` from one.
+# Those are for the source scan of `cargo xtask plan --check` (0001 D1.4;
+# roadmap M1.E), and until it exists, for review.
 #
-# The ruling bans the four modules whole. `Duration`, and the address types
-# of `std::net`, read no clock and open no socket; they are listed because
-# the ruling's letter covers them, and narrowing it is an amendment's
-# business, not this file's.
+# FOLLOWING THE LETTER, AND TWO READINGS. The ruling bans the four modules
+# whole. `Duration`, and the address types of `std::net`, read no clock and
+# open no socket; they are listed because the ruling's letter covers them,
+# and narrowing it is an amendment's business, not this file's. Two things
+# here are readings, not fixed by a ruling:
+#   - `std::process` is banned in every pure crate. 0009 D5 says "no
+#     environment, file system, clock or process" of `diogenes-build-model`
+#     only; the pure crates share this one list.
+#   - `env!` and `option_env!` are banned. They read the building machine's
+#     environment, at compile time; 0001 D1.4 says `std::env`, and whether it
+#     meant the macros is not said.
+
+disallowed-macros = [
+    { path = "std::env", reason = "a pure crate may not read the environment, at build time either (0001 D1.4)" },
+    { path = "std::option_env", reason = "a pure crate may not read the environment, at build time either (0001 D1.4)" },
+]
 
 disallowed-methods = [
     # std::env: the environment of the building or running machine.

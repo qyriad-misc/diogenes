@@ -120,6 +120,7 @@ undocumented_unsafe_blocks = "warn"
 # those crates turns them on, by name, at its crate root.
 disallowed_methods = "allow"
 disallowed_types = "allow"
+disallowed_macros = "allow"
 
 # The workspace's own crates, so that a member names a sibling without a path.
 [workspace.dependencies]

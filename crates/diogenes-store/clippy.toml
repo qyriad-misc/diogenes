@@ -14,11 +14,14 @@
 # `cargo xtask layout --check` fails if it stops.
 #
 # Clippy can ban a function or a type, not a module, so `std::fs` and
-# `std::net` are spelled out item by item.
+# `std::net` are spelled out item by item, their plain data types included:
+# `Metadata` or `IpAddr` block nothing, but the ruling denies the modules
+# whole, and narrowing it is an amendment's business.
 #
 # "Blocking waits" is the ruling's phrase, with no list. What is listed is
-# every std call whose purpose is to wait for another thread, a process or
-# the clock. `Mutex::lock` and `RwLock` are NOT listed: other threads post
+# every std call found whose purpose is to wait for another thread, a process
+# or the clock; a call that waits only as a side effect (`Once::call_once`
+# while another thread initialises) is not. `Mutex::lock` and `RwLock` are NOT listed: other threads post
 # to the store's inbox (0003 D4), a short critical section is how, and
 # whether the inbox should instead be lock-free is the store package's
 # design, not this file's. That choice is not fixed by any ruling.
@@ -75,6 +78,9 @@ disallowed-methods = [
     { path = "std::sync::Condvar::wait_timeout", reason = "a blocking wait on the UI thread freezes the window (0003 D2.6)" },
     { path = "std::sync::Condvar::wait_timeout_while", reason = "a blocking wait on the UI thread freezes the window (0003 D2.6)" },
     { path = "std::sync::Barrier::wait", reason = "a blocking wait on the UI thread freezes the window (0003 D2.6)" },
+    { path = "std::sync::OnceLock::wait", reason = "a blocking wait on the UI thread freezes the window (0003 D2.6)" },
+    { path = "std::sync::Once::wait", reason = "a blocking wait on the UI thread freezes the window (0003 D2.6)" },
+    { path = "std::sync::Once::wait_force", reason = "a blocking wait on the UI thread freezes the window (0003 D2.6)" },
     { path = "std::process::Child::wait", reason = "waiting for a process on the UI thread freezes the window; that is a job or an Effect (0003 D2.6)" },
     { path = "std::process::Child::wait_with_output", reason = "waiting for a process on the UI thread freezes the window; that is a job or an Effect (0003 D2.6)" },
     { path = "std::process::Command::output", reason = "this waits for a process; on the UI thread that freezes the window (0003 D2.6)" },
@@ -88,11 +94,21 @@ disallowed-types = [
     { path = "std::fs::DirBuilder", reason = "the store may not touch the file system; ask for it as an Effect (0003 D2.6)" },
     { path = "std::fs::ReadDir", reason = "the store may not touch the file system; ask for it as an Effect (0003 D2.6)" },
     { path = "std::fs::DirEntry", reason = "the store may not touch the file system; ask for it as an Effect (0003 D2.6)" },
+    { path = "std::fs::Metadata", reason = "std::fs is denied in the store (0003 D2.6)" },
+    { path = "std::fs::Permissions", reason = "std::fs is denied in the store (0003 D2.6)" },
+    { path = "std::fs::FileType", reason = "std::fs is denied in the store (0003 D2.6)" },
+    { path = "std::fs::FileTimes", reason = "std::fs is denied in the store (0003 D2.6)" },
 
     # std::net
     { path = "std::net::TcpStream", reason = "the store may not touch the network (0003 D2.6)" },
     { path = "std::net::TcpListener", reason = "the store may not touch the network (0003 D2.6)" },
     { path = "std::net::UdpSocket", reason = "the store may not touch the network (0003 D2.6)" },
+    { path = "std::net::IpAddr", reason = "std::net is denied in the store (0003 D2.6)" },
+    { path = "std::net::Ipv4Addr", reason = "std::net is denied in the store (0003 D2.6)" },
+    { path = "std::net::Ipv6Addr", reason = "std::net is denied in the store (0003 D2.6)" },
+    { path = "std::net::SocketAddr", reason = "std::net is denied in the store (0003 D2.6)" },
+    { path = "std::net::SocketAddrV4", reason = "std::net is denied in the store (0003 D2.6)" },
+    { path = "std::net::SocketAddrV6", reason = "std::net is denied in the store (0003 D2.6)" },
 
     # Blocking waits, as types: a value of one of these exists to be waited on.
     { path = "std::sync::Condvar", reason = "a Condvar exists to be waited on; the store may not block (0003 D2.6)" },

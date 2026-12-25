@@ -13,6 +13,21 @@
 //! `cfg` scan of `xtask plan --check`; 0001 D1.4), what a built artefact
 //! links (the closure check; 0009 D7.4), and which module of a crate may
 //! import what (0005 D9).
+//!
+//! WHAT THIS CHECK CANNOT SEE, so that nobody takes a pass for more than it
+//! is:
+//! - What a third-party crate is. `gtk4` declared by the store or the job
+//!   engine breaks "no toolkit" and no rule here, because nothing in a
+//!   manifest says that `gtk4` is a toolkit. Only a ui-toolkit crate's own
+//!   third-party dependencies are examined (they must be gated to its OS),
+//!   and the few crates whose ruling closes their third-party list. The
+//!   closure check reads what a built artefact links and is what catches
+//!   the rest (0009 D7.4; roadmap M2.F).
+//! - Source beyond a crate root, except the one scan for a re-export of the
+//!   hints. A lint turned off on one item in another file is not seen.
+//! - Whether a crate's declared layer is true, beyond its name: the layer
+//!   is pinned by name (`layer-as-ruled`), and a crate named for one thing
+//!   that does another is a matter for review.
 
 use std::collections::BTreeSet;
 use std::fmt;
@@ -88,6 +103,16 @@ pub static LAYOUT_RULES: &[LayoutRule] = &[
         find: find_crates_out_of_place,
     },
     LayoutRule {
+        id: "layer-as-ruled",
+        statement: "A crate's `layer` is the one ARCHITECTURE.md's crate table gives a crate of its name.",
+        decision: "0009 D4.4; ARCHITECTURE.md \"Layout\" (the daggered layers are that file's assignments, G8)",
+        because: "Most rules here apply by layer, and the layer is the crate's own word. Without this, relabelling a \
+                  realiser `app` would lift the rules from it.",
+        instead: "Give the crate the layer the table gives it. A new crate gets a row in ARCHITECTURE.md's table \
+                  first, then one in RULED_LAYERS in xtask/src/layout/rules.rs.",
+        find: find_layers_not_as_ruled,
+    },
+    LayoutRule {
         id: "lints-stated-once",
         statement: "Every crate takes its lint levels from the workspace: `[lints] workspace = true`.",
         decision: NO_RULING,
@@ -132,12 +157,15 @@ pub static LAYOUT_RULES: &[LayoutRule] = &[
     },
     LayoutRule {
         id: "realiser-decides-nothing",
-        statement: "A realiser (`diogenes-realise-*`) depends on no idiom crate and not on `diogenes-ui-hints`.",
+        statement: "A realiser (`diogenes-realise-*`) depends on no idiom crate and not on `diogenes-ui-hints`, and \
+                    `diogenes-ui-model` does not re-export the hints.",
         decision: "0001 D4.4, D7",
         because: "A realiser that can name a rule table or a hint can branch on one, and then the checked-in plan is \
-                  no longer the whole of what the platform shows.",
+                  no longer the whole of what the platform shows. A re-export from the vocabulary, which every \
+                  realiser depends on, would hand it the names by another door.",
         instead: "If a realiser seems to need a hint, the plan is missing a noun: add it to that platform's plan type \
-                  in `diogenes-plan` and have the resolver fill it in.",
+                  in `diogenes-plan` and have the resolver fill it in. In `diogenes-ui-model`, use a hint type in a \
+                  field or a signature without `pub use`-ing it.",
         find: find_realisers_that_could_decide,
     },
     LayoutRule {
@@ -162,44 +190,55 @@ pub static LAYOUT_RULES: &[LayoutRule] = &[
     },
     LayoutRule {
         id: "ruled-dependencies",
-        statement: "A crate whose ruling lists what it may depend on depends on nothing else in the workspace.",
-        decision: "0001 D7; 0004 D3; 0007 A1; 0008 §2",
-        because: "Those lists are what keep the vocabulary below the plans, the plans below the rules, the KDE \
-                  toolkit free of everything of ours, and the data crates free of everything but data.",
-        instead: "Depend on a listed crate, or move the type you need down into one. If the ruling's list is wrong, \
-                  say so and have it amended; then change RULED_DEPENDENCIES in xtask/src/layout/rules.rs to match.",
+        statement: "A crate whose ruling lists what it may depend on depends on nothing else in the workspace; and \
+                    where the ruling also closes its third-party list (std only; serde and std), on nothing else \
+                    outside it, tests apart.",
+        decision: "0001 D7; 0004 D2.3, D3; 0005 D9; 0007 A1; 0008 §2",
+        because: "Those lists are what keep the vocabulary below the plans, the plans below the rules, a realiser \
+                  to its plan, its store and its toolkit, the KDE toolkit free of everything of ours, and the data \
+                  crates free of everything but data: all of theirs crosses a process boundary as bytes.",
+        instead: "Depend on a listed crate, or move the type you need down into one. A test may use what it likes \
+                  from outside the workspace: dev-dependencies on third-party crates are not counted. If the \
+                  ruling's list is wrong, say so and have it amended; then change RULED_DEPENDENCIES in \
+                  xtask/src/layout/rules.rs to match.",
         find: find_unruled_dependencies,
     },
     LayoutRule {
         id: "pure-crates",
         statement: "A pure crate (every ui-pure crate, and `diogenes-build-model`) depends only on pure workspace \
                     crates, has no build script and no target-specific dependency, and turns on the purity lints at \
-                    its crate root.",
+                    its crate root without turning any of them off again there.",
         decision: "0001 D1.4; 0009 D4.4 (the build-script, target-table and lint-attribute facts are this check's \
-                   reading of \"purity\" as a fact about a crate; no ruling lists them)",
+                   reading of \"purity\" as a fact about a crate; no ruling lists them. What a pure crate's \
+                   third-party dependencies do is not examined)",
         because: "A plan is resolved once, on whatever host, and checked in: it must come out the same everywhere. \
                   Anything that lets a pure crate observe the machine it runs on breaks that, and a platform that \
                   cannot be run here would be the last to show it.",
         instead: "Take whatever varies as a value (`Platform`, a parameter) from an impure caller; do I/O in the \
                   caller. The lint line is `#![deny(clippy::disallowed_methods, clippy::disallowed_types, \
-                  clippy::iter_over_hash_type)]`; the deny-list it reads is the root clippy.toml.",
+                  clippy::disallowed_macros, clippy::iter_over_hash_type)]`; the deny-list it reads is the root \
+                  clippy.toml. Where one use is right, `#[expect(…, reason = \"…\")]` on that item says so in place.",
         find: find_impurity,
     },
     LayoutRule {
-        id: "job-boundary-is-data",
-        statement: "`diogenes-archive-model` and `diogenes-job-proto` use serde and std and nothing else; the job \
-                    engine, the job hosts and the worker depend on no toolkit crate, and the engine not on the host.",
-        decision: "0008 §2; 0007 A1",
-        because: "Everything in the two data crates crosses a process boundary as bytes, and reaches every realiser \
-                  through the store; the engine has to run in a worker process that links no GUI library.",
-        instead: "Keep I/O, threads and third-party types out of the data crates (a test may use what it likes: \
-                  dev-dependencies are not counted). Give the engine what it needs from a host as an argument.",
-        find: find_job_boundary_breaches,
+        id: "engine-knows-no-toolkit-and-no-host",
+        statement: "No engine crate, nor the worker, nor the Windows shell extension, depends on a ui-toolkit crate \
+                    (one ruled exception: the KDE backend on the `core` units of `diogenes-kde-qt6c-sys`); and the \
+                    job engine does not depend on the job host.",
+        decision: "0008 §2; 0005 D8–D9; 0007 A2 and 0004 D2.8 for the exception",
+        because: "A job runs by default in a worker process that links no GUI library, so that a crashed backend \
+                  cannot take a window with it and a job can run with no session at all. The shell extension is \
+                  loaded into File Explorer and must bring no toolkit there.",
+        instead: "Give the engine what it needs from a host or a frontend as an argument or as data in \
+                  `diogenes-job-proto`. This sees our own crates only; a third-party toolkit is caught by the \
+                  closure check on the built worker (0009 D7.4).",
+        find: find_toolkit_or_host_below_the_engine,
     },
     LayoutRule {
         id: "store-is-platform-free",
         statement: "`diogenes-store` has no target-specific dependency, depends on no crate written for one \
-                    platform, and turns on its deny-list lints at its crate root.",
+                    platform, and turns on its deny-list lints at its crate root without turning any of them off \
+                    again there.",
         decision: "0003 D2.6",
         because: "The store's scale test runs once, on Linux, and stands for all four frontends; that holds only if \
                   the store is the same code everywhere. And it runs on the UI thread, which a blocking call freezes.",
@@ -212,16 +251,17 @@ pub static LAYOUT_RULES: &[LayoutRule] = &[
         id: "platform-consistency",
         statement: "A crate for one platform depends only on crates for that platform or for all. A crate for all \
                     platforms depends on a crate for one only where that cannot put one platform's code into \
-                    another's build: the crate is ui-pure, or the edge is gated to that platform's OS or by a Cargo \
-                    feature.",
+                    another's build: the crate is ui-pure; or it is for macOS or Windows and the edge is gated to \
+                    that OS; or the edge is one of the written Linux edges, gated to Linux.",
         decision: "0009 D4.4 (\"a crate's `platform` matches the platforms of everything it links\"; which edges \
                    from an `all` crate count as matching is not fixed by a ruling, though 0009 D4.3 and 0001 D7 \
                    require such edges)",
         because: "The four products are separate closures. GTK in the KDE build, or a Windows backend compiled on \
-                  macOS, is the mistake this catches before a linker does.",
-        instead: "Depend on the crate for your own platform. From a crate for all platforms, put the edge under \
-                  `[target.'cfg(target_os = \"…\")'.dependencies]` for that platform's OS, or make it `optional` \
-                  behind a feature where the OS cannot tell two platforms apart (KDE and GNOME).",
+                  macOS, is the mistake this catches before a linker does. KDE and GNOME share an OS, so no `cfg` \
+                  can tell them apart, and each edge from shared code to one of them is written down with its ruling.",
+        instead: "Depend on the crate for your own platform. From a crate for all platforms: for macOS or Windows, \
+                  put the edge under `[target.'cfg(target_os = \"…\")'.dependencies]`; for KDE or GNOME, get the \
+                  edge ruled and add it to RULED_LINUX_PLATFORM_EDGES in xtask/src/layout/rules.rs.",
         find: find_platform_mismatches,
     },
     LayoutRule {
@@ -281,51 +321,168 @@ struct RuledDependencies {
     may_depend_on: &'static [&'static str],
     /// As build-dependencies only, in addition.
     build_only: &'static [&'static str],
+    /// The third-party crates it may depend on outside tests, where the
+    /// ruling closes that list too ("std", "serde + std"); `None` where the
+    /// ruling says nothing of them.
+    third_party: Option<&'static [&'static str]>,
     decision: &'static str,
 }
 
-/// 0001 D7's table, for the crates whose "may depend on" is a closed list of
-/// our own crates; 0004 D3 for the KDE toolkit; 0007 A1 and 0008 §2 for the
-/// two data crates. Realisers, binaries and `xtask` are not here: their lists
-/// end in "the toolkit" or grew in later rulings, and the rules above and
-/// below hold them to what was ruled.
+const THE_VOCABULARY_THE_PLAN_AND_THE_STORE: &[&str] = &["diogenes-ui-model", "diogenes-plan", "diogenes-store"];
+
+/// 0001 D7's table, for the crates whose "may depend on" is a closed list;
+/// 0004 D2.3 and D3 for the KDE realiser and toolkit; 0007 A1 and 0008 §2
+/// for the two data crates.
+///
+/// A realiser's list ends in "the toolkit". For GNOME and macOS that is
+/// third-party; for KDE it is `diogenes-kde-toolkit` and not the `-sys`
+/// crate beneath it (0004 D2.3). For Windows it is our two Windows binding
+/// crates: that the realiser may use `diogenes-automation-com` is not fixed
+/// by a ruling (0005 D9 gives the crates, not who links them).
+///
+/// Not here: the product binaries and `xtask`, whose lists grew in later
+/// rulings and are held by the rules about idiom, plans and platform; and
+/// the store, whose list no ruling closes (may it name a hint? nothing
+/// says).
 const RULED_DEPENDENCIES: &[RuledDependencies] = &[
-    RuledDependencies { of: "diogenes-ui-hints", may_depend_on: &[], build_only: &[], decision: "0001 D7" },
-    RuledDependencies { of: "diogenes-ui-model", may_depend_on: &["diogenes-ui-hints"], build_only: &[], decision: "0001 D7" },
-    RuledDependencies { of: "diogenes-plan", may_depend_on: &["diogenes-ui-model"], build_only: &[], decision: "0001 D7" },
+    RuledDependencies { of: "diogenes-ui-hints", may_depend_on: &[], build_only: &[], third_party: Some(&[]), decision: "0001 D7" },
+    RuledDependencies {
+        of: "diogenes-ui-model",
+        may_depend_on: &["diogenes-ui-hints"],
+        build_only: &[],
+        third_party: None,
+        decision: "0001 D7",
+    },
+    RuledDependencies { of: "diogenes-plan", may_depend_on: &["diogenes-ui-model"], build_only: &[], third_party: None, decision: "0001 D7" },
     RuledDependencies {
         of: "diogenes-idiom-*",
         may_depend_on: &["diogenes-ui-model", "diogenes-ui-hints", "diogenes-plan"],
         build_only: &[],
+        third_party: None,
+        decision: "0001 D7",
+    },
+    RuledDependencies {
+        of: "diogenes-realise-kde",
+        may_depend_on: &["diogenes-ui-model", "diogenes-plan", "diogenes-store", "diogenes-kde-toolkit"],
+        build_only: &[],
+        third_party: None,
+        decision: "0001 D7; 0004 D2.3",
+    },
+    RuledDependencies {
+        of: "diogenes-realise-windows",
+        may_depend_on: &["diogenes-ui-model", "diogenes-plan", "diogenes-store", "diogenes-winui-sys", "diogenes-automation-com"],
+        build_only: &[],
+        third_party: None,
+        decision: "0001 D7; 0005 D9",
+    },
+    RuledDependencies {
+        of: "diogenes-realise-*",
+        may_depend_on: THE_VOCABULARY_THE_PLAN_AND_THE_STORE,
+        build_only: &[],
+        third_party: None,
         decision: "0001 D7",
     },
     RuledDependencies {
         of: "archiver-definition",
         may_depend_on: &["diogenes-ui-model", "diogenes-ui-hints"],
         build_only: &[],
+        third_party: None,
         decision: "0001 D7",
     },
     RuledDependencies {
         of: "archiver-idiom",
         may_depend_on: &["archiver-definition", "diogenes-idiom-*"],
         build_only: &[],
+        third_party: None,
         decision: "0001 D7",
     },
     RuledDependencies {
         of: "archiver-plans",
         may_depend_on: &["diogenes-plan", "diogenes-ui-model"],
         build_only: &["archiver-definition", "archiver-idiom", "diogenes-idiom-*"],
+        third_party: None,
         decision: "0001 D7",
     },
-    RuledDependencies { of: "diogenes-kde-toolkit", may_depend_on: &["diogenes-kde-qt6c-sys"], build_only: &[], decision: "0004 D3" },
-    RuledDependencies { of: "diogenes-archive-model", may_depend_on: &[], build_only: &[], decision: "0007 A1" },
+    RuledDependencies {
+        of: "diogenes-kde-toolkit",
+        may_depend_on: &["diogenes-kde-qt6c-sys"],
+        build_only: &[],
+        third_party: None,
+        decision: "0004 D3",
+    },
+    RuledDependencies { of: "diogenes-archive-model", may_depend_on: &[], build_only: &[], third_party: Some(&["serde"]), decision: "0007 A1" },
     RuledDependencies {
         of: "diogenes-job-proto",
         may_depend_on: &["diogenes-archive-model"],
         build_only: &[],
+        third_party: Some(&["serde"]),
         decision: "0008 §2; 0009 D4.4; ARCHITECTURE.md C1",
     },
 ];
+
+/// The layer ARCHITECTURE.md's crate table gives each crate, by name. The
+/// first matching row is the crate's; a name ending in `*` stands for every
+/// crate with that prefix. A crate matching no row is not in the table.
+const RULED_LAYERS: &[(&str, CrateLayer)] = &[
+    ("diogenes-ui-hints", CrateLayer::UiPure),
+    ("diogenes-ui-model", CrateLayer::UiPure),
+    ("diogenes-plan", CrateLayer::UiPure),
+    ("diogenes-idiom-*", CrateLayer::UiPure),
+    ("diogenes-store", CrateLayer::Store),
+    ("diogenes-realise-*", CrateLayer::UiToolkit),
+    ("diogenes-kde-qt6c-sys", CrateLayer::UiToolkit),
+    ("diogenes-kde-toolkit", CrateLayer::UiToolkit),
+    ("diogenes-kde-gallery", CrateLayer::ProductBinary),
+    ("diogenes-winui-sys", CrateLayer::UiToolkit),
+    ("diogenes-automation-com", CrateLayer::UiToolkit),
+    ("diogenes-shellext-windows", CrateLayer::ProductBinary),
+    ("diogenes-archive-model", CrateLayer::Engine),
+    ("diogenes-archive", CrateLayer::Engine),
+    ("diogenes-backend-*", CrateLayer::Engine),
+    ("diogenes-job-proto", CrateLayer::Engine),
+    ("diogenes-job-engine", CrateLayer::Engine),
+    ("diogenes-job-host", CrateLayer::Engine),
+    ("diogenes-job", CrateLayer::ProductBinary),
+    ("diogenes-build-model", CrateLayer::Build),
+    ("diogenes-buildkit", CrateLayer::Build),
+    ("archiver-definition", CrateLayer::UiPure),
+    ("archiver-idiom", CrateLayer::UiPure),
+    ("archiver-plans", CrateLayer::App),
+    ("archiver-core", CrateLayer::App),
+    ("archiver-macos", CrateLayer::ProductBinary),
+    ("archiver-windows", CrateLayer::ProductBinary),
+    ("archiver-kde", CrateLayer::ProductBinary),
+    ("archiver-gnome", CrateLayer::ProductBinary),
+    ("xtask", CrateLayer::Build),
+];
+
+/// An edge from a crate for all platforms to a crate for KDE or for GNOME
+/// that a ruling requires. The two share an OS, so a `cfg` cannot say which
+/// product an edge is for, and each such edge is written here instead.
+#[derive(Debug)]
+struct RuledLinuxPlatformEdge {
+    from: &'static str,
+    to: &'static str,
+    /// Whether a Cargo feature must turn the edge on.
+    behind_a_feature: bool,
+    decision: &'static str,
+}
+
+const RULED_LINUX_PLATFORM_EDGES: &[RuledLinuxPlatformEdge] = &[
+    // "the `dlopen` backends (`libarchive`, `gnome-autoar`) on every Linux
+    // build": the KDE worker carries it too, and 0007's candidate table, not
+    // the link, decides whether it is consulted.
+    RuledLinuxPlatformEdge { from: "diogenes-job", to: "diogenes-backend-gnome-autoar", behind_a_feature: false, decision: "0009 D4.3" },
+    // The worker's one Cargo feature.
+    RuledLinuxPlatformEdge { from: "diogenes-job", to: "diogenes-backend-kde-kio-archive", behind_a_feature: true, decision: "0009 D4.3" },
+];
+
+/// The one edge from the engine side to a ui-toolkit crate that a ruling
+/// permits: the KDE backend links QtCore and KIO core through the `core`
+/// units of the raw KDE binding, which link no GUI library (0004 D2.8;
+/// 0007 A2). That it enables `core` only is a fact about features, which
+/// the closure check on the built worker sees and this check does not.
+const RULED_ENGINE_TO_TOOLKIT_EDGE: (&str, &str) = ("diogenes-backend-kde-kio-archive", "diogenes-kde-qt6c-sys");
 
 /// Product-binary crates that are not shipped, with why. 0001 D4.4's ban on
 /// reaching an idiom crate is on "shipped" binaries.
@@ -349,7 +506,8 @@ const THE_APP: &str = "archiver-";
 const IDIOM_CRATES: &str = "diogenes-idiom-";
 const REALISERS: &str = "diogenes-realise-";
 
-const PURITY_LINTS: &[&str] = &["clippy::disallowed_methods", "clippy::disallowed_types", "clippy::iter_over_hash_type"];
+const PURITY_LINTS: &[&str] =
+    &["clippy::disallowed_methods", "clippy::disallowed_types", "clippy::disallowed_macros", "clippy::iter_over_hash_type"];
 const STORE_LINTS: &[&str] = &["clippy::disallowed_methods", "clippy::disallowed_types"];
 
 /// The purity list of 0001 D1.4 as 0009 D4.4 extends it.
@@ -387,15 +545,74 @@ fn matches_pattern(name: &str, pattern: &str) -> bool {
     }
 }
 
-/// The lints of `wanted` that no crate-level `#![deny(…)]` or `#![forbid(…)]`
-/// line of `source` names.
-fn lints_not_denied<'a>(source: &str, wanted: &[&'a str]) -> Vec<&'a str> {
-    let denied: String = source
+/// What is wrong with how `source`, a crate root, sets the lints of
+/// `wanted`: each one that no crate-level `#![deny(…)]` or `#![forbid(…)]`
+/// line names, and each one that a crate-level `#![allow(…)]` or
+/// `#![expect(…)]` line turns off again. Empty when nothing is.
+fn lint_problems(source: &str, wanted: &[&str]) -> Vec<String> {
+    // The text of every crate-level attribute of one of these levels, from
+    // its `#![level(` at the start of a line to its closing `)]`, which may be
+    // lines further on.
+    let crate_level = |levels: &[&str]| -> String {
+        let mut attributes = String::new();
+        let mut offset = 0;
+        for line in source.split_inclusive('\n') {
+            let indent = line.len() - line.trim_start().len();
+            let rest = &source[offset + indent..];
+            if levels.iter().any(|level| rest.starts_with(&format!("#![{level}("))) {
+                let end = rest.find(")]").map_or(rest.len(), |close| close + 2);
+                attributes.push_str(&rest[..end]);
+            }
+            offset += line.len();
+        }
+        attributes
+    };
+    let denied = crate_level(&["deny", "forbid"]);
+    let lifted = crate_level(&["allow", "expect", "warn"]);
+
+    let not_denied = wanted.iter().filter(|lint| !denied.contains(**lint)).map(|lint| format!("does not deny {lint}"));
+    let turned_off = wanted.iter().filter(|lint| lifted.contains(**lint)).map(|lint| format!("lowers {lint} again for the whole crate"));
+    not_denied.chain(turned_off).collect()
+}
+
+/// Lines of `diogenes-ui-model`'s source that re-export the hints.
+///
+/// A textual scan, and so a floor, not a proof: it sees `pub use`, `pub
+/// extern crate` and `pub type` lines that name the hints crate. It does not
+/// see a private `use` followed by a `pub use` of the imported name.
+fn hint_reexports(file: &str, source: &str) -> Vec<String> {
+    source
         .lines()
-        .map(str::trim_start)
-        .filter(|line| line.starts_with("#![deny(") || line.starts_with("#![forbid("))
-        .collect();
-    wanted.iter().copied().filter(|lint| !denied.contains(lint)).collect()
+        .enumerate()
+        .filter(|(_, line)| {
+            let line = line.trim_start();
+            let is_public = line.starts_with("pub ") || line.starts_with("pub(");
+            let exports = line.contains(" use ") || line.contains(" extern crate ") || line.contains(" type ");
+            is_public && exports && line.contains("diogenes_ui_hints")
+        })
+        .map(|(index, line)| format!("{file}:{}: `{}` re-exports the hints", index + 1, line.trim()))
+        .collect()
+}
+
+/// Every `.rs` file under `directory`, as (path relative to `root`, text).
+/// A file that cannot be read is skipped: this feeds a scan for something
+/// that should not be there, and `cargo` itself reports an unreadable source.
+fn rust_sources_under(root: &std::path::Path, directory: &std::path::Path) -> Vec<(String, String)> {
+    let Ok(entries) = std::fs::read_dir(directory) else { return Vec::new() };
+    let mut sources = Vec::new();
+
+    for path in entries.flatten().map(|entry| entry.path()) {
+        if path.is_dir() {
+            sources.extend(rust_sources_under(root, &path));
+        } else if path.extension().is_some_and(|extension| extension == "rs")
+            && let Ok(text) = std::fs::read_to_string(&path)
+        {
+            let relative = path.strip_prefix(root).unwrap_or(&path);
+            sources.push((relative.to_string_lossy().replace('\\', "/"), text));
+        }
+    }
+
+    sources
 }
 
 fn find_crates_without_a_role(graph: &WorkspaceGraph) -> Vec<String> {
@@ -437,6 +654,29 @@ fn find_crates_out_of_place(graph: &WorkspaceGraph) -> Vec<String> {
 
             (krate.name != expected_name)
                 .then(|| format!("the crate in {}/ is named {}, not {expected_name}", krate.directory, krate.name))
+        })
+        .collect()
+}
+
+fn find_layers_not_as_ruled(graph: &WorkspaceGraph) -> Vec<String> {
+    graph
+        .crates
+        .values()
+        .filter_map(|krate| {
+            let declared = krate.layer()?; // a crate with no readable layer is `crate-metadata`'s
+            match RULED_LAYERS.iter().find(|(pattern, _)| matches_pattern(&krate.name, pattern)) {
+                None => Some(format!(
+                    "{} ({}) is in no row of ARCHITECTURE.md's crate table, as RULED_LAYERS has it",
+                    krate.name,
+                    krate.manifest_path()
+                )),
+                Some((_, ruled)) if *ruled != declared => Some(format!(
+                    "{} ({}) declares `layer = \"{declared}\"`, and the table gives it `{ruled}`",
+                    krate.name,
+                    krate.manifest_path()
+                )),
+                Some(_) => None,
+            }
         })
         .collect()
 }
@@ -503,13 +743,21 @@ fn find_ui_depending_on_engine(graph: &WorkspaceGraph) -> Vec<String> {
 }
 
 fn find_realisers_that_could_decide(graph: &WorkspaceGraph) -> Vec<String> {
-    graph
+    let edges = graph
         .internal_edges()
         .filter(|(from, _, to)| {
             from.name.starts_with(REALISERS) && (to.name.starts_with(IDIOM_CRATES) || to.name == "diogenes-ui-hints")
         })
-        .map(|(from, edge, _)| describe_edge(from, edge))
-        .collect()
+        .map(|(from, edge, _)| describe_edge(from, edge));
+
+    // The other door: the vocabulary, which every realiser depends on, handing the hints on.
+    let reexports = graph.crates.get("diogenes-ui-model").into_iter().flat_map(|vocabulary| {
+        rust_sources_under(&graph.root, &graph.root.join(&vocabulary.directory).join("src"))
+            .into_iter()
+            .flat_map(|(file, source)| hint_reexports(&file, &source))
+    });
+
+    edges.chain(reexports).collect()
 }
 
 fn find_shipped_binaries_carrying_idiom(graph: &WorkspaceGraph) -> Vec<String> {
@@ -538,25 +786,38 @@ fn find_xtask_reaching_plans(graph: &WorkspaceGraph) -> Vec<String> {
 }
 
 fn find_unruled_dependencies(graph: &WorkspaceGraph) -> Vec<String> {
-    graph
-        .internal_edges()
-        .filter_map(|(from, edge, to)| {
-            let ruled = RULED_DEPENDENCIES.iter().find(|ruled| matches_pattern(&from.name, ruled.of))?;
+    let mut found = Vec::new();
 
-            let listed = |list: &[&str]| list.iter().any(|pattern| matches_pattern(&to.name, pattern));
-            let permitted = listed(ruled.may_depend_on) || (edge.kind == DependencyKind::Build && listed(ruled.build_only));
-            if permitted {
-                return None;
+    for from in graph.crates.values() {
+        // The first row that matches: a named crate before the pattern it also fits.
+        let Some(ruled) = RULED_DEPENDENCIES.iter().find(|ruled| matches_pattern(&from.name, ruled.of)) else { continue };
+
+        for edge in &from.dependencies {
+            if graph.crates.contains_key(&edge.to) {
+                let listed = |list: &[&str]| list.iter().any(|pattern| matches_pattern(&edge.to, pattern));
+                let permitted = listed(ruled.may_depend_on) || (edge.kind == DependencyKind::Build && listed(ruled.build_only));
+                if !permitted {
+                    let may = match (ruled.may_depend_on, ruled.build_only) {
+                        ([], []) => "no crate of this workspace".to_owned(),
+                        (any, []) => any.join(", "),
+                        (any, build) => format!("{}; and as build-dependencies only: {}", any.join(", "), build.join(", ")),
+                    };
+                    found.push(format!("{}; {} lets {} depend on: {may}", describe_edge(from, edge), ruled.decision, from.name));
+                }
+            } else if let Some(third_party) = ruled.third_party
+                && edge.kind != DependencyKind::Dev
+                && !third_party.contains(&edge.to.as_str())
+            {
+                let may = match third_party {
+                    [] => "std and nothing else".to_owned(),
+                    some => format!("{} and std, and nothing else", some.join(", ")),
+                };
+                found.push(format!("{}; {} makes {} {may}", describe_edge(from, edge), ruled.decision, from.name));
             }
+        }
+    }
 
-            let may = match (ruled.may_depend_on, ruled.build_only) {
-                ([], []) => "no crate of this workspace".to_owned(),
-                (any, []) => any.join(", "),
-                (any, build) => format!("{}; and as build-dependencies only: {}", any.join(", "), build.join(", ")),
-            };
-            Some(format!("{}; {} lets {} depend on: {may}", describe_edge(from, edge), ruled.decision, ruled.of))
-        })
-        .collect()
+    found
 }
 
 fn find_impurity(graph: &WorkspaceGraph) -> Vec<String> {
@@ -581,45 +842,29 @@ fn find_impurity(graph: &WorkspaceGraph) -> Vec<String> {
             }
         }
 
-        let missing = lints_not_denied(&krate.crate_root_source, PURITY_LINTS);
-        if !missing.is_empty() {
-            found.push(format!(
-                "{} is pure and its crate root ({}) does not deny {}",
-                krate.name,
-                krate.crate_root,
-                missing.join(", ")
-            ));
+        for problem in lint_problems(&krate.crate_root_source, PURITY_LINTS) {
+            found.push(format!("{} is pure and its crate root ({}) {problem}", krate.name, krate.crate_root));
         }
     }
 
     found
 }
 
-fn find_job_boundary_breaches(graph: &WorkspaceGraph) -> Vec<String> {
+fn find_toolkit_or_host_below_the_engine(graph: &WorkspaceGraph) -> Vec<String> {
+    let must_know_no_toolkit = |krate: &WorkspaceCrate| {
+        krate.layer() == Some(CrateLayer::Engine) || matches!(krate.name.as_str(), "diogenes-job" | "diogenes-shellext-windows")
+    };
+
     let mut found = Vec::new();
-
-    // serde + std: third-party crates in the two data crates. Workspace
-    // crates there are `ruled-dependencies`' business.
-    for data_crate in ["diogenes-archive-model", "diogenes-job-proto"] {
-        let Some(krate) = graph.crates.get(data_crate) else { continue };
-        for edge in &krate.dependencies {
-            let is_third_party = !graph.crates.contains_key(&edge.to);
-            if edge.kind == DependencyKind::Normal && is_third_party && edge.to != "serde" {
-                found.push(format!("{}; {data_crate} is serde + std", describe_edge(krate, edge)));
-            }
-        }
-    }
-
     for (from, edge, to) in graph.internal_edges() {
-        let is_job_side = matches!(from.name.as_str(), "diogenes-job-engine" | "diogenes-job-host" | "diogenes-job");
-        if is_job_side && to.layer() == Some(CrateLayer::UiToolkit) {
+        let is_the_ruled_exception = (from.name.as_str(), to.name.as_str()) == RULED_ENGINE_TO_TOOLKIT_EDGE;
+        if must_know_no_toolkit(from) && to.layer() == Some(CrateLayer::UiToolkit) && !is_the_ruled_exception {
             found.push(format!("{}; {} is a ui-toolkit crate", describe_edge(from, edge), to.name));
         }
         if from.name == "diogenes-job-engine" && to.name == "diogenes-job-host" {
             found.push(format!("{}; the engine knows no host", describe_edge(from, edge)));
         }
     }
-
     found
 }
 
@@ -638,9 +883,8 @@ fn find_platform_in_the_store(graph: &WorkspaceGraph) -> Vec<String> {
         }
     }
 
-    let missing = lints_not_denied(&store.crate_root_source, STORE_LINTS);
-    if !missing.is_empty() {
-        found.push(format!("the store's crate root ({}) does not deny {}", store.crate_root, missing.join(", ")));
+    for problem in lint_problems(&store.crate_root_source, STORE_LINTS) {
+        found.push(format!("the store's crate root ({}) {problem}", store.crate_root));
     }
 
     found
@@ -665,12 +909,35 @@ fn find_platform_mismatches(graph: &WorkspaceGraph) -> Vec<String> {
                 ));
             }
 
+            // From a crate for all platforms to a crate for one.
+            if to.layer() == Some(CrateLayer::UiPure) {
+                return None; // platform is a value there: the code is about a platform and runs on every one
+            }
+
             let gate = os_gate(to_os);
-            let harmless = to.layer() == Some(CrateLayer::UiPure) || is_gated_to(edge, to_os) || edge.optional;
-            (!harmless).then(|| {
+            let why_not = match to_platform {
+                CratePlatform::Macos | CratePlatform::Windows => {
+                    (!is_gated_to(edge, to_os)).then(|| format!("the edge is not under `{gate}`"))
+                }
+                CratePlatform::Kde | CratePlatform::Gnome => {
+                    match RULED_LINUX_PLATFORM_EDGES.iter().find(|ruled| ruled.from == from.name && ruled.to == to.name) {
+                        None => Some(format!(
+                            "KDE and GNOME share an OS, so no `cfg` keeps {to_platform} code out of the other's build, \
+                             and this edge is not one of the written Linux edges"
+                        )),
+                        Some(_) if !is_gated_to(edge, to_os) => Some(format!("the edge is not under `{gate}`")),
+                        Some(ruled) if ruled.behind_a_feature && !edge.optional => {
+                            Some(format!("{} puts this edge behind a Cargo feature, and it is not `optional`", ruled.decision))
+                        }
+                        Some(_) => None,
+                    }
+                }
+                CratePlatform::All => unreachable!("a crate for all platforms has no target_os, and returned above"),
+            };
+
+            why_not.map(|why_not| {
                 format!(
-                    "{}; {} is for all platforms, {} is written for {to_platform} and is not ui-pure, and the edge \
-                     is neither under `{gate}` nor optional",
+                    "{}; {} is for all platforms and {} is written for {to_platform}: {why_not}",
                     describe_edge(from, edge),
                     from.name,
                     to.name
@@ -862,6 +1129,44 @@ mod tests {
     }
 
     #[test]
+    fn layer_as_ruled_a_relabelled_or_unknown_crate_is_reported() {
+        // Relabelling a realiser would otherwise lift the rules that apply by layer.
+        let mut graph = checked_in_workspace();
+        let role = the_crate(&mut graph, "diogenes-realise-gnome").role.as_mut().expect("the realiser has a role");
+        role.layer = CrateLayer::App;
+        assert_finds("layer-as-ruled", &graph, "diogenes-realise-gnome (crates/diogenes-realise-gnome/Cargo.toml) declares `layer = \"app\"`, and the table gives it `ui-toolkit`");
+
+        let mut graph = checked_in_workspace();
+        let mut stranger = graph.crates["diogenes-archive"].clone();
+        stranger.name = "diogenes-telemetry".to_owned();
+        stranger.directory = "crates/diogenes-telemetry".to_owned();
+        graph.crates.insert(stranger.name.clone(), stranger);
+        assert_finds("layer-as-ruled", &graph, "diogenes-telemetry (crates/diogenes-telemetry/Cargo.toml) is in no row");
+
+        // A backend added later is an engine crate by the table's `diogenes-backend-<id>` row.
+        let mut graph = checked_in_workspace();
+        let mut seven_zip = graph.crates["diogenes-backend-rust-zip"].clone();
+        seven_zip.name = "diogenes-backend-rust-7z".to_owned();
+        seven_zip.directory = "crates/diogenes-backend-rust-7z".to_owned();
+        graph.crates.insert(seven_zip.name.clone(), seven_zip);
+        assert_finds_nothing("layer-as-ruled", &graph);
+    }
+
+    #[test]
+    fn realiser_decides_nothing_a_re_export_of_the_hints_is_found_in_the_vocabulary_s_source() {
+        let source = "//! The vocabulary.\nuse diogenes_ui_hints::ActionProminence;\n\npub use diogenes_ui_hints::SemanticIcon;\n\
+                      pub struct ActionRelevance {\n    pub prominence: diogenes_ui_hints::ActionProminence,\n}\n\
+                      pub(crate) type Icon = diogenes_ui_hints::SemanticIcon;\npub extern crate diogenes_ui_hints;\n";
+
+        let found = hint_reexports("crates/diogenes-ui-model/src/lib.rs", source);
+
+        // Using a hint in a field or importing it privately is the vocabulary's business; handing it on is not.
+        assert_eq!(found.len(), 3, "{found:#?}");
+        assert!(found[0].starts_with("crates/diogenes-ui-model/src/lib.rs:4: `pub use diogenes_ui_hints::SemanticIcon;`"), "{found:#?}");
+        assert!(found[1].contains(":8:") && found[2].contains(":9:"), "{found:#?}");
+    }
+
+    #[test]
     fn lints_stated_once_a_crate_with_its_own_lints_is_reported() {
         let mut graph = checked_in_workspace();
         the_crate(&mut graph, "diogenes-archive").inherits_workspace_lints = false;
@@ -992,31 +1297,85 @@ mod tests {
         add_gated_edge(&mut graph, "diogenes-idiom-windows", "windows-sys", DependencyKind::Normal, Some("cfg(windows)"), false);
         assert_finds("pure-crates", &graph, "diogenes-idiom-windows → windows-sys (a normal dependency, only on cfg(windows)");
 
+        // The checked-in attribute spans lines; every lint on it is seen.
         let mut graph = checked_in_workspace();
         let root = &mut the_crate(&mut graph, "archiver-definition").crate_root_source;
+        assert!(root.contains("#![deny(\n"), "the purity attribute is written over several lines");
         *root = root.replace("clippy::iter_over_hash_type", "");
         assert_finds("pure-crates", &graph, "archiver-definition is pure and its crate root (apps/archiver/definition/src/lib.rs) does not deny clippy::iter_over_hash_type");
+
+        // Denied and then allowed again is not denied.
+        let mut graph = checked_in_workspace();
+        the_crate(&mut graph, "diogenes-plan").crate_root_source.push_str("#![allow(\n    clippy::disallowed_types\n)]\n");
+        assert_finds("pure-crates", &graph, "diogenes-plan is pure and its crate root (crates/diogenes-plan/src/lib.rs) lowers clippy::disallowed_types again");
     }
 
     #[test]
-    fn job_boundary_is_data_each_breach_is_reported() {
+    fn ruled_dependencies_a_third_party_crate_the_ruling_does_not_list_is_reported() {
         let mut graph = checked_in_workspace();
         add_edge(&mut graph, "diogenes-job-proto", "tokio", DependencyKind::Normal);
-        assert_finds("job-boundary-is-data", &graph, "diogenes-job-proto → tokio");
+        assert_finds("ruled-dependencies", &graph, "diogenes-job-proto → tokio");
+        assert_finds("ruled-dependencies", &graph, "makes diogenes-job-proto serde and std, and nothing else");
 
-        // serde is the one third-party crate the ruling names; a test may use what it likes.
+        // A build-dependency is not a test.
+        let mut graph = checked_in_workspace();
+        add_edge(&mut graph, "diogenes-archive-model", "cc", DependencyKind::Build);
+        assert_finds("ruled-dependencies", &graph, "diogenes-archive-model → cc (a build-dependency");
+
+        let mut graph = checked_in_workspace();
+        add_edge(&mut graph, "diogenes-ui-hints", "serde", DependencyKind::Normal);
+        assert_finds("ruled-dependencies", &graph, "0001 D7 makes diogenes-ui-hints std and nothing else");
+
+        // serde is the one third-party crate the data crates' rulings name; a test may use what it likes;
+        // and a crate whose ruling says nothing of third-party crates is not held to a list of them.
         let mut graph = checked_in_workspace();
         add_edge(&mut graph, "diogenes-job-proto", "serde", DependencyKind::Normal);
         add_edge(&mut graph, "diogenes-job-proto", "postcard", DependencyKind::Dev);
-        assert_finds_nothing("job-boundary-is-data", &graph);
+        add_edge(&mut graph, "diogenes-plan", "databake", DependencyKind::Normal);
+        assert_finds_nothing("ruled-dependencies", &graph);
+    }
 
+    #[test]
+    fn ruled_dependencies_a_realiser_is_held_to_its_plan_its_store_and_its_toolkit() {
+        let mut graph = checked_in_workspace();
+        add_edge(&mut graph, "diogenes-realise-gnome", "diogenes-buildkit", DependencyKind::Normal);
+        assert_finds("ruled-dependencies", &graph, "diogenes-realise-gnome → diogenes-buildkit");
+
+        // 0004 D2.3: the KDE realiser goes through the toolkit crate, not to the raw binding beneath it.
+        let mut graph = checked_in_workspace();
+        add_edge(&mut graph, "diogenes-realise-kde", "diogenes-kde-qt6c-sys", DependencyKind::Normal);
+        assert_finds("ruled-dependencies", &graph, "diogenes-realise-kde → diogenes-kde-qt6c-sys");
+        assert_finds("ruled-dependencies", &graph, "0001 D7; 0004 D2.3 lets diogenes-realise-kde depend on");
+    }
+
+    #[test]
+    fn engine_knows_no_toolkit_and_no_host_each_breach_is_reported() {
         let mut graph = checked_in_workspace();
         add_edge(&mut graph, "diogenes-job-engine", "diogenes-job-host", DependencyKind::Normal);
-        assert_finds("job-boundary-is-data", &graph, "diogenes-job-engine → diogenes-job-host");
+        assert_finds("engine-knows-no-toolkit-and-no-host", &graph, "diogenes-job-engine → diogenes-job-host");
+
+        // Any engine crate: the edge is caught where it is declared, so nothing above it can reach a toolkit.
+        let mut graph = checked_in_workspace();
+        add_gated_edge(&mut graph, "diogenes-archive", "diogenes-kde-toolkit", DependencyKind::Normal, Some("cfg(target_os = \"linux\")"), true);
+        assert_finds("engine-knows-no-toolkit-and-no-host", &graph, "diogenes-archive → diogenes-kde-toolkit");
 
         let mut graph = checked_in_workspace();
         add_gated_edge(&mut graph, "diogenes-job", "diogenes-kde-toolkit", DependencyKind::Normal, Some("cfg(target_os = \"linux\")"), true);
-        assert_finds("job-boundary-is-data", &graph, "diogenes-job → diogenes-kde-toolkit");
+        assert_finds("engine-knows-no-toolkit-and-no-host", &graph, "diogenes-job → diogenes-kde-toolkit");
+
+        let mut graph = checked_in_workspace();
+        add_edge(&mut graph, "diogenes-shellext-windows", "diogenes-winui-sys", DependencyKind::Normal);
+        assert_finds("engine-knows-no-toolkit-and-no-host", &graph, "diogenes-shellext-windows → diogenes-winui-sys");
+    }
+
+    #[test]
+    fn engine_knows_no_toolkit_and_no_host_the_kde_backend_may_link_the_raw_binding_s_core_units() {
+        // 0007 A2; 0004 D2.8.
+        let mut graph = checked_in_workspace();
+        add_edge(&mut graph, "diogenes-backend-kde-kio-archive", "diogenes-kde-qt6c-sys", DependencyKind::Normal);
+
+        assert_finds_nothing("engine-knows-no-toolkit-and-no-host", &graph);
+        assert_finds_nothing("platform-consistency", &graph);
     }
 
     #[test]
@@ -1031,7 +1390,12 @@ mod tests {
 
         let mut graph = checked_in_workspace();
         the_crate(&mut graph, "diogenes-store").crate_root_source = "//! The store.\n".to_owned();
-        assert_finds("store-is-platform-free", &graph, "does not deny clippy::disallowed_methods, clippy::disallowed_types");
+        assert_finds("store-is-platform-free", &graph, "does not deny clippy::disallowed_methods");
+        assert_finds("store-is-platform-free", &graph, "does not deny clippy::disallowed_types");
+
+        let mut graph = checked_in_workspace();
+        the_crate(&mut graph, "diogenes-store").crate_root_source.push_str("#![allow(clippy::disallowed_methods)]\n");
+        assert_finds("store-is-platform-free", &graph, "lowers clippy::disallowed_methods again for the whole crate");
     }
 
     #[test]
@@ -1054,6 +1418,26 @@ mod tests {
         remove_edge(&mut graph, "diogenes-job", "diogenes-backend-macos-ditto");
         add_gated_edge(&mut graph, "diogenes-job", "diogenes-backend-macos-ditto", DependencyKind::Normal, Some("cfg(target_os = \"windows\")"), false);
         assert_finds("platform-consistency", &graph, "diogenes-job → diogenes-backend-macos-ditto");
+    }
+
+    #[test]
+    fn platform_consistency_a_cfg_cannot_tell_kde_from_gnome() {
+        // Gated to Linux, GTK's realiser would still be in the KDE build.
+        let mut graph = checked_in_workspace();
+        add_gated_edge(&mut graph, "archiver-core", "diogenes-realise-gnome", DependencyKind::Normal, Some("cfg(target_os = \"linux\")"), false);
+        assert_finds("platform-consistency", &graph, "archiver-core → diogenes-realise-gnome");
+        assert_finds("platform-consistency", &graph, "KDE and GNOME share an OS");
+
+        // A feature nobody ruled is no better.
+        let mut graph = checked_in_workspace();
+        add_gated_edge(&mut graph, "diogenes-job-host", "diogenes-backend-kde-kio-archive", DependencyKind::Normal, Some("cfg(target_os = \"linux\")"), true);
+        assert_finds("platform-consistency", &graph, "diogenes-job-host → diogenes-backend-kde-kio-archive");
+
+        // The worker's KDE backend is ruled to be behind its feature (0009 D4.3).
+        let mut graph = checked_in_workspace();
+        remove_edge(&mut graph, "diogenes-job", "diogenes-backend-kde-kio-archive");
+        add_gated_edge(&mut graph, "diogenes-job", "diogenes-backend-kde-kio-archive", DependencyKind::Normal, Some("cfg(target_os = \"linux\")"), false);
+        assert_finds("platform-consistency", &graph, "puts this edge behind a Cargo feature, and it is not `optional`");
     }
 
     #[test]

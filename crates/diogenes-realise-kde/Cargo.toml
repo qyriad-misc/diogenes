@@ -19,7 +19,6 @@ diogenes-ui-model = { workspace = true }
 diogenes-plan = { workspace = true }
 diogenes-store = { workspace = true }
 diogenes-kde-toolkit = { workspace = true }
-diogenes-kde-qt6c-sys = { workspace = true }
 
 # The toolkit itself, and any other third-party crate, goes under this table
 # and never under [dependencies]: this crate is empty on every other OS

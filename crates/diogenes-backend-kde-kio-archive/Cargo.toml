@@ -16,3 +16,8 @@ workspace = true
 
 [dependencies]
 diogenes-archive = { workspace = true }
+
+# Ruled and not yet declared: this crate links `diogenes-kde-qt6c-sys` with
+# its `core` feature only (0007 A2; 0004 D2.8). The edge arrives with that
+# feature (roadmap M1.M) and this backend (M6.F), in a commit of its own.
+# `cargo xtask layout --check` already permits exactly that edge.

@@ -6,8 +6,9 @@
 //! realiser that could branch on a hint would be making an idiom decision,
 //! and then a plan would no longer be the whole of what a platform shows
 //! (0001 D4.4). `diogenes-ui-model` does not re-export this crate, and
-//! `diogenes-realise-*` may not depend on it; `cargo xtask layout --check`
-//! enforces both.
+//! `diogenes-realise-*` may not depend on it. `cargo xtask layout --check`
+//! enforces the second from the manifests, and the first as far as a scan
+//! of the vocabulary's source for `pub use` can.
 //!
 //! The list of hint types is 0002 D9.
 //!
@@ -17,4 +18,9 @@
 // A pure crate (0001 D1.4): nothing here may observe the machine it runs on.
 // The deny-list these lints read is the `clippy.toml` at the repository root;
 // `cargo xtask layout --check` fails if this attribute is removed.
-#![deny(clippy::disallowed_methods, clippy::disallowed_types, clippy::iter_over_hash_type)]
+#![deny(
+    clippy::disallowed_methods,
+    clippy::disallowed_types,
+    clippy::disallowed_macros,
+    clippy::iter_over_hash_type
+)]

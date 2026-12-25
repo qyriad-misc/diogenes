@@ -371,7 +371,6 @@ dependencies = [
 name = "diogenes-realise-kde"
 version = "0.0.0"
 dependencies = [
- "diogenes-kde-qt6c-sys",
  "diogenes-kde-toolkit",
  "diogenes-plan",
  "diogenes-store",
