@@ -14,7 +14,7 @@
 use diogenes_ui_hints::{CollectionShape, ColumnStanding, DetailSubject, QuestionChoiceRole, StandardActionRole};
 
 use crate::{
-    ActionAvailability, ActionDeclaration, ActionEffect, ActionGroupDeclaration, ActionGroupId, ActionId, ActionNaming, ActionRelevance, AppDefinition, AutomationClassDeclaration, AutomationPropertySource, AutomationSubject, BrowserSceneDeclaration, CellValueType, ChoiceDeclaration, CollectionDeclaration, CollectionId, CollectionPart, ColumnClaim, ColumnId, ColumnSort, ConstantTaken, DeclaredName, DeclaredWithin, DefinitionHolder, DefinitionProblem, DefinitionSite, DetailPart, DocumentKindDeclaration, DocumentKindId, FactId, FactSheetDeclaration, FactSheetId, NounPhrase, Observable, ObservableDeclaration, ObservableId, ObservableSource, ObservableValueType, OperationDeclaration, OperationId, OperationRuns, OperationScripting, OperationTarget, ParamBinding, ParamBindingEntry, ParamConstant, ParamDeclaration, ParamDefault, ParamId, ParamType, PartId, PhraseBreach, PhraseDeclaration, PhraseKey, PhraseStyle, Presentable, QuestionDeclaration, SceneDeclaration, SceneId, SettingDeclaration, SettingId, SettingType, SettingsPageDeclaration, SuppliedValue, TextRule, WireIdFamily,
+    ActionAvailability, ActionDeclaration, ActionEffect, ActionGroupDeclaration, ActionGroupId, ActionId, ActionNaming, ActionRelevance, AppDefinition, AutomationClassDeclaration, AutomationPropertySource, AutomationSubject, BrowserSceneDeclaration, CellValueType, ChoiceDeclaration, CollectionDeclaration, CollectionId, CollectionPart, ColumnClaim, ColumnId, ColumnSort, ConstantTaken, DeclaredName, DeclaredWithin, DefinitionHolder, DefinitionProblem, DefinitionSite, DetailPart, DocumentKindDeclaration, DocumentKindId, DragOutDeclaration, DropInDeclaration, FactId, FactSheetDeclaration, FactSheetId, NounPhrase, Observable, ObservableDeclaration, ObservableId, ObservableSource, ObservableValueType, OperationDeclaration, OperationId, OperationRuns, OperationScripting, OperationTarget, ParamBinding, ParamBindingEntry, ParamConstant, ParamDeclaration, ParamDefault, ParamId, ParamType, PartId, PhraseBreach, PhraseDeclaration, PhraseKey, PhraseStyle, PlatformSet, Presentable, QuestionDeclaration, SceneDeclaration, SceneId, SettingDeclaration, SettingId, SettingType, SettingsPageDeclaration, SuppliedValue, TextRule, WireIdFamily,
 };
 
 impl AppDefinition {
@@ -52,7 +52,7 @@ impl AppDefinition {
     }
 
     const fn nth_problem(&self, index: usize) -> Option<DefinitionProblem> {
-        let mut search = ProblemSearch { definition: self, still_to_pass: index, found: None };
+        let mut search = ProblemSearch { definition: self, on: PlatformSet::ALL, still_to_pass: index, found: None };
         search.check_definition();
         search.found
     }
@@ -113,10 +113,29 @@ macro_rules! check_ids {
     }};
 }
 
+/// Checks something that exists only on `$platforms`, of those where what is
+/// around it exists. The body may not `return`.
+macro_rules! offered {
+    ($search:ident on $platforms:expr => $body:block) => {{
+        let around = $search.on;
+        $search.on = around.intersection($platforms);
+        let outcome = $body;
+        $search.on = around;
+        outcome
+    }};
+}
+
+/// Nowhere: what an entry in a list of references needs its thing to exist on,
+/// because it lapses where the thing does not (0015 D5).
+const LAPSES: PlatformSet = PlatformSet::of(&[]);
+
 /// A walk over a definition that passes over some problems and keeps the next.
 #[derive(Debug)]
 struct ProblemSearch<'d> {
     definition: &'d AppDefinition,
+    /// Where what is being checked exists: on the platforms its own
+    /// `offered_on` and those of everything around it have in common.
+    on: PlatformSet,
     still_to_pass: usize,
     found: Option<DefinitionProblem>,
 }
@@ -141,29 +160,47 @@ impl ProblemSearch<'_> {
         for_each!(phrase in definition.phrases => { self.check_phrase(phrase); });
         for_each!(document in definition.documents => {
             let name = declared(WireIdFamily::DocumentKind, document.id.0);
-            self.noun_resolves(document.noun, at(name, "noun.one"), at(name, "noun.many"));
+            offered!(self on document.offered_on => {
+                self.noun_resolves(document.noun, at(name, "noun.one"), at(name, "noun.many"));
+            });
         });
-        for_each!(collection in definition.collections => { self.check_collection(collection); });
+        for_each!(collection in definition.collections => {
+            offered!(self on collection.offered_on => { self.check_collection(collection); });
+        });
         for_each!(sheet in definition.fact_sheets => {
             for_each!(fact in sheet.facts => {
                 let fact_name = owned(WireIdFamily::Fact, fact.id.0, WireIdFamily::FactSheet, sheet.id.0);
-                self.phrase_resolves(fact.label, at(fact_name, "label"));
+                offered!(self on sheet.offered_on.intersection(fact.offered_on) => {
+                    self.phrase_resolves(fact.label, at(fact_name, "label"));
+                });
             });
         });
-        for_each!(operation in definition.operations => { self.check_operation(operation); });
-        for_each!(group in definition.groups => {
-            self.optional_phrase_resolves(group.noun, at(declared(WireIdFamily::ActionGroup, group.id.0), "noun"));
+        for_each!(operation in definition.operations => {
+            offered!(self on operation.offered_on => { self.check_operation(operation); });
         });
-        for_each!(action in definition.actions => { self.check_action(action); });
+        for_each!(group in definition.groups => {
+            offered!(self on group.offered_on => {
+                self.optional_phrase_resolves(group.noun, at(declared(WireIdFamily::ActionGroup, group.id.0), "noun"));
+            });
+        });
+        for_each!(action in definition.actions => {
+            offered!(self on action.offered_on => { self.check_action(action); });
+        });
         self.relevances_resolve(
             definition.app_actions,
             DefinitionSite { holder: DefinitionHolder::Definition, field: "app_actions" },
         );
-        for_each!(scene in definition.scenes => { self.check_scene(scene); });
-        for_each!(question in definition.questions => { self.check_question(question); });
-        for_each!(page in definition.settings.pages => { self.check_settings_page(page); });
+        for_each!(scene in definition.scenes => {
+            offered!(self on scene.offered_on() => { self.check_scene(scene); });
+        });
+        for_each!(question in definition.questions => {
+            offered!(self on question.offered_on => { self.check_question(question); });
+        });
+        for_each!(page in definition.settings.pages => {
+            offered!(self on page.offered_on => { self.check_settings_page(page); });
+        });
         for_each!(class, index in definition.automation.classes => {
-            self.check_automation_class(class);
+            offered!(self on class.offered_on => { self.check_automation_class(class); });
             self.class_is_distinct(class, index);
         });
     }
@@ -223,11 +260,11 @@ impl ProblemSearch<'_> {
         }
 
         let mut index = 0;
-        while let Some(setting) = nth_setting(definition.settings.pages, index) {
+        while let Some((setting, _)) = nth_setting(definition.settings.pages, index) {
             let mut seen_before = false;
             let mut earlier = 0;
             while earlier < index {
-                if let Some(other) = nth_setting(definition.settings.pages, earlier)
+                if let Some((other, _)) = nth_setting(definition.settings.pages, earlier)
                     && same(setting.id.0, other.id.0)
                 {
                     seen_before = true;
@@ -262,6 +299,14 @@ impl ProblemSearch<'_> {
         find_action: ActionId in actions -> ActionDeclaration;
     }
 
+    /// 0015 D5. A reference in a list is checked under [`LAPSES`].
+    const fn exists_where_needed(&mut self, offered_on: PlatformSet, to: DeclaredName, from: DefinitionSite) {
+        let missing_on = self.on.difference(offered_on);
+        if !missing_on.is_empty() {
+            self.report(DefinitionProblem::NotOfferedWhereNeeded { to, from, missing_on });
+        }
+    }
+
     const fn unresolved(&mut self, to: DeclaredName, from: DefinitionSite) {
         self.report(DefinitionProblem::UnresolvedReference { to, from });
     }
@@ -269,6 +314,7 @@ impl ProblemSearch<'_> {
     const fn phrase_resolves(&mut self, key: PhraseKey, from: DefinitionSite) {
         for_each!(phrase in self.definition.phrases => {
             if same(phrase.key.0, key.0) {
+                self.exists_where_needed(phrase.offered_on, declared(WireIdFamily::Phrase, key.0), from);
                 return;
             }
         });
@@ -287,22 +333,28 @@ impl ProblemSearch<'_> {
     }
 
     const fn document_resolves(&mut self, id: DocumentKindId, from: DefinitionSite) {
-        if self.find_document(id).is_none() {
-            self.unresolved(declared(WireIdFamily::DocumentKind, id.0), from);
+        let name = declared(WireIdFamily::DocumentKind, id.0);
+        match self.find_document(id) {
+            Some(found) => self.exists_where_needed(found.offered_on, name, from),
+            None => self.unresolved(name, from),
         }
     }
 
     const fn collection_resolves(&mut self, id: CollectionId, from: DefinitionSite) -> Option<&'static CollectionDeclaration> {
+        let name = declared(WireIdFamily::Collection, id.0);
         let found = self.find_collection(id);
-        if found.is_none() {
-            self.unresolved(declared(WireIdFamily::Collection, id.0), from);
+        match found {
+            Some(found) => self.exists_where_needed(found.offered_on, name, from),
+            None => self.unresolved(name, from),
         }
         found
     }
 
     const fn action_resolves(&mut self, id: ActionId, from: DefinitionSite) {
-        if self.find_action(id).is_none() {
-            self.unresolved(declared(WireIdFamily::Action, id.0), from);
+        let name = declared(WireIdFamily::Action, id.0);
+        match self.find_action(id) {
+            Some(found) => self.exists_where_needed(found.offered_on, name, from),
+            None => self.unresolved(name, from),
         }
     }
 
@@ -313,13 +365,17 @@ impl ProblemSearch<'_> {
     }
 
     const fn relevances_resolve(&mut self, relevances: &[ActionRelevance], from: DefinitionSite) {
-        for_each!(relevance in relevances => { self.action_resolves(relevance.action, from); });
+        offered!(self on LAPSES => {
+            for_each!(relevance in relevances => { self.action_resolves(relevance.action, from); });
+        });
     }
 
     const fn operation_resolves(&mut self, id: OperationId, from: DefinitionSite) -> Option<&'static OperationDeclaration> {
+        let name = declared(WireIdFamily::Operation, id.0);
         let found = self.find_operation(id);
-        if found.is_none() {
-            self.unresolved(declared(WireIdFamily::Operation, id.0), from);
+        match found {
+            Some(found) => self.exists_where_needed(found.offered_on, name, from),
+            None => self.unresolved(name, from),
         }
         found
     }
@@ -330,44 +386,53 @@ impl ProblemSearch<'_> {
         operation: &OperationDeclaration,
         from: DefinitionSite,
     ) -> Option<&'static ParamDeclaration> {
+        let name = owned(WireIdFamily::Param, id.0, WireIdFamily::Operation, operation.id.0);
         for_each!(param in operation.params => {
             if same(param.id.0, id.0) {
+                self.exists_where_needed(param.offered_on, name, from);
                 return Some(param);
             }
         });
-        self.unresolved(owned(WireIdFamily::Param, id.0, WireIdFamily::Operation, operation.id.0), from);
+        self.unresolved(name, from);
         None
     }
 
     const fn column_resolves(&mut self, id: ColumnId, collection: &CollectionDeclaration, from: DefinitionSite) {
+        let name = owned(WireIdFamily::Column, id.0, WireIdFamily::Collection, collection.id.0);
         for_each!(column in collection.columns => {
             if same(column.id.0, id.0) {
+                self.exists_where_needed(column.offered_on, name, from);
                 return;
             }
         });
-        self.unresolved(owned(WireIdFamily::Column, id.0, WireIdFamily::Collection, collection.id.0), from);
+        self.unresolved(name, from);
     }
 
     const fn fact_sheet_resolves(&mut self, id: FactSheetId, from: DefinitionSite) -> Option<&'static FactSheetDeclaration> {
+        let name = declared(WireIdFamily::FactSheet, id.0);
         let found = self.find_fact_sheet(id);
-        if found.is_none() {
-            self.unresolved(declared(WireIdFamily::FactSheet, id.0), from);
+        match found {
+            Some(found) => self.exists_where_needed(found.offered_on, name, from),
+            None => self.unresolved(name, from),
         }
         found
     }
 
     const fn fact_resolves(&mut self, id: FactId, sheet: &FactSheetDeclaration, from: DefinitionSite) {
+        let name = owned(WireIdFamily::Fact, id.0, WireIdFamily::FactSheet, sheet.id.0);
         for_each!(fact in sheet.facts => {
             if same(fact.id.0, id.0) {
+                self.exists_where_needed(fact.offered_on, name, from);
                 return;
             }
         });
-        self.unresolved(owned(WireIdFamily::Fact, id.0, WireIdFamily::FactSheet, sheet.id.0), from);
+        self.unresolved(name, from);
     }
 
     const fn scene_resolves(&mut self, id: SceneId, from: DefinitionSite) {
         for_each!(scene in self.definition.scenes => {
             if same(scene.id().0, id.0) {
+                self.exists_where_needed(scene.offered_on(), declared(WireIdFamily::Scene, id.0), from);
                 return;
             }
         });
@@ -376,20 +441,24 @@ impl ProblemSearch<'_> {
 
     const fn setting_resolves(&mut self, id: SettingId, from: DefinitionSite) -> Option<&'static SettingDeclaration> {
         let mut index = 0;
-        while let Some(setting) = nth_setting(self.definition.settings.pages, index) {
+        let name = declared(WireIdFamily::Setting, id.0);
+        while let Some((setting, offered_on)) = nth_setting(self.definition.settings.pages, index) {
             if same(setting.id.0, id.0) {
+                self.exists_where_needed(offered_on, name, from);
                 return Some(setting);
             }
             index += 1;
         }
-        self.unresolved(declared(WireIdFamily::Setting, id.0), from);
+        self.unresolved(name, from);
         None
     }
 
     const fn observable_resolves(&mut self, id: ObservableId, from: DefinitionSite) -> Option<&'static ObservableDeclaration> {
+        let name = declared(WireIdFamily::Observable, id.0);
         let found = self.find_observable(id);
-        if found.is_none() {
-            self.unresolved(declared(WireIdFamily::Observable, id.0), from);
+        match found {
+            Some(found) => self.exists_where_needed(found.offered_on, name, from),
+            None => self.unresolved(name, from),
         }
         found
     }
@@ -436,7 +505,7 @@ impl ProblemSearch<'_> {
         let mut has_identifying = false;
         for_each!(column in collection.columns => {
             let column_name = owned(WireIdFamily::Column, column.id.0, WireIdFamily::Collection, collection.id.0);
-            self.phrase_resolves(column.title, at(column_name, "title"));
+            offered!(self on column.offered_on => { self.phrase_resolves(column.title, at(column_name, "title")); });
             if matches!(column.sort, ColumnSort::ByCollatedText) && !matches!(column.value, CellValueType::Text | CellValueType::Kind) {
                 self.report(DefinitionProblem::ColumnClaimDoesNotFit { column: column_name, claim: ColumnClaim::SortsAsText });
             }
@@ -448,6 +517,7 @@ impl ProblemSearch<'_> {
                     self.report(DefinitionProblem::ExtraIdentifyingColumn { column: column_name });
                 }
                 has_identifying = true;
+                self.exists_where_needed(column.offered_on, column_name, at(name, "columns"));
             }
         });
         if !has_identifying {
@@ -466,42 +536,45 @@ impl ProblemSearch<'_> {
         self.apple_event_is_distinct(operation, at(name, "scripting.apple_event"));
 
         for_each!(param in operation.params => {
-            let param_name = owned(WireIdFamily::Param, param.id.0, WireIdFamily::Operation, operation.id.0);
-            self.phrase_resolves(param.label, at(param_name, "label"));
-
-            match param.value {
-                ParamType::NewFile { kind } => self.document_resolves(kind, at(param_name, "value.kind")),
-                ParamType::Entries { of } => {
-                    self.collection_resolves(of, at(param_name, "value.of"));
-                }
-                ParamType::Choice(choices) => {
-                    let of_param = DeclaredWithin::Param { operation: operation.id.0, param: param.id.0 };
-                    self.choice_labels_resolve(choices, of_param);
-                }
-                ParamType::ExistingFiles { .. }
-                | ParamType::DestinationDirectory
-                | ParamType::Flag
-                | ParamType::Number { .. }
-                | ParamType::Text(_)
-                | ParamType::Secret => {}
-            }
-
-            match param.default {
-                ParamDefault::Fixed(constant) => self.constant_fits(constant, param.value, at(param_name, "default")),
-                ParamDefault::FromSetting(setting) => {
-                    if let Some(setting) = self.setting_resolves(setting, at(param_name, "default"))
-                        && !param_takes_setting(param.value, setting.value)
-                    {
-                        self.report(DefinitionProblem::ParamTakesSomethingElse {
-                            from: at(param_name, "default"),
-                            param: param_name,
-                            supplied: SuppliedValue::Setting(setting.id),
-                        });
-                    }
-                }
-                ParamDefault::Required | ParamDefault::Computed => {}
-            }
+            offered!(self on param.offered_on => { self.check_param(param, operation); });
         });
+    }
+
+    const fn check_param(&mut self, param: &ParamDeclaration, operation: &OperationDeclaration) {
+        let param_name = owned(WireIdFamily::Param, param.id.0, WireIdFamily::Operation, operation.id.0);
+        self.phrase_resolves(param.label, at(param_name, "label"));
+
+        match param.value {
+            ParamType::NewFile { kind } => self.document_resolves(kind, at(param_name, "value.kind")),
+            ParamType::Entries { of } => {
+                self.collection_resolves(of, at(param_name, "value.of"));
+            }
+            ParamType::Choice(choices) => {
+                self.choice_labels_resolve(choices, choices_of(operation, param));
+            }
+            ParamType::ExistingFiles { .. }
+            | ParamType::DestinationDirectory
+            | ParamType::Flag
+            | ParamType::Number { .. }
+            | ParamType::Text(_)
+            | ParamType::Secret => {}
+        }
+
+        match param.default {
+            ParamDefault::Fixed(constant) => self.constant_fits(constant, param.value, choices_of(operation, param), at(param_name, "default")),
+            ParamDefault::FromSetting(setting) => {
+                if let Some(setting) = self.setting_resolves(setting, at(param_name, "default"))
+                    && !param_takes_setting(param.value, setting.value)
+                {
+                    self.report(DefinitionProblem::ParamTakesSomethingElse {
+                        from: at(param_name, "default"),
+                        param: param_name,
+                        supplied: SuppliedValue::Setting(setting.id),
+                    });
+                }
+            }
+            ParamDefault::Required | ParamDefault::Computed => {}
+        }
     }
 
     /// Compiled scripts keep the event's code and not the verb, so two verbs
@@ -540,11 +613,12 @@ impl ProblemSearch<'_> {
     const fn choice_labels_resolve(&mut self, choices: &[ChoiceDeclaration], within: DeclaredWithin) {
         for_each!(choice in choices => {
             let name = DeclaredName { family: WireIdFamily::Choice, id: choice.id.0, within };
-            self.phrase_resolves(choice.label, at(name, "label"));
+            offered!(self on choice.offered_on => { self.phrase_resolves(choice.label, at(name, "label")); });
         });
     }
 
-    const fn constant_fits(&mut self, constant: ParamConstant, value: ParamType, from: DefinitionSite) {
+    /// `within` is what the choices are declared in, where the value is one.
+    const fn constant_fits(&mut self, constant: ParamConstant, value: ParamType, within: DeclaredWithin, from: DefinitionSite) {
         let takes = match value {
             ParamType::Flag => {
                 if matches!(constant, ParamConstant::Flag(_)) {
@@ -556,6 +630,7 @@ impl ProblemSearch<'_> {
                 if let ParamConstant::Choice(chosen) = constant {
                     for_each!(choice in choices => {
                         if same(choice.id.0, chosen.0) {
+                            self.exists_where_needed(choice.offered_on, DeclaredName { family: WireIdFamily::Choice, id: chosen.0, within }, from);
                             return;
                         }
                     });
@@ -592,8 +667,10 @@ impl ProblemSearch<'_> {
         if let ActionNaming::Named { phrase, .. } = action.naming {
             self.phrase_resolves(phrase, at(name, "naming.phrase"));
         }
-        if self.find_group(action.group).is_none() {
-            self.unresolved(declared(WireIdFamily::ActionGroup, action.group.0), at(name, "group"));
+        let group = declared(WireIdFamily::ActionGroup, action.group.0);
+        match self.find_group(action.group) {
+            Some(found) => self.exists_where_needed(found.offered_on, group, at(name, "group")),
+            None => self.unresolved(group, at(name, "group")),
         }
         if let ActionAvailability::When(flag) = action.enabled {
             self.flag_resolves(flag, at(name, "enabled"));
@@ -604,14 +681,18 @@ impl ProblemSearch<'_> {
                 if let Some(operation) = self.operation_resolves(operation, at(name, "effect.operation")) {
                     let from = at(name, "effect.bindings");
                     for_each!(entry, index in bindings => {
-                        if let Some(param) = self.param_resolves(entry.param, operation, from) {
+                        if let Some(param) = offered!(self on LAPSES => { self.param_resolves(entry.param, operation, from) }) {
                             let param_name = owned(WireIdFamily::Param, param.id.0, WireIdFamily::Operation, operation.id.0);
-                            match entry.binding {
-                                ParamBinding::Fixed(constant) => self.constant_fits(constant, param.value, from),
-                                // Of whichever collection is in front, so any will do here.
-                                ParamBinding::CurrentSelection => self.param_takes_entries(param, param_name, None, from),
-                                ParamBinding::Ask | ParamBinding::Default => {}
-                            }
+                            offered!(self on param.offered_on => {
+                                match entry.binding {
+                                    ParamBinding::Fixed(constant) => {
+                                        self.constant_fits(constant, param.value, choices_of(operation, param), from);
+                                    }
+                                    // Of whichever collection is in front, so any will do here.
+                                    ParamBinding::CurrentSelection => self.param_takes_entries(param, param_name, None, from),
+                                    ParamBinding::Ask | ParamBinding::Default => {}
+                                }
+                            });
                             if is_bound_before(bindings, index) {
                                 self.report(DefinitionProblem::ParamBoundTwice { action: action.id, param: param_name });
                             }
@@ -646,7 +727,8 @@ impl ProblemSearch<'_> {
             SceneDeclaration::FactSheet(sheet) => {
                 let name = declared(WireIdFamily::Scene, sheet.id.0);
                 self.document_resolves(sheet.document, at(name, "document"));
-                self.check_detail(&sheet.detail);
+                self.part_exists_with_scene(sheet.detail.id, sheet.detail.offered_on, at(name, "detail"));
+                offered!(self on sheet.detail.offered_on => { self.check_detail(&sheet.detail); });
                 if !matches!(sheet.detail.describes, DetailSubject::Document) {
                     self.report(DefinitionProblem::DetailWithoutSelection { scene: sheet.id, part: sheet.detail.id });
                 }
@@ -655,77 +737,98 @@ impl ProblemSearch<'_> {
         }
     }
 
+    /// For a part its scene is nothing without.
+    const fn part_exists_with_scene(&mut self, part: PartId, offered_on: PlatformSet, from: DefinitionSite) {
+        self.exists_where_needed(offered_on, declared(WireIdFamily::Part, part.0), from);
+    }
+
     const fn check_browser(&mut self, browser: &BrowserSceneDeclaration) {
         let name = declared(WireIdFamily::Scene, browser.id.0);
         self.document_resolves(browser.document, at(name, "document"));
         self.relevances_resolve(browser.actions, at(name, "actions"));
 
-        if let Some(collection) = self.check_collection_part(&browser.collection)
+        self.part_exists_with_scene(browser.collection.id, browser.collection.offered_on, at(name, "collection"));
+        offered!(self on browser.collection.offered_on => { self.check_collection_part(&browser.collection); });
+        if let Some(collection) = self.find_collection(browser.collection.collection)
             && matches!(collection.shape, CollectionShape::Hierarchical)
-            && browser.location.is_none()
         {
-            self.report(DefinitionProblem::HierarchyWithoutLocation { scene: browser.id, collection: collection.id });
+            match browser.location {
+                Some(location) => self.part_exists_with_scene(location.id, location.offered_on, at(name, "location")),
+                None => self.report(DefinitionProblem::HierarchyWithoutLocation { scene: browser.id, collection: collection.id }),
+            }
         }
         if let Some(detail) = &browser.detail {
-            self.check_detail(detail);
+            offered!(self on detail.offered_on => { self.check_detail(detail); });
         }
 
         for_each!(placeholder in browser.placeholders => {
             let part = declared(WireIdFamily::Part, placeholder.id.0);
-            self.flag_resolves(placeholder.shown_when, at(part, "shown_when"));
-            self.phrase_resolves(placeholder.heading, at(part, "heading"));
-            self.optional_phrase_resolves(placeholder.explanation, at(part, "explanation"));
-            self.optional_action_resolves(placeholder.way_out, at(part, "way_out"));
+            offered!(self on placeholder.offered_on => {
+                self.flag_resolves(placeholder.shown_when, at(part, "shown_when"));
+                self.phrase_resolves(placeholder.heading, at(part, "heading"));
+                self.optional_phrase_resolves(placeholder.explanation, at(part, "explanation"));
+                self.optional_action_resolves(placeholder.way_out, at(part, "way_out"));
+            });
         });
         for_each!(notice in browser.notices => {
             let part = declared(WireIdFamily::Part, notice.id.0);
-            self.flag_resolves(notice.shown_when, at(part, "shown_when"));
-            self.phrase_resolves(notice.message, at(part, "message"));
-            self.optional_action_resolves(notice.remedy, at(part, "remedy"));
+            offered!(self on notice.offered_on => {
+                self.flag_resolves(notice.shown_when, at(part, "shown_when"));
+                self.phrase_resolves(notice.message, at(part, "message"));
+                self.optional_action_resolves(notice.remedy, at(part, "remedy"));
+            });
         });
         for_each!(region in browser.hand_written => {
             let part = declared(WireIdFamily::Part, region.id.0);
-            for_each!(observable in region.reads => {
-                self.observable_resolves(*observable, at(part, "reads"));
+            offered!(self on LAPSES => {
+                for_each!(observable in region.reads => { self.observable_resolves(*observable, at(part, "reads")); });
+                for_each!(action in region.invokes => { self.action_resolves(*action, at(part, "invokes")); });
             });
-            for_each!(action in region.invokes => { self.action_resolves(*action, at(part, "invokes")); });
         });
     }
 
-    const fn check_collection_part(&mut self, part: &CollectionPart) -> Option<&'static CollectionDeclaration> {
+    const fn check_collection_part(&mut self, part: &CollectionPart) {
         let name = declared(WireIdFamily::Part, part.id.0);
-        let collection = self.collection_resolves(part.collection, at(name, "collection"));
+        self.collection_resolves(part.collection, at(name, "collection"));
         self.action_resolves(part.activation, at(name, "activation"));
         self.relevances_resolve(part.selection_actions, at(name, "selection_actions"));
 
-        if let Some(drag) = part.drag_out
-            && let Some(operation) = self.operation_resolves(drag.performs, at(name, "drag_out.performs"))
-        {
-            let from = at(name, "drag_out.destination");
-            if let Some(destination) = self.param_resolves(drag.destination, operation, from)
-                && !matches!(destination.value, ParamType::DestinationDirectory)
-            {
-                let param = owned(WireIdFamily::Param, destination.id.0, WireIdFamily::Operation, operation.id.0);
-                self.report(DefinitionProblem::ParamTakesSomethingElse { from, param, supplied: SuppliedValue::DropDestination });
-            }
-            let from = at(name, "drag_out.entries");
-            if let Some(entries) = self.param_resolves(drag.entries, operation, from) {
-                let param = owned(WireIdFamily::Param, entries.id.0, WireIdFamily::Operation, operation.id.0);
-                self.param_takes_entries(entries, param, Some(part.collection), from);
-            }
+        if let Some(drag) = part.drag_out {
+            offered!(self on drag.offered_on => { self.check_drag_out(&drag, part.collection, name); });
         }
-        if let Some(drop) = part.drop_in
-            && let Some(operation) = self.operation_resolves(drop.performs, at(name, "drop_in.performs"))
-        {
-            let from = at(name, "drop_in.sources");
-            if let Some(sources) = self.param_resolves(drop.sources, operation, from)
-                && !matches!(sources.value, ParamType::ExistingFiles { many: true })
-            {
-                let param = owned(WireIdFamily::Param, sources.id.0, WireIdFamily::Operation, operation.id.0);
-                self.report(DefinitionProblem::ParamTakesSomethingElse { from, param, supplied: SuppliedValue::DroppedFiles });
-            }
+        if let Some(drop) = part.drop_in {
+            offered!(self on drop.offered_on => { self.check_drop_in(&drop, name); });
         }
-        collection
+    }
+
+    const fn check_drag_out(&mut self, drag: &DragOutDeclaration, collection: CollectionId, part: DeclaredName) {
+        let Some(operation) = self.operation_resolves(drag.performs, at(part, "drag_out.performs")) else { return };
+
+        let from = at(part, "drag_out.destination");
+        if let Some(destination) = self.param_resolves(drag.destination, operation, from)
+            && !matches!(destination.value, ParamType::DestinationDirectory)
+        {
+            let param = owned(WireIdFamily::Param, destination.id.0, WireIdFamily::Operation, operation.id.0);
+            self.report(DefinitionProblem::ParamTakesSomethingElse { from, param, supplied: SuppliedValue::DropDestination });
+        }
+
+        let from = at(part, "drag_out.entries");
+        if let Some(entries) = self.param_resolves(drag.entries, operation, from) {
+            let param = owned(WireIdFamily::Param, entries.id.0, WireIdFamily::Operation, operation.id.0);
+            self.param_takes_entries(entries, param, Some(collection), from);
+        }
+    }
+
+    const fn check_drop_in(&mut self, drop: &DropInDeclaration, part: DeclaredName) {
+        let Some(operation) = self.operation_resolves(drop.performs, at(part, "drop_in.performs")) else { return };
+
+        let from = at(part, "drop_in.sources");
+        if let Some(sources) = self.param_resolves(drop.sources, operation, from)
+            && !matches!(sources.value, ParamType::ExistingFiles { many: true })
+        {
+            let param = owned(WireIdFamily::Param, sources.id.0, WireIdFamily::Operation, operation.id.0);
+            self.report(DefinitionProblem::ParamTakesSomethingElse { from, param, supplied: SuppliedValue::DroppedFiles });
+        }
     }
 
     const fn check_detail(&mut self, detail: &DetailPart) {
@@ -740,9 +843,10 @@ impl ProblemSearch<'_> {
         let mut dismissal_resolves = false;
         for_each!(choice in question.choices => {
             let choice_name = owned(WireIdFamily::Choice, choice.id.0, WireIdFamily::Question, question.id.0);
-            self.phrase_resolves(choice.label, at(choice_name, "label"));
+            offered!(self on choice.offered_on => { self.phrase_resolves(choice.label, at(choice_name, "label")); });
             if same(choice.id.0, question.if_dismissed.0) {
                 dismissal_resolves = true;
+                self.exists_where_needed(choice.offered_on, choice_name, at(name, "if_dismissed"));
                 if matches!(choice.role, QuestionChoiceRole::ProceedDestructively) {
                     self.report(DefinitionProblem::DismissalIsDestructive { question: question.id, choice: choice_name });
                 }
@@ -759,8 +863,12 @@ impl ProblemSearch<'_> {
         self.phrase_resolves(page.title, at(page_name, "title"));
 
         for_each!(group in page.groups => {
-            self.optional_phrase_resolves(group.title, at(page_name, "groups.title"));
-            for_each!(setting in group.settings => { self.check_setting(setting); });
+            offered!(self on group.offered_on => {
+                self.optional_phrase_resolves(group.title, at(page_name, "groups.title"));
+                for_each!(setting in group.settings => {
+                    offered!(self on setting.offered_on => { self.check_setting(setting); });
+                });
+            });
         });
     }
 
@@ -790,14 +898,16 @@ impl ProblemSearch<'_> {
                 return;
             }
         };
-        self.constant_fits(setting.default, value, at(name, "default"));
+        self.constant_fits(setting.default, value, DeclaredWithin::Owner(WireIdFamily::Setting, setting.id.0), at(name, "default"));
     }
 
     const fn check_automation_class(&mut self, class: &AutomationClassDeclaration) {
         let holder = DefinitionHolder::AutomationClass(class.name);
         let collection = self.automation_subject_resolves(class.represents, DefinitionSite { holder, field: "represents" });
-        for_each!(element in class.elements => {
-            self.automation_subject_resolves(*element, DefinitionSite { holder, field: "elements" });
+        offered!(self on LAPSES => {
+            for_each!(element in class.elements => {
+                self.automation_subject_resolves(*element, DefinitionSite { holder, field: "elements" });
+            });
         });
 
         for_each!(property, index in class.properties => {
@@ -810,24 +920,26 @@ impl ProblemSearch<'_> {
             }
 
             let from = DefinitionSite { holder, field: "reads" };
-            match property.reads {
-                AutomationPropertySource::Observable(observable) => {
-                    self.observable_resolves(observable, from);
-                }
-                AutomationPropertySource::Column(column) => match (collection, class.represents) {
-                    (Some(collection), _) => self.column_resolves(column, collection, from),
-                    // The collection itself did not resolve, and that is reported.
-                    (None, AutomationSubject::Item(_)) => {}
-                    (None, AutomationSubject::Application | AutomationSubject::Document(_)) => {
-                        self.unresolved(declared(WireIdFamily::Column, column.0), from);
+            offered!(self on property.offered_on => {
+                match property.reads {
+                    AutomationPropertySource::Observable(observable) => {
+                        self.observable_resolves(observable, from);
                     }
-                },
-                AutomationPropertySource::Fact { sheet, fact } => {
-                    if let Some(sheet) = self.fact_sheet_resolves(sheet, from) {
-                        self.fact_resolves(fact, sheet, from);
+                    AutomationPropertySource::Column(column) => match (collection, class.represents) {
+                        (Some(collection), _) => self.column_resolves(column, collection, from),
+                        // The collection itself did not resolve, and that is reported.
+                        (None, AutomationSubject::Item(_)) => {}
+                        (None, AutomationSubject::Application | AutomationSubject::Document(_)) => {
+                            self.unresolved(declared(WireIdFamily::Column, column.0), from);
+                        }
+                    },
+                    AutomationPropertySource::Fact { sheet, fact } => {
+                        if let Some(sheet) = self.fact_sheet_resolves(sheet, from) {
+                            self.fact_resolves(fact, sheet, from);
+                        }
                     }
                 }
-            }
+            });
         });
     }
 
@@ -927,6 +1039,11 @@ const fn param_takes_setting(param: ParamType, setting: SettingType) -> bool {
 
 // ---- Naming things in diagnostics ----
 
+/// What the choices of a parameter are declared in.
+const fn choices_of(operation: &OperationDeclaration, param: &ParamDeclaration) -> DeclaredWithin {
+    DeclaredWithin::Param { operation: operation.id.0, param: param.id.0 }
+}
+
 const fn declared(family: WireIdFamily, id: &'static str) -> DeclaredName {
     DeclaredName { family, id, within: DeclaredWithin::Definition }
 }
@@ -980,13 +1097,14 @@ const fn nth_part(scenes: &'static [SceneDeclaration], wanted: usize) -> Option<
     None
 }
 
-/// The *n*th setting of all the pages and groups.
-const fn nth_setting(pages: &'static [SettingsPageDeclaration], wanted: usize) -> Option<&'static SettingDeclaration> {
+/// The *n*th setting of all the pages and groups, and where it exists.
+const fn nth_setting(pages: &'static [SettingsPageDeclaration], wanted: usize) -> Option<(&'static SettingDeclaration, PlatformSet)> {
     let mut passed = 0;
     for_each!(page in pages => {
         for_each!(group in page.groups => {
             if wanted - passed < group.settings.len() {
-                return Some(&group.settings[wanted - passed]);
+                let setting = &group.settings[wanted - passed];
+                return Some((setting, page.offered_on.intersection(group.offered_on).intersection(setting.offered_on)));
             }
             passed += group.settings.len();
         });

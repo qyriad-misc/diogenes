@@ -32,6 +32,19 @@ impl Platform {
 /// verb, no artifact entry. It is therefore not the way to hide something, to
 /// move it, or to say that a platform would present it differently; those are
 /// the platform's rules, or an override (0001 D5).
+///
+/// It follows for what refers to such a thing (0015 D5):
+///
+/// - something declared *inside* another exists at most where that does, so a
+///   parameter need not repeat its operation's `offered_on`;
+/// - an entry in a **list** of references (an [`ActionRelevance`], a binding,
+///   an automation class's elements) lapses where its thing does not exist;
+/// - a reference in a **field** (an action's operation, a placeholder's way
+///   out) does not lapse, because what names it would be left without a part
+///   it says it has. The thing must exist wherever the field does, or the
+///   definition is ill-formed.
+///
+/// [`ActionRelevance`]: crate::ActionRelevance
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub struct PlatformSet {
     // One bit per platform. Private: the bits are nobody's business, and no
@@ -57,6 +70,22 @@ impl PlatformSet {
     /// Offered on every platform in this set except `platform`.
     pub const fn without(self, platform: Platform) -> Self {
         Self { members: self.members & !Self::bit(platform) }
+    }
+
+    /// Offered wherever both are: how something exists that is declared inside
+    /// something else.
+    pub const fn intersection(self, other: Self) -> Self {
+        Self { members: self.members & other.members }
+    }
+
+    /// Offered on every platform in this set that is not in `other`.
+    pub const fn difference(self, other: Self) -> Self {
+        Self { members: self.members & !other.members }
+    }
+
+    /// Is the thing offered nowhere?
+    pub const fn is_empty(self) -> bool {
+        self.members == 0
     }
 
     /// Is the thing offered on `platform`?

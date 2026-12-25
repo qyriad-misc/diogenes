@@ -69,6 +69,11 @@ fn a_platform_set_holds_what_it_was_given() {
     assert!(linux.contains(Platform::Kde) && !linux.contains(Platform::Windows));
     assert_eq!(linux.iter().collect::<Vec<_>>(), [Platform::Kde, Platform::Gnome]);
     assert_eq!(PlatformSet::ALL.without(Platform::Macos).without(Platform::Windows), linux);
+
+    let not_gnome = PlatformSet::ALL.without(Platform::Gnome);
+    assert_eq!(linux.intersection(not_gnome), PlatformSet::of(&[Platform::Kde]));
+    assert_eq!(linux.difference(not_gnome), PlatformSet::of(&[Platform::Gnome]));
+    assert!(linux.difference(PlatformSet::ALL).is_empty());
 }
 
 /// The override subjects of 0002 "Consequences", 0001 (a), all eight.

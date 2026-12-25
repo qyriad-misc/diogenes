@@ -4,7 +4,7 @@ use std::fmt;
 
 use diogenes_ui_hints::StandardActionRole;
 
-use crate::{ActionId, CollectionId, ObservableId, ParamConstant, PartId, PhraseKey, QuestionId, SceneId, SettingId, WireIdFamily};
+use crate::{ActionId, CollectionId, ObservableId, ParamConstant, PartId, PhraseKey, Platform, PlatformSet, QuestionId, SceneId, SettingId, WireIdFamily};
 
 /// Something that makes a definition ill-formed: what is wrong, with which
 /// declared thing, and what to do about it.
@@ -35,6 +35,17 @@ pub enum DefinitionProblem {
         to: DeclaredName,
         /// What refers to it.
         from: DefinitionSite,
+    },
+    /// Something exists on a platform where a thing it cannot do without does
+    /// not: an action whose operation is not offered there (0015 D5; see
+    /// [`PlatformSet`]).
+    NotOfferedWhereNeeded {
+        /// The thing that is needed.
+        to: DeclaredName,
+        /// What needs it.
+        from: DefinitionSite,
+        /// Where `from` exists and `to` does not.
+        missing_on: PlatformSet,
     },
     /// An `Observable<bool>` refers to an observable declared to be something
     /// else, so the reference does not resolve to what it says
@@ -359,6 +370,28 @@ impl ProblemText {
         }
     }
 
+    /// "Windows, KDE"
+    const fn say_platforms(&mut self, platforms: PlatformSet) {
+        let mut first = true;
+        let mut index = 0;
+        while index < Platform::ALL.len() {
+            let platform = Platform::ALL[index];
+            if platforms.contains(platform) {
+                if !first {
+                    self.say(", ");
+                }
+                first = false;
+                self.say(match platform {
+                    Platform::Macos => "macOS",
+                    Platform::Windows => "Windows",
+                    Platform::Kde => "KDE",
+                    Platform::Gnome => "GNOME",
+                });
+            }
+            index += 1;
+        }
+    }
+
     /// "the `way_out` of scene part `nothing-open`"
     const fn say_site(&mut self, site: &DefinitionSite) {
         self.say("the `");
@@ -430,6 +463,16 @@ impl DefinitionProblem {
                     text.say(where_declared(to.family));
                     text.say(", or correct the id.");
                 }
+            }
+            Self::NotOfferedWhereNeeded { to, from, missing_on } => {
+                text.say_site(from);
+                text.say(" needs ");
+                text.say_name(to);
+                text.say(" on ");
+                text.say_platforms(*missing_on);
+                text.say(", where it is not offered and so does not exist. Widen the `offered_on` of ");
+                text.say_name(to);
+                text.say(", or narrow that of what needs it.");
             }
             Self::ObservableIsNotAFlag { observable, from } => {
                 text.say_site(from);

@@ -761,6 +761,116 @@ fn a_name_or_code_scripts_would_find_twice() {
     );
 }
 
+// ---- What exists where (0015 D5) ----
+
+const NOT_WINDOWS: PlatformSet = PlatformSet::ALL.without(Platform::Windows);
+
+#[test]
+fn an_action_without_its_operation_on_some_platform() {
+    let definition = with_operation(HerbariumOperation::Unlock, |unlock| unlock.offered_on = PlatformSet::of(&[Platform::Macos]));
+    assert_only_problem(
+        definition,
+        "the `effect.operation` of action `unlock` needs operation `unlock` on Windows, KDE, GNOME, where it is not offered and so does \
+         not exist. Widen the `offered_on` of operation `unlock`, or narrow that of what needs it.",
+    );
+
+    // Narrowed too, the action leaves the notice whose remedy it is without
+    // one. Narrowing that as well settles it.
+    let narrowed = |notice_on| {
+        let scenes = with_browser(|browser| browser.notices = changed(browser.notices, |parts| parts[0].offered_on = notice_on)).scenes;
+        let actions = changed(HERBARIUM_APP.actions, |actions| {
+            actions.iter_mut().find(|action| action.id == HerbariumAction::Unlock.id()).unwrap().offered_on = NOT_WINDOWS;
+        });
+        let operations = with_operation(HerbariumOperation::Unlock, |unlock| unlock.offered_on = NOT_WINDOWS).operations;
+        AppDefinition { scenes, actions, operations, ..HERBARIUM_APP }
+    };
+    assert_only_problem(
+        narrowed(PlatformSet::ALL),
+        "the `remedy` of scene part `locked` needs action `unlock` on Windows, where it is not offered and so does not exist. Widen the \
+         `offered_on` of action `unlock`, or narrow that of what needs it.",
+    );
+    assert_eq!(narrowed(NOT_WINDOWS).problems().count(), 0);
+}
+
+/// Entries of a list are dropped where their thing does not exist, so an
+/// action need not be withdrawn from every list it is in.
+#[test]
+fn a_list_entry_lapses_with_its_thing() {
+    let definition = with_action(HerbariumAction::ExportTo, |export| export.offered_on = NOT_WINDOWS);
+    assert!(HERBARIUM_APP.scenes.iter().any(|scene| match scene {
+        SceneDeclaration::Browser(browser) =>
+            browser.collection.selection_actions.iter().any(|relevance| relevance.action == HerbariumAction::ExportTo.id()),
+        SceneDeclaration::FactSheet(_) => false,
+    }));
+    assert_eq!(definition.problems().count(), 0);
+
+    // `export-here` binds it, and there the binding goes with the parameter.
+    let definition = with_export_param(PARAM_WITH_NOTES, |notes| notes.offered_on = NOT_WINDOWS);
+    assert_eq!(definition.problems().count(), 0);
+}
+
+/// One case per sort of holder: each has its own way of narrowing.
+#[test]
+fn what_is_needed_and_not_offered() {
+    let toy = HERBARIUM_APP;
+    let cases = [
+        (
+            AppDefinition { documents: changed(toy.documents, |documents| documents[0].offered_on = NOT_WINDOWS), ..toy },
+            "the `target` of operation `add-specimens` needs document kind `herbarium`",
+        ),
+        (
+            with_collection(|specimens| specimens.columns = changed(specimens.columns, |columns| columns[0].offered_on = NOT_WINDOWS)),
+            "the `default_sort` of collection `specimens` needs column `name` of collection `specimens`",
+        ),
+        (
+            AppDefinition { groups: changed(toy.groups, |groups| groups[3].offered_on = NOT_WINDOWS), ..toy },
+            "the `group` of action `show-details` needs action group `presentation`",
+        ),
+        (
+            with_browser(|browser| browser.collection.offered_on = NOT_WINDOWS),
+            "the `collection` of scene `browser` needs scene part `specimen-list`",
+        ),
+        (
+            with_browser(|browser| browser.location.as_mut().unwrap().offered_on = NOT_WINDOWS),
+            "the `location` of scene `browser` needs scene part `location`",
+        ),
+        (
+            with_question(|question| question.choices = changed(question.choices, |choices| choices[2].offered_on = NOT_WINDOWS)),
+            "the `if_dismissed` of question `unknown-species` needs choice `cancel-adding` of question `unknown-species`",
+        ),
+        (
+            // By its page, not its own `offered_on`.
+            with_page(|page| page.offered_on = NOT_WINDOWS),
+            "the `default` of parameter `resolution` of operation `export` needs setting `export-resolution`",
+        ),
+        (
+            with_setting(1, 0, |content| {
+                let SettingType::Choice(choices) = content.value else { unreachable!() };
+                content.value = SettingType::Choice(changed(choices, |choices| choices[0].offered_on = NOT_WINDOWS));
+            }),
+            "the `default` of setting `export-content` needs choice `scans` of setting `export-content`",
+        ),
+        (
+            AppDefinition {
+                fact_sheets: changed(toy.fact_sheets, |sheets| {
+                    sheets[0].facts = changed(sheets[0].facts, |facts| facts[0].offered_on = NOT_WINDOWS);
+                }),
+                ..toy
+            },
+            "the `reads` of automation property `curator` of class `herbarium` needs fact `curator` of fact sheet `herbarium-facts`",
+        ),
+    ];
+    for (definition, beginning) in cases {
+        let first = definition.problems().next().map(|problem| problem.to_string()).unwrap_or_default();
+        assert!(first.starts_with(&format!("{beginning} on Windows, where")), "\n  expected: {beginning}…\n  reported: {first}");
+    }
+
+    // Something inside another thing exists at most where that does, and need
+    // not say so again.
+    let whole_operation = with_operation(HerbariumOperation::AddSpecimens, |add| add.offered_on = NOT_WINDOWS).problems().count();
+    assert_eq!(whole_operation, 2, "the action and the drop that perform it, and none of its own parameters");
+}
+
 // ---- The other rules of 0002 D10.5 ----
 
 #[test]
