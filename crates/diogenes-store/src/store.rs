@@ -7,13 +7,15 @@ use std::collections::VecDeque;
 use std::fmt::Debug;
 use std::marker::PhantomData;
 use std::rc::Rc;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use diogenes_ui_model::{ActionId, CollectionId, Observable};
 
 use crate::{
-    AppState, ChangeSet, CollectionTransition, DocumentId, EffectExecutor, Intent, Message, ObservableValue, ObservableWriter, StoreApplication,
-    StoreDiagnostic, StoreInbox, StoreInput, StoreView, update,
+    AppState, ApplicationMethod, ApplicationShare, ChangeSet, CollectionTransition, ComputedParamRequest, DocumentId, EffectExecutor, Intent, Message,
+    ObservableValue, ObservableWriter, OperationCall, OperationOutcome, OperationRefusal, ParamValue, StoreApplication, StoreDiagnostic,
+    StoreInbox, StoreInput, StoreNotice, StoreUpdateScope, StoreView, update,
 };
 
 /// The store's patience and pace (0003 "Decision"). Defaults, not ceilings.
@@ -54,6 +56,7 @@ impl Default for StoreTuning {
 pub struct Store {
     /// The application, erased here and nowhere earlier (0011 D6).
     state: Box<AppState>,
+    meter: ApplicationMeter,
     executor: Box<dyn EffectExecutor>,
     inbox: StoreInbox,
     tuning: StoreTuning,
@@ -81,12 +84,14 @@ impl Store {
     /// If the inbox already belongs to a store.
     pub fn new<A: StoreApplication>(state: AppState<A>, executor: Box<dyn EffectExecutor>, inbox: StoreInbox, tuning: StoreTuning) -> Self {
         inbox.belongs_to_this_thread();
-        let mut state: Box<AppState> = Box::new(state);
+        let meter = ApplicationMeter::default();
+        let application = MeteredApplication { application: state.application, meter: meter.clone() };
+        let mut state: Box<AppState> = Box::new(AppState { store: state.store, application });
         state.store.diagnostics.set_limit(tuning.diagnostics_kept);
         let mut changed = ChangeSet::new(state.store.definition);
         state.application.derive_observables(&mut ObservableWriter::new(&mut state.store, &mut changed));
 
-        let mut store = Self { state, executor, inbox, tuning, changed, touched: true, not_send: PhantomData };
+        let mut store = Self { state, meter, executor, inbox, tuning, changed, touched: true, not_send: PhantomData };
         store.publish();
         store.inbox.request_wake();
         store
@@ -102,7 +107,7 @@ impl Store {
     /// the same fact want an observable.
     pub fn application<T: StoreApplication>(&self) -> Option<&T> {
         let application: &dyn Any = &self.state.application;
-        application.downcast_ref()
+        application.downcast_ref::<MeteredApplication<T>>().map(|metered| &metered.application)
     }
 
     /// Where other threads post. Clone it.
@@ -124,13 +129,14 @@ impl Store {
 
     fn handle(&mut self, input: StoreInput) {
         let name = input.name();
+        self.meter.reset();
         let began = Instant::now();
         let effects = update(&mut self.state, input, &mut self.changed);
         let took = began.elapsed();
 
         if took > self.tuning.update_budget {
-            let budget = self.tuning.update_budget;
-            self.state.store.diagnostics.write(StoreDiagnostic::UpdateOverBudget { input: name, took, budget });
+            let (application, budget) = (self.meter.share(), self.tuning.update_budget);
+            self.state.store.diagnostics.write(StoreDiagnostic::UpdateOverBudget { input: name, took, application, budget });
         }
         for effect in effects {
             self.executor.execute(effect, self.state.store.view());
@@ -191,6 +197,69 @@ impl Store {
 impl Drop for Store {
     fn drop(&mut self) {
         self.inbox.close();
+    }
+}
+
+/// How long the application has taken in the `update` under way. Shared by the
+/// store, which reads it, and the [`MeteredApplication`] inside the state.
+///
+/// A lock and not a `Cell`, because an application is `Send`. Both ends are on the
+/// store's thread, so it is never waited for.
+#[derive(Debug, Clone, Default)]
+struct ApplicationMeter(Arc<Mutex<Option<ApplicationShare>>>);
+
+impl ApplicationMeter {
+    fn reset(&self) {
+        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = None;
+    }
+
+    /// `update` ends with a call of the application, so there is always one.
+    fn share(&self) -> ApplicationShare {
+        let share = *self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        share.unwrap_or(ApplicationShare { took: Duration::ZERO, longest: ApplicationMethod::DeriveObservables, longest_took: Duration::ZERO })
+    }
+
+    fn time<R>(&self, method: ApplicationMethod, call: impl FnOnce() -> R) -> R {
+        let began = Instant::now();
+        let result = call();
+        let took = began.elapsed();
+
+        let mut share = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        *share = Some(match *share {
+            Some(before) if before.longest_took >= took => ApplicationShare { took: before.took + took, ..before },
+            before => {
+                let all = before.map_or(Duration::ZERO, |before| before.took) + took;
+                ApplicationShare { took: all, longest: method, longest_took: took }
+            }
+        });
+        result
+    }
+}
+
+/// The app's application, timed (0011 D8.2). `update` reads no clock and does not
+/// know that this one does; called directly, it has no meter.
+#[derive(Debug)]
+struct MeteredApplication<A> {
+    application: A,
+    meter: ApplicationMeter,
+}
+
+impl<A: StoreApplication> StoreApplication for MeteredApplication<A> {
+    fn perform(&mut self, call: OperationCall<'_>, scope: &mut StoreUpdateScope<'_>) -> OperationOutcome {
+        self.meter.time(ApplicationMethod::Perform(call.operation), || self.application.perform(call, scope))
+    }
+
+    fn compute_param(&self, request: ComputedParamRequest<'_>, view: StoreView<'_>) -> Result<ParamValue, OperationRefusal> {
+        let method = ApplicationMethod::ComputeParam { operation: request.operation, param: request.param };
+        self.meter.time(method, || self.application.compute_param(request, view))
+    }
+
+    fn notice(&mut self, notice: StoreNotice<'_>, scope: &mut StoreUpdateScope<'_>) {
+        self.meter.time(ApplicationMethod::Notice(notice.name()), || self.application.notice(notice, scope));
+    }
+
+    fn derive_observables(&self, out: &mut ObservableWriter<'_>) {
+        self.meter.time(ApplicationMethod::DeriveObservables, || self.application.derive_observables(out));
     }
 }
 

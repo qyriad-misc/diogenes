@@ -7,21 +7,21 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use diogenes_ui_model::{
-    ActionAvailability, ActionEffect, ActionId, AppDefinition, CollectionId, ObservableSource, OperationId, OperationTarget, ParamConstant, ParamDeclaration,
-    ParamDefault, ParamId, Platform, SettingDeclaration, SettingId,
+    ActionAvailability, ActionEffect, ActionId, AppDefinition, CollectionId, ObservableSource, OperationId, Platform, SettingDeclaration, SettingId,
 };
 
 use crate::collection::{CollectionState, EditRefusal, InstallRefusal};
 use crate::diagnostic::DiagnosticLog;
 use crate::document::DocumentState;
 use crate::job::JobId;
+use crate::invocation::PendingInvocation;
 use crate::job_flow::JobRecord;
 use crate::observable::{initial_value, position_of};
 use crate::{
-    ActionContext, ChangeSet, CollectionTransition, ComputedParamRequest, DerivationBasis, DerivationEpoch, DerivationRequest, DerivedSnapshot,
+    ActionContext, ChangeSet, CollectionTransition, DerivationBasis, DerivationEpoch, DerivationRequest, DerivedSnapshot,
     DocumentFileEvent, DocumentId, DocumentLocation, DocumentPublication, Effect, Intent, Message, ObservableWriter,
-    OpenDispositionPolicy, OperationArguments, OperationCall, OperationCompletion, OperationOrigin, OperationOutcome, OperationRefusal,
-    OperationRefusalReason, ParamValue, PromptAnswer, PromptId, PromptQuestion, ReplySlot, RequestAttendance, RequestOrigin,
+    OpenDispositionPolicy, OperationCompletion, OperationOrigin, OperationOutcome, OperationRefusal,
+    OperationRefusalReason, PromptAnswer, PromptId, PromptQuestion, ReplySlot, RequestAttendance,
     SnapshotGeneration, StoreApplication, StoreDiagnostic, StoreInput, StoreNotice, StorePlatformRequest, StoreTuning, StoreUpdateScope, StoreView,
     StoredCellValue,
 };
@@ -63,6 +63,9 @@ pub struct StoreState {
 pub(crate) struct OpenPrompt {
     pub question: PromptQuestion,
     pub about: Option<DocumentId>,
+    /// What goes on when it is answered: with `Gather` and `Consequence`, and with
+    /// no other.
+    pub invocation: Option<PendingInvocation>,
 }
 
 /// What `update` leaves for the turn.
@@ -274,7 +277,7 @@ impl StoreState {
         Ok(())
     }
 
-    fn setting(&self, id: SettingId) -> Option<&'static SettingDeclaration> {
+    pub(crate) fn setting(&self, id: SettingId) -> Option<&'static SettingDeclaration> {
         let settings = &self.definition.settings;
         let on_pages = settings.pages.iter().flat_map(|page| page.groups).flat_map(|group| group.settings);
         on_pages.chain(settings.without_page).find(|declared| declared.id == id)
@@ -294,9 +297,8 @@ impl StoreState {
 ///
 /// # Panics
 ///
-/// For what is not written yet, naming the roadmap package that writes it: an
-/// `ActionInvoked` whose effect is `Performs` (M1.F), a job's prompts (M2.G)
-/// and probe results (M6.C), and a snapshot derived while the user was editing
+/// For what is not written yet, naming the roadmap package that writes it: a
+/// job's prompts (M2.G) and probe results (M6.C), and a snapshot derived while the user was editing
 /// the selection (M1.G).
 pub fn update(state: &mut AppState, input: StoreInput, changed: &mut ChangeSet) -> Vec<Effect> {
     let mut effects = Vec::new();
@@ -326,10 +328,10 @@ pub fn update(state: &mut AppState, input: StoreInput, changed: &mut ChangeSet) 
 
 /// One `update` under way.
 #[derive(Debug)]
-struct Flow<'a> {
-    store: &'a mut StoreState,
-    application: &'a mut dyn StoreApplication,
-    effects: &'a mut Vec<Effect>,
+pub(crate) struct Flow<'a> {
+    pub store: &'a mut StoreState,
+    pub application: &'a mut dyn StoreApplication,
+    pub effects: &'a mut Vec<Effect>,
     changed: &'a mut ChangeSet,
 }
 
@@ -341,8 +343,8 @@ impl Flow<'_> {
     /// `Err`: it was dropped, and nothing changed.
     fn intent(&mut self, intent: Intent) -> Result<OperationOutcome, StoreDiagnostic> {
         match intent {
-            Intent::ActionInvoked { action, context } => self.action(action, &context)?,
-            Intent::PromptAnswered { prompt, answer } => self.prompt_answered(prompt, answer)?,
+            Intent::ActionInvoked { action, context } => return self.action(action, &context),
+            Intent::PromptAnswered { prompt, answer } => return self.prompt_answered(prompt, answer),
             Intent::SortRequested { document, collection, sort } => {
                 self.store.collection_of("Intent::SortRequested", document, collection)?.sort = sort;
                 self.store.present_anew(document, collection, self.effects);
@@ -440,7 +442,7 @@ impl Flow<'_> {
         self.store.drop_document(document);
     }
 
-    fn action(&mut self, action: ActionId, context: &ActionContext) -> Result<(), StoreDiagnostic> {
+    fn action(&mut self, action: ActionId, context: &ActionContext) -> Result<OperationOutcome, StoreDiagnostic> {
         let declared =
             self.store.definition.actions.iter().find(|declared| declared.id == action).ok_or(StoreDiagnostic::UnknownAction { action })?;
         if !declared.offered_on.contains(self.store.platform) {
@@ -463,29 +465,29 @@ impl Flow<'_> {
                 if let Some(position) = position {
                     self.store.store_observable(position, StoredCellValue::Flag(!now), self.changed);
                 }
-                Ok(())
+                Ok(OperationOutcome::Completed)
             }
             // What a window, a panel or a standard role does is the toolkit's,
             // and which it is stands in the plan (0017 item 4).
             ActionEffect::Presents(_) | ActionEffect::RoleDefined => {
                 let request = StorePlatformRequest::CarryOut { action, document: context.document };
                 self.store.outbox.platform_requests.push(request);
-                Ok(())
+                Ok(OperationOutcome::Completed)
             }
-            effect @ ActionEffect::Performs { .. } => unimplemented!(
-                "the action `{}` was invoked in {context:?}; what the store does for {effect:?} (0011 D4.1) is roadmap package M1.F",
-                action.0
-            ),
+            ActionEffect::Performs { operation, bindings } => {
+                Ok(self.perform_action(action, operation, bindings, context).unwrap_or_else(OperationOutcome::Refused))
+            }
         }
     }
 
-    fn prompt_answered(&mut self, prompt: PromptId, answer: PromptAnswer) -> Result<(), StoreDiagnostic> {
+    fn prompt_answered(&mut self, prompt: PromptId, answer: PromptAnswer) -> Result<OperationOutcome, StoreDiagnostic> {
         let open = self.store.prompts.get(&prompt).ok_or(StoreDiagnostic::UnknownPrompt { prompt })?;
-        let PromptQuestion::Declared { question, .. } = &open.question else {
-            unimplemented!(
-                "{prompt:?} is {:?}, and only declared questions are raised yet; the others are roadmap packages M1.F and M2.G",
-                open.question
-            )
+        let question = match &open.question {
+            PromptQuestion::Declared { question, .. } => question,
+            PromptQuestion::Gather { .. } | PromptQuestion::Consequence { .. } => return self.invocation_answered(prompt, answer),
+            PromptQuestion::Job { .. } => {
+                unimplemented!("{prompt:?} is {:?}, and what is done with its answer is roadmap package M2.G", open.question)
+            }
         };
         let question = *question;
 
@@ -500,7 +502,7 @@ impl Flow<'_> {
 
         self.store.prompts.remove(&prompt);
         self.notice(RequestAttendance::Attended, StoreNotice::QuestionChosen { prompt, question, choice });
-        Ok(())
+        Ok(OperationOutcome::Completed)
     }
 
     fn selection_edited(
@@ -528,106 +530,6 @@ impl Flow<'_> {
                         rows: there.rows,
                     },
                 })
-            }
-        }
-    }
-
-    /// 0011 D4.2: validate, fill in defaults, perform.
-    ///
-    /// What is not offered on this platform does not exist here: the operation
-    /// is undeclared, and a parameter is neither accepted nor filled in
-    /// (0017 item 5).
-    ///
-    /// Not checked: whether the document is of the kind the operation is for,
-    /// because nothing says which kind a document is.
-    fn operation_requested(
-        &mut self,
-        operation: OperationId,
-        document: Option<DocumentId>,
-        given: Vec<(ParamId, ParamValue)>,
-        origin: RequestOrigin,
-    ) -> Result<OperationOutcome, OperationRefusal> {
-        let refuse = |reason, message| OperationRefusal { operation, reason, message };
-        let declared = self.store.definition.operations.iter().find(|declared| declared.id == operation).ok_or_else(|| {
-            refuse(OperationRefusalReason::Undeclared, "There is no such operation. Look for its name in the scripting dictionary.".to_owned())
-        })?;
-        let platform = self.store.platform;
-        if !declared.offered_on.contains(platform) {
-            return Err(refuse(OperationRefusalReason::Undeclared, format!("It is not offered on {platform:?}. No other call replaces it here.")));
-        }
-        if let Some(document) = document.filter(|document| !self.store.documents.contains_key(document)) {
-            return Err(refuse(OperationRefusalReason::NotNow, format!("{document:?} is not open. Open it first.")));
-        }
-        if matches!(declared.target, OperationTarget::Document(_)) && document.is_none() {
-            return Err(refuse(OperationRefusalReason::NotNow, "It is done to an open document, and the request names none.".to_owned()));
-        }
-
-        let mut arguments = OperationArguments::new(operation, Vec::new());
-        for (param, value) in given {
-            let bad = |what: String| refuse(OperationRefusalReason::BadArgument { param }, what);
-            let declared = declared
-                .params
-                .iter()
-                .find(|declared| declared.id == param && declared.offered_on.contains(platform))
-                .ok_or_else(|| bad(format!("It has no parameter `{}`.", param.0)))?;
-            if arguments.get(param).is_some() {
-                return Err(bad(format!("The parameter `{}` was given twice.", param.0)));
-            }
-            if !value.fits(declared.value) {
-                return Err(bad(format!("The parameter `{}` was given {value:?}, and takes {:?}.", param.0, declared.value)));
-            }
-            arguments.push(param, value);
-        }
-
-        let origin = OperationOrigin::Requested { origin };
-        for declared in declared.params.iter().filter(|declared| declared.offered_on.contains(platform)) {
-            if arguments.get(declared.id).is_none() {
-                let value = self.default_of(declared, document, &arguments, origin)?;
-                arguments.push(declared.id, value);
-            }
-        }
-
-        let call = OperationCall { operation, document, arguments: &arguments, origin };
-        Ok(self.application.perform(call, &mut StoreUpdateScope::new(self.store, self.effects, origin.attendance())))
-    }
-
-    fn default_of(
-        &self,
-        param: &ParamDeclaration,
-        document: Option<DocumentId>,
-        known: &OperationArguments,
-        origin: OperationOrigin,
-    ) -> Result<ParamValue, OperationRefusal> {
-        let operation = known.operation();
-        let constant = match param.default {
-            ParamDefault::Required => {
-                let message = format!("Its parameter `{}` is required and was not given.", param.id.0);
-                return Err(OperationRefusal { operation, reason: OperationRefusalReason::BadArgument { param: param.id }, message });
-            }
-            ParamDefault::Computed => {
-                let request = ComputedParamRequest { operation, param: param.id, document, known, origin };
-                let value = self.application.compute_param(request, self.store.view())?;
-                return if value.fits(param.value) {
-                    Ok(value)
-                } else {
-                    let message = format!("The app computed {value:?} for the parameter `{}`, which takes {:?}.", param.id.0, param.value);
-                    Err(OperationRefusal { operation, reason: OperationRefusalReason::NoComputedValue { param: param.id }, message })
-                };
-            }
-            ParamDefault::Fixed(constant) => Some(constant),
-            // Nothing can set a setting before roadmap package M3.B, so what it
-            // is declared to be is what it is. That package reads the value here
-            // instead (0017 item 7).
-            ParamDefault::FromSetting(setting) => self.store.setting(setting).map(|declared| declared.default),
-        };
-        match constant {
-            Some(ParamConstant::Flag(flag)) => Ok(ParamValue::Flag(flag)),
-            Some(ParamConstant::Choice(choice)) => Ok(ParamValue::Choice(choice)),
-            Some(ParamConstant::Number(number)) => Ok(ParamValue::Number(number)),
-            Some(ParamConstant::Text(text)) => Ok(ParamValue::Text(text.to_owned())),
-            Some(ParamConstant::NoDirectoryChosen) | None => {
-                let message = format!("Its parameter `{}` was not given, and the setting it is taken from is not set.", param.id.0);
-                Err(OperationRefusal { operation, reason: OperationRefusalReason::BadArgument { param: param.id }, message })
             }
         }
     }

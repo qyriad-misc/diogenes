@@ -3,7 +3,7 @@
 use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionId, AppDefinition, AppIdentityDeclaration, AutomationDeclaration, CellValueType, ChoiceId,
     CollectionDeclaration, CollectionId, ColumnDeclaration, ColumnId, ColumnSort, Observable, ObservableDeclaration, ObservableId,
-    ObservableSource, OperationDeclaration, OperationId, OperationRuns, ParamConstant, ParamDeclaration, ParamDefault, ParamId, ParamType,
+    ObservableSource, OperationDeclaration, OperationId, OperationRuns, ParamBinding, ParamBindingEntry, ParamConstant, ParamDeclaration, ParamDefault, ParamId, ParamType,
     PhraseKey, Presentable, QuestionChoiceDeclaration, QuestionDeclaration, QuestionId, SettingsDeclaration, SortDirection,
 };
 
@@ -31,6 +31,13 @@ pub const PARAM_NAME: ParamId = ParamId("name");
 pub const ACTION_SHOW_DETAILS: ActionId = ActionId("show-details");
 /// Presents the About facts.
 pub const ACTION_ABOUT: ActionId = ActionId("about");
+/// Performs [`OPERATION_OPEN`] on a file it asks for.
+pub const ACTION_OPEN: ActionId = ActionId("open");
+/// Performs [`OPERATION_EXTRACT`] on what is selected. Asks for the password and
+/// the destination, binds the entries to the selection, always overwrites.
+pub const ACTION_EXTRACT_SELECTED: ActionId = ActionId("extract-selected");
+/// Performs [`OPERATION_RENAME`] with a fixed name, and asks for nothing.
+pub const ACTION_RESET_NAME: ActionId = ActionId("reset-name");
 /// Toggled by the user; at first true.
 pub const DETAILS_SHOWN: Observable<bool> = Observable::new(ObservableId("details-shown"));
 /// Derived by the application.
@@ -56,6 +63,9 @@ pub const COLUMN_RATIO: ColumnId = ColumnId("ratio");
 /// value from `diogenes-ui-hints`, on which this crate may not depend. The store
 /// reads none of what is missing. No plan can be resolved from it; a realiser
 /// that needs a plan uses its own definition.
+///
+/// For the same reason every operation here is destructive, which is what one is
+/// that does not say: every action that performs one raises `Consequence`.
 pub static SYNTHETIC_APP: AppDefinition = AppDefinition {
     component: "synthetic",
     identity: AppIdentityDeclaration::new("org.example.Synthetic"),
@@ -117,6 +127,33 @@ pub static SYNTHETIC_APP: AppDefinition = AppDefinition {
     actions: &[
         ActionDeclaration { effect: ActionEffect::Toggles(DETAILS_SHOWN), ..ActionDeclaration::new(ACTION_SHOW_DETAILS) },
         ActionDeclaration { effect: ActionEffect::Presents(Presentable::About), ..ActionDeclaration::new(ACTION_ABOUT) },
+        ActionDeclaration {
+            effect: ActionEffect::Performs {
+                operation: OPERATION_OPEN,
+                bindings: &[ParamBindingEntry { param: PARAM_FILE, binding: ParamBinding::Ask }],
+            },
+            ..ActionDeclaration::new(ACTION_OPEN)
+        },
+        ActionDeclaration {
+            effect: ActionEffect::Performs {
+                operation: OPERATION_EXTRACT,
+                // Not in the order of the parameters, which nothing asks for.
+                bindings: &[
+                    ParamBindingEntry { param: PARAM_PASSWORD, binding: ParamBinding::Ask },
+                    ParamBindingEntry { param: PARAM_DESTINATION, binding: ParamBinding::Ask },
+                    ParamBindingEntry { param: PARAM_ENTRIES, binding: ParamBinding::CurrentSelection },
+                    ParamBindingEntry { param: PARAM_OVERWRITE, binding: ParamBinding::Fixed(ParamConstant::Flag(true)) },
+                ],
+            },
+            ..ActionDeclaration::new(ACTION_EXTRACT_SELECTED)
+        },
+        ActionDeclaration {
+            effect: ActionEffect::Performs {
+                operation: OPERATION_RENAME,
+                bindings: &[ParamBindingEntry { param: PARAM_NAME, binding: ParamBinding::Fixed(ParamConstant::Text("untitled")) }],
+            },
+            ..ActionDeclaration::new(ACTION_RESET_NAME)
+        },
     ],
     app_actions: &[],
     scenes: &[],

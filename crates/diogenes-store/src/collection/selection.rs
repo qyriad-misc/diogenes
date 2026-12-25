@@ -25,10 +25,17 @@ pub struct SelectionSummary {
 }
 
 impl SelectionSummary {
-    fn add(&mut self, more: RangeSummary) {
+    pub(crate) fn add(&mut self, more: impl Into<Self>) {
+        let more = more.into();
         self.rows += more.rows;
         self.directories += more.directories;
         self.bytes = self.bytes.saturating_add(more.bytes);
+    }
+}
+
+impl From<RangeSummary> for SelectionSummary {
+    fn from(RangeSummary { rows, directories, bytes }: RangeSummary) -> Self {
+        Self { rows, directories, bytes }
     }
 }
 
@@ -200,3 +207,12 @@ impl PartialEq for SelectionRef {
 }
 
 impl Eq for SelectionRef {}
+
+impl SelectionRef {
+    /// What it amounts to. Costs what its ranges cost. For the selection as it is
+    /// now, [`StoreView::selection_summary`](crate::StoreView::selection_summary)
+    /// has the answer ready.
+    pub fn summary(&self) -> SelectionSummary {
+        summary_of(&self.by_parent, &self.snapshot)
+    }
+}

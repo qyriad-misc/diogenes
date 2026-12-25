@@ -36,10 +36,10 @@
 //! # What is written, and what is not
 //!
 //! The types are 0003's, 0011's, 0012's, 0013's and 0017's, as amended. The turn loop,
-//! opening and closing, operations requested by name, actions that toggle or
-//! present, job state and controls, and declared questions work. The rest fails by name: a panic, an error or a
+//! opening and closing, actions and the questions they raise, operations requested
+//! by name, job state and controls, and declared questions work. The rest fails by name: a panic, an error or a
 //! `# Panics` section that says which roadmap package writes it (`docs/roadmap.md`:
-//! M1.F, M1.G, M2.G, M3.A, M4.A, M6.C, M7.D).
+//! M1.G, M2.G, M3.A, M4.A, M6.C, M7.D).
 //!
 //! **"No ruling fixes this shape"** in a doc comment marks a type that a ruling
 //! names without saying what is in it. It has the smallest shape its description
@@ -60,6 +60,7 @@ mod document;
 mod effect;
 mod inbox;
 mod input;
+mod invocation;
 pub mod job;
 mod job_flow;
 mod job_view;
@@ -81,7 +82,7 @@ pub use collection::{
     DerivationRequest, DerivedSnapshot, EntryId, EntryTable, FilterSpec, PrefixSearch, PrefixSearchUnavailable, RangeSummary, RowRanges,
     SelectionEdit, SelectionRef, SelectionRevision, SelectionSummary, SnapshotGeneration, SnapshotRow, SortSpec, Splice, TextCollation,
 };
-pub use diagnostic::StoreDiagnostic;
+pub use diagnostic::{ApplicationMethod, ApplicationShare, StoreDiagnostic};
 pub use document::DocumentId;
 pub use effect::{Effect, EffectExecutor};
 pub use inbox::{StoreInbox, StoreJobObserver, UiThreadWaker};

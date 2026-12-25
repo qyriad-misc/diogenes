@@ -10,7 +10,8 @@ use std::path::{Path, PathBuf};
 use diogenes_archive_model::{ArchiveDocumentBackendState, ArchiveSessionFacts};
 use diogenes_job_proto::JobEnd;
 use diogenes_ui_model::{
-    ActionId, AppDefinition, CellValueType, ChoiceId, CollectionId, Observable, ObservableSource, OperationId, OperationRuns, ParamId, Platform, QuestionId,
+    ActionId, AppDefinition, CellValueType, ChoiceId, CollectionId, Observable, ObservableSource, OperationId, OperationRuns, ParamDeclaration, ParamId, Platform,
+    QuestionId,
 };
 
 use crate::collection::CollectionState;
@@ -197,8 +198,9 @@ impl OperationArguments {
         self.values.push((param, value));
     }
 
-    pub(crate) fn operation(&self) -> OperationId {
-        self.operation
+    /// As the parameters are declared.
+    pub(crate) fn put_in_order_of(&mut self, params: &[ParamDeclaration]) {
+        self.values.sort_by_key(|(id, _)| params.iter().position(|param| param.id == *id));
     }
 }
 
@@ -322,6 +324,18 @@ pub enum StoreNotice<'a> {
         /// The answer.
         choice: ChoiceId,
     },
+}
+
+impl StoreNotice<'_> {
+    pub(crate) const fn name(&self) -> &'static str {
+        match self {
+            Self::OpenResolved { .. } => "OpenResolved",
+            Self::DocumentClosing { .. } => "DocumentClosing",
+            Self::DocumentFile { .. } => "DocumentFile",
+            Self::JobEnded { .. } => "JobEnded",
+            Self::QuestionChosen { .. } => "QuestionChosen",
+        }
+    }
 }
 
 // ---- what the app states to start a job -----------------------------------
@@ -673,7 +687,7 @@ impl StoreUpdateScope<'_> {
         let prompt = self.state.next_prompt_id();
         if self.state.definition.questions.iter().any(|declared| declared.id == question) {
             let question = PromptQuestion::Declared { question, arguments };
-            self.state.prompts.insert(prompt, OpenPrompt { question, about });
+            self.state.prompts.insert(prompt, OpenPrompt { question, about, invocation: None });
         } else {
             self.state.diagnostics.write(StoreDiagnostic::UndeclaredQuestion { question });
         }

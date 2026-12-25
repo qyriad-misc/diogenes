@@ -5,7 +5,7 @@ use std::fmt;
 use std::time::Duration;
 
 use diogenes_job_proto::JobDiagnostic;
-use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ObservableId, OperationId, Platform, QuestionId};
+use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ObservableId, OperationId, ParamId, Platform, QuestionId};
 
 use crate::job::{JobId, JobWirePath};
 use crate::{DocumentId, DocumentLocation, EntryId, OperationRefusal, PromptId, SnapshotGeneration};
@@ -71,6 +71,30 @@ pub enum StoreDiagnostic {
         question: QuestionId,
         /// The choice, if the answer was one.
         chosen: Option<ChoiceId>,
+    },
+    /// An answer that does not fit what an invoked action waits for. The question
+    /// stays open.
+    InvocationAnswerDoesNotFit {
+        /// The prompt.
+        prompt: PromptId,
+        /// What is wrong with the answer.
+        because: String,
+    },
+    /// The app could not compute what a dialog should show first for a parameter.
+    /// It is asked for without a suggestion (0011 D4.1b).
+    NoInitialValue {
+        /// The action being invoked.
+        action: ActionId,
+        /// What the app said.
+        refusal: OperationRefusal,
+    },
+    /// An action was invoked with files from the platform's shell, and nothing
+    /// says yet which parameter they are for (0012 "For other areas", G3).
+    LocationsNotUsed {
+        /// The action.
+        action: ActionId,
+        /// How many files.
+        count: usize,
     },
     /// The app asked a question the definition does not declare.
     UndeclaredQuestion {
@@ -180,16 +204,59 @@ pub enum StoreDiagnostic {
         diagnostic: Box<JobDiagnostic>,
     },
     /// One `update` took longer than a user interface can spare (0003 D2.5).
-    /// How much of it was the application's is roadmap package M1.F.
     UpdateOverBudget {
         /// The input. 0003 D2.5 asks for its `Debug`, which would have to be
         /// made before every `update`; this is its name.
         input: &'static str,
         /// How long it took.
         took: Duration,
+        /// How much of that was the application's (0011 D8.2).
+        application: ApplicationShare,
         /// How long it may take. Stated for release builds.
         budget: Duration,
     },
+}
+
+/// The application's part of one `update` (0011 D8.2). No ruling fixes this
+/// shape.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ApplicationShare {
+    /// All of its calls together.
+    pub took: Duration,
+    /// The longest of them.
+    pub longest: ApplicationMethod,
+    /// How long that one took.
+    pub longest_took: Duration,
+}
+
+/// One call of a [`StoreApplication`](crate::StoreApplication), by its method and
+/// what it was about.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ApplicationMethod {
+    /// `perform`, of this operation.
+    Perform(OperationId),
+    /// `compute_param`.
+    ComputeParam {
+        /// Of which operation.
+        operation: OperationId,
+        /// Which parameter.
+        param: ParamId,
+    },
+    /// `notice`, with this variant.
+    Notice(&'static str),
+    /// `derive_observables`.
+    DeriveObservables,
+}
+
+impl fmt::Display for ApplicationMethod {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Perform(operation) => write!(f, "`perform` (`{}`)", operation.0),
+            Self::ComputeParam { operation, param } => write!(f, "`compute_param` (`{}` of `{}`)", param.0, operation.0),
+            Self::Notice(notice) => write!(f, "`notice` (`{notice}`)"),
+            Self::DeriveObservables => f.write_str("`derive_observables`"),
+        }
+    }
 }
 
 impl fmt::Display for StoreDiagnostic {
@@ -226,6 +293,16 @@ impl fmt::Display for StoreDiagnostic {
                 f,
                 "{prompt:?} asks the declared question `{}` and was answered with something other than a choice; it stays open",
                 question.0
+            ),
+            Self::InvocationAnswerDoesNotFit { prompt, because } => write!(f, "the answer to {prompt:?} does not fit: {because}; it stays open"),
+            Self::NoInitialValue { action, refusal } => {
+                write!(f, "the dialog of the action `{}` opens with one field empty, because its default could not be computed: {refusal}", action.0)
+            }
+            Self::LocationsNotUsed { action, count } => write!(
+                f,
+                "the action `{}` was invoked with {count} files from the platform's shell, which were not used: binding them to a parameter \
+                 waits for the package that offers actions there (roadmap M4.C)",
+                action.0
             ),
             Self::UndeclaredQuestion { question } => {
                 write!(f, "the application asked `{}`, which the definition does not declare; nobody was asked", question.0)
@@ -275,9 +352,11 @@ impl fmt::Display for StoreDiagnostic {
                 write!(f, "{job:?} was cancelled and could not remove {}; the next launch tries again", left.join(", "))
             }
             Self::Job { job, diagnostic } => write!(f, "{job:?} reports: {diagnostic:?}"),
-            Self::UpdateOverBudget { input, took, budget } => {
-                write!(f, "`update` took {took:?} for {input}; it may take {budget:?}, because the interface waits for it")
-            }
+            Self::UpdateOverBudget { input, took, application: ApplicationShare { took: of_which, longest, longest_took }, budget } => write!(
+                f,
+                "`update` took {took:?} for {input}, of which {of_which:?} in the application, the longest {longest_took:?} in its {longest}; \
+                 it may take {budget:?}, because the interface waits for it"
+            ),
         }
     }
 }

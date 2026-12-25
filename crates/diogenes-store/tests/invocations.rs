@@ -1,0 +1,319 @@
+//! An action, from the gesture to the app's `perform` or to nothing: what is
+//! bound, what is asked, and in which order (0011 D4.1; 0002 D7.2).
+
+mod common;
+
+use common::{Bench, Rig, list_job, open, started};
+use diogenes_store::job::{JobId, JobPromptRoute};
+use diogenes_store::testing::{
+    ACTION_EXTRACT_SELECTED, ACTION_OPEN, ACTION_RESET_NAME, COLLECTION, OPERATION_EXTRACT, OPERATION_OPEN, OPERATION_RENAME, PARAM_DESTINATION,
+    PARAM_ENTRIES, PARAM_FILE, PARAM_NAME, PARAM_OVERWRITE, PARAM_PASSWORD, RecordedApplicationCall, RecordingApplication, RecordingSink,
+    SYNTHETIC_APP, SyntheticCollection, rebuilt,
+};
+use diogenes_store::{
+    ActionContext, ApplicationMethod, ApplicationShare, ComputedParamRequest, DocumentId, Intent, JobWorkEntries, ObservableWriter, OperationArguments,
+    OperationCall, OperationCompletion, OperationOrigin, OperationOutcome, OperationRefusal, OperationRefusalReason, ParamSecret, ParamValue,
+    PromptAnswer, PromptId, PromptQuestion, RequestOrigin, SelectionEdit, SnapshotRow, StoreApplication, StoreDiagnostic, StoreInput, StoreNotice,
+    StoreState, StoreTuning, StoreUpdateScope, StoreView,
+};
+use diogenes_ui_model::{ActionId, ParamId};
+
+fn invoke(action: ActionId, document: Option<DocumentId>) -> Intent {
+    Intent::ActionInvoked { action, context: ActionContext { document, locations: vec![] } }
+}
+
+/// The one open question.
+fn asked(bench: &Bench) -> (PromptId, PromptQuestion) {
+    let open: Vec<_> = bench.view().prompts().map(|(prompt, question)| (prompt, question.clone())).collect();
+    let [one] = &open[..] else { panic!("{open:?}") };
+    one.clone()
+}
+
+fn answer(bench: &mut Bench, answer: PromptAnswer) {
+    let (prompt, _) = asked(bench);
+    bench.intent(Intent::PromptAnswered { prompt, answer });
+}
+
+fn performs(bench: &Bench) -> Vec<RecordedApplicationCall> {
+    bench.state.application.calls.to_vec().into_iter().filter(|call| matches!(call, RecordedApplicationCall::Perform { .. })).collect()
+}
+
+fn files() -> (ParamId, ParamValue) {
+    (PARAM_FILE, ParamValue::Files(vec!["/a.zip".into()]))
+}
+
+#[test]
+fn an_action_that_asks_is_answered_and_then_performed() {
+    let mut bench = Bench::new(RecordingApplication::default());
+    bench.intent(invoke(ACTION_OPEN, None));
+    let gather = PromptQuestion::Gather { action: ACTION_OPEN, asking: vec![PARAM_FILE], initial: vec![] };
+    assert_eq!(asked(&bench).1, gather);
+    assert_eq!(bench.state.application.calls, []);
+
+    answer(&mut bench, PromptAnswer::Gathered(vec![files()]));
+    let (_, PromptQuestion::Consequence { action: ACTION_OPEN, operation: OPERATION_OPEN, .. }) = asked(&bench) else {
+        panic!("{:?}", asked(&bench))
+    };
+    assert_eq!(bench.state.application.calls, []);
+
+    answer(&mut bench, PromptAnswer::Proceed);
+    let arguments = OperationArguments::new(OPERATION_OPEN, vec![files()]);
+    let origin = OperationOrigin::Invoked { action: ACTION_OPEN };
+    assert_eq!(
+        bench.state.application.calls,
+        [RecordedApplicationCall::Perform { operation: OPERATION_OPEN, document: None, arguments, origin }]
+    );
+    assert_eq!(bench.view().prompts().count(), 0);
+    assert_eq!(bench.diagnostics(), []);
+    assert_eq!(bench.state.application.calls.derivations(), 3, "once for each input");
+}
+
+#[test]
+fn a_dismissed_question_ends_it_and_the_app_never_hears_of_it() {
+    let mut bench = Bench::new(RecordingApplication::default());
+    bench.intent(invoke(ACTION_OPEN, None));
+    let (gathering, _) = asked(&bench);
+    answer(&mut bench, PromptAnswer::Dismissed);
+    assert_eq!(bench.view().prompts().count(), 0);
+
+    bench.intent(invoke(ACTION_OPEN, None));
+    answer(&mut bench, PromptAnswer::Gathered(vec![files()]));
+    answer(&mut bench, PromptAnswer::Dismissed);
+    assert_eq!(bench.view().prompts().count(), 0);
+    assert_eq!(bench.state.application.calls, []);
+    assert_eq!(bench.diagnostics(), []);
+
+    // Nothing is left that a late click could set off.
+    bench.intent(Intent::PromptAnswered { prompt: gathering, answer: PromptAnswer::Gathered(vec![files()]) });
+    assert_eq!(bench.state.application.calls, []);
+    assert_eq!(bench.diagnostics(), [StoreDiagnostic::UnknownPrompt { prompt: gathering }]);
+}
+
+#[test]
+fn an_action_that_asks_for_nothing_goes_straight_to_its_consequence() {
+    let mut bench = Bench::new(RecordingApplication::default());
+    bench.intent(invoke(ACTION_RESET_NAME, None));
+    assert!(matches!(asked(&bench).1, PromptQuestion::Consequence { action: ACTION_RESET_NAME, .. }));
+    answer(&mut bench, PromptAnswer::Proceed);
+    let [RecordedApplicationCall::Perform { arguments, .. }] = &performs(&bench)[..] else { panic!() };
+    assert_eq!(*arguments, OperationArguments::new(OPERATION_RENAME, vec![(PARAM_NAME, ParamValue::Text("untitled".into()))]));
+}
+
+fn bench_with_rows(application: RecordingApplication, entries: u32) -> (Bench, DocumentId) {
+    let mut bench = Bench::new(application);
+    let document = bench.open("/a.zip");
+    let rows = SyntheticCollection::new(&SYNTHETIC_APP.collections[0]).entries(entries).snapshot();
+    let message = rebuilt(bench.view(), document, COLLECTION, rows);
+    bench.message(message);
+    (bench, document)
+}
+
+fn select(bench: &mut Bench, document: DocumentId, rows: std::ops::Range<u32>) {
+    let generation = bench.view().snapshot(document, COLLECTION).unwrap().generation();
+    let edit = SelectionEdit::ReplaceAll([(None, [SnapshotRow::new(rows.start)..SnapshotRow::new(rows.end)].into_iter().collect())].into());
+    bench.intent(Intent::SelectionEdited { document, collection: COLLECTION, generation, edit });
+}
+
+/// Fixed and selected values first, then computed ones, each seeing what was
+/// bound before it; the asked ones' defaults seed the dialog, in the order the
+/// operation declares its parameters.
+#[test]
+fn values_are_bound_in_the_ruled_order_and_the_selection_is_the_one_there_was() {
+    let secret = ParamValue::Secret(Some(ParamSecret::new("hunter2".into())));
+    let application = RecordingApplication { computed: vec![(PARAM_PASSWORD, secret.clone())], ..Default::default() };
+    let (mut bench, document) = bench_with_rows(application, 100);
+    select(&mut bench, document, 0..10);
+    let selected = bench.view().selection(document, COLLECTION).unwrap();
+    let summary = bench.view().selection_summary(document, COLLECTION);
+    bench.intent(invoke(ACTION_EXTRACT_SELECTED, Some(document)));
+
+    let entries = (PARAM_ENTRIES, ParamValue::Entries(JobWorkEntries::Selected(selected)));
+    let overwrite = (PARAM_OVERWRITE, ParamValue::Flag(true));
+    let origin = OperationOrigin::Invoked { action: ACTION_EXTRACT_SELECTED };
+    let known = OperationArguments::new(OPERATION_EXTRACT, vec![entries.clone(), overwrite.clone()]);
+    let compute =
+        RecordedApplicationCall::ComputeParam { operation: OPERATION_EXTRACT, param: PARAM_PASSWORD, document: Some(document), known, origin };
+    assert_eq!(bench.state.application.calls.to_vec()[1..], [compute]);
+    let (prompt, question) = asked(&bench);
+    let asking = vec![PARAM_DESTINATION, PARAM_PASSWORD];
+    let initial = vec![(PARAM_PASSWORD, secret)];
+    assert_eq!(question, PromptQuestion::Gather { action: ACTION_EXTRACT_SELECTED, asking, initial });
+    assert_eq!(bench.view().prompt_document(prompt), Some(document));
+
+    select(&mut bench, document, 50..100);
+    let destination = (PARAM_DESTINATION, ParamValue::Directory("/out".into()));
+    let password = (PARAM_PASSWORD, ParamValue::Secret(None));
+    answer(&mut bench, PromptAnswer::Gathered(vec![password.clone(), destination.clone()]));
+    let (_, PromptQuestion::Consequence { affects, .. }) = asked(&bench) else { panic!() };
+    assert_eq!(affects, summary);
+    answer(&mut bench, PromptAnswer::Proceed);
+
+    let arguments = OperationArguments::new(OPERATION_EXTRACT, vec![entries, destination, overwrite, password]);
+    assert_eq!(performs(&bench), [RecordedApplicationCall::Perform { operation: OPERATION_EXTRACT, document: Some(document), arguments, origin }]);
+    assert!(!format!("{bench:?}").contains("hunter2"));
+}
+
+#[test]
+fn a_default_nobody_can_compute_leaves_the_field_empty_and_says_so() {
+    let (mut bench, document) = bench_with_rows(RecordingApplication::default(), 1);
+    bench.intent(invoke(ACTION_EXTRACT_SELECTED, Some(document)));
+    let (_, PromptQuestion::Gather { initial, .. }) = asked(&bench) else { panic!() };
+    assert_eq!(initial, []);
+    let [StoreDiagnostic::NoInitialValue { action: ACTION_EXTRACT_SELECTED, refusal }] = &bench.diagnostics()[..] else { panic!() };
+    assert_eq!(refusal.reason, OperationRefusalReason::NoComputedValue { param: PARAM_PASSWORD });
+}
+
+#[test]
+fn an_answer_that_does_not_fit_leaves_the_question_open() {
+    let mut bench = Bench::new(RecordingApplication::default());
+    bench.intent(invoke(ACTION_OPEN, None));
+    let before = asked(&bench);
+    let wrong = [
+        PromptAnswer::Gathered(vec![]),
+        PromptAnswer::Gathered(vec![files(), files()]),
+        PromptAnswer::Gathered(vec![(PARAM_FILE, ParamValue::Files(vec![]))]),
+        PromptAnswer::Gathered(vec![files(), (PARAM_NAME, ParamValue::Flag(true))]),
+        PromptAnswer::Proceed,
+        PromptAnswer::Chose(diogenes_ui_model::ChoiceId("keep")),
+    ];
+    let mistakes = wrong.len();
+    for wrong in wrong {
+        answer(&mut bench, wrong);
+        assert_eq!(asked(&bench), before);
+    }
+    let said = bench.diagnostics();
+    assert_eq!(said.len(), mistakes);
+    assert!(said.iter().all(|said| matches!(said, StoreDiagnostic::InvocationAnswerDoesNotFit { .. })), "{said:?}");
+
+    // It can still be answered, and so can the one after it be answered wrongly.
+    answer(&mut bench, PromptAnswer::Gathered(vec![files()]));
+    answer(&mut bench, PromptAnswer::Gathered(vec![files()]));
+    answer(&mut bench, PromptAnswer::Proceed);
+    assert_eq!(performs(&bench).len(), 1);
+}
+
+#[test]
+fn what_waits_for_an_answer_goes_with_its_document() {
+    let (mut bench, document) = bench_with_rows(RecordingApplication::default(), 1);
+    bench.intent(invoke(ACTION_EXTRACT_SELECTED, Some(document)));
+    bench.intent(Intent::CloseRequested { document });
+    assert_eq!(bench.view().prompts().count(), 0);
+    assert_eq!(performs(&bench), []);
+}
+
+#[test]
+fn a_selection_needs_a_document_to_be_in() {
+    let mut bench = Bench::new(RecordingApplication::default());
+    bench.intent(invoke(ACTION_EXTRACT_SELECTED, None));
+    assert_eq!(bench.view().prompts().count(), 0);
+    let [StoreDiagnostic::OperationRefused(refusal)] = &bench.diagnostics()[..] else { panic!() };
+    assert_eq!((refusal.operation, refusal.reason), (OPERATION_EXTRACT, OperationRefusalReason::NotNow));
+}
+
+#[test]
+fn an_action_that_is_not_enabled_asks_nothing() {
+    use diogenes_ui_model::{ActionAvailability, ActionDeclaration, ActionEffect, AppDefinition, Observable, ObservableDeclaration, ObservableId};
+    const NEVER: Observable<bool> = Observable::new(ObservableId("never"));
+    const ACTION: ActionId = ActionId("impossible");
+    static DEFINITION: std::sync::LazyLock<&'static AppDefinition> = std::sync::LazyLock::new(|| {
+        Box::leak(Box::new(AppDefinition {
+            observables: const { &[ObservableDeclaration::new(NEVER.id())] },
+            actions: const {
+                &[ActionDeclaration {
+                    effect: ActionEffect::Performs { operation: OPERATION_OPEN, bindings: &[] },
+                    enabled: ActionAvailability::When(NEVER),
+                    ..ActionDeclaration::new(ACTION)
+                }]
+            },
+            ..SYNTHETIC_APP
+        }))
+    });
+    let mut bench = Bench::with_store(StoreState::new(&DEFINITION, common::PLATFORM, common::NONCE), RecordingApplication::default());
+    bench.changed = diogenes_store::ChangeSet::new(&DEFINITION);
+    bench.intent(invoke(ACTION, None));
+    assert_eq!(bench.state.application.calls, []);
+    assert_eq!(bench.diagnostics(), [StoreDiagnostic::ActionNotEnabled { action: ACTION }]);
+}
+
+#[test]
+fn files_from_the_shell_that_nothing_uses_are_not_lost_silently() {
+    let mut bench = Bench::new(RecordingApplication::default());
+    let context = ActionContext { document: None, locations: vec!["/a".into(), "/b".into()] };
+    bench.intent(Intent::ActionInvoked { action: ACTION_OPEN, context });
+    assert_eq!(bench.diagnostics(), [StoreDiagnostic::LocationsNotUsed { action: ACTION_OPEN, count: 2 }]);
+    assert!(matches!(asked(&bench).1, PromptQuestion::Gather { .. }));
+}
+
+/// A job started for an action may ask, and whoever asked from another thread is
+/// answered when the operation is done and not when the question was put.
+#[test]
+fn whoever_answers_the_last_question_awaits_the_job() {
+    let work = list_job(None, JobPromptRoute::Interactive);
+    let rig = Rig::new(RecordingApplication { jobs_on_perform: [work].into(), ..Default::default() }, StoreTuning::default());
+    let invoked = rig.store.inbox().request(invoke(ACTION_RESET_NAME, None));
+    rig.store.run_turn(&mut RecordingSink::default());
+    assert_eq!(invoked.outcome(), Some(Ok(OperationCompletion::Done)));
+
+    let prompt = rig.store.with(|store| store.view().prompts().next().unwrap().0);
+    let answered = rig.store.inbox().request(Intent::PromptAnswered { prompt, answer: PromptAnswer::Proceed });
+    rig.store.run_turn(&mut RecordingSink::default());
+    let jobs: Vec<(JobId, JobPromptRoute)> = started(&rig.executor.take());
+    assert_eq!(jobs.len(), 1);
+    assert_eq!(jobs[0].1, JobPromptRoute::Interactive);
+    assert_eq!(answered.outcome(), None);
+    assert_eq!(answered.job(), Some(jobs[0].0));
+}
+
+// ---- the budget (0003 D2.5; 0011 D8.2) ---------------------------------------------
+
+/// Takes its time over one operation, and over nothing else.
+#[derive(Debug)]
+struct SlowApplication;
+
+const PAUSE: std::time::Duration = std::time::Duration::from_millis(20);
+
+impl StoreApplication for SlowApplication {
+    fn perform(&mut self, _call: OperationCall<'_>, _scope: &mut StoreUpdateScope<'_>) -> OperationOutcome {
+        std::thread::sleep(PAUSE);
+        OperationOutcome::Completed
+    }
+    fn compute_param(&self, request: ComputedParamRequest<'_>, _view: StoreView<'_>) -> Result<ParamValue, OperationRefusal> {
+        panic!("{request:?}")
+    }
+    fn notice(&mut self, _notice: StoreNotice<'_>, _scope: &mut StoreUpdateScope<'_>) {}
+    fn derive_observables(&self, _out: &mut ObservableWriter<'_>) {}
+}
+
+#[test]
+fn an_update_over_budget_says_how_much_was_the_apps_and_where() {
+    let state = diogenes_store::AppState { store: StoreState::new(&SYNTHETIC_APP, common::PLATFORM, common::NONCE), application: SlowApplication };
+    let inbox = diogenes_store::StoreInbox::new(std::sync::Arc::new(diogenes_store::testing::CountingWaker::default()));
+    let tuning = StoreTuning { update_budget: PAUSE / 2, ..Default::default() };
+    let store = diogenes_store::Store::new(state, Box::new(diogenes_store::testing::RecordingExecutor::default()), inbox, tuning);
+    assert!(store.application::<SlowApplication>().is_some(), "the meter is not in the way");
+    let store = diogenes_store::StoreHandle::new(store);
+
+    store.dispatch(invoke(ACTION_RESET_NAME, None));
+    let prompt = store.with(|store| store.view().prompts().next().unwrap().0);
+    store.dispatch(Intent::PromptAnswered { prompt, answer: PromptAnswer::Proceed });
+
+    let said: Vec<_> = store.with(|store| store.diagnostics().cloned().collect());
+    // Another could be there on a machine that is busy enough.
+    let over = said.iter().find_map(|said| match said {
+        StoreDiagnostic::UpdateOverBudget { input: "Intent::PromptAnswered", took, application, .. } => Some((*took, *application)),
+        _ => None,
+    });
+    let (took, ApplicationShare { took: of_which, longest, longest_took }) = over.unwrap_or_else(|| panic!("{said:?}"));
+    assert_eq!(longest, ApplicationMethod::Perform(OPERATION_RENAME));
+    assert!(took >= of_which && of_which >= longest_took && longest_took >= PAUSE, "{said:?}");
+    assert!(said.iter().any(|said| said.to_string().contains("in its `perform` (`rename`)")), "{said:?}");
+}
+
+/// The flow does not depend on a `Store`: the same inputs through `update` alone
+/// give the same calls (0011 D7).
+#[test]
+fn a_question_is_no_effect() {
+    let mut bench = Bench::new(RecordingApplication::default());
+    assert!(bench.feed(StoreInput::Intent(invoke(ACTION_OPEN, None))).is_empty());
+    assert!(bench.intent(open("/a.zip", RequestOrigin::OpenPanel)).is_empty());
+}

@@ -4,7 +4,7 @@ use std::fmt;
 
 use diogenes_ui_model::{CellValueType, ColumnId, CollectionDeclaration};
 
-use super::EntryId;
+use super::{EntryId, SelectionSummary};
 use super::free::free_elsewhere;
 use crate::job::JobTimestamp;
 use crate::{CellKind, CellValue, StoredCellValue};
@@ -28,6 +28,8 @@ pub struct EntryTable {
     columns: Vec<(ColumnId, EntryColumn)>,
     /// What `bytes` of a summary adds up.
     totalled: Option<ColumnId>,
+    /// Of every entry, shown or not.
+    totals: SelectionSummary,
 }
 
 /// What an entry is, as far as a list shows it.
@@ -110,6 +112,7 @@ impl EntryTable {
                 .iter()
                 .find(|column| column.summable && column.value == CellValueType::ByteCount)
                 .map(|column| column.id),
+            totals: SelectionSummary::default(),
         }
     }
 
@@ -139,7 +142,14 @@ impl EntryTable {
         for ((column, values), cell) in self.columns.iter_mut().zip(row.cells) {
             values.push(*column, cell);
         }
+        let is_directory = row.kind == EntryRowKind::Directory;
+        self.totals.add(SelectionSummary { rows: 1, directories: u64::from(is_directory), bytes: self.bytes(id) });
         id
+    }
+
+    /// What all entries amount to, those a filter hides included. O(1).
+    pub(crate) fn totals(&self) -> SelectionSummary {
+        self.totals
     }
 
     pub(crate) fn name(&self, entry: EntryId) -> &str {

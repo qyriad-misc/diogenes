@@ -42,7 +42,9 @@ pub enum PromptQuestion {
         action: ActionId,
         /// What it would do.
         operation: OperationId,
-        /// How much would be affected.
+        /// How much would be affected: the entries among the arguments. Zero
+        /// where the operation takes none, or takes all of an archive that has
+        /// not been listed.
         affects: SelectionSummary,
     },
     /// A running job's question, as the job put it.

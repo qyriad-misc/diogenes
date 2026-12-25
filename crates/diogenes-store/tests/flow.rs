@@ -764,21 +764,6 @@ fn what_is_not_the_apps_to_say_is_not_stored() {
     assert_eq!(bench.diagnostics().len(), 4);
 }
 
-#[test]
-#[should_panic(expected = "roadmap package M1.F")]
-fn an_action_the_store_cannot_do_yet_says_who_will() {
-    static PERFORMING: diogenes_ui_model::AppDefinition = diogenes_ui_model::AppDefinition {
-        actions: &[diogenes_ui_model::ActionDeclaration {
-            effect: diogenes_ui_model::ActionEffect::Performs { operation: OPERATION_OPEN, bindings: &[] },
-            ..diogenes_ui_model::ActionDeclaration::new(ActionId("open"))
-        }],
-        ..SYNTHETIC_TEMPLATE
-    };
-    let store = StoreState::new(&PERFORMING, common::PLATFORM, common::NONCE);
-    let mut bench = Bench::with_store(store, RecordingApplication::default());
-    bench.intent(Intent::ActionInvoked { action: ActionId("open"), context: ActionContext::default() });
-}
-
 const SYNTHETIC_TEMPLATE: diogenes_ui_model::AppDefinition = diogenes_ui_model::AppDefinition {
     component: "template",
     identity: diogenes_ui_model::AppIdentityDeclaration::new("org.example.Template"),
