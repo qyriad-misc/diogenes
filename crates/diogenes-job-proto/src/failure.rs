@@ -44,11 +44,11 @@ impl JobEnd {
             Self::NotStarted { error } => Some(of_start_error(error)),
             Self::WorkerDied { exit, candidate, last_entry, stderr_tail: _ } => {
                 let (while_doing, remedy) = match candidate {
-                    Some(_) => ("It was working on the archive.", "Trying again with another backend may avoid the problem."),
+                    Some(_) => ("It was working on the archive.", "Try again. If it stops again with this archive, another app may be able to open it."),
                     None => ("It had not begun to read an archive.", "Try again. If it keeps happening, reinstall the app."),
                 };
                 Some(JobFailure {
-                    what: format!("The process doing this job stopped unexpectedly ({}). {while_doing}", exit_in_words(*exit)),
+                    what: format!("The part of the app that does this stopped unexpectedly ({}). {while_doing}", exit_in_words(*exit)),
                     to: last_entry.as_ref().map(label_of_entry),
                     remedy: Some(remedy.to_owned()),
                     way_past: None,
@@ -78,6 +78,10 @@ impl JobEnd {
         })
     }
 }
+
+/// There is no command that reads an open archive again, and to open one that is open only
+/// brings it to the front.
+const OPEN_IT_ANEW: &str = "Close the archive, open it again, and try once more.";
 
 /// What [`of_error`] leaves out, for the errors of which it leaves something out.
 fn diagnosis_of_error(error: &JobError) -> Option<String> {
@@ -124,19 +128,19 @@ fn of_start_error(error: &JobStartError) -> JobFailure {
             way_past: None,
         },
         JobStartError::WorkerNotSpawned { program, error } => JobFailure {
-            what: format!("The app's helper program could not be started: {error}"),
+            what: closed(format!("The app's helper program could not be started: {error}")),
             to: Some(label_of_path(program)),
             remedy: Some("If the file is missing, reinstall the app.".to_owned()),
             way_past: None,
         },
         JobStartError::WorkerSaidNoHello { program, error } => JobFailure {
-            what: format!("The app's helper program started but did not answer: {error}"),
+            what: closed(format!("The app's helper program started but did not answer: {error}")),
             to: Some(label_of_path(program)),
             remedy: Some("Try again. If it keeps happening, reinstall the app.".to_owned()),
             way_past: None,
         },
         JobStartError::JournalNotWritten { journal, error } => JobFailure {
-            what: format!("The job was not started, because the record needed to clean up after it could not be written: {error}"),
+            what: closed(format!("The job was not started, because the record needed to clean up after it could not be written: {error}")),
             to: Some(label_of_path(journal)),
             remedy: Some("Check that this location can be written to and is not full.".to_owned()),
             way_past: None,
@@ -155,13 +159,13 @@ fn of_error(error: &JobError) -> JobFailure {
         JobError::ArchiveChangedSinceListed { archive, .. } => JobFailure {
             what: "The archive has been changed by something else since it was opened, so nothing more was done with it.".to_owned(),
             to: Some(label_of_path(archive)),
-            remedy: Some("Reload the archive and try again.".to_owned()),
+            remedy: Some(OPEN_IT_ANEW.to_owned()),
             way_past: None,
         },
         JobError::ListingNoLongerMatches { archive, wanted, .. } => JobFailure {
             what: format!("Entry number {} of the archive is no longer the one that was listed, so nothing more was done with it.", wanted.ordinal),
             to: Some(label_of_path(archive)),
-            remedy: Some("Reload the archive and try again.".to_owned()),
+            remedy: Some(OPEN_IT_ANEW.to_owned()),
             way_past: None,
         },
         JobError::NoBackendAccepted { archive, passed_over } => {
@@ -175,13 +179,13 @@ fn of_error(error: &JobError) -> JobFailure {
         JobError::HandOffNotVerified { .. } => JobFailure {
             what: "This needs another way of reading the archive than the one that listed it, and the two do not show the same entries. So nothing more was done with it.".to_owned(),
             to: None,
-            remedy: Some("Reload the archive and try again.".to_owned()),
+            remedy: Some(OPEN_IT_ANEW.to_owned()),
             way_past: None,
         },
         JobError::DelegateResultDiffers { delegate: _, difference } => JobFailure {
-            what: format!("What was extracted is not what the archive lists, so none of it was kept: {difference}"),
+            what: closed(format!("What was extracted is not what the archive lists, so none of it was kept: {difference}")),
             to: None,
-            remedy: Some("Try again with another backend.".to_owned()),
+            remedy: Some("Another app may be able to extract it.".to_owned()),
             way_past: None,
         },
         JobError::PasswordRequired { archive, for_entry } => JobFailure {
@@ -200,23 +204,23 @@ fn of_error(error: &JobError) -> JobFailure {
             way_past: None,
         },
         JobError::Io { site, error } => JobFailure {
-            what: format!("The job stopped while {}: {error}", site_in_words(site)),
+            what: closed(format!("{}: {error}", what_failed(site.call))),
             to: Some(label_of_path(&site.path)),
             // For opening alone, where one of three things is nearly always wrong,
             // whether the file was to be read or made. A disk that is full, or
             // fails half way, wants other advice, and `error` is only words.
             remedy: (site.call == JobSyscall::Open)
-                .then(|| "Check that this place exists, that you are allowed to use it, and that the disk it is on is connected.".to_owned()),
+                .then(|| "Check that the file or folder is where it should be, that you are allowed to use it, and that the disk it is on is connected.".to_owned()),
             way_past: None,
         },
         JobError::ReplaceLeftOriginal { archive, staged, error } => JobFailure {
-            what: format!("The changed archive could not be put in place of the original, which is untouched: {error}"),
+            what: closed(format!("The changed archive could not be put in place of the original, which is untouched: {error}")),
             to: Some(label_of_path(archive)),
             remedy: Some(format!("The changed archive is “{}”. Move it yourself, or try again.", staged.os.to_string_lossy())),
             way_past: None,
         },
         JobError::ReplaceLeftNameVacant { archive, original, staged, error } => JobFailure {
-            what: format!("Replacing the archive failed half way, and there is now no file of its name: {error}"),
+            what: closed(format!("Replacing the archive failed half way, and there is now no file of its name: {error}")),
             to: Some(label_of_path(archive)),
             remedy: Some(match original {
                 Some(original) => format!(
@@ -246,22 +250,22 @@ fn of_refusals(passed_over: &[(BackendCandidate, BackendRefusal)]) -> (String, O
 
     if all(|refusal| matches!(refusal, BackendRefusal::NotOffered { verb: ArchiveVerb::List, .. })) {
         // Also when nobody was asked, because no rule speaks of its format.
-        ("There is nothing here that can open this kind of archive.".to_owned(), Some(ANOTHER_APP))
+        ("This app cannot open this kind of archive.".to_owned(), Some(ANOTHER_APP))
     } else if all(|refusal| matches!(refusal, BackendRefusal::NotThisFormat)) {
         let remedy = "Check that it is the file you meant. If it was downloaded or copied, get it again.";
-        ("This does not look like an archive: nothing here recognises it.".to_owned(), Some(remedy))
+        ("This does not look like an archive.".to_owned(), Some(remedy))
     } else if is_damaged {
         ("This archive is damaged, or was cut short.".to_owned(), Some("If it was downloaded or copied, get it again."))
     } else if let Some(lacks) = lacks {
-        (format!("This archive {lacks}, which is not supported here."), Some(ANOTHER_APP))
+        (format!("This archive {lacks}, which this app does not support."), Some(ANOTHER_APP))
     } else if let Some(because) = passed_over.iter().find_map(|(_, refusal)| match refusal {
         // Words of whoever forbade it, a person among them, and not of a backend.
         BackendRefusal::Excluded(exclusion) => Some(&exclusion.because),
         _ => None,
     }) {
-        (format!("What could do this with the archive is turned off here: {because}"), None)
+        (closed(format!("The part of this app that could do this is turned off: {because}")), None)
     } else {
-        ("Nothing here could do this with the archive.".to_owned(), None)
+        ("This app cannot do this with the archive.".to_owned(), None)
     }
 }
 
@@ -289,7 +293,10 @@ fn of_dispute(dispute: &ArchiveDispute) -> (String, String, Option<JobFailureWay
 /// words of the backend that lacks it.
 fn trait_in_words(feature: &ArchiveFeature) -> Option<String> {
     match feature {
-        ArchiveFeature::Method(_) | ArchiveFeature::Encryption(_) => Some(format!("uses {}", feature_in_words(feature))),
+        ArchiveFeature::Method(_) => Some(format!("uses {}", feature_in_words(feature))),
+        // Not a kind of encryption a person has heard of, but what they notice of it.
+        ArchiveFeature::Encryption(ArchiveEncryptionScheme::EncryptedHeaders) => Some("does not say what is in it without a password".to_owned()),
+        ArchiveFeature::Encryption(scheme) => Some(format!("is encrypted with {}", encryption_in_words(scheme))),
         ArchiveFeature::MultiVolume => Some("is one of several parts".to_owned()),
         ArchiveFeature::Other(_) => None,
     }
@@ -322,6 +329,31 @@ fn exit_in_words(exit: JobWorkerExit) -> String {
         JobWorkerExit::Code(code) => format!("exit code {code}"),
         JobWorkerExit::Signal(signal) => format!("signal {signal}"),
     }
+}
+
+/// What went wrong, and a colon follows. Not that "the job" stopped: whoever opened an archive
+/// started no job that they know of.
+fn what_failed(call: JobSyscall) -> &'static str {
+    match call {
+        JobSyscall::Open => "A file could not be opened",
+        JobSyscall::Read => "Reading failed",
+        JobSyscall::Write => "Writing failed",
+        JobSyscall::Close => "A file could not be finished",
+        JobSyscall::Sync => "The data could not be brought to the disk",
+        JobSyscall::Rename => "A file could not be renamed",
+        JobSyscall::Remove => "A file could not be removed",
+        JobSyscall::CreateDirectory => "A folder could not be created",
+        JobSyscall::ReadMetadata => "A file could not be looked at",
+    }
+}
+
+/// A sentence that ends in words of somebody else's, with the full stop they may lack: another
+/// sentence follows it on a page.
+fn closed(mut sentence: String) -> String {
+    if !sentence.ends_with(['.', '!', '?']) {
+        sentence.push('.');
+    }
+    sentence
 }
 
 fn site_in_words(site: &JobSyscallSite) -> &'static str {
@@ -369,12 +401,23 @@ fn verb_in_words(verb: ArchiveVerb) -> &'static str {
     }
 }
 
+/// By the name it goes by where it is chosen or written about.
+fn encryption_in_words(scheme: &ArchiveEncryptionScheme) -> String {
+    match scheme {
+        ArchiveEncryptionScheme::ZipCrypto => "ZipCrypto".to_owned(),
+        ArchiveEncryptionScheme::WinZipAes => "WinZip’s AES".to_owned(),
+        ArchiveEncryptionScheme::SevenZAes => "7-Zip’s AES".to_owned(),
+        ArchiveEncryptionScheme::Rar5Aes => "RAR 5’s AES".to_owned(),
+        ArchiveEncryptionScheme::EncryptedHeaders => "encrypted names".to_owned(),
+        ArchiveEncryptionScheme::Other(name) => format!("“{name}”"),
+    }
+}
+
 fn feature_in_words(feature: &ArchiveFeature) -> String {
     match feature {
         ArchiveFeature::Method(EntryCompressionMethod::Other(name)) => format!("the compression method “{name}”"),
         ArchiveFeature::Method(method) => format!("the compression method {method:?}"),
-        ArchiveFeature::Encryption(ArchiveEncryptionScheme::Other(name)) => format!("the encryption “{name}”"),
-        ArchiveFeature::Encryption(scheme) => format!("the encryption {scheme:?}"),
+        ArchiveFeature::Encryption(scheme) => format!("encryption with {}", encryption_in_words(scheme)),
         ArchiveFeature::MultiVolume => "archives in several parts".to_owned(),
         ArchiveFeature::Other(name) => name.clone(),
     }

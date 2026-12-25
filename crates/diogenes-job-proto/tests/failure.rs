@@ -28,6 +28,11 @@ fn failure_of(end: &JobEnd) -> JobFailure {
     let failure = end.failure().unwrap_or_else(|| panic!("{end:?} is a failure"));
     for sentence in [Some(&failure.what), failure.remedy.as_ref()].into_iter().flatten() {
         assert!(sentence.starts_with(|c: char| c.is_uppercase() || c == '“'), "a sentence: {sentence}");
+        assert!(sentence.ends_with('.') && !sentence.ends_with(".."), "one that ends: {sentence}");
+        // What only we call so, a place that is not shown, and a command there is not.
+        for ours in ["backend", "delegate", "The job stopped", "nothing here", "this place", "Reload"] {
+            assert!(!sentence.contains(ours), "{ours:?} says nothing to whoever reads it: {sentence}");
+        }
         assert!(!sentence.contains("JobWire") && !sentence.contains("Some("), "words, not a debug dump: {sentence}");
         // 0024 item 3. The candidates of `samples`, and the offset of its refusal.
         for detail in ["libarchive", "macos-ditto", "gnome-autoar", "byte 512", "offset"] {
@@ -191,12 +196,13 @@ fn when_nothing_opens_it_the_advice_fits_the_refusals() {
     assert!(damaged.remedy.unwrap().contains("get it again"));
 
     for another_kind in [refused(vec![]), refused(vec![not_offered(ArchiveVerb::List)])] {
-        assert!(another_kind.what.contains("this kind of archive"), "{another_kind:?}");
+        assert!(another_kind.what.contains("cannot open this kind of archive"), "{another_kind:?}");
         assert!(another_kind.remedy.unwrap().contains("Another app"));
     }
     for (feature, says) in [
         (ArchiveFeature::MultiVolume, "is one of several parts"),
-        (ArchiveFeature::Encryption(ArchiveEncryptionScheme::Rar5Aes), "uses the encryption Rar5Aes"),
+        (ArchiveFeature::Encryption(ArchiveEncryptionScheme::Rar5Aes), "is encrypted with RAR 5’s AES"),
+        (ArchiveFeature::Encryption(ArchiveEncryptionScheme::EncryptedHeaders), "does not say what is in it without a password"),
         (ArchiveFeature::Method(EntryCompressionMethod::Other("WavPack".to_owned())), "uses the compression method “WavPack”"),
     ] {
         let needs_more = refused(vec![BackendRefusal::NotThisFormat, BackendRefusal::Unsupported(feature)]);
@@ -285,7 +291,7 @@ fn other_errors_carry_the_text_they_were_given() {
 
     let site = JobSyscallSite { call: JobSyscall::Write, path: path("/x/b") };
     let failure = failure_of(&failed(JobError::Io { site, error: "No space left on device".to_owned() }));
-    assert!(failure.what.contains("writing") && failure.what.contains("No space left on device"), "{failure:?}");
+    assert!(failure.what.contains("Writing") && failure.what.contains("No space left on device"), "{failure:?}");
     assert_eq!(failure.to, label("/x/b"));
 }
 

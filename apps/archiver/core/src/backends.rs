@@ -47,7 +47,7 @@ fn zip() -> BackendRule {
 /// than a zip.
 ///
 /// Without this rule nobody is asked about either (0014 item 4.5), and both come to
-/// the same words: there is nothing here for "this kind of archive". That is wrong of
+/// the same words: the app "cannot open this kind of archive". That is wrong of
 /// a letter, a picture or a download that stopped before it began, which are no
 /// archive of any kind. With it each reader is asked, and its answer, "not a format I
 /// read" or "not one I offer", is what the person is told, with something to do that

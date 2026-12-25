@@ -277,8 +277,8 @@ fn a_zip_that_was_cut_short_is_to_be_got_again() {
 #[test]
 fn a_file_that_is_not_there_is_to_be_looked_for() {
     let (what, remedy) = told_about(&fixture("no-such.zip"));
-    assert!(what.contains("opening a file"), "{what}");
-    assert!(remedy.contains("Check that this place exists"), "{remedy}");
+    assert!(what.contains("could not be opened"), "{what}");
+    assert!(remedy.contains("where it should be"), "{remedy}");
 }
 
 /// 0020 item 1: an open that finds its document brings it forward and, if it could not be read,
