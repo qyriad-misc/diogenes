@@ -17,7 +17,8 @@ use crate::job::JobTimestamp;
 /// a whole of 0 is `Absent`, however it was made.
 #[derive(Debug, Clone, Copy)]
 pub enum CellValue<'snapshot> {
-    /// Text to be shown as it is.
+    /// Text. It may be anything an archive can hold: show what
+    /// [`legible_text`](crate::legible_text) makes of it.
     Text(&'snapshot str),
     /// A size in bytes.
     ByteCount(u64),

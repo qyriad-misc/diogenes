@@ -65,6 +65,7 @@ mod invocation;
 pub mod job;
 mod job_flow;
 mod job_view;
+mod legible;
 mod observable;
 mod open;
 mod prompt;
@@ -90,6 +91,7 @@ pub use effect::{Effect, EffectExecutor};
 pub use inbox::{StoreInbox, StoreJobObserver, UiThreadWaker};
 pub use input::{ActionContext, Intent, Message, StoreInput};
 pub use job_view::{OperationCompletion, StoreJobEnding, StoreJobState};
+pub use legible::legible_text;
 pub use observable::{ChangeSet, ObservableValue};
 pub use open::{
     DocumentFileEvent, DocumentLocation, DocumentReach, OpenDisposition, OpenDispositionBecause, OpenDispositionCase, OpenDispositionChoice,
