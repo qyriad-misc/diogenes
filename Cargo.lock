@@ -193,6 +193,7 @@ name = "diogenes-archive-candidates"
 version = "0.0.0"
 dependencies = [
  "diogenes-archive",
+ "diogenes-archive-model",
  "diogenes-backend-gnome-autoar",
  "diogenes-backend-kde-kio-archive",
  "diogenes-backend-libarchive",

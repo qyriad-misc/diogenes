@@ -22,6 +22,10 @@ kde-kio-archive = ["dep:diogenes-backend-kde-kio-archive"]
 
 [dependencies]
 diogenes-archive = { workspace = true }
+# A row of the list names the `BackendCandidate` it is for, and whoever names a
+# type depends on the crate that declares it (0012 E1; 0013 "The engine's crate
+# edges").
+diogenes-archive-model = { workspace = true }
 # The floor: pure Rust, on every platform (0007 D1).
 diogenes-backend-rust-zip = { workspace = true }
 diogenes-backend-rust-tar = { workspace = true }

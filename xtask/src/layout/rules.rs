@@ -198,7 +198,8 @@ pub static LAYOUT_RULES: &[LayoutRule] = &[
         statement: "A crate whose ruling lists what it may depend on depends on nothing else in the workspace; and \
                     where the ruling also closes its third-party list (std only; serde and std), on nothing else \
                     outside it, tests apart.",
-        decision: "0001 D7; 0004 D2.3, D3; 0005 D9; 0007 A1; 0008 §2; 0012 \"The crates\", E2",
+        decision: "0001 D7; 0004 D2.3, D3; 0005 D9; 0007 A1; 0008 §2; 0012 \"The crates\", E2; \
+                   0013 \"The engine's crate edges\"",
         because: "Those lists are what keep the vocabulary below the plans, the plans below the rules, a realiser \
                   to its plan, its store and its toolkit, the KDE toolkit free of everything of ours, the job \
                   vocabulary a view reads free of every archive type, and the data crates free of everything but \
@@ -494,7 +495,12 @@ const RULED_DEPENDENCIES: &[RuledDependencies] = &[
         decision: "0004 D3",
     },
     // 0012, "The crates": "each crate declares every edge whose items it
-    // names, so the list is complete". The rows below are that list.
+    // names, so the list is complete". The rows below are that list, as 0013
+    // ("The engine's crate edges") widens it: 0012 E1 outranks the list, so
+    // an engine-layer crate or `diogenes-job` may depend on any of the three
+    // data crates (job-model, archive-model, job-proto) whose types it names.
+    // That is permission, not a requirement, and the data crates' own order
+    // stands: the first three rows are not widened.
     RuledDependencies { of: "diogenes-job-model", may_depend_on: &[], build_only: &[], third_party: Some(&["serde"]), decision: "0012 E2" },
     RuledDependencies {
         of: "diogenes-archive-model",
@@ -535,10 +541,10 @@ const RULED_DEPENDENCIES: &[RuledDependencies] = &[
     },
     RuledDependencies {
         of: "diogenes-archive-candidates",
-        may_depend_on: &["diogenes-archive", "diogenes-backend-*"],
+        may_depend_on: &["diogenes-archive", "diogenes-backend-*", "diogenes-job-model", "diogenes-archive-model", "diogenes-job-proto"],
         build_only: &[],
         third_party: None,
-        decision: "0012 \"The crates\", C3",
+        decision: "0012 \"The crates\", C3; 0013 \"The engine's crate edges\"",
     },
     RuledDependencies {
         of: "diogenes-job-engine",
@@ -549,17 +555,17 @@ const RULED_DEPENDENCIES: &[RuledDependencies] = &[
     },
     RuledDependencies {
         of: "diogenes-job-host",
-        may_depend_on: &["diogenes-job-proto", "diogenes-job-model", "diogenes-job-engine"],
+        may_depend_on: &["diogenes-job-engine", "diogenes-job-model", "diogenes-archive-model", "diogenes-job-proto"],
         build_only: &[],
         third_party: None,
-        decision: "0008 §2; 0012 \"The crates\"",
+        decision: "0008 §2; 0012 \"The crates\"; 0013 \"The engine's crate edges\"",
     },
     RuledDependencies {
         of: "diogenes-job",
-        may_depend_on: &["diogenes-job-engine", "diogenes-job-proto", "diogenes-archive-candidates"],
+        may_depend_on: &["diogenes-job-engine", "diogenes-archive-candidates", "diogenes-job-model", "diogenes-archive-model", "diogenes-job-proto"],
         build_only: &[],
         third_party: None,
-        decision: "0012 \"The crates\"",
+        decision: "0012 \"The crates\"; 0013 \"The engine's crate edges\"",
     },
     RuledDependencies {
         of: "diogenes-store",
@@ -1769,7 +1775,9 @@ mod tests {
     #[test]
     fn ruled_dependencies_the_engine_layer_and_the_store_are_held_to_0012_s_list() {
         for (from, to) in [
-            ("diogenes-job-host", "diogenes-archive-model"),
+            ("diogenes-job-host", "diogenes-archive"), // the traits; only the data crates are open to it (0013)
+            ("diogenes-job", "diogenes-archive"),
+            ("diogenes-archive-candidates", "diogenes-job-engine"), // the engine reads the list, not the reverse
             ("diogenes-job", "diogenes-backend-rust-zip"), // the worker registers no backend (0012 C3)
             ("diogenes-backend-rust-zip", "diogenes-job-engine"), // a backend's tests must not need the engine (0012 C2)
             ("diogenes-archive", "diogenes-archive-candidates"),
@@ -1779,6 +1787,42 @@ mod tests {
             add_edge(&mut graph, from, to, DependencyKind::Normal);
             assert_finds("ruled-dependencies", &graph, &format!("{from} → {to}"));
         }
+    }
+
+    #[test]
+    fn ruled_dependencies_whoever_names_a_data_crate_s_type_may_depend_on_it_in_the_data_crates_order() {
+        // 0013, "The engine's crate edges": every engine-layer crate above the data crates, and the worker.
+        const DATA_CRATES: [&str; 3] = ["diogenes-job-model", "diogenes-archive-model", "diogenes-job-proto"];
+        let engine_layer = checked_in_workspace();
+        let above_the_data = engine_layer
+            .crates
+            .values()
+            .filter(|krate| krate.layer() == Some(CrateLayer::Engine) || krate.name == "diogenes-job")
+            .filter(|krate| !DATA_CRATES.contains(&krate.name.as_str()));
+
+        for from in above_the_data {
+            for to in DATA_CRATES {
+                let mut graph = checked_in_workspace();
+                add_edge(&mut graph, &from.name, to, DependencyKind::Normal);
+                assert_finds_nothing("ruled-dependencies", &graph);
+            }
+        }
+
+        // The permission does not turn the order round.
+        for (from, to) in [
+            ("diogenes-job-model", "diogenes-archive-model"),
+            ("diogenes-job-model", "diogenes-job-proto"),
+            ("diogenes-archive-model", "diogenes-job-proto"),
+        ] {
+            let mut graph = checked_in_workspace();
+            add_edge(&mut graph, from, to, DependencyKind::Normal);
+            assert_finds("ruled-dependencies", &graph, &format!("{from} → {to}"));
+        }
+
+        // And a breach by a crate it widens says so.
+        let mut graph = checked_in_workspace();
+        add_edge(&mut graph, "diogenes-job-host", "diogenes-archive", DependencyKind::Normal);
+        assert_finds("ruled-dependencies", &graph, "0013 \"The engine's crate edges\" lets diogenes-job-host depend on");
     }
 
     #[test]
