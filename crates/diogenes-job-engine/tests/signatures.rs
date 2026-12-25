@@ -3,13 +3,15 @@
 //! the body, its tests replace the second of these.
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use diogenes_archive::testing::ToyArchiveBackend;
-use diogenes_archive::{ArchiveBackend as _, ArchiveCandidateLinkage, ArchiveCandidateRow, ArchiveCandidateSet};
+use diogenes_archive::{ArchiveBackend as _, ArchiveCandidateLinkage, ArchiveCandidateRow, ArchiveCandidateSet, JobStageContext};
 use diogenes_archive_model::{BackendCandidate, BackendChoice, EntryPath};
 use diogenes_job_engine::{
-    DestinationName, DestinationNameRefusal, DestinationNamingRules, JobExecutionPlanner, JobLink, destination_name, run_job, run_job_among,
+    DestinationError, DestinationName, DestinationNameClaims, DestinationNameCollision, DestinationNameRefusal, DestinationNamingRules,
+    DestinationRoot, DestinationSlot, JobExecutionPlanner, JobLink, destination_link_target, destination_name, run_job, run_job_among,
 };
 use diogenes_job_model::{JobCommand, JobConflictPolicy, JobId, JobPromptRoute};
 use diogenes_job_proto::{JobEvent, JobKind, JobOnSupervisorLoss, JobOutcome, JobSpec, JobStagingPlan};
@@ -19,6 +21,11 @@ fn the_signatures_are_as_ruled() {
     let _: fn(JobSpec, &mut dyn JobLink) -> JobOutcome = run_job;
     let _: fn(JobSpec, &mut dyn JobLink, &ArchiveCandidateSet) -> JobOutcome = run_job_among;
     let _: fn(&EntryPath, &DestinationNamingRules) -> Result<DestinationName, DestinationNameRefusal> = destination_name;
+    let _: fn(&DestinationName, &EntryPath, &DestinationNamingRules) -> Result<PathBuf, DestinationNameRefusal> = destination_link_target;
+    let _: fn(&mut DestinationNameClaims, &DestinationName, bool, u64) -> Result<(), DestinationNameCollision> = DestinationNameClaims::claim;
+    let _: fn(&Path, &JobStageContext) -> Result<DestinationRoot, DestinationError> = DestinationRoot::open;
+    let _: fn(&DestinationRoot, &DestinationName, &JobStageContext) -> Result<DestinationSlot, DestinationError> = DestinationRoot::enter;
+    let _: fn(&DestinationRoot, &JobStageContext) -> Result<(), DestinationError> = DestinationRoot::vet;
     fn object_safe(_: Option<&dyn JobExecutionPlanner>) {}
     object_safe(None);
 }

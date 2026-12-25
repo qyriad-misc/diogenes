@@ -14,9 +14,17 @@
 //! **"No ruling fixes this"** means here what it means in `diogenes-archive`.
 
 mod destination_name;
+mod destination_root;
 mod plan;
 mod run;
 
-pub use destination_name::{DestinationCharacterRules, DestinationName, DestinationNameRefusal, DestinationNamingRules, destination_name};
-pub use plan::{JobDeviceAnswer, JobDeviceFacts, JobEntrySizeHistogram, JobExecutionPlanner, JobPlanFacts};
+pub use destination_name::{
+    DestinationCharacterRules, DestinationName, DestinationNameClaims, DestinationNameCollision, DestinationNameRefusal, DestinationNamingRules,
+    destination_link_target, destination_name,
+};
+pub use destination_root::{DestinationError, DestinationRoot, DestinationSlot};
+pub use plan::{
+    JobDeviceAnswer, JobDeviceFacts, JobEntrySizeHistogram, JobExecutionPlanner, JobMachineFacts, JobOpenedArchiveFacts, JobOutputFacts,
+    JobOutputKind, JobPlanFacts,
+};
 pub use run::{JobLink, run_job, run_job_among};

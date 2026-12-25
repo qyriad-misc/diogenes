@@ -54,6 +54,11 @@ pub fn run_job(spec: JobSpec, link: &mut dyn JobLink) -> JobOutcome {
 /// `spec.backend` names candidates by id; an id `candidates` does not have is
 /// passed over as `NotInThisBuild` and is not an error of its own.
 ///
+/// What a candidate returns from `open` is believed (0016 item 1). `Refused` is
+/// recorded and the next is tried. `Cancelled` ends the job as cancelled, `Io` as
+/// `JobError::Io`, and `PasswordRequired` as `JobError::PasswordRequired` for no
+/// entry in particular.
+///
 /// # Panics
 ///
 /// Always, until roadmap package M1.I writes the body (a `List` job; the other
