@@ -110,11 +110,15 @@ mod linux {
             })
             .collect();
         let first_ones = scrolls[..3].to_vec();
+        // Which one, because something that comes at a time and not at a place moves with the pace.
+        let slowest_at = (0..scrolls.len()).max_by_key(|&nth| scrolls[nth]).expect("200 of them");
+        let before_it: Duration = scrolls[..slowest_at].iter().sum();
         scrolls.sort();
         let (median, slowest) = (scrolls[scrolls.len() / 2], scrolls[scrolls.len() - 1]);
         println!("scrolled far and repainted, 200 times: median {median:.1?}, slowest {slowest:.1?} (budget {SCROLLED_WITHIN:?})");
 
         println!("  the first three: {first_ones:.1?}, the slowest five: {:.1?}", &scrolls[scrolls.len() - 5..]);
+        println!("  the slowest was number {}, {before_it:.0?} after the first began", slowest_at + 1);
 
         let step = |what: &str, step: SyntheticStep| {
             stage.post(&step);

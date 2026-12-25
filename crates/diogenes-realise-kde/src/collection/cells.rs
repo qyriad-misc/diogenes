@@ -59,9 +59,10 @@ impl KdeCellFormat {
     /// The icon theme's names for the picture of this, the better first.
     pub(super) fn icon_of(&self, kind: CellKind<'_>) -> (String, String) {
         match (self.type_of(kind), kind) {
-            // Breeze has no picture for the type, and this for a link (as a file
-            // manager's emblem).
-            (Some(link), CellKind::Symlink) => (link.icon, LINK_EMBLEM.to_owned()),
+            // The emblem first, which Breeze has. It has no picture for the type, and to
+            // find that out KIconLoader tries 9,500 file names, in the middle of a paint
+            // (docs/research/kde-collections-at-scale.md).
+            (Some(link), CellKind::Symlink) => (LINK_EMBLEM.to_owned(), link.icon),
             (Some(found), _) => (found.icon, found.generic_icon),
             (None, _) => self.icon_of_anything(),
         }
