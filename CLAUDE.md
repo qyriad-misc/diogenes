@@ -82,8 +82,11 @@ A scar that lives only in a commit message or a chat transcript is lost.
   share its index: `git add` only the paths you changed (never `git add -A`),
   and commit with the paths named (`git commit -F msg -- <paths>`) so that you
   do not sweep up files someone else has staged. Push with
-  `git push origin main` after committing; if the push is rejected because the
-  remote moved, `git pull --rebase origin main` and push again. End every
+  `git push origin main` after committing. If the push is rejected because the
+  remote moved: `git fetch origin && git rebase --autostash origin/main`, then
+  push again. The tree usually holds other agents' uncommitted edits, so never
+  run `git stash`, `git checkout .`, `git restore .`, `git reset --hard` or
+  `git clean`; they would destroy someone else's work in progress. End every
   commit message with exactly these two trailer lines:
 
   ```
