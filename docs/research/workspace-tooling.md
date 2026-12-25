@@ -256,7 +256,10 @@ day.
 
 25. Public repository, so standard runners cost nothing
     (<https://docs.github.com/en/billing/concepts/product-billing/github-actions>); what is scarce is
-    concurrent macOS jobs, 5 on most plans, and one had waited over 20 minutes here when it was given up. In seconds, 2026-12-25:
+    concurrent macOS jobs, 5 on most plans, and
+    the runners themselves: a job that none has taken after 15 minutes is cancelled, "due to capacity
+    constraints", and the run is red (51842986721). **A cancelled macOS job says nothing of the commit**;
+    look at the job, not at the run. In seconds, 2026-12-25:
 
     | Job | Whole | Of which |
     |---|---|---|
