@@ -11,10 +11,14 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use diogenes_job_host::{InProcessJobHost, JobHost};
-use diogenes_job_model::{JobIsolation, JobIsolationReason, JobProgressSnapshot, JobState, JobSyscall, JobTotal};
+use diogenes_job_model::{JobIsolation, JobIsolationReason, JobProgressSnapshot, JobTotal};
+#[cfg(unix)]
+use diogenes_job_model::{JobState, JobSyscall};
 use diogenes_job_proto::{JobDiagnostic, JobEnd, JobEvent, JobObserver, JobOutcome, JobSpec, JobWorkerExit};
 
-use shared::{TemporaryFile, backend, chain, check_transcript, corpus, list_spec, wire};
+#[cfg(unix)]
+use shared::TemporaryFile;
+use shared::{backend, chain, check_transcript, corpus, list_spec, wire};
 
 /// What an observer hears, in order, and on which thread.
 #[derive(Debug)]
