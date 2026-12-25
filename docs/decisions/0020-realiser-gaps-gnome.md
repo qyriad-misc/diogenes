@@ -221,3 +221,39 @@ does it, so the banner has not been seen in the app. No screen reader. Files its
   a kind, and the part a table.
 - GTK's search stops fetching every row (0010 "Revisit if"): item 4 goes.
 - Someone whose names need isolates (U+2066–U+2069) reports them shown as `�`.
+
+## Amendments
+
+### 2026-12-25: what KDE's plan must carry, exactly
+
+Added by the same judge once the KDE realiser existed and asked. It replaces nothing above; it
+spells out item 1's KDE row.
+
+```rust
+// diogenes-plan, kde.rs
+KdePartRealisation::Unreadable(KdeUnreadablePlan)
+
+/// A `KMessageWidget` above the view, as Ark has it. When, is `StoreView::listing`'s to say.
+pub struct KdeUnreadablePlan {
+    /// Its first line if nothing was read (`Error`). Under it the failure's `what` and `remedy`.
+    pub heading: PlanLabel,
+    /// The same if something was (`Warning`).
+    pub incomplete: PlanLabel,
+    /// The action it offers if nothing was read: `addAction`.
+    pub button: Option<KdeActionName>,
+}
+```
+
+1. A node of its own and not `KdeMessageWidgetPlan`, whose `shown_when` is an observable and whose
+   `text` is a declared message. The types of message do not vary, so they are in the node's
+   documentation and not in fields. So is that the widget cannot be closed: without it the empty
+   list would be left to speak for itself.
+2. The rule is `kde.part.unreadable`; its citation is Ark's `Part::slotLoadingFinished`.
+3. `heading`, `incomplete` and `button` come from the scene's `UnreadablePart`: its `heading` and
+   `incomplete` in KDE's casing for a message, and its `way_out`.
+4. With the node, `Platform::Kde` joins `offered_on` of the part in
+   `apps/archiver/definition/src/content.rs`, and the realiser's line in the log about a missing node
+   goes.
+
+What the KDE realiser shows without it (the reason and the remedy, in a widget of the right type) is
+what item 1.1 asks for until then.
