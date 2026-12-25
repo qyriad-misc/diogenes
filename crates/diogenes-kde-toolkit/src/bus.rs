@@ -8,7 +8,7 @@ use diogenes_kde_qt6c_sys as sys;
 use crate::application::KdeApplication;
 use crate::callback;
 use crate::ownership::KdeQtParented;
-use crate::string::{KdeReturnedString, read};
+use crate::string::{KdeReturnedString, lent, read};
 use crate::thread::KdeUiThread;
 
 /// Whether a second start of the program is a second process.
@@ -65,9 +65,14 @@ impl fmt::Display for KdeBusError {
 impl std::error::Error for KdeBusError {}
 
 impl KdeApplication {
-    /// Takes the application's bus name: the reversed organization domain
-    /// and the component name. The last step before the first window (0004
-    /// D1.4), because a window exports its D-Bus objects as it is made.
+    /// Takes the application's bus name: the reversed organization domain and the last
+    /// label of [`desktop_file_name`](crate::KdeApplicationIdentity::desktop_file_name).
+    /// The last step before the first window (0004 D1.4), because a window exports its
+    /// D-Bus objects as it is made.
+    ///
+    /// The two have to be one name: "The name of the desktop file must match the name of
+    /// the D-Bus service" that D-Bus activation starts
+    /// (<https://specifications.freedesktop.org/desktop-entry-spec/latest/dbus.html>).
     ///
     /// A failure is returned and not fatal; `KDBusService` on its own would
     /// end the process. The handlers live as long as the process.
@@ -79,9 +84,20 @@ impl KdeApplication {
         };
         let options = c_int::try_from(policy | sys::DIO_KDE_DBUS_SERVICE_NO_EXIT_ON_FAILURE).expect("KDBusService's options are small");
 
+        // `KDBusService` ends its name with `QCoreApplication::applicationName` and cannot
+        // be told another (kdbusservice.cpp, `generateServiceName`). `KAboutData` makes
+        // that the component name, which is `ark` for `org.kde.ark` and may be spelled
+        // unlike the last label elsewhere. So it is the label for as long as that takes.
         // SAFETY: the application object exists and is never destroyed. It
         // becomes the service's parent, so the service is never deleted either.
-        let service = unsafe { sys::dio_kde_dbus_service_new(options, sys::QCoreApplication_Instance().cast()) };
+        // The name is a string for us to free, and set names are copied.
+        let service = unsafe {
+            let component = KdeReturnedString::from_raw(sys::QCoreApplication_ApplicationName());
+            sys::QCoreApplication_SetApplicationName(lent(&self.last_label_of_id));
+            let service = sys::dio_kde_dbus_service_new(options, sys::QCoreApplication_Instance().cast());
+            sys::QCoreApplication_SetApplicationName(lent(&component.as_str()));
+            service
+        };
         // SAFETY: just constructed, on this thread, with a parent. The handle
         // is made for its check of the class and then not needed.
         unsafe { KdeQtParented::<sys::KDBusService>::from_raw(ui, service) };

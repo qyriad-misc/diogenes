@@ -18,8 +18,8 @@ use crate::thread::KdeUiThread;
 /// Who the application is, as `KAboutData` wants it.
 #[derive(Debug, Clone, Copy)]
 pub struct KdeApplicationIdentity<'a> {
-    /// Names the config file (`<component>rc`), the `.rc` file's directory
-    /// and the last part of the D-Bus name. Lower case by convention: `ark`.
+    /// Names the config file (`<component>rc`), the `.rc` file's directory and the
+    /// D-Bus paths of the windows. Lower case by convention: `ark`.
     pub component_name: &'a str,
     /// The gettext domain translations are looked up in.
     pub translation_domain: &'a str,
@@ -39,7 +39,9 @@ pub struct KdeApplicationIdentity<'a> {
     /// `kde.org` for Ark. Reversed, it begins the D-Bus name.
     pub organization_domain: &'a str,
     /// The `.desktop` file's name without the extension: `org.kde.ark`. The
-    /// compositor finds the window's icon by it, and portals the application.
+    /// compositor finds the window's icon by it, and portals the application. The
+    /// application's icon has that name in the icon theme, and its last label ends the
+    /// D-Bus name.
     /// `KAboutData` would otherwise invent `org.kde.<component>`, whatever
     /// the organization is.
     pub desktop_file_name: &'a str,
@@ -62,6 +64,8 @@ pub struct KdeApplicationIdentity<'a> {
 #[derive(Debug)]
 pub struct KdeApplication {
     ui: KdeUiThread,
+    /// The last label of [`KdeApplicationIdentity::desktop_file_name`].
+    pub(crate) last_label_of_id: String,
     /// `argc` and `argv`, as Qt keeps rewriting them.
     arguments: KdeArguments,
 }
@@ -123,10 +127,12 @@ impl KdeApplication {
         // SAFETY: a static function that copies its argument.
         unsafe { sys::KLocalizedString_SetApplicationDomain(lent(identity.translation_domain)) };
         set_about_data(ui, identity);
+        set_window_icon(ui, identity.desktop_file_name);
         // SAFETY: a static function; it reads the KAboutData set above.
         unsafe { sys::KCrash_Initialize() };
 
-        Ok(KdeApplication { ui, arguments: KdeArguments { count: argc, texts: argv } })
+        let last_label_of_id = identity.desktop_file_name.rsplit('.').next().unwrap_or_default().to_owned();
+        Ok(KdeApplication { ui, last_label_of_id, arguments: KdeArguments { count: argc, texts: argv } })
     }
 
     /// The process's arguments without the options Qt has taken for itself and with
@@ -149,19 +155,19 @@ impl KdeApplication {
 
     /// Runs the event loop until [`KdeApplication::quit`] or the last window
     /// closes, and returns the process's exit status.
-    pub fn run(self) -> ExitCode {
-        // SAFETY: a static function that needs the application object, which
-        // exists, on its thread, which `self.ui` proves.
-        let status = unsafe { sys::QApplication_Exec() };
-        self.delete_what_waits();
-        ExitCode::from(u8::try_from(status).unwrap_or(1))
     ///
     /// # Panics
     ///
     /// Inside a callback, which ends the process: a loop begun there would delete what
     /// was dropped there ([`KdeQtOwned`]), and Qt is still in the middle of using that.
-    }
+    pub fn run(self) -> ExitCode {
         assert!(!callback::is_running(), "KdeApplication::run was called in a callback of Qt's; the event loop is what `main` ends with");
+        // SAFETY: a static function that needs the application object, which
+        // exists, on its thread, which `self.ui` proves.
+        let status = unsafe { sys::QApplication_Exec() };
+        self.delete_what_waits();
+        ExitCode::from(u8::try_from(status).unwrap_or(1))
+    }
 
     /// `sendPostedEvents(nullptr, QEvent::DeferredDelete)`, as often as deleting leaves
     /// more to delete.
@@ -198,6 +204,19 @@ impl KdeApplication {
     pub fn quit(_ui: KdeUiThread) {
         // SAFETY: a static function that needs the application object.
         unsafe { sys::QCoreApplication_Quit() };
+    }
+}
+
+/// `setWindowIcon(QIcon::fromTheme(name, windowIcon()))`, as Ark and Dolphin do. The About
+/// dialog shows it, and X11's window managers do. On Wayland a compositor may take the one
+/// that the `.desktop` file names.
+fn set_window_icon(_ui: KdeUiThread, name: &str) {
+    // SAFETY: two values for us to delete, alive while they are copied from.
+    unsafe {
+        let otherwise: KdeQtOwned<sys::QIcon> = KdeQtOwned::from_raw(sys::QGuiApplication_WindowIcon());
+        // fromTheme(const QString& name, const QIcon& fallback)
+        let icon: KdeQtOwned<sys::QIcon> = KdeQtOwned::from_raw(sys::QIcon_FromTheme2(lent(name), otherwise.as_ptr()));
+        sys::QGuiApplication_SetWindowIcon(icon.as_ptr());
     }
 }
 

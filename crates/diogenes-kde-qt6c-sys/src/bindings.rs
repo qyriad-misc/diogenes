@@ -6175,6 +6175,11 @@ pub struct QBoxLayout {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct QClipboard {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct QCloseEvent {
     _unused: [u8; 0],
 }
@@ -6325,6 +6330,11 @@ pub struct QImageReader {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct QInputMethod {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct QInputMethodEvent {
     _unused: [u8; 0],
 }
@@ -6440,6 +6450,11 @@ pub struct QScrollBar {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct QSessionManager {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct QShowEvent {
     _unused: [u8; 0],
 }
@@ -6466,6 +6481,11 @@ pub struct QStatusBar {
 #[repr(C)]
 #[derive(Debug)]
 pub struct QStyle {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QStyleHints {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -6565,6 +6585,11 @@ pub const KABOUTLICENSE_LICENSEKEY_BSD_3_CLAUSE: KAboutLicense__LicenseKey = 13;
 pub const KABOUTLICENSE_LICENSEKEY_CC0_V1: KAboutLicense__LicenseKey = 14;
 pub const KABOUTLICENSE_LICENSEKEY_MPL_V2: KAboutLicense__LicenseKey = 15;
 pub type KAboutLicense__LicenseKey = ::std::os::raw::c_int;
+#[repr(C)]
+#[derive(Debug)]
+pub struct QPlatformNativeInterface {
+    _unused: [u8; 0],
+}
 pub const KXMLGUIWINDOW_STANDARDWINDOWOPTION_TOOLBAR: KXmlGuiWindow__StandardWindowOption = 1;
 pub const KXMLGUIWINDOW_STANDARDWINDOWOPTION_KEYS: KXmlGuiWindow__StandardWindowOption = 2;
 pub const KXMLGUIWINDOW_STANDARDWINDOWOPTION_STATUSBAR: KXmlGuiWindow__StandardWindowOption = 4;
@@ -7288,6 +7313,222 @@ unsafe extern "C" {
         signal: *const QMetaMethod,
     ) -> bool;
     pub fn QApplication_Delete(self_: *mut QApplication);
+    pub fn QGuiApplication_New(
+        argc: *mut ::std::os::raw::c_int,
+        argv: *mut *mut ::std::os::raw::c_char,
+    ) -> *mut QGuiApplication;
+    pub fn QGuiApplication_New2(
+        argc: *mut ::std::os::raw::c_int,
+        argv: *mut *mut ::std::os::raw::c_char,
+        param3: ::std::os::raw::c_int,
+    ) -> *mut QGuiApplication;
+    pub fn QGuiApplication_MetaObject(self_: *const QGuiApplication) -> *mut QMetaObject;
+    pub fn QGuiApplication_Metacast(
+        self_: *mut QGuiApplication,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QGuiApplication_Metacall(
+        self_: *mut QGuiApplication,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGuiApplication_SetApplicationDisplayName(name: libqt_string);
+    pub fn QGuiApplication_ApplicationDisplayName() -> libqt_string;
+    pub fn QGuiApplication_SetBadgeNumber(
+        self_: *mut QGuiApplication,
+        number: ::std::os::raw::c_longlong,
+    );
+    pub fn QGuiApplication_SetDesktopFileName(name: libqt_string);
+    pub fn QGuiApplication_DesktopFileName() -> libqt_string;
+    pub fn QGuiApplication_AllWindows() -> libqt_list;
+    pub fn QGuiApplication_TopLevelWindows() -> libqt_list;
+    pub fn QGuiApplication_TopLevelAt(pos: *const QPoint) -> *mut QWindow;
+    pub fn QGuiApplication_SetWindowIcon(icon: *const QIcon);
+    pub fn QGuiApplication_WindowIcon() -> *mut QIcon;
+    pub fn QGuiApplication_PlatformName() -> libqt_string;
+    pub fn QGuiApplication_ModalWindow() -> *mut QWindow;
+    pub fn QGuiApplication_FocusWindow() -> *mut QWindow;
+    pub fn QGuiApplication_FocusObject() -> *mut QObject;
+    pub fn QGuiApplication_PrimaryScreen() -> *mut QScreen;
+    pub fn QGuiApplication_Screens() -> libqt_list;
+    pub fn QGuiApplication_ScreenAt(point: *const QPoint) -> *mut QScreen;
+    pub fn QGuiApplication_DevicePixelRatio(self_: *const QGuiApplication) -> f64;
+    pub fn QGuiApplication_OverrideCursor() -> *mut QCursor;
+    pub fn QGuiApplication_SetOverrideCursor(overrideCursor: *const QCursor);
+    pub fn QGuiApplication_ChangeOverrideCursor(param1: *const QCursor);
+    pub fn QGuiApplication_RestoreOverrideCursor();
+    pub fn QGuiApplication_Font() -> *mut QFont;
+    pub fn QGuiApplication_SetFont(font: *const QFont);
+    pub fn QGuiApplication_Clipboard() -> *mut QClipboard;
+    pub fn QGuiApplication_Palette() -> *mut QPalette;
+    pub fn QGuiApplication_SetPalette(pal: *const QPalette);
+    pub fn QGuiApplication_KeyboardModifiers() -> ::std::os::raw::c_int;
+    pub fn QGuiApplication_QueryKeyboardModifiers() -> ::std::os::raw::c_int;
+    pub fn QGuiApplication_MouseButtons() -> ::std::os::raw::c_int;
+    pub fn QGuiApplication_SetLayoutDirection(direction: ::std::os::raw::c_int);
+    pub fn QGuiApplication_LayoutDirection() -> ::std::os::raw::c_int;
+    pub fn QGuiApplication_IsRightToLeft() -> bool;
+    pub fn QGuiApplication_IsLeftToRight() -> bool;
+    pub fn QGuiApplication_StyleHints() -> *mut QStyleHints;
+    pub fn QGuiApplication_SetDesktopSettingsAware(on: bool);
+    pub fn QGuiApplication_DesktopSettingsAware() -> bool;
+    pub fn QGuiApplication_InputMethod() -> *mut QInputMethod;
+    pub fn QGuiApplication_PlatformNativeInterface() -> *mut QPlatformNativeInterface;
+    pub fn QGuiApplication_PlatformFunction(function: libqt_string) -> isize;
+    pub fn QGuiApplication_SetQuitOnLastWindowClosed(quit: bool);
+    pub fn QGuiApplication_QuitOnLastWindowClosed() -> bool;
+    pub fn QGuiApplication_ApplicationState() -> ::std::os::raw::c_int;
+    pub fn QGuiApplication_SetHighDpiScaleFactorRoundingPolicy(
+        policy: ::std::os::raw::c_int,
+    );
+    pub fn QGuiApplication_HighDpiScaleFactorRoundingPolicy() -> ::std::os::raw::c_int;
+    pub fn QGuiApplication_Exec() -> ::std::os::raw::c_int;
+    pub fn QGuiApplication_Notify(
+        self_: *mut QGuiApplication,
+        param1: *mut QObject,
+        param2: *mut QEvent,
+    ) -> bool;
+    pub fn QGuiApplication_IsSessionRestored(self_: *const QGuiApplication) -> bool;
+    pub fn QGuiApplication_SessionId(self_: *const QGuiApplication) -> libqt_string;
+    pub fn QGuiApplication_SessionKey(self_: *const QGuiApplication) -> libqt_string;
+    pub fn QGuiApplication_IsSavingSession(self_: *const QGuiApplication) -> bool;
+    pub fn QGuiApplication_Sync();
+    pub fn QGuiApplication_FontDatabaseChanged(self_: *mut QGuiApplication);
+    pub fn QGuiApplication_ScreenAdded(
+        self_: *mut QGuiApplication,
+        screen: *mut QScreen,
+    );
+    pub fn QGuiApplication_ScreenRemoved(
+        self_: *mut QGuiApplication,
+        screen: *mut QScreen,
+    );
+    pub fn QGuiApplication_PrimaryScreenChanged(
+        self_: *mut QGuiApplication,
+        screen: *mut QScreen,
+    );
+    pub fn QGuiApplication_LastWindowClosed(self_: *mut QGuiApplication);
+    pub fn QGuiApplication_FocusObjectChanged(
+        self_: *mut QGuiApplication,
+        focusObject: *mut QObject,
+    );
+    pub fn QGuiApplication_FocusWindowChanged(
+        self_: *mut QGuiApplication,
+        focusWindow: *mut QWindow,
+    );
+    pub fn QGuiApplication_ApplicationStateChanged(
+        self_: *mut QGuiApplication,
+        state: ::std::os::raw::c_int,
+    );
+    pub fn QGuiApplication_LayoutDirectionChanged(
+        self_: *mut QGuiApplication,
+        direction: ::std::os::raw::c_int,
+    );
+    pub fn QGuiApplication_CommitDataRequest(
+        self_: *mut QGuiApplication,
+        sessionManager: *mut QSessionManager,
+    );
+    pub fn QGuiApplication_SaveStateRequest(
+        self_: *mut QGuiApplication,
+        sessionManager: *mut QSessionManager,
+    );
+    pub fn QGuiApplication_ApplicationDisplayNameChanged(self_: *mut QGuiApplication);
+    pub fn QGuiApplication_PaletteChanged(
+        self_: *mut QGuiApplication,
+        pal: *const QPalette,
+    );
+    pub fn QGuiApplication_FontChanged(self_: *mut QGuiApplication, font: *const QFont);
+    pub fn QGuiApplication_Event(
+        self_: *mut QGuiApplication,
+        param1: *mut QEvent,
+    ) -> bool;
+    pub fn QGuiApplication_SuperMetaObject(
+        self_: *const QGuiApplication,
+    ) -> *mut QMetaObject;
+    pub fn QGuiApplication_SuperMetacast(
+        self_: *mut QGuiApplication,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QGuiApplication_SuperMetacall(
+        self_: *mut QGuiApplication,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGuiApplication_SuperNotify(
+        self_: *mut QGuiApplication,
+        param1: *mut QObject,
+        param2: *mut QEvent,
+    ) -> bool;
+    pub fn QGuiApplication_SuperEvent(
+        self_: *mut QGuiApplication,
+        param1: *mut QEvent,
+    ) -> bool;
+    pub fn QGuiApplication_EventFilter(
+        self_: *mut QGuiApplication,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QGuiApplication_SuperEventFilter(
+        self_: *mut QGuiApplication,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QGuiApplication_TimerEvent(
+        self_: *mut QGuiApplication,
+        event: *mut QTimerEvent,
+    );
+    pub fn QGuiApplication_SuperTimerEvent(
+        self_: *mut QGuiApplication,
+        event: *mut QTimerEvent,
+    );
+    pub fn QGuiApplication_ChildEvent(
+        self_: *mut QGuiApplication,
+        event: *mut QChildEvent,
+    );
+    pub fn QGuiApplication_SuperChildEvent(
+        self_: *mut QGuiApplication,
+        event: *mut QChildEvent,
+    );
+    pub fn QGuiApplication_CustomEvent(self_: *mut QGuiApplication, event: *mut QEvent);
+    pub fn QGuiApplication_SuperCustomEvent(
+        self_: *mut QGuiApplication,
+        event: *mut QEvent,
+    );
+    pub fn QGuiApplication_ConnectNotify(
+        self_: *mut QGuiApplication,
+        signal: *const QMetaMethod,
+    );
+    pub fn QGuiApplication_SuperConnectNotify(
+        self_: *mut QGuiApplication,
+        signal: *const QMetaMethod,
+    );
+    pub fn QGuiApplication_DisconnectNotify(
+        self_: *mut QGuiApplication,
+        signal: *const QMetaMethod,
+    );
+    pub fn QGuiApplication_SuperDisconnectNotify(
+        self_: *mut QGuiApplication,
+        signal: *const QMetaMethod,
+    );
+    pub fn QGuiApplication_ResolveInterface(
+        self_: *const QGuiApplication,
+        name: *const ::std::os::raw::c_char,
+        revision: ::std::os::raw::c_int,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QGuiApplication_Sender(self_: *const QGuiApplication) -> *mut QObject;
+    pub fn QGuiApplication_SenderSignalIndex(
+        self_: *const QGuiApplication,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGuiApplication_Receivers(
+        self_: *const QGuiApplication,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn QGuiApplication_IsSignalConnected(
+        self_: *const QGuiApplication,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn QGuiApplication_Delete(self_: *mut QGuiApplication);
     pub fn QWidget_New(parent: *mut QWidget) -> *mut QWidget;
     pub fn QWidget_New2() -> *mut QWidget;
     pub fn QWidget_New3(parent: *mut QWidget, f: ::std::os::raw::c_int) -> *mut QWidget;
