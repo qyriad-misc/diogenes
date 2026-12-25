@@ -1,0 +1,165 @@
+//! Backends that do what a backend should not, around the toy one.
+
+use std::ops::ControlFlow;
+use std::sync::{Arc, Condvar, Mutex};
+
+use diogenes_archive::testing::ToyArchiveBackend;
+use diogenes_archive::{
+    ArchiveBackend, ArchiveError, ArchiveIndexedReader, ArchiveListingDigest, ArchiveSequentialReader, ArchiveSession, ArchiveSource,
+    BackendAttemptError, JobStageContext,
+};
+use diogenes_archive_model::{
+    ArchiveListingSeal, ArchiveOpenOptions, ArchiveSessionFacts, BackendId, BackendPresence, BackendRefusal, BackendSelfTestReport, EntryRecord,
+};
+use diogenes_job_model::{JobSyscall, JobSyscallSite};
+
+use crate::shared::wire;
+
+/// Shut until opened: a disk that does not answer.
+#[derive(Debug, Clone, Default)]
+pub struct Gate(Arc<(Mutex<bool>, Condvar)>);
+
+impl Gate {
+    pub fn open(&self) {
+        *self.0.0.lock().unwrap() = true;
+        self.0.1.notify_all();
+    }
+
+    pub fn pass(&self) {
+        let shut = self.0.0.lock().unwrap();
+        drop(self.0.1.wait_while(shut, |is_open| !*is_open).unwrap());
+    }
+}
+
+#[derive(Debug, Clone)]
+pub enum Misbehaviour {
+    PanicsWhenLookedFor,
+    PanicsInOpen,
+    /// After every entry was sent.
+    SealsSomethingElse,
+    /// Half way in, the disk fails.
+    MeetsAnIoError,
+    /// In `open`, inside a marked system call on the archive.
+    IsStuck(Gate),
+    /// In `open`, and says nothing about it.
+    IsStuckSilently(Gate),
+}
+
+#[derive(Debug, Clone)]
+pub struct MisbehavingBackend {
+    id: String,
+    how: Misbehaviour,
+}
+
+impl MisbehavingBackend {
+    pub fn new(id: &str, how: Misbehaviour) -> Self {
+        Self { id: id.to_owned(), how }
+    }
+}
+
+impl ArchiveBackend for MisbehavingBackend {
+    fn id(&self) -> BackendId {
+        BackendId(self.id.clone())
+    }
+
+    fn presence(&self) -> Result<BackendPresence, BackendRefusal> {
+        if let Misbehaviour::PanicsWhenLookedFor = self.how {
+            panic!("the library was not what it seemed");
+        }
+        ToyArchiveBackend::new(&self.id).presence()
+    }
+
+    fn open(&self, source: &dyn ArchiveSource, options: &ArchiveOpenOptions, cx: &JobStageContext) -> Result<Box<dyn ArchiveSession>, BackendAttemptError> {
+        let site = JobSyscallSite { call: JobSyscall::Read, path: wire(source.local_path().unwrap()) };
+        match &self.how {
+            Misbehaviour::PanicsWhenLookedFor => unreachable!("`presence` came first"),
+            Misbehaviour::PanicsInOpen => panic!("index out of bounds: the len is 3 but the index is 7"),
+            Misbehaviour::MeetsAnIoError => return Err(BackendAttemptError::Io { site, error: "Input/output error (os error 5)".to_owned() }),
+            Misbehaviour::IsStuck(gate) => {
+                let _inside = cx.entering(site);
+                gate.pass();
+            }
+            Misbehaviour::IsStuckSilently(gate) => gate.pass(),
+            Misbehaviour::SealsSomethingElse => {}
+        }
+        let inside = ToyArchiveBackend::new(&self.id).open(source, options, cx)?;
+        Ok(Box::new(OddSession { inside, copies: 1, seals_something_else: matches!(self.how, Misbehaviour::SealsSomethingElse) }))
+    }
+
+    fn self_test(&self, _cx: &JobStageContext) -> BackendSelfTestReport {
+        BackendSelfTestReport::default()
+    }
+}
+
+/// Lists the first entry of a toy archive `copies` times, under numbers of their
+/// own. Nearly for ever is `u64::MAX`.
+#[derive(Debug, Clone)]
+pub struct EndlessBackend {
+    pub copies: u64,
+}
+
+impl ArchiveBackend for EndlessBackend {
+    fn id(&self) -> BackendId {
+        BackendId("endless".to_owned())
+    }
+
+    fn presence(&self) -> Result<BackendPresence, BackendRefusal> {
+        ToyArchiveBackend::new("endless").presence()
+    }
+
+    fn open(&self, source: &dyn ArchiveSource, options: &ArchiveOpenOptions, cx: &JobStageContext) -> Result<Box<dyn ArchiveSession>, BackendAttemptError> {
+        let inside = ToyArchiveBackend::new("endless").open(source, options, cx)?;
+        Ok(Box::new(OddSession { inside, copies: self.copies, seals_something_else: false }))
+    }
+
+    fn self_test(&self, _cx: &JobStageContext) -> BackendSelfTestReport {
+        BackendSelfTestReport::default()
+    }
+}
+
+#[derive(Debug)]
+struct OddSession {
+    inside: Box<dyn ArchiveSession>,
+    copies: u64,
+    seals_something_else: bool,
+}
+
+impl ArchiveSession for OddSession {
+    fn facts(&self) -> &ArchiveSessionFacts {
+        self.inside.facts()
+    }
+
+    fn list(&mut self, sink: &mut dyn FnMut(EntryRecord) -> ControlFlow<()>, cx: &JobStageContext) -> Result<ArchiveListingSeal, ArchiveError> {
+        let mut first = None;
+        let mut keep_first = |record| {
+            first.get_or_insert(record);
+            ControlFlow::Continue(())
+        };
+        let seal = self.inside.list(&mut keep_first, cx)?;
+        let mut record = first.expect("the archive has an entry");
+
+        let mut digest = ArchiveListingDigest::new();
+        for ordinal in 0..self.copies {
+            cx.checkpoint()?;
+            record.ordinal = ordinal;
+            digest.add(&record);
+            if sink(record.clone()).is_break() {
+                return Err(ArchiveError::ListingStopped);
+            }
+        }
+        let entries = digest.entries() + u64::from(self.seals_something_else);
+        Ok(ArchiveListingSeal { entries, digest: digest.digest(), ..seal })
+    }
+
+    fn indexed(&mut self) -> Option<&mut dyn ArchiveIndexedReader> {
+        None
+    }
+
+    fn try_clone(&self) -> Result<Box<dyn ArchiveSession>, ArchiveError> {
+        self.inside.try_clone()
+    }
+
+    fn into_sequential(self: Box<Self>) -> Result<Box<dyn ArchiveSequentialReader>, ArchiveError> {
+        self.inside.into_sequential()
+    }
+}

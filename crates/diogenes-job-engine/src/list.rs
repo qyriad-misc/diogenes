@@ -1,0 +1,241 @@
+//! A `List` job: open the archive, say how, and send its entries on.
+
+use std::ops::ControlFlow;
+use std::time::{Duration, Instant};
+
+use diogenes_archive::{ArchiveCandidateSet, ArchiveError, ArchiveListingDigest};
+use diogenes_archive_model::{
+    ArchiveListingSeal, ArchiveOpenOptions, ArchiveReported, BackendCandidate, BackendChoice, BackendRefusal, BackendResolution, EntryCheck,
+    EntryChecksum, EntryKind, EntryMetadata, EntryPath, EntryRecord, EntryStoredName, EntryUnixAttributes,
+};
+use diogenes_job_model::{JobIsolation, JobWirePath};
+use diogenes_job_proto::{
+    JobCommitReport, JobCommitUnit, JobDurability, JobEntryBatch, JobError, JobEvent, JobExecutionPlan, JobPipelineShape, JobPlanOverrides,
+    JobPlanReason,
+};
+
+use crate::local_archive::LocalArchive;
+use crate::resolve::{ArchiveToOpen, open_for_listing};
+use crate::sniff::sniff_format;
+use crate::stage::{JobStage, JobStop};
+
+/// A `List` job's own part of its specification.
+#[derive(Debug)]
+pub(crate) struct ListingRequest {
+    pub(crate) archive: JobWirePath,
+    pub(crate) options: ArchiveOpenOptions,
+    pub(crate) backend: BackendChoice,
+    pub(crate) isolation: Option<JobIsolation>,
+    pub(crate) plan_overrides: JobPlanOverrides,
+    pub(crate) candidates: ArchiveCandidateSet,
+}
+
+/// The whole job, on the stage's thread.
+pub(crate) fn list_archive(request: ListingRequest, stage: &JobStage) -> Result<JobCommitReport, JobStop> {
+    let ListingRequest { archive, options, backend, isolation, plan_overrides, candidates } = request;
+    let source_trouble = |error: ArchiveError| stop_for(error, &archive, None);
+
+    let source = LocalArchive::open(&archive, &stage.cx).map_err(source_trouble)?;
+    let format = sniff_format(&source).map_err(source_trouble)?;
+    let wanted = ArchiveToOpen { archive: &archive, source: &source, format, options: &options, isolation };
+    let (mut session, resolution) = open_for_listing(&wanted, &backend, &candidates, stage)?;
+    stage.emit(JobEvent::Planned { plan: plan_of_a_listing(plan_overrides), resolution: resolution.clone() })?;
+
+    let mut outgoing = OutgoingEntries::new(stage);
+    let seal = session
+        .list(&mut |record| outgoing.send(record), &stage.cx)
+        .map_err(|error| stop_for(error, &archive, Some(&resolution)))?;
+    outgoing.finish(&seal, &resolution.chosen)?;
+    Ok(JobCommitReport { listing: Some(seal), ..JobCommitReport::default() })
+}
+
+/// What an error means for the job. `opened_by`: who was reading, if anyone was
+/// yet.
+fn stop_for(error: ArchiveError, archive: &JobWirePath, opened_by: Option<&BackendResolution>) -> JobStop {
+    let archive = archive.clone();
+    // It accepted the archive and then could not go on: the last of those who
+    // could not do it.
+    let refused = |archive, refusal| {
+        let last = opened_by.map(|resolution| (resolution.chosen.clone(), refusal));
+        let passed_over = opened_by.iter().flat_map(|resolution| resolution.passed_over.clone()).chain(last).collect();
+        JobError::NoBackendAccepted { archive, passed_over }
+    };
+    let error = match error {
+        // The second: only a sink stops a listing, and ours does when nobody
+        // listens any more.
+        ArchiveError::Cancelled | ArchiveError::ListingStopped => return JobStop::Cancelled,
+        ArchiveError::Io { site, error } => JobError::Io { site, error },
+        ArchiveError::Damaged { what } => JobError::ArchiveDamaged { archive, what },
+        ArchiveError::PasswordRequired { for_entry } => JobError::PasswordRequired { archive, for_entry: for_entry.map(|entry| *entry) },
+        ArchiveError::Unsupported(feature) => refused(archive, BackendRefusal::Unsupported(feature)),
+        ArchiveError::FacilityFailed { what } => refused(archive, BackendRefusal::Failed { what }),
+        ArchiveError::EntryDoesNotMatch(mismatch) => JobError::ListingNoLongerMatches { archive, wanted: mismatch.wanted, found: mismatch.found },
+    };
+    error.into()
+}
+
+/// 0016 item 4: "the plan of a job that writes nothing says `PerFile` and `None`,
+/// and a reason says that it writes nothing". The numbers for the stream lane are
+/// 0008 §4's defaults, and nothing reads them. The planner is roadmap package
+/// M2.B's.
+fn plan_of_a_listing(overrides: JobPlanOverrides) -> JobExecutionPlan {
+    let JobPlanOverrides { shape, stream_threshold, chunk, depth, commit, durability, reasons } = overrides;
+    let mut plan = JobExecutionPlan {
+        shape: shape.unwrap_or(JobPipelineShape::SequentialDecode { writers: 0 }),
+        stream_threshold: stream_threshold.unwrap_or(64 * 1024 * 1024),
+        chunk: chunk.unwrap_or(1024 * 1024),
+        depth: depth.unwrap_or(8),
+        commit: commit.unwrap_or(JobCommitUnit::PerFile),
+        durability: durability.unwrap_or(JobDurability::None),
+        reasons: vec![JobPlanReason("one thread and no writers: a listing reads the archive's entries in order and writes nothing".to_owned())],
+    };
+    plan.reasons.extend(reasons.into_iter().flatten());
+    plan
+}
+
+/// 0008 §3: "<= 4096 entries or 50 ms per batch".
+const MOST_ENTRIES: usize = 4096;
+const LONGEST_WAIT: Duration = Duration::from_millis(50);
+
+/// And a size, since a batch must fit a frame of 16 MiB whatever its names and
+/// comments are (0014 Deferred 1). Half of a frame, of which [`encoded_size`]
+/// counts more than there will be.
+const MOST_BYTES: usize = 8 * 1024 * 1024;
+
+/// Records on their way out, folded into the digest and never kept (0014).
+#[derive(Debug)]
+struct OutgoingEntries<'s> {
+    stage: &'s JobStage,
+    digest: ArchiveListingDigest,
+    batch: JobEntryBatch,
+    batch_bytes: usize,
+    batch_started: Instant,
+}
+
+impl<'s> OutgoingEntries<'s> {
+    fn new(stage: &'s JobStage) -> Self {
+        Self { stage, digest: ArchiveListingDigest::new(), batch: Vec::new(), batch_bytes: 0, batch_started: Instant::now() }
+    }
+
+    /// Time is looked at when a record comes, so what a batch holds waits for the
+    /// next one, however long that takes to read.
+    fn send(&mut self, record: EntryRecord) -> ControlFlow<()> {
+        let bytes = encoded_size(&record);
+        if self.batch_bytes + bytes > MOST_BYTES && self.close_batch().is_err() {
+            return ControlFlow::Break(());
+        }
+
+        if self.batch.is_empty() {
+            self.batch_started = Instant::now();
+        }
+        self.digest.add(&record);
+        self.batch.push(record);
+        self.batch_bytes += bytes;
+        self.stage.cx.add_entry();
+
+        if (self.batch.len() == MOST_ENTRIES || self.batch_started.elapsed() >= LONGEST_WAIT) && self.close_batch().is_err() {
+            return ControlFlow::Break(());
+        }
+        ControlFlow::Continue(())
+    }
+
+    fn close_batch(&mut self) -> Result<(), JobStop> {
+        self.batch_bytes = 0;
+        if !self.batch.is_empty() {
+            self.stage.emit(JobEvent::Entries(std::mem::take(&mut self.batch)))?;
+        }
+        Ok(())
+    }
+
+    /// Sends the last batch, and compares what was sent with what the backend
+    /// vouches for.
+    ///
+    /// # Panics
+    ///
+    /// If they differ. Every later job would address entries by a seal that is
+    /// not of them, so this is a backend that cannot be used, and a panic is how
+    /// a job ends that is its candidate's fault: with the candidate named, so that
+    /// the next attempt leaves it out (0007 D4.6).
+    fn finish(mut self, seal: &ArchiveListingSeal, listed_by: &BackendCandidate) -> Result<(), JobStop> {
+        self.close_batch()?;
+        let sent = (self.digest.entries(), self.digest.digest());
+        assert_eq!((seal.entries, seal.digest), sent, "{listed_by:?} sealed a listing (number of entries, digest) that is not the one it gave");
+        Ok(())
+    }
+}
+
+/// No less than the bytes a record takes in a frame (0008 §2: `postcard`): its
+/// text, in full, and room for everything of a fixed size.
+fn encoded_size(record: &EntryRecord) -> usize {
+    let EntryRecord { ordinal: _, metadata, check } = record;
+    // Spelled out, so that a field that is added is thought about here.
+    let EntryMetadata {
+        path,
+        kind,
+        size: _,
+        packed_size: _,
+        modified: _,
+        created: _,
+        accessed: _,
+        unix,
+        dos_attributes: _,
+        method: _,
+        encryption: _,
+        checksum,
+        xattr_names,
+        ntfs_stream_names,
+        comment,
+    } = metadata;
+    let EntryCheck { stored_name_hash: _, size: _, checksum: check_checksum, data_offset: _ } = check;
+
+    let target = match kind {
+        ArchiveReported::Reported(EntryKind::Symlink { target } | EntryKind::Hardlink { target }) => path_size(target),
+        _ => 0,
+    };
+    let owners = match unix {
+        ArchiveReported::Reported(EntryUnixAttributes { owner, group, .. }) => [owner, group].into_iter().flatten().map(String::len).sum(),
+        _ => 0,
+    };
+    let checksums: usize = [checksum, check_checksum]
+        .into_iter()
+        .map(|checksum| match checksum {
+            ArchiveReported::Reported(EntryChecksum::Other { algorithm, value }) => algorithm.len() + value.len(),
+            _ => 0,
+        })
+        .sum();
+    let names: usize = [xattr_names, ntfs_stream_names]
+        .into_iter()
+        .map(|names| match names {
+            ArchiveReported::Reported(names) => names.iter().map(|name| name.len() + LENGTH).sum(),
+            _ => 0,
+        })
+        .sum();
+    let comment = match comment {
+        ArchiveReported::Reported(comment) => comment.len(),
+        _ => 0,
+    };
+    FIXED + path_size(path) + target + owners + checksums + names + comment
+}
+
+/// Everything in a record but its text. 720 bytes in memory, of which a frame
+/// takes about a hundred; the rest is for the names of methods and schemes, which
+/// are short, being a backend's own words.
+const FIXED: usize = 512;
+/// The most that a length before a text or a list takes.
+const LENGTH: usize = 10;
+
+fn path_size(path: &EntryPath) -> usize {
+    let EntryPath { stored, decoded, decoding, alternates, hazards } = path;
+    let stored_size = |stored: &EntryStoredName| match stored {
+        EntryStoredName::Utf8SameAsDecoded => 0,
+        EntryStoredName::Bytes(bytes) => bytes.len(),
+        // Each unit in up to three bytes.
+        EntryStoredName::Wide(units) => 3 * units.len(),
+    };
+    let stored = match stored {
+        ArchiveReported::Reported(stored) => stored_size(stored),
+        _ => 0,
+    };
+    let alternates: usize = alternates.iter().map(|alternate| stored_size(&alternate.stored) + 4 * LENGTH).sum();
+    decoded.len() + decoding.encoding.0.len() + stored + alternates + LENGTH * hazards.len()
+}

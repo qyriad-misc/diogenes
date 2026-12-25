@@ -1,0 +1,532 @@
+StateChanged(
+    Planning,
+)
+Diagnostic(
+    BackendPassedOver {
+        candidate: Delegate(
+            ArchiveDelegateId(
+                "whole-verbs-only",
+            ),
+        ),
+        refusal: NotOffered {
+            verb: List,
+            format: ArchiveFormat {
+                container: Other(
+                    "not recognised",
+                ),
+                filters: [],
+            },
+        },
+    },
+)
+Diagnostic(
+    BackendPassedOver {
+        candidate: Backend(
+            BackendId(
+                "forbidden",
+            ),
+        ),
+        refusal: Excluded(
+            BackendExclusion {
+                candidate: Backend(
+                    BackendId(
+                        "forbidden",
+                    ),
+                ),
+                scope: BackendRuleScope {
+                    platform: None,
+                    format: None,
+                    verb: None,
+                    facts: None,
+                },
+                because: "it crashed on this archive",
+                origin: HealthLedger,
+            },
+        ),
+    },
+)
+Diagnostic(
+    BackendPassedOver {
+        candidate: Backend(
+            BackendId(
+                "feature-off",
+            ),
+        ),
+        refusal: NotInThisBuild {
+            because: "feature toy is off",
+        },
+    },
+)
+Diagnostic(
+    BackendPassedOver {
+        candidate: Backend(
+            BackendId(
+                "unheard-of",
+            ),
+        ),
+        refusal: NotInThisBuild {
+            because: "this build has no candidate of that name",
+        },
+    },
+)
+Diagnostic(
+    BackendAttempting {
+        candidate: Backend(
+            BackendId(
+                "foreign",
+            ),
+        ),
+    },
+)
+Diagnostic(
+    BackendPassedOver {
+        candidate: Backend(
+            BackendId(
+                "foreign",
+            ),
+        ),
+        refusal: NeedsWorkerIsolation,
+    },
+)
+Diagnostic(
+    BackendAttempting {
+        candidate: Backend(
+            BackendId(
+                "limited",
+            ),
+        ),
+    },
+)
+Diagnostic(
+    BackendPassedOver {
+        candidate: Backend(
+            BackendId(
+                "limited",
+            ),
+        ),
+        refusal: Unsupported(
+            MultiVolume,
+        ),
+    },
+)
+Diagnostic(
+    BackendAttempting {
+        candidate: Backend(
+            BackendId(
+                "strict",
+            ),
+        ),
+    },
+)
+Diagnostic(
+    BackendPassedOver {
+        candidate: Backend(
+            BackendId(
+                "strict",
+            ),
+        ),
+        refusal: Malformed {
+            what: "it starts at an odd place",
+            at: Some(
+                3,
+            ),
+        },
+    },
+)
+Diagnostic(
+    BackendAttempting {
+        candidate: Backend(
+            BackendId(
+                "toy",
+            ),
+        ),
+    },
+)
+Planned {
+    plan: JobExecutionPlan {
+        shape: SequentialDecode {
+            writers: 0,
+        },
+        stream_threshold: 67108864,
+        chunk: 1048576,
+        depth: 8,
+        commit: PerFile,
+        durability: None,
+        reasons: [
+            JobPlanReason(
+                "one thread and no writers: a listing reads the archive's entries in order and writes nothing",
+            ),
+        ],
+    },
+    resolution: BackendResolution {
+        chosen: Backend(
+            BackendId(
+                "toy",
+            ),
+        ),
+        build: BackendBuildIdentity {
+            version: "toy 1",
+            loaded_from: None,
+            codecs: [],
+        },
+        facts: Some(
+            ArchiveSessionFacts {
+                format: ArchiveFormat {
+                    container: Other(
+                        "toy",
+                    ),
+                    filters: [],
+                },
+                independence: Independent,
+                modifiability: CarryOverRewrite,
+                encryption: Reported(
+                    NoEntries,
+                ),
+                methods: [
+                    ArchiveMethodUse {
+                        method: Stored,
+                        entries: 4,
+                        readable_here: true,
+                    },
+                ],
+                anomalies: [
+                    DuplicateNames {
+                        count: 2,
+                    },
+                    OpenedLeniently {
+                        refused_by: Backend(
+                            BackendId(
+                                "strict",
+                            ),
+                        ),
+                        text: "it starts at an odd place",
+                    },
+                ],
+                apple_double: None,
+                reports: EntryMetadataSurface(
+                    [
+                        Symlink,
+                        Checksum,
+                    ],
+                ),
+            },
+        ),
+        passed_over: [
+            (
+                Delegate(
+                    ArchiveDelegateId(
+                        "whole-verbs-only",
+                    ),
+                ),
+                NotOffered {
+                    verb: List,
+                    format: ArchiveFormat {
+                        container: Other(
+                            "not recognised",
+                        ),
+                        filters: [],
+                    },
+                },
+            ),
+            (
+                Backend(
+                    BackendId(
+                        "forbidden",
+                    ),
+                ),
+                Excluded(
+                    BackendExclusion {
+                        candidate: Backend(
+                            BackendId(
+                                "forbidden",
+                            ),
+                        ),
+                        scope: BackendRuleScope {
+                            platform: None,
+                            format: None,
+                            verb: None,
+                            facts: None,
+                        },
+                        because: "it crashed on this archive",
+                        origin: HealthLedger,
+                    },
+                ),
+            ),
+            (
+                Backend(
+                    BackendId(
+                        "feature-off",
+                    ),
+                ),
+                NotInThisBuild {
+                    because: "feature toy is off",
+                },
+            ),
+            (
+                Backend(
+                    BackendId(
+                        "unheard-of",
+                    ),
+                ),
+                NotInThisBuild {
+                    because: "this build has no candidate of that name",
+                },
+            ),
+            (
+                Backend(
+                    BackendId(
+                        "foreign",
+                    ),
+                ),
+                NeedsWorkerIsolation,
+            ),
+            (
+                Backend(
+                    BackendId(
+                        "limited",
+                    ),
+                ),
+                Unsupported(
+                    MultiVolume,
+                ),
+            ),
+            (
+                Backend(
+                    BackendId(
+                        "strict",
+                    ),
+                ),
+                Malformed {
+                    what: "it starts at an odd place",
+                    at: Some(
+                        3,
+                    ),
+                },
+            ),
+        ],
+        governed_by: Some(
+            BackendRule {
+                id: BackendRuleId(
+                    "test.any.list",
+                ),
+                when: BackendRuleScope {
+                    platform: None,
+                    format: None,
+                    verb: None,
+                    facts: None,
+                },
+                order: [
+                    Delegate(
+                        ArchiveDelegateId(
+                            "whole-verbs-only",
+                        ),
+                    ),
+                    Backend(
+                        BackendId(
+                            "forbidden",
+                        ),
+                    ),
+                    Backend(
+                        BackendId(
+                            "feature-off",
+                        ),
+                    ),
+                    Backend(
+                        BackendId(
+                            "unheard-of",
+                        ),
+                    ),
+                    Backend(
+                        BackendId(
+                            "foreign",
+                        ),
+                    ),
+                    Backend(
+                        BackendId(
+                            "limited",
+                        ),
+                    ),
+                    Backend(
+                        BackendId(
+                            "strict",
+                        ),
+                    ),
+                    Backend(
+                        BackendId(
+                            "toy",
+                        ),
+                    ),
+                    Backend(
+                        BackendId(
+                            "not-needed",
+                        ),
+                    ),
+                ],
+                because: "the test says so",
+                origin: ShippedDefault,
+            },
+        ),
+        hand_off: None,
+    },
+}
+StateChanged(
+    Running,
+)
+Entries, 4 in all:
+    EntryRecord { ordinal: 0, metadata: EntryMetadata { path: EntryPath { stored: Reported(Utf8SameAsDecoded), alternates: [], decoded: "photos", decoding: EntryNameDecoding { encoding: EntryNameEncoding("UTF-8"), basis: FormatMandates, lossy: false }, hazards: [] }, kind: Reported(Directory), size: Reported(0), packed_size: Reported(0), modified: NotStored, created: NotStored, accessed: NotStored, unix: NotStored, dos_attributes: NotStored, method: Reported(Stored), encryption: Reported(Unencrypted), checksum: Reported(Other { algorithm: "FNV-1a 64", value: [37, 35, 34, 132, 228, 156, 242, 203] }), xattr_names: NotStored, ntfs_stream_names: NotStored, comment: NotStored }, check: EntryCheck { stored_name_hash: 4661746005438017840, size: Reported(0), checksum: Reported(Other { algorithm: "FNV-1a 64", value: [37, 35, 34, 132, 228, 156, 242, 203] }), data_offset: Reported(40) } }
+    EntryRecord { ordinal: 1, metadata: EntryMetadata { path: EntryPath { stored: Reported(Utf8SameAsDecoded), alternates: [], decoded: "photos/one.jpg", decoding: EntryNameDecoding { encoding: EntryNameEncoding("UTF-8"), basis: FormatMandates, lossy: false }, hazards: [] }, kind: Reported(File), size: Reported(1), packed_size: Reported(1), modified: NotStored, created: NotStored, accessed: NotStored, unix: NotStored, dos_attributes: NotStored, method: Reported(Stored), encryption: Reported(Unencrypted), checksum: Reported(Other { algorithm: "FNV-1a 64", value: [252, 154, 1, 134, 76, 172, 99, 175] }), xattr_names: NotStored, ntfs_stream_names: NotStored, comment: NotStored }, check: EntryCheck { stored_name_hash: 13324954915481357498, size: Reported(1), checksum: Reported(Other { algorithm: "FNV-1a 64", value: [252, 154, 1, 134, 76, 172, 99, 175] }), data_offset: Reported(84) } }
+    EntryRecord { ordinal: 2, metadata: EntryMetadata { path: EntryPath { stored: Reported(Utf8SameAsDecoded), alternates: [], decoded: "notes.txt", decoding: EntryNameDecoding { encoding: EntryNameEncoding("UTF-8"), basis: FormatMandates, lossy: false }, hazards: [] }, kind: Reported(File), size: Reported(3), packed_size: Reported(3), modified: NotStored, created: NotStored, accessed: NotStored, unix: NotStored, dos_attributes: NotStored, method: Reported(Stored), encryption: Reported(Unencrypted), checksum: Reported(Other { algorithm: "FNV-1a 64", value: [118, 128, 208, 33, 25, 173, 15, 26] }), xattr_names: NotStored, ntfs_stream_names: NotStored, comment: NotStored }, check: EntryCheck { stored_name_hash: 8777129108885940044, size: Reported(3), checksum: Reported(Other { algorithm: "FNV-1a 64", value: [118, 128, 208, 33, 25, 173, 15, 26] }), data_offset: Reported(124) } }
+    EntryRecord { ordinal: 3, metadata: EntryMetadata { path: EntryPath { stored: Reported(Utf8SameAsDecoded), alternates: [], decoded: "notes.txt", decoding: EntryNameDecoding { encoding: EntryNameEncoding("UTF-8"), basis: FormatMandates, lossy: false }, hazards: [] }, kind: Reported(File), size: Reported(3), packed_size: Reported(3), modified: NotStored, created: NotStored, accessed: NotStored, unix: NotStored, dos_attributes: NotStored, method: Reported(Stored), encryption: Reported(Unencrypted), checksum: Reported(Other { algorithm: "FNV-1a 64", value: [49, 183, 113, 37, 25, 213, 56, 33] }), xattr_names: NotStored, ntfs_stream_names: NotStored, comment: NotStored }, check: EntryCheck { stored_name_hash: 8777129108885940044, size: Reported(3), checksum: Reported(Other { algorithm: "FNV-1a 64", value: [49, 183, 113, 37, 25, 213, 56, 33] }), data_offset: Reported(166) } }
+Finished(
+    Completed {
+        committed: JobCommitReport {
+            entries: 0,
+            bytes: 0,
+            entries_left_out: 0,
+            archive: None,
+            listing: Some(
+                ArchiveListingSeal {
+                    backend: BackendId(
+                        "toy",
+                    ),
+                    build: BackendBuildIdentity {
+                        version: "toy 1",
+                        loaded_from: None,
+                        codecs: [],
+                    },
+                    options: ArchiveOpenOptions {
+                        name_encoding: None,
+                    },
+                    archive: JobArchiveFingerprint {
+                        size: 170,
+                        modified: None,
+                        zip_central_directory: None,
+                    },
+                    entries: 4,
+                    digest: 14020447764304135957,
+                },
+            ),
+        },
+        diagnostics: [
+            BackendPassedOver {
+                candidate: Delegate(
+                    ArchiveDelegateId(
+                        "whole-verbs-only",
+                    ),
+                ),
+                refusal: NotOffered {
+                    verb: List,
+                    format: ArchiveFormat {
+                        container: Other(
+                            "not recognised",
+                        ),
+                        filters: [],
+                    },
+                },
+            },
+            BackendPassedOver {
+                candidate: Backend(
+                    BackendId(
+                        "forbidden",
+                    ),
+                ),
+                refusal: Excluded(
+                    BackendExclusion {
+                        candidate: Backend(
+                            BackendId(
+                                "forbidden",
+                            ),
+                        ),
+                        scope: BackendRuleScope {
+                            platform: None,
+                            format: None,
+                            verb: None,
+                            facts: None,
+                        },
+                        because: "it crashed on this archive",
+                        origin: HealthLedger,
+                    },
+                ),
+            },
+            BackendPassedOver {
+                candidate: Backend(
+                    BackendId(
+                        "feature-off",
+                    ),
+                ),
+                refusal: NotInThisBuild {
+                    because: "feature toy is off",
+                },
+            },
+            BackendPassedOver {
+                candidate: Backend(
+                    BackendId(
+                        "unheard-of",
+                    ),
+                ),
+                refusal: NotInThisBuild {
+                    because: "this build has no candidate of that name",
+                },
+            },
+            BackendAttempting {
+                candidate: Backend(
+                    BackendId(
+                        "foreign",
+                    ),
+                ),
+            },
+            BackendPassedOver {
+                candidate: Backend(
+                    BackendId(
+                        "foreign",
+                    ),
+                ),
+                refusal: NeedsWorkerIsolation,
+            },
+            BackendAttempting {
+                candidate: Backend(
+                    BackendId(
+                        "limited",
+                    ),
+                ),
+            },
+            BackendPassedOver {
+                candidate: Backend(
+                    BackendId(
+                        "limited",
+                    ),
+                ),
+                refusal: Unsupported(
+                    MultiVolume,
+                ),
+            },
+            BackendAttempting {
+                candidate: Backend(
+                    BackendId(
+                        "strict",
+                    ),
+                ),
+            },
+            BackendPassedOver {
+                candidate: Backend(
+                    BackendId(
+                        "strict",
+                    ),
+                ),
+                refusal: Malformed {
+                    what: "it starts at an odd place",
+                    at: Some(
+                        3,
+                    ),
+                },
+            },
+            BackendAttempting {
+                candidate: Backend(
+                    BackendId(
+                        "toy",
+                    ),
+                ),
+            },
+        ],
+    },
+)

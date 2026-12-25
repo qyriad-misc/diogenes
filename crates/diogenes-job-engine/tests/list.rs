@@ -1,0 +1,443 @@
+//! `List` jobs, straight through the engine: which backend serves, what the job
+//! says about it, and how it ends.
+
+mod shared;
+mod support;
+
+use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::path::Path;
+use std::time::{Duration, Instant};
+
+use diogenes_archive::testing::{ToyArchive, ToyArchiveBackend, ToyArchiveDelegate};
+use diogenes_archive::{ArchiveCandidateLinkage, ArchiveCandidateRow, ArchiveCandidateSet, ArchiveOperationDelegate as _};
+use diogenes_archive_model::{
+    ArchiveAnomaly, ArchiveFeature, ArchiveVerb, BackendCandidate, BackendChoice, BackendExclusion, BackendExclusionOrigin, BackendRefusal,
+    BackendResolution, BackendRuleOrigin, BackendRuleScope, EntryRecord, EntrySelection,
+};
+use diogenes_job_engine::{run_job, run_job_among};
+use diogenes_job_model::{
+    JobCommand, JobIsolation, JobPassword, JobPauseOrigin, JobPromptAnswer, JobPromptQuestion, JobPromptRoute, JobPromptScope, JobState, JobSyscall,
+    JobTotal,
+};
+use diogenes_job_proto::{JobError, JobEvent, JobKind, JobOutcome, JobSpec};
+
+use shared::{RecordingLink, TemporaryFile, attempted, backend, chain, check_transcript, comparable, corpus, list_spec, wire};
+use support::{EndlessBackend, Gate, MisbehavingBackend, Misbehaviour, linked, set};
+
+fn toy_archive() -> TemporaryFile {
+    TemporaryFile::holding(&ToyArchive::independent().folder("photos").file("photos/one.jpg", "1").file("notes.txt", "old").file("notes.txt", "new").to_bytes())
+}
+
+fn run(spec: JobSpec, candidates: &ArchiveCandidateSet) -> (JobOutcome, Vec<JobEvent>) {
+    run_replying(spec, candidates, |_| vec![])
+}
+
+fn run_replying(spec: JobSpec, candidates: &ArchiveCandidateSet, reply: impl FnMut(&JobEvent) -> Vec<JobCommand>) -> (JobOutcome, Vec<JobEvent>) {
+    let mut link = RecordingLink::replying(reply);
+    let outcome = run_job_among(spec, &mut link, candidates);
+    assert_eq!(link.events.last(), Some(&JobEvent::Finished(outcome.clone())), "the last word is what was returned");
+    assert!(matches!(link.events[link.events.len() - 2], JobEvent::Progress(_)), "a snapshot precedes it (0008 §3)");
+    (outcome, link.events)
+}
+
+fn resolution(events: &[JobEvent]) -> Option<&BackendResolution> {
+    events.iter().find_map(|event| match event {
+        JobEvent::Planned { resolution, .. } => Some(resolution),
+        _ => None,
+    })
+}
+
+fn records(events: &[JobEvent]) -> Vec<&EntryRecord> {
+    events.iter().filter_map(|event| if let JobEvent::Entries(batch) = event { Some(batch) } else { None }).flatten().collect()
+}
+
+fn error(outcome: JobOutcome) -> JobError {
+    match outcome {
+        JobOutcome::Failed { error, .. } => error,
+        other => panic!("{other:?}"),
+    }
+}
+
+// ---- who serves, and why not the others --------------------------------------
+
+/// 0016 item 8, and the question the whole of 0007 D4 is for: why was this one
+/// used, and why were the others not?
+#[test]
+fn a_toy_archive_is_listed_among_fakes_and_the_event_says_why_by_whom() {
+    let archive = toy_archive();
+    let delegate = ToyArchiveDelegate::new("whole-verbs-only");
+    let delegate_id = BackendCandidate::Delegate(delegate.id());
+    let malformed = BackendRefusal::Malformed { what: "it starts at an odd place".to_owned(), at: Some(3) };
+    let unsupported = BackendRefusal::Unsupported(ArchiveFeature::MultiVolume);
+    let candidates = set([
+        linked(ToyArchiveBackend::new("forbidden")),
+        ArchiveCandidateRow { candidate: backend("feature-off"), linkage: ArchiveCandidateLinkage::NotInThisBuild { because: "feature toy is off" } },
+        ArchiveCandidateRow { candidate: delegate_id.clone(), linkage: ArchiveCandidateLinkage::Delegate(std::sync::Arc::new(delegate)) },
+        linked(ToyArchiveBackend::new("foreign").as_foreign_code()),
+        linked(ToyArchiveBackend::new("limited").refusing(unsupported.clone())),
+        linked(ToyArchiveBackend::new("strict").refusing(malformed.clone())),
+        linked(ToyArchiveBackend::new("toy")),
+        linked(ToyArchiveBackend::new("not-needed")),
+    ]);
+    let exclusion = BackendExclusion {
+        candidate: backend("forbidden"),
+        scope: BackendRuleScope::default(),
+        because: "it crashed on this archive".to_owned(),
+        origin: BackendExclusionOrigin::HealthLedger,
+    };
+    let order = ["forbidden", "feature-off", "unheard-of", "foreign", "limited", "strict", "toy", "not-needed"].map(backend);
+    let choice = chain([vec![delegate_id.clone()], order.to_vec()].concat(), vec![exclusion.clone()]);
+
+    let (outcome, events) = run(list_spec(&archive.0, choice), &candidates);
+
+    let resolution = resolution(&events).unwrap();
+    assert_eq!(resolution.chosen, backend("toy"));
+    assert_eq!(resolution.governed_by.as_ref().unwrap().because, "the test says so");
+    let [not_offered, passed_over @ ..] = &resolution.passed_over[..] else { panic!("nobody was passed over") };
+    assert!(matches!(not_offered, (candidate, BackendRefusal::NotOffered { verb: ArchiveVerb::List, .. }) if *candidate == delegate_id));
+    let not_in_this_build = |because: &str| BackendRefusal::NotInThisBuild { because: because.to_owned() };
+    assert_eq!(
+        passed_over,
+        [
+            (backend("forbidden"), BackendRefusal::Excluded(exclusion)),
+            (backend("feature-off"), not_in_this_build("feature toy is off")),
+            (backend("unheard-of"), not_in_this_build("this build has no candidate of that name")),
+            (backend("foreign"), BackendRefusal::NeedsWorkerIsolation),
+            (backend("limited"), unsupported),
+            (backend("strict"), malformed),
+        ]
+    );
+    let lenient = ArchiveAnomaly::OpenedLeniently { refused_by: backend("strict"), text: "it starts at an odd place".to_owned() };
+    assert_eq!(resolution.facts.as_ref().unwrap().anomalies.last(), Some(&lenient));
+    assert_eq!(attempted(&events), ["foreign", "limited", "strict", "toy"].map(backend), "nobody else's code was called");
+
+    let JobOutcome::Completed { committed, .. } = &outcome else { panic!("{outcome:?}") };
+    assert_eq!(committed.listing.as_ref().unwrap().entries, 4);
+    let names: Vec<&str> = records(&events).iter().map(|record| record.metadata.path.decoded.as_str()).collect();
+    assert_eq!(names, ["photos", "photos/one.jpg", "notes.txt", "notes.txt"]);
+
+    check_transcript("list-toy-among-fakes.txt", &wire(&archive.0), &events);
+}
+
+/// 0007 D4.8.
+#[test]
+fn foreign_code_runs_in_a_worker_or_where_the_job_was_told_to_use_it() {
+    let archive = toy_archive();
+    let candidates = set([linked(ToyArchiveBackend::new("foreign").as_foreign_code())]);
+    let choice = chain([backend("foreign")], vec![]);
+
+    let in_a_worker = JobSpec { isolation: Some(JobIsolation::WorkerProcess), ..list_spec(&archive.0, choice.clone()) };
+    assert!(matches!(run(in_a_worker, &candidates).0, JobOutcome::Completed { .. }));
+
+    let BackendChoice::Chain { mut rules, exclusions } = choice else { unreachable!() };
+    rules[0].origin = BackendRuleOrigin::JobOverride;
+    let named = JobSpec { isolation: Some(JobIsolation::InProcess), ..list_spec(&archive.0, BackendChoice::Chain { rules, exclusions }) };
+    assert!(matches!(run(named, &candidates).0, JobOutcome::Completed { .. }));
+}
+
+#[test]
+fn if_nobody_opens_it_the_error_is_the_list() {
+    let archive = TemporaryFile::holding(b"no archive at all");
+    let refusing = ToyArchiveBackend::new("limited").refusing(BackendRefusal::NeedsLocalPath);
+    let candidates = set([linked(refusing), linked(ToyArchiveBackend::new("toy"))]);
+    let (outcome, events) = run(list_spec(&archive.0, chain([backend("limited"), backend("toy")], vec![])), &candidates);
+
+    let passed_over = vec![(backend("limited"), BackendRefusal::NeedsLocalPath), (backend("toy"), BackendRefusal::NotThisFormat)];
+    assert_eq!(error(outcome), JobError::NoBackendAccepted { archive: wire(&archive.0), passed_over });
+    assert_eq!(resolution(&events), None);
+
+    let (outcome, _) = run(list_spec(&archive.0, BackendChoice::Chain { rules: vec![], exclusions: vec![] }), &candidates);
+    assert_eq!(error(outcome), JobError::NoBackendAccepted { archive: wire(&archive.0), passed_over: vec![] }, "no rule, so nobody was asked");
+}
+
+// ---- the three things that stop the chain ------------------------------------
+
+/// 0007 D4.2. The refusal that came before is in the events, since there is no
+/// resolution to hold it.
+#[test]
+fn an_io_error_while_opening_stops_the_chain() {
+    let archive = toy_archive();
+    let candidates = set([
+        linked(ToyArchiveBackend::new("limited").refusing(BackendRefusal::NotThisFormat)),
+        linked(MisbehavingBackend::new("unlucky", Misbehaviour::MeetsAnIoError)),
+        linked(ToyArchiveBackend::new("toy")),
+    ]);
+    let (outcome, events) = run(list_spec(&archive.0, chain(["limited", "unlucky", "toy"].map(backend), vec![])), &candidates);
+
+    assert!(matches!(error(outcome), JobError::Io { site, error } if site.path == wire(&archive.0) && error.contains("os error 5")));
+    assert_eq!(attempted(&events), ["limited", "unlucky"].map(backend));
+    assert_eq!(resolution(&events), None);
+    let said = format!("{events:?}");
+    assert!(said.contains("BackendPassedOver"), "{said}");
+}
+
+#[test]
+fn a_file_that_cannot_be_opened_is_named_and_nobody_is_asked() {
+    let missing = TemporaryFile::named("missing");
+    let candidates = set([linked(ToyArchiveBackend::new("toy"))]);
+    let (outcome, events) = run(list_spec(&missing.0, chain([backend("toy")], vec![])), &candidates);
+
+    let JobError::Io { site, error } = error(outcome) else { panic!("not an I/O error") };
+    assert_eq!((site.call, site.path), (JobSyscall::Open, wire(&missing.0)));
+    assert!(error.contains("os error 2"), "the system's own text: {error}");
+    assert_eq!(attempted(&events), []);
+}
+
+fn locked_archive() -> TemporaryFile {
+    TemporaryFile::holding(&ToyArchive::independent().file("secret.txt", "hush").locked_as_a_whole("open sesame"))
+}
+
+#[test]
+fn a_password_nobody_gives_stops_the_chain() {
+    let archive = locked_archive();
+    let candidates = set([linked(ToyArchiveBackend::new("toy")), linked(ToyArchiveBackend::new("next"))]);
+    let spec = list_spec(&archive.0, chain(["toy", "next"].map(backend), vec![]));
+    let required = JobError::PasswordRequired { archive: wire(&archive.0), for_entry: None };
+
+    let (outcome, events) = run(spec.clone(), &candidates);
+    assert_eq!(error(outcome), required);
+    assert!(!events.iter().any(|event| matches!(event, JobEvent::PromptRaised(_))), "an unattended job asks nobody");
+
+    let interactive = JobSpec { prompts: JobPromptRoute::Interactive, ..spec };
+    let (outcome, events) = run_replying(interactive, &candidates, |event| match event {
+        JobEvent::PromptRaised(prompt) => vec![JobCommand::Answer { prompt: prompt.id, answer: JobPromptAnswer::Dismissed }],
+        _ => vec![],
+    });
+    assert_eq!(error(outcome), required);
+    assert_eq!(attempted(&events), [backend("toy")]);
+}
+
+#[test]
+fn a_question_waits_for_its_answer_and_can_be_put_again() {
+    let archive = locked_archive();
+    let candidates = set([linked(ToyArchiveBackend::new("toy"))]);
+    let spec = JobSpec { prompts: JobPromptRoute::Interactive, ..list_spec(&archive.0, chain([backend("toy")], vec![])) };
+    let (outcome, events) = run_replying(spec, &candidates, |event| {
+        let JobEvent::PromptRaised(prompt) = event else { return vec![] };
+        let password = match prompt.question {
+            JobPromptQuestion::Password { attempt: 1, .. } => "guess",
+            _ => "open sesame",
+        };
+        let answer = JobPromptAnswer::Password { password: JobPassword(password.to_owned()), scope: JobPromptScope::ThisOne };
+        vec![JobCommand::Answer { prompt: prompt.id, answer }]
+    });
+
+    assert!(matches!(outcome, JobOutcome::Completed { .. }), "{outcome:?}");
+    assert_eq!(records(&events)[0].metadata.path.decoded, "secret.txt");
+    assert_eq!(events.iter().filter(|event| matches!(event, JobEvent::PromptRaised(_))).count(), 2);
+}
+
+#[test]
+fn a_cancel_withdraws_the_question() {
+    let archive = locked_archive();
+    let candidates = set([linked(ToyArchiveBackend::new("toy"))]);
+    let spec = JobSpec { prompts: JobPromptRoute::Interactive, ..list_spec(&archive.0, chain([backend("toy")], vec![])) };
+    let mut raised = None;
+    let (outcome, events) = run_replying(spec, &candidates, |event| match event {
+        JobEvent::PromptRaised(prompt) => {
+            raised = Some(prompt.id);
+            vec![]
+        }
+        JobEvent::StateChanged(JobState::AwaitingDecision { .. }) => vec![JobCommand::Cancel],
+        _ => vec![],
+    });
+
+    assert!(matches!(&outcome, JobOutcome::Cancelled { abandoned, .. } if abandoned.is_empty()), "{outcome:?}");
+    assert!(events.contains(&JobEvent::PromptWithdrawn(raised.unwrap())));
+}
+
+// ---- entries, on their way ---------------------------------------------------
+
+#[test]
+fn no_batch_has_more_than_4096_entries_and_all_arrive_in_order() {
+    let archive = toy_archive();
+    let candidates = set([linked(EndlessBackend { copies: 10_000 })]);
+    let (outcome, events) = run(list_spec(&archive.0, chain([backend("endless")], vec![])), &candidates);
+
+    let batches: Vec<usize> = events.iter().filter_map(|event| if let JobEvent::Entries(batch) = event { Some(batch.len()) } else { None }).collect();
+    assert!(batches.len() >= 3 && batches.iter().all(|len| (1..=4096).contains(len)), "{batches:?}");
+    assert!(records(&events).iter().map(|record| record.ordinal).eq(0..10_000));
+    let JobOutcome::Completed { committed, .. } = outcome else { panic!() };
+    assert_eq!(committed.listing.unwrap().entries, 10_000);
+    let JobEvent::Progress(last) = &events[events.len() - 2] else { unreachable!() };
+    assert_eq!((last.entries.done, last.entries.total), (10_000, JobTotal::Known(10_000)));
+}
+
+/// 0014 Deferred 1: a frame is 16 MiB, whatever the names are.
+#[test]
+fn a_batch_of_long_names_is_closed_by_its_size() {
+    let long_name = "n".repeat(1024 * 1024);
+    let archive = TemporaryFile::holding(&ToyArchive::independent().file(long_name, "").to_bytes());
+    let candidates = set([linked(EndlessBackend { copies: 40 })]);
+    let (_, events) = run(list_spec(&archive.0, chain([backend("endless")], vec![])), &candidates);
+
+    let batches: Vec<usize> = events.iter().filter_map(|event| if let JobEvent::Entries(batch) = event { Some(batch.len()) } else { None }).collect();
+    assert_eq!(batches.iter().sum::<usize>(), 40);
+    assert!(batches.iter().all(|len| *len <= 15), "{batches:?}");
+}
+
+#[test]
+fn a_cancelled_listing_stops_and_has_no_seal() {
+    let archive = toy_archive();
+    let candidates = set([linked(EndlessBackend { copies: u64::MAX })]);
+    let (outcome, events) = run_replying(list_spec(&archive.0, chain([backend("endless")], vec![])), &candidates, |event| match event {
+        JobEvent::Entries(_) => vec![JobCommand::Cancel, JobCommand::Cancel],
+        _ => vec![],
+    });
+
+    let JobOutcome::Cancelled { committed, abandoned, .. } = outcome else { panic!("{outcome:?}") };
+    assert_eq!((committed.listing, abandoned), (None, vec![]));
+    assert_eq!(events.iter().filter(|event| **event == JobEvent::StateChanged(JobState::Cancelling)).count(), 1);
+}
+
+#[test]
+fn a_paused_listing_stands_still_until_it_is_resumed() {
+    let archive = toy_archive();
+    let candidates = set([linked(EndlessBackend { copies: 100_000 })]);
+    let mut paused = false;
+    let (outcome, events) = run_replying(list_spec(&archive.0, chain([backend("endless")], vec![])), &candidates, |event| match event {
+        JobEvent::Entries(_) if !paused => {
+            paused = true;
+            vec![JobCommand::Pause]
+        }
+        // Not at once, or there would be nothing to see.
+        JobEvent::Progress(_) if paused => vec![JobCommand::Resume],
+        _ => vec![],
+    });
+
+    assert!(matches!(outcome, JobOutcome::Completed { .. }));
+    let states: Vec<&JobState> = events.iter().filter_map(|event| if let JobEvent::StateChanged(state) = event { Some(state) } else { None }).collect();
+    let by = JobPauseOrigin::Command;
+    assert_eq!(states, [&JobState::Planning, &JobState::Running, &JobState::Paused { by }, &JobState::Running]);
+}
+
+// ---- what does not come back -------------------------------------------------
+
+/// Rung 3 of 0008 §3's ladder.
+#[test]
+fn a_thread_that_does_not_come_back_is_given_up_on_by_name() {
+    let archive = toy_archive();
+    for (marked, how) in [(true, Misbehaviour::IsStuck as fn(Gate) -> Misbehaviour), (false, Misbehaviour::IsStuckSilently)] {
+        let gate = Gate::default();
+        let candidates = set([linked(MisbehavingBackend::new("stuck", how(gate.clone())))]);
+        let mut spec = list_spec(&archive.0, chain([backend("stuck")], vec![]));
+        spec.tuning.stall_after = Duration::from_millis(50);
+        let started = Instant::now();
+        let (outcome, events) = run_replying(spec, &candidates, |event| match event {
+            JobEvent::StateChanged(JobState::Stalled { .. }) if marked => vec![JobCommand::Cancel],
+            JobEvent::Diagnostic(_) if !marked => vec![JobCommand::Cancel],
+            _ => vec![],
+        });
+
+        let JobOutcome::Cancelled { abandoned, .. } = outcome else { panic!("{outcome:?}") };
+        let [worker] = &abandoned[..] else { panic!("{abandoned:?}") };
+        assert_eq!(worker.thread, "job-00000000000000000123456789abcdef/read");
+        assert_eq!((worker.site.call, &worker.site.path), (JobSyscall::Read, &wire(&archive.0)));
+        assert!(started.elapsed() < Duration::from_secs(3), "it did not wait");
+        // Only a marked call is known to be a wait.
+        assert_eq!(events.iter().any(|event| matches!(event, JobEvent::StateChanged(JobState::Stalled { .. }))), marked);
+        gate.open();
+    }
+}
+
+/// The venue decides what a panic means, so it gets it whole.
+#[test]
+fn a_panic_in_a_backend_comes_out_of_the_engine_after_the_candidate_was_named() {
+    let archive = toy_archive();
+    for (how, says) in [
+        (Misbehaviour::PanicsWhenLookedFor, "not what it seemed"),
+        (Misbehaviour::PanicsInOpen, "index is 7"),
+        (Misbehaviour::SealsSomethingElse, "sealed a listing"),
+    ] {
+        let refusing = ToyArchiveBackend::new("innocent").refusing(BackendRefusal::NotThisFormat);
+        let candidates = set([linked(refusing), linked(MisbehavingBackend::new("faulty", how))]);
+        let spec = list_spec(&archive.0, chain(["innocent", "faulty"].map(backend), vec![]));
+        let mut link = RecordingLink::replying(|_: &JobEvent| vec![]);
+        let panic = catch_unwind(AssertUnwindSafe(|| run_job_among(spec, &mut link, &candidates))).unwrap_err();
+
+        let message = panic.downcast_ref::<String>().cloned().or(panic.downcast_ref::<&str>().map(|text| (*text).to_owned())).unwrap();
+        assert!(message.contains(says), "{message}");
+        assert_eq!(attempted(&link.events).last(), Some(&backend("faulty")));
+        assert!(!link.events.iter().any(|event| matches!(event, JobEvent::Finished(_))));
+    }
+}
+
+// ---- the real one ------------------------------------------------------------
+
+fn run_linked(archive: &Path) -> (JobOutcome, Vec<JobEvent>) {
+    let mut link = RecordingLink::replying(|_: &JobEvent| vec![]);
+    let outcome = run_job(list_spec(archive, chain([backend("rust-zip")], vec![])), &mut link);
+    (outcome, link.events)
+}
+
+#[test]
+fn a_real_zip_is_listed_as_the_transcript_says() {
+    let archive = corpus().join("zip/dup.zip");
+    let (_, events) = run_linked(&archive);
+    assert_eq!(comparable(&events).len(), 6, "planning, attempting, planned, running, entries, finished");
+    check_transcript("list-zip.txt", &wire(&archive), &events);
+}
+
+/// Every zip of the corpus, against what its own test wrote down in
+/// `expected/rust-zip.txt`: names and what they rest on, sizes, places, or why it
+/// is refused.
+#[test]
+fn the_corpus_is_listed_as_written_down() {
+    let expected = std::fs::read_to_string(corpus().join("expected/rust-zip.txt")).unwrap().replace("\r\n", "\n");
+    let mut fixtures = 0;
+    for part in expected.split("\n\n").skip(1) {
+        let (name, expected) = part.split_once('\n').unwrap();
+        let (outcome, events) = run_linked(&corpus().join(name));
+        fixtures += 1;
+
+        let refused = expected.lines().find_map(|line| line.strip_prefix("  refused: "));
+        if let Some(why) = refused {
+            let JobError::NoBackendAccepted { passed_over, .. } = error(outcome) else { panic!("{name}") };
+            let [(_, refusal)] = &passed_over[..] else { panic!("{name}: {passed_over:?}") };
+            let found = match refusal {
+                BackendRefusal::Malformed { what, at } => format!("malformed at {}: {what}", at.unwrap()),
+                other => format!("{other:?}"),
+            };
+            assert_eq!(found, why, "{name}");
+            continue;
+        }
+
+        // An entry's first line is indented by two and starts with its number;
+        // the next has its sizes.
+        let lines: Vec<&str> = expected.lines().collect();
+        let mut wanted = lines.windows(2).filter(|pair| pair[0].starts_with("  ") && pair[0][2..].starts_with(|c: char| c.is_ascii_digit()));
+        for record in records(&events) {
+            let pair = wanted.next().unwrap_or_else(|| panic!("{name}: more entries than expected"));
+            let path = &record.metadata.path;
+            let first = format!("  {} {:?} ({} {:?}", record.ordinal, path.decoded, path.decoding.encoding.0, path.decoding.basis);
+            assert!(pair[0].starts_with(&first), "{name}: {first} is not {}", pair[0]);
+            for (word, fact) in [("size", &record.metadata.size), ("packed", &record.metadata.packed_size), ("at", &record.check.data_offset)] {
+                if let diogenes_archive_model::ArchiveReported::Reported(number) = fact {
+                    assert!(pair[1].contains(&format!("{word} {number}")), "{name}: {word} {number} is not in {}", pair[1]);
+                }
+            }
+        }
+        assert_eq!(wanted.next(), None, "{name}: fewer entries than expected");
+        assert!(matches!(outcome, JobOutcome::Completed { .. }), "{name}: {outcome:?}");
+    }
+    let zips = std::fs::read_dir(corpus().join("zip")).unwrap().count();
+    assert_eq!(fixtures, zips);
+}
+
+// ---- what is not written yet -------------------------------------------------
+
+#[test]
+fn other_jobs_fail_and_name_the_package_that_will_do_them() {
+    let archive = toy_archive();
+    let before = std::fs::read(&archive.0).unwrap();
+    let candidates = set([linked(ToyArchiveBackend::new("toy"))]);
+    let spec = JobSpec {
+        kind: JobKind::Extract { archive: wire(&archive.0), fingerprint: None, selection: EntrySelection::All, destination: wire(Path::new("out")) },
+        ..list_spec(&archive.0, chain([backend("toy")], vec![]))
+    };
+    let (outcome, _) = run(spec, &candidates);
+
+    let failure = diogenes_job_proto::JobEnd::Reported(outcome).failure().unwrap();
+    assert!(failure.what.contains("extracting is not written yet; it is roadmap package M2.B"), "{}", failure.what);
+    assert_eq!(std::fs::read(&archive.0).unwrap(), before);
+}

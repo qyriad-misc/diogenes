@@ -1,0 +1,161 @@
+StateChanged(
+    Planning,
+)
+Diagnostic(
+    BackendAttempting {
+        candidate: Backend(
+            BackendId(
+                "rust-zip",
+            ),
+        ),
+    },
+)
+Planned {
+    plan: JobExecutionPlan {
+        shape: SequentialDecode {
+            writers: 0,
+        },
+        stream_threshold: 67108864,
+        chunk: 1048576,
+        depth: 8,
+        commit: PerFile,
+        durability: None,
+        reasons: [
+            JobPlanReason(
+                "one thread and no writers: a listing reads the archive's entries in order and writes nothing",
+            ),
+        ],
+    },
+    resolution: BackendResolution {
+        chosen: Backend(
+            BackendId(
+                "rust-zip",
+            ),
+        ),
+        build: BackendBuildIdentity {
+            version: "0.0.0",
+            loaded_from: None,
+            codecs: [],
+        },
+        facts: Some(
+            ArchiveSessionFacts {
+                format: ArchiveFormat {
+                    container: Zip,
+                    filters: [],
+                },
+                independence: Independent,
+                modifiability: None {
+                    because: "this version can list zip archives and not change them yet",
+                },
+                encryption: Reported(
+                    NoEntries,
+                ),
+                methods: [
+                    ArchiveMethodUse {
+                        method: Stored,
+                        entries: 2,
+                        readable_here: false,
+                    },
+                ],
+                anomalies: [
+                    DuplicateNames {
+                        count: 2,
+                    },
+                ],
+                apple_double: None,
+                reports: EntryMetadataSurface(
+                    [
+                        UnixMode,
+                        UnixOwner,
+                        Symlink,
+                        SpecialFile,
+                        AppleDouble,
+                        DosAttributes,
+                        ModifiedTime,
+                        CreatedTime,
+                        AccessedTime,
+                        SubSecondTime,
+                        Comment,
+                        Checksum,
+                    ],
+                ),
+            },
+        ),
+        passed_over: [],
+        governed_by: Some(
+            BackendRule {
+                id: BackendRuleId(
+                    "test.any.list",
+                ),
+                when: BackendRuleScope {
+                    platform: None,
+                    format: None,
+                    verb: None,
+                    facts: None,
+                },
+                order: [
+                    Backend(
+                        BackendId(
+                            "rust-zip",
+                        ),
+                    ),
+                ],
+                because: "the test says so",
+                origin: ShippedDefault,
+            },
+        ),
+        hand_off: None,
+    },
+}
+StateChanged(
+    Running,
+)
+Entries, 2 in all:
+    EntryRecord { ordinal: 0, metadata: EntryMetadata { path: EntryPath { stored: Reported(Utf8SameAsDecoded), alternates: [], decoded: "notes.txt", decoding: EntryNameDecoding { encoding: EntryNameEncoding("CP437"), basis: FormatMandates, lossy: false }, hazards: [] }, kind: Reported(File), size: Reported(4), packed_size: Reported(4), modified: Reported(EntryTimestamp { seconds: 1798202096, nanos: 0, precision: TwoSeconds, zone: LocalUnspecified }), created: NotStored, accessed: NotStored, unix: NotStored, dos_attributes: Reported(0), method: Reported(Stored), encryption: Reported(Unencrypted), checksum: Reported(Crc32(3800583600)), xattr_names: NotStored, ntfs_stream_names: NotStored, comment: NotStored }, check: EntryCheck { stored_name_hash: 8777129108885940044, size: Reported(4), checksum: Reported(Crc32(3800583600)), data_offset: Reported(39) } }
+    EntryRecord { ordinal: 1, metadata: EntryMetadata { path: EntryPath { stored: Reported(Utf8SameAsDecoded), alternates: [], decoded: "notes.txt", decoding: EntryNameDecoding { encoding: EntryNameEncoding("CP437"), basis: FormatMandates, lossy: false }, hazards: [] }, kind: Reported(File), size: Reported(4), packed_size: Reported(4), modified: Reported(EntryTimestamp { seconds: 1798202096, nanos: 0, precision: TwoSeconds, zone: LocalUnspecified }), created: NotStored, accessed: NotStored, unix: NotStored, dos_attributes: Reported(0), method: Reported(Stored), encryption: Reported(Unencrypted), checksum: Reported(Crc32(873091272)), xattr_names: NotStored, ntfs_stream_names: NotStored, comment: NotStored }, check: EntryCheck { stored_name_hash: 8777129108885940044, size: Reported(4), checksum: Reported(Crc32(873091272)), data_offset: Reported(82) } }
+Finished(
+    Completed {
+        committed: JobCommitReport {
+            entries: 0,
+            bytes: 0,
+            entries_left_out: 0,
+            archive: None,
+            listing: Some(
+                ArchiveListingSeal {
+                    backend: BackendId(
+                        "rust-zip",
+                    ),
+                    build: BackendBuildIdentity {
+                        version: "0.0.0",
+                        loaded_from: None,
+                        codecs: [],
+                    },
+                    options: ArchiveOpenOptions {
+                        name_encoding: None,
+                    },
+                    archive: JobArchiveFingerprint {
+                        size: 218,
+                        modified: None,
+                        zip_central_directory: Some(
+                            JobArchiveCentralDirectory {
+                                offset: 86,
+                                len: 110,
+                            },
+                        ),
+                    },
+                    entries: 2,
+                    digest: 5920370474587469476,
+                },
+            ),
+        },
+        diagnostics: [
+            BackendAttempting {
+                candidate: Backend(
+                    BackendId(
+                        "rust-zip",
+                    ),
+                ),
+            },
+        ],
+    },
+)

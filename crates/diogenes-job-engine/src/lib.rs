@@ -6,17 +6,23 @@
 //! candidates of `diogenes-archive-candidates` ([`run_job`]), or among a set
 //! a caller who knows better hands it ([`run_job_among`]) (0012 C3).
 //!
-//! These are the signatures only, so that what calls them and what they call
-//! can be written (roadmap package M0.3c). Whatever has no body yet panics,
-//! naming the package that owns it: M1.I for a `List` job, M2.B to M2.D for the
-//! rest (`docs/roadmap.md`).
+//! A `List` job is written: `run` starts it, `control` is its state machine,
+//! `list` its work, on a thread of its own, and between them is `stage`. Whatever
+//! has no body yet says so when it is asked, naming the package that owns it: M2.B
+//! to M2.D, M5.A or M6.C (`docs/roadmap.md`).
 //!
 //! **"No ruling fixes this"** means here what it means in `diogenes-archive`.
 
+mod control;
 mod destination_name;
 mod destination_root;
+mod list;
+mod local_archive;
 mod plan;
+mod resolve;
 mod run;
+mod sniff;
+mod stage;
 
 pub use destination_name::{
     DestinationCharacterRules, DestinationName, DestinationNameClaims, DestinationNameCollision, DestinationNameRefusal, DestinationNamingRules,
