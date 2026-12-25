@@ -1,0 +1,688 @@
+WindowsPlan {
+    actions: [
+        WindowsActionPlan {
+            placed: WindowsPlacedAction {
+                action: ActionId(
+                    "open",
+                ),
+                placements: [
+                    CommandBarPrimary {
+                        label: Default,
+                        dynamic_overflow_order: Some(
+                            1,
+                        ),
+                    },
+                ],
+                access_key: Some(
+                    WindowsAccessKey(
+                        'O',
+                    ),
+                ),
+                accelerator: Some(
+                    WindowsAccelerator {
+                        chord: WindowsKeyChord {
+                            control: true,
+                            shift: false,
+                            alt: false,
+                            key: WindowsVirtualKey(
+                                79,
+                            ),
+                        },
+                        yields_to_text_input: false,
+                    },
+                ),
+                because: Rule {
+                    rule: IdiomRuleId(
+                        "windows.command-bar.in-view-is-primary",
+                    ),
+                    cites: "https://learn.microsoft.com/windows/apps/develop/ui/controls/command-bar",
+                },
+            },
+            label: PlanLabel {
+                text: Platform {
+                    text: "Open",
+                },
+                ellipsis: true,
+                access_key: None,
+            },
+            glyph: Some(
+                WindowsGlyph(
+                    '\u{e8e5}',
+                ),
+            ),
+            effect: StoreOnly,
+            because: Rule {
+                rule: IdiomRuleId(
+                    "windows.action.role-open",
+                ),
+                cites: "https://learn.microsoft.com/windows/win32/uxguide/cmd-menus#standard-menus",
+            },
+        },
+        WindowsActionPlan {
+            placed: WindowsPlacedAction {
+                action: ActionId(
+                    "open-entry",
+                ),
+                placements: [
+                    ContextFlyoutSecondary,
+                ],
+                access_key: Some(
+                    WindowsAccessKey(
+                        'O',
+                    ),
+                ),
+                accelerator: None,
+                because: Rule {
+                    rule: IdiomRuleId(
+                        "windows.flyout.everything-that-can-be-done",
+                    ),
+                    cites: "https://learn.microsoft.com/windows/apps/develop/ui/controls/collection-commanding",
+                },
+            },
+            label: PlanLabel {
+                text: Phrase {
+                    key: PhraseKey(
+                        "open-entry",
+                    ),
+                    casing: Sentence,
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            glyph: Some(
+                WindowsGlyph(
+                    '\u{e890}',
+                ),
+            ),
+            effect: StoreOnly,
+            because: Rule {
+                rule: IdiomRuleId(
+                    "windows.action.named",
+                ),
+                cites: "https://learn.microsoft.com/windows/apps/develop/ui/controls/command-bar",
+            },
+        },
+        WindowsActionPlan {
+            placed: WindowsPlacedAction {
+                action: ActionId(
+                    "about",
+                ),
+                placements: [
+                    CommandBarSecondary,
+                ],
+                access_key: Some(
+                    WindowsAccessKey(
+                        'A',
+                    ),
+                ),
+                accelerator: None,
+                because: Rule {
+                    rule: IdiomRuleId(
+                        "windows.command-bar.standard-commands-last",
+                    ),
+                    cites: "https://learn.microsoft.com/windows/apps/design/app-settings/guidelines-for-app-settings",
+                },
+            },
+            label: PlanLabel {
+                text: Platform {
+                    text: "About Diogenes",
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            glyph: None,
+            effect: ShowAbout,
+            because: Rule {
+                rule: IdiomRuleId(
+                    "windows.action.role-about",
+                ),
+                cites: "https://learn.microsoft.com/windows/win32/uxguide/cmd-menus#standard-menus",
+            },
+        },
+        WindowsActionPlan {
+            placed: WindowsPlacedAction {
+                action: ActionId(
+                    "quit",
+                ),
+                placements: [
+                    CommandBarSecondary,
+                ],
+                access_key: Some(
+                    WindowsAccessKey(
+                        'X',
+                    ),
+                ),
+                accelerator: None,
+                because: Rule {
+                    rule: IdiomRuleId(
+                        "windows.command-bar.standard-commands-last",
+                    ),
+                    cites: "https://learn.microsoft.com/windows/apps/design/app-settings/guidelines-for-app-settings",
+                },
+            },
+            label: PlanLabel {
+                text: Platform {
+                    text: "Exit",
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            glyph: None,
+            effect: Quit,
+            because: Rule {
+                rule: IdiomRuleId(
+                    "windows.action.role-exit",
+                ),
+                cites: "https://learn.microsoft.com/windows/win32/uxguide/cmd-menus#standard-menus",
+            },
+        },
+    ],
+    scenes: [
+        WindowsScenePlan {
+            scene: SceneId(
+                "browser",
+            ),
+            caption: DocumentAndApplication,
+            default_width: 960,
+            default_height: 600,
+            frame: WindowsFramePlan {
+                bands: [
+                    Commands(
+                        WindowsCommandBandPlan {
+                            labels: Right,
+                            primary: [
+                                Action(
+                                    ActionId(
+                                        "open",
+                                    ),
+                                ),
+                            ],
+                            secondary: [
+                                Action(
+                                    ActionId(
+                                        "about",
+                                    ),
+                                ),
+                                Separator,
+                                Action(
+                                    ActionId(
+                                        "quit",
+                                    ),
+                                ),
+                            ],
+                        },
+                    ),
+                    Collection(
+                        WindowsCollectionBandPlan {
+                            part: PartId(
+                                "entry-list",
+                            ),
+                            collection: CollectionId(
+                                "entries",
+                            ),
+                            shows: Whole,
+                            columns: [
+                                WindowsColumnPlan {
+                                    column: ColumnId(
+                                        "name",
+                                    ),
+                                    title: PlanLabel {
+                                        text: Phrase {
+                                            key: PhraseKey(
+                                                "name",
+                                            ),
+                                            casing: Sentence,
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    width: 340,
+                                    shows_icon: true,
+                                    initially_visible: true,
+                                    because: Rule {
+                                        rule: IdiomRuleId(
+                                            "windows.column.identifying-has-the-icon",
+                                        ),
+                                        cites: "https://learn.microsoft.com/windows/win32/uxguide/ctrl-list-views",
+                                    },
+                                },
+                                WindowsColumnPlan {
+                                    column: ColumnId(
+                                        "size",
+                                    ),
+                                    title: PlanLabel {
+                                        text: Phrase {
+                                            key: PhraseKey(
+                                                "size",
+                                            ),
+                                            casing: Sentence,
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    width: 100,
+                                    shows_icon: false,
+                                    initially_visible: true,
+                                    because: Rule {
+                                        rule: IdiomRuleId(
+                                            "windows.column.width-by-value",
+                                        ),
+                                        cites: "https://learn.microsoft.com/windows/win32/uxguide/ctrl-list-views",
+                                    },
+                                },
+                                WindowsColumnPlan {
+                                    column: ColumnId(
+                                        "modified",
+                                    ),
+                                    title: PlanLabel {
+                                        text: Phrase {
+                                            key: PhraseKey(
+                                                "modified",
+                                            ),
+                                            casing: Sentence,
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    width: 150,
+                                    shows_icon: false,
+                                    initially_visible: true,
+                                    because: Rule {
+                                        rule: IdiomRuleId(
+                                            "windows.column.width-by-value",
+                                        ),
+                                        cites: "https://learn.microsoft.com/windows/win32/uxguide/ctrl-list-views",
+                                    },
+                                },
+                            ],
+                            activation: ActionId(
+                                "open-entry",
+                            ),
+                            context_flyout: Some(
+                                WindowsContextFlyoutPlan {
+                                    primary: [],
+                                    secondary: [
+                                        Action(
+                                            ActionId(
+                                                "open-entry",
+                                            ),
+                                        ),
+                                    ],
+                                    because: Rule {
+                                        rule: IdiomRuleId(
+                                            "windows.flyout.everything-that-can-be-done",
+                                        ),
+                                        cites: "https://learn.microsoft.com/windows/apps/develop/ui/controls/collection-commanding",
+                                    },
+                                },
+                            ),
+                        },
+                    ),
+                    Status(
+                        WindowsStatusBandPlan {
+                            items: WindowsCountWording {
+                                one: PlanLabel {
+                                    text: Platform {
+                                        text: "{count} item",
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                other: PlanLabel {
+                                    text: Platform {
+                                        text: "{count} items",
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                            },
+                            selected: WindowsCountWording {
+                                one: PlanLabel {
+                                    text: Platform {
+                                        text: "{count} item selected",
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                other: PlanLabel {
+                                    text: Platform {
+                                        text: "{count} items selected",
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                            },
+                            selected_total: Some(
+                                ColumnId(
+                                    "size",
+                                ),
+                            ),
+                            because: Rule {
+                                rule: IdiomRuleId(
+                                    "windows.status.items-and-selected",
+                                ),
+                                cites: "https://learn.microsoft.com/windows/win32/winauto/uiauto-howto-query-a-virtualized-item-in-itemsview#obtaining-a-count-of-all-items",
+                            },
+                        },
+                    ),
+                ],
+                classic_menu_bar: [
+                    WindowsClassicMenu {
+                        title: PlanLabel {
+                            text: Platform {
+                                text: "File",
+                            },
+                            ellipsis: false,
+                            access_key: Some(
+                                'F',
+                            ),
+                        },
+                        items: [
+                            Action {
+                                action: ActionId(
+                                    "open",
+                                ),
+                                access_key: Some(
+                                    WindowsAccessKey(
+                                        'O',
+                                    ),
+                                ),
+                            },
+                            Separator,
+                            Action {
+                                action: ActionId(
+                                    "open-entry",
+                                ),
+                                access_key: Some(
+                                    WindowsAccessKey(
+                                        'N',
+                                    ),
+                                ),
+                            },
+                            Separator,
+                            Action {
+                                action: ActionId(
+                                    "quit",
+                                ),
+                                access_key: Some(
+                                    WindowsAccessKey(
+                                        'X',
+                                    ),
+                                ),
+                            },
+                        ],
+                        because: Rule {
+                            rule: IdiomRuleId(
+                                "windows.classic-menu.file",
+                            ),
+                            cites: "https://learn.microsoft.com/windows/win32/uxguide/cmd-menus#standard-menus",
+                        },
+                    },
+                    WindowsClassicMenu {
+                        title: PlanLabel {
+                            text: Platform {
+                                text: "Help",
+                            },
+                            ellipsis: false,
+                            access_key: Some(
+                                'H',
+                            ),
+                        },
+                        items: [
+                            Action {
+                                action: ActionId(
+                                    "about",
+                                ),
+                                access_key: Some(
+                                    WindowsAccessKey(
+                                        'A',
+                                    ),
+                                ),
+                            },
+                        ],
+                        because: Rule {
+                            rule: IdiomRuleId(
+                                "windows.classic-menu.help",
+                            ),
+                            cites: "https://learn.microsoft.com/windows/win32/uxguide/cmd-menus#standard-menus",
+                        },
+                    },
+                ],
+                because: Rule {
+                    rule: IdiomRuleId(
+                        "windows.frame.bands",
+                    ),
+                    cites: "docs/decisions/0005-windows-frontend.md D5",
+                },
+            },
+            parts: [
+                WindowsPartPlan {
+                    part: PartId(
+                        "entry-list",
+                    ),
+                    realised_as: CollectionBand,
+                    because: Rule {
+                        rule: IdiomRuleId(
+                            "windows.collection.details-view",
+                        ),
+                        cites: "docs/decisions/0005-windows-frontend.md D4",
+                    },
+                },
+                WindowsPartPlan {
+                    part: PartId(
+                        "nothing-open",
+                    ),
+                    realised_as: Placeholder(
+                        WindowsPlaceholderPlan {
+                            shown_when: ObservableId(
+                                "nothing-open",
+                            ),
+                            glyph: WindowsGlyph(
+                                '\u{e7b8}',
+                            ),
+                            heading: PlanLabel {
+                                text: Phrase {
+                                    key: PhraseKey(
+                                        "no-archive-open",
+                                    ),
+                                    casing: Sentence,
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            explanation: Some(
+                                PlanMessage {
+                                    text: Declared(
+                                        MessageKey(
+                                            "no-archive-open",
+                                        ),
+                                    ),
+                                    shows_final_full_stop: true,
+                                },
+                            ),
+                            button: Some(
+                                WindowsPlaceholderButton {
+                                    action: ActionId(
+                                        "open",
+                                    ),
+                                    accent: true,
+                                    because: Rule {
+                                        rule: IdiomRuleId(
+                                            "windows.placeholder.way-out-accented",
+                                        ),
+                                        cites: "no source found; the accent is what a dialog's default button has (dialogs, \"DefaultButton\"), and this is the only thing to do on the page",
+                                    },
+                                },
+                            ),
+                        },
+                    ),
+                    because: Rule {
+                        rule: IdiomRuleId(
+                            "windows.part.placeholder",
+                        ),
+                        cites: "https://learn.microsoft.com/windows/win32/uxguide/ctrl-list-views",
+                    },
+                },
+            ],
+            because: Rule {
+                rule: IdiomRuleId(
+                    "windows.frame.browser",
+                ),
+                cites: "https://learn.microsoft.com/windows/win32/uxguide/win-window-mgt",
+            },
+        },
+    ],
+    empty_start: WindowsEmptyStartPlan {
+        frame: SceneId(
+            "browser",
+        ),
+        because: Rule {
+            rule: IdiomRuleId(
+                "windows.start.browser-with-placeholder",
+            ),
+            cites: "no source found; Microsoft's pages say nothing of it. An app without a frame has no taskbar button and so is not there, and Photos, Paint and Notepad all start with a frame, as remembered and not looked at",
+        },
+    },
+    gathering: [
+        WindowsGatheringPlan {
+            action: ActionId(
+                "open",
+            ),
+            steps: [
+                FileDialog(
+                    WindowsFileDialogPlan {
+                        param: ParamId(
+                            "archive",
+                        ),
+                        mode: Open,
+                        offers: Documents {
+                            kinds: [
+                                DocumentKindId(
+                                    "archive",
+                                ),
+                            ],
+                            label: PlanLabel {
+                                text: Phrase {
+                                    key: PhraseKey(
+                                        "archives",
+                                    ),
+                                    casing: Title,
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            all_files_label: PlanLabel {
+                                text: Platform {
+                                    text: "All files",
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                        },
+                        title: PlanLabel {
+                            text: Platform {
+                                text: "Open",
+                            },
+                            ellipsis: false,
+                            access_key: None,
+                        },
+                        accept_label: PlanLabel {
+                            text: Platform {
+                                text: "Open",
+                            },
+                            ellipsis: false,
+                            access_key: None,
+                        },
+                        initial_folder: Suggested,
+                    },
+                ),
+            ],
+            because: Rule {
+                rule: IdiomRuleId(
+                    "windows.gather.file-dialog",
+                ),
+                cites: "https://learn.microsoft.com/windows/win32/uxguide/win-common-dlg",
+            },
+        },
+    ],
+    consequences: [],
+    questions: [],
+    jobs: [
+        WindowsJobPlan {
+            operation: OperationId(
+                "open",
+            ),
+            activity: PlanLabel {
+                text: Phrase {
+                    key: PhraseKey(
+                        "opening",
+                    ),
+                    casing: Sentence,
+                },
+                ellipsis: true,
+                access_key: None,
+            },
+            with_frame: [
+                StatusBand,
+                TaskbarProgress,
+            ],
+            without_frame: [
+                ProgressFrame,
+                AppNotification,
+            ],
+            because: Rule {
+                rule: IdiomRuleId(
+                    "windows.job.status-else-progress-frame",
+                ),
+                cites: "docs/decisions/0005-windows-frontend.md D6.6",
+            },
+        },
+        WindowsJobPlan {
+            operation: OperationId(
+                "open-entry",
+            ),
+            activity: PlanLabel {
+                text: Phrase {
+                    key: PhraseKey(
+                        "opening",
+                    ),
+                    casing: Sentence,
+                },
+                ellipsis: true,
+                access_key: None,
+            },
+            with_frame: [
+                StatusBand,
+                TaskbarProgress,
+            ],
+            without_frame: [
+                ProgressFrame,
+                AppNotification,
+            ],
+            because: Rule {
+                rule: IdiomRuleId(
+                    "windows.job.status-else-progress-frame",
+                ),
+                cites: "docs/decisions/0005-windows-frontend.md D6.6",
+            },
+        },
+    ],
+    automation: WindowsAutomationPlan {
+        prog_id: "Diogenes.Application",
+        methods: [
+            WindowsDispatchMethod {
+                operation: OperationId(
+                    "open",
+                ),
+                name: "Open",
+                dispid: 1,
+            },
+        ],
+        because: Rule {
+            rule: IdiomRuleId(
+                "windows.automation.dispids-in-order",
+            ),
+            cites: "docs/decisions/0005-windows-frontend.md D9",
+        },
+    },
+}

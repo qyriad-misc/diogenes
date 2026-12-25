@@ -1,0 +1,401 @@
+//! The resolver, tried on the toy definition, which uses every kind of declaration
+//! there is. What it makes of the archive manager is pinned in
+//! `apps/archiver/idiom/tests/windows_plan.rs`.
+
+#[path = "../../diogenes-ui-model/tests/toy/mod.rs"]
+mod toy;
+
+use std::borrow::Cow;
+
+use diogenes_idiom_windows::{WindowsAuthoredFragment, WindowsIdiomRules, WindowsOverride, WindowsOverrideChange, resolve_windows, windows_conformance};
+use diogenes_plan::windows::*;
+use diogenes_plan::{Because, IdiomDiagnostic, IdiomResolution, IdiomRuleId, PlanCasing, PlanLabel, PlanMnemonicMarker, render_label, render_label_with_mnemonic};
+use diogenes_ui_model::*;
+use toy::HERBARIUM_APP;
+use toy::ids::*;
+
+fn resolved(overrides: &[WindowsOverride]) -> IdiomResolution<WindowsPlan> {
+    resolve_windows(&HERBARIUM_APP, &WindowsIdiomRules::STANDARD, overrides)
+}
+
+fn plan() -> WindowsPlan {
+    resolved(&[]).plan
+}
+
+fn change(subject: DeclaredRef, supersedes: &'static str, change: WindowsOverrideChange) -> WindowsOverride {
+    WindowsOverride { subject, supersedes: IdiomRuleId(supersedes), change, reason: "a test", cites: "a test" }
+}
+
+/// Something done to a value by a test, and what it is called.
+type Change<T> = (&'static str, fn(&mut T));
+
+fn of_action(action: HerbariumAction) -> DeclaredRef {
+    DeclaredRef::Action(action.id())
+}
+
+fn action(plan: &WindowsPlan, id: ActionId) -> &WindowsActionPlan {
+    plan.actions.iter().find(|action| action.placed.action == id).expect("the action is in the plan")
+}
+
+fn said(label: &PlanLabel) -> String {
+    render_label(label, HERBARIUM_APP.phrases)
+}
+
+/// A label with its access key marked by "&", as an `HMENU` has it.
+fn marked(label: &PlanLabel, key: Option<WindowsAccessKey>) -> String {
+    let label = PlanLabel { access_key: key.map(|key| key.0), ..label.clone() };
+    render_label_with_mnemonic(&label, HERBARIUM_APP.phrases, PlanMnemonicMarker::Ampersand)
+}
+
+/// What a list of commands says, a "-" for each line.
+fn commands(plan: &WindowsPlan, items: &[WindowsCommandBarItem]) -> String {
+    let words = items.iter().map(|item| match item {
+        WindowsCommandBarItem::Action(id) => marked(&action(plan, *id).label, action(plan, *id).placed.access_key),
+        WindowsCommandBarItem::Separator => "-".to_owned(),
+    });
+    words.collect::<Vec<_>>().join(", ")
+}
+
+fn command_band(plan: &WindowsPlan) -> &WindowsCommandBandPlan {
+    match &plan.scenes[0].frame.bands[0] {
+        WindowsBandPlan::Commands(commands) => commands,
+        other => panic!("the first band is {other:?}"),
+    }
+}
+
+fn collection(plan: &WindowsPlan) -> &WindowsCollectionBandPlan {
+    match &plan.scenes[0].frame.bands[1] {
+        WindowsBandPlan::Collection(collection) => collection,
+        other => panic!("the second band is {other:?}"),
+    }
+}
+
+fn flyout(plan: &WindowsPlan) -> (String, String) {
+    let flyout = collection(plan).context_flyout.as_ref().expect("an item has a context menu");
+    (commands(plan, &flyout.primary), commands(plan, &flyout.secondary))
+}
+
+fn classic_menu_bar(plan: &WindowsPlan) -> Vec<(String, String)> {
+    let menus = plan.scenes[0].frame.classic_menu_bar.iter().map(|menu| {
+        let items = menu.items.iter().map(|item| match item {
+            WindowsClassicMenuItem::Action { action: id, access_key } => marked(&action(plan, *id).label, *access_key),
+            WindowsClassicMenuItem::Separator => "-".to_owned(),
+        });
+        let title = render_label_with_mnemonic(&menu.title, HERBARIUM_APP.phrases, PlanMnemonicMarker::Ampersand);
+        (title, items.collect::<Vec<_>>().join(", "))
+    });
+    menus.collect()
+}
+
+fn part(plan: &WindowsPlan, id: PartId) -> &WindowsPartPlan {
+    plan.scenes.iter().flat_map(|scene| scene.parts.iter()).find(|part| part.part == id).expect("the part is in the plan")
+}
+
+#[test]
+fn the_toy_has_an_answer_for_everything_and_a_conformant_plan() {
+    let resolution = resolved(&[]);
+    assert_eq!(resolution.diagnostics, []);
+    assert_eq!(windows_conformance(&resolution.plan, &HERBARIUM_APP), []);
+}
+
+#[test]
+fn the_same_arguments_give_the_same_plan() {
+    assert_eq!(plan(), plan());
+}
+
+#[test]
+fn the_command_bar_has_what_matters_and_the_overflow_ends_with_exit() {
+    let plan = plan();
+    let band = command_band(&plan);
+    assert_eq!(commands(&plan, &band.primary), "&Open…, -, &Add specimens…, -, &View, -, Ope&n recent, -, E&xport to…");
+    assert_eq!(commands(&plan, &band.secondary), "P&roperties, &Unlock…, -, &Show details, -, Se&ttings, About &Herbarium, -, &Exit");
+}
+
+/// "Lower goes into the overflow sooner", and what only matters if there is room has no
+/// label.
+#[test]
+fn the_last_primary_command_leaves_first() {
+    let plan = plan();
+    let placed: Vec<_> = (plan.actions.iter())
+        .filter_map(|action| match action.placed.placements.first() {
+            Some(WindowsPlacement::CommandBarPrimary { label, dynamic_overflow_order }) => Some((action.placed.action, *label, *dynamic_overflow_order)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        placed,
+        [
+            (HerbariumAction::Open.id(), WindowsLabelPosition::Default, Some(5)),
+            (HerbariumAction::OpenRecent.id(), WindowsLabelPosition::Collapsed, Some(2)),
+            (HerbariumAction::AddSpecimens.id(), WindowsLabelPosition::Default, Some(4)),
+            (HerbariumAction::ExportTo.id(), WindowsLabelPosition::Collapsed, Some(1)),
+            (HerbariumAction::ViewSpecimen.id(), WindowsLabelPosition::Default, Some(3)),
+        ],
+    );
+}
+
+/// The definition lists what can be done to a selection; the flyout has what opens an
+/// item in any case, and first.
+#[test]
+fn the_context_menu_has_everything_and_the_common_commands_in_a_row() {
+    assert_eq!(flyout(&plan()), ("&Delete…".to_owned(), "&View, -, E&xport to…, &Export here".to_owned()));
+}
+
+#[test]
+fn an_item_can_be_opened_from_its_menu_even_if_nothing_else_can_be_done_to_it() {
+    let SceneDeclaration::Browser(mut browser) = HERBARIUM_APP.scenes[0] else { panic!("the first scene is a browser") };
+    browser.collection.selection_actions = &[];
+    let definition = AppDefinition { scenes: vec![SceneDeclaration::Browser(browser), HERBARIUM_APP.scenes[1]].leak(), ..HERBARIUM_APP };
+    let plan = resolve_windows(&definition, &WindowsIdiomRules::STANDARD, &[]).plan;
+    assert_eq!(flyout(&plan), (String::new(), "&View".to_owned()));
+}
+
+#[test]
+fn the_classic_menu_bar_is_complete_and_in_the_standard_order() {
+    let expected = [
+        ("&File", "&Open…, Ope&n recent, &Close, -, P&roperties, -, E&xit"),
+        ("&Edit", "&Delete…, -, &Find"),
+        ("&View", "&Show details"),
+        ("He&rbarium", "&Add specimens…, &Unlock…"),
+        ("&Specimen", "E&xport to…, &Export here, &View"),
+        ("&Tools", "&Settings"),
+        ("&Help", "&About Herbarium"),
+    ];
+    let menus = classic_menu_bar(&plan());
+    assert_eq!(menus.iter().map(|(title, items)| (title.as_str(), items.as_str())).collect::<Vec<_>>(), expected);
+}
+
+#[test]
+fn what_the_frame_has_a_control_for_has_only_keys() {
+    let plan = plan();
+    for id in [HerbariumAction::Close, HerbariumAction::Find] {
+        let placed = &action(&plan, id.id()).placed;
+        assert_eq!((&*placed.placements, placed.access_key), (&[WindowsPlacement::AcceleratorOnly][..], None));
+        assert!(placed.accelerator.is_some());
+    }
+}
+
+#[test]
+fn only_keys_that_a_text_box_uses_yield_to_it() {
+    let plan = plan();
+    let yields = |id: HerbariumAction| action(&plan, id.id()).placed.accelerator.map(|keys| keys.yields_to_text_input);
+    assert_eq!(yields(HerbariumAction::Discard), Some(true), "Delete");
+    assert_eq!(yields(HerbariumAction::Open), Some(false), "Ctrl+O");
+    assert_eq!(yields(HerbariumAction::Properties), Some(false), "Alt+Enter");
+    // ⇧⌘A and Shift+Ctrl+A are taken on macOS and GNOME, and free here.
+    assert_eq!(yields(HerbariumAction::AddSpecimens), Some(false), "Ctrl+Shift+A");
+    assert_eq!(yields(HerbariumAction::Quit), None, "Alt+F4 is the system's");
+}
+
+/// 0018 left the words to the rules.
+#[test]
+fn the_status_band_counts_as_the_shell_does() {
+    let plan = plan();
+    let Some(WindowsBandPlan::Status(status)) = plan.scenes[0].frame.bands.last() else { panic!("the last band is not the status band") };
+    assert_eq!((said(&status.items.one), said(&status.items.other)), ("{count} item".to_owned(), "{count} items".to_owned()));
+    assert_eq!((said(&status.selected.one), said(&status.selected.other)), ("{count} item selected".to_owned(), "{count} items selected".to_owned()));
+    assert_eq!(status.selected_total, Some(COLUMN_SCAN_SIZE));
+}
+
+#[test]
+fn irreversible_destruction_is_asked_about_and_enter_does_not_do_it() {
+    let plan = plan();
+    let WindowsBeforeConsequence::Ask(prompt) = &plan.consequences[0].before else { panic!("nobody is asked") };
+    assert_eq!(said(&prompt.heading), "Delete the selected specimens?");
+    let buttons: Vec<_> = prompt.buttons.iter().map(|button| (said(&button.label), button.is_default, button.is_cancel)).collect();
+    assert_eq!(buttons, [("Delete".to_owned(), false, false), ("Cancel".to_owned(), true, true)]);
+}
+
+#[test]
+fn what_a_question_does_is_on_the_left_and_cancel_on_the_right() {
+    let prompt = &plan().questions[0].prompt;
+    let buttons: Vec<_> = prompt.buttons.iter().map(|button| (said(&button.label), button.is_default, button.is_cancel)).collect();
+    assert_eq!(
+        buttons,
+        [("Keep as unknown".to_owned(), true, false), ("Drop specimens".to_owned(), false, false), ("Cancel".to_owned(), false, true)],
+    );
+}
+
+// ---- when something is not offered, or cannot be ------------------------------------
+
+/// 0015 D5: the thing is gone, and so is every entry in a list that named it.
+#[test]
+fn what_is_not_offered_here_leaves_no_trace() {
+    let mut actions = HERBARIUM_APP.actions.to_vec();
+    let discard = HerbariumAction::Discard.id();
+    actions.iter_mut().filter(|action| action.id == discard).for_each(|action| action.offered_on = PlatformSet::ALL.without(Platform::Windows));
+    let definition = AppDefinition { actions: actions.leak(), ..HERBARIUM_APP };
+    assert_eq!(definition.problems().count(), 0);
+
+    let resolution = resolve_windows(&definition, &WindowsIdiomRules::STANDARD, &[]);
+    assert_eq!(resolution.diagnostics, []);
+    assert_eq!(windows_conformance(&resolution.plan, &definition), []);
+    assert!(!format!("{:?}", resolution.plan).contains(r#"ActionId("discard")"#));
+}
+
+#[test]
+fn an_app_without_a_window_is_reported() {
+    let definition = AppDefinition { scenes: &[], ..HERBARIUM_APP };
+    let resolution = resolve_windows(&definition, &WindowsIdiomRules::STANDARD, &[]);
+    assert!(resolution.diagnostics.contains(&IdiomDiagnostic::NoWindow));
+    assert!(!windows_conformance(&resolution.plan, &definition).is_empty());
+}
+
+/// Every table, robbed of its rows: a diagnostic for what it lacks, and no panic.
+#[test]
+fn a_missing_row_is_reported_and_not_made_up() {
+    let emptied: [Change<WindowsIdiomRules>; 10] = [
+        ("roles", |rules| rules.roles = Cow::Borrowed(&[])),
+        ("glyphs", |rules| rules.glyphs = Cow::Borrowed(&[])),
+        ("command_bar", |rules| rules.command_bar = Cow::Borrowed(&[])),
+        ("classic_menus", |rules| rules.classic_menus = Cow::Borrowed(&[])),
+        ("groups", |rules| rules.groups = Cow::Borrowed(&[])),
+        ("columns", |rules| rules.columns = Cow::Borrowed(&[])),
+        ("column_widths", |rules| rules.column_widths = Cow::Borrowed(&[])),
+        ("gathering", |rules| rules.gathering = Cow::Borrowed(&[])),
+        ("consequences", |rules| rules.consequences = Cow::Borrowed(&[])),
+        ("choices", |rules| rules.choices = Cow::Borrowed(&[])),
+    ];
+    for (table, empty) in emptied {
+        let mut rules = WindowsIdiomRules::STANDARD;
+        empty(&mut rules);
+        let diagnostics = resolve_windows(&HERBARIUM_APP, &rules, &[]).diagnostics;
+        assert!(diagnostics.iter().any(|diagnostic| matches!(diagnostic, IdiomDiagnostic::Unanswered { .. })), "without {table}: {diagnostics:?}");
+    }
+}
+
+/// 0001 D3.1: "a caller who knows better can pass altered tables".
+#[test]
+fn an_altered_table_is_followed() {
+    let mut rules = WindowsIdiomRules::STANDARD;
+    rules.command_bar_labels.0 = WindowsCommandBarLabels::Bottom;
+    let plan = resolve_windows(&HERBARIUM_APP, &rules, &[]).plan;
+    assert_eq!(command_band(&plan).labels, WindowsCommandBarLabels::Bottom);
+}
+
+// ---- overrides -------------------------------------------------------------------------
+
+/// The reason of an override is on what it changed, and nothing else has changed.
+#[test]
+fn an_override_moves_a_command_to_the_overflow() {
+    let place = WindowsOverrideChange::Place(Cow::Borrowed(&[WindowsPlacement::CommandBarSecondary]));
+    let resolution = resolved(&[change(of_action(HerbariumAction::OpenRecent), "windows.command-bar.if-room-without-label", place)]);
+    assert_eq!(resolution.diagnostics, []);
+    let plan = &resolution.plan;
+    let band = command_band(plan);
+    assert_eq!(commands(plan, &band.primary), "&Open…, -, &Add specimens…, -, &View, -, E&xport to…");
+    assert_eq!(commands(plan, &band.secondary), "P&roperties, &Unlock…, -, &Show details, Ope&n recent, -, Se&ttings, About &Herbarium, -, &Exit");
+    let placed = &action(plan, HerbariumAction::OpenRecent.id()).placed;
+    assert!(matches!(placed.because, Because::Override { supersedes: IdiomRuleId("windows.command-bar.if-room-without-label"), .. }));
+    assert_eq!(windows_conformance(plan, &HERBARIUM_APP), []);
+}
+
+#[test]
+fn an_override_reorders_on_every_surface() {
+    let before = WindowsOverrideChange::Before(HerbariumAction::ViewSpecimen.id());
+    let resolution = resolved(&[change(of_action(HerbariumAction::ExportTo), "windows.flyout.everything-that-can-be-done", before)]);
+    assert_eq!(resolution.diagnostics, []);
+    assert_eq!(flyout(&resolution.plan).1, "E&xport to…, &View, -, &Export here");
+}
+
+#[test]
+fn an_override_names_an_access_key_when_the_others_are_settled() {
+    let key = WindowsOverrideChange::AccessKey(Some(WindowsAccessKey('P')));
+    let resolution = resolved(&[change(of_action(HerbariumAction::Open), "windows.wording.access-keys", key)]);
+    assert_eq!(resolution.diagnostics, []);
+    assert_eq!(action(&resolution.plan, HerbariumAction::Open.id()).placed.access_key, Some(WindowsAccessKey('P')));
+
+    // One that somebody else has is the author's mistake, and is found.
+    let taken = WindowsOverrideChange::AccessKey(Some(WindowsAccessKey('X')));
+    let plan = resolved(&[change(of_action(HerbariumAction::Open), "windows.wording.access-keys", taken)]).plan;
+    assert_eq!(failed_properties(&plan), ["WINDOWS"]);
+}
+
+#[test]
+fn an_override_titles_the_menu_of_a_group() {
+    let title = WindowsOverrideChange::Relabel(PlanLabel::platform("Plant"));
+    let resolution = resolved(&[change(DeclaredRef::Group(GROUP_SPECIMEN), "windows.group.selection", title)]);
+    assert_eq!(resolution.diagnostics, []);
+    assert_eq!(classic_menu_bar(&resolution.plan)[4].0, "&Plant");
+}
+
+#[test]
+fn a_hand_written_part_says_so() {
+    let nothing = WindowsOverrideChange::Authored(WindowsAuthoredFragment::Part(WindowsPartRealisation::NotRealisedHere));
+    let resolution = resolved(&[change(DeclaredRef::Part(PART_DETAILS), "windows.part.detail-in-browser", nothing)]);
+    assert_eq!(resolution.diagnostics, []);
+    let part = part(&resolution.plan, PART_DETAILS);
+    assert_eq!((&part.realised_as, part.because), (&WindowsPartRealisation::NotRealisedHere, Because::Authored { reason: "a test" }));
+}
+
+/// 0001 D5.2: overrides cannot rot silently.
+#[test]
+fn an_override_that_does_nothing_is_reported() {
+    let subject = of_action(HerbariumAction::Open);
+    let supersedes = IdiomRuleId("windows.command-bar.reachable-in-overflow");
+    let elsewhere = change(subject, supersedes.0, WindowsOverrideChange::Place(Cow::Borrowed(&[])));
+    assert_eq!(resolved(&[elsewhere]).diagnostics, [IdiomDiagnostic::OverrideDidNotApply { subject, supersedes }]);
+
+    let supersedes = IdiomRuleId("windows.action.role-open");
+    let same_keys = WindowsOverrideChange::Accelerator(action(&plan(), HerbariumAction::Open.id()).placed.accelerator);
+    assert_eq!(resolved(&[change(subject, supersedes.0, same_keys)]).diagnostics, [IdiomDiagnostic::RedundantOverride { subject, supersedes }]);
+}
+
+#[test]
+fn an_override_that_names_unwritten_words_is_reported() {
+    let key = PhraseKey("nobody-wrote-this");
+    let relabel = WindowsOverrideChange::Relabel(PlanLabel::phrase(key, PlanCasing::Sentence));
+    let resolution = resolved(&[change(of_action(HerbariumAction::Open), "windows.action.role-open", relabel)]);
+    assert_eq!(resolution.diagnostics, [IdiomDiagnostic::UndeclaredPhrase { key }]);
+}
+
+// ---- conformance ---------------------------------------------------------------------------
+
+fn failed_properties(plan: &WindowsPlan) -> Vec<&'static str> {
+    windows_conformance(plan, &HERBARIUM_APP).iter().map(|failure| failure.property).collect()
+}
+
+/// A check that cannot fail protects nothing: each property, broken on purpose.
+#[test]
+fn every_property_can_be_missed() {
+    let spoil: [Change<WindowsPlan>; 14] = [
+        ("C1", |plan| plan.empty_start.frame = SceneId("nowhere")),
+        // "Exit" has no keys: out of the overflow, it is out of reach.
+        ("C2", |plan| {
+            let WindowsBandPlan::Commands(commands) = &mut plan.scenes.to_mut()[0].frame.bands.to_mut()[0] else { return };
+            commands.secondary.to_mut().pop();
+        }),
+        ("C3", |plan| plan.scenes.to_mut()[0].frame.classic_menu_bar.to_mut().truncate(3)),
+        ("C4", |plan| {
+            let WindowsBeforeConsequence::Ask(prompt) = &mut plan.consequences.to_mut()[0].before else { return };
+            prompt.buttons.to_mut()[0].is_default = true;
+            prompt.buttons.to_mut()[1].is_default = false;
+        }),
+        ("C7", |plan| plan.gathering = Cow::Borrowed(&[])),
+        ("C8", |plan| plan.consequences = Cow::Borrowed(&[])),
+        ("C9", |plan| plan.automation.methods = Cow::Borrowed(&[])),
+        ("C10", |plan| plan.scenes.to_mut()[0].parts.to_mut().truncate(1)),
+        ("C11", |plan| plan.jobs.to_mut()[0].without_frame = Cow::Borrowed(&[])),
+        ("C12", |plan| plan.questions = Cow::Borrowed(&[])),
+        // One key twice; Delete taken from who is typing; one access key twice; an
+        // action that is not where it says.
+        ("WINDOWS", |plan| plan.actions.to_mut()[1].placed.accelerator = plan.actions[0].placed.accelerator),
+        ("WINDOWS", |plan| {
+            for keys in plan.actions.to_mut().iter_mut().filter_map(|action| action.placed.accelerator.as_mut()) {
+                keys.yields_to_text_input = false;
+            }
+        }),
+        ("WINDOWS", |plan| plan.actions.to_mut()[1].placed.access_key = plan.actions[0].placed.access_key),
+        ("WINDOWS", |plan| plan.actions.to_mut()[0].placed.placements = Cow::Borrowed(&[])),
+    ];
+    for (property, spoil) in spoil {
+        let mut plan = plan();
+        spoil(&mut plan);
+        assert!(failed_properties(&plan).contains(&property), "{property} did not notice: {:?}", failed_properties(&plan));
+    }
+
+    // C6 is the definition's to break.
+    let definition = AppDefinition { app_actions: &[], ..HERBARIUM_APP };
+    let plan = resolve_windows(&definition, &WindowsIdiomRules::STANDARD, &[]).plan;
+    assert!(windows_conformance(&plan, &definition).iter().any(|failure| failure.property == "C6"));
+}

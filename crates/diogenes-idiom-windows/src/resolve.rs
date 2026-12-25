@@ -1,0 +1,434 @@
+//! Applying the tables to a definition. Every choice made here is a row's; what is
+//! code is only how the rows are looked up and in what order things are put.
+
+mod asking;
+mod classic_menus;
+mod commands;
+mod frame;
+
+use std::borrow::Cow;
+
+use diogenes_plan::windows::{
+    WindowsAccelerator, WindowsActionEffect, WindowsActionPlan, WindowsAutomationPlan, WindowsDispatchMethod, WindowsEmptyStartPlan, WindowsGlyph,
+    WindowsJobPlan, WindowsKeyChord, WindowsPlacedAction, WindowsPlacement, WindowsPlan, WindowsVirtualKey,
+};
+use diogenes_plan::{IdiomDiagnostic, IdiomResolution, IdiomRuleId, PlanLabel};
+use diogenes_ui_hints::{SemanticIcon, ShortcutIntent, ShortcutKey, StandardActionRole};
+use diogenes_ui_model::{
+    ActionDeclaration, ActionEffect, ActionGroupId, ActionId, ActionNaming, ActionRelevance, AppDefinition, BrowserSceneDeclaration, DeclaredRef,
+    FactSheetSceneDeclaration, OperationDeclaration, OperationId, OperationRuns, OperationScripting, PartId, PhraseKey, Platform, PlatformSet, Presentable,
+    SceneDeclaration, SceneId,
+};
+
+use crate::overrides::WindowsOverride;
+use crate::rules::*;
+use crate::{undeclared, wording};
+
+const HERE: Platform = Platform::Windows;
+
+pub(crate) fn is_offered(offered_on: PlatformSet) -> bool {
+    offered_on.contains(HERE)
+}
+
+/// Everything known while a plan is being made.
+#[derive(Debug)]
+pub(crate) struct WindowsResolver<'a> {
+    pub(crate) definition: &'a AppDefinition,
+    pub(crate) rules: &'a WindowsIdiomRules,
+    /// Which rule decided something about which declared thing, by leaving it out
+    /// as well as by putting it somewhere. What an override's `supersedes` is held
+    /// against, and the reason an override can bring back what a rule left out.
+    decided: Vec<(DeclaredRef, IdiomRuleId)>,
+    pub(crate) diagnostics: Vec<IdiomDiagnostic>,
+    /// Where each action is on WinUI surfaces, and by which rule.
+    placed: Vec<(ActionId, WindowsPlacement, WindowsRule)>,
+    /// What the classic menu is titled that holds each group.
+    pub(crate) group_menus: Vec<(ActionGroupId, PlanLabel)>,
+}
+
+pub(crate) fn resolve(definition: &AppDefinition, rules: &WindowsIdiomRules, overrides: &[WindowsOverride]) -> IdiomResolution<WindowsPlan> {
+    let mut resolver =
+        WindowsResolver { definition, rules, decided: Vec::new(), diagnostics: Vec::new(), placed: Vec::new(), group_menus: Vec::new() };
+
+    let mut plan = resolver.plan();
+    // Access keys are settled among what is there in the end, and only then can one of
+    // them be overridden.
+    let (of_access_keys, others): (Vec<&WindowsOverride>, Vec<&WindowsOverride>) = overrides.iter().partition(|change| change.is_of_an_access_key());
+    for change in others {
+        resolver.supersede(&mut plan, change);
+    }
+    wording::settle_access_keys(&mut plan, definition.phrases, |action| resolver.wished_access_key(action));
+    for change in of_access_keys {
+        resolver.supersede(&mut plan, change);
+    }
+
+    resolver.diagnostics.extend(undeclared::wording_in(&plan, definition));
+    IdiomResolution { plan, diagnostics: resolver.diagnostics }
+}
+
+impl<'a> WindowsResolver<'a> {
+    fn plan(&mut self) -> WindowsPlan {
+        let consequences = self.consequences();
+        let mut actions = self.actions();
+        let scenes = self.scenes(&actions);
+        self.write_down_placements(&mut actions);
+
+        WindowsPlan {
+            empty_start: self.empty_start(),
+            gathering: self.gathering(&actions).into(),
+            consequences: consequences.into(),
+            questions: self.questions().into(),
+            jobs: self.jobs().into(),
+            automation: self.automation(),
+            actions: actions.into(),
+            scenes: scenes.into(),
+        }
+    }
+
+    // ---- what is offered here -------------------------------------------------
+
+    pub(crate) fn offered_actions(&self) -> impl Iterator<Item = &'a ActionDeclaration> + use<'a> {
+        self.definition.actions.iter().filter(|action| is_offered(action.offered_on))
+    }
+
+    pub(crate) fn action(&self, id: ActionId) -> Option<&'a ActionDeclaration> {
+        self.offered_actions().find(|action| action.id == id)
+    }
+
+    pub(crate) fn action_with_role(&self, role: StandardActionRole) -> Option<&'a ActionDeclaration> {
+        self.offered_actions().find(|action| role_of(action) == Some(role))
+    }
+
+    fn offered_operations(&self) -> impl Iterator<Item = &'a OperationDeclaration> + use<'a> {
+        self.definition.operations.iter().filter(|operation| is_offered(operation.offered_on))
+    }
+
+    pub(crate) fn performed(&self, action: &ActionDeclaration) -> Option<&'a OperationDeclaration> {
+        let ActionEffect::Performs { operation, .. } = action.effect else { return None };
+        self.operation(operation)
+    }
+
+    fn operation(&self, id: OperationId) -> Option<&'a OperationDeclaration> {
+        self.offered_operations().find(|operation| operation.id == id)
+    }
+
+    pub(crate) fn browsers(&self) -> impl Iterator<Item = &'a BrowserSceneDeclaration> + use<'a> {
+        self.definition.scenes.iter().filter_map(|scene| match scene {
+            SceneDeclaration::Browser(browser) if is_offered(browser.offered_on) => Some(browser),
+            _ => None,
+        })
+    }
+
+    fn fact_sheet_scenes(&self) -> impl Iterator<Item = &'a FactSheetSceneDeclaration> + use<'a> {
+        self.definition.scenes.iter().filter_map(|scene| match scene {
+            SceneDeclaration::FactSheet(sheet) if is_offered(sheet.offered_on) => Some(sheet),
+            _ => None,
+        })
+    }
+
+    // ---- keeping account --------------------------------------------------------
+
+    pub(crate) fn record(&mut self, subject: DeclaredRef, rule: &WindowsRule) {
+        self.decided.push((subject, rule.id));
+    }
+
+    pub(crate) fn has_decided(&self, subject: DeclaredRef, rule: IdiomRuleId) -> bool {
+        self.decided.contains(&(subject, rule))
+    }
+
+    pub(crate) fn unanswered(&mut self, subject: DeclaredRef, problem: &'static str) {
+        let diagnostic = IdiomDiagnostic::Unanswered { subject, problem };
+        if !self.diagnostics.contains(&diagnostic) {
+            self.diagnostics.push(diagnostic);
+        }
+    }
+
+    /// One for each kind of surface, whatever the number of frames.
+    pub(crate) fn put(&mut self, action: ActionId, on: WindowsPlacement, rule: &WindowsRule) {
+        self.record(DeclaredRef::Action(action), rule);
+        let is_same_kind = |other: &WindowsPlacement| std::mem::discriminant(other) == std::mem::discriminant(&on);
+        if !self.placed.iter().any(|(id, other, _)| *id == action && is_same_kind(other)) {
+            self.placed.push((action, on, *rule));
+        }
+    }
+
+    // ---- wording ----------------------------------------------------------------
+
+    /// A phrase as Windows writes a command, a heading, a column title or a field's
+    /// label.
+    pub(crate) fn label(&self, key: PhraseKey) -> PlanLabel {
+        PlanLabel::phrase(key, self.rules.wording.labels.0)
+    }
+
+    /// A noun that stands by itself.
+    pub(crate) fn noun(&self, key: PhraseKey) -> PlanLabel {
+        PlanLabel::phrase(key, self.rules.wording.nouns_alone.0)
+    }
+
+    pub(crate) fn phrase_access_key(&self, key: PhraseKey) -> Option<char> {
+        self.definition.phrases.iter().find(|phrase| phrase.key == key).and_then(|phrase| phrase.access_key)
+    }
+
+    /// The letter an action would like: its role's, or the one its author had in mind.
+    pub(crate) fn wished_access_key(&self, action: ActionId) -> Option<char> {
+        match self.action(action)?.naming {
+            ActionNaming::Standard(role) => self.rules.roles.iter().find(|row| row.role == role)?.access_key,
+            ActionNaming::Named { phrase, .. } => self.phrase_access_key(phrase),
+        }
+    }
+
+    // ---- actions ------------------------------------------------------------------
+
+    fn actions(&mut self) -> Vec<WindowsActionPlan> {
+        let mut given = Vec::new();
+        self.offered_actions().map(|action| self.action_plan(action, &mut given)).collect()
+    }
+
+    /// `given`: the keys that earlier actions have.
+    fn action_plan(&mut self, action: &'a ActionDeclaration, given: &mut Vec<WindowsKeyChord>) -> WindowsActionPlan {
+        let subject = DeclaredRef::Action(action.id);
+
+        let (label, glyph, chord, rule) = match action.naming {
+            ActionNaming::Standard(role) => match self.rules.roles.iter().find(|row| row.role == role).copied() {
+                Some(row) => (self.role_words(row.words), row.glyph, row.accelerator, row.rule),
+                None => {
+                    self.unanswered(subject, "the table of standard roles has no row for its role, so it has no name: restore the row");
+                    (wording::words(""), None, None, self.rules.named_action)
+                }
+            },
+            ActionNaming::Named { phrase, icon, shortcut } => {
+                let glyph = self.glyph(subject, icon);
+                let (chord, rule) = match shortcut {
+                    Some(intent) => self.chord_for(subject, intent, given),
+                    None => (None, self.rules.named_action),
+                };
+                (self.label(phrase), glyph, chord, rule)
+            }
+        };
+        given.extend(chord);
+        self.record(subject, &rule);
+
+        let waits = action.asks() || self.asks_about_consequence(action);
+        let ellipsis = self.rules.wording.ellipsis;
+        self.record(subject, &ellipsis);
+        let access_keys = self.rules.wording.access_keys;
+        self.record(subject, &access_keys);
+
+        WindowsActionPlan {
+            placed: WindowsPlacedAction {
+                action: action.id,
+                // Once every frame is made.
+                placements: Cow::Borrowed(&[]),
+                access_key: None,
+                accelerator: chord.map(|chord| self.accelerator(chord)),
+                because: rule.because(),
+            },
+            label: PlanLabel { ellipsis: waits, ..label },
+            glyph: glyph.map(WindowsGlyph),
+            effect: self.action_effect(action),
+            because: rule.because(),
+        }
+    }
+
+    fn accelerator(&self, chord: WindowsKeyChord) -> WindowsAccelerator {
+        WindowsAccelerator { chord, yields_to_text_input: self.rules.text_input.chords.iter().any(|(other, _)| *other == chord) }
+    }
+
+    /// Writes down where the frames have put each action.
+    fn write_down_placements(&mut self, actions: &mut [WindowsActionPlan]) {
+        for action in actions {
+            let here: Vec<_> = self.placed.iter().filter(|(id, _, _)| *id == action.placed.action).collect();
+            action.placed.placements = here.iter().map(|(_, placement, _)| *placement).collect::<Vec<_>>().into();
+            // The first decided most: the bar comes before the flyout.
+            if let Some((_, _, rule)) = here.first() {
+                action.placed.because = rule.because();
+            }
+        }
+    }
+
+    pub(crate) fn role_words(&self, words: WindowsRoleWords) -> PlanLabel {
+        match words {
+            WindowsRoleWords::Words(words) => wording::words(words),
+            WindowsRoleWords::BeforeAppName(words) => wording::words(format!("{words} {}", self.definition.identity.display_name)),
+        }
+    }
+
+    pub(crate) fn glyph(&mut self, subject: DeclaredRef, intent: SemanticIcon) -> Option<char> {
+        let row = self.rules.glyphs.iter().find(|row| row.intent == intent);
+        if row.is_none() {
+            self.unanswered(subject, "the table of glyphs has no row for its icon: restore the row");
+        }
+        row.map(|row| row.glyph)
+    }
+
+    /// The keys an author had in mind, unless Windows has another use for them.
+    fn chord_for(&mut self, subject: DeclaredRef, intent: ShortcutIntent, given: &[WindowsKeyChord]) -> (Option<WindowsKeyChord>, WindowsRule) {
+        if intent.alternate {
+            return (None, self.rules.no_alt_shortcuts);
+        }
+        let Some(key) = virtual_key(intent.key) else {
+            self.unanswered(
+                subject,
+                "the key of its shortcut is a different one on each keyboard layout, or Windows has no such key: \
+                 choose a letter, a digit or a function key up to F24",
+            );
+            return (None, self.rules.named_action);
+        };
+        let chord = WindowsKeyChord { control: intent.primary, shift: intent.shift, alt: false, key };
+        let is_taken = self.rules.taken_shortcuts.chords.iter().any(|(taken, _)| *taken == chord)
+            || self.rules.text_input.chords.iter().any(|(taken, _)| *taken == chord)
+            || self.rules.roles.iter().any(|row| row.accelerator == Some(chord))
+            || given.contains(&chord);
+        if is_taken { (None, self.rules.taken_shortcuts.rule) } else { (Some(chord), self.rules.named_action) }
+    }
+
+    fn action_effect(&mut self, action: &ActionDeclaration) -> WindowsActionEffect {
+        let subject = DeclaredRef::Action(action.id);
+        match action.effect {
+            ActionEffect::Performs { .. } | ActionEffect::Toggles(_) => WindowsActionEffect::StoreOnly,
+            ActionEffect::Presents(Presentable::About) => WindowsActionEffect::ShowAbout,
+            ActionEffect::Presents(Presentable::Settings) => WindowsActionEffect::ShowSettings,
+            ActionEffect::Presents(Presentable::Scene(scene)) => WindowsActionEffect::ShowFrame(scene),
+            ActionEffect::RoleDefined => match role_of(action) {
+                Some(StandardActionRole::Close) => WindowsActionEffect::CloseFrame,
+                Some(StandardActionRole::Quit) => WindowsActionEffect::Quit,
+                Some(StandardActionRole::OpenRecent) => WindowsActionEffect::OfferRecentDocuments,
+                Some(StandardActionRole::SelectAll) => match self.browsers().find(|browser| is_offered(browser.collection.offered_on)) {
+                    Some(browser) => WindowsActionEffect::SelectAll(browser.collection.id),
+                    None => {
+                        self.unanswered(subject, "it selects everything, and no scene offered here has a collection: withhold the action");
+                        WindowsActionEffect::StoreOnly
+                    }
+                },
+                Some(StandardActionRole::Find) => match self.browsers().find_map(filter_of) {
+                    Some(part) => WindowsActionEffect::FocusSearchBox(part),
+                    None => {
+                        self.unanswered(subject, "it searches, and no scene offered here has a filter part: declare one, or withhold the action");
+                        WindowsActionEffect::StoreOnly
+                    }
+                },
+                Some(StandardActionRole::Help) => {
+                    self.unanswered(
+                        subject,
+                        "Windows opens an app's documentation in the browser, and a definition cannot say where that documentation is: \
+                         withhold the action here until it can",
+                    );
+                    WindowsActionEffect::StoreOnly
+                }
+                _ => {
+                    self.unanswered(subject, "its role has no effect of its own on Windows: give it an effect");
+                    WindowsActionEffect::StoreOnly
+                }
+            },
+        }
+    }
+
+    // ---- the whole app -----------------------------------------------------------------
+
+    fn empty_start(&mut self) -> WindowsEmptyStartPlan {
+        let rule = self.rules.empty_start;
+        // The first browser, and failing that whatever frame there is.
+        let first = self.browsers().map(|browser| browser.id).next().or_else(|| self.fact_sheet_scenes().map(|sheet| sheet.id).next());
+        let frame = match first {
+            Some(scene) => {
+                self.record(DeclaredRef::Scene(scene), &rule);
+                scene
+            }
+            None => {
+                self.diagnostics.push(IdiomDiagnostic::NoWindow);
+                SceneId("")
+            }
+        };
+        WindowsEmptyStartPlan { frame, because: rule.because() }
+    }
+
+    fn jobs(&mut self) -> Vec<WindowsJobPlan> {
+        let rules = &self.rules.jobs;
+        let mut jobs = Vec::new();
+        for operation in self.offered_operations() {
+            let OperationRuns::AsJob { activity } = operation.runs else { continue };
+            self.record(DeclaredRef::Operation(operation.id), &rules.rule);
+            jobs.push(WindowsJobPlan {
+                operation: operation.id,
+                // "A label that starts with a verb (gerund form) and ends with an
+                // ellipsis" (`uxguide/ctrl-status-bars`).
+                activity: self.label(activity).with_ellipsis(),
+                with_frame: rules.with_frame.clone(),
+                without_frame: rules.without_frame.clone(),
+                because: rules.rule.because(),
+            });
+        }
+        jobs
+    }
+
+    fn automation(&mut self) -> WindowsAutomationPlan {
+        let rule = self.rules.automation;
+        // A ProgID is `<Program>.<Component>` in letters and digits
+        // (<https://learn.microsoft.com/windows/win32/com/-progid--key>).
+        let program: String = self.definition.identity.display_name.chars().filter(char::is_ascii_alphanumeric).collect();
+        let mut methods = Vec::new();
+        for operation in self.offered_operations() {
+            if let OperationScripting::Scripted { .. } = operation.scripting {
+                self.record(DeclaredRef::Operation(operation.id), &rule);
+                methods.push((operation.id, camel_case(operation.id.0)));
+            }
+        }
+        WindowsAutomationPlan {
+            prog_id: Cow::Owned(format!("{program}.Application")),
+            // From 1: 0 is DISPID_VALUE, and those below are the system's.
+            methods: (1..)
+                .zip(methods)
+                .map(|(dispid, (operation, name))| WindowsDispatchMethod { operation, name: Cow::Owned(name), dispid })
+                .collect::<Vec<_>>()
+                .into(),
+            because: rule.because(),
+        }
+    }
+}
+
+pub(crate) fn role_of(action: &ActionDeclaration) -> Option<StandardActionRole> {
+    match action.naming {
+        ActionNaming::Standard(role) => Some(role),
+        ActionNaming::Named { .. } => None,
+    }
+}
+
+pub(crate) fn lists(relevances: &[ActionRelevance], action: ActionId) -> bool {
+    relevances.iter().any(|relevance| relevance.action == action)
+}
+
+pub(crate) fn filter_of(browser: &BrowserSceneDeclaration) -> Option<PartId> {
+    browser.filter.filter(|filter| is_offered(filter.offered_on)).map(|filter| filter.id)
+}
+
+/// `add-specimens` as a method: `AddSpecimens`.
+fn camel_case(wire_id: &str) -> String {
+    let words = wire_id.split('-').map(|word| {
+        let mut letters = word.chars();
+        letters.next().map(|first| first.to_ascii_uppercase().to_string() + letters.as_str()).unwrap_or_default()
+    });
+    words.collect()
+}
+
+/// The virtual-key code of a key. Of the characters, only letters, digits and the four
+/// that have a code "for any country/region" have one that does not depend on the
+/// layout (<https://learn.microsoft.com/windows/win32/inputdev/virtual-key-codes>).
+fn virtual_key(key: ShortcutKey) -> Option<WindowsVirtualKey> {
+    match key {
+        ShortcutKey::Character(letter) if letter.is_ascii_alphanumeric() => Some(WindowsVirtualKey::character(letter)),
+        ShortcutKey::Character('+' | '=') => Some(WindowsVirtualKey(0xBB)),
+        ShortcutKey::Character(',') => Some(WindowsVirtualKey(0xBC)),
+        ShortcutKey::Character('-') => Some(WindowsVirtualKey(0xBD)),
+        ShortcutKey::Character('.') => Some(WindowsVirtualKey(0xBE)),
+        ShortcutKey::Character(_) => None,
+        ShortcutKey::Function(number @ 1..=24) => Some(WindowsVirtualKey(WindowsVirtualKey::F1.0 + u16::from(number) - 1)),
+        ShortcutKey::Function(_) => None,
+        ShortcutKey::Return => Some(WindowsVirtualKey::RETURN),
+        ShortcutKey::Space => Some(WindowsVirtualKey(0x20)),
+        ShortcutKey::Delete => Some(WindowsVirtualKey::DELETE),
+        ShortcutKey::ArrowLeft => Some(WindowsVirtualKey(0x25)),
+        ShortcutKey::ArrowUp => Some(WindowsVirtualKey(0x26)),
+        ShortcutKey::ArrowRight => Some(WindowsVirtualKey(0x27)),
+        ShortcutKey::ArrowDown => Some(WindowsVirtualKey(0x28)),
+    }
+}

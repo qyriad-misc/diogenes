@@ -26,6 +26,13 @@ pub struct WindowsOverride {
     pub cites: &'static str,
 }
 
+impl WindowsOverride {
+    /// Whether it is about an access key, which is settled when everything else is.
+    pub(crate) fn is_of_an_access_key(&self) -> bool {
+        matches!(self.change, WindowsOverrideChange::AccessKey(_))
+    }
+}
+
 /// What an override does instead of the rule (0001 D5.2–D5.3).
 ///
 /// All of it is arrangement. Nothing here can declare an action or take an

@@ -1,0 +1,449 @@
+//! What holds for every Windows plan, whoever's app it is and whatever the rules and
+//! overrides were (0001 D3.6; 0002 D10.4; 0005 D5.5).
+
+use std::fmt;
+
+use diogenes_plan::windows::{
+    WindowsAccessKey, WindowsBandPlan, WindowsClassicMenuItem, WindowsGatheringStep, WindowsKeyChord, WindowsPlacement, WindowsPlan,
+    WindowsPromptAnswer, WindowsScenePlan,
+};
+use diogenes_ui_hints::QuestionChoiceRole;
+use diogenes_ui_model::{
+    ActionDeclaration, ActionEffect, ActionId, ActionRelevance, AppDefinition, OperationDeclaration, OperationRuns, OperationScripting, ParamBinding,
+    ParamDefault, ParamId, PartId, SceneDeclaration,
+};
+
+use crate::resolve::is_offered;
+use crate::rules::WindowsIdiomRules;
+use crate::undeclared::prompts_of;
+use crate::wording::{actions_in, surfaces_of};
+
+/// Something every plan has to satisfy and this one does not.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WindowsConformanceFailure {
+    /// Which property: "C2", as `docs/decisions/0002-abstraction-vocabulary.md`
+    /// D10.4 counts them, or "WINDOWS" for what only a Windows plan can get wrong.
+    pub property: &'static str,
+    /// What is wrong with what.
+    pub problem: String,
+}
+
+impl fmt::Display for WindowsConformanceFailure {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}: {}", self.property, self.problem)
+    }
+}
+
+/// Everything about `plan` that no Windows plan of `definition` may have. Empty when
+/// all is well.
+///
+/// C5, that every override applied and changed something, is not here: it is what
+/// `resolve_windows`'s diagnostics say. C6 and half of C7 are about the definition;
+/// they are here because what they protect against is an action that no plan can
+/// offer.
+pub fn windows_conformance(plan: &WindowsPlan, definition: &AppDefinition) -> Vec<WindowsConformanceFailure> {
+    let mut check = Check { plan, definition, failures: Vec::new() };
+    check.c1_everything_named_is_offered();
+    check.c2_and_c3_every_action_is_in_the_menu_bar_and_in_reach_without_it();
+    check.c4_nothing_destructive_is_a_default();
+    check.c6_every_action_is_relevant_somewhere();
+    check.c7_every_parameter_has_a_value();
+    check.c8_every_destructive_action_has_a_consequence();
+    check.c9_every_verb_is_scripted_or_says_why_not();
+    check.c10_every_part_has_a_node();
+    check.c11_every_job_shows_somewhere();
+    check.c12_every_question_can_be_answered();
+    check.windows_no_key_is_given_twice();
+    check.windows_text_fields_keep_their_keys();
+    check.windows_no_access_key_is_given_twice();
+    check.windows_placements_are_where_the_frames_say();
+    check.failures
+}
+
+#[derive(Debug)]
+struct Check<'a> {
+    plan: &'a WindowsPlan,
+    definition: &'a AppDefinition,
+    failures: Vec<WindowsConformanceFailure>,
+}
+
+impl<'a> Check<'a> {
+    fn fail(&mut self, property: &'static str, problem: String) {
+        self.failures.push(WindowsConformanceFailure { property, problem });
+    }
+
+    fn offered_actions(&self) -> impl Iterator<Item = &'a ActionDeclaration> + use<'a> {
+        self.definition.actions.iter().filter(|action| is_offered(action.offered_on))
+    }
+
+    fn offered_operations(&self) -> impl Iterator<Item = &'a OperationDeclaration> + use<'a> {
+        self.definition.operations.iter().filter(|operation| is_offered(operation.offered_on))
+    }
+
+    fn performed_by(&self, action: &ActionDeclaration) -> Option<&'a OperationDeclaration> {
+        let ActionEffect::Performs { operation, .. } = action.effect else { return None };
+        self.offered_operations().find(|declared| declared.id == operation)
+    }
+
+    /// The parts offered in the scenes that are.
+    fn offered_parts(&self) -> Vec<PartId> {
+        let mut parts = Vec::new();
+        for scene in self.definition.scenes.iter().filter(|scene| is_offered(scene.offered_on())) {
+            match scene {
+                SceneDeclaration::FactSheet(sheet) => parts.push((sheet.detail.id, sheet.detail.offered_on)),
+                SceneDeclaration::Browser(browser) => {
+                    parts.push((browser.collection.id, browser.collection.offered_on));
+                    parts.extend(browser.location.map(|part| (part.id, part.offered_on)));
+                    parts.extend(browser.filter.map(|part| (part.id, part.offered_on)));
+                    parts.extend(browser.detail.map(|part| (part.id, part.offered_on)));
+                    parts.extend(browser.placeholders.iter().map(|part| (part.id, part.offered_on)));
+                    parts.extend(browser.notices.iter().map(|part| (part.id, part.offered_on)));
+                    parts.extend(browser.hand_written.iter().map(|part| (part.id, part.offered_on)));
+                }
+            }
+        }
+        parts.into_iter().filter(|(_, offered_on)| is_offered(*offered_on)).map(|(part, _)| part).collect()
+    }
+
+    fn planned_parts(&self) -> Vec<PartId> {
+        self.plan.scenes.iter().flat_map(|scene| scene.parts.iter()).map(|part| part.part).collect()
+    }
+
+    fn on_surfaces(&self) -> Vec<ActionId> {
+        self.plan.scenes.iter().flat_map(surfaces_of).flatten().collect()
+    }
+
+    fn activations(&self) -> Vec<ActionId> {
+        let bands = self.plan.scenes.iter().flat_map(|scene| scene.frame.bands.iter());
+        bands
+            .filter_map(|band| match band {
+                WindowsBandPlan::Collection(collection) => Some(collection.activation),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// Every action any node names.
+    fn named_actions(&self) -> Vec<ActionId> {
+        let plan = self.plan;
+        let mut named: Vec<ActionId> = plan.actions.iter().map(|action| action.placed.action).collect();
+        named.extend(self.on_surfaces());
+        named.extend(self.activations());
+        named.extend(plan.scenes.iter().flat_map(in_classic_menus).map(|(action, _)| action));
+        named.extend(plan.gathering.iter().map(|gathering| gathering.action));
+        named.extend(plan.consequences.iter().map(|consequence| consequence.action));
+        named
+    }
+
+    fn c1_everything_named_is_offered(&mut self) {
+        for action in self.named_actions() {
+            if !self.offered_actions().any(|declared| declared.id == action) {
+                self.fail("C1", format!("the plan names the action `{}`, which is not offered on Windows", action.0));
+            }
+        }
+        let offered = self.offered_parts();
+        for part in self.planned_parts() {
+            if !offered.contains(&part) {
+                self.fail("C1", format!("the plan has the part `{}`, which no scene offered on Windows has", part.0));
+            }
+        }
+        let scenes: Vec<_> = self.definition.scenes.iter().filter(|scene| is_offered(scene.offered_on())).map(SceneDeclaration::id).collect();
+        for scene in self.plan.scenes.iter().map(|scene| scene.scene).chain([self.plan.empty_start.frame]) {
+            if !scenes.contains(&scene) {
+                self.fail("C1", format!("the plan has a frame for the scene `{}`, which is not offered on Windows", scene.0));
+            }
+        }
+        let operations: Vec<_> = self.offered_operations().map(|operation| operation.id).collect();
+        let named = self.plan.jobs.iter().map(|job| job.operation).chain(self.plan.automation.methods.iter().map(|method| method.operation));
+        for operation in named {
+            if !operations.contains(&operation) {
+                self.fail("C1", format!("the plan names the operation `{}`, which is not offered on Windows", operation.0));
+            }
+        }
+        for question in self.plan.questions.iter().map(|question| question.question) {
+            if !self.definition.questions.iter().any(|declared| declared.id == question && is_offered(declared.offered_on)) {
+                self.fail("C1", format!("the plan puts the question `{}`, which is not offered on Windows", question.0));
+            }
+        }
+    }
+
+    /// The surface that has everything is the classic menu bar (0005 D5.5), and it is
+    /// seen by hardly anyone. So each action has to be in reach on the surfaces that
+    /// are: in the command bar and its overflow, in the flyout (Shift+F10), by keys, or
+    /// by Enter on an item. That a flyout is never the only way (C3) then holds of
+    /// classic chrome alone, as in File Explorer.
+    fn c2_and_c3_every_action_is_in_the_menu_bar_and_in_reach_without_it(&mut self) {
+        let (on_surfaces, activations) = (self.on_surfaces(), self.activations());
+        for declared in self.offered_actions() {
+            let id = declared.id;
+            let Some(planned) = self.plan.actions.iter().find(|action| action.placed.action == id) else {
+                self.fail("C2", format!("the action `{}` is offered on Windows and is not in the plan", id.0));
+                continue;
+            };
+            if !on_surfaces.contains(&id) && planned.placed.accelerator.is_none() && !activations.contains(&id) {
+                self.fail("C2", format!("the action `{}` is on no surface but the classic menu bar, and has no keys", id.0));
+            }
+            // A frame without commands has no menu bar.
+            for scene in self.plan.scenes.iter().filter(|scene| scene.frame.bands.iter().any(|band| matches!(band, WindowsBandPlan::Commands(_)))) {
+                match in_classic_menus(scene).iter().filter(|(action, _)| *action == id).count() {
+                    1 => {}
+                    times => self.fail("C3", format!("the action `{}` is {times} times in the classic menu bar of `{}`, and not once", id.0, scene.scene.0)),
+                }
+            }
+        }
+        if !self.plan.scenes.iter().any(|scene| !scene.frame.classic_menu_bar.is_empty()) {
+            self.fail("C3", "no frame has a classic menu bar".to_owned());
+        }
+    }
+
+    fn c4_nothing_destructive_is_a_default(&mut self) {
+        for (whose, prompt) in prompts_of(self.plan) {
+            for button in prompt.buttons.iter().filter(|button| button.is_default) {
+                let is_destructive = match button.answer {
+                    WindowsPromptAnswer::Dismiss => false,
+                    WindowsPromptAnswer::Proceed => true,
+                    // The plan has no word for it: no control on Windows looks different.
+                    WindowsPromptAnswer::Choose(chosen) => {
+                        let mut choices = self.definition.questions.iter().filter(|question| question.id.0 == whose).flat_map(|question| question.choices);
+                        choices.any(|choice| choice.id == chosen && choice.role == QuestionChoiceRole::ProceedDestructively)
+                    }
+                };
+                if is_destructive {
+                    self.fail("C4", format!("Enter does something destructive in the prompt for `{whose}`"));
+                }
+            }
+        }
+    }
+
+    fn c6_every_action_is_relevant_somewhere(&mut self) {
+        let mut relevant: Vec<ActionId> = Vec::new();
+        let ids = |relevances: &[ActionRelevance]| relevances.iter().map(|relevance| relevance.action).collect::<Vec<_>>();
+        relevant.extend(ids(self.definition.app_actions));
+        for scene in self.definition.scenes.iter().filter(|scene| is_offered(scene.offered_on())) {
+            match scene {
+                SceneDeclaration::FactSheet(sheet) => relevant.extend(ids(sheet.actions)),
+                SceneDeclaration::Browser(browser) => {
+                    relevant.extend(ids(browser.actions));
+                    relevant.extend(ids(browser.collection.selection_actions));
+                    relevant.push(browser.collection.activation);
+                    relevant.extend(browser.placeholders.iter().filter(|part| is_offered(part.offered_on)).filter_map(|part| part.way_out));
+                    relevant.extend(browser.notices.iter().filter(|part| is_offered(part.offered_on)).filter_map(|part| part.remedy));
+                }
+            }
+        }
+        for action in self.offered_actions().filter(|action| !relevant.contains(&action.id)) {
+            self.fail("C6", format!("the action `{}` is offered on Windows and relevant nowhere there", action.id.0));
+        }
+    }
+
+    fn c7_every_parameter_has_a_value(&mut self) {
+        for action in self.offered_actions() {
+            let Some(operation) = self.performed_by(action) else { continue };
+            let ActionEffect::Performs { bindings, .. } = action.effect else { continue };
+            let gathered: Vec<ParamId> = self
+                .plan
+                .gathering
+                .iter()
+                .filter(|gathering| gathering.action == action.id)
+                .flat_map(|gathering| gathering.steps.iter())
+                .flat_map(params_of)
+                .collect();
+
+            for param in operation.params.iter().filter(|param| is_offered(param.offered_on)) {
+                let binding = bindings.iter().find(|entry| entry.param == param.id).map(|entry| entry.binding);
+                let has_a_value = !matches!(binding, None | Some(ParamBinding::Default)) || param.default != ParamDefault::Required;
+                if !has_a_value {
+                    self.fail("C7", format!("the action `{}` leaves the required parameter `{}` without a value", action.id.0, param.id.0));
+                }
+                if binding == Some(ParamBinding::Ask) && !gathered.contains(&param.id) {
+                    self.fail("C7", format!("the action `{}` asks for `{}`, and nothing in the plan does", action.id.0, param.id.0));
+                }
+            }
+        }
+    }
+
+    fn c8_every_destructive_action_has_a_consequence(&mut self) {
+        for action in self.offered_actions() {
+            let is_destructive = self.performed_by(action).is_some_and(OperationDeclaration::is_destructive);
+            let is_planned = self.plan.consequences.iter().any(|consequence| consequence.action == action.id);
+            if is_destructive && !is_planned {
+                self.fail("C8", format!("the action `{}` destroys something, and the plan does not say what precedes that", action.id.0));
+            }
+        }
+    }
+
+    fn c9_every_verb_is_scripted_or_says_why_not(&mut self) {
+        let methods = &self.plan.automation.methods;
+        for operation in self.offered_operations() {
+            let is_planned = methods.iter().any(|method| method.operation == operation.id && !method.name.is_empty());
+            match operation.scripting {
+                OperationScripting::Scripted { .. } if !is_planned => {
+                    self.fail("C9", format!("the operation `{}` is scripted, and no method performs it", operation.id.0));
+                }
+                OperationScripting::NotScripted { reason: "" } => {
+                    self.fail("C9", format!("the operation `{}` is not scripted and does not say why", operation.id.0));
+                }
+                OperationScripting::NotScripted { .. } if is_planned => {
+                    self.fail("C9", format!("the operation `{}` is not scripted, and a method performs it", operation.id.0));
+                }
+                _ => {}
+            }
+        }
+        for (index, method) in methods.iter().enumerate() {
+            if methods[..index].iter().any(|other| other.dispid == method.dispid || other.name == method.name) {
+                self.fail("C9", format!("two methods are called `{}`, or have the DISPID {}", method.name, method.dispid));
+            }
+        }
+    }
+
+    fn c10_every_part_has_a_node(&mut self) {
+        let planned = self.planned_parts();
+        for part in self.offered_parts() {
+            if !planned.contains(&part) {
+                self.fail("C10", format!("the plan says nothing of the part `{}`", part.0));
+            }
+        }
+    }
+
+    fn c11_every_job_shows_somewhere(&mut self) {
+        for operation in self.offered_operations().filter(|operation| matches!(operation.runs, OperationRuns::AsJob { .. })) {
+            match self.plan.jobs.iter().find(|job| job.operation == operation.id) {
+                None => self.fail("C11", format!("the operation `{}` runs as a job, and the plan does not say where that shows", operation.id.0)),
+                Some(job) if job.with_frame.is_empty() || job.without_frame.is_empty() => {
+                    self.fail("C11", format!("the job of `{}` shows nowhere, with a frame or without one", operation.id.0));
+                }
+                Some(_) => {}
+            }
+        }
+    }
+
+    fn c12_every_question_can_be_answered(&mut self) {
+        for question in self.definition.questions.iter().filter(|question| is_offered(question.offered_on)) {
+            let Some(planned) = self.plan.questions.iter().find(|planned| planned.question == question.id) else {
+                self.fail("C12", format!("the plan does not say how the question `{}` is put", question.id.0));
+                continue;
+            };
+            for choice in question.choices.iter().filter(|choice| is_offered(choice.offered_on)) {
+                if !planned.prompt.buttons.iter().any(|button| button.answer == WindowsPromptAnswer::Choose(choice.id)) {
+                    self.fail("C12", format!("the choice `{}` of the question `{}` has no button", choice.id.0, question.id.0));
+                }
+            }
+        }
+        for (whose, prompt) in prompts_of(self.plan) {
+            let closing = prompt.buttons.iter().filter(|button| button.is_cancel).count();
+            let default = prompt.buttons.iter().filter(|button| button.is_default).count();
+            if closing != 1 || default > 1 {
+                self.fail("C12", format!("in the prompt for `{whose}`, Escape presses {closing} buttons and Enter {default}"));
+            }
+        }
+    }
+
+    // ---- 0005 D5.5 ----------------------------------------------------------------------
+
+    fn windows_no_key_is_given_twice(&mut self) {
+        let chords: Vec<WindowsKeyChord> = self.plan.actions.iter().filter_map(|action| action.placed.accelerator).map(|keys| keys.chord).collect();
+        for (index, chord) in chords.iter().enumerate() {
+            if chords[..index].contains(chord) {
+                self.fail("WINDOWS", format!("two actions have the keys {chord:?}"));
+            }
+        }
+    }
+
+    /// Whatever table the plan was made with: which keys a text box uses is not an
+    /// app's to choose.
+    fn windows_text_fields_keep_their_keys(&mut self) {
+        let of_text = &WindowsIdiomRules::STANDARD.text_input.chords;
+        for action in self.plan.actions.iter() {
+            let Some(keys) = action.placed.accelerator else { continue };
+            if !keys.yields_to_text_input && of_text.iter().any(|(chord, _)| *chord == keys.chord) {
+                self.fail("WINDOWS", format!("the keys of `{}` are taken from whoever is typing: they have to yield to text input", action.placed.action.0));
+            }
+        }
+    }
+
+    fn windows_no_access_key_is_given_twice(&mut self) {
+        let plan = self.plan;
+        let key_of = |id: &ActionId| plan.actions.iter().find(|action| action.placed.action == *id).and_then(|action| action.placed.access_key);
+        let mut surfaces: Vec<(String, Vec<WindowsAccessKey>)> = Vec::new();
+        for scene in plan.scenes.iter() {
+            for surface in surfaces_of(scene) {
+                surfaces.push((format!("one surface of `{}`", scene.scene.0), surface.iter().filter_map(key_of).collect()));
+            }
+            let titles = scene.frame.classic_menu_bar.iter().filter_map(|menu| menu.title.access_key).map(WindowsAccessKey);
+            surfaces.push((format!("the classic menu bar of `{}`", scene.scene.0), titles.collect()));
+            for (index, menu) in scene.frame.classic_menu_bar.iter().enumerate() {
+                let keys = menu.items.iter().filter_map(|item| match item {
+                    WindowsClassicMenuItem::Action { access_key, .. } => *access_key,
+                    WindowsClassicMenuItem::Separator => None,
+                });
+                surfaces.push((format!("the classic menu {index} of `{}`", scene.scene.0), keys.collect()));
+            }
+        }
+        for (surface, keys) in surfaces {
+            for (index, key) in keys.iter().enumerate() {
+                if keys[..index].contains(key) {
+                    self.fail("WINDOWS", format!("two things on {surface} have the access key {}", key.0));
+                }
+            }
+        }
+    }
+
+    /// An action says on which kinds of surface it is, and the frames say which actions
+    /// they hold. The realiser reads both.
+    fn windows_placements_are_where_the_frames_say(&mut self) {
+        let mut found: Vec<(ActionId, &'static str)> = Vec::new();
+        for band in self.plan.scenes.iter().flat_map(|scene| scene.frame.bands.iter()) {
+            match band {
+                WindowsBandPlan::Commands(commands) => {
+                    found.extend(actions_in(&commands.primary).map(|action| (action, "primary command")));
+                    found.extend(actions_in(&commands.secondary).map(|action| (action, "secondary command")));
+                }
+                WindowsBandPlan::Collection(collection) => {
+                    if let Some(flyout) = &collection.context_flyout {
+                        found.extend(actions_in(&flyout.primary).map(|action| (action, "in the flyout's icon row")));
+                        found.extend(actions_in(&flyout.secondary).map(|action| (action, "in the flyout's list")));
+                    }
+                }
+                WindowsBandPlan::WholeClient | WindowsBandPlan::Status(_) => {}
+            }
+        }
+        for action in self.plan.actions.iter() {
+            let id = action.placed.action;
+            let says: Vec<&'static str> = action.placed.placements.iter().filter_map(kind_of).collect();
+            for kind in ["primary command", "secondary command", "in the flyout's icon row", "in the flyout's list"] {
+                let is_there = found.contains(&(id, kind));
+                if is_there != says.contains(&kind) {
+                    let denies = if is_there { "a frame has it there and its placements do not" } else { "its placements say so and no frame has it there" };
+                    self.fail("WINDOWS", format!("the action `{}`, {kind}: {denies}", id.0));
+                }
+            }
+        }
+    }
+}
+
+const fn kind_of(placement: &WindowsPlacement) -> Option<&'static str> {
+    match placement {
+        WindowsPlacement::CommandBarPrimary { .. } => Some("primary command"),
+        WindowsPlacement::CommandBarSecondary => Some("secondary command"),
+        WindowsPlacement::ContextFlyoutPrimary => Some("in the flyout's icon row"),
+        WindowsPlacement::ContextFlyoutSecondary => Some("in the flyout's list"),
+        WindowsPlacement::AcceleratorOnly => None,
+    }
+}
+
+fn in_classic_menus(scene: &WindowsScenePlan) -> Vec<(ActionId, Option<WindowsAccessKey>)> {
+    let items = scene.frame.classic_menu_bar.iter().flat_map(|menu| menu.items.iter());
+    items
+        .filter_map(|item| match item {
+            WindowsClassicMenuItem::Action { action, access_key } => Some((*action, *access_key)),
+            WindowsClassicMenuItem::Separator => None,
+        })
+        .collect()
+}
+
+fn params_of(step: &WindowsGatheringStep) -> Vec<ParamId> {
+    match step {
+        WindowsGatheringStep::FileDialog(dialog) => vec![dialog.param],
+        WindowsGatheringStep::Form(form) => form.rows.iter().map(|row| row.param).collect(),
+    }
+}
