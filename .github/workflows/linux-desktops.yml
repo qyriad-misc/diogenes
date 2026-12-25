@@ -73,6 +73,13 @@ jobs:
       - name: cargo xtask verify ${{ matrix.desktop }}
         run: nix develop --command cargo xtask verify ${{ matrix.desktop }}
 
+      # What needs a display and is in no other suite: the collection adapter against GTK
+      # itself, and the app over every zip of the corpus, the hostile ones too, with GLib's
+      # criticals fatal.
+      - name: The GNOME realiser's tests, and the app over the whole corpus
+        if: matrix.desktop == 'gnome' && !cancelled()
+        run: nix develop --command tools/headless-run --desktop gnome -- cargo test --locked -p diogenes-realise-gnome -p archiver-gnome
+
       - name: What it took
         if: always()
         run: |
