@@ -1,0 +1,287 @@
+//! Every type of this crate crosses the job boundary unchanged, in both of
+//! the wire's encodings (0008 §2; roadmap M0.2b).
+
+mod samples;
+#[path = "../../diogenes-job-model/tests/support/mod.rs"]
+mod support;
+
+use diogenes_archive_model::*;
+use samples::*;
+use support::{WireCoverage, assert_round_trips};
+
+#[test]
+fn every_type_round_trips() {
+    let mut wire = WireCoverage::default();
+    let other = || "other".to_owned();
+
+    // format.rs
+    wire.samples(&[tar_zst()]);
+    wire.samples(&[
+        ArchiveContainer::Zip,
+        ArchiveContainer::Tar,
+        ArchiveContainer::SevenZ,
+        ArchiveContainer::Rar,
+        ArchiveContainer::Cpio,
+        ArchiveContainer::Ar,
+        ArchiveContainer::Iso9660,
+        ArchiveContainer::Cab,
+        ArchiveContainer::Xar,
+        ArchiveContainer::Lha,
+        ArchiveContainer::AppleArchive,
+        ArchiveContainer::RawStream,
+        ArchiveContainer::Other(other()),
+    ]);
+    wire.samples(&[
+        ArchiveStreamFilter::Gzip,
+        ArchiveStreamFilter::Bzip2,
+        ArchiveStreamFilter::Xz,
+        ArchiveStreamFilter::Lzma,
+        ArchiveStreamFilter::Zstd,
+        ArchiveStreamFilter::Lz4,
+        ArchiveStreamFilter::Lzip,
+        ArchiveStreamFilter::Compress,
+        ArchiveStreamFilter::Other(other()),
+    ]);
+    wire.samples(&[
+        EntryCompressionMethod::Stored,
+        EntryCompressionMethod::Deflate,
+        EntryCompressionMethod::Deflate64,
+        EntryCompressionMethod::Bzip2,
+        EntryCompressionMethod::Lzma,
+        EntryCompressionMethod::Lzma2,
+        EntryCompressionMethod::Xz,
+        EntryCompressionMethod::Zstd,
+        EntryCompressionMethod::Ppmd,
+        EntryCompressionMethod::Other(other()),
+    ]);
+    wire.samples(&[
+        ArchiveEncryptionScheme::ZipCrypto,
+        ArchiveEncryptionScheme::WinZipAes,
+        ArchiveEncryptionScheme::SevenZAes,
+        ArchiveEncryptionScheme::Rar5Aes,
+        ArchiveEncryptionScheme::EncryptedHeaders,
+        ArchiveEncryptionScheme::Other(other()),
+    ]);
+    wire.samples(&[ArchiveOpenOptions::default(), ArchiveOpenOptions { name_encoding: Some(encoding()) }]);
+    wire.samples(&[
+        ArchiveCreateOptions::default(),
+        ArchiveCreateOptions { method: Some(EntryCompressionMethod::Zstd), level: Some(-7), encryption: Some(ArchiveEncryptionScheme::WinZipAes) },
+    ]);
+
+    // backend.rs
+    wire.samples(&[BackendId("rust-zip".to_owned())]);
+    wire.samples(&[ArchiveDelegateId("gnome-autoar".to_owned())]);
+    wire.samples(&[backend(), delegate()]);
+    wire.samples(&[build(), BackendBuildIdentity { version: String::new(), loaded_from: None, codecs: Vec::new() }]);
+    wire.samples(&[
+        ArchiveVerb::List,
+        ArchiveVerb::ReadEntries,
+        ArchiveVerb::ExtractAll,
+        ArchiveVerb::Create,
+        ArchiveVerb::Rewrite,
+        ArchiveVerb::Test,
+    ]);
+    let create = BackendCreateOffer {
+        methods: vec![EntryCompressionMethod::Zstd],
+        levels: Some(-7..=22),
+        zip64: true,
+        encryption_write: vec![ArchiveEncryptionScheme::WinZipAes],
+    };
+    wire.samples(&[create.clone(), BackendCreateOffer { levels: None, ..create.clone() }]);
+    let every_facet = [
+        EntryMetadataFacet::UnixMode,
+        EntryMetadataFacet::UnixOwner,
+        EntryMetadataFacet::Symlink,
+        EntryMetadataFacet::Hardlink,
+        EntryMetadataFacet::SpecialFile,
+        EntryMetadataFacet::Xattrs,
+        EntryMetadataFacet::AppleDouble,
+        EntryMetadataFacet::NtfsStreams,
+        EntryMetadataFacet::DosAttributes,
+        EntryMetadataFacet::ModifiedTime,
+        EntryMetadataFacet::CreatedTime,
+        EntryMetadataFacet::AccessedTime,
+        EntryMetadataFacet::SubSecondTime,
+        EntryMetadataFacet::Comment,
+        EntryMetadataFacet::Checksum,
+    ];
+    wire.samples(&every_facet);
+    wire.samples(&[EntryMetadataSurface(every_facet.to_vec()), EntryMetadataSurface::default()]);
+    wire.samples(&[BackendFormatOffer {
+        format: tar_zst(),
+        list: true,
+        read: BackendReadOffer::SequentialOnly,
+        create: Some(create),
+        rewrite_carrying_over: false,
+        encryption_read: vec![ArchiveEncryptionScheme::ZipCrypto],
+        stored_names: BackendStoredNameOffer::Raw,
+        name_encoding_override: true,
+        reports: EntryMetadataSurface(every_facet.to_vec()),
+        stores: EntryMetadataSurface::default(),
+    }]);
+    wire.samples(&[BackendReadOffer::None, BackendReadOffer::SequentialOnly, BackendReadOffer::IndexedPossible]);
+    wire.samples(&[BackendStoredNameOffer::Raw, BackendStoredNameOffer::DecodedOnly]);
+
+    // delegate.rs
+    wire.samples(&[terms()]);
+    wire.samples(&[ArchiveDelegateProgress::Bytes, ArchiveDelegateProgress::Entries, ArchiveDelegateProgress::Indeterminate]);
+    wire.samples(&[ArchiveDelegateCancel::Cooperative, ArchiveDelegateCancel::KillOnly]);
+    wire.samples(&[ArchiveDelegatePrompts::Routed, ArchiveDelegatePrompts::OwnUi, ArchiveDelegatePrompts::Unavailable]);
+
+    // session.rs
+    wire.samples(&[facts()]);
+    wire.samples(&[EntryIndependence::Independent, EntryIndependence::SolidBlocks, EntryIndependence::Sequential]);
+    wire.samples(&[ArchiveModifiability::CarryOverRewrite, ArchiveModifiability::None { because: other() }]);
+    wire.samples(&[ArchiveEncryptionExtent::NoEntries, ArchiveEncryptionExtent::SomeEntries, ArchiveEncryptionExtent::Headers]);
+    wire.samples(&[ArchiveMethodUse { method: EntryCompressionMethod::Ppmd, entries: 1, readable_here: false }]);
+    wire.samples(&[
+        ArchiveAnomaly::DuplicateNames { count: 2 },
+        ArchiveAnomaly::LocalNameDisagrees { ordinal: 0 },
+        ArchiveAnomaly::PrependedData { bytes: 512 },
+        ArchiveAnomaly::OpenedLeniently { refused_by: backend(), text: other() },
+    ]);
+    wire.samples(&[ArchiveAppleDoublePresence::None, ArchiveAppleDoublePresence::Sequestered, ArchiveAppleDoublePresence::Inline]);
+
+    // entry.rs
+    wire.samples(&[ArchiveReported::Reported(7_u64), ArchiveReported::NotStored, ArchiveReported::NotReportedByBackend]);
+    wire.samples(&[metadata()]);
+    wire.samples(&[
+        EntryKind::File,
+        EntryKind::Directory,
+        EntryKind::Symlink { target: path() },
+        EntryKind::Hardlink { target: path() },
+        EntryKind::Special(EntrySpecialKind::Fifo),
+    ]);
+    wire.samples(&[EntrySpecialKind::BlockDevice, EntrySpecialKind::CharacterDevice, EntrySpecialKind::Fifo, EntrySpecialKind::Socket]);
+    wire.samples(&[timestamp()]);
+    wire.samples(&[
+        EntryTimestampPrecision::TwoSeconds,
+        EntryTimestampPrecision::Second,
+        EntryTimestampPrecision::Micros,
+        EntryTimestampPrecision::HundredNanos,
+        EntryTimestampPrecision::Nanos,
+    ]);
+    wire.samples(&[EntryTimestampZone::Utc, EntryTimestampZone::LocalUnspecified]);
+    wire.samples(&[
+        EntryUnixAttributes::default(),
+        EntryUnixAttributes { mode: Some(0o755), uid: Some(u64::MAX), gid: Some(0), owner: Some(other()), group: Some(String::new()) },
+    ]);
+    wire.samples(&[
+        EntryEncryption::Unencrypted,
+        EntryEncryption::Encrypted { scheme: ArchiveReported::Reported(ArchiveEncryptionScheme::ZipCrypto) },
+    ]);
+    wire.samples(&[EntryChecksum::Crc32(u32::MAX), EntryChecksum::Other { algorithm: "BLAKE2sp".to_owned(), value: vec![0xff; 32] }]);
+
+    // entry_path.rs
+    wire.samples(&[path()]);
+    wire.samples(&[
+        EntryStoredName::Bytes(vec![0xff, 0x00, 0x80]),
+        EntryStoredName::Wide(vec![0xd800, 0x0041, 0xdc00]),
+        EntryStoredName::Utf8SameAsDecoded,
+    ]);
+    wire.samples(&[EntryAlternateName { source: EntryAlternateNameSource::PaxPath, stored: EntryStoredName::Utf8SameAsDecoded, used: true }]);
+    wire.samples(&[EntryAlternateNameSource::ZipUnicodePath, EntryAlternateNameSource::PaxPath]);
+    wire.samples(&[EntryNameDecoding { encoding: encoding(), basis: EntryNameDecodingBasis::UserOverride, lossy: true }]);
+    wire.samples(&[encoding()]);
+    wire.samples(&[
+        EntryNameDecodingBasis::FormatMandates,
+        EntryNameDecodingBasis::FlagSaysUtf8,
+        EntryNameDecodingBasis::ExtraField,
+        EntryNameDecodingBasis::ValidUtf8,
+        EntryNameDecodingBasis::Guessed { confidence: 1 },
+        EntryNameDecodingBasis::UserOverride,
+        EntryNameDecodingBasis::DecodedByBackend,
+    ]);
+    wire.samples(&[
+        EntryPathHazard::Absolute,
+        EntryPathHazard::ParentRef,
+        EntryPathHazard::Backslash,
+        EntryPathHazard::DriveLetter,
+        EntryPathHazard::Nul,
+        EntryPathHazard::EmptyComponent,
+    ]);
+    let guess = EntryNameEncodingGuess { encoding: encoding(), confidence: 80 };
+    wire.samples(std::slice::from_ref(&guess));
+    wire.samples(&[
+        EntryNameDeclaration::default(),
+        EntryNameDeclaration { mandated: Some(encoding()), unicode_path: Some("é".to_owned()), utf8_flag: true, archive_guess: Some(guess) },
+    ]);
+    wire.samples(&[
+        EntryCompanionRole::None,
+        EntryCompanionRole::AppleDoubleSequestered,
+        EntryCompanionRole::AppleDoubleInline,
+        EntryCompanionRole::DsStore,
+    ]);
+
+    // identity.rs
+    wire.samples(&[fingerprint(), JobArchiveFingerprint { size: 0, modified: None, zip_central_directory: None }]);
+    wire.samples(&[JobArchiveCentralDirectory { offset: u64::MAX, len: 22 }]);
+    wire.samples(&[seal()]);
+    wire.samples(&[record()]);
+    wire.samples(&[entry_ref()]);
+    wire.samples(&[check()]);
+    wire.samples(&selections());
+    wire.samples(&[EntryOrdinalRange { first: entry_ref(), last: entry_ref() }]);
+    wire.samples(&[EntryPredicate { globs: vec![other()] }]);
+
+    // selection.rs
+    wire.samples(&[rule()]);
+    wire.samples(&[BackendRuleId(other())]);
+    wire.samples(&[scope(), BackendRuleScope::default()]);
+    wire.samples(&[BackendRulePlatform::Macos, BackendRulePlatform::Windows, BackendRulePlatform::Kde, BackendRulePlatform::Gnome]);
+    wire.samples(&[BackendFactsPredicate::CarriesAppleDouble]);
+    wire.samples(&[
+        BackendRuleOrigin::ShippedDefault,
+        BackendRuleOrigin::UserSetting,
+        BackendRuleOrigin::Automation,
+        BackendRuleOrigin::JobOverride,
+    ]);
+    wire.samples(&[exclusion()]);
+    wire.samples(&[
+        BackendExclusionOrigin::Rule(BackendRuleOrigin::JobOverride),
+        BackendExclusionOrigin::HealthLedger,
+        BackendExclusionOrigin::Distribution,
+    ]);
+    wire.samples(&choices());
+    wire.samples(&[resolution()]);
+    wire.samples(&[hand_off()]);
+    wire.samples(&refusals());
+    wire.samples(&[
+        ArchiveFeature::Method(EntryCompressionMethod::Ppmd),
+        ArchiveFeature::Encryption(ArchiveEncryptionScheme::Rar5Aes),
+        ArchiveFeature::MultiVolume,
+        ArchiveFeature::Other(other()),
+    ]);
+    wire.samples(&[strike()]);
+    wire.samples(&[BackendChoiceRequest { platform: BackendRulePlatform::Gnome, verb: ArchiveVerb::List, format: None }]);
+    wire.samples(&[ArchiveDocumentBackendState { seal: seal(), facts: facts(), resolution: resolution() }]);
+
+    wire.assert_complete(env!("CARGO_MANIFEST_DIR"));
+}
+
+/// Every unit there is: a stored name is whatever the archive held, and is the
+/// only thing that still identifies an entry whose name did not decode.
+#[test]
+fn a_stored_name_keeps_every_unit() {
+    assert_round_trips(&EntryStoredName::Bytes((0..=u8::MAX).collect()));
+    assert_round_trips(&EntryStoredName::Wide((0..=u16::MAX).collect()));
+}
+
+/// "Neither is ever replaced by a default" (0007 D6): the two ways of not
+/// knowing, and knowing zero, stay three things on the wire.
+#[test]
+fn not_stored_and_not_reported_and_zero_are_told_apart() {
+    let ways = [ArchiveReported::Reported(0_u64), ArchiveReported::NotStored, ArchiveReported::NotReportedByBackend];
+    let on_the_wire: Vec<Vec<u8>> = ways.iter().map(|way| postcard::to_stdvec(way).expect("encodes")).collect();
+    assert_ne!(on_the_wire[0], on_the_wire[1]);
+    assert_ne!(on_the_wire[1], on_the_wire[2]);
+    assert_ne!(on_the_wire[0], on_the_wire[2]);
+}
+
+/// 0007 D4 writes the origins as an order, and D4.1 lets the highest win.
+#[test]
+fn a_later_origin_outranks_an_earlier_one() {
+    assert!(BackendRuleOrigin::ShippedDefault < BackendRuleOrigin::UserSetting);
+    assert!(BackendRuleOrigin::UserSetting < BackendRuleOrigin::Automation);
+    assert!(BackendRuleOrigin::Automation < BackendRuleOrigin::JobOverride);
+}

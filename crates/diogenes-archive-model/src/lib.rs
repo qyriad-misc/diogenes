@@ -8,8 +8,64 @@
 //! path types are declared below this crate, in `diogenes-job-model`, and
 //! are named from there: nothing is re-exported (0012 E1).
 //!
+//! Three distinctions run through the whole crate and are kept as types
+//! because collapsing any of them loses an answer someone needs:
+//!
+//! - what a backend *promises* ([`BackendFormatOffer`]) and what one archive
+//!   *turned out to be* ([`ArchiveSessionFacts`]) (0007 D2);
+//! - a fact the archive does not hold and a fact this backend did not say
+//!   ([`ArchiveReported`]) (0007 D6);
+//! - the name an entry is *stored* under, the name it is *shown* under
+//!   ([`EntryPath`]), and the name it gets on disk, which is not decided here
+//!   but by the engine's `destination_name` (0007 D6).
+//!
+//! **"No ruling fixes this shape"** means here what it means in
+//! `diogenes-job-model`: a ruling names the type and does not say what is in
+//! it, so it has the smallest shape its description allows.
+//!
+//! The three functions are signatures only: `choose_backend`,
+//! `decode_entry_name` and `classify_entry_companion` panic, saying so, until
+//! roadmap package M1.H, which owns their bodies.
+//!
 //! The layer `engine` is `ARCHITECTURE.md`'s assignment (G8); no ruling
 //! states it.
-//!
-//! Nothing is implemented here yet: roadmap package M0.2b
-//! (`docs/roadmap.md`).
+
+mod backend;
+mod delegate;
+mod entry;
+mod entry_path;
+mod format;
+mod identity;
+mod selection;
+mod session;
+
+pub use backend::{
+    ArchiveDelegateId, ArchiveVerb, BackendBuildIdentity, BackendCandidate, BackendCreateOffer, BackendFormatOffer, BackendId,
+    BackendReadOffer, BackendStoredNameOffer, EntryMetadataFacet, EntryMetadataSurface,
+};
+pub use delegate::{ArchiveDelegateCancel, ArchiveDelegateProgress, ArchiveDelegatePrompts, ArchiveDelegateTerms};
+pub use entry::{
+    ArchiveReported, EntryChecksum, EntryEncryption, EntryKind, EntryMetadata, EntrySpecialKind, EntryTimestamp, EntryTimestampPrecision,
+    EntryTimestampZone, EntryUnixAttributes,
+};
+pub use entry_path::{
+    EntryAlternateName, EntryAlternateNameSource, EntryCompanionRole, EntryNameDeclaration, EntryNameDecoding, EntryNameDecodingBasis,
+    EntryNameEncoding, EntryNameEncodingGuess, EntryPath, EntryPathHazard, EntryStoredName, classify_entry_companion, decode_entry_name,
+};
+pub use format::{
+    ArchiveContainer, ArchiveCreateOptions, ArchiveEncryptionScheme, ArchiveFormat, ArchiveOpenOptions, ArchiveStreamFilter,
+    EntryCompressionMethod,
+};
+pub use identity::{
+    ArchiveListingSeal, EntryCheck, EntryOrdinalRange, EntryPredicate, EntryRecord, EntryRef, EntrySelection, JobArchiveCentralDirectory,
+    JobArchiveFingerprint,
+};
+pub use selection::{
+    ArchiveDocumentBackendState, ArchiveFeature, BackendChoice, BackendChoiceRequest, BackendExclusion, BackendExclusionOrigin,
+    BackendFactsPredicate, BackendHandOff, BackendRefusal, BackendResolution, BackendRule, BackendRuleId, BackendRuleOrigin,
+    BackendRulePlatform, BackendRuleScope, BackendStrike, choose_backend,
+};
+pub use session::{
+    ArchiveAnomaly, ArchiveAppleDoublePresence, ArchiveEncryptionExtent, ArchiveMethodUse, ArchiveModifiability, ArchiveSessionFacts,
+    EntryIndependence,
+};

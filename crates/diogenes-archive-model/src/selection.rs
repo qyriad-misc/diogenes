@@ -1,0 +1,233 @@
+//! Which backend does the work, why, and why not the others (0007 D4).
+//!
+//! Selection is an ordered chain, resolved by attempting to open the archive,
+//! and recorded. Everything here is made so that "why was this backend used?"
+//! has an answer in one sentence.
+
+use serde::{Deserialize, Serialize};
+
+use crate::{
+    ArchiveDelegateId, ArchiveDelegateTerms, ArchiveEncryptionScheme, ArchiveFormat, ArchiveListingSeal, ArchiveSessionFacts, ArchiveVerb,
+    BackendBuildIdentity, BackendCandidate, EntryCompressionMethod, JobArchiveFingerprint,
+};
+
+/// An order in which to try candidates, and where it applies (0007 D4).
+///
+/// One rule governs a resolution: highest `origin`, then most specific scope,
+/// then file order. Orders are never merged, so the explanation is always
+/// "this rule, this order, because …" (D4.1). To forbid a candidate there is
+/// [`BackendExclusion`]; leaving it out of an order is not that.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BackendRule {
+    pub id: BackendRuleId,
+    pub when: BackendRuleScope,
+    /// Total order; the first that opens wins.
+    pub order: Vec<BackendCandidate>,
+    /// Mandatory; shown verbatim.
+    pub because: String,
+    pub origin: BackendRuleOrigin,
+}
+
+/// "linux.rar.read", "macos.zip-appledouble.extract-all" (0007 D4).
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub struct BackendRuleId(pub String);
+
+/// Where a rule or an exclusion applies (0007 D4). Each part is optional and
+/// `None` means any; the more that are `Some`, the more specific. `Default` is
+/// "everywhere".
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BackendRuleScope {
+    pub platform: Option<BackendRulePlatform>,
+    pub format: Option<ArchiveFormat>,
+    pub verb: Option<ArchiveVerb>,
+    pub facts: Option<BackendFactsPredicate>,
+}
+
+/// The platforms 0007 D4's tables of default orders have a column for. Its own
+/// type, because `Platform` is `diogenes-ui-model`'s and this crate may depend
+/// on no UI crate (0009 D4.4). No ruling fixes this shape.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum BackendRulePlatform {
+    Macos,
+    Windows,
+    Kde,
+    Gnome,
+}
+
+/// A condition on what is already known about an open document (0007 D4). No
+/// ruling fixes this shape: this is the one condition a shipped rule uses. If
+/// nothing is known, no condition holds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum BackendFactsPredicate {
+    /// `apple_double != None`.
+    CarriesAppleDouble,
+}
+
+/// Who made a rule. Later variants win: `ShippedDefault < UserSetting <
+/// Automation < JobOverride` (0007 D4), and `Ord` says the same.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub enum BackendRuleOrigin {
+    ShippedDefault,
+    UserSetting,
+    Automation,
+    JobOverride,
+}
+
+/// "Do not use this one here, because …" (0007 D4). Separate from a rule's
+/// order so that forbidding is always deliberate and always explained.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BackendExclusion {
+    pub candidate: BackendCandidate,
+    pub scope: BackendRuleScope,
+    pub because: String,
+    pub origin: BackendExclusionOrigin,
+}
+
+/// Who forbade a candidate (0007 D4).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum BackendExclusionOrigin {
+    Rule(BackendRuleOrigin),
+    /// It crashed, or failed its self-test (0007 D4.6).
+    HealthLedger,
+    /// This way of shipping the app does not allow it: system libarchive in an
+    /// App Store build.
+    Distribution,
+}
+
+/// 0008's `JobSpec.backend`: which candidates to try. Built WITHOUT touching
+/// the archive; executed in the worker during `Planning` (0007 D4).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[expect(clippy::large_enum_variant, reason = "as 0007 D4 writes it; there is one per job, so its size costs nothing")]
+pub enum BackendChoice {
+    /// The first of the rule's order that opens the archive.
+    Chain { rule: BackendRule, exclusions: Vec<BackendExclusion> },
+    /// The backend that made the listing the job's entries come from, and no
+    /// other: "list with one, extract with another" cannot be asked for (D4.3).
+    /// `hand_off` is the one sanctioned exception, and it is verified (D4.4).
+    Pinned { seal: ArchiveListingSeal, hand_off: Option<BackendRule>, exclusions: Vec<BackendExclusion> },
+    /// A platform facility does the whole verb; if it refuses or fails,
+    /// `otherwise`, recorded (D4.5).
+    Delegate { delegate: ArchiveDelegateId, rule: BackendRule, otherwise: Box<BackendChoice> },
+}
+
+/// The answer to "why was this backend used?" (0007 D4). In every job's event
+/// stream, in the document's small state, and in automation.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BackendResolution {
+    pub chosen: BackendCandidate,
+    pub build: BackendBuildIdentity,
+    /// `None` for a delegate with no session.
+    pub facts: Option<ArchiveSessionFacts>,
+    /// In order, with the candidate's own text.
+    pub passed_over: Vec<(BackendCandidate, BackendRefusal)>,
+    pub governed_by: BackendRule,
+    pub hand_off: Option<BackendHandOff>,
+}
+
+/// A job that ran on another backend than the one its entries were listed by
+/// (0007 D4.4).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BackendHandOff {
+    pub from: ArchiveListingSeal,
+    /// What the sealing backend said.
+    pub why: BackendRefusal,
+    /// How many entries matched exactly one of the new session's: all of them,
+    /// or there is no hand-off.
+    pub verified: u64,
+}
+
+/// Why one candidate will not do. Candidate-level: the chain continues (0007
+/// D4). A failure of the *source*, such as an I/O error, is not one of these
+/// and stops the chain, since another backend would meet it too.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum BackendRefusal {
+    /// The facility was looked for on this machine and not found.
+    Absent { looked_for: String, error: String },
+    /// This build does not carry the candidate, whatever the machine has: a
+    /// feature is off, or it is not of this platform (0012 C3).
+    NotInThisBuild { because: String },
+    /// Its declared offer rules it out; it was not asked (0007 D2).
+    NotOffered { verb: ArchiveVerb, format: ArchiveFormat },
+    NotThisFormat,
+    /// `at` is an offset in the archive.
+    Malformed { what: String, at: Option<u64> },
+    /// The archive needs something this backend lacks.
+    Unsupported(ArchiveFeature),
+    SelfTestFailed { format: ArchiveFormat, failure: String },
+    /// It has killed a worker on this archive, or on others like it.
+    Quarantined(BackendStrike),
+    Excluded(BackendExclusion),
+    /// Foreign code is not run inside the app (0007 D4.8).
+    NeedsWorkerIsolation,
+    NeedsLocalPath,
+    TermsUnacceptable { terms: ArchiveDelegateTerms, why: String },
+}
+
+/// Something an archive needs of its reader. No ruling fixes this shape: the
+/// kinds 0007's briefs name, and room for a backend's own words.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum ArchiveFeature {
+    Method(EntryCompressionMethod),
+    Encryption(ArchiveEncryptionScheme),
+    MultiVolume,
+    Other(String),
+}
+
+/// One worker death that was this candidate's doing (0007 D4.6). No ruling
+/// fixes this shape: the parts are the keys that section counts strikes by.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct BackendStrike {
+    pub candidate: BackendCandidate,
+    /// A changed build starts clean.
+    pub build: BackendBuildIdentity,
+    pub archive: JobArchiveFingerprint,
+    /// Two archives of one format quarantine the candidate for that format.
+    /// `None` if the worker died before the format was known to the host.
+    pub format: Option<ArchiveFormat>,
+}
+
+/// What a job wants of a backend, as far as the caller knows. No ruling fixes
+/// this shape: 0007 D4 passes the type and does not show it, and these are
+/// what a [`BackendRuleScope`] can ask about, apart from the facts.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BackendChoiceRequest {
+    pub platform: BackendRulePlatform,
+    pub verb: ArchiveVerb,
+    /// The format to create; or, for an existing archive, what its name or an
+    /// earlier listing suggests. The archive is not looked at to find out:
+    /// that is the worker's to do (0007 D4.2). `None`: no idea.
+    pub format: Option<ArchiveFormat>,
+}
+
+/// What the store remembers about how a document's archive is read. No ruling
+/// fixes this shape; it is the three things 0007 "Consequences" (0003) has the
+/// store keep.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ArchiveDocumentBackendState {
+    pub seal: ArchiveListingSeal,
+    pub facts: ArchiveSessionFacts,
+    /// Of the document's latest job, which need not be the one that listed it.
+    pub resolution: BackendResolution,
+}
+
+/// Fills `JobSpec.backend` (0007 D4). Pure, no I/O: the UI process and
+/// automation both call it, so the same request gets the same choice.
+///
+/// `rules` in file order. `known` is what earlier jobs learnt about the
+/// document; without it no rule about facts applies and nothing can be pinned.
+///
+/// # Panics
+///
+/// Always, until roadmap package M1.H writes the body.
+pub fn choose_backend(
+    request: &BackendChoiceRequest,
+    rules: &[BackendRule],
+    exclusions: &[BackendExclusion],
+    known: Option<&ArchiveDocumentBackendState>,
+) -> BackendChoice {
+    unimplemented!(
+        "choose_backend has only its signature until roadmap package M1.H; asked for {request:?} among {} rules and {} exclusions, known: {known:?}",
+        rules.len(),
+        exclusions.len(),
+    )
+}
