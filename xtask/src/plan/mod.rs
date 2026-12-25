@@ -246,7 +246,9 @@ mod tests {
         let open = explained(Platform::Kde, "open");
         // The menus and the toolbar call it `file_open`, and it is found there all the same.
         assert!(open.contains("tool_bars, mainToolBar") && open.contains("menu_bar, file"), "{open}");
-        assert!(open.contains("because of kde.standards.places-by-name\n       https://"), "{open}");
+        // What the rule says comes first, and then what it is called and what shows it.
+        assert!(open.contains("because: KDE's own file puts every standard action"), "{open}");
+        assert!(open.contains("\n       kde.standards.places-by-name: https://"), "{open}");
         // An action and an operation may share an id.
         assert!(open.contains("The action `open`") && open.contains("The operation `open`"), "{open}");
 
