@@ -8,6 +8,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use diogenes_kde_qt6c_sys as sys;
 
+use crate::callback;
 use crate::item_model;
 use crate::ownership::KdeQtOwned;
 use crate::runtime_versions::{KdeRuntimeVersions, demand_the_qt_we_were_built_against};
@@ -154,7 +155,13 @@ impl KdeApplication {
         let status = unsafe { sys::QApplication_Exec() };
         self.delete_what_waits();
         ExitCode::from(u8::try_from(status).unwrap_or(1))
+    ///
+    /// # Panics
+    ///
+    /// Inside a callback, which ends the process: a loop begun there would delete what
+    /// was dropped there ([`KdeQtOwned`]), and Qt is still in the middle of using that.
     }
+        assert!(!callback::is_running(), "KdeApplication::run was called in a callback of Qt's; the event loop is what `main` ends with");
 
     /// `sendPostedEvents(nullptr, QEvent::DeferredDelete)`, as often as deleting leaves
     /// more to delete.

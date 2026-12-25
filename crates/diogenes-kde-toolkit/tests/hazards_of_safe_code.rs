@@ -28,9 +28,11 @@ mod linux {
     use std::rc::Rc;
 
     use diogenes_kde_toolkit::{
-        KdeActionCollectionMethods, KdeActionMethods, KdeApplication, KdeCellValue, KdeItemModel, KdeItemModelSource,
-        KdeMainWindowMethods, KdeQtOwned, KdeQtParented, KdeRowId, KdeRowPlace, KdeTreeViewMethods, KdeUiThread, KdeUiThreadWaker,
-        KdeWidgetMethods, KdeXmlGuiWindowMethods, new_tree_view, new_xml_gui_window, qt,
+        KdeActionCollectionMethods, KdeActionMethods, KdeApplication, KdeCellValue, KdeColumnMethods, KdeFileChoice, KdeFileDialogMethods,
+        KdeHamburgerMenuMethods, KdeItemModel, KdeItemModelSource, KdeMainWindowMethods, KdeMenuMethods, KdeQtOwned, KdeQtParented,
+        KdeRowFill, KdeRowGesture, KdeRowId, KdeRowPlace, KdeSortOrder, KdeStackedWidgetMethods, KdeTreeViewColumnMethods, KdeTreeViewMethods,
+        KdeUiThread, KdeUiThreadWaker, KdeWidgetMethods, KdeXmlGuiWindowMethods, lay_out_as_column, new_file_dialog, new_menu,
+        new_stacked_widget, new_tree_view, new_widget, new_xml_gui_window, qt,
     };
 
     use crate::support::{Alive as _, IDENTITY, Rows, counting, view_of};
@@ -61,6 +63,12 @@ mod linux {
         ("switch-panics", switch_panics, AbortsSaying("a change of the item model's rows")),
         ("fewer-rows-than-announced", fewer_rows_than_announced, AbortsSaying("announced")),
         ("borrowed-source", borrowed_source, AbortsSaying("happened in QAbstractItemModel::")),
+        ("event-loop-is-begun-in-a-callback", event_loop_is_begun_in_a_callback, AbortsSaying("was called in a callback of Qt's")),
+        ("view-dropped-in-each-of-its-callbacks", view_dropped_in_each_of_its_callbacks, Survives),
+        ("window-closed-while-it-asks-whether-it-may", window_closed_while_it_asks, Survives),
+        ("window-closed-when-its-dialog-is-answered", window_closed_when_its_dialog_is_answered, Survives),
+        ("menu-deleted-under-its-hamburger", menu_deleted_under_its_hamburger, Survives),
+        ("widget-put-inside-itself", widget_put_inside_itself, Survives),
         ("handler-panics", handler_panics, AbortsSaying("the slot of QAction::triggered")),
     ];
 
@@ -106,7 +114,9 @@ mod linux {
     fn meet(hazard: fn(KdeUiThread)) -> ExitCode {
         let application = KdeApplication::new(IDENTITY, std::env::args_os()).expect("the application starts");
         let ui = application.ui();
+        APPLICATION.set(Some(application));
         hazard(ui);
+        let application = APPLICATION.take().expect("a hazard that takes it does not return");
 
         // Enough turns for a window that is closed to be deleted.
         let turns = Cell::new(0);
@@ -123,6 +133,7 @@ mod linux {
     }
 
     thread_local! {
+        static APPLICATION: RefCell<Option<KdeApplication>> = const { RefCell::new(None) };
         /// Things a hazard will look at in the event loop, and has not yet.
         static EXPECTED_IN_THE_LOOP: Cell<u32> = const { Cell::new(0) };
     }
@@ -421,6 +432,177 @@ mod linux {
         let view = view_of(ui, &model);
         let _borrow = rows.below.borrow_mut();
         view.select_all(ui).unwrap();
+    }
+
+    /// Drops what the view is in.
+    type DropsAll = Rc<dyn Fn()>;
+
+    /// A view in a widget of ours, which the function returned with it drops.
+    fn view_in_an_owned_widget(ui: KdeUiThread) -> (KdeQtParented<qt::QTreeView>, KdeItemModel, DropsAll) {
+        let outer = new_widget(ui);
+        let view = lay_out_as_column(ui, &outer).unwrap().add_row(ui, new_tree_view(ui), 1, KdeRowFill::FullWidth).unwrap();
+        let model = KdeItemModel::new(ui, Rows::new([(0, vec![1, 2, 3])]));
+        view.set_model(ui, &model).unwrap();
+        outer.show(ui).unwrap();
+        KdeApplication::process_events(ui);
+        let kept = RefCell::new(Some(outer));
+        (view, model, Rc::new(move || drop(kept.take())))
+    }
+
+    /// What a callback drops waits for the event loop, and so none may begin inside it.
+    fn event_loop_is_begun_in_a_callback(ui: KdeUiThread) {
+        let (view, _model, drop_all) = view_in_an_owned_widget(ui);
+        view.on_viewport_resized(ui, move |ui| {
+            drop_all();
+            let turns = Cell::new(0);
+            again(ui, move |ui| {
+                turns.set(turns.get() + 1);
+                if turns.get() == 9 {
+                    KdeApplication::quit(ui);
+                }
+                turns.get() < 9
+            });
+            if let Some(application) = APPLICATION.take() {
+                application.run();
+            }
+        })
+        .unwrap();
+        view.resize(ui, 123, 456).unwrap();
+        println!("the loop ran in the callback");
+    }
+
+    /// The other callbacks a view has, as `view_dropped_in_its_own_selection_callback`.
+    fn view_dropped_in_each_of_its_callbacks(ui: KdeUiThread) {
+        type View = KdeQtParented<qt::QTreeView>;
+        type Connect = fn(KdeUiThread, &View, DropsAll);
+        type Provoke = fn(KdeUiThread, &View, &KdeItemModel);
+
+        let callbacks: [(Connect, Provoke); 4] = [
+            (|ui, view, drop_all| view.on_viewport_resized(ui, move |_ui| drop_all()).unwrap(), |ui, view, _| view.resize(ui, 123, 456).unwrap()),
+            (|ui, view, drop_all| view.on_column_resized(ui, move |_ui, _, _| drop_all()).unwrap(), |ui, view, _| view.set_column_width(ui, 0, 77).unwrap()),
+            (
+                |ui, view, drop_all| view.on_sort_asked(ui, move |_ui, _, _| drop_all()).unwrap(),
+                |ui, view, _| view.set_sort_indicator(ui, 1, KdeSortOrder::Descending).unwrap(),
+            ),
+            (
+                |ui, view, drop_all| view.on_row_activated(ui, KdeRowGesture::AsTheUserHasSet, move |_ui, _| drop_all()).unwrap(),
+                |ui, view, model| view.activate_row(ui, model, KdeRowId(2)).unwrap(),
+            ),
+        ];
+        for (connect, provoke) in callbacks {
+            let (view, model, drop_all) = view_in_an_owned_widget(ui);
+            let ran = Rc::new(Cell::new(0));
+            connect(ui, &view, {
+                let ran = Rc::clone(&ran);
+                Rc::new(move || {
+                    ran.set(ran.get() + 1);
+                    drop_all();
+                })
+            });
+            provoke(ui, &view, &model);
+            KdeApplication::process_events(ui);
+            assert!(ran.get() > 0, "the callback ran");
+        }
+    }
+
+    fn window_closed_while_it_asks(ui: KdeUiThread) {
+        let window = new_xml_gui_window(ui);
+        window.show(ui).unwrap();
+        window
+            .on_close_asked(ui, {
+                let window = window.clone();
+                move |ui| {
+                    // Replaced, closed again, and its content deleted, before it has answered.
+                    window.on_close_asked(ui, |_ui| true).unwrap();
+                    window.close(ui).unwrap();
+                    window.set_central_widget(ui, new_widget(ui)).unwrap();
+                    KdeApplication::process_events(ui);
+                    true
+                }
+            })
+            .unwrap();
+        window.set_central_widget(ui, new_tree_view(ui)).unwrap();
+        window.close(ui).unwrap();
+        KdeApplication::process_events(ui);
+    }
+
+    fn window_closed_when_its_dialog_is_answered(ui: KdeUiThread) {
+        let window = new_xml_gui_window(ui);
+        window.show(ui).unwrap();
+        let dialog = new_file_dialog(ui, &window, KdeFileChoice::OneFile).unwrap();
+        let answered = Rc::new(Cell::new(false));
+        dialog
+            .open(ui, {
+                let (window, dialog, answered) = (window.clone(), dialog.clone(), Rc::clone(&answered));
+                move |ui, chosen| {
+                    assert_eq!(chosen, None);
+                    window.close(ui).unwrap();
+                    dialog.open(ui, |_ui, _| {}).unwrap();
+                    answered.set(true);
+                }
+            })
+            .unwrap();
+        KdeApplication::process_events(ui);
+        dialog.close(ui).unwrap();
+        assert!(answered.get());
+    }
+
+    /// The menu belongs to one window and the button that shows it to another.
+    fn menu_deleted_under_its_hamburger(ui: KdeUiThread) {
+        let (with_menu, with_button) = (new_xml_gui_window(ui), new_xml_gui_window(ui));
+        let menu = new_menu(ui, &with_menu).unwrap();
+        let actions = with_button.action_collection(ui).unwrap();
+        let hamburger = actions.add_standard_action(ui, qt::KSTANDARDACTION_STANDARDACTION_HAMBURGERMENU).unwrap().unwrap();
+        let hamburger: KdeQtParented<qt::KHamburgerMenu> = hamburger.downcast(ui).unwrap().unwrap();
+        let of_the_other = with_menu.action_collection(ui).unwrap().add_action(ui, "polish").unwrap();
+        hamburger.set_menu(ui, &menu).unwrap();
+        hamburger.set_show_menu_bar_action(ui, &of_the_other).unwrap();
+        menu.add_action(ui, &of_the_other).unwrap();
+        menu.add_separator(ui).unwrap();
+        for window in [&with_menu, &with_button] {
+            window.show(ui).unwrap();
+        }
+        with_menu.close(ui).unwrap();
+
+        EXPECTED_IN_THE_LOOP.set(1);
+        again(ui, move |ui| {
+            if menu.is_alive(ui) {
+                return true;
+            }
+            let another = new_menu(ui, &with_button).unwrap();
+            hamburger.set_menu(ui, &another).unwrap();
+            with_button.close(ui).unwrap();
+            EXPECTED_IN_THE_LOOP.set(0);
+            false
+        });
+    }
+
+    /// Qt would walk up from parent to parent for ever.
+    fn widget_put_inside_itself(ui: KdeUiThread) {
+        let refused = |put: &dyn Fn()| assert!(catch_unwind(AssertUnwindSafe(put)).is_err(), "it was let through");
+        let whole = || {
+            let outer = new_widget(ui);
+            let column = lay_out_as_column(ui, &outer).unwrap();
+            let stack = column.add_row(ui, new_stacked_widget(ui), 0, KdeRowFill::FullWidth).unwrap();
+            let page = stack.add_page(ui, new_widget(ui)).unwrap();
+            let inner = lay_out_as_column(ui, &page).unwrap();
+            (outer, column, stack, inner)
+        };
+        refused(&|| {
+            let (outer, _, _, inner) = whole();
+            inner.add_row(ui, outer, 0, KdeRowFill::FullWidth).unwrap();
+        });
+        refused(&|| {
+            let (outer, column, ..) = whole();
+            column.add_row(ui, outer, 0, KdeRowFill::FullWidth).unwrap();
+        });
+        refused(&|| {
+            let (outer, _, stack, _) = whole();
+            stack.add_page(ui, outer).unwrap();
+        });
+        // A second layout would own nothing that is put in it.
+        refused(&|| _ = lay_out_as_column(ui, &whole().0));
+        refused(&|| _ = lay_out_as_column(ui, &new_stacked_widget(ui)));
     }
 
     fn handler_panics(ui: KdeUiThread) {

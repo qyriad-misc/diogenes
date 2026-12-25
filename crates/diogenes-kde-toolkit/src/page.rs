@@ -94,30 +94,46 @@ pub enum KdeRowFill {
 
 /// `new QVBoxLayout(widget)`: the widgets added are below one another in `widget`,
 /// which owns the layout.
+///
+/// # Panics
+///
+/// If the widget has a layout, as some have from birth: it would keep that, and nothing
+/// would own what is added to the second.
+#[track_caller]
 pub fn lay_out_as_column<W>(ui: KdeUiThread, widget: &W) -> Result<KdeQtParented<sys::QVBoxLayout>, KdeQtObjectGone>
 where
     W: KdeQtHandle<Class: KdeUpcastsTo<sys::QWidget>>,
 {
+    let widget: *mut sys::QWidget = widget.raw(ui)?.as_ptr().cast();
     // SAFETY: the widget is alive, on its thread, and a QWidget at this address
     // (`KdeUpcastsTo`); it becomes the layout's parent.
-    Ok(unsafe { KdeQtParented::from_raw(ui, sys::QVBoxLayout_New(widget.raw(ui)?.as_ptr().cast())) })
+    unsafe {
+        assert!(sys::QWidget_Layout(widget).is_null(), "the widget is to be laid out as a column, and has a layout already");
+        Ok(KdeQtParented::from_raw(ui, sys::QVBoxLayout_New(widget)))
+    }
 }
 
 /// What a column of widgets can do.
 pub trait KdeColumnMethods: KdeQtHandle<Class = sys::QVBoxLayout> {
     /// `addWidget(widget, stretch, alignment)`: the column's widget adopts it. Of the
     /// height nobody needs it gets `stretch` parts.
+    ///
+    /// # Panics
+    ///
+    /// If the column is somewhere inside `widget`.
     fn add_row<W>(&self, ui: KdeUiThread, widget: KdeQtOwned<W>, stretch: i32, fill: KdeRowFill) -> Result<KdeQtParented<W>, KdeQtObjectGone>
     where
         W: KdeQtDeletable + KdeUpcastsTo<sys::QWidget> + KdeUpcastsTo<sys::QObject>,
     {
-        let column = self.raw(ui)?.as_ptr().cast();
+        let column: *mut sys::QBoxLayout = self.raw(ui)?.as_ptr().cast();
         let alignment = match fill {
             KdeRowFill::FullWidth => WHERE_IT_FITS,
             KdeRowFill::Centred => CENTRED,
         };
         // SAFETY: alive, on its thread, and starts with its QBoxLayout (upcasts.rs).
         // The layout has a widget (`lay_out_as_column`), which becomes the parent.
+        unsafe { refuse_a_circle(&widget, sys::QLayout_ParentWidget(column.cast())) };
+        // SAFETY: as above.
         Ok(unsafe { widget.adopted(ui, |widget| sys::QBoxLayout_AddWidget3(column, widget.cast(), stretch, alignment)) })
     }
 
@@ -143,6 +159,19 @@ pub trait KdeColumnMethods: KdeQtHandle<Class = sys::QVBoxLayout> {
 
 impl<H: KdeQtHandle<Class = sys::QVBoxLayout>> KdeColumnMethods for H {}
 
+/// Panics if `widget` is `parent` or has it inside. Qt does not check, and walks up from a
+/// widget to its window for ever, or until the stack ends.
+///
+/// # Safety
+///
+/// `parent` is alive, on this thread.
+unsafe fn refuse_a_circle<W: KdeQtDeletable + KdeUpcastsTo<sys::QWidget>>(widget: &KdeQtOwned<W>, parent: *mut sys::QWidget) {
+    let widget: *mut sys::QWidget = widget.as_ptr().cast();
+    // SAFETY: we own the one, and the caller promises the other.
+    let inside = widget == parent || unsafe { sys::QWidget_IsAncestorOf(widget, parent) };
+    assert!(!inside, "a widget cannot be put into itself, or into what is inside it");
+}
+
 /// `new QStackedWidget()`: several pages in one place.
 pub fn new_stacked_widget(ui: KdeUiThread) -> KdeQtOwned<sys::QStackedWidget> {
     // SAFETY: as in `new_widget`.
@@ -152,11 +181,17 @@ pub fn new_stacked_widget(ui: KdeUiThread) -> KdeQtOwned<sys::QStackedWidget> {
 /// `QStackedWidget`'s methods.
 pub trait KdeStackedWidgetMethods: KdeQtHandle<Class = sys::QStackedWidget> {
     /// `addWidget(widget)`: the stack adopts it, and shows the first it gets.
+    ///
+    /// # Panics
+    ///
+    /// If the stack is somewhere inside `widget`.
     fn add_page<W>(&self, ui: KdeUiThread, widget: KdeQtOwned<W>) -> Result<KdeQtParented<W>, KdeQtObjectGone>
     where
         W: KdeQtDeletable + KdeUpcastsTo<sys::QWidget> + KdeUpcastsTo<sys::QObject>,
     {
         let stack = self.raw(ui)?.as_ptr();
+        // SAFETY: both alive, on their thread; a QStackedWidget starts with its QWidget.
+        unsafe { refuse_a_circle(&widget, stack.cast()) };
         // SAFETY: alive, on its thread; the stack becomes the parent.
         Ok(unsafe {
             widget.adopted(ui, |widget| {
