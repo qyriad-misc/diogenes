@@ -85,6 +85,11 @@ or the endpoint did not answer; blank = not applicable.)
 Flathub runtime adoption today (`https://flathub.org/api/v2/runtimes`):
 `org.gnome.Platform` **49: 95 apps, 50: 416 apps, 51: 59 apps**. Three months
 after release most GNOME apps on Flathub are still on the *previous* runtime.
+
+> **Correction, 2026-12-25.** The figure for 51 is wrong, and so is the sentence
+> after it. The same endpoint gives **51: 598 apps, 50: 417 apps** for x86_64, so
+> runtime 51 is already the most used (decision 0010, "What was checked"). (High)
+
 Flathub requires the latest runtime only "at that time of submission"
 (<https://docs.flathub.org/docs/for-app-authors/requirements>). (High)
 
@@ -284,6 +289,17 @@ Source: <https://gitlab.gnome.org/GNOME/file-roller/-/raw/master/src/fr-window.c
 Short answer: **the API allows a lazy provider; the dominant drop target defeats
 it; there is no Wayland protocol for "tell me where you dropped it".**
 
+> **Correction, 2026-12-25.** The dominant drop target does *not* defeat it.
+> Verified by experiment (decision 0010, "What was checked"; GTK 4.24.1,
+> Nautilus 51.1, under **sway**, not Mutter, and not in Flatpak): with extraction
+> held until `GdkDrag::drop-performed`, a drop onto Files landed after a 20 s job,
+> and a hover over Files that did not end in a drop extracted nothing. Files does
+> request the data on hover (item 2 stands), but it accepts the drop before the
+> data exists and waits for it. A copy was not requested before the paste, and
+> landed after a 40 s job. What remains true is item 4: the source never learns
+> the destination, so the files are written twice. (High for sway; Unknown for
+> Mutter, for Flatpak and for destinations other than Files)
+
 1. *The API.* A `GdkContentProvider` subclass may implement
    `write_mime_type_async` and produce bytes only when a destination asks
    (<https://docs.gtk.org/gdk4/vfunc.ContentProvider.write_mime_type_async.html>).
@@ -331,6 +347,16 @@ What remains possible (Medium; none of it tested):
 - Unknown: whether a drag can be kept alive while a slow
   `write_mime_type_async` completes without the compositor or target timing
   out. Needs an experiment against Nautilus 51.
+
+  > **Answered, 2026-12-25:** yes under sway, with jobs of 20 s (drag) and 40 s
+  > (paste). Mutter's source shows no timeout in its data-device, data-source or
+  > data-offer code, but no run was made there (decision 0010, "What was checked").
+
+Two traps found by the same work (decision 0010 D5.2, D5.6). Advertising the GType
+`GdkFileList` also offers `text/plain;charset=utf-8`, which Mutter's clipboard
+manager reads as soon as the clipboard changes (read in source), so copying would
+extract at once: advertise MIME types only. And GDK can emit `cancel` *after*
+`dnd-finished`.
 
 ### 1.6 Flatpak-first: what the sandbox does to an archive manager
 
@@ -1068,6 +1094,10 @@ owner's call and cannot be done by an agent.
    Nautilus preloads on hover, File Roller itself has not solved it in eight
    years. Any design promising Finder-style promised-file drags here will not
    deliver.
+
+   > **Correction, 2026-12-25.** Too strong: a drag that extracts after the drop
+   > was seen to work with Files under sway (see the correction in §1.5, and
+   > decision 0010 D5). The absence of an XDS successor stands.
 2. **List performance is unmeasured** for our shape of data (§1.4), and the
    reference app's architecture is the one GTK's docs suggest replacing when
    slow.
