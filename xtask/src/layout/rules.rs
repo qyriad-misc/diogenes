@@ -326,13 +326,18 @@ pub static LAYOUT_RULES: &[LayoutRule] = &[
     LayoutRule {
         id: "default-members",
         statement: "The workspace's default-members are exactly the ui-pure, store, engine and build crates \
-                    (`xtask` among them), except an engine crate that links a platform library.",
-        decision: "0009 D4.6",
+                    (`xtask` among them), except an engine crate that links a platform library; and, of the app \
+                    layer, `archiver-core` alone, by name.",
+        decision: "0009 D4.6; 0013 \"Where the app's scale session runs\"",
         because: "A bare `cargo test` is the suite that runs on every host with nothing but rustup. A crate left \
                   out of it is tested nowhere by default; a crate in it that needs a platform SDK breaks it for \
-                  everyone who lacks that SDK.",
+                  everyone who lacks that SDK. `archiver-core` needs none, and its scripted session over 10⁶ \
+                  entries guards against O(n) app code, whose author will run a bare `cargo test`.",
         instead: "Edit `default-members` in the root Cargo.toml. If an engine crate links a platform library, also \
-                  list it with its reason in ENGINE_CRATES_THAT_LINK_A_PLATFORM_LIBRARY in xtask/src/layout/rules.rs.",
+                  list it with its reason in ENGINE_CRATES_THAT_LINK_A_PLATFORM_LIBRARY in xtask/src/layout/rules.rs. \
+                  If `archiver-core` has come to need a toolkit or a system library, remove that dependency, not \
+                  the crate from the list (0013). Another app crate needs a ruling, then a row in \
+                  APP_CRATES_IN_THE_BARE_SUITE there.",
         find: find_default_member_mismatches,
     },
 ];
@@ -669,6 +674,12 @@ const PRODUCT_BINARIES_NOT_SHIPPED: &[(&str, &str)] =
 /// and adding one is a ruling's business.
 const ENGINE_CRATES_THAT_LINK_A_PLATFORM_LIBRARY: &[(&str, &str)] =
     &[("diogenes-backend-kde-kio-archive", "QtCore and KIO core (0009 D4.3)")];
+
+/// App-layer crates that are default members all the same, with why. The rest
+/// of the layer (today `archiver-plans`) stays out: 0013 names one crate and
+/// does not admit the layer.
+const APP_CRATES_IN_THE_BARE_SUITE: &[(&str, &str)] =
+    &[("archiver-core", "0013 puts it there by name, so that a bare `cargo test` runs the app's scale session")];
 
 const THE_LIBRARY: &str = "diogenes-";
 const THE_APP: &str = "archiver-";
@@ -1301,6 +1312,7 @@ fn find_toolkit_crates_not_empty_elsewhere(graph: &WorkspaceGraph) -> Vec<String
 fn find_default_member_mismatches(graph: &WorkspaceGraph) -> Vec<String> {
     let links_a_platform_library =
         |name: &str| ENGINE_CRATES_THAT_LINK_A_PLATFORM_LIBRARY.iter().find(|(krate, _)| *krate == name).map(|(_, what)| *what);
+    let admitted_by_name = |name: &str| APP_CRATES_IN_THE_BARE_SUITE.iter().find(|(krate, _)| *krate == name).map(|(_, why)| *why);
 
     let should_be: BTreeSet<&str> = graph
         .crates
@@ -1308,7 +1320,8 @@ fn find_default_member_mismatches(graph: &WorkspaceGraph) -> Vec<String> {
         .filter(|krate| match krate.layer() {
             Some(CrateLayer::UiPure | CrateLayer::Store | CrateLayer::Build) => true,
             Some(CrateLayer::Engine) => links_a_platform_library(&krate.name).is_none(),
-            Some(CrateLayer::UiToolkit | CrateLayer::App | CrateLayer::ProductBinary) | None => false,
+            Some(CrateLayer::App) => admitted_by_name(&krate.name).is_some(),
+            Some(CrateLayer::UiToolkit | CrateLayer::ProductBinary) | None => false,
         })
         .map(|krate| krate.name.as_str())
         .collect();
@@ -1316,8 +1329,12 @@ fn find_default_member_mismatches(graph: &WorkspaceGraph) -> Vec<String> {
 
     let missing = should_be.difference(&are).map(|name| {
         let krate = &graph.crates[*name];
+        let why = match admitted_by_name(name) {
+            Some(why) => format!(" ({why})"),
+            None => String::new(),
+        };
         format!(
-            "{name} ({}/) is a {} crate and is not a default member, so a bare `cargo test` skips it",
+            "{name} ({}/) is a crate of the {} layer and is not a default member, so a bare `cargo test` skips it{why}",
             krate.directory,
             krate.layer().expect("only crates with a layer should be default members")
         )
@@ -1328,6 +1345,7 @@ fn find_default_member_mismatches(graph: &WorkspaceGraph) -> Vec<String> {
                 "an engine crate that links {}",
                 links_a_platform_library(name).expect("an engine crate is left out only for linking a platform library")
             ),
+            Some(CrateLayer::App) => "an app crate that no ruling admits by name, as 0013 does `archiver-core`".to_owned(),
             Some(layer) => format!("a {layer} crate"),
             None => "a crate with no layer".to_owned(),
         };
@@ -2025,7 +2043,7 @@ mod tests {
     fn default_members_a_crate_missing_from_or_wrongly_in_the_bare_suite_is_reported() {
         let mut graph = checked_in_workspace();
         graph.default_members.remove("diogenes-store");
-        assert_finds("default-members", &graph, "diogenes-store (crates/diogenes-store/) is a store crate and is not a default member");
+        assert_finds("default-members", &graph, "diogenes-store (crates/diogenes-store/) is a crate of the store layer and is not a default member");
 
         let mut graph = checked_in_workspace();
         graph.default_members.insert("archiver-gnome".to_owned());
@@ -2034,5 +2052,19 @@ mod tests {
         let mut graph = checked_in_workspace();
         graph.default_members.insert("diogenes-backend-kde-kio-archive".to_owned());
         assert_finds("default-members", &graph, "an engine crate that links QtCore and KIO core");
+    }
+
+    #[test]
+    fn default_members_of_the_app_layer_archiver_core_alone_is_in_the_bare_suite() {
+        // 0013: by name, so that a bare `cargo test` runs the app's scale session.
+        let mut graph = checked_in_workspace();
+        assert!(graph.default_members.remove("archiver-core"), "the checked-in list has it");
+        assert_finds("default-members", &graph, "archiver-core (apps/archiver/core/) is a crate of the app layer and is not a default member");
+        assert_finds("default-members", &graph, "0013 puts it there by name");
+
+        // The name is admitted, not the layer.
+        let mut graph = checked_in_workspace();
+        graph.default_members.insert("archiver-plans".to_owned());
+        assert_finds("default-members", &graph, "archiver-plans is a default member and is an app crate that no ruling admits by name");
     }
 }

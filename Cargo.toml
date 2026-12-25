@@ -64,9 +64,14 @@ members = [
 # every host with nothing installed but rustup (0009 D4.6). That is the
 # `ui-pure`, `store`, `engine` and `build` crates and `xtask`, except an
 # engine crate that links a platform library (today one:
-# `diogenes-backend-kde-kio-archive`). No `ui-toolkit`, `app` or
-# `product-binary` crate is here; a product binary is built one at a time by
-# `cargo xtask build`, never with `--workspace` (0009 D7.2).
+# `diogenes-backend-kde-kio-archive`). No `ui-toolkit` or `product-binary`
+# crate is here; a product binary is built one at a time by `cargo xtask
+# build`, never with `--workspace` (0009 D7.2).
+#
+# Of the `app` layer, `archiver-core` alone is here, by name (0013): its
+# scripted session over 10⁶ entries (roadmap M1.J writes it) guards against
+# O(n) app code, and whoever writes some will run a bare `cargo test`. It must
+# therefore never need a toolkit or a system library.
 #
 # `layout --check` computes this list from each crate's metadata and fails if
 # the two differ, so a new crate cannot silently fall out of the bare suite.
@@ -96,6 +101,7 @@ default-members = [
     "crates/diogenes-buildkit",
     "apps/archiver/definition",
     "apps/archiver/idiom",
+    "apps/archiver/core",
     "xtask",
 ]
 
