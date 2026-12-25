@@ -224,7 +224,7 @@ fn directory_according_to(end: &[u8], end_at: u64, reader: &mut dyn ArchiveSourc
 /// something was put before the archive, straight before the locator. Either
 /// way it must end where the locator begins. A record can be longer than it needs
 /// to be and hold a second one at its end, so both can be there: refused, since
-/// other readers look in one of the two places only.
+/// a reader that looks in one of the two places only never learns of the other.
 fn zip64_end(end_at: u64, reader: &mut dyn ArchiveSourceReader, window: &mut ArchiveWindow) -> Result<Option<(u64, [u8; ZIP64_END_LEN])>, ZipProblem> {
     let Some(locator_at) = end_at.checked_sub(ZIP64_LOCATOR_LEN as u64) else { return Ok(None) };
     let locator = window.get(reader, locator_at, ZIP64_LOCATOR_LEN, 0)?.ok_or_else(|| shorter_than_it_was(end_at))?;

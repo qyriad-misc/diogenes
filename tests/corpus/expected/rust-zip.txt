@@ -621,7 +621,7 @@ zip/entry-after-signature.zip
   refused: malformed at 389: in its directory, the record of entry 2 is a digital signature that does not end where the directory does; the 2 entries before it are sound, but the rest cannot be found
 
 zip/directory-too-short.zip
-  refused: malformed at 86: in its directory, the record of entry 0 is cut off; no entry before it can be listed either, but the rest cannot be found
+  refused: malformed at 86: in its directory, the record of entry 0 is cut off; no entry can be found
 
 zip/zip64-lies.zip
   refused: malformed at 631: its directory is said to be 18446744073709551614 bytes long, and only 555 come before the end record

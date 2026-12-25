@@ -87,11 +87,11 @@ pub(crate) fn read_record<'w>(
     // before the damage could be shown and never used (0014 item 5).
     let malformed = |what: &str| {
         let before = match ordinal {
-            0 => "no entry before it can be listed either".to_owned(),
-            1 => "the entry before it is sound".to_owned(),
-            count => format!("the {count} entries before it are sound"),
+            0 => "no entry can be found".to_owned(),
+            1 => "the entry before it is sound, but the rest cannot be found".to_owned(),
+            count => format!("the {count} entries before it are sound, but the rest cannot be found"),
         };
-        Err(ZipProblem::Malformed { what: format!("in its directory, the record of entry {ordinal} {what}; {before}, but the rest cannot be found"), at })
+        Err(ZipProblem::Malformed { what: format!("in its directory, the record of entry {ordinal} {what}; {before}"), at })
     };
 
     let Some(fixed) = window.get(reader, at, FIXED_LEN.min(left.try_into().unwrap_or(FIXED_LEN)), ahead)? else {
