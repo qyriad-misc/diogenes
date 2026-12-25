@@ -369,6 +369,9 @@ version = "0.0.0"
 dependencies = [
  "diogenes-archive-model",
  "diogenes-job-model",
+ "postcard",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

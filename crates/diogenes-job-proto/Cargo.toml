@@ -17,3 +17,9 @@ workspace = true
 [dependencies]
 diogenes-job-model = { workspace = true }
 diogenes-archive-model = { workspace = true }
+serde = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+# As in `diogenes-job-model`: the wire's encoding, for the tests only.
+postcard = { version = "1.2.0", default-features = false, features = ["use-std"] }

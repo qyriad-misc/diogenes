@@ -1,0 +1,193 @@
+//! `JobEnd::failure`: what is said about each kind of end (0012 C5.2; roadmap
+//! M0.2b, "a test per kind of end"). The words are asserted where they carry a
+//! fact the person needs, not everywhere.
+
+#[path = "../../diogenes-archive-model/tests/samples/mod.rs"]
+mod samples;
+
+use std::time::Duration;
+
+use diogenes_archive_model::{ArchiveDelegateId, BackendId};
+use diogenes_job_model::{JobFailure, JobId, JobItemLabel, JobStartError, JobSyscall, JobSyscallSite, JobWireOsString, JobWirePath};
+use diogenes_job_proto::{JobCommitReport, JobEnd, JobError, JobKillReason, JobOutcome, JobStagingDebt, JobWorkerExit};
+
+fn path(name: &str) -> JobWirePath {
+    JobWirePath { os: JobWireOsString::Unix(name.as_bytes().to_vec()), access_grant: None }
+}
+
+fn label(name: &str) -> Option<JobItemLabel> {
+    Some(JobItemLabel(name.to_owned()))
+}
+
+/// The failure of `end`, checked for what every one of them must have.
+#[track_caller]
+fn failure_of(end: &JobEnd) -> JobFailure {
+    let failure = end.failure().unwrap_or_else(|| panic!("{end:?} is a failure"));
+    for sentence in [Some(&failure.what), failure.remedy.as_ref()].into_iter().flatten() {
+        assert!(sentence.starts_with(|c: char| c.is_uppercase() || c == '“'), "a sentence: {sentence}");
+        assert!(!sentence.contains("JobWire") && !sentence.contains("Some("), "words, not a debug dump: {sentence}");
+    }
+    failure
+}
+
+fn failed(error: JobError) -> JobEnd {
+    JobEnd::Reported(JobOutcome::Failed { error, committed: JobCommitReport::default(), abandoned: Vec::new(), debris: Vec::new() })
+}
+
+#[test]
+fn completing_is_not_a_failure_even_with_entries_left_out() {
+    let committed = JobCommitReport { entries: 2, entries_left_out: 3, ..JobCommitReport::default() };
+    assert_eq!(committed.entries_left_out(), 3);
+    assert_eq!(JobEnd::Reported(JobOutcome::Completed { committed, diagnostics: Vec::new() }).failure(), None);
+}
+
+#[test]
+fn stopping_when_asked_is_not_a_failure() {
+    let end = JobEnd::Reported(JobOutcome::Cancelled {
+        committed: JobCommitReport::default(),
+        abandoned: Vec::new(),
+        debris: vec![path("/x/.diogenes-staging-1")],
+    });
+    assert_eq!(end.failure(), None);
+}
+
+#[test]
+fn not_starting_says_why() {
+    let not_started = |error| failure_of(&JobEnd::NotStarted { error });
+
+    let failure = not_started(JobStartError::BuildMismatch { host: "h1".to_owned(), worker: "w2".to_owned() });
+    assert!(failure.what.contains("h1") && failure.what.contains("w2"), "{failure:?}");
+
+    let failure = not_started(JobStartError::WorkerNotSpawned { program: path("/opt/diogenes-job"), error: "ENOENT".to_owned() });
+    assert!(failure.what.contains("ENOENT"), "{failure:?}");
+    assert_eq!(failure.to, label("/opt/diogenes-job"));
+
+    let failure = not_started(JobStartError::WorkerSaidNoHello { program: path("/opt/diogenes-job"), error: "end of file".to_owned() });
+    assert!(failure.what.contains("end of file"), "{failure:?}");
+
+    let failure = not_started(JobStartError::JournalNotWritten { journal: path("/state/jobs/1.journal"), error: "EROFS".to_owned() });
+    assert_eq!(failure.to, label("/state/jobs/1.journal"));
+
+    let site = JobSyscallSite { call: JobSyscall::Write, path: path("/mnt/nas/big") };
+    let failure = not_started(JobStartError::DestinationDeviceStuck { stuck: JobId(1), site });
+    assert_eq!(failure.to, label("/mnt/nas/big"));
+}
+
+#[test]
+fn a_dead_worker_names_its_backend_and_the_last_entry() {
+    let died = |exit| {
+        failure_of(&JobEnd::WorkerDied {
+            exit,
+            backend: BackendId("libarchive".to_owned()),
+            last_entry: Some(samples::path()),
+            stderr_tail: "SECRET INTERNALS".to_owned(),
+        })
+    };
+    let failure = died(JobWorkerExit::Signal(11));
+    assert!(failure.what.contains("libarchive") && failure.what.contains("signal 11"), "{failure:?}");
+    assert!(!failure.what.contains("SECRET"), "the tail is for a log, not a sentence: {failure:?}");
+    assert_eq!(failure.to, label(&samples::path().decoded));
+
+    // Windows: STATUS_ACCESS_VIOLATION, as people look it up.
+    let failure = died(JobWorkerExit::Code(0xC000_0005_u32.cast_signed()));
+    assert!(failure.what.contains("0xC0000005"), "{failure:?}");
+}
+
+#[test]
+fn a_killed_job_says_where_it_left_its_files() {
+    let killed = |staging_left| JobEnd::Killed { waited: Duration::from_secs(5), why: JobKillReason::CancelNotHonoured, staging_left };
+
+    let failure = failure_of(&killed(Some(JobStagingDebt { directories: vec![path("/mnt/nas/.diogenes-staging-1")] })));
+    assert!(failure.remedy.expect("something is left").contains("/mnt/nas/.diogenes-staging-1"));
+    assert_eq!(failure_of(&killed(None)).remedy, None, "nothing is left, so there is nothing to do");
+}
+
+#[test]
+fn a_changed_archive_is_named() {
+    let (listed, found) = (samples::fingerprint(), samples::fingerprint());
+    let failure = failure_of(&failed(JobError::ArchiveChangedSinceListed { archive: path("a.zip"), listed, found }));
+    assert_eq!(failure.to, label("a.zip"));
+
+    let failure = failure_of(&failed(JobError::ListingNoLongerMatches { archive: path("a.zip"), wanted: samples::entry_ref(), found: None }));
+    assert!(failure.what.contains("41"), "{failure:?}");
+}
+
+/// "The error *is* the `passed_over` list" (0007 D4.2): each candidate, with
+/// its own text.
+#[test]
+fn when_nothing_opens_it_every_refusal_is_told() {
+    let refusals = samples::refusals();
+    let count = refusals.len();
+    let passed_over = refusals.into_iter().map(|refusal| (samples::backend(), refusal)).collect();
+    let failure = failure_of(&failed(JobError::NoBackendAccepted { archive: path("a.rar"), passed_over }));
+    assert_eq!(failure.what.matches("libarchive: ").count(), count, "{}", failure.what);
+    for own_text in [
+        "cannot open shared object file",
+        "feature kde-kio-archive is off",
+        "bad header checksum",
+        "Ppmd",
+        "read 3 bytes of 4",
+        "it crashed twice",
+        "nobody is there to answer",
+    ] {
+        assert!(failure.what.contains(own_text), "{own_text:?} is missing from: {}", failure.what);
+    }
+
+    failure_of(&failed(JobError::NoBackendAccepted { archive: path("a.rar"), passed_over: Vec::new() }));
+}
+
+#[test]
+fn a_hand_off_that_failed_shows_both_views() {
+    let failure = failure_of(&failed(JobError::HandOffNotVerified {
+        from: Box::new(samples::seal()),
+        why: Box::new(samples::refusals().remove(5)),
+        to: samples::delegate(),
+        entry: samples::entry_ref(),
+        matches: 2,
+    }));
+    for part in ["libarchive", "Ppmd", "macos-ditto", "2 of its entries"] {
+        assert!(failure.what.contains(part), "{part:?} is missing from: {}", failure.what);
+    }
+}
+
+#[test]
+fn other_errors_carry_the_text_they_were_given() {
+    let delegate = ArchiveDelegateId("gnome-autoar".to_owned());
+    let failure = failure_of(&failed(JobError::DelegateResultDiffers { delegate, difference: "3 files are missing".to_owned() }));
+    assert!(failure.what.contains("3 files are missing"), "{failure:?}");
+
+    let failure = failure_of(&failed(JobError::ArchiveDamaged { archive: path("a.zip"), what: "unexpected end".to_owned() }));
+    assert!(failure.what.contains("unexpected end"), "{failure:?}");
+
+    let site = JobSyscallSite { call: JobSyscall::Write, path: path("/x/b") };
+    let failure = failure_of(&failed(JobError::Io { site, error: "No space left on device".to_owned() }));
+    assert!(failure.what.contains("writing") && failure.what.contains("No space left on device"), "{failure:?}");
+    assert_eq!(failure.to, label("/x/b"));
+}
+
+#[test]
+fn a_missing_password_names_the_entry_or_else_the_archive() {
+    let required = |for_entry| failure_of(&failed(JobError::PasswordRequired { archive: path("a.7z"), for_entry }));
+    assert_eq!(required(Some(samples::path())).to, label(&samples::path().decoded));
+    assert_eq!(required(None).to, label("a.7z"));
+}
+
+/// 0008 §5: "say which name now holds which file".
+#[test]
+fn a_replace_that_failed_says_where_each_file_is() {
+    let failure = failure_of(&failed(JobError::ReplaceLeftOriginal {
+        archive: path("a.zip"),
+        staged: path(".staged/a.zip"),
+        error: "in use".to_owned(),
+    }));
+    assert!(failure.what.contains("untouched"), "{failure:?}");
+    assert!(failure.remedy.expect("there is a file to rescue").contains(".staged/a.zip"));
+
+    let vacant = |original| {
+        let error = JobError::ReplaceLeftNameVacant { archive: path("a.zip"), original, staged: path(".staged/a.zip"), error: "1177".to_owned() };
+        failure_of(&failed(error)).remedy.expect("there is a file to rescue")
+    };
+    let remedy = vacant(Some(path("a.zip~")));
+    assert!(remedy.contains("a.zip~") && remedy.contains(".staged/a.zip"), "{remedy}");
+    assert!(vacant(None).contains(".staged/a.zip"));
+}

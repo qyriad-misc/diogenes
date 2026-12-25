@@ -1,0 +1,351 @@
+//! Every type of this crate crosses the job boundary unchanged, in both of
+//! the wire's encodings; and what happens when the two ends are not the same
+//! build (0008 §2; roadmap M0.2b).
+
+#[path = "../../diogenes-archive-model/tests/samples/mod.rs"]
+mod samples;
+#[path = "../../diogenes-job-model/tests/support/mod.rs"]
+mod support;
+
+use std::sync::Mutex;
+use std::time::Duration;
+
+use diogenes_archive_model::{ArchiveCreateOptions, ArchiveOpenOptions, BackendCandidate, BackendId, EntrySelection};
+use diogenes_job_model::*;
+use diogenes_job_proto::*;
+use support::WireCoverage;
+
+fn wire_path(name: &[u8]) -> JobWirePath {
+    JobWirePath { os: JobWireOsString::Unix(name.to_vec()), access_grant: None }
+}
+
+fn archive() -> JobWirePath {
+    wire_path(b"/home/v/caf\xe9.zip")
+}
+
+fn staging() -> JobWirePath {
+    wire_path(b"/home/v/.diogenes-staging-2a")
+}
+
+fn site() -> JobSyscallSite {
+    JobSyscallSite { call: JobSyscall::Write, path: wire_path(b"/mnt/nas/big") }
+}
+
+fn kinds() -> Vec<JobKind> {
+    let fingerprint = samples::fingerprint;
+    let mut kinds = vec![
+        JobKind::List { archive: archive(), options: ArchiveOpenOptions { name_encoding: Some(samples::encoding()) } },
+        JobKind::Add {
+            archive: archive(),
+            fingerprint: None,
+            inputs: vec![wire_path(b"a"), wire_path(b"\xff")],
+            format: samples::tar_zst(),
+            options: ArchiveCreateOptions::default(),
+        },
+        JobKind::Delete { archive: archive(), fingerprint: fingerprint(), selection: EntrySelection::All },
+        JobKind::Test { archive: archive(), fingerprint: Some(fingerprint()), selection: EntrySelection::All },
+        JobKind::ProbeBackends,
+    ];
+    kinds.extend(samples::selections().into_iter().map(|selection| JobKind::Extract {
+        archive: archive(),
+        fingerprint: Some(fingerprint()),
+        selection,
+        destination: wire_path(b"/home/v"),
+    }));
+    kinds
+}
+
+fn overrides() -> JobPlanOverrides {
+    JobPlanOverrides {
+        shape: Some(JobPipelineShape::SequentialDecode { writers: 1 }),
+        stream_threshold: Some(0),
+        chunk: Some(1),
+        depth: Some(2),
+        commit: Some(JobCommitUnit::PerFile),
+        durability: Some(JobDurability::SyncEveryFile),
+        reasons: Some(vec![JobPlanReason("the caller said so".to_owned())]),
+    }
+}
+
+fn specs() -> Vec<JobSpec> {
+    let mut specs = Vec::new();
+    for kind in kinds() {
+        for backend in samples::choices() {
+            specs.push(JobSpec {
+                id: JobId(u128::MAX - 1),
+                kind: kind.clone(),
+                backend,
+                plan_overrides: overrides(),
+                staging: JobStagingPlan { directories: vec![staging()] },
+                conflicts: JobConflictPolicy::Ask,
+                prompts: JobPromptRoute::Unattended,
+                isolation: Some(JobIsolation::InProcess),
+                on_supervisor_loss: JobOnSupervisorLoss::AbortAndClean,
+                tuning: JobTuning::default(),
+            });
+        }
+    }
+    specs
+}
+
+fn plan() -> JobExecutionPlan {
+    JobExecutionPlan {
+        shape: JobPipelineShape::PerEntryFanOut { workers: 8, closers: 16 },
+        stream_threshold: 64 << 20,
+        chunk: 1 << 20,
+        depth: 8,
+        commit: JobCommitUnit::StagedRoot,
+        durability: JobDurability::None,
+        reasons: vec![JobPlanReason("2 writers: destination seek penalty unknown".to_owned())],
+    }
+}
+
+fn name_changes() -> Vec<DestinationNameChange> {
+    vec![
+        DestinationNameChange::ReservedDeviceName,
+        DestinationNameChange::TrailingDotOrSpace,
+        DestinationNameChange::ReservedCharacter('?'),
+        DestinationNameChange::ControlCharacter,
+        DestinationNameChange::InvalidUtf8Replaced,
+        DestinationNameChange::CaseFoldCollision,
+        DestinationNameChange::NormalisationCollision,
+        DestinationNameChange::LongPathPrefixed,
+        DestinationNameChange::StoredBytesUsedVerbatim,
+    ]
+}
+
+fn applied() -> Vec<DestinationApplied> {
+    vec![
+        DestinationApplied::Applied { what: "mode".to_owned() },
+        DestinationApplied::CouldNotApply { what: "quarantine marker".to_owned(), because: "ENOTSUP".to_owned() },
+    ]
+}
+
+fn diagnostics() -> Vec<JobDiagnostic> {
+    let path = samples::path;
+    let failure = JobFailure { what: "It did not decode.".to_owned(), to: None, remedy: None };
+    let mut diagnostics = vec![
+        JobDiagnostic::RanInProcess { error: JobStartError::WorkerNotSpawned { program: archive(), error: "ENOENT".to_owned() } },
+        JobDiagnostic::GuaranteeDegraded { because: "this file system cannot rename without replacing".to_owned() },
+        JobDiagnostic::ConflictSkipped { entry: path(), existing: archive() },
+        JobDiagnostic::EntryFailed { entry: path(), error: failure },
+        JobDiagnostic::BackendAttempting { candidate: samples::backend() },
+        JobDiagnostic::BackendHandedOff(samples::hand_off()),
+        JobDiagnostic::DelegateTerms {
+            delegate: diogenes_archive_model::ArchiveDelegateId("macos-ditto".to_owned()),
+            terms: samples::terms(),
+        },
+        JobDiagnostic::DestinationNameChanged {
+            entry: path(),
+            // A Windows name, ill-formed: destinations are not always this machine's kind.
+            name: JobWireOsString::Windows(vec![0xd800, 0x5f]),
+            changes: name_changes(),
+        },
+        JobDiagnostic::ApplierResult { applier: DestinationApplierId("UnixModeAndXattrApply".to_owned()), entry: path(), applied: applied() },
+    ];
+    diagnostics.extend(
+        samples::refusals().into_iter().map(|refusal| JobDiagnostic::BackendPassedOver { candidate: samples::backend(), refusal }),
+    );
+    diagnostics
+}
+
+fn errors() -> Vec<JobError> {
+    vec![
+        JobError::ArchiveChangedSinceListed { archive: archive(), listed: samples::fingerprint(), found: samples::fingerprint() },
+        JobError::ListingNoLongerMatches { archive: archive(), wanted: samples::entry_ref(), found: Some(samples::check()) },
+        JobError::NoBackendAccepted {
+            archive: archive(),
+            passed_over: samples::refusals().into_iter().map(|refusal| (samples::backend(), refusal)).collect(),
+        },
+        JobError::HandOffNotVerified {
+            from: Box::new(samples::seal()),
+            why: Box::new(samples::refusals().remove(5)),
+            to: BackendCandidate::Backend(BackendId("rust-zip".to_owned())),
+            entry: samples::entry_ref(),
+            matches: 2,
+        },
+        JobError::DelegateResultDiffers {
+            delegate: diogenes_archive_model::ArchiveDelegateId("gnome-autoar".to_owned()),
+            difference: "3 files are missing".to_owned(),
+        },
+        JobError::PasswordRequired { archive: archive(), for_entry: Some(samples::path()) },
+        JobError::ArchiveDamaged { archive: archive(), what: "unexpected end of data".to_owned() },
+        JobError::Io { site: site(), error: "No space left on device".to_owned() },
+        JobError::ReplaceLeftOriginal { archive: archive(), staged: staging(), error: "access denied".to_owned() },
+        JobError::ReplaceLeftNameVacant { archive: archive(), original: Some(wire_path(b"b~")), staged: staging(), error: "1177".to_owned() },
+    ]
+}
+
+fn report() -> JobCommitReport {
+    JobCommitReport {
+        entries: 9,
+        bytes: u64::MAX,
+        entries_left_out: 1,
+        archive: Some(samples::fingerprint()),
+        listing: Some(samples::seal()),
+    }
+}
+
+fn abandoned() -> JobAbandonedWorker {
+    JobAbandonedWorker { thread: "job-2a/write-1".to_owned(), site: site(), for_: Duration::from_secs(3) }
+}
+
+fn outcomes() -> Vec<JobOutcome> {
+    let mut outcomes = vec![
+        JobOutcome::Completed { committed: report(), diagnostics: diagnostics() },
+        JobOutcome::Cancelled { committed: JobCommitReport::default(), abandoned: vec![abandoned()], debris: vec![staging()] },
+    ];
+    outcomes.extend(errors().into_iter().map(|error| JobOutcome::Failed {
+        error,
+        committed: report(),
+        abandoned: Vec::new(),
+        debris: Vec::new(),
+    }));
+    outcomes
+}
+
+#[test]
+fn every_type_round_trips() {
+    let mut wire = WireCoverage::default();
+
+    wire.samples(&[JobHello { build_id: "0.0.0+35cba16".to_owned() }]);
+
+    // spec.rs
+    wire.samples(&specs());
+    wire.samples(&kinds());
+    wire.samples(&[JobStagingPlan { directories: vec![staging(), archive()] }, JobStagingPlan { directories: Vec::new() }]);
+    wire.samples(&[JobOnSupervisorLoss::AbortAndClean, JobOnSupervisorLoss::FinishHeadless]);
+    wire.samples(&[JobTuning::default()]);
+    wire.samples(&[JobStagedLimit { bytes: 0, entries: u64::MAX }]);
+
+    // plan.rs
+    wire.samples(&[plan()]);
+    wire.samples(&[JobPipelineShape::PerEntryFanOut { workers: 1, closers: 0 }, JobPipelineShape::SequentialDecode { writers: 4 }]);
+    wire.samples(&[JobCommitUnit::StagedRoot, JobCommitUnit::PerFile, JobCommitUnit::WholeArchive, JobCommitUnit::InPlaceBestEffort]);
+    wire.samples(&[JobDurability::None, JobDurability::SyncOnCommit, JobDurability::SyncEveryFile]);
+    wire.samples(&[JobPlanReason("because".to_owned())]);
+    wire.samples(&[overrides(), JobPlanOverrides::default()]);
+
+    // event.rs
+    let amount = JobAmount { done: 1, total: JobTotal::AtLeast(2) };
+    let mut events = vec![
+        JobEvent::Hosted { isolation: JobIsolation::WorkerProcess, reason: JobIsolationReason::DefaultPolicy },
+        JobEvent::Planned { backend: BackendId("libarchive".to_owned()), plan: plan(), resolution: samples::resolution() },
+        JobEvent::StateChanged(JobState::Running),
+        JobEvent::Progress(JobProgressSnapshot { bytes: amount, entries: amount, current_entry: None, bytes_per_second: None }),
+        JobEvent::PromptRaised(JobPrompt { id: JobPromptId(1), question: JobPromptQuestion::Password { for_entry: None, attempt: 2 } }),
+        JobEvent::PromptWithdrawn(JobPromptId(1)),
+        JobEvent::Entries(vec![samples::record(); 3]),
+        JobEvent::Entries(JobEntryBatch::new()),
+    ];
+    events.extend(diagnostics().into_iter().map(JobEvent::Diagnostic));
+    events.extend(outcomes().into_iter().map(JobEvent::Finished));
+    wire.samples(&events);
+
+    // diagnostic.rs
+    wire.samples(&diagnostics());
+    wire.samples(&name_changes());
+    wire.samples(&[DestinationApplierId("MacosAppleDoubleMerge".to_owned())]);
+    wire.samples(&applied());
+
+    // error.rs
+    wire.samples(&errors());
+
+    // outcome.rs
+    wire.samples(&outcomes());
+    let mut ends: Vec<JobEnd> = outcomes().into_iter().map(JobEnd::Reported).collect();
+    ends.extend([
+        JobEnd::NotStarted { error: JobStartError::BuildMismatch { host: "a".to_owned(), worker: "b".to_owned() } },
+        JobEnd::WorkerDied {
+            exit: JobWorkerExit::Signal(11),
+            backend: BackendId("libarchive".to_owned()),
+            last_entry: Some(samples::path()),
+            stderr_tail: "a\nb".to_owned(),
+        },
+        JobEnd::Killed {
+            waited: Duration::from_secs(5),
+            why: JobKillReason::CancelNotHonoured,
+            staging_left: Some(JobStagingDebt { directories: vec![staging()] }),
+        },
+    ]);
+    wire.samples(&ends);
+    wire.samples(&[report(), JobCommitReport::default()]);
+    wire.samples(&[abandoned()]);
+    wire.samples(&[JobWorkerExit::Code(i32::MIN), JobWorkerExit::Signal(9)]);
+    wire.samples(&[JobKillReason::CancelNotHonoured]);
+    wire.samples(&[JobStagingDebt { directories: vec![staging()] }]);
+
+    wire.assert_complete(env!("CARGO_MANIFEST_DIR"));
+}
+
+/// The numbers 0008 §3 writes beside `JobTuning`.
+#[test]
+fn the_default_tuning_is_the_ruling_s() {
+    let tuning = JobTuning::default();
+    assert_eq!(tuning.progress_cadence, Duration::from_millis(100));
+    assert_eq!(tuning.stall_after, Duration::from_secs(5));
+    assert_eq!(tuning.cancel_grace, Duration::from_secs(3));
+    assert_eq!(tuning.max_staged_uncommitted, JobStagedLimit { bytes: 268_435_456, entries: 10_000 });
+}
+
+/// The hello is read before the two ends are known to be the same build, so
+/// its bytes may not change: a length, then the id in UTF-8. If this fails, a
+/// host and a worker of different builds can no longer tell each other so.
+#[test]
+fn a_hello_s_bytes_never_change() {
+    let hello = JobHello { build_id: "abc".to_owned() };
+    assert_eq!(postcard::to_stdvec(&hello).expect("encodes"), b"\x03abc");
+}
+
+/// A build that says more in its hello than this one knows is still
+/// recognised, by its id, as another build.
+#[test]
+fn a_hello_from_a_build_that_says_more_can_still_be_compared() {
+    let theirs: JobHello = postcard::from_bytes(b"\x03xyzmore, unknown here").expect("the id comes first");
+    assert_eq!(theirs.build_id, "xyz");
+
+    let theirs: JobHello = serde_json::from_str(r#"{"build_id":"xyz","more":1}"#).expect("a field unknown here is no obstacle");
+    assert_eq!(theirs.build_id, "xyz");
+}
+
+/// Whoever writes a specification by hand and misspells a field is told, not
+/// obeyed in part.
+#[test]
+fn a_misspelt_field_in_a_specification_is_an_error() {
+    let spec = specs().remove(0);
+    for (part, right, wrong) in [
+        ("JobSpec", "\"conflicts\":", "\"conflict\":"),
+        ("JobPlanOverrides", "\"durability\":", "\"durabilty\":"),
+        ("JobTuning", "\"cancel_grace\":", "\"cancel_grcae\":"),
+    ] {
+        let json = serde_json::to_string(&spec).expect("encodes");
+        assert_eq!(json.matches(right).count(), 1, "{part}: {right} is somewhere else too, so this test proves nothing");
+        let error = serde_json::from_str::<JobSpec>(&json.replace(right, wrong)).expect_err(part).to_string();
+        assert!(error.contains(wrong.trim_matches(['"', ':'])), "{part}: the message names the field: {error}");
+    }
+}
+
+/// The trait is object-safe and shareable, as `JobHost::start` needs it
+/// (0008 §3), with a double that records.
+#[test]
+fn an_observer_can_be_used_through_a_shared_trait_object() {
+    #[derive(Debug, Default)]
+    struct RecordingObserver(Mutex<Vec<&'static str>>);
+    impl JobObserver for RecordingObserver {
+        fn progress(&self, _: &JobProgressSnapshot) {
+            self.0.lock().expect("not poisoned").push("progress");
+        }
+        fn event(&self, _: &JobEvent) {
+            self.0.lock().expect("not poisoned").push("event");
+        }
+        fn ended(&self, _: &JobEnd) {
+            self.0.lock().expect("not poisoned").push("ended");
+        }
+    }
+
+    let recording = RecordingObserver::default();
+    let observer: &(dyn JobObserver + Send + Sync) = &recording;
+    observer.event(&JobEvent::StateChanged(JobState::Planning));
+    observer.ended(&JobEnd::Reported(outcomes().remove(0)));
+    assert_eq!(*recording.0.lock().expect("not poisoned"), ["event", "ended"]);
+}

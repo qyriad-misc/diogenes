@@ -1,0 +1,42 @@
+//! What a job says while it runs.
+
+use diogenes_archive_model::{BackendId, BackendResolution, EntryRecord};
+use diogenes_job_model::{JobIsolation, JobIsolationReason, JobProgressSnapshot, JobPrompt, JobPromptId, JobState};
+use serde::{Deserialize, Serialize};
+
+use crate::{JobDiagnostic, JobExecutionPlan, JobOutcome};
+
+/// The one typed stream a job emits, in order (0008 §3; kept whole by 0012
+/// C5).
+///
+/// Everything but `Progress` is delivered first in, first out, never merged
+/// and never dropped, because each says something no later event repeats. That
+/// is affordable only while the number of events does not follow the number of
+/// entries; `Entries` is batched for this reason (0008 "Revisit if").
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[expect(clippy::large_enum_variant, reason = "as 0008 §3 writes it; the two large variants are each sent once per job")]
+pub enum JobEvent {
+    /// Always first, and from the host: where the job runs and why there.
+    Hosted { isolation: JobIsolation, reason: JobIsolationReason },
+    /// Why this backend and why this shape. `backend` names the chosen
+    /// candidate (0007 "Consequences", 0008); for a delegate, which has no
+    /// `BackendId`, it is the delegate's id as text, and `resolution.chosen`
+    /// says which kind it is.
+    Planned { backend: BackendId, plan: JobExecutionPlan, resolution: BackendResolution },
+    StateChanged(JobState),
+    /// The ONLY lossy variant: latest wins.
+    Progress(JobProgressSnapshot),
+    PromptRaised(JobPrompt),
+    /// The question no longer needs an answer, and any view of it should go.
+    PromptWithdrawn(JobPromptId),
+    Diagnostic(JobDiagnostic),
+    /// From a `List` job: at most 4096 entries or 50 ms' worth.
+    Entries(JobEntryBatch),
+    /// Always last from the engine. A job can end without it: see
+    /// [`JobEnd`](crate::JobEnd).
+    Finished(JobOutcome),
+}
+
+/// Consecutive records of a listing (0007 D5: "`JobEntryBatch` =
+/// `Vec<EntryRecord>`").
+pub type JobEntryBatch = Vec<EntryRecord>;

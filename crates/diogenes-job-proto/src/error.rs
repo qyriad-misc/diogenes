@@ -1,0 +1,52 @@
+//! Why a job as a whole could not be done.
+
+use diogenes_archive_model::{
+    ArchiveDelegateId, ArchiveListingSeal, BackendCandidate, BackendRefusal, EntryCheck, EntryPath, EntryRef, JobArchiveFingerprint,
+};
+use diogenes_job_model::{JobSyscallSite, JobWirePath};
+use serde::{Deserialize, Serialize};
+
+/// What ended a job that ends in [`JobOutcome::Failed`](crate::JobOutcome::Failed).
+/// A failure of one entry is not one of these: the job goes on, and says so in
+/// a diagnostic.
+///
+/// Typed, because an app, a test or a second attempt may act on which it was;
+/// [`JobEnd::failure`](crate::JobEnd::failure) puts it in words. The rulings
+/// name `ArchiveChangedSinceListed`, `PasswordRequired` and
+/// `ListingNoLongerMatches`, and describe the others. No ruling fixes the
+/// fields, or this list.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum JobError {
+    /// The file is not the one that was listed, so no entry number means
+    /// anything any more (0008 §3).
+    ArchiveChangedSinceListed { archive: JobWirePath, listed: JobArchiveFingerprint, found: JobArchiveFingerprint },
+    /// The file is the same and the entry is not: a changed library, or a
+    /// backend whose numbering is not reproducible (0007 D5). `found` is `None`
+    /// if there is no entry of that number.
+    ListingNoLongerMatches { archive: JobWirePath, wanted: EntryRef, found: Option<EntryCheck> },
+    /// Every candidate declined. The error *is* the list (0007 D4.2).
+    NoBackendAccepted { archive: JobWirePath, passed_over: Vec<(BackendCandidate, BackendRefusal)> },
+    /// The listing's backend would not do the job, and the next one could not
+    /// be shown to mean the same entries (0007 D4.4). Both views: `why` is
+    /// what the first said; `matches` is how many of the second's entries fit
+    /// `entry`, where only 1 would do. Boxed only so that every `Result` with
+    /// this error in it is not the size of its rarest variant.
+    HandOffNotVerified { from: Box<ArchiveListingSeal>, why: Box<BackendRefusal>, to: BackendCandidate, entry: EntryRef, matches: u64 },
+    /// What a delegate extracted is not what the listing says is there, and
+    /// nobody could be asked about it. Nothing was committed (0007 D4.5).
+    DelegateResultDiffers { delegate: ArchiveDelegateId, difference: String },
+    /// `for_entry` is `None` if the archive's own directory is encrypted.
+    PasswordRequired { archive: JobWirePath, for_entry: Option<EntryPath> },
+    /// The archive opened, and turned out to be damaged further in.
+    ArchiveDamaged { archive: JobWirePath, what: String },
+    /// The operating system refused something. `error` is its own text.
+    Io { site: JobSyscallSite, error: String },
+    /// Committing a changed archive failed and nothing is lost: `archive` is
+    /// the original, and the finished new one is `staged` (0008 §5, on
+    /// `ReplaceFileW`).
+    ReplaceLeftOriginal { archive: JobWirePath, staged: JobWirePath, error: String },
+    /// The bad one: committing failed half way and *no* file is called
+    /// `archive`. The new one is `staged`; the original, if it still exists,
+    /// is `original` (0008 §5: "say which name now holds which file").
+    ReplaceLeftNameVacant { archive: JobWirePath, original: Option<JobWirePath>, staged: JobWirePath, error: String },
+}

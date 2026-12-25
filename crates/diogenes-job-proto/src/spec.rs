@@ -1,0 +1,132 @@
+//! What a job is asked to do: everything it needs to know, before it starts.
+
+use std::time::Duration;
+
+use diogenes_archive_model::{ArchiveCreateOptions, ArchiveFormat, ArchiveOpenOptions, BackendChoice, EntrySelection, JobArchiveFingerprint};
+use diogenes_job_model::{JobConflictPolicy, JobId, JobIsolation, JobPromptRoute, JobWirePath};
+use serde::{Deserialize, Serialize};
+
+use crate::JobPlanOverrides;
+
+/// A whole job, as data (0008 §3). The engine is a function of this and of
+/// what the disk holds; nothing else is passed in, which is what lets one job
+/// run in either host, or be written down and run again.
+///
+/// People write these too (`diogenes-job --spec-json`), so a field that does
+/// not exist is an error and not ignored: a misspelt override must not become
+/// no override. (No ruling says so; it is a choice made here.)
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct JobSpec {
+    pub id: JobId,
+    pub kind: JobKind,
+    /// Which backends to try, with the reasons (0007 D4). Ids only: the code
+    /// behind them is found in whichever process the job runs in (0012 C3).
+    pub backend: BackendChoice,
+    pub plan_overrides: JobPlanOverrides,
+    /// Named and journalled by the host BEFORE the job starts, so that debris
+    /// is findable even if the worker never said a word (0008 §3, §5 G2).
+    pub staging: JobStagingPlan,
+    pub conflicts: JobConflictPolicy,
+    pub prompts: JobPromptRoute,
+    /// `None`: the host's policy decides.
+    pub isolation: Option<JobIsolation>,
+    pub on_supervisor_loss: JobOnSupervisorLoss,
+    pub tuning: JobTuning,
+}
+
+/// The verbs, each with its operands (0008 §3; `ProbeBackends` is 0007
+/// D4.7's). Entries are named as data and never by a borrowed index, because
+/// the job may be in another process.
+///
+/// `fingerprint` is the archive as it was listed. A worker that finds another
+/// fails with [`JobError::ArchiveChangedSinceListed`](crate::JobError::ArchiveChangedSinceListed). It is `None` only
+/// where nothing need have been listed: "Extract Here" on a file nobody opened.
+///
+/// 0008 describes the payloads in a comment. No ruling fixes the fields.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum JobKind {
+    /// Read the archive's entries, as `JobEvent::Entries`. `options` is here
+    /// because a listing is where they are decided; later jobs find them in
+    /// the seal their `BackendChoice::Pinned` carries.
+    List { archive: JobWirePath, options: ArchiveOpenOptions },
+    /// Preview and open-in-place are this too, to a temporary `destination`
+    /// (0008 §1.4).
+    Extract {
+        archive: JobWirePath,
+        fingerprint: Option<JobArchiveFingerprint>,
+        selection: EntrySelection,
+        destination: JobWirePath,
+    },
+    /// Add files, or make an archive of them: `fingerprint` is `None` when
+    /// `archive` does not exist yet. Inputs go to the archive's root; adding
+    /// into a folder will need a field (roadmap M5.A).
+    Add {
+        archive: JobWirePath,
+        fingerprint: Option<JobArchiveFingerprint>,
+        inputs: Vec<JobWirePath>,
+        format: ArchiveFormat,
+        options: ArchiveCreateOptions,
+    },
+    Delete { archive: JobWirePath, fingerprint: JobArchiveFingerprint, selection: EntrySelection },
+    /// Decode, compare checksums, write nothing.
+    Test { archive: JobWirePath, fingerprint: Option<JobArchiveFingerprint>, selection: EntrySelection },
+    /// Load and self-test every candidate this build carries (0007 D4.7). A
+    /// job, because loading foreign code can crash the process that does it.
+    ProbeBackends,
+}
+
+/// The directories this job may write unfinished work in (0008 §3, §5): one
+/// for each destination directory, a sibling of what will be committed there,
+/// so that committing is a rename on one volume. Empty for a job that writes
+/// nothing. No ruling fixes this shape beyond "staging directory path(s)".
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct JobStagingPlan {
+    pub directories: Vec<JobWirePath>,
+}
+
+/// What a worker does when the process that started it is gone (0008 §3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum JobOnSupervisorLoss {
+    /// Cancel, remove what was staged, exit. The only value v1 implements.
+    AbortAndClean,
+    /// Declared and not implemented (0008 Deferred 7).
+    FinishHeadless,
+}
+
+/// The engine's patience and pace (0008 §3). `Default` is the ruling's
+/// numbers; they are defaults and not limits.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct JobTuning {
+    /// At most one progress snapshot in this time, and only if something
+    /// changed.
+    pub progress_cadence: Duration,
+    /// No progress for this long, inside a call that may never return, is
+    /// `JobState::Stalled`.
+    pub stall_after: Duration,
+    /// How long threads get to notice a cancel before they are given up on.
+    pub cancel_grace: Duration,
+    /// How much finished work may wait on an unanswered conflict before the
+    /// job parks instead of extracting more.
+    pub max_staged_uncommitted: JobStagedLimit,
+}
+
+/// Whichever is reached first (0008 §3 writes the two fields and not the
+/// type's name).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct JobStagedLimit {
+    pub bytes: u64,
+    pub entries: u64,
+}
+
+impl Default for JobTuning {
+    fn default() -> Self {
+        Self {
+            progress_cadence: Duration::from_millis(100),
+            stall_after: Duration::from_secs(5),
+            cancel_grace: Duration::from_secs(3),
+            max_staged_uncommitted: JobStagedLimit { bytes: 256 * 1024 * 1024, entries: 10_000 },
+        }
+    }
+}

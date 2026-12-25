@@ -8,5 +8,42 @@
 //! `diogenes-job-model`, which names no archive type. This crate depends on
 //! both data crates and re-exports neither (0012 "The crates", E1).
 //!
-//! Nothing is implemented here yet: roadmap package M0.2b
-//! (`docs/roadmap.md`).
+//! A job, in the order its data crosses:
+//!
+//! ```text
+//! JobHello  <->  JobHello        each way, before anything else
+//! JobSpec    ->                  once
+//! JobCommand ->                  any number (diogenes-job-model)
+//!            <-  JobEvent        any number; the last is Finished(JobOutcome)
+//!                JobEnd          what the host concludes, which may be that
+//!                                no outcome ever came
+//! ```
+//!
+//! **Two builds.** The first frame each way is a [`JobHello`], and a different
+//! build id ends the conversation (0008 §2). There is no protocol versioning,
+//! so nothing in this crate tries to stay readable by another build, with one
+//! exception: `JobHello` itself, which has to be read *before* the builds are
+//! known to agree. The tests pin its bytes.
+//!
+//! **"No ruling fixes this shape"** means here what it means in
+//! `diogenes-job-model`: a ruling names the type and does not say what is in
+//! it, so it has the smallest shape its description allows.
+
+mod diagnostic;
+mod error;
+mod event;
+mod failure;
+mod hello;
+mod observer;
+mod outcome;
+mod plan;
+mod spec;
+
+pub use diagnostic::{DestinationApplied, DestinationApplierId, DestinationNameChange, JobDiagnostic};
+pub use error::JobError;
+pub use event::{JobEntryBatch, JobEvent};
+pub use hello::JobHello;
+pub use observer::JobObserver;
+pub use outcome::{JobAbandonedWorker, JobCommitReport, JobEnd, JobKillReason, JobOutcome, JobStagingDebt, JobWorkerExit};
+pub use plan::{JobCommitUnit, JobDurability, JobExecutionPlan, JobPipelineShape, JobPlanOverrides, JobPlanReason};
+pub use spec::{JobKind, JobOnSupervisorLoss, JobSpec, JobStagedLimit, JobStagingPlan, JobTuning};
