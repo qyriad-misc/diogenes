@@ -15,5 +15,7 @@ platform = "all"
 workspace = true
 
 [dependencies]
+diogenes-job-model = { workspace = true }
 diogenes-job-proto = { workspace = true }
+# Only for `InProcessJobHost` (0008 section 2).
 diogenes-job-engine = { workspace = true }

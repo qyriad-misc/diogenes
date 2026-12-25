@@ -3,6 +3,12 @@
 //! gallery cannot exercise with invented data is not app-independent
 //! (0004 D7).
 //!
+//! It has no engine: it plays the job host itself, posting the messages a
+//! job would, and so depends on `diogenes-job-model` and
+//! `diogenes-job-proto` and never on `diogenes-archive-model`. The day its
+//! job view needs an archive type to compile, the library has failed the
+//! test, and the remedy is not to add the edge (0012 C5.5, E3).
+//!
 //! The layer `product-binary` is `ARCHITECTURE.md`'s assignment (G8); no
 //! ruling states it. Who resolves the gallery's plan is open (G7).
 //!

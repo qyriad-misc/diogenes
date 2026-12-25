@@ -160,6 +160,15 @@ pub struct DependencyEdge {
     pub optional: bool,
 }
 
+/// One `.rs` file of a crate, for the rules that are stated in source
+/// (a crate-level attribute, a re-export).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SourceFile {
+    /// Relative to the workspace root, with `/` separators.
+    pub path: String,
+    pub text: String,
+}
+
 /// One member of the workspace.
 #[derive(Debug, Clone)]
 pub struct WorkspaceCrate {
@@ -177,6 +186,9 @@ pub struct WorkspaceCrate {
     /// The text of that file: some rules are stated there, as crate-level
     /// attributes.
     pub crate_root_source: String,
+    /// Every `.rs` file under its `src/`, the crate root among them, in path
+    /// order.
+    pub sources: Vec<SourceFile>,
     pub dependencies: Vec<DependencyEdge>,
 }
 
@@ -366,6 +378,7 @@ impl WorkspaceGraph {
                     inherits_workspace_lints,
                     crate_root: relative_to_root(root, Path::new(&crate_root.src_path))?,
                     crate_root_source,
+                    sources: rust_sources_under(root, &directory_path.join("src"))?,
                     dependencies,
                 },
             );
@@ -382,6 +395,30 @@ fn relative_to_root(root: &Path, path: &Path) -> Result<String, String> {
         .strip_prefix(root)
         .map_err(|_| format!("{} is not under the workspace root {}", path.display(), root.display()))?;
     Ok(relative.components().map(|component| component.as_os_str().to_string_lossy()).collect::<Vec<_>>().join("/"))
+}
+
+/// Every `.rs` file under `directory`, in path order. A directory that does
+/// not exist holds none.
+fn rust_sources_under(root: &Path, directory: &Path) -> Result<Vec<SourceFile>, String> {
+    let entries = match std::fs::read_dir(directory) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(error) => return Err(format!("could not list {}: {error}", directory.display())),
+    };
+
+    let mut sources = Vec::new();
+    for entry in entries {
+        let path = entry.map_err(|error| format!("could not list {}: {error}", directory.display()))?.path();
+        if path.is_dir() {
+            sources.extend(rust_sources_under(root, &path)?);
+        } else if path.extension().is_some_and(|extension| extension == "rs") {
+            // Lossily: a generated or vendored file need not be UTF-8 for the rules to read it.
+            let bytes = std::fs::read(&path).map_err(|error| format!("could not read {}: {error}", path.display()))?;
+            sources.push(SourceFile { path: relative_to_root(root, &path)?, text: String::from_utf8_lossy(&bytes).into_owned() });
+        }
+    }
+    sources.sort_by(|a, b| a.path.cmp(&b.path));
+    Ok(sources)
 }
 
 /// Reads `[package.metadata.diogenes]`. The error is the whole of what is

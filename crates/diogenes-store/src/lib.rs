@@ -8,9 +8,14 @@
 //! snapshots built on worker threads (0003 D2). It has no platform
 //! dependency and may not block (0003 D2.6).
 //!
-//! Its dependency on `diogenes-job-proto` is the one written exception to
-//! "no UI crate depends on an engine crate" (0009 D4.4); see
-//! `ARCHITECTURE.md`, C4 and C5.
+//! Three of its dependencies are written exceptions to "no UI crate
+//! depends on an engine crate" (0009 D4.4; 0012 E3): `diogenes-job-model`
+//! (the job vocabulary views read), `diogenes-job-proto` (messages carry
+//! job events, and the store provides the one `JobObserver`) and
+//! `diogenes-archive-model` (entries, the seal, the backend resolution).
+//! What a realiser is handed about a job is made of job-model, ui-model and
+//! store types only: realisers name job types as `diogenes_store::job::…`,
+//! the one place the store re-exports anything of the engine's (0012 E4, E5).
 //!
 //! Nothing is implemented here yet: roadmap package M0.3b
 //! (`docs/roadmap.md`).

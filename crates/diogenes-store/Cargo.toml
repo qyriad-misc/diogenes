@@ -16,4 +16,8 @@ workspace = true
 
 [dependencies]
 diogenes-ui-model = { workspace = true }
+# The three edges from the store into the engine layer that 0012 E3 allows,
+# each with its reason in `cargo xtask layout --report`.
+diogenes-job-model = { workspace = true }
 diogenes-job-proto = { workspace = true }
+diogenes-archive-model = { workspace = true }

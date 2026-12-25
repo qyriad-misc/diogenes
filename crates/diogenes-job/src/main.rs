@@ -2,11 +2,10 @@
 //! length-prefixed frames with its host over stdin and stdout, and the
 //! headless entry point (`--spec-json … --events json-lines`) (0008 §1.3, §2).
 //!
-//! It links no GUI library. Backends are crates, not features (0009 D4.3):
-//! the floor everywhere; the `dlopen` backends on every Linux build, where
-//! 0007's candidate table and not the link decides whether they are
-//! consulted; the macOS and Windows delegates on their own OS; and
-//! `kde-kio-archive` behind the one Cargo feature this crate has.
+//! It links no GUI library. It registers no backend: the engine runs every
+//! job among `diogenes-archive-candidates`' one list, which is where
+//! backends are linked. This crate has exactly one Cargo feature,
+//! `kde-kio-archive`, which forwards to that crate (0009 D4.3; 0012 C3).
 //!
 //! Nothing is implemented here yet: roadmap package M2.A
 //! (`docs/roadmap.md`).

@@ -13,3 +13,6 @@ platform = "all"
 
 [lints]
 workspace = true
+
+[dependencies]
+diogenes-job-model = { workspace = true }

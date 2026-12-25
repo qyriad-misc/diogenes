@@ -23,8 +23,11 @@
 //!   and the few crates whose ruling closes their third-party list. The
 //!   closure check reads what a built artefact links and is what catches
 //!   the rest (0009 D7.4; roadmap M2.F).
-//! - Source beyond a crate root, except the one scan for a re-export of the
-//!   hints. A lint turned off on one item in another file is not seen.
+//! - Most of what source says. It reads crate-level lint attributes, and
+//!   scans named crates for re-exports (`pub use` of another crate's item):
+//!   textual scans, a floor and not a proof. A private `use` followed by a
+//!   `pub use` of the imported name, or a lint turned off on one item, is
+//!   not seen.
 //! - Whether a crate's declared layer is true, beyond its name: the layer
 //!   is pinned by name (`layer-as-ruled`), and a crate named for one thing
 //!   that does another is a matter for review.
@@ -32,7 +35,7 @@
 use std::collections::BTreeSet;
 use std::fmt;
 
-use super::graph::{CrateLayer, CratePlatform, DependencyEdge, DependencyKind, WorkspaceCrate, WorkspaceGraph};
+use super::graph::{CrateLayer, CratePlatform, DependencyEdge, DependencyKind, SourceFile, WorkspaceCrate, WorkspaceGraph};
 
 /// One rule `layout --check` enforces.
 #[derive(Debug)]
@@ -144,15 +147,17 @@ pub static LAYOUT_RULES: &[LayoutRule] = &[
     },
     LayoutRule {
         id: "ui-below-engine",
-        statement: "No ui-pure, ui-toolkit or store crate depends on an engine crate, except the edges on the written \
-                    allow-list; and every edge on that list exists.",
-        decision: "0009 D4.4",
-        because: "The UI library is meant to serve applications that have no archives and no jobs. Each edge into the \
-                  engine puts that vocabulary into every realiser's closure, and a permission no edge uses is one \
-                  nobody is watching.",
-        instead: "Carry what the UI needs as data through `diogenes-store`. If an edge is truly needed, get it ruled, \
-                  then add it with its reason to ALLOWED_UI_TO_ENGINE_EDGES in xtask/src/layout/rules.rs; if a listed \
-                  edge is gone, delete its entry.",
+        statement: "No ui-pure, ui-toolkit or store crate, nor the KDE gallery, depends on an engine crate, except \
+                    the five edges on the written allow-list; and every edge on that list exists.",
+        decision: "0009 D4.4; 0012 E3",
+        because: "The UI library is meant to serve applications that have no archives. Each edge into the engine \
+                  puts that vocabulary into every realiser's closure; the gallery is the application with no \
+                  archives, and stops being the test the day it depends on archive vocabulary. A permission no \
+                  edge uses is one nobody is watching.",
+        instead: "Carry what the UI needs as data through `diogenes-store`; a realiser names job types as \
+                  `diogenes_store::job::…`. If the gallery's job view seems to need an archive type, that is the \
+                  result of its test: see 0012 \"Deferred\" 1, and do not add the edge. A new edge needs a ruling, \
+                  then a row with its reason in ALLOWED_UI_TO_ENGINE_EDGES in xtask/src/layout/rules.rs.",
         find: find_ui_depending_on_engine,
     },
     LayoutRule {
@@ -193,10 +198,11 @@ pub static LAYOUT_RULES: &[LayoutRule] = &[
         statement: "A crate whose ruling lists what it may depend on depends on nothing else in the workspace; and \
                     where the ruling also closes its third-party list (std only; serde and std), on nothing else \
                     outside it, tests apart.",
-        decision: "0001 D7; 0004 D2.3, D3; 0005 D9; 0007 A1; 0008 §2",
+        decision: "0001 D7; 0004 D2.3, D3; 0005 D9; 0007 A1; 0008 §2; 0012 \"The crates\", E2",
         because: "Those lists are what keep the vocabulary below the plans, the plans below the rules, a realiser \
-                  to its plan, its store and its toolkit, the KDE toolkit free of everything of ours, and the data \
-                  crates free of everything but data: all of theirs crosses a process boundary as bytes.",
+                  to its plan, its store and its toolkit, the KDE toolkit free of everything of ours, the job \
+                  vocabulary a view reads free of every archive type, and the data crates free of everything but \
+                  data: all of theirs crosses a process boundary as bytes.",
         instead: "Depend on a listed crate, or move the type you need down into one. A test may use what it likes \
                   from outside the workspace: dev-dependencies on third-party crates are not counted. If the \
                   ruling's list is wrong, say so and have it amended; then change RULED_DEPENDENCIES in \
@@ -233,6 +239,31 @@ pub static LAYOUT_RULES: &[LayoutRule] = &[
                   `diogenes-job-proto`. This sees our own crates only; a third-party toolkit is caught by the \
                   closure check on the built worker (0009 D7.4).",
         find: find_toolkit_or_host_below_the_engine,
+    },
+    LayoutRule {
+        id: "engine-layer-re-exports-nothing",
+        statement: "No `pub use` of another workspace crate's item in `diogenes-job-model`, `-archive-model`, \
+                    `-job-proto`, `-archive`, `-archive-candidates`, `-job-engine` or `-job-host`.",
+        decision: "0012 E1",
+        because: "A re-export lets a crate use what `cargo metadata` shows no edge to, and then every rule here \
+                  that reads edges is blind to it. A crate that names a type depends on the crate that declares it.",
+        instead: "Depend on the declaring crate and name the type from there. A `pub use` of the crate's own \
+                  modules is its own business.",
+        find: find_engine_layer_reexports,
+    },
+    LayoutRule {
+        id: "store-hands-on-job-model-only",
+        statement: "The store's only `pub use` of engine-layer items is `src/job.rs`, every statement of which is \
+                    `pub use diogenes_job_model::…;`; and `src/job_view.rs` (which declares `StoreJobState` and \
+                    `StoreJobEnding`) and the declaration of `PromptQuestion` name neither `diogenes_job_proto` nor \
+                    `diogenes_archive_model`.",
+        decision: "0012 E4, E5",
+        because: "What a realiser is handed about a job must be made of job-model, ui-model and store types only, \
+                  or archive vocabulary reaches every realiser, and the gallery, through the store's own types.",
+        instead: "Re-export job-model items in `src/job.rs` and nothing of the engine's anywhere else. Where a \
+                  view type seems to need a proto or archive type, give it a presentation-shaped job-model type \
+                  (0012 C5.2) and have `update` do the translating.",
+        find: find_store_handing_on_more_than_job_model,
     },
     LayoutRule {
         id: "store-is-platform-free",
@@ -301,16 +332,55 @@ pub struct AllowedUiToEngineEdge {
     pub reason: &'static str,
 }
 
-/// The written allow-list of 0009 D4.4. `layout --report` prints it, so that
-/// what the UI library is allowed to know of the engine stays in view.
-pub static ALLOWED_UI_TO_ENGINE_EDGES: &[AllowedUiToEngineEdge] = &[AllowedUiToEngineEdge {
-    from: "diogenes-store",
-    to: "diogenes-job-proto",
-    decision: "0009 D4.4; 0003 D3, D4.5",
-    reason: "the store's `Message` carries job events, and the store provides the one `JobObserver`. Through \
-             this edge the UI library depends on archive vocabulary (job-proto → archive-model): a tension 0009 \
-             surfaces and does not resolve (ARCHITECTURE.md, C4 and C5).",
-}];
+/// The written allow-list of 0009 D4.4, as 0012 E3 fixes it: five edges,
+/// each with its reason beside it. `layout --report` prints it, so that what
+/// the UI library is allowed to know of the engine stays in view.
+pub static ALLOWED_UI_TO_ENGINE_EDGES: &[AllowedUiToEngineEdge] = &[
+    AllowedUiToEngineEdge {
+        from: "diogenes-store",
+        to: "diogenes-job-model",
+        decision: "0012 E3",
+        reason: "the job vocabulary views read; it names no archive type.",
+    },
+    AllowedUiToEngineEdge {
+        from: "diogenes-store",
+        to: "diogenes-job-proto",
+        decision: "0012 E3; 0003 D3, D4.5",
+        reason: "`Message` carries `JobEvent` and `JobEnd`, and the store provides the one `JobObserver`.",
+    },
+    AllowedUiToEngineEdge {
+        from: "diogenes-store",
+        to: "diogenes-archive-model",
+        decision: "0012 E3; 0003 A14; 0007 D2, D5, D6",
+        reason: "`EntryRef`, `EntryRecord`, `ArchiveSessionFacts`, the seal, `BackendResolution`. The store is not \
+                 archive-free and 0012 does not pretend it is; this is the first edge to try to delete (0012, \
+                 \"Motion 11\").",
+    },
+    AllowedUiToEngineEdge {
+        from: "diogenes-kde-gallery",
+        to: "diogenes-job-model",
+        decision: "0012 E3, C5.5",
+        reason: "the gallery has no engine and plays the job host itself.",
+    },
+    AllowedUiToEngineEdge {
+        from: "diogenes-kde-gallery",
+        to: "diogenes-job-proto",
+        decision: "0012 E3, C5.5",
+        reason: "the gallery has no engine and plays the job host itself, posting the `Message`s a job would.",
+    },
+];
+
+/// The crates 0012 E1 names: the engine layer's data, trait, candidate,
+/// engine and host crates. (Not the backends, and not the worker binary.)
+const ENGINE_LAYER_CRATES_THAT_RE_EXPORT_NOTHING: &[&str] = &[
+    "diogenes-job-model",
+    "diogenes-archive-model",
+    "diogenes-job-proto",
+    "diogenes-archive",
+    "diogenes-archive-candidates",
+    "diogenes-job-engine",
+    "diogenes-job-host",
+];
 
 /// A crate whose ruling closes the list of workspace crates it may depend on.
 /// A name ending in `*` stands for every crate with that prefix.
@@ -331,8 +401,9 @@ struct RuledDependencies {
 const THE_VOCABULARY_THE_PLAN_AND_THE_STORE: &[&str] = &["diogenes-ui-model", "diogenes-plan", "diogenes-store"];
 
 /// 0001 D7's table, for the crates whose "may depend on" is a closed list;
-/// 0004 D2.3 and D3 for the KDE realiser and toolkit; 0007 A1 and 0008 §2
-/// for the two data crates.
+/// 0004 D2.3 and D3 for the KDE realiser and toolkit; 0012's list for the
+/// engine layer and the store. The first row that fits a crate is its row,
+/// so a named crate stands before the pattern it also fits.
 ///
 /// A realiser's list ends in "the toolkit". For GNOME and macOS that is
 /// third-party; for KDE it is `diogenes-kde-toolkit` and not the `-sys`
@@ -340,10 +411,9 @@ const THE_VOCABULARY_THE_PLAN_AND_THE_STORE: &[&str] = &["diogenes-ui-model", "d
 /// crates: that the realiser may use `diogenes-automation-com` is not fixed
 /// by a ruling (0005 D9 gives the crates, not who links them).
 ///
-/// Not here: the product binaries and `xtask`, whose lists grew in later
-/// rulings and are held by the rules about idiom, plans and platform; and
-/// the store, whose list no ruling closes (may it name a hint? nothing
-/// says).
+/// Not here: the app's binaries, the gallery and `xtask`, whose lists grew in
+/// later rulings or end in words ("its KDE crates") and are held by the rules
+/// about idiom, plans, platform and the engine.
 const RULED_DEPENDENCIES: &[RuledDependencies] = &[
     RuledDependencies { of: "diogenes-ui-hints", may_depend_on: &[], build_only: &[], third_party: Some(&[]), decision: "0001 D7" },
     RuledDependencies {
@@ -410,17 +480,85 @@ const RULED_DEPENDENCIES: &[RuledDependencies] = &[
         third_party: None,
         decision: "0004 D3",
     },
-    RuledDependencies { of: "diogenes-archive-model", may_depend_on: &[], build_only: &[], third_party: Some(&["serde"]), decision: "0007 A1" },
+    // 0012, "The crates": "each crate declares every edge whose items it
+    // names, so the list is complete". The rows below are that list.
+    RuledDependencies { of: "diogenes-job-model", may_depend_on: &[], build_only: &[], third_party: Some(&["serde"]), decision: "0012 E2" },
     RuledDependencies {
-        of: "diogenes-job-proto",
-        may_depend_on: &["diogenes-archive-model"],
+        of: "diogenes-archive-model",
+        may_depend_on: &["diogenes-job-model"],
         build_only: &[],
         third_party: Some(&["serde"]),
-        decision: "0008 §2; 0009 D4.4; ARCHITECTURE.md C1",
+        decision: "0007 A1; 0012 C1",
+    },
+    RuledDependencies {
+        of: "diogenes-job-proto",
+        may_depend_on: &["diogenes-job-model", "diogenes-archive-model"],
+        build_only: &[],
+        third_party: Some(&["serde"]),
+        decision: "0008 §2; 0012 \"The crates\"",
+    },
+    RuledDependencies {
+        of: "diogenes-archive",
+        may_depend_on: &["diogenes-job-model", "diogenes-archive-model", "diogenes-job-proto"],
+        build_only: &[],
+        third_party: None,
+        decision: "0012 \"The crates\"",
+    },
+    // "→ archive (and the data crates it names)"; the KDE backend's edge to
+    // the raw binding's `core` units is 0007 A2's.
+    RuledDependencies {
+        of: "diogenes-backend-kde-kio-archive",
+        may_depend_on: &["diogenes-archive", "diogenes-job-model", "diogenes-archive-model", "diogenes-job-proto", "diogenes-kde-qt6c-sys"],
+        build_only: &[],
+        third_party: None,
+        decision: "0012 \"The crates\"; 0007 A2",
+    },
+    RuledDependencies {
+        of: "diogenes-backend-*",
+        may_depend_on: &["diogenes-archive", "diogenes-job-model", "diogenes-archive-model", "diogenes-job-proto"],
+        build_only: &[],
+        third_party: None,
+        decision: "0012 \"The crates\"",
+    },
+    RuledDependencies {
+        of: "diogenes-archive-candidates",
+        may_depend_on: &["diogenes-archive", "diogenes-backend-*"],
+        build_only: &[],
+        third_party: None,
+        decision: "0012 \"The crates\", C3",
+    },
+    RuledDependencies {
+        of: "diogenes-job-engine",
+        may_depend_on: &["diogenes-archive", "diogenes-archive-candidates", "diogenes-job-proto", "diogenes-job-model", "diogenes-archive-model"],
+        build_only: &[],
+        third_party: None,
+        decision: "0012 \"The crates\"",
+    },
+    RuledDependencies {
+        of: "diogenes-job-host",
+        may_depend_on: &["diogenes-job-proto", "diogenes-job-model", "diogenes-job-engine"],
+        build_only: &[],
+        third_party: None,
+        decision: "0008 §2; 0012 \"The crates\"",
+    },
+    RuledDependencies {
+        of: "diogenes-job",
+        may_depend_on: &["diogenes-job-engine", "diogenes-job-proto", "diogenes-archive-candidates"],
+        build_only: &[],
+        third_party: None,
+        decision: "0012 \"The crates\"",
+    },
+    RuledDependencies {
+        of: "diogenes-store",
+        may_depend_on: &["diogenes-ui-model", "diogenes-job-model", "diogenes-job-proto", "diogenes-archive-model"],
+        build_only: &[],
+        third_party: None,
+        decision: "0012 \"The crates\", E3",
     },
 ];
 
-/// The layer ARCHITECTURE.md's crate table gives each crate, by name. The
+/// The layer ARCHITECTURE.md's crate table gives each crate, by name, with
+/// the two crates 0012 adds (both `engine`). The
 /// first matching row is the crate's; a name ending in `*` stands for every
 /// crate with that prefix. A crate matching no row is not in the table.
 const RULED_LAYERS: &[(&str, CrateLayer)] = &[
@@ -436,8 +574,10 @@ const RULED_LAYERS: &[(&str, CrateLayer)] = &[
     ("diogenes-winui-sys", CrateLayer::UiToolkit),
     ("diogenes-automation-com", CrateLayer::UiToolkit),
     ("diogenes-shellext-windows", CrateLayer::ProductBinary),
+    ("diogenes-job-model", CrateLayer::Engine),
     ("diogenes-archive-model", CrateLayer::Engine),
     ("diogenes-archive", CrateLayer::Engine),
+    ("diogenes-archive-candidates", CrateLayer::Engine),
     ("diogenes-backend-*", CrateLayer::Engine),
     ("diogenes-job-proto", CrateLayer::Engine),
     ("diogenes-job-engine", CrateLayer::Engine),
@@ -470,11 +610,21 @@ struct RuledLinuxPlatformEdge {
 
 const RULED_LINUX_PLATFORM_EDGES: &[RuledLinuxPlatformEdge] = &[
     // "the `dlopen` backends (`libarchive`, `gnome-autoar`) on every Linux
-    // build": the KDE worker carries it too, and 0007's candidate table, not
+    // build": the KDE build carries it too, and 0007's candidate table, not
     // the link, decides whether it is consulted.
-    RuledLinuxPlatformEdge { from: "diogenes-job", to: "diogenes-backend-gnome-autoar", behind_a_feature: false, decision: "0009 D4.3" },
-    // The worker's one Cargo feature.
-    RuledLinuxPlatformEdge { from: "diogenes-job", to: "diogenes-backend-kde-kio-archive", behind_a_feature: true, decision: "0009 D4.3" },
+    RuledLinuxPlatformEdge {
+        from: "diogenes-archive-candidates",
+        to: "diogenes-backend-gnome-autoar",
+        behind_a_feature: false,
+        decision: "0009 D4.3; 0012 C3",
+    },
+    // The feature `kde-kio-archive`, which the worker's one feature forwards to.
+    RuledLinuxPlatformEdge {
+        from: "diogenes-archive-candidates",
+        to: "diogenes-backend-kde-kio-archive",
+        behind_a_feature: true,
+        decision: "0009 D4.3; 0012 C3",
+    },
 ];
 
 /// The one edge from the engine side to a ui-toolkit crate that a ruling
@@ -575,44 +725,88 @@ fn lint_problems(source: &str, wanted: &[&str]) -> Vec<String> {
     not_denied.chain(turned_off).collect()
 }
 
-/// Lines of `diogenes-ui-model`'s source that re-export the hints.
+/// A crate's name as Rust source writes it.
+fn as_rust_ident(crate_name: &str) -> String {
+    crate_name.replace('-', "_")
+}
+
+/// Whether `text` names the crate `ident` as a whole word (`diogenes_archive`
+/// is not named by `diogenes_archive_model`).
+fn names_crate(text: &str, ident: &str) -> bool {
+    let is_word = |c: char| c.is_alphanumeric() || c == '_';
+    text.match_indices(ident).any(|(at, _)| {
+        let before = text[..at].chars().next_back();
+        let after = text[at + ident.len()..].chars().next();
+        !before.is_some_and(is_word) && !after.is_some_and(is_word)
+    })
+}
+
+/// What makes a line an export for `reexporting_lines`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ReexportForms {
+    /// `pub use` and `pub extern crate`: the letter of 0012 E1.
+    Use,
+    /// Those, and `pub type X = other::Y`: another way to hand a name on.
+    UseOrTypeAlias,
+}
+
+/// The lines of `file` that publicly re-export something of one of the
+/// crates `of` (given as Rust identifiers), each as `path:line: text`.
 ///
-/// A textual scan, and so a floor, not a proof: it sees `pub use`, `pub
-/// extern crate` and `pub type` lines that name the hints crate. It does not
-/// see a private `use` followed by a `pub use` of the imported name.
-fn hint_reexports(file: &str, source: &str) -> Vec<String> {
-    source
+/// A textual scan of single lines, and so a floor, not a proof: it sees a
+/// line that begins `pub use`, `pub extern crate` (or `pub type`) and names
+/// the crate. It does not see a private `use` followed by a `pub use` of the
+/// imported name, nor a crate named on a later line of a braced `pub use`.
+/// `pub(crate)` and its kin hand nothing out of the crate and are not
+/// counted.
+fn reexporting_lines(file: &SourceFile, of: &[String], forms: ReexportForms) -> Vec<String> {
+    file.text
         .lines()
         .enumerate()
         .filter(|(_, line)| {
             let line = line.trim_start();
-            let is_public = line.starts_with("pub ") || line.starts_with("pub(");
-            let exports = line.contains(" use ") || line.contains(" extern crate ") || line.contains(" type ");
-            is_public && exports && line.contains("diogenes_ui_hints")
+            let exports = line.starts_with("pub use ")
+                || line.starts_with("pub extern crate ")
+                || (forms == ReexportForms::UseOrTypeAlias && line.starts_with("pub type "));
+            exports && of.iter().any(|ident| names_crate(line, ident))
         })
-        .map(|(index, line)| format!("{file}:{}: `{}` re-exports the hints", index + 1, line.trim()))
+        .map(|(index, line)| format!("{}:{}: `{}`", file.path, index + 1, line.trim()))
         .collect()
 }
 
-/// Every `.rs` file under `directory`, as (path relative to `root`, text).
-/// A file that cannot be read is skipped: this feeds a scan for something
-/// that should not be there, and `cargo` itself reports an unreadable source.
-fn rust_sources_under(root: &std::path::Path, directory: &std::path::Path) -> Vec<(String, String)> {
-    let Ok(entries) = std::fs::read_dir(directory) else { return Vec::new() };
-    let mut sources = Vec::new();
+/// `source` with `//` comments removed, for rules about what a file's code
+/// says. (A `//` inside a string literal is cut too; the files these rules
+/// read hold declarations, not strings.)
+fn without_line_comments(source: &str) -> String {
+    source.lines().map(|line| line.split("//").next().unwrap_or("")).collect::<Vec<_>>().join("\n")
+}
 
-    for path in entries.flatten().map(|entry| entry.path()) {
-        if path.is_dir() {
-            sources.extend(rust_sources_under(root, &path));
-        } else if path.extension().is_some_and(|extension| extension == "rs")
-            && let Ok(text) = std::fs::read_to_string(&path)
-        {
-            let relative = path.strip_prefix(root).unwrap_or(&path);
-            sources.push((relative.to_string_lossy().replace('\\', "/"), text));
+/// The text of the declaration of the type named `name` in `source`, from
+/// its `struct`/`enum` keyword to the brace that closes it (or its `;`).
+fn declaration_of<'a>(source: &'a str, name: &str) -> Option<&'a str> {
+    let start = ["enum", "struct"].iter().find_map(|keyword| {
+        let opening = format!("{keyword} {name}");
+        source.match_indices(&opening).map(|(at, _)| at).find(|at| {
+            let after = source[at + opening.len()..].chars().next();
+            !after.is_some_and(|c| c.is_alphanumeric() || c == '_')
+        })
+    })?;
+
+    let mut depth = 0usize;
+    for (offset, c) in source[start..].char_indices() {
+        match c {
+            '{' | '(' => depth += 1,
+            '}' | ')' => {
+                depth = depth.saturating_sub(1);
+                if depth == 0 && c == '}' {
+                    return Some(&source[start..start + offset + 1]);
+                }
+            }
+            ';' if depth == 0 => return Some(&source[start..start + offset + 1]),
+            _ => {}
         }
     }
-
-    sources
+    Some(&source[start..])
 }
 
 fn find_crates_without_a_role(graph: &WorkspaceGraph) -> Vec<String> {
@@ -711,8 +905,11 @@ fn find_library_depending_on_app(graph: &WorkspaceGraph) -> Vec<String> {
 }
 
 fn find_ui_depending_on_engine(graph: &WorkspaceGraph) -> Vec<String> {
+    // The gallery is a product binary by layer, and the application with no
+    // archives by purpose: 0012 E3 gives it allow-listed edges, so the ban is on it.
     let is_ui = |krate: &WorkspaceCrate| {
         matches!(krate.layer(), Some(CrateLayer::UiPure | CrateLayer::UiToolkit | CrateLayer::Store))
+            || krate.name == "diogenes-kde-gallery"
     };
     let is_allowed = |from: &str, to: &str| ALLOWED_UI_TO_ENGINE_EDGES.iter().any(|allowed| allowed.from == from && allowed.to == to);
 
@@ -720,13 +917,7 @@ fn find_ui_depending_on_engine(graph: &WorkspaceGraph) -> Vec<String> {
         .internal_edges()
         .filter(|(from, _, to)| is_ui(from) && to.layer() == Some(CrateLayer::Engine) && !is_allowed(&from.name, &to.name))
         .map(|(from, edge, to)| {
-            format!(
-                "{}; {} is a {} crate and {} is an engine crate",
-                describe_edge(from, edge),
-                from.name,
-                from.layer().expect("is_ui saw a layer"),
-                to.name
-            )
+            format!("{}; {} is on the UI side and {} is an engine crate", describe_edge(from, edge), from.name, to.name)
         });
 
     let unused = ALLOWED_UI_TO_ENGINE_EDGES
@@ -751,10 +942,14 @@ fn find_realisers_that_could_decide(graph: &WorkspaceGraph) -> Vec<String> {
         .map(|(from, edge, _)| describe_edge(from, edge));
 
     // The other door: the vocabulary, which every realiser depends on, handing the hints on.
+    let hints = [as_rust_ident("diogenes-ui-hints")];
     let reexports = graph.crates.get("diogenes-ui-model").into_iter().flat_map(|vocabulary| {
-        rust_sources_under(&graph.root, &graph.root.join(&vocabulary.directory).join("src"))
-            .into_iter()
-            .flat_map(|(file, source)| hint_reexports(&file, &source))
+        vocabulary
+            .sources
+            .iter()
+            .flat_map(|file| reexporting_lines(file, &hints, ReexportForms::UseOrTypeAlias))
+            .map(|line| format!("{line} re-exports the hints"))
+            .collect::<Vec<_>>()
     });
 
     edges.chain(reexports).collect()
@@ -865,6 +1060,85 @@ fn find_toolkit_or_host_below_the_engine(graph: &WorkspaceGraph) -> Vec<String> 
             found.push(format!("{}; the engine knows no host", describe_edge(from, edge)));
         }
     }
+    found
+}
+
+fn find_engine_layer_reexports(graph: &WorkspaceGraph) -> Vec<String> {
+    let mut found = Vec::new();
+
+    for name in ENGINE_LAYER_CRATES_THAT_RE_EXPORT_NOTHING {
+        let Some(krate) = graph.crates.get(*name) else { continue };
+        let others: Vec<String> = graph.crates.keys().filter(|other| other != name).map(|other| as_rust_ident(other)).collect();
+
+        for file in &krate.sources {
+            found.extend(
+                reexporting_lines(file, &others, ReexportForms::Use)
+                    .into_iter()
+                    .map(|line| format!("{line} re-exports another workspace crate's item from {name}")),
+            );
+        }
+    }
+
+    found
+}
+
+fn find_store_handing_on_more_than_job_model(graph: &WorkspaceGraph) -> Vec<String> {
+    let Some(store) = graph.crates.get("diogenes-store") else { return Vec::new() };
+    let mut found = Vec::new();
+
+    let job_facade = format!("{}/src/job.rs", store.directory);
+    let job_view = format!("{}/src/job_view.rs", store.directory);
+    let engine_crates: Vec<String> = graph
+        .crates
+        .values()
+        .filter(|krate| krate.layer() == Some(CrateLayer::Engine))
+        .map(|krate| as_rust_ident(&krate.name))
+        .collect();
+    const NOT_FOR_A_VIEW: [&str; 2] = ["diogenes_job_proto", "diogenes_archive_model"];
+
+    for file in &store.sources {
+        // E4: one file re-exports engine items, and only job-model's.
+        if file.path == job_facade {
+            for statement in without_line_comments(&file.text).split(';').map(str::trim).filter(|statement| !statement.is_empty()) {
+                if !statement.starts_with("pub use diogenes_job_model::") {
+                    let first_line = statement.lines().next().unwrap_or(statement);
+                    found.push(format!(
+                        "{job_facade} holds `{first_line}`; every statement of that file is `pub use diogenes_job_model::…;` (E4)"
+                    ));
+                }
+            }
+        } else {
+            found.extend(
+                reexporting_lines(file, &engine_crates, ReexportForms::Use)
+                    .into_iter()
+                    .map(|line| format!("{line} re-exports an engine-layer item outside {job_facade} (E4)")),
+            );
+        }
+
+        // E5: what a realiser is handed about a job names no proto or archive type.
+        let code = without_line_comments(&file.text);
+        if file.path == job_view {
+            for ident in NOT_FOR_A_VIEW {
+                if names_crate(&code, ident) {
+                    found.push(format!("{job_view} names `{ident}` (E5)"));
+                }
+            }
+        } else {
+            for view_type in ["StoreJobState", "StoreJobEnding"] {
+                if declaration_of(&code, view_type).is_some() {
+                    found.push(format!("{} declares `{view_type}`; E5 places it in {job_view}, which is the file held to the rule", file.path));
+                }
+            }
+        }
+        if let Some(declaration) = declaration_of(&code, "PromptQuestion") {
+            for ident in NOT_FOR_A_VIEW {
+                if names_crate(declaration, ident) {
+                    found.push(format!("the declaration of `PromptQuestion` in {} names `{ident}` (E5)", file.path));
+                }
+            }
+        }
+    }
+
     found
 }
 
@@ -1045,6 +1319,14 @@ mod tests {
         the_crate(graph, from).dependencies.push(edge);
     }
 
+    /// Puts a source file into a crate, in place of one at that path if there is one.
+    fn put_source(graph: &mut WorkspaceGraph, krate: &str, path_in_crate: &str, text: &str) {
+        let krate = the_crate(graph, krate);
+        let path = format!("{}/{path_in_crate}", krate.directory);
+        krate.sources.retain(|file| file.path != path);
+        krate.sources.push(SourceFile { path, text: text.to_owned() });
+    }
+
     fn remove_edge(graph: &mut WorkspaceGraph, from: &str, to: &str) {
         the_crate(graph, from).dependencies.retain(|edge| edge.to != to);
     }
@@ -1153,17 +1435,119 @@ mod tests {
     }
 
     #[test]
-    fn realiser_decides_nothing_a_re_export_of_the_hints_is_found_in_the_vocabulary_s_source() {
-        let source = "//! The vocabulary.\nuse diogenes_ui_hints::ActionProminence;\n\npub use diogenes_ui_hints::SemanticIcon;\n\
-                      pub struct ActionRelevance {\n    pub prominence: diogenes_ui_hints::ActionProminence,\n}\n\
-                      pub(crate) type Icon = diogenes_ui_hints::SemanticIcon;\npub extern crate diogenes_ui_hints;\n";
+    fn realiser_decides_nothing_a_re_export_of_the_hints_from_the_vocabulary_is_reported() {
+        let mut graph = checked_in_workspace();
+        put_source(
+            &mut graph,
+            "diogenes-ui-model",
+            "src/action.rs",
+            "use diogenes_ui_hints::ActionProminence;\n\npub use diogenes_ui_hints::SemanticIcon;\n\
+             pub struct ActionRelevance {\n    pub prominence: diogenes_ui_hints::ActionProminence,\n}\n\
+             pub(crate) use diogenes_ui_hints::ColumnStanding;\npub type Icon = diogenes_ui_hints::SemanticIcon;\n",
+        );
 
-        let found = hint_reexports("crates/diogenes-ui-model/src/lib.rs", source);
+        let found = found_by("realiser-decides-nothing", &graph);
 
-        // Using a hint in a field or importing it privately is the vocabulary's business; handing it on is not.
-        assert_eq!(found.len(), 3, "{found:#?}");
-        assert!(found[0].starts_with("crates/diogenes-ui-model/src/lib.rs:4: `pub use diogenes_ui_hints::SemanticIcon;`"), "{found:#?}");
-        assert!(found[1].contains(":8:") && found[2].contains(":9:"), "{found:#?}");
+        // Using a hint in a field, or importing it for the crate's own use, is the vocabulary's
+        // business; handing the name on is not.
+        assert_eq!(found.len(), 2, "{found:#?}");
+        assert!(found[0].starts_with("crates/diogenes-ui-model/src/action.rs:3: `pub use diogenes_ui_hints::SemanticIcon;`"), "{found:#?}");
+        assert!(found[1].starts_with("crates/diogenes-ui-model/src/action.rs:8: `pub type Icon"), "{found:#?}");
+    }
+
+    #[test]
+    fn engine_layer_re_exports_nothing_a_pub_use_of_another_workspace_crate_is_reported() {
+        // 0012 E1, in each of the seven crates it names.
+        for krate in ENGINE_LAYER_CRATES_THAT_RE_EXPORT_NOTHING {
+            let other = if *krate == "diogenes-job-model" { "diogenes_archive_model" } else { "diogenes_job_model" };
+            let mut graph = checked_in_workspace();
+            put_source(&mut graph, krate, "src/wire.rs", &format!("pub use {other}::Thing;\n"));
+
+            assert_finds("engine-layer-re-exports-nothing", &graph, &format!("/src/wire.rs:1: `pub use {other}::Thing;`"));
+            assert_finds("engine-layer-re-exports-nothing", &graph, &format!("from {krate}"));
+        }
+    }
+
+    #[test]
+    fn engine_layer_re_exports_nothing_a_crate_s_own_facade_and_private_imports_are_its_own_business() {
+        let mut graph = checked_in_workspace();
+        put_source(
+            &mut graph,
+            "diogenes-job-proto",
+            "src/lib.rs",
+            "//! The boundary.\nuse diogenes_job_model::JobId;\npub(crate) use diogenes_archive_model::EntryRef;\n\
+             pub use self::event::JobEvent;\npub use crate::spec::JobSpec;\npub use serde;\n\
+             pub struct JobHello { pub job: diogenes_job_model::JobId }\n",
+        );
+        // `diogenes_archive` is not named by `diogenes_archive_model`.
+        put_source(&mut graph, "diogenes-archive-model", "src/lib.rs", "//! Data.\npub use diogenes_archive_model_helpers::X;\n");
+
+        assert_finds_nothing("engine-layer-re-exports-nothing", &graph);
+    }
+
+    #[test]
+    fn store_hands_on_job_model_only_e4_the_one_file_that_re_exports_engine_items() {
+        // A re-export of an engine item anywhere but src/job.rs.
+        let mut graph = checked_in_workspace();
+        put_source(&mut graph, "diogenes-store", "src/message.rs", "pub use diogenes_job_model::JobId;\n");
+        assert_finds("store-hands-on-job-model-only", &graph, "crates/diogenes-store/src/message.rs:1: `pub use diogenes_job_model::JobId;`");
+
+        // In src/job.rs, anything but job-model.
+        let mut graph = checked_in_workspace();
+        put_source(
+            &mut graph,
+            "diogenes-store",
+            "src/job.rs",
+            "//! Job types, for realisers.\npub use diogenes_job_model::JobId;\npub use diogenes_job_proto::JobEvent;\n",
+        );
+        assert_finds("store-hands-on-job-model-only", &graph, "crates/diogenes-store/src/job.rs holds `pub use diogenes_job_proto::JobEvent`");
+
+        // The file as 0012 describes it, a comment and a braced list included.
+        let mut graph = checked_in_workspace();
+        put_source(
+            &mut graph,
+            "diogenes-store",
+            "src/job.rs",
+            "//! Job types, for realisers.\npub use diogenes_job_model::JobId;\npub use diogenes_job_model::{\n    JobState, // what a view shows\n    JobControl,\n};\n",
+        );
+        assert_finds_nothing("store-hands-on-job-model-only", &graph);
+    }
+
+    #[test]
+    fn store_hands_on_job_model_only_e5_what_a_realiser_is_handed_names_no_proto_or_archive_type() {
+        let mut graph = checked_in_workspace();
+        put_source(
+            &mut graph,
+            "diogenes-store",
+            "src/job_view.rs",
+            "pub struct StoreJobState { pub state: diogenes_job_model::JobState }\npub enum StoreJobEnding { Died(diogenes_job_proto::JobEnd) }\n",
+        );
+        assert_finds("store-hands-on-job-model-only", &graph, "crates/diogenes-store/src/job_view.rs names `diogenes_job_proto`");
+
+        let mut graph = checked_in_workspace();
+        put_source(
+            &mut graph,
+            "diogenes-store",
+            "src/prompt.rs",
+            "use diogenes_archive_model::EntryPath;\n\npub enum PromptQuestion {\n    Job(diogenes_job_model::JobPromptQuestion),\n    Entry { path: diogenes_archive_model::EntryPath },\n}\n",
+        );
+        assert_finds("store-hands-on-job-model-only", &graph, "the declaration of `PromptQuestion` in crates/diogenes-store/src/prompt.rs names `diogenes_archive_model`");
+
+        // Declared elsewhere, the view types would escape the file the rule reads.
+        let mut graph = checked_in_workspace();
+        put_source(&mut graph, "diogenes-store", "src/state.rs", "pub struct StoreJobState {\n    pub end: diogenes_job_proto::JobEnd,\n}\n");
+        assert_finds("store-hands-on-job-model-only", &graph, "crates/diogenes-store/src/state.rs declares `StoreJobState`");
+
+        // As ruled: job-model types in the view file; proto named in the store's other code.
+        let mut graph = checked_in_workspace();
+        put_source(&mut graph, "diogenes-store", "src/job_view.rs", "pub struct StoreJobState { pub state: diogenes_job_model::JobState }\n");
+        put_source(
+            &mut graph,
+            "diogenes-store",
+            "src/prompt.rs",
+            "use diogenes_job_proto::JobEvent;\n\npub enum PromptQuestion {\n    Job(diogenes_job_model::JobPromptQuestion),\n}\n\nfn on(_event: JobEvent) {}\n",
+        );
+        assert_finds_nothing("store-hands-on-job-model-only", &graph);
     }
 
     #[test]
@@ -1204,17 +1588,37 @@ mod tests {
     }
 
     #[test]
-    fn ui_below_engine_the_allow_listed_edge_is_permitted_and_must_exist() {
-        let graph = checked_in_workspace();
-        assert!(
-            graph.internal_edges().any(|(from, _, to)| from.name == "diogenes-store" && to.name == "diogenes-job-proto"),
-            "the checked-in store depends on diogenes-job-proto"
-        );
-        assert_finds_nothing("ui-below-engine", &graph);
+    fn ui_below_engine_the_five_allow_listed_edges_are_permitted_and_must_exist() {
+        // 0012 E3.
+        assert_eq!(ALLOWED_UI_TO_ENGINE_EDGES.len(), 5);
+        for allowed in ALLOWED_UI_TO_ENGINE_EDGES {
+            assert!(!allowed.reason.trim().is_empty(), "{} → {} has its reason beside it", allowed.from, allowed.to);
+
+            let graph = checked_in_workspace();
+            assert!(
+                graph.internal_edges().any(|(from, _, to)| from.name == allowed.from && to.name == allowed.to),
+                "the checked-in {} depends on {}",
+                allowed.from,
+                allowed.to
+            );
+
+            let mut graph = checked_in_workspace();
+            remove_edge(&mut graph, allowed.from, allowed.to);
+            assert_finds("ui-below-engine", &graph, &format!("the allow-list permits {} → {}", allowed.from, allowed.to));
+        }
+        assert_finds_nothing("ui-below-engine", &checked_in_workspace());
+    }
+
+    #[test]
+    fn ui_below_engine_the_gallery_may_not_reach_archive_vocabulary() {
+        // 0012 C5.5: the day the gallery needs this edge, the remedy is not to add it.
+        let mut graph = checked_in_workspace();
+        add_edge(&mut graph, "diogenes-kde-gallery", "diogenes-archive-model", DependencyKind::Normal);
+        assert_finds("ui-below-engine", &graph, "diogenes-kde-gallery → diogenes-archive-model");
 
         let mut graph = checked_in_workspace();
-        remove_edge(&mut graph, "diogenes-store", "diogenes-job-proto");
-        assert_finds("ui-below-engine", &graph, "the allow-list permits diogenes-store → diogenes-job-proto");
+        add_edge(&mut graph, "diogenes-kde-gallery", "diogenes-job-host", DependencyKind::Normal);
+        assert_finds("ui-below-engine", &graph, "diogenes-kde-gallery → diogenes-job-host");
     }
 
     #[test]
@@ -1280,7 +1684,33 @@ mod tests {
 
         let mut graph = checked_in_workspace();
         add_edge(&mut graph, "diogenes-archive-model", "diogenes-job-proto", DependencyKind::Normal);
-        assert_finds("ruled-dependencies", &graph, "depend on: no crate of this workspace");
+        assert_finds("ruled-dependencies", &graph, "diogenes-archive-model → diogenes-job-proto");
+    }
+
+    #[test]
+    fn ruled_dependencies_e2_the_job_model_has_no_workspace_dependency() {
+        // 0012 E2: Cargo is what proves the job vocabulary names no archive type.
+        for (other, kind) in [("diogenes-archive-model", DependencyKind::Normal), ("diogenes-ui-model", DependencyKind::Dev)] {
+            let mut graph = checked_in_workspace();
+            add_edge(&mut graph, "diogenes-job-model", other, kind);
+            assert_finds("ruled-dependencies", &graph, &format!("diogenes-job-model → {other}"));
+            assert_finds("ruled-dependencies", &graph, "0012 E2 lets diogenes-job-model depend on: no crate of this workspace");
+        }
+    }
+
+    #[test]
+    fn ruled_dependencies_the_engine_layer_and_the_store_are_held_to_0012_s_list() {
+        for (from, to) in [
+            ("diogenes-job-host", "diogenes-archive-model"),
+            ("diogenes-job", "diogenes-backend-rust-zip"), // the worker registers no backend (0012 C3)
+            ("diogenes-backend-rust-zip", "diogenes-job-engine"), // a backend's tests must not need the engine (0012 C2)
+            ("diogenes-archive", "diogenes-archive-candidates"),
+            ("diogenes-store", "diogenes-ui-hints"),
+        ] {
+            let mut graph = checked_in_workspace();
+            add_edge(&mut graph, from, to, DependencyKind::Normal);
+            assert_finds("ruled-dependencies", &graph, &format!("{from} → {to}"));
+        }
     }
 
     #[test]
@@ -1415,9 +1845,9 @@ mod tests {
 
         // Gated to the wrong OS is not gated.
         let mut graph = checked_in_workspace();
-        remove_edge(&mut graph, "diogenes-job", "diogenes-backend-macos-ditto");
-        add_gated_edge(&mut graph, "diogenes-job", "diogenes-backend-macos-ditto", DependencyKind::Normal, Some("cfg(target_os = \"windows\")"), false);
-        assert_finds("platform-consistency", &graph, "diogenes-job → diogenes-backend-macos-ditto");
+        remove_edge(&mut graph, "diogenes-archive-candidates", "diogenes-backend-macos-ditto");
+        add_gated_edge(&mut graph, "diogenes-archive-candidates", "diogenes-backend-macos-ditto", DependencyKind::Normal, Some("cfg(target_os = \"windows\")"), false);
+        assert_finds("platform-consistency", &graph, "diogenes-archive-candidates → diogenes-backend-macos-ditto");
     }
 
     #[test]
@@ -1433,10 +1863,10 @@ mod tests {
         add_gated_edge(&mut graph, "diogenes-job-host", "diogenes-backend-kde-kio-archive", DependencyKind::Normal, Some("cfg(target_os = \"linux\")"), true);
         assert_finds("platform-consistency", &graph, "diogenes-job-host → diogenes-backend-kde-kio-archive");
 
-        // The worker's KDE backend is ruled to be behind its feature (0009 D4.3).
+        // The KDE backend is ruled to be behind a feature (0009 D4.3; 0012 C3).
         let mut graph = checked_in_workspace();
-        remove_edge(&mut graph, "diogenes-job", "diogenes-backend-kde-kio-archive");
-        add_gated_edge(&mut graph, "diogenes-job", "diogenes-backend-kde-kio-archive", DependencyKind::Normal, Some("cfg(target_os = \"linux\")"), false);
+        remove_edge(&mut graph, "diogenes-archive-candidates", "diogenes-backend-kde-kio-archive");
+        add_gated_edge(&mut graph, "diogenes-archive-candidates", "diogenes-backend-kde-kio-archive", DependencyKind::Normal, Some("cfg(target_os = \"linux\")"), false);
         assert_finds("platform-consistency", &graph, "puts this edge behind a Cargo feature, and it is not `optional`");
     }
 
@@ -1447,10 +1877,10 @@ mod tests {
 
         // 0001 D7: ui-pure crates for one platform, used on every host.
         assert!(declared("xtask", "diogenes-idiom-macos") && declared("archiver-idiom", "diogenes-idiom-kde"));
-        // 0009 D4.3: the worker's platform backends, by OS and by its one feature.
-        assert!(declared("diogenes-job", "diogenes-backend-macos-ditto"));
-        assert!(declared("diogenes-job", "diogenes-backend-gnome-autoar"));
-        assert!(declared("diogenes-job", "diogenes-backend-kde-kio-archive"));
+        // 0009 D4.3 as 0012 C3 places it: the platform backends, by OS and by the one feature.
+        assert!(declared("diogenes-archive-candidates", "diogenes-backend-macos-ditto"));
+        assert!(declared("diogenes-archive-candidates", "diogenes-backend-gnome-autoar"));
+        assert!(declared("diogenes-archive-candidates", "diogenes-backend-kde-kio-archive"));
 
         assert_finds_nothing("platform-consistency", &graph);
     }

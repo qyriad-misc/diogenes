@@ -19,3 +19,7 @@ diogenes-ui-model = { workspace = true }
 diogenes-plan = { workspace = true }
 diogenes-store = { workspace = true }
 diogenes-realise-kde = { workspace = true }
+# The gallery has no engine and plays the job host itself (0012 E3, C5.5).
+# It has no edge to `diogenes-archive-model`, and must never gain one.
+diogenes-job-model = { workspace = true }
+diogenes-job-proto = { workspace = true }

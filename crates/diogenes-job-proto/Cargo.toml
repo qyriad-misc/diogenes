@@ -15,4 +15,5 @@ platform = "all"
 workspace = true
 
 [dependencies]
+diogenes-job-model = { workspace = true }
 diogenes-archive-model = { workspace = true }

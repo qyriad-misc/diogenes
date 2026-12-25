@@ -98,6 +98,7 @@ dependencies = [
  "archiver-core",
  "archiver-definition",
  "archiver-plans",
+ "diogenes-archive-candidates",
  "diogenes-realise-kde",
  "diogenes-store",
 ]
@@ -182,12 +183,31 @@ checksum = "8f7f11958434c85b6efac08f8299dc08bd263184ce080232e2168940cda4368e"
 name = "diogenes-archive"
 version = "0.0.0"
 dependencies = [
+ "diogenes-archive-model",
+ "diogenes-job-model",
  "diogenes-job-proto",
+]
+
+[[package]]
+name = "diogenes-archive-candidates"
+version = "0.0.0"
+dependencies = [
+ "diogenes-archive",
+ "diogenes-backend-gnome-autoar",
+ "diogenes-backend-kde-kio-archive",
+ "diogenes-backend-libarchive",
+ "diogenes-backend-macos-ditto",
+ "diogenes-backend-rust-tar",
+ "diogenes-backend-rust-zip",
+ "diogenes-backend-windows-tar-exe",
 ]
 
 [[package]]
 name = "diogenes-archive-model"
 version = "0.0.0"
+dependencies = [
+ "diogenes-job-model",
+]
 
 [[package]]
 name = "diogenes-automation-com"
@@ -296,13 +316,7 @@ dependencies = [
 name = "diogenes-job"
 version = "0.0.0"
 dependencies = [
- "diogenes-backend-gnome-autoar",
- "diogenes-backend-kde-kio-archive",
- "diogenes-backend-libarchive",
- "diogenes-backend-macos-ditto",
- "diogenes-backend-rust-tar",
- "diogenes-backend-rust-zip",
- "diogenes-backend-windows-tar-exe",
+ "diogenes-archive-candidates",
  "diogenes-job-engine",
  "diogenes-job-proto",
 ]
@@ -312,6 +326,9 @@ name = "diogenes-job-engine"
 version = "0.0.0"
 dependencies = [
  "diogenes-archive",
+ "diogenes-archive-candidates",
+ "diogenes-archive-model",
+ "diogenes-job-model",
  "diogenes-job-proto",
 ]
 
@@ -320,20 +337,28 @@ name = "diogenes-job-host"
 version = "0.0.0"
 dependencies = [
  "diogenes-job-engine",
+ "diogenes-job-model",
  "diogenes-job-proto",
 ]
+
+[[package]]
+name = "diogenes-job-model"
+version = "0.0.0"
 
 [[package]]
 name = "diogenes-job-proto"
 version = "0.0.0"
 dependencies = [
  "diogenes-archive-model",
+ "diogenes-job-model",
 ]
 
 [[package]]
 name = "diogenes-kde-gallery"
 version = "0.0.0"
 dependencies = [
+ "diogenes-job-model",
+ "diogenes-job-proto",
  "diogenes-plan",
  "diogenes-realise-kde",
  "diogenes-store",
@@ -404,6 +429,8 @@ version = "0.0.0"
 name = "diogenes-store"
 version = "0.0.0"
 dependencies = [
+ "diogenes-archive-model",
+ "diogenes-job-model",
  "diogenes-job-proto",
  "diogenes-ui-model",
 ]

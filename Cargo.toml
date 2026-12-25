@@ -11,7 +11,8 @@
 resolver = "3"
 exclude = ["tools", "spikes"]
 
-# Every crate of ARCHITECTURE.md's table, in that table's order.
+# Every crate of ARCHITECTURE.md's table, in that table's order, and the two
+# crates 0012 adds to 0009 D4's layout.
 members = [
     "crates/diogenes-ui-hints",
     "crates/diogenes-ui-model",
@@ -31,6 +32,7 @@ members = [
     "crates/diogenes-winui-sys",
     "crates/diogenes-automation-com",
     "crates/diogenes-shellext-windows",
+    "crates/diogenes-job-model",
     "crates/diogenes-archive-model",
     "crates/diogenes-archive",
     "crates/diogenes-backend-rust-zip",
@@ -40,6 +42,7 @@ members = [
     "crates/diogenes-backend-gnome-autoar",
     "crates/diogenes-backend-macos-ditto",
     "crates/diogenes-backend-windows-tar-exe",
+    "crates/diogenes-archive-candidates",
     "crates/diogenes-job-proto",
     "crates/diogenes-job-engine",
     "crates/diogenes-job-host",
@@ -76,6 +79,7 @@ default-members = [
     "crates/diogenes-idiom-kde",
     "crates/diogenes-idiom-gnome",
     "crates/diogenes-store",
+    "crates/diogenes-job-model",
     "crates/diogenes-archive-model",
     "crates/diogenes-archive",
     "crates/diogenes-backend-rust-zip",
@@ -84,6 +88,7 @@ default-members = [
     "crates/diogenes-backend-gnome-autoar",
     "crates/diogenes-backend-macos-ditto",
     "crates/diogenes-backend-windows-tar-exe",
+    "crates/diogenes-archive-candidates",
     "crates/diogenes-job-proto",
     "crates/diogenes-job-engine",
     "crates/diogenes-job-host",
@@ -140,6 +145,7 @@ diogenes-kde-qt6c-sys = { path = "crates/diogenes-kde-qt6c-sys" }
 diogenes-kde-toolkit = { path = "crates/diogenes-kde-toolkit" }
 diogenes-winui-sys = { path = "crates/diogenes-winui-sys" }
 diogenes-automation-com = { path = "crates/diogenes-automation-com" }
+diogenes-job-model = { path = "crates/diogenes-job-model" }
 diogenes-archive-model = { path = "crates/diogenes-archive-model" }
 diogenes-archive = { path = "crates/diogenes-archive" }
 diogenes-backend-rust-zip = { path = "crates/diogenes-backend-rust-zip" }
@@ -149,6 +155,7 @@ diogenes-backend-kde-kio-archive = { path = "crates/diogenes-backend-kde-kio-arc
 diogenes-backend-gnome-autoar = { path = "crates/diogenes-backend-gnome-autoar" }
 diogenes-backend-macos-ditto = { path = "crates/diogenes-backend-macos-ditto" }
 diogenes-backend-windows-tar-exe = { path = "crates/diogenes-backend-windows-tar-exe" }
+diogenes-archive-candidates = { path = "crates/diogenes-archive-candidates" }
 diogenes-job-proto = { path = "crates/diogenes-job-proto" }
 diogenes-job-engine = { path = "crates/diogenes-job-engine" }
 diogenes-job-host = { path = "crates/diogenes-job-host" }

@@ -14,22 +14,14 @@ platform = "all"
 [lints]
 workspace = true
 
-[features]
-kde-kio-archive = ["dep:diogenes-backend-kde-kio-archive"]
-
 [dependencies]
 diogenes-job-proto = { workspace = true }
 diogenes-job-engine = { workspace = true }
-diogenes-backend-rust-zip = { workspace = true }
-diogenes-backend-rust-tar = { workspace = true }
+# Only to forward the feature below: the worker names nothing of this crate
+# (0012 C3).
+diogenes-archive-candidates = { workspace = true }
 
-[target.'cfg(target_os = "linux")'.dependencies]
-diogenes-backend-libarchive = { workspace = true }
-diogenes-backend-gnome-autoar = { workspace = true }
-diogenes-backend-kde-kio-archive = { workspace = true, optional = true }
-
-[target.'cfg(target_os = "macos")'.dependencies]
-diogenes-backend-macos-ditto = { workspace = true }
-
-[target.'cfg(target_os = "windows")'.dependencies]
-diogenes-backend-windows-tar-exe = { workspace = true }
+[features]
+# The worker's one Cargo feature (0009 D4.3). It forwards to the crate that
+# links the backends (0012 C3).
+kde-kio-archive = ["diogenes-archive-candidates/kde-kio-archive"]
