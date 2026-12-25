@@ -47,8 +47,9 @@ struct KdeWindowOnTheBus {
 }
 
 /// The words KDE and the app give each action, without the mark of the access key. By the
-/// action's name in the collection.
-type ActionWords = BTreeMap<String, KdeActionWords>;
+/// action's name in the collection. `Err` is why one action's could not be had, which is
+/// told where they are wanted: one missing action is no reason to compare nothing else.
+type ActionWords = BTreeMap<String, Result<KdeActionWords, String>>;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct KdeActionWords {
@@ -91,29 +92,29 @@ impl KdeChecks {
 
     /// The words of every action, from where they are decided: the plan for an action of
     /// the app's own, and KDE for one of KDE's, which the plan names and does not word.
-    fn action_words(&self, session: &AppSession, window: &KdeWindowOnTheBus) -> Result<ActionWords, String> {
+    fn action_words(&self, session: &AppSession, window: &KdeWindowOnTheBus) -> ActionWords {
         let mut words = ActionWords::new();
         for action in &*self.plan.actions {
             let name = action.name.0.as_ref();
             let said = match &action.made_by {
                 KdeActionMaker::Custom(custom) => {
                     let in_menus = label(&custom.label);
-                    KdeActionWords { on_buttons: in_menus.trim_end_matches('…').to_owned(), in_menus, says_ellipsis: true }
+                    Ok(KdeActionWords { on_buttons: in_menus.trim_end_matches('…').to_owned(), in_menus, says_ellipsis: true })
                 }
-                KdeActionMaker::KStandardAction(_) => words_of_object(session, window, name)?,
-                KdeActionMaker::HelpMenu => words_of_tool_tip(session, window, name)?,
+                KdeActionMaker::KStandardAction(_) => words_of_object(session, window, name),
+                KdeActionMaker::HelpMenu => words_of_tool_tip(session, window, name),
             };
             words.insert(name.to_owned(), said);
         }
         for action in &*self.plan.catalog_actions {
             let name = action.name.0.as_ref();
             let said = match action.made_by {
-                KdeCatalogActionMaker::HelpMenu => words_of_tool_tip(session, window, name)?,
-                _ => words_of_object(session, window, name)?,
+                KdeCatalogActionMaker::HelpMenu => words_of_tool_tip(session, window, name),
+                _ => words_of_object(session, window, name),
             };
             words.insert(name.to_owned(), said);
         }
-        Ok(words)
+        words
     }
 
     fn compare_menu_bar(&self, bar: &AccessibleNode, words: &ActionWords, gui: &KdeXmlGuiPlan, scenario: &'static str, report: &mut VerifyReport) {
@@ -240,7 +241,7 @@ impl DesktopChecks for KdeChecks {
                 Ok(ComparisonOutcome::of(differences_as_sets(&planned, &exported), || format!("exactly the plan's {} at {} {}", planned.len(), window.bus_name, window.path)))
             }),
         );
-        let words = on_the_bus.and_then(|window| self.action_words(session, &window));
+        let words = on_the_bus.map(|window| self.action_words(session, &window));
 
         let tree = match dumped_tree(session) {
             Ok(tree) => tree,
@@ -344,7 +345,10 @@ fn menu_title(menu: &KdeMenuPlan) -> String {
 }
 
 fn words_of<'a>(name: &KdeActionName, words: &'a ActionWords) -> Result<&'a KdeActionWords, String> {
-    words.get(name.0.as_ref()).ok_or_else(|| format!("`{}` is placed by the plan and is not among its actions", name.0))
+    match words.get(name.0.as_ref()) {
+        Some(words) => words.as_ref().map_err(String::clone),
+        None => Err(format!("`{}` is placed by the plan and is not among its actions", name.0)),
+    }
 }
 
 /// `&Open…` as a person sees it. A doubled mark is a real one.
@@ -468,7 +472,7 @@ mod tests {
             let on_buttons = in_menus.trim_end_matches('…').to_owned();
             // As the bus tells them: of an action of the Help menu only the tool tip.
             let is_help = name.starts_with("help_") || name == "switch_application_language";
-            (name.to_owned(), KdeActionWords { in_menus: if is_help { on_buttons.clone() } else { in_menus }, on_buttons, says_ellipsis: !is_help })
+            (name.to_owned(), Ok(KdeActionWords { in_menus: if is_help { on_buttons.clone() } else { in_menus }, on_buttons, says_ellipsis: !is_help }))
         })
         .into()
     }
@@ -500,6 +504,18 @@ mod tests {
 
         let said = compare_bars(&STAND_IN.replace("menu item \"Edit\"", "menu item \"Archive\"")).to_string();
         assert!(said.contains("the plan places `edit` in the menu bar") && said.contains("“Archive”, which the plan does not place there"), "{said}");
+    }
+
+    #[test]
+    fn an_action_that_kde_has_no_words_for_costs_only_the_menu_it_is_in() {
+        let checks = KdeChecks::new();
+        let tree = read_dump(STAND_IN).unwrap();
+        let mut words = kde_words();
+        words.insert("file_close".to_owned(), Err("no such object".to_owned()));
+        let mut report = VerifyReport::default();
+        checks.compare_menu_bar(tree.find(|node| node.role == "menu bar").unwrap(), &words, checks.window().1, "empty", &mut report);
+        let said = report.to_string();
+        assert!(said.contains("NOT CHECKED  [empty] the menu “File”: no such object") && said.contains("4 pass, 0 differ, 1 not checked"), "{said}");
     }
 
     #[test]

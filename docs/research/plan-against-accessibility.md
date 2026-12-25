@@ -81,13 +81,16 @@ from it. `verify` says which line and counts it as not checked.
 - **A comparison has to be able to say that it was not made.** Three of the four obstacles above first
   showed as an empty list, which would have compared equal to nothing. `NOT CHECKED` fails
   the command.
+- **It does fail when it should.** With the realisers spoilt on purpose (every header button
+  labelled "Unlock"; KDE's Close left out and its menu bar shown), both commands named each
+  of these and exited 1. The unspoilt app disagreed with its plan nowhere.
 - **A pass says nothing of behaviour.** `verify` activates nothing but GNOME's menu button.
   For M3.J: the dialogs that the actions present are ordinary windows once shown, and the
   bus can show them.
 
 ## On a hosted runner
 
-Run 51815705985 of `.github/workflows/linux-desktops.yml`, on `ubuntu-latest`, 4 cores,
+Run 51815705985 of `.github/workflows/linux-desktops.yml`, on `ubuntu-latest`,
 nothing cached. **The nested KWin starts there** and all 38 comparisons pass. The first try,
 so nothing had to be worked around.
 
@@ -101,7 +104,7 @@ so nothing had to be worked around.
 | `target/build/<target>`, `target/stage/<target>` (line tables only, not incremental) | 725 MB, 36 MB | 382 MB, 25 MB |
 
 In the sandbox, with full debug information: 1.5 GB and 120 MB; 989 MB and 63 MB. When
-nothing has to be compiled, one `verify` takes 13 s for GNOME and about 30 s for KDE.
+nothing has to be compiled, one `verify` takes 13 to 21 s for GNOME and 16 s for KDE.
 
 **The pictures differ in one thing, and it is the dev shell's.** KDE's window with an archive is the same
 to the byte. In GNOME's, a `.txt` file has the icon of any file, and in the sandbox

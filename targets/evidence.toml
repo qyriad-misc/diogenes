@@ -9,7 +9,7 @@
 host   = "linux"
 target = "gnome-nix-x86_64"
 [record.evidence.ran]
-on     = "GitHub-hosted ubuntu-latest, 4 cores; run 51815705985, artifact captures-gnome"
+on     = "GitHub-hosted ubuntu-latest; run 51815705985, artifact captures-gnome"
 date   = "2026-12-25"
 commit = "d2c62fb"
 saw    = "cargo xtask verify gnome: 16 comparisons pass. In the screenshots: the empty window with its placeholder, the three entries of plain.zip in a column view, the open primary menu."
@@ -18,7 +18,7 @@ saw    = "cargo xtask verify gnome: 16 comparisons pass. In the screenshots: the
 host   = "linux"
 target = "kde-nix-x86_64"
 [record.evidence.ran]
-on     = "GitHub-hosted ubuntu-latest, 4 cores; run 51815705985, artifact captures-kde"
+on     = "GitHub-hosted ubuntu-latest; run 51815705985, artifact captures-kde"
 date   = "2026-12-25"
 commit = "d2c62fb"
 saw    = "cargo xtask verify kde: 22 comparisons pass. In the screenshots: a Breeze window under KWin's title bar with its toolbar, the welcome page, and the three entries of plain.zip in a tree view."
