@@ -1,0 +1,17 @@
+name: spike-scale-probe
+on: { push: { branches: [scale-probe] } }
+permissions: { contents: read }
+env: { CARGO_TERM_COLOR: never, CARGO_INCREMENTAL: "0", CARGO_PROFILE_DEV_DEBUG: line-tables-only }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy: { fail-fast: false, matrix: { of: [fix, inline], on: [1, 2, 3] } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          grep -m1 'model name' /proc/cpuinfo; git apply ${{ matrix.of }}.patch
+          c=$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml); rustup toolchain install $c --profile minimal --no-self-update
+          cargo test --locked --no-run > whole 2>&1
+          b=$(for b in $(sed -n 's/.*Executable tests\/scale.rs (\(.*\))/\1/p' whole); do grep -aq a_million_entries_cost_the_archiver $b && echo $b; done; true)
+          for i in $(seq 12); do echo "== $i"; "$b" --show-output 2>&1 | grep -aE 'update. took|slowest|took:|taken_away|excused|result' || true; done

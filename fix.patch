@@ -1,0 +1,432 @@
+diff --git a/apps/archiver/core/tests/scale.rs b/apps/archiver/core/tests/scale.rs
+index 1bfbb6b..52b7f0f 100644
+--- a/apps/archiver/core/tests/scale.rs
++++ b/apps/archiver/core/tests/scale.rs
+@@ -2,9 +2,12 @@
+ //! (0011 D8.4; 0013 "Where the app's scale session runs"). It guards against
+ //! anything here that takes longer for a longer archive.
+ //!
+-//! Alone in its binary, because `cargo test` runs one of those at a time: nothing else
+-//! then takes the processor away in the middle of an `update`, which is measured by
+-//! the clock on the wall. It takes some twenty seconds in a debug build, nearly all of
++//! If it fails, that is not the machine being busy: time in which the system ran something
++//! else is not counted, and waiting for a lock is. What counts, and why, is in the
++//! documentation of `run_scale_session`.
++//!
++//! Alone in its binary, because `cargo test` runs one of those at a time, and another test
++//! would compete with it. It takes some twenty seconds in a debug build, nearly all of
+ //! it making and sorting a million entries. It is not `#[ignore]`d, by ruling (0013
+ //! Deferred 5). While working on something else, `cargo test -p archiver-core --test
+ //! open --test perform` leaves it out.
+diff --git a/crates/diogenes-store/src/collection/free.rs b/crates/diogenes-store/src/collection/free.rs
+index 465936f..17eff3e 100644
+--- a/crates/diogenes-store/src/collection/free.rs
++++ b/crates/diogenes-store/src/collection/free.rs
+@@ -14,6 +14,12 @@ const WORTH_A_THREAD: usize = 40_000;
+ /// installing the next snapshot, an adapter replacing `shown`, a window closing.
+ /// None of them can know that it is the last, so the values see to it
+ /// themselves.
++///
++/// **This helps only if `parts` were allocated on another thread too**, as they are by
++/// the derivation workers. glibc gives memory back to the arena it came from, and holds
++/// that arena's lock while it does: 4 ms for a heap of 64 MiB. A UI thread that had
++/// allocated them itself would wait that long in its next `malloc`, whoever frees
++/// (`docs/research/store-collections-at-scale.md`, "The 4 ms on the hosted runner").
+ pub(super) fn free_elsewhere<T: Send + 'static>(entries: usize, parts: T) {
+     if entries >= WORTH_A_THREAD {
+         // If no thread can be had, the closure is dropped here with all that is
+diff --git a/crates/diogenes-store/src/store.rs b/crates/diogenes-store/src/store.rs
+index 5dfc14a..1800455 100644
+--- a/crates/diogenes-store/src/store.rs
++++ b/crates/diogenes-store/src/store.rs
+@@ -65,6 +65,8 @@ pub struct Store {
+     /// Any input at all since the last turn.
+     touched: bool,
+     measured: MeasuredUpdates,
++    /// Only a scale session has one.
++    thread_clock: Option<StoreThreadClock>,
+     /// A thread owns this, whatever its fields come to be.
+     not_send: PhantomData<*const ()>,
+ }
+@@ -93,7 +95,7 @@ impl Store {
+         let mut changed = ChangeSet::new(state.store.definition);
+         state.application.derive_observables(&mut ObservableWriter::new(&mut state.store, &mut changed));
+ 
+-        let mut store = Self { state, meter, executor, inbox, tuning, changed, touched: true, measured: MeasuredUpdates::default(), not_send: PhantomData };
++        let mut store = Self { state, meter, executor, inbox, tuning, changed, touched: true, measured: MeasuredUpdates::default(), thread_clock: None, not_send: PhantomData };
+         store.publish();
+         store.inbox.request_wake();
+         store
+@@ -130,24 +132,36 @@ impl Store {
+     }
+ 
+     /// What every `update` so far has taken: for the scale session.
+-    pub(crate) fn measured(&self) -> MeasuredUpdates {
+-        self.measured
++    pub(crate) fn measured(&self) -> &MeasuredUpdates {
++        &self.measured
++    }
++
++    /// From now on [`MeasuredUpdate::taken_away`] is known: for the scale session. The
++    /// running app has no such clock, and its diagnostics go by the one on the wall.
++    pub(crate) fn measure_what_is_taken_away(&mut self, clock: StoreThreadClock) {
++        self.thread_clock = Some(clock);
+     }
+ 
+     fn handle(&mut self, input: StoreInput) {
+         let name = input.name();
+         self.meter.reset();
++        let thread_before = self.thread_clock.map(|clock| (clock.start)());
+         let began = Instant::now();
+         let effects = update(&mut self.state, input, &mut self.changed);
+         let took = began.elapsed();
++        let taken_away = self.thread_clock.zip(thread_before).map_or(Duration::ZERO, |(clock, before)| (clock.taken_away)(before, took));
++        let measured = MeasuredUpdate { input: name, took, taken_away, application: self.meter.share() };
+         self.measured.updates += 1;
+-        if self.measured.slowest.is_none_or(|slowest| took > slowest.took) {
+-            self.measured.slowest = Some(MeasuredUpdate { input: name, took, application: self.meter.share() });
++        if self.measured.slowest.is_none_or(|slowest| measured.its_own() > slowest.its_own()) {
++            self.measured.slowest = Some(measured);
+         }
+ 
+         if took > self.tuning.update_budget {
+-            let (application, budget) = (self.meter.share(), self.tuning.update_budget);
++            let (application, budget) = (measured.application, self.tuning.update_budget);
+             self.state.store.diagnostics.write(StoreDiagnostic::UpdateOverBudget { input: name, took, application, budget });
++            if self.thread_clock.is_some() {
++                self.measured.over_budget.push(measured);
++            }
+         }
+         for effect in effects {
+             self.executor.execute(effect, self.state.store.view());
+@@ -212,19 +226,53 @@ impl Drop for Store {
+ }
+ 
+ /// How many inputs a store has handled, and the slowest of them.
+-#[derive(Debug, Clone, Copy, Default)]
++#[derive(Debug, Clone, Default)]
+ pub(crate) struct MeasuredUpdates {
+     pub updates: u64,
++    /// By what was [its own](MeasuredUpdate::its_own).
+     pub slowest: Option<MeasuredUpdate>,
++    /// By the clock on the wall. Kept only for a scale session, which ends.
++    pub over_budget: Vec<MeasuredUpdate>,
++}
++
++/// Knows how much of a stretch of time the machine did not let this thread run, though
++/// it was ready to. The store reads no such thing itself: the scale session hands it one.
++#[derive(Debug, Clone, Copy)]
++pub(crate) struct StoreThreadClock {
++    pub start: fn() -> StoreThreadTimes,
++    /// Since when, and how long that is by the clock on the wall.
++    pub taken_away: fn(StoreThreadTimes, Duration) -> Duration,
++}
++
++/// Of this thread, in all its life.
++#[derive(Debug, Clone, Copy)]
++pub(crate) struct StoreThreadTimes {
++    /// It ran.
++    pub ran: Duration,
++    /// It stood ready, and the system ran something else.
++    pub queued: Duration,
++    /// How often it stopped by itself, to wait for something: a lock, a disk, a thread.
++    pub waits: u64,
+ }
+ 
+ #[derive(Debug, Clone, Copy)]
+ pub(crate) struct MeasuredUpdate {
+     pub input: &'static str,
+     pub took: Duration,
++    /// How much of that the thread could have run and was not let. Zero where nobody
++    /// measures it.
++    pub taken_away: Duration,
+     pub application: ApplicationShare,
+ }
+ 
++impl MeasuredUpdate {
++    /// What `update` is answerable for: the time it ran, *and* the time it waited for
++    /// anything but a processor, such as a lock.
++    pub fn its_own(&self) -> Duration {
++        self.took.saturating_sub(self.taken_away)
++    }
++}
++
+ /// How long the application has taken in the `update` under way. Shared by the
+ /// store, which reads it, and the [`MeteredApplication`] inside the state.
+ ///
+diff --git a/crates/diogenes-store/src/testing/scale.rs b/crates/diogenes-store/src/testing/scale.rs
+index b1dd36e..ff6ea46 100644
+--- a/crates/diogenes-store/src/testing/scale.rs
++++ b/crates/diogenes-store/src/testing/scale.rs
+@@ -1,4 +1,9 @@
+-use std::sync::Arc;
++#![expect(
++    clippy::disallowed_methods,
++    reason = "a test session: it waits for its other thread and reads `/proc` between the updates, and nothing here is called by `update`"
++)]
++
++use std::sync::{Arc, mpsc};
+ use std::time::Duration;
+ 
+ use diogenes_archive_model::{ArchiveListingSeal, BackendBuildIdentity, BackendId, JobArchiveFingerprint};
+@@ -10,6 +15,7 @@ use diogenes_ui_model::{
+ use super::{CountingWaker, RecordingExecutor, RecordingSink, entry_records};
+ use crate::collection::{CollectionPresenter, EntryFact, EntryListing, EntryPresentation, carried_over};
+ use crate::job::JobId;
++use crate::store::{MeasuredUpdate, StoreThreadClock, StoreThreadTimes};
+ use crate::{
+     ActionContext, AppState, ApplicationShare, DerivationBasis, DerivationRequest, DocumentId, DocumentLocation, Effect, Intent, JobWorkEntries,
+     JobWorkKind, Message, ParamValue, PromptAnswer, PromptQuestion, RequestOrigin, RowRanges, SelectionEdit, SnapshotGeneration, SnapshotRow,
+@@ -30,12 +36,20 @@ const BATCHES_IN_A_CADENCE: usize = 60;
+ pub struct ScaleSessionReport {
+     /// The slowest `update`, by the name of its input.
+     pub slowest: &'static str,
+-    /// How long that took.
++    /// How long that took, without `taken_away`.
+     pub took: Duration,
++    /// How long the machine kept it from running meanwhile.
++    pub taken_away: Duration,
+     /// How much of that was the application's.
+     pub application: ApplicationShare,
+     /// How many there were.
+     pub updates: u64,
++    /// How many of them went over the budget by the clock on the wall and not by their
++    /// own doing.
++    pub excused: usize,
++    /// Whether this system could say what the machine took away. If not, all of the time
++    /// counted.
++    pub knows_what_is_taken_away: bool,
+     /// What the listing's table occupies, in bytes for each entry.
+     pub table_bytes_per_entry: usize,
+     /// What one snapshot of it does, beside the table.
+@@ -50,9 +64,37 @@ pub struct ScaleSessionReport {
+ /// select all, and sort both ways; sort by every sortable column, both ways, with
+ /// half the rows selected in a thousand ranges; change a large selection while a sort is under way;
+ /// invoke every action that performs something, and answer what it asks; close.
+-/// Filtering joins it with roadmap package M3.A. The derivations are done between
+-/// the updates, on this thread, so that they do not compete with what is measured:
+-/// put the test in a test binary of its own for the same reason.
++/// Filtering joins it with roadmap package M3.A.
++///
++/// # What counts against the budget
++///
++/// All the time an `update` takes, **but for the time in which its thread was ready to
++/// run and the machine did not let it**. That is no property of the code: a shared machine
++/// takes it from any line there is, a tick (4 ms) at a time. It is made up of
++///
++/// - time in line for a processor, which Linux says for each thread
++///   (`/proc/thread-self/schedstat`);
++/// - if the thread never once stopped to wait, whatever else it did not run in: a
++///   hypervisor had the processor. A thread that waits for anything gives up its processor
++///   to do so, and Linux counts that.
++///
++/// Time spent *waiting* counts in full: for a lock, a disk, another thread. So do not
++/// simplify this to processor time, which leaves that out. The first overrun this test
++/// found on a hosted runner was 4 ms of waiting for a lock and 0.08 ms of processor time.
++/// Nor try again until it passes: that wait came and went with the timing.
++///
++/// Where the system does not say these things, or says them late, all of the time counts
++/// (`knows_what_is_taken_away` in the report): give the test a quiet machine there.
++///
++/// # Who allocates
++///
++/// The records and the derivations are made on another thread, as job hosts and
++/// [`DerivationWorkers`](crate::DerivationWorkers) make them in the app, while this one
++/// waits, so that they do not compete with what is measured. They must not be made on
++/// this one: a snapshot's memory goes back to the allocator arena it came from, and if that
++/// is the store's own, `update` waits in `malloc` while it is given back
++/// (`docs/research/store-collections-at-scale.md`). Put the test in a test binary of its
++/// own, so that no other test competes either.
+ ///
+ /// `diogenes-store` runs it with a [`RecordingApplication`](super::RecordingApplication),
+ /// `archiver-core` with its own application, both in a plain `cargo test`. The
+@@ -78,16 +120,25 @@ pub fn run_scale_session<A: StoreApplication>(definition: &'static AppDefinition
+     session.settle();
+ 
+     session.store.with(|store| {
+-        let over: Vec<_> =
+-            store.diagnostics().filter(|said| matches!(said, StoreDiagnostic::UpdateOverBudget { .. })).map(ToString::to_string).collect();
+-        assert!(over.is_empty(), "over the budget of {budget:?} with {ENTRIES} entries:\n{}", over.join("\n"));
+         let measured = store.measured();
++        let (over, excused): (Vec<_>, Vec<_>) = measured.over_budget.iter().partition(|update| update.its_own() > budget);
++        let over: Vec<_> = over
++            .into_iter()
++            .map(|&MeasuredUpdate { input, took, taken_away, application }| {
++                let said = StoreDiagnostic::UpdateOverBudget { input, took, application, budget };
++                format!("{said} (for {taken_away:?} of it the machine ran something else, which is not counted; the rest it ran, or waited for something)")
++            })
++            .collect();
++        assert!(over.is_empty(), "over the budget of {budget:?} with {ENTRIES} entries:\n{}", over.join("\n"));
+         let slowest = measured.slowest.unwrap_or_else(|| unreachable!("a session has updates"));
+         ScaleSessionReport {
+             slowest: slowest.input,
+-            took: slowest.took,
++            took: slowest.its_own(),
++            taken_away: slowest.taken_away,
+             application: slowest.application,
+             updates: measured.updates,
++            excused: excused.len(),
++            knows_what_is_taken_away: session.knows_what_is_taken_away,
+             table_bytes_per_entry: bytes.0,
+             snapshot_bytes_per_entry: bytes.1,
+         }
+@@ -101,10 +152,85 @@ struct Session {
+     store: StoreHandle,
+     effects: RecordingExecutor,
+     document: DocumentId,
++    elsewhere: Elsewhere,
++    knows_what_is_taken_away: bool,
++}
++
++/// What the derivation workers of the app keep between requests.
++#[derive(Debug)]
++struct Derivations {
+     listing: EntryListing,
+     presenter: CollectionPresenter,
+ }
+ 
++type Errand = Box<dyn FnOnce(&mut Derivations) + Send>;
++
++/// The one other thread, on which everything as large as the document is allocated.
++#[derive(Debug)]
++struct Elsewhere(mpsc::Sender<Errand>);
++
++impl Elsewhere {
++    fn new(mut derivations: Derivations) -> Self {
++        let (errands, received) = mpsc::channel::<Errand>();
++        let work = move || {
++            while let Ok(errand) = received.recv() {
++                errand(&mut derivations);
++            }
++        };
++        std::thread::Builder::new().name("scale-derivations".to_owned()).spawn(work).expect("a thread can be had");
++        Self(errands)
++    }
++
++    /// Does it there, and waits for it.
++    fn run<R: Send + 'static>(&self, errand: impl FnOnce(&mut Derivations) -> R + Send + 'static) -> R {
++        let (answer, answered) = mpsc::channel();
++        let errand = move |derivations: &mut Derivations| drop(answer.send(errand(derivations)));
++        self.0.send(Box::new(errand)).expect("the derivation thread has panicked, see above");
++        answered.recv().expect("the derivation thread has panicked, see above")
++    }
++}
++
++/// The first two numbers of `schedstat` are the nanoseconds a thread has run and has been
++/// "waiting on a runqueue" (<https://docs.kernel.org/scheduler/sched-stats.html>).
++/// Nothing if this is not Linux.
++fn read_thread_times() -> Option<StoreThreadTimes> {
++    let times = std::fs::read_to_string("/proc/thread-self/schedstat").ok()?;
++    let mut times = times.split_ascii_whitespace().map_while(|number| number.parse().ok()).map(Duration::from_nanos);
++    let status = std::fs::read_to_string("/proc/thread-self/status").ok()?;
++    let waits = status.lines().find_map(|line| line.strip_prefix("voluntary_ctxt_switches:"))?.trim().parse().ok()?;
++    Some(StoreThreadTimes { ran: times.next()?, queued: times.next()?, waits })
++}
++
++/// Linux adds to the time a thread has run at its next tick, up to 4 ms late. Offering the
++/// processor to others makes it do so now.
++fn thread_times() -> StoreThreadTimes {
++    std::thread::yield_now();
++    read_thread_times().unwrap_or(StoreThreadTimes { ran: Duration::ZERO, queued: Duration::ZERO, waits: 0 })
++}
++
++fn taken_away(before: StoreThreadTimes, took: Duration) -> Duration {
++    // Before the yield, which may well have to stand in line or count as a wait.
++    let Some(StoreThreadTimes { queued, waits, .. }) = read_thread_times() else { return Duration::ZERO };
++    if waits == before.waits {
++        took.saturating_sub(thread_times().ran.saturating_sub(before.ran))
++    } else {
++        queued.saturating_sub(before.queued)
++    }
++}
++
++/// Does a thread that works for a fifth of a millisecond see that it has? A clock that is
++/// late would excuse work that was done.
++fn the_thread_clock_is_prompt() -> bool {
++    const WORK: Duration = Duration::from_micros(200);
++    let prompt = |_: &i32| {
++        let (before, began) = (thread_times(), std::time::Instant::now());
++        while began.elapsed() < WORK {}
++        thread_times().ran.saturating_sub(before.ran) >= WORK / 2
++    };
++    // Some of them may be interrupted.
++    (0..20).filter(prompt).count() >= 10
++}
++
+ impl Session {
+     fn new<A: StoreApplication>(definition: &'static AppDefinition, application: A, tuning: StoreTuning) -> Self {
+         let collection = definition.collections.first().expect("a scale session needs a definition with a collection");
+@@ -125,13 +251,19 @@ impl Session {
+         let state = AppState { store: StoreState::new(definition, Platform::Gnome, StoreInstanceNonce(0)), application };
+         let effects = RecordingExecutor::default();
+         let inbox = StoreInbox::new(Arc::new(CountingWaker::default()));
+-        let store = StoreHandle::new(Store::new(state, Box::new(effects.clone()), inbox, tuning));
++        let mut store = Store::new(state, Box::new(effects.clone()), inbox, tuning);
++        let knows_what_is_taken_away = the_thread_clock_is_prompt();
++        if knows_what_is_taken_away {
++            store.measure_what_is_taken_away(StoreThreadClock { start: thread_times, taken_away });
++        }
++        let store = StoreHandle::new(store);
+ 
+         let location = DocumentLocation::File("/scale.zip".into());
+         store.dispatch(Intent::OpenRequested { location: location.clone(), origin: RequestOrigin::FileManager });
+         let document = store.with(|store| store.view().document_at(&location)).expect("the application's policy shows what is opened");
+         let presenter = CollectionPresenter::new(Arc::clone(&presentation.collation));
+-        Self { definition, collection, store, effects, document, listing: EntryListing::new(collection, presentation), presenter }
++        let elsewhere = Elsewhere::new(Derivations { listing: EntryListing::new(collection, presentation), presenter });
++        Self { definition, collection, store, effects, document, elsewhere, knows_what_is_taken_away }
+     }
+ 
+     fn dispatch(&self, intent: Intent) {
+@@ -157,20 +289,23 @@ impl Session {
+                 match effect {
+                     Effect::StartJob(request) if matches!(request.work.kind, JobWorkKind::List) => lists = Some(request.id),
+                     Effect::Derive(DerivationRequest::Ingest { basis, listing, batch }) => {
+-                        self.listing.take(listing, batch).expect("a million entries fit");
++                        self.elsewhere.run(move |derivations| derivations.listing.take(listing, batch).expect("a million entries fit"));
+                         latest = Some(basis);
+                     }
+                     Effect::Derive(DerivationRequest::Present(basis)) => latest = Some(basis),
+                     Effect::Derive(DerivationRequest::ProjectSelection { basis, derived }) => {
+-                        let derived = carried_over(&basis, derived.snapshot, derived.change);
+-                        self.post(Message::SnapshotDerived { document: basis.document, collection: basis.collection, epoch: basis.epoch, derived });
++                        let (document, collection, epoch) = (basis.document, basis.collection, basis.epoch);
++                        let derived = self.elsewhere.run(move |_| carried_over(&basis, derived.snapshot, derived.change));
++                        self.post(Message::SnapshotDerived { document, collection, epoch, derived });
+                     }
+                     Effect::Derive(DerivationRequest::Forget { .. }) | Effect::StartJob(_) | Effect::CommandJob { .. } => {}
+                 }
+             }
+             if let Some(basis) = latest {
+-                let presented = self.presenter.present(self.listing.table(), &basis, &|| false).expect("nobody overtakes it");
+                 let (document, collection, epoch) = (basis.document, basis.collection, basis.epoch);
++                let presented = self.elsewhere.run(move |Derivations { listing, presenter }| {
++                    presenter.present(listing.table(), &basis, &|| false).expect("nobody overtakes it")
++                });
+                 self.post(Message::SnapshotDerived { document, collection, epoch, derived: presented.derived });
+             } else if !self.store.inbox().has_waiting() {
+                 return lists;
+@@ -183,7 +318,8 @@ impl Session {
+         let batches: Vec<_> = (0..ENTRIES).step_by(BATCH as usize).collect();
+         for of_a_cadence in batches.chunks(BATCHES_IN_A_CADENCE) {
+             for begins in of_a_cadence {
+-                let batch = entry_records(u64::from(*begins)..u64::from((begins + BATCH).min(ENTRIES)));
++                let records = u64::from(*begins)..u64::from((begins + BATCH).min(ENTRIES));
++                let batch = self.elsewhere.run(move |_| entry_records(records));
+                 self.post(Message::JobEvent { job, event: JobEvent::Entries(batch) });
+                 self.turn();
+             }
+diff --git a/crates/diogenes-store/tests/scale.rs b/crates/diogenes-store/tests/scale.rs
+index 685d28b..27386ef 100644
+--- a/crates/diogenes-store/tests/scale.rs
++++ b/crates/diogenes-store/tests/scale.rs
+@@ -1,6 +1,7 @@
+ //! The required scale test (0003 D2.5). Alone in its binary, because `cargo test`
+-//! runs one of those at a time: nothing else then takes the processor away in the
+-//! middle of an `update`, which is measured by the clock on the wall.
++//! runs one of those at a time, and another test would compete with it. If it fails,
++//! that is not the machine being busy: what counts, and what does not, is in the
++//! documentation of `run_scale_session`.
+ 
+ use diogenes_store::StoreTuning;
+ use diogenes_store::testing::{OPERATION_OPEN, RecordingApplication, SYNTHETIC_APP, run_scale_session};
