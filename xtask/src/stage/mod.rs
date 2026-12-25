@@ -106,6 +106,21 @@ pub fn stage(args: &StageArgs) -> Result<StagedProduct, CommandFailure> {
         remedy: format!("nix develop --command cargo xtask stage {}", args.target),
     })?;
 
+    // Cargo is given no `--target` on this route, so what it builds is this compiler's own
+    // triple. A description that says another would be believed by everything that reads it.
+    let host_triple = rustc_host_triple(repository).map_err(|problem| CommandFailure::CouldNotRun {
+        doing: doing(),
+        problem: format!("the compiler does not say what it builds for: {problem}"),
+        remedy: "install Rust with rustup (https://rustup.rs), or enter the Nix dev shell, which has it".to_owned(),
+    })?;
+    if host_triple != target.rust_triple {
+        return Err(CommandFailure::CouldNotRun {
+            doing: doing(),
+            problem: format!("targets/{}.toml says `rust_triple = \"{}\"`, and this compiler builds for {host_triple}", target.name, target.rust_triple),
+            remedy: "correct the file, or use a toolchain whose host is that triple: a cross build is not written yet (docs/roadmap.md, M9)".to_owned(),
+        });
+    }
+
     let staging = Staging { repository, target, args, built: RefCell::default() };
     for (step, disposition) in &resolution.steps {
         match disposition {
@@ -427,6 +442,13 @@ fn executable_in(line: &str, name: &str) -> Option<PathBuf> {
 /// Cargo sets `CARGO` for what it runs, so that the same Cargo builds.
 fn cargo() -> std::ffi::OsString {
     std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into())
+}
+
+/// What the pinned compiler builds for when it is not told.
+fn rustc_host_triple(repository: &Path) -> Result<String, String> {
+    let output = Command::new("rustc").arg("-vV").current_dir(repository).output().map_err(|error| format!("`rustc -vV` did not start: {error}"))?;
+    let said = String::from_utf8_lossy(&output.stdout);
+    said.lines().find_map(|line| line.strip_prefix("host: ")).map(str::to_owned).ok_or_else(|| format!("`rustc -vV` ended with {} and names no host", output.status))
 }
 
 fn rustc_version(repository: &Path) -> String {
