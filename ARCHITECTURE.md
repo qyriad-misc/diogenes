@@ -1,6 +1,6 @@
 # Architecture
 
-Read `VISION.md` first. This file maps what decisions 0001–0009 and 0011–0013
+Read `VISION.md` first. This file maps what decisions 0001–0009 and 0011–0014
 in `docs/decisions/` decided, read together. It decides nothing. Statements cite
 their ruling as "(0003 D6.2)"; "(0001 A9)" is item 9 of that record's appended
 "Amendments". Where the rulings do not fit, or leave a hole, see
@@ -237,7 +237,10 @@ toolkit (0009 D8).
     according to the `JobCommitUnit`. `JobOutcome::Completed` reaches the
     store as `Message::JobEnded`; `update` applies it, then tells the app with
    `StoreNotice::JobEnded` (0008 §5; 0003 D3; 0011 D4.4). After an operation that
-    changes the archive, a `List` job's `JobEvent::Entries` batches go to a
+    changes the archive, a `List` job (whose backend is a `Chain`: the worker
+    sniffs the format, then takes the rule that governs it, 0014) starts. Its
+    end brings the seal that later jobs are pinned by, in
+    `JobCommitReport.listing` (0014). Its `JobEvent::Entries` batches go to a
     derivation worker, which returns `Message::SnapshotDerived`; the turn
     carries a `CollectionTransition`, and `KdeCollectionAdapter` replays it
     in `QAbstractItemModel`'s protocol (0003 D5, D7.4, D9).
@@ -348,7 +351,8 @@ Terms the sections above already define are not repeated.
   everywhere (0007 D1).
 - **Chain, pin, seal, hand-off.** Candidates tried in order by opening; a
   listing's backend pinned to later jobs by its seal; the one verified mix
-  (0007 D4–D5). The **candidate set** maps ids to the code a build carries,
+  (0007 D4–D5). One **rule** gives a chain its order; which one is settled when
+  the worker knows the format (0014). The **candidate set** maps ids to the code a build carries,
   with a reason for each it does not (0012 C3).
 - **Target, capability, hole.** A checked-in description of what a build is
   for; what a host can produce for it; what it cannot, said loudly and
@@ -392,6 +396,11 @@ resolution this file carried before.
 - **C12** (0013 C12). As before, one record, `StoreJobState`. New: `JobWork` has a shape,
   and states its archive as well as its operation.
 - **C13** (0013 C13). As before: the app sees no `JobEvent`.
+
+Seven gaps in the archive and job data, found while writing it, are settled by 0014. What
+changed in 0007's and 0008's listings: `BackendProbed` is a tenth `JobEvent`; `Planned` names
+nobody but in its resolution; `WorkerDied` blames a candidate or nobody; `Chain` carries
+`rules`, and the worker picks; `decode_entry_name` takes a name's units.
 
 ## Unresolved conflicts
 
@@ -460,6 +469,8 @@ The deferred items that most threaten the design, with what settles each.
     operations that need them.
 13. **Whether the job vocabulary was cut in the right place** (0012 Deferred 1,
     6). Settled by the gallery's job view, which may gain no archive edge.
-14. **What KDE's `doKill` returns; whether a pid is enough to kill a child on
+14. **What a job boundary frame cannot hold**: a scattered selection of some
+    600 000 entries exceeds its 16 MiB (0014 Deferred 1). Settled by M2.A.
+15. **What KDE's `doKill` returns; whether a pid is enough to kill a child on
     Windows** (0012 Deferred 3–4). Settled by M2.M; by the first subprocess
     delegate.

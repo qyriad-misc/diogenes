@@ -759,3 +759,17 @@ Appended after 0013 (the seam reconciliation) was decided. Numbering continues.
 20. **§3, `JobCommitReport`** answers `entries_left_out() -> u64`: entries the job was asked
     to handle and did not. An unattended `Skip` is thereby visible to the caller (0013 C11).
     `JobEnd` and its parts derive `PartialEq` (0013 C11.4).
+
+### 2026-12-25: by 0014
+
+Appended after 0014 (gaps in the archive and job data) was decided. Numbering continues.
+
+21. **§3, `JobEvent`** has ten variants: `BackendProbed(BackendProbe)` is added (0014 item 1).
+22. **§3, `JobEvent::Planned`** is `{ plan, resolution }`. Item 2 (2)'s `backend: BackendId`
+    is gone; a delegate has none (0014 item 2).
+23. **§3, `JobEnd::WorkerDied`** has `candidate: Option<BackendCandidate>` in place of
+    `backend: BackendId`: `None` if the worker died before trying any (0014 item 2).
+24. **§3, `JobCommitReport`** carries the listing's seal from a completed `List` job
+    (0014 item 5).
+25. **§2, the 16 MiB frame** does not hold every legal value. M2.A settles what then
+    (0014 Deferred 1).

@@ -746,3 +746,13 @@ Appended after 0013 (the seam reconciliation) was decided. Numbering continues.
 25. **D2.1, item 23.** `StoreJobEnding::Completed` counts the entries left out (0013 C11).
 26. **D2.5, item 20.** The session with `ArchiverApplication` runs in a plain `cargo test`.
     A debug build that misses the budget is optimised, not excused (0013 Deferred 5).
+
+### 2026-12-25: by 0014
+
+Appended after 0014 (gaps in the archive and job data) was decided. Numbering continues.
+
+27. **Item 14, the listing seal** reaches the store in `Message::JobEnded`, as
+    `JobCommitReport.listing` of a completed `List` job. A listing that did not complete has
+    none, and no job can address its entries (0014 item 5).
+28. **Item 14, backends.** The store has the one conversion from `Platform` to
+    `BackendRulePlatform` (0014 item 6).

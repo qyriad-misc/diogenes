@@ -637,3 +637,12 @@ heading was changed.
    operation (0013 C12.3).
 6. **"For other areas", Motion 11: unconsumed `JobEvent` variants "are delivered" to the
    app's handler.** They are not (0013 C13).
+
+### 2026-12-25: by 0014
+
+Appended after 0014 (gaps in the archive and job data) was decided. Numbering continues.
+
+7. **C5.2, "`JobEvent` keeps 0008 §3's nine variants".** It has ten: `BackendProbed`. It is
+   still one stream and one FIFO, which is what C5 rules (0014 item 1).
+8. **C5.2, "`JobEnd::WorkerDied` keeps `backend: BackendId`".** It has
+   `candidate: Option<BackendCandidate>` (0014 item 2).

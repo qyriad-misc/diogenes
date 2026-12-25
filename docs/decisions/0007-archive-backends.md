@@ -743,3 +743,25 @@ an entry under "Provisional" above, that entry is history.
     worker's one feature forwards (0012 C3, "Consequences", 0009 D4.3).
 15. **D6, progress samples** carry a `JobItemLabel` taken from `EntryPath.decoded`;
     `WorkerDied.last_entry` is still an `EntryPath` (0012 C5.2, "Consequences").
+
+### 2026-12-25: by 0014
+
+Appended after 0014 (gaps in the archive and job data) was decided. Numbering continues.
+
+16. **D3, `BackendPresence`, `ArchiveDelegatePresence`, `BackendSelfTestReport`** are data
+    types of `diogenes-archive-model`, with the shapes 0014 item 1 gives.
+17. **D4, `BackendChoice::Chain`** is `{ rules: Vec<BackendRule>, exclusions }`: every rule
+    that could still govern, in D4.1's precedence. The worker takes the one that does with
+    `governing_rule`, once it has sniffed the format (D4.2). D4.1 is unchanged: one rule
+    governs (0014 item 4).
+18. **D4, `BackendResolution.governed_by`** is `Option<BackendRule>`; `None` when the
+    listing's own backend serves a pinned job (0014 item 4).
+19. **D4, `BackendRefusal::Quarantined`** holds its strike in a `Box`. Neither encoding
+    changes (0014, "What was checked").
+20. **D4.7, how probe results travel:** as `JobEvent::BackendProbed`, one per candidate, as
+    soon as each is known (0014 item 1).
+21. **D6, `decode_entry_name`** takes `EntryNameUnits`, not an `EntryStoredName`, whose
+    shorthand refers to this function's own result; `declared` is an `EntryNameDeclaration`
+    (0014 item 3).
+22. **"Consequences", 0008 (2): "`backend: BackendId` stays and names the chosen candidate".**
+    It does not stay: `resolution.chosen` names it (0014 item 2).
