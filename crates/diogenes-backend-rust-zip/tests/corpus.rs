@@ -220,7 +220,9 @@ fn a_header_that_names_its_entry_differently_is_reported() {
     let mut session = open("zip/cdlh.zip");
     assert_eq!(session.facts().anomalies, [ArchiveAnomaly::LocalNameDisagrees { ordinal: 0 }]);
     assert_eq!(names(&list(&mut *session).0), ["safe.txt"], "the directory decides");
-    assert_eq!(open("zip/flag-disagrees.zip").facts().anomalies, [ArchiveAnomaly::LocalNameDisagrees { ordinal: 0 }]);
+    for other in ["flag-disagrees", "field-disagrees", "masked-name"] {
+        assert_eq!(open(&format!("zip/{other}.zip")).facts().anomalies, [ArchiveAnomaly::LocalNameDisagrees { ordinal: 0 }], "{other}");
+    }
 }
 
 /// 0007 "What was checked", the third row for this backend: the directory's
@@ -323,12 +325,17 @@ fn an_entry_without_a_header_of_its_own_is_listed_without_an_offset() {
 fn what_is_refused_is_refused_for_what_it_is() {
     assert_eq!(refusal("zip/not-a-zip.zip"), BackendRefusal::NotThisFormat);
     assert_eq!(refusal("tar/dup.tar"), BackendRefusal::NotThisFormat);
-    assert_eq!(refusal("zip/split.zip"), BackendRefusal::Unsupported(ArchiveFeature::MultiVolume));
+    for split in ["zip/split.zip", "zip/two-ends-one-split.zip"] {
+        assert_eq!(refusal(split), BackendRefusal::Unsupported(ArchiveFeature::MultiVolume), "{split}");
+    }
     let damaged = [
         "cut-short",
         "cut-comment",
         "cut-directory",
         "two-ends",
+        "two-directories",
+        "zip64-two-ends",
+        "entry-after-signature",
         "count-too-large",
         "count-too-small",
         "zip64-lies",

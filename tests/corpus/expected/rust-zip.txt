@@ -347,6 +347,22 @@ zip/flag-disagrees.zip
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
 
+zip/field-disagrees.zip
+  directory at 55, 54 bytes; 1 entries
+  anomaly: LocalNameDisagrees { ordinal: 0 }
+  0 "safe.txt" (CP437 FormatMandates)
+      File; size 0 packed 0 at 55; Stored; CRC 00000000; Unencrypted
+      modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
+      unix -
+
+zip/masked-name.zip
+  directory at 38, 54 bytes; 1 entries
+  anomaly: LocalNameDisagrees { ordinal: 0 }
+  0 "safe.txt" (CP437 FormatMandates)
+      File; size 0 packed 0 at 38; Stored; CRC 00000000; Unencrypted
+      modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
+      unix -
+
 zip/apple-inline.zip
   directory at 202, 249 bytes; 4 entries
   AppleDouble: Inline
@@ -448,6 +464,15 @@ zip/end-in-comment.zip
 zip/two-ends.zip
   refused: malformed at 471: it ends twice: here with a directory at 219, and at 611 with one at 544
 
+zip/two-ends-one-split.zip
+  refused: Unsupported(MultiVolume)
+
+zip/two-directories.zip
+  refused: malformed at 39: it has two directories: one here, where it is said to start, and one at 164, going by its length
+
+zip/zip64-two-ends.zip
+  refused: malformed at 284: it has two zip64 end records, here and at 228
+
 zip/zip-inside.zip
   directory at 199, 113 bytes; 2 entries
   0 "outside.txt" (CP437 FormatMandates)
@@ -473,6 +498,24 @@ zip/count-too-large.zip
 
 zip/count-too-small.zip
   refused: malformed at 219: it is said to have 1 entries, and its directory holds 3; readers that believe one or the other show different files
+
+zip/signed.zip
+  directory at 219, 262 bytes; 3 entries
+  0 "folder/" (CP437 FormatMandates)
+      Directory; size 0 packed 0 at 61; Stored; CRC 00000000; Unencrypted
+      modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
+      unix mode 040755 uid 1000 gid 1000
+  1 "folder/stored.txt" (CP437 FormatMandates)
+      File; size 7 packed 7 at 132; Stored; CRC a5539ce2; Unencrypted
+      modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment "stored"
+      unix mode 100644 uid 1000 gid 1000
+  2 "deflated.txt" (CP437 FormatMandates)
+      File; size 9 packed 14 at 205; Deflate; CRC 078afb67; Unencrypted
+      modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
+      unix mode 100600 uid 1000 gid 1000
+
+zip/entry-after-signature.zip
+  refused: malformed at 389: in its directory, the record of entry 2 is a digital signature that does not end where the directory does; the 2 entries before it are sound, but the rest cannot be found
 
 zip/zip64-lies.zip
   refused: malformed at 631: its directory is said to be 18446744073709551614 bytes long, and only 555 come before the end record

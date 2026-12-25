@@ -7,6 +7,7 @@ use diogenes_archive::{ArchiveError, ArchiveSourceReader};
 use diogenes_archive_model::ArchiveFeature;
 
 use crate::end::ZipDirectoryPlace;
+use crate::entry::ZipUnicodeField;
 use crate::fields::{split, u16_at, u32_at};
 use crate::problem::ZipProblem;
 use crate::window::ArchiveWindow;
@@ -15,14 +16,14 @@ pub(crate) const SIGNATURE: &[u8] = b"PK\x01\x02";
 const FIXED_LEN: usize = 46;
 const LOCAL_SIGNATURE: &[u8] = b"PK\x03\x04";
 const LOCAL_FIXED_LEN: usize = 30;
-/// Signs the directory, inside it and after the last entry (4.3.13).
+/// Signs the directory, inside it and after the last entry (4.3.13): this, a
+/// length in two bytes, and that many more.
 const DIRECTORY_SIGNATURE: &[u8] = b"PK\x05\x05";
+const DIRECTORY_SIGNATURE_FIXED_LEN: usize = 6;
 
 pub(crate) const FLAG_ENCRYPTED: u16 = 1 << 0;
 pub(crate) const FLAG_STRONG_ENCRYPTION: u16 = 1 << 6;
 pub(crate) const FLAG_UTF8: u16 = 1 << 11;
-/// The local header's name is masked, on purpose.
-const FLAG_LOCAL_HEADER_MASKED: u16 = 1 << 13;
 
 /// Extra fields whose contents are read, by their ids (4.5.2, and Info-ZIP's
 /// `proginfo/extrafld.txt` for those of others).
@@ -97,6 +98,12 @@ pub(crate) fn read_record<'w>(
         return malformed("is beyond the end of the file");
     };
     if fixed.starts_with(DIRECTORY_SIGNATURE) {
+        // The last thing in a directory. What came after it would be entries that
+        // other readers show and this one does not.
+        let signature_len = fixed.get(4..DIRECTORY_SIGNATURE_FIXED_LEN).map(|len| DIRECTORY_SIGNATURE_FIXED_LEN as u64 + u64::from(u16_at(len, 0)));
+        if signature_len != Some(left) {
+            return malformed("is a digital signature that does not end where the directory does");
+        }
         return Ok(None);
     }
     if !fixed.starts_with(SIGNATURE) {
@@ -182,12 +189,19 @@ impl<'a> ZipExtraFields<'a> {
     pub(crate) fn get(self, wanted: u16) -> Option<&'a [u8]> {
         self.iter().find_map(|(id, data)| (id == wanted).then_some(data))
     }
+
+    /// What the Unicode Path field says `stored` is called, if there is one and it
+    /// was made for `stored`.
+    fn unicode_path(self, stored: &[u8]) -> Option<String> {
+        self.get(extra_id::UNICODE_PATH).and_then(ZipUnicodeField::parse)?.text_for(stored)
+    }
 }
 
 /// What an entry's own header adds to its record in the directory.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct ZipLocalHeader {
     pub(crate) data_offset: NonZeroU64,
+    /// Whoever goes by this header reads the name that the directory gives.
     pub(crate) names_agree: bool,
     /// It has times or owners that the directory lacks. They are not reported,
     /// and must not be said not to be there (0007 D6).
@@ -217,9 +231,15 @@ pub(crate) fn read_local_header(
     let (name, extra) = bytes[LOCAL_FIXED_LEN..].split_at(name_len);
     let extra = ZipExtraFields(extra);
 
-    // The same bytes under different encodings are different names.
+    // The same bytes under different encodings are different names. Bit 13 of the
+    // flags, by which a header says that its name is masked, excuses nothing: it is
+    // for archives whose directory is encrypted (4.4.4, 7.2), which are refused, and
+    // set in another it would only hide the disagreement.
     let same_encoding = name.is_ascii() || (flags ^ record.flags) & FLAG_UTF8 == 0;
-    let masked = record.flags & FLAG_LOCAL_HEADER_MASKED != 0;
+    // And a Unicode Path field here is one more name, for whoever reads it here.
+    let same_field = extra.unicode_path(name).is_none_or(|text| {
+        record.name == text.as_bytes() || record.extra.unicode_path(record.name).as_deref() == Some(&*text)
+    });
     let says_more = [extra_id::NTFS, extra_id::EXTENDED_TIMESTAMP, extra_id::UNIX_1, extra_id::UNIX_2, extra_id::UNIX_3]
         .into_iter()
         .any(|id| {
@@ -233,7 +253,7 @@ pub(crate) fn read_local_header(
         });
     Ok(Some(ZipLocalHeader {
         data_offset: NonZeroU64::new(at + len as u64).expect("a header is before it"),
-        names_agree: masked || (name == record.name && same_encoding),
+        names_agree: name == record.name && same_encoding && same_field,
         says_more,
     }))
 }

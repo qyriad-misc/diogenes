@@ -8,6 +8,7 @@
 pub const FLAG_ENCRYPTED: u16 = 1 << 0;
 pub const FLAG_STRONG_ENCRYPTION: u16 = 1 << 6;
 pub const FLAG_UTF8: u16 = 1 << 11;
+pub const FLAG_LOCAL_HEADER_MASKED: u16 = 1 << 13;
 
 pub const STORED: u16 = 0;
 pub const DEFLATE: u16 = 8;

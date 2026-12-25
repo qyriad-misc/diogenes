@@ -190,13 +190,13 @@ impl ZipDirectoryRecord<'_> {
 /// Info-ZIP's Unicode Path or Unicode Comment field (APPNOTE.TXT 4.6.8,
 /// 4.6.9): the same text in UTF-8, and the checksum of the text it was made for.
 #[derive(Debug, Clone, Copy)]
-struct ZipUnicodeField<'a> {
+pub(crate) struct ZipUnicodeField<'a> {
     made_for: u32,
     text: &'a [u8],
 }
 
 impl<'a> ZipUnicodeField<'a> {
-    fn parse(mut field: &'a [u8]) -> Option<Self> {
+    pub(crate) fn parse(mut field: &'a [u8]) -> Option<Self> {
         let [1] = split::<1>(&mut field)? else { return None };
         let made_for = u32::from_le_bytes(split::<4>(&mut field)?);
         Some(Self { made_for, text: field })
@@ -204,7 +204,7 @@ impl<'a> ZipUnicodeField<'a> {
 
     /// The text, unless a tool that did not know the field has since changed
     /// what it belongs to.
-    fn text_for(self, stored: &[u8]) -> Option<String> {
+    pub(crate) fn text_for(self, stored: &[u8]) -> Option<String> {
         if crc32fast::hash(stored) != self.made_for {
             return None;
         }

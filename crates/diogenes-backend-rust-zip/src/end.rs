@@ -64,11 +64,12 @@ impl ZipEntryCount {
 /// after it that may hold anything, also something like an end record.
 ///
 /// So each place that could be one is tried, the last first, and the first that
-/// leads to a directory is it. Two things are refused, because readers that look
-/// for the end in other ways would go elsewhere: a comment that is cut off, and
-/// an earlier end record that leads to another directory and whose comment
-/// reaches to the end of the file, over the later one. (An earlier one whose
-/// comment does not is that of a zip inside this one.)
+/// leads to a directory is it. Three things are refused, because readers that look
+/// for the end in other ways would go elsewhere: a comment that is cut off; an
+/// earlier end record that leads to another directory and whose comment reaches to
+/// the end of the file, over the later one (an earlier one whose comment does not
+/// is that of a zip inside this one); and a later one that is wrong and still leads
+/// somewhere ([`leads_somewhere`]).
 pub(crate) fn find_directory(reader: &mut dyn ArchiveSourceReader, archive_len: u64, cx: &JobStageContext) -> Result<ZipDirectoryPlace, ZipProblem> {
     let mut window = ArchiveWindow::new(archive_len);
     let tail_len = archive_len.min((END_LEN + usize::from(u16::MAX)) as u64);
@@ -99,7 +100,12 @@ pub(crate) fn find_directory(reader: &mut dyn ArchiveSourceReader, archive_len: 
                 );
             }
             (Err(stopped @ ZipProblem::Stopped(_)), _) => return Err(stopped),
-            (Err(problem), None) => _ = first_problem.get_or_insert(problem),
+            (Err(problem), None) => {
+                if leads_somewhere(end, end_at, reader, &mut window)? {
+                    return Err(problem);
+                }
+                first_problem.get_or_insert(problem);
+            }
             _ => {}
         }
     }
@@ -117,6 +123,27 @@ pub(crate) fn find_directory(reader: &mut dyn ArchiveSourceReader, archive_len: 
         }),
         _ => Err(ZipProblem::NotAZip),
     }
+}
+
+/// Whether a reader that is less strict could take this for the end of an archive:
+/// there is a directory where it says, going by either of the two ways it says it,
+/// or it has a zip64 locator. Otherwise it only looks like an end record, as
+/// anything in a comment may.
+fn leads_somewhere(end: &[u8], end_at: u64, reader: &mut dyn ArchiveSourceReader, window: &mut ArchiveWindow) -> Result<bool, ZipProblem> {
+    let (len, offset) = (u64::from(u32_at(end, 12)), u64::from(u32_at(end, 16)));
+    let places = [
+        (Some(offset), record::SIGNATURE),
+        (end_at.checked_sub(len), record::SIGNATURE),
+        (end_at.checked_sub(ZIP64_LOCATOR_LEN as u64), ZIP64_LOCATOR),
+    ];
+    for (at, signature) in places {
+        if let Some(at) = at
+            && window.get(reader, at, signature.len(), 0)? == Some(signature)
+        {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 fn shorter_than_it_was(archive_len: u64) -> ZipProblem {
@@ -181,6 +208,12 @@ fn directory_according_to(end: &[u8], end_at: u64, reader: &mut dyn ArchiveSourc
             return malformed(format!("its directory should start here, going by its length, and does not (it is said to start at {offset})"), start);
         }
     }
+    // Something in front explains why it is not where it is said to be, unless
+    // there is one there too. Go's `archive/zip` prefers that one; Python's
+    // `zipfile` goes by the length.
+    if shift > 0 && window.get(reader, offset, 4, 0)? == Some(record::SIGNATURE) {
+        return malformed(format!("it has two directories: one here, where it is said to start, and one at {start}, going by its length"), offset);
+    }
     Ok(ZipDirectoryPlace { offset: start, len, shift, entries: count })
 }
 
@@ -188,7 +221,9 @@ fn directory_according_to(end: &[u8], end_at: u64, reader: &mut dyn ArchiveSourc
 ///
 /// It is looked for where it is said to be, and, since that is wrong when
 /// something was put before the archive, straight before the locator. Either
-/// way it must end where the locator begins.
+/// way it must end where the locator begins. A record can be longer than it needs
+/// to be and hold a second one at its end, so both can be there: refused, since
+/// other readers look in one of the two places only.
 fn zip64_end(end_at: u64, reader: &mut dyn ArchiveSourceReader, window: &mut ArchiveWindow) -> Result<Option<(u64, [u8; ZIP64_END_LEN])>, ZipProblem> {
     let Some(locator_at) = end_at.checked_sub(ZIP64_LOCATOR_LEN as u64) else { return Ok(None) };
     let locator = window.get(reader, locator_at, ZIP64_LOCATOR_LEN, 0)?.ok_or_else(|| shorter_than_it_was(end_at))?;
@@ -200,13 +235,21 @@ fn zip64_end(end_at: u64, reader: &mut dyn ArchiveSourceReader, window: &mut Arc
     }
 
     let declared = u64_at(locator, 8);
+    let mut ends: Option<(u64, [u8; ZIP64_END_LEN])> = None;
     for at in [Some(declared), locator_at.checked_sub(ZIP64_END_LEN as u64)].into_iter().flatten() {
         let Some(found) = window.get(reader, at, ZIP64_END_LEN, 0)? else { continue };
         // Its length field counts what comes after that field.
         let ends_at = at.checked_add(12).and_then(|from| from.checked_add(u64_at(found, 4)));
-        if found.starts_with(ZIP64_END) && ends_at == Some(locator_at) {
-            return Ok(Some((at, found.try_into().expect("the length asked for"))));
+        if !found.starts_with(ZIP64_END) || ends_at != Some(locator_at) {
+            continue;
         }
+        if let Some((other, _)) = ends.filter(|(other, _)| *other != at) {
+            return malformed(format!("it has two zip64 end records, here and at {other}"), at);
+        }
+        ends = Some((at, found.try_into().expect("the length asked for")));
+    }
+    if ends.is_some() {
+        return Ok(ends);
     }
     malformed(format!("it says that it has a zip64 end record at {declared}, and there is none there or before this"), locator_at)
 }

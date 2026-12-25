@@ -7,7 +7,7 @@
 mod tar;
 mod zip;
 
-use zip::{End, Entry, FLAG_ENCRYPTED, FLAG_STRONG_ENCRYPTION, FLAG_UTF8, Zip, end_record};
+use zip::{End, Entry, FLAG_ENCRYPTED, FLAG_LOCAL_HEADER_MASKED, FLAG_STRONG_ENCRYPTION, FLAG_UTF8, Zip, end_record};
 
 /// One generated file.
 #[derive(Debug, Clone)]
@@ -159,6 +159,20 @@ pub fn all() -> Vec<Fixture> {
         Zip::of([Entry { local_flags: Some(FLAG_UTF8), ..Entry::file("über.txt", "") }]).bytes(),
     );
     add(
+        "zip/field-disagrees.zip",
+        "Both headers have the same basic name. The entry's own header has another in its Unicode Path field,\nand the directory has no such field.",
+        {
+            let mut entry = Entry::file("safe.txt", "");
+            entry.local_extra = Entry::file("", "").unicode_path("evil.txt", b"safe.txt").local_extra;
+            Zip::of([entry]).bytes()
+        },
+    );
+    add(
+        "zip/masked-name.zip",
+        "Two names for one entry, and the flag that says that the one before the data is masked. The flag is for\narchives with an encrypted directory, which this is not (APPNOTE.TXT 4.4.4, bit 13).",
+        Zip::of([Entry { local_name: Some(b"evil.txt".to_vec()), ..Entry::file("safe.txt", "").flags(FLAG_LOCAL_HEADER_MASKED) }]).bytes(),
+    );
+    add(
         "zip/apple-inline.zip",
         "macOS's metadata beside the files, as other tools leave it, and a file that hides under __MACOSX/\nwithout being metadata.",
         Zip::of([
@@ -204,6 +218,34 @@ pub fn all() -> Vec<Fixture> {
         "The archive's comment is another archive. A reader that looks for the last end record finds the one\nin the comment, and a reader that wants the comment to reach the end of the file finds either.",
         Zip { comment: Zip::of([Entry::file("the-other-archive.txt", "")]).bytes(), ..plain() }.bytes(),
     );
+    add(
+        "zip/two-ends-one-split.zip",
+        "The same, and the one in the comment says that it is the last of two parts. A reader that does not look\nat that number shows its entry; one that does must not go on to the other archive without a word.",
+        Zip {
+            comment: Zip { claim: |end| (end.disk, end.directory_at) = (1, end.directory_at + THE_OTHER_AT), ..Zip::of([Entry::file("the-other-archive.txt", "")]) }.bytes(),
+            ..plain()
+        }
+        .bytes(),
+    );
+    add(
+        "zip/two-directories.zip",
+        "Two zips, one after the other, and the end record says where the directory of the first one is and how\nlong that of the second one is. Go goes by the place, Python by the length.",
+        Zip {
+            before: Zip::of([Entry::file("first.txt", "")]).bytes(),
+            claim: |end| end.directory_at = 39,
+            ..Zip::of([Entry::file("second-archive.txt", "")])
+        }
+        .bytes(),
+    );
+    add("zip/zip64-two-ends.zip", "A zip64 end record that is longer than it needs to be and holds another at its end. A reader finds the\nlong one by the locator, the short one by looking straight before it.", {
+        let two = Zip::of([Entry::file("a.txt", ""), Entry::file("b.txt", "")]);
+        let mut bytes = Zip { zip64: true, ..two }.bytes();
+        let at = bytes.windows(4).position(|bytes| bytes == b"PK\x06\x06").expect("it is zip64");
+        let short = bytes[at..at + 56].to_vec();
+        bytes[at + 4..at + 12].copy_from_slice(&(44 + 56u64).to_le_bytes());
+        bytes.splice(at + 56..at + 56, short);
+        bytes
+    });
     add("zip/zip-inside.zip", "The last entry is a zip, stored as it is, whose end record is near this one's.", {
         let inside = Entry::file("inside.zip", Zip::of([Entry::file("inside.txt", "")]).bytes());
         Zip::of([Entry::file("outside.txt", ""), inside]).bytes()
@@ -236,6 +278,16 @@ pub fn all() -> Vec<Fixture> {
         "zip/count-too-small.zip",
         "Says that it has one entry and has three. A reader that counts shows one, and a reader that reads to\nthe end shows three.",
         Zip { claim: |end| end.entries = 1, ..plain() }.bytes(),
+    );
+    add(
+        "zip/signed.zip",
+        "The directory ends with a digital signature (APPNOTE.TXT 4.3.13), which is not checked, and is no entry.",
+        with_signature_after(plain(), 3),
+    );
+    add(
+        "zip/entry-after-signature.zip",
+        "The same signature before the third entry, and a count of two. A reader that stops at a signature shows\ntwo entries and never says that there is a third.",
+        with_signature_after(Zip { claim: |end| end.entries = 2, ..plain() }, 2),
     );
     add(
         "zip/zip64-lies.zip",
@@ -287,6 +339,22 @@ pub fn all() -> Vec<Fixture> {
     add("zip/not-a-zip.zip", "Text, whatever its name says.", b"This is not a zip. PK is only mentioned.\n".to_vec());
 
     fixtures
+}
+
+/// Where a zip that is the comment of [`plain`] begins.
+const THE_OTHER_AT: u64 = 513 - 20;
+
+/// `zip` with a digital signature of four bytes after so many records of its
+/// directory, whose length counts it.
+fn with_signature_after(zip: Zip, records: usize) -> Vec<u8> {
+    const SIGNATURE: &[u8] = b"PK\x05\x05\x04\0sign";
+    let mut bytes = zip.bytes();
+    let end = bytes.windows(4).rposition(|bytes| bytes == b"PK\x05\x06").expect("a zip has an end");
+    let at = if records == zip.directory.len() { end } else { nth_record(&bytes, records) };
+    let len = u32::from_le_bytes(bytes[end + 12..end + 16].try_into().expect("four bytes")) + SIGNATURE.len() as u32;
+    bytes[end + 12..end + 16].copy_from_slice(&len.to_le_bytes());
+    bytes.splice(at..at, SIGNATURE.iter().copied());
+    bytes
 }
 
 fn plain() -> Zip {
