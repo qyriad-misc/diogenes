@@ -1,0 +1,4 @@
+# `\n` in every checkout, a Windows one included, where git would make it `\r\n`. Sources and
+# captures are compared with what a program writes, and compiled into tests with
+# `include_str!`; whoever adds such a file should not have to think of this.
+* text=auto eol=lf
