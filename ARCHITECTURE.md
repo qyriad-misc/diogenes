@@ -1,6 +1,6 @@
 # Architecture
 
-Read `VISION.md` first. This file maps what decisions 0001–0018 in
+Read `VISION.md` first. This file maps what decisions 0001–0020 in
 `docs/decisions/` decided, read together. It decides nothing. Statements cite
 their ruling as "(0003 D6.2)"; "(0001 A9)" is item 9 of that record's appended
 "Amendments". Where the rulings do not fit, or leave a hole, see
@@ -267,7 +267,13 @@ It fills the same roles as the KDE realiser in the walk above, and differs so:
   (0010 D1–D2).
 - **Collection.** One object, `GnomeCollectionModel`, is both `GListModel` and
   `GtkSelectionModel`, and shows one folder at a time. A sort or a rebuild
-  empties the list and refills it, in two signals (0010 D4).
+  empties the list and refills it, in two signals, and so does a splice of more than
+  100 000 rows (0010 D4; 0020 item 4). An icon comes from `CollectionSnapshot::kind`.
+- **A document that could not be read** has a status page in place of its list, by
+  `GnomePartRealisation::Unreadable` and `StoreView::listing` (0020 item 1). The other
+  three plans have no node for it yet.
+- **Text from outside**, a name in an archive above all, reaches GTK only through the
+  store's `legible_text`; a NUL would end the process (0020 item 6).
 - **Automation.** `GnomeAutomationEndpoint` serves the designed interface on
   `GApplication`'s own connection, from a thread of its own that holds a
   `StoreInbox` and no `StoreHandle`; replies that list entries are paged
@@ -421,7 +427,8 @@ other documents cite these ids.
 
 Gaps found while writing the archive and job data are settled by 0014, in the
 vocabulary by 0015, in the archive traits by 0016, in the store's contract by
-0017, and in the plan types by 0018; the records they change have amendments.
+0017, in the plan types by 0018, and by the first realiser by 0020; the records they
+change have amendments.
 
 ## Unresolved conflicts
 

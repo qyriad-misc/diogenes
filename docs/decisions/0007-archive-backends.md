@@ -806,3 +806,10 @@ Appended after 0016 (gaps in the archive traits) was decided. Numbering continue
 31. **D2, `ArchiveSessionFacts`.** Which of its fields can be known when an archive is opened is
     open, and a candidate for a motion (0016 Deferred 1). **D6, `xattr_names`:** there is no
     way yet to read or store the values (0016 Deferred 2).
+
+### 2026-12-25: by 0020
+
+Appended after 0020 (gaps found by the first realiser) was decided. Nothing above was changed.
+
+32. **D6, `EntryPath::decoded`, "display and matching"** is shown through `legible_text`, which puts a
+    sign for a control character or a bidirectional override. The name itself is not changed (0020 item 6).

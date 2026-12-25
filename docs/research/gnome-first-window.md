@@ -56,6 +56,12 @@ The three doubts of `gnome-idiom-rules.md`:
 
 ## A failed open looks like an empty archive
 
+> **Not any more** (the same day, 0020 item 1): it has a page of its own in the list's place, folders
+> and links have their icons, and the list has the keyboard focus when it appears. What follows is what
+> was found first.
+>
+> ![Could not open](../milestones/m1/gnome-unreadable.png)
+
 ![Not an archive](../milestones/m1/gnome-failed-open.png)
 
 This is the most important thing learnt. The plan has one place for a job: the popover. So the

@@ -803,3 +803,15 @@ Appended after 0017 (gaps in the store's contract) was decided. Numbering contin
 39. **D2.5, "naming the input (its `Debug`)"** is the input's name (0017 item 8).
 40. **D8.2, when a remote caller is answered:** after the input's effects and publications
     (0017 item 8).
+
+### 2026-12-25: by 0020
+
+Appended after 0020 (gaps found by the first realiser) was decided. Nothing above was changed.
+
+41. **D6.3, "what cannot be seen is not selected"** holds for a folder one has left too:
+    `LocationRequested` for another folder clears the selection (0020 item 3).
+42. **D5, `CollectionSnapshot`** gains `kind(entry)`: every row has a kind, declared column or not
+    (0020 item 2).
+43. **D9, the GNOME column, `Spliced`:** two signals above 100 000 inserted rows, if any are
+    removed (0020 item 4).
+44. **D5.5, text** that came from outside is shown as `legible_text` makes it (0020 item 6).

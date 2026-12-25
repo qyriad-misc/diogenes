@@ -1190,7 +1190,9 @@ otherwise than the archive is can cause it at every cadence, up to four times a 
 What helps focus helps here too: when the row found again is the same object, GTK keeps its
 widget and the focus. With two signals that is lost, and restored by the adapter. So a limit on
 `inserted`, above which a splice is replayed as `Permuted` is, would be the natural remedy.
-**Not done**: 0010 D4.4 rules one signal for each span. It needs a ruling.
+**Done since, by 0020 item 4**: above 100 000
+inserted rows, where the search begins to cost more than two signals do. The step in the table's last
+line then took 77 ms, and GTK asked for 205 rows (one run, the same day).
 
 ### 8.2 What AT-SPI hears around a sort
 

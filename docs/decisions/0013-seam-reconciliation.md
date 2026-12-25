@@ -436,3 +436,10 @@ Appended after 0017 (gaps in the store's contract) was decided. Numbering contin
 
 3. **"The `OpenDisposition` policy", "`Browse` (bring it forward)".** The platform is told by
    `StorePlatformRequest::BringForward` (0017 item 4).
+
+### 2026-12-25: by 0020
+
+Appended after 0020 (gaps found by the first realiser) was decided. Nothing above was changed.
+
+4. **C10.3, `Browse` with `AlreadyOpen`, "nothing; `Completed`".** If the document's listing failed, the
+    app lists it again and answers `AwaitsJob` (0020 item 1.2).

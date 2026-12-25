@@ -423,3 +423,12 @@ Appended after 0018 (gaps in the plan types) was decided. Nothing above was chan
    constant `GNOME_GSETTINGS_SCHEMA_DIGEST` (0018 item 5).
 2. **D2.1, D5.9.** Catalog actions ("Keyboard Shortcuts", "Copy") are `GAction`s too, and
    their plan node states group and name (0018 item 6).
+
+### 2026-12-25: by 0020
+
+Appended after 0020 (gaps found by the first realiser) was decided. Nothing above was changed.
+
+3. **D4.4, `Spliced`, "per span".** As two signals if `removed > 0` and more than 100 000 rows are
+    inserted (0020 item 4).
+4. **D1.3, `AdwBreakpoint`** needs a smallest size, and an `AdwApplicationWindow` has one of its own,
+    360×200: no plan noun (0020 item 5).

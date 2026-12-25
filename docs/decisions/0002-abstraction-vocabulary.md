@@ -922,3 +922,11 @@ Appended after 0017 (gaps in the store's contract) was decided. Numbering contin
 25. **D5.6, `Intent::LocationRequested`** also carries `document: DocumentId` (0017 item 1).
 26. **D1, "fact values are 0003 small state".** Who gives them, and of which document, waits
     for a motion; until then no detail part is declared (0017 items 2, 4).
+
+### 2026-12-25: by 0020
+
+Appended after 0020 (gaps found by the first realiser) was decided. Nothing above was changed.
+
+27. **D5, `BrowserSceneDeclaration`** gains `unreadable: Option<UnreadablePart>`: what stands in for a
+    document's contents that could not be read. Its condition is the store's and its explanation the
+    failure's (0020 item 1).
