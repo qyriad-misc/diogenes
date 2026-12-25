@@ -820,6 +820,14 @@ impl ProblemSearch<'_> {
                 self.optional_action_resolves(placeholder.way_out, at(part, "way_out"));
             });
         });
+        if let Some(unreadable) = &browser.unreadable {
+            let part = declared(WireIdFamily::Part, unreadable.id.0);
+            offered!(self on unreadable.offered_on => {
+                self.phrase_resolves(unreadable.heading, at(part, "heading"));
+                self.phrase_resolves(unreadable.incomplete, at(part, "incomplete"));
+                self.optional_action_resolves(unreadable.way_out, at(part, "way_out"));
+            });
+        }
         for_each!(notice in browser.notices => {
             let part = declared(WireIdFamily::Part, notice.id.0);
             offered!(self on notice.offered_on => {
@@ -1142,6 +1150,9 @@ const fn nth_part(scenes: &'static [SceneDeclaration], wanted: usize) -> Option<
                     pass!(detail);
                 }
                 for_each!(placeholder in browser.placeholders => { pass!(placeholder); });
+                if let Some(unreadable) = &browser.unreadable {
+                    pass!(unreadable);
+                }
                 for_each!(notice in browser.notices => { pass!(notice); });
                 for_each!(region in browser.hand_written => { pass!(region); });
             }

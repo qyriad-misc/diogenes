@@ -69,6 +69,8 @@ pub struct BrowserSceneDeclaration {
     pub detail: Option<DetailPart>,
     /// What stands in for the collection when there is none.
     pub placeholders: &'static [PlaceholderPart],
+    /// What stands in for the collection when the document could not be read.
+    pub unreadable: Option<UnreadablePart>,
     /// Lasting conditions worth telling the user about.
     pub notices: &'static [NoticePart],
     /// Regions written by hand per platform.
@@ -93,6 +95,7 @@ impl BrowserSceneDeclaration {
             filter: None,
             detail: None,
             placeholders: &[],
+            unreadable: None,
             notices: &[],
             hand_written: &[],
             actions: &[],
@@ -292,6 +295,38 @@ impl PlaceholderPart {
             way_out: None,
             offered_on: PlatformSet::ALL,
         }
+    }
+}
+
+/// What stands in for a document's contents when they could not be read (0020
+/// item 1). A placeholder, but for two things the app cannot declare: when, which
+/// is a fact about one document and which the store knows
+/// (`StoreView::listing`), and the explanation, which is what the failure says of
+/// itself.
+///
+/// Its picture is the platform's for an error. Whether it is a page in the
+/// document's window, a message along the top or an alert in place of any window
+/// is the platform's too.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct UnreadablePart {
+    /// Which part this is.
+    pub id: PartId,
+    /// That it could not be opened, in the app's word for a document: "Could Not
+    /// Open Archive". Above the failure's own words, so it gives no reason.
+    pub heading: PhraseKey,
+    /// The heading where some of the contents were read and are shown, and more
+    /// were not. That must be said, or a part is taken for the whole.
+    pub incomplete: PhraseKey,
+    /// The one action that gets the user out of here, as of a placeholder.
+    pub way_out: Option<ActionId>,
+    /// Where the part exists at all (0001 D1.3).
+    pub offered_on: PlatformSet,
+}
+
+impl UnreadablePart {
+    /// One with no way out. Its two headings must be stated.
+    pub const fn new(id: PartId) -> Self {
+        Self { id, heading: PhraseKey::UNSTATED, incomplete: PhraseKey::UNSTATED, way_out: None, offered_on: PlatformSet::ALL }
     }
 }
 

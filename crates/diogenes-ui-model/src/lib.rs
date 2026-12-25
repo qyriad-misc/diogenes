@@ -102,6 +102,6 @@ pub use problem::{
 pub use question::{QuestionChoiceDeclaration, QuestionDeclaration};
 pub use scene::{
     BrowserSceneDeclaration, CollectionPart, DetailPart, DragOutDeclaration, DropInDeclaration, FactSheetSceneDeclaration, FilterPart,
-    HandWrittenPart, LocationPart, NoticePart, PlaceholderPart, SceneDeclaration,
+    HandWrittenPart, LocationPart, NoticePart, PlaceholderPart, SceneDeclaration, UnreadablePart,
 };
 pub use settings::{SettingDeclaration, SettingType, SettingsDeclaration, SettingsGroupDeclaration, SettingsPageDeclaration};

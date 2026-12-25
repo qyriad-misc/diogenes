@@ -102,6 +102,7 @@ pub const PART_LOCATION: PartId = PartId("location");
 pub const PART_FILTER: PartId = PartId("filter");
 pub const PART_DETAILS: PartId = PartId("details");
 pub const PART_NOTHING_OPEN: PartId = PartId("nothing-open");
+pub const PART_UNREADABLE: PartId = PartId("unreadable");
 pub const PART_LOCKED: PartId = PartId("locked");
 pub const PART_PRESSED_FLOWER: PartId = PartId("pressed-flower");
 pub const PART_PROPERTIES: PartId = PartId("properties-facts");

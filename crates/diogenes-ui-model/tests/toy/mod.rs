@@ -469,6 +469,14 @@ const BROWSER: BrowserSceneDeclaration = BrowserSceneDeclaration {
         way_out: Some(HerbariumAction::Open.id()),
         ..PlaceholderPart::new(PART_NOTHING_OPEN)
     }],
+    unreadable: Some(UnreadablePart {
+        heading: PhraseKey("herbarium-unreadable"),
+        incomplete: PhraseKey("herbarium-incomplete"),
+        way_out: Some(HerbariumAction::Open.id()),
+        // The other plans have no node for it yet (0020 item 1).
+        offered_on: PlatformSet::of(&[Platform::Gnome]),
+        ..UnreadablePart::new(PART_UNREADABLE)
+    }),
     notices: &[NoticePart {
         shown_when: LOCKED,
         message: MessageKey("herbarium-is-locked"),
@@ -664,6 +672,8 @@ const PHRASES: &[PhraseDeclaration] = &[
     phrase("unlock", "Unlock", "Unlock"),
     phrase("show-details", "Show Details", "Show details"),
     phrase("nothing-open", "No Herbarium Open", "No herbarium open"),
+    phrase("herbarium-unreadable", "Could Not Open Herbarium", "Could not open herbarium"),
+    phrase("herbarium-incomplete", "Some Specimens Could Not Be Read", "Some specimens could not be read"),
     phrase("keep-unknown-species", "Keep Unknown Species?", "Keep unknown species?"),
     phrase("keep-as-unknown", "Keep as Unknown", "Keep as unknown"),
     phrase("drop-specimens", "Drop Specimens", "Drop specimens"),
