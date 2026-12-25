@@ -105,7 +105,7 @@ asked for first now.
 
 What is left over 16 ms is the very first scroll, or one that comes when other work has the
 machine. **Any picture that a theme lacks costs those 40 ms, once**, or again after five seconds
-(`KIconLoader` checks anew, read some time ago and not measured here). A file whose type has no
+(`KIconLoader` then checks anew: `shouldCheckForUnknownIcons`, 5000 ms; read, not measured). A file whose type has no
 picture of its own in Breeze meets the same; so it does in Dolphin.
 
 ### The parent of a cell
@@ -123,8 +123,8 @@ million calls of the model's `parent()`, at 70 ns.
 | C++, "none": S4, `KdeItemModel::new_flat` | **0.34 s** |
 
 A flat list uses the last. This is the measurement that 0004 D4 wants of a shaped function of the
-supplement: at 10,000 ranges the generated way needs some 66 ms for a repaint and this one some 13,
-and D5.2's budget is 16. A tree still asks Rust.
+supplement: in proportion, at 10,000 ranges the generated way needs some 66 ms for a repaint and
+this one some 13, and D5.2's budget is 16. A tree still asks Rust.
 
 ### A sort with a selection
 

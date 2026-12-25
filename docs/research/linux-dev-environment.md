@@ -221,6 +221,7 @@ Set by `tools/headless-run`, per session:
 | `XDG_RUNTIME_DIR` (0700), `XDG_CONFIG_HOME`, `XDG_CACHE_HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME` → session dir | Isolation. `HOME` is deliberately left alone: cargo and rustup live there. | [ran] |
 | `DBUS_SESSION_BUS_ADDRESS` | Private bus, started with the explicit config file. | [ran] |
 | `LANG=C.UTF-8` if unset or `C` | Qt: "Detected locale "C" ... Qt depends on a UTF-8 locale". | [ran] |
+| `LANG=en_US.UTF-8` for KDE, with `LOCPATH` naming a locale the dev shell compiles (1.5 s, once) | QLocale has the date "25 12 2026" for "C" and takes every format from the name of the locale. A `LANG` that is not "C" is kept: `LANG=de_DE.UTF-8 tools/headless-run …` | [ran] |
 | `WLR_BACKENDS=headless`, `WLR_RENDERER=pixman`, `WLR_LIBINPUT_NO_DEVICES=1`, `WLR_HEADLESS_OUTPUTS=1` | sway without GPU, seat or input devices. Runs as root. | [ran] |
 | `GSK_RENDERER=cairo` | GTK without GL. The `ngl`/`vulkan` renderers were not tried. | [ran] |
 | `QT_QUICK_BACKEND=software`, `LIBGL_ALWAYS_SOFTWARE=1` | Precaution for Qt Quick; nothing here exercises it. | not verified |

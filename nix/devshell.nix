@@ -15,6 +15,7 @@
 	stdenv,
 	buildEnv,
 	fontconfig,
+	glibc,
 	runCommand,
 	writeText,
 
@@ -107,6 +108,13 @@
 		kimageformats
 		plasma-integration
 	;
+
+	/** A locale of a real place. Qt's "C" writes a date "25 12 2026", as no one does,
+	and Nixpkgs' whole archive of locales is 220 MB. */
+	enUsLocale = runCommand "diogenes-locale-en-us" { } ''
+		mkdir -p "$out"
+		${lib.getBin glibc}/bin/localedef --no-archive --prefix=/ -i en_US -f UTF-8 "$out/en_US.UTF-8"
+	'';
 
 	/** Libraries the two Linux frontends compile and link against. */
 	gnomeLibs = [
@@ -338,6 +346,7 @@ in (mkShell.override { inherit stdenv; }) {
 		# Nixpkgs' dbus-daemon looks for /etc/dbus-1/session.conf, which only
 		# NixOS generates. The stock one searches XDG_DATA_DIRS for services.
 		DIOGENES_DBUS_SESSION_CONF = "${dbus}/share/dbus-1/session.conf";
+		DIOGENES_LOCPATH = "${enUsLocale}";
 		DIOGENES_AT_SPI_BUS_LAUNCHER = "${at-spi2-core}/libexec/at-spi-bus-launcher";
 		# Qt's own tools (moc, rcc, uic) live in libexec, not bin. CMake finds
 		# them through Qt6CoreTools; this is for humans and for scripts.

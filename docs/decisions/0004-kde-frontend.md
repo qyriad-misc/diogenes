@@ -740,7 +740,7 @@ Numbering continues. How it was run is in `docs/research/platform-floors.md`, "R
 26. **D4, the supplement has S4**, `dio_kde_flat_item_model_new`: a model whose `parent()` is C++'s
     answer for a table. It is the first *shaped* function, admitted on a measurement. `QItemSelectionRange`
     asks for a cell's parent once for each selected range, so with 10,000 ranges a repaint takes 66 ms
-    through the generated ABI and 13 ms with this. 122 of 300 lines are used.
+    through the generated ABI and 13 ms with this (in proportion to 272,000 measured). 122 of 300 lines are used.
 27. **"Consequences", the sort with a large selection:** see 0003, amendment 45. Up to some 8,000
     selected ranges a far scroll keeps to D5.2's 16 ms, and beyond it does not; that is Qt's own loop.
 28. **D1.4 and D5.5, "one bus name for the app"** is the app's id. `KDBusService` ends its name with
