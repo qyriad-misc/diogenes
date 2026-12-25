@@ -225,3 +225,42 @@ build and pass their tests against it untouched or with trivial changes;
 otherwise it stays Qt 6.12 and the Flatpak target waits for the runtime to
 catch up. The experiment's result decides, and is to be recorded in
 `docs/research/platform-floors.md` and as an amendment to 0004.
+
+## Quit on KDE (2026-12-25, after decision 0021)
+
+Appended; nothing above was changed. Decision 0021 item 5 ruled that Quit ends
+the whole app on every platform, KDE included. The owner asked whether KDE has
+guidelines on several instances as against several windows of one; it has none
+(`docs/research/kde.md`, "Instances, windows and what Quit ends"). Their model,
+in their words:
+
+> I imagine on macOS the app well and truly only has one instance, and that on
+> Gnome and probably Windows opening the app again at least *conceptually*
+> opens a new instance, regardless of the underlying process architecture, and
+> different windows feel more or less independent.
+
+### D15. On KDE, Quit closes the current window
+
+> I guess for now we'll say quit on KDE should close just the current window
+
+On KDE, Quit (Ctrl+Q) closes the window it was invoked in, with all of that
+window's tabs, as Dolphin's and Okular's do. Other windows, and the process
+while it has any, stay. This overrules 0021 item 5 for KDE alone: its row
+"Quit, Exit" and its note 2 ("Quit on KDE ends the app") no longer hold there.
+The other three platforms are as ruled.
+
+"For now" is the owner's: this is the current answer and not a settled taste.
+
+What follows from it, to be built with the rule:
+
+- KDE's Quit and the window's own close button now do the same thing to a
+  window. So what 0021 rules for the close button holds for Quit too: one
+  `CloseRequested` for all the window's documents, after
+  `before_closing_several` where there are two tabs or more (from M2.N), and
+  from M2.G one question for the whole close.
+- Quit on the last window ends the windows, and with them the app, unless
+  something is ruled to keep it alive for its jobs (0010 Deferred 5 and its
+  KDE counterpart).
+- Nothing on KDE now means "end every window". Whether a script or a session
+  manager needs that is for M4 and for session handling to say; the store's
+  `QuitRequested` remains for the platforms that use it.

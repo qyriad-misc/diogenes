@@ -471,3 +471,12 @@ What the text did not say, or could not be built as written, and what was done.
     now, however many there are; the archiver opens about a thousand in the 2 ms. That a request is not split up stands
     (0026 item 1).
 14. **Amendment 7** (a refusal, where some of the files were opened) is referred to litigation (0026 "Referred", 1).
+
+### 2026-12-25: the owner on Quit, for KDE
+
+Item 5's row "Quit, Exit" and its note 2 are overruled **for KDE alone** by the owner's direction
+`0019` D15: on KDE, Quit closes the window it was invoked in, with its tabs, as the window's own
+close button does. The judge had kept Quit's plain meaning because Diogenes is one process; the
+owner's view is that the process architecture is not what a window is to its user, and KDE has no
+guideline that says otherwise (`docs/research/kde.md`, "Instances, windows and what Quit ends").
+macOS, GNOME and Windows are as ruled. "Revisit if" gains: the owner says "for now".
