@@ -190,4 +190,6 @@ fn every_kde_action_has_a_name_of_its_own() {
 fn a_gnome_action_has_a_detailed_name() {
     let detailed: Vec<String> = written::GNOME_PLAN.actions.iter().take(3).map(|action| action.name.detailed()).collect();
     assert_eq!(detailed, ["app.open", "app.open-recent", "win.close"]);
+    let catalog: Vec<String> = written::GNOME_PLAN.catalog_actions.iter().map(|action| action.detailed_name()).collect();
+    assert_eq!(catalog, ["app.shortcuts", "win.copy"]);
 }

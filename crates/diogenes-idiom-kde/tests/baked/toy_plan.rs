@@ -424,16 +424,6 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                     cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/master/src/kxmlguiwindow.cpp",
                 },
             },
-            diogenes_plan::kde::KdeCatalogActionPlan {
-                name: diogenes_plan::kde::KdeActionName(
-                    alloc::borrow::Cow::Borrowed("help_donate"),
-                ),
-                made_by: diogenes_plan::kde::KdeCatalogActionMaker::HelpMenu,
-                because: diogenes_plan::Because::Rule {
-                    rule: diogenes_plan::IdiomRuleId("kde.catalog.frameworks"),
-                    cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/master/src/kxmlguiwindow.cpp",
-                },
-            },
         ],
     ),
     windows: alloc::borrow::Cow::Borrowed(
@@ -1307,6 +1297,13 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
             },
         ],
     ),
+    empty_start: diogenes_plan::kde::KdeEmptyStartPlan {
+        window: diogenes_ui_model::SceneId("browser"),
+        because: diogenes_plan::Because::Rule {
+            rule: diogenes_plan::IdiomRuleId("kde.start.browser-with-placeholder"),
+            cites: "https://invent.kde.org/utilities/ark/-/blob/master/app/mainwindow.cpp",
+        },
+    },
     gathering: alloc::borrow::Cow::Borrowed(
         &[
             diogenes_plan::kde::KdeGatheringPlan {

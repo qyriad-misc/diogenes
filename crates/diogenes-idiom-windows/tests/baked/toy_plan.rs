@@ -985,6 +985,12 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
                                 button: Some(diogenes_plan::windows::WindowsPlaceholderButton {
                                     action: diogenes_ui_model::ActionId("open"),
                                     accent: true,
+                                    because: diogenes_plan::Because::Rule {
+                                        rule: diogenes_plan::IdiomRuleId(
+                                            "windows.placeholder.way-out-accented",
+                                        ),
+                                        cites: "docs/research/windows.md §1.2",
+                                    },
                                 }),
                             }),
                             because: diogenes_plan::Because::Rule {
@@ -1062,6 +1068,13 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
             },
         ],
     ),
+    empty_start: diogenes_plan::windows::WindowsEmptyStartPlan {
+        frame: diogenes_ui_model::SceneId("browser"),
+        because: diogenes_plan::Because::Rule {
+            rule: diogenes_plan::IdiomRuleId("windows.start.browser-with-placeholder"),
+            cites: "docs/research/windows.md §1.2",
+        },
+    },
     gathering: alloc::borrow::Cow::Borrowed(
         &[
             diogenes_plan::windows::WindowsGatheringPlan {
@@ -1071,11 +1084,25 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
                         diogenes_plan::windows::WindowsGatheringStep::FileDialog(diogenes_plan::windows::WindowsFileDialogPlan {
                             param: diogenes_ui_model::ParamId("file"),
                             mode: diogenes_plan::windows::WindowsFileDialogMode::Open,
-                            offers: diogenes_plan::windows::WindowsFileTypes::Documents(
-                                alloc::borrow::Cow::Borrowed(
+                            offers: diogenes_plan::windows::WindowsFileTypes::Documents {
+                                kinds: alloc::borrow::Cow::Borrowed(
                                     &[diogenes_ui_model::DocumentKindId("herbarium")],
                                 ),
-                            ),
+                                label: diogenes_plan::PlanLabel {
+                                    text: diogenes_plan::PlanLabelText::Platform {
+                                        text: alloc::borrow::Cow::Borrowed("Herbaria"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                all_files_label: diogenes_plan::PlanLabel {
+                                    text: diogenes_plan::PlanLabelText::Platform {
+                                        text: alloc::borrow::Cow::Borrowed("All files"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                            },
                             title: diogenes_plan::PlanLabel {
                                 text: diogenes_plan::PlanLabelText::Platform {
                                     text: alloc::borrow::Cow::Borrowed("Open"),

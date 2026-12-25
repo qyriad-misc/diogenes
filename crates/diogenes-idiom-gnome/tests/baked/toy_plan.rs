@@ -385,6 +385,8 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
         &[
             diogenes_plan::gnome::GnomeCatalogActionPlan {
                 action: diogenes_plan::gnome::GnomeCatalogAction::KeyboardShortcuts,
+                group: diogenes_plan::gnome::GnomeActionGroup::App,
+                name: alloc::borrow::Cow::Borrowed("shortcuts"),
                 label: diogenes_plan::PlanLabel {
                     text: diogenes_plan::PlanLabelText::Platform {
                         text: alloc::borrow::Cow::Borrowed("Keyboard Shortcuts"),
@@ -406,6 +408,8 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
             },
             diogenes_plan::gnome::GnomeCatalogActionPlan {
                 action: diogenes_plan::gnome::GnomeCatalogAction::CopyEntries,
+                group: diogenes_plan::gnome::GnomeActionGroup::Win,
+                name: alloc::borrow::Cow::Borrowed("copy"),
                 label: diogenes_plan::PlanLabel {
                     text: diogenes_plan::PlanLabelText::Platform {
                         text: alloc::borrow::Cow::Borrowed("Copy"),
@@ -1096,6 +1100,13 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
             },
         ],
     ),
+    empty_start: diogenes_plan::gnome::GnomeEmptyStartPlan {
+        window: diogenes_ui_model::SceneId("browser"),
+        because: diogenes_plan::Because::Rule {
+            rule: diogenes_plan::IdiomRuleId("gnome.start.browser-with-placeholder"),
+            cites: "https://developer.gnome.org/hig/patterns/feedback/placeholders.html",
+        },
+    },
     shortcuts_dialog: diogenes_plan::gnome::GnomeShortcutsDialogPlan {
         sections: alloc::borrow::Cow::Borrowed(
             &[
@@ -1184,11 +1195,25 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                         diogenes_plan::gnome::GnomeGatheringStep::FileDialog(diogenes_plan::gnome::GnomeFileDialogPlan {
                             param: diogenes_ui_model::ParamId("file"),
                             mode: diogenes_plan::gnome::GnomeFileDialogMode::Open,
-                            offers: diogenes_plan::gnome::GnomeFileFilter::Documents(
-                                alloc::borrow::Cow::Borrowed(
+                            offers: diogenes_plan::gnome::GnomeFileFilter::Documents {
+                                kinds: alloc::borrow::Cow::Borrowed(
                                     &[diogenes_ui_model::DocumentKindId("herbarium")],
                                 ),
-                            ),
+                                label: diogenes_plan::PlanLabel {
+                                    text: diogenes_plan::PlanLabelText::Platform {
+                                        text: alloc::borrow::Cow::Borrowed("Herbaria"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                all_files_label: diogenes_plan::PlanLabel {
+                                    text: diogenes_plan::PlanLabelText::Platform {
+                                        text: alloc::borrow::Cow::Borrowed("All Files"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                            },
                             title: diogenes_plan::PlanLabel {
                                 text: diogenes_plan::PlanLabelText::Platform {
                                     text: alloc::borrow::Cow::Borrowed("Open"),

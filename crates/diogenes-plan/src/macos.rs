@@ -26,6 +26,9 @@ pub struct MacosPlan {
     pub menu_bar: MacosMenuBarPlan,
     /// One per scene offered here.
     pub windows: Cow<'static, [MacosWindowPlan]>,
+    /// What shows when the app is started, or its Dock icon clicked, with nothing
+    /// to open and no window there.
+    pub empty_start: MacosEmptyStartPlan,
     /// How input is gathered, for every action that asks (0002 D10.4, C7).
     pub gathering: Cow<'static, [MacosGatheringPlan]>,
     /// What happens before every destructive action (0002 D10.4, C8).
@@ -55,6 +58,31 @@ pub struct MacosPlan {
 pub enum MacosPlanCondition {
     /// Whatever the window does.
     Always,
+}
+
+/// What a person who starts the app with no file sees.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosEmptyStartPlan {
+    /// What shows.
+    pub shows: MacosEmptyStart,
+    /// Why that.
+    pub because: Because,
+}
+
+/// What an app that has no document to show can show. **No ruling chooses**;
+/// roadmap package M1.D does, with a citation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub enum MacosEmptyStart {
+    /// The menu bar and no window. A `Placeholder` is then never seen, and its
+    /// part should be `NotRealisedHere`.
+    MenuBarOnly,
+    /// The panel with which this action asks for a file.
+    OpenPanel(ActionId),
+    /// The window of this scene without a document, and so with the placeholder
+    /// for that.
+    Window(SceneId),
 }
 
 // ---- actions ------------------------------------------------------------------
@@ -291,7 +319,8 @@ pub enum MacosWindowKind {
 }
 
 /// An `NSToolbar`. The realiser answers its delegate from this and decides
-/// nothing (0001 D4.2).
+/// nothing (0001 D4.2). Its `displayMode` is left alone: AppKit's default, or what
+/// the user chose.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
 pub struct MacosToolbarPlan {

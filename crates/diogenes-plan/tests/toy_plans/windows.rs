@@ -327,7 +327,11 @@
                             glyph: WindowsGlyph('\u{E7B8}'),
                             heading: sentence("nothing-open"),
                             explanation: Some(told("nothing-open", true)),
-                            button: Some(WindowsPlaceholderButton { action: HerbariumAction::Open.id(), accent: true }),
+                            button: Some(WindowsPlaceholderButton {
+                                action: HerbariumAction::Open.id(),
+                                accent: true,
+                                because: rule("windows.placeholder.way-out-accented", IDIOMS),
+                            }),
                         }),
                         because: rule("windows.part.placeholder", IDIOMS),
                     },
@@ -363,13 +367,18 @@
                 because: rule("windows.frame.fact-sheet", "docs/decisions/0005-windows-frontend.md D6.3"),
             },
         ],
+        empty_start: WindowsEmptyStartPlan { frame: SCENE_BROWSER, because: rule("windows.start.browser-with-placeholder", IDIOMS) },
         gathering: list![
             WindowsGatheringPlan {
                 action: HerbariumAction::Open.id(),
                 steps: list![WindowsGatheringStep::FileDialog(WindowsFileDialogPlan {
                     param: PARAM_FILE,
                     mode: WindowsFileDialogMode::Open,
-                    offers: WindowsFileTypes::Documents(list![HERBARIUM]),
+                    offers: WindowsFileTypes::Documents {
+                        kinds: list![HERBARIUM],
+                        label: words("Herbaria"),
+                        all_files_label: words("All files"),
+                    },
                     title: words("Open"),
                     accept_label: words("Open"),
                     initial_folder: WindowsInitialFolder::Suggested,

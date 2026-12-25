@@ -19,14 +19,17 @@ use crate::{Because, PlanLabel, PlanMessage};
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
 pub struct GnomePlan {
-    /// Every action offered on GNOME, in definition order. The realiser exports
-    /// exactly these, and `org.gtk.Actions` lists them (0010 D2).
+    /// Every action offered on GNOME, in definition order. With
+    /// [`catalog_actions`](Self::catalog_actions) they are exactly what the
+    /// realiser exports and `org.gtk.Actions` lists (0010 D2).
     pub actions: Cow<'static, [GnomeActionPlan]>,
     /// The commands the platform supplies and the app never declared
     /// (0001 D4.6; 0010 D5.9).
     pub catalog_actions: Cow<'static, [GnomeCatalogActionPlan]>,
     /// One per scene offered here.
     pub windows: Cow<'static, [GnomeWindowPlan]>,
+    /// What shows when the app is started with nothing to open.
+    pub empty_start: GnomeEmptyStartPlan,
     /// The "Keyboard Shortcuts" dialog.
     pub shortcuts_dialog: GnomeShortcutsDialogPlan,
     /// How input is gathered, for every action that asks (0002 D10.4, C7).
@@ -64,6 +67,17 @@ pub enum GnomePlanCondition {
     },
 }
 
+/// What a person who starts the app from the shell, with no file, sees: a window
+/// without a document, and so with the placeholder for that.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub struct GnomeEmptyStartPlan {
+    /// Whose window.
+    pub window: SceneId,
+    /// Why that one.
+    pub because: Because,
+}
+
 // ---- actions ------------------------------------------------------------------
 
 /// The group a `GAction` is exported in, which is also what it acts on.
@@ -74,6 +88,16 @@ pub enum GnomeActionGroup {
     App,
     /// `win.`: about the window it is in.
     Win,
+}
+
+impl GnomeActionGroup {
+    /// GIO's *detailed name* of the action called `name` in this group.
+    fn detailed_name_of(self, name: &str) -> String {
+        match self {
+            Self::App => format!("app.{name}"),
+            Self::Win => format!("win.{name}"),
+        }
+    }
 }
 
 /// The name of a `GAction`: its group, and the wire id (0010 D2.1).
@@ -91,11 +115,7 @@ impl GnomeActionName {
     /// GIO's *detailed name*, by which menus and widgets refer to it:
     /// `win.extract`.
     pub fn detailed(self) -> String {
-        let group = match self.group {
-            GnomeActionGroup::App => "app",
-            GnomeActionGroup::Win => "win",
-        };
-        format!("{group}.{}", self.id.0)
+        self.group.detailed_name_of(self.id.0)
     }
 }
 
@@ -137,9 +157,9 @@ pub enum GnomeActionEffect {
     PresentPreferencesDialog,
     /// Presents the window of another scene.
     PresentWindow(SceneId),
-    /// Closes the window it was activated in.
+    /// Closes the window it was activated in: dispatches `Intent::CloseRequested`.
     CloseWindow,
-    /// Quits, after the store agrees.
+    /// Quits: dispatches `Intent::QuitRequested`, and the store decides.
     QuitApplication,
     /// Offers the documents opened lately, from `GtkRecentManager`.
     OfferRecentDocuments,
@@ -153,6 +173,12 @@ pub enum GnomeActionEffect {
 pub struct GnomeCatalogActionPlan {
     /// Which one.
     pub action: GnomeCatalogAction,
+    /// The group its `GAction` is exported in.
+    pub group: GnomeActionGroup,
+    /// Its name within the group: `shortcuts`, which is what libadwaita calls its
+    /// own. Not an [`ActionId`], since nobody declared it; no declared action of
+    /// the same group may have this name.
+    pub name: Cow<'static, str>,
     /// What it is called.
     pub label: PlanLabel,
     /// Its keys.
@@ -161,11 +187,18 @@ pub struct GnomeCatalogActionPlan {
     pub because: Because,
 }
 
+impl GnomeCatalogActionPlan {
+    /// GIO's *detailed name*: `app.shortcuts`.
+    pub fn detailed_name(&self) -> String {
+        self.group.detailed_name_of(&self.name)
+    }
+}
+
 /// The commands a GNOME app is expected to have without anybody declaring them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
 pub enum GnomeCatalogAction {
-    /// `app.shortcuts`: presents the [`GnomeShortcutsDialogPlan`].
+    /// Presents the [`GnomeShortcutsDialogPlan`].
     KeyboardShortcuts,
     /// Puts the selected entries on the clipboard, by the policy of
     /// [`GnomeEntryTransferPlan::copy`]. Derived from a collection's `drag_out`,
@@ -320,7 +353,7 @@ pub struct GnomeHeaderBarPlan {
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
 pub enum GnomeWindowTitle {
-    /// The document's name; the app's while no document is open.
+    /// The document's name; the app's while no document is open. No subtitle.
     DocumentElseApplication,
     /// Always this.
     Fixed(PlanLabel),
@@ -421,6 +454,10 @@ pub enum GnomePartRealisation {
 }
 
 /// The `GtkColumnView` of a collection.
+///
+/// As in Files' list view, the user can resize its columns, and it has neither
+/// row nor column separators. Until the user sorts, it is in the declared
+/// `default_sort`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
 pub struct GnomeColumnViewPlan {
@@ -567,8 +604,9 @@ pub struct GnomeStatusPagePlan {
     pub button: Option<GnomeStatusPageButton>,
 }
 
-/// The button of a status page. The one place where a suggested action is
-/// planned outside a dialog (0002 "Consequences").
+/// The button of a status page: centred under the text, in the style class
+/// `pill`, as Files has it. The one place where a suggested action is planned
+/// outside a dialog (0002 "Consequences").
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
 pub struct GnomeStatusPageButton {
@@ -645,8 +683,17 @@ pub struct GnomeFileDialogPlan {
 pub enum GnomeFileFilter {
     /// No filter. Always so when choosing a folder.
     Anything,
-    /// One filter over these kinds of document, and a second one for all files.
-    Documents(Cow<'static, [DocumentKindId]>),
+    /// Two filters: these kinds of document together, chosen at first, and every
+    /// file.
+    Documents {
+        /// The kinds.
+        kinds: Cow<'static, [DocumentKindId]>,
+        /// What the first filter is called: "Archives". GTK shows a filter by its
+        /// name and has none to offer.
+        label: PlanLabel,
+        /// What the second is called: "All Files".
+        all_files_label: PlanLabel,
+    },
 }
 
 /// Which call opens the dialog.

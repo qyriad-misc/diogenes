@@ -413,6 +413,10 @@
                 because: rule("macos.window.fact-sheet", CHECKLIST),
             },
         ],
+        empty_start: MacosEmptyStartPlan {
+            shows: MacosEmptyStart::Window(SCENE_BROWSER),
+            because: rule("macos.start.browser-with-placeholder", "docs/decisions/0018-plan-type-gaps.md"),
+        },
         gathering: list![
             MacosGatheringPlan {
                 action: HerbariumAction::Open.id(),

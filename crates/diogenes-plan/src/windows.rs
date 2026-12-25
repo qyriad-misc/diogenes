@@ -23,6 +23,8 @@ pub struct WindowsPlan {
     pub actions: Cow<'static, [WindowsActionPlan]>,
     /// One per scene offered here.
     pub scenes: Cow<'static, [WindowsScenePlan]>,
+    /// What shows when the app is started with nothing to open.
+    pub empty_start: WindowsEmptyStartPlan,
     /// How input is gathered, for every action that asks (0002 D10.4, C7).
     pub gathering: Cow<'static, [WindowsGatheringPlan]>,
     /// What happens before every destructive action (0002 D10.4, C8).
@@ -53,6 +55,17 @@ pub enum WindowsPlanCondition {
         /// monitor's scale.
         epx: u32,
     },
+}
+
+/// What a person who starts the app with no file sees: a frame without a
+/// document, and so with the placeholder for that.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsEmptyStartPlan {
+    /// Whose frame.
+    pub frame: SceneId,
+    /// Why that one.
+    pub because: Because,
 }
 
 // ---- 0005 D5's nouns ----------------------------------------------------------
@@ -229,9 +242,9 @@ pub enum WindowsActionEffect {
     ShowSettings,
     /// Shows the frame of another scene.
     ShowFrame(SceneId),
-    /// Closes the frame it was invoked in.
+    /// Closes the frame it was invoked in: dispatches `Intent::CloseRequested`.
     CloseFrame,
-    /// Quits, after the store agrees.
+    /// Quits: dispatches `Intent::QuitRequested`, and the store decides.
     Quit,
     /// Offers the documents opened lately.
     OfferRecentDocuments,
@@ -493,6 +506,8 @@ pub struct WindowsPlaceholderButton {
     pub action: ActionId,
     /// Whether it has the `AccentButtonStyle`.
     pub accent: bool,
+    /// Why it looks like that.
+    pub because: Because,
 }
 
 /// An `InfoBar`: a lasting condition.
@@ -574,10 +589,19 @@ pub struct WindowsFileDialogPlan {
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
 pub enum WindowsFileTypes {
-    /// "All files" alone. When picking a folder, nothing is set.
+    /// Any file. `SetFileTypes` is not called, and the dialog has no list of
+    /// types. Always so when picking a folder.
     Anything,
-    /// These kinds of document in one entry, then "All files".
-    Documents(Cow<'static, [DocumentKindId]>),
+    /// Two entries: these kinds of document together, chosen at first, and every
+    /// file (`*.*`).
+    Documents {
+        /// The kinds. The entry's pattern is their declared extensions.
+        kinds: Cow<'static, [DocumentKindId]>,
+        /// `pszName` of the first entry: "Archives".
+        label: PlanLabel,
+        /// `pszName` of the second: "All files".
+        all_files_label: PlanLabel,
+    },
 }
 
 /// Which common item dialog, and its `FILEOPENDIALOGOPTIONS`.

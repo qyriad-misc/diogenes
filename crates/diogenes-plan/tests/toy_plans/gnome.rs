@@ -166,12 +166,16 @@
         catalog_actions: list![
             GnomeCatalogActionPlan {
                 action: GnomeCatalogAction::KeyboardShortcuts,
+                group: GnomeActionGroup::App,
+                name: text!("shortcuts"),
                 label: words("Keyboard Shortcuts").with_access_key('k'),
                 accelerators: list![GnomeAccelerator(text!("<Control>question"))],
                 because: rule("gnome.catalog.keyboard-shortcuts", MENUS),
             },
             GnomeCatalogActionPlan {
                 action: GnomeCatalogAction::CopyEntries,
+                group: GnomeActionGroup::Win,
+                name: text!("copy"),
                 label: words("Copy").with_access_key('c'),
                 accelerators: list![GnomeAccelerator(text!("<Control>c"))],
                 because: rule("gnome.catalog.copy-where-dragging-out", "docs/decisions/0010-gnome-frontend.md D5.9"),
@@ -427,6 +431,7 @@
                 because: rule("gnome.window.fact-sheet", DIALOGS),
             },
         ],
+        empty_start: GnomeEmptyStartPlan { window: SCENE_BROWSER, because: rule("gnome.start.browser-with-placeholder", PLACEHOLDERS) },
         shortcuts_dialog: GnomeShortcutsDialogPlan {
             sections: list![
                 GnomeShortcutsSection {
@@ -459,7 +464,11 @@
                 steps: list![GnomeGatheringStep::FileDialog(GnomeFileDialogPlan {
                     param: PARAM_FILE,
                     mode: GnomeFileDialogMode::Open,
-                    offers: GnomeFileFilter::Documents(list![HERBARIUM]),
+                    offers: GnomeFileFilter::Documents {
+                        kinds: list![HERBARIUM],
+                        label: words("Herbaria"),
+                        all_files_label: words("All Files"),
+                    },
                     title: words("Open"),
                     accept_label: words("Open").with_access_key('o'),
                 })],

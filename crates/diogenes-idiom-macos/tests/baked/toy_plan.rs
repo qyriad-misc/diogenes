@@ -1592,6 +1592,15 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
             },
         ],
     ),
+    empty_start: diogenes_plan::macos::MacosEmptyStartPlan {
+        shows: diogenes_plan::macos::MacosEmptyStart::Window(
+            diogenes_ui_model::SceneId("browser"),
+        ),
+        because: diogenes_plan::Because::Rule {
+            rule: diogenes_plan::IdiomRuleId("macos.start.browser-with-placeholder"),
+            cites: "docs/decisions/0018-plan-type-gaps.md",
+        },
+    },
     gathering: alloc::borrow::Cow::Borrowed(
         &[
             diogenes_plan::macos::MacosGatheringPlan {

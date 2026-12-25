@@ -164,7 +164,6 @@
             free("help_report_bug", KdeCatalogActionMaker::HelpMenu),
             free("switch_application_language", KdeCatalogActionMaker::HelpMenu),
             free("help_about_kde", KdeCatalogActionMaker::HelpMenu),
-            free("help_donate", KdeCatalogActionMaker::HelpMenu),
         ],
         windows: list![
             KdeWindowPlan {
@@ -357,6 +356,7 @@
                 because: rule("kde.window.fact-sheet", "https://invent.kde.org/utilities/ark/-/blob/master/kerfuffle/propertiesdialog.ui"),
             },
         ],
+        empty_start: KdeEmptyStartPlan { window: SCENE_BROWSER, because: rule("kde.start.browser-with-placeholder", ARK_WINDOW) },
         gathering: list![
             KdeGatheringPlan {
                 action: HerbariumAction::Open.id(),

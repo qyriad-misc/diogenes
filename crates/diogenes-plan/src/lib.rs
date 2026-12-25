@@ -27,6 +27,11 @@
 //!   computed strings `Cow<'static, str>`, so that a resolver can build the
 //!   value (`Owned`) and a checked-in `static` can be it (`Borrowed`), and the
 //!   two compare equal.
+//! - Every node that is the result of a decision has a [`Because`], or is part of
+//!   one that has: the nearest `because` around a node speaks for it.
+//! - What a node's documentation says of it holds for every one of its kind, and
+//!   is as much a part of the plan as its fields. A realiser that needs to know
+//!   something neither says has found a missing noun.
 //! - What varies at run time says so, with that platform's closed
 //!   `<P>PlanCondition`, with a policy for the toolkit's own machinery, or with
 //!   the id of a declared observable. A realiser evaluates; it does not decide.
@@ -36,6 +41,14 @@
 //!   (0001 D4.1). What it may not learn there is anything a hint says, so where
 //!   a hint matters (which role an action has, whether a collection is
 //!   hierarchical) the plan states the outcome.
+//!
+//! # The questions a running job puts (0018 item 4)
+//!
+//! This crate does not know the job vocabulary (0001 D7), and a plan does not name
+//! the *kinds* of question a job has. Roadmap packages M2.I–K give each plan one
+//! struct with one field per kind (a name that is taken, a password, an entry that
+//! failed), so that none can be left out. The realiser's exhaustive `match` over
+//! `JobPromptQuestion` picks the field, and stops compiling when a kind is added.
 //!
 //! What the vocabulary holds so far, and what was left out for which later
 //! package, is in `docs/research/plan-vocabulary.md`.

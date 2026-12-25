@@ -24,10 +24,14 @@ pub struct KdePlan {
     pub actions: Cow<'static, [KdeActionPlan]>,
     /// The actions nobody declared, which a KDE user expects all the same
     /// (0001 D4.6; 0002 D3.4). With [`actions`](Self::actions) they are the
-    /// whole of what `org.kde.KMainWindow.actions` lists.
+    /// whole of the collection, and of what `org.kde.KMainWindow.actions` lists:
+    /// that leaves out an action which is on no menu, toolbar or other widget, so
+    /// one that is only a shortcut would be missing there.
     pub catalog_actions: Cow<'static, [KdeCatalogActionPlan]>,
     /// One per scene offered here.
     pub windows: Cow<'static, [KdeWindowPlan]>,
+    /// What shows when the app is started with nothing to open.
+    pub empty_start: KdeEmptyStartPlan,
     /// How input is gathered, for every action that asks (0002 D10.4, C7).
     pub gathering: Cow<'static, [KdeGatheringPlan]>,
     /// What happens before every destructive action (0002 D10.4, C8).
@@ -52,6 +56,17 @@ pub enum KdePlanCondition {
     /// While the user has the menu bar hidden. `KHamburgerMenu` watches for this
     /// itself; the plan says so because the user sees the button come and go.
     MenuBarHidden,
+}
+
+/// What a person who starts the app with no file sees: a window without a
+/// document, and so with the placeholder for that.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeEmptyStartPlan {
+    /// Whose window.
+    pub window: SceneId,
+    /// Why that one.
+    pub because: Because,
 }
 
 // ---- actions ------------------------------------------------------------------
@@ -169,9 +184,9 @@ pub enum KdeActionEffect {
     ShowConfigDialog,
     /// Shows the window of another scene.
     ShowWindow(SceneId),
-    /// Closes the window it was triggered in.
+    /// Closes the window it was triggered in: dispatches `Intent::CloseRequested`.
     CloseWindow,
-    /// Quits, after the store agrees.
+    /// Quits: dispatches `Intent::QuitRequested`, and the store decides.
     Quit,
     /// Shows the filter bar that realises this part, and focuses it.
     ShowFilterBar(PartId),
@@ -199,11 +214,16 @@ pub enum KdeCatalogActionMaker {
     SetupGuiToolBar,
     /// `setupGUI`, because of [`KdeSetupGuiOptions::status_bar`].
     SetupGuiStatusBar,
-    /// `createGUI`, from `KHelpMenu`.
+    /// `createGUI`, from `KHelpMenu`. It makes `help_report_bug` only for an app
+    /// that has a bug address, and `help_donate` only for one whose address is
+    /// KDE's own, which is also what `KAboutData` assumes until it is told the
+    /// declared issue tracker.
     HelpMenu,
     /// `KXmlGuiWindow`'s constructor: the command bar, `open_kcommand_bar`.
     MainWindow,
-    /// The realiser, with `KStandardAction::create`.
+    /// The realiser, with `KStandardAction::create`. Such an action does what its
+    /// KDE class or name says and dispatches nothing: `ShowMenubar` shows and hides
+    /// the menu bar; a `KHamburgerMenu` is given the menu bar and that action.
     KStandardAction(KdeStandardAction),
 }
 
@@ -279,6 +299,9 @@ pub struct KdeXmlGuiPlan {
 }
 
 /// `KXmlGuiWindow::StandardWindowOptions`, one field per flag.
+///
+/// For a window with menus the rule is `ToolBar | Keys | Save | Create`
+/// (0018 item 2).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
 pub struct KdeSetupGuiOptions {
@@ -291,9 +314,10 @@ pub struct KdeSetupGuiOptions {
     /// `Save`: size, position and toolbars are remembered.
     pub save: bool,
     /// `Create`: build the menus and toolbars from the file. Without it
-    /// `setupGUI` ignores the file name it is given and there is no menu bar, so
-    /// a window that does not call `createGUI` itself needs it (`kxmlguiwindow.cpp`,
-    /// <https://invent.kde.org/frameworks/kxmlgui/-/blob/master/src/kxmlguiwindow.cpp>).
+    /// `setupGUI` ignores the file name it is given, and there is no menu bar, no
+    /// toolbar and no Help menu, About included. Only a `KParts::MainWindow`, such
+    /// as Ark's, leaves it out, because it calls `createGUI(part)` instead
+    /// (<https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/kxmlguiwindow.cpp#L348>).
     pub create: bool,
 }
 
@@ -470,6 +494,10 @@ pub enum KdePanelHost {
 }
 
 /// The `QTreeView` of a collection.
+///
+/// As Ark's: `ExtendedSelection`, alternating row colours, focus shown across all
+/// columns, a header that sorts. Until the user sorts, it is in the declared
+/// `default_sort`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
 pub struct KdeTreeViewPlan {
@@ -658,7 +686,9 @@ pub struct KdeFileDialogPlan {
 pub enum KdeFileFilter {
     /// No filter. Always so when choosing a folder.
     Anything,
-    /// These kinds of document, together, and all files as the alternative, as Ark.
+    /// The MIME types of these kinds of document, and `application/octet-stream`,
+    /// which Qt shows as "All files". Every name comes from the MIME database, so
+    /// the plan words none.
     Documents(Cow<'static, [DocumentKindId]>),
 }
 
