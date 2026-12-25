@@ -1,0 +1,744 @@
+//! `update`, called directly: what each input does to the state, which effects
+//! it causes, and what the application is called for. No store, waker or
+//! executor (0011 D7).
+
+mod common;
+
+use std::collections::BTreeMap;
+use std::path::Path;
+
+use common::{Bench, file, list_job, open, started};
+use diogenes_archive_model::{
+    ArchiveAppleDoublePresence, ArchiveContainer, ArchiveFormat, ArchiveListingSeal, ArchiveModifiability, ArchiveReported,
+    ArchiveSessionFacts, BackendBuildIdentity, BackendCandidate, BackendId, BackendResolution, EntryIndependence, EntryMetadataSurface,
+    JobArchiveFingerprint,
+};
+use diogenes_job_proto::{
+    JobCommitReport, JobCommitUnit, JobDurability, JobEnd, JobEvent, JobExecutionPlan, JobOutcome, JobPipelineShape,
+};
+use diogenes_store::job::{
+    JobCommand, JobControl, JobId, JobPauseOrigin, JobPromptRoute, JobStartError, JobState, JobSyscall, JobSyscallSite, JobWireOsString,
+    JobWirePath,
+};
+use diogenes_store::testing::{
+    COLLECTION, COLUMN_NAME, COLUMN_SIZE, OPERATION_EXTRACT, OPERATION_OPEN, OPERATION_RENAME, PARAM_DESTINATION, PARAM_ENTRIES, PARAM_FILE,
+    PARAM_NAME, PARAM_OVERWRITE, PARAM_PASSWORD, PROTECTED, QUESTION_KEEP, RecordedApplicationCall, RecordingApplication, SUMMARY, SYNTHETIC_APP,
+    SyntheticCollection, SyntheticStep, derived, rebuilt,
+};
+use diogenes_store::{
+    ActionContext, AppState, CellValue, ChangeSet, ComputedParamRequest, DerivationRequest, DocumentFileEvent, DocumentId, DocumentLocation, DocumentReach, Effect, FilterSpec, Intent,
+    JobWorkEntries, Message, ObservableWriter, OpenDisposition, OpenDispositionPolicy, OpenResolution, OpenedDocument, OperationArguments,
+    OperationCall, OperationOrigin, OperationOutcome, OperationRefusal, OperationRefusalReason, ParamSecret, ParamValue, PhraseArguments,
+    PromptAnswer, PromptId, RequestOrigin, RowRanges, SelectionEdit, SnapshotRow, SortSpec, Splice, StoreApplication, StoreDiagnostic,
+    StoreInput, StoreJobEnding, StoreNotice, StoreState, StoreUpdateScope, StoreView, StoredCellValue, update,
+};
+use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, Observable, QuestionId, SortDirection};
+
+const ALL_ORIGINS: [RequestOrigin; 7] = [
+    RequestOrigin::FileManager,
+    RequestOrigin::OpenPanel,
+    RequestOrigin::Recents,
+    RequestOrigin::Restoration,
+    RequestOrigin::Automation,
+    RequestOrigin::DragAndDrop,
+    RequestOrigin::Clipboard,
+];
+
+fn rows(range: std::ops::Range<u32>) -> std::ops::Range<SnapshotRow> {
+    SnapshotRow::new(range.start)..SnapshotRow::new(range.end)
+}
+
+fn completed(committed: JobCommitReport) -> JobEnd {
+    JobEnd::Reported(JobOutcome::Completed { committed, diagnostics: vec![] })
+}
+
+fn route_of(origin: RequestOrigin) -> JobPromptRoute {
+    if origin == RequestOrigin::Automation { JobPromptRoute::Unattended } else { JobPromptRoute::Interactive }
+}
+
+// ---- opening ---------------------------------------------------------------
+
+#[test]
+fn opening_twice_opens_once() {
+    for origin in ALL_ORIGINS {
+        let mut bench = Bench::new(RecordingApplication::default());
+        bench.intent(open("/a.zip", origin));
+        bench.intent(open("/a.zip", origin));
+        let document = bench.view().documents().next().unwrap();
+        let resolved = |document| RecordedApplicationCall::OpenResolved {
+            location: file("/a.zip"),
+            origin,
+            resolution: OpenResolution { disposition: OpenDisposition::Browse, document },
+        };
+        assert_eq!(
+            bench.state.application.calls,
+            [resolved(OpenedDocument::Created(document)), resolved(OpenedDocument::AlreadyOpen(document))],
+        );
+        assert_eq!(bench.view().documents().count(), 1);
+    }
+}
+
+#[test]
+fn an_extracting_policy_opens_nothing() {
+    let policy = OpenDispositionPolicy { from_file_manager: OpenDisposition::ExtractSmart };
+    let store = StoreState::new(&SYNTHETIC_APP, common::NONCE).with_open_disposition_policy(policy);
+    let mut bench = Bench::with_store(store, RecordingApplication::default());
+    bench.intent(open("/a.zip", RequestOrigin::FileManager));
+    assert_eq!(bench.view().documents().count(), 0);
+    let RecordedApplicationCall::OpenResolved { resolution, .. } = &bench.state.application.calls.to_vec()[0] else { panic!() };
+    assert_eq!(*resolution, OpenResolution { disposition: OpenDisposition::ExtractSmart, document: OpenedDocument::NotOpen });
+}
+
+#[test]
+fn an_archive_inside_a_closed_one_is_not_opened() {
+    let mut bench = Bench::new(RecordingApplication::default());
+    let outer = bench.open("/a.zip");
+    let rows = SyntheticCollection::new(&SYNTHETIC_APP.collections[0]).entries(1).snapshot();
+    let message = rebuilt(bench.view(), outer, COLLECTION, rows);
+    bench.message(message);
+    let entry = bench.view().snapshot(outer, COLLECTION).unwrap().child_at(None, SnapshotRow::new(0));
+    let nested = Intent::OpenRequested { location: DocumentLocation::Nested { outer, entry }, origin: RequestOrigin::Recents };
+    bench.intent(Intent::CloseRequested { document: outer });
+    bench.intent(nested);
+    assert_eq!(bench.view().documents().count(), 0);
+    assert_eq!(bench.diagnostics(), [StoreDiagnostic::OuterDocumentClosed { outer }]);
+}
+
+#[test]
+fn closing_and_quitting_tell_the_app_while_the_document_is_there() {
+    let mut bench = Bench::new(RecordingApplication::default());
+    let first = bench.open("/a.zip");
+    let second = bench.open("/b.zip");
+    bench.intent(Intent::CloseRequested { document: first });
+    assert_eq!(bench.view().documents().collect::<Vec<_>>(), [second]);
+    let third = bench.open("/c.zip");
+    assert!(third > second, "an id is never used again");
+    bench.intent(Intent::QuitRequested);
+    assert_eq!(bench.view().documents().count(), 0);
+
+    let closing: Vec<_> =
+        bench.state.application.calls.to_vec().into_iter().filter(|call| matches!(call, RecordedApplicationCall::DocumentClosing { .. })).collect();
+    assert_eq!(closing, [first, second, third].map(|document| RecordedApplicationCall::DocumentClosing { document }));
+
+    bench.intent(Intent::CloseRequested { document: first });
+    assert_eq!(bench.diagnostics(), [StoreDiagnostic::UnknownDocument { input: "Intent::CloseRequested", document: first }]);
+}
+
+#[test]
+fn what_the_platform_says_of_a_file_is_kept_and_passed_on() {
+    let mut bench = Bench::new(RecordingApplication::default());
+    let document = bench.open("/a.zip");
+    assert_eq!(bench.view().reach(document), None);
+    bench.message(Message::DocumentReach { document, reach: DocumentReach::SingleFileGrant });
+    assert_eq!(bench.view().reach(document), Some(DocumentReach::SingleFileGrant));
+
+    let event = DocumentFileEvent::MovedTo("/b.zip".into());
+    bench.message(Message::DocumentFile { document, event: event.clone() });
+    assert_eq!(bench.view().location(document), Some(&file("/b.zip")));
+    assert_eq!(bench.state.application.calls.to_vec()[1], RecordedApplicationCall::DocumentFile { document, event });
+}
+
+// ---- the cap on prompt routes (0013 C9.3) ------------------------------------
+
+#[test]
+fn a_job_may_ask_only_if_the_request_it_serves_is_attended() {
+    for origin in ALL_ORIGINS {
+        // Through `notice(OpenResolved)`, and then through the end of that job.
+        let ask = list_job(None, JobPromptRoute::Interactive);
+        let mut bench = Bench::new(RecordingApplication { jobs_on_notice: [ask.clone(), ask.clone()].into(), ..Default::default() });
+        let first = started(&bench.intent(open("/a.zip", origin)));
+        assert_eq!(first[0].1, route_of(origin), "{origin:?}");
+        let second = started(&bench.message(Message::JobEnded { job: first[0].0, end: completed(JobCommitReport::default()) }));
+        assert_eq!(second[0].1, route_of(origin), "{origin:?}, inherited at the end of the first");
+        let corrected = bench.diagnostics();
+        assert_eq!(corrected.len(), if origin == RequestOrigin::Automation { 2 } else { 0 }, "{corrected:?}");
+
+        // Through `perform`.
+        let mut bench = Bench::new(RecordingApplication { jobs_on_perform: [ask].into(), ..Default::default() });
+        let effects = bench.intent(rename(origin));
+        assert_eq!(started(&effects)[0].1, route_of(origin), "{origin:?}");
+    }
+}
+
+#[test]
+fn an_app_may_choose_silence_and_a_document_event_is_attended() {
+    let quiet = list_job(None, JobPromptRoute::Unattended);
+    let asking = list_job(None, JobPromptRoute::Interactive);
+    let mut bench = Bench::new(RecordingApplication { jobs_on_notice: [quiet, asking.clone(), asking].into(), ..Default::default() });
+    let effects = bench.intent(open("/a.zip", RequestOrigin::FileManager));
+    assert_eq!(started(&effects)[0].1, JobPromptRoute::Unattended, "never raised to `Interactive`");
+
+    let document = bench.view().documents().next().unwrap();
+    let effects = bench.message(Message::DocumentFile { document, event: DocumentFileEvent::Vanished });
+    assert_eq!(started(&effects)[0].1, JobPromptRoute::Interactive);
+    let effects = bench.intent(Intent::CloseRequested { document });
+    assert_eq!(started(&effects)[0].1, JobPromptRoute::Interactive);
+}
+
+// ---- job controls (0012 C8) --------------------------------------------------
+
+fn bench_with_job() -> (Bench, JobId) {
+    let mut bench =
+        Bench::new(RecordingApplication { jobs_on_notice: [list_job(None, JobPromptRoute::Interactive)].into(), ..Default::default() });
+    let job = started(&bench.intent(open("/a.zip", RequestOrigin::FileManager)))[0].0;
+    (bench, job)
+}
+
+fn control(bench: &mut Bench, job: JobId, control: JobControl) -> Vec<JobCommand> {
+    let effects = bench.intent(Intent::JobControlRequested { job, control });
+    effects
+        .into_iter()
+        .map(|effect| match effect {
+            Effect::CommandJob { job: told, command } if told == job => command,
+            effect => panic!("{effect:?}"),
+        })
+        .collect()
+}
+
+#[test]
+fn a_control_for_a_job_that_is_not_running_is_no_effect_and_no_error() {
+    let (mut bench, job) = bench_with_job();
+    assert_eq!(control(&mut bench, JobId(7), JobControl::Pause), []);
+    bench.message(Message::JobEnded { job, end: completed(JobCommitReport::default()) });
+    assert_eq!(control(&mut bench, job, JobControl::Cancel), []);
+    assert_eq!(bench.view().job(job).unwrap().control_pending, None);
+    assert_eq!(bench.diagnostics(), []);
+}
+
+#[test]
+fn a_pending_cancel_absorbs_every_later_control() {
+    let (mut bench, job) = bench_with_job();
+    assert_eq!(control(&mut bench, job, JobControl::Pause), [JobCommand::Pause]);
+    assert_eq!(control(&mut bench, job, JobControl::Cancel), [JobCommand::Cancel], "but a cancel is not absorbed by a pause");
+    for later in [JobControl::Pause, JobControl::Resume, JobControl::Cancel] {
+        assert_eq!(control(&mut bench, job, later), []);
+        assert_eq!(bench.view().job(job).unwrap().control_pending, Some(JobControl::Cancel));
+    }
+}
+
+#[test]
+fn a_control_equal_to_the_pending_one_does_nothing_until_the_job_confirms() {
+    let (mut bench, job) = bench_with_job();
+    let state = |bench: &mut Bench, state: JobState| {
+        bench.message(Message::JobEvent { job, event: JobEvent::StateChanged(state) });
+        bench.view().job(job).unwrap().control_pending
+    };
+
+    assert_eq!(control(&mut bench, job, JobControl::Pause), [JobCommand::Pause]);
+    assert_eq!(control(&mut bench, job, JobControl::Pause), []);
+    assert_eq!(state(&mut bench, JobState::Running), Some(JobControl::Pause), "that does not say it has paused");
+    assert_eq!(state(&mut bench, JobState::Paused { by: JobPauseOrigin::Command }), None);
+    assert_eq!(control(&mut bench, job, JobControl::Resume), [JobCommand::Resume]);
+    assert_eq!(state(&mut bench, JobState::Running), None);
+    assert_eq!(control(&mut bench, job, JobControl::Cancel), [JobCommand::Cancel]);
+    assert_eq!(state(&mut bench, JobState::Cancelling), None);
+
+    assert_eq!(control(&mut bench, job, JobControl::Cancel), [JobCommand::Cancel]);
+    bench.message(Message::JobEnded { job, end: JobEnd::NotStarted { error: start_error() } });
+    let view = bench.view().job(job).unwrap();
+    assert_eq!(view.control_pending, None, "or on the end");
+    assert!(matches!(&view.ending, Some(StoreJobEnding::Failed(_))));
+}
+
+fn start_error() -> JobStartError {
+    let path = JobWirePath { os: JobWireOsString::Unix(b"/mnt/nas".to_vec()), access_grant: None };
+    JobStartError::DestinationDeviceStuck { stuck: JobId(1), site: JobSyscallSite { call: JobSyscall::Write, path } }
+}
+
+// ---- declared questions --------------------------------------------------------
+
+/// Asks whether to keep a document whenever one opens, and starts a job that may
+/// ask when told.
+#[derive(Debug, Default)]
+struct AskingApplication {
+    asked: Vec<PromptId>,
+    chosen: Vec<(PromptId, ChoiceId)>,
+}
+
+impl StoreApplication for AskingApplication {
+    fn perform(&mut self, _: OperationCall<'_>, _: &mut StoreUpdateScope<'_>) -> OperationOutcome {
+        OperationOutcome::Completed
+    }
+
+    fn compute_param(&self, request: ComputedParamRequest<'_>, _: StoreView<'_>) -> Result<ParamValue, OperationRefusal> {
+        panic!("{request:?}")
+    }
+
+    fn notice(&mut self, notice: StoreNotice<'_>, scope: &mut StoreUpdateScope<'_>) {
+        match notice {
+            StoreNotice::OpenResolved { resolution, .. } => {
+                let about = resolution.document.id();
+                self.asked.push(scope.ask(QUESTION_KEEP, PhraseArguments::NONE, about));
+                scope.ask(QuestionId("no-such"), PhraseArguments::NONE, about);
+            }
+            StoreNotice::QuestionChosen { prompt, choice, .. } => {
+                self.chosen.push((prompt, choice));
+                scope.start_job(list_job(None, JobPromptRoute::Interactive));
+            }
+            StoreNotice::DocumentClosing { .. } | StoreNotice::DocumentFile { .. } | StoreNotice::JobEnded { .. } => {}
+        }
+    }
+
+    fn derive_observables(&self, _: &mut ObservableWriter<'_>) {}
+}
+
+#[test]
+fn a_declared_question_is_asked_answered_and_goes_with_its_document() {
+    let mut state = AppState { store: StoreState::new(&SYNTHETIC_APP, common::NONCE), application: AskingApplication::default() };
+    let mut changed = ChangeSet::new(&SYNTHETIC_APP);
+    let mut feed = |state: &mut AppState<AskingApplication>, intent| update(state, StoreInput::Intent(intent), &mut changed);
+    for path in ["/a.zip", "/b.zip", "/c.zip"] {
+        feed(&mut state, open(path, RequestOrigin::Automation));
+    }
+    let [first, second, third] = state.application.asked[..] else { panic!("{:?}", state.application) };
+    assert_eq!(state.store.view().prompts().map(|(prompt, _)| prompt).collect::<Vec<_>>(), [first, second, third]);
+
+    let answer = |prompt, answer| Intent::PromptAnswered { prompt, answer };
+    feed(&mut state, answer(first, PromptAnswer::Chose(ChoiceId("burn"))));
+    feed(&mut state, answer(first, PromptAnswer::Proceed));
+    assert_eq!(state.store.view().prompts().count(), 3, "it stays open until an answer fits");
+    let effects = feed(&mut state, answer(first, PromptAnswer::Chose(ChoiceId("drop"))));
+    assert_eq!(started(&effects)[0].1, JobPromptRoute::Interactive, "a person has just answered (0013 C9.3)");
+    feed(&mut state, answer(second, PromptAnswer::Dismissed));
+    assert_eq!(state.application.chosen, [(first, ChoiceId("drop")), (second, ChoiceId("keep"))]);
+
+    let document = state.store.view().prompt_document(third).unwrap();
+    feed(&mut state, Intent::CloseRequested { document });
+    assert_eq!(state.store.view().prompts().count(), 0);
+    feed(&mut state, answer(third, PromptAnswer::Dismissed));
+
+    let undeclared = StoreDiagnostic::UndeclaredQuestion { question: QuestionId("no-such") };
+    let misfit = |chosen| StoreDiagnostic::AnswerDoesNotFit { prompt: first, question: QUESTION_KEEP, chosen };
+    let said: Vec<_> = state.store.diagnostics().cloned().collect();
+    let gone = StoreDiagnostic::UnknownPrompt { prompt: third };
+    assert_eq!(said, [undeclared.clone(), undeclared.clone(), undeclared, misfit(Some(ChoiceId("burn"))), misfit(None), gone]);
+}
+
+// ---- the seal (0014 item 5) ----------------------------------------------------
+
+fn facts() -> ArchiveSessionFacts {
+    ArchiveSessionFacts {
+        format: ArchiveFormat { container: ArchiveContainer::Zip, filters: vec![] },
+        independence: EntryIndependence::Independent,
+        modifiability: ArchiveModifiability::CarryOverRewrite,
+        encryption: ArchiveReported::NotStored,
+        methods: vec![],
+        anomalies: vec![],
+        apple_double: ArchiveAppleDoublePresence::None,
+        reports: EntryMetadataSurface(vec![]),
+    }
+}
+
+fn plan() -> JobExecutionPlan {
+    JobExecutionPlan {
+        shape: JobPipelineShape::SequentialDecode { writers: 1 },
+        stream_threshold: 0,
+        chunk: 1,
+        depth: 1,
+        commit: JobCommitUnit::PerFile,
+        durability: JobDurability::None,
+        reasons: vec![],
+    }
+}
+
+#[test]
+fn a_seal_is_kept_from_a_completed_listing_only() {
+    let build = BackendBuildIdentity { version: "test 1".to_owned(), loaded_from: None, codecs: vec![] };
+    let seal = ArchiveListingSeal {
+        backend: BackendId("rust-zip".to_owned()),
+        build: build.clone(),
+        options: Default::default(),
+        archive: JobArchiveFingerprint { size: 1, modified: None, zip_central_directory: None },
+        entries: 3,
+        digest: 9,
+    };
+    let resolution = BackendResolution {
+        chosen: BackendCandidate::Backend(seal.backend.clone()),
+        build,
+        facts: Some(facts()),
+        passed_over: vec![],
+        governed_by: None,
+        hand_off: None,
+    };
+    let report = JobCommitReport { listing: Some(seal.clone()), ..Default::default() };
+
+    let mut bench = Bench::new(RecordingApplication::default());
+    let document = bench.open("/a.zip");
+    let list_again = |bench: &mut Bench| {
+        bench.state.application.jobs_on_notice = [list_job(Some(document), JobPromptRoute::Interactive)].into();
+        started(&bench.message(Message::DocumentFile { document, event: DocumentFileEvent::ContentsMayHaveChanged }))[0].0
+    };
+    let planned = |job| Message::JobEvent { job, event: JobEvent::Planned { plan: plan(), resolution: resolution.clone() } };
+
+    let job = list_again(&mut bench);
+    bench.message(planned(job));
+    assert_eq!(bench.view().session_facts(document), Some(&facts()));
+    assert!(bench.view().archive_state(document).is_none(), "nothing can be addressed before the end");
+    bench.message(Message::JobEnded { job, end: completed(report.clone()) });
+    let known = bench.view().archive_state(document).unwrap();
+    assert_eq!((known.seal, known.resolution), (seal, resolution.clone()));
+
+    let job = list_again(&mut bench);
+    assert!(bench.view().archive_state(document).is_none(), "it is being listed again: the old numbers mean nothing");
+    let cancelled = JobEnd::Reported(JobOutcome::Cancelled { committed: report, abandoned: vec![], debris: vec![] });
+    bench.message(Message::JobEnded { job, end: cancelled });
+    assert!(bench.view().archive_state(document).is_none());
+    assert_eq!(bench.view().job(job).unwrap().ending, Some(StoreJobEnding::Cancelled));
+}
+
+// ---- entries -------------------------------------------------------------------
+
+#[test]
+fn entries_are_moved_on_to_a_worker_and_never_kept_or_logged() {
+    let mut bench = Bench::new(RecordingApplication::default());
+    let document = bench.open("/a.zip");
+    bench.state.application.jobs_on_notice = [list_job(Some(document), JobPromptRoute::Interactive)].into();
+    let job = started(&bench.message(Message::DocumentFile { document, event: DocumentFileEvent::ContentsMayHaveChanged }))[0].0;
+
+    let message = || Message::JobEvent { job, event: JobEvent::Entries(vec![]) };
+    assert_eq!(format!("{:?}", message()), format!("JobEvent {{ job: {job:?}, event: Entries(0 records) }}"));
+    let effects = bench.message(message());
+    assert!(matches!(&effects[..], [Effect::Derive(DerivationRequest::Ingest { document: of, batch })] if *of == document && batch.is_empty()));
+
+    bench.intent(Intent::CloseRequested { document });
+    assert!(bench.message(message()).is_empty(), "nobody wants them any more");
+}
+
+// ---- collections -----------------------------------------------------------------
+
+fn bench_with_rows(entries: u32) -> (Bench, DocumentId) {
+    let mut bench = Bench::new(RecordingApplication::default());
+    let document = bench.open("/a.zip");
+    let snapshot = SyntheticCollection::new(&SYNTHETIC_APP.collections[0]).entries(entries).folder_every(10).snapshot();
+    let message = rebuilt(bench.view(), document, COLLECTION, snapshot);
+    bench.message(message);
+    (bench, document)
+}
+
+fn edit(bench: &mut Bench, document: DocumentId, edit: SelectionEdit) {
+    let generation = bench.view().snapshot(document, COLLECTION).unwrap().generation();
+    bench.intent(Intent::SelectionEdited { collection: COLLECTION, generation, edit });
+}
+
+#[test]
+fn selecting_all_of_a_million_is_one_range_and_a_known_sum() {
+    let mut bench = Bench::new(RecordingApplication::default());
+    let document = bench.open("/a.zip");
+    let snapshot = SyntheticCollection::new(&SYNTHETIC_APP.collections[0]).entries(1_000_000).snapshot();
+    let message = rebuilt(bench.view(), document, COLLECTION, snapshot.clone());
+    bench.message(message);
+    edit(&mut bench, document, SelectionEdit::Add { parent: None, rows: rows(0..1_000_000) });
+
+    let selection = bench.view().collection_selection(document, COLLECTION).unwrap();
+    assert_eq!(selection.by_parent[&None].iter().len(), 1);
+    let bytes: u64 = (0..1_000_000)
+        .map(|row| match snapshot.cell(snapshot.child_at(None, SnapshotRow::new(row)), COLUMN_SIZE) {
+            CellValue::ByteCount(bytes) => bytes,
+            _ => 0,
+        })
+        .sum();
+    assert_eq!((selection.summary.rows, selection.summary.directories, selection.summary.bytes), (1_000_000, 0, bytes));
+}
+
+#[test]
+fn the_summary_follows_every_edit() {
+    let (mut bench, document) = bench_with_rows(200);
+    let folder = bench.view().snapshot(document, COLLECTION).unwrap().child_at(None, SnapshotRow::new(1));
+    for one in [
+        SelectionEdit::Add { parent: None, rows: rows(0..5) },
+        SelectionEdit::Add { parent: None, rows: rows(3..9) },
+        SelectionEdit::Add { parent: Some(folder), rows: rows(0..9) },
+        SelectionEdit::Remove { parent: None, rows: rows(4..6) },
+        SelectionEdit::Remove { parent: Some(folder), rows: rows(0..9) },
+        SelectionEdit::ReplaceAll(BTreeMap::from([(None, RowRanges::from_ranges([rows(2..4), rows(10..20)])), (Some(folder), RowRanges::EMPTY)])),
+    ] {
+        edit(&mut bench, document, one.clone());
+        let view = bench.view();
+        let selection = view.collection_selection(document, COLLECTION).unwrap();
+        let snapshot = view.snapshot(document, COLLECTION).unwrap();
+        let mut counted = diogenes_store::SelectionSummary::default();
+        for (parent, rows) in &*selection.by_parent {
+            assert!(!rows.is_empty());
+            for range in rows.iter() {
+                let sum = snapshot.summarise(*parent, range);
+                counted.rows += sum.rows;
+                counted.directories += sum.directories;
+                counted.bytes += sum.bytes;
+            }
+        }
+        assert_eq!(selection.summary, counted, "after {one:?}");
+    }
+    assert_eq!(bench.view().selection_summary(document, COLLECTION).rows, 12);
+}
+
+#[test]
+fn a_selection_that_cannot_be_right_is_refused() {
+    let (mut bench, document) = bench_with_rows(20);
+    let stale = bench.view().snapshot(document, COLLECTION).unwrap().generation();
+    edit(&mut bench, document, SelectionEdit::Add { parent: None, rows: rows(0..3) });
+    assert_eq!(bench.view().selection_summary(document, COLLECTION).rows, 0, "there are two rows, not three");
+
+    let message = derived(bench.view(), document, COLLECTION, &SyntheticStep::Reverse);
+    bench.message(message);
+    let edit = SelectionEdit::Add { parent: None, rows: rows(0..1) };
+    bench.intent(Intent::SelectionEdited { collection: COLLECTION, generation: stale, edit });
+    assert_eq!(bench.view().selection_summary(document, COLLECTION).rows, 0);
+    assert_eq!(
+        bench.diagnostics(),
+        [
+            StoreDiagnostic::SelectionOutOfRange { collection: COLLECTION, parent: None, asked: 3, rows: 2 },
+            StoreDiagnostic::SelectionOfAnotherSnapshot { collection: COLLECTION, generation: stale },
+        ],
+    );
+}
+
+#[test]
+fn the_selection_goes_with_its_entries() {
+    let (mut bench, document) = bench_with_rows(100);
+    edit(&mut bench, document, SelectionEdit::Add { parent: None, rows: rows(2..4) });
+    let entries = |bench: &Bench| -> Vec<_> {
+        let selection = bench.view().selection(document, COLLECTION).unwrap();
+        let mut entries: Vec<_> = selection.by_parent[&None]
+            .iter()
+            .flat_map(|range| range.start.get()..range.end.get())
+            .map(|row| selection.snapshot.child_at(None, SnapshotRow::new(row)))
+            .collect();
+        entries.sort();
+        entries
+    };
+    let before = entries(&bench);
+    let message = derived(bench.view(), document, COLLECTION, &SyntheticStep::Reverse);
+    bench.message(message);
+    assert_eq!(entries(&bench), before);
+
+    // Take one of them away: what cannot be seen is not selected. Of ten rows,
+    // 2 and 3 are now 7 and 6.
+    let gone = SyntheticStep::Splice(Splice { parent: None, at: SnapshotRow::new(6), removed: 1, inserted: 0 });
+    let message = derived(bench.view(), document, COLLECTION, &gone);
+    bench.message(message);
+    assert_eq!(entries(&bench), before[..1]);
+    assert_eq!(bench.view().selection_summary(document, COLLECTION).rows, 1);
+}
+
+#[test]
+fn sorting_and_filtering_are_recorded_at_once_and_a_late_answer_is_dropped() {
+    let (mut bench, document) = bench_with_rows(20);
+    let late = derived(bench.view(), document, COLLECTION, &SyntheticStep::Reverse);
+    let shown = bench.view().snapshot(document, COLLECTION).unwrap().generation();
+
+    let sort = SortSpec { column: COLUMN_SIZE, direction: SortDirection::Descending };
+    let effects = bench.intent(Intent::SortRequested { collection: COLLECTION, sort });
+    let [Effect::Derive(DerivationRequest::Present { sort: asked, .. })] = &effects[..] else { panic!("{effects:?}") };
+    assert_eq!(*asked, sort);
+    assert_eq!(bench.view().sort_requested(document, COLLECTION), Some(&sort));
+    assert_eq!(bench.view().snapshot(document, COLLECTION).unwrap().sort().column, COLUMN_NAME, "the old one goes on answering");
+
+    let filter = FilterSpec { text: "rs".into() };
+    let effects = bench.intent(Intent::FilterEdited { collection: COLLECTION, filter: filter.clone() });
+    let [Effect::Derive(DerivationRequest::Present { sort: asked, filter: text, .. })] = &effects[..] else { panic!("{effects:?}") };
+    assert_eq!((*asked, text), (sort, &filter), "a request states everything that is wanted");
+
+    bench.message(late);
+    assert_eq!(bench.view().snapshot(document, COLLECTION).unwrap().generation(), shown);
+    assert_eq!(bench.diagnostics(), []);
+}
+
+#[test]
+fn folders_are_opened_and_entered_and_files_are_not() {
+    let (mut bench, document) = bench_with_rows(20);
+    let snapshot = bench.view().shared_snapshot(document, COLLECTION).unwrap();
+    let folder = snapshot.child_at(None, SnapshotRow::new(0));
+    let inside = snapshot.child_at(Some(folder), SnapshotRow::new(0));
+
+    bench.intent(Intent::ExpansionChanged { collection: COLLECTION, entry: folder, expanded: true });
+    bench.intent(Intent::LocationRequested { collection: COLLECTION, parent: Some(folder) });
+    assert!(bench.view().is_expanded(document, COLLECTION, folder));
+    assert_eq!(bench.view().expanded(document, COLLECTION).collect::<Vec<_>>(), [folder]);
+    assert_eq!(bench.view().current_folder(document, COLLECTION), Some(folder));
+
+    bench.intent(Intent::ExpansionChanged { collection: COLLECTION, entry: inside, expanded: true });
+    bench.intent(Intent::LocationRequested { collection: COLLECTION, parent: Some(inside) });
+    assert_eq!(bench.diagnostics().len(), 2);
+    assert_eq!(bench.view().current_folder(document, COLLECTION), Some(folder));
+
+    let gone = SyntheticStep::Splice(Splice { parent: None, at: SnapshotRow::new(0), removed: 1, inserted: 0 });
+    let message = derived(bench.view(), document, COLLECTION, &gone);
+    bench.message(message);
+    assert_eq!(bench.view().current_folder(document, COLLECTION), None, "the folder has gone");
+}
+
+/// 0003 D3 and 0002 D5.6 give four intents a collection and no document. With
+/// two documents open, nobody can say whose they are.
+#[test]
+fn an_intent_that_could_mean_two_documents_changes_neither() {
+    let (mut bench, first) = bench_with_rows(20);
+    let second = bench.open("/b.zip");
+    let sort = SortSpec { column: COLUMN_SIZE, direction: SortDirection::Descending };
+    assert!(bench.intent(Intent::SortRequested { collection: COLLECTION, sort }).is_empty());
+    assert_eq!(bench.view().sort_requested(first, COLLECTION), bench.view().sort_requested(second, COLLECTION));
+    let ambiguous = StoreDiagnostic::AmbiguousCollection { input: "Intent::SortRequested", collection: COLLECTION, open: 2 };
+    assert_eq!(bench.diagnostics(), [ambiguous]);
+
+    // A generation says which, and so does an epoch.
+    edit(&mut bench, first, SelectionEdit::Add { parent: None, rows: rows(0..1) });
+    let message = derived(bench.view(), first, COLLECTION, &SyntheticStep::Reverse);
+    bench.message(message);
+    assert_eq!(bench.view().selection_summary(first, COLLECTION).rows, 1);
+    assert_eq!(bench.view().selection_summary(second, COLLECTION).rows, 0);
+    assert_eq!(bench.view().snapshot(second, COLLECTION).unwrap().child_count(None), 0);
+}
+
+#[test]
+fn a_collection_nobody_has_is_named() {
+    let mut bench = Bench::new(RecordingApplication::default());
+    bench.open("/a.zip");
+    let collection = CollectionId("shelves");
+    bench.intent(Intent::FilterEdited { collection, filter: FilterSpec::default() });
+    assert_eq!(bench.diagnostics(), [StoreDiagnostic::NoSuchCollection { input: "Intent::FilterEdited", collection }]);
+}
+
+// ---- operations a script asks for (0011 D4.2) ----------------------------------------
+
+fn rename(origin: RequestOrigin) -> Intent {
+    requested(OPERATION_RENAME, vec![(PARAM_NAME, ParamValue::Text("b".into()))], origin)
+}
+
+fn requested(operation: diogenes_ui_model::OperationId, arguments: Vec<(diogenes_ui_model::ParamId, ParamValue)>, origin: RequestOrigin) -> Intent {
+    Intent::OperationRequested { operation, document: None, arguments, origin }
+}
+
+#[test]
+fn defaults_are_filled_in_and_the_app_is_called_once() {
+    let mut bench = Bench::new(RecordingApplication {
+        computed: vec![(PARAM_ENTRIES, ParamValue::Entries(JobWorkEntries::All)), (PARAM_PASSWORD, ParamValue::Secret(None))],
+        ..Default::default()
+    });
+    let given = (PARAM_DESTINATION, ParamValue::Directory("/out".into()));
+    let origin = OperationOrigin::Requested { origin: RequestOrigin::Automation };
+    bench.intent(requested(OPERATION_EXTRACT, vec![given.clone()], RequestOrigin::Automation));
+
+    let entries = (PARAM_ENTRIES, ParamValue::Entries(JobWorkEntries::All));
+    let overwrite = (PARAM_OVERWRITE, ParamValue::Flag(false));
+    let with = |values: &[_]| OperationArguments::new(OPERATION_EXTRACT, values.to_vec());
+    let compute = |param, known| RecordedApplicationCall::ComputeParam { operation: OPERATION_EXTRACT, param, document: None, known, origin };
+    let all = with(&[given.clone(), entries.clone(), overwrite.clone(), (PARAM_PASSWORD, ParamValue::Secret(None))]);
+    assert_eq!(
+        bench.state.application.calls,
+        [
+            compute(PARAM_ENTRIES, with(std::slice::from_ref(&given))),
+            compute(PARAM_PASSWORD, with(&[given, entries, overwrite])),
+            RecordedApplicationCall::Perform { operation: OPERATION_EXTRACT, document: None, arguments: all.clone(), origin },
+        ],
+    );
+
+    assert_eq!(all.directory(PARAM_DESTINATION), Ok(Path::new("/out")));
+    assert_eq!(all.entries_or_all(PARAM_ENTRIES), Ok(&JobWorkEntries::All));
+    assert_eq!(all.secret(PARAM_PASSWORD), Ok(None));
+    assert_eq!(all.entries(PARAM_ENTRIES).unwrap_err().reason, OperationRefusalReason::BadArgument { param: PARAM_ENTRIES });
+    let wrong = all.flag(PARAM_DESTINATION).unwrap_err();
+    assert_eq!(wrong.reason, OperationRefusalReason::BadArgument { param: PARAM_DESTINATION });
+}
+
+#[test]
+fn a_request_that_does_not_fit_is_refused_without_a_call() {
+    use OperationRefusalReason::{BadArgument, NoComputedValue, Undeclared};
+    let destination = (PARAM_DESTINATION, ParamValue::Directory("/out".into()));
+    let two_files = ParamValue::Files(vec!["/a".into(), "/b".into()]);
+    for (operation, arguments, reason) in [
+        (diogenes_ui_model::OperationId("burn"), vec![], Undeclared),
+        (OPERATION_RENAME, vec![], BadArgument { param: PARAM_NAME }),
+        (OPERATION_RENAME, vec![(PARAM_NAME, ParamValue::Number(4))], BadArgument { param: PARAM_NAME }),
+        (OPERATION_RENAME, vec![(PARAM_FILE, ParamValue::Flag(true))], BadArgument { param: PARAM_FILE }),
+        (OPERATION_OPEN, vec![(PARAM_FILE, two_files)], BadArgument { param: PARAM_FILE }),
+        (OPERATION_EXTRACT, vec![destination.clone(), destination.clone()], BadArgument { param: PARAM_DESTINATION }),
+        (OPERATION_EXTRACT, vec![destination], NoComputedValue { param: PARAM_ENTRIES }),
+    ] {
+        let mut bench = Bench::new(RecordingApplication::default());
+        bench.intent(requested(operation, arguments, RequestOrigin::FileManager));
+        let [StoreDiagnostic::OperationRefused(refusal)] = &bench.diagnostics()[..] else { panic!("{:?}", bench.diagnostics()) };
+        assert_eq!((refusal.operation, refusal.reason), (operation, reason));
+        let performed = bench.state.application.calls.to_vec().iter().any(|call| matches!(call, RecordedApplicationCall::Perform { .. }));
+        assert!(!performed);
+    }
+}
+
+#[test]
+fn no_debug_output_shows_a_secret() {
+    let secret = || ParamValue::Secret(Some(ParamSecret::new("hunter2".into())));
+    let intent = requested(OPERATION_EXTRACT, vec![(PARAM_PASSWORD, secret()), (PARAM_NAME, secret())], RequestOrigin::Automation);
+    assert!(!format!("{intent:?}").contains("hunter2"));
+
+    let mut bench = Bench::new(RecordingApplication::default());
+    bench.intent(intent);
+    bench.intent(requested(OPERATION_RENAME, vec![(PARAM_NAME, secret())], RequestOrigin::Automation));
+    let said = bench.diagnostics();
+    assert_eq!(said.len(), 2);
+    for line in said.iter().flat_map(|diagnostic| [format!("{diagnostic:?}"), diagnostic.to_string()]) {
+        assert!(!line.contains("hunter2"), "{line}");
+    }
+    assert!(!format!("{bench:?}").contains("hunter2"));
+}
+
+// ---- observables --------------------------------------------------------------------
+
+#[test]
+fn observables_are_derived_once_for_every_input_and_change_only_if_they_differ() {
+    let summary = |text: &str| (SUMMARY, StoredCellValue::Text(text.into()));
+    let mut bench = Bench::new(RecordingApplication { derived: vec![summary("one")], ..Default::default() });
+    let document = bench.open("/a.zip");
+    assert!(bench.changed.contains(SUMMARY));
+    assert!(!bench.changed.contains(PROTECTED));
+
+    bench.changed = diogenes_store::ChangeSet::new(&SYNTHETIC_APP);
+    bench.message(Message::DocumentFile { document, event: DocumentFileEvent::Vanished });
+    bench.intent(Intent::ActionInvoked { action: ActionId("no-such"), context: ActionContext::of_document(document) });
+    assert!(bench.changed.is_empty());
+    assert_eq!(bench.state.application.calls.derivations(), 3, "for the input that was dropped, too");
+}
+
+#[test]
+fn what_is_not_the_apps_to_say_is_not_stored() {
+    let as_stored = |key: Observable<bool>| Observable::new(key.id());
+    let derived = vec![
+        (as_stored(diogenes_store::testing::DETAILS_SHOWN), StoredCellValue::Flag(false)),
+        (as_stored(PROTECTED), StoredCellValue::Count(1)),
+        (as_stored(PROTECTED), StoredCellValue::Absent),
+        (Observable::new(diogenes_ui_model::ObservableId("no-such")), StoredCellValue::Absent),
+    ];
+    let mut bench = Bench::new(RecordingApplication { derived, ..Default::default() });
+    bench.intent(Intent::QuitRequested);
+    assert!(bench.view().get(diogenes_store::testing::DETAILS_SHOWN));
+    assert!(!bench.view().get(PROTECTED));
+    assert_eq!(bench.diagnostics().len(), 4);
+}
+
+#[test]
+#[should_panic(expected = "roadmap package M1.F")]
+fn an_action_the_store_cannot_do_yet_says_who_will() {
+    static PERFORMING: diogenes_ui_model::AppDefinition = diogenes_ui_model::AppDefinition {
+        actions: &[diogenes_ui_model::ActionDeclaration::new(ActionId("open"))],
+        ..SYNTHETIC_TEMPLATE
+    };
+    let store = StoreState::new(&PERFORMING, common::NONCE);
+    let mut bench = Bench::with_store(store, RecordingApplication::default());
+    bench.intent(Intent::ActionInvoked { action: ActionId("open"), context: ActionContext::default() });
+}
+
+const SYNTHETIC_TEMPLATE: diogenes_ui_model::AppDefinition = diogenes_ui_model::AppDefinition {
+    component: "template",
+    identity: diogenes_ui_model::AppIdentityDeclaration::new("org.example.Template"),
+    phrases: &[],
+    messages: &[],
+    observables: &[],
+    documents: &[],
+    collections: &[],
+    fact_sheets: &[],
+    operations: &[],
+    groups: &[],
+    actions: &[],
+    app_actions: &[],
+    scenes: &[],
+    questions: &[],
+    settings: diogenes_ui_model::SettingsDeclaration { pages: &[], without_page: &[] },
+    automation: diogenes_ui_model::AutomationDeclaration { classes: &[] },
+};

@@ -1,0 +1,30 @@
+use diogenes_store::{
+    ComputedParamRequest, ObservableWriter, OperationCall, OperationOutcome, OperationRefusal, ParamValue, StoreApplication, StoreNotice,
+    StoreUpdateScope, StoreView,
+};
+
+#[derive(Debug)]
+struct Shelf;
+
+impl StoreApplication for Shelf {
+    fn perform(&mut self, _: OperationCall<'_>, _: &mut StoreUpdateScope<'_>) -> OperationOutcome {
+        OperationOutcome::Completed
+    }
+
+    fn compute_param(&self, _: ComputedParamRequest<'_>, _: StoreView<'_>) -> Result<ParamValue, OperationRefusal> {
+        Ok(ParamValue::Flag(true))
+    }
+
+    fn notice(&mut self, notice: StoreNotice<'_>, _: &mut StoreUpdateScope<'_>) {
+        match notice {
+            StoreNotice::OpenResolved { .. } => {}
+            StoreNotice::DocumentClosing { .. } => {}
+            StoreNotice::DocumentFile { .. } => {}
+            StoreNotice::JobEnded { .. } => {}
+        }
+    }
+
+    fn derive_observables(&self, _: &mut ObservableWriter<'_>) {}
+}
+
+fn main() {}

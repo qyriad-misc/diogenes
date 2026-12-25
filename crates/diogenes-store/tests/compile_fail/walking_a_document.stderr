@@ -1,0 +1,14 @@
+error[E0599]: no method named `entries` found for struct `StoreView<'a>` in the current scope
+ --> tests/compile_fail/walking_a_document.rs:4:18
+  |
+4 |     let _ = view.entries(document);
+  |                  ^^^^^^^ method not found in `StoreView<'_>`
+
+error[E0277]: `&CollectionSnapshot` is not an iterator
+ --> tests/compile_fail/walking_a_document.rs:8:19
+  |
+8 |     for _entry in snapshot {}
+  |                   ^^^^^^^^ `&CollectionSnapshot` is not an iterator
+  |
+  = help: the trait `Iterator` is not implemented for `&CollectionSnapshot`
+  = note: required for `&CollectionSnapshot` to implement `IntoIterator`

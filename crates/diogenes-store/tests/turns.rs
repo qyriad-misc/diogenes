@@ -1,0 +1,419 @@
+//! The loop of 0003 D4: `dispatch`, `run_turn`, wakes and re-entry, driven
+//! with a waker that only counts and an executor that only records.
+
+mod common;
+
+use std::sync::Arc;
+use std::time::Duration;
+
+use common::{NONCE, Rig, list_job, open};
+use diogenes_job_proto::{JobEnd, JobObserver as _, JobOutcome};
+use diogenes_store::job::{JobAmount, JobControl, JobId, JobProgressSnapshot, JobPromptRoute, JobState, JobTotal};
+use diogenes_store::testing::{
+    ACTION_SHOW_DETAILS, COLLECTION, CountingWaker, DETAILS_SHOWN, OPERATION_EXTRACT, OPERATION_RENAME, PARAM_NAME, PROTECTED,
+    RecordingApplication, RecordingExecutor, RecordingSink, SYNTHETIC_APP, SyntheticCollection, SyntheticStep, derived, rebuilt,
+};
+use diogenes_store::{
+    ActionContext, AppState, ChangeSink, CollectionChange, CollectionSelection, DerivedSnapshot, DocumentFileEvent, Effect, Intent, Message, OperationCompletion,
+    OperationRefusalReason, ParamValue, RequestOrigin, SnapshotRow, Splice, Store, StoreHandle, StoreInbox, StoreJobEnding, StoreState,
+    StoreTuning, StoreTurn, StoredCellValue, UiThreadWaker,
+};
+
+fn toggle() -> Intent {
+    Intent::ActionInvoked { action: ACTION_SHOW_DETAILS, context: ActionContext::default() }
+}
+
+fn progress(done: u64) -> JobProgressSnapshot {
+    let amount = JobAmount { done, total: JobTotal::Unknown };
+    JobProgressSnapshot { bytes: amount, entries: amount, current_entry: None, bytes_per_second: None }
+}
+
+fn completed(entries_left_out: u64) -> JobEnd {
+    let committed = diogenes_job_proto::JobCommitReport { entries_left_out, ..Default::default() };
+    JobEnd::Reported(JobOutcome::Completed { committed, diagnostics: vec![] })
+}
+
+fn rename(origin: RequestOrigin) -> Intent {
+    Intent::OperationRequested {
+        operation: OPERATION_RENAME,
+        document: None,
+        arguments: vec![(PARAM_NAME, ParamValue::Text("b".into()))],
+        origin,
+    }
+}
+
+#[test]
+fn a_dispatch_is_applied_at_once_and_shown_in_the_next_turn() {
+    let rig = Rig::new(RecordingApplication::default(), StoreTuning::default());
+    let mut sink = RecordingSink::default();
+    rig.store.run_turn(&mut sink);
+    let wakes = rig.waker.wakes();
+
+    assert!(rig.store.read(DETAILS_SHOWN));
+    rig.store.dispatch(toggle());
+    assert!(!rig.store.read(DETAILS_SHOWN), "a read straight after sees it");
+    assert_eq!(sink.turns.len(), 1, "no widget is touched in `dispatch`");
+    assert_eq!(rig.waker.wakes(), wakes + 1);
+
+    rig.store.run_turn(&mut sink);
+    assert_eq!(sink.turns[1].changed, [DETAILS_SHOWN.id()]);
+
+    rig.store.run_turn(&mut sink);
+    assert_eq!(sink.turns.len(), 2, "a wake with nothing behind it is not a turn for the sink");
+}
+
+#[test]
+fn effects_are_with_the_executor_when_dispatch_returns() {
+    let work = list_job(None, JobPromptRoute::Interactive);
+    let rig = Rig::new(RecordingApplication { jobs_on_notice: [work.clone()].into(), ..Default::default() }, StoreTuning::default());
+    rig.store.dispatch(open("/a.zip", RequestOrigin::Recents));
+
+    let effects = rig.executor.take();
+    let [Effect::StartJob(request)] = &effects[..] else { panic!("{effects:?}") };
+    assert_eq!(request.work, work);
+    assert_eq!(request.id, JobId((u128::from(NONCE.0) << 64) | 1), "the nonce in the high 64 bits, a counter in the low");
+}
+
+#[test]
+fn a_flood_costs_one_wake_for_each_turn() {
+    let rig = Rig::new(RecordingApplication::default(), StoreTuning { turn_budget: Duration::from_secs(60), ..Default::default() });
+    let document = rig.open("/a.zip");
+    rig.store.run_turn(&mut RecordingSink::default());
+    let wakes = rig.waker.wakes();
+
+    let threads: Vec<_> = (0..4)
+        .map(|_| {
+            let inbox = rig.store.inbox().clone();
+            std::thread::spawn(move || {
+                for _ in 0..250 {
+                    inbox.post(Message::DocumentFile { document, event: DocumentFileEvent::ContentsMayHaveChanged });
+                }
+            })
+        })
+        .collect();
+    threads.into_iter().for_each(|thread| thread.join().unwrap());
+    assert_eq!(rig.waker.wakes(), wakes + 1);
+
+    let mut sink = RecordingSink::default();
+    rig.store.run_turn(&mut sink);
+    assert_eq!(sink.turns.len(), 1);
+    let noticed = rig.store.with(|store| store.application::<RecordingApplication>().unwrap().calls.to_vec().len());
+    assert_eq!(noticed, 1 + 1000, "the open, and every message");
+    assert_eq!(rig.waker.wakes(), wakes + 1, "nothing is left, so nothing is asked for");
+
+    rig.store.inbox().post(Message::DocumentFile { document, event: DocumentFileEvent::Vanished });
+    assert_eq!(rig.waker.wakes(), wakes + 2, "the turn has begun, so the next message asks again");
+}
+
+#[test]
+fn a_turn_whose_time_is_up_asks_for_another() {
+    let rig = Rig::new(RecordingApplication::default(), StoreTuning { turn_budget: Duration::ZERO, ..Default::default() });
+    let document = rig.open("/a.zip");
+    let mut sink = RecordingSink::default();
+    rig.store.run_turn(&mut sink);
+    for _ in 0..3 {
+        rig.store.inbox().post(Message::DocumentFile { document, event: DocumentFileEvent::Vanished });
+    }
+
+    let mut turns = 0;
+    let mut wakes = rig.waker.wakes();
+    loop {
+        rig.store.run_turn(&mut sink);
+        turns += 1;
+        if rig.waker.wakes() == wakes {
+            break;
+        }
+        wakes = rig.waker.wakes();
+    }
+    assert_eq!(turns, 3, "one message a turn, however little time there is");
+}
+
+/// Dispatches from inside `apply`, as a toolkit's callback would, and runs a
+/// turn there, as a nested event loop would.
+#[derive(Debug)]
+struct ReentrantSink {
+    store: StoreHandle,
+    applied: u32,
+    dispatches: u32,
+}
+
+impl ChangeSink for ReentrantSink {
+    fn apply(&mut self, _store: &Store, _turn: &StoreTurn) {
+        self.applied += 1;
+        if self.applied > 1 {
+            return;
+        }
+        let before = self.store.read(DETAILS_SHOWN);
+        for _ in 0..self.dispatches {
+            self.store.dispatch(toggle());
+        }
+        assert_eq!(self.store.read(DETAILS_SHOWN), before, "queued: what is being shown does not change under the sink");
+        self.store.run_turn(&mut RecordingSink::default());
+    }
+}
+
+#[test]
+fn a_dispatch_from_inside_apply_is_applied_after_it_and_followed_by_a_turn() {
+    let rig = Rig::new(RecordingApplication::default(), StoreTuning::default());
+    let mut sink = ReentrantSink { store: rig.store.clone(), applied: 0, dispatches: 3 };
+    let wakes = rig.waker.wakes();
+
+    rig.store.run_turn(&mut sink);
+    assert_eq!(sink.applied, 1);
+    assert!(!rig.store.read(DETAILS_SHOWN), "all three, in order, once `apply` was over");
+    assert_eq!(rig.waker.wakes(), wakes + 2, "one from the dispatch; one for the turn that ran inside `apply` and could do nothing");
+
+    rig.store.run_turn(&mut sink);
+    assert_eq!(sink.applied, 2);
+}
+
+#[test]
+fn a_dispatch_while_the_store_is_read_waits_until_it_is_not() {
+    let rig = Rig::new(RecordingApplication::default(), StoreTuning::default());
+    rig.store.with(|store| {
+        rig.store.dispatch(toggle());
+        assert!(store.view().get(DETAILS_SHOWN));
+    });
+    assert!(!rig.store.read(DETAILS_SHOWN));
+}
+
+#[test]
+fn progress_is_latest_wins_and_events_are_not() {
+    let rig = Rig::new(
+        RecordingApplication { jobs_on_notice: [list_job(None, JobPromptRoute::Interactive)].into(), ..Default::default() },
+        StoreTuning::default(),
+    );
+    rig.open("/a.zip");
+    let job = rig.store.with(|store| store.view().jobs().next().unwrap().0);
+    let observer = rig.store.inbox().observer(job);
+    for done in 1..=100 {
+        observer.progress(&progress(done));
+    }
+    observer.event(&diogenes_job_proto::JobEvent::StateChanged(JobState::Running));
+    rig.store.run_turn(&mut RecordingSink::default());
+    rig.store.with(|store| {
+        let view = store.view().job(job).unwrap();
+        assert_eq!(view.progress, Some(progress(100)));
+        assert_eq!(view.state, JobState::Running);
+        let derivations = store.application::<RecordingApplication>().unwrap().calls.derivations();
+        assert_eq!(derivations, 1 + 1 + 1 + 1, "at the start, the open, one sample of a hundred, the event");
+    });
+
+    observer.progress(&progress(101));
+    observer.ended(&completed(3));
+    rig.store.run_turn(&mut RecordingSink::default());
+    observer.progress(&progress(102));
+    rig.store.run_turn(&mut RecordingSink::default());
+    rig.store.with(|store| {
+        let view = store.view().job(job).unwrap();
+        assert_eq!(view.ending, Some(StoreJobEnding::Completed { entries_left_out: 3 }));
+        assert_eq!(view.progress, Some(progress(101)), "a sample that comes after the end is out of date");
+        assert_eq!(store.diagnostics().count(), 0);
+    });
+}
+
+#[test]
+fn a_turn_has_one_transition_for_a_collection() {
+    let rig = Rig::new(RecordingApplication::default(), StoreTuning { turn_budget: Duration::from_secs(60), ..Default::default() });
+    let document = rig.open("/a.zip");
+    let empty = rig.store.with(|store| store.view().shared_snapshot(document, COLLECTION).unwrap());
+    let mut sink = RecordingSink::default();
+    rig.store.run_turn(&mut sink);
+    assert!(sink.turns[0].transitions.is_empty(), "an adapter begins with the empty snapshot, not with a transition to it");
+
+    let rows = SyntheticCollection::new(&SYNTHETIC_APP.collections[0]).entries(100).snapshot();
+    rig.store.inbox().post(rig.store.with(|store| rebuilt(store.view(), document, COLLECTION, rows)));
+    rig.store.run_turn(&mut sink);
+    let [listed] = &sink.turns[1].transitions[..] else { panic!("{:?}", sink.turns[1]) };
+    assert_eq!((listed.from, listed.collection), (empty.generation(), COLLECTION));
+    assert_eq!(listed.to.child_count(None), 100);
+
+    // Each pair of steps, taken in one turn, and what the two amount to.
+    let append = |at| SyntheticStep::Splice(Splice { parent: None, at: SnapshotRow::new(at), removed: 0, inserted: 1 });
+    let cells = |at| SyntheticStep::ChangeCells { parent: None, at: SnapshotRow::new(at), rows: 1 };
+    let mut shown = listed.to.generation();
+    for (first, second, expected) in [
+        (SyntheticStep::Reverse, SyntheticStep::Reverse, ("permuted", 0)),
+        (cells(1), cells(5), ("cells", 2)),
+        (append(100), append(101), ("rebuilt", 0)),
+        (SyntheticStep::Reverse, cells(1), ("rebuilt", 0)),
+    ] {
+        let message = rig.store.with(|store| derived(store.view(), document, COLLECTION, &first));
+        let Message::SnapshotDerived { collection, epoch, derived: DerivedSnapshot { snapshot, selection, from_revision, .. } } = &message
+        else {
+            panic!("{message:?}")
+        };
+        // What the worker makes of its own last snapshot, before the store has
+        // shown that.
+        let (next, change) = second.from_snapshot(&SYNTHETIC_APP.collections[0], snapshot);
+        let selection = CollectionSelection { generation: next.generation(), ..selection.clone() };
+        let next = DerivedSnapshot { snapshot: next, change, selection, from_revision: *from_revision };
+        let next = Message::SnapshotDerived { collection: *collection, epoch: *epoch, derived: next };
+        rig.store.inbox().post(message);
+        rig.store.inbox().post(next);
+
+        rig.store.run_turn(&mut sink);
+        let turn = sink.turns.last().unwrap();
+        let [composed] = &turn.transitions[..] else { panic!("{turn:?}") };
+        assert_eq!(composed.from, shown, "from what was shown before the first");
+        assert_eq!(rig.store.with(|store| store.view().snapshot(document, COLLECTION).unwrap().generation()), composed.to.generation());
+        assert_eq!(kind_of(&composed.change), expected, "{first:?} then {second:?}");
+        shown = composed.to.generation();
+    }
+}
+
+fn kind_of(change: &CollectionChange) -> (&'static str, usize) {
+    match change {
+        CollectionChange::CellsChanged(spans) => ("cells", spans.len()),
+        CollectionChange::Spliced(splices) => ("spliced", splices.len()),
+        CollectionChange::Permuted => ("permuted", 0),
+        CollectionChange::Rebuilt => ("rebuilt", 0),
+    }
+}
+
+#[test]
+fn published_documents_are_read_elsewhere_and_go_when_the_document_does() {
+    let rig = Rig::new(RecordingApplication::default(), StoreTuning::default());
+    let document = rig.open("/a.zip");
+    let inbox = rig.store.inbox().clone();
+    let first = inbox.publication(document).unwrap();
+    assert_eq!(first.browser.child_count(None), 0);
+
+    let rows = SyntheticCollection::new(&SYNTHETIC_APP.collections[0]).entries(10).snapshot();
+    inbox.post(rig.store.with(|store| rebuilt(store.view(), document, COLLECTION, rows)));
+    rig.store.run_turn(&mut RecordingSink::default());
+    let elsewhere = inbox.clone();
+    let (entries, revision) = std::thread::spawn(move || {
+        let read = elsewhere.publication(document).unwrap();
+        (read.entries.entry_count(), read.revision)
+    })
+    .join()
+    .unwrap();
+    assert_eq!(entries, 10);
+    assert!(revision > first.revision);
+
+    rig.store.dispatch(Intent::CloseRequested { document });
+    assert!(inbox.publication(document).is_none());
+}
+
+#[test]
+fn a_request_from_another_thread_is_answered() {
+    let rig = Rig::new(RecordingApplication::default(), StoreTuning::default());
+    let inbox = rig.store.inbox().clone();
+    let caller = std::thread::spawn(move || inbox.request(rename(RequestOrigin::Automation)).wait());
+    while !caller.is_finished() {
+        rig.store.run_turn(&mut RecordingSink::default());
+        std::thread::yield_now();
+    }
+    assert_eq!(caller.join().unwrap(), Ok(OperationCompletion::Done));
+}
+
+#[test]
+fn a_request_that_starts_a_job_names_it_before_the_job_ends() {
+    let mut work = list_job(None, JobPromptRoute::Interactive);
+    work.operation = OPERATION_EXTRACT;
+    let rig = Rig::new(RecordingApplication { jobs_on_perform: [work].into(), ..Default::default() }, StoreTuning::default());
+
+    let pending = rig.store.inbox().request(rename(RequestOrigin::DragAndDrop));
+    assert_eq!(pending.job(), None, "nothing has been started yet");
+    let waiting = std::thread::spawn({
+        let pending = pending.clone();
+        move || pending.wait()
+    });
+
+    rig.store.run_turn(&mut RecordingSink::default());
+    let job = pending.job().expect("the job has started");
+    assert_eq!(pending.outcome(), None, "and has not ended");
+    assert!(!waiting.is_finished());
+
+    // What a dead drag does with it (0010 D5.6).
+    rig.executor.take();
+    rig.store.inbox().request(Intent::JobControlRequested { job, control: JobControl::Cancel });
+    rig.store.inbox().post(Message::JobEnded { job, end: completed(2) });
+    rig.store.run_turn(&mut RecordingSink::default());
+    assert!(matches!(rig.executor.take()[..], [Effect::CommandJob { job: told, .. }] if told == job));
+    let ending = OperationCompletion::JobEnded(StoreJobEnding::Completed { entries_left_out: 2 });
+    assert_eq!(waiting.join().unwrap(), Ok(ending));
+}
+
+#[test]
+fn whoever_waits_for_a_store_that_goes_away_is_told() {
+    let rig = Rig::new(RecordingApplication::default(), StoreTuning::default());
+    let inbox = rig.store.inbox().clone();
+    let queued = inbox.request(rename(RequestOrigin::Automation));
+    drop(rig);
+    let late = inbox.request(rename(RequestOrigin::Automation));
+
+    std::thread::spawn(move || {
+        for pending in [queued, late] {
+            let refusal = pending.wait().unwrap_err();
+            assert_eq!((refusal.operation, refusal.reason), (OPERATION_RENAME, OperationRefusalReason::NotNow));
+        }
+    })
+    .join()
+    .unwrap();
+}
+
+#[test]
+#[should_panic(expected = "was called on the UI thread")]
+fn waiting_on_the_ui_thread_is_refused() {
+    let rig = Rig::new(RecordingApplication::default(), StoreTuning::default());
+    let _ = rig.store.inbox().request(rename(RequestOrigin::Automation)).wait();
+}
+
+thread_local! {
+    static WOKEN: std::cell::RefCell<Option<StoreHandle>> = const { std::cell::RefCell::new(None) };
+}
+
+/// What `g_main_context_invoke` does when called on its own thread.
+#[derive(Debug)]
+struct InlineWaker;
+
+impl UiThreadWaker for InlineWaker {
+    fn wake(&self) {
+        if let Some(store) = WOKEN.with_borrow(Clone::clone) {
+            store.run_turn(&mut RecordingSink::default());
+        }
+    }
+}
+
+#[test]
+#[should_panic(expected = "A waker must return first")]
+fn a_waker_that_runs_the_turn_inline_is_caught() {
+    let state = AppState { store: StoreState::new(&SYNTHETIC_APP, NONCE), application: RecordingApplication::default() };
+    let inbox = StoreInbox::new(Arc::new(InlineWaker));
+    let store = StoreHandle::new(Store::new(state, Box::new(RecordingExecutor::default()), inbox, StoreTuning::default()));
+    store.run_turn(&mut RecordingSink::default());
+    WOKEN.set(Some(store.clone()));
+    store.dispatch(toggle());
+}
+
+#[test]
+#[should_panic(expected = "already belongs to a store")]
+fn an_inbox_has_one_store() {
+    let inbox = StoreInbox::new(Arc::new(CountingWaker::default()));
+    let make = || {
+        let state = AppState { store: StoreState::new(&SYNTHETIC_APP, NONCE), application: RecordingApplication::default() };
+        Store::new(state, Box::new(RecordingExecutor::default()), inbox.clone(), StoreTuning::default())
+    };
+    let _first = make();
+    let _second = make();
+}
+
+#[test]
+fn an_update_over_budget_is_recorded_with_its_input() {
+    let rig = Rig::new(RecordingApplication::default(), StoreTuning { update_budget: Duration::ZERO, ..Default::default() });
+    rig.store.dispatch(toggle());
+    let said: Vec<_> = rig.store.with(|store| store.diagnostics().map(ToString::to_string).collect());
+    assert!(said[0].contains("Intent::ActionInvoked"), "{said:?}");
+}
+
+#[test]
+fn observables_are_derived_before_the_first_turn() {
+    let derived = vec![(diogenes_ui_model::Observable::new(PROTECTED.id()), StoredCellValue::Flag(true))];
+    let rig = Rig::new(RecordingApplication { derived, ..Default::default() }, StoreTuning::default());
+    assert!(rig.store.read(PROTECTED));
+    let mut sink = RecordingSink::default();
+    rig.store.run_turn(&mut sink);
+    assert_eq!(sink.turns[0].changed, [PROTECTED.id()]);
+}

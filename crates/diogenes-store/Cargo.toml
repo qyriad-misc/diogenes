@@ -21,3 +21,7 @@ diogenes-ui-model = { workspace = true }
 diogenes-job-model = { workspace = true }
 diogenes-job-proto = { workspace = true }
 diogenes-archive-model = { workspace = true }
+
+[dev-dependencies]
+# Compile-fail tests, as in `diogenes-ui-model`.
+trybuild = "1.0.128"

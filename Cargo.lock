@@ -480,6 +480,7 @@ dependencies = [
  "diogenes-job-model",
  "diogenes-job-proto",
  "diogenes-ui-model",
+ "trybuild",
 ]
 
 [[package]]
