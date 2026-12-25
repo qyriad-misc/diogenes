@@ -89,8 +89,9 @@ dependencies = [
  "archiver-core",
  "archiver-definition",
  "archiver-plans",
+ "diogenes-job-host",
  "diogenes-realise-gnome",
- "diogenes-store",
+ "diogenes-ui-model",
 ]
 
 [[package]]

@@ -9,12 +9,82 @@
 //! Its toolkit is the `gtk4` and `libadwaita` crates, and every widget is built
 //! in Rust (0010 D1).
 //!
-//! What exists: [`collection`] (roadmap M1.L). The shell around it (window,
-//! header bar, menus, waker, change sink) is roadmap package M1.K and is not
-//! written; [`collection`] says what it asks of it.
+//! | Module | What it does |
+//! |---|---|
+//! | `shell` | the application; what happens in a turn; which document is in which window |
+//! | `window`, `header`, `jobs` | one window, from its `GnomeWindowPlan` |
+//! | `actions` | the plan's actions as `GAction`s, their keys, and what they make the toolkit do |
+//! | `gather`, `dialogs` | what asks, and what only shows |
+//! | [`waker`](GnomeUiThreadWaker) | how a worker's thread has the loop run a turn |
+//! | [`collection`] | the list (roadmap M1.L) |
+//!
+//! A noun of the plan that has no code here yet is reported in the log when it is met, and
+//! never passed over in silence.
 
 // Empty when built for another OS, so that a whole-workspace check is clean
 // on any host (0009 D4.5).
 #![cfg(target_os = "linux")]
 
+mod actions;
 pub mod collection;
+mod dialogs;
+mod gather;
+mod header;
+mod jobs;
+mod shell;
+mod waker;
+mod window;
+mod wording;
+
+use std::process::ExitCode;
+use std::rc::Rc;
+
+use adw::prelude::*;
+use diogenes_plan::gnome::GnomePlan;
+use diogenes_store::StoreHandle;
+use diogenes_ui_model::AppDefinition;
+
+pub use waker::GnomeUiThreadWaker;
+
+use shell::{GnomeChangeSink, GnomeShell};
+use waker::GnomeTurnRegistration;
+
+/// Joins a plan, the definition it was resolved from, and a store that runs that definition
+/// and was given a [`GnomeUiThreadWaker`] (0001 D4.1). Shows nothing yet.
+///
+/// To be called on the thread that made the store, which must be the main thread, as GTK
+/// asks.
+///
+/// # Panics
+///
+/// If this thread has a [`GnomeRealisedApp`] already.
+pub fn realise_gnome(plan: &'static GnomePlan, definition: &'static AppDefinition, store: StoreHandle) -> GnomeRealisedApp {
+    let shell = GnomeShell::new(plan, definition, store);
+    let for_turns = Rc::downgrade(&shell);
+    let turns = GnomeTurnRegistration::new(move || {
+        if let Some(shell) = for_turns.upgrade() {
+            let store = shell.store.clone();
+            store.run_turn(&mut GnomeChangeSink(shell));
+        }
+    });
+    GnomeRealisedApp { turns, shell }
+}
+
+/// The app, ready to run.
+#[derive(Debug)]
+pub struct GnomeRealisedApp {
+    // First, so that no turn runs while the rest is taken apart.
+    turns: GnomeTurnRegistration,
+    shell: Rc<GnomeShell>,
+}
+
+impl GnomeRealisedApp {
+    /// Runs until the last window has closed and the last job has ended, or the person quits. What
+    /// the process was started with is read from the command line by `GApplication`, which also hands
+    /// it to an instance that is running already.
+    pub fn run(self) -> ExitCode {
+        let code = self.shell.app.run();
+        drop(self.turns);
+        code.into()
+    }
+}

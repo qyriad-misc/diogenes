@@ -7,18 +7,24 @@
 //! as `diogenes`, because KDE and GNOME share a target triple and two
 //! executables of one name would collide in Cargo's output (0009 D4.2).
 //!
-//! Nothing is implemented here yet: roadmap package M1.K
-//! (`docs/roadmap.md`).
+//! It decides nothing and shows nothing. What the window is like is in
+//! `plans/gnome/`, what the app does in `archiver-core`.
 
 use std::process::ExitCode;
 
 #[cfg(target_os = "linux")]
 fn main() -> ExitCode {
-    eprintln!(
-        "archiver-gnome: there is nothing to run yet. This program is roadmap package M1.K \
-         (docs/roadmap.md)."
-    );
-    ExitCode::from(EXIT_NOT_YET_IMPLEMENTED)
+    use std::sync::Arc;
+
+    use archiver_core::ArchiverComposition;
+    use archiver_definition::ARCHIVER;
+    use archiver_plans::GNOME_PLAN;
+    use diogenes_job_host::InProcessJobHost;
+    use diogenes_realise_gnome::{GnomeUiThreadWaker, realise_gnome};
+    use diogenes_ui_model::Platform;
+
+    let store = ArchiverComposition::new(Platform::Gnome, Arc::new(GnomeUiThreadWaker), Arc::new(InProcessJobHost::new())).start();
+    realise_gnome(&GNOME_PLAN, &ARCHIVER, store).run()
 }
 
 /// What this program is when it has been compiled for an OS GNOME does
@@ -38,10 +44,6 @@ fn main() -> ExitCode {
     eprintln!("    cargo xtask build <macos|windows|kde>");
     ExitCode::from(EXIT_BUILT_FOR_THE_WRONG_OS)
 }
-
-/// Not success: nothing here may look as if it had worked.
-#[cfg(target_os = "linux")]
-const EXIT_NOT_YET_IMPLEMENTED: u8 = 1;
 
 /// The exit status 0009 D4.5 rules for a product binary built for the wrong OS.
 #[cfg(not(target_os = "linux"))]

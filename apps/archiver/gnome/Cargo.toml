@@ -19,5 +19,6 @@ workspace = true
 archiver-definition = { workspace = true }
 archiver-core = { workspace = true }
 archiver-plans = { workspace = true }
-diogenes-store = { workspace = true }
+diogenes-job-host = { workspace = true }
+diogenes-ui-model = { workspace = true }
 diogenes-realise-gnome = { workspace = true }

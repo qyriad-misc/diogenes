@@ -1,0 +1,145 @@
+//! The plan's actions as `GAction`s (0010 D2). GTK exports them on the session bus by
+//! itself, which is why there are neither more nor fewer than the plan has.
+
+use diogenes_plan::gnome::{GnomeActionEffect, GnomeActionGroup, GnomeActionName, GnomeActionPlan, GnomeCatalogAction, GnomeCatalogActionPlan, GnomeCommand, GnomePlan};
+use diogenes_plan::PlanLabel;
+use diogenes_store::{ActionContext, ChangeSet, DocumentId, Intent, StoreView};
+use diogenes_ui_model::{ActionAvailability, ActionId, AppDefinition, Observable};
+use gtk::prelude::*;
+use gtk::{gio, glib};
+
+use crate::shell::GnomeShell;
+use crate::wording::warn_not_written;
+
+/// The declared actions of one group, exported in one place: the application, or a window.
+///
+/// Its only task is their sensitivity. It follows the observable that the definition
+/// names, through `set_enabled` and nothing else; what shows an action follows the action
+/// (0010 D2.1).
+#[derive(Debug)]
+pub(crate) struct GnomeExportedActions {
+    conditional: Vec<(gio::SimpleAction, Observable<bool>)>,
+}
+
+impl GnomeExportedActions {
+    /// Exports in `map` what the plan puts in `group`. `document` says, at the time of the
+    /// gesture, which document it is about.
+    pub(crate) fn export(
+        map: &impl IsA<gio::ActionMap>,
+        group: GnomeActionGroup,
+        shell: &GnomeShell,
+        document: impl Fn(&GnomeShell) -> Option<DocumentId> + Clone + 'static,
+        view: StoreView<'_>,
+    ) -> Self {
+        let mut conditional = Vec::new();
+        for planned in shell.plan.actions.iter().filter(|planned| planned.name.group == group) {
+            let action = gio::SimpleAction::new(planned.name.id.0, None);
+            let (shell_then, document, id) = (shell.weak(), document.clone(), planned.name.id);
+            // The gesture only dispatches. What the toolkit has to do besides comes back in
+            // the turn, once the store has agreed (0017 item 4).
+            action.connect_activate(move |_, _| {
+                if let Some(shell) = shell_then.upgrade() {
+                    let context = ActionContext { document: document(&shell), locations: Vec::new() };
+                    shell.store.dispatch(Intent::ActionInvoked { action: id, context });
+                }
+            });
+            if let Some(ActionAvailability::When(condition)) = availability(shell.definition, id) {
+                action.set_enabled(view.get(condition));
+                conditional.push((action.clone(), condition));
+            }
+            map.add_action(&action);
+        }
+        Self { conditional }
+    }
+
+    pub(crate) fn apply(&self, view: StoreView<'_>, changed: &ChangeSet) {
+        for (action, condition) in self.conditional.iter().filter(|(_, condition)| changed.contains(*condition)) {
+            action.set_enabled(view.get(*condition));
+        }
+    }
+}
+
+fn availability(definition: &AppDefinition, action: ActionId) -> Option<ActionAvailability> {
+    let declared = definition.actions.iter().find(|declared| declared.id == action);
+    if declared.is_none() {
+        glib::g_critical!("diogenes", "the plan has an action `{}` that the definition does not declare. Regenerate the plan.", action.0);
+    }
+    declared.map(|declared| declared.enabled)
+}
+
+/// Exports the catalog's actions of `group` in `map`. They are the toolkit's own business from
+/// beginning to end, so the store is not asked; `carry_out` does them.
+pub(crate) fn export_catalog_actions(
+    map: &impl IsA<gio::ActionMap>,
+    group: GnomeActionGroup,
+    shell: &GnomeShell,
+    carry_out: impl Fn(&GnomeShell, GnomeCatalogAction) + Clone + 'static,
+) {
+    for planned in shell.plan.catalog_actions.iter().filter(|planned| planned.group == group) {
+        let action = gio::SimpleAction::new(&planned.name, None);
+        let (shell, carry_out, catalog) = (shell.weak(), carry_out.clone(), planned.action);
+        action.connect_activate(move |_, _| {
+            if let Some(shell) = shell.upgrade() {
+                carry_out(&shell, catalog);
+            }
+        });
+        map.add_action(&action);
+    }
+}
+
+/// Every key of the plan, those of the windows' actions too: GTK resolves them in whichever
+/// window has the focus.
+pub(crate) fn set_accelerators(app: &impl IsA<gtk::Application>, plan: &GnomePlan) {
+    let declared = plan.actions.iter().map(|planned| (planned.name.detailed(), &planned.accelerators));
+    let catalog = plan.catalog_actions.iter().map(|planned| (planned.detailed_name(), &planned.accelerators));
+    for (name, accelerators) in declared.chain(catalog) {
+        let keys: Vec<&str> = accelerators.iter().map(|accelerator| &*accelerator.0).collect();
+        app.set_accels_for_action(&name, &keys);
+    }
+}
+
+/// A command as a menu or a list of shortcuts names it: its detailed name and its words.
+///
+/// `None`, and a critical, if the plan names a command that it does not have.
+pub(crate) fn resolve_command(plan: &GnomePlan, command: GnomeCommand) -> Option<(String, &PlanLabel)> {
+    let found = match command {
+        GnomeCommand::Action(name) => planned_action(plan, name).map(|planned| (name.detailed(), &planned.label)),
+        GnomeCommand::Catalog(action) => planned_catalog_action(plan, action).map(|planned| (planned.detailed_name(), &planned.label)),
+    };
+    if found.is_none() {
+        glib::g_critical!("diogenes", "the plan names {command:?} and does not say what it is; it is left out. This is a mistake in the resolver.");
+    }
+    found
+}
+
+pub(crate) fn planned_action(plan: &GnomePlan, name: GnomeActionName) -> Option<&GnomeActionPlan> {
+    plan.actions.iter().find(|planned| planned.name == name)
+}
+
+fn planned_catalog_action(plan: &GnomePlan, action: GnomeCatalogAction) -> Option<&GnomeCatalogActionPlan> {
+    plan.catalog_actions.iter().find(|planned| planned.action == action)
+}
+
+/// Does what the plan's node for `action` says, now that the store has agreed (0017 item 4).
+pub(crate) fn carry_out(shell: &GnomeShell, action: ActionId, document: Option<DocumentId>) {
+    let Some(planned) = shell.plan.actions.iter().find(|planned| planned.name.id == action) else {
+        glib::g_critical!("diogenes", "the store agreed to the action `{}`, which the plan does not have; nothing is done. Regenerate the plan.", action.0);
+        return;
+    };
+    match planned.effect {
+        GnomeActionEffect::StoreOnly => {}
+        GnomeActionEffect::PresentAboutDialog => crate::dialogs::present_about(shell.definition, shell.window_for(document).as_ref()),
+        GnomeActionEffect::CloseWindow => {
+            if let Some(window) = shell.window_for(document) {
+                window.close();
+            }
+        }
+        // Queued until this turn is over; the turn after it finds the documents gone.
+        GnomeActionEffect::QuitApplication => shell.quit(),
+        GnomeActionEffect::PresentPreferencesDialog
+        | GnomeActionEffect::PresentWindow(_)
+        | GnomeActionEffect::OfferRecentDocuments
+        | GnomeActionEffect::RevealSearch(_)
+        | GnomeActionEffect::SelectAll(_) => warn_not_written(format_args!("{:?} of the action `{}`", planned.effect, action.0)),
+    }
+}
