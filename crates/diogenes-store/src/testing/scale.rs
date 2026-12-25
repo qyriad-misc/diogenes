@@ -48,7 +48,7 @@ pub struct ScaleSessionReport {
     /// own doing.
     pub excused: usize,
     /// Whether this system could say what the machine took away. If not, all of the time
-    /// counted.
+    /// counted, and an input only if it mostly took too long.
     pub knows_what_is_taken_away: bool,
     /// What the listing's table occupies, in bytes for each entry.
     pub table_bytes_per_entry: usize,
@@ -85,8 +85,11 @@ pub struct ScaleSessionReport {
 /// found on a hosted runner was 4 ms of waiting for a lock and 0.08 ms of processor time.
 /// Nor try again until it passes: that wait came and went with the timing.
 ///
-/// Where the system does not say these things, or says them late, all of the time counts
-/// (`knows_what_is_taken_away` in the report): give the test a quiet machine there.
+/// Where the system does not say these things, or says them late (`knows_what_is_taken_away` in
+/// the report: off Linux), all of the time counts, and an `update` is over budget only if **more
+/// than half of those with the same input** are. That finds what is slow because of what it
+/// does, which is slow every time, and not a wait that comes and goes: hosted macOS runners
+/// take a thread's processor away for up to 50 ms, and nothing tells that from a lock.
 ///
 /// # Who allocates
 ///
@@ -122,7 +125,7 @@ pub fn run_scale_session<A: StoreApplication>(definition: &'static AppDefinition
 
     session.store.with(|store| {
         let measured = store.measured();
-        let (slowest, excused) = none_over_budget(measured, budget, &format!("{ENTRIES} entries"));
+        let (slowest, excused) = none_over_budget(measured, budget, &format!("{ENTRIES} entries"), session.knows_what_is_taken_away);
         ScaleSessionReport {
             slowest: slowest.input,
             took: slowest.its_own(),
@@ -142,8 +145,13 @@ pub fn run_scale_session<A: StoreApplication>(definition: &'static AppDefinition
 /// # Panics
 ///
 /// If any went over by its own doing, with every one that did.
-fn none_over_budget(measured: &MeasuredUpdates, budget: Duration, with: &str) -> (MeasuredUpdate, usize) {
-    let (over, excused): (Vec<_>, Vec<_>) = measured.over_budget.iter().partition(|update| update.its_own() > budget);
+fn none_over_budget(measured: &MeasuredUpdates, budget: Duration, with: &str, knows_what_is_taken_away: bool) -> (MeasuredUpdate, usize) {
+    let is_mostly_over = |input| {
+        let over = measured.over_budget.iter().filter(|update| update.input == input).count();
+        2 * over > measured.of_each.get(input).copied().unwrap_or_default()
+    };
+    let (over, excused): (Vec<_>, Vec<_>) =
+        measured.over_budget.iter().partition(|update| update.its_own() > budget && (knows_what_is_taken_away || is_mostly_over(update.input)));
     let over: Vec<_> = over
         .into_iter()
         .map(|&MeasuredUpdate { input, took, taken_away, waits, application }| {
@@ -259,7 +267,7 @@ pub fn assert_one_gesture_costs_the_same_for_each_file<A: StoreApplication>(defi
 fn many_documents_report(store: &StoreHandle, budget: Duration, with: &str, knows_what_is_taken_away: bool) -> ManyDocumentsReport {
     store.with(|store| {
         let measured = store.measured();
-        let (slowest, excused) = none_over_budget(measured, budget, with);
+        let (slowest, excused) = none_over_budget(measured, budget, with, knows_what_is_taken_away);
         ManyDocumentsReport { took: slowest.its_own(), application: slowest.application, updates: measured.updates, excused, knows_what_is_taken_away }
     })
 }
@@ -347,7 +355,7 @@ fn thread_times() -> StoreThreadTimes {
     read_thread_times().unwrap_or_else(no_thread_times)
 }
 
-/// Where the system says nothing, all of the time counts.
+/// Where the system says nothing.
 fn no_thread_times() -> StoreThreadTimes {
     StoreThreadTimes { ran: Duration::ZERO, queued: Duration::ZERO, waits: 0 }
 }
@@ -392,6 +400,14 @@ impl Session {
 
         let effects = RecordingExecutor::default();
         let (store, knows_what_is_taken_away) = store_that_is_measured(definition, application, tuning, effects.clone());
+
+        // Once, so that the first of what is measured is not alone of its kind, with what only
+        // the first ever costs: its code and its memory come from the system then.
+        let before = DocumentLocation::File("/before.zip".into());
+        store.dispatch(Intent::OpenRequested { locations: vec![before.clone()], origin: RequestOrigin::FileManager, beside: None });
+        let before = store.with(|store| store.view().document_at(&before)).expect("the application's policy shows what is opened");
+        store.dispatch(Intent::CloseRequested { documents: vec![before] });
+        effects.take();
 
         let location = DocumentLocation::File("/scale.zip".into());
         store.dispatch(Intent::OpenRequested { locations: vec![location.clone()], origin: RequestOrigin::FileManager, beside: None });

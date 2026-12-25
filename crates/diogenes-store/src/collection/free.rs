@@ -57,6 +57,7 @@ mod tests {
     /// No session that is timed can hold this: what giving memory back costs is the allocator's
     /// to say, and in one that had its reasons to keep it the million rows cost nothing.
     #[test]
+    #[expect(clippy::disallowed_methods, reason = "a test, which waits for the thread that frees")]
     fn what_is_large_goes_on_another_thread_and_what_is_small_where_it_is() {
         let freed_on = |entries| {
             let (freed, on) = mpsc::channel();

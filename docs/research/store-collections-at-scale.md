@@ -239,6 +239,17 @@ and macOS runners too. By experiment, on Linux, with the clock made to say that 
 the session passed, with "took: 3.18 ms" in its report. It fails now. So **what this file says of a budget being held was never
 shown on Windows or macOS before commit 1d83189.**
 
+What the hosted runners said once it could fail (run 51859507020, an unoptimised build; there all of the time counts):
+
+- **Windows** passed: a million entries, and a hundred documents.
+- **macOS** failed three sessions of four. In that of a hundred documents, 16 of 200 like inputs took 2.0–5.7 ms and 4 took 12–49 ms; most were
+  under 2 ms. That is a machine that gives the processor to others. But 100 documents of 32 observables take about 2 ms there in such a build,
+  the whole budget, where the Linux machine takes 1. In the other two sessions it was the first open of all, 2.5 and 2.8 ms: what is
+  loaded and allocated only once.
+
+So there the rule is now that more than half of the like inputs must be over (0026 item 5), and the sessions open one document before the one
+they measure.
+
 ## Many documents open at once
 
 As of 2026-12-25, the same machine. Since 0025 every input restates the observables of every open document.

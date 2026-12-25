@@ -3,7 +3,7 @@
 
 use std::any::Any;
 use std::cell::{Cell, RefCell};
-use std::collections::VecDeque;
+use std::collections::{BTreeMap, VecDeque};
 use std::fmt::Debug;
 use std::marker::PhantomData;
 use std::rc::Rc;
@@ -184,8 +184,11 @@ impl Store {
         if self.measured.slowest.is_none_or(|slowest| measured.its_own() > slowest.its_own()) {
             self.measured.slowest = Some(measured);
         }
-        if took > self.tuning.update_budget && self.thread_clock.is_some() {
-            self.measured.over_budget.push(measured);
+        if self.thread_clock.is_some() {
+            *self.measured.of_each.entry(name).or_default() += 1;
+            if took > self.tuning.update_budget {
+                self.measured.over_budget.push(measured);
+            }
         }
         (result, measured)
     }
@@ -264,6 +267,8 @@ pub(crate) struct MeasuredUpdates {
     pub slowest: Option<MeasuredUpdate>,
     /// By the clock on the wall. Kept only for a scale session, which ends.
     pub over_budget: Vec<MeasuredUpdate>,
+    /// How many there were of each name. Kept as that is.
+    pub of_each: BTreeMap<&'static str, usize>,
 }
 
 /// Knows how much of a stretch of time the machine did not let this thread run, though

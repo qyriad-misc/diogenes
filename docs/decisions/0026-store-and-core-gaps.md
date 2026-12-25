@@ -60,8 +60,11 @@ message is taken in every turn.
 1. Beside each `update`, by itself and against the same budget, the time in which the store publishes what changed. The
    last hold on an old snapshot ends there.
 2. Not the executor and not the sink. They are the application's and the realiser's, and the session has neither.
-3. Where the system does not say what it took from a thread, *all* of the time counts, as the documentation has always
-   said. The code recorded nothing there, so on Windows and macOS the session could not fail.
+3. Where the system does not say what it took from a thread, all of the time counts, as the documentation has always
+   said; and an `update` is over budget if **more than half of those with the same input** are. The code recorded nothing
+   there, so on Windows and macOS the session could not fail. The second half is weaker than what holds on Linux: a wait
+   that comes and goes is not found there. Without it the hosted macOS runner fails by what it takes from a thread, up to 50 ms at a
+   time, and nothing there tells that from a lock.
 
 ### 6. Whose words a failure is in
 
@@ -104,7 +107,8 @@ the messages are. Moving the sentences before that would only move them.
 - **Item 2.** Each of its rules has a test in `crates/diogenes-store/tests/several_documents.rs`; the second also one through the
   real workers.
 - **Item 5.** 3 ms of sleep in `perform`, with the clock made to say that it knows nothing: the session as it was passed, and
-  reported 3.18 ms. As it is, it fails. Freeing a snapshot on the store's thread was noticed by neither, since the allocator kept
+  reported 3.18 ms. As it is, it fails, and passes without the sleep. On the hosted macOS runner it failed as soon as it could, by
+  waits of 2.6–49 ms that came to 18 of 300 like inputs. Freeing a snapshot on the store's thread was noticed by neither, since the allocator kept
   the memory; it has a test of its own.
 - **Item 6.** Every sentence was read; the two pages that changed were looked at again on both desktops.
 
@@ -140,4 +144,5 @@ fill in what the text left open, or say what could not be built as written.
 - A gesture of more than some hundred files turns out to be ordinary, with tabs: then the store must open them in portions, and say
   in the opening that more are to come.
 - An application wants two listings of one document at once.
-- The scale session fails on a hosted Windows or macOS runner without a cause: those need a clock of their own.
+- The scale session fails on a hosted Windows or macOS runner without a cause, or an app is seen to wait there for what Linux
+  would have shown: those need a clock of their own, which only a crate with a platform in it can supply.
