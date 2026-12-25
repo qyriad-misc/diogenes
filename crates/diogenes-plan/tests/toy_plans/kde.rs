@@ -37,7 +37,7 @@
     }
     helper! {
         fn free(name: &'static str, made_by: KdeCatalogActionMaker) -> KdeCatalogActionPlan {
-            KdeCatalogActionPlan { name: KdeActionName(text!(name)), made_by, because: rule("kde.catalog.frameworks", FREE_ACTIONS) }
+            KdeCatalogActionPlan { name: KdeActionName(text!(name)), made_by, effect: KdeActionEffect::FrameworkHandles, because: rule("kde.catalog.frameworks", FREE_ACTIONS) }
         }
     }
     // An entry of a menu that `ui_standards.rc` makes for us.

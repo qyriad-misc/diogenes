@@ -1,6 +1,6 @@
 //! The resolver, tried on the toy definition, which uses every kind of declaration
-//! there is. What it makes of the archive manager is pinned in
-//! `apps/archiver/idiom/tests/kde_plan.rs`.
+//! there is. What it makes of the archive manager is checked in under
+//! `plans/kde/`.
 
 #[path = "../../diogenes-ui-model/tests/toy/mod.rs"]
 mod toy;
@@ -10,6 +10,7 @@ use std::borrow::Cow;
 use diogenes_idiom_kde::{
     KdeAuthoredFragment, KdeIdiomRules, KdeOverride, KdeOverrideChange, KdeSurface, kde_conformance, resolve_kde,
 };
+use diogenes_idiom_kde::rules::KdeCatalogOccasion;
 use diogenes_plan::kde::*;
 use diogenes_plan::{Because, IdiomDiagnostic, IdiomRuleId, PlanLabel, PlanMessageText, render_label};
 use diogenes_ui_hints::{OperationConsequence, OperationReversal, QuestionChoiceRole, ShortcutIntent, ShortcutKey, StandardActionRole};
@@ -227,11 +228,31 @@ fn bugs_can_be_reported_if_there_is_somewhere_to() {
     assert!(!has_it(&resolve_kde(&definition, &KdeIdiomRules::STANDARD, &[]).plan));
 }
 
-/// Ark has none. An app that wants one declares it, as the toy does.
+fn without_a_declared_close() -> AppDefinition {
+    with_action(HerbariumAction::Close, |action| action.offered_on = PlatformSet::ALL.without(Platform::Kde))
+}
+
+/// 0019 D2. It is where the declared one is, and closes what that closes.
 #[test]
-fn a_window_has_no_close_action_that_was_not_declared() {
-    let definition = with_action(HerbariumAction::Close, |action| action.offered_on = PlatformSet::ALL.without(Platform::Kde));
-    let plan = standard(&definition);
+fn a_window_has_a_close_action_whether_or_not_it_was_declared() {
+    let (declared, supplied) = (plan(), standard(&without_a_declared_close()));
+    let file = ["file_open", "file_open_recent", "----", "file_close", "----", "file_quit"];
+    assert_eq!(menu(&declared, "file"), file);
+    assert_eq!(menu(&supplied, "file"), file);
+
+    let of_kde = |plan: &KdePlan| plan.catalog_actions.iter().find(|action| action.name.0 == "file_close").cloned();
+    assert_eq!(of_kde(&declared), None);
+    let close = of_kde(&supplied).expect("KDE's Close is supplied");
+    assert_eq!(close.made_by, KdeCatalogActionMaker::KStandardAction(KdeStandardAction::Close));
+    assert_eq!(close.effect, action(&declared, HerbariumAction::Close).effect);
+}
+
+/// Ark has none, and a caller who wants it like Ark says so in the row.
+#[test]
+fn a_caller_can_do_without_a_close_action() {
+    let mut rules = KdeIdiomRules::STANDARD;
+    rules.catalog.to_mut().iter_mut().filter(|row| row.name == "file_close").for_each(|row| row.supplied = KdeCatalogOccasion::OnlyIfDeclared);
+    let plan = resolve_kde(&without_a_declared_close(), &rules, &[]).plan;
     assert_eq!(menu(&plan, "file"), ["file_open", "file_open_recent", "----", "file_quit"]);
 }
 

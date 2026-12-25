@@ -3,7 +3,7 @@
 use std::borrow::Cow;
 
 use diogenes_plan::kde::{
-    KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeFileDialogMode, KdeFormControl, KdeJobSurface, KdeMessageType,
+    KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeFileDialogMode, KdeFormControl, KdeJobSurface, KdeMessageType,
     KdePanelHost, KdeSetupGuiOptions, KdeStandardAction, KdeToolBarPriority,
 };
 use diogenes_plan::{Because, IdiomRuleId, PlanCasing};
@@ -264,6 +264,8 @@ pub struct KdeCatalogRule {
     pub name: &'static str,
     /// Who makes it.
     pub made_by: KdeCatalogActionMaker,
+    /// What it does, where its maker does not already see to that.
+    pub effect: KdeActionEffect,
     /// When there is one, unless a declared action has that name.
     pub supplied: KdeCatalogOccasion,
     /// Why.
@@ -277,8 +279,8 @@ pub enum KdeCatalogOccasion {
     Always,
     /// If the app says where its bugs are reported.
     WithAnIssueTracker,
-    /// Never: only if it is declared. The row is there because the absence is a
-    /// decision too, which a caller may change.
+    /// Never: only if it is declared. No standard row says so; it is for a caller who
+    /// wants less than KDE supplies, such as an app that, like Ark, has no Close.
     OnlyIfDeclared,
 }
 

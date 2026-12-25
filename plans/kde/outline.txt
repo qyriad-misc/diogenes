@@ -11,16 +11,17 @@ actions:
   - action: quit, name: file_quit, made_by: KStandardAction Quit, effect: Quit  [kde.action.role-quit]
 
 catalog_actions:
-  - name: options_show_menubar, made_by: KStandardAction ShowMenubar  [kde.catalog.show-menubar]
-  - name: hamburger_menu, made_by: KStandardAction HamburgerMenu  [kde.catalog.hamburger-menu]
-  - name: options_configure_keybinding, made_by: SetupGuiKeys  [kde.catalog.main-window]
-  - name: options_configure_toolbars, made_by: SetupGuiToolBar  [kde.catalog.main-window]
-  - name: open_kcommand_bar, made_by: MainWindow  [kde.catalog.main-window]
-  - name: help_contents, made_by: HelpMenu  [kde.catalog.help-menu]
-  - name: help_whats_this, made_by: HelpMenu  [kde.catalog.help-menu]
-  - name: help_report_bug, made_by: HelpMenu  [kde.catalog.help-menu]
-  - name: switch_application_language, made_by: HelpMenu  [kde.catalog.help-menu]
-  - name: help_about_kde, made_by: HelpMenu  [kde.catalog.help-menu]
+  - name: options_show_menubar, made_by: KStandardAction ShowMenubar, effect: FrameworkHandles  [kde.catalog.show-menubar]
+  - name: hamburger_menu, made_by: KStandardAction HamburgerMenu, effect: FrameworkHandles  [kde.catalog.hamburger-menu]
+  - name: file_close, made_by: KStandardAction Close, effect: CloseWindow  [kde.catalog.close-tab-else-window]
+  - name: options_configure_keybinding, made_by: SetupGuiKeys, effect: FrameworkHandles  [kde.catalog.main-window]
+  - name: options_configure_toolbars, made_by: SetupGuiToolBar, effect: FrameworkHandles  [kde.catalog.main-window]
+  - name: open_kcommand_bar, made_by: MainWindow, effect: FrameworkHandles  [kde.catalog.main-window]
+  - name: help_contents, made_by: HelpMenu, effect: FrameworkHandles  [kde.catalog.help-menu]
+  - name: help_whats_this, made_by: HelpMenu, effect: FrameworkHandles  [kde.catalog.help-menu]
+  - name: help_report_bug, made_by: HelpMenu, effect: FrameworkHandles  [kde.catalog.help-menu]
+  - name: switch_application_language, made_by: HelpMenu, effect: FrameworkHandles  [kde.catalog.help-menu]
+  - name: help_about_kde, made_by: HelpMenu, effect: FrameworkHandles  [kde.catalog.help-menu]
 
 windows:
   - scene: browser, default_width: 846, default_height: 558  [kde.window.browser]
@@ -30,6 +31,8 @@ windows:
         - name: "file", title: none  [kde.standards.places-by-name]
           entries:
             - item: Action file_open, placed_by: Standards  [kde.standards.places-by-name]
+            - item: Separator, placed_by: Standards  [kde.standards.places-by-name]
+            - item: Action file_close, placed_by: Standards  [kde.standards.places-by-name]
             - item: Separator, placed_by: Standards  [kde.standards.places-by-name]
             - item: Action file_quit, placed_by: Standards  [kde.standards.places-by-name]
         - name: "edit", title: none  [kde.standards.places-by-name]

@@ -327,6 +327,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                 made_by: diogenes_plan::kde::KdeCatalogActionMaker::KStandardAction(
                     diogenes_plan::kde::KdeStandardAction::ShowMenubar,
                 ),
+                effect: diogenes_plan::kde::KdeActionEffect::FrameworkHandles,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("kde.catalog.frameworks"),
                     cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/master/src/kxmlguiwindow.cpp",
@@ -339,6 +340,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                 made_by: diogenes_plan::kde::KdeCatalogActionMaker::KStandardAction(
                     diogenes_plan::kde::KdeStandardAction::HamburgerMenu,
                 ),
+                effect: diogenes_plan::kde::KdeActionEffect::FrameworkHandles,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("kde.catalog.frameworks"),
                     cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/master/src/kxmlguiwindow.cpp",
@@ -349,6 +351,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                     alloc::borrow::Cow::Borrowed("options_configure_keybinding"),
                 ),
                 made_by: diogenes_plan::kde::KdeCatalogActionMaker::SetupGuiKeys,
+                effect: diogenes_plan::kde::KdeActionEffect::FrameworkHandles,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("kde.catalog.frameworks"),
                     cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/master/src/kxmlguiwindow.cpp",
@@ -359,6 +362,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                     alloc::borrow::Cow::Borrowed("options_configure_toolbars"),
                 ),
                 made_by: diogenes_plan::kde::KdeCatalogActionMaker::SetupGuiToolBar,
+                effect: diogenes_plan::kde::KdeActionEffect::FrameworkHandles,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("kde.catalog.frameworks"),
                     cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/master/src/kxmlguiwindow.cpp",
@@ -369,6 +373,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                     alloc::borrow::Cow::Borrowed("open_kcommand_bar"),
                 ),
                 made_by: diogenes_plan::kde::KdeCatalogActionMaker::MainWindow,
+                effect: diogenes_plan::kde::KdeActionEffect::FrameworkHandles,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("kde.catalog.frameworks"),
                     cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/master/src/kxmlguiwindow.cpp",
@@ -379,6 +384,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                     alloc::borrow::Cow::Borrowed("help_contents"),
                 ),
                 made_by: diogenes_plan::kde::KdeCatalogActionMaker::HelpMenu,
+                effect: diogenes_plan::kde::KdeActionEffect::FrameworkHandles,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("kde.catalog.frameworks"),
                     cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/master/src/kxmlguiwindow.cpp",
@@ -389,6 +395,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                     alloc::borrow::Cow::Borrowed("help_whats_this"),
                 ),
                 made_by: diogenes_plan::kde::KdeCatalogActionMaker::HelpMenu,
+                effect: diogenes_plan::kde::KdeActionEffect::FrameworkHandles,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("kde.catalog.frameworks"),
                     cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/master/src/kxmlguiwindow.cpp",
@@ -399,6 +406,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                     alloc::borrow::Cow::Borrowed("help_report_bug"),
                 ),
                 made_by: diogenes_plan::kde::KdeCatalogActionMaker::HelpMenu,
+                effect: diogenes_plan::kde::KdeActionEffect::FrameworkHandles,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("kde.catalog.frameworks"),
                     cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/master/src/kxmlguiwindow.cpp",
@@ -409,6 +417,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                     alloc::borrow::Cow::Borrowed("switch_application_language"),
                 ),
                 made_by: diogenes_plan::kde::KdeCatalogActionMaker::HelpMenu,
+                effect: diogenes_plan::kde::KdeActionEffect::FrameworkHandles,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("kde.catalog.frameworks"),
                     cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/master/src/kxmlguiwindow.cpp",
@@ -419,6 +428,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                     alloc::borrow::Cow::Borrowed("help_about_kde"),
                 ),
                 made_by: diogenes_plan::kde::KdeCatalogActionMaker::HelpMenu,
+                effect: diogenes_plan::kde::KdeActionEffect::FrameworkHandles,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("kde.catalog.frameworks"),
                     cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/master/src/kxmlguiwindow.cpp",

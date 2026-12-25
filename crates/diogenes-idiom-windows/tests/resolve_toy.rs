@@ -1,6 +1,6 @@
 //! The resolver, tried on the toy definition, which uses every kind of declaration
-//! there is. What it makes of the archive manager is pinned in
-//! `apps/archiver/idiom/tests/windows_plan.rs`.
+//! there is. What it makes of the archive manager is checked in under
+//! `plans/windows/`.
 
 #[path = "../../diogenes-ui-model/tests/toy/mod.rs"]
 mod toy;

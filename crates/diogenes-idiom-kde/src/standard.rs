@@ -10,7 +10,7 @@ use std::borrow::Cow;
 
 use diogenes_plan::PlanCasing;
 use diogenes_plan::kde::{
-    KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeFileDialogMode, KdeFormControl, KdeJobSurface, KdeMessageType,
+    KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeFileDialogMode, KdeFormControl, KdeJobSurface, KdeMessageType,
     KdePanelHost, KdeSetupGuiOptions, KdeStandardAction, KdeToolBarPriority,
 };
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole};
@@ -80,9 +80,8 @@ impl KdeIdiomRules {
         groups: Cow::Borrowed(GROUPS),
         own_title_is_taken: KdeRule::new(
             "kde.menu.own-title-is-taken",
-            "no source found; two menus with one title cannot be told apart. Ark has the same clash and gets out of it by leaving the \
-             standard File menu empty and calling its own \"Archive\", which 0004 D1.2 does not let us do \
-             (docs/research/kde-idiom-rules.md)",
+            "docs/decisions/0019-owner-directions-2026-12-25.md D1: KDE gives no good answer (Ark renames KDE's File menu), so KDE's File \
+             and Edit stay, as on macOS and Windows, and what is done to the selection is in Edit",
         ),
         groups_apart: KdeRule::new("kde.menu.groups-apart", "https://develop.kde.org/hig/layout_and_nav/#grouping"),
 
@@ -446,6 +445,7 @@ const TAKEN: &[(&str, &str)] = &[
     ("Ctrl+O", "Open"),
     ("Ctrl+N", "New"),
     ("Ctrl+W", "Close"),
+    ("Ctrl+Esc", "Close"),
     ("Ctrl+S", "Save"),
     ("Ctrl+Shift+S", "SaveAs"),
     ("Ctrl+P", "Print"),
@@ -499,40 +499,53 @@ const CATALOG: &[KdeCatalogRule] = &[
     KdeCatalogRule {
         name: "options_show_menubar",
         made_by: KdeCatalogActionMaker::KStandardAction(KdeStandardAction::ShowMenubar),
+        effect: KdeActionEffect::FrameworkHandles,
         supplied: KdeCatalogOccasion::Always,
         rule: KdeRule::new("kde.catalog.show-menubar", ARK_WINDOW),
     },
     KdeCatalogRule {
         name: "hamburger_menu",
         made_by: KdeCatalogActionMaker::KStandardAction(KdeStandardAction::HamburgerMenu),
+        effect: KdeActionEffect::FrameworkHandles,
         supplied: KdeCatalogOccasion::Always,
         // "Use KHamburgerMenu to give a medium-to-large app both a menu bar and a
         // hamburger menu."
         rule: KdeRule::new("kde.catalog.hamburger-menu", HIG_MENUS),
     },
-    // KDE's skeleton has room for one, and Ark has none: a window that shows one
-    // document is closed by closing the window. Dolphin's closes a tab.
+    // `ui_standards.rc` puts it above Quit; `kstandardshortcut.cpp` gives it Ctrl+W.
+    // What it closes is not alike everywhere. Dolphin's (dolphinmainwindow.cpp 1865,
+    // dolphintabwidget.cpp 397-406) closes the tab, and with the last one the window.
+    // Okular's (shell/shell.cpp 498, 921) closes the tab, and with the last one only
+    // the document. Gwenview and Ark have none, only Quit. Dolphin's is the rule.
     KdeCatalogRule {
         name: "file_close",
         made_by: KdeCatalogActionMaker::KStandardAction(KdeStandardAction::Close),
-        supplied: KdeCatalogOccasion::OnlyIfDeclared,
-        rule: KdeRule::new("kde.catalog.close-only-if-declared", "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/app/arkui.rc"),
+        effect: KdeActionEffect::CloseWindow,
+        supplied: KdeCatalogOccasion::Always,
+        rule: KdeRule::new(
+            "kde.catalog.close-tab-else-window",
+            "docs/decisions/0019-owner-directions-2026-12-25.md D2; closes the tab, and with the last tab the window, as Dolphin does: \
+             https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphintabwidget.cpp#L397",
+        ),
     },
     KdeCatalogRule {
         name: "options_configure_keybinding",
         made_by: KdeCatalogActionMaker::SetupGuiKeys,
+        effect: KdeActionEffect::FrameworkHandles,
         supplied: KdeCatalogOccasion::Always,
         rule: SETUP_GUI_MAKES,
     },
     KdeCatalogRule {
         name: "options_configure_toolbars",
         made_by: KdeCatalogActionMaker::SetupGuiToolBar,
+        effect: KdeActionEffect::FrameworkHandles,
         supplied: KdeCatalogOccasion::Always,
         rule: SETUP_GUI_MAKES,
     },
     KdeCatalogRule {
         name: "open_kcommand_bar",
         made_by: KdeCatalogActionMaker::MainWindow,
+        effect: KdeActionEffect::FrameworkHandles,
         supplied: KdeCatalogOccasion::Always,
         rule: SETUP_GUI_MAKES,
     },
@@ -547,7 +560,7 @@ const CATALOG: &[KdeCatalogRule] = &[
 const SETUP_GUI_MAKES: KdeRule = KdeRule::new("kde.catalog.main-window", MAIN_WINDOW);
 
 const fn from_the_help_menu(name: &'static str, supplied: KdeCatalogOccasion) -> KdeCatalogRule {
-    KdeCatalogRule { name, made_by: KdeCatalogActionMaker::HelpMenu, supplied, rule: KdeRule::new("kde.catalog.help-menu", HELP_MENU) }
+    KdeCatalogRule { name, made_by: KdeCatalogActionMaker::HelpMenu, effect: KdeActionEffect::FrameworkHandles, supplied, rule: KdeRule::new("kde.catalog.help-menu", HELP_MENU) }
 }
 
 use KdeStandardEntry::{Action, OwnEntries, Separator};

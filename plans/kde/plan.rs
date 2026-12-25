@@ -89,6 +89,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 made_by: KdeCatalogActionMaker::KStandardAction(
                     KdeStandardAction::ShowMenubar,
                 ),
+                effect: KdeActionEffect::FrameworkHandles,
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.catalog.show-menubar"),
                     cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/app/mainwindow.cpp",
@@ -99,14 +100,27 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 made_by: KdeCatalogActionMaker::KStandardAction(
                     KdeStandardAction::HamburgerMenu,
                 ),
+                effect: KdeActionEffect::FrameworkHandles,
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.catalog.hamburger-menu"),
                     cites: "https://develop.kde.org/hig/layout_and_nav/#menus",
                 },
             },
             KdeCatalogActionPlan {
+                name: KdeActionName(Cow::Borrowed("file_close")),
+                made_by: KdeCatalogActionMaker::KStandardAction(
+                    KdeStandardAction::Close,
+                ),
+                effect: KdeActionEffect::CloseWindow,
+                because: Because::Rule {
+                    rule: IdiomRuleId("kde.catalog.close-tab-else-window"),
+                    cites: "docs/decisions/0019-owner-directions-2026-12-25.md D2; closes the tab, and with the last tab the window, as Dolphin does: https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphintabwidget.cpp#L397",
+                },
+            },
+            KdeCatalogActionPlan {
                 name: KdeActionName(Cow::Borrowed("options_configure_keybinding")),
                 made_by: KdeCatalogActionMaker::SetupGuiKeys,
+                effect: KdeActionEffect::FrameworkHandles,
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.catalog.main-window"),
                     cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/kxmlguiwindow.cpp",
@@ -115,6 +129,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
             KdeCatalogActionPlan {
                 name: KdeActionName(Cow::Borrowed("options_configure_toolbars")),
                 made_by: KdeCatalogActionMaker::SetupGuiToolBar,
+                effect: KdeActionEffect::FrameworkHandles,
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.catalog.main-window"),
                     cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/kxmlguiwindow.cpp",
@@ -123,6 +138,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
             KdeCatalogActionPlan {
                 name: KdeActionName(Cow::Borrowed("open_kcommand_bar")),
                 made_by: KdeCatalogActionMaker::MainWindow,
+                effect: KdeActionEffect::FrameworkHandles,
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.catalog.main-window"),
                     cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/kxmlguiwindow.cpp",
@@ -131,6 +147,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
             KdeCatalogActionPlan {
                 name: KdeActionName(Cow::Borrowed("help_contents")),
                 made_by: KdeCatalogActionMaker::HelpMenu,
+                effect: KdeActionEffect::FrameworkHandles,
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.catalog.help-menu"),
                     cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/khelpmenu.cpp",
@@ -139,6 +156,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
             KdeCatalogActionPlan {
                 name: KdeActionName(Cow::Borrowed("help_whats_this")),
                 made_by: KdeCatalogActionMaker::HelpMenu,
+                effect: KdeActionEffect::FrameworkHandles,
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.catalog.help-menu"),
                     cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/khelpmenu.cpp",
@@ -147,6 +165,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
             KdeCatalogActionPlan {
                 name: KdeActionName(Cow::Borrowed("help_report_bug")),
                 made_by: KdeCatalogActionMaker::HelpMenu,
+                effect: KdeActionEffect::FrameworkHandles,
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.catalog.help-menu"),
                     cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/khelpmenu.cpp",
@@ -155,6 +174,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
             KdeCatalogActionPlan {
                 name: KdeActionName(Cow::Borrowed("switch_application_language")),
                 made_by: KdeCatalogActionMaker::HelpMenu,
+                effect: KdeActionEffect::FrameworkHandles,
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.catalog.help-menu"),
                     cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/khelpmenu.cpp",
@@ -163,6 +183,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
             KdeCatalogActionPlan {
                 name: KdeActionName(Cow::Borrowed("help_about_kde")),
                 made_by: KdeCatalogActionMaker::HelpMenu,
+                effect: KdeActionEffect::FrameworkHandles,
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.catalog.help-menu"),
                     cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/khelpmenu.cpp",
@@ -228,6 +249,24 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                         },
                                         KdeMenuEntry {
                                             item: KdeMenuItem::Action(
+                                                KdeActionName(Cow::Borrowed("file_close")),
+                                            ),
+                                            placed_by: KdeRcFile::Standards,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("kde.standards.places-by-name"),
+                                                cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/ui_standards.rc",
+                                            },
+                                        },
+                                        KdeMenuEntry {
+                                            item: KdeMenuItem::Separator,
+                                            placed_by: KdeRcFile::Standards,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("kde.standards.places-by-name"),
+                                                cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/ui_standards.rc",
+                                            },
+                                        },
+                                        KdeMenuEntry {
+                                            item: KdeMenuItem::Action(
                                                 KdeActionName(Cow::Borrowed("file_quit")),
                                             ),
                                             placed_by: KdeRcFile::Standards,
@@ -255,7 +294,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                             placed_by: KdeRcFile::Ours,
                                             because: Because::Rule {
                                                 rule: IdiomRuleId("kde.menu.own-title-is-taken"),
-                                                cites: "no source found; two menus with one title cannot be told apart. Ark has the same clash and gets out of it by leaving the standard File menu empty and calling its own \"Archive\", which 0004 D1.2 does not let us do (docs/research/kde-idiom-rules.md)",
+                                                cites: "docs/decisions/0019-owner-directions-2026-12-25.md D1: KDE gives no good answer (Ark renames KDE's File menu), so KDE's File and Edit stay, as on macOS and Windows, and what is done to the selection is in Edit",
                                             },
                                         },
                                     ],

@@ -316,7 +316,7 @@ impl<'a> KdeResolver<'a> {
                 KdeCatalogOccasion::OnlyIfDeclared => false,
             };
             if is_there {
-                catalog.push(KdeCatalogActionPlan { name: KdeActionName(Cow::Borrowed(row.name)), made_by: row.made_by, because: row.rule.because() });
+                catalog.push(KdeCatalogActionPlan { name: KdeActionName(Cow::Borrowed(row.name)), made_by: row.made_by, effect: row.effect, because: row.rule.because() });
             }
         }
         catalog

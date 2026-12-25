@@ -225,3 +225,50 @@ Where the guidelines and the two apps disagree:
   Trash?" as a bad example and "Permanently delete all items from the Trash?" as a good
   one (text_and_labels, "Mood and tone"). Ark asks whether one is sure before deleting.
   The rule follows the guidelines: "Delete specimens? This cannot be undone."
+
+## 2026-12-25, later: Close, and the menu bar's shape (0019 D1, D2)
+
+The owner decided two things that the text above leaves open or has otherwise. It is
+kept as it was written; where it differs, this section is what holds.
+
+**There is a Close.** `kde.catalog.close-only-if-declared` is gone, and
+`kde.catalog.close-tab-else-window` is in its place: every window with menus has
+KDE's `file_close`, whoever declared one. The owner named Dolphin, Gwenview and
+Okular from memory and asked for a check. What they do (26.12.0, read, not run):
+
+| | Its Close | Where it stands | Keys | What it closes |
+|---|---|---|---|---|
+| Dolphin | `KStandardAction::close`, reworded "Close Tab", icon `tab-close` (`dolphinmainwindow.cpp` 1865–1867) | in Dolphin's own first section of File, after New Tab, not above Quit (`dolphinui.rc` 9) | the standard ones | the tab; with the last tab, the window (`dolphintabwidget.cpp` 397–406); a pinned tab not at all |
+| Okular | `KStandardAction::close`, worded and drawn by KDE (`shell/shell.cpp` 573) | where `ui_standards.rc` puts it, above Quit; `shell.rc` does not mention it | the standard ones | the tab; with the last tab, only the document: the window stays and shows the welcome page (`shell/shell.cpp` 921–954). Disabled while nothing is open |
+| Gwenview | **none.** No `KStandardAction::Close` and no Ctrl+W anywhere in its source; its `Quit` closes every window (`app/mainwindow.cpp` 389) | | | |
+| Ark | none (above) | | | |
+
+So the owner's memory is right about Dolphin, half right about Okular, and wrong
+about Gwenview; the decision is theirs all the same, and Dolphin's behaviour is what
+the rule follows. KDE's own words, place and keys were read in KDE Frameworks 6.33.0:
+"Close", `document-close`, "Close document" (`kstandardactions_p.h`); above Quit,
+between two lines (`ui_standards.rc` 27–32); **Ctrl+W and Ctrl+Esc**
+(`kstandardshortcut.cpp` 80–86; the second was missing from our table of taken keys).
+
+What the plan says: `file_close`, made by the realiser with `KStandardAction::create`,
+`effect: CloseWindow`. `KdeCatalogActionPlan` gained `effect` for this, because a
+catalog action was until now one that dispatches nothing, and this one has to dispatch
+`Intent::CloseRequested`. No `KdeWindowFrame` has tabs, so there is no "close the tab"
+to say yet; when there is one, the resolver chooses between the two and the realiser is
+told. The File menu is Open…, a line, Close, a line, Quit. The `.rc` did not change, and
+kept its version, because KDE's file places it.
+
+Not settled by this: Okular's way, which on an empty window has nothing to close, and
+for an app with one document in a window would make Close go back to "No archive open".
+With one window for each archive, closing the window is the nearer meaning.
+
+**The standard File and Edit stay.** The way out tried above ("Tried", 4: File renamed
+to Archive, as in Ark) is not taken, so 0004's constraint on our file stands. The rule
+`kde.menu.own-title-is-taken` now rests on that direction, with macOS and Windows as
+what KDE's menu bar descends from, and no longer counts as unsourced: 5 of 73 have no
+source. That "Open" under Edit reads oddly beside "Open…" under File is known and is
+for M5 to resolve by wording.
+
+In the table "What KDE needs and a definition cannot say", the first row loses "no
+Close"; that Quit ends every window is still so, and still wants the fact. "Not a gap:
+that the archiver declares no Close" still holds: the platform supplies it.

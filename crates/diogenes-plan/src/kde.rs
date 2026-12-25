@@ -178,13 +178,20 @@ pub enum KdeActionEffect {
     /// Nothing: the store does it, and shows it by what changes.
     StoreOnly,
     /// Nothing, and nothing is dispatched either: the framework that made the
-    /// action also handles it.
+    /// action also handles it, or, for a catalog action that the realiser makes
+    /// ([`KdeCatalogActionMaker::KStandardAction`]), its KDE class or name says all
+    /// there is to do.
     FrameworkHandles,
     /// Shows the `KConfigDialog` (0004 D5.6).
     ShowConfigDialog,
     /// Shows the window of another scene.
     ShowWindow(SceneId),
     /// Closes the window it was triggered in: dispatches `Intent::CloseRequested`.
+    ///
+    /// KDE's Close closes the current tab in a window that has tabs (0019 D2). No
+    /// [`KdeWindowFrame`] has any, so there is no variant for that yet. When one
+    /// has, which of the two an action closes is the resolver's to say, here, and
+    /// not the realiser's to find out.
     CloseWindow,
     /// Quits: dispatches `Intent::QuitRequested`, and the store decides.
     Quit,
@@ -205,6 +212,9 @@ pub struct KdeCatalogActionPlan {
     pub name: KdeActionName,
     /// Who makes it.
     pub made_by: KdeCatalogActionMaker,
+    /// What triggering it makes the toolkit do. No store knows of the action, so
+    /// the realiser does this at once and is not asked to.
+    pub effect: KdeActionEffect,
     /// Why it is there.
     pub because: Because,
 }
@@ -226,9 +236,10 @@ pub enum KdeCatalogActionMaker {
     HelpMenu,
     /// `KXmlGuiWindow`'s constructor: the command bar, `open_kcommand_bar`.
     MainWindow,
-    /// The realiser, with `KStandardAction::create`. Such an action does what its
-    /// KDE class or name says and dispatches nothing: `ShowMenubar` shows and hides
-    /// the menu bar; a `KHamburgerMenu` is given the menu bar and that action.
+    /// The realiser, with `KStandardAction::create`. Where its
+    /// [`effect`](KdeCatalogActionPlan::effect) is `FrameworkHandles`, it does what
+    /// its KDE class or name says: `ShowMenubar` shows and hides the menu bar; a
+    /// `KHamburgerMenu` is given the menu bar and that action.
     KStandardAction(KdeStandardAction),
 }
 
