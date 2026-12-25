@@ -123,7 +123,9 @@ macro_rules! typed_handle {
 
         impl<T> $handle<T> {
             /// The handle of the declared thing with this id. The type is a
-            /// claim about its declaration, checked where the definition is.
+            /// claim about its declaration. It is checked with the definition
+            /// where a definition holds the handle (every `Observable<bool>`);
+            /// elsewhere it is the author's to keep true.
             pub const fn new(id: $id) -> Self {
                 Self { id, value: PhantomData }
             }

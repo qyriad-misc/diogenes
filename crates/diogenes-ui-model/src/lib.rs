@@ -95,7 +95,8 @@ pub use operation::{
 pub use phrase::{NounPhrase, PhraseDeclaration};
 pub use platform::{Platform, PlatformSet};
 pub use problem::{
-    DeclaredName, DeclaredWithin, DefinitionHolder, DefinitionProblem, DefinitionSite, PhraseBreach, PhraseStyle,
+    ColumnClaim, ConstantTaken, DeclaredName, DeclaredWithin, DefinitionHolder, DefinitionProblem, DefinitionSite, PhraseBreach,
+    PhraseStyle, SuppliedValue,
 };
 pub use question::{QuestionChoiceDeclaration, QuestionDeclaration};
 pub use scene::{

@@ -6,7 +6,7 @@
 
 mod toy;
 
-use diogenes_ui_hints::{ColumnStanding, QuestionChoiceRole, SemanticIcon, StandardActionRole};
+use diogenes_ui_hints::{ColumnStanding, DetailSubject, QuestionChoiceRole, SemanticIcon, StandardActionRole};
 use diogenes_ui_model::*;
 use toy::HERBARIUM_APP;
 use toy::ids::*;
@@ -299,8 +299,11 @@ fn a_dangling_reference_from_every_field_of_operations() {
         "collection `missing`",
     );
     assert_dangles(
-        with_export_param(PARAM_DESTINATION, |destination| destination.value = ParamType::NewFile { kind: DocumentKindId("missing") }),
-        "`value.kind` of parameter `destination` of operation `export`",
+        with_export_param(PARAM_RESOLUTION, |resolution| {
+            resolution.value = ParamType::NewFile { kind: DocumentKindId("missing") };
+            resolution.default = ParamDefault::Required;
+        }),
+        "`value.kind` of parameter `resolution` of operation `export`",
         "document kind `missing`",
     );
     assert_dangles(
@@ -601,6 +604,161 @@ fn a_constant_that_does_not_fit() {
         let problems: Vec<DefinitionProblem> = definition.problems().collect();
         assert!(matches!(problems.as_slice(), [DefinitionProblem::ConstantDoesNotFit { .. }]), "{problems:#?}");
     }
+}
+
+/// The message has the number and the bounds, which a `const fn` cannot format.
+#[test]
+fn a_number_out_of_bounds_is_told_the_bounds() {
+    let out_of_bounds = |number, min, max| {
+        with_export_param(PARAM_RESOLUTION, |resolution| {
+            resolution.value = ParamType::Number { min, max };
+            resolution.default = ParamDefault::Fixed(ParamConstant::Number(number));
+        })
+    };
+    let message = |number: &str, bounds: &str| {
+        format!(
+            "the `default` of parameter `resolution` of operation `export` is {number}, and what stands there can only be a number from \
+             {bounds}. Change the constant, or the declared type."
+        )
+    };
+    assert_only_problem(out_of_bounds(1201, 72, 1200), &message("1201", "72 to 1200"));
+    assert_only_problem(out_of_bounds(0, -10, -1), &message("0", "-10 to -1"));
+    assert_only_problem(out_of_bounds(i64::MIN, 0, i64::MAX), &message(&i64::MIN.to_string(), &format!("0 to {}", i64::MAX)));
+}
+
+// ---- A reference that resolves to the wrong sort of thing ----
+
+#[test]
+fn a_parameter_bound_twice() {
+    assert_only_problem(
+        with_action(HerbariumAction::Unlock, |unlock| {
+            unlock.effect = ActionEffect::Performs {
+                operation: HerbariumOperation::Unlock.id(),
+                bindings: &[
+                    ParamBindingEntry { param: PARAM_PASSWORD, binding: ParamBinding::Ask },
+                    ParamBindingEntry { param: PARAM_PASSWORD, binding: ParamBinding::Default },
+                ],
+            };
+        }),
+        "action `unlock` binds parameter `password` of operation `unlock` more than once. A parameter's value comes from one place: \
+         remove all but one of the bindings.",
+    );
+}
+
+#[test]
+fn a_parameter_supplied_with_something_else() {
+    assert_only_problem(
+        with_action(HerbariumAction::Unlock, |unlock| {
+            unlock.effect = ActionEffect::Performs {
+                operation: HerbariumOperation::Unlock.id(),
+                bindings: &[ParamBindingEntry { param: PARAM_PASSWORD, binding: ParamBinding::CurrentSelection }],
+            };
+        }),
+        "the `effect.bindings` of action `unlock` supplies items of a collection for parameter `password` of operation `unlock`, which \
+         does not take items of that collection. Name a parameter of type `Entries` of it.",
+    );
+    assert_only_problem(
+        with_browser(|browser| browser.collection.drag_out.as_mut().unwrap().destination = PARAM_CONTENT),
+        "the `drag_out.destination` of scene part `specimen-list` supplies the folder dropped into for parameter `content` of operation \
+         `export`, which does not take a folder. Name a parameter of type `DestinationDirectory`.",
+    );
+    assert_only_problem(
+        with_browser(|browser| browser.collection.drag_out.as_mut().unwrap().entries = PARAM_CONTENT),
+        "the `drag_out.entries` of scene part `specimen-list` supplies items of a collection for parameter `content` of operation \
+         `export`, which does not take items of that collection. Name a parameter of type `Entries` of it.",
+    );
+    assert_only_problem(
+        with_browser(|browser| browser.collection.drop_in.as_mut().unwrap().sources = PARAM_LABEL),
+        "the `drop_in.sources` of scene part `specimen-list` supplies the files that were dropped for parameter `label` of operation \
+         `add-specimens`, which does not take several files. Name a parameter of type `ExistingFiles` with `many: true`.",
+    );
+    assert_only_problem(
+        with_export_param(PARAM_WITH_NOTES, |notes| notes.default = ParamDefault::FromSetting(SETTING_CONTENT)),
+        "the `default` of parameter `with-notes` of operation `export` supplies the value of setting `export-content` for parameter \
+         `with-notes` of operation `export`, which cannot take every value the setting can have. Give both the same type, with the same \
+         choices or bounds.",
+    );
+}
+
+/// A setting fits if each of its values does, not only if the types have the
+/// same name.
+#[test]
+fn a_setting_with_values_its_parameter_cannot_take() {
+    let too_wide = with_setting(0, 0, |resolution| resolution.value = SettingType::Number { min: 72, max: 2400 });
+    let more_choices = with_export_param(PARAM_CONTENT, |content| {
+        content.value = ParamType::Choice(changed(content_choices(), |choices| choices.truncate(1)));
+        content.default = ParamDefault::FromSetting(SETTING_CONTENT);
+    });
+    for definition in [too_wide, more_choices] {
+        let problems: Vec<DefinitionProblem> = definition.problems().collect();
+        assert!(matches!(problems.as_slice(), [DefinitionProblem::ParamTakesSomethingElse { .. }]), "{problems:#?}");
+    }
+
+    let narrower = with_setting(0, 0, |resolution| resolution.value = SettingType::Number { min: 100, max: 600 });
+    let same_choices = with_export_param(PARAM_CONTENT, |content| content.default = ParamDefault::FromSetting(SETTING_CONTENT));
+    let folder = with_export_param(PARAM_DESTINATION, |place| place.default = ParamDefault::FromSetting(SETTING_FOLDER));
+    for definition in [narrower, same_choices, folder] {
+        assert_eq!(definition.problems().count(), 0);
+    }
+}
+
+fn content_choices() -> &'static [ChoiceDeclaration] {
+    let export = HerbariumOperation::Export.declaration();
+    let content = export.params.iter().find(|param| param.id == PARAM_CONTENT).unwrap();
+    let ParamType::Choice(choices) = content.value else { unreachable!() };
+    choices
+}
+
+#[test]
+fn a_fact_sheet_window_about_a_selection() {
+    for subject in [DetailSubject::Selection, DetailSubject::SelectionElseDocument] {
+        assert_only_problem(
+            with_fact_sheet_scene(|sheet| sheet.detail.describes = subject),
+            "scene part `properties-facts` of scene `properties` describes the selection, and a fact sheet scene has none: it is about one \
+             document. Say `DetailSubject::Document`.",
+        );
+    }
+}
+
+#[test]
+fn a_column_that_claims_what_its_values_do_not_have() {
+    let with_column = |column: usize, change: fn(&mut ColumnDeclaration)| {
+        with_collection(|specimens| specimens.columns = changed(specimens.columns, |columns| change(&mut columns[column])))
+    };
+    assert_only_problem(
+        with_column(1, |size| size.sort = ColumnSort::ByCollatedText),
+        "column `scan-size` of collection `specimens` is sorted as text, and its values are not text: 10 would come before 9. Say \
+         `ColumnSort::ByValue`, or `NotSortable`.",
+    );
+    assert_only_problem(
+        with_column(2, |collected| collected.summable = true),
+        "column `collected` of collection `specimens` is summable, and adding up values of its type means nothing. Remove `summable`.",
+    );
+}
+
+#[test]
+fn a_name_or_code_scripts_would_find_twice() {
+    let taken = |what: &str| {
+        format!(
+            "the {what} is already taken by an earlier one. Scripts, and the files compiled scripts are kept in, tell things apart by it: \
+             give this one another."
+        )
+    };
+    assert_only_problem(with_automation_class(2, |class| class.name = "herbarium"), &taken("`name` of automation class `herbarium`"));
+    assert_only_problem(
+        with_automation_class(2, |class| class.code = FourCharCode(*b"HeDo")),
+        &taken("`code` of automation class `specimen`"),
+    );
+    assert_only_problem(
+        with_automation_class(1, |class| {
+            class.properties = changed(class.properties, |properties| properties[1].code = properties[0].code);
+        }),
+        &taken("`code` of automation property `curator` of class `herbarium`"),
+    );
+    assert_only_problem(
+        with_operation(HerbariumOperation::Unlock, |unlock| unlock.scripting = HerbariumOperation::Discard.declaration().scripting),
+        &taken("`scripting.apple_event` of operation `unlock`"),
+    );
 }
 
 // ---- The other rules of 0002 D10.5 ----

@@ -4,7 +4,7 @@ use std::fmt;
 
 use diogenes_ui_hints::StandardActionRole;
 
-use crate::{ActionId, CollectionId, ObservableId, ParamConstant, PhraseKey, QuestionId, SceneId, WireIdFamily};
+use crate::{ActionId, CollectionId, ObservableId, ParamConstant, PartId, PhraseKey, QuestionId, SceneId, SettingId, WireIdFamily};
 
 /// Something that makes a definition ill-formed: what is wrong, with which
 /// declared thing, and what to do about it.
@@ -96,6 +96,48 @@ pub enum DefinitionProblem {
         /// The choice it is dismissed to.
         choice: DeclaredName,
     },
+    /// An action says twice where one parameter comes from, and so perhaps two
+    /// different things (0002 D3). **No ruling asks for the check.**
+    ParamBoundTwice {
+        /// The action.
+        action: ActionId,
+        /// The parameter.
+        param: DeclaredName,
+    },
+    /// Something supplies a parameter with a kind of value it does not take: a
+    /// drop's files to a yes-or-no, the selection to a folder. The id resolves
+    /// and the reference still means nothing. **No ruling asks for the check.**
+    ParamTakesSomethingElse {
+        /// Where the parameter is named.
+        from: DefinitionSite,
+        /// The parameter.
+        param: DeclaredName,
+        /// What is supplied there.
+        supplied: SuppliedValue,
+    },
+    /// A fact sheet scene is about one document and nothing else (0002 D5), so
+    /// its detail part has no selection to describe.
+    DetailWithoutSelection {
+        /// The fact sheet scene.
+        scene: SceneId,
+        /// Its detail part.
+        part: PartId,
+    },
+    /// A column says something about its values that is not true of their
+    /// type. **No ruling asks for the check**; it exists because the sort order
+    /// a column's `new` fills in is right for text and wrong for quantities.
+    ColumnClaimDoesNotFit {
+        /// The column.
+        column: DeclaredName,
+        /// What it says.
+        claim: ColumnClaim,
+    },
+    /// Scripts would find two things under one name or code. These are ids too,
+    /// kept in other people's files (0006 D5.1), though of no wire-id family.
+    NotDistinctForScripts {
+        /// The later of the two, and whether it is its name or its code.
+        from: DefinitionSite,
+    },
     /// A constant is not a value its parameter or setting can take. For a
     /// choice this is a reference that does not resolve (0002 D10.5); for the
     /// other types **no ruling asks for the check**.
@@ -104,9 +146,55 @@ pub enum DefinitionProblem {
         from: DefinitionSite,
         /// The constant.
         constant: ParamConstant,
-        /// What could stand there, in words: "yes or no".
-        takes: &'static str,
+        /// What could stand there.
+        takes: ConstantTaken,
     },
+}
+
+/// Which constants a parameter or setting can take: what a
+/// [`ConstantDoesNotFit`](DefinitionProblem::ConstantDoesNotFit) tells the
+/// author to write instead.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ConstantTaken {
+    /// A yes or no.
+    Flag,
+    /// One of the choices declared for it.
+    DeclaredChoice,
+    /// A number within these bounds, both included.
+    Number {
+        /// The least it may be.
+        min: i64,
+        /// The most it may be.
+        max: i64,
+    },
+    /// Text.
+    Text,
+    /// Only [`ParamConstant::NoDirectoryChosen`].
+    NoDirectoryChosen,
+    /// None: its value is known only at run time.
+    Nothing,
+}
+
+/// What is supplied for a parameter by something other than a constant.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SuppliedValue {
+    /// Items of a collection, from a selection or a drag.
+    Entries,
+    /// Files from outside the app, dropped on it.
+    DroppedFiles,
+    /// The folder something was dropped into.
+    DropDestination,
+    /// The value of a setting, of another type or with other choices or bounds.
+    Setting(SettingId),
+}
+
+/// Something a column says about its values.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ColumnClaim {
+    /// `sort: ByCollatedText`.
+    SortsAsText,
+    /// `summable: true`.
+    Summable,
 }
 
 /// A declared thing as a diagnostic names it: "parameter `destination` of
@@ -213,7 +301,7 @@ struct ProblemText {
 impl ProblemText {
     /// Comfortably more than the longest message needs. Going over it is a
     /// panic in whatever test or build has that problem.
-    const MOST_PIECES: usize = 40;
+    const MOST_PIECES: usize = 100;
 
     const fn new() -> Self {
         Self { pieces: [""; Self::MOST_PIECES], count: 0 }
@@ -226,6 +314,25 @@ impl ProblemText {
     const fn say(&mut self, piece: &'static str) {
         self.pieces[self.count] = piece;
         self.count += 1;
+    }
+
+    /// One piece per digit: the pieces must be `'static`, and a number's digits
+    /// are not.
+    const fn say_number(&mut self, number: i64) {
+        const DIGITS: [&str; 10] = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
+
+        if number < 0 {
+            self.say("-");
+        }
+        let number = number.unsigned_abs();
+        let mut place: u64 = 1;
+        while number / place >= 10 {
+            place *= 10;
+        }
+        while place > 0 {
+            self.say(DIGITS[(number / place % 10) as usize]);
+            place /= 10;
+        }
     }
 
     const fn say_id(&mut self, noun: &'static str, id: &'static str) {
@@ -399,6 +506,62 @@ impl DefinitionProblem {
                      `if_dismissed`.",
                 );
             }
+            Self::ParamBoundTwice { action, param } => {
+                text.say_id("action", action.0);
+                text.say(" binds ");
+                text.say_name(param);
+                text.say(" more than once. A parameter's value comes from one place: remove all but one of the bindings.");
+            }
+            Self::ParamTakesSomethingElse { from, param, supplied } => {
+                text.say_site(from);
+                text.say(" supplies ");
+                match supplied {
+                    SuppliedValue::Entries => text.say("items of a collection"),
+                    SuppliedValue::DroppedFiles => text.say("the files that were dropped"),
+                    SuppliedValue::DropDestination => text.say("the folder dropped into"),
+                    SuppliedValue::Setting(setting) => {
+                        text.say("the value of ");
+                        text.say_id("setting", setting.0);
+                    }
+                }
+                text.say(" for ");
+                text.say_name(param);
+                text.say(match supplied {
+                    SuppliedValue::Entries => ", which does not take items of that collection. Name a parameter of type `Entries` of it.",
+                    SuppliedValue::DroppedFiles => {
+                        ", which does not take several files. Name a parameter of type `ExistingFiles` with `many: true`."
+                    }
+                    SuppliedValue::DropDestination => ", which does not take a folder. Name a parameter of type `DestinationDirectory`.",
+                    SuppliedValue::Setting(_) => {
+                        ", which cannot take every value the setting can have. Give both the same type, with the same choices or bounds."
+                    }
+                });
+            }
+            Self::DetailWithoutSelection { scene, part } => {
+                text.say_id("scene part", part.0);
+                text.say(" of ");
+                text.say_id("scene", scene.0);
+                text.say(
+                    " describes the selection, and a fact sheet scene has none: it is about one document. Say `DetailSubject::Document`.",
+                );
+            }
+            Self::ColumnClaimDoesNotFit { column, claim } => {
+                text.say_name(column);
+                text.say(match claim {
+                    ColumnClaim::SortsAsText => {
+                        " is sorted as text, and its values are not text: 10 would come before 9. Say `ColumnSort::ByValue`, or \
+                         `NotSortable`."
+                    }
+                    ColumnClaim::Summable => " is summable, and adding up values of its type means nothing. Remove `summable`.",
+                });
+            }
+            Self::NotDistinctForScripts { from } => {
+                text.say_site(from);
+                text.say(
+                    " is already taken by an earlier one. Scripts, and the files compiled scripts are kept in, tell things apart by it: \
+                     give this one another.",
+                );
+            }
             Self::ConstantDoesNotFit { from, constant, takes } => {
                 text.say_site(from);
                 match constant {
@@ -407,12 +570,27 @@ impl DefinitionProblem {
                         text.say(" is ");
                         text.say_id("choice", choice.0);
                     }
-                    ParamConstant::Number(_) => text.say(" is this number"),
+                    ParamConstant::Number(number) => {
+                        text.say(" is ");
+                        text.say_number(*number);
+                    }
                     ParamConstant::Text(_) => text.say(" is text"),
                     ParamConstant::NoDirectoryChosen => text.say(" is `NoDirectoryChosen`"),
                 }
                 text.say(", and what stands there can only be ");
-                text.say(takes);
+                match takes {
+                    ConstantTaken::Flag => text.say("a yes or no"),
+                    ConstantTaken::DeclaredChoice => text.say("one of the declared choices"),
+                    ConstantTaken::Number { min, max } => {
+                        text.say("a number from ");
+                        text.say_number(*min);
+                        text.say(" to ");
+                        text.say_number(*max);
+                    }
+                    ConstantTaken::Text => text.say("text"),
+                    ConstantTaken::NoDirectoryChosen => text.say("`NoDirectoryChosen`"),
+                    ConstantTaken::Nothing => text.say("something known only at run time"),
+                }
                 text.say(". Change the constant, or the declared type.");
             }
         }

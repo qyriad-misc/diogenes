@@ -11,10 +11,10 @@
 //! every action is relevant somewhere, that every required parameter is bound,
 //! that an unscripted operation says why.
 
-use diogenes_ui_hints::{CollectionShape, ColumnStanding, QuestionChoiceRole, StandardActionRole};
+use diogenes_ui_hints::{CollectionShape, ColumnStanding, DetailSubject, QuestionChoiceRole, StandardActionRole};
 
 use crate::{
-    ActionAvailability, ActionDeclaration, ActionEffect, ActionGroupDeclaration, ActionGroupId, ActionId, ActionNaming, ActionRelevance, AppDefinition, AutomationClassDeclaration, AutomationPropertySource, AutomationSubject, BrowserSceneDeclaration, ChoiceDeclaration, CollectionDeclaration, CollectionId, CollectionPart, ColumnId, DeclaredName, DeclaredWithin, DefinitionHolder, DefinitionProblem, DefinitionSite, DetailPart, DocumentKindDeclaration, DocumentKindId, FactId, FactSheetDeclaration, FactSheetId, NounPhrase, Observable, ObservableDeclaration, ObservableId, ObservableSource, ObservableValueType, OperationDeclaration, OperationId, OperationRuns, OperationTarget, ParamBinding, ParamConstant, ParamDeclaration, ParamDefault, ParamId, ParamType, PartId, PhraseBreach, PhraseDeclaration, PhraseKey, PhraseStyle, Presentable, QuestionDeclaration, SceneDeclaration, SceneId, SettingDeclaration, SettingId, SettingType, SettingsPageDeclaration, TextRule, WireIdFamily,
+    ActionAvailability, ActionDeclaration, ActionEffect, ActionGroupDeclaration, ActionGroupId, ActionId, ActionNaming, ActionRelevance, AppDefinition, AutomationClassDeclaration, AutomationPropertySource, AutomationSubject, BrowserSceneDeclaration, CellValueType, ChoiceDeclaration, CollectionDeclaration, CollectionId, CollectionPart, ColumnClaim, ColumnId, ColumnSort, ConstantTaken, DeclaredName, DeclaredWithin, DefinitionHolder, DefinitionProblem, DefinitionSite, DetailPart, DocumentKindDeclaration, DocumentKindId, FactId, FactSheetDeclaration, FactSheetId, NounPhrase, Observable, ObservableDeclaration, ObservableId, ObservableSource, ObservableValueType, OperationDeclaration, OperationId, OperationRuns, OperationScripting, OperationTarget, ParamBinding, ParamBindingEntry, ParamConstant, ParamDeclaration, ParamDefault, ParamId, ParamType, PartId, PhraseBreach, PhraseDeclaration, PhraseKey, PhraseStyle, Presentable, QuestionDeclaration, SceneDeclaration, SceneId, SettingDeclaration, SettingId, SettingType, SettingsPageDeclaration, SuppliedValue, TextRule, WireIdFamily,
 };
 
 impl AppDefinition {
@@ -59,15 +59,16 @@ impl AppDefinition {
 }
 
 /// `for item in slice`, which a `const fn` cannot say. The body may not
-/// `continue`.
+/// `continue`. `for_each!(item, index in …)` also names the item's place.
 macro_rules! for_each {
-    ($item:ident in $slice:expr => $body:block) => {{
+    ($item:ident in $slice:expr => $body:block) => { for_each!($item, index in $slice => $body) };
+    ($item:ident, $index:ident in $slice:expr => $body:block) => {{
         let slice = $slice;
-        let mut index = 0;
-        while index < slice.len() {
-            let $item = &slice[index];
+        let mut $index = 0;
+        while $index < slice.len() {
+            let $item = &slice[$index];
             $body
-            index += 1;
+            $index += 1;
         }
     }};
 }
@@ -161,7 +162,10 @@ impl ProblemSearch<'_> {
         for_each!(scene in definition.scenes => { self.check_scene(scene); });
         for_each!(question in definition.questions => { self.check_question(question); });
         for_each!(page in definition.settings.pages => { self.check_settings_page(page); });
-        for_each!(class in definition.automation.classes => { self.check_automation_class(class); });
+        for_each!(class, index in definition.automation.classes => {
+            self.check_automation_class(class);
+            self.class_is_distinct(class, index);
+        });
     }
 
     // ---- Ids ----
@@ -370,15 +374,16 @@ impl ProblemSearch<'_> {
         self.unresolved(declared(WireIdFamily::Scene, id.0), from);
     }
 
-    const fn setting_resolves(&mut self, id: SettingId, from: DefinitionSite) {
+    const fn setting_resolves(&mut self, id: SettingId, from: DefinitionSite) -> Option<&'static SettingDeclaration> {
         let mut index = 0;
         while let Some(setting) = nth_setting(self.definition.settings.pages, index) {
             if same(setting.id.0, id.0) {
-                return;
+                return Some(setting);
             }
             index += 1;
         }
         self.unresolved(declared(WireIdFamily::Setting, id.0), from);
+        None
     }
 
     const fn observable_resolves(&mut self, id: ObservableId, from: DefinitionSite) -> Option<&'static ObservableDeclaration> {
@@ -432,6 +437,12 @@ impl ProblemSearch<'_> {
         for_each!(column in collection.columns => {
             let column_name = owned(WireIdFamily::Column, column.id.0, WireIdFamily::Collection, collection.id.0);
             self.phrase_resolves(column.title, at(column_name, "title"));
+            if matches!(column.sort, ColumnSort::ByCollatedText) && !matches!(column.value, CellValueType::Text | CellValueType::Kind) {
+                self.report(DefinitionProblem::ColumnClaimDoesNotFit { column: column_name, claim: ColumnClaim::SortsAsText });
+            }
+            if column.summable && !matches!(column.value, CellValueType::ByteCount) {
+                self.report(DefinitionProblem::ColumnClaimDoesNotFit { column: column_name, claim: ColumnClaim::Summable });
+            }
             if matches!(column.standing, ColumnStanding::Identifying) {
                 if has_identifying {
                     self.report(DefinitionProblem::ExtraIdentifyingColumn { column: column_name });
@@ -452,6 +463,7 @@ impl ProblemSearch<'_> {
         if let OperationRuns::AsJob { activity } = operation.runs {
             self.phrase_resolves(activity, at(name, "runs.activity"));
         }
+        self.apple_event_is_distinct(operation, at(name, "scripting.apple_event"));
 
         for_each!(param in operation.params => {
             let param_name = owned(WireIdFamily::Param, param.id.0, WireIdFamily::Operation, operation.id.0);
@@ -476,10 +488,53 @@ impl ProblemSearch<'_> {
 
             match param.default {
                 ParamDefault::Fixed(constant) => self.constant_fits(constant, param.value, at(param_name, "default")),
-                ParamDefault::FromSetting(setting) => self.setting_resolves(setting, at(param_name, "default")),
+                ParamDefault::FromSetting(setting) => {
+                    if let Some(setting) = self.setting_resolves(setting, at(param_name, "default"))
+                        && !param_takes_setting(param.value, setting.value)
+                    {
+                        self.report(DefinitionProblem::ParamTakesSomethingElse {
+                            from: at(param_name, "default"),
+                            param: param_name,
+                            supplied: SuppliedValue::Setting(setting.id),
+                        });
+                    }
+                }
                 ParamDefault::Required | ParamDefault::Computed => {}
             }
         });
+    }
+
+    /// Compiled scripts keep the event's code and not the verb, so two verbs
+    /// with one code are one verb.
+    const fn apple_event_is_distinct(&mut self, operation: &OperationDeclaration, from: DefinitionSite) {
+        let OperationScripting::Scripted { apple_event, .. } = operation.scripting else { return };
+        for_each!(earlier in self.definition.operations => {
+            if same(earlier.id.0, operation.id.0) {
+                return;
+            }
+            if let OperationScripting::Scripted { apple_event: taken, .. } = earlier.scripting
+                && same_code(apple_event.class.0, taken.class.0)
+                && same_code(apple_event.event.0, taken.event.0)
+            {
+                self.report(DefinitionProblem::NotDistinctForScripts { from });
+                return;
+            }
+        });
+    }
+
+    /// Items of `of` (of any collection, if `None`) are supplied for `param`.
+    const fn param_takes_entries(&mut self, param: &ParamDeclaration, name: DeclaredName, of: Option<CollectionId>, from: DefinitionSite) {
+        let takes = match (param.value, of) {
+            (ParamType::Entries { of: taken }, Some(of)) => {
+                // One that is not declared is reported where it is named.
+                same(taken.0, of.0) || self.find_collection(taken).is_none() || self.find_collection(of).is_none()
+            }
+            (ParamType::Entries { .. }, None) => true,
+            _ => false,
+        };
+        if !takes {
+            self.report(DefinitionProblem::ParamTakesSomethingElse { from, param: name, supplied: SuppliedValue::Entries });
+        }
     }
 
     const fn choice_labels_resolve(&mut self, choices: &[ChoiceDeclaration], within: DeclaredWithin) {
@@ -495,7 +550,7 @@ impl ProblemSearch<'_> {
                 if matches!(constant, ParamConstant::Flag(_)) {
                     return;
                 }
-                "a yes or no"
+                ConstantTaken::Flag
             }
             ParamType::Choice(choices) => {
                 if let ParamConstant::Choice(chosen) = constant {
@@ -505,7 +560,7 @@ impl ProblemSearch<'_> {
                         }
                     });
                 }
-                "one of the declared choices"
+                ConstantTaken::DeclaredChoice
             }
             ParamType::Number { min, max } => {
                 if let ParamConstant::Number(number) = constant
@@ -514,19 +569,19 @@ impl ProblemSearch<'_> {
                 {
                     return;
                 }
-                "a number within the declared bounds"
+                ConstantTaken::Number { min, max }
             }
             ParamType::Text(_) => {
                 if matches!(constant, ParamConstant::Text(_)) {
                     return;
                 }
-                "text"
+                ConstantTaken::Text
             }
             ParamType::ExistingFiles { .. }
             | ParamType::DestinationDirectory
             | ParamType::NewFile { .. }
             | ParamType::Entries { .. }
-            | ParamType::Secret => "something known only at run time",
+            | ParamType::Secret => ConstantTaken::Nothing,
         };
         self.report(DefinitionProblem::ConstantDoesNotFit { from, constant, takes });
     }
@@ -547,12 +602,19 @@ impl ProblemSearch<'_> {
         match action.effect {
             ActionEffect::Performs { operation, bindings } => {
                 if let Some(operation) = self.operation_resolves(operation, at(name, "effect.operation")) {
-                    for_each!(entry in bindings => {
-                        let param = self.param_resolves(entry.param, operation, at(name, "effect.bindings"));
-                        if let Some(param) = param
-                            && let ParamBinding::Fixed(constant) = entry.binding
-                        {
-                            self.constant_fits(constant, param.value, at(name, "effect.bindings"));
+                    let from = at(name, "effect.bindings");
+                    for_each!(entry, index in bindings => {
+                        if let Some(param) = self.param_resolves(entry.param, operation, from) {
+                            let param_name = owned(WireIdFamily::Param, param.id.0, WireIdFamily::Operation, operation.id.0);
+                            match entry.binding {
+                                ParamBinding::Fixed(constant) => self.constant_fits(constant, param.value, from),
+                                // Of whichever collection is in front, so any will do here.
+                                ParamBinding::CurrentSelection => self.param_takes_entries(param, param_name, None, from),
+                                ParamBinding::Ask | ParamBinding::Default => {}
+                            }
+                            if is_bound_before(bindings, index) {
+                                self.report(DefinitionProblem::ParamBoundTwice { action: action.id, param: param_name });
+                            }
                         }
                     });
                 }
@@ -585,6 +647,9 @@ impl ProblemSearch<'_> {
                 let name = declared(WireIdFamily::Scene, sheet.id.0);
                 self.document_resolves(sheet.document, at(name, "document"));
                 self.check_detail(&sheet.detail);
+                if !matches!(sheet.detail.describes, DetailSubject::Document) {
+                    self.report(DefinitionProblem::DetailWithoutSelection { scene: sheet.id, part: sheet.detail.id });
+                }
                 self.relevances_resolve(sheet.actions, at(name, "actions"));
             }
         }
@@ -636,13 +701,29 @@ impl ProblemSearch<'_> {
         if let Some(drag) = part.drag_out
             && let Some(operation) = self.operation_resolves(drag.performs, at(name, "drag_out.performs"))
         {
-            self.param_resolves(drag.destination, operation, at(name, "drag_out.destination"));
-            self.param_resolves(drag.entries, operation, at(name, "drag_out.entries"));
+            let from = at(name, "drag_out.destination");
+            if let Some(destination) = self.param_resolves(drag.destination, operation, from)
+                && !matches!(destination.value, ParamType::DestinationDirectory)
+            {
+                let param = owned(WireIdFamily::Param, destination.id.0, WireIdFamily::Operation, operation.id.0);
+                self.report(DefinitionProblem::ParamTakesSomethingElse { from, param, supplied: SuppliedValue::DropDestination });
+            }
+            let from = at(name, "drag_out.entries");
+            if let Some(entries) = self.param_resolves(drag.entries, operation, from) {
+                let param = owned(WireIdFamily::Param, entries.id.0, WireIdFamily::Operation, operation.id.0);
+                self.param_takes_entries(entries, param, Some(part.collection), from);
+            }
         }
         if let Some(drop) = part.drop_in
             && let Some(operation) = self.operation_resolves(drop.performs, at(name, "drop_in.performs"))
         {
-            self.param_resolves(drop.sources, operation, at(name, "drop_in.sources"));
+            let from = at(name, "drop_in.sources");
+            if let Some(sources) = self.param_resolves(drop.sources, operation, from)
+                && !matches!(sources.value, ParamType::ExistingFiles { many: true })
+            {
+                let param = owned(WireIdFamily::Param, sources.id.0, WireIdFamily::Operation, operation.id.0);
+                self.report(DefinitionProblem::ParamTakesSomethingElse { from, param, supplied: SuppliedValue::DroppedFiles });
+            }
         }
         collection
     }
@@ -703,7 +784,7 @@ impl ProblemSearch<'_> {
                     self.report(DefinitionProblem::ConstantDoesNotFit {
                         from: at(name, "default"),
                         constant: setting.default,
-                        takes: "`NoDirectoryChosen`",
+                        takes: ConstantTaken::NoDirectoryChosen,
                     });
                 }
                 return;
@@ -719,11 +800,16 @@ impl ProblemSearch<'_> {
             self.automation_subject_resolves(*element, DefinitionSite { holder, field: "elements" });
         });
 
-        for_each!(property in class.properties => {
-            let from = DefinitionSite {
-                holder: DefinitionHolder::AutomationProperty { class: class.name, property: property.name },
-                field: "reads",
-            };
+        for_each!(property, index in class.properties => {
+            let holder = DefinitionHolder::AutomationProperty { class: class.name, property: property.name };
+            let mut earlier = 0;
+            while earlier < index {
+                let other = &class.properties[earlier];
+                self.script_names_differ(holder, (property.name, property.code.0), (other.name, other.code.0));
+                earlier += 1;
+            }
+
+            let from = DefinitionSite { holder, field: "reads" };
             match property.reads {
                 AutomationPropertySource::Observable(observable) => {
                     self.observable_resolves(observable, from);
@@ -743,6 +829,25 @@ impl ProblemSearch<'_> {
                 }
             }
         });
+    }
+
+    const fn class_is_distinct(&mut self, class: &AutomationClassDeclaration, index: usize) {
+        let mut earlier = 0;
+        while earlier < index {
+            let other = &self.definition.automation.classes[earlier];
+            let holder = DefinitionHolder::AutomationClass(class.name);
+            self.script_names_differ(holder, (class.name, class.code.0), (other.name, other.code.0));
+            earlier += 1;
+        }
+    }
+
+    const fn script_names_differ(&mut self, holder: DefinitionHolder, this: (&str, [u8; 4]), earlier: (&str, [u8; 4])) {
+        if same(this.0, earlier.0) {
+            self.report(DefinitionProblem::NotDistinctForScripts { from: DefinitionSite { holder, field: "name" } });
+        }
+        if same_code(this.1, earlier.1) {
+            self.report(DefinitionProblem::NotDistinctForScripts { from: DefinitionSite { holder, field: "code" } });
+        }
     }
 
     /// Resolves what an automation class stands for; the collection, if it is
@@ -782,6 +887,41 @@ const fn role_fixes_an_effect(role: StandardActionRole) -> bool {
         | StandardActionRole::Delete
         | StandardActionRole::Rename
         | StandardActionRole::Properties => false,
+    }
+}
+
+/// Is the parameter of `bindings[index]` also bound by an earlier entry?
+const fn is_bound_before(bindings: &[ParamBindingEntry], index: usize) -> bool {
+    let mut earlier = 0;
+    while earlier < index {
+        if same(bindings[earlier].param.0, bindings[index].param.0) {
+            return true;
+        }
+        earlier += 1;
+    }
+    false
+}
+
+/// Can the parameter take every value the setting can have?
+const fn param_takes_setting(param: ParamType, setting: SettingType) -> bool {
+    match (param, setting) {
+        (ParamType::Flag, SettingType::Flag)
+        | (ParamType::Text(_), SettingType::Text)
+        | (ParamType::DestinationDirectory, SettingType::Directory) => true,
+        (ParamType::Number { min, max }, SettingType::Number { min: least, max: most }) => min <= least && most <= max,
+        (ParamType::Choice(taken), SettingType::Choice(possible)) => {
+            for_each!(choice in possible => {
+                let mut index = 0;
+                while index < taken.len() && !same(taken[index].id.0, choice.id.0) {
+                    index += 1;
+                }
+                if index == taken.len() {
+                    return false;
+                }
+            });
+            true
+        }
+        _ => false,
     }
 }
 
@@ -874,6 +1014,10 @@ const fn same(a: &str, b: &str) -> bool {
         }
     }
     true
+}
+
+const fn same_code(a: [u8; 4], b: [u8; 4]) -> bool {
+    u32::from_be_bytes(a) == u32::from_be_bytes(b)
 }
 
 /// Lower-case letters and digits, starting with a letter, in words joined by
