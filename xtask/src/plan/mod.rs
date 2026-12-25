@@ -97,6 +97,7 @@ fn write() -> CommandResult {
     }
 
     let plans = plans_directory();
+    let mut has_changed = false;
     for platform in &resolved {
         let files = planned_files(platform, &plans)?;
         for file in &files {
@@ -107,6 +108,7 @@ fn write() -> CommandResult {
             };
             if said != "unchanged" {
                 file.write()?;
+                has_changed = true;
             }
             println!("{said:<10} {}", file.path.strip_prefix(plans.parent().unwrap_or(&plans)).unwrap_or(&file.path).display());
         }
@@ -114,7 +116,9 @@ fn write() -> CommandResult {
             println!("not ours   {}: delete it, or `plan --check` fails", stranger.display());
         }
     }
-    println!("\nRead `git diff plans/`, the outlines first: it is what the change does on each platform.");
+    if has_changed {
+        println!("\nRead `git diff plans/`, the outlines first: it is what the change does on each platform.");
+    }
     Ok(())
 }
 
