@@ -1,8 +1,6 @@
 //! The plan's words as GTK wants them, and what is said when the plan has a noun this
 //! realiser cannot execute yet.
 
-use std::borrow::Cow;
-
 use diogenes_plan::{PlanLabel, PlanMessage, PlanMnemonicMarker, render_label, render_label_with_mnemonic, render_message};
 use diogenes_ui_model::{AppDefinition, MessageDeclaration, PhraseDeclaration};
 use gtk::glib;
@@ -33,15 +31,6 @@ impl GnomeWording {
     pub(crate) fn message_as_markup(self, message: &PlanMessage) -> String {
         glib::markup_escape_text(&render_message(message, self.messages)).into()
     }
-}
-
-/// `text` as GLib can hold it, for words that were made at run time and may quote a name from
-/// an archive: a NUL shows as U+FFFD.
-///
-/// Such a name may contain one, and a C string cannot. The bindings panic, and in a callback
-/// from GTK, which cannot unwind, that ends the process.
-pub(crate) fn without_nul(text: &str) -> Cow<'_, str> {
-    if text.contains('\0') { Cow::Owned(text.replace('\0', "\u{FFFD}")) } else { Cow::Borrowed(text) }
 }
 
 /// The plan asks for something that no roadmap package has written here yet. Said and not

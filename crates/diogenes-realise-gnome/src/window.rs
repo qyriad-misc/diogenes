@@ -7,7 +7,7 @@ use adw::prelude::*;
 use diogenes_plan::gnome::{
     GnomeActionGroup, GnomeCatalogAction, GnomeColumnViewPlan, GnomePartRealisation, GnomeStatusPagePlan, GnomeWindowPlan, GnomeWindowShape,
 };
-use diogenes_store::{DocumentId, DocumentLocation, Intent, Store, StoreTurn, StoreView};
+use diogenes_store::{DocumentId, DocumentLocation, Intent, Store, StoreTurn, StoreView, legible_text};
 use diogenes_ui_model::Observable;
 use gtk::glib;
 
@@ -187,7 +187,10 @@ fn status_page(shell: &GnomeShell, plan: &GnomeStatusPagePlan) -> adw::StatusPag
 /// file must not be shown (0006 D1.2) and whose name the store does not say.
 fn name_of(location: &DocumentLocation) -> Option<String> {
     match location {
-        DocumentLocation::File(path) => Some(glib::filename_display_basename(path).into()),
+        DocumentLocation::File(path) => {
+            let name = path.file_name().unwrap_or(path.as_os_str());
+            Some(legible_text(&name.to_string_lossy()).into_owned())
+        }
         DocumentLocation::Nested { .. } => None,
     }
 }

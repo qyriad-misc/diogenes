@@ -91,11 +91,11 @@ part of ours to a person who has never heard of it.
 
 ## What the toolkit does
 
-- **A NUL in an entry's name ends the process.** `tests/corpus/zip/name-hazards.zip` has one.
-  `glib` 0.22.11 panics on it (`GStrInteriorNulError`), and a panic in a callback from GTK aborts.
-  The place is `set_accessible_label` in `collection/columns.rs`; `cell.rs` sets the same text on
-  a label. **Not fixed here**, as the adapter is another package's: any archive can do it, so it
-  should be soon. The shell replaces NUL in what it shows (`without_nul`).
+- **A NUL in an entry's name ended the process** (`tests/corpus/zip/name-hazards.zip`): `glib`
+  0.22.11 panics on one (`GStrInteriorNulError`), and a panic in a callback from GTK aborts. **Fixed
+  the same day**: every string an archive had a hand in goes through
+  `diogenes_store::legible_text`, and `apps/archiver/gnome/tests/corpus.rs` opens the whole
+  corpus. What a label does with such names: `gnome.md` §8.4.
 - `AdwStatusPage:description` is Pango markup and `:title` is not. The first is escaped.
 - GTK has no licence constant for the EUPL.
 - The file dialog under `headless-run` is `xdg-desktop-portal-gtk`'s, a GTK 3 window. In GNOME it would

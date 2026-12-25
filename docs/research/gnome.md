@@ -1239,3 +1239,25 @@ keyboard.
 
 In a Flatpak `clock-format` is the sandbox's own setting and not the desktop's; the settings portal
 has that. Not handled, not tried.
+
+### 8.4 What a `GtkLabel` does with a hostile name
+
+As of 2026-12-25, GTK 4.24.1, by experiment: labels with each character between two letters,
+photographed under `tools/headless-run --desktop gnome`.
+
+| In the text | `single-line-mode` | Otherwise |
+|---|---|---|
+| NUL | the Rust binding panics before GTK sees it; in C the text would end there | the same |
+| U+0001, CR, ESC, DEL, U+0085, U+009B | a box with the number in it (CR and U+0085: the same box) | the same; CR breaks the line |
+| LF, U+2028, U+2029 | `⏎` | breaks the line |
+| tab | a wide gap | the same |
+| **U+202E** in `right-to-left-<202E>txt.exe` | **`right-to-left-exe.txt`** | the same |
+| U+2067 (isolate), U+200F (mark), U+200B | nothing to see; Latin letters keep their order | the same |
+| U+FFFD | `�`, plain to see | the same |
+| the control pictures U+2400 ff. | there, but too small to read | the same |
+
+Files 51.1 does nothing about any of it: the display name of GIO is bound to a label as it is
+(`nautilus-file.c`, `nautilus_file_set_display_name`; `nautilus-name-cell.blp`), so it shows the
+overridden name the wrong way round. **Read, not run**: Files refuses to start as root, and it was
+not tried as another user. We follow it for the line break and depart from it for
+the rest (decision 0020 item 6).

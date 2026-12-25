@@ -1,5 +1,8 @@
 //! Asking for what an action needs (0002 D7; 0010 D7.3).
 
+use std::os::unix::ffi::OsStrExt;
+use std::path::Path;
+
 use diogenes_plan::gnome::{GnomeFileDialogMode, GnomeFileDialogPlan, GnomeFileFilter, GnomeGatheringPlan, GnomeGatheringStep};
 use diogenes_store::{Intent, ParamValue, PromptAnswer, PromptId, StoreHandle};
 use diogenes_ui_model::{AppDefinition, DocumentKindId, ParamId, Platform};
@@ -71,9 +74,9 @@ impl GnomeGathering {
             }
         }
         match self.initial.iter().find(|(param, _)| *param == plan.param) {
-            Some((_, ParamValue::Files(files))) => dialog.set_initial_file(files.first().map(gio::File::for_path).as_ref()),
-            Some((_, ParamValue::NewFile(file))) => dialog.set_initial_file(Some(&gio::File::for_path(file))),
-            Some((_, ParamValue::Directory(directory))) => dialog.set_initial_folder(Some(&gio::File::for_path(directory))),
+            Some((_, ParamValue::Files(files))) => dialog.set_initial_file(files.first().and_then(|file| file_at(file)).as_ref()),
+            Some((_, ParamValue::NewFile(file))) => dialog.set_initial_file(file_at(file).as_ref()),
+            Some((_, ParamValue::Directory(directory))) => dialog.set_initial_folder(file_at(directory).as_ref()),
             Some(_) | None => {}
         }
 
@@ -111,6 +114,17 @@ impl GnomeGathering {
         };
         Some((plan.param, value))
     }
+}
+
+/// The file at `path`, for a dialog to begin with. `None`, and a line in the log, for a path with a
+/// NUL: an initial value may be made from a name in an archive, no file can have it, and the
+/// binding panics. The dialog then begins where it likes.
+fn file_at(path: &Path) -> Option<gio::File> {
+    if path.as_os_str().as_bytes().contains(&0) {
+        glib::g_message!("diogenes", "a file dialog was to begin with {path:?}, which no file can be called; it begins without");
+        return None;
+    }
+    Some(gio::File::for_path(path))
 }
 
 /// Lets `filter` through what the definition declares these kinds to be. By extension

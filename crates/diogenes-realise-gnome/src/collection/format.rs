@@ -22,7 +22,7 @@
 //! for translation (0012 Deferred 2).
 
 use diogenes_store::job::JobTimestamp;
-use diogenes_store::{CellKind, CellValue};
+use diogenes_store::{CellKind, CellValue, legible_text};
 use gtk::prelude::*;
 use gtk::{gio, glib};
 
@@ -68,7 +68,7 @@ impl GnomeCellFormat {
     /// The text of one cell.
     pub fn text(&self, value: CellValue<'_>) -> String {
         match value {
-            CellValue::Text(text) => text.to_owned(),
+            CellValue::Text(text) => legible_text(text).into_owned(),
             CellValue::ByteCount(bytes) => glib::format_size(bytes).into(),
             CellValue::Timestamp(instant) => self.timestamp(instant),
             CellValue::Kind(kind) => match content_type(kind) {
@@ -104,8 +104,9 @@ fn content_type(kind: CellKind<'_>) -> Option<glib::GString> {
     match kind {
         CellKind::Directory => Some("inode/directory".into()),
         CellKind::Symlink => Some("inode/symlink".into()),
-        // By name alone. There is no such file.
-        CellKind::File { name } => Some(gio::content_type_guess(Some(name), None::<&[u8]>).0),
+        // By name alone. There is no such file. The extension is the one shown, and a NUL would
+        // end the process here too.
+        CellKind::File { name } => Some(gio::content_type_guess(Some(&*legible_text(name)), None::<&[u8]>).0),
         CellKind::Special => None,
     }
 }
@@ -136,6 +137,7 @@ mod tests {
     fn values_read_as_files_and_file_roller_write_them() {
         let texts = [
             (CellValue::Text("a b"), "a b"),
+            (CellValue::Text("nul\0hidden.exe"), "nul\u{FFFD}hidden.exe"),
             (CellValue::ByteCount(4_200_000), "4.2\u{a0}MB"),
             (CellValue::Kind(CellKind::Special), "Special File"),
             (CellValue::Count(1234), "1234"),
@@ -150,6 +152,17 @@ mod tests {
         for (value, expected) in texts {
             assert_eq!(FORMAT.text(value), expected, "{value:?}");
         }
+    }
+
+    /// The archive has a say in every one of these, and GLib takes C strings.
+    #[test]
+    fn a_name_with_a_nul_has_a_type_and_an_icon() {
+        for name in ["nul\0hidden.txt", "\0", ""] {
+            let kind = CellKind::File { name };
+            assert!(!FORMAT.text(CellValue::Kind(kind)).is_empty(), "{name:?}");
+            let _ = icon(kind);
+        }
+        assert_eq!(content_type(CellKind::File { name: "nul\0hidden.txt" }).as_deref(), Some("text/plain"));
     }
 
     #[test]

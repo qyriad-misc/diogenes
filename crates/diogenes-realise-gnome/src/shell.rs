@@ -8,7 +8,7 @@ use adw::prelude::*;
 use diogenes_plan::gnome::{GnomeActionGroup, GnomePlan, GnomeWindowPlan};
 use diogenes_store::{
     ChangeSink, DocumentId, DocumentLocation, Intent, PromptAnswer, PromptId, PromptQuestion, RequestOrigin, Store, StoreDiagnostic, StoreHandle, StorePlatformRequest,
-    StoreTurn, StoreView,
+    StoreTurn, StoreView, legible_text,
 };
 use diogenes_ui_model::{AppDefinition, SceneDeclaration, SceneId};
 use gtk::{gio, glib};
@@ -16,7 +16,7 @@ use gtk::{gio, glib};
 use crate::actions::{GnomeExportedActions, carry_out, export_catalog_actions, set_accelerators};
 use crate::gather::GnomeGathering;
 use crate::window::GnomeSceneWindow;
-use crate::wording::{GnomeWording, warn_not_written, without_nul};
+use crate::wording::{GnomeWording, warn_not_written};
 
 /// The running app, on the UI thread.
 ///
@@ -289,7 +289,7 @@ impl GnomeShell {
             count += 1;
             if count > logged {
                 let line = diagnostic.to_string();
-                let line = without_nul(&line);
+                let line = legible_text(&line);
                 match diagnostic {
                     StoreDiagnostic::Job { .. } => glib::g_info!("diogenes", "{line}"),
                     _ => glib::g_message!("diogenes", "{line}"),

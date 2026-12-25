@@ -4,11 +4,11 @@ use std::cell::RefCell;
 
 use diogenes_plan::gnome::{GnomeJobSurface, GnomePlan};
 use diogenes_store::job::{JobAmount, JobFailure, JobId, JobTotal};
-use diogenes_store::{DocumentId, StoreJobEnding, StoreJobState, StoreView};
+use diogenes_store::{DocumentId, StoreJobEnding, StoreJobState, StoreView, legible_text};
 use gtk::pango;
 use gtk::prelude::*;
 
-use crate::wording::{GnomeWording, warn_not_written, without_nul};
+use crate::wording::{GnomeWording, warn_not_written};
 
 /// The space between and around rows. The plan says that there is a row and not what
 /// room it has; these are the steps GNOME's own spacing goes in.
@@ -139,12 +139,12 @@ impl GnomeJobRow {
             Some(StoreJobEnding::Failed(failure)) => Some(failure),
             Some(StoreJobEnding::Completed { .. } | StoreJobEnding::Cancelled) | None => None,
         };
-        self.what.set_label(&without_nul(failure.map_or(activity, |JobFailure { what, .. }| what)));
+        self.what.set_label(&legible_text(failure.map_or(activity, |JobFailure { what, .. }| what)));
         self.progress.set_visible(failure.is_none());
 
         let remedy = failure.and_then(|failure| failure.remedy.as_deref());
         self.remedy.set_visible(remedy.is_some());
-        self.remedy.set_label(&without_nul(remedy.unwrap_or_default()));
+        self.remedy.set_label(&legible_text(remedy.unwrap_or_default()));
 
         match job.progress.as_ref().and_then(|progress| fraction(progress.bytes).or_else(|| fraction(progress.entries))) {
             Some(fraction) => self.progress.set_fraction(fraction),

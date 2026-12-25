@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use diogenes_plan::gnome::{GnomeColumnPlan, GnomeColumnViewPlan, GnomeColumnWidth};
 use diogenes_plan::render_label;
-use diogenes_store::{CellValue, SortSpec};
+use diogenes_store::{CellValue, SortSpec, legible_text};
 use diogenes_ui_model::{CollectionDeclaration, ColumnDeclaration, ColumnSort, PhraseDeclaration, SortDirection};
 use gtk::prelude::*;
 use gtk::{gio, glib};
@@ -139,7 +139,7 @@ pub(super) fn row_factory(model: &GnomeCollectionModel, plan: &GnomeColumnViewPl
             if let (Some(view_row), Some(snapshot), Some(column)) = (weak.upgrade(), snapshot, named_by)
                 && let CellValue::Text(name) = snapshot.cell(entry, column)
             {
-                view_row.set_accessible_label(name);
+                view_row.set_accessible_label(&legible_text(name));
             }
         };
         name();
