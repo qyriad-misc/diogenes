@@ -14,6 +14,7 @@ use crate::{ArchiveOpenOptions, ArchiveReported, BackendBuildIdentity, BackendId
 /// offset/len", and not the fields. `modified` is also where a platform shell
 /// learns a rewritten archive's new time without asking the disk (0008 A7).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct JobArchiveFingerprint {
     pub size: u64,
     /// `None` if the file system would not say.
@@ -25,6 +26,7 @@ pub struct JobArchiveFingerprint {
 /// Where a zip keeps its directory: it moves when almost anything changes, and
 /// costs nothing extra to know. No ruling fixes this shape.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct JobArchiveCentralDirectory {
     pub offset: u64,
     pub len: u64,
@@ -38,6 +40,7 @@ pub struct JobArchiveCentralDirectory {
 /// a listed document carries the seal and runs on the backend that made it
 /// (0007 D4.3).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ArchiveListingSeal {
     pub backend: BackendId,
     pub build: BackendBuildIdentity,
@@ -62,6 +65,7 @@ pub struct EntryRecord {
 /// A way to say "that entry" to a later job (0007 D5). Not the store's
 /// `EntryId`, which is about rows in a window.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct EntryRef {
     /// In the SEALING backend's order.
     pub ordinal: u64,
@@ -73,6 +77,7 @@ pub struct EntryRef {
 /// What makes an [`EntryRef`] verifiable, and what a hand-off to another
 /// backend must match exactly once (0007 D4.4, D5).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct EntryCheck {
     /// FNV-1a 64 over the stored name's bytes: UTF-16LE for wide names, and
     /// the decoded string's UTF-8 when the backend gave only a string.
@@ -98,6 +103,7 @@ pub enum EntrySelection {
 /// Every entry from `first` to `last`, both included (0007 D5). The two ends
 /// are checked, not what is between them.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct EntryOrdinalRange {
     pub first: EntryRef,
     pub last: EntryRef,
@@ -106,6 +112,7 @@ pub struct EntryOrdinalRange {
 /// A glob set (0007 D5): an entry is selected if any of them matches its
 /// `EntryPath::decoded`. No ruling fixes this shape or the globs' syntax.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct EntryPredicate {
     pub globs: Vec<String>,
 }

@@ -13,8 +13,11 @@ use crate::JobPlanOverrides;
 /// run in either host, or be written down and run again.
 ///
 /// People write these too (`diogenes-job --spec-json`), so a field that does
-/// not exist is an error and not ignored: a misspelt override must not become
-/// no override. (No ruling says so; it is a choice made here.)
+/// not exist is an error and not ignored, here and in every type a
+/// specification can hold: a misspelt `encryption` must not become an archive
+/// that is not encrypted. It has no bearing on two builds talking to each
+/// other, which the hello prevents and postcard, naming no fields, would not
+/// notice. (No ruling says so; it is a choice made here.)
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct JobSpec {
@@ -45,6 +48,7 @@ pub struct JobSpec {
 ///
 /// 0008 describes the payloads in a comment. No ruling fixes the fields.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum JobKind {
     /// Read the archive's entries, as `JobEvent::Entries`. `options` is here
     /// because a listing is where they are decided; later jobs find them in
@@ -81,6 +85,7 @@ pub enum JobKind {
 /// so that committing is a rename on one volume. Empty for a job that writes
 /// nothing. No ruling fixes this shape beyond "staging directory path(s)".
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct JobStagingPlan {
     pub directories: Vec<JobWirePath>,
 }
@@ -115,6 +120,7 @@ pub struct JobTuning {
 /// Whichever is reached first (0008 §3 writes the two fields and not the
 /// type's name).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct JobStagedLimit {
     pub bytes: u64,
     pub entries: u64,

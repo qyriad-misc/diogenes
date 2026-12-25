@@ -8,6 +8,7 @@ use crate::EntryNameEncoding;
 /// is `Tar` + `[Zstd]` (0007 D2). Two parts, because support for one says
 /// nothing about support for the other.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ArchiveFormat {
     pub container: ArchiveContainer,
     pub filters: Vec<ArchiveStreamFilter>,
@@ -88,6 +89,7 @@ pub enum ArchiveEncryptionScheme {
 /// opinion about anything". No ruling fixes this shape beyond the one field
 /// 0007 D6 names.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ArchiveOpenOptions {
     /// "The names in this archive are Shift-JIS." `None`: decide by
     /// `decode_entry_name`'s own order of evidence.
@@ -100,6 +102,7 @@ pub struct ArchiveOpenOptions {
 /// Passwords are not here, as in [`ArchiveOpenOptions`]. No ruling fixes this
 /// shape: 0007 D3 passes the type and does not show it.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ArchiveCreateOptions {
     pub method: Option<EntryCompressionMethod>,
     /// On `method`'s own scale.

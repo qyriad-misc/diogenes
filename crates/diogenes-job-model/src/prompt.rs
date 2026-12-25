@@ -111,6 +111,7 @@ pub struct JobFileFacts {
 /// idea of a time, which may have no zone, is `diogenes-archive-model`'s
 /// `EntryTimestamp`. A minimal shape.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct JobTimestamp {
     /// Rounded towards the past, so negative before 1970.
     pub seconds: i64,

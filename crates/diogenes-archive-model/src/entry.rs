@@ -125,6 +125,7 @@ pub enum EntryEncryption {
 /// No ruling fixes this shape: the one zip, 7z and rar share, and room for
 /// the rest under the format's own name for them.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum EntryChecksum {
     Crc32(u32),
     Other { algorithm: String, value: Vec<u8> },

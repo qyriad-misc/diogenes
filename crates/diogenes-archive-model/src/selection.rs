@@ -18,6 +18,7 @@ use crate::{
 /// "this rule, this order, because …" (D4.1). To forbid a candidate there is
 /// [`BackendExclusion`]; leaving it out of an order is not that.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct BackendRule {
     pub id: BackendRuleId,
     pub when: BackendRuleScope,
@@ -36,6 +37,7 @@ pub struct BackendRuleId(pub String);
 /// `None` means any; the more that are `Some`, the more specific. `Default` is
 /// "everywhere".
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct BackendRuleScope {
     pub platform: Option<BackendRulePlatform>,
     pub format: Option<ArchiveFormat>,
@@ -76,6 +78,7 @@ pub enum BackendRuleOrigin {
 /// "Do not use this one here, because …" (0007 D4). Separate from a rule's
 /// order so that forbidding is always deliberate and always explained.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct BackendExclusion {
     pub candidate: BackendCandidate,
     pub scope: BackendRuleScope,
@@ -97,6 +100,7 @@ pub enum BackendExclusionOrigin {
 /// 0008's `JobSpec.backend`: which candidates to try. Built WITHOUT touching
 /// the archive; executed in the worker during `Planning` (0007 D4).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 #[expect(clippy::large_enum_variant, reason = "as 0007 D4 writes it; there is one per job, so its size costs nothing")]
 pub enum BackendChoice {
     /// The first of the rule's order that opens the archive.

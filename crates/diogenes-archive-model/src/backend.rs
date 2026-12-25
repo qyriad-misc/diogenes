@@ -31,6 +31,7 @@ pub enum BackendCandidate {
 /// listings are sealed against this and not against the id alone, because an
 /// upgraded system library is a different program under the same name.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct BackendBuildIdentity {
     /// For a Rust backend, the app's build id; for a found library, what it
     /// says of itself (libarchive: `archive_version_details()`).

@@ -309,20 +309,52 @@ fn a_hello_from_a_build_that_says_more_can_still_be_compared() {
 }
 
 /// Whoever writes a specification by hand and misspells a field is told, not
-/// obeyed in part.
+/// obeyed in part. Every object of every sample is tried, so that a type which
+/// joins the specification later and forgets `deny_unknown_fields` fails here.
+/// It matters most where a field is optional, since leaving one out is legal:
+/// a rule whose `verb` is misspelt would apply to every verb.
 #[test]
-fn a_misspelt_field_in_a_specification_is_an_error() {
-    let spec = specs().remove(0);
-    for (part, right, wrong) in [
-        ("JobSpec", "\"conflicts\":", "\"conflict\":"),
-        ("JobPlanOverrides", "\"durability\":", "\"durabilty\":"),
-        ("JobTuning", "\"cancel_grace\":", "\"cancel_grcae\":"),
-    ] {
-        let json = serde_json::to_string(&spec).expect("encodes");
-        assert_eq!(json.matches(right).count(), 1, "{part}: {right} is somewhere else too, so this test proves nothing");
-        let error = serde_json::from_str::<JobSpec>(&json.replace(right, wrong)).expect_err(part).to_string();
-        assert!(error.contains(wrong.trim_matches(['"', ':'])), "{part}: the message names the field: {error}");
+fn a_field_that_does_not_exist_is_an_error_anywhere_in_a_specification() {
+    let mut objects_tried = 0;
+    for mut spec in specs() {
+        // `serde_json::Value`, used here to edit the text, holds no 128-bit number.
+        spec.id = JobId(7);
+        let json = serde_json::to_value(&spec).expect("encodes");
+        assert_eq!(serde_json::from_value::<JobSpec>(json.clone()).expect("decodes"), spec);
+
+        for place in objects_in(&json) {
+            let mut misspelt = json.clone();
+            let object = misspelt.pointer_mut(&place).and_then(serde_json::Value::as_object_mut).expect("found by the same walk");
+            object.insert("misspelt".to_owned(), serde_json::Value::Null);
+            assert!(serde_json::from_value::<JobSpec>(misspelt).is_err(), "a field that does not exist is ignored at {place} of {json}");
+            objects_tried += 1;
+        }
     }
+    assert!(objects_tried > specs().len(), "the walk found no object inside a specification");
+}
+
+#[test]
+fn a_misspelt_field_is_named_in_the_error() {
+    let json = serde_json::to_string(&specs()[0]).expect("encodes");
+    let error = serde_json::from_str::<JobSpec>(&json.replace("\"cancel_grace\":", "\"cancel_grcae\":")).expect_err("no such field").to_string();
+    assert!(error.contains("cancel_grcae") && error.contains("cancel_grace"), "{error}");
+}
+
+/// JSON pointers to every object in `json`, itself included.
+fn objects_in(json: &serde_json::Value) -> Vec<String> {
+    let mut found = Vec::new();
+    let mut unvisited = vec![(String::new(), json)];
+    while let Some((place, value)) = unvisited.pop() {
+        match value {
+            serde_json::Value::Object(fields) => {
+                unvisited.extend(fields.iter().map(|(name, field)| (format!("{place}/{name}"), field)));
+                found.push(place);
+            }
+            serde_json::Value::Array(items) => unvisited.extend(items.iter().enumerate().map(|(i, item)| (format!("{place}/{i}"), item))),
+            _ => {}
+        }
+    }
+    found
 }
 
 /// The trait is object-safe and shareable, as `JobHost::start` needs it

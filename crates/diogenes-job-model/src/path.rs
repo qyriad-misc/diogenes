@@ -16,6 +16,7 @@ use serde::{Deserialize, Serialize};
 /// `diogenes-archive-model`'s `EntryPath`, and is never used as one of these
 /// without passing through `destination_name` (0007 D6).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct JobWirePath {
     pub os: JobWireOsString,
     /// `None` wherever the platform needs no grant, which is everywhere but a

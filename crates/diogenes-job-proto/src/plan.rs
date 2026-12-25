@@ -25,6 +25,7 @@ pub struct JobExecutionPlan {
 
 /// How entries are spread over threads (0008 §4).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum JobPipelineShape {
     /// Each worker has its own handle on the archive and takes an entry end to
     /// end. `closers` are threads that only close files, which is where a
