@@ -81,3 +81,22 @@ tests can take its place. `InProcessJobHost` with `rust-zip`, `StoreInbox::obser
   that runs no turns would show it.
 - Anything on Windows or macOS.
 - Names in other than ASCII letters, whose sort keys take longer to make.
+
+## One update over budget, on the hosted runner only
+
+As of 2026-12-25. `archiver-core`'s scale session failed in CI in nearly every run from commit
+11566a9 on, always in the same `update`: `Intent::PromptAnswered`, 3–5 ms in `perform` (`open`), where
+this sandbox takes 0.07 ms. By experiment on `ubuntu-latest` (glibc 2.43, run 51818066490; two plain
+runs of each of four commits, one run with each setting, listing updates over 0.2 ms):
+
+| Setting | That update over 0.2 ms, at e063eda, 3c419a7, 735287b, 11566a9 |
+|---|---|
+| none | 0 of 2, 0 of 2, 2 of 2, 1 of 2 |
+| `glibc.malloc.mxfast=0` | no, no, yes, no |
+| `glibc.malloc.tcache_count=0` | no, no, no, no |
+| `MALLOC_TRIM_THRESHOLD_=8000000000` | no, no, no, no (but something else was over 0.2 ms, not looked into) |
+
+It began with 735287b, which adds two fields to a document's state and does nothing in that update but
+set one of them. **What I take it for, not shown:** the allocator, handing back to the kernel (or
+putting together) what the session freed on this thread before; which update pays for it depends on
+the sizes of unrelated things. The session derives on the UI thread, which the app does not.
