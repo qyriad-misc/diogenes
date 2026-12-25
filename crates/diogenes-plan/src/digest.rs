@@ -1,43 +1,81 @@
-//! The digest that ties an installed artifact to the plan it came from.
+//! The digest that ties an installed artifact to the binary it belongs to.
 
 use std::borrow::Cow;
 use std::fmt;
 
-/// Identifies one plan, so that a binary can notice an installed file (a
-/// KXMLGUI `.rc`, a GSettings schema) that was made from another one
-/// (0001 D4.5, D6.3).
+/// Identifies the text of one artifact emitted from a plan, so that a binary can
+/// notice an installed file (a KXMLGUI `.rc`, a GSettings schema) that is not the
+/// one it was built with (0001 D4.5; 0018 item 5).
 ///
-/// It answers "did these come from the same resolution?" and is no protection
-/// against somebody who wants them to look as if they did.
+/// It covers the *artifact's own text* and not the plan. So it changes exactly
+/// when the file does: a corrected citation, or a change to something the file
+/// does not say, leaves it alone. And it depends on nothing but bytes we wrote
+/// ourselves: not on `Debug`, whose derived form "may change with future Rust
+/// versions" (<https://doc.rust-lang.org/std/fmt/trait.Debug.html#stability>),
+/// nor on `Hash`, which promises as little.
 ///
-/// **No ruling fixes this shape, or what is digested.** It is 16 hexadecimal
-/// digits, a form every artifact can carry: an XML comment, or, in a GSettings
-/// schema, the default of the key `plan-digest` (0010 D6.2).
+/// It is no protection against somebody who wants a file to look right.
+///
+/// 16 hexadecimal digits, a form every artifact can carry: an XML comment
+/// ([`XML_COMMENT`](Self::XML_COMMENT)) or, in a GSettings schema, the default of
+/// the key `plan-digest` (0010 D6.2).
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan))]
 pub struct PlanDigest(pub Cow<'static, str>);
 
+/// An emitted artifact that carries its own digest: what the emitter of a file
+/// that a realiser loads returns.
+///
+/// `cargo xtask plan` writes the text beside `plan.rs`, and the digest into
+/// `plan.rs` as a constant, from which the binary knows what to expect.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlanSealedArtifact {
+    /// The file, complete.
+    pub text: String,
+    /// The digest that is in it.
+    pub digest: PlanDigest,
+}
+
+const XML_COMMENT_START: &str = "<!-- plan-digest: ";
+const XML_COMMENT_END: &str = " -->";
+
 impl PlanDigest {
-    /// The digest of `plan`: FNV-1a, 64 bits
-    /// (<https://datatracker.ietf.org/doc/html/draft-eastlake-fnv>), over the
-    /// value's `Debug` form.
+    /// What an emitter writes where the digest will be.
+    pub const BLANK: &'static str = "0000000000000000";
+
+    /// The XML comment that carries a digest, still [`BLANK`](Self::BLANK).
+    pub const XML_COMMENT: &'static str = "<!-- plan-digest: 0000000000000000 -->";
+
+    /// Digests `text`, in which the digest is still [`BLANK`](Self::BLANK), and
+    /// puts it there.
     ///
-    /// `Debug`, because that shows every field and shows a borrowed and an owned
-    /// `Cow` alike, so the resolver's value and the checked-in `static` have one
-    /// digest. Written out here, because `std`'s hasher may change between
-    /// compiler releases. An emitter calls this itself and therefore needs no
-    /// argument besides the plan and the definition (0001 D6.1).
+    /// FNV-1a, 64 bits (<https://datatracker.ietf.org/doc/html/draft-eastlake-fnv>),
+    /// over the UTF-8 bytes. Written out here, because `std`'s hasher may change
+    /// between compiler releases.
     ///
-    /// Reasons are part of a plan, so a corrected citation changes the digest.
-    pub fn of<P: fmt::Debug>(plan: &P) -> Self {
+    /// # Panics
+    ///
+    /// Unless the blank occurs exactly once: the emitter that wrote the text is
+    /// then wrong, and its file would never be recognised.
+    pub fn seal(text: &str) -> PlanSealedArtifact {
         const OFFSET_BASIS: u64 = 0xcbf2_9ce4_8422_2325;
         const PRIME: u64 = 0x0000_0100_0000_01b3;
 
-        let mut hash = OFFSET_BASIS;
-        for byte in format!("{plan:?}").bytes() {
-            hash = (hash ^ u64::from(byte)).wrapping_mul(PRIME);
-        }
-        Self(Cow::Owned(format!("{hash:016x}")))
+        let blanks = text.matches(Self::BLANK).count();
+        assert!(blanks == 1, "an artifact must have one place for its digest, written `{}`; this one has {blanks}", Self::BLANK);
+
+        let hash = text.bytes().fold(OFFSET_BASIS, |hash, byte| (hash ^ u64::from(byte)).wrapping_mul(PRIME));
+        let digits = format!("{hash:016x}");
+        PlanSealedArtifact { text: text.replacen(Self::BLANK, &digits, 1), digest: Self(Cow::Owned(digits)) }
+    }
+
+    /// The digest an XML file carries in a comment, for the realiser that loads
+    /// the file. `None` if it has none, as a file not written by us.
+    pub fn found_in_xml(text: &str) -> Option<Self> {
+        let (_, after) = text.split_once(XML_COMMENT_START)?;
+        let (digits, _) = after.split_once(XML_COMMENT_END)?;
+        let is_digest = digits.len() == Self::BLANK.len() && digits.bytes().all(|digit| digit.is_ascii_hexdigit());
+        is_digest.then(|| Self(Cow::Owned(digits.to_owned())))
     }
 }
 
@@ -52,12 +90,30 @@ impl fmt::Display for PlanDigest {
 mod tests {
     use super::PlanDigest;
 
+    fn file(body: &str) -> String {
+        format!("{}\n<gui>{body}</gui>\n", PlanDigest::XML_COMMENT)
+    }
+
     /// Pinned: artifacts are checked in with their digest, so the algorithm may
-    /// not change by accident. FNV-1a of `"a"`, quotes included, since `Debug`
-    /// of a string has them.
+    /// not change by accident.
     #[test]
-    fn the_digest_of_a_value_is_stable() {
-        assert_eq!(PlanDigest::of(&"a").to_string(), "d4272417d7c77eea");
-        assert_ne!(PlanDigest::of(&"a"), PlanDigest::of(&"b"));
+    fn the_digest_of_a_text_is_stable() {
+        assert_eq!(PlanDigest::seal(PlanDigest::BLANK).digest.to_string(), "c291d5fb48650465");
+    }
+
+    #[test]
+    fn a_reader_finds_the_digest_that_was_sealed_in() {
+        let sealed = PlanDigest::seal(&file("Open"));
+        assert_eq!(PlanDigest::found_in_xml(&sealed.text), Some(sealed.digest.clone()));
+        assert_ne!(sealed.digest, PlanDigest::seal(&file("Quit")).digest);
+
+        assert_eq!(PlanDigest::found_in_xml("<gui/>"), None);
+        assert_eq!(PlanDigest::found_in_xml("<!-- plan-digest: by hand -->"), None);
+    }
+
+    #[test]
+    #[should_panic(expected = "this one has 0")]
+    fn a_text_without_a_place_for_it_is_refused() {
+        let _ = PlanDigest::seal("<gui/>");
     }
 }

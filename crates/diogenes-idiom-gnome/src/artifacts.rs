@@ -2,9 +2,10 @@
 //! emitted only if something other than our own process reads it (0010 D1.2).
 //!
 //! Each is a pure function of the plan and the definition, written beside
-//! `plans/gnome/plan.rs` from the same plan in memory (0001 D6.1). Where the format
-//! has a place for it, it carries `PlanDigest::of(plan)` (0001 D6.3).
+//! `plans/gnome/plan.rs` from the same plan in memory (0001 D6.1). The one a
+//! realiser loads, the settings schema, carries its own digest (0018 item 5).
 
+use diogenes_plan::PlanSealedArtifact;
 use diogenes_plan::gnome::GnomePlan;
 use diogenes_ui_model::AppDefinition;
 
@@ -44,13 +45,14 @@ pub fn emit_gnome_metainfo(plan: &GnomePlan, definition: &AppDefinition) -> Stri
 
 /// The `.gschema.xml`.
 ///
-/// The plan's digest is the default of its key `plan-digest`, and not a comment:
-/// a comment does not survive `glib-compile-schemas` (0010 D6.2).
+/// Its digest is the default of its key `plan-digest`, and not a comment: a comment
+/// does not survive `glib-compile-schemas` (0010 D6.2).
+/// [`PlanDigest::seal`](diogenes_plan::PlanDigest::seal) puts it there.
 ///
 /// # Panics
 ///
 /// Always, until roadmap package M3.D writes it.
-pub fn emit_gnome_gsettings_schema(plan: &GnomePlan, definition: &AppDefinition) -> String {
+pub fn emit_gnome_gsettings_schema(plan: &GnomePlan, definition: &AppDefinition) -> PlanSealedArtifact {
     let _ = (plan, definition);
     unimplemented!("`emit_gnome_gsettings_schema` is not written yet: roadmap package M3.D (docs/roadmap.md)")
 }

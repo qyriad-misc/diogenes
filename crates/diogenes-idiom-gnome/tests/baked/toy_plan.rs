@@ -1595,6 +1595,3 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
         },
     },
 };
-pub const GNOME_PLAN_DIGEST: diogenes_plan::PlanDigest = diogenes_plan::PlanDigest(
-    alloc::borrow::Cow::Borrowed("4aa7411ae541f758"),
-);

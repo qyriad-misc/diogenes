@@ -2255,6 +2255,3 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
         ],
     ),
 };
-pub const MACOS_PLAN_DIGEST: diogenes_plan::PlanDigest = diogenes_plan::PlanDigest(
-    alloc::borrow::Cow::Borrowed("60b6588ec0ee68b5"),
-);

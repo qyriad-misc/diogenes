@@ -1510,6 +1510,3 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
         },
     },
 };
-pub const WINDOWS_PLAN_DIGEST: diogenes_plan::PlanDigest = diogenes_plan::PlanDigest(
-    alloc::borrow::Cow::Borrowed("ea0f7923c89f57a9"),
-);

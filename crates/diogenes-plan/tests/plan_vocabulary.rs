@@ -7,14 +7,12 @@ mod toy_plans;
 use std::borrow::Cow;
 use std::fmt::Debug;
 
-use diogenes_plan::PlanDigest;
 use diogenes_ui_model::{ActionId, OperationId, PartId};
 use toy_plans::ids::*;
 use toy_plans::{built, written};
 
 fn assert_one_value<P: Debug + PartialEq>(written: &P, built: &P) {
     assert_eq!(written, built);
-    assert_eq!(PlanDigest::of(written), PlanDigest::of(built), "a digest may not depend on who owns the value");
 }
 
 #[test]

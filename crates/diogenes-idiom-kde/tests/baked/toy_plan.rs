@@ -1654,6 +1654,3 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
         },
     },
 };
-pub const KDE_PLAN_DIGEST: diogenes_plan::PlanDigest = diogenes_plan::PlanDigest(
-    alloc::borrow::Cow::Borrowed("1ca7a80460b179a3"),
-);

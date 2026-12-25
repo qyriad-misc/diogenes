@@ -1,8 +1,8 @@
 //! Windows' static artifacts (0001 D6; 0005 D9).
 //!
 //! Each is a pure function of the plan and the definition, written beside
-//! `plans/windows/plan.rs` from the same plan in memory (0001 D6.1). Where the format
-//! has a place for it, it carries `PlanDigest::of(plan)` (0001 D6.3).
+//! `plans/windows/plan.rs` from the same plan in memory (0001 D6.1). None is
+//! loaded by the realiser itself, so none carries a digest (0018 item 5).
 
 use diogenes_plan::windows::WindowsPlan;
 use diogenes_ui_model::AppDefinition;

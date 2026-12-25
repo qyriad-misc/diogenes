@@ -16,5 +16,4 @@ mod baked {
 fn a_baked_plan_is_the_plan_it_was_baked_from() {
     let plan = toy_plans::built::kde_plan();
     assert_eq!(baked::KDE_PLAN, plan);
-    assert_eq!(baked::KDE_PLAN_DIGEST, diogenes_plan::PlanDigest::of(&plan));
 }

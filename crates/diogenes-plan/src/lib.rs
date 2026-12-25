@@ -61,7 +61,7 @@ pub mod windows;
 mod wording;
 
 pub use because::{Because, IdiomRuleId};
-pub use digest::PlanDigest;
+pub use digest::{PlanDigest, PlanSealedArtifact};
 pub use resolution::{IdiomDiagnostic, IdiomResolution};
 pub use wording::{
     PlanCasing, PlanLabel, PlanLabelText, PlanMessage, PlanMessageText, PlanMnemonicMarker, escape_mnemonic_markers, render_label,
