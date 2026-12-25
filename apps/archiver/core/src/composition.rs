@@ -1,0 +1,102 @@
+//! The archiver, put together: what each platform's program starts from.
+
+use std::collections::hash_map::RandomState;
+use std::hash::{BuildHasher as _, Hasher as _};
+use std::sync::Arc;
+
+use archiver_definition::ARCHIVER;
+use archiver_definition::ids::{COLUMN_MODIFIED, COLUMN_NAME, COLUMN_SIZE};
+use diogenes_job_host::JobHost;
+use diogenes_store::{
+    AppState, DerivationWorkers, EntryFact, EntryPresentation, Store, StoreHandle, StoreInbox, StoreInstanceNonce, StoreState, StoreTuning,
+    UiThreadWaker,
+};
+use diogenes_ui_model::Platform;
+
+use crate::{ArchiverApplication, ArchiverBackendRules, ArchiverEffectExecutor, LocalWallClock};
+
+/// Everything the running archiver is made of that a platform's program supplies or
+/// may want otherwise. It names no toolkit: what a platform has to give is a
+/// [`UiThreadWaker`] here, and a [`ChangeSink`](diogenes_store::ChangeSink) later.
+///
+/// ```
+/// use std::sync::Arc;
+///
+/// use archiver_core::ArchiverComposition;
+/// use diogenes_job_host::InProcessJobHost;
+/// use diogenes_store::testing::{CountingWaker, RecordingSink};
+/// use diogenes_ui_model::Platform;
+///
+/// // The platform's own two: how to have its loop call us, and what shows a turn.
+/// let waker = Arc::new(CountingWaker::default());
+/// let mut sink = RecordingSink::default();
+///
+/// // On the UI thread.
+/// let store = ArchiverComposition::new(Platform::Gnome, waker, Arc::new(InProcessJobHost::new())).start();
+///
+/// // Whenever the loop calls, because the waker was told to have it call:
+/// store.run_turn(&mut sink);
+/// ```
+///
+/// **The sink is not a part of it**, because a realiser makes its sink out of the
+/// [`StoreHandle`] that comes back. [`start`](Self::start) wakes the loop once, before
+/// it returns; as a waker may only *schedule* the call (0003 D4), the first turn finds
+/// a sink that was made after it.
+///
+/// To open the file a program was started with, dispatch `Intent::OpenRequested` with
+/// an absolute path (`std::path::absolute`): the store compares paths and asks the disk
+/// nothing, so two ways to write one path would be two documents.
+#[derive(Debug)]
+pub struct ArchiverComposition {
+    /// The one this program is built for. No `cfg` can tell KDE from GNOME.
+    pub platform: Platform,
+    /// Has the platform's loop call `StoreHandle::run_turn`.
+    pub waker: Arc<dyn UiThreadWaker>,
+    /// Where jobs run. A process of their own, once roadmap package M2.A has written
+    /// that host; until then in this one, with `InProcessJobHost`.
+    pub jobs: Arc<dyn JobHost>,
+    /// Which backend opens which archive.
+    pub backends: ArchiverBackendRules,
+    /// How entries become rows. A platform with an order of names of its own sets
+    /// `collation`.
+    pub presentation: EntryPresentation,
+    /// The store's patience and pace.
+    pub tuning: StoreTuning,
+    /// What tells this process's jobs from another's. Random, except in a test.
+    pub instance: StoreInstanceNonce,
+}
+
+impl ArchiverComposition {
+    /// With the archiver's own choice for everything a platform need not say. Every
+    /// field may be set afterwards.
+    pub fn new(platform: Platform, waker: Arc<dyn UiThreadWaker>, jobs: Arc<dyn JobHost>) -> Self {
+        Self {
+            platform,
+            waker,
+            jobs,
+            backends: ArchiverBackendRules::default(),
+            presentation: archiver_presentation(),
+            tuning: StoreTuning::default(),
+            // `RandomState` is seeded from the system's randomness, and is the only
+            // way to that in `std`.
+            instance: StoreInstanceNonce(RandomState::new().build_hasher().finish()),
+        }
+    }
+
+    /// Starts the store on this thread, which is from now on the UI thread.
+    pub fn start(self) -> StoreHandle {
+        let Self { platform, waker, jobs, backends, presentation, tuning, instance } = self;
+        let inbox = StoreInbox::new(waker);
+        let derivations = DerivationWorkers::new(&ARCHIVER, presentation, inbox.clone(), &tuning);
+        let executor = ArchiverEffectExecutor::new(jobs, derivations, inbox.clone(), backends);
+        let state = AppState { store: StoreState::new(&ARCHIVER, platform, instance), application: ArchiverApplication::default() };
+        StoreHandle::new(Store::new(state, Box::new(executor), inbox, tuning))
+    }
+}
+
+/// What each of the archiver's columns shows of an entry, with zone-less times read in
+/// this machine's zone. The definition names the columns and cannot say this.
+pub fn archiver_presentation() -> EntryPresentation {
+    let facts = [(COLUMN_NAME, EntryFact::Name), (COLUMN_SIZE, EntryFact::Size), (COLUMN_MODIFIED, EntryFact::Modified)];
+    EntryPresentation { wall_clock: Arc::new(LocalWallClock::new()), ..EntryPresentation::new(facts) }
+}

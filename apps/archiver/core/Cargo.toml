@@ -20,4 +20,14 @@ workspace = true
 archiver-definition = { workspace = true }
 diogenes-store = { workspace = true }
 diogenes-job-host = { workspace = true }
+diogenes-job-proto = { workspace = true }
+diogenes-archive-model = { workspace = true }
 diogenes-ui-model = { workspace = true }
+# This machine's time zone, for archives that say "14:30" and not where. Pure
+# Rust: it reads the system's zone data, and on Windows, which has none in a form
+# it reads, carries its own.
+jiff = { version = "1.1.1", default-features = false, features = ["std", "tz-system", "tzdb-zoneinfo", "tzdb-bundle-platform"] }
+
+[[example]]
+name = "headless"
+path = "examples/headless/main.rs"
