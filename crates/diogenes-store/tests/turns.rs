@@ -183,7 +183,9 @@ fn a_dispatch_while_the_store_is_read_waits_until_it_is_not() {
 fn progress_is_latest_wins_and_events_are_not() {
     let rig = Rig::new(
         RecordingApplication { jobs_on_notice: [list_job(None, JobPromptRoute::Interactive)].into(), ..Default::default() },
-        StoreTuning::default(),
+        // However long the machine holds this thread up, a turn takes all there is, and no
+        // `update` is reported for having been slow.
+        StoreTuning { update_budget: Duration::from_secs(60), turn_budget: Duration::from_secs(60), ..Default::default() },
     );
     rig.open("/a.zip");
     let job = rig.store.with(|store| store.view().jobs().next().unwrap().0);
