@@ -124,3 +124,43 @@ fn grouped(count: u64) -> String {
     };
     text.into()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const FORMAT: GnomeCellFormat = GnomeCellFormat { clock: GnomeClockFormat::TwentyFourHours };
+
+    /// In the C locale, which a test binary is in: nothing has called `setlocale`.
+    #[test]
+    fn values_read_as_files_and_file_roller_write_them() {
+        let texts = [
+            (CellValue::Text("a b"), "a b"),
+            (CellValue::ByteCount(4_200_000), "4.2\u{a0}MB"),
+            (CellValue::Kind(CellKind::Special), "Special File"),
+            (CellValue::Count(1234), "1234"),
+            (CellValue::Ratio { part: 1, whole: 3 }, "33%"),
+            (CellValue::Ratio { part: 2, whole: 3 }, "67%"),
+            (CellValue::Ratio { part: u64::MAX, whole: 1 }, "1844674407370955161500%"),
+            (CellValue::Ratio { part: 5, whole: 0 }, ""),
+            (CellValue::Flag(true), "Yes"),
+            (CellValue::Flag(false), ""),
+            (CellValue::Absent, ""),
+        ];
+        for (value, expected) in texts {
+            assert_eq!(FORMAT.text(value), expected, "{value:?}");
+        }
+    }
+
+    #[test]
+    fn a_time_follows_the_clock_setting_and_one_beyond_glib_is_still_shown() {
+        let afternoon = |hours: i64| CellValue::Timestamp(JobTimestamp { seconds: hours * 3600, nanos: 0 });
+        let twelve = GnomeCellFormat { clock: GnomeClockFormat::TwelveHours };
+        for hours in 0..24 {
+            assert!(!FORMAT.text(afternoon(hours)).ends_with('M'));
+            assert!(twelve.text(afternoon(hours)).ends_with('M'));
+        }
+        let beyond = CellValue::Timestamp(JobTimestamp { seconds: i64::MAX, nanos: 0 });
+        assert_eq!(FORMAT.text(beyond), format!("@{}", i64::MAX));
+    }
+}

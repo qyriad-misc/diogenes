@@ -1,0 +1,258 @@
+# application "gnome_collection_at_scale" pid=31986 toolkit=GTK 4.24.1
+application "gnome_collection_at_scale" desc='gnome_collection_at_scale' [not-showing,insensitive] {Application}
+  frame "Collection at Scale" [active] (win.select-all,win.change-cells,win.click-name-header,win.focus-elsewhere,window.close,win.focus-third,win.open-first,default.activate,win.unselect-all,win.select-some) @0,0 900x600
+    panel @0,0 900x600
+      panel @0,0 900x600
+        panel @0,0 900x600
+          grouping @0,0 900x600
+            scroll pane [focusable] @0,46 900x554
+              tree table (columns.kind) @0,46 900x554
+                table row "Name Size Modified Ratio" [focusable] (listitem.scroll-to) @0,46 900x30
+                  filler "Name" @0,46 530x30
+                    panel @0,46 518x24
+                      label "Name" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @0,46 35x24
+                      panel @41,46 16x24
+                  filler "Size" @530,46 110x30
+                    panel @530,46 97x24
+                      label "Size" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @530,46 25x24
+                      panel @561,46 16x24
+                  filler "Modified" @640,46 170x30
+                    panel @640,46 157x24
+                      label "Modified" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @640,46 53x24
+                      panel @699,46 16x24
+                  filler "Ratio" @810,46 90x30
+                    panel @810,46 77x24
+                      label "Ratio" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @810,46 30x24
+                      panel @846,46 16x24
+                list [focusable] (list.unselect-all,list.select-all) {Selection} @0,76 900x524
+                  table row "file 0000015.txt" [focusable,selectable] (listitem.scroll-to) @0,56 900x34
+                    table cell "file 0000015.txt" [selectable] (listitem.scroll-to) @0,56 530x34
+                      panel @0,56 518x18
+                        label "file 0000015.txt" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,56 496x18
+                    table cell "1.2 GB" [selectable] (listitem.scroll-to) @530,56 110x34
+                      panel @530,56 97x18
+                        label "1.2 GB" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @530,56 97x18
+                    table cell "04/10/82 08:55" [selectable] (listitem.scroll-to) @640,56 170x34
+                      panel @640,56 157x18
+                        label "04/10/82 08:55" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @640,56 157x18
+                    table cell "8%" [selectable] (listitem.scroll-to) @810,56 90x34
+                      panel @810,56 77x18
+                        label "8%" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @810,56 77x18
+                  table row "file 0000014" [focusable,selectable] (listitem.scroll-to) @0,90 900x34
+                    table cell "file 0000014" [selectable] (listitem.scroll-to) @0,90 530x34
+                      panel @0,90 518x18
+                        label "file 0000014" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,90 496x18
+                    table cell "2.8 GB" [selectable] (listitem.scroll-to) @530,90 110x34
+                      panel @530,90 97x18
+                        label "2.8 GB" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @530,90 97x18
+                    table cell "08/08/99 13:59" [selectable] (listitem.scroll-to) @640,90 170x34
+                      panel @640,90 157x18
+                        label "08/08/99 13:59" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @640,90 157x18
+                    table cell "72%" [selectable] (listitem.scroll-to) @810,90 90x34
+                      panel @810,90 77x18
+                        label "72%" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @810,90 77x18
+                  table row "file 0000013.tar" [focusable,selectable] (listitem.scroll-to) @0,124 900x34
+                    table cell "file 0000013.tar" [selectable] (listitem.scroll-to) @0,124 530x34
+                      panel @0,124 518x18
+                        label "file 0000013.tar" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,124 496x18
+                    table cell "147.9 MB" [selectable] (listitem.scroll-to) @530,124 110x34
+                      panel @530,124 97x18
+                        label "147.9 MB" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @530,124 97x18
+                    table cell "07/25/71 16:54" [selectable] (listitem.scroll-to) @640,124 170x34
+                      panel @640,124 157x18
+                        label "07/25/71 16:54" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @640,124 157x18
+                    table cell "75%" [selectable] (listitem.scroll-to) @810,124 90x34
+                      panel @810,124 77x18
+                        label "75%" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @810,124 77x18
+                  table row "file 0000012.rs" [focusable,selectable] (listitem.scroll-to) @0,158 900x34
+                    table cell "file 0000012.rs" [selectable] (listitem.scroll-to) @0,158 530x34
+                      panel @0,158 518x18
+                        label "file 0000012.rs" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,158 496x18
+                    table cell "1.8 GB" [selectable] (listitem.scroll-to) @530,158 110x34
+                      panel @530,158 97x18
+                        label "1.8 GB" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @530,158 97x18
+                    table cell "11/21/88 21:58" [selectable] (listitem.scroll-to) @640,158 170x34
+                      panel @640,158 157x18
+                        label "11/21/88 21:58" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @640,158 157x18
+                    table cell "39%" [selectable] (listitem.scroll-to) @810,158 90x34
+                      panel @810,158 77x18
+                        label "39%" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @810,158 77x18
+                  table row "file 0000011.png" [focusable,selectable] (listitem.scroll-to) @0,192 900x34
+                    table cell "file 0000011.png" [selectable] (listitem.scroll-to) @0,192 530x34
+                      panel @0,192 518x18
+                        label "file 0000011.png" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,192 496x18
+                    table cell "3.4 GB" [selectable] (listitem.scroll-to) @530,192 110x34
+                      panel @530,192 97x18
+                        label "3.4 GB" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @530,192 97x18
+                    table cell "03/22/06 03:02" [selectable] (listitem.scroll-to) @640,192 170x34
+                      panel @640,192 157x18
+                        label "03/22/06 03:02" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @640,192 157x18
+                    table cell "3%" [selectable] (listitem.scroll-to) @810,192 90x34
+                      panel @810,192 77x18
+                        label "3%" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @810,192 77x18
+                  table row "file 0000010.txt" [focusable,selectable] (listitem.scroll-to) @0,226 900x34
+                    table cell "file 0000010.txt" [selectable] (listitem.scroll-to) @0,226 530x34
+                      panel @0,226 518x18
+                        label "file 0000010.txt" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,226 496x18
+                    table cell "774.6 MB" [selectable] (listitem.scroll-to) @530,226 110x34
+                      panel @530,226 97x18
+                        label "774.6 MB" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @530,226 97x18
+                    table cell "03/08/78 05:56" [selectable] (listitem.scroll-to) @640,226 170x34
+                      panel @640,226 157x18
+                        label "03/08/78 05:56" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @640,226 157x18
+                    table cell "5%" [selectable] (listitem.scroll-to) @810,226 90x34
+                      panel @810,226 77x18
+                        label "5%" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @810,226 77x18
+                  table row "file 0000009" [focusable,selectable] (listitem.scroll-to) @0,260 900x34
+                    table cell "file 0000009" [selectable] (listitem.scroll-to) @0,260 530x34
+                      panel @0,260 518x18
+                        label "file 0000009" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,260 496x18
+                    table cell "2.4 GB" [selectable] (listitem.scroll-to) @530,260 110x34
+                      panel @530,260 97x18
+                        label "2.4 GB" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @530,260 97x18
+                    table cell "07/06/95 11:00" [selectable] (listitem.scroll-to) @640,260 170x34
+                      panel @640,260 157x18
+                        label "07/06/95 11:00" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @640,260 157x18
+                    table cell "70%" [selectable] (listitem.scroll-to) @810,260 90x34
+                      panel @810,260 77x18
+                        label "70%" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @810,260 77x18
+                  table row "file 0000008.tar" [focusable,selectable] (listitem.scroll-to) @0,294 900x34
+                    table cell "file 0000008.tar" [selectable] (listitem.scroll-to) @0,294 530x34
+                      panel @0,294 518x18
+                        label "file 0000008.tar" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,294 496x18
+                    table cell "4.1 GB" [selectable] (listitem.scroll-to) @530,294 110x34
+                      panel @530,294 97x18
+                        label "4.1 GB" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @530,294 97x18
+                    table cell "11/02/12 16:05" [selectable] (listitem.scroll-to) @640,294 170x34
+                      panel @640,294 157x18
+                        label "11/02/12 16:05" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @640,294 157x18
+                    table cell "34%" [selectable] (listitem.scroll-to) @810,294 90x34
+                      panel @810,294 77x18
+                        label "34%" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @810,294 77x18
+                  table row "file 0000007.rs" [focused,selected,focusable,selectable] (listitem.scroll-to) @0,328 900x34
+                    table cell "file 0000007.rs" [selected,selectable] (listitem.scroll-to) @0,328 530x34
+                      panel @0,328 518x18
+                        label "file 0000007.rs" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,328 496x18
+                    table cell "1.4 GB" [selected,selectable] (listitem.scroll-to) @530,328 110x34
+                      panel @530,328 97x18
+                        label "1.4 GB" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @530,328 97x18
+                    table cell "10/19/84 18:59" [selected,selectable] (listitem.scroll-to) @640,328 170x34
+                      panel @640,328 157x18
+                        label "10/19/84 18:59" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @640,328 157x18
+                    table cell "36%" [selected,selectable] (listitem.scroll-to) @810,328 90x34
+                      panel @810,328 77x18
+                        label "36%" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @810,328 77x18
+                  table row "file 0000006.png" [focusable,selectable] (listitem.scroll-to) @0,362 900x34
+                    table cell "file 0000006.png" [selectable] (listitem.scroll-to) @0,362 530x34
+                      panel @0,362 518x18
+                        label "file 0000006.png" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,362 496x18
+                    table cell "3.0 GB" [selectable] (listitem.scroll-to) @530,362 110x34
+                      panel @530,362 97x18
+                        label "3.0 GB" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @530,362 97x18
+                    table cell "02/17/02 00:03" [selectable] (listitem.scroll-to) @640,362 170x34
+                      panel @640,362 157x18
+                        label "02/17/02 00:03" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @640,362 157x18
+                    table cell "0%" [selectable] (listitem.scroll-to) @810,362 90x34
+                      panel @810,362 77x18
+                        label "0%" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @810,362 77x18
+                  table row "file 0000005.txt" [focusable,selectable] (listitem.scroll-to) @0,396 900x34
+                    table cell "file 0000005.txt" [selectable] (listitem.scroll-to) @0,396 530x34
+                      panel @0,396 518x18
+                        label "file 0000005.txt" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,396 496x18
+                    table cell "387.3 MB" [selectable] (listitem.scroll-to) @530,396 110x34
+                      panel @530,396 97x18
+                        label "387.3 MB" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @530,396 97x18
+                    table cell "02/03/74 02:58" [selectable] (listitem.scroll-to) @640,396 170x34
+                      panel @640,396 157x18
+                        label "02/03/74 02:58" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @640,396 157x18
+                    table cell "3%" [selectable] (listitem.scroll-to) @810,396 90x34
+                      panel @810,396 77x18
+                        label "3%" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @810,396 77x18
+                  table row "file 0000004" [focusable,selectable] (listitem.scroll-to) @0,430 900x34
+                    table cell "file 0000004" [selectable] (listitem.scroll-to) @0,430 530x34
+                      panel @0,430 518x18
+                        label "file 0000004" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,430 496x18
+                    table cell "2.0 GB" [selectable] (listitem.scroll-to) @530,430 110x34
+                      panel @530,430 97x18
+                        label "2.0 GB" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @530,430 97x18
+                    table cell "06/03/91 08:02" [selectable] (listitem.scroll-to) @640,430 170x34
+                      panel @640,430 157x18
+                        label "06/03/91 08:02" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @640,430 157x18
+                    table cell "67%" [selectable] (listitem.scroll-to) @810,430 90x34
+                      panel @810,430 77x18
+                        label "67%" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @810,430 77x18
+                  table row "file 0000003.tar" [focusable,selectable] (listitem.scroll-to) @0,464 900x34
+                    table cell "file 0000003.tar" [selectable] (listitem.scroll-to) @0,464 530x34
+                      panel @0,464 518x18
+                        label "file 0000003.tar" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,464 496x18
+                    table cell "3.7 GB" [selectable] (listitem.scroll-to) @530,464 110x34
+                      panel @530,464 97x18
+                        label "3.7 GB" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @530,464 97x18
+                    table cell "09/30/08 13:06" [selectable] (listitem.scroll-to) @640,464 170x34
+                      panel @640,464 157x18
+                        label "09/30/08 13:06" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @640,464 157x18
+                    table cell "31%" [selectable] (listitem.scroll-to) @810,464 90x34
+                      panel @810,464 77x18
+                        label "31%" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @810,464 77x18
+                  table row "file 0000002.rs" [focusable,selectable] (listitem.scroll-to) @0,498 900x34
+                    table cell "file 0000002.rs" [selectable] (listitem.scroll-to) @0,498 530x34
+                      panel @0,498 518x18
+                        label "file 0000002.rs" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,498 496x18
+                    table cell "1.0 GB" [selectable] (listitem.scroll-to) @530,498 110x34
+                      panel @530,498 97x18
+                        label "1.0 GB" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @530,498 97x18
+                    table cell "09/16/80 16:01" [selectable] (listitem.scroll-to) @640,498 170x34
+                      panel @640,498 157x18
+                        label "09/16/80 16:01" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @640,498 157x18
+                    table cell "34%" [selectable] (listitem.scroll-to) @810,498 90x34
+                      panel @810,498 77x18
+                        label "34%" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @810,498 77x18
+                  table row "file 0000001.png" [focusable,selectable] (listitem.scroll-to) @0,532 900x34
+                    table cell "file 0000001.png" [selectable] (listitem.scroll-to) @0,532 530x34
+                      panel @0,532 518x18
+                        label "file 0000001.png" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,532 496x18
+                    table cell "2.7 GB" [selectable] (listitem.scroll-to) @530,532 110x34
+                      panel @530,532 97x18
+                        label "2.7 GB" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @530,532 97x18
+                    table cell "01/14/98 21:05" [selectable] (listitem.scroll-to) @640,532 170x34
+                      panel @640,532 157x18
+                        label "01/14/98 21:05" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @640,532 157x18
+                    table cell "98%" [selectable] (listitem.scroll-to) @810,532 90x34
+                      panel @810,532 77x18
+                        label "98%" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @810,532 77x18
+                  table row "file 0000000.txt" [focusable,selectable] (listitem.scroll-to) @0,566 900x34
+                    table cell "file 0000000.txt" [selectable] (listitem.scroll-to) @0,566 530x34
+                      panel @0,566 518x18
+                        label "file 0000000.txt" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,566 496x18
+                    table cell "0 bytes" [selectable] (listitem.scroll-to) @530,566 110x34
+                      panel @530,566 97x18
+                        label "0 bytes" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @530,566 97x18
+                    table cell "01/01/70 00:00" [selectable] (listitem.scroll-to) @640,566 170x34
+                      panel @640,566 157x18
+                        label "01/01/70 00:00" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @640,566 157x18
+                    table cell "0%" [selectable] (listitem.scroll-to) @810,566 90x34
+                      panel @810,566 77x18
+                        label "0%" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @810,566 77x18
+              scroll bar {Value} @889,76 11x524
+                panel {Value} @889,76 11x524
+            grouping @0,0 900x46
+              panel @0,0 900x46
+                panel @0,0 900x46
+                  grouping @-1,0 902x46
+                    panel @-1,0 902x46
+                      panel @-1,0 902x46
+                        panel @-1,0 0x34
+                        panel @364,0 159x34
+                          panel @364,-6 159x46
+                            panel @364,0 159x33
+                              label "Collection at Scale" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @364,0 159x18
+                              label "synthetic.zip" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @364,18 159x15
+                        panel @807,0 80x34
+                          panel @813,0 74x34
+                            button "Somewhere else to have the focus" [focusable] (click) @813,0 34x34
+                            grouping @853,0 34x34
+                              button "Close" desc='Close the window' [focusable] (click) @853,0 34x34
+            grouping @0,600 900x0
+              panel @0,600 900x0
+                panel @0,600 900x0
+

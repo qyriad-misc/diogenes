@@ -1125,3 +1125,117 @@ owner's call and cannot be done by an agent.
 9. **MSRV 1.92** (§2.1) is ahead of stable Debian and Ubuntu LTS toolchains.
 10. **Cross-compiling the GNOME frontend** (§5) is a sysroot problem with no
     host-native answer on macOS/Windows; scope "easy" accordingly.
+
+---
+
+## 8. A million rows in a `GtkColumnView`, measured in the product's adapter
+
+As of **2026-12-25** (roadmap M1.L). GTK 4.24.1, libadwaita 1.10.0, `gtk4` 0.11.5,
+release build, 4-vCPU sandbox without a GPU (`GSK_RENDERER=cairo`, sway, 60 Hz).
+Verified by experiment:
+
+```sh
+nix develop -c cargo build --release -p diogenes-realise-gnome --example gnome_collection_at_scale
+tools/headless-run --desktop gnome -- target/release/examples/gnome_collection_at_scale --rows 1000000 --measure
+```
+
+Three runs; the range is given. A synthetic snapshot of 10⁶ rows in one folder, four
+visible columns, a 900×600 window. "Turn" is the time the store's turn takes with the adapter in
+it, the UI thread blocked; "painted" is from the same start to the end of the next frame.
+After each step every position of the list model was compared with the snapshot. It never
+differed.
+
+| Step | Turn | Painted | Row objects GTK asked for |
+|---|---|---|---|
+| First show | 40–42 ms | 96–99 ms | 205 |
+| Append 4096 rows | 0.4–0.5 ms | 5–6 ms | 0 |
+| Insert 100 above the first | 2.1–2.5 ms | 10–12 ms | 2 |
+| Change the cells of 1000 rows | 8–9 ms | 21–23 ms | 0 |
+| **Sort** (`Permuted`, two signals), nothing focused | 64–67 ms | 112–125 ms | 205 |
+| Sort, a row in the middle focused | 72–74 ms | 119–123 ms | 410 |
+| Sort, everything selected | 72–73 ms | 119–120 ms | 410 |
+| Sort, every other row selected (5 × 10⁵ ranges), one focused | 76–77 ms | 121–125 ms | 410 |
+| Rebuilt | 75–82 ms | 127–142 ms | 205 |
+| Select all | 1.9–2.0 ms | 10–11 ms | 0 |
+| **A splice that covers every row, one focused** | **633–641 ms** | 693–704 ms | **1 000 410** |
+
+- **GTK asks for rows around the viewport only**: 205 for a window that shows 16, and at most
+  206 row objects were alive at any time. The exception is the last line.
+- **Memory** (resident): 49 MiB with an empty window, 187 MiB with the snapshot and its table,
+  202 MiB shown. The view costs 15 MiB, and the same at 10⁵ rows (16 MiB).
+- **A sort costs what 205 rows of widgets cost**, not what a million rows do: at 10⁵ rows
+  a debug build took about as long. The time is GTK making the row widgets anew. Beside 0010's
+  94 ms and 2.3 ms for reorder and select all: 77 ms and 2.0 ms here.
+- **Scrolling**: layout, binding and drawing take 6 ms a frame (slowest of 600: 12 ms)
+  three rows at a time, and 16–17 ms (slowest 22 ms) when every row in the window is
+  new. Software rendering is in these numbers.
+- **After a sort** the focused entry was in view, and had the focus if the list had it. With
+  the focus on a button elsewhere it stayed there; the list scrolled to the entry and kept it as
+  the place from which arrow keys go on.
+- 0010 D4.5 says that `scroll_to` alone leaves the focus outside. In the test's window it did
+  not: without the `grab_focus` that follows, a sort still ended with the focus in the list.
+  What differs from 0010's run was not looked into. The call stays: without it, the focus was lost
+  when the list became empty and was filled again.
+
+### 8.1 A covering splice is not cheap
+
+`Spliced` is replayed as one `items-changed(at, removed, added)` (0010 D4.4). If a row that GTK
+keeps track of (the focused one, or the one the scroll position hangs on) is among the removed,
+`gtk_list_item_manager_model_items_changed_cb` fetches **every added row** in search of it. That is
+the search for which 0010 made `Permuted` two signals. The store states scattered inserts under
+one parent as one covering splice (0003 D5), so a listing that streams into a list sorted
+otherwise than the archive is can cause it at every cadence, up to four times a second. At
+0.63 µs a row it passes a 60 Hz frame at about 26 000 rows inserted by one splice.
+
+What helps focus helps here too: when the row found again is the same object, GTK keeps its
+widget and the focus. With two signals that is lost, and restored by the adapter. So a limit on
+`inserted`, above which a splice is replayed as `Permuted` is, would be the natural remedy.
+**Not done**: 0010 D4.4 rules one signal for each span. It needs a ruling.
+
+### 8.2 What AT-SPI hears around a sort
+
+Evidence for 0010 Deferred 3. The probe with 10⁶ rows; one row selected and focused by a
+click; then a click on the Name header; both injected (`linux-dev-environment.md` §12). A
+listener on the accessibility bus had registered for `children-changed`, `state-changed`,
+`selection-changed`, `active-descendant-changed`, `property-change`, `announcement`, `row-reordered`
+and `model-changed`. In 220 ms it heard about 1600 events:
+
+| Event | Count |
+|---|---|
+| `children-changed:remove` / `:add` | 413 / 413 |
+| `state-changed:defunct` | 208 |
+| `state-changed:selected`, `:selectable` | 276 each |
+| `property-change:accessible-name`, `:accessible-value` | 9, 2 |
+| **`state-changed:focused` 1**, on the row of the same entry, about 110 ms after it was removed | 1 |
+| `selection-changed`, on the list, just after | 1 |
+| `focused` 0 on anything; `focused` 1 on anything else; `announcement`; `row-reordered` | 0 |
+
+So a screen reader is told that the row it was on is gone, and then that a row of the same name has
+the focus. It is not told that the focus was anywhere else in between, nor that the order changed or
+to what. **What Orca makes of it is unknown**: it was not run. I expect it to read the row
+again and not to say "sorted"; if so, an announcement of the new order (`gtk_accessible_announce`)
+is what is missing. The header's own arrow is an icon without a name in the dump.
+
+The tree itself is GTK's: a `tree table` holding the header row and a `list` with the
+interface `Selection`; each `table row` is named after its entry and has
+`focused`, `selected`, `selectable`; each `table cell` is named by its text
+(`docs/milestones/m1/gnome-collection-sorted-a11y.txt`). Only the rows with a widget are in
+it. GTK gives each its place among all (`POS_IN_SET`, `SET_SIZE`) and listens to
+`notify::n-items` to correct the total, so a custom model needs that property
+(`gtklistitemmanager.c`, 4.24.1).
+
+A row reported `focused` only while the window was active, for which the headless seat needs a
+keyboard.
+
+### 8.3 How values read
+
+| Value | Shown as | Followed |
+|---|---|---|
+| Size | `g_format_size`: "4.2 MB", powers of ten | Files 51.1 `nautilus-file.c`; File Roller 44.8 `fr-window.c` |
+| Time | locale's date, time to the minute, 12 or 24 hours by `org.gnome.desktop.interface clock-format` | Files' "detailed" format, `nautilus-date-utilities.c` (skeleton `yMd, Hm`). Its default is relative ("3 days ago"); File Roller writes "%d %B %Y, %H:%M" |
+| Kind | `g_content_type_get_description` | File Roller |
+| Icon | `g_content_type_get_icon`, in colour, 16 px | both; Files' sizes begin at 16 |
+| Text of columns other than the name | `dim-label`, `numeric`; the name is cut in its middle | Files `nautilus-label-cell.c`, `nautilus-name-cell.blp` |
+
+In a Flatpak `clock-format` is the sandbox's own setting and not the desktop's; the settings portal
+has that. Not handled, not tried.

@@ -539,3 +539,23 @@ was not measured; expect about 45 s.
   backend work needs them.
 - The GNOME session has no gvfs and no dconf; file-chooser and trash
   behaviour will differ from a real session until that matters.
+
+## 12. Pointer and keyboard input does work
+
+As of 2026-12-25, same versions; corrects sections 6.5 and 11 ("No input injection"). Verified
+by experiment, GNOME session only (sway): clicks on a row and on a column header of a GTK
+window did what they do for a user.
+
+- `swaymsg seat seat0 cursor set X Y` and `cursor press button1` report success and reach nobody: the
+  headless seat has no devices ("capabilities": 0), so GTK has no pointer to hear from.
+- A client of `zwlr_virtual_pointer_manager_v1` adds one. It must **stay connected**: the seat has a
+  pointer for only as long as the client runs, and GTK needs a moment to notice it. What worked is
+  some forty lines of Rust with `wayland-client` 0.31 and `wayland-protocols-wlr` 0.3: bind the
+  manager, `create_virtual_pointer`, wait 300 ms, then `motion_absolute(time, x, y, 1280, 800)`,
+  `frame`, `button(0x110, pressed)`, `frame`, …, with 60 ms and a round trip between. It is run with
+  `headless-run --attach`; coordinates are of the output, and the screenshot's log line says where the
+  window is. `wlrctl`, one command per process, was not tried for that reason.
+- `wtype -s 60000 &` (it is in Nixpkgs) holds a virtual keyboard for a minute. Without a keyboard on
+  the seat no window is active, and AT-SPI reports nothing as `focused`.
+
+The program is not checked in: it belongs in `tools/`, by whoever next needs it.

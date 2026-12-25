@@ -173,3 +173,21 @@ that it can be run again.
     back for an instant, this is what it would look like. Either way:
     commit before running anything long, and treat a one-off failure of a
     `--locked` command in this tree as worth one retry before believing it.
+
+18. **`DOCS_RS=1` checks the GTK crates without GTK** (2026-12-25, `gtk4` 0.11.5, `glib` 0.22.11,
+    `libadwaita` 0.9.2). It answers item 12: no `--exclude` is needed. Every `-sys` crate of
+    gtk-rs returns from its build script at once if that variable is set
+    ("prevent linking libraries to avoid documentation failure"), and the Rust bindings are
+    checked in. So the bare-host command for the whole workspace is now
+
+    ```sh
+    DOCS_RS=1 DIOGENES_KDE_DECLARATIONS_ONLY=1 cargo clippy --workspace --all-targets -- -D warnings
+    ```
+
+    Without it the failure names `glib-2.0.pc`. Tests, examples and programs that use GTK do not
+    link this way: they need the dev shell.
+    *Run:* that command on the sandbox outside the dev shell, whose own GLib is 2.80: clean.
+    Then, with the same target directory, a build inside the shell: it linked, and
+    ran. The shell sets other `RUSTFLAGS`, which gives its artefacts other names, so the two do not
+    reuse each other's build-script results. Without such a difference they might, and a link would
+    then fail for want of `-lgtk-4`; not tried.

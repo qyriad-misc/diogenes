@@ -92,7 +92,7 @@ mod probe {
             std::process::exit(101);
         }));
 
-        let app = adw::Application::builder().application_id(APP_ID).flags(gio::ApplicationFlags::NON_UNIQUE).build();
+        let app = adw::Application::builder().application_id(APP_ID).build();
         app.connect_activate(move |app| open(app, options));
         app.run_with_args::<&str>(&[])
     }
@@ -220,6 +220,11 @@ mod probe {
             self.step("remove 100 in the middle", &splice(n / 2, 100, 0)).await;
             self.step("change the cells of 1000 rows", &SyntheticStep::ChangeCells { parent, at: SnapshotRow::new(0), rows: 1000 }).await;
 
+            self.scroll("three rows at a time", 200, |_, at| at + 102.0).await;
+            self.scroll("by a two-hundredth of the list, so that every row is new", 200, |end, at| at + end / 201.0).await;
+            stage.adapter.widget().vadjustment().set_value(0.0);
+            self.painted().await;
+
             // Nothing selected and nobody focused, at the top.
             self.step("sort, nothing focused", &SyntheticStep::Reverse).await;
 
@@ -296,6 +301,28 @@ mod probe {
                 after.asked - before.asked,
                 after.made - before.made,
                 after.alive,
+            );
+        }
+
+        /// What GTK does for each frame of a scroll: layout, binding of cells, drawing.
+        async fn scroll(&self, how: &str, frames: u32, next: impl Fn(f64, f64) -> f64) {
+            let clock = self.window.frame_clock().expect("a presented window has a clock");
+            let began = Rc::new(Cell::new(Instant::now()));
+            let begins = Rc::clone(&began);
+            let handler = clock.connect_before_paint(move |_| begins.set(Instant::now()));
+            let along = self.stage.adapter.widget().vadjustment();
+            let mut took = Vec::new();
+            for _ in 0..frames {
+                along.set_value(next(along.upper(), along.value()));
+                self.painted().await;
+                took.push(began.get().elapsed());
+            }
+            clock.disconnect(handler);
+            took.sort();
+            println!(
+                "probe: scroll {how}: {frames} frames, median {:.1} ms, slowest {:.1} ms",
+                milliseconds(took[took.len() / 2]),
+                milliseconds(took[took.len() - 1]),
             );
         }
 
