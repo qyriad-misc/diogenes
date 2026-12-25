@@ -14,8 +14,16 @@ platform = "all"
 [lints]
 workspace = true
 
+[features]
+# `databake::Bake` for the ids and automation types that plans are made of. The
+# trait and these types are both foreign to `diogenes-plan`, so it cannot
+# implement the one for the other; its feature of the same name turns this on,
+# and says who may (0001 D3.3).
+databake = ["dep:databake"]
+
 [dependencies]
 diogenes-ui-hints = { workspace = true }
+databake = { workspace = true, optional = true }
 
 [dev-dependencies]
 # Compile-fail tests that compare the compiler's whole message, so that one

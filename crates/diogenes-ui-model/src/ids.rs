@@ -16,6 +16,7 @@ macro_rules! wire_id_families {
             /// from a Rust name, because it ends up in files users keep
             /// (0001 D2.1).
             #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+            #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_ui_model))]
             pub struct $id(pub &'static str);
 
             impl $id {

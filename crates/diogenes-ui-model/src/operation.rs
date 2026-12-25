@@ -111,6 +111,7 @@ pub enum OperationScripting {
 /// the four of a class or property (`sdef(5)`,
 /// <https://keith.github.io/xcode-man-pages/sdef.5.html>); hence two fields.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_ui_model))]
 pub struct AppleEventCode {
     /// The event class: by convention the code of the app's suite, the same
     /// for all its verbs.

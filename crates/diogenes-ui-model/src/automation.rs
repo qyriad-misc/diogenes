@@ -44,6 +44,7 @@ pub struct AutomationClassDeclaration {
 
 /// What in the definition an automation object stands for (0002 D2.4).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_ui_model))]
 pub enum AutomationSubject {
     /// The running app. There is one.
     Application,
@@ -70,6 +71,7 @@ pub struct AutomationPropertyDeclaration {
 /// What an automation property reads: something already declared, so that a
 /// script and a person are told the same thing (0002 D2.4).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_ui_model))]
 pub enum AutomationPropertySource {
     /// An observable.
     Observable(ObservableId),
@@ -107,6 +109,7 @@ impl AutomationPropertySource {
 /// (<https://en.wikipedia.org/wiki/Creator_code>; Apple's own wording was not
 /// found).
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_ui_model))]
 pub struct FourCharCode(pub [u8; 4]);
 
 /// Shows the characters, which is how a code is written everywhere else.
