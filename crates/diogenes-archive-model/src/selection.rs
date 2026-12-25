@@ -158,8 +158,10 @@ pub enum BackendRefusal {
     /// The archive needs something this backend lacks.
     Unsupported(ArchiveFeature),
     SelfTestFailed { format: ArchiveFormat, failure: String },
-    /// It has killed a worker on this archive, or on others like it.
-    Quarantined(BackendStrike),
+    /// It has killed a worker on this archive, or on others like it. Boxed,
+    /// here and nowhere else, because this is the error of every method that
+    /// opens an archive and a strike alone is twice the size of the next variant.
+    Quarantined(Box<BackendStrike>),
     Excluded(BackendExclusion),
     /// Foreign code is not run inside the app (0007 D4.8).
     NeedsWorkerIsolation,

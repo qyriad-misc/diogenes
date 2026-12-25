@@ -169,7 +169,7 @@ pub fn refusals() -> Vec<BackendRefusal> {
         BackendRefusal::Malformed { what: "bad header checksum".to_owned(), at: Some(512) },
         BackendRefusal::Unsupported(ArchiveFeature::Method(EntryCompressionMethod::Ppmd)),
         BackendRefusal::SelfTestFailed { format: tar_zst(), failure: "read 3 bytes of 4".to_owned() },
-        BackendRefusal::Quarantined(strike()),
+        BackendRefusal::Quarantined(Box::new(strike())),
         BackendRefusal::Excluded(exclusion()),
         BackendRefusal::NeedsWorkerIsolation,
         BackendRefusal::NeedsLocalPath,
