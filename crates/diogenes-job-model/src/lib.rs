@@ -13,9 +13,38 @@
 //! worker boundary is in `diogenes-job-proto`.
 //!
 //! serde and std, like the other two data crates; no `Instant`, closure or
-//! `Arc` (0012 C4).
+//! `Arc` (0012 C4). An `Instant` means nothing in another process, and the
+//! other two cannot be sent to one; a contract that starts wanting them has
+//! its boundary in the wrong place (0008, "Revisit if").
+//!
+//! The encoding is a contract between a build and itself: the worker ships
+//! with the app, both ends compare build ids first, and there is no protocol
+//! versioning (0008 §2). So fields and variants may change freely between
+//! builds, and a value this build does not know is a decoding error, never a
+//! default.
+//!
+//! **"No ruling fixes this shape"** in a doc comment marks a type (or a part
+//! of one) that a ruling names without saying what is in it. It has the
+//! smallest shape its description allows, and whoever first needs more of it
+//! may change it (ARCHITECTURE.md G3; `docs/roadmap.md`, "seam types").
 //!
 //! The layer `engine` is 0012's.
-//!
-//! Nothing is implemented here yet: roadmap package M0.2b
-//! (`docs/roadmap.md`).
+
+mod control;
+mod id;
+mod isolation;
+mod path;
+mod progress;
+mod prompt;
+mod state;
+
+pub use control::{JobCommand, JobControl};
+pub use id::{JobId, JobPromptId};
+pub use isolation::{JobIsolation, JobIsolationReason, JobStartError};
+pub use path::{JobAccessGrant, JobWireOsString, JobWirePath};
+pub use progress::{JobAmount, JobItemLabel, JobProgressSnapshot, JobTotal};
+pub use prompt::{
+    JobConflictChoice, JobConflictPolicy, JobEntryFailedChoice, JobFailure, JobFileFacts, JobPassword, JobPrompt, JobPromptAnswer,
+    JobPromptQuestion, JobPromptRoute, JobPromptScope, JobTimestamp,
+};
+pub use state::{JobPauseOrigin, JobQueueReason, JobState, JobSyscall, JobSyscallSite};

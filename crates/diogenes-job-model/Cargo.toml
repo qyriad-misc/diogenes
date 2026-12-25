@@ -13,3 +13,12 @@ platform = "all"
 
 [lints]
 workspace = true
+
+[dependencies]
+serde = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+# The wire's encoding (0008 §2). Only the tests here encode anything; the
+# frames themselves are the job host's and the worker's.
+postcard = { version = "1.2.0", default-features = false, features = ["use-std"] }
