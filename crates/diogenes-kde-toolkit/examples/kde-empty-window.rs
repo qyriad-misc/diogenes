@@ -34,7 +34,7 @@ mod linux {
 
     use diogenes_kde_toolkit::{
         KdeApplication, KdeApplicationIdentity, KdeBusHandlers, KdeInstancePolicy, KdeRuntimeVersions,
-        KdeStandardWindowOptions, KdeWidgetMethods, KdeXmlGuiWindowMethods, new_xml_gui_window, qt,
+        KdeStandardWindowOptions, KdeWidgetMethods, KdeXmlGuiWindowMethods, new_xml_gui_window,
     };
 
     pub fn run() -> Result<ExitCode, Box<dyn Error>> {
@@ -46,7 +46,10 @@ mod linux {
             display_name: "Empty Window",
             version: "0.0.0",
             short_description: "What a KDE main window is before anything is in it",
-            license: qt::KABOUTLICENSE_LICENSEKEY_UNKNOWN,
+            licence: "EUPL-1.2",
+            copyright: "",
+            homepage: "",
+            authors: &[],
             organization_domain: "example.org",
             desktop_file_name: "org.example.kde-empty-window",
             bug_address: "https://example.org/bugs",

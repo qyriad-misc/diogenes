@@ -61,4 +61,5 @@ unsafe extern "C" {
         user: *mut ::std::os::raw::c_void,
         sink: DioKdeSelectionRangeSink,
     );
+    pub fn dio_kde_action_set_menu(self_: *mut QAction, menu: *mut QMenu);
 }

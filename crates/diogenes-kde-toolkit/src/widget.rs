@@ -16,6 +16,47 @@ pub trait KdeWidgetMethods: KdeQtHandle<Class: KdeUpcastsTo<sys::QWidget>> {
         Ok(())
     }
 
+    /// `QWidget::setVisible(bool)`
+    fn set_visible(&self, ui: KdeUiThread, visible: bool) -> Result<(), KdeQtObjectGone> {
+        // SAFETY: as for `show`.
+        unsafe { sys::QWidget_SetVisible(self.raw(ui)?.as_ptr().cast(), visible) };
+        Ok(())
+    }
+
+    /// `!QWidget::isHidden()`: whether it is shown as far as it is up to itself, also
+    /// before its window is.
+    fn is_wanted_visible(&self, ui: KdeUiThread) -> Result<bool, KdeQtObjectGone> {
+        // SAFETY: as for `show`.
+        Ok(unsafe { !sys::QWidget_IsHidden(self.raw(ui)?.as_ptr().cast()) })
+    }
+
+    /// `QWidget::isActiveWindow()`: whether the keyboard is in its window.
+    fn is_active_window(&self, ui: KdeUiThread) -> Result<bool, KdeQtObjectGone> {
+        // SAFETY: as for `show`.
+        Ok(unsafe { sys::QWidget_IsActiveWindow(self.raw(ui)?.as_ptr().cast()) })
+    }
+
+    /// `show()`, `raise()` and `activateWindow()`: asks for the window to be in front.
+    /// Whether it gets there is the compositor's to say. On Wayland it wants the token
+    /// that came with the request to open something, which `KDBusService` leaves where
+    /// Qt finds it.
+    fn bring_to_front(&self, ui: KdeUiThread) -> Result<(), KdeQtObjectGone> {
+        self.show(ui)?;
+        // SAFETY: as for `show`, asked anew because showing runs handlers.
+        unsafe {
+            sys::QWidget_Raise(self.raw(ui)?.as_ptr().cast());
+            sys::QWidget_ActivateWindow(self.raw(ui)?.as_ptr().cast());
+        }
+        Ok(())
+    }
+
+    /// `QWidget::setFocus()`
+    fn set_focus(&self, ui: KdeUiThread) -> Result<(), KdeQtObjectGone> {
+        // SAFETY: as for `show`.
+        unsafe { sys::QWidget_SetFocus(self.raw(ui)?.as_ptr().cast()) };
+        Ok(())
+    }
+
     /// `QWidget::close()`: asks, and returns whether it closed.
     fn close(&self, ui: KdeUiThread) -> Result<bool, KdeQtObjectGone> {
         // SAFETY: as for `show`.

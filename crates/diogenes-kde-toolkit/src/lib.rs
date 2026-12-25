@@ -48,11 +48,14 @@ mod application;
 mod bus;
 mod callback;
 mod class;
+mod file_dialog;
 mod format;
 mod item_model;
 mod lifetime;
 mod list;
+mod menu;
 mod ownership;
+mod page;
 mod runtime_versions;
 mod string;
 mod thread;
@@ -68,10 +71,16 @@ pub use application::{KdeApplication, KdeApplicationIdentity, KdeStartError};
 pub use bus::{KdeActivation, KdeBusError, KdeBusHandlers, KdeBusName, KdeInstancePolicy};
 pub use callback::KdeCallbackTable;
 pub use class::{KdeQtClass, KdeQtDeletable, KdeUpcastsTo};
+pub use file_dialog::{KdeFileChoice, KdeFileDialogMethods, new_file_dialog};
 pub use format::{KdeLocaleFormat, KdeMimeDatabase, KdeMimeType};
 pub use item_model::{KdeCellValue, KdeItemModel, KdeItemModelSource, KdeRowId, KdeRowPlace};
 pub use list::{KdeReturnedList, KdeReturnedValues};
+pub use menu::{KdeHamburgerMenuMethods, KdeMenuMethods, KdeWindowMenuMethods, new_menu};
 pub use ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtOwned, KdeQtParented};
+pub use page::{
+    KdeColumnMethods, KdeMessageKind, KdeMessagePosition, KdeMessageWidgetMethods, KdeRowFill, KdeStackedWidgetMethods, lay_out_as_column,
+    new_action_button, new_centred_label, new_centred_title, new_message_widget, new_picture, new_stacked_widget, new_widget,
+};
 pub use runtime_versions::{KdeRuntimeVersions, KdeVersionMismatch};
 pub use string::KdeReturnedString;
 pub use thread::KdeUiThread;
@@ -86,14 +95,9 @@ pub use window::{KdeMainWindowMethods, KdeStandardWindowOptions, KdeXmlGuiWindow
 /// here: a missing one is wrapped in this crate, once (0004 D3.5).
 pub mod qt {
     pub use diogenes_kde_qt6c_sys::{
-        KActionCollection, KDBusService, KMainWindow, KXmlGuiWindow, QAbstractItemModel, QAbstractItemView, QAction,
-        QApplication, QCoreApplication, QItemSelectionModel, QMainWindow, QObject, QTreeView, QWidget,
-    };
-
-    pub use diogenes_kde_qt6c_sys::{
-        KABOUTLICENSE_LICENSEKEY_APACHE_V2, KABOUTLICENSE_LICENSEKEY_GPL_V2, KABOUTLICENSE_LICENSEKEY_GPL_V3,
-        KABOUTLICENSE_LICENSEKEY_MIT, KABOUTLICENSE_LICENSEKEY_MPL_V2, KABOUTLICENSE_LICENSEKEY_UNKNOWN,
-        KAboutLicense__LicenseKey,
+        KActionCollection, KDBusService, KHamburgerMenu, KMainWindow, KMessageWidget, KTitleWidget, KXmlGuiWindow, QAbstractItemModel,
+        QAbstractItemView, QAction, QApplication, QCoreApplication, QDialog, QFileDialog, QItemSelectionModel, QLabel, QMainWindow, QMenu, QMenuBar,
+        QObject, QStackedWidget, QToolButton, QTreeView, QVBoxLayout, QWidget,
     };
 
     pub use diogenes_kde_qt6c_sys::{

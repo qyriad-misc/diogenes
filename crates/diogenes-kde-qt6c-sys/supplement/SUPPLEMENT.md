@@ -15,3 +15,4 @@ holds a string literal, or the two files together pass 300 counted lines
 | `dio_kde_dbus_service_connect_activate_requested` | `KDBusService::activateRequested` | S1, as above. |
 | `dio_kde_dbus_service_connect_open_requested` | `KDBusService::openRequested` | S1, as above. URLs cross percent-encoded (`QUrl::toEncoded`). |
 | `dio_kde_item_selection_ranges` | iteration of `QItemSelection` as a `QList<QItemSelectionRange>` | S2. The generator does not project an inherited `QList`; its only way to read a selection is one heap `QModelIndex` per cell. |
+| `dio_kde_action_set_menu` | `QAction::setMenu<QMenu*>` | S3. It is a function template since Qt 6, because QAction moved to QtGui and QMenu did not; the generator projects no template. |

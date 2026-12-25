@@ -130,6 +130,12 @@ pub trait KdeActionMethods: KdeQtHandle<Class = sys::QAction> {
         Ok(())
     }
 
+    /// `isChecked()`
+    fn is_checked(&self, ui: KdeUiThread) -> Result<bool, KdeQtObjectGone> {
+        // SAFETY: as for `set_text`.
+        Ok(unsafe { sys::QAction_IsChecked(self.raw(ui)?.as_ptr()) })
+    }
+
     /// `setChecked(bool)`: emits `toggled`, not `triggered`.
     fn set_checked(&self, ui: KdeUiThread, checked: bool) -> Result<(), KdeQtObjectGone> {
         // SAFETY: as for `set_text`.
@@ -146,6 +152,22 @@ pub trait KdeActionMethods: KdeQtHandle<Class = sys::QAction> {
         unsafe {
             let keys: KdeQtOwned<sys::QKeySequence> = KdeQtOwned::from_raw(sys::QKeySequence_FromString(lent(portable)));
             sys::KActionCollection_SetDefaultShortcut(action, keys.as_ptr());
+        }
+        Ok(())
+    }
+
+    /// `KActionCollection::setDefaultShortcuts(action, …)`: several, the first shown in
+    /// menus. None leaves it without. See
+    /// [`set_default_shortcut`](Self::set_default_shortcut).
+    fn set_default_shortcuts(&self, ui: KdeUiThread, portable: &[&str]) -> Result<(), KdeQtObjectGone> {
+        let action = self.raw(ui)?.as_ptr();
+        // SAFETY: as for `set_icon_name`; the list holds pointers to live values,
+        // which are copied.
+        unsafe {
+            let keys: Vec<KdeQtOwned<sys::QKeySequence>> = portable.iter().map(|text| KdeQtOwned::from_raw(sys::QKeySequence_FromString(lent(text)))).collect();
+            let mut pointers: Vec<*mut sys::QKeySequence> = keys.iter().map(KdeQtOwned::as_ptr).collect();
+            let list = sys::libqt_list { len: pointers.len(), data: sys::libqt_list__bindgen_ty_1 { ptr: pointers.as_mut_ptr().cast() } };
+            sys::KActionCollection_SetDefaultShortcuts(action, list);
         }
         Ok(())
     }

@@ -79,7 +79,7 @@ const fn starts_with_a_qobject<T: KdeUpcastsTo<sys::QObject>>() {}
 
 qt_classes! {
     QObject;
-    QWidget;
+    QWidget, delete_object QWidget_Delete;
     QMainWindow;
     KMainWindow;
     // Not deletable: Qt deletes one when it is closed (`new_xml_gui_window`).
@@ -109,4 +109,23 @@ qt_classes! {
     QDateTime, delete_value QDateTime_Delete;
     QMimeDatabase, delete_value QMimeDatabase_Delete;
     QMimeType, delete_value QMimeType_Delete;
+    QMenuBar;
+    QMenu;
+    QWidgetAction;
+    KHamburgerMenu;
+    QLabel, delete_object QLabel_Delete;
+    QToolButton, delete_object QToolButton_Delete;
+    QAbstractButton;
+    KTitleWidget, delete_object KTitleWidget_Delete;
+    KMessageWidget, delete_object KMessageWidget_Delete;
+    QStackedWidget, delete_object QStackedWidget_Delete;
+    QLayout;
+    QBoxLayout;
+    QVBoxLayout;
+    QDialog;
+    QFileDialog;
+    QPixmap, delete_value QPixmap_Delete;
+    QSize, delete_value QSize_Delete;
+    KAboutLicense, delete_value KAboutLicense_Delete;
+    KConfigGroup, delete_value KConfigGroup_Delete;
 }

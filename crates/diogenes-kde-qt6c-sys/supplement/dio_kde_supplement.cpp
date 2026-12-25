@@ -3,8 +3,10 @@
 #include "dio_kde_supplement.h"
 
 #include <KDBusService>
+#include <QAction>
 #include <QItemSelection>
 #include <QList>
+#include <QMenu>
 #include <QString>
 #include <QStringList>
 #include <QUrl>
@@ -80,4 +82,8 @@ void dio_kde_item_selection_ranges(const QItemSelection* self, void* user, DioKd
 	for (const QItemSelectionRange& range : *self) {
 		sink(user, range.parent().internalId(), range.top(), range.bottom());
 	}
+}
+
+void dio_kde_action_set_menu(QAction* self, QMenu* menu) {
+	self->setMenu(menu);
 }

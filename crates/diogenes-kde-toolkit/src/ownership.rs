@@ -161,6 +161,22 @@ impl<T: KdeUpcastsTo<sys::QObject>> KdeQtParented<T> {
     }
 }
 
+impl<T: KdeUpcastsTo<sys::QObject>> KdeQtParented<T> {
+    /// `qobject_cast<D*>`: the same object, if it is a `D`.
+    pub fn downcast<D>(&self, ui: KdeUiThread) -> Result<Option<KdeQtParented<D>>, KdeQtObjectGone>
+    where
+        D: KdeUpcastsTo<T> + KdeUpcastsTo<sys::QObject>,
+    {
+        let object = self.raw(ui)?.as_ptr();
+        // SAFETY: alive one line above, on its thread; what is a `D` in Qt's words is
+        // one, and is deleted by whoever deletes it now.
+        unsafe {
+            let as_derived = where_as::<D>(object.cast());
+            Ok((!as_derived.is_null()).then(|| KdeQtParented::from_raw(ui, as_derived)))
+        }
+    }
+}
+
 impl<T: KdeQtClass> KdeQtParented<T> {
     /// [`KdeQtHandle::raw`] as a plain pointer.
     pub(crate) fn as_ptr_now(&self, ui: KdeUiThread) -> Result<*mut T::Raw, KdeQtObjectGone> {

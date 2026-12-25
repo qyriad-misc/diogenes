@@ -1,7 +1,8 @@
 //! The application object, and the order things are started in.
 
-use std::ffi::{CString, c_char, c_int};
+use std::ffi::{CStr, CString, OsString, c_char, c_int};
 use std::fmt;
+use std::os::unix::ffi::OsStringExt as _;
 use std::process::ExitCode;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -25,8 +26,15 @@ pub struct KdeApplicationIdentity<'a> {
     pub display_name: &'a str,
     pub version: &'a str,
     pub short_description: &'a str,
-    /// One of `qt::KABOUTLICENSE_LICENSEKEY_*`.
-    pub license: sys::KAboutLicense__LicenseKey,
+    /// An SPDX identifier: `MIT`. KDE knows the text of some licences; of any other
+    /// About shows this identifier.
+    pub licence: &'a str,
+    /// Whole: "© 2026 The Shell Collectors". May be empty.
+    pub copyright: &'a str,
+    /// Where to read more: a URL. May be empty.
+    pub homepage: &'a str,
+    /// Who made it, one name each.
+    pub authors: &'a [&'a str],
     /// `kde.org` for Ark. Reversed, it begins the D-Bus name.
     pub organization_domain: &'a str,
     /// The `.desktop` file's name without the extension: `org.kde.ark`. The
@@ -53,6 +61,14 @@ pub struct KdeApplicationIdentity<'a> {
 #[derive(Debug)]
 pub struct KdeApplication {
     ui: KdeUiThread,
+    /// `argc` and `argv`, as Qt keeps rewriting them.
+    arguments: KdeArguments,
+}
+
+#[derive(Debug)]
+struct KdeArguments {
+    count: *const c_int,
+    texts: *const *mut c_char,
 }
 
 static STARTED: AtomicBool = AtomicBool::new(false);
@@ -67,7 +83,7 @@ impl KdeApplication {
     /// options it knows (`-platform`, `-style`).
     pub fn new(
         identity: KdeApplicationIdentity<'_>,
-        arguments: impl IntoIterator<Item = std::ffi::OsString>,
+        arguments: impl IntoIterator<Item = OsString>,
     ) -> Result<Self, KdeStartError> {
         demand_the_qt_we_were_built_against();
         if let Some(mismatch) = KdeRuntimeVersions::read().mismatch() {
@@ -93,12 +109,13 @@ impl KdeApplication {
         let mut argv: Vec<*mut c_char> = arguments.into_iter().map(CString::into_raw).collect();
         let argc: &'static mut c_int = Box::leak(Box::new(c_int::try_from(argv.len()).map_err(|_| KdeStartError::TooManyArguments)?));
         argv.push(std::ptr::null_mut());
-        let argv: &'static mut [*mut c_char] = argv.leak();
+        let argv: *mut *mut c_char = argv.leak().as_mut_ptr();
+        let argc: *mut c_int = argc;
 
         // SAFETY: `argc` and `argv` are as `main` would get them, writable
         // and valid for ever. This is the only application object of the
         // process (`STARTED`).
-        unsafe { sys::QApplication_New(argc, argv.as_mut_ptr()) };
+        unsafe { sys::QApplication_New(argc, argv) };
         // SAFETY: constructed on this thread just now, and never destroyed.
         let ui = unsafe { KdeUiThread::claim() };
 
@@ -108,7 +125,21 @@ impl KdeApplication {
         // SAFETY: a static function; it reads the KAboutData set above.
         unsafe { sys::KCrash_Initialize() };
 
-        Ok(KdeApplication { ui })
+        Ok(KdeApplication { ui, arguments: KdeArguments { count: argc, texts: argv } })
+    }
+
+    /// The process's arguments without the options Qt has taken for itself and with
+    /// their values, program name first, byte for byte as they came.
+    /// (`QCoreApplication::arguments()` has them as `QString`s, which cannot hold every
+    /// file's name.)
+    pub fn arguments(&self) -> Vec<OsString> {
+        // SAFETY: `new` made both, to live for ever, and Qt changes them only while an
+        // application object is constructed. What is left are the first `count` of the
+        // NUL-terminated strings `new` put there.
+        unsafe {
+            let count = usize::try_from(*self.arguments.count).unwrap_or(0);
+            (0..count).map(|nth| OsString::from_vec(CStr::from_ptr(*self.arguments.texts.add(nth)).to_bytes().to_vec())).collect()
+        }
     }
 
     pub fn ui(&self) -> KdeUiThread {
@@ -143,7 +174,7 @@ impl KdeApplication {
 }
 
 fn set_about_data(_ui: KdeUiThread, identity: KdeApplicationIdentity<'_>) {
-    let license = c_int::try_from(identity.license).expect("KAboutLicense's keys are small");
+    const UNKNOWN: c_int = sys::KABOUTLICENSE_LICENSEKEY_UNKNOWN;
     // KAboutData(componentName, displayName, version, shortDescription, licenseType)
     // SAFETY: copies its strings and returns an object for us to delete.
     let about: KdeQtOwned<sys::KAboutData> = unsafe {
@@ -152,7 +183,7 @@ fn set_about_data(_ui: KdeUiThread, identity: KdeApplicationIdentity<'_>) {
             lent(identity.display_name),
             lent(identity.version),
             lent(identity.short_description),
-            license,
+            UNKNOWN,
         ))
     };
     let raw = about.as_ptr();
@@ -162,6 +193,19 @@ fn set_about_data(_ui: KdeUiThread, identity: KdeApplicationIdentity<'_>) {
         sys::KAboutData_SetOrganizationDomain(raw, lent(identity.organization_domain));
         sys::KAboutData_SetDesktopFileName(raw, lent(identity.desktop_file_name));
         sys::KAboutData_SetBugAddress(raw, lent(identity.bug_address));
+        sys::KAboutData_SetCopyrightStatement(raw, lent(identity.copyright));
+        sys::KAboutData_SetHomepage(raw, lent(identity.homepage));
+        for author in identity.authors {
+            // addAuthor(const QString& name)
+            sys::KAboutData_AddAuthor2(raw, lent(author));
+        }
+
+        // A value for us to delete.
+        let known: KdeQtOwned<sys::KAboutLicense> = KdeQtOwned::from_raw(sys::KAboutLicense_ByKeyword(lent(identity.licence)));
+        match sys::KAboutLicense_Key(known.as_ptr()) {
+            UNKNOWN => sys::KAboutData_SetLicenseText(raw, lent(identity.licence)),
+            key => sys::KAboutData_SetLicense(raw, key),
+        };
         sys::KAboutData_SetApplicationData(raw);
     }
 }

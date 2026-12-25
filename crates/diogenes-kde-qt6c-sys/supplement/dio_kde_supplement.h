@@ -17,12 +17,16 @@
 
 #ifdef __cplusplus
 class KDBusService;
+class QAction;
 class QItemSelection;
+class QMenu;
 class QObject;
 extern "C" {
 #else
 typedef struct KDBusService KDBusService;
+typedef struct QAction QAction;
 typedef struct QItemSelection QItemSelection;
+typedef struct QMenu QMenu;
 typedef struct QObject QObject;
 #endif
 
@@ -50,6 +54,10 @@ void dio_kde_dbus_service_connect_open_requested(KDBusService* self, void* user,
 typedef void (*DioKdeSelectionRangeSink)(void* user, uintptr_t parent_internal_id, int top, int bottom);
 
 void dio_kde_item_selection_ranges(const QItemSelection* self, void* user, DioKdeSelectionRangeSink sink);
+
+// S3: the menu of a QAction.
+
+void dio_kde_action_set_menu(QAction* self, QMenu* menu);
 
 #ifdef __cplusplus
 }

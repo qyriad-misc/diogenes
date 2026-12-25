@@ -53,10 +53,28 @@ primary_base_chains! {
     QTreeView => QAbstractItemView => QAbstractScrollArea => QFrame => QWidget => QObject;
     QHeaderView => QAbstractItemView => QAbstractScrollArea => QFrame => QWidget => QObject;
 
+    QMenuBar => QWidget => QObject;
+    QMenu => QWidget => QObject;
+    QLabel => QFrame => QWidget => QObject;
+    QAbstractButton => QWidget => QObject;
+    QToolButton => QAbstractButton => QWidget => QObject;
+    KTitleWidget => QWidget => QObject;
+    KMessageWidget => QFrame => QWidget => QObject;
+    QStackedWidget => QFrame => QWidget => QObject;
+    QDialog => QWidget => QObject;
+    QFileDialog => QDialog => QWidget => QObject;
+
+    // Not QLayout's second base, QLayoutItem.
+    QLayout => QObject;
+    QBoxLayout => QLayout => QObject;
+    QVBoxLayout => QBoxLayout => QLayout => QObject;
+
     QAbstractItemModel => QObject;
     QItemSelectionModel => QObject;
 
     QAction => QObject;
+    QWidgetAction => QAction => QObject;
+    KHamburgerMenu => QWidgetAction => QAction => QObject;
     KActionCollection => QObject;
     KDBusService => QObject;
 }

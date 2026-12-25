@@ -219,6 +219,21 @@ pub struct QDynamicPropertyChangeEvent {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct KConfig {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KConfigBase {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KConfigGroup {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct KCoreAddons {
     _unused: [u8; 0],
 }
@@ -345,6 +360,16 @@ pub struct QLineF {
 #[repr(C)]
 #[derive(Debug)]
 pub struct QLocale {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QMargins {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QMarginsF {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -642,6 +667,17 @@ pub const QT_ALIGNMENTFLAG_ALIGNBASELINE: Qt__AlignmentFlag = 256;
 pub const QT_ALIGNMENTFLAG_ALIGNVERTICAL_MASK: Qt__AlignmentFlag = 480;
 pub const QT_ALIGNMENTFLAG_ALIGNCENTER: Qt__AlignmentFlag = 132;
 pub type Qt__AlignmentFlag = ::std::os::raw::c_uint;
+pub const QT_TEXTFORMAT_PLAINTEXT: Qt__TextFormat = 0;
+pub const QT_TEXTFORMAT_RICHTEXT: Qt__TextFormat = 1;
+pub const QT_TEXTFORMAT_AUTOTEXT: Qt__TextFormat = 2;
+pub const QT_TEXTFORMAT_MARKDOWNTEXT: Qt__TextFormat = 3;
+pub type Qt__TextFormat = ::std::os::raw::c_uint;
+pub const QT_TOOLBUTTONSTYLE_TOOLBUTTONICONONLY: Qt__ToolButtonStyle = 0;
+pub const QT_TOOLBUTTONSTYLE_TOOLBUTTONTEXTONLY: Qt__ToolButtonStyle = 1;
+pub const QT_TOOLBUTTONSTYLE_TOOLBUTTONTEXTBESIDEICON: Qt__ToolButtonStyle = 2;
+pub const QT_TOOLBUTTONSTYLE_TOOLBUTTONTEXTUNDERICON: Qt__ToolButtonStyle = 3;
+pub const QT_TOOLBUTTONSTYLE_TOOLBUTTONFOLLOWSTYLE: Qt__ToolButtonStyle = 4;
+pub type Qt__ToolButtonStyle = ::std::os::raw::c_uint;
 pub const QT_CHECKSTATE_UNCHECKED: Qt__CheckState = 0;
 pub const QT_CHECKSTATE_PARTIALLYCHECKED: Qt__CheckState = 1;
 pub const QT_CHECKSTATE_CHECKED: Qt__CheckState = 2;
@@ -5389,6 +5425,580 @@ unsafe extern "C" {
     ) -> bool;
     pub fn QMimeType_FilterString(self_: *const QMimeType) -> libqt_string;
     pub fn QMimeType_Delete(self_: *mut QMimeType);
+    pub fn KConfigGroup_New() -> *mut KConfigGroup;
+    pub fn KConfigGroup_New2(
+        master: *mut KConfigBase,
+        group: libqt_string,
+    ) -> *mut KConfigGroup;
+    pub fn KConfigGroup_New3(
+        master: *const KConfigBase,
+        group: libqt_string,
+    ) -> *mut KConfigGroup;
+    pub fn KConfigGroup_New4(param1: *const KConfigGroup) -> *mut KConfigGroup;
+    pub fn KConfigGroup_IsValid(self_: *const KConfigGroup) -> bool;
+    pub fn KConfigGroup_Name(self_: *const KConfigGroup) -> libqt_string;
+    pub fn KConfigGroup_Exists(self_: *const KConfigGroup) -> bool;
+    pub fn KConfigGroup_Sync(self_: *mut KConfigGroup) -> bool;
+    pub fn KConfigGroup_MarkAsClean(self_: *mut KConfigGroup);
+    pub fn KConfigGroup_AccessMode(self_: *const KConfigGroup) -> ::std::os::raw::c_int;
+    pub fn KConfigGroup_Config(self_: *mut KConfigGroup) -> *mut KConfig;
+    pub fn KConfigGroup_Config2(self_: *const KConfigGroup) -> *mut KConfig;
+    pub fn KConfigGroup_CopyTo(self_: *const KConfigGroup, other: *mut KConfigBase);
+    pub fn KConfigGroup_Reparent(self_: *mut KConfigGroup, parent: *mut KConfigBase);
+    pub fn KConfigGroup_MoveValuesTo(
+        self_: *mut KConfigGroup,
+        keys: libqt_list,
+        other: *mut KConfigGroup,
+    );
+    pub fn KConfigGroup_MoveValuesTo2(
+        self_: *mut KConfigGroup,
+        other: *mut KConfigGroup,
+    );
+    pub fn KConfigGroup_Parent(self_: *const KConfigGroup) -> *mut KConfigGroup;
+    pub fn KConfigGroup_GroupList(self_: *const KConfigGroup) -> libqt_list;
+    pub fn KConfigGroup_KeyList(self_: *const KConfigGroup) -> libqt_list;
+    pub fn KConfigGroup_DeleteGroup(self_: *mut KConfigGroup);
+    pub fn KConfigGroup_ReadEntry(
+        self_: *const KConfigGroup,
+        key: libqt_string,
+        aDefault: *const QVariant,
+    ) -> *mut QVariant;
+    pub fn KConfigGroup_ReadEntry2(
+        self_: *const KConfigGroup,
+        key: *const ::std::os::raw::c_char,
+        aDefault: *const QVariant,
+    ) -> *mut QVariant;
+    pub fn KConfigGroup_ReadEntry3(
+        self_: *const KConfigGroup,
+        key: libqt_string,
+        aDefault: libqt_string,
+    ) -> libqt_string;
+    pub fn KConfigGroup_ReadEntry4(
+        self_: *const KConfigGroup,
+        key: *const ::std::os::raw::c_char,
+        aDefault: libqt_string,
+    ) -> libqt_string;
+    pub fn KConfigGroup_ReadEntry5(
+        self_: *const KConfigGroup,
+        key: libqt_string,
+    ) -> libqt_string;
+    pub fn KConfigGroup_ReadEntry6(
+        self_: *const KConfigGroup,
+        key: *const ::std::os::raw::c_char,
+    ) -> libqt_string;
+    pub fn KConfigGroup_ReadEntry7(
+        self_: *const KConfigGroup,
+        key: libqt_string,
+        aDefault: libqt_list,
+    ) -> libqt_list;
+    pub fn KConfigGroup_ReadEntry8(
+        self_: *const KConfigGroup,
+        key: *const ::std::os::raw::c_char,
+        aDefault: libqt_list,
+    ) -> libqt_list;
+    pub fn KConfigGroup_ReadEntry9(
+        self_: *const KConfigGroup,
+        key: libqt_string,
+        aDefault: libqt_list,
+    ) -> libqt_list;
+    pub fn KConfigGroup_ReadEntry10(
+        self_: *const KConfigGroup,
+        key: *const ::std::os::raw::c_char,
+        aDefault: libqt_list,
+    ) -> libqt_list;
+    pub fn KConfigGroup_ReadXdgListEntry(
+        self_: *const KConfigGroup,
+        pKey: libqt_string,
+    ) -> libqt_list;
+    pub fn KConfigGroup_ReadXdgListEntry2(
+        self_: *const KConfigGroup,
+        key: *const ::std::os::raw::c_char,
+    ) -> libqt_list;
+    pub fn KConfigGroup_ReadPathEntry(
+        self_: *const KConfigGroup,
+        pKey: libqt_string,
+        aDefault: libqt_string,
+    ) -> libqt_string;
+    pub fn KConfigGroup_ReadPathEntry2(
+        self_: *const KConfigGroup,
+        key: *const ::std::os::raw::c_char,
+        aDefault: libqt_string,
+    ) -> libqt_string;
+    pub fn KConfigGroup_ReadPathEntry3(
+        self_: *const KConfigGroup,
+        pKey: libqt_string,
+        aDefault: libqt_list,
+    ) -> libqt_list;
+    pub fn KConfigGroup_ReadPathEntry4(
+        self_: *const KConfigGroup,
+        key: *const ::std::os::raw::c_char,
+        aDefault: libqt_list,
+    ) -> libqt_list;
+    pub fn KConfigGroup_ReadEntryUntranslated(
+        self_: *const KConfigGroup,
+        pKey: libqt_string,
+    ) -> libqt_string;
+    pub fn KConfigGroup_ReadEntryUntranslated2(
+        self_: *const KConfigGroup,
+        key: *const ::std::os::raw::c_char,
+    ) -> libqt_string;
+    pub fn KConfigGroup_WriteEntry(
+        self_: *mut KConfigGroup,
+        key: libqt_string,
+        value: *const QVariant,
+    );
+    pub fn KConfigGroup_WriteEntry2(
+        self_: *mut KConfigGroup,
+        key: *const ::std::os::raw::c_char,
+        value: *const QVariant,
+    );
+    pub fn KConfigGroup_WriteEntry3(
+        self_: *mut KConfigGroup,
+        key: libqt_string,
+        value: libqt_string,
+    );
+    pub fn KConfigGroup_WriteEntry4(
+        self_: *mut KConfigGroup,
+        key: *const ::std::os::raw::c_char,
+        value: libqt_string,
+    );
+    pub fn KConfigGroup_WriteEntry5(
+        self_: *mut KConfigGroup,
+        key: libqt_string,
+        value: libqt_string,
+    );
+    pub fn KConfigGroup_WriteEntry6(
+        self_: *mut KConfigGroup,
+        key: *const ::std::os::raw::c_char,
+        value: libqt_string,
+    );
+    pub fn KConfigGroup_WriteEntry7(
+        self_: *mut KConfigGroup,
+        key: libqt_string,
+        value: *const ::std::os::raw::c_char,
+    );
+    pub fn KConfigGroup_WriteEntry8(
+        self_: *mut KConfigGroup,
+        key: *const ::std::os::raw::c_char,
+        value: *const ::std::os::raw::c_char,
+    );
+    pub fn KConfigGroup_WriteEntry9(
+        self_: *mut KConfigGroup,
+        key: libqt_string,
+        value: libqt_list,
+    );
+    pub fn KConfigGroup_WriteEntry10(
+        self_: *mut KConfigGroup,
+        key: *const ::std::os::raw::c_char,
+        value: libqt_list,
+    );
+    pub fn KConfigGroup_WriteEntry11(
+        self_: *mut KConfigGroup,
+        key: libqt_string,
+        value: libqt_list,
+    );
+    pub fn KConfigGroup_WriteEntry12(
+        self_: *mut KConfigGroup,
+        key: *const ::std::os::raw::c_char,
+        value: libqt_list,
+    );
+    pub fn KConfigGroup_WriteXdgListEntry(
+        self_: *mut KConfigGroup,
+        pKey: libqt_string,
+        value: libqt_list,
+    );
+    pub fn KConfigGroup_WriteXdgListEntry2(
+        self_: *mut KConfigGroup,
+        key: *const ::std::os::raw::c_char,
+        value: libqt_list,
+    );
+    pub fn KConfigGroup_WritePathEntry(
+        self_: *mut KConfigGroup,
+        pKey: libqt_string,
+        path: libqt_string,
+    );
+    pub fn KConfigGroup_WritePathEntry2(
+        self_: *mut KConfigGroup,
+        Key: *const ::std::os::raw::c_char,
+        path: libqt_string,
+    );
+    pub fn KConfigGroup_WritePathEntry3(
+        self_: *mut KConfigGroup,
+        pKey: libqt_string,
+        value: libqt_list,
+    );
+    pub fn KConfigGroup_WritePathEntry4(
+        self_: *mut KConfigGroup,
+        key: *const ::std::os::raw::c_char,
+        value: libqt_list,
+    );
+    pub fn KConfigGroup_DeleteEntry(self_: *mut KConfigGroup, pKey: libqt_string);
+    pub fn KConfigGroup_DeleteEntry2(
+        self_: *mut KConfigGroup,
+        key: *const ::std::os::raw::c_char,
+    );
+    pub fn KConfigGroup_HasKey(self_: *const KConfigGroup, key: libqt_string) -> bool;
+    pub fn KConfigGroup_HasKey2(
+        self_: *const KConfigGroup,
+        key: *const ::std::os::raw::c_char,
+    ) -> bool;
+    pub fn KConfigGroup_IsImmutable(self_: *const KConfigGroup) -> bool;
+    pub fn KConfigGroup_IsEntryImmutable(
+        self_: *const KConfigGroup,
+        key: libqt_string,
+    ) -> bool;
+    pub fn KConfigGroup_IsEntryImmutable2(
+        self_: *const KConfigGroup,
+        key: *const ::std::os::raw::c_char,
+    ) -> bool;
+    pub fn KConfigGroup_RevertToDefault(self_: *mut KConfigGroup, key: libqt_string);
+    pub fn KConfigGroup_RevertToDefault2(
+        self_: *mut KConfigGroup,
+        key: *const ::std::os::raw::c_char,
+    );
+    pub fn KConfigGroup_HasDefault(
+        self_: *const KConfigGroup,
+        key: libqt_string,
+    ) -> bool;
+    pub fn KConfigGroup_HasDefault2(
+        self_: *const KConfigGroup,
+        key: *const ::std::os::raw::c_char,
+    ) -> bool;
+    pub fn KConfigGroup_EntryMap(self_: *const KConfigGroup) -> libqt_map;
+    pub fn KConfigGroup_HasGroupImpl(
+        self_: *const KConfigGroup,
+        groupName: libqt_string,
+    ) -> bool;
+    pub fn KConfigGroup_DeleteGroupImpl(
+        self_: *mut KConfigGroup,
+        groupName: libqt_string,
+        flags: ::std::os::raw::c_int,
+    );
+    pub fn KConfigGroup_IsGroupImmutableImpl(
+        self_: *const KConfigGroup,
+        groupName: libqt_string,
+    ) -> bool;
+    pub fn KConfigGroup_CopyTo2(
+        self_: *const KConfigGroup,
+        other: *mut KConfigBase,
+        pFlags: ::std::os::raw::c_int,
+    );
+    pub fn KConfigGroup_Reparent2(
+        self_: *mut KConfigGroup,
+        parent: *mut KConfigBase,
+        pFlags: ::std::os::raw::c_int,
+    );
+    pub fn KConfigGroup_MoveValuesTo3(
+        self_: *mut KConfigGroup,
+        keys: libqt_list,
+        other: *mut KConfigGroup,
+        pFlags: ::std::os::raw::c_int,
+    );
+    pub fn KConfigGroup_MoveValuesTo22(
+        self_: *mut KConfigGroup,
+        other: *mut KConfigGroup,
+        pFlags: ::std::os::raw::c_int,
+    );
+    pub fn KConfigGroup_DeleteGroup1(
+        self_: *mut KConfigGroup,
+        pFlags: ::std::os::raw::c_int,
+    );
+    pub fn KConfigGroup_ReadEntry22(
+        self_: *const KConfigGroup,
+        key: libqt_string,
+        aDefault: *const ::std::os::raw::c_char,
+    ) -> libqt_string;
+    pub fn KConfigGroup_ReadEntry23(
+        self_: *const KConfigGroup,
+        key: *const ::std::os::raw::c_char,
+        aDefault: *const ::std::os::raw::c_char,
+    ) -> libqt_string;
+    pub fn KConfigGroup_ReadXdgListEntry22(
+        self_: *const KConfigGroup,
+        pKey: libqt_string,
+        aDefault: libqt_list,
+    ) -> libqt_list;
+    pub fn KConfigGroup_ReadXdgListEntry23(
+        self_: *const KConfigGroup,
+        key: *const ::std::os::raw::c_char,
+        aDefault: libqt_list,
+    ) -> libqt_list;
+    pub fn KConfigGroup_ReadEntryUntranslated22(
+        self_: *const KConfigGroup,
+        pKey: libqt_string,
+        aDefault: libqt_string,
+    ) -> libqt_string;
+    pub fn KConfigGroup_ReadEntryUntranslated23(
+        self_: *const KConfigGroup,
+        key: *const ::std::os::raw::c_char,
+        aDefault: libqt_string,
+    ) -> libqt_string;
+    pub fn KConfigGroup_WriteEntry32(
+        self_: *mut KConfigGroup,
+        key: libqt_string,
+        value: *const QVariant,
+        pFlags: ::std::os::raw::c_int,
+    );
+    pub fn KConfigGroup_WriteEntry33(
+        self_: *mut KConfigGroup,
+        key: *const ::std::os::raw::c_char,
+        value: *const QVariant,
+        pFlags: ::std::os::raw::c_int,
+    );
+    pub fn KConfigGroup_WriteEntry34(
+        self_: *mut KConfigGroup,
+        key: libqt_string,
+        value: libqt_string,
+        pFlags: ::std::os::raw::c_int,
+    );
+    pub fn KConfigGroup_WriteEntry35(
+        self_: *mut KConfigGroup,
+        key: *const ::std::os::raw::c_char,
+        value: libqt_string,
+        pFlags: ::std::os::raw::c_int,
+    );
+    pub fn KConfigGroup_WriteEntry36(
+        self_: *mut KConfigGroup,
+        key: libqt_string,
+        value: libqt_string,
+        pFlags: ::std::os::raw::c_int,
+    );
+    pub fn KConfigGroup_WriteEntry37(
+        self_: *mut KConfigGroup,
+        key: *const ::std::os::raw::c_char,
+        value: libqt_string,
+        pFlags: ::std::os::raw::c_int,
+    );
+    pub fn KConfigGroup_WriteEntry38(
+        self_: *mut KConfigGroup,
+        key: libqt_string,
+        value: *const ::std::os::raw::c_char,
+        pFlags: ::std::os::raw::c_int,
+    );
+    pub fn KConfigGroup_WriteEntry39(
+        self_: *mut KConfigGroup,
+        key: *const ::std::os::raw::c_char,
+        value: *const ::std::os::raw::c_char,
+        pFlags: ::std::os::raw::c_int,
+    );
+    pub fn KConfigGroup_WriteEntry310(
+        self_: *mut KConfigGroup,
+        key: libqt_string,
+        value: libqt_list,
+        pFlags: ::std::os::raw::c_int,
+    );
+    pub fn KConfigGroup_WriteEntry311(
+        self_: *mut KConfigGroup,
+        key: *const ::std::os::raw::c_char,
+        value: libqt_list,
+        pFlags: ::std::os::raw::c_int,
+    );
+    pub fn KConfigGroup_WriteEntry312(
+        self_: *mut KConfigGroup,
+        key: libqt_string,
+        value: libqt_list,
+        pFlags: ::std::os::raw::c_int,
+    );
+    pub fn KConfigGroup_WriteEntry313(
+        self_: *mut KConfigGroup,
+        key: *const ::std::os::raw::c_char,
+        value: libqt_list,
+        pFlags: ::std::os::raw::c_int,
+    );
+    pub fn KConfigGroup_WriteXdgListEntry3(
+        self_: *mut KConfigGroup,
+        pKey: libqt_string,
+        value: libqt_list,
+        pFlags: ::std::os::raw::c_int,
+    );
+    pub fn KConfigGroup_WriteXdgListEntry32(
+        self_: *mut KConfigGroup,
+        key: *const ::std::os::raw::c_char,
+        value: libqt_list,
+        pFlags: ::std::os::raw::c_int,
+    );
+    pub fn KConfigGroup_WritePathEntry32(
+        self_: *mut KConfigGroup,
+        pKey: libqt_string,
+        path: libqt_string,
+        pFlags: ::std::os::raw::c_int,
+    );
+    pub fn KConfigGroup_WritePathEntry33(
+        self_: *mut KConfigGroup,
+        Key: *const ::std::os::raw::c_char,
+        path: libqt_string,
+        pFlags: ::std::os::raw::c_int,
+    );
+    pub fn KConfigGroup_WritePathEntry34(
+        self_: *mut KConfigGroup,
+        pKey: libqt_string,
+        value: libqt_list,
+        pFlags: ::std::os::raw::c_int,
+    );
+    pub fn KConfigGroup_WritePathEntry35(
+        self_: *mut KConfigGroup,
+        key: *const ::std::os::raw::c_char,
+        value: libqt_list,
+        pFlags: ::std::os::raw::c_int,
+    );
+    pub fn KConfigGroup_DeleteEntry22(
+        self_: *mut KConfigGroup,
+        pKey: libqt_string,
+        pFlags: ::std::os::raw::c_int,
+    );
+    pub fn KConfigGroup_DeleteEntry23(
+        self_: *mut KConfigGroup,
+        key: *const ::std::os::raw::c_char,
+        pFlags: ::std::os::raw::c_int,
+    );
+    pub fn KConfigGroup_RevertToDefault22(
+        self_: *mut KConfigGroup,
+        key: libqt_string,
+        pFlag: ::std::os::raw::c_int,
+    );
+    pub fn KConfigGroup_RevertToDefault23(
+        self_: *mut KConfigGroup,
+        key: *const ::std::os::raw::c_char,
+        pFlag: ::std::os::raw::c_int,
+    );
+    pub fn KConfigGroup_SuperSync(self_: *mut KConfigGroup) -> bool;
+    pub fn KConfigGroup_SuperMarkAsClean(self_: *mut KConfigGroup);
+    pub fn KConfigGroup_SuperAccessMode(
+        self_: *const KConfigGroup,
+    ) -> ::std::os::raw::c_int;
+    pub fn KConfigGroup_SuperGroupList(self_: *const KConfigGroup) -> libqt_list;
+    pub fn KConfigGroup_SuperIsImmutable(self_: *const KConfigGroup) -> bool;
+    pub fn KConfigGroup_SuperHasGroupImpl(
+        self_: *const KConfigGroup,
+        groupName: libqt_string,
+    ) -> bool;
+    pub fn KConfigGroup_SuperDeleteGroupImpl(
+        self_: *mut KConfigGroup,
+        groupName: libqt_string,
+        flags: ::std::os::raw::c_int,
+    );
+    pub fn KConfigGroup_SuperIsGroupImmutableImpl(
+        self_: *const KConfigGroup,
+        groupName: libqt_string,
+    ) -> bool;
+    pub fn KConfigGroup_VirtualHook(
+        self_: *mut KConfigGroup,
+        id: ::std::os::raw::c_int,
+        data: *mut ::std::os::raw::c_void,
+    );
+    pub fn KConfigGroup_SuperVirtualHook(
+        self_: *mut KConfigGroup,
+        id: ::std::os::raw::c_int,
+        data: *mut ::std::os::raw::c_void,
+    );
+    pub fn KConfigGroup_Delete(self_: *mut KConfigGroup);
+    pub fn QSize_New(other: *const QSize) -> *mut QSize;
+    pub fn QSize_New2(other: *mut QSize) -> *mut QSize;
+    pub fn QSize_New3() -> *mut QSize;
+    pub fn QSize_New4(w: ::std::os::raw::c_int, h: ::std::os::raw::c_int) -> *mut QSize;
+    pub fn QSize_New5(param1: *const QSize) -> *mut QSize;
+    pub fn QSize_CopyAssign(self_: *mut QSize, other: *mut QSize);
+    pub fn QSize_MoveAssign(self_: *mut QSize, other: *mut QSize);
+    pub fn QSize_IsNull(self_: *const QSize) -> bool;
+    pub fn QSize_IsEmpty(self_: *const QSize) -> bool;
+    pub fn QSize_IsValid(self_: *const QSize) -> bool;
+    pub fn QSize_Width(self_: *const QSize) -> ::std::os::raw::c_int;
+    pub fn QSize_Height(self_: *const QSize) -> ::std::os::raw::c_int;
+    pub fn QSize_SetWidth(self_: *mut QSize, w: ::std::os::raw::c_int);
+    pub fn QSize_SetHeight(self_: *mut QSize, h: ::std::os::raw::c_int);
+    pub fn QSize_Transpose(self_: *mut QSize);
+    pub fn QSize_Transposed(self_: *const QSize) -> *mut QSize;
+    pub fn QSize_Scale(
+        self_: *mut QSize,
+        w: ::std::os::raw::c_int,
+        h: ::std::os::raw::c_int,
+        mode: ::std::os::raw::c_int,
+    );
+    pub fn QSize_Scale2(self_: *mut QSize, s: *const QSize, mode: ::std::os::raw::c_int);
+    pub fn QSize_Scaled(
+        self_: *const QSize,
+        w: ::std::os::raw::c_int,
+        h: ::std::os::raw::c_int,
+        mode: ::std::os::raw::c_int,
+    ) -> *mut QSize;
+    pub fn QSize_Scaled2(
+        self_: *const QSize,
+        s: *const QSize,
+        mode: ::std::os::raw::c_int,
+    ) -> *mut QSize;
+    pub fn QSize_ExpandedTo(self_: *const QSize, param1: *const QSize) -> *mut QSize;
+    pub fn QSize_BoundedTo(self_: *const QSize, param1: *const QSize) -> *mut QSize;
+    pub fn QSize_GrownBy(self_: *const QSize, m: *mut QMargins) -> *mut QSize;
+    pub fn QSize_ShrunkBy(self_: *const QSize, m: *mut QMargins) -> *mut QSize;
+    pub fn QSize_Rwidth(self_: *mut QSize) -> *mut ::std::os::raw::c_int;
+    pub fn QSize_Rheight(self_: *mut QSize) -> *mut ::std::os::raw::c_int;
+    pub fn QSize_OperatorPlusAssign(
+        self_: *mut QSize,
+        param1: *const QSize,
+    ) -> *mut QSize;
+    pub fn QSize_OperatorMinusAssign(
+        self_: *mut QSize,
+        param1: *const QSize,
+    ) -> *mut QSize;
+    pub fn QSize_OperatorMultiplyAssign(self_: *mut QSize, c: f64) -> *mut QSize;
+    pub fn QSize_OperatorDivideAssign(self_: *mut QSize, c: f64) -> *mut QSize;
+    pub fn QSize_ToSizeF(self_: *const QSize) -> *mut QSizeF;
+    pub fn QSize_OperatorAssign(self_: *mut QSize, param1: *const QSize);
+    pub fn QSize_Delete(self_: *mut QSize);
+    pub fn qsize_QHash(s: *const QSize, seed: usize) -> usize;
+    pub fn QSizeF_New(other: *const QSizeF) -> *mut QSizeF;
+    pub fn QSizeF_New2(other: *mut QSizeF) -> *mut QSizeF;
+    pub fn QSizeF_New3() -> *mut QSizeF;
+    pub fn QSizeF_New4(sz: *const QSize) -> *mut QSizeF;
+    pub fn QSizeF_New5(w: f64, h: f64) -> *mut QSizeF;
+    pub fn QSizeF_New6(param1: *const QSizeF) -> *mut QSizeF;
+    pub fn QSizeF_CopyAssign(self_: *mut QSizeF, other: *mut QSizeF);
+    pub fn QSizeF_MoveAssign(self_: *mut QSizeF, other: *mut QSizeF);
+    pub fn QSizeF_IsNull(self_: *const QSizeF) -> bool;
+    pub fn QSizeF_IsEmpty(self_: *const QSizeF) -> bool;
+    pub fn QSizeF_IsValid(self_: *const QSizeF) -> bool;
+    pub fn QSizeF_Width(self_: *const QSizeF) -> f64;
+    pub fn QSizeF_Height(self_: *const QSizeF) -> f64;
+    pub fn QSizeF_SetWidth(self_: *mut QSizeF, w: f64);
+    pub fn QSizeF_SetHeight(self_: *mut QSizeF, h: f64);
+    pub fn QSizeF_Transpose(self_: *mut QSizeF);
+    pub fn QSizeF_Transposed(self_: *const QSizeF) -> *mut QSizeF;
+    pub fn QSizeF_Scale(self_: *mut QSizeF, w: f64, h: f64, mode: ::std::os::raw::c_int);
+    pub fn QSizeF_Scale2(
+        self_: *mut QSizeF,
+        s: *const QSizeF,
+        mode: ::std::os::raw::c_int,
+    );
+    pub fn QSizeF_Scaled(
+        self_: *const QSizeF,
+        w: f64,
+        h: f64,
+        mode: ::std::os::raw::c_int,
+    ) -> *mut QSizeF;
+    pub fn QSizeF_Scaled2(
+        self_: *const QSizeF,
+        s: *const QSizeF,
+        mode: ::std::os::raw::c_int,
+    ) -> *mut QSizeF;
+    pub fn QSizeF_ExpandedTo(self_: *const QSizeF, param1: *const QSizeF) -> *mut QSizeF;
+    pub fn QSizeF_BoundedTo(self_: *const QSizeF, param1: *const QSizeF) -> *mut QSizeF;
+    pub fn QSizeF_GrownBy(self_: *const QSizeF, m: *mut QMarginsF) -> *mut QSizeF;
+    pub fn QSizeF_ShrunkBy(self_: *const QSizeF, m: *mut QMarginsF) -> *mut QSizeF;
+    pub fn QSizeF_Rwidth(self_: *mut QSizeF) -> *mut f64;
+    pub fn QSizeF_Rheight(self_: *mut QSizeF) -> *mut f64;
+    pub fn QSizeF_OperatorPlusAssign(
+        self_: *mut QSizeF,
+        param1: *const QSizeF,
+    ) -> *mut QSizeF;
+    pub fn QSizeF_OperatorMinusAssign(
+        self_: *mut QSizeF,
+        param1: *const QSizeF,
+    ) -> *mut QSizeF;
+    pub fn QSizeF_OperatorMultiplyAssign(self_: *mut QSizeF, c: f64) -> *mut QSizeF;
+    pub fn QSizeF_OperatorDivideAssign(self_: *mut QSizeF, c: f64) -> *mut QSizeF;
+    pub fn QSizeF_ToSize(self_: *const QSizeF) -> *mut QSize;
+    pub fn QSizeF_OperatorAssign(self_: *mut QSizeF, param1: *const QSizeF);
+    pub fn QSizeF_Delete(self_: *mut QSizeF);
 }
 
 /// The units that link a GUI library (0004 D2.8).
@@ -5435,22 +6045,17 @@ pub struct KActionCollection {
 }
 #[repr(C)]
 #[derive(Debug)]
-pub struct KConfig {
-    _unused: [u8; 0],
-}
-#[repr(C)]
-#[derive(Debug)]
-pub struct KConfigGroup {
-    _unused: [u8; 0],
-}
-#[repr(C)]
-#[derive(Debug)]
 pub struct KHamburgerMenu {
     _unused: [u8; 0],
 }
 #[repr(C)]
 #[derive(Debug)]
 pub struct KMainWindow {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KMessageWidget {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -5465,12 +6070,22 @@ pub struct KStandardAction {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct KTitleWidget {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct KToggleAction {
     _unused: [u8; 0],
 }
 #[repr(C)]
 #[derive(Debug)]
 pub struct KToggleFullScreenAction {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KToolBar {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -5495,12 +6110,27 @@ pub struct KXmlGuiWindow {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct QAbstractButton {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QAbstractFileIconProvider {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct QAbstractItemDelegate {
     _unused: [u8; 0],
 }
 #[repr(C)]
 #[derive(Debug)]
 pub struct QAbstractItemView {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QAbstractProxyModel {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -5540,7 +6170,17 @@ pub struct QBitmap {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct QBoxLayout {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct QCloseEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QColor {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -5551,6 +6191,16 @@ pub struct QContextMenuEvent {
 #[repr(C)]
 #[derive(Debug)]
 pub struct QCursor {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QDialog {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QDir {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -5595,6 +6245,11 @@ pub struct QEnterEvent {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct QFileDialog {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct QFocusEvent {
     _unused: [u8; 0],
 }
@@ -5635,6 +6290,11 @@ pub struct QGuiApplication {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct QHBoxLayout {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct QHeaderView {
     _unused: [u8; 0],
 }
@@ -5655,6 +6315,16 @@ pub struct QIconEngine {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct QImage {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QImageReader {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct QInputMethodEvent {
     _unused: [u8; 0],
 }
@@ -5670,17 +6340,22 @@ pub struct QKeySequence {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct QLabel {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct QLayout {
     _unused: [u8; 0],
 }
 #[repr(C)]
 #[derive(Debug)]
-pub struct QMainWindow {
+pub struct QLayoutItem {
     _unused: [u8; 0],
 }
 #[repr(C)]
 #[derive(Debug)]
-pub struct QMargins {
+pub struct QMainWindow {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -5701,6 +6376,11 @@ pub struct QMouseEvent {
 #[repr(C)]
 #[derive(Debug)]
 pub struct QMoveEvent {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QMovie {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -5726,6 +6406,11 @@ pub struct QPainter {
 #[repr(C)]
 #[derive(Debug)]
 pub struct QPalette {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QPicture {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -5765,6 +6450,16 @@ pub struct QSizePolicy {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct QSpacerItem {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QStackedWidget {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct QStatusBar {
     _unused: [u8; 0],
 }
@@ -5785,6 +6480,16 @@ pub struct QStyleOptionHeader {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct QStyleOptionMenuItem {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QStyleOptionToolButton {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct QStyleOptionViewItem {
     _unused: [u8; 0],
 }
@@ -5800,7 +6505,22 @@ pub struct QToolBar {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct QToolButton {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QTransform {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct QTreeView {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QVBoxLayout {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -5811,6 +6531,11 @@ pub struct QWheelEvent {
 #[repr(C)]
 #[derive(Debug)]
 pub struct QWidget {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QWidgetAction {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -5940,6 +6665,26 @@ pub const QHEADERVIEW_RESIZEMODE_FIXED: QHeaderView__ResizeMode = 2;
 pub const QHEADERVIEW_RESIZEMODE_RESIZETOCONTENTS: QHeaderView__ResizeMode = 3;
 pub const QHEADERVIEW_RESIZEMODE_CUSTOM: QHeaderView__ResizeMode = 2;
 pub type QHeaderView__ResizeMode = ::std::os::raw::c_uint;
+pub const KMESSAGEWIDGET_MESSAGETYPE_POSITIVE: KMessageWidget__MessageType = 0;
+pub const KMESSAGEWIDGET_MESSAGETYPE_INFORMATION: KMessageWidget__MessageType = 1;
+pub const KMESSAGEWIDGET_MESSAGETYPE_WARNING: KMessageWidget__MessageType = 2;
+pub const KMESSAGEWIDGET_MESSAGETYPE_ERROR: KMessageWidget__MessageType = 3;
+pub type KMessageWidget__MessageType = ::std::os::raw::c_uint;
+pub const KMESSAGEWIDGET_POSITION_INLINE: KMessageWidget__Position = 0;
+pub const KMESSAGEWIDGET_POSITION_HEADER: KMessageWidget__Position = 1;
+pub const KMESSAGEWIDGET_POSITION_FOOTER: KMessageWidget__Position = 2;
+pub type KMessageWidget__Position = ::std::os::raw::c_uint;
+pub const QDIALOG_DIALOGCODE_REJECTED: QDialog__DialogCode = 0;
+pub const QDIALOG_DIALOGCODE_ACCEPTED: QDialog__DialogCode = 1;
+pub type QDialog__DialogCode = ::std::os::raw::c_uint;
+pub const QFILEDIALOG_FILEMODE_ANYFILE: QFileDialog__FileMode = 0;
+pub const QFILEDIALOG_FILEMODE_EXISTINGFILE: QFileDialog__FileMode = 1;
+pub const QFILEDIALOG_FILEMODE_DIRECTORY: QFileDialog__FileMode = 2;
+pub const QFILEDIALOG_FILEMODE_EXISTINGFILES: QFileDialog__FileMode = 3;
+pub type QFileDialog__FileMode = ::std::os::raw::c_uint;
+pub const QFILEDIALOG_ACCEPTMODE_ACCEPTOPEN: QFileDialog__AcceptMode = 0;
+pub const QFILEDIALOG_ACCEPTMODE_ACCEPTSAVE: QFileDialog__AcceptMode = 1;
+pub type QFileDialog__AcceptMode = ::std::os::raw::c_uint;
 unsafe extern "C" {
     pub fn KAboutPerson_New() -> *mut KAboutPerson;
     pub fn KAboutPerson_New2(other: *const KAboutPerson) -> *mut KAboutPerson;
@@ -12574,5 +13319,4938 @@ unsafe extern "C" {
         metricB: ::std::os::raw::c_int,
     ) -> f64;
     pub fn QHeaderView_Delete(self_: *mut QHeaderView);
+    pub fn KMainWindow_New(parent: *mut QWidget) -> *mut KMainWindow;
+    pub fn KMainWindow_New2() -> *mut KMainWindow;
+    pub fn KMainWindow_New3(
+        parent: *mut QWidget,
+        flags: ::std::os::raw::c_int,
+    ) -> *mut KMainWindow;
+    pub fn KMainWindow_MetaObject(self_: *const KMainWindow) -> *mut QMetaObject;
+    pub fn KMainWindow_Metacast(
+        self_: *mut KMainWindow,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn KMainWindow_Metacall(
+        self_: *mut KMainWindow,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn KMainWindow_CanBeRestored(numberOfInstances: ::std::os::raw::c_int) -> bool;
+    pub fn KMainWindow_ClassNameOfToplevel(
+        instanceNumber: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn KMainWindow_Restore(
+        self_: *mut KMainWindow,
+        numberOfInstances: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn KMainWindow_HasMenuBar(self_: *mut KMainWindow) -> bool;
+    pub fn KMainWindow_MemberList() -> libqt_list;
+    pub fn KMainWindow_ToolBar(self_: *mut KMainWindow) -> *mut KToolBar;
+    pub fn KMainWindow_ToolBars(self_: *const KMainWindow) -> libqt_list;
+    pub fn KMainWindow_SetAutoSaveSettings(self_: *mut KMainWindow);
+    pub fn KMainWindow_SetAutoSaveSettings2(
+        self_: *mut KMainWindow,
+        group: *const KConfigGroup,
+    );
+    pub fn KMainWindow_ResetAutoSaveSettings(self_: *mut KMainWindow);
+    pub fn KMainWindow_AutoSaveSettings(self_: *const KMainWindow) -> bool;
+    pub fn KMainWindow_AutoSaveGroup(self_: *const KMainWindow) -> libqt_string;
+    pub fn KMainWindow_AutoSaveConfigGroup(
+        self_: *const KMainWindow,
+    ) -> *mut KConfigGroup;
+    pub fn KMainWindow_SetStateConfigGroup(
+        self_: *mut KMainWindow,
+        configGroup: libqt_string,
+    );
+    pub fn KMainWindow_StateConfigGroup(self_: *const KMainWindow) -> *mut KConfigGroup;
+    pub fn KMainWindow_ApplyMainWindowSettings(
+        self_: *mut KMainWindow,
+        config: *const KConfigGroup,
+    );
+    pub fn KMainWindow_SaveMainWindowSettings(
+        self_: *mut KMainWindow,
+        config: *mut KConfigGroup,
+    );
+    pub fn KMainWindow_DbusName(self_: *const KMainWindow) -> libqt_string;
+    pub fn KMainWindow_SetCaption(self_: *mut KMainWindow, caption: libqt_string);
+    pub fn KMainWindow_SetCaption2(
+        self_: *mut KMainWindow,
+        caption: libqt_string,
+        modified: bool,
+    );
+    pub fn KMainWindow_SetPlainCaption(self_: *mut KMainWindow, caption: libqt_string);
+    pub fn KMainWindow_AppHelpActivated(self_: *mut KMainWindow);
+    pub fn KMainWindow_SetSettingsDirty(self_: *mut KMainWindow);
+    pub fn KMainWindow_Event(self_: *mut KMainWindow, event: *mut QEvent) -> bool;
+    pub fn KMainWindow_KeyPressEvent(self_: *mut KMainWindow, keyEvent: *mut QKeyEvent);
+    pub fn KMainWindow_CloseEvent(self_: *mut KMainWindow, param1: *mut QCloseEvent);
+    pub fn KMainWindow_QueryClose(self_: *mut KMainWindow) -> bool;
+    pub fn KMainWindow_SaveProperties(
+        self_: *mut KMainWindow,
+        param1: *mut KConfigGroup,
+    );
+    pub fn KMainWindow_ReadProperties(
+        self_: *mut KMainWindow,
+        param1: *const KConfigGroup,
+    );
+    pub fn KMainWindow_SaveGlobalProperties(
+        self_: *mut KMainWindow,
+        sessionConfig: *mut KConfig,
+    );
+    pub fn KMainWindow_ReadGlobalProperties(
+        self_: *mut KMainWindow,
+        sessionConfig: *mut KConfig,
+    );
+    pub fn KMainWindow_Restore2(
+        self_: *mut KMainWindow,
+        numberOfInstances: ::std::os::raw::c_int,
+        show: bool,
+    ) -> bool;
+    pub fn KMainWindow_ToolBar1(
+        self_: *mut KMainWindow,
+        name: libqt_string,
+    ) -> *mut KToolBar;
+    pub fn KMainWindow_SetAutoSaveSettings1(
+        self_: *mut KMainWindow,
+        groupName: libqt_string,
+    );
+    pub fn KMainWindow_SetAutoSaveSettings22(
+        self_: *mut KMainWindow,
+        groupName: libqt_string,
+        saveWindowSize: bool,
+    );
+    pub fn KMainWindow_SetAutoSaveSettings23(
+        self_: *mut KMainWindow,
+        group: *const KConfigGroup,
+        saveWindowSize: bool,
+    );
+    pub fn KMainWindow_SuperMetaObject(self_: *const KMainWindow) -> *mut QMetaObject;
+    pub fn KMainWindow_SuperMetacast(
+        self_: *mut KMainWindow,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn KMainWindow_SuperMetacall(
+        self_: *mut KMainWindow,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn KMainWindow_SuperApplyMainWindowSettings(
+        self_: *mut KMainWindow,
+        config: *const KConfigGroup,
+    );
+    pub fn KMainWindow_SuperSetCaption(self_: *mut KMainWindow, caption: libqt_string);
+    pub fn KMainWindow_SuperSetCaption2(
+        self_: *mut KMainWindow,
+        caption: libqt_string,
+        modified: bool,
+    );
+    pub fn KMainWindow_SuperSetPlainCaption(
+        self_: *mut KMainWindow,
+        caption: libqt_string,
+    );
+    pub fn KMainWindow_SuperEvent(self_: *mut KMainWindow, event: *mut QEvent) -> bool;
+    pub fn KMainWindow_SuperKeyPressEvent(
+        self_: *mut KMainWindow,
+        keyEvent: *mut QKeyEvent,
+    );
+    pub fn KMainWindow_SuperCloseEvent(
+        self_: *mut KMainWindow,
+        param1: *mut QCloseEvent,
+    );
+    pub fn KMainWindow_SuperQueryClose(self_: *mut KMainWindow) -> bool;
+    pub fn KMainWindow_SuperSaveProperties(
+        self_: *mut KMainWindow,
+        param1: *mut KConfigGroup,
+    );
+    pub fn KMainWindow_SuperReadProperties(
+        self_: *mut KMainWindow,
+        param1: *const KConfigGroup,
+    );
+    pub fn KMainWindow_SuperSaveGlobalProperties(
+        self_: *mut KMainWindow,
+        sessionConfig: *mut KConfig,
+    );
+    pub fn KMainWindow_SuperReadGlobalProperties(
+        self_: *mut KMainWindow,
+        sessionConfig: *mut KConfig,
+    );
+    pub fn KMainWindow_CreatePopupMenu(self_: *mut KMainWindow) -> *mut QMenu;
+    pub fn KMainWindow_SuperCreatePopupMenu(self_: *mut KMainWindow) -> *mut QMenu;
+    pub fn KMainWindow_ContextMenuEvent(
+        self_: *mut KMainWindow,
+        event: *mut QContextMenuEvent,
+    );
+    pub fn KMainWindow_SuperContextMenuEvent(
+        self_: *mut KMainWindow,
+        event: *mut QContextMenuEvent,
+    );
+    pub fn KMainWindow_DevType(self_: *const KMainWindow) -> ::std::os::raw::c_int;
+    pub fn KMainWindow_SuperDevType(self_: *const KMainWindow) -> ::std::os::raw::c_int;
+    pub fn KMainWindow_SetVisible(self_: *mut KMainWindow, visible: bool);
+    pub fn KMainWindow_SuperSetVisible(self_: *mut KMainWindow, visible: bool);
+    pub fn KMainWindow_SizeHint(self_: *const KMainWindow) -> *mut QSize;
+    pub fn KMainWindow_SuperSizeHint(self_: *const KMainWindow) -> *mut QSize;
+    pub fn KMainWindow_MinimumSizeHint(self_: *const KMainWindow) -> *mut QSize;
+    pub fn KMainWindow_SuperMinimumSizeHint(self_: *const KMainWindow) -> *mut QSize;
+    pub fn KMainWindow_HeightForWidth(
+        self_: *const KMainWindow,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn KMainWindow_SuperHeightForWidth(
+        self_: *const KMainWindow,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn KMainWindow_HasHeightForWidth(self_: *const KMainWindow) -> bool;
+    pub fn KMainWindow_SuperHasHeightForWidth(self_: *const KMainWindow) -> bool;
+    pub fn KMainWindow_PaintEngine(self_: *const KMainWindow) -> *mut QPaintEngine;
+    pub fn KMainWindow_SuperPaintEngine(self_: *const KMainWindow) -> *mut QPaintEngine;
+    pub fn KMainWindow_MousePressEvent(self_: *mut KMainWindow, event: *mut QMouseEvent);
+    pub fn KMainWindow_SuperMousePressEvent(
+        self_: *mut KMainWindow,
+        event: *mut QMouseEvent,
+    );
+    pub fn KMainWindow_MouseReleaseEvent(
+        self_: *mut KMainWindow,
+        event: *mut QMouseEvent,
+    );
+    pub fn KMainWindow_SuperMouseReleaseEvent(
+        self_: *mut KMainWindow,
+        event: *mut QMouseEvent,
+    );
+    pub fn KMainWindow_MouseDoubleClickEvent(
+        self_: *mut KMainWindow,
+        event: *mut QMouseEvent,
+    );
+    pub fn KMainWindow_SuperMouseDoubleClickEvent(
+        self_: *mut KMainWindow,
+        event: *mut QMouseEvent,
+    );
+    pub fn KMainWindow_MouseMoveEvent(self_: *mut KMainWindow, event: *mut QMouseEvent);
+    pub fn KMainWindow_SuperMouseMoveEvent(
+        self_: *mut KMainWindow,
+        event: *mut QMouseEvent,
+    );
+    pub fn KMainWindow_WheelEvent(self_: *mut KMainWindow, event: *mut QWheelEvent);
+    pub fn KMainWindow_SuperWheelEvent(self_: *mut KMainWindow, event: *mut QWheelEvent);
+    pub fn KMainWindow_KeyReleaseEvent(self_: *mut KMainWindow, event: *mut QKeyEvent);
+    pub fn KMainWindow_SuperKeyReleaseEvent(
+        self_: *mut KMainWindow,
+        event: *mut QKeyEvent,
+    );
+    pub fn KMainWindow_FocusInEvent(self_: *mut KMainWindow, event: *mut QFocusEvent);
+    pub fn KMainWindow_SuperFocusInEvent(
+        self_: *mut KMainWindow,
+        event: *mut QFocusEvent,
+    );
+    pub fn KMainWindow_FocusOutEvent(self_: *mut KMainWindow, event: *mut QFocusEvent);
+    pub fn KMainWindow_SuperFocusOutEvent(
+        self_: *mut KMainWindow,
+        event: *mut QFocusEvent,
+    );
+    pub fn KMainWindow_EnterEvent(self_: *mut KMainWindow, event: *mut QEnterEvent);
+    pub fn KMainWindow_SuperEnterEvent(self_: *mut KMainWindow, event: *mut QEnterEvent);
+    pub fn KMainWindow_LeaveEvent(self_: *mut KMainWindow, event: *mut QEvent);
+    pub fn KMainWindow_SuperLeaveEvent(self_: *mut KMainWindow, event: *mut QEvent);
+    pub fn KMainWindow_PaintEvent(self_: *mut KMainWindow, event: *mut QPaintEvent);
+    pub fn KMainWindow_SuperPaintEvent(self_: *mut KMainWindow, event: *mut QPaintEvent);
+    pub fn KMainWindow_MoveEvent(self_: *mut KMainWindow, event: *mut QMoveEvent);
+    pub fn KMainWindow_SuperMoveEvent(self_: *mut KMainWindow, event: *mut QMoveEvent);
+    pub fn KMainWindow_ResizeEvent(self_: *mut KMainWindow, event: *mut QResizeEvent);
+    pub fn KMainWindow_SuperResizeEvent(
+        self_: *mut KMainWindow,
+        event: *mut QResizeEvent,
+    );
+    pub fn KMainWindow_TabletEvent(self_: *mut KMainWindow, event: *mut QTabletEvent);
+    pub fn KMainWindow_SuperTabletEvent(
+        self_: *mut KMainWindow,
+        event: *mut QTabletEvent,
+    );
+    pub fn KMainWindow_ActionEvent(self_: *mut KMainWindow, event: *mut QActionEvent);
+    pub fn KMainWindow_SuperActionEvent(
+        self_: *mut KMainWindow,
+        event: *mut QActionEvent,
+    );
+    pub fn KMainWindow_DragEnterEvent(
+        self_: *mut KMainWindow,
+        event: *mut QDragEnterEvent,
+    );
+    pub fn KMainWindow_SuperDragEnterEvent(
+        self_: *mut KMainWindow,
+        event: *mut QDragEnterEvent,
+    );
+    pub fn KMainWindow_DragMoveEvent(
+        self_: *mut KMainWindow,
+        event: *mut QDragMoveEvent,
+    );
+    pub fn KMainWindow_SuperDragMoveEvent(
+        self_: *mut KMainWindow,
+        event: *mut QDragMoveEvent,
+    );
+    pub fn KMainWindow_DragLeaveEvent(
+        self_: *mut KMainWindow,
+        event: *mut QDragLeaveEvent,
+    );
+    pub fn KMainWindow_SuperDragLeaveEvent(
+        self_: *mut KMainWindow,
+        event: *mut QDragLeaveEvent,
+    );
+    pub fn KMainWindow_DropEvent(self_: *mut KMainWindow, event: *mut QDropEvent);
+    pub fn KMainWindow_SuperDropEvent(self_: *mut KMainWindow, event: *mut QDropEvent);
+    pub fn KMainWindow_ShowEvent(self_: *mut KMainWindow, event: *mut QShowEvent);
+    pub fn KMainWindow_SuperShowEvent(self_: *mut KMainWindow, event: *mut QShowEvent);
+    pub fn KMainWindow_HideEvent(self_: *mut KMainWindow, event: *mut QHideEvent);
+    pub fn KMainWindow_SuperHideEvent(self_: *mut KMainWindow, event: *mut QHideEvent);
+    pub fn KMainWindow_NativeEvent(
+        self_: *mut KMainWindow,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn KMainWindow_SuperNativeEvent(
+        self_: *mut KMainWindow,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn KMainWindow_ChangeEvent(self_: *mut KMainWindow, param1: *mut QEvent);
+    pub fn KMainWindow_SuperChangeEvent(self_: *mut KMainWindow, param1: *mut QEvent);
+    pub fn KMainWindow_Metric(
+        self_: *const KMainWindow,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn KMainWindow_SuperMetric(
+        self_: *const KMainWindow,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn KMainWindow_InitPainter(self_: *const KMainWindow, painter: *mut QPainter);
+    pub fn KMainWindow_SuperInitPainter(
+        self_: *const KMainWindow,
+        painter: *mut QPainter,
+    );
+    pub fn KMainWindow_Redirected(
+        self_: *const KMainWindow,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn KMainWindow_SuperRedirected(
+        self_: *const KMainWindow,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn KMainWindow_SharedPainter(self_: *const KMainWindow) -> *mut QPainter;
+    pub fn KMainWindow_SuperSharedPainter(self_: *const KMainWindow) -> *mut QPainter;
+    pub fn KMainWindow_InputMethodEvent(
+        self_: *mut KMainWindow,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn KMainWindow_SuperInputMethodEvent(
+        self_: *mut KMainWindow,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn KMainWindow_InputMethodQuery(
+        self_: *const KMainWindow,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn KMainWindow_SuperInputMethodQuery(
+        self_: *const KMainWindow,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn KMainWindow_FocusNextPrevChild(self_: *mut KMainWindow, next: bool) -> bool;
+    pub fn KMainWindow_SuperFocusNextPrevChild(
+        self_: *mut KMainWindow,
+        next: bool,
+    ) -> bool;
+    pub fn KMainWindow_EventFilter(
+        self_: *mut KMainWindow,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn KMainWindow_SuperEventFilter(
+        self_: *mut KMainWindow,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn KMainWindow_TimerEvent(self_: *mut KMainWindow, event: *mut QTimerEvent);
+    pub fn KMainWindow_SuperTimerEvent(self_: *mut KMainWindow, event: *mut QTimerEvent);
+    pub fn KMainWindow_ChildEvent(self_: *mut KMainWindow, event: *mut QChildEvent);
+    pub fn KMainWindow_SuperChildEvent(self_: *mut KMainWindow, event: *mut QChildEvent);
+    pub fn KMainWindow_CustomEvent(self_: *mut KMainWindow, event: *mut QEvent);
+    pub fn KMainWindow_SuperCustomEvent(self_: *mut KMainWindow, event: *mut QEvent);
+    pub fn KMainWindow_ConnectNotify(
+        self_: *mut KMainWindow,
+        signal: *const QMetaMethod,
+    );
+    pub fn KMainWindow_SuperConnectNotify(
+        self_: *mut KMainWindow,
+        signal: *const QMetaMethod,
+    );
+    pub fn KMainWindow_DisconnectNotify(
+        self_: *mut KMainWindow,
+        signal: *const QMetaMethod,
+    );
+    pub fn KMainWindow_SuperDisconnectNotify(
+        self_: *mut KMainWindow,
+        signal: *const QMetaMethod,
+    );
+    pub fn KMainWindow_SavePropertiesInternal(
+        self_: *mut KMainWindow,
+        param1: *mut KConfig,
+        param2: ::std::os::raw::c_int,
+    );
+    pub fn KMainWindow_ReadPropertiesInternal(
+        self_: *mut KMainWindow,
+        param1: *mut KConfig,
+        param2: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn KMainWindow_SettingsDirty(self_: *const KMainWindow) -> bool;
+    pub fn KMainWindow_SaveAutoSaveSettings(self_: *mut KMainWindow);
+    pub fn KMainWindow_UpdateMicroFocus(self_: *mut KMainWindow);
+    pub fn KMainWindow_Create(self_: *mut KMainWindow);
+    pub fn KMainWindow_Destroy(self_: *mut KMainWindow);
+    pub fn KMainWindow_FocusNextChild(self_: *mut KMainWindow) -> bool;
+    pub fn KMainWindow_FocusPreviousChild(self_: *mut KMainWindow) -> bool;
+    pub fn KMainWindow_Sender(self_: *const KMainWindow) -> *mut QObject;
+    pub fn KMainWindow_SenderSignalIndex(
+        self_: *const KMainWindow,
+    ) -> ::std::os::raw::c_int;
+    pub fn KMainWindow_Receivers(
+        self_: *const KMainWindow,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn KMainWindow_IsSignalConnected(
+        self_: *const KMainWindow,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn KMainWindow_GetDecodedMetricF(
+        self_: *const KMainWindow,
+        metricA: ::std::os::raw::c_int,
+        metricB: ::std::os::raw::c_int,
+    ) -> f64;
+    pub fn KMainWindow_Delete(self_: *mut KMainWindow);
+    pub fn KXMLGUIFactory_New(builder: *mut KXMLGUIBuilder) -> *mut KXMLGUIFactory;
+    pub fn KXMLGUIFactory_New2(
+        builder: *mut KXMLGUIBuilder,
+        parent: *mut QObject,
+    ) -> *mut KXMLGUIFactory;
+    pub fn KXMLGUIFactory_MetaObject(self_: *const KXMLGUIFactory) -> *mut QMetaObject;
+    pub fn KXMLGUIFactory_Metacast(
+        self_: *mut KXMLGUIFactory,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn KXMLGUIFactory_Metacall(
+        self_: *mut KXMLGUIFactory,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn KXMLGUIFactory_ReadConfigFile(filename: libqt_string) -> libqt_string;
+    pub fn KXMLGUIFactory_SaveConfigFile(
+        doc: *const QDomDocument,
+        filename: libqt_string,
+    ) -> bool;
+    pub fn KXMLGUIFactory_ActionPropertiesElement(
+        doc: *mut QDomDocument,
+    ) -> *mut QDomElement;
+    pub fn KXMLGUIFactory_FindActionByName(
+        elem: *mut QDomElement,
+        sName: libqt_string,
+        create: bool,
+    ) -> *mut QDomElement;
+    pub fn KXMLGUIFactory_AddClient(
+        self_: *mut KXMLGUIFactory,
+        client: *mut KXMLGUIClient,
+    );
+    pub fn KXMLGUIFactory_RemoveClient(
+        self_: *mut KXMLGUIFactory,
+        client: *mut KXMLGUIClient,
+    );
+    pub fn KXMLGUIFactory_PlugActionList(
+        self_: *mut KXMLGUIFactory,
+        client: *mut KXMLGUIClient,
+        name: libqt_string,
+        actionList: libqt_list,
+    );
+    pub fn KXMLGUIFactory_UnplugActionList(
+        self_: *mut KXMLGUIFactory,
+        client: *mut KXMLGUIClient,
+        name: libqt_string,
+    );
+    pub fn KXMLGUIFactory_Clients(self_: *const KXMLGUIFactory) -> libqt_list;
+    pub fn KXMLGUIFactory_Container(
+        self_: *mut KXMLGUIFactory,
+        containerName: libqt_string,
+        client: *mut KXMLGUIClient,
+    ) -> *mut QWidget;
+    pub fn KXMLGUIFactory_Containers(
+        self_: *mut KXMLGUIFactory,
+        tagName: libqt_string,
+    ) -> libqt_list;
+    pub fn KXMLGUIFactory_Reset(self_: *mut KXMLGUIFactory);
+    pub fn KXMLGUIFactory_ResetContainer(
+        self_: *mut KXMLGUIFactory,
+        containerName: libqt_string,
+    );
+    pub fn KXMLGUIFactory_RefreshActionProperties(self_: *mut KXMLGUIFactory);
+    pub fn KXMLGUIFactory_ShowConfigureShortcutsDialog(self_: *mut KXMLGUIFactory);
+    pub fn KXMLGUIFactory_ChangeShortcutScheme(
+        self_: *mut KXMLGUIFactory,
+        scheme: libqt_string,
+    );
+    pub fn KXMLGUIFactory_ClientAdded(
+        self_: *mut KXMLGUIFactory,
+        client: *mut KXMLGUIClient,
+    );
+    pub fn KXMLGUIFactory_ClientRemoved(
+        self_: *mut KXMLGUIFactory,
+        client: *mut KXMLGUIClient,
+    );
+    pub fn KXMLGUIFactory_MakingChanges(self_: *mut KXMLGUIFactory, param1: bool);
+    pub fn KXMLGUIFactory_ShortcutsSaved(self_: *mut KXMLGUIFactory);
+    pub fn KXMLGUIFactory_ReadConfigFile2(
+        filename: libqt_string,
+        componentName: libqt_string,
+    ) -> libqt_string;
+    pub fn KXMLGUIFactory_SaveConfigFile3(
+        doc: *const QDomDocument,
+        filename: libqt_string,
+        componentName: libqt_string,
+    ) -> bool;
+    pub fn KXMLGUIFactory_Container3(
+        self_: *mut KXMLGUIFactory,
+        containerName: libqt_string,
+        client: *mut KXMLGUIClient,
+        useTagName: bool,
+    ) -> *mut QWidget;
+    pub fn KXMLGUIFactory_ResetContainer2(
+        self_: *mut KXMLGUIFactory,
+        containerName: libqt_string,
+        useTagName: bool,
+    );
+    pub fn KXMLGUIFactory_SuperMetaObject(
+        self_: *const KXMLGUIFactory,
+    ) -> *mut QMetaObject;
+    pub fn KXMLGUIFactory_SuperMetacast(
+        self_: *mut KXMLGUIFactory,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn KXMLGUIFactory_SuperMetacall(
+        self_: *mut KXMLGUIFactory,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn KXMLGUIFactory_Event(self_: *mut KXMLGUIFactory, event: *mut QEvent) -> bool;
+    pub fn KXMLGUIFactory_SuperEvent(
+        self_: *mut KXMLGUIFactory,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn KXMLGUIFactory_EventFilter(
+        self_: *mut KXMLGUIFactory,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn KXMLGUIFactory_SuperEventFilter(
+        self_: *mut KXMLGUIFactory,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn KXMLGUIFactory_TimerEvent(
+        self_: *mut KXMLGUIFactory,
+        event: *mut QTimerEvent,
+    );
+    pub fn KXMLGUIFactory_SuperTimerEvent(
+        self_: *mut KXMLGUIFactory,
+        event: *mut QTimerEvent,
+    );
+    pub fn KXMLGUIFactory_ChildEvent(
+        self_: *mut KXMLGUIFactory,
+        event: *mut QChildEvent,
+    );
+    pub fn KXMLGUIFactory_SuperChildEvent(
+        self_: *mut KXMLGUIFactory,
+        event: *mut QChildEvent,
+    );
+    pub fn KXMLGUIFactory_CustomEvent(self_: *mut KXMLGUIFactory, event: *mut QEvent);
+    pub fn KXMLGUIFactory_SuperCustomEvent(
+        self_: *mut KXMLGUIFactory,
+        event: *mut QEvent,
+    );
+    pub fn KXMLGUIFactory_ConnectNotify(
+        self_: *mut KXMLGUIFactory,
+        signal: *const QMetaMethod,
+    );
+    pub fn KXMLGUIFactory_SuperConnectNotify(
+        self_: *mut KXMLGUIFactory,
+        signal: *const QMetaMethod,
+    );
+    pub fn KXMLGUIFactory_DisconnectNotify(
+        self_: *mut KXMLGUIFactory,
+        signal: *const QMetaMethod,
+    );
+    pub fn KXMLGUIFactory_SuperDisconnectNotify(
+        self_: *mut KXMLGUIFactory,
+        signal: *const QMetaMethod,
+    );
+    pub fn KXMLGUIFactory_Sender(self_: *const KXMLGUIFactory) -> *mut QObject;
+    pub fn KXMLGUIFactory_SenderSignalIndex(
+        self_: *const KXMLGUIFactory,
+    ) -> ::std::os::raw::c_int;
+    pub fn KXMLGUIFactory_Receivers(
+        self_: *const KXMLGUIFactory,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn KXMLGUIFactory_IsSignalConnected(
+        self_: *const KXMLGUIFactory,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn KXMLGUIFactory_Delete(self_: *mut KXMLGUIFactory);
+    pub fn KHamburgerMenu_New(parent: *mut QObject) -> *mut KHamburgerMenu;
+    pub fn KHamburgerMenu_MetaObject(self_: *const KHamburgerMenu) -> *mut QMetaObject;
+    pub fn KHamburgerMenu_Metacast(
+        self_: *mut KHamburgerMenu,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn KHamburgerMenu_Metacall(
+        self_: *mut KHamburgerMenu,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn KHamburgerMenu_SetMenuBar(self_: *mut KHamburgerMenu, menuBar: *mut QMenuBar);
+    pub fn KHamburgerMenu_MenuBar(self_: *const KHamburgerMenu) -> *mut QMenuBar;
+    pub fn KHamburgerMenu_SetMenuBarAdvertised(
+        self_: *mut KHamburgerMenu,
+        advertise: bool,
+    );
+    pub fn KHamburgerMenu_MenuBarAdvertised(self_: *const KHamburgerMenu) -> bool;
+    pub fn KHamburgerMenu_SetShowMenuBarAction(
+        self_: *mut KHamburgerMenu,
+        showMenuBarAction: *mut QAction,
+    );
+    pub fn KHamburgerMenu_AddToMenu(self_: *mut KHamburgerMenu, menu: *mut QMenu);
+    pub fn KHamburgerMenu_InsertIntoMenuBefore(
+        self_: *mut KHamburgerMenu,
+        menu: *mut QMenu,
+        before: *mut QAction,
+    );
+    pub fn KHamburgerMenu_HideActionsOf(
+        self_: *mut KHamburgerMenu,
+        widget: *mut QWidget,
+    );
+    pub fn KHamburgerMenu_ShowActionsOf(
+        self_: *mut KHamburgerMenu,
+        widget: *mut QWidget,
+    );
+    pub fn KHamburgerMenu_AboutToShowMenu(self_: *mut KHamburgerMenu);
+    pub fn KHamburgerMenu_CreateWidget(
+        self_: *mut KHamburgerMenu,
+        parent: *mut QWidget,
+    ) -> *mut QWidget;
+    pub fn KHamburgerMenu_SuperMetaObject(
+        self_: *const KHamburgerMenu,
+    ) -> *mut QMetaObject;
+    pub fn KHamburgerMenu_SuperMetacast(
+        self_: *mut KHamburgerMenu,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn KHamburgerMenu_SuperMetacall(
+        self_: *mut KHamburgerMenu,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn KHamburgerMenu_SuperCreateWidget(
+        self_: *mut KHamburgerMenu,
+        parent: *mut QWidget,
+    ) -> *mut QWidget;
+    pub fn KHamburgerMenu_Event(self_: *mut KHamburgerMenu, param1: *mut QEvent) -> bool;
+    pub fn KHamburgerMenu_SuperEvent(
+        self_: *mut KHamburgerMenu,
+        param1: *mut QEvent,
+    ) -> bool;
+    pub fn KHamburgerMenu_EventFilter(
+        self_: *mut KHamburgerMenu,
+        param1: *mut QObject,
+        param2: *mut QEvent,
+    ) -> bool;
+    pub fn KHamburgerMenu_SuperEventFilter(
+        self_: *mut KHamburgerMenu,
+        param1: *mut QObject,
+        param2: *mut QEvent,
+    ) -> bool;
+    pub fn KHamburgerMenu_DeleteWidget(self_: *mut KHamburgerMenu, widget: *mut QWidget);
+    pub fn KHamburgerMenu_SuperDeleteWidget(
+        self_: *mut KHamburgerMenu,
+        widget: *mut QWidget,
+    );
+    pub fn KHamburgerMenu_TimerEvent(
+        self_: *mut KHamburgerMenu,
+        event: *mut QTimerEvent,
+    );
+    pub fn KHamburgerMenu_SuperTimerEvent(
+        self_: *mut KHamburgerMenu,
+        event: *mut QTimerEvent,
+    );
+    pub fn KHamburgerMenu_ChildEvent(
+        self_: *mut KHamburgerMenu,
+        event: *mut QChildEvent,
+    );
+    pub fn KHamburgerMenu_SuperChildEvent(
+        self_: *mut KHamburgerMenu,
+        event: *mut QChildEvent,
+    );
+    pub fn KHamburgerMenu_CustomEvent(self_: *mut KHamburgerMenu, event: *mut QEvent);
+    pub fn KHamburgerMenu_SuperCustomEvent(
+        self_: *mut KHamburgerMenu,
+        event: *mut QEvent,
+    );
+    pub fn KHamburgerMenu_ConnectNotify(
+        self_: *mut KHamburgerMenu,
+        signal: *const QMetaMethod,
+    );
+    pub fn KHamburgerMenu_SuperConnectNotify(
+        self_: *mut KHamburgerMenu,
+        signal: *const QMetaMethod,
+    );
+    pub fn KHamburgerMenu_DisconnectNotify(
+        self_: *mut KHamburgerMenu,
+        signal: *const QMetaMethod,
+    );
+    pub fn KHamburgerMenu_SuperDisconnectNotify(
+        self_: *mut KHamburgerMenu,
+        signal: *const QMetaMethod,
+    );
+    pub fn KHamburgerMenu_CreatedWidgets(self_: *const KHamburgerMenu) -> libqt_list;
+    pub fn KHamburgerMenu_Sender(self_: *const KHamburgerMenu) -> *mut QObject;
+    pub fn KHamburgerMenu_SenderSignalIndex(
+        self_: *const KHamburgerMenu,
+    ) -> ::std::os::raw::c_int;
+    pub fn KHamburgerMenu_Receivers(
+        self_: *const KHamburgerMenu,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn KHamburgerMenu_IsSignalConnected(
+        self_: *const KHamburgerMenu,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn KHamburgerMenu_Delete(self_: *mut KHamburgerMenu);
+    pub fn KTitleWidget_New(parent: *mut QWidget) -> *mut KTitleWidget;
+    pub fn KTitleWidget_New2() -> *mut KTitleWidget;
+    pub fn KTitleWidget_MetaObject(self_: *const KTitleWidget) -> *mut QMetaObject;
+    pub fn KTitleWidget_Metacast(
+        self_: *mut KTitleWidget,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn KTitleWidget_Metacall(
+        self_: *mut KTitleWidget,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn KTitleWidget_SetWidget(self_: *mut KTitleWidget, widget: *mut QWidget);
+    pub fn KTitleWidget_Text(self_: *const KTitleWidget) -> libqt_string;
+    pub fn KTitleWidget_Comment(self_: *const KTitleWidget) -> libqt_string;
+    pub fn KTitleWidget_Icon(self_: *const KTitleWidget) -> *mut QIcon;
+    pub fn KTitleWidget_IconSize(self_: *const KTitleWidget) -> *mut QSize;
+    pub fn KTitleWidget_SetBuddy(self_: *mut KTitleWidget, buddy: *mut QWidget);
+    pub fn KTitleWidget_AutoHideTimeout(
+        self_: *const KTitleWidget,
+    ) -> ::std::os::raw::c_int;
+    pub fn KTitleWidget_Level(self_: *mut KTitleWidget) -> ::std::os::raw::c_int;
+    pub fn KTitleWidget_SetText(self_: *mut KTitleWidget, text: libqt_string);
+    pub fn KTitleWidget_SetText2(
+        self_: *mut KTitleWidget,
+        text: libqt_string,
+        type_: ::std::os::raw::c_int,
+    );
+    pub fn KTitleWidget_SetComment(self_: *mut KTitleWidget, comment: libqt_string);
+    pub fn KTitleWidget_SetIcon(self_: *mut KTitleWidget, icon: *const QIcon);
+    pub fn KTitleWidget_SetIcon2(self_: *mut KTitleWidget, type_: ::std::os::raw::c_int);
+    pub fn KTitleWidget_SetIconSize(self_: *mut KTitleWidget, iconSize: *const QSize);
+    pub fn KTitleWidget_SetAutoHideTimeout(
+        self_: *mut KTitleWidget,
+        msecs: ::std::os::raw::c_int,
+    );
+    pub fn KTitleWidget_SetLevel(self_: *mut KTitleWidget, level: ::std::os::raw::c_int);
+    pub fn KTitleWidget_ChangeEvent(self_: *mut KTitleWidget, e: *mut QEvent);
+    pub fn KTitleWidget_ShowEvent(self_: *mut KTitleWidget, event: *mut QShowEvent);
+    pub fn KTitleWidget_EventFilter(
+        self_: *mut KTitleWidget,
+        object: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn KTitleWidget_SetText22(
+        self_: *mut KTitleWidget,
+        text: libqt_string,
+        alignment: ::std::os::raw::c_int,
+    );
+    pub fn KTitleWidget_SetComment2(
+        self_: *mut KTitleWidget,
+        comment: libqt_string,
+        type_: ::std::os::raw::c_int,
+    );
+    pub fn KTitleWidget_SetIcon22(
+        self_: *mut KTitleWidget,
+        icon: *const QIcon,
+        alignment: ::std::os::raw::c_int,
+    );
+    pub fn KTitleWidget_SetIcon23(
+        self_: *mut KTitleWidget,
+        type_: ::std::os::raw::c_int,
+        alignment: ::std::os::raw::c_int,
+    );
+    pub fn KTitleWidget_SuperMetaObject(self_: *const KTitleWidget) -> *mut QMetaObject;
+    pub fn KTitleWidget_SuperMetacast(
+        self_: *mut KTitleWidget,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn KTitleWidget_SuperMetacall(
+        self_: *mut KTitleWidget,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn KTitleWidget_SuperChangeEvent(self_: *mut KTitleWidget, e: *mut QEvent);
+    pub fn KTitleWidget_SuperShowEvent(self_: *mut KTitleWidget, event: *mut QShowEvent);
+    pub fn KTitleWidget_SuperEventFilter(
+        self_: *mut KTitleWidget,
+        object: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn KTitleWidget_DevType(self_: *const KTitleWidget) -> ::std::os::raw::c_int;
+    pub fn KTitleWidget_SuperDevType(
+        self_: *const KTitleWidget,
+    ) -> ::std::os::raw::c_int;
+    pub fn KTitleWidget_SetVisible(self_: *mut KTitleWidget, visible: bool);
+    pub fn KTitleWidget_SuperSetVisible(self_: *mut KTitleWidget, visible: bool);
+    pub fn KTitleWidget_SizeHint(self_: *const KTitleWidget) -> *mut QSize;
+    pub fn KTitleWidget_SuperSizeHint(self_: *const KTitleWidget) -> *mut QSize;
+    pub fn KTitleWidget_MinimumSizeHint(self_: *const KTitleWidget) -> *mut QSize;
+    pub fn KTitleWidget_SuperMinimumSizeHint(self_: *const KTitleWidget) -> *mut QSize;
+    pub fn KTitleWidget_HeightForWidth(
+        self_: *const KTitleWidget,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn KTitleWidget_SuperHeightForWidth(
+        self_: *const KTitleWidget,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn KTitleWidget_HasHeightForWidth(self_: *const KTitleWidget) -> bool;
+    pub fn KTitleWidget_SuperHasHeightForWidth(self_: *const KTitleWidget) -> bool;
+    pub fn KTitleWidget_PaintEngine(self_: *const KTitleWidget) -> *mut QPaintEngine;
+    pub fn KTitleWidget_SuperPaintEngine(
+        self_: *const KTitleWidget,
+    ) -> *mut QPaintEngine;
+    pub fn KTitleWidget_Event(self_: *mut KTitleWidget, event: *mut QEvent) -> bool;
+    pub fn KTitleWidget_SuperEvent(self_: *mut KTitleWidget, event: *mut QEvent) -> bool;
+    pub fn KTitleWidget_MousePressEvent(
+        self_: *mut KTitleWidget,
+        event: *mut QMouseEvent,
+    );
+    pub fn KTitleWidget_SuperMousePressEvent(
+        self_: *mut KTitleWidget,
+        event: *mut QMouseEvent,
+    );
+    pub fn KTitleWidget_MouseReleaseEvent(
+        self_: *mut KTitleWidget,
+        event: *mut QMouseEvent,
+    );
+    pub fn KTitleWidget_SuperMouseReleaseEvent(
+        self_: *mut KTitleWidget,
+        event: *mut QMouseEvent,
+    );
+    pub fn KTitleWidget_MouseDoubleClickEvent(
+        self_: *mut KTitleWidget,
+        event: *mut QMouseEvent,
+    );
+    pub fn KTitleWidget_SuperMouseDoubleClickEvent(
+        self_: *mut KTitleWidget,
+        event: *mut QMouseEvent,
+    );
+    pub fn KTitleWidget_MouseMoveEvent(
+        self_: *mut KTitleWidget,
+        event: *mut QMouseEvent,
+    );
+    pub fn KTitleWidget_SuperMouseMoveEvent(
+        self_: *mut KTitleWidget,
+        event: *mut QMouseEvent,
+    );
+    pub fn KTitleWidget_WheelEvent(self_: *mut KTitleWidget, event: *mut QWheelEvent);
+    pub fn KTitleWidget_SuperWheelEvent(
+        self_: *mut KTitleWidget,
+        event: *mut QWheelEvent,
+    );
+    pub fn KTitleWidget_KeyPressEvent(self_: *mut KTitleWidget, event: *mut QKeyEvent);
+    pub fn KTitleWidget_SuperKeyPressEvent(
+        self_: *mut KTitleWidget,
+        event: *mut QKeyEvent,
+    );
+    pub fn KTitleWidget_KeyReleaseEvent(self_: *mut KTitleWidget, event: *mut QKeyEvent);
+    pub fn KTitleWidget_SuperKeyReleaseEvent(
+        self_: *mut KTitleWidget,
+        event: *mut QKeyEvent,
+    );
+    pub fn KTitleWidget_FocusInEvent(self_: *mut KTitleWidget, event: *mut QFocusEvent);
+    pub fn KTitleWidget_SuperFocusInEvent(
+        self_: *mut KTitleWidget,
+        event: *mut QFocusEvent,
+    );
+    pub fn KTitleWidget_FocusOutEvent(self_: *mut KTitleWidget, event: *mut QFocusEvent);
+    pub fn KTitleWidget_SuperFocusOutEvent(
+        self_: *mut KTitleWidget,
+        event: *mut QFocusEvent,
+    );
+    pub fn KTitleWidget_EnterEvent(self_: *mut KTitleWidget, event: *mut QEnterEvent);
+    pub fn KTitleWidget_SuperEnterEvent(
+        self_: *mut KTitleWidget,
+        event: *mut QEnterEvent,
+    );
+    pub fn KTitleWidget_LeaveEvent(self_: *mut KTitleWidget, event: *mut QEvent);
+    pub fn KTitleWidget_SuperLeaveEvent(self_: *mut KTitleWidget, event: *mut QEvent);
+    pub fn KTitleWidget_PaintEvent(self_: *mut KTitleWidget, event: *mut QPaintEvent);
+    pub fn KTitleWidget_SuperPaintEvent(
+        self_: *mut KTitleWidget,
+        event: *mut QPaintEvent,
+    );
+    pub fn KTitleWidget_MoveEvent(self_: *mut KTitleWidget, event: *mut QMoveEvent);
+    pub fn KTitleWidget_SuperMoveEvent(self_: *mut KTitleWidget, event: *mut QMoveEvent);
+    pub fn KTitleWidget_ResizeEvent(self_: *mut KTitleWidget, event: *mut QResizeEvent);
+    pub fn KTitleWidget_SuperResizeEvent(
+        self_: *mut KTitleWidget,
+        event: *mut QResizeEvent,
+    );
+    pub fn KTitleWidget_CloseEvent(self_: *mut KTitleWidget, event: *mut QCloseEvent);
+    pub fn KTitleWidget_SuperCloseEvent(
+        self_: *mut KTitleWidget,
+        event: *mut QCloseEvent,
+    );
+    pub fn KTitleWidget_ContextMenuEvent(
+        self_: *mut KTitleWidget,
+        event: *mut QContextMenuEvent,
+    );
+    pub fn KTitleWidget_SuperContextMenuEvent(
+        self_: *mut KTitleWidget,
+        event: *mut QContextMenuEvent,
+    );
+    pub fn KTitleWidget_TabletEvent(self_: *mut KTitleWidget, event: *mut QTabletEvent);
+    pub fn KTitleWidget_SuperTabletEvent(
+        self_: *mut KTitleWidget,
+        event: *mut QTabletEvent,
+    );
+    pub fn KTitleWidget_ActionEvent(self_: *mut KTitleWidget, event: *mut QActionEvent);
+    pub fn KTitleWidget_SuperActionEvent(
+        self_: *mut KTitleWidget,
+        event: *mut QActionEvent,
+    );
+    pub fn KTitleWidget_DragEnterEvent(
+        self_: *mut KTitleWidget,
+        event: *mut QDragEnterEvent,
+    );
+    pub fn KTitleWidget_SuperDragEnterEvent(
+        self_: *mut KTitleWidget,
+        event: *mut QDragEnterEvent,
+    );
+    pub fn KTitleWidget_DragMoveEvent(
+        self_: *mut KTitleWidget,
+        event: *mut QDragMoveEvent,
+    );
+    pub fn KTitleWidget_SuperDragMoveEvent(
+        self_: *mut KTitleWidget,
+        event: *mut QDragMoveEvent,
+    );
+    pub fn KTitleWidget_DragLeaveEvent(
+        self_: *mut KTitleWidget,
+        event: *mut QDragLeaveEvent,
+    );
+    pub fn KTitleWidget_SuperDragLeaveEvent(
+        self_: *mut KTitleWidget,
+        event: *mut QDragLeaveEvent,
+    );
+    pub fn KTitleWidget_DropEvent(self_: *mut KTitleWidget, event: *mut QDropEvent);
+    pub fn KTitleWidget_SuperDropEvent(self_: *mut KTitleWidget, event: *mut QDropEvent);
+    pub fn KTitleWidget_HideEvent(self_: *mut KTitleWidget, event: *mut QHideEvent);
+    pub fn KTitleWidget_SuperHideEvent(self_: *mut KTitleWidget, event: *mut QHideEvent);
+    pub fn KTitleWidget_NativeEvent(
+        self_: *mut KTitleWidget,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn KTitleWidget_SuperNativeEvent(
+        self_: *mut KTitleWidget,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn KTitleWidget_Metric(
+        self_: *const KTitleWidget,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn KTitleWidget_SuperMetric(
+        self_: *const KTitleWidget,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn KTitleWidget_InitPainter(self_: *const KTitleWidget, painter: *mut QPainter);
+    pub fn KTitleWidget_SuperInitPainter(
+        self_: *const KTitleWidget,
+        painter: *mut QPainter,
+    );
+    pub fn KTitleWidget_Redirected(
+        self_: *const KTitleWidget,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn KTitleWidget_SuperRedirected(
+        self_: *const KTitleWidget,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn KTitleWidget_SharedPainter(self_: *const KTitleWidget) -> *mut QPainter;
+    pub fn KTitleWidget_SuperSharedPainter(self_: *const KTitleWidget) -> *mut QPainter;
+    pub fn KTitleWidget_InputMethodEvent(
+        self_: *mut KTitleWidget,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn KTitleWidget_SuperInputMethodEvent(
+        self_: *mut KTitleWidget,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn KTitleWidget_InputMethodQuery(
+        self_: *const KTitleWidget,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn KTitleWidget_SuperInputMethodQuery(
+        self_: *const KTitleWidget,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn KTitleWidget_FocusNextPrevChild(self_: *mut KTitleWidget, next: bool) -> bool;
+    pub fn KTitleWidget_SuperFocusNextPrevChild(
+        self_: *mut KTitleWidget,
+        next: bool,
+    ) -> bool;
+    pub fn KTitleWidget_TimerEvent(self_: *mut KTitleWidget, event: *mut QTimerEvent);
+    pub fn KTitleWidget_SuperTimerEvent(
+        self_: *mut KTitleWidget,
+        event: *mut QTimerEvent,
+    );
+    pub fn KTitleWidget_ChildEvent(self_: *mut KTitleWidget, event: *mut QChildEvent);
+    pub fn KTitleWidget_SuperChildEvent(
+        self_: *mut KTitleWidget,
+        event: *mut QChildEvent,
+    );
+    pub fn KTitleWidget_CustomEvent(self_: *mut KTitleWidget, event: *mut QEvent);
+    pub fn KTitleWidget_SuperCustomEvent(self_: *mut KTitleWidget, event: *mut QEvent);
+    pub fn KTitleWidget_ConnectNotify(
+        self_: *mut KTitleWidget,
+        signal: *const QMetaMethod,
+    );
+    pub fn KTitleWidget_SuperConnectNotify(
+        self_: *mut KTitleWidget,
+        signal: *const QMetaMethod,
+    );
+    pub fn KTitleWidget_DisconnectNotify(
+        self_: *mut KTitleWidget,
+        signal: *const QMetaMethod,
+    );
+    pub fn KTitleWidget_SuperDisconnectNotify(
+        self_: *mut KTitleWidget,
+        signal: *const QMetaMethod,
+    );
+    pub fn KTitleWidget_UpdateMicroFocus(self_: *mut KTitleWidget);
+    pub fn KTitleWidget_Create(self_: *mut KTitleWidget);
+    pub fn KTitleWidget_Destroy(self_: *mut KTitleWidget);
+    pub fn KTitleWidget_FocusNextChild(self_: *mut KTitleWidget) -> bool;
+    pub fn KTitleWidget_FocusPreviousChild(self_: *mut KTitleWidget) -> bool;
+    pub fn KTitleWidget_Sender(self_: *const KTitleWidget) -> *mut QObject;
+    pub fn KTitleWidget_SenderSignalIndex(
+        self_: *const KTitleWidget,
+    ) -> ::std::os::raw::c_int;
+    pub fn KTitleWidget_Receivers(
+        self_: *const KTitleWidget,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn KTitleWidget_IsSignalConnected(
+        self_: *const KTitleWidget,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn KTitleWidget_GetDecodedMetricF(
+        self_: *const KTitleWidget,
+        metricA: ::std::os::raw::c_int,
+        metricB: ::std::os::raw::c_int,
+    ) -> f64;
+    pub fn KTitleWidget_Delete(self_: *mut KTitleWidget);
+    pub fn KMessageWidget_New(parent: *mut QWidget) -> *mut KMessageWidget;
+    pub fn KMessageWidget_New2() -> *mut KMessageWidget;
+    pub fn KMessageWidget_New3(text: libqt_string) -> *mut KMessageWidget;
+    pub fn KMessageWidget_New4(
+        text: libqt_string,
+        parent: *mut QWidget,
+    ) -> *mut KMessageWidget;
+    pub fn KMessageWidget_MetaObject(self_: *const KMessageWidget) -> *mut QMetaObject;
+    pub fn KMessageWidget_Metacast(
+        self_: *mut KMessageWidget,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn KMessageWidget_Metacall(
+        self_: *mut KMessageWidget,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn KMessageWidget_Position(
+        self_: *const KMessageWidget,
+    ) -> ::std::os::raw::c_int;
+    pub fn KMessageWidget_Text(self_: *const KMessageWidget) -> libqt_string;
+    pub fn KMessageWidget_TextFormat(
+        self_: *const KMessageWidget,
+    ) -> ::std::os::raw::c_int;
+    pub fn KMessageWidget_SetTextFormat(
+        self_: *mut KMessageWidget,
+        textFormat: ::std::os::raw::c_int,
+    );
+    pub fn KMessageWidget_WordWrap(self_: *const KMessageWidget) -> bool;
+    pub fn KMessageWidget_IsCloseButtonVisible(self_: *const KMessageWidget) -> bool;
+    pub fn KMessageWidget_MessageType(
+        self_: *const KMessageWidget,
+    ) -> ::std::os::raw::c_int;
+    pub fn KMessageWidget_AddAction(self_: *mut KMessageWidget, action: *mut QAction);
+    pub fn KMessageWidget_RemoveAction(self_: *mut KMessageWidget, action: *mut QAction);
+    pub fn KMessageWidget_ClearActions(self_: *mut KMessageWidget);
+    pub fn KMessageWidget_SizeHint(self_: *const KMessageWidget) -> *mut QSize;
+    pub fn KMessageWidget_MinimumSizeHint(self_: *const KMessageWidget) -> *mut QSize;
+    pub fn KMessageWidget_HeightForWidth(
+        self_: *const KMessageWidget,
+        width: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn KMessageWidget_Icon(self_: *const KMessageWidget) -> *mut QIcon;
+    pub fn KMessageWidget_IsHideAnimationRunning(self_: *const KMessageWidget) -> bool;
+    pub fn KMessageWidget_IsShowAnimationRunning(self_: *const KMessageWidget) -> bool;
+    pub fn KMessageWidget_SetText(self_: *mut KMessageWidget, text: libqt_string);
+    pub fn KMessageWidget_SetPosition(
+        self_: *mut KMessageWidget,
+        position: ::std::os::raw::c_int,
+    );
+    pub fn KMessageWidget_SetWordWrap(self_: *mut KMessageWidget, wordWrap: bool);
+    pub fn KMessageWidget_SetCloseButtonVisible(
+        self_: *mut KMessageWidget,
+        visible: bool,
+    );
+    pub fn KMessageWidget_SetMessageType(
+        self_: *mut KMessageWidget,
+        type_: ::std::os::raw::c_int,
+    );
+    pub fn KMessageWidget_AnimatedShow(self_: *mut KMessageWidget);
+    pub fn KMessageWidget_AnimatedHide(self_: *mut KMessageWidget);
+    pub fn KMessageWidget_SetIcon(self_: *mut KMessageWidget, icon: *const QIcon);
+    pub fn KMessageWidget_LinkActivated(
+        self_: *mut KMessageWidget,
+        contents: libqt_string,
+    );
+    pub fn KMessageWidget_LinkHovered(
+        self_: *mut KMessageWidget,
+        contents: libqt_string,
+    );
+    pub fn KMessageWidget_HideAnimationFinished(self_: *mut KMessageWidget);
+    pub fn KMessageWidget_ShowAnimationFinished(self_: *mut KMessageWidget);
+    pub fn KMessageWidget_PaintEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QPaintEvent,
+    );
+    pub fn KMessageWidget_Event(self_: *mut KMessageWidget, event: *mut QEvent) -> bool;
+    pub fn KMessageWidget_ResizeEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QResizeEvent,
+    );
+    pub fn KMessageWidget_SuperMetaObject(
+        self_: *const KMessageWidget,
+    ) -> *mut QMetaObject;
+    pub fn KMessageWidget_SuperMetacast(
+        self_: *mut KMessageWidget,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn KMessageWidget_SuperMetacall(
+        self_: *mut KMessageWidget,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn KMessageWidget_SuperSizeHint(self_: *const KMessageWidget) -> *mut QSize;
+    pub fn KMessageWidget_SuperMinimumSizeHint(
+        self_: *const KMessageWidget,
+    ) -> *mut QSize;
+    pub fn KMessageWidget_SuperHeightForWidth(
+        self_: *const KMessageWidget,
+        width: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn KMessageWidget_SuperPaintEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QPaintEvent,
+    );
+    pub fn KMessageWidget_SuperEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn KMessageWidget_SuperResizeEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QResizeEvent,
+    );
+    pub fn KMessageWidget_ChangeEvent(self_: *mut KMessageWidget, param1: *mut QEvent);
+    pub fn KMessageWidget_SuperChangeEvent(
+        self_: *mut KMessageWidget,
+        param1: *mut QEvent,
+    );
+    pub fn KMessageWidget_InitStyleOption(
+        self_: *const KMessageWidget,
+        option: *mut QStyleOptionFrame,
+    );
+    pub fn KMessageWidget_SuperInitStyleOption(
+        self_: *const KMessageWidget,
+        option: *mut QStyleOptionFrame,
+    );
+    pub fn KMessageWidget_DevType(self_: *const KMessageWidget) -> ::std::os::raw::c_int;
+    pub fn KMessageWidget_SuperDevType(
+        self_: *const KMessageWidget,
+    ) -> ::std::os::raw::c_int;
+    pub fn KMessageWidget_SetVisible(self_: *mut KMessageWidget, visible: bool);
+    pub fn KMessageWidget_SuperSetVisible(self_: *mut KMessageWidget, visible: bool);
+    pub fn KMessageWidget_HasHeightForWidth(self_: *const KMessageWidget) -> bool;
+    pub fn KMessageWidget_SuperHasHeightForWidth(self_: *const KMessageWidget) -> bool;
+    pub fn KMessageWidget_PaintEngine(self_: *const KMessageWidget) -> *mut QPaintEngine;
+    pub fn KMessageWidget_SuperPaintEngine(
+        self_: *const KMessageWidget,
+    ) -> *mut QPaintEngine;
+    pub fn KMessageWidget_MousePressEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QMouseEvent,
+    );
+    pub fn KMessageWidget_SuperMousePressEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QMouseEvent,
+    );
+    pub fn KMessageWidget_MouseReleaseEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QMouseEvent,
+    );
+    pub fn KMessageWidget_SuperMouseReleaseEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QMouseEvent,
+    );
+    pub fn KMessageWidget_MouseDoubleClickEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QMouseEvent,
+    );
+    pub fn KMessageWidget_SuperMouseDoubleClickEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QMouseEvent,
+    );
+    pub fn KMessageWidget_MouseMoveEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QMouseEvent,
+    );
+    pub fn KMessageWidget_SuperMouseMoveEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QMouseEvent,
+    );
+    pub fn KMessageWidget_WheelEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QWheelEvent,
+    );
+    pub fn KMessageWidget_SuperWheelEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QWheelEvent,
+    );
+    pub fn KMessageWidget_KeyPressEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QKeyEvent,
+    );
+    pub fn KMessageWidget_SuperKeyPressEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QKeyEvent,
+    );
+    pub fn KMessageWidget_KeyReleaseEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QKeyEvent,
+    );
+    pub fn KMessageWidget_SuperKeyReleaseEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QKeyEvent,
+    );
+    pub fn KMessageWidget_FocusInEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QFocusEvent,
+    );
+    pub fn KMessageWidget_SuperFocusInEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QFocusEvent,
+    );
+    pub fn KMessageWidget_FocusOutEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QFocusEvent,
+    );
+    pub fn KMessageWidget_SuperFocusOutEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QFocusEvent,
+    );
+    pub fn KMessageWidget_EnterEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QEnterEvent,
+    );
+    pub fn KMessageWidget_SuperEnterEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QEnterEvent,
+    );
+    pub fn KMessageWidget_LeaveEvent(self_: *mut KMessageWidget, event: *mut QEvent);
+    pub fn KMessageWidget_SuperLeaveEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QEvent,
+    );
+    pub fn KMessageWidget_MoveEvent(self_: *mut KMessageWidget, event: *mut QMoveEvent);
+    pub fn KMessageWidget_SuperMoveEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QMoveEvent,
+    );
+    pub fn KMessageWidget_CloseEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QCloseEvent,
+    );
+    pub fn KMessageWidget_SuperCloseEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QCloseEvent,
+    );
+    pub fn KMessageWidget_ContextMenuEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QContextMenuEvent,
+    );
+    pub fn KMessageWidget_SuperContextMenuEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QContextMenuEvent,
+    );
+    pub fn KMessageWidget_TabletEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QTabletEvent,
+    );
+    pub fn KMessageWidget_SuperTabletEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QTabletEvent,
+    );
+    pub fn KMessageWidget_ActionEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QActionEvent,
+    );
+    pub fn KMessageWidget_SuperActionEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QActionEvent,
+    );
+    pub fn KMessageWidget_DragEnterEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QDragEnterEvent,
+    );
+    pub fn KMessageWidget_SuperDragEnterEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QDragEnterEvent,
+    );
+    pub fn KMessageWidget_DragMoveEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QDragMoveEvent,
+    );
+    pub fn KMessageWidget_SuperDragMoveEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QDragMoveEvent,
+    );
+    pub fn KMessageWidget_DragLeaveEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QDragLeaveEvent,
+    );
+    pub fn KMessageWidget_SuperDragLeaveEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QDragLeaveEvent,
+    );
+    pub fn KMessageWidget_DropEvent(self_: *mut KMessageWidget, event: *mut QDropEvent);
+    pub fn KMessageWidget_SuperDropEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QDropEvent,
+    );
+    pub fn KMessageWidget_ShowEvent(self_: *mut KMessageWidget, event: *mut QShowEvent);
+    pub fn KMessageWidget_SuperShowEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QShowEvent,
+    );
+    pub fn KMessageWidget_HideEvent(self_: *mut KMessageWidget, event: *mut QHideEvent);
+    pub fn KMessageWidget_SuperHideEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QHideEvent,
+    );
+    pub fn KMessageWidget_NativeEvent(
+        self_: *mut KMessageWidget,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn KMessageWidget_SuperNativeEvent(
+        self_: *mut KMessageWidget,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn KMessageWidget_Metric(
+        self_: *const KMessageWidget,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn KMessageWidget_SuperMetric(
+        self_: *const KMessageWidget,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn KMessageWidget_InitPainter(
+        self_: *const KMessageWidget,
+        painter: *mut QPainter,
+    );
+    pub fn KMessageWidget_SuperInitPainter(
+        self_: *const KMessageWidget,
+        painter: *mut QPainter,
+    );
+    pub fn KMessageWidget_Redirected(
+        self_: *const KMessageWidget,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn KMessageWidget_SuperRedirected(
+        self_: *const KMessageWidget,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn KMessageWidget_SharedPainter(self_: *const KMessageWidget) -> *mut QPainter;
+    pub fn KMessageWidget_SuperSharedPainter(
+        self_: *const KMessageWidget,
+    ) -> *mut QPainter;
+    pub fn KMessageWidget_InputMethodEvent(
+        self_: *mut KMessageWidget,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn KMessageWidget_SuperInputMethodEvent(
+        self_: *mut KMessageWidget,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn KMessageWidget_InputMethodQuery(
+        self_: *const KMessageWidget,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn KMessageWidget_SuperInputMethodQuery(
+        self_: *const KMessageWidget,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn KMessageWidget_FocusNextPrevChild(
+        self_: *mut KMessageWidget,
+        next: bool,
+    ) -> bool;
+    pub fn KMessageWidget_SuperFocusNextPrevChild(
+        self_: *mut KMessageWidget,
+        next: bool,
+    ) -> bool;
+    pub fn KMessageWidget_EventFilter(
+        self_: *mut KMessageWidget,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn KMessageWidget_SuperEventFilter(
+        self_: *mut KMessageWidget,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn KMessageWidget_TimerEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QTimerEvent,
+    );
+    pub fn KMessageWidget_SuperTimerEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QTimerEvent,
+    );
+    pub fn KMessageWidget_ChildEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QChildEvent,
+    );
+    pub fn KMessageWidget_SuperChildEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QChildEvent,
+    );
+    pub fn KMessageWidget_CustomEvent(self_: *mut KMessageWidget, event: *mut QEvent);
+    pub fn KMessageWidget_SuperCustomEvent(
+        self_: *mut KMessageWidget,
+        event: *mut QEvent,
+    );
+    pub fn KMessageWidget_ConnectNotify(
+        self_: *mut KMessageWidget,
+        signal: *const QMetaMethod,
+    );
+    pub fn KMessageWidget_SuperConnectNotify(
+        self_: *mut KMessageWidget,
+        signal: *const QMetaMethod,
+    );
+    pub fn KMessageWidget_DisconnectNotify(
+        self_: *mut KMessageWidget,
+        signal: *const QMetaMethod,
+    );
+    pub fn KMessageWidget_SuperDisconnectNotify(
+        self_: *mut KMessageWidget,
+        signal: *const QMetaMethod,
+    );
+    pub fn KMessageWidget_DrawFrame(self_: *mut KMessageWidget, param1: *mut QPainter);
+    pub fn KMessageWidget_UpdateMicroFocus(self_: *mut KMessageWidget);
+    pub fn KMessageWidget_Create(self_: *mut KMessageWidget);
+    pub fn KMessageWidget_Destroy(self_: *mut KMessageWidget);
+    pub fn KMessageWidget_FocusNextChild(self_: *mut KMessageWidget) -> bool;
+    pub fn KMessageWidget_FocusPreviousChild(self_: *mut KMessageWidget) -> bool;
+    pub fn KMessageWidget_Sender(self_: *const KMessageWidget) -> *mut QObject;
+    pub fn KMessageWidget_SenderSignalIndex(
+        self_: *const KMessageWidget,
+    ) -> ::std::os::raw::c_int;
+    pub fn KMessageWidget_Receivers(
+        self_: *const KMessageWidget,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn KMessageWidget_IsSignalConnected(
+        self_: *const KMessageWidget,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn KMessageWidget_GetDecodedMetricF(
+        self_: *const KMessageWidget,
+        metricA: ::std::os::raw::c_int,
+        metricB: ::std::os::raw::c_int,
+    ) -> f64;
+    pub fn KMessageWidget_Delete(self_: *mut KMessageWidget);
+    pub fn QMenuBar_New(parent: *mut QWidget) -> *mut QMenuBar;
+    pub fn QMenuBar_New2() -> *mut QMenuBar;
+    pub fn QMenuBar_MetaObject(self_: *const QMenuBar) -> *mut QMetaObject;
+    pub fn QMenuBar_Metacast(
+        self_: *mut QMenuBar,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QMenuBar_Metacall(
+        self_: *mut QMenuBar,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QMenuBar_AddMenu(self_: *mut QMenuBar, menu: *mut QMenu) -> *mut QAction;
+    pub fn QMenuBar_AddMenu2(self_: *mut QMenuBar, title: libqt_string) -> *mut QMenu;
+    pub fn QMenuBar_AddMenu3(
+        self_: *mut QMenuBar,
+        icon: *const QIcon,
+        title: libqt_string,
+    ) -> *mut QMenu;
+    pub fn QMenuBar_AddSeparator(self_: *mut QMenuBar) -> *mut QAction;
+    pub fn QMenuBar_InsertSeparator(
+        self_: *mut QMenuBar,
+        before: *mut QAction,
+    ) -> *mut QAction;
+    pub fn QMenuBar_InsertMenu(
+        self_: *mut QMenuBar,
+        before: *mut QAction,
+        menu: *mut QMenu,
+    ) -> *mut QAction;
+    pub fn QMenuBar_Clear(self_: *mut QMenuBar);
+    pub fn QMenuBar_ActiveAction(self_: *const QMenuBar) -> *mut QAction;
+    pub fn QMenuBar_SetActiveAction(self_: *mut QMenuBar, action: *mut QAction);
+    pub fn QMenuBar_SetDefaultUp(self_: *mut QMenuBar, defaultUp: bool);
+    pub fn QMenuBar_IsDefaultUp(self_: *const QMenuBar) -> bool;
+    pub fn QMenuBar_SizeHint(self_: *const QMenuBar) -> *mut QSize;
+    pub fn QMenuBar_MinimumSizeHint(self_: *const QMenuBar) -> *mut QSize;
+    pub fn QMenuBar_HeightForWidth(
+        self_: *const QMenuBar,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QMenuBar_ActionGeometry(
+        self_: *const QMenuBar,
+        param1: *mut QAction,
+    ) -> *mut QRect;
+    pub fn QMenuBar_ActionAt(
+        self_: *const QMenuBar,
+        param1: *const QPoint,
+    ) -> *mut QAction;
+    pub fn QMenuBar_SetCornerWidget(self_: *mut QMenuBar, w: *mut QWidget);
+    pub fn QMenuBar_CornerWidget(self_: *const QMenuBar) -> *mut QWidget;
+    pub fn QMenuBar_IsNativeMenuBar(self_: *const QMenuBar) -> bool;
+    pub fn QMenuBar_SetNativeMenuBar(self_: *mut QMenuBar, nativeMenuBar: bool);
+    pub fn QMenuBar_SetVisible(self_: *mut QMenuBar, visible: bool);
+    pub fn QMenuBar_Triggered(self_: *mut QMenuBar, action: *mut QAction);
+    pub fn QMenuBar_Hovered(self_: *mut QMenuBar, action: *mut QAction);
+    pub fn QMenuBar_ChangeEvent(self_: *mut QMenuBar, param1: *mut QEvent);
+    pub fn QMenuBar_KeyPressEvent(self_: *mut QMenuBar, param1: *mut QKeyEvent);
+    pub fn QMenuBar_MouseReleaseEvent(self_: *mut QMenuBar, param1: *mut QMouseEvent);
+    pub fn QMenuBar_MousePressEvent(self_: *mut QMenuBar, param1: *mut QMouseEvent);
+    pub fn QMenuBar_MouseMoveEvent(self_: *mut QMenuBar, param1: *mut QMouseEvent);
+    pub fn QMenuBar_LeaveEvent(self_: *mut QMenuBar, param1: *mut QEvent);
+    pub fn QMenuBar_PaintEvent(self_: *mut QMenuBar, param1: *mut QPaintEvent);
+    pub fn QMenuBar_ResizeEvent(self_: *mut QMenuBar, param1: *mut QResizeEvent);
+    pub fn QMenuBar_ActionEvent(self_: *mut QMenuBar, param1: *mut QActionEvent);
+    pub fn QMenuBar_FocusOutEvent(self_: *mut QMenuBar, param1: *mut QFocusEvent);
+    pub fn QMenuBar_FocusInEvent(self_: *mut QMenuBar, param1: *mut QFocusEvent);
+    pub fn QMenuBar_TimerEvent(self_: *mut QMenuBar, param1: *mut QTimerEvent);
+    pub fn QMenuBar_EventFilter(
+        self_: *mut QMenuBar,
+        param1: *mut QObject,
+        param2: *mut QEvent,
+    ) -> bool;
+    pub fn QMenuBar_Event(self_: *mut QMenuBar, param1: *mut QEvent) -> bool;
+    pub fn QMenuBar_InitStyleOption(
+        self_: *const QMenuBar,
+        option: *mut QStyleOptionMenuItem,
+        action: *const QAction,
+    );
+    pub fn QMenuBar_SetCornerWidget2(
+        self_: *mut QMenuBar,
+        w: *mut QWidget,
+        corner: ::std::os::raw::c_int,
+    );
+    pub fn QMenuBar_CornerWidget1(
+        self_: *const QMenuBar,
+        corner: ::std::os::raw::c_int,
+    ) -> *mut QWidget;
+    pub fn QMenuBar_SuperMetaObject(self_: *const QMenuBar) -> *mut QMetaObject;
+    pub fn QMenuBar_SuperMetacast(
+        self_: *mut QMenuBar,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QMenuBar_SuperMetacall(
+        self_: *mut QMenuBar,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QMenuBar_SuperSizeHint(self_: *const QMenuBar) -> *mut QSize;
+    pub fn QMenuBar_SuperMinimumSizeHint(self_: *const QMenuBar) -> *mut QSize;
+    pub fn QMenuBar_SuperHeightForWidth(
+        self_: *const QMenuBar,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QMenuBar_SuperSetVisible(self_: *mut QMenuBar, visible: bool);
+    pub fn QMenuBar_SuperChangeEvent(self_: *mut QMenuBar, param1: *mut QEvent);
+    pub fn QMenuBar_SuperKeyPressEvent(self_: *mut QMenuBar, param1: *mut QKeyEvent);
+    pub fn QMenuBar_SuperMouseReleaseEvent(
+        self_: *mut QMenuBar,
+        param1: *mut QMouseEvent,
+    );
+    pub fn QMenuBar_SuperMousePressEvent(self_: *mut QMenuBar, param1: *mut QMouseEvent);
+    pub fn QMenuBar_SuperMouseMoveEvent(self_: *mut QMenuBar, param1: *mut QMouseEvent);
+    pub fn QMenuBar_SuperLeaveEvent(self_: *mut QMenuBar, param1: *mut QEvent);
+    pub fn QMenuBar_SuperPaintEvent(self_: *mut QMenuBar, param1: *mut QPaintEvent);
+    pub fn QMenuBar_SuperResizeEvent(self_: *mut QMenuBar, param1: *mut QResizeEvent);
+    pub fn QMenuBar_SuperActionEvent(self_: *mut QMenuBar, param1: *mut QActionEvent);
+    pub fn QMenuBar_SuperFocusOutEvent(self_: *mut QMenuBar, param1: *mut QFocusEvent);
+    pub fn QMenuBar_SuperFocusInEvent(self_: *mut QMenuBar, param1: *mut QFocusEvent);
+    pub fn QMenuBar_SuperTimerEvent(self_: *mut QMenuBar, param1: *mut QTimerEvent);
+    pub fn QMenuBar_SuperEventFilter(
+        self_: *mut QMenuBar,
+        param1: *mut QObject,
+        param2: *mut QEvent,
+    ) -> bool;
+    pub fn QMenuBar_SuperEvent(self_: *mut QMenuBar, param1: *mut QEvent) -> bool;
+    pub fn QMenuBar_SuperInitStyleOption(
+        self_: *const QMenuBar,
+        option: *mut QStyleOptionMenuItem,
+        action: *const QAction,
+    );
+    pub fn QMenuBar_DevType(self_: *const QMenuBar) -> ::std::os::raw::c_int;
+    pub fn QMenuBar_SuperDevType(self_: *const QMenuBar) -> ::std::os::raw::c_int;
+    pub fn QMenuBar_HasHeightForWidth(self_: *const QMenuBar) -> bool;
+    pub fn QMenuBar_SuperHasHeightForWidth(self_: *const QMenuBar) -> bool;
+    pub fn QMenuBar_PaintEngine(self_: *const QMenuBar) -> *mut QPaintEngine;
+    pub fn QMenuBar_SuperPaintEngine(self_: *const QMenuBar) -> *mut QPaintEngine;
+    pub fn QMenuBar_MouseDoubleClickEvent(self_: *mut QMenuBar, event: *mut QMouseEvent);
+    pub fn QMenuBar_SuperMouseDoubleClickEvent(
+        self_: *mut QMenuBar,
+        event: *mut QMouseEvent,
+    );
+    pub fn QMenuBar_WheelEvent(self_: *mut QMenuBar, event: *mut QWheelEvent);
+    pub fn QMenuBar_SuperWheelEvent(self_: *mut QMenuBar, event: *mut QWheelEvent);
+    pub fn QMenuBar_KeyReleaseEvent(self_: *mut QMenuBar, event: *mut QKeyEvent);
+    pub fn QMenuBar_SuperKeyReleaseEvent(self_: *mut QMenuBar, event: *mut QKeyEvent);
+    pub fn QMenuBar_EnterEvent(self_: *mut QMenuBar, event: *mut QEnterEvent);
+    pub fn QMenuBar_SuperEnterEvent(self_: *mut QMenuBar, event: *mut QEnterEvent);
+    pub fn QMenuBar_MoveEvent(self_: *mut QMenuBar, event: *mut QMoveEvent);
+    pub fn QMenuBar_SuperMoveEvent(self_: *mut QMenuBar, event: *mut QMoveEvent);
+    pub fn QMenuBar_CloseEvent(self_: *mut QMenuBar, event: *mut QCloseEvent);
+    pub fn QMenuBar_SuperCloseEvent(self_: *mut QMenuBar, event: *mut QCloseEvent);
+    pub fn QMenuBar_ContextMenuEvent(
+        self_: *mut QMenuBar,
+        event: *mut QContextMenuEvent,
+    );
+    pub fn QMenuBar_SuperContextMenuEvent(
+        self_: *mut QMenuBar,
+        event: *mut QContextMenuEvent,
+    );
+    pub fn QMenuBar_TabletEvent(self_: *mut QMenuBar, event: *mut QTabletEvent);
+    pub fn QMenuBar_SuperTabletEvent(self_: *mut QMenuBar, event: *mut QTabletEvent);
+    pub fn QMenuBar_DragEnterEvent(self_: *mut QMenuBar, event: *mut QDragEnterEvent);
+    pub fn QMenuBar_SuperDragEnterEvent(
+        self_: *mut QMenuBar,
+        event: *mut QDragEnterEvent,
+    );
+    pub fn QMenuBar_DragMoveEvent(self_: *mut QMenuBar, event: *mut QDragMoveEvent);
+    pub fn QMenuBar_SuperDragMoveEvent(self_: *mut QMenuBar, event: *mut QDragMoveEvent);
+    pub fn QMenuBar_DragLeaveEvent(self_: *mut QMenuBar, event: *mut QDragLeaveEvent);
+    pub fn QMenuBar_SuperDragLeaveEvent(
+        self_: *mut QMenuBar,
+        event: *mut QDragLeaveEvent,
+    );
+    pub fn QMenuBar_DropEvent(self_: *mut QMenuBar, event: *mut QDropEvent);
+    pub fn QMenuBar_SuperDropEvent(self_: *mut QMenuBar, event: *mut QDropEvent);
+    pub fn QMenuBar_ShowEvent(self_: *mut QMenuBar, event: *mut QShowEvent);
+    pub fn QMenuBar_SuperShowEvent(self_: *mut QMenuBar, event: *mut QShowEvent);
+    pub fn QMenuBar_HideEvent(self_: *mut QMenuBar, event: *mut QHideEvent);
+    pub fn QMenuBar_SuperHideEvent(self_: *mut QMenuBar, event: *mut QHideEvent);
+    pub fn QMenuBar_NativeEvent(
+        self_: *mut QMenuBar,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn QMenuBar_SuperNativeEvent(
+        self_: *mut QMenuBar,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn QMenuBar_Metric(
+        self_: *const QMenuBar,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QMenuBar_SuperMetric(
+        self_: *const QMenuBar,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QMenuBar_InitPainter(self_: *const QMenuBar, painter: *mut QPainter);
+    pub fn QMenuBar_SuperInitPainter(self_: *const QMenuBar, painter: *mut QPainter);
+    pub fn QMenuBar_Redirected(
+        self_: *const QMenuBar,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn QMenuBar_SuperRedirected(
+        self_: *const QMenuBar,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn QMenuBar_SharedPainter(self_: *const QMenuBar) -> *mut QPainter;
+    pub fn QMenuBar_SuperSharedPainter(self_: *const QMenuBar) -> *mut QPainter;
+    pub fn QMenuBar_InputMethodEvent(
+        self_: *mut QMenuBar,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn QMenuBar_SuperInputMethodEvent(
+        self_: *mut QMenuBar,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn QMenuBar_InputMethodQuery(
+        self_: *const QMenuBar,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QMenuBar_SuperInputMethodQuery(
+        self_: *const QMenuBar,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QMenuBar_FocusNextPrevChild(self_: *mut QMenuBar, next: bool) -> bool;
+    pub fn QMenuBar_SuperFocusNextPrevChild(self_: *mut QMenuBar, next: bool) -> bool;
+    pub fn QMenuBar_ChildEvent(self_: *mut QMenuBar, event: *mut QChildEvent);
+    pub fn QMenuBar_SuperChildEvent(self_: *mut QMenuBar, event: *mut QChildEvent);
+    pub fn QMenuBar_CustomEvent(self_: *mut QMenuBar, event: *mut QEvent);
+    pub fn QMenuBar_SuperCustomEvent(self_: *mut QMenuBar, event: *mut QEvent);
+    pub fn QMenuBar_ConnectNotify(self_: *mut QMenuBar, signal: *const QMetaMethod);
+    pub fn QMenuBar_SuperConnectNotify(self_: *mut QMenuBar, signal: *const QMetaMethod);
+    pub fn QMenuBar_DisconnectNotify(self_: *mut QMenuBar, signal: *const QMetaMethod);
+    pub fn QMenuBar_SuperDisconnectNotify(
+        self_: *mut QMenuBar,
+        signal: *const QMetaMethod,
+    );
+    pub fn QMenuBar_UpdateMicroFocus(self_: *mut QMenuBar);
+    pub fn QMenuBar_Create(self_: *mut QMenuBar);
+    pub fn QMenuBar_Destroy(self_: *mut QMenuBar);
+    pub fn QMenuBar_FocusNextChild(self_: *mut QMenuBar) -> bool;
+    pub fn QMenuBar_FocusPreviousChild(self_: *mut QMenuBar) -> bool;
+    pub fn QMenuBar_Sender(self_: *const QMenuBar) -> *mut QObject;
+    pub fn QMenuBar_SenderSignalIndex(self_: *const QMenuBar) -> ::std::os::raw::c_int;
+    pub fn QMenuBar_Receivers(
+        self_: *const QMenuBar,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn QMenuBar_IsSignalConnected(
+        self_: *const QMenuBar,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn QMenuBar_GetDecodedMetricF(
+        self_: *const QMenuBar,
+        metricA: ::std::os::raw::c_int,
+        metricB: ::std::os::raw::c_int,
+    ) -> f64;
+    pub fn QMenuBar_Delete(self_: *mut QMenuBar);
+    pub fn QMenu_New(parent: *mut QWidget) -> *mut QMenu;
+    pub fn QMenu_New2() -> *mut QMenu;
+    pub fn QMenu_New3(title: libqt_string) -> *mut QMenu;
+    pub fn QMenu_New4(title: libqt_string, parent: *mut QWidget) -> *mut QMenu;
+    pub fn QMenu_MetaObject(self_: *const QMenu) -> *mut QMetaObject;
+    pub fn QMenu_Metacast(
+        self_: *mut QMenu,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QMenu_Metacall(
+        self_: *mut QMenu,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QMenu_AddMenu(self_: *mut QMenu, menu: *mut QMenu) -> *mut QAction;
+    pub fn QMenu_AddMenu2(self_: *mut QMenu, title: libqt_string) -> *mut QMenu;
+    pub fn QMenu_AddMenu3(
+        self_: *mut QMenu,
+        icon: *const QIcon,
+        title: libqt_string,
+    ) -> *mut QMenu;
+    pub fn QMenu_AddSeparator(self_: *mut QMenu) -> *mut QAction;
+    pub fn QMenu_AddSection(self_: *mut QMenu, text: libqt_string) -> *mut QAction;
+    pub fn QMenu_AddSection2(
+        self_: *mut QMenu,
+        icon: *const QIcon,
+        text: libqt_string,
+    ) -> *mut QAction;
+    pub fn QMenu_InsertMenu(
+        self_: *mut QMenu,
+        before: *mut QAction,
+        menu: *mut QMenu,
+    ) -> *mut QAction;
+    pub fn QMenu_InsertSeparator(
+        self_: *mut QMenu,
+        before: *mut QAction,
+    ) -> *mut QAction;
+    pub fn QMenu_InsertSection(
+        self_: *mut QMenu,
+        before: *mut QAction,
+        text: libqt_string,
+    ) -> *mut QAction;
+    pub fn QMenu_InsertSection2(
+        self_: *mut QMenu,
+        before: *mut QAction,
+        icon: *const QIcon,
+        text: libqt_string,
+    ) -> *mut QAction;
+    pub fn QMenu_IsEmpty(self_: *const QMenu) -> bool;
+    pub fn QMenu_Clear(self_: *mut QMenu);
+    pub fn QMenu_SetTearOffEnabled(self_: *mut QMenu, tearOffEnabled: bool);
+    pub fn QMenu_IsTearOffEnabled(self_: *const QMenu) -> bool;
+    pub fn QMenu_IsTearOffMenuVisible(self_: *const QMenu) -> bool;
+    pub fn QMenu_ShowTearOffMenu(self_: *mut QMenu);
+    pub fn QMenu_ShowTearOffMenu2(self_: *mut QMenu, pos: *const QPoint);
+    pub fn QMenu_HideTearOffMenu(self_: *mut QMenu);
+    pub fn QMenu_SetDefaultAction(self_: *mut QMenu, defaultAction: *mut QAction);
+    pub fn QMenu_DefaultAction(self_: *const QMenu) -> *mut QAction;
+    pub fn QMenu_SetActiveAction(self_: *mut QMenu, act: *mut QAction);
+    pub fn QMenu_ActiveAction(self_: *const QMenu) -> *mut QAction;
+    pub fn QMenu_Popup(self_: *mut QMenu, pos: *const QPoint);
+    pub fn QMenu_Exec(self_: *mut QMenu) -> *mut QAction;
+    pub fn QMenu_Exec2(self_: *mut QMenu, pos: *const QPoint) -> *mut QAction;
+    pub fn QMenu_Exec3(actions: libqt_list, pos: *const QPoint) -> *mut QAction;
+    pub fn QMenu_SizeHint(self_: *const QMenu) -> *mut QSize;
+    pub fn QMenu_ActionGeometry(self_: *const QMenu, param1: *mut QAction) -> *mut QRect;
+    pub fn QMenu_ActionAt(self_: *const QMenu, param1: *const QPoint) -> *mut QAction;
+    pub fn QMenu_MenuAction(self_: *const QMenu) -> *mut QAction;
+    pub fn QMenu_MenuInAction(action: *const QAction) -> *mut QMenu;
+    pub fn QMenu_Title(self_: *const QMenu) -> libqt_string;
+    pub fn QMenu_SetTitle(self_: *mut QMenu, title: libqt_string);
+    pub fn QMenu_Icon(self_: *const QMenu) -> *mut QIcon;
+    pub fn QMenu_SetIcon(self_: *mut QMenu, icon: *const QIcon);
+    pub fn QMenu_SetNoReplayFor(self_: *mut QMenu, widget: *mut QWidget);
+    pub fn QMenu_SeparatorsCollapsible(self_: *const QMenu) -> bool;
+    pub fn QMenu_SetSeparatorsCollapsible(self_: *mut QMenu, collapse: bool);
+    pub fn QMenu_ToolTipsVisible(self_: *const QMenu) -> bool;
+    pub fn QMenu_SetToolTipsVisible(self_: *mut QMenu, visible: bool);
+    pub fn QMenu_AboutToShow(self_: *mut QMenu);
+    pub fn QMenu_AboutToHide(self_: *mut QMenu);
+    pub fn QMenu_Triggered(self_: *mut QMenu, action: *mut QAction);
+    pub fn QMenu_Hovered(self_: *mut QMenu, action: *mut QAction);
+    pub fn QMenu_ChangeEvent(self_: *mut QMenu, param1: *mut QEvent);
+    pub fn QMenu_KeyPressEvent(self_: *mut QMenu, param1: *mut QKeyEvent);
+    pub fn QMenu_MouseReleaseEvent(self_: *mut QMenu, param1: *mut QMouseEvent);
+    pub fn QMenu_MousePressEvent(self_: *mut QMenu, param1: *mut QMouseEvent);
+    pub fn QMenu_MouseMoveEvent(self_: *mut QMenu, param1: *mut QMouseEvent);
+    pub fn QMenu_WheelEvent(self_: *mut QMenu, param1: *mut QWheelEvent);
+    pub fn QMenu_EnterEvent(self_: *mut QMenu, param1: *mut QEnterEvent);
+    pub fn QMenu_LeaveEvent(self_: *mut QMenu, param1: *mut QEvent);
+    pub fn QMenu_HideEvent(self_: *mut QMenu, param1: *mut QHideEvent);
+    pub fn QMenu_PaintEvent(self_: *mut QMenu, param1: *mut QPaintEvent);
+    pub fn QMenu_ActionEvent(self_: *mut QMenu, param1: *mut QActionEvent);
+    pub fn QMenu_TimerEvent(self_: *mut QMenu, param1: *mut QTimerEvent);
+    pub fn QMenu_Event(self_: *mut QMenu, param1: *mut QEvent) -> bool;
+    pub fn QMenu_FocusNextPrevChild(self_: *mut QMenu, next: bool) -> bool;
+    pub fn QMenu_InitStyleOption(
+        self_: *const QMenu,
+        option: *mut QStyleOptionMenuItem,
+        action: *const QAction,
+    );
+    pub fn QMenu_Popup2(self_: *mut QMenu, pos: *const QPoint, at: *mut QAction);
+    pub fn QMenu_Exec22(
+        self_: *mut QMenu,
+        pos: *const QPoint,
+        at: *mut QAction,
+    ) -> *mut QAction;
+    pub fn QMenu_Exec32(
+        actions: libqt_list,
+        pos: *const QPoint,
+        at: *mut QAction,
+    ) -> *mut QAction;
+    pub fn QMenu_Exec4(
+        actions: libqt_list,
+        pos: *const QPoint,
+        at: *mut QAction,
+        parent: *mut QWidget,
+    ) -> *mut QAction;
+    pub fn QMenu_SuperMetaObject(self_: *const QMenu) -> *mut QMetaObject;
+    pub fn QMenu_SuperMetacast(
+        self_: *mut QMenu,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QMenu_SuperMetacall(
+        self_: *mut QMenu,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QMenu_SuperSizeHint(self_: *const QMenu) -> *mut QSize;
+    pub fn QMenu_SuperChangeEvent(self_: *mut QMenu, param1: *mut QEvent);
+    pub fn QMenu_SuperKeyPressEvent(self_: *mut QMenu, param1: *mut QKeyEvent);
+    pub fn QMenu_SuperMouseReleaseEvent(self_: *mut QMenu, param1: *mut QMouseEvent);
+    pub fn QMenu_SuperMousePressEvent(self_: *mut QMenu, param1: *mut QMouseEvent);
+    pub fn QMenu_SuperMouseMoveEvent(self_: *mut QMenu, param1: *mut QMouseEvent);
+    pub fn QMenu_SuperWheelEvent(self_: *mut QMenu, param1: *mut QWheelEvent);
+    pub fn QMenu_SuperEnterEvent(self_: *mut QMenu, param1: *mut QEnterEvent);
+    pub fn QMenu_SuperLeaveEvent(self_: *mut QMenu, param1: *mut QEvent);
+    pub fn QMenu_SuperHideEvent(self_: *mut QMenu, param1: *mut QHideEvent);
+    pub fn QMenu_SuperPaintEvent(self_: *mut QMenu, param1: *mut QPaintEvent);
+    pub fn QMenu_SuperActionEvent(self_: *mut QMenu, param1: *mut QActionEvent);
+    pub fn QMenu_SuperTimerEvent(self_: *mut QMenu, param1: *mut QTimerEvent);
+    pub fn QMenu_SuperEvent(self_: *mut QMenu, param1: *mut QEvent) -> bool;
+    pub fn QMenu_SuperFocusNextPrevChild(self_: *mut QMenu, next: bool) -> bool;
+    pub fn QMenu_SuperInitStyleOption(
+        self_: *const QMenu,
+        option: *mut QStyleOptionMenuItem,
+        action: *const QAction,
+    );
+    pub fn QMenu_DevType(self_: *const QMenu) -> ::std::os::raw::c_int;
+    pub fn QMenu_SuperDevType(self_: *const QMenu) -> ::std::os::raw::c_int;
+    pub fn QMenu_SetVisible(self_: *mut QMenu, visible: bool);
+    pub fn QMenu_SuperSetVisible(self_: *mut QMenu, visible: bool);
+    pub fn QMenu_MinimumSizeHint(self_: *const QMenu) -> *mut QSize;
+    pub fn QMenu_SuperMinimumSizeHint(self_: *const QMenu) -> *mut QSize;
+    pub fn QMenu_HeightForWidth(
+        self_: *const QMenu,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QMenu_SuperHeightForWidth(
+        self_: *const QMenu,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QMenu_HasHeightForWidth(self_: *const QMenu) -> bool;
+    pub fn QMenu_SuperHasHeightForWidth(self_: *const QMenu) -> bool;
+    pub fn QMenu_PaintEngine(self_: *const QMenu) -> *mut QPaintEngine;
+    pub fn QMenu_SuperPaintEngine(self_: *const QMenu) -> *mut QPaintEngine;
+    pub fn QMenu_MouseDoubleClickEvent(self_: *mut QMenu, event: *mut QMouseEvent);
+    pub fn QMenu_SuperMouseDoubleClickEvent(self_: *mut QMenu, event: *mut QMouseEvent);
+    pub fn QMenu_KeyReleaseEvent(self_: *mut QMenu, event: *mut QKeyEvent);
+    pub fn QMenu_SuperKeyReleaseEvent(self_: *mut QMenu, event: *mut QKeyEvent);
+    pub fn QMenu_FocusInEvent(self_: *mut QMenu, event: *mut QFocusEvent);
+    pub fn QMenu_SuperFocusInEvent(self_: *mut QMenu, event: *mut QFocusEvent);
+    pub fn QMenu_FocusOutEvent(self_: *mut QMenu, event: *mut QFocusEvent);
+    pub fn QMenu_SuperFocusOutEvent(self_: *mut QMenu, event: *mut QFocusEvent);
+    pub fn QMenu_MoveEvent(self_: *mut QMenu, event: *mut QMoveEvent);
+    pub fn QMenu_SuperMoveEvent(self_: *mut QMenu, event: *mut QMoveEvent);
+    pub fn QMenu_ResizeEvent(self_: *mut QMenu, event: *mut QResizeEvent);
+    pub fn QMenu_SuperResizeEvent(self_: *mut QMenu, event: *mut QResizeEvent);
+    pub fn QMenu_CloseEvent(self_: *mut QMenu, event: *mut QCloseEvent);
+    pub fn QMenu_SuperCloseEvent(self_: *mut QMenu, event: *mut QCloseEvent);
+    pub fn QMenu_ContextMenuEvent(self_: *mut QMenu, event: *mut QContextMenuEvent);
+    pub fn QMenu_SuperContextMenuEvent(self_: *mut QMenu, event: *mut QContextMenuEvent);
+    pub fn QMenu_TabletEvent(self_: *mut QMenu, event: *mut QTabletEvent);
+    pub fn QMenu_SuperTabletEvent(self_: *mut QMenu, event: *mut QTabletEvent);
+    pub fn QMenu_DragEnterEvent(self_: *mut QMenu, event: *mut QDragEnterEvent);
+    pub fn QMenu_SuperDragEnterEvent(self_: *mut QMenu, event: *mut QDragEnterEvent);
+    pub fn QMenu_DragMoveEvent(self_: *mut QMenu, event: *mut QDragMoveEvent);
+    pub fn QMenu_SuperDragMoveEvent(self_: *mut QMenu, event: *mut QDragMoveEvent);
+    pub fn QMenu_DragLeaveEvent(self_: *mut QMenu, event: *mut QDragLeaveEvent);
+    pub fn QMenu_SuperDragLeaveEvent(self_: *mut QMenu, event: *mut QDragLeaveEvent);
+    pub fn QMenu_DropEvent(self_: *mut QMenu, event: *mut QDropEvent);
+    pub fn QMenu_SuperDropEvent(self_: *mut QMenu, event: *mut QDropEvent);
+    pub fn QMenu_ShowEvent(self_: *mut QMenu, event: *mut QShowEvent);
+    pub fn QMenu_SuperShowEvent(self_: *mut QMenu, event: *mut QShowEvent);
+    pub fn QMenu_NativeEvent(
+        self_: *mut QMenu,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn QMenu_SuperNativeEvent(
+        self_: *mut QMenu,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn QMenu_Metric(
+        self_: *const QMenu,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QMenu_SuperMetric(
+        self_: *const QMenu,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QMenu_InitPainter(self_: *const QMenu, painter: *mut QPainter);
+    pub fn QMenu_SuperInitPainter(self_: *const QMenu, painter: *mut QPainter);
+    pub fn QMenu_Redirected(
+        self_: *const QMenu,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn QMenu_SuperRedirected(
+        self_: *const QMenu,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn QMenu_SharedPainter(self_: *const QMenu) -> *mut QPainter;
+    pub fn QMenu_SuperSharedPainter(self_: *const QMenu) -> *mut QPainter;
+    pub fn QMenu_InputMethodEvent(self_: *mut QMenu, param1: *mut QInputMethodEvent);
+    pub fn QMenu_SuperInputMethodEvent(
+        self_: *mut QMenu,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn QMenu_InputMethodQuery(
+        self_: *const QMenu,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QMenu_SuperInputMethodQuery(
+        self_: *const QMenu,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QMenu_EventFilter(
+        self_: *mut QMenu,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QMenu_SuperEventFilter(
+        self_: *mut QMenu,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QMenu_ChildEvent(self_: *mut QMenu, event: *mut QChildEvent);
+    pub fn QMenu_SuperChildEvent(self_: *mut QMenu, event: *mut QChildEvent);
+    pub fn QMenu_CustomEvent(self_: *mut QMenu, event: *mut QEvent);
+    pub fn QMenu_SuperCustomEvent(self_: *mut QMenu, event: *mut QEvent);
+    pub fn QMenu_ConnectNotify(self_: *mut QMenu, signal: *const QMetaMethod);
+    pub fn QMenu_SuperConnectNotify(self_: *mut QMenu, signal: *const QMetaMethod);
+    pub fn QMenu_DisconnectNotify(self_: *mut QMenu, signal: *const QMetaMethod);
+    pub fn QMenu_SuperDisconnectNotify(self_: *mut QMenu, signal: *const QMetaMethod);
+    pub fn QMenu_ColumnCount(self_: *const QMenu) -> ::std::os::raw::c_int;
+    pub fn QMenu_UpdateMicroFocus(self_: *mut QMenu);
+    pub fn QMenu_Create(self_: *mut QMenu);
+    pub fn QMenu_Destroy(self_: *mut QMenu);
+    pub fn QMenu_FocusNextChild(self_: *mut QMenu) -> bool;
+    pub fn QMenu_FocusPreviousChild(self_: *mut QMenu) -> bool;
+    pub fn QMenu_Sender(self_: *const QMenu) -> *mut QObject;
+    pub fn QMenu_SenderSignalIndex(self_: *const QMenu) -> ::std::os::raw::c_int;
+    pub fn QMenu_Receivers(
+        self_: *const QMenu,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn QMenu_IsSignalConnected(
+        self_: *const QMenu,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn QMenu_GetDecodedMetricF(
+        self_: *const QMenu,
+        metricA: ::std::os::raw::c_int,
+        metricB: ::std::os::raw::c_int,
+    ) -> f64;
+    pub fn QMenu_Delete(self_: *mut QMenu);
+    pub fn QDialog_New(parent: *mut QWidget) -> *mut QDialog;
+    pub fn QDialog_New2() -> *mut QDialog;
+    pub fn QDialog_New3(parent: *mut QWidget, f: ::std::os::raw::c_int) -> *mut QDialog;
+    pub fn QDialog_MetaObject(self_: *const QDialog) -> *mut QMetaObject;
+    pub fn QDialog_Metacast(
+        self_: *mut QDialog,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QDialog_Metacall(
+        self_: *mut QDialog,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QDialog_Result(self_: *const QDialog) -> ::std::os::raw::c_int;
+    pub fn QDialog_SetVisible(self_: *mut QDialog, visible: bool);
+    pub fn QDialog_SizeHint(self_: *const QDialog) -> *mut QSize;
+    pub fn QDialog_MinimumSizeHint(self_: *const QDialog) -> *mut QSize;
+    pub fn QDialog_SetSizeGripEnabled(self_: *mut QDialog, sizeGripEnabled: bool);
+    pub fn QDialog_IsSizeGripEnabled(self_: *const QDialog) -> bool;
+    pub fn QDialog_SetModal(self_: *mut QDialog, modal: bool);
+    pub fn QDialog_SetResult(self_: *mut QDialog, r: ::std::os::raw::c_int);
+    pub fn QDialog_Finished(self_: *mut QDialog, result: ::std::os::raw::c_int);
+    pub fn QDialog_Accepted(self_: *mut QDialog);
+    pub fn QDialog_Rejected(self_: *mut QDialog);
+    pub fn QDialog_Open(self_: *mut QDialog);
+    pub fn QDialog_Exec(self_: *mut QDialog) -> ::std::os::raw::c_int;
+    pub fn QDialog_Done(self_: *mut QDialog, param1: ::std::os::raw::c_int);
+    pub fn QDialog_Accept(self_: *mut QDialog);
+    pub fn QDialog_Reject(self_: *mut QDialog);
+    pub fn QDialog_KeyPressEvent(self_: *mut QDialog, param1: *mut QKeyEvent);
+    pub fn QDialog_CloseEvent(self_: *mut QDialog, param1: *mut QCloseEvent);
+    pub fn QDialog_ShowEvent(self_: *mut QDialog, param1: *mut QShowEvent);
+    pub fn QDialog_ResizeEvent(self_: *mut QDialog, param1: *mut QResizeEvent);
+    pub fn QDialog_ContextMenuEvent(self_: *mut QDialog, param1: *mut QContextMenuEvent);
+    pub fn QDialog_EventFilter(
+        self_: *mut QDialog,
+        param1: *mut QObject,
+        param2: *mut QEvent,
+    ) -> bool;
+    pub fn QDialog_SuperMetaObject(self_: *const QDialog) -> *mut QMetaObject;
+    pub fn QDialog_SuperMetacast(
+        self_: *mut QDialog,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QDialog_SuperMetacall(
+        self_: *mut QDialog,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QDialog_SuperSetVisible(self_: *mut QDialog, visible: bool);
+    pub fn QDialog_SuperSizeHint(self_: *const QDialog) -> *mut QSize;
+    pub fn QDialog_SuperMinimumSizeHint(self_: *const QDialog) -> *mut QSize;
+    pub fn QDialog_SuperOpen(self_: *mut QDialog);
+    pub fn QDialog_SuperExec(self_: *mut QDialog) -> ::std::os::raw::c_int;
+    pub fn QDialog_SuperDone(self_: *mut QDialog, param1: ::std::os::raw::c_int);
+    pub fn QDialog_SuperAccept(self_: *mut QDialog);
+    pub fn QDialog_SuperReject(self_: *mut QDialog);
+    pub fn QDialog_SuperKeyPressEvent(self_: *mut QDialog, param1: *mut QKeyEvent);
+    pub fn QDialog_SuperCloseEvent(self_: *mut QDialog, param1: *mut QCloseEvent);
+    pub fn QDialog_SuperShowEvent(self_: *mut QDialog, param1: *mut QShowEvent);
+    pub fn QDialog_SuperResizeEvent(self_: *mut QDialog, param1: *mut QResizeEvent);
+    pub fn QDialog_SuperContextMenuEvent(
+        self_: *mut QDialog,
+        param1: *mut QContextMenuEvent,
+    );
+    pub fn QDialog_SuperEventFilter(
+        self_: *mut QDialog,
+        param1: *mut QObject,
+        param2: *mut QEvent,
+    ) -> bool;
+    pub fn QDialog_DevType(self_: *const QDialog) -> ::std::os::raw::c_int;
+    pub fn QDialog_SuperDevType(self_: *const QDialog) -> ::std::os::raw::c_int;
+    pub fn QDialog_HeightForWidth(
+        self_: *const QDialog,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QDialog_SuperHeightForWidth(
+        self_: *const QDialog,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QDialog_HasHeightForWidth(self_: *const QDialog) -> bool;
+    pub fn QDialog_SuperHasHeightForWidth(self_: *const QDialog) -> bool;
+    pub fn QDialog_PaintEngine(self_: *const QDialog) -> *mut QPaintEngine;
+    pub fn QDialog_SuperPaintEngine(self_: *const QDialog) -> *mut QPaintEngine;
+    pub fn QDialog_Event(self_: *mut QDialog, event: *mut QEvent) -> bool;
+    pub fn QDialog_SuperEvent(self_: *mut QDialog, event: *mut QEvent) -> bool;
+    pub fn QDialog_MousePressEvent(self_: *mut QDialog, event: *mut QMouseEvent);
+    pub fn QDialog_SuperMousePressEvent(self_: *mut QDialog, event: *mut QMouseEvent);
+    pub fn QDialog_MouseReleaseEvent(self_: *mut QDialog, event: *mut QMouseEvent);
+    pub fn QDialog_SuperMouseReleaseEvent(self_: *mut QDialog, event: *mut QMouseEvent);
+    pub fn QDialog_MouseDoubleClickEvent(self_: *mut QDialog, event: *mut QMouseEvent);
+    pub fn QDialog_SuperMouseDoubleClickEvent(
+        self_: *mut QDialog,
+        event: *mut QMouseEvent,
+    );
+    pub fn QDialog_MouseMoveEvent(self_: *mut QDialog, event: *mut QMouseEvent);
+    pub fn QDialog_SuperMouseMoveEvent(self_: *mut QDialog, event: *mut QMouseEvent);
+    pub fn QDialog_WheelEvent(self_: *mut QDialog, event: *mut QWheelEvent);
+    pub fn QDialog_SuperWheelEvent(self_: *mut QDialog, event: *mut QWheelEvent);
+    pub fn QDialog_KeyReleaseEvent(self_: *mut QDialog, event: *mut QKeyEvent);
+    pub fn QDialog_SuperKeyReleaseEvent(self_: *mut QDialog, event: *mut QKeyEvent);
+    pub fn QDialog_FocusInEvent(self_: *mut QDialog, event: *mut QFocusEvent);
+    pub fn QDialog_SuperFocusInEvent(self_: *mut QDialog, event: *mut QFocusEvent);
+    pub fn QDialog_FocusOutEvent(self_: *mut QDialog, event: *mut QFocusEvent);
+    pub fn QDialog_SuperFocusOutEvent(self_: *mut QDialog, event: *mut QFocusEvent);
+    pub fn QDialog_EnterEvent(self_: *mut QDialog, event: *mut QEnterEvent);
+    pub fn QDialog_SuperEnterEvent(self_: *mut QDialog, event: *mut QEnterEvent);
+    pub fn QDialog_LeaveEvent(self_: *mut QDialog, event: *mut QEvent);
+    pub fn QDialog_SuperLeaveEvent(self_: *mut QDialog, event: *mut QEvent);
+    pub fn QDialog_PaintEvent(self_: *mut QDialog, event: *mut QPaintEvent);
+    pub fn QDialog_SuperPaintEvent(self_: *mut QDialog, event: *mut QPaintEvent);
+    pub fn QDialog_MoveEvent(self_: *mut QDialog, event: *mut QMoveEvent);
+    pub fn QDialog_SuperMoveEvent(self_: *mut QDialog, event: *mut QMoveEvent);
+    pub fn QDialog_TabletEvent(self_: *mut QDialog, event: *mut QTabletEvent);
+    pub fn QDialog_SuperTabletEvent(self_: *mut QDialog, event: *mut QTabletEvent);
+    pub fn QDialog_ActionEvent(self_: *mut QDialog, event: *mut QActionEvent);
+    pub fn QDialog_SuperActionEvent(self_: *mut QDialog, event: *mut QActionEvent);
+    pub fn QDialog_DragEnterEvent(self_: *mut QDialog, event: *mut QDragEnterEvent);
+    pub fn QDialog_SuperDragEnterEvent(self_: *mut QDialog, event: *mut QDragEnterEvent);
+    pub fn QDialog_DragMoveEvent(self_: *mut QDialog, event: *mut QDragMoveEvent);
+    pub fn QDialog_SuperDragMoveEvent(self_: *mut QDialog, event: *mut QDragMoveEvent);
+    pub fn QDialog_DragLeaveEvent(self_: *mut QDialog, event: *mut QDragLeaveEvent);
+    pub fn QDialog_SuperDragLeaveEvent(self_: *mut QDialog, event: *mut QDragLeaveEvent);
+    pub fn QDialog_DropEvent(self_: *mut QDialog, event: *mut QDropEvent);
+    pub fn QDialog_SuperDropEvent(self_: *mut QDialog, event: *mut QDropEvent);
+    pub fn QDialog_HideEvent(self_: *mut QDialog, event: *mut QHideEvent);
+    pub fn QDialog_SuperHideEvent(self_: *mut QDialog, event: *mut QHideEvent);
+    pub fn QDialog_NativeEvent(
+        self_: *mut QDialog,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn QDialog_SuperNativeEvent(
+        self_: *mut QDialog,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn QDialog_ChangeEvent(self_: *mut QDialog, param1: *mut QEvent);
+    pub fn QDialog_SuperChangeEvent(self_: *mut QDialog, param1: *mut QEvent);
+    pub fn QDialog_Metric(
+        self_: *const QDialog,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QDialog_SuperMetric(
+        self_: *const QDialog,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QDialog_InitPainter(self_: *const QDialog, painter: *mut QPainter);
+    pub fn QDialog_SuperInitPainter(self_: *const QDialog, painter: *mut QPainter);
+    pub fn QDialog_Redirected(
+        self_: *const QDialog,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn QDialog_SuperRedirected(
+        self_: *const QDialog,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn QDialog_SharedPainter(self_: *const QDialog) -> *mut QPainter;
+    pub fn QDialog_SuperSharedPainter(self_: *const QDialog) -> *mut QPainter;
+    pub fn QDialog_InputMethodEvent(self_: *mut QDialog, param1: *mut QInputMethodEvent);
+    pub fn QDialog_SuperInputMethodEvent(
+        self_: *mut QDialog,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn QDialog_InputMethodQuery(
+        self_: *const QDialog,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QDialog_SuperInputMethodQuery(
+        self_: *const QDialog,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QDialog_FocusNextPrevChild(self_: *mut QDialog, next: bool) -> bool;
+    pub fn QDialog_SuperFocusNextPrevChild(self_: *mut QDialog, next: bool) -> bool;
+    pub fn QDialog_TimerEvent(self_: *mut QDialog, event: *mut QTimerEvent);
+    pub fn QDialog_SuperTimerEvent(self_: *mut QDialog, event: *mut QTimerEvent);
+    pub fn QDialog_ChildEvent(self_: *mut QDialog, event: *mut QChildEvent);
+    pub fn QDialog_SuperChildEvent(self_: *mut QDialog, event: *mut QChildEvent);
+    pub fn QDialog_CustomEvent(self_: *mut QDialog, event: *mut QEvent);
+    pub fn QDialog_SuperCustomEvent(self_: *mut QDialog, event: *mut QEvent);
+    pub fn QDialog_ConnectNotify(self_: *mut QDialog, signal: *const QMetaMethod);
+    pub fn QDialog_SuperConnectNotify(self_: *mut QDialog, signal: *const QMetaMethod);
+    pub fn QDialog_DisconnectNotify(self_: *mut QDialog, signal: *const QMetaMethod);
+    pub fn QDialog_SuperDisconnectNotify(
+        self_: *mut QDialog,
+        signal: *const QMetaMethod,
+    );
+    pub fn QDialog_AdjustPosition(self_: *mut QDialog, param1: *mut QWidget);
+    pub fn QDialog_UpdateMicroFocus(self_: *mut QDialog);
+    pub fn QDialog_Create(self_: *mut QDialog);
+    pub fn QDialog_Destroy(self_: *mut QDialog);
+    pub fn QDialog_FocusNextChild(self_: *mut QDialog) -> bool;
+    pub fn QDialog_FocusPreviousChild(self_: *mut QDialog) -> bool;
+    pub fn QDialog_Sender(self_: *const QDialog) -> *mut QObject;
+    pub fn QDialog_SenderSignalIndex(self_: *const QDialog) -> ::std::os::raw::c_int;
+    pub fn QDialog_Receivers(
+        self_: *const QDialog,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn QDialog_IsSignalConnected(
+        self_: *const QDialog,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn QDialog_GetDecodedMetricF(
+        self_: *const QDialog,
+        metricA: ::std::os::raw::c_int,
+        metricB: ::std::os::raw::c_int,
+    ) -> f64;
+    pub fn QDialog_Delete(self_: *mut QDialog);
+    pub fn QFileDialog_New(parent: *mut QWidget) -> *mut QFileDialog;
+    pub fn QFileDialog_New2(
+        parent: *mut QWidget,
+        f: ::std::os::raw::c_int,
+    ) -> *mut QFileDialog;
+    pub fn QFileDialog_New3() -> *mut QFileDialog;
+    pub fn QFileDialog_New4(
+        parent: *mut QWidget,
+        caption: libqt_string,
+    ) -> *mut QFileDialog;
+    pub fn QFileDialog_New5(
+        parent: *mut QWidget,
+        caption: libqt_string,
+        directory: libqt_string,
+    ) -> *mut QFileDialog;
+    pub fn QFileDialog_New6(
+        parent: *mut QWidget,
+        caption: libqt_string,
+        directory: libqt_string,
+        filter: libqt_string,
+    ) -> *mut QFileDialog;
+    pub fn QFileDialog_MetaObject(self_: *const QFileDialog) -> *mut QMetaObject;
+    pub fn QFileDialog_Metacast(
+        self_: *mut QFileDialog,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QFileDialog_Metacall(
+        self_: *mut QFileDialog,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QFileDialog_SetDirectory(self_: *mut QFileDialog, directory: libqt_string);
+    pub fn QFileDialog_SetDirectory2(self_: *mut QFileDialog, directory: *const QDir);
+    pub fn QFileDialog_Directory(self_: *const QFileDialog) -> *mut QDir;
+    pub fn QFileDialog_SetDirectoryUrl(self_: *mut QFileDialog, directory: *const QUrl);
+    pub fn QFileDialog_DirectoryUrl(self_: *const QFileDialog) -> *mut QUrl;
+    pub fn QFileDialog_SelectFile(self_: *mut QFileDialog, filename: libqt_string);
+    pub fn QFileDialog_SelectedFiles(self_: *const QFileDialog) -> libqt_list;
+    pub fn QFileDialog_SelectUrl(self_: *mut QFileDialog, url: *const QUrl);
+    pub fn QFileDialog_SelectedUrls(self_: *const QFileDialog) -> libqt_list;
+    pub fn QFileDialog_SetNameFilter(self_: *mut QFileDialog, filter: libqt_string);
+    pub fn QFileDialog_SetNameFilters(self_: *mut QFileDialog, filters: libqt_list);
+    pub fn QFileDialog_NameFilters(self_: *const QFileDialog) -> libqt_list;
+    pub fn QFileDialog_SelectNameFilter(self_: *mut QFileDialog, filter: libqt_string);
+    pub fn QFileDialog_SelectedMimeTypeFilter(self_: *const QFileDialog) -> libqt_string;
+    pub fn QFileDialog_SelectedNameFilter(self_: *const QFileDialog) -> libqt_string;
+    pub fn QFileDialog_SetMimeTypeFilters(self_: *mut QFileDialog, filters: libqt_list);
+    pub fn QFileDialog_MimeTypeFilters(self_: *const QFileDialog) -> libqt_list;
+    pub fn QFileDialog_SelectMimeTypeFilter(
+        self_: *mut QFileDialog,
+        filter: libqt_string,
+    );
+    pub fn QFileDialog_Filter(self_: *const QFileDialog) -> ::std::os::raw::c_int;
+    pub fn QFileDialog_SetFilter(
+        self_: *mut QFileDialog,
+        filters: ::std::os::raw::c_int,
+    );
+    pub fn QFileDialog_SetViewMode(self_: *mut QFileDialog, mode: ::std::os::raw::c_int);
+    pub fn QFileDialog_ViewMode(self_: *const QFileDialog) -> ::std::os::raw::c_int;
+    pub fn QFileDialog_SetFileMode(self_: *mut QFileDialog, mode: ::std::os::raw::c_int);
+    pub fn QFileDialog_FileMode(self_: *const QFileDialog) -> ::std::os::raw::c_int;
+    pub fn QFileDialog_SetAcceptMode(
+        self_: *mut QFileDialog,
+        mode: ::std::os::raw::c_int,
+    );
+    pub fn QFileDialog_AcceptMode(self_: *const QFileDialog) -> ::std::os::raw::c_int;
+    pub fn QFileDialog_SetSidebarUrls(self_: *mut QFileDialog, urls: libqt_list);
+    pub fn QFileDialog_SidebarUrls(self_: *const QFileDialog) -> libqt_list;
+    pub fn QFileDialog_SaveState(self_: *const QFileDialog) -> libqt_string;
+    pub fn QFileDialog_RestoreState(
+        self_: *mut QFileDialog,
+        state: libqt_string,
+    ) -> bool;
+    pub fn QFileDialog_SetDefaultSuffix(self_: *mut QFileDialog, suffix: libqt_string);
+    pub fn QFileDialog_DefaultSuffix(self_: *const QFileDialog) -> libqt_string;
+    pub fn QFileDialog_SetHistory(self_: *mut QFileDialog, paths: libqt_list);
+    pub fn QFileDialog_History(self_: *const QFileDialog) -> libqt_list;
+    pub fn QFileDialog_SetItemDelegate(
+        self_: *mut QFileDialog,
+        delegate: *mut QAbstractItemDelegate,
+    );
+    pub fn QFileDialog_ItemDelegate(
+        self_: *const QFileDialog,
+    ) -> *mut QAbstractItemDelegate;
+    pub fn QFileDialog_SetIconProvider(
+        self_: *mut QFileDialog,
+        provider: *mut QAbstractFileIconProvider,
+    );
+    pub fn QFileDialog_IconProvider(
+        self_: *const QFileDialog,
+    ) -> *mut QAbstractFileIconProvider;
+    pub fn QFileDialog_SetLabelText(
+        self_: *mut QFileDialog,
+        label: ::std::os::raw::c_int,
+        text: libqt_string,
+    );
+    pub fn QFileDialog_LabelText(
+        self_: *const QFileDialog,
+        label: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QFileDialog_SetSupportedSchemes(self_: *mut QFileDialog, schemes: libqt_list);
+    pub fn QFileDialog_SupportedSchemes(self_: *const QFileDialog) -> libqt_list;
+    pub fn QFileDialog_SetProxyModel(
+        self_: *mut QFileDialog,
+        model: *mut QAbstractProxyModel,
+    );
+    pub fn QFileDialog_ProxyModel(self_: *const QFileDialog) -> *mut QAbstractProxyModel;
+    pub fn QFileDialog_SetOption(self_: *mut QFileDialog, option: ::std::os::raw::c_int);
+    pub fn QFileDialog_TestOption(
+        self_: *const QFileDialog,
+        option: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QFileDialog_SetOptions(
+        self_: *mut QFileDialog,
+        options: ::std::os::raw::c_int,
+    );
+    pub fn QFileDialog_Options(self_: *const QFileDialog) -> ::std::os::raw::c_int;
+    pub fn QFileDialog_SetVisible(self_: *mut QFileDialog, visible: bool);
+    pub fn QFileDialog_FileSelected(self_: *mut QFileDialog, file: libqt_string);
+    pub fn QFileDialog_FilesSelected(self_: *mut QFileDialog, files: libqt_list);
+    pub fn QFileDialog_CurrentChanged(self_: *mut QFileDialog, path: libqt_string);
+    pub fn QFileDialog_DirectoryEntered(
+        self_: *mut QFileDialog,
+        directory: libqt_string,
+    );
+    pub fn QFileDialog_UrlSelected(self_: *mut QFileDialog, url: *const QUrl);
+    pub fn QFileDialog_UrlsSelected(self_: *mut QFileDialog, urls: libqt_list);
+    pub fn QFileDialog_CurrentUrlChanged(self_: *mut QFileDialog, url: *const QUrl);
+    pub fn QFileDialog_DirectoryUrlEntered(
+        self_: *mut QFileDialog,
+        directory: *const QUrl,
+    );
+    pub fn QFileDialog_FilterSelected(self_: *mut QFileDialog, filter: libqt_string);
+    pub fn QFileDialog_GetOpenFileName() -> libqt_string;
+    pub fn QFileDialog_GetOpenFileUrl() -> *mut QUrl;
+    pub fn QFileDialog_GetSaveFileName() -> libqt_string;
+    pub fn QFileDialog_GetSaveFileUrl() -> *mut QUrl;
+    pub fn QFileDialog_GetExistingDirectory() -> libqt_string;
+    pub fn QFileDialog_GetExistingDirectoryUrl() -> *mut QUrl;
+    pub fn QFileDialog_GetOpenFileNames() -> libqt_list;
+    pub fn QFileDialog_GetOpenFileUrls() -> libqt_list;
+    pub fn QFileDialog_GetOpenFileContent(
+        nameFilter: libqt_string,
+        fileContentsReady: isize,
+    );
+    pub fn QFileDialog_SaveFileContent(
+        fileContent: libqt_string,
+        fileNameHint: libqt_string,
+    );
+    pub fn QFileDialog_Done(self_: *mut QFileDialog, result: ::std::os::raw::c_int);
+    pub fn QFileDialog_Accept(self_: *mut QFileDialog);
+    pub fn QFileDialog_ChangeEvent(self_: *mut QFileDialog, e: *mut QEvent);
+    pub fn QFileDialog_SetOption2(
+        self_: *mut QFileDialog,
+        option: ::std::os::raw::c_int,
+        on: bool,
+    );
+    pub fn QFileDialog_GetOpenFileName1(parent: *mut QWidget) -> libqt_string;
+    pub fn QFileDialog_GetOpenFileName2(
+        parent: *mut QWidget,
+        caption: libqt_string,
+    ) -> libqt_string;
+    pub fn QFileDialog_GetOpenFileName3(
+        parent: *mut QWidget,
+        caption: libqt_string,
+        dir: libqt_string,
+    ) -> libqt_string;
+    pub fn QFileDialog_GetOpenFileName4(
+        parent: *mut QWidget,
+        caption: libqt_string,
+        dir: libqt_string,
+        filter: libqt_string,
+    ) -> libqt_string;
+    pub fn QFileDialog_GetOpenFileUrl1(parent: *mut QWidget) -> *mut QUrl;
+    pub fn QFileDialog_GetOpenFileUrl2(
+        parent: *mut QWidget,
+        caption: libqt_string,
+    ) -> *mut QUrl;
+    pub fn QFileDialog_GetOpenFileUrl3(
+        parent: *mut QWidget,
+        caption: libqt_string,
+        dir: *const QUrl,
+    ) -> *mut QUrl;
+    pub fn QFileDialog_GetOpenFileUrl4(
+        parent: *mut QWidget,
+        caption: libqt_string,
+        dir: *const QUrl,
+        filter: libqt_string,
+    ) -> *mut QUrl;
+    pub fn QFileDialog_GetSaveFileName1(parent: *mut QWidget) -> libqt_string;
+    pub fn QFileDialog_GetSaveFileName2(
+        parent: *mut QWidget,
+        caption: libqt_string,
+    ) -> libqt_string;
+    pub fn QFileDialog_GetSaveFileName3(
+        parent: *mut QWidget,
+        caption: libqt_string,
+        dir: libqt_string,
+    ) -> libqt_string;
+    pub fn QFileDialog_GetSaveFileName4(
+        parent: *mut QWidget,
+        caption: libqt_string,
+        dir: libqt_string,
+        filter: libqt_string,
+    ) -> libqt_string;
+    pub fn QFileDialog_GetSaveFileUrl1(parent: *mut QWidget) -> *mut QUrl;
+    pub fn QFileDialog_GetSaveFileUrl2(
+        parent: *mut QWidget,
+        caption: libqt_string,
+    ) -> *mut QUrl;
+    pub fn QFileDialog_GetSaveFileUrl3(
+        parent: *mut QWidget,
+        caption: libqt_string,
+        dir: *const QUrl,
+    ) -> *mut QUrl;
+    pub fn QFileDialog_GetSaveFileUrl4(
+        parent: *mut QWidget,
+        caption: libqt_string,
+        dir: *const QUrl,
+        filter: libqt_string,
+    ) -> *mut QUrl;
+    pub fn QFileDialog_GetExistingDirectory1(parent: *mut QWidget) -> libqt_string;
+    pub fn QFileDialog_GetExistingDirectory2(
+        parent: *mut QWidget,
+        caption: libqt_string,
+    ) -> libqt_string;
+    pub fn QFileDialog_GetExistingDirectory3(
+        parent: *mut QWidget,
+        caption: libqt_string,
+        dir: libqt_string,
+    ) -> libqt_string;
+    pub fn QFileDialog_GetExistingDirectory4(
+        parent: *mut QWidget,
+        caption: libqt_string,
+        dir: libqt_string,
+        options: ::std::os::raw::c_int,
+    ) -> libqt_string;
+    pub fn QFileDialog_GetExistingDirectoryUrl1(parent: *mut QWidget) -> *mut QUrl;
+    pub fn QFileDialog_GetExistingDirectoryUrl2(
+        parent: *mut QWidget,
+        caption: libqt_string,
+    ) -> *mut QUrl;
+    pub fn QFileDialog_GetExistingDirectoryUrl3(
+        parent: *mut QWidget,
+        caption: libqt_string,
+        dir: *const QUrl,
+    ) -> *mut QUrl;
+    pub fn QFileDialog_GetExistingDirectoryUrl4(
+        parent: *mut QWidget,
+        caption: libqt_string,
+        dir: *const QUrl,
+        options: ::std::os::raw::c_int,
+    ) -> *mut QUrl;
+    pub fn QFileDialog_GetExistingDirectoryUrl5(
+        parent: *mut QWidget,
+        caption: libqt_string,
+        dir: *const QUrl,
+        options: ::std::os::raw::c_int,
+        supportedSchemes: libqt_list,
+    ) -> *mut QUrl;
+    pub fn QFileDialog_GetOpenFileNames1(parent: *mut QWidget) -> libqt_list;
+    pub fn QFileDialog_GetOpenFileNames2(
+        parent: *mut QWidget,
+        caption: libqt_string,
+    ) -> libqt_list;
+    pub fn QFileDialog_GetOpenFileNames3(
+        parent: *mut QWidget,
+        caption: libqt_string,
+        dir: libqt_string,
+    ) -> libqt_list;
+    pub fn QFileDialog_GetOpenFileNames4(
+        parent: *mut QWidget,
+        caption: libqt_string,
+        dir: libqt_string,
+        filter: libqt_string,
+    ) -> libqt_list;
+    pub fn QFileDialog_GetOpenFileUrls1(parent: *mut QWidget) -> libqt_list;
+    pub fn QFileDialog_GetOpenFileUrls2(
+        parent: *mut QWidget,
+        caption: libqt_string,
+    ) -> libqt_list;
+    pub fn QFileDialog_GetOpenFileUrls3(
+        parent: *mut QWidget,
+        caption: libqt_string,
+        dir: *const QUrl,
+    ) -> libqt_list;
+    pub fn QFileDialog_GetOpenFileUrls4(
+        parent: *mut QWidget,
+        caption: libqt_string,
+        dir: *const QUrl,
+        filter: libqt_string,
+    ) -> libqt_list;
+    pub fn QFileDialog_GetOpenFileContent3(
+        nameFilter: libqt_string,
+        fileContentsReady: isize,
+        parent: *mut QWidget,
+    );
+    pub fn QFileDialog_SaveFileContent3(
+        fileContent: libqt_string,
+        fileNameHint: libqt_string,
+        parent: *mut QWidget,
+    );
+    pub fn QFileDialog_SuperMetaObject(self_: *const QFileDialog) -> *mut QMetaObject;
+    pub fn QFileDialog_SuperMetacast(
+        self_: *mut QFileDialog,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QFileDialog_SuperMetacall(
+        self_: *mut QFileDialog,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QFileDialog_SuperSetVisible(self_: *mut QFileDialog, visible: bool);
+    pub fn QFileDialog_SuperDone(self_: *mut QFileDialog, result: ::std::os::raw::c_int);
+    pub fn QFileDialog_SuperAccept(self_: *mut QFileDialog);
+    pub fn QFileDialog_SuperChangeEvent(self_: *mut QFileDialog, e: *mut QEvent);
+    pub fn QFileDialog_SizeHint(self_: *const QFileDialog) -> *mut QSize;
+    pub fn QFileDialog_SuperSizeHint(self_: *const QFileDialog) -> *mut QSize;
+    pub fn QFileDialog_MinimumSizeHint(self_: *const QFileDialog) -> *mut QSize;
+    pub fn QFileDialog_SuperMinimumSizeHint(self_: *const QFileDialog) -> *mut QSize;
+    pub fn QFileDialog_Open(self_: *mut QFileDialog);
+    pub fn QFileDialog_SuperOpen(self_: *mut QFileDialog);
+    pub fn QFileDialog_Exec(self_: *mut QFileDialog) -> ::std::os::raw::c_int;
+    pub fn QFileDialog_SuperExec(self_: *mut QFileDialog) -> ::std::os::raw::c_int;
+    pub fn QFileDialog_Reject(self_: *mut QFileDialog);
+    pub fn QFileDialog_SuperReject(self_: *mut QFileDialog);
+    pub fn QFileDialog_KeyPressEvent(self_: *mut QFileDialog, param1: *mut QKeyEvent);
+    pub fn QFileDialog_SuperKeyPressEvent(
+        self_: *mut QFileDialog,
+        param1: *mut QKeyEvent,
+    );
+    pub fn QFileDialog_CloseEvent(self_: *mut QFileDialog, param1: *mut QCloseEvent);
+    pub fn QFileDialog_SuperCloseEvent(
+        self_: *mut QFileDialog,
+        param1: *mut QCloseEvent,
+    );
+    pub fn QFileDialog_ShowEvent(self_: *mut QFileDialog, param1: *mut QShowEvent);
+    pub fn QFileDialog_SuperShowEvent(self_: *mut QFileDialog, param1: *mut QShowEvent);
+    pub fn QFileDialog_ResizeEvent(self_: *mut QFileDialog, param1: *mut QResizeEvent);
+    pub fn QFileDialog_SuperResizeEvent(
+        self_: *mut QFileDialog,
+        param1: *mut QResizeEvent,
+    );
+    pub fn QFileDialog_ContextMenuEvent(
+        self_: *mut QFileDialog,
+        param1: *mut QContextMenuEvent,
+    );
+    pub fn QFileDialog_SuperContextMenuEvent(
+        self_: *mut QFileDialog,
+        param1: *mut QContextMenuEvent,
+    );
+    pub fn QFileDialog_EventFilter(
+        self_: *mut QFileDialog,
+        param1: *mut QObject,
+        param2: *mut QEvent,
+    ) -> bool;
+    pub fn QFileDialog_SuperEventFilter(
+        self_: *mut QFileDialog,
+        param1: *mut QObject,
+        param2: *mut QEvent,
+    ) -> bool;
+    pub fn QFileDialog_DevType(self_: *const QFileDialog) -> ::std::os::raw::c_int;
+    pub fn QFileDialog_SuperDevType(self_: *const QFileDialog) -> ::std::os::raw::c_int;
+    pub fn QFileDialog_HeightForWidth(
+        self_: *const QFileDialog,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QFileDialog_SuperHeightForWidth(
+        self_: *const QFileDialog,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QFileDialog_HasHeightForWidth(self_: *const QFileDialog) -> bool;
+    pub fn QFileDialog_SuperHasHeightForWidth(self_: *const QFileDialog) -> bool;
+    pub fn QFileDialog_PaintEngine(self_: *const QFileDialog) -> *mut QPaintEngine;
+    pub fn QFileDialog_SuperPaintEngine(self_: *const QFileDialog) -> *mut QPaintEngine;
+    pub fn QFileDialog_Event(self_: *mut QFileDialog, event: *mut QEvent) -> bool;
+    pub fn QFileDialog_SuperEvent(self_: *mut QFileDialog, event: *mut QEvent) -> bool;
+    pub fn QFileDialog_MousePressEvent(self_: *mut QFileDialog, event: *mut QMouseEvent);
+    pub fn QFileDialog_SuperMousePressEvent(
+        self_: *mut QFileDialog,
+        event: *mut QMouseEvent,
+    );
+    pub fn QFileDialog_MouseReleaseEvent(
+        self_: *mut QFileDialog,
+        event: *mut QMouseEvent,
+    );
+    pub fn QFileDialog_SuperMouseReleaseEvent(
+        self_: *mut QFileDialog,
+        event: *mut QMouseEvent,
+    );
+    pub fn QFileDialog_MouseDoubleClickEvent(
+        self_: *mut QFileDialog,
+        event: *mut QMouseEvent,
+    );
+    pub fn QFileDialog_SuperMouseDoubleClickEvent(
+        self_: *mut QFileDialog,
+        event: *mut QMouseEvent,
+    );
+    pub fn QFileDialog_MouseMoveEvent(self_: *mut QFileDialog, event: *mut QMouseEvent);
+    pub fn QFileDialog_SuperMouseMoveEvent(
+        self_: *mut QFileDialog,
+        event: *mut QMouseEvent,
+    );
+    pub fn QFileDialog_WheelEvent(self_: *mut QFileDialog, event: *mut QWheelEvent);
+    pub fn QFileDialog_SuperWheelEvent(self_: *mut QFileDialog, event: *mut QWheelEvent);
+    pub fn QFileDialog_KeyReleaseEvent(self_: *mut QFileDialog, event: *mut QKeyEvent);
+    pub fn QFileDialog_SuperKeyReleaseEvent(
+        self_: *mut QFileDialog,
+        event: *mut QKeyEvent,
+    );
+    pub fn QFileDialog_FocusInEvent(self_: *mut QFileDialog, event: *mut QFocusEvent);
+    pub fn QFileDialog_SuperFocusInEvent(
+        self_: *mut QFileDialog,
+        event: *mut QFocusEvent,
+    );
+    pub fn QFileDialog_FocusOutEvent(self_: *mut QFileDialog, event: *mut QFocusEvent);
+    pub fn QFileDialog_SuperFocusOutEvent(
+        self_: *mut QFileDialog,
+        event: *mut QFocusEvent,
+    );
+    pub fn QFileDialog_EnterEvent(self_: *mut QFileDialog, event: *mut QEnterEvent);
+    pub fn QFileDialog_SuperEnterEvent(self_: *mut QFileDialog, event: *mut QEnterEvent);
+    pub fn QFileDialog_LeaveEvent(self_: *mut QFileDialog, event: *mut QEvent);
+    pub fn QFileDialog_SuperLeaveEvent(self_: *mut QFileDialog, event: *mut QEvent);
+    pub fn QFileDialog_PaintEvent(self_: *mut QFileDialog, event: *mut QPaintEvent);
+    pub fn QFileDialog_SuperPaintEvent(self_: *mut QFileDialog, event: *mut QPaintEvent);
+    pub fn QFileDialog_MoveEvent(self_: *mut QFileDialog, event: *mut QMoveEvent);
+    pub fn QFileDialog_SuperMoveEvent(self_: *mut QFileDialog, event: *mut QMoveEvent);
+    pub fn QFileDialog_TabletEvent(self_: *mut QFileDialog, event: *mut QTabletEvent);
+    pub fn QFileDialog_SuperTabletEvent(
+        self_: *mut QFileDialog,
+        event: *mut QTabletEvent,
+    );
+    pub fn QFileDialog_ActionEvent(self_: *mut QFileDialog, event: *mut QActionEvent);
+    pub fn QFileDialog_SuperActionEvent(
+        self_: *mut QFileDialog,
+        event: *mut QActionEvent,
+    );
+    pub fn QFileDialog_DragEnterEvent(
+        self_: *mut QFileDialog,
+        event: *mut QDragEnterEvent,
+    );
+    pub fn QFileDialog_SuperDragEnterEvent(
+        self_: *mut QFileDialog,
+        event: *mut QDragEnterEvent,
+    );
+    pub fn QFileDialog_DragMoveEvent(
+        self_: *mut QFileDialog,
+        event: *mut QDragMoveEvent,
+    );
+    pub fn QFileDialog_SuperDragMoveEvent(
+        self_: *mut QFileDialog,
+        event: *mut QDragMoveEvent,
+    );
+    pub fn QFileDialog_DragLeaveEvent(
+        self_: *mut QFileDialog,
+        event: *mut QDragLeaveEvent,
+    );
+    pub fn QFileDialog_SuperDragLeaveEvent(
+        self_: *mut QFileDialog,
+        event: *mut QDragLeaveEvent,
+    );
+    pub fn QFileDialog_DropEvent(self_: *mut QFileDialog, event: *mut QDropEvent);
+    pub fn QFileDialog_SuperDropEvent(self_: *mut QFileDialog, event: *mut QDropEvent);
+    pub fn QFileDialog_HideEvent(self_: *mut QFileDialog, event: *mut QHideEvent);
+    pub fn QFileDialog_SuperHideEvent(self_: *mut QFileDialog, event: *mut QHideEvent);
+    pub fn QFileDialog_NativeEvent(
+        self_: *mut QFileDialog,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn QFileDialog_SuperNativeEvent(
+        self_: *mut QFileDialog,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn QFileDialog_Metric(
+        self_: *const QFileDialog,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QFileDialog_SuperMetric(
+        self_: *const QFileDialog,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QFileDialog_InitPainter(self_: *const QFileDialog, painter: *mut QPainter);
+    pub fn QFileDialog_SuperInitPainter(
+        self_: *const QFileDialog,
+        painter: *mut QPainter,
+    );
+    pub fn QFileDialog_Redirected(
+        self_: *const QFileDialog,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn QFileDialog_SuperRedirected(
+        self_: *const QFileDialog,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn QFileDialog_SharedPainter(self_: *const QFileDialog) -> *mut QPainter;
+    pub fn QFileDialog_SuperSharedPainter(self_: *const QFileDialog) -> *mut QPainter;
+    pub fn QFileDialog_InputMethodEvent(
+        self_: *mut QFileDialog,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn QFileDialog_SuperInputMethodEvent(
+        self_: *mut QFileDialog,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn QFileDialog_InputMethodQuery(
+        self_: *const QFileDialog,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QFileDialog_SuperInputMethodQuery(
+        self_: *const QFileDialog,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QFileDialog_FocusNextPrevChild(self_: *mut QFileDialog, next: bool) -> bool;
+    pub fn QFileDialog_SuperFocusNextPrevChild(
+        self_: *mut QFileDialog,
+        next: bool,
+    ) -> bool;
+    pub fn QFileDialog_TimerEvent(self_: *mut QFileDialog, event: *mut QTimerEvent);
+    pub fn QFileDialog_SuperTimerEvent(self_: *mut QFileDialog, event: *mut QTimerEvent);
+    pub fn QFileDialog_ChildEvent(self_: *mut QFileDialog, event: *mut QChildEvent);
+    pub fn QFileDialog_SuperChildEvent(self_: *mut QFileDialog, event: *mut QChildEvent);
+    pub fn QFileDialog_CustomEvent(self_: *mut QFileDialog, event: *mut QEvent);
+    pub fn QFileDialog_SuperCustomEvent(self_: *mut QFileDialog, event: *mut QEvent);
+    pub fn QFileDialog_ConnectNotify(
+        self_: *mut QFileDialog,
+        signal: *const QMetaMethod,
+    );
+    pub fn QFileDialog_SuperConnectNotify(
+        self_: *mut QFileDialog,
+        signal: *const QMetaMethod,
+    );
+    pub fn QFileDialog_DisconnectNotify(
+        self_: *mut QFileDialog,
+        signal: *const QMetaMethod,
+    );
+    pub fn QFileDialog_SuperDisconnectNotify(
+        self_: *mut QFileDialog,
+        signal: *const QMetaMethod,
+    );
+    pub fn QFileDialog_AdjustPosition(self_: *mut QFileDialog, param1: *mut QWidget);
+    pub fn QFileDialog_UpdateMicroFocus(self_: *mut QFileDialog);
+    pub fn QFileDialog_Create(self_: *mut QFileDialog);
+    pub fn QFileDialog_Destroy(self_: *mut QFileDialog);
+    pub fn QFileDialog_FocusNextChild(self_: *mut QFileDialog) -> bool;
+    pub fn QFileDialog_FocusPreviousChild(self_: *mut QFileDialog) -> bool;
+    pub fn QFileDialog_Sender(self_: *const QFileDialog) -> *mut QObject;
+    pub fn QFileDialog_SenderSignalIndex(
+        self_: *const QFileDialog,
+    ) -> ::std::os::raw::c_int;
+    pub fn QFileDialog_Receivers(
+        self_: *const QFileDialog,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn QFileDialog_IsSignalConnected(
+        self_: *const QFileDialog,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn QFileDialog_GetDecodedMetricF(
+        self_: *const QFileDialog,
+        metricA: ::std::os::raw::c_int,
+        metricB: ::std::os::raw::c_int,
+    ) -> f64;
+    pub fn QFileDialog_Delete(self_: *mut QFileDialog);
+    pub fn QStackedWidget_New(parent: *mut QWidget) -> *mut QStackedWidget;
+    pub fn QStackedWidget_New2() -> *mut QStackedWidget;
+    pub fn QStackedWidget_MetaObject(self_: *const QStackedWidget) -> *mut QMetaObject;
+    pub fn QStackedWidget_Metacast(
+        self_: *mut QStackedWidget,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QStackedWidget_Metacall(
+        self_: *mut QStackedWidget,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStackedWidget_AddWidget(
+        self_: *mut QStackedWidget,
+        w: *mut QWidget,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStackedWidget_InsertWidget(
+        self_: *mut QStackedWidget,
+        index: ::std::os::raw::c_int,
+        w: *mut QWidget,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStackedWidget_RemoveWidget(self_: *mut QStackedWidget, w: *mut QWidget);
+    pub fn QStackedWidget_CurrentWidget(self_: *const QStackedWidget) -> *mut QWidget;
+    pub fn QStackedWidget_CurrentIndex(
+        self_: *const QStackedWidget,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStackedWidget_IndexOf(
+        self_: *const QStackedWidget,
+        param1: *const QWidget,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStackedWidget_Widget(
+        self_: *const QStackedWidget,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QWidget;
+    pub fn QStackedWidget_Count(self_: *const QStackedWidget) -> ::std::os::raw::c_int;
+    pub fn QStackedWidget_SetCurrentIndex(
+        self_: *mut QStackedWidget,
+        index: ::std::os::raw::c_int,
+    );
+    pub fn QStackedWidget_SetCurrentWidget(self_: *mut QStackedWidget, w: *mut QWidget);
+    pub fn QStackedWidget_CurrentChanged(
+        self_: *mut QStackedWidget,
+        param1: ::std::os::raw::c_int,
+    );
+    pub fn QStackedWidget_WidgetRemoved(
+        self_: *mut QStackedWidget,
+        index: ::std::os::raw::c_int,
+    );
+    pub fn QStackedWidget_Event(self_: *mut QStackedWidget, e: *mut QEvent) -> bool;
+    pub fn QStackedWidget_SuperMetaObject(
+        self_: *const QStackedWidget,
+    ) -> *mut QMetaObject;
+    pub fn QStackedWidget_SuperMetacast(
+        self_: *mut QStackedWidget,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QStackedWidget_SuperMetacall(
+        self_: *mut QStackedWidget,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStackedWidget_SuperEvent(self_: *mut QStackedWidget, e: *mut QEvent) -> bool;
+    pub fn QStackedWidget_SizeHint(self_: *const QStackedWidget) -> *mut QSize;
+    pub fn QStackedWidget_SuperSizeHint(self_: *const QStackedWidget) -> *mut QSize;
+    pub fn QStackedWidget_PaintEvent(
+        self_: *mut QStackedWidget,
+        param1: *mut QPaintEvent,
+    );
+    pub fn QStackedWidget_SuperPaintEvent(
+        self_: *mut QStackedWidget,
+        param1: *mut QPaintEvent,
+    );
+    pub fn QStackedWidget_ChangeEvent(self_: *mut QStackedWidget, param1: *mut QEvent);
+    pub fn QStackedWidget_SuperChangeEvent(
+        self_: *mut QStackedWidget,
+        param1: *mut QEvent,
+    );
+    pub fn QStackedWidget_InitStyleOption(
+        self_: *const QStackedWidget,
+        option: *mut QStyleOptionFrame,
+    );
+    pub fn QStackedWidget_SuperInitStyleOption(
+        self_: *const QStackedWidget,
+        option: *mut QStyleOptionFrame,
+    );
+    pub fn QStackedWidget_DevType(self_: *const QStackedWidget) -> ::std::os::raw::c_int;
+    pub fn QStackedWidget_SuperDevType(
+        self_: *const QStackedWidget,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStackedWidget_SetVisible(self_: *mut QStackedWidget, visible: bool);
+    pub fn QStackedWidget_SuperSetVisible(self_: *mut QStackedWidget, visible: bool);
+    pub fn QStackedWidget_MinimumSizeHint(self_: *const QStackedWidget) -> *mut QSize;
+    pub fn QStackedWidget_SuperMinimumSizeHint(
+        self_: *const QStackedWidget,
+    ) -> *mut QSize;
+    pub fn QStackedWidget_HeightForWidth(
+        self_: *const QStackedWidget,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStackedWidget_SuperHeightForWidth(
+        self_: *const QStackedWidget,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStackedWidget_HasHeightForWidth(self_: *const QStackedWidget) -> bool;
+    pub fn QStackedWidget_SuperHasHeightForWidth(self_: *const QStackedWidget) -> bool;
+    pub fn QStackedWidget_PaintEngine(self_: *const QStackedWidget) -> *mut QPaintEngine;
+    pub fn QStackedWidget_SuperPaintEngine(
+        self_: *const QStackedWidget,
+    ) -> *mut QPaintEngine;
+    pub fn QStackedWidget_MousePressEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QMouseEvent,
+    );
+    pub fn QStackedWidget_SuperMousePressEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QMouseEvent,
+    );
+    pub fn QStackedWidget_MouseReleaseEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QMouseEvent,
+    );
+    pub fn QStackedWidget_SuperMouseReleaseEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QMouseEvent,
+    );
+    pub fn QStackedWidget_MouseDoubleClickEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QMouseEvent,
+    );
+    pub fn QStackedWidget_SuperMouseDoubleClickEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QMouseEvent,
+    );
+    pub fn QStackedWidget_MouseMoveEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QMouseEvent,
+    );
+    pub fn QStackedWidget_SuperMouseMoveEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QMouseEvent,
+    );
+    pub fn QStackedWidget_WheelEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QWheelEvent,
+    );
+    pub fn QStackedWidget_SuperWheelEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QWheelEvent,
+    );
+    pub fn QStackedWidget_KeyPressEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QKeyEvent,
+    );
+    pub fn QStackedWidget_SuperKeyPressEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QKeyEvent,
+    );
+    pub fn QStackedWidget_KeyReleaseEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QKeyEvent,
+    );
+    pub fn QStackedWidget_SuperKeyReleaseEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QKeyEvent,
+    );
+    pub fn QStackedWidget_FocusInEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QFocusEvent,
+    );
+    pub fn QStackedWidget_SuperFocusInEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QFocusEvent,
+    );
+    pub fn QStackedWidget_FocusOutEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QFocusEvent,
+    );
+    pub fn QStackedWidget_SuperFocusOutEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QFocusEvent,
+    );
+    pub fn QStackedWidget_EnterEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QEnterEvent,
+    );
+    pub fn QStackedWidget_SuperEnterEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QEnterEvent,
+    );
+    pub fn QStackedWidget_LeaveEvent(self_: *mut QStackedWidget, event: *mut QEvent);
+    pub fn QStackedWidget_SuperLeaveEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QEvent,
+    );
+    pub fn QStackedWidget_MoveEvent(self_: *mut QStackedWidget, event: *mut QMoveEvent);
+    pub fn QStackedWidget_SuperMoveEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QMoveEvent,
+    );
+    pub fn QStackedWidget_ResizeEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QResizeEvent,
+    );
+    pub fn QStackedWidget_SuperResizeEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QResizeEvent,
+    );
+    pub fn QStackedWidget_CloseEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QCloseEvent,
+    );
+    pub fn QStackedWidget_SuperCloseEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QCloseEvent,
+    );
+    pub fn QStackedWidget_ContextMenuEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QContextMenuEvent,
+    );
+    pub fn QStackedWidget_SuperContextMenuEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QContextMenuEvent,
+    );
+    pub fn QStackedWidget_TabletEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QTabletEvent,
+    );
+    pub fn QStackedWidget_SuperTabletEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QTabletEvent,
+    );
+    pub fn QStackedWidget_ActionEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QActionEvent,
+    );
+    pub fn QStackedWidget_SuperActionEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QActionEvent,
+    );
+    pub fn QStackedWidget_DragEnterEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QDragEnterEvent,
+    );
+    pub fn QStackedWidget_SuperDragEnterEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QDragEnterEvent,
+    );
+    pub fn QStackedWidget_DragMoveEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QDragMoveEvent,
+    );
+    pub fn QStackedWidget_SuperDragMoveEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QDragMoveEvent,
+    );
+    pub fn QStackedWidget_DragLeaveEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QDragLeaveEvent,
+    );
+    pub fn QStackedWidget_SuperDragLeaveEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QDragLeaveEvent,
+    );
+    pub fn QStackedWidget_DropEvent(self_: *mut QStackedWidget, event: *mut QDropEvent);
+    pub fn QStackedWidget_SuperDropEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QDropEvent,
+    );
+    pub fn QStackedWidget_ShowEvent(self_: *mut QStackedWidget, event: *mut QShowEvent);
+    pub fn QStackedWidget_SuperShowEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QShowEvent,
+    );
+    pub fn QStackedWidget_HideEvent(self_: *mut QStackedWidget, event: *mut QHideEvent);
+    pub fn QStackedWidget_SuperHideEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QHideEvent,
+    );
+    pub fn QStackedWidget_NativeEvent(
+        self_: *mut QStackedWidget,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn QStackedWidget_SuperNativeEvent(
+        self_: *mut QStackedWidget,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn QStackedWidget_Metric(
+        self_: *const QStackedWidget,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStackedWidget_SuperMetric(
+        self_: *const QStackedWidget,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStackedWidget_InitPainter(
+        self_: *const QStackedWidget,
+        painter: *mut QPainter,
+    );
+    pub fn QStackedWidget_SuperInitPainter(
+        self_: *const QStackedWidget,
+        painter: *mut QPainter,
+    );
+    pub fn QStackedWidget_Redirected(
+        self_: *const QStackedWidget,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn QStackedWidget_SuperRedirected(
+        self_: *const QStackedWidget,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn QStackedWidget_SharedPainter(self_: *const QStackedWidget) -> *mut QPainter;
+    pub fn QStackedWidget_SuperSharedPainter(
+        self_: *const QStackedWidget,
+    ) -> *mut QPainter;
+    pub fn QStackedWidget_InputMethodEvent(
+        self_: *mut QStackedWidget,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn QStackedWidget_SuperInputMethodEvent(
+        self_: *mut QStackedWidget,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn QStackedWidget_InputMethodQuery(
+        self_: *const QStackedWidget,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QStackedWidget_SuperInputMethodQuery(
+        self_: *const QStackedWidget,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QStackedWidget_FocusNextPrevChild(
+        self_: *mut QStackedWidget,
+        next: bool,
+    ) -> bool;
+    pub fn QStackedWidget_SuperFocusNextPrevChild(
+        self_: *mut QStackedWidget,
+        next: bool,
+    ) -> bool;
+    pub fn QStackedWidget_EventFilter(
+        self_: *mut QStackedWidget,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QStackedWidget_SuperEventFilter(
+        self_: *mut QStackedWidget,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QStackedWidget_TimerEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QTimerEvent,
+    );
+    pub fn QStackedWidget_SuperTimerEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QTimerEvent,
+    );
+    pub fn QStackedWidget_ChildEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QChildEvent,
+    );
+    pub fn QStackedWidget_SuperChildEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QChildEvent,
+    );
+    pub fn QStackedWidget_CustomEvent(self_: *mut QStackedWidget, event: *mut QEvent);
+    pub fn QStackedWidget_SuperCustomEvent(
+        self_: *mut QStackedWidget,
+        event: *mut QEvent,
+    );
+    pub fn QStackedWidget_ConnectNotify(
+        self_: *mut QStackedWidget,
+        signal: *const QMetaMethod,
+    );
+    pub fn QStackedWidget_SuperConnectNotify(
+        self_: *mut QStackedWidget,
+        signal: *const QMetaMethod,
+    );
+    pub fn QStackedWidget_DisconnectNotify(
+        self_: *mut QStackedWidget,
+        signal: *const QMetaMethod,
+    );
+    pub fn QStackedWidget_SuperDisconnectNotify(
+        self_: *mut QStackedWidget,
+        signal: *const QMetaMethod,
+    );
+    pub fn QStackedWidget_DrawFrame(self_: *mut QStackedWidget, param1: *mut QPainter);
+    pub fn QStackedWidget_UpdateMicroFocus(self_: *mut QStackedWidget);
+    pub fn QStackedWidget_Create(self_: *mut QStackedWidget);
+    pub fn QStackedWidget_Destroy(self_: *mut QStackedWidget);
+    pub fn QStackedWidget_FocusNextChild(self_: *mut QStackedWidget) -> bool;
+    pub fn QStackedWidget_FocusPreviousChild(self_: *mut QStackedWidget) -> bool;
+    pub fn QStackedWidget_Sender(self_: *const QStackedWidget) -> *mut QObject;
+    pub fn QStackedWidget_SenderSignalIndex(
+        self_: *const QStackedWidget,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStackedWidget_Receivers(
+        self_: *const QStackedWidget,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn QStackedWidget_IsSignalConnected(
+        self_: *const QStackedWidget,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn QStackedWidget_GetDecodedMetricF(
+        self_: *const QStackedWidget,
+        metricA: ::std::os::raw::c_int,
+        metricB: ::std::os::raw::c_int,
+    ) -> f64;
+    pub fn QStackedWidget_Delete(self_: *mut QStackedWidget);
+    pub fn QLayout_New(parent: *mut QWidget) -> *mut QLayout;
+    pub fn QLayout_New2() -> *mut QLayout;
+    pub fn QLayout_AsQLayoutItem(self_: *const QLayout) -> *mut QLayoutItem;
+    pub fn QLayout_FromQLayoutItem(_qlayoutitem: *const QLayoutItem) -> *mut QLayout;
+    pub fn QLayout_MetaObject(self_: *const QLayout) -> *mut QMetaObject;
+    pub fn QLayout_Metacast(
+        self_: *mut QLayout,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QLayout_Metacall(
+        self_: *mut QLayout,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QLayout_Spacing(self_: *const QLayout) -> ::std::os::raw::c_int;
+    pub fn QLayout_SetSpacing(self_: *mut QLayout, spacing: ::std::os::raw::c_int);
+    pub fn QLayout_SetContentsMargins(
+        self_: *mut QLayout,
+        left: ::std::os::raw::c_int,
+        top: ::std::os::raw::c_int,
+        right: ::std::os::raw::c_int,
+        bottom: ::std::os::raw::c_int,
+    );
+    pub fn QLayout_SetContentsMargins2(self_: *mut QLayout, margins: *const QMargins);
+    pub fn QLayout_UnsetContentsMargins(self_: *mut QLayout);
+    pub fn QLayout_GetContentsMargins(
+        self_: *const QLayout,
+        left: *mut ::std::os::raw::c_int,
+        top: *mut ::std::os::raw::c_int,
+        right: *mut ::std::os::raw::c_int,
+        bottom: *mut ::std::os::raw::c_int,
+    );
+    pub fn QLayout_ContentsMargins(self_: *const QLayout) -> *mut QMargins;
+    pub fn QLayout_ContentsRect(self_: *const QLayout) -> *mut QRect;
+    pub fn QLayout_SetAlignment(
+        self_: *mut QLayout,
+        w: *mut QWidget,
+        alignment: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QLayout_SetAlignment2(
+        self_: *mut QLayout,
+        l: *mut QLayout,
+        alignment: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QLayout_SetSizeConstraint(
+        self_: *mut QLayout,
+        sizeConstraint: ::std::os::raw::c_int,
+    );
+    pub fn QLayout_SizeConstraint(self_: *const QLayout) -> ::std::os::raw::c_int;
+    pub fn QLayout_SetMenuBar(self_: *mut QLayout, w: *mut QWidget);
+    pub fn QLayout_MenuBar(self_: *const QLayout) -> *mut QWidget;
+    pub fn QLayout_ParentWidget(self_: *const QLayout) -> *mut QWidget;
+    pub fn QLayout_Invalidate(self_: *mut QLayout);
+    pub fn QLayout_Geometry(self_: *const QLayout) -> *mut QRect;
+    pub fn QLayout_Activate(self_: *mut QLayout) -> bool;
+    pub fn QLayout_Update(self_: *mut QLayout);
+    pub fn QLayout_AddWidget(self_: *mut QLayout, w: *mut QWidget);
+    pub fn QLayout_AddItem(self_: *mut QLayout, param1: *mut QLayoutItem);
+    pub fn QLayout_RemoveWidget(self_: *mut QLayout, w: *mut QWidget);
+    pub fn QLayout_RemoveItem(self_: *mut QLayout, param1: *mut QLayoutItem);
+    pub fn QLayout_ExpandingDirections(self_: *const QLayout) -> ::std::os::raw::c_int;
+    pub fn QLayout_MinimumSize(self_: *const QLayout) -> *mut QSize;
+    pub fn QLayout_MaximumSize(self_: *const QLayout) -> *mut QSize;
+    pub fn QLayout_SetGeometry(self_: *mut QLayout, geometry: *const QRect);
+    pub fn QLayout_ItemAt(
+        self_: *const QLayout,
+        index: ::std::os::raw::c_int,
+    ) -> *mut QLayoutItem;
+    pub fn QLayout_TakeAt(
+        self_: *mut QLayout,
+        index: ::std::os::raw::c_int,
+    ) -> *mut QLayoutItem;
+    pub fn QLayout_IndexOf(
+        self_: *const QLayout,
+        param1: *const QWidget,
+    ) -> ::std::os::raw::c_int;
+    pub fn QLayout_IndexOf2(
+        self_: *const QLayout,
+        param1: *const QLayoutItem,
+    ) -> ::std::os::raw::c_int;
+    pub fn QLayout_Count(self_: *const QLayout) -> ::std::os::raw::c_int;
+    pub fn QLayout_IsEmpty(self_: *const QLayout) -> bool;
+    pub fn QLayout_ControlTypes(self_: *const QLayout) -> ::std::os::raw::c_int;
+    pub fn QLayout_ReplaceWidget(
+        self_: *mut QLayout,
+        from: *mut QWidget,
+        to: *mut QWidget,
+        options: ::std::os::raw::c_int,
+    ) -> *mut QLayoutItem;
+    pub fn QLayout_TotalMinimumHeightForWidth(
+        self_: *const QLayout,
+        w: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QLayout_TotalHeightForWidth(
+        self_: *const QLayout,
+        w: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QLayout_TotalMinimumSize(self_: *const QLayout) -> *mut QSize;
+    pub fn QLayout_TotalMaximumSize(self_: *const QLayout) -> *mut QSize;
+    pub fn QLayout_TotalSizeHint(self_: *const QLayout) -> *mut QSize;
+    pub fn QLayout_Layout(self_: *mut QLayout) -> *mut QLayout;
+    pub fn QLayout_SetEnabled(self_: *mut QLayout, enabled: bool);
+    pub fn QLayout_IsEnabled(self_: *const QLayout) -> bool;
+    pub fn QLayout_ClosestAcceptableSize(
+        w: *const QWidget,
+        s: *const QSize,
+    ) -> *mut QSize;
+    pub fn QLayout_ChildEvent(self_: *mut QLayout, e: *mut QChildEvent);
+    pub fn QLayout_SuperMetaObject(self_: *const QLayout) -> *mut QMetaObject;
+    pub fn QLayout_SuperMetacast(
+        self_: *mut QLayout,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QLayout_SuperMetacall(
+        self_: *mut QLayout,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QLayout_SuperSpacing(self_: *const QLayout) -> ::std::os::raw::c_int;
+    pub fn QLayout_SuperSetSpacing(self_: *mut QLayout, spacing: ::std::os::raw::c_int);
+    pub fn QLayout_SuperInvalidate(self_: *mut QLayout);
+    pub fn QLayout_SuperGeometry(self_: *const QLayout) -> *mut QRect;
+    pub fn QLayout_SuperExpandingDirections(
+        self_: *const QLayout,
+    ) -> ::std::os::raw::c_int;
+    pub fn QLayout_SuperMinimumSize(self_: *const QLayout) -> *mut QSize;
+    pub fn QLayout_SuperMaximumSize(self_: *const QLayout) -> *mut QSize;
+    pub fn QLayout_SuperSetGeometry(self_: *mut QLayout, geometry: *const QRect);
+    pub fn QLayout_SuperIndexOf(
+        self_: *const QLayout,
+        param1: *const QWidget,
+    ) -> ::std::os::raw::c_int;
+    pub fn QLayout_SuperIndexOf2(
+        self_: *const QLayout,
+        param1: *const QLayoutItem,
+    ) -> ::std::os::raw::c_int;
+    pub fn QLayout_SuperIsEmpty(self_: *const QLayout) -> bool;
+    pub fn QLayout_SuperControlTypes(self_: *const QLayout) -> ::std::os::raw::c_int;
+    pub fn QLayout_SuperReplaceWidget(
+        self_: *mut QLayout,
+        from: *mut QWidget,
+        to: *mut QWidget,
+        options: ::std::os::raw::c_int,
+    ) -> *mut QLayoutItem;
+    pub fn QLayout_SuperLayout(self_: *mut QLayout) -> *mut QLayout;
+    pub fn QLayout_SuperChildEvent(self_: *mut QLayout, e: *mut QChildEvent);
+    pub fn QLayout_Event(self_: *mut QLayout, event: *mut QEvent) -> bool;
+    pub fn QLayout_SuperEvent(self_: *mut QLayout, event: *mut QEvent) -> bool;
+    pub fn QLayout_EventFilter(
+        self_: *mut QLayout,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QLayout_SuperEventFilter(
+        self_: *mut QLayout,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QLayout_TimerEvent(self_: *mut QLayout, event: *mut QTimerEvent);
+    pub fn QLayout_SuperTimerEvent(self_: *mut QLayout, event: *mut QTimerEvent);
+    pub fn QLayout_CustomEvent(self_: *mut QLayout, event: *mut QEvent);
+    pub fn QLayout_SuperCustomEvent(self_: *mut QLayout, event: *mut QEvent);
+    pub fn QLayout_ConnectNotify(self_: *mut QLayout, signal: *const QMetaMethod);
+    pub fn QLayout_SuperConnectNotify(self_: *mut QLayout, signal: *const QMetaMethod);
+    pub fn QLayout_DisconnectNotify(self_: *mut QLayout, signal: *const QMetaMethod);
+    pub fn QLayout_SuperDisconnectNotify(
+        self_: *mut QLayout,
+        signal: *const QMetaMethod,
+    );
+    pub fn QLayout_SizeHint(self_: *const QLayout) -> *mut QSize;
+    pub fn QLayout_HasHeightForWidth(self_: *const QLayout) -> bool;
+    pub fn QLayout_SuperHasHeightForWidth(self_: *const QLayout) -> bool;
+    pub fn QLayout_HeightForWidth(
+        self_: *const QLayout,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QLayout_SuperHeightForWidth(
+        self_: *const QLayout,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QLayout_MinimumHeightForWidth(
+        self_: *const QLayout,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QLayout_SuperMinimumHeightForWidth(
+        self_: *const QLayout,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QLayout_Widget(self_: *const QLayout) -> *mut QWidget;
+    pub fn QLayout_SuperWidget(self_: *const QLayout) -> *mut QWidget;
+    pub fn QLayout_SpacerItem(self_: *mut QLayout) -> *mut QSpacerItem;
+    pub fn QLayout_SuperSpacerItem(self_: *mut QLayout) -> *mut QSpacerItem;
+    pub fn QLayout_WidgetEvent(self_: *mut QLayout, param1: *mut QEvent);
+    pub fn QLayout_AddChildLayout(self_: *mut QLayout, l: *mut QLayout);
+    pub fn QLayout_AddChildWidget(self_: *mut QLayout, w: *mut QWidget);
+    pub fn QLayout_AdoptLayout(self_: *mut QLayout, layout: *mut QLayout) -> bool;
+    pub fn QLayout_AlignmentRect(
+        self_: *const QLayout,
+        param1: *const QRect,
+    ) -> *mut QRect;
+    pub fn QLayout_Sender(self_: *const QLayout) -> *mut QObject;
+    pub fn QLayout_SenderSignalIndex(self_: *const QLayout) -> ::std::os::raw::c_int;
+    pub fn QLayout_Receivers(
+        self_: *const QLayout,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn QLayout_IsSignalConnected(
+        self_: *const QLayout,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn QLayout_Delete(self_: *mut QLayout);
+    pub fn QBoxLayout_New(param1: ::std::os::raw::c_int) -> *mut QBoxLayout;
+    pub fn QBoxLayout_New2(
+        param1: ::std::os::raw::c_int,
+        parent: *mut QWidget,
+    ) -> *mut QBoxLayout;
+    pub fn QBoxLayout_MetaObject(self_: *const QBoxLayout) -> *mut QMetaObject;
+    pub fn QBoxLayout_Metacast(
+        self_: *mut QBoxLayout,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QBoxLayout_Metacall(
+        self_: *mut QBoxLayout,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QBoxLayout_Direction(self_: *const QBoxLayout) -> ::std::os::raw::c_int;
+    pub fn QBoxLayout_SetDirection(
+        self_: *mut QBoxLayout,
+        direction: ::std::os::raw::c_int,
+    );
+    pub fn QBoxLayout_AddSpacing(self_: *mut QBoxLayout, size: ::std::os::raw::c_int);
+    pub fn QBoxLayout_AddStretch(self_: *mut QBoxLayout);
+    pub fn QBoxLayout_AddSpacerItem(
+        self_: *mut QBoxLayout,
+        spacerItem: *mut QSpacerItem,
+    );
+    pub fn QBoxLayout_AddWidget(self_: *mut QBoxLayout, param1: *mut QWidget);
+    pub fn QBoxLayout_AddLayout(self_: *mut QBoxLayout, layout: *mut QLayout);
+    pub fn QBoxLayout_AddStrut(self_: *mut QBoxLayout, param1: ::std::os::raw::c_int);
+    pub fn QBoxLayout_AddItem(self_: *mut QBoxLayout, param1: *mut QLayoutItem);
+    pub fn QBoxLayout_InsertSpacing(
+        self_: *mut QBoxLayout,
+        index: ::std::os::raw::c_int,
+        size: ::std::os::raw::c_int,
+    );
+    pub fn QBoxLayout_InsertStretch(
+        self_: *mut QBoxLayout,
+        index: ::std::os::raw::c_int,
+    );
+    pub fn QBoxLayout_InsertSpacerItem(
+        self_: *mut QBoxLayout,
+        index: ::std::os::raw::c_int,
+        spacerItem: *mut QSpacerItem,
+    );
+    pub fn QBoxLayout_InsertWidget(
+        self_: *mut QBoxLayout,
+        index: ::std::os::raw::c_int,
+        widget: *mut QWidget,
+    );
+    pub fn QBoxLayout_InsertLayout(
+        self_: *mut QBoxLayout,
+        index: ::std::os::raw::c_int,
+        layout: *mut QLayout,
+    );
+    pub fn QBoxLayout_InsertItem(
+        self_: *mut QBoxLayout,
+        index: ::std::os::raw::c_int,
+        param2: *mut QLayoutItem,
+    );
+    pub fn QBoxLayout_Spacing(self_: *const QBoxLayout) -> ::std::os::raw::c_int;
+    pub fn QBoxLayout_SetSpacing(self_: *mut QBoxLayout, spacing: ::std::os::raw::c_int);
+    pub fn QBoxLayout_SetStretchFactor(
+        self_: *mut QBoxLayout,
+        w: *mut QWidget,
+        stretch: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QBoxLayout_SetStretchFactor2(
+        self_: *mut QBoxLayout,
+        l: *mut QLayout,
+        stretch: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QBoxLayout_SetStretch(
+        self_: *mut QBoxLayout,
+        index: ::std::os::raw::c_int,
+        stretch: ::std::os::raw::c_int,
+    );
+    pub fn QBoxLayout_Stretch(
+        self_: *const QBoxLayout,
+        index: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QBoxLayout_SizeHint(self_: *const QBoxLayout) -> *mut QSize;
+    pub fn QBoxLayout_MinimumSize(self_: *const QBoxLayout) -> *mut QSize;
+    pub fn QBoxLayout_MaximumSize(self_: *const QBoxLayout) -> *mut QSize;
+    pub fn QBoxLayout_HasHeightForWidth(self_: *const QBoxLayout) -> bool;
+    pub fn QBoxLayout_HeightForWidth(
+        self_: *const QBoxLayout,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QBoxLayout_MinimumHeightForWidth(
+        self_: *const QBoxLayout,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QBoxLayout_ExpandingDirections(
+        self_: *const QBoxLayout,
+    ) -> ::std::os::raw::c_int;
+    pub fn QBoxLayout_Invalidate(self_: *mut QBoxLayout);
+    pub fn QBoxLayout_ItemAt(
+        self_: *const QBoxLayout,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QLayoutItem;
+    pub fn QBoxLayout_TakeAt(
+        self_: *mut QBoxLayout,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QLayoutItem;
+    pub fn QBoxLayout_Count(self_: *const QBoxLayout) -> ::std::os::raw::c_int;
+    pub fn QBoxLayout_SetGeometry(self_: *mut QBoxLayout, geometry: *const QRect);
+    pub fn QBoxLayout_AddStretch1(
+        self_: *mut QBoxLayout,
+        stretch: ::std::os::raw::c_int,
+    );
+    pub fn QBoxLayout_AddWidget2(
+        self_: *mut QBoxLayout,
+        param1: *mut QWidget,
+        stretch: ::std::os::raw::c_int,
+    );
+    pub fn QBoxLayout_AddWidget3(
+        self_: *mut QBoxLayout,
+        param1: *mut QWidget,
+        stretch: ::std::os::raw::c_int,
+        alignment: ::std::os::raw::c_int,
+    );
+    pub fn QBoxLayout_AddLayout2(
+        self_: *mut QBoxLayout,
+        layout: *mut QLayout,
+        stretch: ::std::os::raw::c_int,
+    );
+    pub fn QBoxLayout_InsertStretch2(
+        self_: *mut QBoxLayout,
+        index: ::std::os::raw::c_int,
+        stretch: ::std::os::raw::c_int,
+    );
+    pub fn QBoxLayout_InsertWidget3(
+        self_: *mut QBoxLayout,
+        index: ::std::os::raw::c_int,
+        widget: *mut QWidget,
+        stretch: ::std::os::raw::c_int,
+    );
+    pub fn QBoxLayout_InsertWidget4(
+        self_: *mut QBoxLayout,
+        index: ::std::os::raw::c_int,
+        widget: *mut QWidget,
+        stretch: ::std::os::raw::c_int,
+        alignment: ::std::os::raw::c_int,
+    );
+    pub fn QBoxLayout_InsertLayout3(
+        self_: *mut QBoxLayout,
+        index: ::std::os::raw::c_int,
+        layout: *mut QLayout,
+        stretch: ::std::os::raw::c_int,
+    );
+    pub fn QBoxLayout_SuperMetaObject(self_: *const QBoxLayout) -> *mut QMetaObject;
+    pub fn QBoxLayout_SuperMetacast(
+        self_: *mut QBoxLayout,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QBoxLayout_SuperMetacall(
+        self_: *mut QBoxLayout,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QBoxLayout_SuperAddItem(self_: *mut QBoxLayout, param1: *mut QLayoutItem);
+    pub fn QBoxLayout_SuperSpacing(self_: *const QBoxLayout) -> ::std::os::raw::c_int;
+    pub fn QBoxLayout_SuperSetSpacing(
+        self_: *mut QBoxLayout,
+        spacing: ::std::os::raw::c_int,
+    );
+    pub fn QBoxLayout_SuperSizeHint(self_: *const QBoxLayout) -> *mut QSize;
+    pub fn QBoxLayout_SuperMinimumSize(self_: *const QBoxLayout) -> *mut QSize;
+    pub fn QBoxLayout_SuperMaximumSize(self_: *const QBoxLayout) -> *mut QSize;
+    pub fn QBoxLayout_SuperHasHeightForWidth(self_: *const QBoxLayout) -> bool;
+    pub fn QBoxLayout_SuperHeightForWidth(
+        self_: *const QBoxLayout,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QBoxLayout_SuperMinimumHeightForWidth(
+        self_: *const QBoxLayout,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QBoxLayout_SuperExpandingDirections(
+        self_: *const QBoxLayout,
+    ) -> ::std::os::raw::c_int;
+    pub fn QBoxLayout_SuperInvalidate(self_: *mut QBoxLayout);
+    pub fn QBoxLayout_SuperItemAt(
+        self_: *const QBoxLayout,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QLayoutItem;
+    pub fn QBoxLayout_SuperTakeAt(
+        self_: *mut QBoxLayout,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QLayoutItem;
+    pub fn QBoxLayout_SuperCount(self_: *const QBoxLayout) -> ::std::os::raw::c_int;
+    pub fn QBoxLayout_SuperSetGeometry(self_: *mut QBoxLayout, geometry: *const QRect);
+    pub fn QBoxLayout_Geometry(self_: *const QBoxLayout) -> *mut QRect;
+    pub fn QBoxLayout_SuperGeometry(self_: *const QBoxLayout) -> *mut QRect;
+    pub fn QBoxLayout_IndexOf(
+        self_: *const QBoxLayout,
+        param1: *const QWidget,
+    ) -> ::std::os::raw::c_int;
+    pub fn QBoxLayout_SuperIndexOf(
+        self_: *const QBoxLayout,
+        param1: *const QWidget,
+    ) -> ::std::os::raw::c_int;
+    pub fn QBoxLayout_IsEmpty(self_: *const QBoxLayout) -> bool;
+    pub fn QBoxLayout_SuperIsEmpty(self_: *const QBoxLayout) -> bool;
+    pub fn QBoxLayout_ControlTypes(self_: *const QBoxLayout) -> ::std::os::raw::c_int;
+    pub fn QBoxLayout_SuperControlTypes(
+        self_: *const QBoxLayout,
+    ) -> ::std::os::raw::c_int;
+    pub fn QBoxLayout_ReplaceWidget(
+        self_: *mut QBoxLayout,
+        from: *mut QWidget,
+        to: *mut QWidget,
+        options: ::std::os::raw::c_int,
+    ) -> *mut QLayoutItem;
+    pub fn QBoxLayout_SuperReplaceWidget(
+        self_: *mut QBoxLayout,
+        from: *mut QWidget,
+        to: *mut QWidget,
+        options: ::std::os::raw::c_int,
+    ) -> *mut QLayoutItem;
+    pub fn QBoxLayout_Layout(self_: *mut QBoxLayout) -> *mut QLayout;
+    pub fn QBoxLayout_SuperLayout(self_: *mut QBoxLayout) -> *mut QLayout;
+    pub fn QBoxLayout_ChildEvent(self_: *mut QBoxLayout, e: *mut QChildEvent);
+    pub fn QBoxLayout_SuperChildEvent(self_: *mut QBoxLayout, e: *mut QChildEvent);
+    pub fn QBoxLayout_Event(self_: *mut QBoxLayout, event: *mut QEvent) -> bool;
+    pub fn QBoxLayout_SuperEvent(self_: *mut QBoxLayout, event: *mut QEvent) -> bool;
+    pub fn QBoxLayout_EventFilter(
+        self_: *mut QBoxLayout,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QBoxLayout_SuperEventFilter(
+        self_: *mut QBoxLayout,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QBoxLayout_TimerEvent(self_: *mut QBoxLayout, event: *mut QTimerEvent);
+    pub fn QBoxLayout_SuperTimerEvent(self_: *mut QBoxLayout, event: *mut QTimerEvent);
+    pub fn QBoxLayout_CustomEvent(self_: *mut QBoxLayout, event: *mut QEvent);
+    pub fn QBoxLayout_SuperCustomEvent(self_: *mut QBoxLayout, event: *mut QEvent);
+    pub fn QBoxLayout_ConnectNotify(self_: *mut QBoxLayout, signal: *const QMetaMethod);
+    pub fn QBoxLayout_SuperConnectNotify(
+        self_: *mut QBoxLayout,
+        signal: *const QMetaMethod,
+    );
+    pub fn QBoxLayout_DisconnectNotify(
+        self_: *mut QBoxLayout,
+        signal: *const QMetaMethod,
+    );
+    pub fn QBoxLayout_SuperDisconnectNotify(
+        self_: *mut QBoxLayout,
+        signal: *const QMetaMethod,
+    );
+    pub fn QBoxLayout_Widget(self_: *const QBoxLayout) -> *mut QWidget;
+    pub fn QBoxLayout_SuperWidget(self_: *const QBoxLayout) -> *mut QWidget;
+    pub fn QBoxLayout_SpacerItem(self_: *mut QBoxLayout) -> *mut QSpacerItem;
+    pub fn QBoxLayout_SuperSpacerItem(self_: *mut QBoxLayout) -> *mut QSpacerItem;
+    pub fn QBoxLayout_WidgetEvent(self_: *mut QBoxLayout, param1: *mut QEvent);
+    pub fn QBoxLayout_AddChildLayout(self_: *mut QBoxLayout, l: *mut QLayout);
+    pub fn QBoxLayout_AddChildWidget(self_: *mut QBoxLayout, w: *mut QWidget);
+    pub fn QBoxLayout_AdoptLayout(self_: *mut QBoxLayout, layout: *mut QLayout) -> bool;
+    pub fn QBoxLayout_AlignmentRect(
+        self_: *const QBoxLayout,
+        param1: *const QRect,
+    ) -> *mut QRect;
+    pub fn QBoxLayout_Sender(self_: *const QBoxLayout) -> *mut QObject;
+    pub fn QBoxLayout_SenderSignalIndex(
+        self_: *const QBoxLayout,
+    ) -> ::std::os::raw::c_int;
+    pub fn QBoxLayout_Receivers(
+        self_: *const QBoxLayout,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn QBoxLayout_IsSignalConnected(
+        self_: *const QBoxLayout,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn QBoxLayout_Delete(self_: *mut QBoxLayout);
+    pub fn QHBoxLayout_New(parent: *mut QWidget) -> *mut QHBoxLayout;
+    pub fn QHBoxLayout_New2() -> *mut QHBoxLayout;
+    pub fn QHBoxLayout_MetaObject(self_: *const QHBoxLayout) -> *mut QMetaObject;
+    pub fn QHBoxLayout_Metacast(
+        self_: *mut QHBoxLayout,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QHBoxLayout_Metacall(
+        self_: *mut QHBoxLayout,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHBoxLayout_SuperMetaObject(self_: *const QHBoxLayout) -> *mut QMetaObject;
+    pub fn QHBoxLayout_SuperMetacast(
+        self_: *mut QHBoxLayout,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QHBoxLayout_SuperMetacall(
+        self_: *mut QHBoxLayout,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHBoxLayout_AddItem(self_: *mut QHBoxLayout, param1: *mut QLayoutItem);
+    pub fn QHBoxLayout_SuperAddItem(self_: *mut QHBoxLayout, param1: *mut QLayoutItem);
+    pub fn QHBoxLayout_Spacing(self_: *const QHBoxLayout) -> ::std::os::raw::c_int;
+    pub fn QHBoxLayout_SuperSpacing(self_: *const QHBoxLayout) -> ::std::os::raw::c_int;
+    pub fn QHBoxLayout_SetSpacing(
+        self_: *mut QHBoxLayout,
+        spacing: ::std::os::raw::c_int,
+    );
+    pub fn QHBoxLayout_SuperSetSpacing(
+        self_: *mut QHBoxLayout,
+        spacing: ::std::os::raw::c_int,
+    );
+    pub fn QHBoxLayout_SizeHint(self_: *const QHBoxLayout) -> *mut QSize;
+    pub fn QHBoxLayout_SuperSizeHint(self_: *const QHBoxLayout) -> *mut QSize;
+    pub fn QHBoxLayout_MinimumSize(self_: *const QHBoxLayout) -> *mut QSize;
+    pub fn QHBoxLayout_SuperMinimumSize(self_: *const QHBoxLayout) -> *mut QSize;
+    pub fn QHBoxLayout_MaximumSize(self_: *const QHBoxLayout) -> *mut QSize;
+    pub fn QHBoxLayout_SuperMaximumSize(self_: *const QHBoxLayout) -> *mut QSize;
+    pub fn QHBoxLayout_HasHeightForWidth(self_: *const QHBoxLayout) -> bool;
+    pub fn QHBoxLayout_SuperHasHeightForWidth(self_: *const QHBoxLayout) -> bool;
+    pub fn QHBoxLayout_HeightForWidth(
+        self_: *const QHBoxLayout,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHBoxLayout_SuperHeightForWidth(
+        self_: *const QHBoxLayout,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHBoxLayout_MinimumHeightForWidth(
+        self_: *const QHBoxLayout,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHBoxLayout_SuperMinimumHeightForWidth(
+        self_: *const QHBoxLayout,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHBoxLayout_ExpandingDirections(
+        self_: *const QHBoxLayout,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHBoxLayout_SuperExpandingDirections(
+        self_: *const QHBoxLayout,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHBoxLayout_Invalidate(self_: *mut QHBoxLayout);
+    pub fn QHBoxLayout_SuperInvalidate(self_: *mut QHBoxLayout);
+    pub fn QHBoxLayout_ItemAt(
+        self_: *const QHBoxLayout,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QLayoutItem;
+    pub fn QHBoxLayout_SuperItemAt(
+        self_: *const QHBoxLayout,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QLayoutItem;
+    pub fn QHBoxLayout_TakeAt(
+        self_: *mut QHBoxLayout,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QLayoutItem;
+    pub fn QHBoxLayout_SuperTakeAt(
+        self_: *mut QHBoxLayout,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QLayoutItem;
+    pub fn QHBoxLayout_Count(self_: *const QHBoxLayout) -> ::std::os::raw::c_int;
+    pub fn QHBoxLayout_SuperCount(self_: *const QHBoxLayout) -> ::std::os::raw::c_int;
+    pub fn QHBoxLayout_SetGeometry(self_: *mut QHBoxLayout, geometry: *const QRect);
+    pub fn QHBoxLayout_SuperSetGeometry(self_: *mut QHBoxLayout, geometry: *const QRect);
+    pub fn QHBoxLayout_Geometry(self_: *const QHBoxLayout) -> *mut QRect;
+    pub fn QHBoxLayout_SuperGeometry(self_: *const QHBoxLayout) -> *mut QRect;
+    pub fn QHBoxLayout_IndexOf(
+        self_: *const QHBoxLayout,
+        param1: *const QWidget,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHBoxLayout_SuperIndexOf(
+        self_: *const QHBoxLayout,
+        param1: *const QWidget,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHBoxLayout_IsEmpty(self_: *const QHBoxLayout) -> bool;
+    pub fn QHBoxLayout_SuperIsEmpty(self_: *const QHBoxLayout) -> bool;
+    pub fn QHBoxLayout_ControlTypes(self_: *const QHBoxLayout) -> ::std::os::raw::c_int;
+    pub fn QHBoxLayout_SuperControlTypes(
+        self_: *const QHBoxLayout,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHBoxLayout_ReplaceWidget(
+        self_: *mut QHBoxLayout,
+        from: *mut QWidget,
+        to: *mut QWidget,
+        options: ::std::os::raw::c_int,
+    ) -> *mut QLayoutItem;
+    pub fn QHBoxLayout_SuperReplaceWidget(
+        self_: *mut QHBoxLayout,
+        from: *mut QWidget,
+        to: *mut QWidget,
+        options: ::std::os::raw::c_int,
+    ) -> *mut QLayoutItem;
+    pub fn QHBoxLayout_Layout(self_: *mut QHBoxLayout) -> *mut QLayout;
+    pub fn QHBoxLayout_SuperLayout(self_: *mut QHBoxLayout) -> *mut QLayout;
+    pub fn QHBoxLayout_ChildEvent(self_: *mut QHBoxLayout, e: *mut QChildEvent);
+    pub fn QHBoxLayout_SuperChildEvent(self_: *mut QHBoxLayout, e: *mut QChildEvent);
+    pub fn QHBoxLayout_Event(self_: *mut QHBoxLayout, event: *mut QEvent) -> bool;
+    pub fn QHBoxLayout_SuperEvent(self_: *mut QHBoxLayout, event: *mut QEvent) -> bool;
+    pub fn QHBoxLayout_EventFilter(
+        self_: *mut QHBoxLayout,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QHBoxLayout_SuperEventFilter(
+        self_: *mut QHBoxLayout,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QHBoxLayout_TimerEvent(self_: *mut QHBoxLayout, event: *mut QTimerEvent);
+    pub fn QHBoxLayout_SuperTimerEvent(self_: *mut QHBoxLayout, event: *mut QTimerEvent);
+    pub fn QHBoxLayout_CustomEvent(self_: *mut QHBoxLayout, event: *mut QEvent);
+    pub fn QHBoxLayout_SuperCustomEvent(self_: *mut QHBoxLayout, event: *mut QEvent);
+    pub fn QHBoxLayout_ConnectNotify(
+        self_: *mut QHBoxLayout,
+        signal: *const QMetaMethod,
+    );
+    pub fn QHBoxLayout_SuperConnectNotify(
+        self_: *mut QHBoxLayout,
+        signal: *const QMetaMethod,
+    );
+    pub fn QHBoxLayout_DisconnectNotify(
+        self_: *mut QHBoxLayout,
+        signal: *const QMetaMethod,
+    );
+    pub fn QHBoxLayout_SuperDisconnectNotify(
+        self_: *mut QHBoxLayout,
+        signal: *const QMetaMethod,
+    );
+    pub fn QHBoxLayout_Widget(self_: *const QHBoxLayout) -> *mut QWidget;
+    pub fn QHBoxLayout_SuperWidget(self_: *const QHBoxLayout) -> *mut QWidget;
+    pub fn QHBoxLayout_SpacerItem(self_: *mut QHBoxLayout) -> *mut QSpacerItem;
+    pub fn QHBoxLayout_SuperSpacerItem(self_: *mut QHBoxLayout) -> *mut QSpacerItem;
+    pub fn QHBoxLayout_WidgetEvent(self_: *mut QHBoxLayout, param1: *mut QEvent);
+    pub fn QHBoxLayout_AddChildLayout(self_: *mut QHBoxLayout, l: *mut QLayout);
+    pub fn QHBoxLayout_AddChildWidget(self_: *mut QHBoxLayout, w: *mut QWidget);
+    pub fn QHBoxLayout_AdoptLayout(
+        self_: *mut QHBoxLayout,
+        layout: *mut QLayout,
+    ) -> bool;
+    pub fn QHBoxLayout_AlignmentRect(
+        self_: *const QHBoxLayout,
+        param1: *const QRect,
+    ) -> *mut QRect;
+    pub fn QHBoxLayout_Sender(self_: *const QHBoxLayout) -> *mut QObject;
+    pub fn QHBoxLayout_SenderSignalIndex(
+        self_: *const QHBoxLayout,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHBoxLayout_Receivers(
+        self_: *const QHBoxLayout,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn QHBoxLayout_IsSignalConnected(
+        self_: *const QHBoxLayout,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn QHBoxLayout_Delete(self_: *mut QHBoxLayout);
+    pub fn QVBoxLayout_New(parent: *mut QWidget) -> *mut QVBoxLayout;
+    pub fn QVBoxLayout_New2() -> *mut QVBoxLayout;
+    pub fn QVBoxLayout_MetaObject(self_: *const QVBoxLayout) -> *mut QMetaObject;
+    pub fn QVBoxLayout_Metacast(
+        self_: *mut QVBoxLayout,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QVBoxLayout_Metacall(
+        self_: *mut QVBoxLayout,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QVBoxLayout_SuperMetaObject(self_: *const QVBoxLayout) -> *mut QMetaObject;
+    pub fn QVBoxLayout_SuperMetacast(
+        self_: *mut QVBoxLayout,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QVBoxLayout_SuperMetacall(
+        self_: *mut QVBoxLayout,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QVBoxLayout_AddItem(self_: *mut QVBoxLayout, param1: *mut QLayoutItem);
+    pub fn QVBoxLayout_SuperAddItem(self_: *mut QVBoxLayout, param1: *mut QLayoutItem);
+    pub fn QVBoxLayout_Spacing(self_: *const QVBoxLayout) -> ::std::os::raw::c_int;
+    pub fn QVBoxLayout_SuperSpacing(self_: *const QVBoxLayout) -> ::std::os::raw::c_int;
+    pub fn QVBoxLayout_SetSpacing(
+        self_: *mut QVBoxLayout,
+        spacing: ::std::os::raw::c_int,
+    );
+    pub fn QVBoxLayout_SuperSetSpacing(
+        self_: *mut QVBoxLayout,
+        spacing: ::std::os::raw::c_int,
+    );
+    pub fn QVBoxLayout_SizeHint(self_: *const QVBoxLayout) -> *mut QSize;
+    pub fn QVBoxLayout_SuperSizeHint(self_: *const QVBoxLayout) -> *mut QSize;
+    pub fn QVBoxLayout_MinimumSize(self_: *const QVBoxLayout) -> *mut QSize;
+    pub fn QVBoxLayout_SuperMinimumSize(self_: *const QVBoxLayout) -> *mut QSize;
+    pub fn QVBoxLayout_MaximumSize(self_: *const QVBoxLayout) -> *mut QSize;
+    pub fn QVBoxLayout_SuperMaximumSize(self_: *const QVBoxLayout) -> *mut QSize;
+    pub fn QVBoxLayout_HasHeightForWidth(self_: *const QVBoxLayout) -> bool;
+    pub fn QVBoxLayout_SuperHasHeightForWidth(self_: *const QVBoxLayout) -> bool;
+    pub fn QVBoxLayout_HeightForWidth(
+        self_: *const QVBoxLayout,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QVBoxLayout_SuperHeightForWidth(
+        self_: *const QVBoxLayout,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QVBoxLayout_MinimumHeightForWidth(
+        self_: *const QVBoxLayout,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QVBoxLayout_SuperMinimumHeightForWidth(
+        self_: *const QVBoxLayout,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QVBoxLayout_ExpandingDirections(
+        self_: *const QVBoxLayout,
+    ) -> ::std::os::raw::c_int;
+    pub fn QVBoxLayout_SuperExpandingDirections(
+        self_: *const QVBoxLayout,
+    ) -> ::std::os::raw::c_int;
+    pub fn QVBoxLayout_Invalidate(self_: *mut QVBoxLayout);
+    pub fn QVBoxLayout_SuperInvalidate(self_: *mut QVBoxLayout);
+    pub fn QVBoxLayout_ItemAt(
+        self_: *const QVBoxLayout,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QLayoutItem;
+    pub fn QVBoxLayout_SuperItemAt(
+        self_: *const QVBoxLayout,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QLayoutItem;
+    pub fn QVBoxLayout_TakeAt(
+        self_: *mut QVBoxLayout,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QLayoutItem;
+    pub fn QVBoxLayout_SuperTakeAt(
+        self_: *mut QVBoxLayout,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QLayoutItem;
+    pub fn QVBoxLayout_Count(self_: *const QVBoxLayout) -> ::std::os::raw::c_int;
+    pub fn QVBoxLayout_SuperCount(self_: *const QVBoxLayout) -> ::std::os::raw::c_int;
+    pub fn QVBoxLayout_SetGeometry(self_: *mut QVBoxLayout, geometry: *const QRect);
+    pub fn QVBoxLayout_SuperSetGeometry(self_: *mut QVBoxLayout, geometry: *const QRect);
+    pub fn QVBoxLayout_Geometry(self_: *const QVBoxLayout) -> *mut QRect;
+    pub fn QVBoxLayout_SuperGeometry(self_: *const QVBoxLayout) -> *mut QRect;
+    pub fn QVBoxLayout_IndexOf(
+        self_: *const QVBoxLayout,
+        param1: *const QWidget,
+    ) -> ::std::os::raw::c_int;
+    pub fn QVBoxLayout_SuperIndexOf(
+        self_: *const QVBoxLayout,
+        param1: *const QWidget,
+    ) -> ::std::os::raw::c_int;
+    pub fn QVBoxLayout_IsEmpty(self_: *const QVBoxLayout) -> bool;
+    pub fn QVBoxLayout_SuperIsEmpty(self_: *const QVBoxLayout) -> bool;
+    pub fn QVBoxLayout_ControlTypes(self_: *const QVBoxLayout) -> ::std::os::raw::c_int;
+    pub fn QVBoxLayout_SuperControlTypes(
+        self_: *const QVBoxLayout,
+    ) -> ::std::os::raw::c_int;
+    pub fn QVBoxLayout_ReplaceWidget(
+        self_: *mut QVBoxLayout,
+        from: *mut QWidget,
+        to: *mut QWidget,
+        options: ::std::os::raw::c_int,
+    ) -> *mut QLayoutItem;
+    pub fn QVBoxLayout_SuperReplaceWidget(
+        self_: *mut QVBoxLayout,
+        from: *mut QWidget,
+        to: *mut QWidget,
+        options: ::std::os::raw::c_int,
+    ) -> *mut QLayoutItem;
+    pub fn QVBoxLayout_Layout(self_: *mut QVBoxLayout) -> *mut QLayout;
+    pub fn QVBoxLayout_SuperLayout(self_: *mut QVBoxLayout) -> *mut QLayout;
+    pub fn QVBoxLayout_ChildEvent(self_: *mut QVBoxLayout, e: *mut QChildEvent);
+    pub fn QVBoxLayout_SuperChildEvent(self_: *mut QVBoxLayout, e: *mut QChildEvent);
+    pub fn QVBoxLayout_Event(self_: *mut QVBoxLayout, event: *mut QEvent) -> bool;
+    pub fn QVBoxLayout_SuperEvent(self_: *mut QVBoxLayout, event: *mut QEvent) -> bool;
+    pub fn QVBoxLayout_EventFilter(
+        self_: *mut QVBoxLayout,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QVBoxLayout_SuperEventFilter(
+        self_: *mut QVBoxLayout,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QVBoxLayout_TimerEvent(self_: *mut QVBoxLayout, event: *mut QTimerEvent);
+    pub fn QVBoxLayout_SuperTimerEvent(self_: *mut QVBoxLayout, event: *mut QTimerEvent);
+    pub fn QVBoxLayout_CustomEvent(self_: *mut QVBoxLayout, event: *mut QEvent);
+    pub fn QVBoxLayout_SuperCustomEvent(self_: *mut QVBoxLayout, event: *mut QEvent);
+    pub fn QVBoxLayout_ConnectNotify(
+        self_: *mut QVBoxLayout,
+        signal: *const QMetaMethod,
+    );
+    pub fn QVBoxLayout_SuperConnectNotify(
+        self_: *mut QVBoxLayout,
+        signal: *const QMetaMethod,
+    );
+    pub fn QVBoxLayout_DisconnectNotify(
+        self_: *mut QVBoxLayout,
+        signal: *const QMetaMethod,
+    );
+    pub fn QVBoxLayout_SuperDisconnectNotify(
+        self_: *mut QVBoxLayout,
+        signal: *const QMetaMethod,
+    );
+    pub fn QVBoxLayout_Widget(self_: *const QVBoxLayout) -> *mut QWidget;
+    pub fn QVBoxLayout_SuperWidget(self_: *const QVBoxLayout) -> *mut QWidget;
+    pub fn QVBoxLayout_SpacerItem(self_: *mut QVBoxLayout) -> *mut QSpacerItem;
+    pub fn QVBoxLayout_SuperSpacerItem(self_: *mut QVBoxLayout) -> *mut QSpacerItem;
+    pub fn QVBoxLayout_WidgetEvent(self_: *mut QVBoxLayout, param1: *mut QEvent);
+    pub fn QVBoxLayout_AddChildLayout(self_: *mut QVBoxLayout, l: *mut QLayout);
+    pub fn QVBoxLayout_AddChildWidget(self_: *mut QVBoxLayout, w: *mut QWidget);
+    pub fn QVBoxLayout_AdoptLayout(
+        self_: *mut QVBoxLayout,
+        layout: *mut QLayout,
+    ) -> bool;
+    pub fn QVBoxLayout_AlignmentRect(
+        self_: *const QVBoxLayout,
+        param1: *const QRect,
+    ) -> *mut QRect;
+    pub fn QVBoxLayout_Sender(self_: *const QVBoxLayout) -> *mut QObject;
+    pub fn QVBoxLayout_SenderSignalIndex(
+        self_: *const QVBoxLayout,
+    ) -> ::std::os::raw::c_int;
+    pub fn QVBoxLayout_Receivers(
+        self_: *const QVBoxLayout,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn QVBoxLayout_IsSignalConnected(
+        self_: *const QVBoxLayout,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn QVBoxLayout_Delete(self_: *mut QVBoxLayout);
+    pub fn QLabel_New(parent: *mut QWidget) -> *mut QLabel;
+    pub fn QLabel_New2() -> *mut QLabel;
+    pub fn QLabel_New3(text: libqt_string) -> *mut QLabel;
+    pub fn QLabel_New4(parent: *mut QWidget, f: ::std::os::raw::c_int) -> *mut QLabel;
+    pub fn QLabel_New5(text: libqt_string, parent: *mut QWidget) -> *mut QLabel;
+    pub fn QLabel_New6(
+        text: libqt_string,
+        parent: *mut QWidget,
+        f: ::std::os::raw::c_int,
+    ) -> *mut QLabel;
+    pub fn QLabel_MetaObject(self_: *const QLabel) -> *mut QMetaObject;
+    pub fn QLabel_Metacast(
+        self_: *mut QLabel,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QLabel_Metacall(
+        self_: *mut QLabel,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QLabel_Text(self_: *const QLabel) -> libqt_string;
+    pub fn QLabel_Pixmap(
+        self_: *const QLabel,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QPixmap;
+    pub fn QLabel_Pixmap2(self_: *const QLabel) -> *mut QPixmap;
+    pub fn QLabel_Picture(
+        self_: *const QLabel,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QPicture;
+    pub fn QLabel_Picture2(self_: *const QLabel) -> *mut QPicture;
+    pub fn QLabel_Movie(self_: *const QLabel) -> *mut QMovie;
+    pub fn QLabel_TextFormat(self_: *const QLabel) -> ::std::os::raw::c_int;
+    pub fn QLabel_SetTextFormat(self_: *mut QLabel, textFormat: ::std::os::raw::c_int);
+    pub fn QLabel_SetResourceProvider(self_: *mut QLabel, provider: isize);
+    pub fn QLabel_Alignment(self_: *const QLabel) -> ::std::os::raw::c_int;
+    pub fn QLabel_SetAlignment(self_: *mut QLabel, alignment: ::std::os::raw::c_int);
+    pub fn QLabel_SetWordWrap(self_: *mut QLabel, on: bool);
+    pub fn QLabel_WordWrap(self_: *const QLabel) -> bool;
+    pub fn QLabel_Indent(self_: *const QLabel) -> ::std::os::raw::c_int;
+    pub fn QLabel_SetIndent(self_: *mut QLabel, indent: ::std::os::raw::c_int);
+    pub fn QLabel_Margin(self_: *const QLabel) -> ::std::os::raw::c_int;
+    pub fn QLabel_SetMargin(self_: *mut QLabel, margin: ::std::os::raw::c_int);
+    pub fn QLabel_HasScaledContents(self_: *const QLabel) -> bool;
+    pub fn QLabel_SetScaledContents(self_: *mut QLabel, scaledContents: bool);
+    pub fn QLabel_SizeHint(self_: *const QLabel) -> *mut QSize;
+    pub fn QLabel_MinimumSizeHint(self_: *const QLabel) -> *mut QSize;
+    pub fn QLabel_SetBuddy(self_: *mut QLabel, buddy: *mut QWidget);
+    pub fn QLabel_Buddy(self_: *const QLabel) -> *mut QWidget;
+    pub fn QLabel_HeightForWidth(
+        self_: *const QLabel,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QLabel_OpenExternalLinks(self_: *const QLabel) -> bool;
+    pub fn QLabel_SetOpenExternalLinks(self_: *mut QLabel, open: bool);
+    pub fn QLabel_SetTextInteractionFlags(
+        self_: *mut QLabel,
+        flags: ::std::os::raw::c_int,
+    );
+    pub fn QLabel_TextInteractionFlags(self_: *const QLabel) -> ::std::os::raw::c_int;
+    pub fn QLabel_SetSelection(
+        self_: *mut QLabel,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+    );
+    pub fn QLabel_HasSelectedText(self_: *const QLabel) -> bool;
+    pub fn QLabel_SelectedText(self_: *const QLabel) -> libqt_string;
+    pub fn QLabel_SelectionStart(self_: *const QLabel) -> ::std::os::raw::c_int;
+    pub fn QLabel_SetText(self_: *mut QLabel, text: libqt_string);
+    pub fn QLabel_SetPixmap(self_: *mut QLabel, pixmap: *const QPixmap);
+    pub fn QLabel_SetPicture(self_: *mut QLabel, picture: *const QPicture);
+    pub fn QLabel_SetMovie(self_: *mut QLabel, movie: *mut QMovie);
+    pub fn QLabel_SetNum(self_: *mut QLabel, num: ::std::os::raw::c_int);
+    pub fn QLabel_SetNum2(self_: *mut QLabel, num: f64);
+    pub fn QLabel_Clear(self_: *mut QLabel);
+    pub fn QLabel_LinkActivated(self_: *mut QLabel, link: libqt_string);
+    pub fn QLabel_LinkHovered(self_: *mut QLabel, link: libqt_string);
+    pub fn QLabel_Event(self_: *mut QLabel, e: *mut QEvent) -> bool;
+    pub fn QLabel_KeyPressEvent(self_: *mut QLabel, ev: *mut QKeyEvent);
+    pub fn QLabel_PaintEvent(self_: *mut QLabel, param1: *mut QPaintEvent);
+    pub fn QLabel_ChangeEvent(self_: *mut QLabel, param1: *mut QEvent);
+    pub fn QLabel_MousePressEvent(self_: *mut QLabel, ev: *mut QMouseEvent);
+    pub fn QLabel_MouseMoveEvent(self_: *mut QLabel, ev: *mut QMouseEvent);
+    pub fn QLabel_MouseReleaseEvent(self_: *mut QLabel, ev: *mut QMouseEvent);
+    pub fn QLabel_ContextMenuEvent(self_: *mut QLabel, ev: *mut QContextMenuEvent);
+    pub fn QLabel_FocusInEvent(self_: *mut QLabel, ev: *mut QFocusEvent);
+    pub fn QLabel_FocusOutEvent(self_: *mut QLabel, ev: *mut QFocusEvent);
+    pub fn QLabel_FocusNextPrevChild(self_: *mut QLabel, next: bool) -> bool;
+    pub fn QLabel_SuperMetaObject(self_: *const QLabel) -> *mut QMetaObject;
+    pub fn QLabel_SuperMetacast(
+        self_: *mut QLabel,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QLabel_SuperMetacall(
+        self_: *mut QLabel,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QLabel_SuperSizeHint(self_: *const QLabel) -> *mut QSize;
+    pub fn QLabel_SuperMinimumSizeHint(self_: *const QLabel) -> *mut QSize;
+    pub fn QLabel_SuperHeightForWidth(
+        self_: *const QLabel,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QLabel_SuperEvent(self_: *mut QLabel, e: *mut QEvent) -> bool;
+    pub fn QLabel_SuperKeyPressEvent(self_: *mut QLabel, ev: *mut QKeyEvent);
+    pub fn QLabel_SuperPaintEvent(self_: *mut QLabel, param1: *mut QPaintEvent);
+    pub fn QLabel_SuperChangeEvent(self_: *mut QLabel, param1: *mut QEvent);
+    pub fn QLabel_SuperMousePressEvent(self_: *mut QLabel, ev: *mut QMouseEvent);
+    pub fn QLabel_SuperMouseMoveEvent(self_: *mut QLabel, ev: *mut QMouseEvent);
+    pub fn QLabel_SuperMouseReleaseEvent(self_: *mut QLabel, ev: *mut QMouseEvent);
+    pub fn QLabel_SuperContextMenuEvent(self_: *mut QLabel, ev: *mut QContextMenuEvent);
+    pub fn QLabel_SuperFocusInEvent(self_: *mut QLabel, ev: *mut QFocusEvent);
+    pub fn QLabel_SuperFocusOutEvent(self_: *mut QLabel, ev: *mut QFocusEvent);
+    pub fn QLabel_SuperFocusNextPrevChild(self_: *mut QLabel, next: bool) -> bool;
+    pub fn QLabel_InitStyleOption(self_: *const QLabel, option: *mut QStyleOptionFrame);
+    pub fn QLabel_SuperInitStyleOption(
+        self_: *const QLabel,
+        option: *mut QStyleOptionFrame,
+    );
+    pub fn QLabel_DevType(self_: *const QLabel) -> ::std::os::raw::c_int;
+    pub fn QLabel_SuperDevType(self_: *const QLabel) -> ::std::os::raw::c_int;
+    pub fn QLabel_SetVisible(self_: *mut QLabel, visible: bool);
+    pub fn QLabel_SuperSetVisible(self_: *mut QLabel, visible: bool);
+    pub fn QLabel_HasHeightForWidth(self_: *const QLabel) -> bool;
+    pub fn QLabel_SuperHasHeightForWidth(self_: *const QLabel) -> bool;
+    pub fn QLabel_PaintEngine(self_: *const QLabel) -> *mut QPaintEngine;
+    pub fn QLabel_SuperPaintEngine(self_: *const QLabel) -> *mut QPaintEngine;
+    pub fn QLabel_MouseDoubleClickEvent(self_: *mut QLabel, event: *mut QMouseEvent);
+    pub fn QLabel_SuperMouseDoubleClickEvent(
+        self_: *mut QLabel,
+        event: *mut QMouseEvent,
+    );
+    pub fn QLabel_WheelEvent(self_: *mut QLabel, event: *mut QWheelEvent);
+    pub fn QLabel_SuperWheelEvent(self_: *mut QLabel, event: *mut QWheelEvent);
+    pub fn QLabel_KeyReleaseEvent(self_: *mut QLabel, event: *mut QKeyEvent);
+    pub fn QLabel_SuperKeyReleaseEvent(self_: *mut QLabel, event: *mut QKeyEvent);
+    pub fn QLabel_EnterEvent(self_: *mut QLabel, event: *mut QEnterEvent);
+    pub fn QLabel_SuperEnterEvent(self_: *mut QLabel, event: *mut QEnterEvent);
+    pub fn QLabel_LeaveEvent(self_: *mut QLabel, event: *mut QEvent);
+    pub fn QLabel_SuperLeaveEvent(self_: *mut QLabel, event: *mut QEvent);
+    pub fn QLabel_MoveEvent(self_: *mut QLabel, event: *mut QMoveEvent);
+    pub fn QLabel_SuperMoveEvent(self_: *mut QLabel, event: *mut QMoveEvent);
+    pub fn QLabel_ResizeEvent(self_: *mut QLabel, event: *mut QResizeEvent);
+    pub fn QLabel_SuperResizeEvent(self_: *mut QLabel, event: *mut QResizeEvent);
+    pub fn QLabel_CloseEvent(self_: *mut QLabel, event: *mut QCloseEvent);
+    pub fn QLabel_SuperCloseEvent(self_: *mut QLabel, event: *mut QCloseEvent);
+    pub fn QLabel_TabletEvent(self_: *mut QLabel, event: *mut QTabletEvent);
+    pub fn QLabel_SuperTabletEvent(self_: *mut QLabel, event: *mut QTabletEvent);
+    pub fn QLabel_ActionEvent(self_: *mut QLabel, event: *mut QActionEvent);
+    pub fn QLabel_SuperActionEvent(self_: *mut QLabel, event: *mut QActionEvent);
+    pub fn QLabel_DragEnterEvent(self_: *mut QLabel, event: *mut QDragEnterEvent);
+    pub fn QLabel_SuperDragEnterEvent(self_: *mut QLabel, event: *mut QDragEnterEvent);
+    pub fn QLabel_DragMoveEvent(self_: *mut QLabel, event: *mut QDragMoveEvent);
+    pub fn QLabel_SuperDragMoveEvent(self_: *mut QLabel, event: *mut QDragMoveEvent);
+    pub fn QLabel_DragLeaveEvent(self_: *mut QLabel, event: *mut QDragLeaveEvent);
+    pub fn QLabel_SuperDragLeaveEvent(self_: *mut QLabel, event: *mut QDragLeaveEvent);
+    pub fn QLabel_DropEvent(self_: *mut QLabel, event: *mut QDropEvent);
+    pub fn QLabel_SuperDropEvent(self_: *mut QLabel, event: *mut QDropEvent);
+    pub fn QLabel_ShowEvent(self_: *mut QLabel, event: *mut QShowEvent);
+    pub fn QLabel_SuperShowEvent(self_: *mut QLabel, event: *mut QShowEvent);
+    pub fn QLabel_HideEvent(self_: *mut QLabel, event: *mut QHideEvent);
+    pub fn QLabel_SuperHideEvent(self_: *mut QLabel, event: *mut QHideEvent);
+    pub fn QLabel_NativeEvent(
+        self_: *mut QLabel,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn QLabel_SuperNativeEvent(
+        self_: *mut QLabel,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn QLabel_Metric(
+        self_: *const QLabel,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QLabel_SuperMetric(
+        self_: *const QLabel,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QLabel_InitPainter(self_: *const QLabel, painter: *mut QPainter);
+    pub fn QLabel_SuperInitPainter(self_: *const QLabel, painter: *mut QPainter);
+    pub fn QLabel_Redirected(
+        self_: *const QLabel,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn QLabel_SuperRedirected(
+        self_: *const QLabel,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn QLabel_SharedPainter(self_: *const QLabel) -> *mut QPainter;
+    pub fn QLabel_SuperSharedPainter(self_: *const QLabel) -> *mut QPainter;
+    pub fn QLabel_InputMethodEvent(self_: *mut QLabel, param1: *mut QInputMethodEvent);
+    pub fn QLabel_SuperInputMethodEvent(
+        self_: *mut QLabel,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn QLabel_InputMethodQuery(
+        self_: *const QLabel,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QLabel_SuperInputMethodQuery(
+        self_: *const QLabel,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QLabel_EventFilter(
+        self_: *mut QLabel,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QLabel_SuperEventFilter(
+        self_: *mut QLabel,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QLabel_TimerEvent(self_: *mut QLabel, event: *mut QTimerEvent);
+    pub fn QLabel_SuperTimerEvent(self_: *mut QLabel, event: *mut QTimerEvent);
+    pub fn QLabel_ChildEvent(self_: *mut QLabel, event: *mut QChildEvent);
+    pub fn QLabel_SuperChildEvent(self_: *mut QLabel, event: *mut QChildEvent);
+    pub fn QLabel_CustomEvent(self_: *mut QLabel, event: *mut QEvent);
+    pub fn QLabel_SuperCustomEvent(self_: *mut QLabel, event: *mut QEvent);
+    pub fn QLabel_ConnectNotify(self_: *mut QLabel, signal: *const QMetaMethod);
+    pub fn QLabel_SuperConnectNotify(self_: *mut QLabel, signal: *const QMetaMethod);
+    pub fn QLabel_DisconnectNotify(self_: *mut QLabel, signal: *const QMetaMethod);
+    pub fn QLabel_SuperDisconnectNotify(self_: *mut QLabel, signal: *const QMetaMethod);
+    pub fn QLabel_DrawFrame(self_: *mut QLabel, param1: *mut QPainter);
+    pub fn QLabel_UpdateMicroFocus(self_: *mut QLabel);
+    pub fn QLabel_Create(self_: *mut QLabel);
+    pub fn QLabel_Destroy(self_: *mut QLabel);
+    pub fn QLabel_FocusNextChild(self_: *mut QLabel) -> bool;
+    pub fn QLabel_FocusPreviousChild(self_: *mut QLabel) -> bool;
+    pub fn QLabel_Sender(self_: *const QLabel) -> *mut QObject;
+    pub fn QLabel_SenderSignalIndex(self_: *const QLabel) -> ::std::os::raw::c_int;
+    pub fn QLabel_Receivers(
+        self_: *const QLabel,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn QLabel_IsSignalConnected(
+        self_: *const QLabel,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn QLabel_GetDecodedMetricF(
+        self_: *const QLabel,
+        metricA: ::std::os::raw::c_int,
+        metricB: ::std::os::raw::c_int,
+    ) -> f64;
+    pub fn QLabel_Delete(self_: *mut QLabel);
+    pub fn QPixmap_New() -> *mut QPixmap;
+    pub fn QPixmap_New2(
+        w: ::std::os::raw::c_int,
+        h: ::std::os::raw::c_int,
+    ) -> *mut QPixmap;
+    pub fn QPixmap_New3(param1: *const QSize) -> *mut QPixmap;
+    pub fn QPixmap_New4(fileName: libqt_string) -> *mut QPixmap;
+    pub fn QPixmap_New5(xpm: *mut *const ::std::os::raw::c_char) -> *mut QPixmap;
+    pub fn QPixmap_New6(param1: *const QPixmap) -> *mut QPixmap;
+    pub fn QPixmap_New7(
+        fileName: libqt_string,
+        format: *const ::std::os::raw::c_char,
+    ) -> *mut QPixmap;
+    pub fn QPixmap_New8(
+        fileName: libqt_string,
+        format: *const ::std::os::raw::c_char,
+        flags: ::std::os::raw::c_int,
+    ) -> *mut QPixmap;
+    pub fn QPixmap_Swap(self_: *mut QPixmap, other: *mut QPixmap);
+    pub fn QPixmap_ToQVariant(self_: *const QPixmap) -> *mut QVariant;
+    pub fn QPixmap_IsNull(self_: *const QPixmap) -> bool;
+    pub fn QPixmap_DevType(self_: *const QPixmap) -> ::std::os::raw::c_int;
+    pub fn QPixmap_Width(self_: *const QPixmap) -> ::std::os::raw::c_int;
+    pub fn QPixmap_Height(self_: *const QPixmap) -> ::std::os::raw::c_int;
+    pub fn QPixmap_Size(self_: *const QPixmap) -> *mut QSize;
+    pub fn QPixmap_Rect(self_: *const QPixmap) -> *mut QRect;
+    pub fn QPixmap_Depth(self_: *const QPixmap) -> ::std::os::raw::c_int;
+    pub fn QPixmap_DefaultDepth() -> ::std::os::raw::c_int;
+    pub fn QPixmap_Fill(self_: *mut QPixmap);
+    pub fn QPixmap_Mask(self_: *const QPixmap) -> *mut QBitmap;
+    pub fn QPixmap_SetMask(self_: *mut QPixmap, mask: *const QBitmap);
+    pub fn QPixmap_DevicePixelRatio(self_: *const QPixmap) -> f64;
+    pub fn QPixmap_SetDevicePixelRatio(self_: *mut QPixmap, scaleFactor: f64);
+    pub fn QPixmap_DeviceIndependentSize(self_: *const QPixmap) -> *mut QSizeF;
+    pub fn QPixmap_HasAlpha(self_: *const QPixmap) -> bool;
+    pub fn QPixmap_HasAlphaChannel(self_: *const QPixmap) -> bool;
+    pub fn QPixmap_CreateHeuristicMask(self_: *const QPixmap) -> *mut QBitmap;
+    pub fn QPixmap_CreateMaskFromColor(
+        self_: *const QPixmap,
+        maskColor: *const QColor,
+    ) -> *mut QBitmap;
+    pub fn QPixmap_Scaled(
+        self_: *const QPixmap,
+        w: ::std::os::raw::c_int,
+        h: ::std::os::raw::c_int,
+    ) -> *mut QPixmap;
+    pub fn QPixmap_Scaled2(self_: *const QPixmap, s: *const QSize) -> *mut QPixmap;
+    pub fn QPixmap_ScaledToWidth(
+        self_: *const QPixmap,
+        w: ::std::os::raw::c_int,
+    ) -> *mut QPixmap;
+    pub fn QPixmap_ScaledToHeight(
+        self_: *const QPixmap,
+        h: ::std::os::raw::c_int,
+    ) -> *mut QPixmap;
+    pub fn QPixmap_Transformed(
+        self_: *const QPixmap,
+        param1: *const QTransform,
+    ) -> *mut QPixmap;
+    pub fn QPixmap_TrueMatrix(
+        m: *const QTransform,
+        w: ::std::os::raw::c_int,
+        h: ::std::os::raw::c_int,
+    ) -> *mut QTransform;
+    pub fn QPixmap_ToImage(self_: *const QPixmap) -> *mut QImage;
+    pub fn QPixmap_FromImage(image: *const QImage) -> *mut QPixmap;
+    pub fn QPixmap_FromImageReader(imageReader: *mut QImageReader) -> *mut QPixmap;
+    pub fn QPixmap_Load(self_: *mut QPixmap, fileName: libqt_string) -> bool;
+    pub fn QPixmap_LoadFromData(
+        self_: *mut QPixmap,
+        buf: *const ::std::os::raw::c_uchar,
+        len: ::std::os::raw::c_uint,
+    ) -> bool;
+    pub fn QPixmap_LoadFromData2(self_: *mut QPixmap, data: libqt_string) -> bool;
+    pub fn QPixmap_Save(self_: *const QPixmap, fileName: libqt_string) -> bool;
+    pub fn QPixmap_Save2(self_: *const QPixmap, device: *mut QIODevice) -> bool;
+    pub fn QPixmap_ConvertFromImage(self_: *mut QPixmap, img: *const QImage) -> bool;
+    pub fn QPixmap_Copy(
+        self_: *const QPixmap,
+        x: ::std::os::raw::c_int,
+        y: ::std::os::raw::c_int,
+        width: ::std::os::raw::c_int,
+        height: ::std::os::raw::c_int,
+    ) -> *mut QPixmap;
+    pub fn QPixmap_Copy2(self_: *const QPixmap) -> *mut QPixmap;
+    pub fn QPixmap_Scroll(
+        self_: *mut QPixmap,
+        dx: ::std::os::raw::c_int,
+        dy: ::std::os::raw::c_int,
+        x: ::std::os::raw::c_int,
+        y: ::std::os::raw::c_int,
+        width: ::std::os::raw::c_int,
+        height: ::std::os::raw::c_int,
+    );
+    pub fn QPixmap_Scroll2(
+        self_: *mut QPixmap,
+        dx: ::std::os::raw::c_int,
+        dy: ::std::os::raw::c_int,
+        rect: *const QRect,
+    );
+    pub fn QPixmap_CacheKey(self_: *const QPixmap) -> ::std::os::raw::c_longlong;
+    pub fn QPixmap_IsDetached(self_: *const QPixmap) -> bool;
+    pub fn QPixmap_Detach(self_: *mut QPixmap);
+    pub fn QPixmap_IsQBitmap(self_: *const QPixmap) -> bool;
+    pub fn QPixmap_PaintEngine(self_: *const QPixmap) -> *mut QPaintEngine;
+    pub fn QPixmap_OperatorNot(self_: *const QPixmap) -> bool;
+    pub fn QPixmap_Metric(
+        self_: *const QPixmap,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QPixmap_Fill1(self_: *mut QPixmap, fillColor: *const QColor);
+    pub fn QPixmap_CreateHeuristicMask1(
+        self_: *const QPixmap,
+        clipTight: bool,
+    ) -> *mut QBitmap;
+    pub fn QPixmap_CreateMaskFromColor2(
+        self_: *const QPixmap,
+        maskColor: *const QColor,
+        mode: ::std::os::raw::c_int,
+    ) -> *mut QBitmap;
+    pub fn QPixmap_Scaled3(
+        self_: *const QPixmap,
+        w: ::std::os::raw::c_int,
+        h: ::std::os::raw::c_int,
+        aspectMode: ::std::os::raw::c_int,
+    ) -> *mut QPixmap;
+    pub fn QPixmap_Scaled4(
+        self_: *const QPixmap,
+        w: ::std::os::raw::c_int,
+        h: ::std::os::raw::c_int,
+        aspectMode: ::std::os::raw::c_int,
+        mode: ::std::os::raw::c_int,
+    ) -> *mut QPixmap;
+    pub fn QPixmap_Scaled22(
+        self_: *const QPixmap,
+        s: *const QSize,
+        aspectMode: ::std::os::raw::c_int,
+    ) -> *mut QPixmap;
+    pub fn QPixmap_Scaled32(
+        self_: *const QPixmap,
+        s: *const QSize,
+        aspectMode: ::std::os::raw::c_int,
+        mode: ::std::os::raw::c_int,
+    ) -> *mut QPixmap;
+    pub fn QPixmap_ScaledToWidth2(
+        self_: *const QPixmap,
+        w: ::std::os::raw::c_int,
+        mode: ::std::os::raw::c_int,
+    ) -> *mut QPixmap;
+    pub fn QPixmap_ScaledToHeight2(
+        self_: *const QPixmap,
+        h: ::std::os::raw::c_int,
+        mode: ::std::os::raw::c_int,
+    ) -> *mut QPixmap;
+    pub fn QPixmap_Transformed2(
+        self_: *const QPixmap,
+        param1: *const QTransform,
+        mode: ::std::os::raw::c_int,
+    ) -> *mut QPixmap;
+    pub fn QPixmap_FromImage2(
+        image: *const QImage,
+        flags: ::std::os::raw::c_int,
+    ) -> *mut QPixmap;
+    pub fn QPixmap_FromImageReader2(
+        imageReader: *mut QImageReader,
+        flags: ::std::os::raw::c_int,
+    ) -> *mut QPixmap;
+    pub fn QPixmap_Load2(
+        self_: *mut QPixmap,
+        fileName: libqt_string,
+        format: *const ::std::os::raw::c_char,
+    ) -> bool;
+    pub fn QPixmap_Load3(
+        self_: *mut QPixmap,
+        fileName: libqt_string,
+        format: *const ::std::os::raw::c_char,
+        flags: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QPixmap_LoadFromData3(
+        self_: *mut QPixmap,
+        buf: *const ::std::os::raw::c_uchar,
+        len: ::std::os::raw::c_uint,
+        format: *const ::std::os::raw::c_char,
+    ) -> bool;
+    pub fn QPixmap_LoadFromData4(
+        self_: *mut QPixmap,
+        buf: *const ::std::os::raw::c_uchar,
+        len: ::std::os::raw::c_uint,
+        format: *const ::std::os::raw::c_char,
+        flags: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QPixmap_LoadFromData22(
+        self_: *mut QPixmap,
+        data: libqt_string,
+        format: *const ::std::os::raw::c_char,
+    ) -> bool;
+    pub fn QPixmap_LoadFromData32(
+        self_: *mut QPixmap,
+        data: libqt_string,
+        format: *const ::std::os::raw::c_char,
+        flags: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QPixmap_Save22(
+        self_: *const QPixmap,
+        fileName: libqt_string,
+        format: *const ::std::os::raw::c_char,
+    ) -> bool;
+    pub fn QPixmap_Save3(
+        self_: *const QPixmap,
+        fileName: libqt_string,
+        format: *const ::std::os::raw::c_char,
+        quality: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QPixmap_Save23(
+        self_: *const QPixmap,
+        device: *mut QIODevice,
+        format: *const ::std::os::raw::c_char,
+    ) -> bool;
+    pub fn QPixmap_Save32(
+        self_: *const QPixmap,
+        device: *mut QIODevice,
+        format: *const ::std::os::raw::c_char,
+        quality: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QPixmap_ConvertFromImage2(
+        self_: *mut QPixmap,
+        img: *const QImage,
+        flags: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn QPixmap_Copy1(self_: *const QPixmap, rect: *const QRect) -> *mut QPixmap;
+    pub fn QPixmap_Scroll7(
+        self_: *mut QPixmap,
+        dx: ::std::os::raw::c_int,
+        dy: ::std::os::raw::c_int,
+        x: ::std::os::raw::c_int,
+        y: ::std::os::raw::c_int,
+        width: ::std::os::raw::c_int,
+        height: ::std::os::raw::c_int,
+        exposed: *mut QRegion,
+    );
+    pub fn QPixmap_Scroll4(
+        self_: *mut QPixmap,
+        dx: ::std::os::raw::c_int,
+        dy: ::std::os::raw::c_int,
+        rect: *const QRect,
+        exposed: *mut QRegion,
+    );
+    pub fn QPixmap_SuperDevType(self_: *const QPixmap) -> ::std::os::raw::c_int;
+    pub fn QPixmap_SuperPaintEngine(self_: *const QPixmap) -> *mut QPaintEngine;
+    pub fn QPixmap_SuperMetric(
+        self_: *const QPixmap,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QPixmap_InitPainter(self_: *const QPixmap, painter: *mut QPainter);
+    pub fn QPixmap_SuperInitPainter(self_: *const QPixmap, painter: *mut QPainter);
+    pub fn QPixmap_Redirected(
+        self_: *const QPixmap,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn QPixmap_SuperRedirected(
+        self_: *const QPixmap,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn QPixmap_SharedPainter(self_: *const QPixmap) -> *mut QPainter;
+    pub fn QPixmap_SuperSharedPainter(self_: *const QPixmap) -> *mut QPainter;
+    pub fn QPixmap_FromImageInPlace(
+        self_: *mut QPixmap,
+        image: *mut QImage,
+    ) -> *mut QPixmap;
+    pub fn QPixmap_FromImageInPlace2(
+        self_: *mut QPixmap,
+        image: *mut QImage,
+        flags: ::std::os::raw::c_int,
+    ) -> *mut QPixmap;
+    pub fn QPixmap_GetDecodedMetricF(
+        self_: *const QPixmap,
+        metricA: ::std::os::raw::c_int,
+        metricB: ::std::os::raw::c_int,
+    ) -> f64;
+    pub fn QPixmap_Delete(self_: *mut QPixmap);
+    pub fn QToolButton_New(parent: *mut QWidget) -> *mut QToolButton;
+    pub fn QToolButton_New2() -> *mut QToolButton;
+    pub fn QToolButton_MetaObject(self_: *const QToolButton) -> *mut QMetaObject;
+    pub fn QToolButton_Metacast(
+        self_: *mut QToolButton,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QToolButton_Metacall(
+        self_: *mut QToolButton,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QToolButton_SizeHint(self_: *const QToolButton) -> *mut QSize;
+    pub fn QToolButton_MinimumSizeHint(self_: *const QToolButton) -> *mut QSize;
+    pub fn QToolButton_ToolButtonStyle(
+        self_: *const QToolButton,
+    ) -> ::std::os::raw::c_int;
+    pub fn QToolButton_ArrowType(self_: *const QToolButton) -> ::std::os::raw::c_int;
+    pub fn QToolButton_SetArrowType(
+        self_: *mut QToolButton,
+        type_: ::std::os::raw::c_int,
+    );
+    pub fn QToolButton_SetMenu(self_: *mut QToolButton, menu: *mut QMenu);
+    pub fn QToolButton_Menu(self_: *const QToolButton) -> *mut QMenu;
+    pub fn QToolButton_SetPopupMode(
+        self_: *mut QToolButton,
+        mode: ::std::os::raw::c_int,
+    );
+    pub fn QToolButton_PopupMode(self_: *const QToolButton) -> ::std::os::raw::c_int;
+    pub fn QToolButton_DefaultAction(self_: *const QToolButton) -> *mut QAction;
+    pub fn QToolButton_SetAutoRaise(self_: *mut QToolButton, enable: bool);
+    pub fn QToolButton_AutoRaise(self_: *const QToolButton) -> bool;
+    pub fn QToolButton_ShowMenu(self_: *mut QToolButton);
+    pub fn QToolButton_SetToolButtonStyle(
+        self_: *mut QToolButton,
+        style: ::std::os::raw::c_int,
+    );
+    pub fn QToolButton_SetDefaultAction(
+        self_: *mut QToolButton,
+        defaultAction: *mut QAction,
+    );
+    pub fn QToolButton_Triggered(self_: *mut QToolButton, param1: *mut QAction);
+    pub fn QToolButton_Event(self_: *mut QToolButton, e: *mut QEvent) -> bool;
+    pub fn QToolButton_MousePressEvent(
+        self_: *mut QToolButton,
+        param1: *mut QMouseEvent,
+    );
+    pub fn QToolButton_MouseReleaseEvent(
+        self_: *mut QToolButton,
+        param1: *mut QMouseEvent,
+    );
+    pub fn QToolButton_PaintEvent(self_: *mut QToolButton, param1: *mut QPaintEvent);
+    pub fn QToolButton_ActionEvent(self_: *mut QToolButton, param1: *mut QActionEvent);
+    pub fn QToolButton_EnterEvent(self_: *mut QToolButton, param1: *mut QEnterEvent);
+    pub fn QToolButton_LeaveEvent(self_: *mut QToolButton, param1: *mut QEvent);
+    pub fn QToolButton_TimerEvent(self_: *mut QToolButton, param1: *mut QTimerEvent);
+    pub fn QToolButton_ChangeEvent(self_: *mut QToolButton, param1: *mut QEvent);
+    pub fn QToolButton_HitButton(self_: *const QToolButton, pos: *const QPoint) -> bool;
+    pub fn QToolButton_CheckStateSet(self_: *mut QToolButton);
+    pub fn QToolButton_NextCheckState(self_: *mut QToolButton);
+    pub fn QToolButton_InitStyleOption(
+        self_: *const QToolButton,
+        option: *mut QStyleOptionToolButton,
+    );
+    pub fn QToolButton_SuperMetaObject(self_: *const QToolButton) -> *mut QMetaObject;
+    pub fn QToolButton_SuperMetacast(
+        self_: *mut QToolButton,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QToolButton_SuperMetacall(
+        self_: *mut QToolButton,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QToolButton_SuperSizeHint(self_: *const QToolButton) -> *mut QSize;
+    pub fn QToolButton_SuperMinimumSizeHint(self_: *const QToolButton) -> *mut QSize;
+    pub fn QToolButton_SuperEvent(self_: *mut QToolButton, e: *mut QEvent) -> bool;
+    pub fn QToolButton_SuperMousePressEvent(
+        self_: *mut QToolButton,
+        param1: *mut QMouseEvent,
+    );
+    pub fn QToolButton_SuperMouseReleaseEvent(
+        self_: *mut QToolButton,
+        param1: *mut QMouseEvent,
+    );
+    pub fn QToolButton_SuperPaintEvent(
+        self_: *mut QToolButton,
+        param1: *mut QPaintEvent,
+    );
+    pub fn QToolButton_SuperActionEvent(
+        self_: *mut QToolButton,
+        param1: *mut QActionEvent,
+    );
+    pub fn QToolButton_SuperEnterEvent(
+        self_: *mut QToolButton,
+        param1: *mut QEnterEvent,
+    );
+    pub fn QToolButton_SuperLeaveEvent(self_: *mut QToolButton, param1: *mut QEvent);
+    pub fn QToolButton_SuperTimerEvent(
+        self_: *mut QToolButton,
+        param1: *mut QTimerEvent,
+    );
+    pub fn QToolButton_SuperChangeEvent(self_: *mut QToolButton, param1: *mut QEvent);
+    pub fn QToolButton_SuperHitButton(
+        self_: *const QToolButton,
+        pos: *const QPoint,
+    ) -> bool;
+    pub fn QToolButton_SuperCheckStateSet(self_: *mut QToolButton);
+    pub fn QToolButton_SuperNextCheckState(self_: *mut QToolButton);
+    pub fn QToolButton_SuperInitStyleOption(
+        self_: *const QToolButton,
+        option: *mut QStyleOptionToolButton,
+    );
+    pub fn QToolButton_KeyPressEvent(self_: *mut QToolButton, e: *mut QKeyEvent);
+    pub fn QToolButton_SuperKeyPressEvent(self_: *mut QToolButton, e: *mut QKeyEvent);
+    pub fn QToolButton_KeyReleaseEvent(self_: *mut QToolButton, e: *mut QKeyEvent);
+    pub fn QToolButton_SuperKeyReleaseEvent(self_: *mut QToolButton, e: *mut QKeyEvent);
+    pub fn QToolButton_MouseMoveEvent(self_: *mut QToolButton, e: *mut QMouseEvent);
+    pub fn QToolButton_SuperMouseMoveEvent(self_: *mut QToolButton, e: *mut QMouseEvent);
+    pub fn QToolButton_FocusInEvent(self_: *mut QToolButton, e: *mut QFocusEvent);
+    pub fn QToolButton_SuperFocusInEvent(self_: *mut QToolButton, e: *mut QFocusEvent);
+    pub fn QToolButton_FocusOutEvent(self_: *mut QToolButton, e: *mut QFocusEvent);
+    pub fn QToolButton_SuperFocusOutEvent(self_: *mut QToolButton, e: *mut QFocusEvent);
+    pub fn QToolButton_DevType(self_: *const QToolButton) -> ::std::os::raw::c_int;
+    pub fn QToolButton_SuperDevType(self_: *const QToolButton) -> ::std::os::raw::c_int;
+    pub fn QToolButton_SetVisible(self_: *mut QToolButton, visible: bool);
+    pub fn QToolButton_SuperSetVisible(self_: *mut QToolButton, visible: bool);
+    pub fn QToolButton_HeightForWidth(
+        self_: *const QToolButton,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QToolButton_SuperHeightForWidth(
+        self_: *const QToolButton,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QToolButton_HasHeightForWidth(self_: *const QToolButton) -> bool;
+    pub fn QToolButton_SuperHasHeightForWidth(self_: *const QToolButton) -> bool;
+    pub fn QToolButton_PaintEngine(self_: *const QToolButton) -> *mut QPaintEngine;
+    pub fn QToolButton_SuperPaintEngine(self_: *const QToolButton) -> *mut QPaintEngine;
+    pub fn QToolButton_MouseDoubleClickEvent(
+        self_: *mut QToolButton,
+        event: *mut QMouseEvent,
+    );
+    pub fn QToolButton_SuperMouseDoubleClickEvent(
+        self_: *mut QToolButton,
+        event: *mut QMouseEvent,
+    );
+    pub fn QToolButton_WheelEvent(self_: *mut QToolButton, event: *mut QWheelEvent);
+    pub fn QToolButton_SuperWheelEvent(self_: *mut QToolButton, event: *mut QWheelEvent);
+    pub fn QToolButton_MoveEvent(self_: *mut QToolButton, event: *mut QMoveEvent);
+    pub fn QToolButton_SuperMoveEvent(self_: *mut QToolButton, event: *mut QMoveEvent);
+    pub fn QToolButton_ResizeEvent(self_: *mut QToolButton, event: *mut QResizeEvent);
+    pub fn QToolButton_SuperResizeEvent(
+        self_: *mut QToolButton,
+        event: *mut QResizeEvent,
+    );
+    pub fn QToolButton_CloseEvent(self_: *mut QToolButton, event: *mut QCloseEvent);
+    pub fn QToolButton_SuperCloseEvent(self_: *mut QToolButton, event: *mut QCloseEvent);
+    pub fn QToolButton_ContextMenuEvent(
+        self_: *mut QToolButton,
+        event: *mut QContextMenuEvent,
+    );
+    pub fn QToolButton_SuperContextMenuEvent(
+        self_: *mut QToolButton,
+        event: *mut QContextMenuEvent,
+    );
+    pub fn QToolButton_TabletEvent(self_: *mut QToolButton, event: *mut QTabletEvent);
+    pub fn QToolButton_SuperTabletEvent(
+        self_: *mut QToolButton,
+        event: *mut QTabletEvent,
+    );
+    pub fn QToolButton_DragEnterEvent(
+        self_: *mut QToolButton,
+        event: *mut QDragEnterEvent,
+    );
+    pub fn QToolButton_SuperDragEnterEvent(
+        self_: *mut QToolButton,
+        event: *mut QDragEnterEvent,
+    );
+    pub fn QToolButton_DragMoveEvent(
+        self_: *mut QToolButton,
+        event: *mut QDragMoveEvent,
+    );
+    pub fn QToolButton_SuperDragMoveEvent(
+        self_: *mut QToolButton,
+        event: *mut QDragMoveEvent,
+    );
+    pub fn QToolButton_DragLeaveEvent(
+        self_: *mut QToolButton,
+        event: *mut QDragLeaveEvent,
+    );
+    pub fn QToolButton_SuperDragLeaveEvent(
+        self_: *mut QToolButton,
+        event: *mut QDragLeaveEvent,
+    );
+    pub fn QToolButton_DropEvent(self_: *mut QToolButton, event: *mut QDropEvent);
+    pub fn QToolButton_SuperDropEvent(self_: *mut QToolButton, event: *mut QDropEvent);
+    pub fn QToolButton_ShowEvent(self_: *mut QToolButton, event: *mut QShowEvent);
+    pub fn QToolButton_SuperShowEvent(self_: *mut QToolButton, event: *mut QShowEvent);
+    pub fn QToolButton_HideEvent(self_: *mut QToolButton, event: *mut QHideEvent);
+    pub fn QToolButton_SuperHideEvent(self_: *mut QToolButton, event: *mut QHideEvent);
+    pub fn QToolButton_NativeEvent(
+        self_: *mut QToolButton,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn QToolButton_SuperNativeEvent(
+        self_: *mut QToolButton,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn QToolButton_Metric(
+        self_: *const QToolButton,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QToolButton_SuperMetric(
+        self_: *const QToolButton,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QToolButton_InitPainter(self_: *const QToolButton, painter: *mut QPainter);
+    pub fn QToolButton_SuperInitPainter(
+        self_: *const QToolButton,
+        painter: *mut QPainter,
+    );
+    pub fn QToolButton_Redirected(
+        self_: *const QToolButton,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn QToolButton_SuperRedirected(
+        self_: *const QToolButton,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn QToolButton_SharedPainter(self_: *const QToolButton) -> *mut QPainter;
+    pub fn QToolButton_SuperSharedPainter(self_: *const QToolButton) -> *mut QPainter;
+    pub fn QToolButton_InputMethodEvent(
+        self_: *mut QToolButton,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn QToolButton_SuperInputMethodEvent(
+        self_: *mut QToolButton,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn QToolButton_InputMethodQuery(
+        self_: *const QToolButton,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QToolButton_SuperInputMethodQuery(
+        self_: *const QToolButton,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QToolButton_FocusNextPrevChild(self_: *mut QToolButton, next: bool) -> bool;
+    pub fn QToolButton_SuperFocusNextPrevChild(
+        self_: *mut QToolButton,
+        next: bool,
+    ) -> bool;
+    pub fn QToolButton_EventFilter(
+        self_: *mut QToolButton,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QToolButton_SuperEventFilter(
+        self_: *mut QToolButton,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QToolButton_ChildEvent(self_: *mut QToolButton, event: *mut QChildEvent);
+    pub fn QToolButton_SuperChildEvent(self_: *mut QToolButton, event: *mut QChildEvent);
+    pub fn QToolButton_CustomEvent(self_: *mut QToolButton, event: *mut QEvent);
+    pub fn QToolButton_SuperCustomEvent(self_: *mut QToolButton, event: *mut QEvent);
+    pub fn QToolButton_ConnectNotify(
+        self_: *mut QToolButton,
+        signal: *const QMetaMethod,
+    );
+    pub fn QToolButton_SuperConnectNotify(
+        self_: *mut QToolButton,
+        signal: *const QMetaMethod,
+    );
+    pub fn QToolButton_DisconnectNotify(
+        self_: *mut QToolButton,
+        signal: *const QMetaMethod,
+    );
+    pub fn QToolButton_SuperDisconnectNotify(
+        self_: *mut QToolButton,
+        signal: *const QMetaMethod,
+    );
+    pub fn QToolButton_UpdateMicroFocus(self_: *mut QToolButton);
+    pub fn QToolButton_Create(self_: *mut QToolButton);
+    pub fn QToolButton_Destroy(self_: *mut QToolButton);
+    pub fn QToolButton_FocusNextChild(self_: *mut QToolButton) -> bool;
+    pub fn QToolButton_FocusPreviousChild(self_: *mut QToolButton) -> bool;
+    pub fn QToolButton_Sender(self_: *const QToolButton) -> *mut QObject;
+    pub fn QToolButton_SenderSignalIndex(
+        self_: *const QToolButton,
+    ) -> ::std::os::raw::c_int;
+    pub fn QToolButton_Receivers(
+        self_: *const QToolButton,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn QToolButton_IsSignalConnected(
+        self_: *const QToolButton,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn QToolButton_GetDecodedMetricF(
+        self_: *const QToolButton,
+        metricA: ::std::os::raw::c_int,
+        metricB: ::std::os::raw::c_int,
+    ) -> f64;
+    pub fn QToolButton_Delete(self_: *mut QToolButton);
 }
 }

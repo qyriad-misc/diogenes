@@ -19,9 +19,9 @@
 
 # The hand-written supplement, compiled beside the units (0004 D4).
 [supplement]
-links   = ["KF6DBusAddons", "Qt6Core"]
+links   = ["KF6DBusAddons", "Qt6Widgets", "Qt6Gui", "Qt6Core"]
 feature = "gui"
-because = "KDBusService (S1) and QItemSelection's ranges (S2); only the application uses either, never the job worker"
+because = "KDBusService (S1), QItemSelection's ranges (S2) and a QAction's menu (S3); only the application uses any of them, never the job worker"
 
 [[wrapper]]
 unit      = "libqobject"
@@ -94,8 +94,9 @@ because = "the central widget"
 unit    = "extras-kxmlgui/libkxmlguiwindow"
 links   = ["KF6XmlGui", "KF6ConfigCore", "Qt6Xml", "Qt6Widgets", "Qt6Gui", "Qt6Core"]
 feature = "gui"
-because = "the main window (0004 D1.1)"
+because = "the main window (0004 D1.1), and whether it may close"
 enums   = ["KXmlGuiWindow__StandardWindowOption"]
+callbacks = ["KXmlGuiWindow_OnQueryClose"]
 
 [[wrapper]]
 unit    = "extras-kxmlgui/libkactioncollection"
@@ -134,7 +135,7 @@ unit    = "libqnamespace"
 links   = ["Qt6Core"]
 feature = "core"
 because = "the enums of namespace Qt that the item model and its view speak in"
-enums   = ["Qt__ItemDataRole", "Qt__Orientation", "Qt__SortOrder", "Qt__AlignmentFlag", "Qt__CheckState"]
+enums   = ["Qt__ItemDataRole", "Qt__Orientation", "Qt__SortOrder", "Qt__AlignmentFlag", "Qt__CheckState", "Qt__TextFormat", "Qt__ToolButtonStyle"]
 
 [[wrapper]]
 unit    = "libqvariant"
@@ -231,3 +232,110 @@ unit    = "libqmimetype"
 links   = ["Qt6Core"]
 feature = "core"
 because = "its icon, and its name in words"
+
+[[wrapper]]
+unit    = "extras-kxmlgui/libkmainwindow"
+links   = ["KF6XmlGui", "KF6ConfigCore", "Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "what a window remembers: its settings group, and writing it"
+
+[[wrapper]]
+unit    = "extras-kxmlgui/libkxmlguifactory"
+links   = ["KF6XmlGui", "Qt6Xml", "Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "a menu of the merged menu bar, by its name in the .rc files: `container`"
+
+[[wrapper]]
+unit    = "extras-kconfig/libkconfiggroup"
+links   = ["KF6ConfigCore", "Qt6Core"]
+feature = "core"
+because = "a note of the app's own among its settings"
+
+[[wrapper]]
+unit      = "extras-kconfigwidgets/libkhamburgermenu"
+links     = ["KF6ConfigWidgets", "Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature   = "gui"
+because   = "the button that stands in for a hidden menu bar"
+callbacks = ["KHamburgerMenu_Connect_AboutToShowMenu"]
+
+[[wrapper]]
+unit    = "extras-kwidgetsaddons/libktitlewidget"
+links   = ["KF6WidgetsAddons", "Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "the heading of a page that stands in for content"
+
+[[wrapper]]
+unit    = "extras-kwidgetsaddons/libkmessagewidget"
+links   = ["KF6WidgetsAddons", "Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "a lasting condition, said in the window (0004 D1.5)"
+enums   = ["KMessageWidget__MessageType", "KMessageWidget__Position"]
+
+[[wrapper]]
+unit    = "libqmenubar"
+links   = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "hiding and showing it, and handing it to the KHamburgerMenu"
+
+[[wrapper]]
+unit    = "libqmenu"
+links   = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "the menu a KHamburgerMenu is given"
+
+[[wrapper]]
+unit      = "libqdialog"
+links     = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature   = "gui"
+because   = "a dialog that is shown now and answers later"
+enums     = ["QDialog__DialogCode"]
+callbacks = ["QDialog_Connect_Finished"]
+
+[[wrapper]]
+unit    = "libqfiledialog"
+links   = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "choosing a file; the platform theme makes it KDE's own (0004 D1.5)"
+enums   = ["QFileDialog__FileMode", "QFileDialog__AcceptMode"]
+
+[[wrapper]]
+unit    = "libqstackedwidget"
+links   = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "a page in place of the content"
+
+[[wrapper]]
+unit    = "libqlayout"
+links   = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "the margins of a box layout"
+
+[[wrapper]]
+unit    = "libqboxlayout"
+links   = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "widgets one below another"
+
+[[wrapper]]
+unit    = "libqlabel"
+links   = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "text and a picture on a page"
+
+[[wrapper]]
+unit    = "libqpixmap"
+links   = ["Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "the picture a QLabel is given, made from an icon"
+
+[[wrapper]]
+unit    = "libqtoolbutton"
+links   = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "an action as a button on a page"
+
+[[wrapper]]
+unit    = "libqsize"
+links   = ["Qt6Core"]
+feature = "core"
+because = "the size a window has when nothing is remembered: `setupGUI(QSize, …)`"

@@ -35,7 +35,10 @@ pub fn identity(component_name: &'static str) -> KdeApplicationIdentity<'static>
         organization_domain: "example.org",
         desktop_file_name: "org.example.rows-of-a-store",
         bug_address: "https://example.org/bugs",
-        license: qt::KABOUTLICENSE_LICENSEKEY_UNKNOWN,
+        licence: "EUPL-1.2",
+        copyright: "",
+        homepage: "",
+        authors: &[],
     }
 }
 

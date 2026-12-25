@@ -1,0 +1,237 @@
+//! The few widgets a page of text and one button is made of, and what holds them.
+//!
+//! Every text is shown as it is, never read as markup: Qt guesses by default, and
+//! what is shown may quote a file's name.
+
+use std::ffi::c_int;
+
+use diogenes_kde_qt6c_sys as sys;
+
+use crate::class::{KdeQtDeletable, KdeUpcastsTo};
+use crate::ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtOwned, KdeQtParented};
+use crate::string::lent;
+use crate::thread::KdeUiThread;
+
+const PLAIN_TEXT: c_int = sys::QT_TEXTFORMAT_PLAINTEXT as c_int;
+const CENTRED: c_int = sys::QT_ALIGNMENTFLAG_ALIGNHCENTER as c_int;
+const WHERE_IT_FITS: c_int = 0;
+
+/// `new QWidget()`: an area to put others in.
+pub fn new_widget(ui: KdeUiThread) -> KdeQtOwned<sys::QWidget> {
+    // SAFETY: the application object exists (`ui`); a new object without a parent.
+    unsafe { KdeQtOwned::from_raw_object(ui, sys::QWidget_New2()) }
+}
+
+/// `new QLabel(text)`, centred, in as many lines as it needs.
+pub fn new_centred_label(ui: KdeUiThread, text: &str) -> KdeQtOwned<sys::QLabel> {
+    // SAFETY: as in `new_widget`; then alive, on its thread, and the text is copied.
+    unsafe {
+        let label: KdeQtOwned<sys::QLabel> = KdeQtOwned::from_raw_object(ui, sys::QLabel_New2());
+        sys::QLabel_SetTextFormat(label.as_ptr(), PLAIN_TEXT);
+        sys::QLabel_SetAlignment(label.as_ptr(), CENTRED);
+        sys::QLabel_SetWordWrap(label.as_ptr(), true);
+        sys::QLabel_SetText(label.as_ptr(), lent(text));
+        label
+    }
+}
+
+/// `new QLabel()` with the pixmap of `QIcon::fromTheme(name)`, centred, `extent`
+/// device-independent pixels wide and high.
+pub fn new_picture(ui: KdeUiThread, name: &str, extent: i32) -> KdeQtOwned<sys::QLabel> {
+    // SAFETY: as in `new_centred_label`; the icon and the pixmap are values for us to
+    // delete, and `setPixmap` copies.
+    unsafe {
+        let label: KdeQtOwned<sys::QLabel> = KdeQtOwned::from_raw_object(ui, sys::QLabel_New2());
+        let icon: KdeQtOwned<sys::QIcon> = KdeQtOwned::from_raw(sys::QIcon_FromTheme(lent(name)));
+        // pixmap(int extent)
+        let pixmap: KdeQtOwned<sys::QPixmap> = KdeQtOwned::from_raw(sys::QIcon_Pixmap3(icon.as_ptr(), extent));
+        sys::QLabel_SetPixmap(label.as_ptr(), pixmap.as_ptr());
+        sys::QLabel_SetAlignment(label.as_ptr(), CENTRED);
+        label
+    }
+}
+
+/// `new KTitleWidget()` with this text, centred.
+///
+/// `KTitleWidget` reads markup if it finds any, and has no way to be told not to; so
+/// give it an app's own words and no file's name.
+pub fn new_centred_title(ui: KdeUiThread, text: &str) -> KdeQtOwned<sys::KTitleWidget> {
+    // SAFETY: as in `new_centred_label`.
+    unsafe {
+        let title: KdeQtOwned<sys::KTitleWidget> = KdeQtOwned::from_raw_object(ui, sys::KTitleWidget_New2());
+        // setText(const QString& text, Qt::Alignment)
+        sys::KTitleWidget_SetText22(title.as_ptr(), lent(text), CENTRED);
+        title
+    }
+}
+
+/// `new QToolButton()` whose default action is `action`, whose text, icon, shortcut
+/// hint and enablement it follows; its text beside its icon.
+pub fn new_action_button<A>(ui: KdeUiThread, action: &A) -> Result<KdeQtOwned<sys::QToolButton>, KdeQtObjectGone>
+where
+    A: KdeQtHandle<Class = sys::QAction>,
+{
+    const BESIDE: c_int = sys::QT_TOOLBUTTONSTYLE_TOOLBUTTONTEXTBESIDEICON as c_int;
+    let action = action.raw(ui)?.as_ptr();
+    // SAFETY: as in `new_centred_label`. The button does not own the action, and
+    // forgets one that is destroyed.
+    unsafe {
+        let button: KdeQtOwned<sys::QToolButton> = KdeQtOwned::from_raw_object(ui, sys::QToolButton_New2());
+        sys::QToolButton_SetToolButtonStyle(button.as_ptr(), BESIDE);
+        sys::QToolButton_SetDefaultAction(button.as_ptr(), action);
+        Ok(button)
+    }
+}
+
+/// Where a widget goes in its row of a [`KdeColumnMethods`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KdeRowFill {
+    /// The whole width.
+    FullWidth,
+    /// As wide as it wants to be, in the middle.
+    Centred,
+}
+
+/// `new QVBoxLayout(widget)`: the widgets added are below one another in `widget`,
+/// which owns the layout.
+pub fn lay_out_as_column<W>(ui: KdeUiThread, widget: &W) -> Result<KdeQtParented<sys::QVBoxLayout>, KdeQtObjectGone>
+where
+    W: KdeQtHandle<Class: KdeUpcastsTo<sys::QWidget>>,
+{
+    // SAFETY: the widget is alive, on its thread, and a QWidget at this address
+    // (`KdeUpcastsTo`); it becomes the layout's parent.
+    Ok(unsafe { KdeQtParented::from_raw(ui, sys::QVBoxLayout_New(widget.raw(ui)?.as_ptr().cast())) })
+}
+
+/// What a column of widgets can do.
+pub trait KdeColumnMethods: KdeQtHandle<Class = sys::QVBoxLayout> {
+    /// `addWidget(widget, stretch, alignment)`: the column's widget adopts it. Of the
+    /// height nobody needs it gets `stretch` parts.
+    fn add_row<W>(&self, ui: KdeUiThread, widget: KdeQtOwned<W>, stretch: i32, fill: KdeRowFill) -> Result<KdeQtParented<W>, KdeQtObjectGone>
+    where
+        W: KdeQtDeletable + KdeUpcastsTo<sys::QWidget> + KdeUpcastsTo<sys::QObject>,
+    {
+        let column = self.raw(ui)?.as_ptr().cast();
+        let alignment = match fill {
+            KdeRowFill::FullWidth => WHERE_IT_FITS,
+            KdeRowFill::Centred => CENTRED,
+        };
+        // SAFETY: alive, on its thread, and starts with its QBoxLayout (upcasts.rs).
+        // The layout has a widget (`lay_out_as_column`), which becomes the parent.
+        Ok(unsafe { widget.adopted(ui, |widget| sys::QBoxLayout_AddWidget3(column, widget.cast(), stretch, alignment)) })
+    }
+
+    /// `addStretch(stretch)`: empty height.
+    fn add_empty(&self, ui: KdeUiThread, stretch: i32) -> Result<(), KdeQtObjectGone> {
+        // SAFETY: as for `add_row`.
+        unsafe { sys::QBoxLayout_AddStretch1(self.raw(ui)?.as_ptr().cast(), stretch) };
+        Ok(())
+    }
+
+    /// `setContentsMargins(0, 0, 0, 0)` and `setSpacing(0)`: the rows touch each other
+    /// and the edges.
+    fn set_seamless(&self, ui: KdeUiThread) -> Result<(), KdeQtObjectGone> {
+        let column = self.raw(ui)?.as_ptr();
+        // SAFETY: alive, on its thread, and starts with its QLayout (upcasts.rs).
+        unsafe {
+            sys::QLayout_SetContentsMargins(column.cast(), 0, 0, 0, 0);
+            sys::QVBoxLayout_SetSpacing(column, 0);
+        }
+        Ok(())
+    }
+}
+
+impl<H: KdeQtHandle<Class = sys::QVBoxLayout>> KdeColumnMethods for H {}
+
+/// `new QStackedWidget()`: several pages in one place.
+pub fn new_stacked_widget(ui: KdeUiThread) -> KdeQtOwned<sys::QStackedWidget> {
+    // SAFETY: as in `new_widget`.
+    unsafe { KdeQtOwned::from_raw_object(ui, sys::QStackedWidget_New2()) }
+}
+
+/// `QStackedWidget`'s methods.
+pub trait KdeStackedWidgetMethods: KdeQtHandle<Class = sys::QStackedWidget> {
+    /// `addWidget(widget)`: the stack adopts it, and shows the first it gets.
+    fn add_page<W>(&self, ui: KdeUiThread, widget: KdeQtOwned<W>) -> Result<KdeQtParented<W>, KdeQtObjectGone>
+    where
+        W: KdeQtDeletable + KdeUpcastsTo<sys::QWidget> + KdeUpcastsTo<sys::QObject>,
+    {
+        let stack = self.raw(ui)?.as_ptr();
+        // SAFETY: alive, on its thread; the stack becomes the parent.
+        Ok(unsafe {
+            widget.adopted(ui, |widget| {
+                sys::QStackedWidget_AddWidget(stack, widget.cast());
+            })
+        })
+    }
+
+    /// `setCurrentWidget(widget)`: one of its pages; Qt says so and does nothing for
+    /// any other.
+    fn show_page<W>(&self, ui: KdeUiThread, page: &W) -> Result<(), KdeQtObjectGone>
+    where
+        W: KdeQtHandle<Class: KdeUpcastsTo<sys::QWidget>>,
+    {
+        // SAFETY: both alive, on their thread, and the page a QWidget at this address.
+        unsafe { sys::QStackedWidget_SetCurrentWidget(self.raw(ui)?.as_ptr(), page.raw(ui)?.as_ptr().cast()) };
+        Ok(())
+    }
+}
+
+impl<H: KdeQtHandle<Class = sys::QStackedWidget>> KdeStackedWidgetMethods for H {}
+
+/// `KMessageWidget::MessageType`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KdeMessageKind {
+    Positive,
+    Information,
+    Warning,
+    Error,
+}
+
+/// `KMessageWidget::Position`: where in the window it is, which says which of its edges
+/// has a line.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KdeMessagePosition {
+    Inline,
+    Header,
+    Footer,
+}
+
+/// `new KMessageWidget()`, hidden, without a button that closes it.
+pub fn new_message_widget(ui: KdeUiThread, kind: KdeMessageKind, position: KdeMessagePosition) -> KdeQtOwned<sys::KMessageWidget> {
+    let kind = match kind {
+        KdeMessageKind::Positive => sys::KMESSAGEWIDGET_MESSAGETYPE_POSITIVE,
+        KdeMessageKind::Information => sys::KMESSAGEWIDGET_MESSAGETYPE_INFORMATION,
+        KdeMessageKind::Warning => sys::KMESSAGEWIDGET_MESSAGETYPE_WARNING,
+        KdeMessageKind::Error => sys::KMESSAGEWIDGET_MESSAGETYPE_ERROR,
+    };
+    let position = match position {
+        KdeMessagePosition::Inline => sys::KMESSAGEWIDGET_POSITION_INLINE,
+        KdeMessagePosition::Header => sys::KMESSAGEWIDGET_POSITION_HEADER,
+        KdeMessagePosition::Footer => sys::KMESSAGEWIDGET_POSITION_FOOTER,
+    };
+    // SAFETY: as in `new_centred_label`; a KMessageWidget starts with its QWidget
+    // (upcasts.rs).
+    unsafe {
+        let message: KdeQtOwned<sys::KMessageWidget> = KdeQtOwned::from_raw_object(ui, sys::KMessageWidget_New2());
+        sys::KMessageWidget_SetTextFormat(message.as_ptr(), PLAIN_TEXT);
+        sys::KMessageWidget_SetWordWrap(message.as_ptr(), true);
+        sys::KMessageWidget_SetCloseButtonVisible(message.as_ptr(), false);
+        sys::KMessageWidget_SetMessageType(message.as_ptr(), c_int::try_from(kind).expect("MessageType's values are small"));
+        sys::KMessageWidget_SetPosition(message.as_ptr(), c_int::try_from(position).expect("Position's values are small"));
+        sys::QWidget_SetVisible(message.as_ptr().cast(), false);
+        message
+    }
+}
+
+/// `KMessageWidget`'s methods.
+pub trait KdeMessageWidgetMethods: KdeQtHandle<Class = sys::KMessageWidget> {
+    /// `setText(const QString&)`
+    fn set_message(&self, ui: KdeUiThread, text: &str) -> Result<(), KdeQtObjectGone> {
+        // SAFETY: alive, on its thread; the text is copied.
+        unsafe { sys::KMessageWidget_SetText(self.raw(ui)?.as_ptr(), lent(text)) };
+        Ok(())
+    }
+}
+
+impl<H: KdeQtHandle<Class = sys::KMessageWidget>> KdeMessageWidgetMethods for H {}

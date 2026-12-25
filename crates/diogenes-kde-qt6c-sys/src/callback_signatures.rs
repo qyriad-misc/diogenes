@@ -25,6 +25,15 @@ unsafe extern "C" {
     pub fn QObject_OnEvent(self_: *mut QObject, slot: QObject_Event_Callback);
 }
 
+/// `bool (*)(KXmlGuiWindow*)`
+#[cfg(feature = "gui")]
+pub type KXmlGuiWindow_QueryClose_Callback = unsafe extern "C" fn(*mut KXmlGuiWindow) -> bool;
+#[cfg(feature = "gui")]
+unsafe extern "C" {
+    /// Casts its slot to `bool (*)(KXmlGuiWindow*)`.
+    pub fn KXmlGuiWindow_OnQueryClose(self_: *mut KXmlGuiWindow, slot: KXmlGuiWindow_QueryClose_Callback);
+}
+
 /// `void (*)(QAction*)`
 #[cfg(feature = "gui")]
 pub type QAction_Connect_Triggered_Callback = unsafe extern "C" fn(*mut QAction);
@@ -126,4 +135,22 @@ pub type QHeaderView_Connect_SectionResized_Callback = unsafe extern "C" fn(*mut
 unsafe extern "C" {
     /// Casts its slot to `void (*)(QHeaderView*, int, int, int)`.
     pub fn QHeaderView_Connect_SectionResized(self_: *mut QHeaderView, slot: QHeaderView_Connect_SectionResized_Callback);
+}
+
+/// `void (*)(KHamburgerMenu*)`
+#[cfg(feature = "gui")]
+pub type KHamburgerMenu_Connect_AboutToShowMenu_Callback = unsafe extern "C" fn(*mut KHamburgerMenu);
+#[cfg(feature = "gui")]
+unsafe extern "C" {
+    /// Casts its slot to `void (*)(KHamburgerMenu*)`.
+    pub fn KHamburgerMenu_Connect_AboutToShowMenu(self_: *mut KHamburgerMenu, slot: KHamburgerMenu_Connect_AboutToShowMenu_Callback);
+}
+
+/// `void (*)(QDialog*, int)`
+#[cfg(feature = "gui")]
+pub type QDialog_Connect_Finished_Callback = unsafe extern "C" fn(*mut QDialog, c_int);
+#[cfg(feature = "gui")]
+unsafe extern "C" {
+    /// Casts its slot to `void (*)(QDialog*, int)`.
+    pub fn QDialog_Connect_Finished(self_: *mut QDialog, slot: QDialog_Connect_Finished_Callback);
 }

@@ -1,0 +1,260 @@
+#pragma once
+#ifndef EXTRAS_KWIDGETSADDONS_LIBKMESSAGEWIDGET_HPP
+#define EXTRAS_KWIDGETSADDONS_LIBKMESSAGEWIDGET_HPP
+
+#include <stdbool.h>
+#include <stddef.h>
+
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+
+#include "../qtlibc.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#ifdef __cplusplus
+#else
+typedef struct KMessageWidget KMessageWidget;
+typedef struct QAction QAction;
+typedef struct QActionEvent QActionEvent;
+typedef struct QChildEvent QChildEvent;
+typedef struct QCloseEvent QCloseEvent;
+typedef struct QContextMenuEvent QContextMenuEvent;
+typedef struct QDragEnterEvent QDragEnterEvent;
+typedef struct QDragLeaveEvent QDragLeaveEvent;
+typedef struct QDragMoveEvent QDragMoveEvent;
+typedef struct QDropEvent QDropEvent;
+typedef struct QEnterEvent QEnterEvent;
+typedef struct QEvent QEvent;
+typedef struct QFocusEvent QFocusEvent;
+typedef struct QFrame QFrame;
+typedef struct QHideEvent QHideEvent;
+typedef struct QIcon QIcon;
+typedef struct QInputMethodEvent QInputMethodEvent;
+typedef struct QKeyEvent QKeyEvent;
+typedef struct QMetaMethod QMetaMethod;
+typedef struct QMetaObject QMetaObject;
+typedef struct QMouseEvent QMouseEvent;
+typedef struct QMoveEvent QMoveEvent;
+typedef struct QObject QObject;
+typedef struct QPaintDevice QPaintDevice;
+typedef struct QPaintEngine QPaintEngine;
+typedef struct QPaintEvent QPaintEvent;
+typedef struct QPainter QPainter;
+typedef struct QPoint QPoint;
+typedef struct QResizeEvent QResizeEvent;
+typedef struct QShowEvent QShowEvent;
+typedef struct QSize QSize;
+typedef struct QStyleOptionFrame QStyleOptionFrame;
+typedef struct QTabletEvent QTabletEvent;
+typedef struct QTimerEvent QTimerEvent;
+typedef struct QVariant QVariant;
+typedef struct QWheelEvent QWheelEvent;
+typedef struct QWidget QWidget;
+#endif
+
+KMessageWidget* KMessageWidget_New(QWidget* parent);
+KMessageWidget* KMessageWidget_New2();
+KMessageWidget* KMessageWidget_New3(const libqt_string text);
+KMessageWidget* KMessageWidget_New4(const libqt_string text, QWidget* parent);
+QMetaObject* KMessageWidget_MetaObject(const KMessageWidget* self);
+void* KMessageWidget_Metacast(KMessageWidget* self, const char* param1);
+int KMessageWidget_Metacall(KMessageWidget* self, int param1, int param2, void** param3);
+int KMessageWidget_Position(const KMessageWidget* self);
+libqt_string KMessageWidget_Text(const KMessageWidget* self);
+int KMessageWidget_TextFormat(const KMessageWidget* self);
+void KMessageWidget_SetTextFormat(KMessageWidget* self, int textFormat);
+bool KMessageWidget_WordWrap(const KMessageWidget* self);
+bool KMessageWidget_IsCloseButtonVisible(const KMessageWidget* self);
+int KMessageWidget_MessageType(const KMessageWidget* self);
+void KMessageWidget_AddAction(KMessageWidget* self, QAction* action);
+void KMessageWidget_RemoveAction(KMessageWidget* self, QAction* action);
+void KMessageWidget_ClearActions(KMessageWidget* self);
+QSize* KMessageWidget_SizeHint(const KMessageWidget* self);
+QSize* KMessageWidget_MinimumSizeHint(const KMessageWidget* self);
+int KMessageWidget_HeightForWidth(const KMessageWidget* self, int width);
+QIcon* KMessageWidget_Icon(const KMessageWidget* self);
+bool KMessageWidget_IsHideAnimationRunning(const KMessageWidget* self);
+bool KMessageWidget_IsShowAnimationRunning(const KMessageWidget* self);
+void KMessageWidget_SetText(KMessageWidget* self, const libqt_string text);
+void KMessageWidget_SetPosition(KMessageWidget* self, int position);
+void KMessageWidget_SetWordWrap(KMessageWidget* self, bool wordWrap);
+void KMessageWidget_SetCloseButtonVisible(KMessageWidget* self, bool visible);
+void KMessageWidget_SetMessageType(KMessageWidget* self, int type);
+void KMessageWidget_AnimatedShow(KMessageWidget* self);
+void KMessageWidget_AnimatedHide(KMessageWidget* self);
+void KMessageWidget_SetIcon(KMessageWidget* self, const QIcon* icon);
+void KMessageWidget_LinkActivated(KMessageWidget* self, const libqt_string contents);
+void KMessageWidget_Connect_LinkActivated(KMessageWidget* self, intptr_t slot);
+void KMessageWidget_LinkHovered(KMessageWidget* self, const libqt_string contents);
+void KMessageWidget_Connect_LinkHovered(KMessageWidget* self, intptr_t slot);
+void KMessageWidget_HideAnimationFinished(KMessageWidget* self);
+void KMessageWidget_Connect_HideAnimationFinished(KMessageWidget* self, intptr_t slot);
+void KMessageWidget_ShowAnimationFinished(KMessageWidget* self);
+void KMessageWidget_Connect_ShowAnimationFinished(KMessageWidget* self, intptr_t slot);
+void KMessageWidget_PaintEvent(KMessageWidget* self, QPaintEvent* event);
+bool KMessageWidget_Event(KMessageWidget* self, QEvent* event);
+void KMessageWidget_ResizeEvent(KMessageWidget* self, QResizeEvent* event);
+void KMessageWidget_OnMetaObject(KMessageWidget* self, intptr_t slot);
+QMetaObject* KMessageWidget_SuperMetaObject(const KMessageWidget* self);
+void KMessageWidget_OnMetacast(KMessageWidget* self, intptr_t slot);
+void* KMessageWidget_SuperMetacast(KMessageWidget* self, const char* param1);
+void KMessageWidget_OnMetacall(KMessageWidget* self, intptr_t slot);
+int KMessageWidget_SuperMetacall(KMessageWidget* self, int param1, int param2, void** param3);
+void KMessageWidget_OnSizeHint(KMessageWidget* self, intptr_t slot);
+QSize* KMessageWidget_SuperSizeHint(const KMessageWidget* self);
+void KMessageWidget_OnMinimumSizeHint(KMessageWidget* self, intptr_t slot);
+QSize* KMessageWidget_SuperMinimumSizeHint(const KMessageWidget* self);
+void KMessageWidget_OnHeightForWidth(KMessageWidget* self, intptr_t slot);
+int KMessageWidget_SuperHeightForWidth(const KMessageWidget* self, int width);
+void KMessageWidget_OnPaintEvent(KMessageWidget* self, intptr_t slot);
+void KMessageWidget_SuperPaintEvent(KMessageWidget* self, QPaintEvent* event);
+void KMessageWidget_OnEvent(KMessageWidget* self, intptr_t slot);
+bool KMessageWidget_SuperEvent(KMessageWidget* self, QEvent* event);
+void KMessageWidget_OnResizeEvent(KMessageWidget* self, intptr_t slot);
+void KMessageWidget_SuperResizeEvent(KMessageWidget* self, QResizeEvent* event);
+void KMessageWidget_ChangeEvent(KMessageWidget* self, QEvent* param1);
+void KMessageWidget_OnChangeEvent(KMessageWidget* self, intptr_t slot);
+void KMessageWidget_SuperChangeEvent(KMessageWidget* self, QEvent* param1);
+void KMessageWidget_InitStyleOption(const KMessageWidget* self, QStyleOptionFrame* option);
+void KMessageWidget_OnInitStyleOption(KMessageWidget* self, intptr_t slot);
+void KMessageWidget_SuperInitStyleOption(const KMessageWidget* self, QStyleOptionFrame* option);
+int KMessageWidget_DevType(const KMessageWidget* self);
+void KMessageWidget_OnDevType(KMessageWidget* self, intptr_t slot);
+int KMessageWidget_SuperDevType(const KMessageWidget* self);
+void KMessageWidget_SetVisible(KMessageWidget* self, bool visible);
+void KMessageWidget_OnSetVisible(KMessageWidget* self, intptr_t slot);
+void KMessageWidget_SuperSetVisible(KMessageWidget* self, bool visible);
+bool KMessageWidget_HasHeightForWidth(const KMessageWidget* self);
+void KMessageWidget_OnHasHeightForWidth(KMessageWidget* self, intptr_t slot);
+bool KMessageWidget_SuperHasHeightForWidth(const KMessageWidget* self);
+QPaintEngine* KMessageWidget_PaintEngine(const KMessageWidget* self);
+void KMessageWidget_OnPaintEngine(KMessageWidget* self, intptr_t slot);
+QPaintEngine* KMessageWidget_SuperPaintEngine(const KMessageWidget* self);
+void KMessageWidget_MousePressEvent(KMessageWidget* self, QMouseEvent* event);
+void KMessageWidget_OnMousePressEvent(KMessageWidget* self, intptr_t slot);
+void KMessageWidget_SuperMousePressEvent(KMessageWidget* self, QMouseEvent* event);
+void KMessageWidget_MouseReleaseEvent(KMessageWidget* self, QMouseEvent* event);
+void KMessageWidget_OnMouseReleaseEvent(KMessageWidget* self, intptr_t slot);
+void KMessageWidget_SuperMouseReleaseEvent(KMessageWidget* self, QMouseEvent* event);
+void KMessageWidget_MouseDoubleClickEvent(KMessageWidget* self, QMouseEvent* event);
+void KMessageWidget_OnMouseDoubleClickEvent(KMessageWidget* self, intptr_t slot);
+void KMessageWidget_SuperMouseDoubleClickEvent(KMessageWidget* self, QMouseEvent* event);
+void KMessageWidget_MouseMoveEvent(KMessageWidget* self, QMouseEvent* event);
+void KMessageWidget_OnMouseMoveEvent(KMessageWidget* self, intptr_t slot);
+void KMessageWidget_SuperMouseMoveEvent(KMessageWidget* self, QMouseEvent* event);
+void KMessageWidget_WheelEvent(KMessageWidget* self, QWheelEvent* event);
+void KMessageWidget_OnWheelEvent(KMessageWidget* self, intptr_t slot);
+void KMessageWidget_SuperWheelEvent(KMessageWidget* self, QWheelEvent* event);
+void KMessageWidget_KeyPressEvent(KMessageWidget* self, QKeyEvent* event);
+void KMessageWidget_OnKeyPressEvent(KMessageWidget* self, intptr_t slot);
+void KMessageWidget_SuperKeyPressEvent(KMessageWidget* self, QKeyEvent* event);
+void KMessageWidget_KeyReleaseEvent(KMessageWidget* self, QKeyEvent* event);
+void KMessageWidget_OnKeyReleaseEvent(KMessageWidget* self, intptr_t slot);
+void KMessageWidget_SuperKeyReleaseEvent(KMessageWidget* self, QKeyEvent* event);
+void KMessageWidget_FocusInEvent(KMessageWidget* self, QFocusEvent* event);
+void KMessageWidget_OnFocusInEvent(KMessageWidget* self, intptr_t slot);
+void KMessageWidget_SuperFocusInEvent(KMessageWidget* self, QFocusEvent* event);
+void KMessageWidget_FocusOutEvent(KMessageWidget* self, QFocusEvent* event);
+void KMessageWidget_OnFocusOutEvent(KMessageWidget* self, intptr_t slot);
+void KMessageWidget_SuperFocusOutEvent(KMessageWidget* self, QFocusEvent* event);
+void KMessageWidget_EnterEvent(KMessageWidget* self, QEnterEvent* event);
+void KMessageWidget_OnEnterEvent(KMessageWidget* self, intptr_t slot);
+void KMessageWidget_SuperEnterEvent(KMessageWidget* self, QEnterEvent* event);
+void KMessageWidget_LeaveEvent(KMessageWidget* self, QEvent* event);
+void KMessageWidget_OnLeaveEvent(KMessageWidget* self, intptr_t slot);
+void KMessageWidget_SuperLeaveEvent(KMessageWidget* self, QEvent* event);
+void KMessageWidget_MoveEvent(KMessageWidget* self, QMoveEvent* event);
+void KMessageWidget_OnMoveEvent(KMessageWidget* self, intptr_t slot);
+void KMessageWidget_SuperMoveEvent(KMessageWidget* self, QMoveEvent* event);
+void KMessageWidget_CloseEvent(KMessageWidget* self, QCloseEvent* event);
+void KMessageWidget_OnCloseEvent(KMessageWidget* self, intptr_t slot);
+void KMessageWidget_SuperCloseEvent(KMessageWidget* self, QCloseEvent* event);
+void KMessageWidget_ContextMenuEvent(KMessageWidget* self, QContextMenuEvent* event);
+void KMessageWidget_OnContextMenuEvent(KMessageWidget* self, intptr_t slot);
+void KMessageWidget_SuperContextMenuEvent(KMessageWidget* self, QContextMenuEvent* event);
+void KMessageWidget_TabletEvent(KMessageWidget* self, QTabletEvent* event);
+void KMessageWidget_OnTabletEvent(KMessageWidget* self, intptr_t slot);
+void KMessageWidget_SuperTabletEvent(KMessageWidget* self, QTabletEvent* event);
+void KMessageWidget_ActionEvent(KMessageWidget* self, QActionEvent* event);
+void KMessageWidget_OnActionEvent(KMessageWidget* self, intptr_t slot);
+void KMessageWidget_SuperActionEvent(KMessageWidget* self, QActionEvent* event);
+void KMessageWidget_DragEnterEvent(KMessageWidget* self, QDragEnterEvent* event);
+void KMessageWidget_OnDragEnterEvent(KMessageWidget* self, intptr_t slot);
+void KMessageWidget_SuperDragEnterEvent(KMessageWidget* self, QDragEnterEvent* event);
+void KMessageWidget_DragMoveEvent(KMessageWidget* self, QDragMoveEvent* event);
+void KMessageWidget_OnDragMoveEvent(KMessageWidget* self, intptr_t slot);
+void KMessageWidget_SuperDragMoveEvent(KMessageWidget* self, QDragMoveEvent* event);
+void KMessageWidget_DragLeaveEvent(KMessageWidget* self, QDragLeaveEvent* event);
+void KMessageWidget_OnDragLeaveEvent(KMessageWidget* self, intptr_t slot);
+void KMessageWidget_SuperDragLeaveEvent(KMessageWidget* self, QDragLeaveEvent* event);
+void KMessageWidget_DropEvent(KMessageWidget* self, QDropEvent* event);
+void KMessageWidget_OnDropEvent(KMessageWidget* self, intptr_t slot);
+void KMessageWidget_SuperDropEvent(KMessageWidget* self, QDropEvent* event);
+void KMessageWidget_ShowEvent(KMessageWidget* self, QShowEvent* event);
+void KMessageWidget_OnShowEvent(KMessageWidget* self, intptr_t slot);
+void KMessageWidget_SuperShowEvent(KMessageWidget* self, QShowEvent* event);
+void KMessageWidget_HideEvent(KMessageWidget* self, QHideEvent* event);
+void KMessageWidget_OnHideEvent(KMessageWidget* self, intptr_t slot);
+void KMessageWidget_SuperHideEvent(KMessageWidget* self, QHideEvent* event);
+bool KMessageWidget_NativeEvent(KMessageWidget* self, const libqt_string eventType, void* message, intptr_t* result);
+void KMessageWidget_OnNativeEvent(KMessageWidget* self, intptr_t slot);
+bool KMessageWidget_SuperNativeEvent(KMessageWidget* self, const libqt_string eventType, void* message, intptr_t* result);
+int KMessageWidget_Metric(const KMessageWidget* self, int param1);
+void KMessageWidget_OnMetric(KMessageWidget* self, intptr_t slot);
+int KMessageWidget_SuperMetric(const KMessageWidget* self, int param1);
+void KMessageWidget_InitPainter(const KMessageWidget* self, QPainter* painter);
+void KMessageWidget_OnInitPainter(KMessageWidget* self, intptr_t slot);
+void KMessageWidget_SuperInitPainter(const KMessageWidget* self, QPainter* painter);
+QPaintDevice* KMessageWidget_Redirected(const KMessageWidget* self, QPoint* offset);
+void KMessageWidget_OnRedirected(KMessageWidget* self, intptr_t slot);
+QPaintDevice* KMessageWidget_SuperRedirected(const KMessageWidget* self, QPoint* offset);
+QPainter* KMessageWidget_SharedPainter(const KMessageWidget* self);
+void KMessageWidget_OnSharedPainter(KMessageWidget* self, intptr_t slot);
+QPainter* KMessageWidget_SuperSharedPainter(const KMessageWidget* self);
+void KMessageWidget_InputMethodEvent(KMessageWidget* self, QInputMethodEvent* param1);
+void KMessageWidget_OnInputMethodEvent(KMessageWidget* self, intptr_t slot);
+void KMessageWidget_SuperInputMethodEvent(KMessageWidget* self, QInputMethodEvent* param1);
+QVariant* KMessageWidget_InputMethodQuery(const KMessageWidget* self, int param1);
+void KMessageWidget_OnInputMethodQuery(KMessageWidget* self, intptr_t slot);
+QVariant* KMessageWidget_SuperInputMethodQuery(const KMessageWidget* self, int param1);
+bool KMessageWidget_FocusNextPrevChild(KMessageWidget* self, bool next);
+void KMessageWidget_OnFocusNextPrevChild(KMessageWidget* self, intptr_t slot);
+bool KMessageWidget_SuperFocusNextPrevChild(KMessageWidget* self, bool next);
+bool KMessageWidget_EventFilter(KMessageWidget* self, QObject* watched, QEvent* event);
+void KMessageWidget_OnEventFilter(KMessageWidget* self, intptr_t slot);
+bool KMessageWidget_SuperEventFilter(KMessageWidget* self, QObject* watched, QEvent* event);
+void KMessageWidget_TimerEvent(KMessageWidget* self, QTimerEvent* event);
+void KMessageWidget_OnTimerEvent(KMessageWidget* self, intptr_t slot);
+void KMessageWidget_SuperTimerEvent(KMessageWidget* self, QTimerEvent* event);
+void KMessageWidget_ChildEvent(KMessageWidget* self, QChildEvent* event);
+void KMessageWidget_OnChildEvent(KMessageWidget* self, intptr_t slot);
+void KMessageWidget_SuperChildEvent(KMessageWidget* self, QChildEvent* event);
+void KMessageWidget_CustomEvent(KMessageWidget* self, QEvent* event);
+void KMessageWidget_OnCustomEvent(KMessageWidget* self, intptr_t slot);
+void KMessageWidget_SuperCustomEvent(KMessageWidget* self, QEvent* event);
+void KMessageWidget_ConnectNotify(KMessageWidget* self, const QMetaMethod* signal);
+void KMessageWidget_OnConnectNotify(KMessageWidget* self, intptr_t slot);
+void KMessageWidget_SuperConnectNotify(KMessageWidget* self, const QMetaMethod* signal);
+void KMessageWidget_DisconnectNotify(KMessageWidget* self, const QMetaMethod* signal);
+void KMessageWidget_OnDisconnectNotify(KMessageWidget* self, intptr_t slot);
+void KMessageWidget_SuperDisconnectNotify(KMessageWidget* self, const QMetaMethod* signal);
+void KMessageWidget_DrawFrame(KMessageWidget* self, QPainter* param1);
+void KMessageWidget_UpdateMicroFocus(KMessageWidget* self);
+void KMessageWidget_Create(KMessageWidget* self);
+void KMessageWidget_Destroy(KMessageWidget* self);
+bool KMessageWidget_FocusNextChild(KMessageWidget* self);
+bool KMessageWidget_FocusPreviousChild(KMessageWidget* self);
+QObject* KMessageWidget_Sender(const KMessageWidget* self);
+int KMessageWidget_SenderSignalIndex(const KMessageWidget* self);
+int KMessageWidget_Receivers(const KMessageWidget* self, const char* signal);
+bool KMessageWidget_IsSignalConnected(const KMessageWidget* self, const QMetaMethod* signal);
+double KMessageWidget_GetDecodedMetricF(const KMessageWidget* self, int metricA, int metricB);
+void KMessageWidget_Delete(KMessageWidget* self);
+
+#ifdef __cplusplus
+} /* extern C */
+#endif
+
+#endif
