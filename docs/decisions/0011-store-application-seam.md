@@ -607,3 +607,12 @@ Appended after 0013 (the seam reconciliation) was decided. It settles every entr
    code, by 0013's table. `StoreState::with_open_disposition_policy` replaces it.
 10. **D8.4, "in `cargo test`"** is a plain `cargo test`: `archiver-core` becomes a default
     member (0013, "Where the app's scale session runs").
+
+### 2026-12-25: by 0015
+
+Appended after 0015 (gaps in the vocabulary) was decided. Numbering continues.
+
+11. **D5.1, `ObservableValue` (G3).** An observable is declared with a `CellValueType`; an
+    `Observable<bool>` is declared `Flag` (0015 D4.4).
+12. **D5, `PhraseArguments`** are the arguments of a message too: a declared question's body
+    is a `MessageKey`. An argument is a value, never a sentence (0015 D2.5).

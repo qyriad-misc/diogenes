@@ -714,3 +714,12 @@ Appended after 0013 (the seam reconciliation) was decided. Numbering continues.
     default that is `Browse`; else `Browse`. This replaces item 12's "not ruled".
 16. **D4 row 1.** `OpenPanel` is for AppKit's own panel. Our own open action reaches the
     store as an invoked action (0013 C10.1).
+
+### 2026-12-25: by 0015
+
+Appended after 0015 (gaps in the vocabulary) was decided. Numbering continues.
+
+17. **D5.1, the central automation model.** A property that reads a setting is settable, so
+    the sdef gives it `access="rw"`; every other property is read-only (0015 D3.3). Two
+    classes, two properties of one class, or two verbs with one code or name are a
+    compile-time error of the definition.

@@ -868,3 +868,32 @@ an entry under "Provisional" above, that entry is history.
 12. **D2.3, "a script is never asked anything".** Whether a person is there follows from the
     request's origin alone, not from its having arrived as `OperationRequested`
     (0012 C7.3).
+
+### 2026-12-25: by 0015
+
+Appended after 0015 (gaps in the vocabulary) was decided. Numbering continues the list under
+"By later rulings".
+
+13. **D10.5, "a const panic cannot compose a message".** It cannot format one, but it can
+    print a string a `const fn` assembled, and does: the compile error names the id.
+    `problems()` stays because a compile error reports only the first (0015 D1). The remark
+    "That message cannot name the id" under "What was checked" is of that experiment only.
+14. **D8, phrases.** A phrase is what something is *called*. What the user is *told*, in
+    whole sentences, is a `MessageDeclaration` in `AppDefinition::messages`, under a
+    `MessageKey`. `QuestionDeclaration::body`, `PlaceholderPart::explanation`,
+    `SettingDeclaration::explanation` and `NoticePart::message` (D5–D7) name one (0015 D2).
+15. **D8.1, "no trailing punctuation"** stands for phrases, but for a question's heading,
+    which ends in its question mark, in both casings, where it is worded as a question
+    (0015 D2.4).
+16. **D2.4, what automation properties are drawn from:** declared observables, columns,
+    facts *and settings*. One that reads a setting is on the application's class and can be
+    set by a script; no other can (0015 D3).
+17. **D6.2, `SettingsDeclaration`** gains `without_page`, for Deferred 8's "no page shows
+    them" (0015 D3.4).
+18. **D1, `CellValueType` (G3)** is `Text`, `ByteCount`, `Timestamp`, `Kind`, `Count`,
+    `Ratio`, `Flag`, and is also the type of an `ObservableDeclaration` (0015 D4).
+19. **D10.5, well-formedness** also covers `offered_on`: an action may not be offered where
+    its operation is not, and so for every reference in a field (0015 D5). The checks the
+    implementation adds beyond the rulings are listed in 0015 "Consequences".
+20. **Deferred 6, gathering for "New Archive"**, waits also on 0015 Deferred 2: a parameter
+    can be neither absent nor dependent on another.

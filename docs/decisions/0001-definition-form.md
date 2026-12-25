@@ -660,3 +660,15 @@ an entry under "Provisional" above, that entry is history.
 18. **D1.1, "no closures, no function pointers, no trait objects".** Unchanged. The behaviour
     the definition may not contain is what the four methods of `StoreApplication` supply
     (0011 D2).
+
+### 2026-12-25: by 0015
+
+Appended after 0015 (gaps in the vocabulary) was decided. Numbering continues.
+
+19. **D1.3, "a thing not offered on a platform does not exist there".** What refers to one:
+    an entry in a list of references lapses there; a reference in a field must hold
+    wherever the field exists, or the definition is ill-formed; what is declared inside
+    another thing exists at most where that does (0015 D5).
+20. **D1.1 and item 2, the compile error.** It names the offending id: it is the first
+    problem's whole diagnostic (0015 D1).
+21. **Item 3, the id families.** `MessageKey` is added (0015 D2).
