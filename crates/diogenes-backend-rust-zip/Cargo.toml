@@ -16,3 +16,19 @@ workspace = true
 
 [dependencies]
 diogenes-archive = { workspace = true }
+# Whoever names a type depends on the crate that declares it (0012 E1).
+diogenes-archive-model = { workspace = true }
+diogenes-job-model = { workspace = true }
+# Zip's checksum: of a name, to tell whether its Unicode Path field still
+# belongs to it, and of data. Pure Rust (0009 D12.2).
+crc32fast = "1.5.6"
+
+[dev-dependencies]
+# For a test's own `JobStageControl`.
+diogenes-job-proto = { workspace = true }
+
+# Writes, or checks, the archives in `tests/corpus`. An example of this crate
+# only because a program has to belong to some crate; it uses nothing of it.
+[[example]]
+name = "generate-corpus"
+path = "../../tests/corpus/generate/main.rs"

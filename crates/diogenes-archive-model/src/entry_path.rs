@@ -303,6 +303,8 @@ impl DecodableEncoding {
     fn decode(self, bytes: &[u8], basis: EntryNameDecodingBasis) -> (String, EntryNameDecoding) {
         let (name, lossy) = match self {
             Self::Utf8 => (String::from_utf8_lossy(bytes).into_owned(), std::str::from_utf8(bytes).is_err()),
+            // The same, and a listing may decode a million of these.
+            Self::Cp437 if bytes.is_ascii() => (String::from_utf8_lossy(bytes).into_owned(), false),
             // Every byte is a character, so nothing is ever lost.
             Self::Cp437 => (bytes.iter().map(|byte| cp437_character(*byte)).collect(), false),
         };

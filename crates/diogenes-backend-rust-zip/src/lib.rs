@@ -3,9 +3,139 @@
 //! and what it must refuse.
 //!
 //! It is part of the floor: pure Rust, compiled in on every platform (0007 D1).
+//! It opens and lists; reading what entries hold is roadmap package M2.E, and
+//! writing M5.A.
+//!
+//! # Why it reads the directory itself
+//!
+//! What a listing owes its reader is mostly what a zip library exists to hide:
+//! every record, also two of one name (the `zip` crate keeps one per name, 0007
+//! "What was checked"); names as bytes, with the flag and the extra fields that
+//! say how to read them; the second name in front of each entry's data; and where
+//! in the file the trouble is when there is some. All of it is in a few records
+//! of fixed layout. Decompression, which is not, will be a library's.
+//!
+//! # What it believes
+//!
+//! A zip says most things twice. The rules, each of which some other reader does
+//! not share, which is why they are written down:
+//!
+//! - **The directory decides.** Entries, order, names, sizes and checksums are its;
+//!   an ordinal is a place in it. An entry's own header gives the place of its
+//!   data, and is compared by name (`LocalNameDisagrees`). An entry without one
+//!   is listed, with no data offset; the others are not worse for it.
+//! - **The end records must agree**, with each other and with the directory: its
+//!   length, its place, the number of entries; and there must be one end. If not, the archive is `Malformed`
+//!   and the text says what was claimed. Whichever number one believed, someone
+//!   else's program would show other files.
+//! - **All or nothing.** Damage inside the directory refuses the archive, and says
+//!   how many entries come before it: a part of a listing has no seal, and no job
+//!   could use it (0014 item 5).
+//! - **Data before the archive** is allowed and reported (`PrependedData`), whether
+//!   the archive knows about it or not. Data *after* it is allowed too, and there
+//!   is no anomaly to report it as.
+//! - **Nothing is allocated for a claim.** Memory grows with the records that were
+//!   found, by 32 bytes for each, and by no number that the archive states.
 //!
 //! The layer `engine` is `ARCHITECTURE.md`'s assignment (G8); no ruling
 //! states it.
-//!
-//! Nothing is implemented here yet: roadmap package M1.H
-//! (`docs/roadmap.md`).
+
+mod end;
+mod entry;
+mod fields;
+mod problem;
+mod record;
+mod self_test;
+mod session;
+mod times;
+mod window;
+
+use diogenes_archive::{ArchiveBackend, ArchiveSession, ArchiveSource, BackendAttemptError, JobStageContext};
+use diogenes_archive_model::{
+    ArchiveContainer, ArchiveFeature, ArchiveFormat, ArchiveOpenOptions, BackendBuildIdentity, BackendCodeKind,
+    BackendFormatOffer, BackendFormatSelfTest, BackendId, BackendPresence, BackendReadOffer, BackendRefusal, BackendSelfTestReport,
+    BackendStoredNameOffer, EntryMetadataFacet, EntryMetadataSurface, EntryNameDeclaration, EntryNameDecodingBasis, EntryNameUnits,
+    decode_entry_name,
+};
+
+use crate::session::ZipSession;
+
+/// Lists zip archives, in Rust alone.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct RustZipBackend;
+
+impl RustZipBackend {
+    fn backend_id() -> BackendId {
+        BackendId("rust-zip".to_owned())
+    }
+
+    fn build() -> BackendBuildIdentity {
+        BackendBuildIdentity { version: env!("CARGO_PKG_VERSION").to_owned(), loaded_from: None, codecs: Vec::new() }
+    }
+}
+
+fn zip_format() -> ArchiveFormat {
+    ArchiveFormat { container: ArchiveContainer::Zip, filters: Vec::new() }
+}
+
+fn zip_surface() -> EntryMetadataSurface {
+    use EntryMetadataFacet as Facet;
+    EntryMetadataSurface(vec![
+        Facet::UnixMode,
+        Facet::UnixOwner,
+        Facet::Symlink,
+        Facet::SpecialFile,
+        Facet::AppleDouble,
+        Facet::DosAttributes,
+        Facet::ModifiedTime,
+        Facet::CreatedTime,
+        Facet::AccessedTime,
+        Facet::SubSecondTime,
+        Facet::Comment,
+        Facet::Checksum,
+    ])
+}
+
+impl ArchiveBackend for RustZipBackend {
+    fn id(&self) -> BackendId {
+        Self::backend_id()
+    }
+
+    fn presence(&self) -> Result<BackendPresence, BackendRefusal> {
+        let offer = BackendFormatOffer {
+            format: zip_format(),
+            list: true,
+            read: BackendReadOffer::None,
+            create: None,
+            rewrite_carrying_over: false,
+            encryption_read: Vec::new(),
+            stored_names: BackendStoredNameOffer::Raw,
+            name_encoding_override: true,
+            reports: zip_surface(),
+            stores: EntryMetadataSurface::default(),
+        };
+        Ok(BackendPresence { build: Self::build(), offers: vec![offer], code: BackendCodeKind::Rust })
+    }
+
+    fn open(&self, source: &dyn ArchiveSource, options: &ArchiveOpenOptions, cx: &JobStageContext) -> Result<Box<dyn ArchiveSession>, BackendAttemptError> {
+        // A listing under other names than were asked for would be sealed with
+        // the wish it did not grant. Another candidate may know the encoding.
+        if let Some(encoding) = &options.name_encoding {
+            let (_, tried) = decode_entry_name(EntryNameUnits::Bytes(b""), &EntryNameDeclaration::default(), Some(encoding));
+            if tried.basis != EntryNameDecodingBasis::UserOverride {
+                return Err(BackendRefusal::Unsupported(ArchiveFeature::Other(format!("names in the encoding “{}”", encoding.0))).into());
+            }
+        }
+        Ok(Box::new(ZipSession::open(source, options, cx)?))
+    }
+
+    /// Lists the archive that readers disagree on most plainly. Reading an entry
+    /// is not offered and so not tested.
+    fn self_test(&self, cx: &JobStageContext) -> BackendSelfTestReport {
+        let failure = self_test::list_two_of_one_name(self, cx).err();
+        if cx.checkpoint().is_err() {
+            return BackendSelfTestReport::default();
+        }
+        BackendSelfTestReport { formats: vec![BackendFormatSelfTest { format: zip_format(), failure }] }
+    }
+}

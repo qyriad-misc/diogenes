@@ -1,0 +1,4 @@
+# Bytes that a program wrote and a test compares: no line ending may change.
+*.zip binary
+*.tar binary
+*.txt text eol=lf

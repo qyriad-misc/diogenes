@@ -23,6 +23,7 @@ use std::sync::{Arc, LazyLock};
 
 use diogenes_archive::{ArchiveCandidateLinkage, ArchiveCandidateRow, ArchiveCandidateSet, DestinationApplier};
 use diogenes_archive_model::{ArchiveDelegateId, BackendCandidate, BackendId};
+use diogenes_backend_rust_zip::RustZipBackend;
 
 /// The only list of what this build carries. Built once per process (0012 C3).
 ///
@@ -43,7 +44,7 @@ pub fn linked_archive_candidates() -> &'static ArchiveCandidateSet {
 fn rows() -> Vec<ArchiveCandidateRow> {
     Vec::from([
         // The floor, on every platform.
-        not_built(backend("rust-zip"), "the rust-zip backend is not written yet (roadmap package M1.H)"),
+        ArchiveCandidateRow { candidate: backend("rust-zip"), linkage: ArchiveCandidateLinkage::Backend(Arc::new(RustZipBackend)) },
         not_built(backend("rust-tar"), "the rust-tar backend is not written yet (roadmap package M6.A)"),
         not_built(backend("rust-7z"), "the rust-7z backend is not written yet (roadmap package M6.H)"),
 
