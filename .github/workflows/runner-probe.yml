@@ -1,61 +1,27 @@
-# Records what the hosted macOS and Windows runners actually provide.
-#
-# The macOS and Windows frontends cannot be run in the Linux development
-# sandbox, so hosted runners are where they get launched and looked at
-# (decisions 0005 and 0006). Before relying on that, this job writes down the
-# facts the spikes depend on: OS build, toolchains, and whether a GUI session
-# exists that can be screenshotted.
-#
-# Manual only: it exists to answer a question, not to gate changes.
 name: runner-probe
-on:
-  workflow_dispatch:
-
+on: workflow_dispatch
+env:
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_DEV_DEBUG: line-tables-only
 jobs:
-  macos:
-    runs-on: macos-latest
+  scale:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
-      - name: Platform and toolchains
-        run: |
-          sw_vers
-          uname -m
-          xcodebuild -version || true
-          xcrun --show-sdk-version || true
-          swift --version || true
-          rustc --version || true
-          ls /Applications | grep -i xcode || true
-      - name: Is there a GUI session that can be captured?
-        run: |
-          mkdir -p out
-          screencapture -x out/macos-screen.png && sips -g pixelWidth -g pixelHeight out/macos-screen.png || echo "screencapture failed"
-          launchctl managername || true
-      - uses: actions/upload-artifact@v4
-        with:
-          name: macos-probe
-          path: out
-  windows:
-    runs-on: windows-latest
-    steps:
-      - name: Platform and toolchains
-        shell: pwsh
-        run: |
-          Get-ComputerInfo | Select-Object OsName, OsVersion, OsBuildNumber | Format-List
-          rustc --version
-          rustup target list --installed
-          Get-AppxPackage -Name 'Microsoft.WindowsAppRuntime*' | Select-Object Name, Version | Format-Table
-          [Environment]::UserInteractive
-      - name: Is there a desktop session that can be captured?
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force out | Out-Null
-          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
-          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
-          $g = [System.Drawing.Graphics]::FromImage($bmp)
-          $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
-          $bmp.Save("out/windows-screen.png")
-          "$($b.Width)x$($b.Height)"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: windows-probe
-          path: out
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: |
+          nproc; ldd --version | head -1
+          run() { "$@" 2>&1 | grep -a "PromptAnswered\|slowest:\|test result" | cut -c1-200; }
+          for c in e063eda 3c419a7 735287b 11566a9; do
+            git checkout -q -f $c
+            cargo test --locked -p archiver-core --test scale --no-run 2>/dev/null
+            sed -i 's/StoreTuning::default()/StoreTuning { update_budget: std::time::Duration::from_micros(200), ..StoreTuning::default() }/' apps/archiver/core/tests/scale.rs
+            T=$(cargo test --locked -p archiver-core --test scale --no-run 2>&1 | sed -n 's/.*(\(target[^)]*\)).*/\1/p')
+            cd apps/archiver/core
+            for i in 1 2; do echo "== $c plain"; run ../../../$T; done
+            echo "== $c no fastbins"; GLIBC_TUNABLES=glibc.malloc.mxfast=0 run ../../../$T
+            echo "== $c no trim"; MALLOC_TRIM_THRESHOLD_=8000000000 run ../../../$T
+            echo "== $c no tcache"; GLIBC_TUNABLES=glibc.malloc.tcache_count=0 run ../../../$T
+            cd ../../..; git checkout -q -f .
+          done
