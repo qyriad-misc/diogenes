@@ -136,6 +136,9 @@ impl Store {
             self.executor.execute(effect, self.state.store.view());
         }
         self.publish();
+        for (reply, outcome) in std::mem::take(&mut self.state.store.outbox.answers) {
+            reply.complete(outcome);
+        }
         self.touched = true;
     }
 
@@ -254,6 +257,7 @@ impl StoreHandle {
     pub fn dispatch(&self, intent: Intent) {
         self.deferred.borrow_mut().push_back(intent);
         self.apply_deferred();
+        self.make_up_for_missed_turn();
         self.inbox.request_wake();
     }
 
@@ -282,6 +286,7 @@ impl StoreHandle {
             read(&store)
         };
         self.apply_deferred();
+        self.make_up_for_missed_turn();
         result
     }
 
@@ -296,8 +301,9 @@ impl StoreHandle {
     /// does.
     ///
     /// If there is more than a turn has time for, or something was dispatched
-    /// from inside `apply`, it asks for another. Called from inside `apply`, by
-    /// an event loop that ran there, it does nothing and is made up for.
+    /// from inside `apply`, it asks for another. Called from inside `apply` or
+    /// [`with`](Self::with), by an event loop that ran there, it does nothing and
+    /// is made up for.
     ///
     /// # Panics
     ///
@@ -320,12 +326,19 @@ impl StoreHandle {
         }
 
         more |= self.apply_deferred();
-        if self.turn_missed.take() {
-            // The platform has already spent the wake that was pending.
-            self.inbox.wake_was_heard();
-            more = true;
-        }
+        self.make_up_for_missed_turn();
         if more {
+            self.inbox.request_wake();
+        }
+    }
+
+    /// A turn began while the store was being read, and could do nothing. The
+    /// platform has spent the wake that was pending, so another is asked for:
+    /// without it none would ever come again.
+    fn make_up_for_missed_turn(&self) {
+        // Still being read, further out: whoever reads there makes up for it.
+        if self.store.try_borrow_mut().is_ok() && self.turn_missed.take() {
+            self.inbox.wake_was_heard();
             self.inbox.request_wake();
         }
     }

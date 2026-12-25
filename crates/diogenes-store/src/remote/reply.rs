@@ -58,7 +58,8 @@ pub struct PendingOutcome {
 impl PendingOutcome {
     /// Blocks the calling thread until the request is answered: at once for a
     /// change of state, and when the job ends for a verb that starts one, which
-    /// can be hours. Always answered: a request the store never got to, because
+    /// can be hours. What was done is published by then, so
+    /// [`StoreInbox::publication`](crate::StoreInbox::publication) shows it. Always answered: a request the store never got to, because
     /// the app was closing, is refused.
     ///
     /// Never on a thread that serves other callers too (0010 D3.5).

@@ -3,6 +3,8 @@
 
 mod common;
 
+use std::cell::RefCell;
+use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -14,9 +16,9 @@ use diogenes_store::testing::{
     RecordingApplication, RecordingExecutor, RecordingSink, SYNTHETIC_APP, SyntheticCollection, SyntheticStep, derived, rebuilt,
 };
 use diogenes_store::{
-    ActionContext, AppState, ChangeSink, CollectionChange, CollectionSelection, DerivedSnapshot, DocumentFileEvent, Effect, Intent, Message, OperationCompletion,
-    OperationRefusalReason, ParamValue, RequestOrigin, SnapshotRow, Splice, Store, StoreHandle, StoreInbox, StoreJobEnding, StoreState,
-    StoreTuning, StoreTurn, StoredCellValue, UiThreadWaker,
+    ActionContext, AppState, ChangeSink, CollectionChange, CollectionSelection, DerivedSnapshot, DocumentFileEvent, Effect, EffectExecutor, Intent, Message, OperationCompletion,
+    OperationRefusalReason, ParamValue, PendingOutcome, RequestOrigin, SnapshotRow, Splice, Store, StoreHandle, StoreInbox, StoreJobEnding, StoreState,
+    StoreTuning, StoreTurn, StoreView, StoredCellValue, UiThreadWaker,
 };
 
 fn toggle() -> Intent {
@@ -416,4 +418,56 @@ fn observables_are_derived_before_the_first_turn() {
     let mut sink = RecordingSink::default();
     rig.store.run_turn(&mut sink);
     assert_eq!(sink.turns[0].changed, [PROTECTED.id()]);
+}
+
+/// An event loop that ran while the store was being read has used up the wake.
+/// If nobody asked for another, none would ever come again.
+#[test]
+fn a_turn_missed_while_the_store_was_read_is_made_up_for() {
+    let rig = Rig::new(RecordingApplication::default(), StoreTuning::default());
+    let mut sink = RecordingSink::default();
+    rig.store.run_turn(&mut sink);
+    rig.store.dispatch(toggle());
+    let wakes = rig.waker.wakes();
+
+    rig.store.with(|_| rig.store.with(|_| rig.store.run_turn(&mut sink)));
+    assert_eq!(sink.turns.len(), 1);
+    assert_eq!(rig.waker.wakes(), wakes + 1, "one, when the outermost read is over");
+    rig.store.run_turn(&mut sink);
+    assert_eq!(sink.turns.len(), 2);
+
+    rig.store.dispatch(toggle());
+    assert_eq!(rig.waker.wakes(), wakes + 2);
+}
+
+/// Notes whether the caller had its answer when the effects were handed over.
+#[derive(Debug)]
+struct WatchingExecutor {
+    pending: Rc<RefCell<Option<PendingOutcome>>>,
+    answered: Rc<RefCell<Vec<bool>>>,
+}
+
+impl EffectExecutor for WatchingExecutor {
+    fn execute(&mut self, _: Effect, _: StoreView<'_>) {
+        self.answered.borrow_mut().extend(self.pending.borrow().iter().map(|pending| pending.outcome().is_some()));
+    }
+}
+
+/// An answer sends another thread off to read. What it was told of must be
+/// published by then, so the answer is the last thing an input causes.
+#[test]
+fn a_caller_is_answered_after_everything_else() {
+    let (pending, answered) = (Rc::new(RefCell::new(None)), Rc::new(RefCell::new(Vec::new())));
+    let executor = WatchingExecutor { pending: pending.clone(), answered: answered.clone() };
+    let application = RecordingApplication { jobs_on_notice: [list_job(None, JobPromptRoute::Interactive)].into(), ..Default::default() };
+    let state = AppState { store: StoreState::new(&SYNTHETIC_APP, NONCE), application };
+    let inbox = StoreInbox::new(Arc::new(CountingWaker::default()));
+    let store = StoreHandle::new(Store::new(state, Box::new(executor), inbox.clone(), StoreTuning::default()));
+
+    *pending.borrow_mut() = Some(inbox.request(open("/a.zip", RequestOrigin::Automation)));
+    store.run_turn(&mut RecordingSink::default());
+    assert_eq!(*answered.borrow(), [false]);
+    assert_eq!(pending.borrow().as_ref().unwrap().outcome(), Some(Ok(OperationCompletion::Done)));
+    let document = store.with(|store| store.view().documents().next()).unwrap();
+    assert!(inbox.publication(document).is_some());
 }

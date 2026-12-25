@@ -69,6 +69,9 @@ pub(crate) struct TurnOutbox {
     pub transitions: BTreeMap<(DocumentId, CollectionId), CollectionTransition>,
     pub selections_set_by_store: BTreeSet<CollectionId>,
     pub publish: BTreeSet<DocumentId>,
+    /// Given only once `publish` has been seen to: whoever is told that
+    /// something was done must find it done, on their own thread too.
+    pub answers: Vec<(ReplySlot, Result<OperationCompletion, OperationRefusal>)>,
 }
 
 /// The last number given out for each kind of id. None is ever reused.
@@ -377,7 +380,7 @@ impl Flow<'_> {
                 // After the notice, so that whoever is answered finds the app's
                 // reaction applied (0011 D4.4).
                 if let Some(reply) = self.store.parked.remove(&job) {
-                    reply.complete(Ok(OperationCompletion::JobEnded(ending)));
+                    self.store.outbox.answers.push((reply, Ok(OperationCompletion::JobEnded(ending))));
                 }
             }
             Message::SnapshotDerived { collection, epoch, derived } => self.store.install(collection, epoch, derived)?,
@@ -589,32 +592,36 @@ impl Flow<'_> {
 
     /// 0011 D4.3: a remote caller is told now, or when the job ends.
     fn answer(&mut self, outcome: Result<OperationOutcome, StoreDiagnostic>, reply: ReplySlot) {
-        match outcome {
-            Ok(OperationOutcome::Completed) => reply.complete(Ok(OperationCompletion::Done)),
+        let answer = match outcome {
+            Ok(OperationOutcome::Completed) => Ok(OperationCompletion::Done),
             Ok(OperationOutcome::AwaitsJob(job)) => match self.store.jobs.get(&job) {
                 Some(record) => match &record.view.ending {
-                    Some(ending) => reply.complete(Ok(OperationCompletion::JobEnded(ending.clone()))),
+                    Some(ending) => Ok(OperationCompletion::JobEnded(ending.clone())),
                     None => {
                         reply.awaits(job);
                         self.store.parked.insert(job, reply);
+                        return;
                     }
                 },
                 // A mistake of the app's. Not left waiting for an end that cannot come.
                 None => {
                     let unknown = StoreDiagnostic::UnknownJob { input: "OperationOutcome::AwaitsJob", job };
-                    reply.complete(Err(refused_as(&unknown)));
+                    let refusal = refused_as(&unknown);
                     self.store.diagnostics.write(unknown);
+                    Err(refusal)
                 }
             },
             Ok(OperationOutcome::Refused(refusal)) => {
                 self.store.diagnostics.write(StoreDiagnostic::OperationRefused(refusal.clone()));
-                reply.complete(Err(refusal));
+                Err(refusal)
             }
             Err(dropped) => {
-                reply.complete(Err(refused_as(&dropped)));
+                let refusal = refused_as(&dropped);
                 self.store.diagnostics.write(dropped);
+                Err(refusal)
             }
-        }
+        };
+        self.store.outbox.answers.push((reply, answer));
     }
 }
 
