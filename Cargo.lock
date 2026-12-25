@@ -344,6 +344,7 @@ dependencies = [
  "diogenes-archive-model",
  "diogenes-job-model",
  "diogenes-job-proto",
+ "serde",
 ]
 
 [[package]]

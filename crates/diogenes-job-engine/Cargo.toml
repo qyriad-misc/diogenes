@@ -20,3 +20,6 @@ diogenes-archive-model = { workspace = true }
 diogenes-job-proto = { workspace = true }
 diogenes-archive = { workspace = true }
 diogenes-archive-candidates = { workspace = true }
+# `DestinationName` and its parts: "every type that is not a trait object is
+# also `Clone + Serialize + Deserialize`" (0007, "Decision").
+serde = { workspace = true }
