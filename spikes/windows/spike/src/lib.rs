@@ -13,8 +13,10 @@ pub mod listbench;
 pub mod listview;
 pub mod log;
 pub mod msgloop;
+pub mod prompt;
 pub mod hello;
 pub mod runtime;
+pub mod seam;
 pub mod ui_thread;
 pub mod xaml;
 

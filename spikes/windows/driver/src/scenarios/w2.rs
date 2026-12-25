@@ -94,12 +94,14 @@ pub fn run(session: &Session, options: &Options) -> Result<(), String> {
     let (x, y) = row(5);
     input::click(x, y);
     input::key_up(VK_SHIFT);
-    for (index, name) in [(1usize, "DarkMode_Explorer"), (2, "DarkMode_ItemsView"), (3, "DarkMode_DarkTheme"), (4, "colours-only"), (0, "light-again")] {
+    for (index, name) in [(1usize, "DarkMode_Explorer"), (2, "DarkMode_ItemsView"), (3, "DarkMode_DarkTheme"), (4, "colours-only"), (0, "light-again"), (5, "undocumented-full")] {
         _ = unsafe { PostMessageW(Some(hwnd), WM_APP_THEME, WPARAM(index), LPARAM(0)) };
         sleep(Duration::from_millis(700));
         session.shot(&format!("w2-theme-{name}"));
     }
     spike.echo(session, "SetWindowTheme");
+    spike.echo(session, "uxtheme");
+    spike.echo(session, "subclassed");
 
     // What UI Automation says about the list itself, in one line.
     if let Ok(root) = session.uia.element_from_window(hwnd) {

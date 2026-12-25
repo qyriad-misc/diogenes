@@ -14,7 +14,8 @@ use windows::Win32::Foundation::{HWND, LPARAM, RECT, WPARAM};
 use windows::Win32::System::Threading::CREATE_NO_WINDOW;
 use windows::Win32::UI::HiDpi::{DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, GetDpiForSystem, SetProcessDpiAwarenessContext};
 use windows::Win32::UI::WindowsAndMessaging::{
-    EnumWindows, GetClassNameW, GetForegroundWindow, GetWindowRect, GetWindowTextW, GetWindowThreadProcessId, IsWindowVisible, PostMessageW, SW_RESTORE,
+    EnumWindows, GetClassNameW, HWND_BROADCAST, SMTO_ABORTIFHUNG, SPIF_UPDATEINIFILE, SYSTEM_PARAMETERS_INFO_ACTION, SendMessageTimeoutW, SystemParametersInfoW,
+    WM_SETTINGCHANGE, GetForegroundWindow, GetWindowRect, GetWindowTextW, GetWindowThreadProcessId, IsWindowVisible, PostMessageW, SW_RESTORE,
     SetForegroundWindow, ShowWindow, WM_CLOSE,
 };
 use windows::core::BOOL;
@@ -57,7 +58,9 @@ pub fn main() -> ExitCode {
 
     let result = match options.scenario.as_str() {
         "w0" => scenarios::w0::run(&session, &options),
+        "w1" => scenarios::w1::run(&session, &options),
         "w2" => scenarios::w2::run(&session, &options),
+        "w4" => scenarios::w4::run(&session, &options),
         other => Err(format!("unknown scenario {other:?}")),
     };
     match result {
@@ -328,6 +331,22 @@ impl Spike {
         code
     }
 
+    /// How many lines the log has now; pair with `echo_since`.
+    pub fn mark(&self) -> usize {
+        self.log_text().lines().count()
+    }
+
+    /// Copies the log lines written after `mark` that contain any of `markers`
+    /// into the driver log, and returns how many there were.
+    pub fn echo_since(&self, session: &Session, mark: usize, markers: &[&str]) -> usize {
+        let text = self.log_text();
+        let lines: Vec<&str> = text.lines().skip(mark).filter(|line| markers.iter().any(|marker| line.contains(marker))).collect();
+        for line in &lines {
+            session.note(&format!("  [{}] {line}", self.tag));
+        }
+        lines.len()
+    }
+
     /// Copies the lines containing `marker` into the driver log.
     pub fn echo(&self, session: &Session, marker: &str) {
         for line in self.log_text().lines().filter(|line| line.contains(marker)) {
@@ -387,6 +406,27 @@ pub fn window_rect(hwnd: HWND) -> RECT {
     let mut rect = RECT::default();
     _ = unsafe { GetWindowRect(hwnd, &mut rect) };
     rect
+}
+
+/// Sets the "choose your app mode" setting and announces it the way Settings does.
+pub fn set_apps_theme(session: &Session, dark: bool) {
+    let status = Command::new("reg.exe")
+        .args(["add", r"HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "/v", "AppsUseLightTheme", "/t", "REG_DWORD", "/d", if dark { "0" } else { "1" }, "/f"])
+        .stdout(Stdio::null())
+        .status();
+    let what: Vec<u16> = "ImmersiveColorSet\0".encode_utf16().collect();
+    let mut result = 0usize;
+    let sent = unsafe { SendMessageTimeoutW(HWND_BROADCAST, WM_SETTINGCHANGE, WPARAM(0), LPARAM(what.as_ptr() as isize), SMTO_ABORTIFHUNG, 3000, Some(&mut result)) };
+    session.note(&format!("theme: AppsUseLightTheme := {} (reg.exe {status:?}); WM_SETTINGCHANGE broadcast -> {}", if dark { 0 } else { 1 }, sent.0));
+}
+
+/// Moves the display scale by `steps` notches (100% -> 125% -> 150% ...), live.
+/// `SPI_SETLOGICALDPIOVERRIDE` (0x009F) is undocumented; it is what the
+/// Settings app's scale drop-down uses, and windows get a real WM_DPICHANGED.
+pub fn nudge_display_scale(session: &Session, steps: i32) {
+    let before = unsafe { GetDpiForSystem() };
+    let result = unsafe { SystemParametersInfoW(SYSTEM_PARAMETERS_INFO_ACTION(0x009F), steps as u32, None, SPIF_UPDATEINIFILE) };
+    session.note(&format!("dpi: SPI_SETLOGICALDPIOVERRIDE({steps}) -> {result:?}; system dpi was {before}"));
 }
 
 /// Makes `hwnd` the foreground window, as a user clicking its caption would.

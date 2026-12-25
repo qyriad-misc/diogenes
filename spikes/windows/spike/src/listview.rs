@@ -7,12 +7,15 @@ use std::rc::Rc;
 
 use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::UI::Controls::{
+    CDDS_ITEMPREPAINT, CDDS_PREPAINT, CDRF_NEWFONT, CDRF_NOTIFYITEMDRAW, NM_CUSTOMDRAW, NMCUSTOMDRAW,
     ICC_LISTVIEW_CLASSES, INITCOMMONCONTROLSEX, InitCommonControlsEx, LVCF_FMT, LVCF_TEXT, LVCF_WIDTH, LVCFMT_LEFT, LVCFMT_RIGHT, LVCOLUMNW, LVIF_TEXT,
     LVM_GETHEADER, LVM_INSERTCOLUMNW, LVM_SETBKCOLOR, LVM_SETEXTENDEDLISTVIEWSTYLE, LVM_SETITEMCOUNT, LVM_SETTEXTBKCOLOR, LVM_SETTEXTCOLOR,
     LVN_GETDISPINFOW, LVN_ODCACHEHINT, LVN_ODFINDITEMW, LVS_EX_DOUBLEBUFFER, LVS_EX_FULLROWSELECT, LVS_EX_HEADERDRAGDROP, LVS_EX_LABELTIP, LVS_OWNERDATA,
     LVS_REPORT, LVS_SHAREIMAGELISTS, LVS_SHOWSELALWAYS, LVSICF_NOINVALIDATEALL, LVSICF_NOSCROLL, NMHDR, NMLVDISPINFOW, SetWindowTheme, WC_LISTVIEWW,
 };
-use windows::Win32::Graphics::Gdi::{COLOR_WINDOW, COLOR_WINDOWTEXT, GetSysColor};
+use windows::Win32::Graphics::Gdi::{COLOR_WINDOW, COLOR_WINDOWTEXT, GetSysColor, SetTextColor};
+use windows::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW};
+use windows::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
 use windows::Win32::UI::WindowsAndMessaging::{CreateWindowExW, HMENU, SendMessageW, WINDOW_EX_STYLE, WINDOW_STYLE, WS_CHILD, WS_CLIPSIBLINGS, WS_TABSTOP, WS_VISIBLE};
 use windows::core::PCWSTR;
 
@@ -28,6 +31,11 @@ pub enum ListTheme {
     DarkClass(&'static str),
     /// Documented colour messages only; the control's default theme (fallback F2).
     DarkColoursOnly,
+    /// Everything the community recipe for a dark list-view uses, all of it
+    /// undocumented: uxtheme ordinals 135 (`SetPreferredAppMode`) and 133
+    /// (`AllowDarkModeForWindow`), `DarkMode_Explorer` on the list,
+    /// `ItemsView` on the header, and the header's text colour by custom draw.
+    DarkUndocumentedFull,
 }
 
 #[derive(Debug)]
@@ -111,6 +119,10 @@ impl VirtualList {
             ListTheme::Light => (Some("Explorer"), None),
             ListTheme::DarkClass(class) => (Some(class), Some((0x0020_2020, 0x00FF_FFFF))),
             ListTheme::DarkColoursOnly => (None, Some((0x0020_2020, 0x00FF_FFFF))),
+            ListTheme::DarkUndocumentedFull => {
+                self.allow_dark_mode();
+                (Some("DarkMode_Explorer"), Some((0x0020_2020, 0x00FF_FFFF)))
+            }
         };
         let class_wide = class.map(wide);
         let class_ptr = class_wide.as_ref().map_or(PCWSTR::null(), |wide| PCWSTR(wide.as_ptr()));
@@ -122,6 +134,38 @@ impl VirtualList {
         self.send(LVM_SETBKCOLOR, 0, COLORREF(background).0 as isize);
         self.send(LVM_SETTEXTBKCOLOR, 0, COLORREF(background).0 as isize);
         self.send(LVM_SETTEXTCOLOR, 0, COLORREF(text).0 as isize);
+    }
+
+    /// The undocumented half of Win32 dark mode. uxtheme.dll exports these by
+    /// ordinal only; the signatures are the ones every open-source dark-mode
+    /// shim uses (e.g. ysc3839/win32-darkmode), not anything Microsoft documents.
+    fn allow_dark_mode(&self) {
+        type SetPreferredAppMode = unsafe extern "system" fn(i32) -> i32;
+        type AllowDarkModeForWindow = unsafe extern "system" fn(HWND, i32) -> i32;
+        type FlushMenuThemes = unsafe extern "system" fn();
+        let Ok(uxtheme) = (unsafe { LoadLibraryW(windows::core::w!("uxtheme.dll")) }) else {
+            say!("list: uxtheme.dll could not be loaded");
+            return;
+        };
+        let by_ordinal = |ordinal: usize| unsafe { GetProcAddress(uxtheme, windows::core::PCSTR(ordinal as *const u8)) };
+        let (Some(set_mode), Some(allow), Some(flush)) = (by_ordinal(135), by_ordinal(133), by_ordinal(136)) else {
+            say!("list: uxtheme ordinals 133/135/136 are not all present");
+            return;
+        };
+        unsafe {
+            const ALLOW_DARK: i32 = 1;
+            let previous = std::mem::transmute::<_, SetPreferredAppMode>(set_mode)(ALLOW_DARK);
+            std::mem::transmute::<_, FlushMenuThemes>(flush)();
+            let allow: AllowDarkModeForWindow = std::mem::transmute(allow);
+            let list = allow(self.hwnd, 1);
+            let header = allow(self.header(), 1);
+            say!("list: uxtheme #135 SetPreferredAppMode(AllowDark) -> {previous}; #133 AllowDarkModeForWindow(list) -> {list}, (header) -> {header}");
+            let result = SetWindowTheme(self.header(), windows::core::w!("ItemsView"), PCWSTR::null());
+            say!("header: SetWindowTheme(\"ItemsView\") -> {result:?}");
+            // The header's NM_CUSTOMDRAW goes to its parent, the list-view, so the list is subclassed to answer it.
+            let subclassed = SetWindowSubclass(self.hwnd, Some(header_text_subclass), 1, 0);
+            say!("list: subclassed for header custom draw -> {subclassed:?}");
+        }
     }
 
     /// Answers the notifications a virtual list sends its parent. `None`: not one of ours.
@@ -151,6 +195,24 @@ impl VirtualList {
             _ => None,
         }
     }
+}
+
+/// White header text: the one thing no theme class gave us.
+unsafe extern "system" fn header_text_subclass(hwnd: HWND, message: u32, wparam: WPARAM, lparam: LPARAM, _id: usize, _data: usize) -> LRESULT {
+    if message == windows::Win32::UI::WindowsAndMessaging::WM_NOTIFY {
+        let header = unsafe { &*(lparam.0 as *const NMHDR) };
+        if header.code == NM_CUSTOMDRAW {
+            let draw = unsafe { &*(lparam.0 as *const NMCUSTOMDRAW) };
+            if draw.dwDrawStage == CDDS_PREPAINT {
+                return LRESULT(CDRF_NOTIFYITEMDRAW as isize);
+            }
+            if draw.dwDrawStage == CDDS_ITEMPREPAINT {
+                unsafe { SetTextColor(draw.hdc, COLORREF(0x00FF_FFFF)) };
+                return LRESULT(CDRF_NEWFONT as isize);
+            }
+        }
+    }
+    unsafe { DefSubclassProc(hwnd, message, wparam, lparam) }
 }
 
 /// Deterministic fake archive entries: cheap to compute, wide enough to look real.
