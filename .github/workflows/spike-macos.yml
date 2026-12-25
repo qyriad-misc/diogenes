@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       spike:
-        description: "Which spikes to run: all, or any of s1 panels s2 s3 (space-separated; panels is a short second look at S1)"
+        description: "Which spikes to run: all, or any of s1 panels move s2 s3 (space-separated; panels is a short second look at S1, move asks only about the Move To panel)"
         required: true
         default: all
         type: string
@@ -77,7 +77,7 @@ jobs:
           screencapture -x "$SPIKE_OUT/desktop-before.png" || true
 
       - name: S1 build
-        if: ${{ !cancelled() && (inputs.spike == 'all' || contains(inputs.spike, 's1') || contains(inputs.spike, 'panels')) }}
+        if: ${{ !cancelled() && (inputs.spike == 'all' || contains(inputs.spike, 's1') || contains(inputs.spike, 'panels') || contains(inputs.spike, 'move')) }}
         run: scripts/build.sh s1
       - name: S1 run (the NSDocument shell)
         if: ${{ !cancelled() && (inputs.spike == 'all' || contains(inputs.spike, 's1')) }}
@@ -88,6 +88,11 @@ jobs:
         if: ${{ !cancelled() && (inputs.spike == 'all' || contains(inputs.spike, 'panels')) }}
         timeout-minutes: 6
         run: scripts/s1-panels.sh
+
+      - name: S1 Move To panel, one difference at a time
+        if: ${{ !cancelled() && contains(inputs.spike, 'move') }}
+        timeout-minutes: 8
+        run: scripts/s1-move-panel.sh
 
       - name: S2 build
         if: ${{ !cancelled() && (inputs.spike == 'all' || contains(inputs.spike, 's2')) }}

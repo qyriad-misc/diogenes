@@ -155,7 +155,7 @@ mod macos {
             #[unsafe(method(isEntireFileLoaded))]
             fn is_entire_file_loaded(_this: *const Self) -> bool {
                 count_override(DOC, "-isEntireFileLoaded");
-                false
+                environment_flag("S1_ENTIRE_FILE_LOADED", false)
             }
 
             #[unsafe(method_id(writableTypesForSaveOperation:))]
@@ -503,7 +503,9 @@ mod macos {
 
             let toolbar = NSToolbar::initWithIdentifier(NSToolbar::alloc(mtm), ns_string!("DiogenesSpikeToolbar"));
             toolbar.setDelegate(Some(objc2::runtime::ProtocolObject::from_ref(&*this)));
-            window.setToolbar(Some(&toolbar));
+            if environment_flag("S1_TOOLBAR", true) {
+                window.setToolbar(Some(&toolbar));
+            }
             window.setDelegate(Some(objc2::runtime::ProtocolObject::from_ref(&*this)));
             this
         }
