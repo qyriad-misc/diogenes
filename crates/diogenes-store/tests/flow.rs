@@ -532,6 +532,31 @@ fn the_summary_follows_every_edit() {
     assert_eq!(bench.view().selection_summary(document, COLLECTION).rows, 12);
 }
 
+/// What an app's tests compare the arguments of a call by: two are the same only if they are the
+/// same rows of the same snapshot.
+#[test]
+fn two_selections_are_told_apart_by_their_rows_and_by_their_snapshot() {
+    let (mut bench, document) = bench_with_rows(20);
+    let selected = |bench: &Bench| bench.view().selection(document, COLLECTION).unwrap();
+    let nothing = selected(&bench);
+    edit(&mut bench, document, SelectionEdit::Add { parent: None, rows: rows(1..1) });
+    assert_eq!(selected(&bench), nothing);
+    assert!(selected(&bench).by_parent.is_empty(), "a folder without anything selected is not a key");
+
+    edit(&mut bench, document, SelectionEdit::Add { parent: None, rows: rows(0..1) });
+    let first = selected(&bench);
+    assert_ne!(first, nothing);
+    let all = SelectionEdit::ReplaceAll([(None, [rows(0..2)].into_iter().collect())].into());
+    edit(&mut bench, document, all.clone());
+    let both = selected(&bench);
+    assert_ne!(both, first);
+    let message = derived(bench.view(), document, COLLECTION, &SyntheticStep::Reverse);
+    bench.message(message);
+    edit(&mut bench, document, all);
+    assert_eq!(selected(&bench).by_parent, both.by_parent);
+    assert_ne!(selected(&bench), both, "the same numbers, of other rows");
+}
+
 #[test]
 fn a_selection_that_cannot_be_right_is_refused() {
     let (mut bench, document) = bench_with_rows(20);
