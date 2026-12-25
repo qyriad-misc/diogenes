@@ -1,6 +1,6 @@
 # Architecture
 
-Read `VISION.md` first. This file maps what decisions 0001–0023 in
+Read `VISION.md` first. This file maps what decisions 0001–0024 in
 `docs/decisions/` decided, read together. It decides nothing. Statements cite
 their ruling as "(0003 D6.2)"; "(0001 A9)" is item 9 of that record's appended
 "Amendments". Where the rulings do not fit, or leave a hole, see
@@ -280,6 +280,24 @@ document shows, each in one place (0021):
 The map from windows to documents is the realiser's, in its shell. Which prompt was put in which
 window is too, because a window with an open question takes no document from outside.
 
+## An archive that contradicts itself
+
+A zip says most things twice. What is done when the two differ (0024) is in five places:
+
+- **How many places can the directory start at?** `rust-zip` counts them (`src/end.rs`). One: it opens, and
+  each false number is an `ArchiveAnomaly::EndRecordWrong`. Two: `BackendAttemptError::Disputed`, with the
+  readings that can be opened (0024 item 1).
+- **The chain stops there**, as at a wanted password, so that no candidate that does not look opens it
+  (`diogenes-job-engine`, `src/resolve.rs`; 0024 item 2.5). The job ends with `JobError::ArchiveDisputed`.
+- **Which reading**, for whoever knows better, is `ArchiveOpenOptions::reading`. It is in the seal, so a pinned
+  job opens the same one (0024 items 2.1–2.4).
+- **An entry's own header** that disagrees is four flags on its `EntryRecord` and four counts for the
+  archive: nothing that is said once per entry travels in `Planned`.
+- **What a person reads** is `JobEnd::failure`, of which no sentence names a backend or an offset. Those are in
+  `JobEnd::diagnosis`, which the store writes to its log, and in the typed error (0024 item 3).
+  `JobFailure::way_past` says that opening it anyway would help. **No window offers that yet**, nor the notice
+  above a listing that `others_may_show_different_files` is for: roadmap package M1.S.
+
 ## The GNOME realiser
 
 It fills the same roles as the KDE realiser in the walk above, and differs so:
@@ -452,10 +470,10 @@ Gaps found while writing the archive and job data are settled by 0014, in the
 vocabulary by 0015, in the archive traits by 0016, in the store's contract by
 0017, in the plan types by 0018, by the first realiser by 0020, by the second
 reader of the zip backend and the list job by 0022, and in the tooling by 0023. 0021 settles
-which window a new document takes, which 0020 had left open. The
-records they change have amendments. 0022 "Referred" has four questions about archive data and traits that
-want a motion: anomalies by the million, anomalies without a word, a way past a
-refusal, and knowing foreign code before it is loaded. 0023 has one: what a build host is.
+which window a new document takes, which 0020 had left open. 0024 settles the first three
+questions that 0022 had referred ("An archive that contradicts itself", above). The
+records they change have amendments. Two questions still want a motion: how foreign code is known
+before it is loaded (0022 "Referred", 4), and what a build host is (0023).
 
 ## Unresolved conflicts
 

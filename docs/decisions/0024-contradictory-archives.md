@@ -359,3 +359,66 @@ Neither proposal stands as filed.
   common reader does, in a way that hurt someone.
 - A backend for another format finds two contents in one file: `At` names a zip's directory, and would
   need a more general key.
+
+## Amendments
+
+### 2026-12-25: by whoever built items 1 and 2
+
+Written while building the first four bullets of "Now, in M1's code". Nothing above was changed. The tables of item 1
+came out as they stand there. These are the places where the text was silent, or could not be built as written, and
+what was done; each can be overruled without touching the others.
+
+*Item 1, the starts.*
+
+1. **An encrypted directory is a start too.** "Encrypted headers … are unchanged" does not say what happens if one end
+   leads to an encrypted directory and another to a plain one; the code before this opened the plain one and said
+   nothing. It counts like any start and can never be a reading. Alone it is `Unsupported(EncryptedHeaders)`, as before,
+   now also where only the place leads to it.
+2. **A zip64 locator is a sign of a real end**, by 0022 item 2, also if nothing that end says leads anywhere. Then it is
+   the last end record that is followed, and the archive is `Malformed`, unless an earlier one's comment is whole. The
+   script that made the tables passed over such an end.
+3. **A locator without a zip64 record** is the first of that end's records, so the directory ends before it. What the
+   old record says counts, and the missing record is an `EndRecordWrong(Zip64)`. It is one as well if the locator
+   gives another place than the one where the record is.
+4. **An old record that leaves one of its two fields to zip64** is read field by field, as Go does. So the place of one
+   and the length of the other can be a start.
+5. **All bits set, and no zip64 record:** leads nowhere, and is a false place or length.
+6. **A start after the end records** counts, since a signature is there, and is never a reading.
+7. **One start that several ends lead to** has its directory's end looked for, once: it is where the records reach the
+   first record of one of them.
+
+*Item 2, the types.*
+
+8. **Two starts that differ in the shift alone** have one `JobArchiveCentralDirectory`, so `At` cannot tell them apart.
+   `readings` has the preferred one, and `what` has both.
+9. **"Those that can be opened"** are those whose directory is whole. 0022 item 1's bound is seen only when one is opened.
+   A reading that breaks it is `Malformed` then, and the chain goes on to the next candidate, recorded as
+   `OpenedLeniently`. So "Open Anyway" can end in a refusal, or, once there is a second candidate, in that one's
+   listing.
+10. **`At` with a place that is not there, on an archive that leads to one:** `Disputed` with that one reading, as item
+    2.2 says. The words for a person, that it describes its contents in more than one way, are not true of it. Only
+    a script can ask for this, and it has the typed error.
+11. **Under a dispute, `EndRecordWrong`** is about the reading that was opened, by the end that led there. What the other
+    ends say is about other directories. There are at most six remarks; if hundreds of ends say one false thing, the
+    first is given and the others are counted.
+12. **The own header** is compared by its own flag bit 3 and not the directory's. The method of an entry of WinZip's AES
+    is compared inside its field too.
+13. **`reading` may be left out** of options that are written by hand (JSON), as `name_encoding` may.
+
+*Item 3, the words.*
+
+14. **All sentences of all failures** are without names of backends and offsets, and so without a backend's own text,
+    which may hold either. That costs a person some detail ("the compression method …" is still told, being typed).
+    One free text is passed on: the reason for which someone excluded a candidate. `JobEnd::diagnosis` has the
+    rest.
+15. **"Both are in the log"** had nothing behind it: `Disputed` is not a refusal, so no `BackendPassedOver` says it, and the
+    store dropped the typed end. The store now writes `StoreDiagnostic::JobFailed`, for every failure.
+
+**What is left.** The last bullet: `OpenAnyway`, `UnreadablePart::way_past`, `in_doubt`. It was held back because another
+package was changing the same files; it is roadmap package M1.S. Until it is done the page says "you can open it
+anyway" and has no button for it, and an archive that was opened with an `EndRecordWrong` has no notice; seen on both
+desktops.
+
+**What was checked.** The Rust code against the script of "What was checked", on 45 000 archives made by changing the
+fixtures at random: where they differ, it is by items 2, 3, 6 and 7, or the script compares only one end's numbers. More
+in `docs/research/zip-listing-scale.md`.

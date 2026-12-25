@@ -150,3 +150,16 @@ would leave the ledger to join two that always mean the same.
 - An honest archive is refused under item 1 or 2. Item 1's text begins "its entries lie on top of
   each other"; item 2's name both places.
 - A backend's `presence` is made to load nothing: then item 4's reason goes.
+
+## Amendments
+
+### 2026-12-25: by 0024
+
+Appended after 0024 (contradictory archives) was decided. Nothing above was changed.
+
+- **Item 2.** Row 1 (the place of one directory and the length of another) and row 3 (a later end record that is
+  wrong) are `Disputed` where two places are led to. Row 2 (two zip64 end records) is refused only if they lead to
+  two; otherwise it is an `EndRecordWrong`. Row 5 (the Unicode Path field) is a flag on the entry and a count. Rows
+  4 and 6 stand.
+- **"What must agree"** is thereby narrower: an end record whose *numbers* are false, with one directory, is opened.
+- **Referred, 1 to 3,** are settled. 4 is not.

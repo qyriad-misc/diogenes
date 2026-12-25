@@ -827,3 +827,18 @@ decided. Nothing above was changed.
     signature (0022 items 1 and 2).
 35. **D4.8, foreign code in process** is refused only after `presence` has loaded it. Referred to
     litigation (0022 "Referred", 4).
+
+### 2026-12-25: by 0024
+
+Appended after 0024 (contradictory archives) was decided. Nothing above was changed.
+
+36. **D3, `rust-zip`** refuses an archive that leads to two directories, and not one whose end records merely
+    disagree: that is opened, and each false statement is an `EndRecordWrong` (0024 item 1). So item 34 holds
+    for two directories, and for two zip64 end records only if they lead to two.
+37. **D4.2, what stops the chain:** a fourth thing, `Disputed` (0024 item 2.5). `Malformed` goes on as before and is
+    recorded as `OpenedLeniently`.
+38. **D2, `ArchiveAnomaly`.** `LocalNameDisagrees { ordinal }` is gone; `OwnHeadersDisagree` has counts, and each
+    `EntryRecord` says on which points. New: `Disputed`, `EndRecordWrong`, `TrailingData`; and
+    `ArchiveSessionFacts::compares_descriptions` (0024 item 2).
+39. **D4.2, "If none opens, the error *is* the list".** It is, in the typed error and in the log. A person is
+    told what the refusals come to, without the names (0024 item 3).

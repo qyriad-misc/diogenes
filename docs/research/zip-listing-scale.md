@@ -57,6 +57,16 @@ three are test files of Go's `archive/zip`:
   names, sizes and checksums; the two above refused; one that Python refuses too. The `.jmod`
   files are reported to have 4 bytes in front, which they have (`JM` and a version).
 
+- **Run again** after 0024, on every file of these kinds on the machine: 563, `.docx`, `.nupkg` and other
+  zips by another name among them (the list of the 498 was not kept), with 154 537 entries in those that open.
+  **559 open, 2 are `Disputed`** (`test-badbase.zip`, `comment-truncated.zip`), **2 are refused**, and neither is a zip.
+  Of the 494 that 0024 counted: 492, 2, 0. 557 are listed as Python lists them. The other two that open: Go's
+  `test-baddirsz.zip`, which Python refuses, with a remark on its length; and a copy of our own `methods.zip`,
+  where we do not report a checksum that WinZip's AES leaves out. No other has a false end record. 72 have data in front (the
+  `.jmod` files, mostly) and 3 after.
+- **One has own headers that disagree**: `wronglocalsizes.zip`, a file among KIO's tests, with two entries whose sizes and
+  checksums in front of the data are not the directory's. Who made it, and with what, is not known here.
+
 ## Which directory other readers believe
 
 *Run and read:* Go 1.27.5 `archive/zip/reader.go`, Python 3.13.18 `zipfile`, on fixtures of the corpus.
@@ -68,6 +78,15 @@ three are test files of Go's `archive/zip`:
 | Disk numbers in the end record | not looked at | not looked at |
 | A digital signature in the directory | ends it: what follows is not shown | is an error, also where it is allowed |
 | Which end record | the last; an error if its comment is cut off | the last |
+
+*Run*, on the four fixtures that came with 0024:
+
+| | Go | Python | `rust-zip`, asked for `Preferred` |
+|---|---|---|---|
+| `length-of-the-last-record.zip` | `a.txt`, `b.txt` | `b.txt` | as Go |
+| `zip64-and-old-directory.zip` | `b.txt` (the old record's) | `a.txt`, `b.txt` (the zip64 one's) | as Python |
+| `cut-comment-after-another-end.zip` | an error | `a.txt` | as Python |
+| `directory-a-little-short.zip` | all three | an error | opens without being asked, all three |
 
 ## Hostile input
 
@@ -81,6 +100,18 @@ panic, no broken check, 1308 edges covered. One input was reported as taking ove
 itself, three times, it takes a few milliseconds; in the same minute the kernel killed another
 process here for want of memory, which is the likely reason and not a proven one. After the last changes to
 the backend, 8.8 million more from the same inputs, in 401 s: nothing.
+
+*Run again after 0024*, with a target that also opens every reading of a disputed archive, compares it with what the
+dispute said of it, opens what is not disputed under all three choices, and adds up the flags of the entries:
+two processes, 25 minutes, 22.8 million inputs of up to 6000 bytes, 2040 edges covered. No panic and no broken check.
+
+*Broken on purpose:* 32 changes, one at a time, in `end.rs` and in the comparison of headers, each against the corpus' and the
+hostile tests. One more is caught by `tests/scale.rs`. Two survive: counting on after four starts, which costs time and changes no answer; and comparing the
+method of an AES entry by the inner one alone. Four more had survived at first and have a test now
+(`a_locator_is_a_statement_too`).
+
+*Against another implementation:* the script by which 0024 was decided, on 45 000 archives made from the fixtures by changing the
+numbers of their ends, by appending and by cutting. What differs is listed in 0024's amendment.
 
 The target is not checked in: it needs a crate of its own, and where that belongs is not ruled. What it
 cannot find is what takes many entries, so that is in `crates/diogenes-backend-rust-zip/tests/hostile.rs`:

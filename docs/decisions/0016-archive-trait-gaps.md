@@ -317,3 +317,15 @@ Run 2026-12-25, rustc 1.97.0, Linux. Scratch files in
 - A planner wants to know the platform and not an effect of it.
 - `Refused(Failed)` turns up where the file was the trouble: a facility's errors need translating
   better.
+
+## Amendments
+
+### 2026-12-25: by 0024
+
+Appended after 0024 (contradictory archives) was decided. Nothing above was changed.
+
+- **Item 1.** `BackendAttemptError` has a fourth variant that stops the chain, `Disputed(Box<ArchiveDispute>)`. The
+  reason is not the one the other three share: another candidate would open the archive, by not looking. "Revisit
+  if", its second point, is thereby answered.
+- **Deferred 1.** The own headers are still read when an archive is opened, and three more points are compared
+  while they are there. What they come to no longer grows with the number of entries.

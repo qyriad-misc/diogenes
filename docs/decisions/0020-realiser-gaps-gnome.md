@@ -265,3 +265,13 @@ Appended after 0021 (documents may share a window) was decided. Nothing above wa
 5. **Deferred, which window a new document takes, or replaces.** Settled: by `place_document`. A
    window whose document could not be read at all gives it up to one that is asked for *in it*, and
    to no other (0021 items 3.4, 4).
+
+### 2026-12-25: by 0024
+
+Appended after 0024 (contradictory archives) was decided. Nothing above was changed.
+
+6. **Item 1.** `UnreadablePart` gains `way_past: Option<ActionId>`, offered where the failure's `way_past` is `Some`, and
+   `BrowserSceneDeclaration` a slot `in_doubt`. Ruled and not built: roadmap package M1.S. The failure has the
+   field already.
+7. **"The words of a failure name our parts"** is settled as it says there: the names are in the log, and offsets
+   with them (0024 item 3).
