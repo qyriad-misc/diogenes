@@ -181,7 +181,15 @@ fn faults(resolved: &ResolvedPlatform) -> Vec<String> {
         faults.push(format!("{}: {diagnostic}{}", resolved.name, where_to_ask(diagnostic, resolved.key)));
     }
     for failure in &resolved.conformance {
-        faults.push(format!("{}: {} (conformance property {})", resolved.name, failure.problem, failure.property));
+        faults.push(format!(
+            "{}: {}. No plan may have this, whoever's app it is (conformance property {}): change the override in \
+             apps/archiver/idiom/src/{key}.rs, the row in crates/diogenes-idiom-{key} or the declaration that led to it. \
+             `cargo xtask plan --explain {key} <wire-id>` shows which it was",
+            resolved.name,
+            failure.problem,
+            failure.property,
+            key = resolved.key,
+        ));
     }
     faults
 }
