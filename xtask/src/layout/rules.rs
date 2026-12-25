@@ -266,6 +266,19 @@ pub static LAYOUT_RULES: &[LayoutRule] = &[
         find: find_store_handing_on_more_than_job_model,
     },
     LayoutRule {
+        id: "application-held-to-the-store-s-lists",
+        statement: "`apps/archiver/core/clippy.toml` is a copy of `crates/diogenes-store/clippy.toml`, and \
+                    `apps/archiver/core/src/application.rs` turns that list's lints on for itself.",
+        decision: "0011 D8.5",
+        because: "The app's `application` module runs inside the store's `update`, on the UI thread and inside \
+                  its budget: a blocking call there freezes a window exactly as one in the store would. Clippy \
+                  reads one clippy.toml per crate, so the app needs its own, and a copy drifts unless compared.",
+        instead: "Edit crates/diogenes-store/clippy.toml and copy it over apps/archiver/core/clippy.toml. The \
+                  module begins `#![deny(clippy::disallowed_methods, clippy::disallowed_types)]`; the crate's \
+                  effect wiring, which may block, lives outside that module.",
+        find: find_application_outside_the_store_s_lists,
+    },
+    LayoutRule {
         id: "store-is-platform-free",
         statement: "`diogenes-store` has no target-specific dependency, depends on no crate written for one \
                     platform, and turns on its deny-list lints at its crate root without turning any of them off \
@@ -1142,6 +1155,37 @@ fn find_store_handing_on_more_than_job_model(graph: &WorkspaceGraph) -> Vec<Stri
     found
 }
 
+fn find_application_outside_the_store_s_lists(graph: &WorkspaceGraph) -> Vec<String> {
+    let (Some(store), Some(app)) = (graph.crates.get("diogenes-store"), graph.crates.get("archiver-core")) else {
+        return Vec::new();
+    };
+    let mut found = Vec::new();
+
+    let the_copy = format!("{}/clippy.toml", app.directory);
+    let the_original = format!("{}/clippy.toml", store.directory);
+    match (&store.clippy_config, &app.clippy_config) {
+        (None, _) => found.push(format!("{the_original} does not exist, so there is no list to hold the application to")),
+        (Some(_), None) => found.push(format!("{the_copy} does not exist; it is a copy of {the_original}")),
+        (Some(original), Some(copy)) if original != copy => {
+            let differs_at = original.lines().zip(copy.lines()).position(|(a, b)| a != b).unwrap_or(original.lines().count().min(copy.lines().count()));
+            found.push(format!("{the_copy} is not a copy of {the_original}: they first differ at line {}", differs_at + 1));
+        }
+        (Some(_), Some(_)) => {}
+    }
+
+    let module = "src/application.rs";
+    match app.source(module) {
+        None => found.push(format!("{}/{module} does not exist; 0011 places the app's `StoreApplication` there", app.directory)),
+        Some(file) => {
+            for problem in lint_problems(&file.text, STORE_LINTS) {
+                found.push(format!("{} {problem}", file.path));
+            }
+        }
+    }
+
+    found
+}
+
 fn find_platform_in_the_store(graph: &WorkspaceGraph) -> Vec<String> {
     let Some(store) = graph.crates.get("diogenes-store") else { return Vec::new() };
     let mut found = Vec::new();
@@ -1548,6 +1592,30 @@ mod tests {
             "use diogenes_job_proto::JobEvent;\n\npub enum PromptQuestion {\n    Job(diogenes_job_model::JobPromptQuestion),\n}\n\nfn on(_event: JobEvent) {}\n",
         );
         assert_finds_nothing("store-hands-on-job-model-only", &graph);
+    }
+
+    #[test]
+    fn application_held_to_the_store_s_lists_a_drifted_copy_or_a_missing_attribute_is_reported() {
+        let graph = checked_in_workspace();
+        assert!(graph.crates["archiver-core"].clippy_config.is_some(), "the copy is checked in");
+        assert_eq!(graph.crates["archiver-core"].clippy_config, graph.crates["diogenes-store"].clippy_config);
+
+        let mut graph = checked_in_workspace();
+        let copy = the_crate(&mut graph, "archiver-core").clippy_config.as_mut().expect("the copy is checked in");
+        *copy = copy.replacen("std::thread::sleep", "std::thread::yield_now", 1);
+        assert_finds("application-held-to-the-store-s-lists", &graph, "apps/archiver/core/clippy.toml is not a copy of crates/diogenes-store/clippy.toml: they first differ at line");
+
+        let mut graph = checked_in_workspace();
+        the_crate(&mut graph, "archiver-core").clippy_config = None;
+        assert_finds("application-held-to-the-store-s-lists", &graph, "apps/archiver/core/clippy.toml does not exist");
+
+        let mut graph = checked_in_workspace();
+        put_source(&mut graph, "archiver-core", "src/application.rs", "//! The application.\n\npub struct ArchiverApplication;\n");
+        assert_finds("application-held-to-the-store-s-lists", &graph, "apps/archiver/core/src/application.rs does not deny clippy::disallowed_methods");
+
+        let mut graph = checked_in_workspace();
+        the_crate(&mut graph, "archiver-core").sources.retain(|file| !file.path.ends_with("/application.rs"));
+        assert_finds("application-held-to-the-store-s-lists", &graph, "apps/archiver/core/src/application.rs does not exist");
     }
 
     #[test]

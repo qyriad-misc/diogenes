@@ -189,12 +189,21 @@ pub struct WorkspaceCrate {
     /// Every `.rs` file under its `src/`, the crate root among them, in path
     /// order.
     pub sources: Vec<SourceFile>,
+    /// The text of the `clippy.toml` in its directory, if it has one: the
+    /// deny-list clippy reads for this crate in place of the root's.
+    pub clippy_config: Option<String>,
     pub dependencies: Vec<DependencyEdge>,
 }
 
 impl WorkspaceCrate {
     pub fn manifest_path(&self) -> String {
         format!("{}/Cargo.toml", self.directory)
+    }
+
+    /// The crate's source file at `path_in_crate` (`src/job.rs`), if there is one.
+    pub fn source(&self, path_in_crate: &str) -> Option<&SourceFile> {
+        let path = format!("{}/{path_in_crate}", self.directory);
+        self.sources.iter().find(|file| file.path == path)
     }
 
     pub fn layer(&self) -> Option<CrateLayer> {
@@ -379,6 +388,11 @@ impl WorkspaceGraph {
                     crate_root: relative_to_root(root, Path::new(&crate_root.src_path))?,
                     crate_root_source,
                     sources: rust_sources_under(root, &directory_path.join("src"))?,
+                    clippy_config: match std::fs::read_to_string(directory_path.join("clippy.toml")) {
+                        Ok(text) => Some(text),
+                        Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+                        Err(error) => return Err(format!("could not read {}/clippy.toml: {error}", directory_path.display())),
+                    },
                     dependencies,
                 },
             );

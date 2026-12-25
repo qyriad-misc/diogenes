@@ -1,0 +1,121 @@
+# The store's deny-list (0003 D2.6): no `std::fs`, no `std::net`, no blocking
+# wait.
+#
+# The store runs on the UI thread. One blocking call there freezes a window,
+# and "a slow disk must never freeze a window" is a requirement (VISION.md);
+# `stat` on a network mount counts (0003 D7.5). Whatever must wait is an
+# `Effect`, done elsewhere, whose result comes back as a `Message`.
+#
+# Clippy reads the nearest `clippy.toml` at or above a crate, so for this
+# crate this file replaces the purity list at the repository root: the store
+# is not a pure crate, and it reads a clock on purpose (every `update` is
+# timed; 0003 D2.5). The lints that use these lists are `allow` for the
+# workspace; the store turns them on at its crate root, and
+# `cargo xtask layout --check` fails if it stops.
+#
+# ONE COPY. `apps/archiver/core/clippy.toml` is a copy of this file, byte for
+# byte (0011 D8.5): the app's `application` module runs inside the store's
+# `update` and is held to the same list. Edit this file and copy it over the
+# other; `cargo xtask layout --check` fails while the two differ.
+#
+# Clippy can ban a function or a type, not a module, so `std::fs` and
+# `std::net` are spelled out item by item, their plain data types included:
+# `Metadata` or `IpAddr` block nothing, but the ruling denies the modules
+# whole, and narrowing it is an amendment's business.
+#
+# "Blocking waits" is the ruling's phrase, with no list. What is listed is
+# every std call found whose purpose is to wait for another thread, a process
+# or the clock; a call that waits only as a side effect (`Once::call_once`
+# while another thread initialises) is not. `Mutex::lock` and `RwLock` are NOT listed: other threads post
+# to the store's inbox (0003 D4), a short critical section is how, and
+# whether the inbox should instead be lock-free is the store package's
+# design, not this file's. That choice is not fixed by any ruling.
+
+disallowed-methods = [
+    # std::fs: the free functions. Its types are under disallowed-types.
+    { path = "std::fs::canonicalize", reason = "the store may not touch the file system; ask for it as an Effect (0003 D2.6)" },
+    { path = "std::fs::copy", reason = "the store may not touch the file system; ask for it as an Effect (0003 D2.6)" },
+    { path = "std::fs::create_dir", reason = "the store may not touch the file system; ask for it as an Effect (0003 D2.6)" },
+    { path = "std::fs::create_dir_all", reason = "the store may not touch the file system; ask for it as an Effect (0003 D2.6)" },
+    { path = "std::fs::exists", reason = "the store may not touch the file system; ask for it as an Effect (0003 D2.6)" },
+    { path = "std::fs::hard_link", reason = "the store may not touch the file system; ask for it as an Effect (0003 D2.6)" },
+    { path = "std::fs::metadata", reason = "the store may not touch the file system; ask for it as an Effect (0003 D2.6)" },
+    { path = "std::fs::read", reason = "the store may not touch the file system; ask for it as an Effect (0003 D2.6)" },
+    { path = "std::fs::read_dir", reason = "the store may not touch the file system; ask for it as an Effect (0003 D2.6)" },
+    { path = "std::fs::read_link", reason = "the store may not touch the file system; ask for it as an Effect (0003 D2.6)" },
+    { path = "std::fs::read_to_string", reason = "the store may not touch the file system; ask for it as an Effect (0003 D2.6)" },
+    { path = "std::fs::remove_dir", reason = "the store may not touch the file system; ask for it as an Effect (0003 D2.6)" },
+    { path = "std::fs::remove_dir_all", reason = "the store may not touch the file system; ask for it as an Effect (0003 D2.6)" },
+    { path = "std::fs::remove_file", reason = "the store may not touch the file system; ask for it as an Effect (0003 D2.6)" },
+    { path = "std::fs::rename", reason = "the store may not touch the file system; ask for it as an Effect (0003 D2.6)" },
+    { path = "std::fs::set_permissions", reason = "the store may not touch the file system; ask for it as an Effect (0003 D2.6)" },
+    { path = "std::fs::symlink_metadata", reason = "the store may not touch the file system; ask for it as an Effect (0003 D2.6)" },
+    { path = "std::fs::write", reason = "the store may not touch the file system; ask for it as an Effect (0003 D2.6)" },
+
+    # The same file system, reached through `Path`: each of these is a `stat`,
+    # and a `stat` on a network mount blocks (0003 D7.5).
+    { path = "std::path::Path::canonicalize", reason = "this asks the file system and can block; ask for it as an Effect (0003 D2.6)" },
+    { path = "std::path::Path::exists", reason = "this asks the file system and can block; ask for it as an Effect (0003 D2.6)" },
+    { path = "std::path::Path::try_exists", reason = "this asks the file system and can block; ask for it as an Effect (0003 D2.6)" },
+    { path = "std::path::Path::is_dir", reason = "this asks the file system and can block; ask for it as an Effect (0003 D2.6)" },
+    { path = "std::path::Path::is_file", reason = "this asks the file system and can block; ask for it as an Effect (0003 D2.6)" },
+    { path = "std::path::Path::is_symlink", reason = "this asks the file system and can block; ask for it as an Effect (0003 D2.6)" },
+    { path = "std::path::Path::metadata", reason = "this asks the file system and can block; ask for it as an Effect (0003 D2.6)" },
+    { path = "std::path::Path::symlink_metadata", reason = "this asks the file system and can block; ask for it as an Effect (0003 D2.6)" },
+    { path = "std::path::Path::read_dir", reason = "this asks the file system and can block; ask for it as an Effect (0003 D2.6)" },
+    { path = "std::path::Path::read_link", reason = "this asks the file system and can block; ask for it as an Effect (0003 D2.6)" },
+
+    # std::net: name resolution blocks. Its types are under disallowed-types.
+    { path = "std::net::ToSocketAddrs::to_socket_addrs", reason = "name resolution blocks; the store may not touch the network (0003 D2.6)" },
+
+    # Blocking waits.
+    { path = "std::thread::sleep", reason = "a blocking wait on the UI thread freezes the window (0003 D2.6)" },
+    { path = "std::thread::park", reason = "a blocking wait on the UI thread freezes the window (0003 D2.6)" },
+    { path = "std::thread::park_timeout", reason = "a blocking wait on the UI thread freezes the window (0003 D2.6)" },
+    { path = "std::thread::JoinHandle::join", reason = "waiting for a thread on the UI thread freezes the window; have it post a Message (0003 D2.6)" },
+    { path = "std::thread::scope", reason = "a scope waits for its threads; on the UI thread that freezes the window (0003 D2.6)" },
+    { path = "std::sync::mpsc::Receiver::recv", reason = "a blocking wait on the UI thread freezes the window; drain with try_recv in a turn (0003 D2.6)" },
+    { path = "std::sync::mpsc::Receiver::recv_timeout", reason = "a blocking wait on the UI thread freezes the window; drain with try_recv in a turn (0003 D2.6)" },
+    { path = "std::sync::mpsc::Receiver::iter", reason = "this iterator blocks for each message; drain with try_iter in a turn (0003 D2.6)" },
+    { path = "std::sync::mpsc::SyncSender::send", reason = "this blocks while the channel is full; use try_send (0003 D2.6)" },
+    { path = "std::sync::Condvar::wait", reason = "a blocking wait on the UI thread freezes the window (0003 D2.6)" },
+    { path = "std::sync::Condvar::wait_while", reason = "a blocking wait on the UI thread freezes the window (0003 D2.6)" },
+    { path = "std::sync::Condvar::wait_timeout", reason = "a blocking wait on the UI thread freezes the window (0003 D2.6)" },
+    { path = "std::sync::Condvar::wait_timeout_while", reason = "a blocking wait on the UI thread freezes the window (0003 D2.6)" },
+    { path = "std::sync::Barrier::wait", reason = "a blocking wait on the UI thread freezes the window (0003 D2.6)" },
+    { path = "std::sync::OnceLock::wait", reason = "a blocking wait on the UI thread freezes the window (0003 D2.6)" },
+    { path = "std::sync::Once::wait", reason = "a blocking wait on the UI thread freezes the window (0003 D2.6)" },
+    { path = "std::sync::Once::wait_force", reason = "a blocking wait on the UI thread freezes the window (0003 D2.6)" },
+    { path = "std::process::Child::wait", reason = "waiting for a process on the UI thread freezes the window; that is a job or an Effect (0003 D2.6)" },
+    { path = "std::process::Child::wait_with_output", reason = "waiting for a process on the UI thread freezes the window; that is a job or an Effect (0003 D2.6)" },
+    { path = "std::process::Command::output", reason = "this waits for a process; on the UI thread that freezes the window (0003 D2.6)" },
+    { path = "std::process::Command::status", reason = "this waits for a process; on the UI thread that freezes the window (0003 D2.6)" },
+]
+
+disallowed-types = [
+    # std::fs
+    { path = "std::fs::File", reason = "the store may not touch the file system; ask for it as an Effect (0003 D2.6)" },
+    { path = "std::fs::OpenOptions", reason = "the store may not touch the file system; ask for it as an Effect (0003 D2.6)" },
+    { path = "std::fs::DirBuilder", reason = "the store may not touch the file system; ask for it as an Effect (0003 D2.6)" },
+    { path = "std::fs::ReadDir", reason = "the store may not touch the file system; ask for it as an Effect (0003 D2.6)" },
+    { path = "std::fs::DirEntry", reason = "the store may not touch the file system; ask for it as an Effect (0003 D2.6)" },
+    { path = "std::fs::Metadata", reason = "std::fs is denied in the store (0003 D2.6)" },
+    { path = "std::fs::Permissions", reason = "std::fs is denied in the store (0003 D2.6)" },
+    { path = "std::fs::FileType", reason = "std::fs is denied in the store (0003 D2.6)" },
+    { path = "std::fs::FileTimes", reason = "std::fs is denied in the store (0003 D2.6)" },
+
+    # std::net
+    { path = "std::net::TcpStream", reason = "the store may not touch the network (0003 D2.6)" },
+    { path = "std::net::TcpListener", reason = "the store may not touch the network (0003 D2.6)" },
+    { path = "std::net::UdpSocket", reason = "the store may not touch the network (0003 D2.6)" },
+    { path = "std::net::IpAddr", reason = "std::net is denied in the store (0003 D2.6)" },
+    { path = "std::net::Ipv4Addr", reason = "std::net is denied in the store (0003 D2.6)" },
+    { path = "std::net::Ipv6Addr", reason = "std::net is denied in the store (0003 D2.6)" },
+    { path = "std::net::SocketAddr", reason = "std::net is denied in the store (0003 D2.6)" },
+    { path = "std::net::SocketAddrV4", reason = "std::net is denied in the store (0003 D2.6)" },
+    { path = "std::net::SocketAddrV6", reason = "std::net is denied in the store (0003 D2.6)" },
+
+    # Blocking waits, as types: a value of one of these exists to be waited on.
+    { path = "std::sync::Condvar", reason = "a Condvar exists to be waited on; the store may not block (0003 D2.6)" },
+    { path = "std::sync::Barrier", reason = "a Barrier exists to be waited on; the store may not block (0003 D2.6)" },
+]
