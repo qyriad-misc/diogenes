@@ -128,7 +128,10 @@ impl StoreState {
     pub(crate) fn job_ended(&mut self, job: JobId, end: &JobEnd) -> Result<(RequestAttendance, StoreJobEnding), StoreDiagnostic> {
         let record = running(&mut self.jobs, "Message::JobEnded", job)?;
         let ending = match (end, end.failure()) {
-            (_, Some(failure)) => StoreJobEnding::Failed(failure),
+            (_, Some(failure)) => {
+                self.diagnostics.write(StoreDiagnostic::JobFailed { job, end: Box::new(end.clone()) });
+                StoreJobEnding::Failed(failure)
+            }
             (JobEnd::Reported(JobOutcome::Completed { committed, .. }), None) => {
                 StoreJobEnding::Completed { entries_left_out: committed.entries_left_out() }
             }

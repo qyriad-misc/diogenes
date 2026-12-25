@@ -130,7 +130,9 @@ fn an_open_in_the_window_of_an_unreadable_document_takes_its_place() {
     assert_eq!(opening(&bench, "/a.zip").instead_of, Some(failed));
     assert_eq!(opening(&bench, "/b.zip").instead_of, None, "one takes the place");
     assert_eq!(opening(&bench, "/b.zip").asked_beside, Some(failed));
-    assert_eq!(bench.diagnostics(), []);
+    let said = bench.diagnostics();
+    assert!(matches!(said[..], [StoreDiagnostic::JobFailed { .. }]), "what failed, for the log, and nothing of the open: {said:?}");
+    assert!(said[0].to_string().contains("another job is still waiting for the same device"), "{}", said[0]);
 }
 
 /// What is shown of it is worth keeping, or nothing came in its place.

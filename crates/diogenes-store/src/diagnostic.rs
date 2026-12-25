@@ -4,7 +4,7 @@ use std::collections::VecDeque;
 use std::fmt;
 use std::time::Duration;
 
-use diogenes_job_proto::JobDiagnostic;
+use diogenes_job_proto::{JobDiagnostic, JobEnd};
 use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ObservableId, OperationId, ParamId, Platform, QuestionId};
 
 use crate::job::{JobId, JobWirePath};
@@ -212,6 +212,14 @@ pub enum StoreDiagnostic {
         /// else here, and these are returned as errors.
         diagnostic: Box<JobDiagnostic>,
     },
+    /// A job failed. A person is told so without the names of backends and without
+    /// offsets (0024 item 3); here is all of it.
+    JobFailed {
+        /// The job.
+        job: JobId,
+        /// How it ended. Boxed as above.
+        end: Box<JobEnd>,
+    },
     /// One `update` took longer than a user interface can spare (0003 D2.5).
     UpdateOverBudget {
         /// The input. 0003 D2.5 asks for its `Debug`, which would have to be
@@ -362,6 +370,7 @@ impl fmt::Display for StoreDiagnostic {
                 write!(f, "{job:?} was cancelled and could not remove {}; the next launch tries again", left.join(", "))
             }
             Self::Job { job, diagnostic } => write!(f, "{job:?} reports: {diagnostic:?}"),
+            Self::JobFailed { job, end } => write!(f, "{job:?} failed: {}", end.diagnosis().unwrap_or_else(|| format!("{end:?}"))),
             Self::UpdateOverBudget { input, took, application: ApplicationShare { took: of_which, longest, longest_took }, budget } => write!(
                 f,
                 "`update` took {took:?} for {input}, of which {of_which:?} in the application, the longest {longest_took:?} in its {longest}; \
