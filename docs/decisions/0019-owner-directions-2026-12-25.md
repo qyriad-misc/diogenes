@@ -198,3 +198,30 @@ operational question; nothing is decided here.
 
 The answers given in conversation are recorded in
 `docs/research/platform-floors.md`.
+
+## The two floors, answered (2026-12-25, later still)
+
+Appended; nothing above was changed. The owner read
+`docs/research/platform-floors.md` and decided:
+
+### D13. Windows
+
+> We agree with your recommendation on Windows: declare 22H2, don't
+> intentionally add non-starters for older.
+
+The declared floor stays Windows 11 22H2 (build 22621), as 0005 D8.3 has it.
+The app must not contain a check whose purpose is to refuse to start on an
+older Windows; where a feature needs a newer build, that feature degrades,
+and nothing else does. Older versions are unsupported and untested, not
+blocked.
+
+### D14. KDE
+
+> Try compiling against Qt 6.11 and if it works or needs only trivial changes
+> then that can be the floor. Otherwise, Flathub will move to 6.12 eventually
+
+The KDE floor becomes Qt 6.11 if the vendored interface and the toolkit crate
+build and pass their tests against it untouched or with trivial changes;
+otherwise it stays Qt 6.12 and the Flatpak target waits for the runtime to
+catch up. The experiment's result decides, and is to be recorded in
+`docs/research/platform-floors.md` and as an amendment to 0004.
