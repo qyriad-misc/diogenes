@@ -278,6 +278,11 @@ impl DesktopChecks for KdeChecks {
             SessionNoise { holds: "Unsupported return type ", because: "QtDBus says it of KMainWindow's own slots when the bus is introspected, as the dump does" },
             SessionNoise { holds: "Skipped method \"setDefaultShortcuts\"", because: "the same" },
             SessionNoise { holds: "kf.solid.backends.udisks2: Failed to fetch all devices", because: "KDE's file dialog lists the disks, and a headless session has no system bus with UDisks on it" },
+            SessionNoise { holds: "qt.qpa.wayland: EGL not available", because: "there is no GPU; Qt 6.11 says it and 6.12 does not" },
+            SessionNoise {
+                holds: "Warning: fallback to QtQuick software backend.",
+                because: "the same, of Plasma's platform theme, which links Qt Quick and is loaded into every KDE app. Ours does not (the closure check)",
+            },
             SessionNoise { holds: "kf.kio.core: KFileFilter::fromMimeType() called with empty input", because: "KDE's file dialog says it with a filter selected too (docs/research/kde-first-window.md)" },
         ]
     }

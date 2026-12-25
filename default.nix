@@ -49,5 +49,8 @@ in {
 	''; pkgs.callPackage ./nix/devshell.nix {
 		inherit kwinNestedPrefix;
 		inherit (pkgsWithQPainterKWin) qt6 kdePackages;
+		# Its Qt reads the font rules, and rules written for a newer fontconfig are to an
+		# older one a page of warnings and no rules.
+		inherit (pkgsWithQPainterKWin) fontconfig;
 	};
 }
