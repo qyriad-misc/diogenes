@@ -8,8 +8,9 @@
 //! The layer `ui-pure` is `ARCHITECTURE.md`'s assignment (G8); 0001 D7 marks
 //! this crate pure.
 //!
-//! Nothing is implemented here yet: roadmap package M1.A
-//! (`docs/roadmap.md`).
+//! There are none so far. A definition this small should need none, and wanting
+//! one is a finding about a rule or about the vocabulary before it is an entry
+//! here (0001 D5, "Revisit if").
 
 // A pure crate (0001 D1.4): nothing here may observe the machine it runs on.
 // The deny-list these lints read is the `clippy.toml` at the repository root;
@@ -20,3 +21,14 @@
     clippy::disallowed_macros,
     clippy::iter_over_hash_type
 )]
+#![deny(missing_docs)]
+
+mod gnome;
+mod kde;
+mod macos;
+mod windows;
+
+pub use gnome::GNOME_OVERRIDES;
+pub use kde::KDE_OVERRIDES;
+pub use macos::MACOS_OVERRIDES;
+pub use windows::WINDOWS_OVERRIDES;

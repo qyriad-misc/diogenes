@@ -1,0 +1,29 @@
+//! What things are called and what the user is told. English, until the decision
+//! on translation (0002 Deferred 3).
+
+use diogenes_ui_model::{MessageDeclaration, PhraseDeclaration, PhraseKey};
+
+use crate::ids::*;
+
+const fn phrase(key: PhraseKey, title_style: &'static str, sentence_style: &'static str, note: &'static str) -> PhraseDeclaration {
+    PhraseDeclaration { title_style, sentence_style, note, ..PhraseDeclaration::new(key) }
+}
+
+pub(crate) const PHRASES: &[PhraseDeclaration] = &[
+    phrase(PHRASE_ARCHIVE, "Archive", "archive", "Noun: one file that holds others, such as a .zip"),
+    phrase(PHRASE_ARCHIVES, "Archives", "archives", "Noun, several. Also names the archives among the files a file dialog lists"),
+    phrase(PHRASE_FILE, "File", "file", "Noun: one thing in an archive, a folder included"),
+    phrase(PHRASE_FILES, "Files", "files", "Noun, several: things in an archive"),
+    phrase(PHRASE_NAME, "Name", "Name", "Column title: what a file in an archive is called"),
+    phrase(PHRASE_SIZE, "Size", "Size", "Column title: how large a file is once it is out of the archive"),
+    phrase(PHRASE_MODIFIED, "Modified", "Modified", "Column title: when a file was last changed before it went into the archive"),
+    phrase(PHRASE_OPENING, "Opening", "Opening", "What the app is doing while it opens an archive, or a file in one"),
+    PhraseDeclaration { access_key: Some('o'), ..phrase(PHRASE_OPEN_ENTRY, "Open", "Open", "Verb: open the selected file in an archive") },
+    phrase(PHRASE_NO_ARCHIVE_OPEN, "No Archive Open", "No archive open", "Heading of a window that shows nothing yet. \"Open\" is an adjective"),
+];
+
+pub(crate) const MESSAGES: &[MessageDeclaration] = &[MessageDeclaration {
+    text: "Open an archive to see what is in it.",
+    note: "Below the heading \"No Archive Open\", above a button that opens one",
+    ..MessageDeclaration::new(MESSAGE_NO_ARCHIVE_OPEN)
+}];
