@@ -134,3 +134,14 @@ that occur are nested structs, all three kinds of enum variant, tuple structs,
   number**, only that equal ones move together
   (<https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.appbarseparator.dynamicoverfloworder>).
   A rule had better number all primary commands or none.
+
+## The build script, tried
+
+2026-12-25, in a clone. In each platform's `plan.rs` in turn one number was changed, and
+`cargo check -p archiver-plans` was run for the host (x86_64 Linux) and with `--target
+x86_64-pc-windows-msvc` and `--target aarch64-apple-darwin`: twelve builds, twelve
+failures, each naming the platform, the field and both values. A changed *rule* with the
+old plan failed the same way. As checked in, all three built. `cargo xtask plan --write`
+twice in a row changed nothing. `--check` caught a changed value and an added comment in a
+`plan.rs`, a changed body and a changed version in the `.rc`, a changed outline, and an
+`.rc` that was gone. `plans/tests/stale.rs` repeats the first of these without Cargo.

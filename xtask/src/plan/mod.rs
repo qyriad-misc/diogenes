@@ -143,7 +143,14 @@ pub fn check() -> CommandResult {
                 FileState::Current => {}
                 FileState::Missing => {
                     is_stale = true;
-                    problems.push(format!("{}: {} is missing", platform.name, file.path.display()));
+                    // `--write` would begin its version at 1 again, and KDE ignores our file
+                    // where the user has a copy with a higher one (0001 D6.4).
+                    let first = if file.path.extension().is_some_and(|extension| extension == "rc") {
+                        ". Restore it from git before you run `--write`: its version is kept nowhere else"
+                    } else {
+                        ""
+                    };
+                    problems.push(format!("{}: {} is missing{first}", platform.name, file.path.display()));
                 }
                 FileState::Stale { difference } => {
                     is_stale = true;

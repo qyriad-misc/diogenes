@@ -118,6 +118,10 @@ jobs:
       - name: cargo xtask plan --check
         run: cargo xtask plan --check
 
+      # That the build script would have refused a stale one. Not a default member.
+      - name: cargo test -p archiver-plans (the stale-plan verifier)
+        run: cargo test --locked -p archiver-plans
+
       # One Cargo invocation per product binary, always (0009 D7.2).
       - name: Product binaries built for the wrong OS say so and exit 2 (0009 D4.5)
         run: |

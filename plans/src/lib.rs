@@ -9,8 +9,8 @@
 //! | the plan itself, with every citation | `plans/<platform>/plan.rs` |
 //! | why one declared thing is where it is | `cargo xtask plan --explain <platform> <wire-id>` |
 //!
-//! Only `Cargo.toml`, `build.rs` and this file are written by hand. The rest is
-//! never edited and never hand-merged: regenerate. The build script resolves the
+//! What is in the four platforms' directories is never edited and never hand-merged:
+//! regenerate. The build script resolves the
 //! definition again and refuses to build a plan that is stale.
 //!
 //! A platform's binary takes its own plan from here and hands it to its realiser
