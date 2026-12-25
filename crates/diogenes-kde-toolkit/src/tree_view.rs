@@ -102,6 +102,17 @@ pub trait KdeTreeViewMethods: KdeQtHandle<Class = sys::QTreeView> {
         Ok(())
     }
 
+    /// `scrollTo(index, EnsureVisible)`: as little as shows the row, whose
+    /// parents are expanded for it. Nothing happens if the view shows another
+    /// model, or the row does not exist.
+    fn scroll_to_row(&self, ui: KdeUiThread, model: &KdeItemModel, row: KdeRowId) -> Result<(), KdeQtObjectGone> {
+        let index = model.index_of(ui, row, 0);
+        let hint = c_int::try_from(sys::QABSTRACTITEMVIEW_SCROLLHINT_ENSUREVISIBLE).expect("ScrollHint's values are small");
+        // SAFETY: both alive, on their thread.
+        unsafe { sys::QTreeView_ScrollTo(self.raw(ui)?.as_ptr(), index.as_ptr(), hint) };
+        Ok(())
+    }
+
     /// `selectAll()`
     fn select_all(&self, ui: KdeUiThread) -> Result<(), KdeQtObjectGone> {
         // SAFETY: alive, on its thread.

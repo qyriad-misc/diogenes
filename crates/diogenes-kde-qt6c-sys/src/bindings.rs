@@ -4402,6 +4402,11 @@ pub const QABSTRACTITEMVIEW_SELECTIONMODE_MULTISELECTION: QAbstractItemView__Sel
 pub const QABSTRACTITEMVIEW_SELECTIONMODE_EXTENDEDSELECTION: QAbstractItemView__SelectionMode = 3;
 pub const QABSTRACTITEMVIEW_SELECTIONMODE_CONTIGUOUSSELECTION: QAbstractItemView__SelectionMode = 4;
 pub type QAbstractItemView__SelectionMode = ::std::os::raw::c_uint;
+pub const QABSTRACTITEMVIEW_SCROLLHINT_ENSUREVISIBLE: QAbstractItemView__ScrollHint = 0;
+pub const QABSTRACTITEMVIEW_SCROLLHINT_POSITIONATTOP: QAbstractItemView__ScrollHint = 1;
+pub const QABSTRACTITEMVIEW_SCROLLHINT_POSITIONATBOTTOM: QAbstractItemView__ScrollHint = 2;
+pub const QABSTRACTITEMVIEW_SCROLLHINT_POSITIONATCENTER: QAbstractItemView__ScrollHint = 3;
+pub type QAbstractItemView__ScrollHint = ::std::os::raw::c_uint;
 pub const QABSTRACTITEMVIEW_EDITTRIGGER_NOEDITTRIGGERS: QAbstractItemView__EditTrigger = 0;
 pub const QABSTRACTITEMVIEW_EDITTRIGGER_CURRENTCHANGED: QAbstractItemView__EditTrigger = 1;
 pub const QABSTRACTITEMVIEW_EDITTRIGGER_DOUBLECLICKED: QAbstractItemView__EditTrigger = 2;

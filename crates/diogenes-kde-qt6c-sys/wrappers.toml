@@ -170,7 +170,7 @@ unit    = "libqabstractitemview"
 links   = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
 feature = "gui"
 because = "selection mode and the selection model of the tree view"
-enums   = ["QAbstractItemView__SelectionMode", "QAbstractItemView__EditTrigger"]
+enums   = ["QAbstractItemView__SelectionMode", "QAbstractItemView__EditTrigger", "QAbstractItemView__ScrollHint"]
 
 [[wrapper]]
 unit    = "libqtreeview"
