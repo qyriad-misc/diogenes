@@ -17,11 +17,12 @@ use diogenes_archive_model::{ArchiveOpenOptions, ArchiveReported, BackendRefusal
 use diogenes_backend_rust_zip::RustZipBackend;
 use diogenes_job_model::JobTimestamp;
 
-/// Bytes, and how many of them were read.
+/// Bytes, and how many of them were read, in how many reads.
 #[derive(Debug, Clone)]
 struct CountingSource {
     bytes: Arc<Vec<u8>>,
     read: Arc<AtomicU64>,
+    reads: Arc<AtomicU64>,
 }
 
 #[derive(Debug)]
@@ -53,6 +54,7 @@ impl Read for CountingReader {
         let count = self.source.bytes.get(self.at as usize..).unwrap_or_default().read(buffer)?;
         self.at += count as u64;
         self.source.read.fetch_add(count as u64, Ordering::Relaxed);
+        self.source.reads.fetch_add(1, Ordering::Relaxed);
         Ok(count)
     }
 }
@@ -76,6 +78,7 @@ impl ArchiveSourceReader for CountingReader {
 struct Cost {
     archive_len: u64,
     read: u64,
+    reads: u64,
     /// Of the names, targets and comments that the listing handed out.
     text: u64,
     took: Duration,
@@ -84,7 +87,7 @@ struct Cost {
 
 impl Cost {
     fn of(archive: Vec<u8>) -> Self {
-        let source = CountingSource { bytes: Arc::new(archive), read: Arc::default() };
+        let source = CountingSource { bytes: Arc::new(archive), read: Arc::default(), reads: Arc::default() };
         let cx = JobStageContext::detached();
         let mut text = 0;
         let before = Instant::now();
@@ -101,7 +104,7 @@ impl Cost {
             };
             Ok(session.list(&mut weigh, &cx)?.entries)
         });
-        let cost = Self { archive_len: source.len(), read: source.read.load(Ordering::Relaxed), text, took: before.elapsed(), ended };
+        let cost = Self { archive_len: source.len(), read: source.read.load(Ordering::Relaxed), reads: source.reads.load(Ordering::Relaxed), text, took: before.elapsed(), ended };
         println!("{cost:?}");
         cost
     }
@@ -205,6 +208,34 @@ fn entries_that_share_a_short_header_are_listed() {
     let cost = Cost::of(zip(local_header(b"empty.txt", b""), (0..12_000).map(|_| record(b"empty.txt", 0, Numbers::default()))));
     assert_eq!(cost.ended, Ok(12_000));
     cost.is_in_proportion();
+}
+
+/// The same for the data of files, which a listing does not read. Only a link's
+/// is looked at.
+#[test]
+fn entries_that_share_their_data_are_listed() {
+    let data = vec![b'x'; 64 * 1024];
+    let numbers = Numbers { crc32: crc32fast::hash(&data), size: data.len() as u32, mode: 0o100_644, ..Numbers::default() };
+    let shared = [local_header(b"f", b""), data].concat();
+    let cost = Cost::of(zip(shared, (0..12_000).map(|_| record(b"f", 0, numbers))));
+    assert_eq!(cost.ended, Ok(12_000));
+    cost.is_in_proportion();
+}
+
+/// Reading ahead, which the next test is the other side of: on a disk that seeks or
+/// a network share each read is a wait.
+#[test]
+fn many_small_entries_take_few_reads() {
+    let mut data = Vec::new();
+    let mut headers = Vec::new();
+    for _ in 0..12_000 {
+        headers.push(data.len());
+        data.extend(local_header(b"f", b""));
+        data.extend([0; 40]);
+    }
+    let cost = Cost::of(zip(data, headers.into_iter().map(|at| record(b"f", at, Numbers::default()))));
+    assert_eq!(cost.ended, Ok(12_000));
+    assert!(cost.reads < 100, "{cost:?}");
 }
 
 /// The order of the directory decides where the next header is read. In this one

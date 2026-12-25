@@ -82,6 +82,9 @@ pub fn all() -> Vec<Fixture> {
             Entry::file("block-device", "").unix(0o060_644),
             Entry::file("character-device", "").unix(0o020_644),
             Entry::file("socket", "").unix(0o140_644),
+            Entry::file("locked-link", "folder/target.txt").unix(0o120_777).flags(FLAG_ENCRYPTED),
+            Entry { size: 5, ..Entry::file("link-with-two-lengths", "folder/target.txt").unix(0o120_777) },
+            Entry { crc32: 1, ..Entry::file("link-with-a-wrong-checksum", "folder/target.txt").unix(0o120_777) },
             Entry { external_attributes: 0o120_777 << 16, ..Entry::file("no-link-on-fat", "folder/target.txt") },
             Entry { external_attributes: 0x10, ..Entry::file("folder-by-attribute", "") },
             Entry { external_attributes: 0o100_644 << 16 | 0x01, ..Entry::file("read-only-from-unix", "").unix(0) },
@@ -90,7 +93,7 @@ pub fn all() -> Vec<Fixture> {
     );
     add(
         "zip/times.zip",
-        "Each way of saying when: DOS time alone; Unix time, whose access and creation times are only in the\nentry's own header; the same before 1970; NTFS's three; a DOS date of zeros, which is no date; a Unix\ntime only in the entry's own header, where a reader of the directory cannot see it.",
+        "Each way of saying when: DOS time alone; Unix time, whose access and creation times are only in the\nentry's own header; the same before 1970; NTFS's three; a DOS date of zeros, which is no date; a Unix\ntime only in the entry's own header, where a reader of the directory cannot see it, and the same of a Unix\nowner; NTFS's field, cut short.",
         Zip::of(times()).bytes(),
     );
     add(
@@ -296,6 +299,15 @@ pub fn all() -> Vec<Fixture> {
         with_signature_after(Zip { claim: |end| end.entries = 2, ..plain() }, 2),
     );
     add(
+        "zip/directory-too-short.zip",
+        "The directory is said to be ten bytes long. They are the end of the last entry's comment, and begin like\na record.",
+        Zip {
+            claim: |end| (end.directory_at, end.directory_len) = (end.directory_at + end.directory_len - 10, 10),
+            ..Zip::of([Entry { comment: b"PK\x01\x02 is it".to_vec(), ..Entry::file("a.txt", "") }])
+        }
+        .bytes(),
+    );
+    add(
         "zip/zip64-lies.zip",
         "Its zip64 end record says that there are 2^64 - 1 entries, in a directory of almost as many bytes.",
         Zip {
@@ -388,6 +400,9 @@ fn times() -> Vec<Entry> {
     all_three.local_extra = Entry::file("", "").extra(0x5455, &unix(7, &[1_798_202_096, 1_798_202_097, 1_798_202_098])).local_extra;
     let mut only_local = Entry::file("unix-time-only-in-its-own-header.txt", "");
     only_local.local_extra = Entry::file("", "").extra(0x5455, &unix(1, &[1_798_202_096])).local_extra;
+    // Info-ZIP's second Unix field: two ids of two bytes, and none in the directory.
+    let mut only_local_owner = Entry::file("owner-only-in-its-own-header.txt", "").central_extra(0x7855, &[]);
+    only_local_owner.local_extra = Entry::file("", "").extra(0x7855, &[0xe8, 3, 0xe8, 3]).local_extra;
     vec![
         Entry::file("dos-time.txt", ""),
         all_three,
@@ -395,6 +410,8 @@ fn times() -> Vec<Entry> {
         Entry::file("ntfs-time.txt", "").extra(0x000a, &ntfs),
         Entry { dos_date: 0, dos_time: 0, ..Entry::file("no-time.txt", "") },
         only_local,
+        only_local_owner,
+        Entry::file("ntfs-time-cut-short.txt", "").extra(0x000a, &[&[0; 4][..], &[1, 0, 8, 0], &[0xff; 8]].concat()),
     ]
 }
 

@@ -121,6 +121,8 @@ fn describe(session: &mut dyn ArchiveSession, out: &mut String) {
     for anomaly in &facts.anomalies {
         writeln!(out, "  anomaly: {anomaly:?}").unwrap();
     }
+    let methods: Vec<String> = facts.methods.iter().map(|used| format!("{} {:?}", used.entries, used.method)).collect();
+    writeln!(out, "  methods: {}; encryption: {}", methods.join(", "), reported(&facts.encryption)).unwrap();
     if facts.apple_double != ArchiveAppleDoublePresence::None {
         writeln!(out, "  AppleDouble: {:?}", facts.apple_double).unwrap();
     }
@@ -418,6 +420,7 @@ fn what_is_refused_is_refused_for_what_it_is() {
         "zip64-disagrees",
         "directory-outside",
         "directory-too-long",
+        "directory-too-short",
     ];
     for name in damaged {
         let refusal = refusal(&format!("zip/{name}.zip"));

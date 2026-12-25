@@ -7,6 +7,7 @@
 zip/dup.zip
   directory at 86, 110 bytes; 2 entries
   anomaly: DuplicateNames { count: 2 }
+  methods: 2 Stored; encryption: NoEntries
   0 "notes.txt" (CP437 FormatMandates)
       File; size 4 packed 4 at 39; Stored; CRC e2884db0; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
@@ -19,6 +20,7 @@ zip/dup.zip
 zip/cdlh.zip
   directory at 46, 54 bytes; 1 entries
   anomaly: LocalNameDisagrees { ordinal: 0 }
+  methods: 1 Stored; encryption: NoEntries
   0 "safe.txt" (CP437 FormatMandates)
       File; size 8 packed 8 at 38; Stored; CRC 5f48ce12; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
@@ -26,6 +28,7 @@ zip/cdlh.zip
 
 zip/rev.zip
   directory at 188, 216 bytes; 4 entries
+  methods: 4 Stored; encryption: NoEntries
   AppleDouble: Sequestered
   0 "ò\\.txt" (CP437 Guessed { confidence: 0 }) stored as “\x95\\.txt” [Backslash]
       File; size 6 packed 6 at 182; Stored; CRC ad9ecbb9; Unencrypted
@@ -46,6 +49,7 @@ zip/rev.zip
 
 zip/plain.zip
   directory at 219, 252 bytes; 3 entries
+  methods: 2 Stored, 1 Deflate; encryption: NoEntries
   0 "folder/" (CP437 FormatMandates)
       Directory; size 0 packed 0 at 61; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
@@ -61,9 +65,11 @@ zip/plain.zip
 
 zip/empty.zip
   directory at 0, 0 bytes; 0 entries
+  methods: ; encryption: NoEntries
 
 zip/zip64.zip
   directory at 74, 158 bytes; 2 entries
+  methods: 2 Stored; encryption: NoEntries
   0 "a.txt" (CP437 FormatMandates)
       File; size 2 packed 2 at 35; Stored; CRC ddeaa107; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
@@ -74,7 +80,8 @@ zip/zip64.zip
       unix -
 
 zip/links.zip
-  directory at 535, 639 bytes; 11 entries
+  directory at 734, 835 bytes; 14 entries
+  methods: 13 Stored, 1 Deflate; encryption: SomeEntries
   0 "link" (CP437 FormatMandates)
       Symlink to "folder/target.txt" (CP437 FormatMandates); size 17 packed 17 at 34; Stored; CRC 15c8c83b; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos -; comment -
@@ -107,21 +114,34 @@ zip/links.zip
       Special(Socket); size 0 packed 0 at 376; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos -; comment -
       unix mode 140644 uid - gid -
-  8 "no-link-on-fat" (CP437 FormatMandates)
-      File; size 17 packed 17 at 420; Stored; CRC 15c8c83b; Unencrypted
+  8 "locked-link" (CP437 FormatMandates)
+      ?; size 17 packed 17 at 417; Stored; CRC 15c8c83b; Encrypted { scheme: Reported(ZipCrypto) }
+      modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos -; comment -
+      unix mode 120777 uid - gid -
+  9 "link-with-two-lengths" (CP437 FormatMandates)
+      ?; size 5 packed 17 at 485; Stored; CRC 15c8c83b; Unencrypted
+      modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos -; comment -
+      unix mode 120777 uid - gid -
+  10 "link-with-a-wrong-checksum" (CP437 FormatMandates)
+      ?; size 17 packed 17 at 558; Stored; CRC 00000001; Unencrypted
+      modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos -; comment -
+      unix mode 120777 uid - gid -
+  11 "no-link-on-fat" (CP437 FormatMandates)
+      File; size 17 packed 17 at 619; Stored; CRC 15c8c83b; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
-  9 "folder-by-attribute" (CP437 FormatMandates)
-      Directory; size 0 packed 0 at 486; Stored; CRC 00000000; Unencrypted
+  12 "folder-by-attribute" (CP437 FormatMandates)
+      Directory; size 0 packed 0 at 685; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 16; comment -
       unix -
-  10 "read-only-from-unix" (CP437 FormatMandates)
-      File; size 0 packed 0 at 535; Stored; CRC 00000000; Unencrypted
+  13 "read-only-from-unix" (CP437 FormatMandates)
+      File; size 0 packed 0 at 734; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 1; comment -
       unix mode 100644 uid - gid -
 
 zip/times.zip
-  directory at 351, 430 bytes; 6 entries
+  directory at 494, 601 bytes; 8 entries
+  methods: 8 Stored; encryption: NoEntries
   0 "dos-time.txt" (CP437 FormatMandates)
       File; size 0 packed 0 at 42; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
@@ -146,9 +166,18 @@ zip/times.zip
       File; size 0 packed 0 at 351; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created ?; accessed ?; dos 0; comment -
       unix ?
+  6 "owner-only-in-its-own-header.txt" (CP437 FormatMandates)
+      File; size 0 packed 0 at 421; Stored; CRC 00000000; Unencrypted
+      modified 1798202096.000000000 TwoSeconds LocalUnspecified; created ?; accessed ?; dos 0; comment -
+      unix ?
+  7 "ntfs-time-cut-short.txt" (CP437 FormatMandates)
+      File; size 0 packed 0 at 494; Stored; CRC 00000000; Unencrypted
+      modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
+      unix -
 
 zip/methods.zip
   directory at 966, 1334 bytes; 23 entries
+  methods: 4 Stored, 1 Other("Shrink (zip method 1)"), 1 Other("Reduce (zip method 2)"), 1 Other("Implode (zip method 6)"), 4 Deflate, 1 Deflate64, 1 Bzip2, 1 Lzma, 2 Zstd, 1 Other("MP3 (zip method 94)"), 1 Xz, 1 Other("JPEG (zip method 96)"), 1 Other("WavPack (zip method 97)"), 1 Ppmd, 1 Other("zip method 99"), 1 Other("zip method 1234"); encryption: SomeEntries
   0 "store" (CP437 FormatMandates)
       File; size 0 packed 0 at 35; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
@@ -244,6 +273,7 @@ zip/methods.zip
 
 zip/name-encodings.zip
   directory at 448, 596 bytes; 9 entries
+  methods: 9 Stored; encryption: NoEntries
   0 "plain.txt" (CP437 FormatMandates)
       File; size 0 packed 0 at 39; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
@@ -283,6 +313,7 @@ zip/name-encodings.zip
 
 zip/name-hazards.zip
   directory at 882, 1202 bytes; 20 entries
+  methods: 20 Stored; encryption: NoEntries
   0 "/absolute.txt" (UTF-8 FlagSaysUtf8) [Absolute]
       File; size 0 packed 0 at 43; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
@@ -366,6 +397,7 @@ zip/name-hazards.zip
 
 zip/names-alike.zip
   directory at 296, 424 bytes; 8 entries
+  methods: 8 Stored; encryption: NoEntries
   0 "Readme.txt" (UTF-8 FlagSaysUtf8)
       File; size 0 packed 0 at 40; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
@@ -402,6 +434,7 @@ zip/names-alike.zip
 zip/flag-disagrees.zip
   directory at 39, 55 bytes; 1 entries
   anomaly: LocalNameDisagrees { ordinal: 0 }
+  methods: 1 Stored; encryption: NoEntries
   0 "über.txt" (UTF-8 ValidUtf8)
       File; size 0 packed 0 at 39; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
@@ -410,6 +443,7 @@ zip/flag-disagrees.zip
 zip/field-disagrees.zip
   directory at 55, 54 bytes; 1 entries
   anomaly: LocalNameDisagrees { ordinal: 0 }
+  methods: 1 Stored; encryption: NoEntries
   0 "safe.txt" (CP437 FormatMandates)
       File; size 0 packed 0 at 55; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
@@ -418,6 +452,7 @@ zip/field-disagrees.zip
 zip/masked-name.zip
   directory at 38, 54 bytes; 1 entries
   anomaly: LocalNameDisagrees { ordinal: 0 }
+  methods: 1 Stored; encryption: NoEntries
   0 "safe.txt" (CP437 FormatMandates)
       File; size 0 packed 0 at 38; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
@@ -425,6 +460,7 @@ zip/masked-name.zip
 
 zip/apple-inline.zip
   directory at 202, 249 bytes; 4 entries
+  methods: 4 Stored; encryption: NoEntries
   AppleDouble: Inline
   0 "album/photo.jpg" (CP437 FormatMandates)
       File; size 3 packed 3 at 45; Stored; CRC 46e81ae9; Unencrypted
@@ -446,6 +482,7 @@ zip/apple-inline.zip
 zip/prepended.zip
   directory at 269, 252 bytes; 3 entries
   anomaly: PrependedData { bytes: 50 }
+  methods: 2 Stored, 1 Deflate; encryption: NoEntries
   0 "folder/" (CP437 FormatMandates)
       Directory; size 0 packed 0 at 111; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
@@ -462,6 +499,7 @@ zip/prepended.zip
 zip/prepended-zip64.zip
   directory at 269, 336 bytes; 3 entries
   anomaly: PrependedData { bytes: 50 }
+  methods: 2 Stored, 1 Deflate; encryption: NoEntries
   0 "folder/" (CP437 FormatMandates)
       Directory; size 0 packed 0 at 111; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
@@ -478,6 +516,7 @@ zip/prepended-zip64.zip
 zip/prepended-known.zip
   directory at 319, 252 bytes; 3 entries
   anomaly: PrependedData { bytes: 100 }
+  methods: 2 Stored, 1 Deflate; encryption: NoEntries
   0 "folder/" (CP437 FormatMandates)
       Directory; size 0 packed 0 at 161; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
@@ -493,6 +532,7 @@ zip/prepended-known.zip
 
 zip/appended.zip
   directory at 219, 252 bytes; 3 entries
+  methods: 2 Stored, 1 Deflate; encryption: NoEntries
   0 "folder/" (CP437 FormatMandates)
       Directory; size 0 packed 0 at 61; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
@@ -508,6 +548,7 @@ zip/appended.zip
 
 zip/end-in-comment.zip
   directory at 219, 252 bytes; 3 entries
+  methods: 2 Stored, 1 Deflate; encryption: NoEntries
   0 "folder/" (CP437 FormatMandates)
       Directory; size 0 packed 0 at 61; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
@@ -535,6 +576,7 @@ zip/zip64-two-ends.zip
 
 zip/zip-inside.zip
   directory at 199, 113 bytes; 2 entries
+  methods: 2 Stored; encryption: NoEntries
   0 "outside.txt" (CP437 FormatMandates)
       File; size 0 packed 0 at 41; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
@@ -561,6 +603,7 @@ zip/count-too-small.zip
 
 zip/signed.zip
   directory at 219, 262 bytes; 3 entries
+  methods: 2 Stored, 1 Deflate; encryption: NoEntries
   0 "folder/" (CP437 FormatMandates)
       Directory; size 0 packed 0 at 61; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
@@ -577,6 +620,9 @@ zip/signed.zip
 zip/entry-after-signature.zip
   refused: malformed at 389: in its directory, the record of entry 2 is a digital signature that does not end where the directory does; the 2 entries before it are sound, but the rest cannot be found
 
+zip/directory-too-short.zip
+  refused: malformed at 86: in its directory, the record of entry 0 is cut off; no entry before it can be listed either, but the rest cannot be found
+
 zip/zip64-lies.zip
   refused: malformed at 631: its directory is said to be 18446744073709551614 bytes long, and only 555 come before the end record
 
@@ -591,6 +637,7 @@ zip/directory-too-long.zip
 
 zip/header-outside.zip
   directory at 145, 182 bytes; 3 entries
+  methods: 3 Stored; encryption: NoEntries
   0 "beyond-the-end.txt" (CP437 FormatMandates)
       File; size 3 packed 3 at -; Stored; CRC 7a6c86f1; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
@@ -607,6 +654,7 @@ zip/header-outside.zip
 zip/overlap.zip
   directory at 91, 111 bytes; 2 entries
   anomaly: LocalNameDisagrees { ordinal: 1 }
+  methods: 2 Stored; encryption: NoEntries
   0 "first.txt" (CP437 FormatMandates)
       File; size 6 packed 6 at 39; Stored; CRC 138cf4bb; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
