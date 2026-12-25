@@ -29,7 +29,8 @@ pub enum ArchiveDelegateProgress {
 pub enum ArchiveDelegateCancel {
     Cooperative,
     /// Only by ending its process. It writes nowhere but staging, so this
-    /// leaves nothing half-made under a final name.
+    /// leaves nothing half-made under a final name. Nor can it be paused: the
+    /// host never suspends a process that holds files (0008 §3).
     KillOnly,
 }
 

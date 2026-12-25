@@ -4,7 +4,7 @@
 use diogenes_job_model::JobTimestamp;
 use serde::{Deserialize, Serialize};
 
-use crate::{ArchiveOpenOptions, ArchiveReported, BackendBuildIdentity, BackendId, EntryChecksum, EntryMetadata};
+use crate::{ArchiveOpenOptions, ArchiveReported, BackendBuildIdentity, BackendId, EntryChecksum, EntryMetadata, EntryNameUnits};
 
 /// Enough about an archive file to notice that it is not the one that was
 /// listed (0008 §3; placed here by 0012 C1). A worker that finds a different
@@ -79,12 +79,29 @@ pub struct EntryRef {
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EntryCheck {
-    /// FNV-1a 64 over the stored name's bytes: UTF-16LE for wide names, and
-    /// the decoded string's UTF-8 when the backend gave only a string.
+    /// From [`stored_name_hash`].
     pub stored_name_hash: u64,
     pub size: ArchiveReported<u64>,
     pub checksum: ArchiveReported<EntryChecksum>,
     pub data_offset: ArchiveReported<u64>,
+}
+
+/// [`EntryCheck::stored_name_hash`] (0007 D5): FNV-1a 64 over the stored name's
+/// bytes, UTF-16LE for wide names. A backend that has only a decoded string
+/// gives its UTF-8, as [`EntryNameUnits::Bytes`].
+///
+/// Here and not beside the backends' traits, because a check is made on both
+/// sides of the job: by the backend that lists, and by the store, which keeps
+/// columns and makes the check again from them (0007 D5; 0016 item 7).
+pub fn stored_name_hash(name: EntryNameUnits<'_>) -> u64 {
+    // <http://www.isthe.com/chongo/tech/comp/fnv/>. Not `DefaultHasher`, whose
+    // function may change with the compiler.
+    let fold = |hash: u64, byte: u8| (hash ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3);
+    let start = 0xcbf2_9ce4_8422_2325;
+    match name {
+        EntryNameUnits::Bytes(bytes) => bytes.iter().copied().fold(start, fold),
+        EntryNameUnits::Wide(units) => units.iter().flat_map(|unit| unit.to_le_bytes()).fold(start, fold),
+    }
 }
 
 /// Which entries a job is about, as data (0007 D5; 0008 §3).

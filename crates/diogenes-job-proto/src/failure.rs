@@ -225,6 +225,7 @@ fn refusal_in_words(refusal: &BackendRefusal) -> String {
         BackendRefusal::Malformed { what, at: Some(at) } => format!("says it is damaged at byte {at} ({what})"),
         BackendRefusal::Malformed { what, at: None } => format!("says it is damaged ({what})"),
         BackendRefusal::Unsupported(feature) => format!("does not support {}", feature_in_words(feature)),
+        BackendRefusal::Failed { what } => format!("failed for a reason of its own ({what})"),
         BackendRefusal::SelfTestFailed { failure, .. } => format!("failed its self-test for this format ({failure})"),
         BackendRefusal::Quarantined(_) => "not used, because it crashed before on this archive or others like it".to_owned(),
         BackendRefusal::Excluded(exclusion) => format!("not allowed here ({})", exclusion.because),

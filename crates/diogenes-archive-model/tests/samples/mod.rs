@@ -168,6 +168,7 @@ pub fn refusals() -> Vec<BackendRefusal> {
         BackendRefusal::NotThisFormat,
         BackendRefusal::Malformed { what: "bad header checksum".to_owned(), at: Some(512) },
         BackendRefusal::Unsupported(ArchiveFeature::Method(EntryCompressionMethod::Ppmd)),
+        BackendRefusal::Failed { what: "Cannot allocate memory".to_owned() },
         BackendRefusal::SelfTestFailed { format: tar_zst(), failure: "read 3 bytes of 4".to_owned() },
         BackendRefusal::Quarantined(Box::new(strike())),
         BackendRefusal::Excluded(exclusion()),

@@ -9,7 +9,7 @@ use diogenes_archive_model::{
     ArchiveAnomaly, ArchiveAppleDoublePresence, ArchiveCreateOptions, ArchiveEncryptionExtent, ArchiveListingSeal, ArchiveMethodUse,
     ArchiveModifiability, ArchiveOpenOptions, ArchiveReported, ArchiveSessionFacts, BackendId, BackendRefusal, EntryCheck, EntryChecksum,
     EntryCompressionMethod, EntryEncryption, EntryIndependence, EntryKind, EntryMetadata, EntryNameDecoding, EntryNameDecodingBasis,
-    EntryNameEncoding, EntryNameUnits, EntryPath, EntryPathHazard, EntryRecord, EntryRef, EntryStoredName, JobArchiveFingerprint,
+    EntryNameEncoding, EntryNameUnits, EntryPath, EntryPathHazard, EntryRecord, EntryRef, EntryStoredName, JobArchiveFingerprint, stored_name_hash,
 };
 
 use super::backend::{ToyArchiveBackend, toy_encryption, toy_surface};
@@ -18,7 +18,7 @@ use super::writer::ToyArchiveRewriter;
 use crate::listing::Fnv1a64;
 use crate::{
     ArchiveEntryMismatch, ArchiveError, ArchiveIndexedReader, ArchiveListingDigest, ArchiveRewriter, ArchiveSecrets,
-    ArchiveSequentialReader, ArchiveSession, ArchiveSink, ArchiveSourceReader, JobStageContext, stored_name_hash,
+    ArchiveSequentialReader, ArchiveSession, ArchiveSink, ArchiveSourceReader, JobStageContext,
 };
 
 #[derive(Debug)]

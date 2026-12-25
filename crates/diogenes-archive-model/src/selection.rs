@@ -155,7 +155,8 @@ pub struct BackendHandOff {
 
 /// Why one candidate will not do. Candidate-level: the chain continues (0007
 /// D4). A failure of the *source*, such as an I/O error, is not one of these
-/// and stops the chain, since another backend would meet it too.
+/// and stops the chain, since another backend would meet it too: in
+/// `diogenes-archive`, `BackendAttemptError` has a variant for it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum BackendRefusal {
     /// The facility was looked for on this machine and not found.
@@ -170,6 +171,10 @@ pub enum BackendRefusal {
     Malformed { what: String, at: Option<u64> },
     /// The archive needs something this backend lacks.
     Unsupported(ArchiveFeature),
+    /// The candidate failed for a reason of its own, which says nothing about
+    /// the archive: a library ran out of memory, a service it relies on did not
+    /// answer. `what` is in its own words (0016 item 1).
+    Failed { what: String },
     SelfTestFailed { format: ArchiveFormat, failure: String },
     /// It has killed a worker on this archive, or on others like it. Boxed,
     /// here and nowhere else, because this is the error of every method that

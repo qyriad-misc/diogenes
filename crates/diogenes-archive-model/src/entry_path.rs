@@ -25,7 +25,8 @@ pub struct EntryPath {
     pub decoded: String,
     pub decoding: EntryNameDecoding,
     /// What about this name could write outside the destination, or not be
-    /// writable at all. Recorded here, judged by `destination_name`.
+    /// writable at all. From [`entry_path_hazards`]; judged by
+    /// `destination_name`.
     pub hazards: Vec<EntryPathHazard>,
 }
 
@@ -129,16 +130,51 @@ pub enum EntryNameDecodingBasis {
 }
 
 /// A property of a name that matters when a file is made from it (0007 D6).
+///
+/// Found by [`entry_path_hazards`] and by nothing else, so that an archive is
+/// flagged alike whichever backend listed it. It is for showing: what may be
+/// written is decided when it is written, by the engine, from the name itself
+/// (0016 item 3).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum EntryPathHazard {
+    /// It starts with a separator.
     Absolute,
     /// A `..` component.
     ParentRef,
     /// A separator on Windows, a letter elsewhere.
     Backslash,
+    /// It starts with `C:`, or another letter.
     DriveLetter,
     Nul,
+    /// Two separators together, or no name at all. The separator that ends a
+    /// folder's name is not one of these.
     EmptyComponent,
+}
+
+/// What [`EntryPath::hazards`] holds for a name (0007 D6; 0016 item 7), in the
+/// variants' order. Of `decoded`, because that is what people see and what a
+/// name on disk is made from; whoever decodes a name again calls this again.
+///
+/// It does not know the destination, so it takes the wider reading everywhere:
+/// `\` separates as `/` does, and `..\x` is a [`ParentRef`](EntryPathHazard::ParentRef)
+/// on Linux too, where it is one odd file name.
+pub fn entry_path_hazards(decoded: &str) -> Vec<EntryPathHazard> {
+    let separator = ['/', '\\'];
+    let absolute = decoded.starts_with(separator);
+    let inside = decoded.strip_prefix(separator).unwrap_or(decoded);
+    let inside = inside.strip_suffix(separator).unwrap_or(inside);
+
+    [
+        (absolute, EntryPathHazard::Absolute),
+        (inside.split(separator).any(|component| component == ".."), EntryPathHazard::ParentRef),
+        (decoded.contains('\\'), EntryPathHazard::Backslash),
+        (matches!(decoded.as_bytes(), [letter, b':', ..] if letter.is_ascii_alphabetic()), EntryPathHazard::DriveLetter),
+        (decoded.contains('\0'), EntryPathHazard::Nul),
+        (inside.split(separator).any(str::is_empty), EntryPathHazard::EmptyComponent),
+    ]
+    .into_iter()
+    .filter_map(|(found, hazard)| found.then_some(hazard))
+    .collect()
 }
 
 /// What an archive says, or suggests, about how its names are encoded: the

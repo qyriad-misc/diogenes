@@ -52,6 +52,7 @@ pub use entry::{
 pub use entry_path::{
     EntryAlternateName, EntryAlternateNameSource, EntryCompanionRole, EntryNameDeclaration, EntryNameDecoding, EntryNameDecodingBasis,
     EntryNameEncoding, EntryNameEncodingGuess, EntryNameUnits, EntryPath, EntryPathHazard, EntryStoredName, classify_entry_companion, decode_entry_name,
+    entry_path_hazards,
 };
 pub use format::{
     ArchiveContainer, ArchiveCreateOptions, ArchiveEncryptionScheme, ArchiveFormat, ArchiveOpenOptions, ArchiveStreamFilter,
@@ -59,7 +60,7 @@ pub use format::{
 };
 pub use identity::{
     ArchiveListingSeal, EntryCheck, EntryOrdinalRange, EntryPredicate, EntryRecord, EntryRef, EntrySelection, JobArchiveCentralDirectory,
-    JobArchiveFingerprint,
+    JobArchiveFingerprint, stored_name_hash,
 };
 pub use probe::{
     ArchiveDelegatePresence, BackendCodeKind, BackendFormatSelfTest, BackendPresence, BackendProbe, BackendProbeFindings, BackendSelfTestReport,

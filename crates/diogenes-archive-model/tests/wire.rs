@@ -342,3 +342,45 @@ fn a_probe_says_whom_it_is_about() {
     let candidates: Vec<BackendCandidate> = probes().iter().map(BackendProbe::candidate).collect();
     assert_eq!(candidates, [backend(), backend(), delegate(), delegate()]);
 }
+
+/// The published test vectors for "", "a" and "foobar"
+/// (<http://www.isthe.com/chongo/src/fnv/test_fnv.c>).
+#[test]
+fn a_stored_names_hash_is_fnv_1a() {
+    for (text, expected) in [("", 0xcbf2_9ce4_8422_2325_u64), ("a", 0xaf63_dc4c_8601_ec8c), ("foobar", 0x8594_4171_f739_67e8)] {
+        assert_eq!(stored_name_hash(EntryNameUnits::Bytes(text.as_bytes())), expected, "{text:?}");
+    }
+    let wide = EntryNameUnits::Wide(&[0x0061, 0xd800]);
+    assert_eq!(stored_name_hash(wide), stored_name_hash(EntryNameUnits::Bytes(&[0x61, 0x00, 0x00, 0xd8])), "UTF-16LE");
+}
+
+/// 0016 item 7. What a listing must flag, whichever backend made it.
+#[test]
+fn a_names_hazards_are_found_whatever_separates_it() {
+    use EntryPathHazard::*;
+    let table: &[(&str, &[EntryPathHazard])] = &[
+        ("folder/file.txt", &[]),
+        ("folder/", &[]),
+        ("./a", &[]),
+        ("..a/b..", &[]),
+        ("a:b", &[DriveLetter]),
+        ("ab:c", &[]),
+        ("日本/語.txt", &[]),
+        ("/etc/passwd", &[Absolute]),
+        ("//server/share", &[Absolute, EmptyComponent]),
+        ("../x", &[ParentRef]),
+        ("a/..", &[ParentRef]),
+        ("a/../", &[ParentRef]),
+        ("..", &[ParentRef]),
+        ("..\\x", &[ParentRef, Backslash]),
+        ("\\x", &[Absolute, Backslash]),
+        ("C:\\x", &[Backslash, DriveLetter]),
+        ("a\0b", &[Nul]),
+        ("a//b", &[EmptyComponent]),
+        ("", &[EmptyComponent]),
+        ("/", &[Absolute, EmptyComponent]),
+    ];
+    for (name, expected) in table {
+        assert_eq!(entry_path_hazards(name), *expected, "{name:?}");
+    }
+}

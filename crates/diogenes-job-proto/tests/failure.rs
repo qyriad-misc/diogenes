@@ -154,6 +154,7 @@ fn when_nothing_opens_it_every_refusal_is_told() {
         "feature kde-kio-archive is off",
         "bad header checksum",
         "Ppmd",
+        "Cannot allocate memory",
         "read 3 bytes of 4",
         "it crashed twice",
         "nobody is there to answer",

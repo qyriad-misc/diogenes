@@ -77,7 +77,7 @@ pub use backend::{ArchiveBackend, ArchiveIndexedReader, ArchiveSequentialReader,
 pub use candidates::{ArchiveCandidateLinkage, ArchiveCandidateRow, ArchiveCandidateSet, ArchiveCandidateSetProblem};
 pub use delegate::{ArchiveDelegateReport, ArchiveOperationDelegate, ArchiveWholeVerb};
 pub use error::{ArchiveEntryMismatch, ArchiveError};
-pub use listing::{ArchiveListingDigest, stored_name_hash};
+pub use listing::ArchiveListingDigest;
 pub use secrets::ArchiveSecrets;
 pub use source::{ArchiveSource, ArchiveSourceReader};
 pub use stage::{
