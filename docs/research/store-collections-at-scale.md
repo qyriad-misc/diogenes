@@ -9,12 +9,14 @@ builds ran at the time, so times are upper bounds. No toolkit is in any number.
 *Run:* `cargo test -p diogenes-store --test scale -- --nocapture`, and the same with
 `--release`. 10⁶ entries listed in batches of 4096, the selection changed while they
 arrive, select all, six orders over a selection of 500 000 rows, an edit during a sort,
-every action invoked and answered. About 300 `update`s, the store timing each.
+every action invoked and answered. 319 `update`s, the store timing each.
 
 | | slowest `update` | which |
 |---|---|---|
-| release, 3 runs | 0.48, 0.52, 0.56 ms | `SelectionEdited` |
-| debug, 3 runs | 0.41, 0.41, 0.72 ms | `SelectionEdited` |
+| release, 3 runs | 0.24, 0.28, 0.28 ms | `SelectionEdited` |
+| debug, 3 runs | 0.34, 0.34, 0.56 ms | `SelectionEdited` |
+
+Runs while the machine was busier gave up to 0.56 ms in release and 0.72 ms in debug.
 
 - **The budget of 2 ms holds in a debug build too**, so `[profile.test]` stays as it is
   (0013 Deferred 5).
@@ -23,6 +25,7 @@ every action invoked and answered. About 300 `update`s, the store timing each.
   because the publication holds the same ones. With a `Vec<Range<_>>`, whose elements are
   not `Copy`, that took 1.1 ms in release and 2.8–3.5 ms in debug. As one `memcpy` it is
   the figure above.
+- On the hosted CI runner the same test passes, in 20.7 s; its times are not printed.
 - The test takes about 20 s in debug, nearly all of it making and sorting entries.
 
 ## What an entry costs
