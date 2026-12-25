@@ -1,0 +1,35 @@
+[package]
+name = "diogenes-job"
+description = "The job worker process; also the headless entry point"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+# What this crate is, checked by `cargo xtask layout --check` (0009 D4.4).
+[package.metadata.diogenes]
+layer = "product-binary"
+platform = "all"
+
+[lints]
+workspace = true
+
+[features]
+kde-kio-archive = ["dep:diogenes-backend-kde-kio-archive"]
+
+[dependencies]
+diogenes-job-proto = { workspace = true }
+diogenes-job-engine = { workspace = true }
+diogenes-backend-rust-zip = { workspace = true }
+diogenes-backend-rust-tar = { workspace = true }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+diogenes-backend-libarchive = { workspace = true }
+diogenes-backend-gnome-autoar = { workspace = true }
+diogenes-backend-kde-kio-archive = { workspace = true, optional = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+diogenes-backend-macos-ditto = { workspace = true }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+diogenes-backend-windows-tar-exe = { workspace = true }

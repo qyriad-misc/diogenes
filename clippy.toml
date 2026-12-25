@@ -1,0 +1,150 @@
+# The purity deny-list (0001 D1.4; 0009 D4.4).
+#
+# A pure crate may not observe the machine it runs on: a plan is resolved
+# once, on whatever host, and checked in, so it has to come out the same on
+# every one. 0001 D1.4 bans `std::env`, `std::fs`, `std::net`, `std::time`
+# and iterating a `HashMap` or `HashSet` (whose order differs from run to
+# run); 0009 D5 adds "or process" for `diogenes-build-model`.
+#
+# WHO THIS APPLIES TO. Clippy reads the nearest `clippy.toml` at or above a
+# crate, so this file is read for every crate without one of its own; but the
+# lints that use these lists are `allow` for the workspace (root Cargo.toml).
+# A pure crate turns them on at its crate root:
+#
+#     #![deny(clippy::disallowed_methods, clippy::disallowed_types, clippy::iter_over_hash_type)]
+#
+# and `cargo xtask layout --check` fails for a pure crate that does not. The
+# pure crates are every `ui-pure` crate and `diogenes-build-model`.
+# `diogenes-store` has a different rule and its own file beside it.
+#
+# WHAT THIS CANNOT SEE. Clippy can ban a function or a type, not a module, so
+# each banned module is spelled out item by item; an item std gains later is
+# not banned until it is added here. `#[cfg]` on a target and `cfg!` are
+# banned by the same ruling and are found by the source scan of
+# `cargo xtask plan --check`, not by clippy. `for … in &map` over a hash
+# container is caught by `clippy::iter_over_hash_type`, which needs no list.
+#
+# The ruling bans the four modules whole. `Duration`, and the address types
+# of `std::net`, read no clock and open no socket; they are listed because
+# the ruling's letter covers them, and narrowing it is an amendment's
+# business, not this file's.
+
+disallowed-methods = [
+    # std::env: the environment of the building or running machine.
+    { path = "std::env::var", reason = "a pure crate may not read the environment (0001 D1.4)" },
+    { path = "std::env::var_os", reason = "a pure crate may not read the environment (0001 D1.4)" },
+    { path = "std::env::vars", reason = "a pure crate may not read the environment (0001 D1.4)" },
+    { path = "std::env::vars_os", reason = "a pure crate may not read the environment (0001 D1.4)" },
+    { path = "std::env::set_var", reason = "a pure crate may not touch the environment (0001 D1.4)" },
+    { path = "std::env::remove_var", reason = "a pure crate may not touch the environment (0001 D1.4)" },
+    { path = "std::env::args", reason = "a pure crate may not read the command line (0001 D1.4)" },
+    { path = "std::env::args_os", reason = "a pure crate may not read the command line (0001 D1.4)" },
+    { path = "std::env::current_dir", reason = "a pure crate may not ask where it is running (0001 D1.4)" },
+    { path = "std::env::set_current_dir", reason = "a pure crate may not touch the environment (0001 D1.4)" },
+    { path = "std::env::current_exe", reason = "a pure crate may not ask where it is running (0001 D1.4)" },
+    { path = "std::env::home_dir", reason = "a pure crate may not read the environment (0001 D1.4)" },
+    { path = "std::env::temp_dir", reason = "a pure crate may not read the environment (0001 D1.4)" },
+    { path = "std::env::split_paths", reason = "std::env is banned in a pure crate (0001 D1.4)" },
+    { path = "std::env::join_paths", reason = "std::env is banned in a pure crate (0001 D1.4)" },
+
+    # std::fs: the free functions. Its types are under disallowed-types.
+    { path = "std::fs::canonicalize", reason = "a pure crate may not touch the file system (0001 D1.4)" },
+    { path = "std::fs::copy", reason = "a pure crate may not touch the file system (0001 D1.4)" },
+    { path = "std::fs::create_dir", reason = "a pure crate may not touch the file system (0001 D1.4)" },
+    { path = "std::fs::create_dir_all", reason = "a pure crate may not touch the file system (0001 D1.4)" },
+    { path = "std::fs::exists", reason = "a pure crate may not touch the file system (0001 D1.4)" },
+    { path = "std::fs::hard_link", reason = "a pure crate may not touch the file system (0001 D1.4)" },
+    { path = "std::fs::metadata", reason = "a pure crate may not touch the file system (0001 D1.4)" },
+    { path = "std::fs::read", reason = "a pure crate may not touch the file system (0001 D1.4)" },
+    { path = "std::fs::read_dir", reason = "a pure crate may not touch the file system (0001 D1.4)" },
+    { path = "std::fs::read_link", reason = "a pure crate may not touch the file system (0001 D1.4)" },
+    { path = "std::fs::read_to_string", reason = "a pure crate may not touch the file system (0001 D1.4)" },
+    { path = "std::fs::remove_dir", reason = "a pure crate may not touch the file system (0001 D1.4)" },
+    { path = "std::fs::remove_dir_all", reason = "a pure crate may not touch the file system (0001 D1.4)" },
+    { path = "std::fs::remove_file", reason = "a pure crate may not touch the file system (0001 D1.4)" },
+    { path = "std::fs::rename", reason = "a pure crate may not touch the file system (0001 D1.4)" },
+    { path = "std::fs::set_permissions", reason = "a pure crate may not touch the file system (0001 D1.4)" },
+    { path = "std::fs::symlink_metadata", reason = "a pure crate may not touch the file system (0001 D1.4)" },
+    { path = "std::fs::write", reason = "a pure crate may not touch the file system (0001 D1.4)" },
+
+    # The same file system, reached through `Path`. Not in `std::fs`, so not in
+    # the ruling's letter; listed because each is `std::fs` under another name.
+    { path = "std::path::Path::canonicalize", reason = "this is std::fs::canonicalize; a pure crate may not touch the file system (0001 D1.4)" },
+    { path = "std::path::Path::exists", reason = "this asks the file system; a pure crate may not (0001 D1.4)" },
+    { path = "std::path::Path::try_exists", reason = "this asks the file system; a pure crate may not (0001 D1.4)" },
+    { path = "std::path::Path::is_dir", reason = "this asks the file system; a pure crate may not (0001 D1.4)" },
+    { path = "std::path::Path::is_file", reason = "this asks the file system; a pure crate may not (0001 D1.4)" },
+    { path = "std::path::Path::is_symlink", reason = "this asks the file system; a pure crate may not (0001 D1.4)" },
+    { path = "std::path::Path::metadata", reason = "this is std::fs::metadata; a pure crate may not touch the file system (0001 D1.4)" },
+    { path = "std::path::Path::symlink_metadata", reason = "this is std::fs::symlink_metadata; a pure crate may not touch the file system (0001 D1.4)" },
+    { path = "std::path::Path::read_dir", reason = "this is std::fs::read_dir; a pure crate may not touch the file system (0001 D1.4)" },
+    { path = "std::path::Path::read_link", reason = "this is std::fs::read_link; a pure crate may not touch the file system (0001 D1.4)" },
+
+    # std::net: name resolution. Its types are under disallowed-types.
+    { path = "std::net::ToSocketAddrs::to_socket_addrs", reason = "this resolves names over the network; a pure crate may not (0001 D1.4)" },
+
+    # std::time: reading a clock. Its types are under disallowed-types.
+    { path = "std::time::Instant::now", reason = "a pure crate may not read a clock (0001 D1.4)" },
+    { path = "std::time::SystemTime::now", reason = "a pure crate may not read a clock (0001 D1.4)" },
+
+    # A process observes, and changes, the machine (0009 D5: "no environment,
+    # file system, clock or process").
+    { path = "std::process::Command::new", reason = "a pure crate may not start a process (0009 D5)" },
+    { path = "std::process::exit", reason = "a pure crate returns its result; it does not end the process (0009 D5)" },
+    { path = "std::process::id", reason = "a pure crate may not ask what process it is in (0009 D5)" },
+
+    # Iterating a hash container: the order differs from run to run, and a
+    # plan built in that order would too. Looking a key up is fine. For an
+    # order, use a `BTreeMap`, a `BTreeSet`, or a slice.
+    { path = "std::collections::HashMap::iter", reason = "hash order differs between runs; use a BTreeMap or sort first (0001 D1.4)" },
+    { path = "std::collections::HashMap::iter_mut", reason = "hash order differs between runs; use a BTreeMap or sort first (0001 D1.4)" },
+    { path = "std::collections::HashMap::keys", reason = "hash order differs between runs; use a BTreeMap or sort first (0001 D1.4)" },
+    { path = "std::collections::HashMap::into_keys", reason = "hash order differs between runs; use a BTreeMap or sort first (0001 D1.4)" },
+    { path = "std::collections::HashMap::values", reason = "hash order differs between runs; use a BTreeMap or sort first (0001 D1.4)" },
+    { path = "std::collections::HashMap::values_mut", reason = "hash order differs between runs; use a BTreeMap or sort first (0001 D1.4)" },
+    { path = "std::collections::HashMap::into_values", reason = "hash order differs between runs; use a BTreeMap or sort first (0001 D1.4)" },
+    { path = "std::collections::HashMap::drain", reason = "hash order differs between runs; use a BTreeMap or sort first (0001 D1.4)" },
+    { path = "std::collections::HashMap::extract_if", reason = "hash order differs between runs; use a BTreeMap or sort first (0001 D1.4)" },
+    { path = "std::collections::HashMap::retain", reason = "hash order differs between runs, and the closure sees it; use a BTreeMap (0001 D1.4)" },
+    { path = "std::collections::HashSet::iter", reason = "hash order differs between runs; use a BTreeSet or sort first (0001 D1.4)" },
+    { path = "std::collections::HashSet::drain", reason = "hash order differs between runs; use a BTreeSet or sort first (0001 D1.4)" },
+    { path = "std::collections::HashSet::extract_if", reason = "hash order differs between runs; use a BTreeSet or sort first (0001 D1.4)" },
+    { path = "std::collections::HashSet::retain", reason = "hash order differs between runs, and the closure sees it; use a BTreeSet (0001 D1.4)" },
+    { path = "std::collections::HashSet::union", reason = "hash order differs between runs; use a BTreeSet (0001 D1.4)" },
+    { path = "std::collections::HashSet::intersection", reason = "hash order differs between runs; use a BTreeSet (0001 D1.4)" },
+    { path = "std::collections::HashSet::difference", reason = "hash order differs between runs; use a BTreeSet (0001 D1.4)" },
+    { path = "std::collections::HashSet::symmetric_difference", reason = "hash order differs between runs; use a BTreeSet (0001 D1.4)" },
+]
+
+disallowed-types = [
+    # std::fs
+    { path = "std::fs::File", reason = "a pure crate may not touch the file system (0001 D1.4)" },
+    { path = "std::fs::OpenOptions", reason = "a pure crate may not touch the file system (0001 D1.4)" },
+    { path = "std::fs::DirBuilder", reason = "a pure crate may not touch the file system (0001 D1.4)" },
+    { path = "std::fs::ReadDir", reason = "a pure crate may not touch the file system (0001 D1.4)" },
+    { path = "std::fs::DirEntry", reason = "a pure crate may not touch the file system (0001 D1.4)" },
+    { path = "std::fs::Metadata", reason = "a pure crate may not touch the file system (0001 D1.4)" },
+    { path = "std::fs::Permissions", reason = "a pure crate may not touch the file system (0001 D1.4)" },
+    { path = "std::fs::FileType", reason = "a pure crate may not touch the file system (0001 D1.4)" },
+    { path = "std::fs::FileTimes", reason = "a pure crate may not touch the file system (0001 D1.4)" },
+
+    # std::net
+    { path = "std::net::TcpStream", reason = "a pure crate may not touch the network (0001 D1.4)" },
+    { path = "std::net::TcpListener", reason = "a pure crate may not touch the network (0001 D1.4)" },
+    { path = "std::net::UdpSocket", reason = "a pure crate may not touch the network (0001 D1.4)" },
+    { path = "std::net::IpAddr", reason = "std::net is banned in a pure crate (0001 D1.4)" },
+    { path = "std::net::Ipv4Addr", reason = "std::net is banned in a pure crate (0001 D1.4)" },
+    { path = "std::net::Ipv6Addr", reason = "std::net is banned in a pure crate (0001 D1.4)" },
+    { path = "std::net::SocketAddr", reason = "std::net is banned in a pure crate (0001 D1.4)" },
+    { path = "std::net::SocketAddrV4", reason = "std::net is banned in a pure crate (0001 D1.4)" },
+    { path = "std::net::SocketAddrV6", reason = "std::net is banned in a pure crate (0001 D1.4)" },
+
+    # std::time
+    { path = "std::time::Instant", reason = "a pure crate may not read a clock (0001 D1.4)" },
+    { path = "std::time::SystemTime", reason = "a pure crate may not read a clock (0001 D1.4)" },
+    { path = "std::time::Duration", reason = "std::time is banned in a pure crate (0001 D1.4)" },
+
+    # 0009 D5
+    { path = "std::process::Command", reason = "a pure crate may not start a process (0009 D5)" },
+    { path = "std::process::Child", reason = "a pure crate may not start a process (0009 D5)" },
+]

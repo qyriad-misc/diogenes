@@ -1,0 +1,21 @@
+[package]
+name = "diogenes-automation-com"
+description = "The IDispatch local server: the Windows automation surface"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+# What this crate is, checked by `cargo xtask layout --check` (0009 D4.4).
+[package.metadata.diogenes]
+layer = "ui-toolkit"
+platform = "windows"
+
+[lints]
+workspace = true
+
+# The toolkit itself, and any other third-party crate, goes under this table
+# and never under [dependencies]: this crate is empty on every other OS
+# (0009 D4.5) and must build there with nothing installed. `cargo xtask layout
+# --check` holds it to that.
+[target.'cfg(target_os = "windows")'.dependencies]

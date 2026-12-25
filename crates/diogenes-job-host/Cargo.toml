@@ -1,0 +1,19 @@
+[package]
+name = "diogenes-job-host"
+description = "JobHost: what starts and supervises a job, in a worker process or in-process"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+# What this crate is, checked by `cargo xtask layout --check` (0009 D4.4).
+[package.metadata.diogenes]
+layer = "engine"
+platform = "all"
+
+[lints]
+workspace = true
+
+[dependencies]
+diogenes-job-proto = { workspace = true }
+diogenes-job-engine = { workspace = true }

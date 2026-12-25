@@ -1,0 +1,22 @@
+[package]
+name = "archiver-gnome"
+description = "The GNOME composition root of the archive manager; staged as `diogenes`"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+# What this crate is, checked by `cargo xtask layout --check` (0009 D4.4).
+[package.metadata.diogenes]
+layer = "product-binary"
+platform = "gnome"
+
+[lints]
+workspace = true
+
+[dependencies]
+archiver-definition = { workspace = true }
+archiver-core = { workspace = true }
+archiver-plans = { workspace = true }
+diogenes-store = { workspace = true }
+diogenes-realise-gnome = { workspace = true }

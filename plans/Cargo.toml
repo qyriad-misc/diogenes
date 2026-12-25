@@ -1,0 +1,19 @@
+[package]
+name = "archiver-plans"
+description = "The archive manager's generated plans and artifacts, checked in"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+# What this crate is, checked by `cargo xtask layout --check` (0009 D4.4).
+[package.metadata.diogenes]
+layer = "app"
+platform = "all"
+
+[lints]
+workspace = true
+
+[dependencies]
+diogenes-plan = { workspace = true }
+diogenes-ui-model = { workspace = true }

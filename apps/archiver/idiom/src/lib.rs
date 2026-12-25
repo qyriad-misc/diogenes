@@ -1,0 +1,17 @@
+//! The archive manager's overrides: one file per platform of typed changes
+//! to what that platform's rules produced, each naming the rule it
+//! supersedes and why (0001 D5.2).
+//!
+//! No shipped binary depends on this crate: overrides are applied when
+//! plans are resolved, never at run time (0001 D4.4).
+//!
+//! The layer `ui-pure` is `ARCHITECTURE.md`'s assignment (G8); 0001 D7 marks
+//! this crate pure.
+//!
+//! Nothing is implemented here yet: roadmap package M1.A
+//! (`docs/roadmap.md`).
+
+// A pure crate (0001 D1.4): nothing here may observe the machine it runs on.
+// The deny-list these lints read is the `clippy.toml` at the repository root;
+// `cargo xtask layout --check` fails if this attribute is removed.
+#![deny(clippy::disallowed_methods, clippy::disallowed_types, clippy::iter_over_hash_type)]

@@ -1,0 +1,19 @@
+//! 0009 D4.5: built for an OS macOS does not run on, `archiver-macos` says
+//! which platform it is for and the `cargo xtask build` command to use, and
+//! exits 2. This test exists only in such a build.
+
+#![cfg(not(target_os = "macos"))]
+
+use std::process::Command;
+
+#[test]
+fn says_which_platform_it_is_for_and_how_to_build_then_exits_2() {
+    let output = Command::new(env!("CARGO_BIN_EXE_archiver-macos"))
+        .output()
+        .expect("the binary under test was built by Cargo for this test");
+
+    let said = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(2), "exit status; it said:\n{said}");
+    assert!(said.contains("macOS"), "names the platform it is for; it said:\n{said}");
+    assert!(said.contains("cargo xtask build macos"), "gives the build command; it said:\n{said}");
+}

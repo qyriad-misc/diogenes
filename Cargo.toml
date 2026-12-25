@@ -1,0 +1,156 @@
+# The Diogenes workspace. Its shape is ruled by 0009 D4 and mapped in
+# ARCHITECTURE.md ("Layout"); `cargo xtask layout --check` holds this file and
+# every member to those rules, and says which rule and which decision when
+# one is broken.
+#
+# `tools/` and `spikes/` hold Cargo projects that are not product code. They
+# are excluded so that nothing here can come to depend on them, and so that
+# Cargo, run inside one of them, does not attach it to this workspace.
+
+[workspace]
+resolver = "3"
+exclude = ["tools", "spikes"]
+
+# Every crate of ARCHITECTURE.md's table, in that table's order.
+members = [
+    "crates/diogenes-ui-hints",
+    "crates/diogenes-ui-model",
+    "crates/diogenes-plan",
+    "crates/diogenes-idiom-macos",
+    "crates/diogenes-idiom-windows",
+    "crates/diogenes-idiom-kde",
+    "crates/diogenes-idiom-gnome",
+    "crates/diogenes-store",
+    "crates/diogenes-realise-macos",
+    "crates/diogenes-realise-windows",
+    "crates/diogenes-realise-kde",
+    "crates/diogenes-realise-gnome",
+    "crates/diogenes-kde-qt6c-sys",
+    "crates/diogenes-kde-toolkit",
+    "crates/diogenes-kde-gallery",
+    "crates/diogenes-winui-sys",
+    "crates/diogenes-automation-com",
+    "crates/diogenes-shellext-windows",
+    "crates/diogenes-archive-model",
+    "crates/diogenes-archive",
+    "crates/diogenes-backend-rust-zip",
+    "crates/diogenes-backend-rust-tar",
+    "crates/diogenes-backend-libarchive",
+    "crates/diogenes-backend-kde-kio-archive",
+    "crates/diogenes-backend-gnome-autoar",
+    "crates/diogenes-backend-macos-ditto",
+    "crates/diogenes-backend-windows-tar-exe",
+    "crates/diogenes-job-proto",
+    "crates/diogenes-job-engine",
+    "crates/diogenes-job-host",
+    "crates/diogenes-job",
+    "crates/diogenes-build-model",
+    "crates/diogenes-buildkit",
+    "apps/archiver/definition",
+    "apps/archiver/idiom",
+    "apps/archiver/core",
+    "apps/archiver/macos",
+    "apps/archiver/windows",
+    "apps/archiver/kde",
+    "apps/archiver/gnome",
+    "plans",
+]
+
+# What a bare `cargo test` or `cargo check` covers: the suite that runs on
+# every host with nothing installed but rustup (0009 D4.6). That is the
+# `ui-pure`, `store`, `engine` and `build` crates, except an
+# engine crate that links a platform library (today one:
+# `diogenes-backend-kde-kio-archive`). No `ui-toolkit`, `app` or
+# `product-binary` crate is here; a product binary is built one at a time by
+# `cargo xtask build`, never with `--workspace` (0009 D7.2).
+#
+# `layout --check` computes this list from each crate's metadata and fails if
+# the two differ, so a new crate cannot silently fall out of the bare suite.
+default-members = [
+    "crates/diogenes-ui-hints",
+    "crates/diogenes-ui-model",
+    "crates/diogenes-plan",
+    "crates/diogenes-idiom-macos",
+    "crates/diogenes-idiom-windows",
+    "crates/diogenes-idiom-kde",
+    "crates/diogenes-idiom-gnome",
+    "crates/diogenes-store",
+    "crates/diogenes-archive-model",
+    "crates/diogenes-archive",
+    "crates/diogenes-backend-rust-zip",
+    "crates/diogenes-backend-rust-tar",
+    "crates/diogenes-backend-libarchive",
+    "crates/diogenes-backend-gnome-autoar",
+    "crates/diogenes-backend-macos-ditto",
+    "crates/diogenes-backend-windows-tar-exe",
+    "crates/diogenes-job-proto",
+    "crates/diogenes-job-engine",
+    "crates/diogenes-job-host",
+    "crates/diogenes-build-model",
+    "crates/diogenes-buildkit",
+    "apps/archiver/definition",
+    "apps/archiver/idiom",
+]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+# The channel in rust-toolchain.toml (0009 D4). Packaging sandboxes with no rustup use a compiler at least
+# this new, and Cargo enforces that lower bound (0009 D11.3).
+rust-version = "1.97.0"
+publish = false
+
+# Lint levels are stated here once; every member has `[lints] workspace = true`
+# (`layout --check` fails for one that does not).
+[workspace.lints.rust]
+# Every type implements `Debug` (CLAUDE.md). The compiler can only see the
+# exported ones; private types, test helpers and unit structs are held to the
+# same rule by review.
+missing_debug_implementations = "deny"
+
+[workspace.lints.clippy]
+# An `unsafe` block says why it is sound, where it stands.
+undocumented_unsafe_blocks = "warn"
+# The deny-lists of 0001 D1.4 and 0003 D2.6 live in `clippy.toml` files, which
+# apply to every crate at or below their directory. They are rules for the
+# pure crates and for the store only, so these lints are off here and each of
+# those crates turns them on, by name, at its crate root.
+disallowed_methods = "allow"
+disallowed_types = "allow"
+
+# The workspace's own crates, so that a member names a sibling without a path.
+[workspace.dependencies]
+diogenes-ui-hints = { path = "crates/diogenes-ui-hints" }
+diogenes-ui-model = { path = "crates/diogenes-ui-model" }
+diogenes-plan = { path = "crates/diogenes-plan" }
+diogenes-idiom-macos = { path = "crates/diogenes-idiom-macos" }
+diogenes-idiom-windows = { path = "crates/diogenes-idiom-windows" }
+diogenes-idiom-kde = { path = "crates/diogenes-idiom-kde" }
+diogenes-idiom-gnome = { path = "crates/diogenes-idiom-gnome" }
+diogenes-store = { path = "crates/diogenes-store" }
+diogenes-realise-macos = { path = "crates/diogenes-realise-macos" }
+diogenes-realise-windows = { path = "crates/diogenes-realise-windows" }
+diogenes-realise-kde = { path = "crates/diogenes-realise-kde" }
+diogenes-realise-gnome = { path = "crates/diogenes-realise-gnome" }
+diogenes-kde-qt6c-sys = { path = "crates/diogenes-kde-qt6c-sys" }
+diogenes-kde-toolkit = { path = "crates/diogenes-kde-toolkit" }
+diogenes-winui-sys = { path = "crates/diogenes-winui-sys" }
+diogenes-automation-com = { path = "crates/diogenes-automation-com" }
+diogenes-archive-model = { path = "crates/diogenes-archive-model" }
+diogenes-archive = { path = "crates/diogenes-archive" }
+diogenes-backend-rust-zip = { path = "crates/diogenes-backend-rust-zip" }
+diogenes-backend-rust-tar = { path = "crates/diogenes-backend-rust-tar" }
+diogenes-backend-libarchive = { path = "crates/diogenes-backend-libarchive" }
+diogenes-backend-kde-kio-archive = { path = "crates/diogenes-backend-kde-kio-archive" }
+diogenes-backend-gnome-autoar = { path = "crates/diogenes-backend-gnome-autoar" }
+diogenes-backend-macos-ditto = { path = "crates/diogenes-backend-macos-ditto" }
+diogenes-backend-windows-tar-exe = { path = "crates/diogenes-backend-windows-tar-exe" }
+diogenes-job-proto = { path = "crates/diogenes-job-proto" }
+diogenes-job-engine = { path = "crates/diogenes-job-engine" }
+diogenes-job-host = { path = "crates/diogenes-job-host" }
+diogenes-build-model = { path = "crates/diogenes-build-model" }
+diogenes-buildkit = { path = "crates/diogenes-buildkit" }
+archiver-definition = { path = "apps/archiver/definition" }
+archiver-idiom = { path = "apps/archiver/idiom" }
+archiver-core = { path = "apps/archiver/core" }
+archiver-plans = { path = "plans" }

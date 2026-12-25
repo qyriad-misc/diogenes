@@ -1,0 +1,7 @@
+# `cargo xtask <command>` is the only orchestrator of this repository's build
+# (0009 D1). The alias is all this file may hold: nothing target-specific,
+# ever (0009 D4). What a target is compiled against is a checked-in
+# description under `targets/`, and `xtask` passes it to each build; a setting
+# here would apply to every build on every host without saying so.
+[alias]
+xtask = "run --package xtask --"
