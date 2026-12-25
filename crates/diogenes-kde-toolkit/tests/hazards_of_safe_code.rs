@@ -243,6 +243,7 @@ mod linux {
     /// `~QWidget` deletes the children, whose handlers' captured values are
     /// dropped, one of which has a `Drop` that uses the window.
     fn window_used_while_its_children_are_destroyed(ui: KdeUiThread) {
+        #[derive(Debug)]
         struct UsesTheWindow {
             window: KdeQtParented<qt::KXmlGuiWindow>,
             found_it_gone: Rc<Cell<Option<bool>>>,
