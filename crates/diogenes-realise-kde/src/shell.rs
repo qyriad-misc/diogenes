@@ -225,7 +225,7 @@ impl KdeShell {
             let _ = window.show(ui, view);
         }
         for window in opened {
-            let _ = window.widget.bring_to_front(ui);
+            let _ = window.widget.bring_to_front(ui).and_then(|()| window.focus_content(ui));
         }
         self.show_prompts(ui, view);
 

@@ -173,8 +173,6 @@ impl KdeSceneWindow {
         };
         let parts = KdeCollectionAdapterParts { store: shell.store.clone(), document, declaration, plan, phrases: shell.wording.phrases };
         let adapter = KdeCollectionAdapter::new(ui, parts, |view| self.pages.add_page(ui, view))?;
-        // So that arrow keys and Ctrl+A work without a click first.
-        adapter.view().set_focus(ui)?;
         *self.collection.borrow_mut() = Some(Rc::new(adapter));
         Ok(())
     }
@@ -198,6 +196,12 @@ impl KdeSceneWindow {
             collection.apply(ui, store, turn)?;
         }
         self.actions.apply(ui, store.view(), &turn.changed)
+    }
+
+    /// The keyboard goes to the document's list, so that arrow keys and Ctrl+A work
+    /// without a click first. Once it is shown: Qt gives nothing hidden the focus.
+    pub(crate) fn focus_content(&self, ui: KdeUiThread) -> Result<(), KdeQtObjectGone> {
+        self.collection().map_or(Ok(()), |collection| collection.view().set_focus(ui))
     }
 
     /// Everything that is compared and not announced: title, content, failure.

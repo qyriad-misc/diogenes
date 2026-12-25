@@ -152,7 +152,28 @@ impl KdeApplication {
         // SAFETY: a static function that needs the application object, which
         // exists, on its thread, which `self.ui` proves.
         let status = unsafe { sys::QApplication_Exec() };
+        self.delete_what_waits();
         ExitCode::from(u8::try_from(status).unwrap_or(1))
+    }
+
+    /// `sendPostedEvents(nullptr, QEvent::DeferredDelete)`, as often as deleting leaves
+    /// more to delete.
+    ///
+    /// `exec` does it once as it ends. That may delete the last window, and its style
+    /// then deletes *later* what it kept for each widget. `~QCoreApplication` would see
+    /// to that; here it would wait for the process's static destructors, after which
+    /// Qt's animation timer is gone: Breeze crashed there whenever a fade was under
+    /// way.
+    fn delete_what_waits(&self) {
+        const DEFERRED_DELETE: c_int = sys::QEVENT_TYPE_DEFERREDDELETE as c_int;
+        // Each round is about what the one before has deleted: window, widgets, style.
+        // More than a few would be something that posts itself for ever.
+        const ROUNDS: usize = 8;
+        for _ in 0..ROUNDS {
+            // sendPostedEvents(QObject* receiver, int event_type)
+            // SAFETY: a static function that needs the application object, on its thread.
+            unsafe { sys::QCoreApplication_SendPostedEvents2(std::ptr::null_mut(), DEFERRED_DELETE) };
+        }
     }
 
     /// `QCoreApplication::processEvents()`: handles what is waiting and
