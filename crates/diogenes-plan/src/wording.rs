@@ -40,6 +40,15 @@ impl PlanLabel {
         Self { text: PlanLabelText::Platform { text: Cow::Borrowed(text) }, ellipsis: false, access_key: None }
     }
 
+    /// The phrase it names that `catalogue` does not have. A rule takes its keys
+    /// from the definition, but an override can name any.
+    pub fn undeclared_phrase(&self, catalogue: &[PhraseDeclaration]) -> Option<PhraseKey> {
+        match &self.text {
+            PlanLabelText::Phrase { key, .. } if !catalogue.iter().any(|phrase| phrase.key == *key) => Some(*key),
+            PlanLabelText::Phrase { .. } | PlanLabelText::Platform { .. } => None,
+        }
+    }
+
     /// The same, followed by an ellipsis.
     pub const fn with_ellipsis(mut self) -> Self {
         self.ellipsis = true;
@@ -100,6 +109,16 @@ pub struct PlanMessage {
     pub shows_final_full_stop: bool,
 }
 
+impl PlanMessage {
+    /// The message it names that `catalogue` does not have.
+    pub fn undeclared_message(&self, catalogue: &[MessageDeclaration]) -> Option<MessageKey> {
+        match &self.text {
+            PlanMessageText::Declared(key) if !catalogue.iter().any(|message| message.key == *key) => Some(*key),
+            PlanMessageText::Declared(_) | PlanMessageText::Platform { .. } => None,
+        }
+    }
+}
+
 /// Whose sentences a message has.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan))]
@@ -124,9 +143,13 @@ pub enum PlanMessageText {
 /// realiser formats them with its platform's formatters before it puts them in
 /// (0003 D5.5).
 ///
-/// A phrase missing from the catalogue is shown as `⟨its-key⟩`. Conformance
-/// makes that impossible for a checked-in plan (0001 D3.6); if it happens
-/// anyway, a visible key says what is missing and an empty button would not.
+/// A phrase missing from the catalogue is shown as `⟨its-key⟩`. No user should
+/// ever see that: a resolver asks every label it puts in a plan
+/// [`PlanLabel::undeclared_phrase`] and reports
+/// [`IdiomDiagnostic::UndeclaredPhrase`](crate::IdiomDiagnostic::UndeclaredPhrase),
+/// on which `cargo xtask plan --check` fails.
+/// If it happens anyway, a visible key says what is missing and an empty button
+/// would not.
 pub fn render_label(label: &PlanLabel, catalogue: &[PhraseDeclaration]) -> String {
     let words = match &label.text {
         PlanLabelText::Platform { text } => text.to_string(),
@@ -152,6 +175,23 @@ pub enum PlanMnemonicMarker {
     Ampersand,
 }
 
+impl PlanMnemonicMarker {
+    const fn character(self) -> char {
+        match self {
+            Self::Underscore => '_',
+            Self::Ampersand => '&',
+        }
+    }
+}
+
+/// `value` as it must be written into a text whose markers a toolkit reads:
+/// every marker character doubled. For what replaces an argument in the result of
+/// [`render_label_with_mnemonic`].
+pub fn escape_mnemonic_markers(value: &str, marker: PlanMnemonicMarker) -> String {
+    let marker = marker.character();
+    value.replace(marker, &format!("{marker}{marker}"))
+}
+
 /// The text of a label with its access key marked, for a toolkit that reads the
 /// mnemonic out of the text.
 ///
@@ -161,22 +201,32 @@ pub enum PlanMnemonicMarker {
 /// the doubling, so a realiser whose toolkit parses markers always comes here
 /// and never calls [`render_label`].
 ///
+/// The name of an argument (`{archive}`) is not among the words, so nothing in it
+/// is marked. A value put in its place afterwards may itself contain the marker:
+/// pass it through [`escape_mnemonic_markers`] first, or "R&D.zip" loses its "&"
+/// and gains a mnemonic.
+///
 /// An access key that is not in the words is not marked. The resolver chose it,
 /// so that is its mistake to make impossible, and there is nothing a realiser
 /// could do better.
 pub fn render_label_with_mnemonic(label: &PlanLabel, catalogue: &[PhraseDeclaration], marker: PlanMnemonicMarker) -> String {
-    let marker = match marker {
-        PlanMnemonicMarker::Underscore => '_',
-        PlanMnemonicMarker::Ampersand => '&',
-    };
+    let marker = marker.character();
     let is_access_key = |letter: char| label.access_key.is_some_and(|key| letter.to_lowercase().eq(key.to_lowercase()));
 
     let words = render_label(label, catalogue);
     let mut marked = String::with_capacity(words.len() + 1);
     let mut is_marked = false;
+    let mut in_argument_name = false;
 
     for letter in words.chars() {
-        if letter == marker {
+        match letter {
+            '{' => in_argument_name = true,
+            '}' => in_argument_name = false,
+            _ => {}
+        }
+        if in_argument_name {
+            // Left as it stands: whoever fills it in looks for this very name.
+        } else if letter == marker {
             marked.push(marker);
         } else if !is_marked && is_access_key(letter) {
             marked.push(marker);
@@ -221,6 +271,7 @@ mod tests {
 
     const CATALOGUE: &[PhraseDeclaration] = &[
         PhraseDeclaration { title_style: "Extract To", sentence_style: "Extract to", ..PhraseDeclaration::new(PhraseKey("extract-to")) },
+        PhraseDeclaration { title_style: "{the_vial} Info", sentence_style: "{the_vial} info", ..PhraseDeclaration::new(PhraseKey("info")) },
         PhraseDeclaration { title_style: "R&D_Notes", sentence_style: "R&D_notes", ..PhraseDeclaration::new(PhraseKey("odd")) },
     ];
 
@@ -259,6 +310,16 @@ mod tests {
     }
 
     #[test]
+    fn an_argument_is_neither_marked_nor_able_to_mark() {
+        let info = PlanLabel::phrase(PhraseKey("info"), PlanCasing::Title).with_access_key('i');
+        let marked = render_label_with_mnemonic(&info, CATALOGUE, PlanMnemonicMarker::Underscore);
+        assert_eq!(marked, "{the_vial} _Info");
+
+        let vial = escape_mnemonic_markers("moss_2", PlanMnemonicMarker::Underscore);
+        assert_eq!(marked.replace("{the_vial}", &vial), "moss__2 _Info");
+    }
+
+    #[test]
     fn only_a_final_full_stop_is_ever_left_out() {
         let shown = |key, shows_final_full_stop| {
             render_message(&PlanMessage { text: PlanMessageText::Declared(MessageKey(key)), shows_final_full_stop }, MESSAGES)
@@ -273,5 +334,9 @@ mod tests {
         assert_eq!(render_label(&PlanLabel::phrase(PhraseKey("gone"), PlanCasing::Title), CATALOGUE), "⟨gone⟩");
         let gone = PlanMessage { text: PlanMessageText::Declared(MessageKey("gone")), shows_final_full_stop: true };
         assert_eq!(render_message(&gone, MESSAGES), "⟨gone⟩");
+        assert_eq!(gone.undeclared_message(MESSAGES), Some(MessageKey("gone")));
+        assert_eq!(PlanLabel::phrase(PhraseKey("gone"), PlanCasing::Title).undeclared_phrase(CATALOGUE), Some(PhraseKey("gone")));
+        assert_eq!(PlanLabel::phrase(PhraseKey("odd"), PlanCasing::Title).undeclared_phrase(CATALOGUE), None);
+        assert_eq!(PlanLabel::platform("Cancel").undeclared_phrase(CATALOGUE), None);
     }
 }

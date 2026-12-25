@@ -64,6 +64,6 @@ pub use because::{Because, IdiomRuleId};
 pub use digest::PlanDigest;
 pub use resolution::{IdiomDiagnostic, IdiomResolution};
 pub use wording::{
-    PlanCasing, PlanLabel, PlanLabelText, PlanMessage, PlanMessageText, PlanMnemonicMarker, render_label, render_label_with_mnemonic,
-    render_message,
+    PlanCasing, PlanLabel, PlanLabelText, PlanMessage, PlanMessageText, PlanMnemonicMarker, escape_mnemonic_markers, render_label,
+    render_label_with_mnemonic, render_message,
 };

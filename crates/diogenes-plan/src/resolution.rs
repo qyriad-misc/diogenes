@@ -2,7 +2,7 @@
 
 use std::fmt;
 
-use diogenes_ui_model::DeclaredRef;
+use diogenes_ui_model::{DeclaredRef, MessageKey, PhraseKey};
 
 use crate::IdiomRuleId;
 
@@ -19,8 +19,9 @@ pub struct IdiomResolution<P> {
     pub diagnostics: Vec<IdiomDiagnostic>,
 }
 
-/// An override that has rotted (0001 D5.2). Both kinds fail `--check`, so an
-/// override cannot outlive its reason unnoticed.
+/// What is wrong with a resolution. Every kind fails `--check`. The first two are
+/// overrides that have rotted (0001 D5.2), so that none outlives its reason
+/// unnoticed; the others are wording a user would see as `⟨a-key⟩`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum IdiomDiagnostic {
     /// The rule it names did not decide the thing it names: the rule was
@@ -38,6 +39,18 @@ pub enum IdiomDiagnostic {
         /// The rule it says it supersedes.
         supersedes: IdiomRuleId,
     },
+    /// A label names a phrase the definition does not declare
+    /// ([`PlanLabel::undeclared_phrase`](crate::PlanLabel::undeclared_phrase)).
+    UndeclaredPhrase {
+        /// The key it names.
+        key: PhraseKey,
+    },
+    /// A message is not declared
+    /// ([`PlanMessage::undeclared_message`](crate::PlanMessage::undeclared_message)).
+    UndeclaredMessage {
+        /// The key it names.
+        key: MessageKey,
+    },
 }
 
 impl fmt::Display for IdiomDiagnostic {
@@ -51,6 +64,18 @@ impl fmt::Display for IdiomDiagnostic {
             Self::RedundantOverride { subject, supersedes } => write!(
                 f,
                 "the override of {supersedes} for {subject:?} asks for what the rule already does: delete the override",
+            ),
+            Self::UndeclaredPhrase { key } => write!(
+                f,
+                "the plan has a label that says the phrase `{}`, which the definition does not declare: \
+                 correct the key in the override that names it, or add it to `AppDefinition::phrases`",
+                key.0,
+            ),
+            Self::UndeclaredMessage { key } => write!(
+                f,
+                "the plan tells the user the message `{}`, which the definition does not declare: \
+                 correct the key in the plan fragment that names it, or add it to `AppDefinition::messages`",
+                key.0,
             ),
         }
     }
