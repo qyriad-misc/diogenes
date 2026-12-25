@@ -113,8 +113,9 @@ dependencies = [
  "archiver-definition",
  "archiver-plans",
  "diogenes-archive-candidates",
+ "diogenes-job-host",
  "diogenes-realise-kde",
- "diogenes-store",
+ "diogenes-ui-model",
 ]
 
 [[package]]

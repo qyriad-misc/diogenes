@@ -7,18 +7,32 @@
 //! as `diogenes`, because KDE and GNOME share a target triple and two
 //! executables of one name would collide in Cargo's output (0009 D4.2).
 //!
-//! Nothing is implemented here yet: roadmap package M1.N
-//! (`docs/roadmap.md`).
+//! It decides nothing and shows nothing. What the window is like is in
+//! `plans/kde/`, what the app does in `archiver-core`.
 
 use std::process::ExitCode;
 
 #[cfg(target_os = "linux")]
 fn main() -> ExitCode {
-    eprintln!(
-        "archiver-kde: there is nothing to run yet. This program is roadmap package M1.N \
-         (docs/roadmap.md)."
-    );
-    ExitCode::from(EXIT_NOT_YET_IMPLEMENTED)
+    use std::sync::Arc;
+
+    use archiver_core::ArchiverComposition;
+    use archiver_definition::ARCHIVER;
+    use archiver_plans::{KDE_PLAN, KDE_XMLGUI_RC_DIGEST};
+    use diogenes_job_host::InProcessJobHost;
+    use diogenes_realise_kde::{realise_kde, start_kde};
+    use diogenes_ui_model::Platform;
+
+    // Before anything that has threads: if the app is running already, this ends here.
+    let application = match start_kde(&ARCHIVER, std::env::args_os()) {
+        Ok(application) => application,
+        Err(problem) => {
+            eprintln!("{}: {problem}", ARCHIVER.component);
+            return ExitCode::FAILURE;
+        }
+    };
+    let store = ArchiverComposition::new(Platform::Kde, Arc::new(application.waker()), Arc::new(InProcessJobHost::new())).start();
+    realise_kde(&KDE_PLAN, &ARCHIVER, store, application, &KDE_XMLGUI_RC_DIGEST).run()
 }
 
 /// What this program is when it has been compiled for an OS KDE Plasma does
@@ -38,10 +52,6 @@ fn main() -> ExitCode {
     eprintln!("    cargo xtask build <macos|windows|gnome>");
     ExitCode::from(EXIT_BUILT_FOR_THE_WRONG_OS)
 }
-
-/// Not success: nothing here may look as if it had worked.
-#[cfg(target_os = "linux")]
-const EXIT_NOT_YET_IMPLEMENTED: u8 = 1;
 
 /// The exit status 0009 D4.5 rules for a product binary built for the wrong OS.
 #[cfg(not(target_os = "linux"))]

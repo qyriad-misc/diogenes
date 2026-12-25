@@ -19,7 +19,8 @@ workspace = true
 archiver-definition = { workspace = true }
 archiver-core = { workspace = true }
 archiver-plans = { workspace = true }
-diogenes-store = { workspace = true }
+diogenes-job-host = { workspace = true }
+diogenes-ui-model = { workspace = true }
 diogenes-realise-kde = { workspace = true }
 # The KDE build carries the KDE backend in-process too, so that both job
 # hosts know the same candidates (0012 C3).

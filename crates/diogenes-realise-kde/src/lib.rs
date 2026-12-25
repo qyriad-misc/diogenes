@@ -11,11 +11,87 @@
 //! (0004 D2.3), so that every Qt object the realiser holds is held under the
 //! toolkit crate's ownership and threading rules (0004 D3).
 //!
-//! [`collection`] shows a collection of a document; the shell around it is roadmap
-//! package M1.N's (`docs/roadmap.md`).
+//! | Module | What it does |
+//! |---|---|
+//! | `started`, `arrivals` | the application object, its name on the bus, and what it was started with |
+//! | `shell` | what happens in a turn; which document is in which window |
+//! | `window`, `actions`, `menu_bar` | one window, from its `KdeWindowPlan`; KXmlGui builds its menus and toolbars |
+//! | `gather` | what asks |
+//! | `failure` | an archive that could not be read; **provisional**, see there |
+//! | `rc_file` | whether the installed `.rc` is this program's |
+//! | [`collection`] | the list |
+//!
+//! A noun of the plan that has no code here yet is reported on stderr when it is met, and
+//! never passed over in silence.
 
 // Empty when built for another OS, so that a whole-workspace check is clean
 // on any host (0009 D4.5).
 #![cfg(target_os = "linux")]
 
+mod actions;
+mod arrivals;
 pub mod collection;
+mod failure;
+mod gather;
+mod menu_bar;
+mod rc_file;
+mod shell;
+mod started;
+mod window;
+mod wording;
+
+use std::process::ExitCode;
+use std::rc::Rc;
+
+use diogenes_kde_toolkit::KdeApplication;
+use diogenes_plan::PlanDigest;
+use diogenes_plan::kde::{KdePlan, KdeWindowFrame};
+use diogenes_store::StoreHandle;
+use diogenes_ui_model::AppDefinition;
+
+pub use diogenes_kde_toolkit::KdeStartError;
+pub use started::{KdeStartedApplication, KdeStoreWaker, start_kde};
+
+use shell::KdeShell;
+
+/// Joins a plan, the definition it was resolved from, and a store that runs that definition
+/// and was given [`KdeStartedApplication::waker`] (0001 D4.1; 0004 D5). Shows nothing yet.
+///
+/// `xmlgui_rc_digest` is that of the `.rc` file emitted with the plan (0018 item 5.3).
+///
+/// # Panics
+///
+/// If `application` has been realised already.
+pub fn realise_kde(
+    plan: &'static KdePlan,
+    definition: &'static AppDefinition,
+    store: StoreHandle,
+    application: KdeStartedApplication,
+    xmlgui_rc_digest: &PlanDigest,
+) -> KdeRealisedApp {
+    for window in &*plan.windows {
+        if let KdeWindowFrame::XmlGuiWindow(gui) = &window.frame {
+            rc_file::check_installed(definition.component, &gui.xml_file, xmlgui_rc_digest);
+        }
+    }
+    let shell = KdeShell::new(plan, definition, store);
+    application.shell.set(shell.weak()).expect("an application is realised once");
+    shell.open_files(application.files);
+    KdeRealisedApp { application: application.application, shell }
+}
+
+/// The app, ready to run.
+#[derive(Debug)]
+pub struct KdeRealisedApp {
+    application: KdeApplication,
+    shell: Rc<KdeShell>,
+}
+
+impl KdeRealisedApp {
+    /// Runs until the last window has closed or the person quits.
+    pub fn run(self) -> ExitCode {
+        let status = self.application.run();
+        drop(self.shell);
+        status
+    }
+}

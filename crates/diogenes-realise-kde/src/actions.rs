@@ -1,0 +1,172 @@
+//! The plan's actions in a window's own `KActionCollection` (0004 D1.2, D5.1).
+
+use std::cell::Cell;
+use std::rc::Rc;
+
+use diogenes_kde_toolkit::{KdeActionCollectionMethods, KdeActionMethods, KdeQtObjectGone, KdeQtParented, KdeUiThread, qt};
+use diogenes_plan::kde::{KdeActionEffect, KdeActionMaker, KdeActionName, KdeCatalogActionMaker, KdeStandardAction};
+use diogenes_store::{ActionContext, DocumentId, Intent, StoreView};
+use diogenes_ui_model::{ActionAvailability, ActionId, Observable};
+
+use crate::shell::KdeShell;
+use crate::wording::{report, report_not_written};
+
+/// The actions of ours in one window, to be enabled and disabled.
+#[derive(Debug)]
+pub(crate) struct KdeWindowActions(Vec<KdeConditionalAction>);
+
+#[derive(Debug)]
+struct KdeConditionalAction {
+    action: KdeQtParented<qt::QAction>,
+    enabled_when: Observable<bool>,
+}
+
+/// The catalog's actions that a window has to be joined with once it has menus.
+#[derive(Debug, Default)]
+pub(crate) struct KdeMenuBarActions {
+    pub(crate) show_menu_bar: Option<KdeQtParented<qt::QAction>>,
+    pub(crate) hamburger_menu: Option<KdeQtParented<qt::KHamburgerMenu>>,
+}
+
+type Collection = KdeQtParented<qt::KActionCollection>;
+
+impl KdeWindowActions {
+    /// Makes every action that the plan has the realiser make. KDE makes the others in
+    /// `setupGUI`.
+    pub(crate) fn make(
+        ui: KdeUiThread,
+        shell: &KdeShell,
+        collection: &Collection,
+        document: &Rc<Cell<Option<DocumentId>>>,
+        view: StoreView<'_>,
+    ) -> Result<Self, KdeQtObjectGone> {
+        let mut conditional = Vec::new();
+        for planned in &*shell.plan.actions {
+            let action = match &planned.made_by {
+                KdeActionMaker::HelpMenu => continue,
+                KdeActionMaker::KStandardAction(standard) => match add_standard(ui, collection, *standard, &planned.name)? {
+                    Some(action) => action,
+                    None => continue,
+                },
+                KdeActionMaker::Custom(custom) => {
+                    let action = collection.add_action(ui, &planned.name.0)?;
+                    action.set_text(ui, &shell.wording.with_mnemonic(&custom.label))?;
+                    if let Some(icon) = &custom.icon {
+                        action.set_icon_name(ui, &icon.0)?;
+                    }
+                    let keys: Vec<&str> = custom.default_shortcuts.iter().map(|keys| &*keys.0).collect();
+                    action.set_default_shortcuts(ui, &keys)?;
+                    action
+                }
+            };
+
+            // The store decides, and hands back what is the platform's to do (0017 item 4).
+            if planned.effect != KdeActionEffect::FrameworkHandles {
+                let (store, document, id) = (shell.store.clone(), Rc::clone(document), planned.action);
+                action.on_triggered(ui, move |_ui| {
+                    store.dispatch(Intent::ActionInvoked { action: id, context: ActionContext { document: document.get(), locations: Vec::new() } });
+                })?;
+            }
+            if let Some(enabled_when) = shell.enabled_when(planned.action) {
+                action.set_enabled(ui, view.get(enabled_when))?;
+                conditional.push(KdeConditionalAction { action, enabled_when });
+            }
+        }
+        Ok(Self(conditional))
+    }
+
+    pub(crate) fn apply(&self, ui: KdeUiThread, view: StoreView<'_>, changed: &diogenes_store::ChangeSet) -> Result<(), KdeQtObjectGone> {
+        for KdeConditionalAction { action, enabled_when } in &self.0 {
+            if changed.contains(*enabled_when) {
+                action.set_enabled(ui, view.get(*enabled_when))?;
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Makes the actions nobody declared. `carry_out` does what the plan says one of them does
+/// in this window: no store knows of them.
+pub(crate) fn make_catalog_actions(
+    ui: KdeUiThread,
+    shell: &KdeShell,
+    collection: &Collection,
+    carry_out: impl Fn(KdeUiThread, KdeActionEffect) + Clone + 'static,
+) -> Result<KdeMenuBarActions, KdeQtObjectGone> {
+    let mut for_the_menu_bar = KdeMenuBarActions::default();
+    for planned in &*shell.plan.catalog_actions {
+        let standard = match planned.made_by {
+            KdeCatalogActionMaker::KStandardAction(standard) => standard,
+            KdeCatalogActionMaker::SetupGuiKeys
+            | KdeCatalogActionMaker::SetupGuiToolBar
+            | KdeCatalogActionMaker::SetupGuiStatusBar
+            | KdeCatalogActionMaker::HelpMenu
+            | KdeCatalogActionMaker::MainWindow => continue,
+        };
+        let Some(action) = add_standard(ui, collection, standard, &planned.name)? else { continue };
+        match (planned.effect, standard) {
+            (KdeActionEffect::FrameworkHandles, KdeStandardAction::ShowMenubar) => for_the_menu_bar.show_menu_bar = Some(action),
+            (KdeActionEffect::FrameworkHandles, KdeStandardAction::HamburgerMenu) => for_the_menu_bar.hamburger_menu = action.downcast(ui)?,
+            (KdeActionEffect::FrameworkHandles, _) => report_not_written(format_args!("what KDE means by `{}`", planned.name.0)),
+            (effect, _) => {
+                let carry_out = carry_out.clone();
+                action.on_triggered(ui, move |ui| carry_out(ui, effect))?;
+            }
+        }
+    }
+    Ok(for_the_menu_bar)
+}
+
+/// `None`, and a report, if KDE makes none or calls it something else than the plan does:
+/// then `ui_standards.rc` would not place it.
+fn add_standard(
+    ui: KdeUiThread,
+    collection: &Collection,
+    standard: KdeStandardAction,
+    planned: &KdeActionName,
+) -> Result<Option<KdeQtParented<qt::QAction>>, KdeQtObjectGone> {
+    let Some(action) = collection.add_standard_action(ui, id_of(standard))? else {
+        report(format_args!("KDE makes no standard action for {standard:?}, which the plan calls `{}`", planned.0));
+        return Ok(None);
+    };
+    let name = action.name(ui)?;
+    if name != planned.0 {
+        report(format_args!("KDE calls its {standard:?} `{name}`, and the plan `{}`; it may be missing from the menus", planned.0));
+    }
+    Ok(Some(action))
+}
+
+/// Whether the command does something in the store as well is for the caller to know; this
+/// is only what KDE calls it.
+const fn id_of(standard: KdeStandardAction) -> qt::KStandardAction__StandardAction {
+    match standard {
+        KdeStandardAction::New => qt::KSTANDARDACTION_STANDARDACTION_NEW,
+        KdeStandardAction::Open => qt::KSTANDARDACTION_STANDARDACTION_OPEN,
+        KdeStandardAction::OpenRecent => qt::KSTANDARDACTION_STANDARDACTION_OPENRECENT,
+        KdeStandardAction::Close => qt::KSTANDARDACTION_STANDARDACTION_CLOSE,
+        KdeStandardAction::Quit => qt::KSTANDARDACTION_STANDARDACTION_QUIT,
+        KdeStandardAction::Cut => qt::KSTANDARDACTION_STANDARDACTION_CUT,
+        KdeStandardAction::Copy => qt::KSTANDARDACTION_STANDARDACTION_COPY,
+        KdeStandardAction::Paste => qt::KSTANDARDACTION_STANDARDACTION_PASTE,
+        KdeStandardAction::SelectAll => qt::KSTANDARDACTION_STANDARDACTION_SELECTALL,
+        KdeStandardAction::Find => qt::KSTANDARDACTION_STANDARDACTION_FIND,
+        KdeStandardAction::ShowMenubar => qt::KSTANDARDACTION_STANDARDACTION_SHOWMENUBAR,
+        KdeStandardAction::Preferences => qt::KSTANDARDACTION_STANDARDACTION_PREFERENCES,
+        KdeStandardAction::HelpContents => qt::KSTANDARDACTION_STANDARDACTION_HELPCONTENTS,
+        KdeStandardAction::DeleteFile => qt::KSTANDARDACTION_STANDARDACTION_DELETEFILE,
+        KdeStandardAction::RenameFile => qt::KSTANDARDACTION_STANDARDACTION_RENAMEFILE,
+        KdeStandardAction::MoveToTrash => qt::KSTANDARDACTION_STANDARDACTION_MOVETOTRASH,
+        KdeStandardAction::HamburgerMenu => qt::KSTANDARDACTION_STANDARDACTION_HAMBURGERMENU,
+    }
+}
+
+impl KdeShell {
+    /// `None`: whenever it is offered.
+    fn enabled_when(&self, action: ActionId) -> Option<Observable<bool>> {
+        let declared = self.definition.actions.iter().find(|declared| declared.id == action)?;
+        match declared.enabled {
+            ActionAvailability::Always => None,
+            ActionAvailability::When(observable) => Some(observable),
+        }
+    }
+}
