@@ -1,0 +1,115 @@
+# The bare-host suite: everything that must hold on a machine with rustup and
+# nothing else. No GTK, no Qt, no Nix, no platform SDK (0009 D4.6).
+#
+# It is the "run and look at" of roadmap milestone M0, on a hosted runner:
+#   - `cargo test` over the default members passes;
+#   - clippy is clean with the workspace's lints, the deny-lists of
+#     0001 D1.4 and 0003 D2.6 among them;
+#   - `cargo xtask layout --check` passes (its own tests, run by `cargo test`,
+#     show that it fails on each forbidden edge);
+#   - `cargo xtask layout --report` prints lines per layer and platform;
+#   - the macOS and Windows product binaries, built here for the wrong OS,
+#     say which platform they are for and exit 2 (0009 D4.5).
+#
+# What is NOT here, on purpose:
+#   - `cargo fmt --check`. Formatting is not canonicalised in this repository:
+#     blank-line grouping and multi-line layout are deliberate (CLAUDE.md).
+#   - Anything that needs a toolkit. GNOME and KDE are built and looked at in
+#     the Nix dev shell (roadmap M1.P adds that job); macOS and Windows on
+#     their own runners.
+#   - `cargo xtask check`. It runs every toolkit-free check and cannot pass
+#     until all of them are written; this job runs the one that exists by
+#     name. Replace the `layout --check` step with `cargo xtask check` when
+#     that command reports nothing "not written yet".
+#
+# The repository is private and minutes are metered, so this stays one small
+# Linux job, cached, and does not run for changes that cannot affect it.
+name: ci
+on:
+  push:
+    branches: [main]
+    paths-ignore: &cannot-affect-the-product-workspace
+      - "docs/**"
+      - "*.md"
+      - "spikes/**"
+      - "tools/**"
+      - "nix/**"
+      - ".github/workflows/runner-probe.yml"
+      - ".github/workflows/spike-*.yml"
+  pull_request:
+    paths-ignore: *cannot-affect-the-product-workspace
+
+permissions:
+  contents: read
+
+# Every commit on main gets its own result: agents push concurrently and each
+# needs to know about its own change. A pull request needs only its newest.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: never
+
+jobs:
+  bare-linux:
+    name: bare Linux host (rustup only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      # The channel is read from rust-toolchain.toml, the one pin (0009 D11.2),
+      # and not restated here. Minimal profile plus clippy: the default
+      # profile's documentation is the slow part of an install and nothing
+      # here reads it.
+      - name: Toolchain pinned in rust-toolchain.toml
+        id: toolchain
+        run: |
+          channel=$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)
+          test -n "$channel"
+          rustup toolchain install "$channel" --profile minimal --component clippy --no-self-update
+          echo "channel=$channel" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            target
+          key: ci-bare-linux-${{ steps.toolchain.outputs.channel }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            ci-bare-linux-${{ steps.toolchain.outputs.channel }}-
+
+      # `--locked` throughout: a change that needs a new Cargo.lock commits it.
+      - name: cargo test (the default members; 0009 D4.6)
+        run: cargo test --locked
+
+      # The whole workspace, not only the default members: 0009 D4.5 promises
+      # that a whole-workspace check is clean on any host. That holds on this
+      # bare runner for as long as no Linux toolkit crate needs a system
+      # library; when `diogenes-realise-gnome` gains gtk4 (or the KDE binding
+      # its Qt units), those crates need the dev shell, this step gets an
+      # `--exclude` for each, and the Nix-shell job covers them instead.
+      - name: cargo clippy (the whole workspace, workspace lints, warnings are errors)
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
+
+      - name: cargo xtask layout --check
+        run: cargo xtask layout --check
+
+      - name: cargo xtask layout --report
+        run: cargo xtask layout --report
+
+      # One Cargo invocation per product binary, always (0009 D7.2).
+      - name: Product binaries built for the wrong OS say so and exit 2 (0009 D4.5)
+        run: |
+          for package in archiver-macos archiver-windows; do
+            cargo test --locked --package "$package"
+
+            status=0
+            cargo run --locked --package "$package" || status=$?
+            if [ "$status" -ne 2 ]; then
+              echo "::error::$package exited $status on Linux; 0009 D4.5 rules 2"
+              exit 1
+            fi
+          done
