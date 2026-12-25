@@ -73,6 +73,12 @@ A scar that lives only in a commit message or a chat transcript is lost.
   accessibility-tree dump, or driven through its automation interface. Say
   exactly what you ran and what you saw. If you could not verify, say that
   instead of implying you did.
+- **The shared tree may not build.** Other agents' half-written crates sit in
+  this working tree, so a workspace-wide `cargo` command here can fail for
+  reasons that are not yours. While working, build and test your own crates
+  (`cargo test -p <crate>`). Before saying a package is done, verify what you
+  pushed on a clean clone of `origin/main` in a scratch directory, and say
+  that is what you ran.
 - **Do not weaken the experiment to make it pass.** If the native route is
   hard (a binding is missing, a toolkit wants its own language), the answer is
   a small generic shim or a recorded limitation — not a web view, not a
