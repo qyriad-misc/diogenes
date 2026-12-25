@@ -11,8 +11,9 @@
 #![deny(clippy::disallowed_methods, clippy::disallowed_types)]
 
 use archiver_definition::ArchiverOperation;
-use archiver_definition::ids::{ENTRY_CAN_BE_OPENED, PARAM_ARCHIVE};
-use diogenes_store::job::{JobCommand, JobPromptRoute};
+use archiver_definition::ids::{ARCHIVE_CAN_BE_OPENED_ANYWAY, ENTRY_CAN_BE_OPENED, PARAM_ARCHIVE};
+use diogenes_archive_model::ArchiveReadingChoice;
+use diogenes_store::job::{JobCommand, JobFailureWayPast, JobPromptRoute};
 use diogenes_store::{
     ComputedParamRequest, DocumentId, DocumentListing, DocumentLocation, JobWork, JobWorkKind, ObservableWriter, OpenDisposition, OpenResolution, OpenedDocument,
     OperationCall, OperationOrigin, OperationOutcome, OperationRefusal, OperationRefusalReason, ParamValue, StoreApplication, StoreNotice,
@@ -59,6 +60,17 @@ impl StoreApplication for ArchiverApplication {
             ArchiverOperation::OpenEntry => {
                 let from = call.document.and_then(|document| scope.view().location(document)).map_or_else(|| "an archive".to_owned(), name_of);
                 Err(not_now(operation, format!("Opening a file from inside {from} is not possible yet (roadmap package M5.C). Extract it with another app, and open it from there.")))
+            }
+
+            // Read what was refused once more, by the reading its backend prefers. Nothing
+            // remembers it: whoever opens the file again is asked again (0024 item 3). It may
+            // be refused once more, for what is only found out by reading.
+            ArchiverOperation::OpenAnyway => {
+                let refused = call.document.filter(|document| can_be_opened_anyway(scope.view(), *document));
+                let location = refused.and_then(|document| Some((document, scope.view().location(document)?.clone())));
+                location
+                    .map(|(document, location)| OperationOutcome::AwaitsJob(list(document, &location, ArchiveReadingChoice::Preferred, scope)))
+                    .ok_or_else(|| not_now(operation, "This archive was not refused for having several contents, so there is nothing to open anyway.".to_owned()))
             }
         };
         outcome.unwrap_or_else(OperationOutcome::Refused)
@@ -107,6 +119,8 @@ impl StoreApplication for ArchiverApplication {
         out.each_document(|out| {
             // Whatever is selected: nothing can open it before roadmap package M5.C.
             out.set(ENTRY_CAN_BE_OPENED, false);
+            let refused = can_be_opened_anyway(out.view(), out.document());
+            out.set(ARCHIVE_CAN_BE_OPENED_ANYWAY, refused);
         });
     }
 }
@@ -154,7 +168,7 @@ fn opened(location: &DocumentLocation, _origin: OperationOrigin, resolution: Ope
     let OpenResolution { disposition, document } = resolution;
     match (disposition, document) {
         (OpenDisposition::Browse, OpenedDocument::Created(document)) => match location {
-            DocumentLocation::File(_) => OperationOutcome::AwaitsJob(list(document, location, scope)),
+            DocumentLocation::File(_) => OperationOutcome::AwaitsJob(list(document, location, ArchiveReadingChoice::Undisputed, scope)),
             // Its bytes are inside another archive, and nothing takes them out yet. A
             // window that stayed empty would look like an archive with nothing in it.
             DocumentLocation::Nested { .. } => {
@@ -165,7 +179,7 @@ fn opened(location: &DocumentLocation, _origin: OperationOrigin, resolution: Ope
         },
         // The store has the platform bring it forward.
         (OpenDisposition::Browse, OpenedDocument::AlreadyOpen(document)) => match scope.view().listing(document) {
-            Some(DocumentListing::Failed { .. }) => OperationOutcome::AwaitsJob(list(document, location, scope)),
+            Some(DocumentListing::Failed { .. }) => OperationOutcome::AwaitsJob(list(document, location, ArchiveReadingChoice::Undisputed, scope)),
             _ => OperationOutcome::Completed,
         },
         // The archive it was in has been closed, and the store has recorded that.
@@ -184,19 +198,27 @@ fn opened(location: &DocumentLocation, _origin: OperationOrigin, resolution: Ope
 }
 
 /// Reads what is in an archive into its document.
-fn list(document: DocumentId, archive: &DocumentLocation, scope: &mut StoreUpdateScope<'_>) -> diogenes_store::job::JobId {
+fn list(document: DocumentId, archive: &DocumentLocation, reading: ArchiveReadingChoice, scope: &mut StoreUpdateScope<'_>) -> diogenes_store::job::JobId {
     scope.start_job(JobWork {
         // Every listing is shown as an opening, this one and any later one (0013 C12.3).
         operation: ArchiverOperation::Open.id(),
         document: Some(document),
         archive: archive.clone(),
-        kind: JobWorkKind::List,
+        kind: JobWorkKind::List { reading },
         // Whoever asked, the job asks nothing: the store cannot pass a job's
         // question on before roadmap package M2.G. Then this is `origin`'s route, and
         // an archive whose very names are encrypted asks for its password instead of
         // failing for want of one.
         prompts: JobPromptRoute::Unattended,
     })
+}
+
+/// Whether nothing is shown of the archive, and the failure names a way past that.
+fn can_be_opened_anyway(view: StoreView<'_>, document: DocumentId) -> bool {
+    match view.listing(document) {
+        Some(DocumentListing::Failed { failure, nothing_listed: true, .. }) => failure.way_past == Some(JobFailureWayPast::OpenPreferredReading),
+        _ => false,
+    }
 }
 
 /// Bounded by gestures: every job there is was somebody's.

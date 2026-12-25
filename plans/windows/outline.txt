@@ -48,5 +48,6 @@ questions: none
 jobs:
   - operation: open, activity: “Opening…”, with_frame: [StatusBand, TaskbarProgress], without_frame: [ProgressFrame, AppNotification]  [windows.job.status-else-progress-frame]
   - operation: open-entry, activity: “Opening…”, with_frame: [StatusBand, TaskbarProgress], without_frame: [ProgressFrame, AppNotification]  [windows.job.status-else-progress-frame]
+  - operation: open-anyway, activity: “Opening…”, with_frame: [StatusBand, TaskbarProgress], without_frame: [ProgressFrame, AppNotification]  [windows.job.status-else-progress-frame]
 
 automation: prog_id: "Diogenes.Application", methods: [{ operation: open, name: "Open", dispid: 1 }]  [windows.automation.dispids-in-order]

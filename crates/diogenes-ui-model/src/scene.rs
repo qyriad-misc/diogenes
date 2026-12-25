@@ -71,6 +71,8 @@ pub struct BrowserSceneDeclaration {
     pub placeholders: &'static [PlaceholderPart],
     /// What stands in for the collection when the document could not be read.
     pub unreadable: Option<UnreadablePart>,
+    /// What is said over the collection when other programs may show another one.
+    pub in_doubt: Option<ContentsInDoubtPart>,
     /// Lasting conditions worth telling the user about.
     pub notices: &'static [NoticePart],
     /// Regions written by hand per platform.
@@ -96,6 +98,7 @@ impl BrowserSceneDeclaration {
             detail: None,
             placeholders: &[],
             unreadable: None,
+            in_doubt: None,
             notices: &[],
             hand_written: &[],
             actions: &[],
@@ -330,14 +333,45 @@ pub struct UnreadablePart {
     pub incomplete: PhraseKey,
     /// The one action that gets the user out of here, as of a placeholder.
     pub way_out: Option<ActionId>,
+    /// What someone who knows better can do about it all the same (0024 item 3). It is
+    /// offered only where the failure says that there is a way past
+    /// (`JobFailure::way_past`), and beside `way_out`, never in its place.
+    ///
+    /// An action that is named here and nowhere else is placed here and nowhere else: no
+    /// menu, menu bar or toolbar owes it a place
+    /// ([`AppDefinition::is_only_a_way_past`](crate::AppDefinition::is_only_a_way_past)).
+    pub way_past: Option<ActionId>,
     /// Where the part exists at all (0001 D1.3).
     pub offered_on: PlatformSet,
 }
 
 impl UnreadablePart {
-    /// One with no way out. Its two headings must be stated.
+    /// One with no way out and none past. Its two headings must be stated.
     pub const fn new(id: PartId) -> Self {
-        Self { id, heading: PhraseKey::UNSTATED, incomplete: PhraseKey::UNSTATED, way_out: None, offered_on: PlatformSet::ALL }
+        Self { id, heading: PhraseKey::UNSTATED, incomplete: PhraseKey::UNSTATED, way_out: None, way_past: None, offered_on: PlatformSet::ALL }
+    }
+}
+
+/// Above contents that other programs may show differently (0024 item 3), for as long as the
+/// document is open. When, is the store's to say (`StoreView::is_in_doubt`): it is a fact
+/// about how the document was read, and the app has no part in it. That is why this is no
+/// [`NoticePart`].
+///
+/// It has no action. Nothing can be done about it here; it is there to be known.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ContentsInDoubtPart {
+    /// Which part this is.
+    pub id: PartId,
+    /// That there may be other contents, in the app's word for a document.
+    pub message: MessageKey,
+    /// Where the part exists at all (0001 D1.3).
+    pub offered_on: PlatformSet,
+}
+
+impl ContentsInDoubtPart {
+    /// Its message must be stated.
+    pub const fn new(id: PartId) -> Self {
+        Self { id, message: MessageKey::UNSTATED, offered_on: PlatformSet::ALL }
     }
 }
 

@@ -163,6 +163,10 @@ pub struct GnomeIdiomRules {
     pub placeholder_way_out: GnomeRule,
     /// A document that could not be read.
     pub unreadable: GnomeUnreadableRule,
+    /// The button that opens it all the same.
+    pub way_past: GnomeRule,
+    /// Contents that other programs may show differently.
+    pub in_doubt: GnomeRule,
     /// A lasting condition.
     pub notice: GnomeRule,
 
@@ -581,7 +585,7 @@ impl GnomeIdiomRules {
             context_menu, context_activation_first, context_by_relevance, context_destructive_last, shortcuts_dialog,
             browser_window, fact_sheet_window, housing, dialog_header, empty_start,
             collection, hierarchy, activation, selection, columns, column_widths: _, column_width, entry_transfer,
-            location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, placeholder_way_out, unreadable, notice,
+            location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, placeholder_way_out, unreadable, way_past, in_doubt, notice,
             gathering, open_lists_documents, consequences, choices: _, question, jobs, automation,
         } = self;
 
@@ -593,7 +597,7 @@ impl GnomeIdiomRules {
             *context_menu, *context_activation_first, *context_by_relevance, *context_destructive_last, *shortcuts_dialog,
             browser_window.rule, fact_sheet_window.rule, *dialog_header, *empty_start,
             *collection, hierarchy.rule, activation.rule, selection.rule, *column_width, entry_transfer.rule,
-            *location, *filter, detail_in_browser.rule, *detail_in_fact_sheet, *placeholder, *placeholder_way_out, unreadable.rule, *notice,
+            *location, *filter, detail_in_browser.rule, *detail_in_fact_sheet, *placeholder, *placeholder_way_out, unreadable.rule, *way_past, *in_doubt, *notice,
             *open_lists_documents, *question, jobs.button.rule, *automation,
         ];
         every.extend(roles.iter().map(|row| row.rule));

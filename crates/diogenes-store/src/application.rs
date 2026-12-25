@@ -7,7 +7,7 @@ use std::fmt;
 use std::fmt::Debug;
 use std::path::{Path, PathBuf};
 
-use diogenes_archive_model::{ArchiveDocumentBackendState, ArchiveSessionFacts};
+use diogenes_archive_model::{ArchiveDocumentBackendState, ArchiveReadingChoice, ArchiveSessionFacts};
 use diogenes_job_proto::JobEnd;
 use diogenes_ui_model::{
     ActionAvailability, ActionId, AppDefinition, CellValueType, ChoiceId, CollectionId, Observable, ObservableId, ObservableScope, ObservableSource, OperationId, OperationRuns, ParamDeclaration, ParamId, Platform,
@@ -370,7 +370,11 @@ pub struct JobWork {
 #[derive(Debug, Clone, PartialEq)]
 pub enum JobWorkKind {
     /// Read the archive's entries into `JobWork::document`.
-    List,
+    List {
+        /// What to do if the archive leads to more than one directory. The default refuses
+        /// it, for everybody (0024 item 2.6).
+        reading: ArchiveReadingChoice,
+    },
     /// Write entries to a folder.
     Extract {
         /// Which.
@@ -565,10 +569,28 @@ impl<'a> StoreView<'a> {
         })
     }
 
+    /// Whether this job read a document's contents and another has been started to read them
+    /// since. What it came to, a failure above all, is then no longer so.
+    pub fn is_overtaken_listing(&self, job: JobId) -> bool {
+        let lists = self.state.jobs.get(&job).and_then(|record| record.lists);
+        lists.and_then(|document| self.state.documents.get(&document)).is_some_and(|document| document.archive.listing != Some(job))
+    }
+
     /// What the last listing observed about the archive (0003 A14). `None` until
     /// its backend is known.
     pub fn session_facts(&self, document: DocumentId) -> Option<&'a ArchiveSessionFacts> {
         self.state.documents.get(&document)?.archive.facts.as_ref()
+    }
+
+    /// Whether another program may show other files than are shown here (0024 item 3): what the
+    /// scene's [`ContentsInDoubtPart`](diogenes_ui_model::ContentsInDoubtPart) waits for.
+    /// Compare it in every turn, as [`listing`](Self::listing).
+    ///
+    /// `false` while nothing is known, and where nothing could be listed: that there may be
+    /// other contents is said over contents.
+    pub fn is_in_doubt(&self, document: DocumentId) -> bool {
+        let shows_nothing = matches!(self.listing(document), Some(DocumentListing::Failed { nothing_listed: true, .. }));
+        !shows_nothing && self.session_facts(document).is_some_and(ArchiveSessionFacts::others_may_show_different_files)
     }
 
     /// What `choose_backend` needs to pin a job to the listing its entries are

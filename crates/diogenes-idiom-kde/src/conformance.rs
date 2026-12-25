@@ -101,6 +101,7 @@ impl<'a> Check<'a> {
                     parts.extend(browser.detail.map(|part| (part.id, part.offered_on)));
                     parts.extend(browser.placeholders.iter().map(|part| (part.id, part.offered_on)));
                     parts.extend(browser.unreadable.map(|part| (part.id, part.offered_on)));
+                    parts.extend(browser.in_doubt.map(|part| (part.id, part.offered_on)));
                     parts.extend(browser.notices.iter().map(|part| (part.id, part.offered_on)));
                     parts.extend(browser.hand_written.iter().map(|part| (part.id, part.offered_on)));
                 }
@@ -154,7 +155,7 @@ impl<'a> Check<'a> {
             match &part.realised_as {
                 KdePartRealisation::WelcomePage(page) => names.extend(&page.button),
                 KdePartRealisation::MessageWidget(widget) => names.extend(&widget.button),
-                KdePartRealisation::Unreadable(widget) => names.extend(&widget.button),
+                KdePartRealisation::Unreadable(widget) => names.extend(widget.button.iter().chain(&widget.way_past)),
                 _ => {}
             }
         }
@@ -226,11 +227,21 @@ impl<'a> Check<'a> {
 
     /// "The menubar shows all possible actions in the app, so users can access any of
     /// them at any time" (<https://develop.kde.org/hig/layout_and_nav/#menus>). A
-    /// shortcut is not enough, and nor is the command bar, which one must know of.
+    /// shortcut is not enough, and nor is the command bar, which one must know of. What is
+    /// only a way past has its button in the message, and no use at any other time (0024
+    /// item 3).
     fn c2_every_action_can_be_reached_by_keyboard(&mut self) {
         let in_the_menu_bar = self.in_the_menu_bar();
+        let parts = self.plan.windows.iter().flat_map(|window| window.parts.iter());
+        let in_messages: Vec<&KdeActionName> = parts
+            .filter_map(|part| match &part.realised_as {
+                KdePartRealisation::Unreadable(widget) => widget.way_past.as_ref(),
+                _ => None,
+            })
+            .collect();
         for action in self.plan.actions.iter() {
-            if !in_the_menu_bar.contains(&&action.name) {
+            let has_its_button = self.definition.is_only_a_way_past(action.action) && in_messages.contains(&&action.name);
+            if !in_the_menu_bar.contains(&&action.name) && !has_its_button {
                 self.fail("C2", format!("the action `{}` is not in the menu bar", action.action.0));
             }
         }
@@ -296,7 +307,8 @@ impl<'a> Check<'a> {
                     relevant.extend(ids(browser.collection.selection_actions));
                     relevant.push(browser.collection.activation);
                     relevant.extend(browser.placeholders.iter().filter(|part| is_offered(part.offered_on)).filter_map(|part| part.way_out));
-                    relevant.extend(browser.unreadable.filter(|part| is_offered(part.offered_on)).and_then(|part| part.way_out));
+                    let unreadable = browser.unreadable.filter(|part| is_offered(part.offered_on));
+                    relevant.extend(unreadable.iter().flat_map(|part| part.way_out.into_iter().chain(part.way_past)));
                     relevant.extend(browser.notices.iter().filter(|part| is_offered(part.offered_on)).filter_map(|part| part.remedy));
                 }
             }

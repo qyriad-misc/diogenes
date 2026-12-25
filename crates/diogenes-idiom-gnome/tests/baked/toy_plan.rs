@@ -1056,6 +1056,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                         cites: "https://developer.gnome.org/hig/patterns/feedback/placeholders.html",
                                     },
                                 }),
+                                way_past: None,
                                 incomplete: diogenes_plan::PlanLabel {
                                     text: diogenes_plan::PlanLabelText::Phrase {
                                         key: diogenes_ui_model::PhraseKey("herbarium-incomplete"),
@@ -1068,6 +1069,21 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                             because: diogenes_plan::Because::Rule {
                                 rule: diogenes_plan::IdiomRuleId("gnome.part.unreadable"),
                                 cites: "https://developer.gnome.org/hig/patterns/feedback/dialogs.html",
+                            },
+                        },
+                        diogenes_plan::gnome::GnomePartPlan {
+                            part: diogenes_ui_model::PartId("in-doubt"),
+                            realised_as: diogenes_plan::gnome::GnomePartRealisation::InDoubt(diogenes_plan::gnome::GnomeInDoubtPlan {
+                                message: diogenes_plan::PlanMessage {
+                                    text: diogenes_plan::PlanMessageText::Declared(
+                                        diogenes_ui_model::MessageKey("herbarium-in-doubt"),
+                                    ),
+                                    shows_final_full_stop: false,
+                                },
+                            }),
+                            because: diogenes_plan::Because::Rule {
+                                rule: diogenes_plan::IdiomRuleId("gnome.part.in-doubt"),
+                                cites: "https://developer.gnome.org/hig/patterns/feedback/banners.html",
                             },
                         },
                         diogenes_plan::gnome::GnomePartPlan {

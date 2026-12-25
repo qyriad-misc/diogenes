@@ -409,9 +409,15 @@
                                 suggested: true,
                                 because: rule("gnome.placeholder.way-out-suggested", PLACEHOLDERS),
                             }),
+                            way_past: None,
                             incomplete: title("herbarium-incomplete"),
                         }),
                         because: rule("gnome.part.unreadable", "https://developer.gnome.org/hig/patterns/feedback/dialogs.html"),
+                    },
+                    GnomePartPlan {
+                        part: PART_IN_DOUBT,
+                        realised_as: GnomePartRealisation::InDoubt(GnomeInDoubtPlan { message: told("herbarium-in-doubt", false) }),
+                        because: rule("gnome.part.in-doubt", "https://developer.gnome.org/hig/patterns/feedback/banners.html"),
                     },
                     GnomePartPlan {
                         part: PART_LOCKED,

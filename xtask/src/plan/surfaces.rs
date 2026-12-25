@@ -26,7 +26,7 @@ impl SurfaceKind {
     /// Whether it holds as many commands as there are, so that one not being there is
     /// worth a word. A placeholder has the one button it was declared with.
     pub fn is_a_list(&self) -> bool {
-        !matches!(self.field, "activation" | "button" | "empty_start")
+        !matches!(self.field, "activation" | "button" | "way_past" | "empty_start")
     }
 }
 
@@ -42,6 +42,7 @@ const SURFACES: &[SurfaceKind] = &[
     surface(Platform::Gnome, "GnomeColumnViewPlan", "activation", "what opening an item of the list does", "collection"),
     surface(Platform::Gnome, "GnomeStatusPagePlan", "button", "the button of a placeholder page", "placeholder"),
     surface(Platform::Gnome, "GnomeUnreadablePlan", "button", "the button of the page for a document that could not be read", "placeholder"),
+    surface(Platform::Gnome, "GnomeUnreadablePlan", "way_past", "the second button of the page for a document that could not be read, if there is a way past", "placeholder"),
     surface(Platform::Gnome, "GnomeBannerPlan", "button", "the button of a banner", "part"),
     surface(Platform::Gnome, "GnomePlan", "shortcuts_dialog", "the shortcuts dialog", "shortcuts"),
 
@@ -52,6 +53,7 @@ const SURFACES: &[SurfaceKind] = &[
     surface(Platform::Kde, "KdeTreeViewPlan", "activation", "what opening an item of the list does", "collection"),
     surface(Platform::Kde, "KdeWelcomePagePlan", "button", "the button of the welcome page", "placeholder"),
     surface(Platform::Kde, "KdeUnreadablePlan", "button", "the button of the message about a document that could not be read", "part"),
+    surface(Platform::Kde, "KdeUnreadablePlan", "way_past", "the second button of the message about a document that could not be read, if there is a way past", "part"),
     surface(Platform::Kde, "KdeMessageWidgetPlan", "button", "the button of a message widget", "part"),
 
     surface(Platform::Macos, "MacosPlan", "menu_bar", "the menu bar", "menu"),

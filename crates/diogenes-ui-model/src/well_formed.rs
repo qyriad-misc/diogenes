@@ -862,6 +862,12 @@ impl ProblemSearch<'_> {
                 self.phrase_resolves(unreadable.heading, at(part, "heading"));
                 self.phrase_resolves(unreadable.incomplete, at(part, "incomplete"));
                 self.optional_action_resolves(unreadable.way_out, at(part, "way_out"));
+                self.optional_action_resolves(unreadable.way_past, at(part, "way_past"));
+            });
+        }
+        if let Some(in_doubt) = &browser.in_doubt {
+            offered!(self on in_doubt.offered_on => {
+                self.message_resolves(in_doubt.message, at(declared(WireIdFamily::Part, in_doubt.id.0), "message"));
             });
         }
         for_each!(notice in browser.notices => {
@@ -1225,6 +1231,9 @@ const fn nth_part(scenes: &'static [SceneDeclaration], wanted: usize) -> Option<
                 for_each!(placeholder in browser.placeholders => { pass!(placeholder); });
                 if let Some(unreadable) = &browser.unreadable {
                     pass!(unreadable);
+                }
+                if let Some(in_doubt) = &browser.in_doubt {
+                    pass!(in_doubt);
                 }
                 for_each!(notice in browser.notices => { pass!(notice); });
                 for_each!(region in browser.hand_written => { pass!(region); });

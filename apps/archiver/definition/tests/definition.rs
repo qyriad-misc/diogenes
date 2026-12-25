@@ -34,10 +34,12 @@ fn opening_an_entry_is_declared_and_not_promised() {
     assert!(matches!(ArchiverOperation::OpenEntry.declaration().scripting, OperationScripting::NotScripted { .. }));
 }
 
-/// The platforms are peers, and this app is the same thing on each.
+/// The platforms are peers, and this app is the same thing on each. What an archive that was
+/// refused is offered waits for two of the plans (`content.rs`).
 #[test]
 fn everything_is_offered_everywhere() {
-    assert!(ARCHIVER.actions.iter().all(|action| action.offered_on == PlatformSet::ALL));
+    let refusals = [ArchiverAction::OpenAnyway.id()];
+    assert!(ARCHIVER.actions.iter().all(|action| action.offered_on == PlatformSet::ALL || refusals.contains(&action.id)));
     assert!(ARCHIVER.operations.iter().all(|operation| operation.offered_on == PlatformSet::ALL));
     // And what is declared is about an archive: whether one is open is not declared (0025 item 1).
     let of_a_document = ObservableSource::DerivedByApp { scope: ObservableScope::OfADocument };

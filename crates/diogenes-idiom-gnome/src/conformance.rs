@@ -95,6 +95,7 @@ impl<'a> Check<'a> {
                     parts.extend(browser.detail.map(|part| (part.id, part.offered_on)));
                     parts.extend(browser.placeholders.iter().map(|part| (part.id, part.offered_on)));
                     parts.extend(browser.unreadable.map(|part| (part.id, part.offered_on)));
+                    parts.extend(browser.in_doubt.map(|part| (part.id, part.offered_on)));
                     parts.extend(browser.notices.iter().map(|part| (part.id, part.offered_on)));
                     parts.extend(browser.hand_written.iter().map(|part| (part.id, part.offered_on)));
                 }
@@ -124,7 +125,9 @@ impl<'a> Check<'a> {
             match &part.realised_as {
                 GnomePartRealisation::ColumnView(view) => named.push(view.activation),
                 GnomePartRealisation::StatusPage(page) => named.extend(page.button.as_ref().map(|button| button.action.id)),
-                GnomePartRealisation::Unreadable(page) => named.extend(page.button.as_ref().map(|button| button.action.id)),
+                GnomePartRealisation::Unreadable(page) => {
+                    named.extend(page.button.iter().chain(&page.way_past).map(|button| button.action.id));
+                }
                 GnomePartRealisation::Banner(banner) => named.extend(banner.button.map(|name| name.id)),
                 _ => {}
             }
@@ -180,7 +183,8 @@ impl<'a> Check<'a> {
 
     /// GNOME has no surface that lists everything. What stands in for one is the
     /// menus (F10, Shift+F10), the keys in the shortcuts dialog, and Return on an
-    /// item of a list.
+    /// item of a list. What is only a way past has its button, on a page where there is
+    /// little else to move to (0024 item 3).
     fn c2_every_action_can_be_reached_by_keyboard(&mut self) {
         for action in self.plan.actions.iter() {
             let id = action.name.id;
@@ -192,7 +196,13 @@ impl<'a> Check<'a> {
                 .iter()
                 .flat_map(|window| window.parts.iter())
                 .any(|part| matches!(&part.realised_as, GnomePartRealisation::ColumnView(view) if view.activation == id));
-            if !self.is_in_a_menu(id) && !has_a_known_key && !opens_an_item {
+            let parts = self.plan.windows.iter().flat_map(|window| window.parts.iter());
+            let mut ways_past = parts.filter_map(|part| match &part.realised_as {
+                GnomePartRealisation::Unreadable(page) => page.way_past.as_ref(),
+                _ => None,
+            });
+            let has_its_button = self.definition.is_only_a_way_past(id) && ways_past.any(|button| button.action.id == id);
+            if !self.is_in_a_menu(id) && !has_a_known_key && !opens_an_item && !has_its_button {
                 self.fail("C2", format!("the action `{}` is in no menu, has no keys, and is not what opening an item does", id.0));
             }
         }
@@ -242,7 +252,8 @@ impl<'a> Check<'a> {
                     relevant.extend(ids(browser.collection.selection_actions));
                     relevant.push(browser.collection.activation);
                     relevant.extend(browser.placeholders.iter().filter(|part| is_offered(part.offered_on)).filter_map(|part| part.way_out));
-                    relevant.extend(browser.unreadable.filter(|part| is_offered(part.offered_on)).and_then(|part| part.way_out));
+                    let unreadable = browser.unreadable.filter(|part| is_offered(part.offered_on));
+                    relevant.extend(unreadable.iter().flat_map(|part| part.way_out.into_iter().chain(part.way_past)));
                     relevant.extend(browser.notices.iter().filter(|part| is_offered(part.offered_on)).filter_map(|part| part.remedy));
                 }
             }

@@ -1291,10 +1291,28 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                                         alloc::borrow::Cow::Borrowed("file_open"),
                                     ),
                                 ),
+                                way_past: None,
                             }),
                             because: diogenes_plan::Because::Rule {
                                 rule: diogenes_plan::IdiomRuleId("kde.part.unreadable"),
                                 cites: "https://invent.kde.org/utilities/ark/-/blob/master/part/part.cpp",
+                            },
+                        },
+                        diogenes_plan::kde::KdePartPlan {
+                            part: diogenes_ui_model::PartId("in-doubt"),
+                            realised_as: diogenes_plan::kde::KdePartRealisation::InDoubt(diogenes_plan::kde::KdeInDoubtPlan {
+                                message_type: diogenes_plan::kde::KdeMessageType::Warning,
+                                text: diogenes_plan::PlanMessage {
+                                    text: diogenes_plan::PlanMessageText::Declared(
+                                        diogenes_ui_model::MessageKey("herbarium-in-doubt"),
+                                    ),
+                                    shows_final_full_stop: true,
+                                },
+                                closable: false,
+                            }),
+                            because: diogenes_plan::Because::Rule {
+                                rule: diogenes_plan::IdiomRuleId("kde.part.in-doubt"),
+                                cites: "https://api.kde.org/kmessagewidget.html",
                             },
                         },
                         diogenes_plan::kde::KdePartPlan {

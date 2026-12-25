@@ -101,6 +101,7 @@ impl<'a> Said<'a> {
                 self.messages.extend(&page.explanation);
             }
             KdePartRealisation::Unreadable(widget) => self.labels.extend([&widget.heading, &widget.incomplete]),
+            KdePartRealisation::InDoubt(widget) => self.messages.push(&widget.text),
             KdePartRealisation::MessageWidget(widget) => self.messages.push(&widget.text),
             KdePartRealisation::Breadcrumb | KdePartRealisation::FormRows | KdePartRealisation::HandWritten | KdePartRealisation::NotRealisedHere => {}
         }

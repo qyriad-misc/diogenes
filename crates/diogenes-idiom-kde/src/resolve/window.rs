@@ -4,7 +4,7 @@ use std::borrow::Cow;
 
 use diogenes_plan::kde::{
     KdeActionName, KdeActionPlan, KdeCatalogActionPlan, KdeCollectionExtent, KdeColumnPlan, KdeColumnWidth, KdeHamburgerMenuItem, KdeHamburgerMenuPlan,
-    KdeActionMaker, KdeIconName, KdeMenuEntry, KdeMenuItem, KdeMenuPlan, KdeMessageWidgetPlan, KdePartPlan, KdePartRealisation, KdePlan, KdePlanCondition, KdeRcFile, KdeUnreadablePlan,
+    KdeActionMaker, KdeIconName, KdeMenuEntry, KdeMenuItem, KdeMenuPlan, KdeMessageWidgetPlan, KdePartPlan, KdePartRealisation, KdePlan, KdePlanCondition, KdeRcFile, KdeInDoubtPlan, KdeUnreadablePlan,
     KdeToolBarEntry, KdeToolBarItem, KdeToolBarPlan, KdeToolBarPriority, KdeTreeViewPlan, KdeWelcomePagePlan, KdeWindowFrame, KdeWindowHousingPlan, KdeWindowPlan,
     KdeXmlGuiPlan,
 };
@@ -102,6 +102,7 @@ impl<'a> KdeResolver<'a> {
                 .iter()
                 .filter(|planned| self.action(planned.action).is_some_and(|declared| declared.group == group.id))
                 .filter(|planned| !self.rules.standards.puts_in_a_menu(&planned.name))
+                .filter(|planned| !self.definition.is_only_a_way_past(planned.action))
                 .collect();
             if members.is_empty() {
                 continue;
@@ -346,8 +347,18 @@ impl<'a> KdeResolver<'a> {
                 heading: line(unreadable.heading),
                 incomplete: line(unreadable.incomplete),
                 button: unreadable.way_out.and_then(|action| name_of(actions, action)),
+                way_past: unreadable.way_past.and_then(|action| {
+                    let rule = self.rules.way_past;
+                    self.record(DeclaredRef::Action(action), &rule);
+                    name_of(actions, action)
+                }),
             };
             parts.push(self.part(unreadable.id, KdePartRealisation::Unreadable(widget), self.rules.unreadable));
+        }
+        if let Some(in_doubt) = scene.in_doubt.filter(|part| is_offered(part.offered_on)) {
+            let rule = self.rules.in_doubt;
+            let widget = KdeInDoubtPlan { message_type: rule.message_type, text: wording::told(in_doubt.message), closable: rule.closable };
+            parts.push(self.part(in_doubt.id, KdePartRealisation::InDoubt(widget), rule.rule));
         }
         for notice in scene.notices.iter().filter(|part| is_offered(part.offered_on)) {
             let rule = self.rules.notice;

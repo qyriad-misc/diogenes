@@ -384,6 +384,16 @@ impl GnomeIdiomRules {
                  https://gitlab.gnome.org/GNOME/papers/-/raw/main/shell/resources/pps-window.blp, as read on 2026-12-25",
             ),
         },
+        way_past: GnomeRule::new(
+            "gnome.placeholder.way-past-plain",
+            "The way past a refusal is a plain button under the one that leads out: a view has only one button that stands out.",
+            "https://developer.gnome.org/hig/patterns/controls/buttons.html",
+        ),
+        in_doubt: GnomeRule::new(
+            "gnome.part.in-doubt",
+            "That other apps may show other contents is true for as long as they are shown, and so is a banner, without a button.",
+            BANNERS,
+        ),
         notice: GnomeRule::new(
             "gnome.part.notice",
             "A lasting condition is a banner along the top of the view.",

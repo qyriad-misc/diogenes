@@ -459,7 +459,8 @@ pub enum GnomeHeaderControl {
     ///
     /// A job has a row while it runs. One that failed keeps it, with the failure's
     /// words, until the window closes; but not a listing that failed with nothing
-    /// read, for which the document's own page speaks (0020 item 5).
+    /// read, for which the document's own page speaks (0020 item 5), nor one after which
+    /// the document was read again: what it says is no longer so.
     JobsButton,
 }
 
@@ -509,6 +510,8 @@ pub enum GnomePartRealisation {
     /// What a document that could not be read shows: an `AdwStatusPage` in place
     /// of its contents, or an `AdwBanner` above those there are (0020 item 1).
     Unreadable(GnomeUnreadablePlan),
+    /// What stands over contents that other programs may show differently.
+    InDoubt(GnomeInDoubtPlan),
     /// An `AdwBanner`, under the header bar.
     Banner(GnomeBannerPlan),
     /// The widget the binary registered for this part, at the end of the
@@ -688,8 +691,22 @@ pub struct GnomeUnreadablePlan {
     pub title: PlanLabel,
     /// The page's button, which leads out, if any.
     pub button: Option<GnomeStatusPageButton>,
+    /// A second button, under that one. It is there only while the failure says that there
+    /// is a way past it (`JobFailure::way_past`), and is not merely insensitive otherwise.
+    pub way_past: Option<GnomeStatusPageButton>,
     /// The banner's title. It has no button.
     pub incomplete: PlanLabel,
+}
+
+/// What is said over contents that other programs may show differently: an `AdwBanner`
+/// without a button, under the header bar (0024 item 3).
+///
+/// When, is the store's to say, of each document by itself: `StoreView::is_in_doubt`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub struct GnomeInDoubtPlan {
+    /// The banner's title.
+    pub message: PlanMessage,
 }
 
 /// The button of a status page: centred under the text, in the style class

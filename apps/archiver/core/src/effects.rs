@@ -60,7 +60,9 @@ impl ArchiverEffectExecutor {
             }
         };
         let (verb, kind) = match &work.kind {
-            JobWorkKind::List => (ArchiveVerb::List, JobKind::List { archive, options: ArchiveOpenOptions::default() }),
+            JobWorkKind::List { reading } => {
+                (ArchiveVerb::List, JobKind::List { archive, options: ArchiveOpenOptions { reading: *reading, ..ArchiveOpenOptions::default() } })
+            }
             // Its entries are to be resolved off this thread, by
             // `DerivationWorkers::resolve`, and only then is it started.
             JobWorkKind::Extract { .. } => unimplemented!("{id:?} is to extract, which is roadmap package M2.H: {work:?}"),

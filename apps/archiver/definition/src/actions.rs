@@ -44,6 +44,16 @@ impl ArchiverOperation {
                 scripting: OperationScripting::NotScripted { reason: "it cannot open anything yet: roadmap milestone M5" },
                 ..OperationDeclaration::new(self.id())
             },
+            Self::OpenAnyway => OperationDeclaration {
+                target: OperationTarget::Document(ARCHIVE),
+                // It reads, and changes nothing. What it risks is that somebody believes the list.
+                consequence: OperationConsequence::Benign,
+                runs: OperationRuns::AsJob { activity: PHRASE_OPENING },
+                scripting: OperationScripting::NotScripted {
+                    reason: "a script says how to read an archive when it opens it: the parameter `reading` of `open`, roadmap package M4.B",
+                },
+                ..OperationDeclaration::new(self.id())
+            },
         }
     }
 }
@@ -70,6 +80,15 @@ impl ArchiverAction {
                     bindings: &[ParamBindingEntry { param: PARAM_ENTRIES, binding: ParamBinding::CurrentSelection }],
                 },
                 enabled: ActionAvailability::When(ENTRY_CAN_BE_OPENED),
+                ..ActionDeclaration::new(self.id())
+            },
+            // Named only as the way past a refusal, and so placed nowhere else.
+            Self::OpenAnyway => ActionDeclaration {
+                naming: ActionNaming::Named { phrase: PHRASE_OPEN_ANYWAY, icon: SemanticIcon::Preview, shortcut: None },
+                group: GROUP_LIFECYCLE,
+                effect: ActionEffect::Performs { operation: ArchiverOperation::OpenAnyway.id(), bindings: &[] },
+                enabled: ActionAvailability::When(ARCHIVE_CAN_BE_OPENED_ANYWAY),
+                offered_on: crate::content::WHERE_A_REFUSAL_HAS_A_PLACE,
                 ..ActionDeclaration::new(self.id())
             },
             Self::About => ActionDeclaration {

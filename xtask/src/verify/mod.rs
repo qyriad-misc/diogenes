@@ -309,7 +309,7 @@ fn compare_exported_actions(planned: &[PlannedAction], exported: &[ExportedActio
             _ => {}
         }
     }
-    ComparisonOutcome::of(differences, || format!("exactly {} at {place}; {}", names_planned.join(", "), if left_to_the_app.is_empty() { "all enabled".to_owned() } else { left_to_the_app.join(", ") }))
+    ComparisonOutcome::of(differences, || format!("exactly {} at {place}; {}", names_planned.join(", "), if left_to_the_app.is_empty() { "each enabled or disabled as it should be there".to_owned() } else { left_to_the_app.join(", ") }))
 }
 
 fn dumped_tree(session: &AppSession) -> Result<AccessibleNode, String> {

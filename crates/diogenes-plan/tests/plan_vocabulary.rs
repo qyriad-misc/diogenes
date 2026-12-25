@@ -52,23 +52,25 @@ const PARTS_WITH_FLOWER: [PartId; 8] = [
 
 /// And what 0020 item 1 has planned for KDE and GNOME so far; GNOME has a region written
 /// by hand besides.
-const PARTS_ON_KDE: [PartId; 8] = [
+const PARTS_ON_KDE: [PartId; 9] = [
     PART_SPECIMENS,
     PART_LOCATION,
     PART_FILTER,
     PART_DETAILS,
     PART_NOTHING_OPEN,
     PART_UNREADABLE,
+    PART_IN_DOUBT,
     PART_LOCKED,
     PART_PROPERTIES,
 ];
-const PARTS_ON_GNOME: [PartId; 9] = [
+const PARTS_ON_GNOME: [PartId; 10] = [
     PART_SPECIMENS,
     PART_LOCATION,
     PART_FILTER,
     PART_DETAILS,
     PART_NOTHING_OPEN,
     PART_UNREADABLE,
+    PART_IN_DOUBT,
     PART_LOCKED,
     PART_PRESSED_FLOWER,
     PART_PROPERTIES,

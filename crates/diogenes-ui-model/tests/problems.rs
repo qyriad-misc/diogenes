@@ -449,6 +449,13 @@ fn a_dangling_reference_from_every_field_of_scenes() {
     assert_dangles(unreadable(|part| part.incomplete = PhraseKey("missing")), "`incomplete` of scene part `unreadable`", "phrase `missing`");
     assert_dangles(unreadable(|part| part.way_out = Some(ActionId("missing"))), "`way_out` of scene part `unreadable`", "action `missing`");
 
+    assert_dangles(unreadable(|part| part.way_past = Some(ActionId("missing"))), "`way_past` of scene part `unreadable`", "action `missing`");
+    assert_dangles(
+        with_browser(|browser| browser.in_doubt.as_mut().unwrap().message = MessageKey("missing")),
+        "`message` of scene part `in-doubt`",
+        "message `missing`",
+    );
+
     let notice =
         |change: fn(&mut NoticePart)| with_browser(|browser| browser.notices = changed(browser.notices, |parts| change(&mut parts[0])));
     assert_dangles(notice(|part| part.shown_when = NOWHERE), "`shown_when` of scene part `locked`", "observable `missing`");

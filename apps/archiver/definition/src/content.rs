@@ -2,7 +2,7 @@
 
 use diogenes_ui_hints::{ColumnStanding, SemanticIcon};
 use diogenes_ui_model::{
-    AutomationClassDeclaration, AutomationSubject, BrowserSceneDeclaration, CellValueType, CollectionDeclaration, CollectionPart, ColumnAlignment,
+    AutomationClassDeclaration, AutomationSubject, BrowserSceneDeclaration, CellValueType, CollectionDeclaration, CollectionPart, ColumnAlignment, ContentsInDoubtPart,
     ColumnDeclaration, ColumnSort, ContentTypeDeclaration, DocumentKindDeclaration, DocumentWindowSharing, FourCharCode, NounPhrase, PlaceholderCondition, PlaceholderPart, Platform, PlatformSet, SceneDeclaration,
     SortDirection, UnreadablePart,
 };
@@ -44,6 +44,12 @@ pub(crate) const COLLECTIONS: &[CollectionDeclaration] = &[CollectionDeclaration
     ..CollectionDeclaration::new(ENTRIES)
 }];
 
+/// Not a difference between platforms, but between plans: the other two have no node yet for
+/// what is said of an archive that could not be read, or that is in doubt, and a part that is
+/// offered must have one (0020 item 1.1; 0024 item 3). Each platform's rule removes its own
+/// absence from here, and the last one this constant.
+pub(crate) const WHERE_A_REFUSAL_HAS_A_PLACE: PlatformSet = PlatformSet::of(&[Platform::Kde, Platform::Gnome]);
+
 pub(crate) const SCENES: &[SceneDeclaration] = &[SceneDeclaration::Browser(BrowserSceneDeclaration {
     document: ARCHIVE,
     collection: CollectionPart {
@@ -63,11 +69,14 @@ pub(crate) const SCENES: &[SceneDeclaration] = &[SceneDeclaration::Browser(Brows
         heading: PHRASE_ARCHIVE_UNREADABLE,
         incomplete: PHRASE_ARCHIVE_INCOMPLETE,
         way_out: Some(ArchiverAction::Open.id()),
-        // Not a difference between platforms, but between plans: the other two have no
-        // node for it yet, and a part that is offered must have one. Each platform's rule
-        // (0020 item 1) removes its own absence from here, and the last one this line.
-        offered_on: PlatformSet::of(&[Platform::Kde, Platform::Gnome]),
+        way_past: Some(ArchiverAction::OpenAnyway.id()),
+        offered_on: WHERE_A_REFUSAL_HAS_A_PLACE,
         ..UnreadablePart::new(PART_UNREADABLE)
+    }),
+    in_doubt: Some(ContentsInDoubtPart {
+        message: MESSAGE_ARCHIVE_IN_DOUBT,
+        offered_on: WHERE_A_REFUSAL_HAS_A_PLACE,
+        ..ContentsInDoubtPart::new(PART_IN_DOUBT)
     }),
     ..BrowserSceneDeclaration::new(SCENE_BROWSER)
 })];

@@ -354,6 +354,21 @@ impl KdeIdiomRules {
             "Why a document could not be read is in a message at the top of the view, with a button for what to do next.",
             ARK_PART,
         ),
+        way_past: KdeRule::new(
+            "kde.part.way-past",
+            "The way past a refusal is a second button of the same message, after the one that leads out.",
+            "https://api.kde.org/kmessagewidget.html",
+        ),
+        in_doubt: KdeNoticeRule {
+            message_type: KdeMessageType::Warning,
+            // It is there for as long as it is true.
+            closable: false,
+            rule: KdeRule::new(
+                "kde.part.in-doubt",
+                "That other apps may show other contents is a warning at the top of the view, and cannot be dismissed.",
+                "https://api.kde.org/kmessagewidget.html",
+            ),
+        },
         notice: KdeNoticeRule {
             message_type: KdeMessageType::Information,
             // It is there for as long as it is true.

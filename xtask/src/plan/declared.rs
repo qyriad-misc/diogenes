@@ -40,6 +40,7 @@ pub fn declared_ids(definition: &AppDefinition) -> Vec<DeclaredId> {
                 browser.detail.iter().for_each(|detail| part(detail.id, detail.offered_on));
                 browser.placeholders.iter().for_each(|placeholder| part(placeholder.id, placeholder.offered_on));
                 browser.unreadable.iter().for_each(|unreadable| part(unreadable.id, unreadable.offered_on));
+                browser.in_doubt.iter().for_each(|in_doubt| part(in_doubt.id, in_doubt.offered_on));
                 browser.notices.iter().for_each(|notice| part(notice.id, notice.offered_on));
                 browser.hand_written.iter().for_each(|region| part(region.id, region.offered_on));
             }

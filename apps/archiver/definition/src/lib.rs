@@ -38,7 +38,10 @@ pub static ARCHIVER: AppDefinition = AppDefinition {
     identity: IDENTITY,
     phrases: wording::PHRASES,
     messages: wording::MESSAGES,
-    observables: &[ObservableDeclaration::new(ids::ENTRY_CAN_BE_OPENED.id(), ObservableScope::OfADocument)],
+    observables: &[
+        ObservableDeclaration::new(ids::ENTRY_CAN_BE_OPENED.id(), ObservableScope::OfADocument),
+        ObservableDeclaration::new(ids::ARCHIVE_CAN_BE_OPENED_ANYWAY.id(), ObservableScope::OfADocument),
+    ],
     documents: content::DOCUMENTS,
     collections: content::COLLECTIONS,
     fact_sheets: &[],

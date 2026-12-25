@@ -638,3 +638,26 @@ fn a_window_of_documents_that_does_not_say_how_it_houses_them_does_not_conform()
         assert!(matches!(&failures[..], [failure] if failure.property == "C13"), "{failures:?}");
     }
 }
+
+/// 0024 item 3: placed there, and nowhere else.
+#[test]
+fn what_is_only_a_way_past_is_in_its_message_alone() {
+    let definition = toy::with_a_way_past();
+    let resolution = resolve_kde(&definition, &KdeIdiomRules::STANDARD, &[]);
+    assert_eq!((definition.problems().count(), resolution.diagnostics), (0, vec![]));
+    let plan = resolution.plan;
+    assert_eq!(kde_conformance(&plan, &definition), []);
+
+    let name = plan.actions.iter().find(|planned| planned.action == OPEN_ANYWAY).unwrap().name.clone();
+    assert!(!format!("{:?}", plan.windows[0].frame).contains(&*name.0), "no menu, toolbar or hamburger menu");
+    let without_its_button = |plan: &KdePlan| {
+        let mut without = plan.clone();
+        for part in without.windows.to_mut()[0].parts.to_mut() {
+            if let KdePartRealisation::Unreadable(widget) = &mut part.realised_as {
+                assert_eq!(widget.way_past.take(), Some(name.clone()));
+            }
+        }
+        without
+    };
+    assert!(kde_conformance(&without_its_button(&plan), &definition).iter().any(|failure| failure.property == "C2"));
+}

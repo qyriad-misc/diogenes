@@ -429,3 +429,19 @@ fn a_window_of_documents_that_does_not_say_how_it_houses_them_does_not_conform()
         assert!(matches!(&failures[..], [failure] if failure.property == "C13"), "{failures:?}");
     }
 }
+
+/// 0020 item 1.1, 0024 item 3: there is no node for either yet, and offering one here has to say so.
+#[test]
+fn a_refusal_that_is_offered_here_wants_a_node() {
+    let scenes = HERBARIUM_APP.scenes.iter().map(|scene| match *scene {
+        SceneDeclaration::Browser(mut browser) => {
+            browser.unreadable.as_mut().unwrap().offered_on = PlatformSet::ALL;
+            browser.in_doubt.as_mut().unwrap().offered_on = PlatformSet::ALL;
+            SceneDeclaration::Browser(browser)
+        }
+        sheet => sheet,
+    });
+    let definition = AppDefinition { scenes: scenes.collect::<Vec<_>>().leak(), ..HERBARIUM_APP };
+    let failures = windows_conformance(&resolve_windows(&definition, &WindowsIdiomRules::STANDARD, &[]).plan, &definition);
+    assert_eq!(failures.iter().map(|failure| failure.property).collect::<Vec<_>>(), ["C10", "C10"], "{failures:?}");
+}

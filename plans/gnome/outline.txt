@@ -7,6 +7,7 @@
 actions:
   - name: app.open, label: “Open…” (access key o), icon: document-open-symbolic, accelerators: [<Control>o], effect: StoreOnly  [gnome.action.role-open]
   - name: win.open-entry, label: “Open”, icon: view-reveal-symbolic, accelerators: none, effect: StoreOnly  [gnome.action.named]
+  - name: win.open-anyway, label: “Open Anyway”, icon: view-reveal-symbolic, accelerators: none, effect: StoreOnly  [gnome.action.named]
   - name: app.about, label: “About Diogenes” (access key a), icon: none, accelerators: none, effect: PresentAboutDialog  [gnome.action.role-about]
   - name: app.quit, label: “Quit”, icon: none, accelerators: [<Control>q], effect: QuitApplication  [gnome.action.role-quit]
 
@@ -44,6 +45,8 @@ windows:
       - part: unreadable  [gnome.part.unreadable]
         realised_as: Unreadable, icon: dialog-error-symbolic, title: “Could Not Open Archive”, incomplete: “Some Files Are Not Listed”
           button: action: app.open, suggested: true  [gnome.placeholder.way-out-suggested]
+          way_past: action: win.open-anyway, suggested: false  [gnome.placeholder.way-past-plain]
+      - part: in-doubt, realised_as: InDoubt { message: “This archive describes its contents in more than one way. Other apps may show different files.” }  [gnome.part.in-doubt]
     housing: housing: OneDocument  [gnome.window.one-document]
 
 empty_start: window: browser  [gnome.start.browser-with-placeholder]
@@ -60,5 +63,6 @@ questions: none
 jobs:
   - operation: open, activity: “Opening”, with_window: [JobsPopover], without_window: [Notification]  [gnome.job.popover-else-notification]
   - operation: open-entry, activity: “Opening”, with_window: [JobsPopover], without_window: [Notification]  [gnome.job.popover-else-notification]
+  - operation: open-anyway, activity: “Opening”, with_window: [JobsPopover], without_window: [Notification]  [gnome.job.popover-else-notification]
 
 automation: interface: "me.qyriad.Diogenes1", object_path: "/me/qyriad/Diogenes", methods: [{ operation: open, member: "Open" }]  [gnome.automation.dbus-names]

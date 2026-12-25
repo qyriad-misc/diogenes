@@ -344,8 +344,18 @@
                             heading: title("herbarium-unreadable"),
                             incomplete: title("herbarium-incomplete"),
                             button: Some(KdeActionName(text!("file_open"))),
+                            way_past: None,
                         }),
                         because: rule("kde.part.unreadable", "https://invent.kde.org/utilities/ark/-/blob/master/part/part.cpp"),
+                    },
+                    KdePartPlan {
+                        part: PART_IN_DOUBT,
+                        realised_as: KdePartRealisation::InDoubt(KdeInDoubtPlan {
+                            message_type: KdeMessageType::Warning,
+                            text: told("herbarium-in-doubt", true),
+                            closable: false,
+                        }),
+                        because: rule("kde.part.in-doubt", "https://api.kde.org/kmessagewidget.html"),
                     },
                     KdePartPlan {
                         part: PART_LOCKED,

@@ -29,6 +29,11 @@ impl GnomeWording {
         render_label_with_mnemonic(label, self.phrases, PlanMnemonicMarker::Underscore)
     }
 
+    /// For what takes plain text.
+    pub(crate) fn message(self, message: &PlanMessage) -> String {
+        render_message(message, self.messages)
+    }
+
     /// For what reads Pango markup out of the text.
     pub(crate) fn message_as_markup(self, message: &PlanMessage) -> String {
         glib::markup_escape_text(&render_message(message, self.messages)).into()

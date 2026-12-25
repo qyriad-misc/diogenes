@@ -150,6 +150,10 @@ pub struct KdeIdiomRules {
     pub placeholder: KdePlaceholderRule,
     /// A document that could not be read.
     pub unreadable: KdeRule,
+    /// The button that opens it all the same.
+    pub way_past: KdeRule,
+    /// Contents that other programs may show differently.
+    pub in_doubt: KdeNoticeRule,
     /// A lasting condition.
     pub notice: KdeNoticeRule,
 
@@ -589,7 +593,7 @@ impl KdeIdiomRules {
             context_menu, context_activation_first, context_by_relevance,
             setup_gui, menu_bar_at_first, browser_window, fact_sheet_window, housing, dialog_title, empty_start,
             collection, hierarchy, activation, columns, column_widths: _, column_width,
-            location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, unreadable, notice,
+            location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, unreadable, way_past, in_doubt, notice,
             gathering, one_dialog, open_lists_documents, consequences, choices: _, question, jobs, automation,
         } = self;
 
@@ -601,7 +605,7 @@ impl KdeIdiomRules {
             *context_menu, *context_activation_first, *context_by_relevance,
             setup_gui.rule, menu_bar_at_first.rule, browser_window.rule, fact_sheet_window.rule, *dialog_title, *empty_start,
             *collection, hierarchy.rule, activation.rule, *column_width,
-            *location, filter.rule, detail_in_browser.rule, *detail_in_fact_sheet, placeholder.page, placeholder.way_out, *unreadable, notice.rule,
+            *location, filter.rule, detail_in_browser.rule, *detail_in_fact_sheet, placeholder.page, placeholder.way_out, *unreadable, *way_past, in_doubt.rule, notice.rule,
             *one_dialog, *open_lists_documents, *question, jobs.rule, *automation,
         ];
         every.extend(roles.iter().map(|row| row.rule));

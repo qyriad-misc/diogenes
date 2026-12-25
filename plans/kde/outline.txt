@@ -7,6 +7,7 @@
 actions:
   - action: open, name: file_open, made_by: KStandardAction Open, effect: StoreOnly  [kde.action.role-open]
   - action: open-entry, name: open-entry, made_by: Custom { label: “Open” (access key o), icon: document-preview, default_shortcuts: none }, effect: StoreOnly  [kde.action.named]
+  - action: open-anyway, name: open-anyway, made_by: Custom { label: “Open Anyway” (access key a), icon: document-preview, default_shortcuts: none }, effect: StoreOnly  [kde.action.named]
   - action: about, name: help_about_app, made_by: HelpMenu, effect: FrameworkHandles  [kde.action.role-about]
   - action: quit, name: file_quit, made_by: KStandardAction Quit, effect: Quit  [kde.action.role-quit]
 
@@ -70,7 +71,8 @@ windows:
             - column: size, title: “Size”, width: Pixels 100, shows_icon: false, initially_visible: true  [kde.column.width-by-value]
             - column: modified, title: “Modified”, width: Pixels 150, shows_icon: false, initially_visible: true  [kde.column.width-by-value]
       - part: nothing-open, realised_as: WelcomePage { shown_when: NoDocument, icon: package-x-generic, heading: “No archive open”, explanation: “Open an archive to see what is in it.”, button: file_open }  [kde.part.placeholder]
-      - part: unreadable, realised_as: Unreadable { heading: “Could not open archive”, incomplete: “Some files are not listed”, button: file_open }  [kde.part.unreadable]
+      - part: unreadable, realised_as: Unreadable { heading: “Could not open archive”, incomplete: “Some files are not listed”, button: file_open, way_past: open-anyway }  [kde.part.unreadable]
+      - part: in-doubt, realised_as: InDoubt { message_type: Warning, text: “This archive describes its contents in more than one way. Other apps may show different files.”, closable: false }  [kde.part.in-doubt]
     housing: housing: OneDocument  [kde.window.one-document-for-now]
 
 empty_start: window: browser  [kde.start.browser-with-placeholder]
@@ -85,5 +87,6 @@ questions: none
 jobs:
   - operation: open, activity: “Opening”, with_window: [KioJobTracker, WindowJobTracker], without_window: [KioJobTracker], reports_progress_immediately: false  [kde.job.both-trackers]
   - operation: open-entry, activity: “Opening”, with_window: [KioJobTracker, WindowJobTracker], without_window: [KioJobTracker], reports_progress_immediately: false  [kde.job.both-trackers]
+  - operation: open-anyway, activity: “Opening”, with_window: [KioJobTracker, WindowJobTracker], without_window: [KioJobTracker], reports_progress_immediately: false  [kde.job.both-trackers]
 
 automation: interface: "me.qyriad.Diogenes", object_path: "/Diogenes", methods: [{ operation: open, member: "open" }]  [kde.automation.dbus-names]

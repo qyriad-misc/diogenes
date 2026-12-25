@@ -82,6 +82,7 @@ questions: none
 jobs:
   - operation: open, activity: “Opening”, with_window: [WindowProgressBar, DockTileProgress], without_window: [ProgressWindow, UserNotification]  [macos.job.window-else-progress-window]
   - operation: open-entry, activity: “Opening”, with_window: [WindowProgressBar, DockTileProgress], without_window: [ProgressWindow, UserNotification]  [macos.job.window-else-progress-window]
+  - operation: open-anyway, activity: “Opening”, with_window: [WindowProgressBar, DockTileProgress], without_window: [ProgressWindow, UserNotification]  [macos.job.window-else-progress-window]
 
 automation: app_intents: none
   dictionary: suite_name: "Diogenes Suite", suite_code: 'DgAr'  [macos.scripting.one-suite]

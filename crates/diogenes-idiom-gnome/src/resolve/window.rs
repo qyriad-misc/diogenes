@@ -6,7 +6,7 @@ use diogenes_plan::gnome::{
     GnomeActionPlan, GnomeBannerPlan, GnomeCatalogAction, GnomeCatalogActionPlan, GnomeCollectionExtent, GnomeColumnPlan, GnomeColumnViewPlan,
     GnomeColumnWidth, GnomeCommand, GnomeEntryTransferPlan, GnomeHeaderBarPlan, GnomeHeaderControl, GnomeHeaderFace, GnomeHeaderItem, GnomeIconName,
     GnomeMenuItem, GnomeMenuPlan, GnomeMenuSection, GnomePartPlan, GnomePartRealisation, GnomePlanCondition, GnomeStatusPageButton, GnomeStatusPagePlan,
-    GnomeUnreadablePlan, GnomeWhenDisabled, GnomeWindowHousingPlan, GnomeWindowPlan, GnomeWindowShape, GnomeWindowTitle,
+    GnomeInDoubtPlan, GnomeUnreadablePlan, GnomeWhenDisabled, GnomeWindowHousingPlan, GnomeWindowPlan, GnomeWindowShape, GnomeWindowTitle,
 };
 use diogenes_plan::{Because, PlanLabel};
 use diogenes_ui_hints::{ActionGroupAbout, CollectionShape, StandardActionRole};
@@ -186,7 +186,7 @@ impl<'a> GnomeResolver<'a> {
             let mut items = Vec::new();
             for planned in actions {
                 let Some(declared) = self.action(planned.name.id).filter(|declared| declared.group == group.id) else { continue };
-                if in_tail.contains(&declared.id) {
+                if in_tail.contains(&declared.id) || self.definition.is_only_a_way_past(declared.id) {
                     continue;
                 }
                 if role_of(declared).is_some_and(|role| self.rules.menu_omits.roles.contains(&role)) {
@@ -311,8 +311,17 @@ impl<'a> GnomeResolver<'a> {
                 title: heading(unreadable.heading),
                 incomplete: heading(unreadable.incomplete),
                 button: unreadable.way_out.map(|action| self.way_out(action)),
+                way_past: unreadable.way_past.map(|action| {
+                    let rule = self.rules.way_past;
+                    self.record(DeclaredRef::Action(action), &rule);
+                    GnomeStatusPageButton { action: self.action_name(action), suggested: false, because: rule.because() }
+                }),
             };
             parts.push(self.part(unreadable.id, GnomePartRealisation::Unreadable(page), self.rules.unreadable.rule));
+        }
+        if let Some(in_doubt) = scene.in_doubt.filter(|part| is_offered(part.offered_on)) {
+            let banner = GnomeInDoubtPlan { message: wording::told(in_doubt.message, self.definition.messages) };
+            parts.push(self.part(in_doubt.id, GnomePartRealisation::InDoubt(banner), self.rules.in_doubt));
         }
         for notice in scene.notices.iter().filter(|part| is_offered(part.offered_on)) {
             let banner = GnomeBannerPlan {

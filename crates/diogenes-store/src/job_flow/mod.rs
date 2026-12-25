@@ -21,13 +21,13 @@ pub(crate) struct JobRecord {
     /// it (0013 C9.3).
     attendance: RequestAttendance,
     /// The document whose entries it reads, if it is a listing.
-    lists: Option<DocumentId>,
+    pub lists: Option<DocumentId>,
 }
 
 impl StoreState {
     pub(crate) fn record_job(&mut self, job: JobId, work: &JobWork, attendance: RequestAttendance) {
         let (lists, destination) = match &work.kind {
-            JobWorkKind::List => (work.document, None),
+            JobWorkKind::List { .. } => (work.document, None),
             JobWorkKind::Extract { destination, .. } => (None, Some(destination.clone())),
         };
         // Until the archive is listed to its end again, nothing says what its

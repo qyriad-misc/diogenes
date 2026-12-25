@@ -66,7 +66,7 @@ pub fn open(path: &str, origin: RequestOrigin) -> Intent {
 }
 
 pub fn list_job(document: Option<DocumentId>, prompts: JobPromptRoute) -> JobWork {
-    JobWork { operation: OPERATION_OPEN, document, archive: file("/a.zip"), kind: JobWorkKind::List, prompts }
+    JobWork { operation: OPERATION_OPEN, document, archive: file("/a.zip"), kind: JobWorkKind::List { reading: Default::default() }, prompts }
 }
 
 /// The jobs these effects start, and how each may ask.

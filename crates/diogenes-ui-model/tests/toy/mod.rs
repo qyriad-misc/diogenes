@@ -428,6 +428,30 @@ impl HerbariumAction {
     }
 }
 
+/// The toy with an action that is named as the way past an unreadable herbarium and nowhere
+/// else (0024 item 3).
+pub fn with_a_way_past() -> AppDefinition {
+    let mut open_anyway = HerbariumAction::AddSpecimens.declaration();
+    open_anyway.id = OPEN_ANYWAY;
+    open_anyway.naming = ActionNaming::Named { phrase: PhraseKey("open-anyway"), icon: SemanticIcon::Preview, shortcut: None };
+    open_anyway.effect = ActionEffect::Performs { operation: HerbariumOperation::Unlock.id(), bindings: &[] };
+    let mut unlock = HerbariumOperation::Unlock.declaration();
+    unlock.params = &[];
+    unlock.id = OperationId("open-anyway");
+    open_anyway.effect = ActionEffect::Performs { operation: unlock.id, bindings: &[] };
+    unlock.scripting = OperationScripting::NotScripted { reason: "a test" };
+
+    let mut browser = BROWSER;
+    browser.unreadable.as_mut().unwrap().way_past = Some(OPEN_ANYWAY);
+    AppDefinition {
+        phrases: [PHRASES, &[phrase("open-anyway", "Open Anyway", "Open anyway")]].concat().leak(),
+        operations: [&OPERATIONS[..], &[unlock]].concat().leak(),
+        actions: [&ACTIONS[..], &[open_anyway]].concat().leak(),
+        scenes: vec![SceneDeclaration::Browser(browser), SceneDeclaration::FactSheet(PROPERTIES)].leak(),
+        ..HERBARIUM_APP
+    }
+}
+
 const BROWSER: BrowserSceneDeclaration = BrowserSceneDeclaration {
     document: HERBARIUM,
     collection: CollectionPart {
@@ -474,6 +498,12 @@ const BROWSER: BrowserSceneDeclaration = BrowserSceneDeclaration {
         // The other plans have no node for it yet (0020 item 1).
         offered_on: PlatformSet::of(&[Platform::Kde, Platform::Gnome]),
         ..UnreadablePart::new(PART_UNREADABLE)
+    }),
+    in_doubt: Some(ContentsInDoubtPart {
+        message: MessageKey("herbarium-in-doubt"),
+        // As above.
+        offered_on: PlatformSet::of(&[Platform::Kde, Platform::Gnome]),
+        ..ContentsInDoubtPart::new(PART_IN_DOUBT)
     }),
     notices: &[NoticePart {
         shown_when: LOCKED,
@@ -685,6 +715,7 @@ const fn message(key: &'static str, text: &'static str) -> MessageDeclaration {
 const MESSAGES: &[MessageDeclaration] = &[
     message("nothing-open", "Open a herbarium to see its specimens."),
     MessageDeclaration { note: "{herbarium}: the document's name", ..message("herbarium-is-locked", "{herbarium} is locked.") },
+    message("herbarium-in-doubt", "Other apps may show other specimens."),
     message("unknown-species", "{count} specimens match no known species. You can name them later."),
     message("resolution", "In dots per inch."),
 ];

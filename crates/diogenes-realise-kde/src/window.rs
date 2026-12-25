@@ -16,7 +16,7 @@ use diogenes_ui_model::{CollectionId, Observable};
 
 use crate::actions::{KdeWindowActions, make_catalog_actions};
 use crate::collection::{KdeCollectionAdapter, KdeCollectionAdapterParts};
-use crate::failure::KdeUnreadable;
+use crate::failure::{KdeInDoubt, KdeUnreadable};
 use crate::menu_bar;
 use crate::shell::KdeShell;
 use crate::wording::{report, report_not_written};
@@ -40,6 +40,7 @@ pub(crate) struct KdeSceneWindow {
     /// What stands in for the content, and when, in the plan's order.
     placeholders: Vec<(PlanPlaceholderCondition, KdeQtParented<qt::QWidget>)>,
     unreadable: Option<KdeUnreadable>,
+    in_doubt: Option<KdeInDoubt>,
     document: Rc<Cell<Option<DocumentId>>>,
     /// The document's list. There is one as long as there is a document.
     collection: RefCell<Option<Rc<KdeCollectionAdapter>>>,
@@ -69,10 +70,14 @@ impl KdeSceneWindow {
         let column = lay_out_as_column(ui, &content)?;
         column.set_seamless(ui)?;
         // Above the pages, wherever in the plan it is.
-        let mut unreadable = None;
+        let (mut unreadable, mut in_doubt) = (None, None);
         for part in &*plan.parts {
-            if let KdePartRealisation::Unreadable(planned) = &part.realised_as {
-                unreadable = Some(KdeUnreadable::new(ui, shell.wording, planned, &column, &collection)?);
+            match &part.realised_as {
+                KdePartRealisation::Unreadable(planned) => {
+                    unreadable = Some(KdeUnreadable::new(ui, shell.wording, planned, &column, &collection)?);
+                }
+                KdePartRealisation::InDoubt(planned) => in_doubt = Some(KdeInDoubt::new(ui, shell.wording, planned, &column)?),
+                _ => {}
             }
         }
         let pages = column.add_row(ui, new_stacked_widget(ui), 1, KdeRowFill::FullWidth)?;
@@ -85,7 +90,10 @@ impl KdeSceneWindow {
                     placeholders.push((page.shown_when, built));
                 }
                 // Made when there is a document whose collection it shows.
-                KdePartRealisation::TreeView(_) | KdePartRealisation::Unreadable(_) | KdePartRealisation::NotRealisedHere => {}
+                KdePartRealisation::TreeView(_)
+                | KdePartRealisation::Unreadable(_)
+                | KdePartRealisation::InDoubt(_)
+                | KdePartRealisation::NotRealisedHere => {}
                 KdePartRealisation::Breadcrumb
                 | KdePartRealisation::FilterBar { .. }
                 | KdePartRealisation::InfoPanel { .. }
@@ -104,7 +112,7 @@ impl KdeSceneWindow {
             }
             KdeWindowFrame::Dialog { .. } => report_not_written(format_args!("the scene `{}` as a dialog", plan.scene.0)),
         }
-        Ok(Self { widget, plan, actions, pages, placeholders, unreadable, document, collection: RefCell::default() })
+        Ok(Self { widget, plan, actions, pages, placeholders, unreadable, in_doubt, document, collection: RefCell::default() })
     }
 
     /// However it is asked for (the button, the key, the compositor, the end of the
@@ -232,6 +240,9 @@ impl KdeSceneWindow {
             (None, Some(collection)) => self.pages.show_page(ui, collection.view())?,
             // The plan has nothing for a window without a document.
             (None, None) => {}
+        }
+        if let Some(in_doubt) = &self.in_doubt {
+            in_doubt.show(ui, view, shown)?;
         }
         match &self.unreadable {
             Some(unreadable) => unreadable.show(ui, view, shown),

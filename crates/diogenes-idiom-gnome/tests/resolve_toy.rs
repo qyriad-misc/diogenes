@@ -407,3 +407,32 @@ fn an_action_that_waits_for_a_document_is_no_action_of_the_apps() {
     }
     assert_eq!(gnome_conformance(&plan(), &HERBARIUM_APP), []);
 }
+
+/// 0024 item 3: placed there, and nowhere else.
+#[test]
+fn what_is_only_a_way_past_is_on_its_page_alone() {
+    let definition = toy::with_a_way_past();
+    let resolution = resolve_gnome(&definition, &GnomeIdiomRules::STANDARD, &[]);
+    assert_eq!((definition.problems().count(), resolution.diagnostics), (0, vec![]));
+    let plan = resolution.plan;
+    assert_eq!(gnome_conformance(&plan, &definition), []);
+
+    let commands = |plan: &GnomePlan| format!("{:?} {:?} {:?}", plan.windows[0].primary_menu, plan.windows[0].header_bar, plan.shortcuts_dialog);
+    assert!(!commands(&plan).contains(OPEN_ANYWAY.0));
+    let page = plan.windows[0].parts.iter().find_map(|part| match &part.realised_as {
+        GnomePartRealisation::Unreadable(page) => Some(page),
+        _ => None,
+    });
+    let (way_out, way_past) = (page.unwrap().button.as_ref().unwrap(), page.unwrap().way_past.as_ref().unwrap());
+    assert_eq!((way_past.action.id, way_past.action.group), (OPEN_ANYWAY, GnomeActionGroup::Win));
+    assert_eq!((way_out.suggested, way_past.suggested), (true, false));
+
+    // Without its button there would be no way to it.
+    let mut without = plan.clone();
+    for part in without.windows.to_mut()[0].parts.to_mut() {
+        if let GnomePartRealisation::Unreadable(page) = &mut part.realised_as {
+            page.way_past = None;
+        }
+    }
+    assert!(gnome_conformance(&without, &definition).iter().any(|failure| failure.property == "C2"));
+}

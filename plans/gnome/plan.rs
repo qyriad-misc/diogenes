@@ -15,12 +15,12 @@ use diogenes_plan::gnome::{
     GnomeColumnWidth, GnomeCommand, GnomeDbusMethod, GnomeEmptyStartPlan,
     GnomeFileDialogMode, GnomeFileDialogPlan, GnomeFileFilter, GnomeGatheringPlan,
     GnomeGatheringStep, GnomeHeaderBarPlan, GnomeHeaderControl, GnomeHeaderFace,
-    GnomeHeaderItem, GnomeHousing, GnomeIconName, GnomeJobPlan, GnomeJobSurface,
-    GnomeMenuItem, GnomeMenuPlan, GnomeMenuSection, GnomePartPlan, GnomePartRealisation,
-    GnomePlan, GnomePlanCondition, GnomeSelectionIdiom, GnomeShortcutsDialogPlan,
-    GnomeShortcutsSection, GnomeStatusPageButton, GnomeStatusPagePlan,
-    GnomeUnreadablePlan, GnomeWhenDisabled, GnomeWindowHousingPlan, GnomeWindowPlan,
-    GnomeWindowShape, GnomeWindowTitle,
+    GnomeHeaderItem, GnomeHousing, GnomeIconName, GnomeInDoubtPlan, GnomeJobPlan,
+    GnomeJobSurface, GnomeMenuItem, GnomeMenuPlan, GnomeMenuSection, GnomePartPlan,
+    GnomePartRealisation, GnomePlan, GnomePlanCondition, GnomeSelectionIdiom,
+    GnomeShortcutsDialogPlan, GnomeShortcutsSection, GnomeStatusPageButton,
+    GnomeStatusPagePlan, GnomeUnreadablePlan, GnomeWhenDisabled, GnomeWindowHousingPlan,
+    GnomeWindowPlan, GnomeWindowShape, GnomeWindowTitle,
 };
 use diogenes_ui_model::{
     ActionId, CollectionId, ColumnId, DocumentKindId, MessageKey, OperationId, ParamId,
@@ -61,6 +61,27 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                 label: PlanLabel {
                     text: PlanLabelText::Phrase {
                         key: PhraseKey("open-entry"),
+                        casing: PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                icon: Some(GnomeIconName(Cow::Borrowed("view-reveal-symbolic"))),
+                accelerators: Cow::Borrowed(&[]),
+                effect: GnomeActionEffect::StoreOnly,
+                because: Because::Rule {
+                    rule: IdiomRuleId("gnome.action.named"),
+                    cites: "https://developer.gnome.org/hig/patterns/controls/menus.html",
+                },
+            },
+            GnomeActionPlan {
+                name: GnomeActionName {
+                    group: GnomeActionGroup::Win,
+                    id: ActionId("open-anyway"),
+                },
+                label: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("open-anyway"),
                         casing: PlanCasing::Title,
                     },
                     ellipsis: false,
@@ -436,6 +457,17 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                         cites: "https://developer.gnome.org/hig/patterns/feedback/placeholders.html",
                                     },
                                 }),
+                                way_past: Some(GnomeStatusPageButton {
+                                    action: GnomeActionName {
+                                        group: GnomeActionGroup::Win,
+                                        id: ActionId("open-anyway"),
+                                    },
+                                    suggested: false,
+                                    because: Because::Rule {
+                                        rule: IdiomRuleId("gnome.placeholder.way-past-plain"),
+                                        cites: "https://developer.gnome.org/hig/patterns/controls/buttons.html",
+                                    },
+                                }),
                                 incomplete: PlanLabel {
                                     text: PlanLabelText::Phrase {
                                         key: PhraseKey("archive-incomplete"),
@@ -448,6 +480,21 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                             because: Because::Rule {
                                 rule: IdiomRuleId("gnome.part.unreadable"),
                                 cites: "https://developer.gnome.org/hig/patterns/feedback/dialogs.html (error dialogs are to be avoided where possible); as in Document Viewer (`error_page`), https://gitlab.gnome.org/GNOME/papers/-/raw/main/shell/resources/pps-window.blp, as read on 2026-12-25",
+                            },
+                        },
+                        GnomePartPlan {
+                            part: PartId("in-doubt"),
+                            realised_as: GnomePartRealisation::InDoubt(GnomeInDoubtPlan {
+                                message: PlanMessage {
+                                    text: PlanMessageText::Declared(
+                                        MessageKey("archive-in-doubt"),
+                                    ),
+                                    shows_final_full_stop: true,
+                                },
+                            }),
+                            because: Because::Rule {
+                                rule: IdiomRuleId("gnome.part.in-doubt"),
+                                cites: "https://developer.gnome.org/hig/patterns/feedback/banners.html",
                             },
                         },
                     ],
@@ -580,6 +627,23 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
             },
             GnomeJobPlan {
                 operation: OperationId("open-entry"),
+                activity: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("opening"),
+                        casing: PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                with_window: Cow::Borrowed(&[GnomeJobSurface::JobsPopover]),
+                without_window: Cow::Borrowed(&[GnomeJobSurface::Notification]),
+                because: Because::Rule {
+                    rule: IdiomRuleId("gnome.job.popover-else-notification"),
+                    cites: "docs/research/gnome.md §1.3",
+                },
+            },
+            GnomeJobPlan {
+                operation: OperationId("open-anyway"),
                 activity: PlanLabel {
                     text: PlanLabelText::Phrase {
                         key: PhraseKey("opening"),

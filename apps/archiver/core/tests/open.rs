@@ -13,7 +13,7 @@ use archiver_core::{ArchiverBackendRules, LocalWallClock};
 use archiver_definition::ids::PARAM_ARCHIVE;
 use archiver_definition::{ArchiverAction, ArchiverOperation};
 use diogenes_archive_model::{BackendCandidate, BackendExclusion, BackendExclusionOrigin, BackendId, BackendRuleOrigin, BackendRuleScope};
-use diogenes_store::job::{JobFailure, JobTimestamp};
+use diogenes_store::job::{JobFailure, JobFailureWayPast, JobTimestamp};
 use diogenes_store::{
     ActionContext, DocumentId, DocumentLocation, Intent, ParamValue, PromptAnswer, PromptQuestion, RequestOrigin, StoreJobEnding,
     WallClockInUtc,
@@ -301,6 +301,70 @@ fn an_archive_that_was_put_right_opens_when_it_is_opened_again() {
     assert_eq!(jobs(&session), 3);
     assert_eq!(session.open(&file.0), document);
     assert_eq!(jobs(&session), 3, "it was read");
+}
+
+// ---- an archive that leads to several contents (0024 item 3) -----------------------
+
+/// From the refusal, past it, to the rows; and nothing of that is remembered.
+#[test]
+fn an_archive_with_two_contents_opens_when_somebody_says_so_and_asks_again_the_next_time() {
+    let path = fixture("two-ends.zip");
+    let mut session = in_utc();
+    let whole = session.open(&fixture("plain.zip"));
+    let disputed = session.open(&path);
+    let failure = session.failure(disputed, &path);
+    assert_eq!(failure.way_past, Some(JobFailureWayPast::OpenPreferredReading));
+    for said in [Some(failure.what.as_str()), failure.remedy.as_deref()].into_iter().flatten() {
+        assert!(!said.contains("rust-zip") && !said.contains("offset"), "{said}");
+    }
+
+    let is_offered = |session: &HeadlessSession| {
+        let offered = |store: &diogenes_store::Store, document| store.view().is_available(ArchiverAction::OpenAnyway.id(), document);
+        session.store.with(|store| [Some(whole), Some(disputed), None].map(|document| offered(store, document)))
+    };
+    let in_doubt = |session: &HeadlessSession| session.store.with(|store| [whole, disputed].map(|document| store.view().is_in_doubt(document)));
+    assert_eq!((is_offered(&session), in_doubt(&session)), ([false, true, false], [false, false]), "each window by its own archive");
+
+    let anyway = Intent::ActionInvoked { action: ArchiverAction::OpenAnyway.id(), context: ActionContext::of_document(disputed) };
+    session.store.dispatch(anyway.clone());
+    session.wait_for(disputed);
+    assert!(matches!(session.ending(disputed), StoreJobEnding::Completed { .. }));
+    let overtaken = |store: &diogenes_store::Store| store.view().jobs().map(|(job, _)| store.view().is_overtaken_listing(job)).collect::<Vec<_>>();
+    assert_eq!(session.store.with(overtaken), [false, true, false], "why it was refused is no longer to be told");
+    assert!(!session.rows(disputed).is_empty());
+    assert_eq!((is_offered(&session), in_doubt(&session)), ([false; 3], [false, true]));
+
+    // Closed and opened anew.
+    session.store.dispatch(Intent::CloseRequested { documents: vec![disputed] });
+    let again = session.open(&path);
+    session.failure(again, &path);
+}
+
+/// None of its contents is whole, so to open it anyway would be to be refused once more.
+#[test]
+fn an_archive_with_nothing_whole_to_open_offers_no_way_past() {
+    let mut bytes = std::fs::read(fixture("two-directories.zip")).unwrap();
+    let records: Vec<usize> = bytes.windows(4).enumerate().filter(|(_, four)| four == b"PK\x01\x02").map(|(at, _)| at).collect();
+    // The length of the name: every record now reaches past the end.
+    records.into_iter().for_each(|at| bytes[at + 29] = 0xff);
+    let damaged = TemporaryFile::holding("nothing-whole.zip", &bytes);
+    let mut session = in_utc();
+    let document = session.open(&damaged.0);
+    let failure = session.failure(document, &damaged.0);
+    assert!(failure.what.contains("in more than one way"), "{}", failure.what);
+    assert!(!failure.remedy.unwrap().contains("anyway"));
+    assert_eq!(failure.way_past, None);
+    assert!(!session.store.with(|store| store.view().is_available(ArchiverAction::OpenAnyway.id(), Some(document))));
+}
+
+#[test]
+fn an_archive_with_a_false_statement_opens_at_once_and_is_in_doubt() {
+    for (name, is_in_doubt) in [("count-too-small.zip", true), ("cdlh.zip", true), ("plain.zip", false), ("dup.zip", false), ("prepended.zip", false)] {
+        let mut session = in_utc();
+        let document = session.open(&fixture(name));
+        assert!(matches!(session.ending(document), StoreJobEnding::Completed { .. }), "{name}");
+        assert_eq!(session.store.with(|store| store.view().is_in_doubt(document)), is_in_doubt, "{name}");
+    }
 }
 
 /// Closing the window on a disk that does not answer: the cancel goes all the way to

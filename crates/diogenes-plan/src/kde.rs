@@ -565,6 +565,8 @@ pub enum KdePartRealisation {
     MessageWidget(KdeMessageWidgetPlan),
     /// What is said of a document that could not be read, or not to its end.
     Unreadable(KdeUnreadablePlan),
+    /// What stands over contents that other programs may show differently.
+    InDoubt(KdeInDoubtPlan),
     /// The widget the binary registered for this part, under the info panel
     /// (0002 D5.5). Its `because` is [`Because::Authored`].
     HandWritten,
@@ -708,6 +710,24 @@ pub struct KdeUnreadablePlan {
     pub incomplete: PlanLabel,
     /// The action it offers if nothing was read: `addAction`.
     pub button: Option<KdeActionName>,
+    /// The action it offers after that one, only while the failure says that there is a way
+    /// past it (`JobFailure::way_past`).
+    pub way_past: Option<KdeActionName>,
+}
+
+/// A `KMessageWidget` above the view, over contents that other programs may show differently
+/// (0024 item 3). It has no action, and is there for as long as the document is open.
+///
+/// When, is the store's to say, of each document by itself: `StoreView::is_in_doubt`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeInDoubtPlan {
+    /// Its `MessageType`.
+    pub message_type: KdeMessageType,
+    /// Its text.
+    pub text: PlanMessage,
+    /// Whether the user can close it.
+    pub closable: bool,
 }
 
 /// `KMessageWidget::MessageType`.

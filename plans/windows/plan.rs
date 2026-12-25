@@ -524,6 +524,30 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                     cites: "docs/decisions/0005-windows-frontend.md D6.6",
                 },
             },
+            WindowsJobPlan {
+                operation: OperationId("open-anyway"),
+                activity: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("opening"),
+                        casing: PlanCasing::Sentence,
+                    },
+                    ellipsis: true,
+                    access_key: None,
+                },
+                with_frame: Cow::Borrowed(
+                    &[WindowsJobSurface::StatusBand, WindowsJobSurface::TaskbarProgress],
+                ),
+                without_frame: Cow::Borrowed(
+                    &[
+                        WindowsJobSurface::ProgressFrame,
+                        WindowsJobSurface::AppNotification,
+                    ],
+                ),
+                because: Because::Rule {
+                    rule: IdiomRuleId("windows.job.status-else-progress-frame"),
+                    cites: "docs/decisions/0005-windows-frontend.md D6.6",
+                },
+            },
         ],
     ),
     automation: WindowsAutomationPlan {

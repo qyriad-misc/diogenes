@@ -360,7 +360,7 @@ impl Session {
             let mut latest: Option<DerivationBasis> = None;
             for effect in self.effects.take() {
                 match effect {
-                    Effect::StartJob(request) if matches!(request.work.kind, JobWorkKind::List) => lists = Some(request.id),
+                    Effect::StartJob(request) if matches!(request.work.kind, JobWorkKind::List { .. }) => lists = Some(request.id),
                     Effect::Derive(DerivationRequest::Ingest { basis, listing, batch }) => {
                         self.elsewhere.run(move |derivations| derivations.listing.take(listing, batch).expect("a million entries fit"));
                         latest = Some(basis);

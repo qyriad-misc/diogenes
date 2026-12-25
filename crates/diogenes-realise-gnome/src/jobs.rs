@@ -58,6 +58,8 @@ impl GnomeJobsButton {
         let shown: Vec<_> = view
             .jobs()
             .filter(|(id, job)| document.is_some() && job.document == document && is_shown(job) && Some(*id) != told_by_page)
+            // Why it could not be read is not so any more, or is being found out again.
+            .filter(|(id, _)| !view.is_overtaken_listing(*id))
             .filter(|(_, job)| self.is_planned_here(job))
             .collect();
 

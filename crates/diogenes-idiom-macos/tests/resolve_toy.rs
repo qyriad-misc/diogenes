@@ -453,3 +453,19 @@ fn an_empty_start_does_not_invoke_what_waits_for_a_document() {
     let failures = macos_conformance(&plan, &HERBARIUM_APP);
     assert!(matches!(&failures[..], [failure] if failure.property == "C14"), "{failures:?}");
 }
+
+/// 0020 item 1.1, 0024 item 3: there is no node for either yet, and offering one here has to say so.
+#[test]
+fn a_refusal_that_is_offered_here_wants_a_node() {
+    let scenes = HERBARIUM_APP.scenes.iter().map(|scene| match *scene {
+        SceneDeclaration::Browser(mut browser) => {
+            browser.unreadable.as_mut().unwrap().offered_on = PlatformSet::ALL;
+            browser.in_doubt.as_mut().unwrap().offered_on = PlatformSet::ALL;
+            SceneDeclaration::Browser(browser)
+        }
+        sheet => sheet,
+    });
+    let definition = AppDefinition { scenes: scenes.collect::<Vec<_>>().leak(), ..HERBARIUM_APP };
+    let failures = macos_conformance(&resolve_macos(&definition, &MacosIdiomRules::STANDARD, &[]).plan, &definition);
+    assert_eq!(failures.iter().map(|failure| failure.property).collect::<Vec<_>>(), ["C10", "C10"], "{failures:?}");
+}

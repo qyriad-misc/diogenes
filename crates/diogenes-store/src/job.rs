@@ -9,7 +9,7 @@ pub use diogenes_job_model::{JobAccessGrant, JobWireOsString, JobWirePath};
 pub use diogenes_job_model::{JobAmount, JobItemLabel, JobProgressSnapshot, JobTotal};
 pub use diogenes_job_model::{JobCommand, JobControl};
 pub use diogenes_job_model::{
-    JobConflictChoice, JobConflictPolicy, JobEntryFailedChoice, JobFailure, JobFileFacts, JobPassword, JobPrompt, JobPromptAnswer,
+    JobConflictChoice, JobConflictPolicy, JobEntryFailedChoice, JobFailure, JobFailureWayPast, JobFileFacts, JobPassword, JobPrompt, JobPromptAnswer,
     JobPromptQuestion, JobPromptRoute, JobPromptScope, JobTimestamp,
 };
 pub use diogenes_job_model::{JobId, JobPromptId};

@@ -95,7 +95,7 @@ fn opening_lists_the_archive_into_its_document() {
         operation: ArchiverOperation::Open.id(),
         document: Some(document),
         archive: file("/a.zip"),
-        kind: JobWorkKind::List,
+        kind: JobWorkKind::List { reading: Default::default() },
         // Until roadmap package M2.G, whoever asks.
         prompts: JobPromptRoute::Unattended,
     };
@@ -223,7 +223,8 @@ fn an_operation_that_is_not_there_yet_says_so_and_what_to_do() {
     let document = bench.open("/holiday.zip");
     for operation in ArchiverOperation::ALL {
         match operation {
-            ArchiverOperation::Open => {}
+            // The second is `an_archive_that_was_not_refused_is_not_opened_anyway`.
+            ArchiverOperation::Open | ArchiverOperation::OpenAnyway => {}
             ArchiverOperation::OpenEntry => {
                 let arguments = vec![(PARAM_ENTRIES, ParamValue::Entries(JobWorkEntries::All))];
                 let origin = RequestOrigin::Automation;
@@ -238,6 +239,23 @@ fn an_operation_that_is_not_there_yet_says_so_and_what_to_do() {
     }
     assert!(!bench.view().get(ENTRY_CAN_BE_OPENED, Some(document)), "and so no person is offered it");
     assert!(!bench.view().is_available(ArchiverAction::OpenEntry.id(), Some(document)));
+}
+
+/// Neither a person nor a script reads one again that was not refused, and nobody is told of a
+/// listing that never began.
+#[test]
+fn an_archive_that_was_not_refused_is_not_opened_anyway() {
+    let mut bench = Bench::new();
+    let document = bench.open("/holiday.zip");
+    let action = Intent::ActionInvoked { action: ArchiverAction::OpenAnyway.id(), context: ActionContext::of_document(document) };
+    assert!(bench.intent(action).is_empty());
+    assert!(matches!(bench.diagnostics()[..], [StoreDiagnostic::ActionNotEnabled { .. }]));
+
+    let mut bench = Bench::new();
+    let document = bench.open("/holiday.zip");
+    let (operation, origin) = (ArchiverOperation::OpenAnyway.id(), RequestOrigin::Automation);
+    assert!(bench.intent(Intent::OperationRequested { operation, document: Some(document), arguments: vec![], origin }).is_empty());
+    assert_eq!(bench.refusal().0, OperationRefusalReason::NotNow);
 }
 
 /// 0013 Deferred 3 with 0021 Deferred 3: a refusal among several is told, with its file.

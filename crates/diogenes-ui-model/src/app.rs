@@ -2,7 +2,7 @@
 //! whole.
 
 use crate::{
-    ActionDeclaration, ActionGroupDeclaration, ActionRelevance, AutomationDeclaration, CellValueType, CollectionDeclaration,
+    ActionDeclaration, ActionGroupDeclaration, ActionId, ActionRelevance, AutomationDeclaration, CellValueType, CollectionDeclaration,
     DocumentKindDeclaration, FactSheetDeclaration, MessageDeclaration, ObservableId, OperationDeclaration, PhraseDeclaration, PlatformSet, QuestionDeclaration,
     SceneDeclaration, SettingsDeclaration,
 };
@@ -121,6 +121,34 @@ impl AppIdentityDeclaration {
             copyright: "",
             credits: &[],
         }
+    }
+}
+
+impl AppDefinition {
+    /// Is this action named as the way past an [`UnreadablePart`](crate::UnreadablePart) and in no other
+    /// context? Then it is placed there and nowhere else, and no surface that otherwise
+    /// has everything owes it a place (0024 item 3).
+    pub fn is_only_a_way_past(&self, action: ActionId) -> bool {
+        let lists = |relevances: &[ActionRelevance]| relevances.iter().any(|relevance| relevance.action == action);
+        let mut is_a_way_past = false;
+        for scene in self.scenes {
+            let is_named_otherwise = match scene {
+                SceneDeclaration::FactSheet(sheet) => lists(sheet.actions),
+                SceneDeclaration::Browser(browser) => {
+                    is_a_way_past |= browser.unreadable.is_some_and(|part| part.way_past == Some(action));
+                    lists(browser.actions)
+                        || lists(browser.collection.selection_actions)
+                        || browser.collection.activation == action
+                        || browser.placeholders.iter().any(|part| part.way_out == Some(action))
+                        || browser.unreadable.is_some_and(|part| part.way_out == Some(action))
+                        || browser.notices.iter().any(|part| part.remedy == Some(action))
+                }
+            };
+            if is_named_otherwise {
+                return false;
+            }
+        }
+        is_a_way_past && !lists(self.app_actions)
     }
 }
 

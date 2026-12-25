@@ -108,6 +108,9 @@ impl<'a> Check<'a> {
                     parts.extend(browser.filter.map(|part| (part.id, part.offered_on)));
                     parts.extend(browser.detail.map(|part| (part.id, part.offered_on)));
                     parts.extend(browser.placeholders.iter().map(|part| (part.id, part.offered_on)));
+                    // No node for either yet (0020 item 1.1; 0024 item 3), so offering one here fails.
+                    parts.extend(browser.unreadable.map(|part| (part.id, part.offered_on)));
+                    parts.extend(browser.in_doubt.map(|part| (part.id, part.offered_on)));
                     parts.extend(browser.notices.iter().map(|part| (part.id, part.offered_on)));
                     parts.extend(browser.hand_written.iter().map(|part| (part.id, part.offered_on)));
                 }

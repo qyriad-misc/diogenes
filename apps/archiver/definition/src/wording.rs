@@ -19,13 +19,24 @@ pub(crate) const PHRASES: &[PhraseDeclaration] = &[
     phrase(PHRASE_MODIFIED, "Modified", "Modified", "Column title: when a file was last changed before it went into the archive"),
     phrase(PHRASE_OPENING, "Opening", "Opening", "What the app is doing while it opens an archive, or a file in one"),
     PhraseDeclaration { access_key: Some('o'), ..phrase(PHRASE_OPEN_ENTRY, "Open", "Open", "Verb: open the selected file in an archive") },
+    PhraseDeclaration {
+        access_key: Some('a'),
+        ..phrase(PHRASE_OPEN_ANYWAY, "Open Anyway", "Open anyway", "Verb: open an archive that was refused, because it may show other files elsewhere")
+    },
     phrase(PHRASE_NO_ARCHIVE_OPEN, "No Archive Open", "No archive open", "Heading of a window that shows nothing yet. \"Open\" is an adjective"),
     phrase(PHRASE_ARCHIVE_UNREADABLE, "Could Not Open Archive", "Could not open archive", "Heading where an archive's files would be. The reason follows below, in sentences"),
     phrase(PHRASE_ARCHIVE_INCOMPLETE, "Some Files Are Not Listed", "Some files are not listed", "Above a list of files that ends too early, because the archive could be read only in part"),
 ];
 
-pub(crate) const MESSAGES: &[MessageDeclaration] = &[MessageDeclaration {
-    text: "Open an archive to see what is in it.",
-    note: "Below the heading \"No Archive Open\", above a button that opens one",
-    ..MessageDeclaration::new(MESSAGE_NO_ARCHIVE_OPEN)
-}];
+pub(crate) const MESSAGES: &[MessageDeclaration] = &[
+    MessageDeclaration {
+        text: "Open an archive to see what is in it.",
+        note: "Below the heading \"No Archive Open\", above a button that opens one",
+        ..MessageDeclaration::new(MESSAGE_NO_ARCHIVE_OPEN)
+    },
+    MessageDeclaration {
+        text: "This archive describes its contents in more than one way. Other apps may show different files.",
+        note: "Above the list of files, for as long as the archive is open. Nothing can be done about it here",
+        ..MessageDeclaration::new(MESSAGE_ARCHIVE_IN_DOUBT)
+    },
+];

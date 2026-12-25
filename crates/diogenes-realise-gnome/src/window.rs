@@ -36,6 +36,8 @@ pub(crate) struct GnomeSceneWindow {
     placeholders: Vec<(PlanPlaceholderCondition, adw::StatusPage)>,
     /// What says that the document could not be read, if the plan has it.
     unreadable: Option<GnomeUnreadable>,
+    /// What says that other programs may show other contents, if the plan has it.
+    in_doubt: Option<adw::Banner>,
     document: Rc<Cell<Option<DocumentId>>>,
     /// The document's list. There is one as long as there is a document.
     collection: RefCell<Option<GnomeCollectionAdapter>>,
@@ -88,7 +90,10 @@ impl GnomeSceneWindow {
 
         let placeholders = plan.parts.iter().filter_map(|part| match &part.realised_as {
             GnomePartRealisation::StatusPage(page) => Some((page.shown_when, status_page(shell, page))),
-            GnomePartRealisation::ColumnView(_) | GnomePartRealisation::Unreadable(_) | GnomePartRealisation::NotRealisedHere => None,
+            GnomePartRealisation::ColumnView(_)
+            | GnomePartRealisation::Unreadable(_)
+            | GnomePartRealisation::InDoubt(_)
+            | GnomePartRealisation::NotRealisedHere => None,
             GnomePartRealisation::PathBar
             | GnomePartRealisation::SearchBar { .. }
             | GnomePartRealisation::UtilityPane { .. }
@@ -107,8 +112,16 @@ impl GnomeSceneWindow {
         if let Some(unreadable) = &unreadable {
             content.add_top_bar(&unreadable.banner);
         }
+        let in_doubt = plan.parts.iter().find_map(|part| match &part.realised_as {
+            GnomePartRealisation::InDoubt(planned) => Some(shell.wording.message(&planned.message)),
+            _ => None,
+        });
+        let in_doubt = in_doubt.map(|message| hidden_banner(&message));
+        if let Some(banner) = &in_doubt {
+            content.add_top_bar(banner);
+        }
 
-        Self { widget, plan, wording: shell.wording, header, content, actions, placeholders, unreadable, document, collection: RefCell::default() }
+        Self { widget, plan, wording: shell.wording, header, content, actions, placeholders, unreadable, in_doubt, document, collection: RefCell::default() }
     }
 
     pub(crate) fn document(&self) -> Option<DocumentId> {
@@ -154,6 +167,9 @@ impl GnomeSceneWindow {
         let shown = self.document.get();
         let listing = shown.and_then(|document| view.listing(document));
         let unreadable = self.unreadable.as_ref().and_then(|unreadable| unreadable.show(listing, self.wording));
+        if let Some(banner) = &self.in_doubt {
+            reveal(banner, shown.is_some_and(|document| view.is_in_doubt(document)));
+        }
         let holds = |condition: PlanPlaceholderCondition| match condition {
             PlanPlaceholderCondition::NoDocument => shown.is_none(),
             PlanPlaceholderCondition::While(observable) => view.get(Observable::new(observable), shown),
@@ -202,17 +218,26 @@ impl GnomeSceneWindow {
 #[derive(Debug)]
 struct GnomeUnreadable {
     page: adw::StatusPage,
+    /// The second button of the page, if the plan has one. Not there at all unless the failure
+    /// names a way past it.
+    way_past: Option<gtk::Button>,
     banner: adw::Banner,
 }
 
 impl GnomeUnreadable {
     fn new(shell: &GnomeShell, plan: &GnomeUnreadablePlan) -> Self {
         let page = adw::StatusPage::builder().icon_name(&*plan.icon.0).title(shell.wording.plain(&plan.title)).build();
-        page.set_child(plan.button.as_ref().and_then(|button| way_out(shell, button)).as_ref());
-        let banner = adw::Banner::new(&shell.wording.plain(&plan.incomplete));
-        // The words are a phrase of the app's, and not markup.
-        banner.set_use_markup(false);
-        Self { page, banner }
+        let button = |planned: &Option<GnomeStatusPageButton>| planned.as_ref().and_then(|button| page_button(shell, button));
+        let (way_out, way_past) = (button(&plan.button), button(&plan.way_past));
+        // One under the other, as wide as the wider: GNOME's pages have them so (`GtkBox` with
+        // the spacing of a dialog's buttons).
+        let buttons = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(12).halign(gtk::Align::Center).build();
+        for button in way_out.iter().chain(&way_past) {
+            button.set_halign(gtk::Align::Fill);
+            buttons.append(button);
+        }
+        page.set_child(Some(&buttons));
+        Self { page, way_past, banner: hidden_banner(&shell.wording.plain(&plan.incomplete)) }
     }
 
     /// Brings both up to date. `Some`: the page, which is to be the content.
@@ -222,13 +247,29 @@ impl GnomeUnreadable {
             Some(DocumentListing::Underway { .. } | DocumentListing::Complete | DocumentListing::Stopped) | None => (None, false),
         };
         let is_incomplete = failure.is_some() && !nothing_listed;
-        self.banner.set_revealed(is_incomplete);
-        // One that is not revealed is still in the accessibility tree, and says what is not so.
-        self.banner.set_visible(is_incomplete);
+        reveal(&self.banner, is_incomplete);
         let failure = failure.filter(|_| nothing_listed)?;
+        if let Some(button) = &self.way_past {
+            button.set_visible(failure.way_past.is_some());
+        }
         self.page.set_description(Some(&wording.failure_as_markup(failure)));
         Some(&self.page)
     }
+}
+
+/// Its words are the app's, and not markup.
+fn hidden_banner(title: &str) -> adw::Banner {
+    let banner = adw::Banner::new(title);
+    banner.set_use_markup(false);
+    banner.set_visible(false);
+    banner
+}
+
+/// One that is not revealed is still in the accessibility tree, and says what is not so. So it
+/// is hidden besides.
+fn reveal(banner: &adw::Banner, is_so: bool) {
+    banner.set_revealed(is_so);
+    banner.set_visible(is_so);
 }
 
 fn collection_adapter(shell: &GnomeShell, document: DocumentId, plan: &'static GnomeColumnViewPlan) -> Option<GnomeCollectionAdapter> {
@@ -246,12 +287,12 @@ fn status_page(shell: &GnomeShell, plan: &GnomeStatusPagePlan) -> adw::StatusPag
     if let Some(description) = &plan.description {
         page.set_description(Some(&wording.message_as_markup(description)));
     }
-    page.set_child(plan.button.as_ref().and_then(|button| way_out(shell, button)).as_ref());
+    page.set_child(plan.button.as_ref().and_then(|button| page_button(shell, button)).as_ref());
     page
 }
 
 /// The button of a page, with the words of its action.
-fn way_out(shell: &GnomeShell, plan: &GnomeStatusPageButton) -> Option<gtk::Button> {
+fn page_button(shell: &GnomeShell, plan: &GnomeStatusPageButton) -> Option<gtk::Button> {
     let action = planned_action(shell.plan, plan.action)?;
     let button = gtk::Button::builder()
         .label(shell.wording.with_mnemonic(&action.label))
@@ -295,7 +336,7 @@ impl GnomeShell {
 
 #[cfg(test)]
 mod tests {
-    use diogenes_store::job::{JobFailure, JobId};
+    use diogenes_store::job::{JobFailure, JobFailureWayPast, JobId};
 
     use super::*;
 
@@ -303,7 +344,7 @@ mod tests {
     /// that is merely empty, or no longer unreadable.
     #[gtk::test]
     fn a_document_that_could_not_be_read_says_so_in_one_of_two_ways() {
-        let unreadable = GnomeUnreadable { page: adw::StatusPage::new(), banner: adw::Banner::new("Some Are Missing") };
+        let unreadable = GnomeUnreadable { page: adw::StatusPage::new(), way_past: Some(gtk::Button::new()), banner: adw::Banner::new("Some Are Missing") };
         let wording = GnomeWording { phrases: &[], messages: &[] };
         let failure = JobFailure { what: "“<b>\0</b>.zip” is damaged.".to_owned(), to: None, remedy: Some("Get it again.".to_owned()), way_past: None };
         let failed = |nothing_listed| Some(DocumentListing::Failed { job: JobId(1), failure: &failure, nothing_listed });
@@ -313,6 +354,14 @@ mod tests {
         assert_eq!(shows(failed(true)), (true, false));
         assert_eq!(unreadable.page.description().as_deref(), Some("“&lt;b&gt;\u{FFFD}&lt;/b&gt;.zip” is damaged.\n\nGet it again."));
         assert_eq!(shows(failed(false)), (false, true));
+
+        // The button is there for a failure that has a way past it, and gone for the next that has not.
+        let way_past = unreadable.way_past.as_ref().unwrap();
+        for offered in [Some(JobFailureWayPast::OpenPreferredReading), None] {
+            let failure = JobFailure { way_past: offered, ..failure.clone() };
+            unreadable.show(Some(DocumentListing::Failed { job: JobId(2), failure: &failure, nothing_listed: true }), wording);
+            assert_eq!(way_past.is_visible(), offered.is_some());
+        }
         assert_eq!(shows(Some(DocumentListing::Complete)), (false, false));
         assert_eq!(shows(None), (false, false));
     }

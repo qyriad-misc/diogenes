@@ -14,12 +14,12 @@ use diogenes_plan::kde::{
     KdeColumnPlan, KdeColumnWidth, KdeCustomAction, KdeDbusMethod, KdeEmptyStartPlan,
     KdeFileDialogMode, KdeFileDialogPlan, KdeFileFilter, KdeGatheringDialog,
     KdeGatheringPlan, KdeHamburgerMenuItem, KdeHamburgerMenuPlan, KdeHousing,
-    KdeIconName, KdeJobPlan, KdeJobSurface, KdeMenuEntry, KdeMenuItem, KdeMenuPlan,
-    KdePartPlan, KdePartRealisation, KdePlan, KdePlanCondition, KdeRcFile,
-    KdeSetupGuiOptions, KdeStandardAction, KdeToolBarEntry, KdeToolBarItem,
-    KdeToolBarPlan, KdeToolBarPriority, KdeTreeViewPlan, KdeUnreadablePlan,
-    KdeWelcomePagePlan, KdeWindowFrame, KdeWindowHousingPlan, KdeWindowPlan,
-    KdeXmlGuiPlan,
+    KdeIconName, KdeInDoubtPlan, KdeJobPlan, KdeJobSurface, KdeMenuEntry, KdeMenuItem,
+    KdeMenuPlan, KdeMessageType, KdePartPlan, KdePartRealisation, KdePlan,
+    KdePlanCondition, KdeRcFile, KdeSetupGuiOptions, KdeStandardAction, KdeToolBarEntry,
+    KdeToolBarItem, KdeToolBarPlan, KdeToolBarPriority, KdeTreeViewPlan,
+    KdeUnreadablePlan, KdeWelcomePagePlan, KdeWindowFrame, KdeWindowHousingPlan,
+    KdeWindowPlan, KdeXmlGuiPlan,
 };
 use diogenes_ui_model::{
     ActionId, CollectionId, ColumnId, DocumentKindId, MessageKey, OperationId, ParamId,
@@ -51,6 +51,27 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                         },
                         ellipsis: false,
                         access_key: Some('o'),
+                    },
+                    icon: Some(KdeIconName(Cow::Borrowed("document-preview"))),
+                    default_shortcuts: Cow::Borrowed(&[]),
+                }),
+                effect: KdeActionEffect::StoreOnly,
+                because: Because::Rule {
+                    rule: IdiomRuleId("kde.action.named"),
+                    cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/part.cpp",
+                },
+            },
+            KdeActionPlan {
+                action: ActionId("open-anyway"),
+                name: KdeActionName(Cow::Borrowed("open-anyway")),
+                made_by: KdeActionMaker::Custom(KdeCustomAction {
+                    label: PlanLabel {
+                        text: PlanLabelText::Phrase {
+                            key: PhraseKey("open-anyway"),
+                            casing: PlanCasing::Title,
+                        },
+                        ellipsis: false,
+                        access_key: Some('a'),
                     },
                     icon: Some(KdeIconName(Cow::Borrowed("document-preview"))),
                     default_shortcuts: Cow::Borrowed(&[]),
@@ -640,10 +661,28 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                     access_key: None,
                                 },
                                 button: Some(KdeActionName(Cow::Borrowed("file_open"))),
+                                way_past: Some(KdeActionName(Cow::Borrowed("open-anyway"))),
                             }),
                             because: Because::Rule {
                                 rule: IdiomRuleId("kde.part.unreadable"),
                                 cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/part.cpp",
+                            },
+                        },
+                        KdePartPlan {
+                            part: PartId("in-doubt"),
+                            realised_as: KdePartRealisation::InDoubt(KdeInDoubtPlan {
+                                message_type: KdeMessageType::Warning,
+                                text: PlanMessage {
+                                    text: PlanMessageText::Declared(
+                                        MessageKey("archive-in-doubt"),
+                                    ),
+                                    shows_final_full_stop: true,
+                                },
+                                closable: false,
+                            }),
+                            because: Because::Rule {
+                                rule: IdiomRuleId("kde.part.in-doubt"),
+                                cites: "https://api.kde.org/kmessagewidget.html",
                             },
                         },
                     ],
@@ -720,6 +759,26 @@ pub static KDE_PLAN: KdePlan = KdePlan {
             },
             KdeJobPlan {
                 operation: OperationId("open-entry"),
+                activity: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("opening"),
+                        casing: PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                with_window: Cow::Borrowed(
+                    &[KdeJobSurface::KioJobTracker, KdeJobSurface::WindowJobTracker],
+                ),
+                without_window: Cow::Borrowed(&[KdeJobSurface::KioJobTracker]),
+                reports_progress_immediately: false,
+                because: Because::Rule {
+                    rule: IdiomRuleId("kde.job.both-trackers"),
+                    cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/part.cpp",
+                },
+            },
+            KdeJobPlan {
+                operation: OperationId("open-anyway"),
                 activity: PlanLabel {
                     text: PlanLabelText::Phrase {
                         key: PhraseKey("opening"),

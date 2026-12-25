@@ -44,6 +44,7 @@ fn everything_said(plan: &GnomePlan) -> (Vec<&PlanLabel>, Vec<&PlanMessage>) {
                     messages.extend(&page.description);
                 }
                 GnomePartRealisation::Unreadable(page) => labels.extend([&page.title, &page.incomplete]),
+                GnomePartRealisation::InDoubt(banner) => messages.push(&banner.message),
                 GnomePartRealisation::Banner(banner) => messages.push(&banner.message),
                 GnomePartRealisation::PathBar
                 | GnomePartRealisation::UtilityPane { .. }

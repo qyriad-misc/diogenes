@@ -97,12 +97,16 @@ pub const GROUP_PRESENTATION: ActionGroupId = ActionGroupId("presentation");
 pub const SCENE_BROWSER: SceneId = SceneId("browser");
 pub const SCENE_PROPERTIES: SceneId = SceneId("properties");
 
+/// Only in `with_a_way_past`.
+pub const OPEN_ANYWAY: ActionId = ActionId("open-anyway");
+
 pub const PART_SPECIMENS: PartId = PartId("specimen-list");
 pub const PART_LOCATION: PartId = PartId("location");
 pub const PART_FILTER: PartId = PartId("filter");
 pub const PART_DETAILS: PartId = PartId("details");
 pub const PART_NOTHING_OPEN: PartId = PartId("nothing-open");
 pub const PART_UNREADABLE: PartId = PartId("unreadable");
+pub const PART_IN_DOUBT: PartId = PartId("in-doubt");
 pub const PART_LOCKED: PartId = PartId("locked");
 pub const PART_PRESSED_FLOWER: PartId = PartId("pressed-flower");
 pub const PART_PROPERTIES: PartId = PartId("properties-facts");

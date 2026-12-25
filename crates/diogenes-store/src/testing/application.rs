@@ -134,7 +134,7 @@ impl StoreApplication for RecordingApplication {
             && let OpenedDocument::Created(document) = resolution.document
         {
             let prompts = origin.attendance().prompt_route();
-            scope.start_job(JobWork { operation, document: Some(document), archive: location.clone(), kind: JobWorkKind::List, prompts });
+            scope.start_job(JobWork { operation, document: Some(document), archive: location.clone(), kind: JobWorkKind::List { reading: Default::default() }, prompts });
         }
         if let Some(work) = self.jobs_on_notice.pop_front() {
             scope.start_job(work);

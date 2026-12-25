@@ -977,6 +977,30 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                     cites: "docs/research/macos.md §1.3",
                 },
             },
+            MacosJobPlan {
+                operation: OperationId("open-anyway"),
+                activity: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("opening"),
+                        casing: PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                with_window: Cow::Borrowed(
+                    &[
+                        MacosJobSurface::WindowProgressBar,
+                        MacosJobSurface::DockTileProgress,
+                    ],
+                ),
+                without_window: Cow::Borrowed(
+                    &[MacosJobSurface::ProgressWindow, MacosJobSurface::UserNotification],
+                ),
+                because: Because::Rule {
+                    rule: IdiomRuleId("macos.job.window-else-progress-window"),
+                    cites: "docs/research/macos.md §1.3",
+                },
+            },
         ],
     ),
     automation: MacosAutomationPlan {
