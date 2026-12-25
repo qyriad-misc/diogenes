@@ -337,6 +337,10 @@ in (mkShell.override { inherit stdenv; }) {
 		"CARGO_TARGET_${stdenv.hostPlatform.rust.cargoEnvVarTarget}_RUSTFLAGS" = "-Clinker-features=-lld";
 	} // {
 		DIOGENES_DEVSHELL = "1";
+		# In a build of a package, its own lib/ belongs on the RUNPATH of what is
+		# linked. In a shell `$out` is `outputs/out` under wherever the shell was
+		# entered, so every binary looked there for GTK and Qt first: in the checkout.
+		NIX_NO_SELF_RPATH = "1";
 		DIOGENES_RUNTIME_PREFIX = runtimePrefix;
 		DIOGENES_GNOME_FONTS_CONF = gnomeFontsConf;
 		DIOGENES_KDE_FONTS_CONF = kdeFontsConf;

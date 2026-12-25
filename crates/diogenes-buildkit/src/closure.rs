@@ -187,9 +187,33 @@ pub fn check_linked_closure(closure: &LinkedClosure, rule: &LinkedLibraryRule, c
     violations
 }
 
+/// A program that asks the loader to look in the directory it was built from first runs
+/// differently on the builder's machine than on any other.
+pub fn run_path_into(closure: &LinkedClosure, checkout: &Path) -> Vec<LinkedLibraryViolation> {
+    let within = closure.program.run_path.iter().filter(|entry| Path::new(entry).starts_with(checkout));
+    within
+        .map(|entry| {
+            LinkedLibraryViolation(format!(
+                "its RUNPATH has {entry}, which is in the checkout: whatever library lies there is loaded instead of the target's\n  \
+                 in the Nix dev shell this happens when NIX_NO_SELF_RPATH is not set, as nix/devshell.nix does; enter the shell again"
+            ))
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_search_path_into_the_checkout_is_said() {
+        let mut built = closure(&[], &[]);
+        built.program.run_path = vec!["/work/diogenes-tools/lib".to_owned(), "/nix/store/x-gtk4/lib".to_owned()];
+        assert_eq!(run_path_into(&built, Path::new("/work/diogenes")), []);
+        built.program.run_path.push("/work/diogenes/outputs/out/lib".to_owned());
+        let said = run_path_into(&built, Path::new("/work/diogenes"));
+        assert!(said.len() == 1 && said[0].0.contains("outputs/out/lib"), "{said:?}");
+    }
 
     fn closure(libraries: &[(&str, &str)], needed: &[&str]) -> LinkedClosure {
         LinkedClosure {

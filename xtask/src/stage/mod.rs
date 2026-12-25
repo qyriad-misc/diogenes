@@ -4,14 +4,16 @@
 //! What is built and installed is a table (`product.rs`); in what order, and whether this
 //! host can, is [`resolve_build`]'s answer, and [`Staging::run_step`] executes it.
 
+use std::cell::RefCell;
+use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 
 use diogenes_build_model::{
     BuildHostOs, BuildProvenance, BuildRoute, BuildRouteTaken, BuildStepDisposition, BuildStepId, BuildTargetDescription, BuildTargetName, resolve_build,
 };
 use diogenes_buildkit::BuildFileError;
-use diogenes_buildkit::closure::{LinkedClosure, check_linked_closure, linked_closure};
+use diogenes_buildkit::closure::{LinkedClosure, check_linked_closure, linked_closure, run_path_into};
 use diogenes_buildkit::probe::probe_nix_devshell;
 use diogenes_buildkit::staging::StagedTree;
 use diogenes_buildkit::targets::{described_targets, provenance_in_devshell, read_target};
@@ -104,7 +106,7 @@ pub fn stage(args: &StageArgs) -> Result<StagedProduct, CommandFailure> {
         remedy: format!("nix develop --command cargo xtask stage {}", args.target),
     })?;
 
-    let staging = Staging { repository, target, args };
+    let staging = Staging { repository, target, args, built: RefCell::default() };
     for (step, disposition) in &resolution.steps {
         match disposition {
             BuildStepDisposition::Runs => staging.run_step(*step)?,
@@ -188,6 +190,15 @@ struct Staging<'a> {
     repository: &'a Path,
     target: BuildTargetDescription,
     args: &'a StageArgs,
+    /// Each executable, where Cargo said that it left it.
+    built: RefCell<Vec<BuiltExecutable>>,
+}
+
+/// An executable that this run's own invocation of Cargo made, or found to be up to date.
+#[derive(Debug)]
+struct BuiltExecutable {
+    cargo_package: &'static str,
+    path: PathBuf,
 }
 
 impl Staging<'_> {
@@ -238,22 +249,29 @@ impl Staging<'_> {
         self.repository.join("target/stage").join(&self.target.name.0)
     }
 
-    /// Where Cargo leaves an executable. A profile's directory has its name, but for `dev`.
-    fn built(&self, binary: &ProductBinary) -> PathBuf {
-        let profile = if self.args.profile == "dev" { "debug" } else { &self.args.profile };
-        self.build_directory().join(profile).join(binary.cargo_package)
+    /// The executable that `compile` made. Not worked out from the names of the profile and the
+    /// target: a `CARGO_BUILD_TARGET` or a `build.target` sends it to another directory, and
+    /// then the one of an earlier build, still in the usual place, would be staged and verified.
+    fn built(&self, binary: &ProductBinary) -> Result<PathBuf, CommandFailure> {
+        let built = self.built.borrow();
+        built.iter().find(|built| built.cargo_package == binary.cargo_package).map(|built| built.path.clone()).ok_or_else(|| CommandFailure::CouldNotRun {
+            doing: format!("staging {}", self.target.name),
+            problem: format!("{} has not been compiled by this run", binary.cargo_package),
+            remedy: "CompileProductBinary has to come before this step in BUILD_STEPS (crates/diogenes-build-model/src/steps.rs)".to_owned(),
+        })
     }
 
     fn compile(&self, binary: &ProductBinary) -> CommandResult {
         let doing = || format!("building {} for {}", binary.cargo_package, self.target.name);
-        let provenance = self.write_provenance().map_err(|error| could_not(doing(), error))?;
+        let provenance = self.write_provenance()?;
 
         // One package, always: Cargo unifies the features of all it is asked to build
         // together, which would put Qt's GUI units into the worker (0009 D7.2).
         let mut cargo = Command::new(cargo());
         cargo
             .current_dir(self.repository)
-            .args(["build", "--locked", "--package", binary.cargo_package, "--profile", &self.args.profile, "--target-dir"])
+            .stdout(Stdio::piped())
+            .args(["build", "--message-format", "json-render-diagnostics", "--locked", "--package", binary.cargo_package, "--profile", &self.args.profile, "--target-dir"])
             .arg(self.build_directory())
             .env("DIOGENES_BUILD_PROVENANCE", &provenance);
         if !binary.cargo_features.is_empty() {
@@ -261,8 +279,23 @@ impl Staging<'_> {
         }
         println!("cargo: {} into {}", binary.cargo_package, self.build_directory().display());
 
-        match cargo.status() {
-            Ok(status) if status.success() => Ok(()),
+        let mut executable = None;
+        let ended = cargo.spawn().and_then(|mut cargo| {
+            for line in BufReader::new(cargo.stdout.take().expect("it was asked for")).lines() {
+                executable = executable_in(&line?, binary.cargo_package).or(executable.take());
+            }
+            cargo.wait()
+        });
+        match ended {
+            Ok(status) if status.success() => {
+                let path = executable.ok_or_else(|| CommandFailure::CouldNotRun {
+                    doing: doing(),
+                    problem: format!("Cargo succeeded and names no executable called {}", binary.cargo_package),
+                    remedy: "the package's [[bin]] target has the package's name (0009 D4.2); correct its manifest or ARCHIVER_PRODUCT in xtask/src/stage/product.rs".to_owned(),
+                })?;
+                self.built.borrow_mut().push(BuiltExecutable { cargo_package: binary.cargo_package, path });
+                Ok(())
+            }
             Ok(status) => Err(CommandFailure::CouldNotRun {
                 doing: doing(),
                 problem: format!("Cargo ended with {status}; what it says is above"),
@@ -277,14 +310,15 @@ impl Staging<'_> {
     }
 
     /// 0009 D7.5. Nothing embeds it yet: the build scripts that do are M9.D's.
-    fn write_provenance(&self) -> Result<PathBuf, BuildFileError> {
+    fn write_provenance(&self) -> Result<PathBuf, CommandFailure> {
+        let could_not_write = |error| could_not(format!("writing down how {} is built", self.target.name), error);
         let mut inputs = Vec::new();
         for input in &self.target.inputs {
-            inputs.push((input.id.clone(), provenance_in_devshell(self.repository, input)?));
+            inputs.push((input.id.clone(), provenance_in_devshell(self.repository, input).map_err(could_not_write)?));
         }
         let provenance = BuildProvenance {
             target: self.target.name.clone(),
-            built_on: BuildHostOs::Linux,
+            built_on: this_host()?,
             built_by: BuildRouteTaken::Native,
             rustc: rustc_version(self.repository),
             inputs,
@@ -292,7 +326,7 @@ impl Staging<'_> {
         };
 
         let path = self.build_directory().join("provenance.json");
-        let failed = |error: std::io::Error| BuildFileError { doing: "write", path: path.clone(), problem: error.to_string() };
+        let failed = |error: std::io::Error| could_not_write(BuildFileError { doing: "write", path: path.clone(), problem: error.to_string() });
         std::fs::create_dir_all(self.build_directory()).map_err(failed)?;
         let text = serde_json::to_string_pretty(&provenance).expect("provenance is strings and enums") + "\n";
         // Untouched when it says the same, so that no build script runs again for it.
@@ -303,9 +337,10 @@ impl Staging<'_> {
     }
 
     fn check_closure(&self, binary: &ProductBinary) -> CommandResult {
-        let built = self.built(binary);
+        let built = self.built(binary)?;
         let closure = linked_closure(&built).map_err(|error| could_not(format!("reading what {} loads", binary.cargo_package), error))?;
-        let violations = check_linked_closure(&closure, &binary.may_load, binary.cargo_package);
+        let mut violations = check_linked_closure(&closure, &binary.may_load, binary.cargo_package);
+        violations.extend(run_path_into(&closure, self.repository));
         if violations.is_empty() {
             println!("closure: {}", describe_closure(binary, &closure));
             return Ok(());
@@ -333,7 +368,7 @@ impl Staging<'_> {
                 println!("    not there  {}: {} is a stub until roadmap package {roadmap_package}", path.display(), binary.cargo_package);
                 continue;
             }
-            tree.install(&self.built(binary), &path).map_err(failed)?;
+            tree.install(&self.built(binary)?, &path).map_err(failed)?;
             println!("    installed  {}", path.display());
         }
         for file in ARCHIVER_PRODUCT.data_files.iter().filter(|file| file.platforms.contains(&platform)) {
@@ -374,6 +409,21 @@ fn describe_closure(binary: &ProductBinary, closure: &LinkedClosure) -> String {
     )
 }
 
+/// The path of the executable called `name`, if this line of Cargo's JSON is about it.
+fn executable_in(line: &str, name: &str) -> Option<PathBuf> {
+    #[derive(Debug, serde::Deserialize)]
+    struct CargoMessage {
+        target: Option<CargoMessageTarget>,
+        executable: Option<PathBuf>,
+    }
+    #[derive(Debug, serde::Deserialize)]
+    struct CargoMessageTarget {
+        name: String,
+    }
+    let message: CargoMessage = serde_json::from_str(line).ok()?;
+    message.executable.filter(|_| message.target.is_some_and(|target| target.name == name))
+}
+
 /// Cargo sets `CARGO` for what it runs, so that the same Cargo builds.
 fn cargo() -> std::ffi::OsString {
     std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into())
@@ -397,4 +447,19 @@ pub fn could_not(doing: String, error: BuildFileError) -> CommandFailure {
 
 pub fn indented(text: &str) -> String {
     text.lines().map(|line| format!("    {line}")).collect::<Vec<_>>().join("\n")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_executable_is_the_one_cargo_names() {
+        let line = |name: &str, executable: &str| format!(r#"{{"reason":"compiler-artifact","target":{{"kind":["bin"],"name":"{name}"}},"executable":{executable}}}"#);
+        let found = executable_in(&line("archiver-kde", r#""/t/x86_64-unknown-linux-gnu/debug/archiver-kde""#), "archiver-kde");
+        assert_eq!(found.as_deref(), Some(Path::new("/t/x86_64-unknown-linux-gnu/debug/archiver-kde")));
+        assert_eq!(executable_in(&line("build-script-build", r#""/t/debug/build/x""#), "archiver-kde"), None);
+        assert_eq!(executable_in(&line("archiver-kde", "null"), "archiver-kde"), None);
+        assert_eq!(executable_in(r#"{"reason":"build-finished","success":true}"#, "archiver-kde"), None);
+    }
 }
