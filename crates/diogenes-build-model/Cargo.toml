@@ -17,3 +17,9 @@ workspace = true
 
 [dependencies]
 diogenes-ui-model = { workspace = true }
+# A target is a checked-in TOML file and provenance a JSON one (0009 D5, D7.5). The
+# types say how they are written; reading a file is `diogenes-buildkit`'s.
+serde = { workspace = true }
+
+[dev-dependencies]
+toml = { workspace = true }

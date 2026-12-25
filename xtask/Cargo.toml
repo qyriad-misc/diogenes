@@ -26,6 +26,7 @@ diogenes-idiom-macos = { workspace = true }
 diogenes-idiom-windows = { workspace = true }
 diogenes-idiom-kde = { workspace = true }
 diogenes-idiom-gnome = { workspace = true }
+diogenes-build-model = { workspace = true }
 diogenes-buildkit = { workspace = true }
 
 clap = { workspace = true }

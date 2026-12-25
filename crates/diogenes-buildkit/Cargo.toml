@@ -17,3 +17,9 @@ workspace = true
 
 [dependencies]
 diogenes-build-model = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+toml = { workspace = true }
+# Reads what a linked file asks the loader for, on any host (0009 D7.4). Mach-O and PE
+# are read with the same crate when those targets are staged.
+object = { version = "0.41.1", default-features = false, features = ["read_core", "elf", "std"] }
