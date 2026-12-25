@@ -1,1 +1,24 @@
-record = []
+# What somebody has watched run (0009 D6.4). A cell of the build matrix is "promised"
+# only with a `ran` record here (0009 D10); without one it is "expected".
+#
+# Append a record; do not edit one. `deliverable` is left out where what ran was the
+# staged tree of `cargo xtask stage` and nothing was packaged: the pair builds and the
+# app runs, and of a Nix package, a Flatpak or an install tree nothing is known yet.
+
+[[record]]
+host   = "linux"
+target = "gnome-nix-x86_64"
+[record.evidence.ran]
+on     = "GitHub-hosted ubuntu-latest, 4 cores; run 51815705985, artifact captures-gnome"
+date   = "2026-12-25"
+commit = "d2c62fb"
+saw    = "cargo xtask verify gnome: 16 comparisons pass. In the screenshots: the empty window with its placeholder, the three entries of plain.zip in a column view, the open primary menu."
+
+[[record]]
+host   = "linux"
+target = "kde-nix-x86_64"
+[record.evidence.ran]
+on     = "GitHub-hosted ubuntu-latest, 4 cores; run 51815705985, artifact captures-kde"
+date   = "2026-12-25"
+commit = "d2c62fb"
+saw    = "cargo xtask verify kde: 22 comparisons pass. In the screenshots: a Breeze window under KWin's title bar with its toolbar, the welcome page, and the three entries of plain.zip in a tree view."
