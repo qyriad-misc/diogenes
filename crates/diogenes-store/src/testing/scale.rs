@@ -1,4 +1,9 @@
-use std::sync::Arc;
+#![expect(
+    clippy::disallowed_methods,
+    reason = "a test session: it waits for its other thread between the updates, and nothing here is called by `update`"
+)]
+
+use std::sync::{Arc, mpsc};
 use std::time::Duration;
 
 use diogenes_archive_model::{ArchiveListingSeal, BackendBuildIdentity, BackendId, JobArchiveFingerprint};
@@ -50,9 +55,17 @@ pub struct ScaleSessionReport {
 /// select all, and sort both ways; sort by every sortable column, both ways, with
 /// half the rows selected in a thousand ranges; change a large selection while a sort is under way;
 /// invoke every action that performs something, and answer what it asks; close.
-/// Filtering joins it with roadmap package M3.A. The derivations are done between
-/// the updates, on this thread, so that they do not compete with what is measured:
-/// put the test in a test binary of its own for the same reason.
+/// Filtering joins it with roadmap package M3.A.
+///
+/// # Who allocates
+///
+/// The records and the derivations are made on another thread, as job hosts and
+/// [`DerivationWorkers`](crate::DerivationWorkers) make them in the app, while this one
+/// waits, so that they do not compete with what is measured. They must not be made on
+/// this one: a snapshot's memory goes back to the allocator arena it came from, and if that
+/// is the store's own, `update` waits in `malloc` while it is given back
+/// (`docs/research/store-collections-at-scale.md`). Put the test in a test binary of its
+/// own, so that no other test competes either.
 ///
 /// `diogenes-store` runs it with a [`RecordingApplication`](super::RecordingApplication),
 /// `archiver-core` with its own application, both in a plain `cargo test`. The
@@ -101,8 +114,41 @@ struct Session {
     store: StoreHandle,
     effects: RecordingExecutor,
     document: DocumentId,
+    elsewhere: Elsewhere,
+}
+
+/// What the derivation workers of the app keep between requests.
+#[derive(Debug)]
+struct Derivations {
     listing: EntryListing,
     presenter: CollectionPresenter,
+}
+
+type Errand = Box<dyn FnOnce(&mut Derivations) + Send>;
+
+/// The one other thread, on which everything as large as the document is allocated.
+#[derive(Debug)]
+struct Elsewhere(mpsc::Sender<Errand>);
+
+impl Elsewhere {
+    fn new(mut derivations: Derivations) -> Self {
+        let (errands, received) = mpsc::channel::<Errand>();
+        let work = move || {
+            while let Ok(errand) = received.recv() {
+                errand(&mut derivations);
+            }
+        };
+        std::thread::Builder::new().name("scale-derivations".to_owned()).spawn(work).expect("a thread can be had");
+        Self(errands)
+    }
+
+    /// Does it there, and waits for it.
+    fn run<R: Send + 'static>(&self, errand: impl FnOnce(&mut Derivations) -> R + Send + 'static) -> R {
+        let (answer, answered) = mpsc::channel();
+        let errand = move |derivations: &mut Derivations| drop(answer.send(errand(derivations)));
+        self.0.send(Box::new(errand)).expect("the derivation thread has panicked, see above");
+        answered.recv().expect("the derivation thread has panicked, see above")
+    }
 }
 
 impl Session {
@@ -131,7 +177,8 @@ impl Session {
         store.dispatch(Intent::OpenRequested { location: location.clone(), origin: RequestOrigin::FileManager });
         let document = store.with(|store| store.view().document_at(&location)).expect("the application's policy shows what is opened");
         let presenter = CollectionPresenter::new(Arc::clone(&presentation.collation));
-        Self { definition, collection, store, effects, document, listing: EntryListing::new(collection, presentation), presenter }
+        let elsewhere = Elsewhere::new(Derivations { listing: EntryListing::new(collection, presentation), presenter });
+        Self { definition, collection, store, effects, document, elsewhere }
     }
 
     fn dispatch(&self, intent: Intent) {
@@ -157,20 +204,23 @@ impl Session {
                 match effect {
                     Effect::StartJob(request) if matches!(request.work.kind, JobWorkKind::List) => lists = Some(request.id),
                     Effect::Derive(DerivationRequest::Ingest { basis, listing, batch }) => {
-                        self.listing.take(listing, batch).expect("a million entries fit");
+                        self.elsewhere.run(move |derivations| derivations.listing.take(listing, batch).expect("a million entries fit"));
                         latest = Some(basis);
                     }
                     Effect::Derive(DerivationRequest::Present(basis)) => latest = Some(basis),
                     Effect::Derive(DerivationRequest::ProjectSelection { basis, derived }) => {
-                        let derived = carried_over(&basis, derived.snapshot, derived.change);
-                        self.post(Message::SnapshotDerived { document: basis.document, collection: basis.collection, epoch: basis.epoch, derived });
+                        let (document, collection, epoch) = (basis.document, basis.collection, basis.epoch);
+                        let derived = self.elsewhere.run(move |_| carried_over(&basis, derived.snapshot, derived.change));
+                        self.post(Message::SnapshotDerived { document, collection, epoch, derived });
                     }
                     Effect::Derive(DerivationRequest::Forget { .. }) | Effect::StartJob(_) | Effect::CommandJob { .. } => {}
                 }
             }
             if let Some(basis) = latest {
-                let presented = self.presenter.present(self.listing.table(), &basis, &|| false).expect("nobody overtakes it");
                 let (document, collection, epoch) = (basis.document, basis.collection, basis.epoch);
+                let presented = self.elsewhere.run(move |Derivations { listing, presenter }| {
+                    presenter.present(listing.table(), &basis, &|| false).expect("nobody overtakes it")
+                });
                 self.post(Message::SnapshotDerived { document, collection, epoch, derived: presented.derived });
             } else if !self.store.inbox().has_waiting() {
                 return lists;
@@ -183,7 +233,8 @@ impl Session {
         let batches: Vec<_> = (0..ENTRIES).step_by(BATCH as usize).collect();
         for of_a_cadence in batches.chunks(BATCHES_IN_A_CADENCE) {
             for begins in of_a_cadence {
-                let batch = entry_records(u64::from(*begins)..u64::from((begins + BATCH).min(ENTRIES)));
+                let records = u64::from(*begins)..u64::from((begins + BATCH).min(ENTRIES));
+                let batch = self.elsewhere.run(move |_| entry_records(records));
                 self.post(Message::JobEvent { job, event: JobEvent::Entries(batch) });
                 self.turn();
             }

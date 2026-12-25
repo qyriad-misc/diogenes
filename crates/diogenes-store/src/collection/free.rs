@@ -14,6 +14,12 @@ const WORTH_A_THREAD: usize = 40_000;
 /// installing the next snapshot, an adapter replacing `shown`, a window closing.
 /// None of them can know that it is the last, so the values see to it
 /// themselves.
+///
+/// **This helps only if `parts` were allocated on another thread too**, as they are by
+/// the derivation workers. glibc gives memory back to the arena it came from, and holds
+/// that arena's lock while it does: 4 ms for a heap of 64 MiB. A UI thread that had
+/// allocated them itself would wait that long in its next `malloc`, whoever frees
+/// (`docs/research/store-collections-at-scale.md`, "The 4 ms on the hosted runner").
 pub(super) fn free_elsewhere<T: Send + 'static>(entries: usize, parts: T) {
     if entries >= WORTH_A_THREAD {
         // If no thread can be had, the closure is dropped here with all that is
