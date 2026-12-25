@@ -186,7 +186,7 @@ fn a_backend_that_panics_ends_its_job_and_not_the_app() {
     let JobEnd::WorkerDied { exit, candidate, last_entry, stderr_tail } = &end else { panic!("{end:?}") };
     assert_eq!((exit, candidate, last_entry), (&JobWorkerExit::Code(101), &Some(backend("faulty")), &None));
     assert!(stderr_tail.contains("index is 7"), "{stderr_tail}");
-    assert!(end.failure().unwrap().what.contains("faulty"));
+    assert!(end.diagnosis().unwrap().contains("faulty"));
     assert_eq!(heard.try_iter().filter(|(_, heard)| matches!(heard, Heard::Ended(_))).count(), 1);
 }
 

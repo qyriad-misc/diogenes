@@ -504,7 +504,7 @@ fn other_jobs_fail_and_name_the_package_that_will_do_them() {
 
     let JobOutcome::Failed { error: JobError::NoBackendAccepted { passed_over, .. }, .. } = &outcome else { panic!("{outcome:?}") };
     assert!(matches!(&passed_over[..], [(candidate, BackendRefusal::NotInThisBuild { .. })] if *candidate == backend("toy")), "{passed_over:?}");
-    let failure = diogenes_job_proto::JobEnd::Reported(outcome).failure().unwrap();
-    assert!(failure.what.contains("extracting is not written yet; it is roadmap package M2.B"), "{}", failure.what);
+    let diagnosis = diogenes_job_proto::JobEnd::Reported(outcome).diagnosis().unwrap();
+    assert!(diagnosis.contains("extracting is not written yet; it is roadmap package M2.B"), "{diagnosis}");
     assert_eq!(std::fs::read(&archive.0).unwrap(), before);
 }

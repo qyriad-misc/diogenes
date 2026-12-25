@@ -2,9 +2,14 @@
 //!
 //! Four platforms, the command line and automation all show what this says, so
 //! it says what happened, to what, and what can be done, and it never offers
-//! advice that would not help. Text from the operating system or a backend is
-//! passed on as it came. English until the translation design (0012 Deferred
-//! 2).
+//! advice that would not help. Text from the operating system is passed on as it
+//! came. English until the translation design (0012 Deferred 2).
+//!
+//! No sentence of [`JobEnd::failure`] names a backend or an offset (0024 item 3).
+//! Neither is anything a person can act on, and a backend's own text may hold
+//! both, so none of it is passed on: the sentences are made of what is typed. All
+//! of it is in [`JobEnd::diagnosis`], which is for the log, and in the typed
+//! error, which is for a script.
 
 use diogenes_archive_model::{
     ArchiveEncryptionScheme, ArchiveFeature, ArchiveVerb, BackendCandidate, BackendRefusal, EntryCompressionMethod, EntryPath,
@@ -39,10 +44,8 @@ impl JobEnd {
             Self::NotStarted { error } => Some(of_start_error(error)),
             Self::WorkerDied { exit, candidate, last_entry, stderr_tail: _ } => {
                 let (while_doing, remedy) = match candidate {
-                    Some(candidate) => {
-                        (format!("It was using “{}”.", name_of(candidate)), "Trying again with another backend may avoid the problem.")
-                    }
-                    None => ("It had not begun to read an archive.".to_owned(), "Try again. If it keeps happening, reinstall the app."),
+                    Some(_) => ("It was working on the archive.", "Trying again with another backend may avoid the problem."),
+                    None => ("It had not begun to read an archive.", "Try again. If it keeps happening, reinstall the app."),
                 };
                 Some(JobFailure {
                     what: format!("The process doing this job stopped unexpectedly ({}). {while_doing}", exit_in_words(*exit)),
@@ -60,6 +63,45 @@ impl JobEnd {
             }),
         }
     }
+
+    /// The same end for whoever looks into it: who said what, in their own words,
+    /// with names and offsets. For the log and never for a page. `None` where
+    /// [`failure`](Self::failure) is.
+    pub fn diagnosis(&self) -> Option<String> {
+        let failure = self.failure()?;
+        Some(match self {
+            Self::Reported(JobOutcome::Failed { error, .. }) => diagnosis_of_error(error).unwrap_or(failure.what),
+            Self::WorkerDied { candidate: Some(candidate), .. } => format!("{} It was using “{}”.", failure.what, name_of(candidate)),
+            _ => failure.what,
+        })
+    }
+}
+
+/// What [`of_error`] leaves out, for the errors of which it leaves something out.
+fn diagnosis_of_error(error: &JobError) -> Option<String> {
+    Some(match error {
+        JobError::NoBackendAccepted { passed_over, .. } if passed_over.is_empty() => "no rule speaks of this format, so nobody was asked".to_owned(),
+        JobError::NoBackendAccepted { passed_over, .. } => {
+            let refusals: Vec<String> =
+                passed_over.iter().map(|(candidate, refusal)| format!("{}: {}", name_of(candidate), refusal_in_words(refusal))).collect();
+            refusals.join("; ")
+        }
+        JobError::HandOffNotVerified { from, why, to, entry, matches } => format!(
+            "“{}”, which listed the archive, could not do this ({}). “{}” could not take over, because {matches} of its entries match entry number {} and exactly one must.",
+            from.backend.0,
+            refusal_in_words(why),
+            name_of(to),
+            entry.ordinal
+        ),
+        JobError::DelegateResultDiffers { delegate, difference } => format!("what “{}” extracted is not what the archive lists: {difference}", delegate.0),
+        JobError::ArchiveDamaged { what, .. } => format!("the archive is damaged: {what}"),
+        JobError::ArchiveChangedSinceListed { .. }
+        | JobError::ListingNoLongerMatches { .. }
+        | JobError::PasswordRequired { .. }
+        | JobError::Io { .. }
+        | JobError::ReplaceLeftOriginal { .. }
+        | JobError::ReplaceLeftNameVacant { .. } => return None,
+    })
 }
 
 fn of_start_error(error: &JobStartError) -> JobFailure {
@@ -108,19 +150,13 @@ fn of_error(error: &JobError) -> JobFailure {
             let (what, remedy) = of_refusals(passed_over);
             JobFailure { what, to: Some(label_of_path(archive)), remedy: remedy.map(str::to_owned) }
         }
-        JobError::HandOffNotVerified { from, why, to, entry, matches } => JobFailure {
-            what: format!(
-                "“{}”, which listed the archive, could not do this ({}). “{}” could not take over, because {matches} of its entries match entry number {} and exactly one must.",
-                from.backend.0,
-                refusal_in_words(why),
-                name_of(to),
-                entry.ordinal
-            ),
+        JobError::HandOffNotVerified { .. } => JobFailure {
+            what: "This needs another way of reading the archive than the one that listed it, and the two do not show the same entries. So nothing more was done with it.".to_owned(),
             to: None,
             remedy: Some("Reload the archive and try again.".to_owned()),
         },
-        JobError::DelegateResultDiffers { delegate, difference } => JobFailure {
-            what: format!("What “{}” extracted is not what the archive lists, so none of it was kept: {difference}", delegate.0),
+        JobError::DelegateResultDiffers { delegate: _, difference } => JobFailure {
+            what: format!("What was extracted is not what the archive lists, so none of it was kept: {difference}"),
             to: None,
             remedy: Some("Try again with another backend.".to_owned()),
         },
@@ -132,8 +168,8 @@ fn of_error(error: &JobError) -> JobFailure {
             to: Some(for_entry.as_ref().map_or_else(|| label_of_path(archive), label_of_entry)),
             remedy: Some("Try again with the right password.".to_owned()),
         },
-        JobError::ArchiveDamaged { archive, what } => JobFailure {
-            what: format!("The archive is damaged: {what}"),
+        JobError::ArchiveDamaged { archive, what: _ } => JobFailure {
+            what: "The archive is damaged, and could not be read to its end.".to_owned(),
             to: Some(label_of_path(archive)),
             remedy: Some("If it was downloaded or copied, get it again.".to_owned()),
         },
@@ -166,27 +202,48 @@ fn of_error(error: &JobError) -> JobFailure {
     }
 }
 
-/// What to say when no candidate did it, and what to do. Every refusal is told
-/// (0007 D4.2), and the sentence before them says what they come to: whoever opened
-/// the wrong file, a damaged one and one of a kind that is not supported has three
-/// different things to do next.
+/// What to say when no candidate did it, and what to do: what the refusals come
+/// to. Whoever opened the wrong file, a damaged one and one of a kind that is not
+/// supported has three different things to do next. The refusals themselves are
+/// told by [`JobEnd::diagnosis`] and by `JobDiagnostic::BackendPassedOver`.
 fn of_refusals(passed_over: &[(BackendCandidate, BackendRefusal)]) -> (String, Option<&'static str>) {
-    let refusals: Vec<String> =
-        passed_over.iter().map(|(candidate, refusal)| format!("{}: {}", name_of(candidate), refusal_in_words(refusal))).collect();
+    const ANOTHER_APP: &str = "Another app may be able to open it.";
     let all = |fits: fn(&BackendRefusal) -> bool| passed_over.iter().all(|(_, refusal)| fits(refusal));
     let is_damaged = passed_over.iter().any(|(_, refusal)| matches!(refusal, BackendRefusal::Malformed { .. }));
+    let lacks = passed_over.iter().find_map(|(_, refusal)| match refusal {
+        BackendRefusal::Unsupported(feature) => trait_in_words(feature),
+        _ => None,
+    });
 
-    let (what, remedy) = if all(|refusal| matches!(refusal, BackendRefusal::NotOffered { verb: ArchiveVerb::List, .. })) {
+    if all(|refusal| matches!(refusal, BackendRefusal::NotOffered { verb: ArchiveVerb::List, .. })) {
         // Also when nobody was asked, because no rule speaks of its format.
-        ("There is nothing here that can open this kind of archive.", Some("Another app may be able to open it."))
+        ("There is nothing here that can open this kind of archive.".to_owned(), Some(ANOTHER_APP))
     } else if all(|refusal| matches!(refusal, BackendRefusal::NotThisFormat)) {
         let remedy = "Check that it is the file you meant. If it was downloaded or copied, get it again.";
-        ("This does not look like an archive: nothing here recognises it.", Some(remedy))
+        ("This does not look like an archive: nothing here recognises it.".to_owned(), Some(remedy))
+    } else if is_damaged {
+        ("This archive is damaged, or was cut short.".to_owned(), Some("If it was downloaded or copied, get it again."))
+    } else if let Some(lacks) = lacks {
+        (format!("This archive {lacks}, which is not supported here."), Some(ANOTHER_APP))
+    } else if let Some(because) = passed_over.iter().find_map(|(_, refusal)| match refusal {
+        // Words of whoever forbade it, a person among them, and not of a backend.
+        BackendRefusal::Excluded(exclusion) => Some(&exclusion.because),
+        _ => None,
+    }) {
+        (format!("What could do this with the archive is turned off here: {because}"), None)
     } else {
-        ("Nothing here could do this with the archive.", is_damaged.then_some("If it was downloaded or copied, get it again."))
-    };
-    let what = if refusals.is_empty() { what.to_owned() } else { format!("{what} {}.", refusals.join("; ")) };
-    (what, remedy)
+        ("Nothing here could do this with the archive.".to_owned(), None)
+    }
+}
+
+/// A clause about an archive that needs `feature`. `None` for one that has only the
+/// words of the backend that lacks it.
+fn trait_in_words(feature: &ArchiveFeature) -> Option<String> {
+    match feature {
+        ArchiveFeature::Method(_) | ArchiveFeature::Encryption(_) => Some(format!("uses {}", feature_in_words(feature))),
+        ArchiveFeature::MultiVolume => Some("is one of several parts".to_owned()),
+        ArchiveFeature::Other(_) => None,
+    }
 }
 
 fn of_left_behind(places: &[JobWirePath]) -> String {

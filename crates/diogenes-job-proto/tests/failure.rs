@@ -7,7 +7,7 @@ mod samples;
 
 use std::time::Duration;
 
-use diogenes_archive_model::{ArchiveDelegateId, ArchiveVerb, BackendRefusal};
+use diogenes_archive_model::{ArchiveDelegateId, ArchiveEncryptionScheme, ArchiveFeature, ArchiveVerb, BackendRefusal, EntryCompressionMethod};
 use diogenes_job_model::{JobFailure, JobId, JobItemLabel, JobStartError, JobSyscall, JobSyscallSite, JobWireOsString, JobWirePath};
 use diogenes_job_proto::{JobCommitReport, JobEnd, JobError, JobKillReason, JobOutcome, JobStagingDebt, JobWorkerExit};
 
@@ -26,7 +26,12 @@ fn failure_of(end: &JobEnd) -> JobFailure {
     for sentence in [Some(&failure.what), failure.remedy.as_ref()].into_iter().flatten() {
         assert!(sentence.starts_with(|c: char| c.is_uppercase() || c == '“'), "a sentence: {sentence}");
         assert!(!sentence.contains("JobWire") && !sentence.contains("Some("), "words, not a debug dump: {sentence}");
+        // 0024 item 3. The candidates of `samples`, and the offset of its refusal.
+        for detail in ["libarchive", "macos-ditto", "gnome-autoar", "byte 512", "offset"] {
+            assert!(!sentence.contains(detail), "{detail:?} is for the log: {sentence}");
+        }
     }
+    assert!(end.diagnosis().is_some(), "and there is something to log");
     failure
 }
 
@@ -74,18 +79,12 @@ fn not_starting_says_why() {
 }
 
 #[test]
-fn a_dead_worker_names_its_backend_and_the_last_entry() {
-    let died_using = |candidate, exit| {
-        failure_of(&JobEnd::WorkerDied {
-            exit,
-            candidate,
-            last_entry: Some(samples::path()),
-            stderr_tail: "SECRET INTERNALS".to_owned(),
-        })
-    };
+fn a_dead_worker_names_the_last_entry_and_in_the_log_its_backend() {
+    let end = |candidate, exit| JobEnd::WorkerDied { exit, candidate, last_entry: Some(samples::path()), stderr_tail: "SECRET INTERNALS".to_owned() };
+    let died_using = |candidate, exit| failure_of(&end(candidate, exit));
     let died = |exit| died_using(Some(samples::backend()), exit);
     let failure = died(JobWorkerExit::Signal(11));
-    assert!(failure.what.contains("libarchive") && failure.what.contains("signal 11"), "{failure:?}");
+    assert!(failure.what.contains("working on the archive") && failure.what.contains("signal 11"), "{failure:?}");
     assert!(!failure.what.contains("SECRET"), "the tail is for a log, not a sentence: {failure:?}");
     assert_eq!(failure.to, label(&samples::path().decoded));
 
@@ -94,9 +93,12 @@ fn a_dead_worker_names_its_backend_and_the_last_entry() {
     assert!(failure.what.contains("0xC0000005"), "{failure:?}");
 
     // A delegate kills a worker as well as a backend can, and a worker can die of neither.
-    assert!(died_using(Some(samples::delegate()), JobWorkerExit::Signal(11)).what.contains("macos-ditto"));
+    for (candidate, name) in [(samples::backend(), "libarchive"), (samples::delegate(), "macos-ditto")] {
+        let diagnosis = end(Some(candidate), JobWorkerExit::Signal(11)).diagnosis().unwrap();
+        assert!(diagnosis.contains(name) && diagnosis.contains("signal 11"), "{diagnosis}");
+    }
     let failure = died_using(None, JobWorkerExit::Signal(9));
-    assert!(!failure.what.contains("using"), "nobody is blamed: {failure:?}");
+    assert!(failure.what.contains("had not begun"), "nobody is blamed: {failure:?}");
 }
 
 #[test]
@@ -141,25 +143,27 @@ fn a_changed_archive_is_named() {
 }
 
 /// "The error *is* the `passed_over` list" (0007 D4.2): each candidate, with
-/// its own text.
+/// its own text. In the log: a person is told what they come to.
 #[test]
-fn when_nothing_opens_it_every_refusal_is_told() {
+fn when_nothing_opens_it_every_refusal_is_logged() {
     let refusals = samples::refusals();
     let count = refusals.len();
     let passed_over = refusals.into_iter().map(|refusal| (samples::backend(), refusal)).collect();
-    let failure = failure_of(&failed(JobError::NoBackendAccepted { archive: path("a.rar"), passed_over }));
-    assert_eq!(failure.what.matches("libarchive: ").count(), count, "{}", failure.what);
+    let end = failed(JobError::NoBackendAccepted { archive: path("a.rar"), passed_over });
+    failure_of(&end);
+    let diagnosis = end.diagnosis().unwrap();
+    assert_eq!(diagnosis.matches("libarchive: ").count(), count, "{diagnosis}");
     for own_text in [
         "cannot open shared object file",
         "feature kde-kio-archive is off",
-        "bad header checksum",
+        "at byte 512 (bad header checksum)",
         "Ppmd",
         "Cannot allocate memory",
         "read 3 bytes of 4",
         "it crashed twice",
         "nobody is there to answer",
     ] {
-        assert!(failure.what.contains(own_text), "{own_text:?} is missing from: {}", failure.what);
+        assert!(diagnosis.contains(own_text), "{own_text:?} is missing from: {diagnosis}");
     }
 
     failure_of(&failed(JobError::NoBackendAccepted { archive: path("a.rar"), passed_over: Vec::new() }));
@@ -179,14 +183,27 @@ fn when_nothing_opens_it_the_advice_fits_the_refusals() {
     assert!(wrong_file.what.contains("does not look like an archive"), "{wrong_file:?}");
     assert!(wrong_file.remedy.unwrap().contains("the file you meant"));
 
-    let damaged = refused(vec![BackendRefusal::NotThisFormat, BackendRefusal::Malformed { what: "cut short".to_owned(), at: None }]);
-    assert!(damaged.what.contains("cut short"), "{damaged:?}");
+    let damaged = refused(vec![BackendRefusal::NotThisFormat, BackendRefusal::Malformed { what: "libarchive: at offset 7".to_owned(), at: None }]);
+    assert!(damaged.what.contains("damaged"), "{damaged:?}");
     assert!(damaged.remedy.unwrap().contains("get it again"));
 
     for another_kind in [refused(vec![]), refused(vec![not_offered(ArchiveVerb::List)])] {
         assert!(another_kind.what.contains("this kind of archive"), "{another_kind:?}");
         assert!(another_kind.remedy.unwrap().contains("Another app"));
     }
+    for (feature, says) in [
+        (ArchiveFeature::MultiVolume, "is one of several parts"),
+        (ArchiveFeature::Encryption(ArchiveEncryptionScheme::Rar5Aes), "uses the encryption Rar5Aes"),
+        (ArchiveFeature::Method(EntryCompressionMethod::Other("WavPack".to_owned())), "uses the compression method “WavPack”"),
+    ] {
+        let needs_more = refused(vec![BackendRefusal::NotThisFormat, BackendRefusal::Unsupported(feature)]);
+        assert!(needs_more.what.contains(says), "{needs_more:?}");
+        assert!(needs_more.remedy.unwrap().contains("Another app"));
+    }
+    // What only the backend has words for is not repeated.
+    let of_its_own = refused(vec![BackendRefusal::Unsupported(ArchiveFeature::Other("what libarchive lacks".to_owned()))]);
+    assert_eq!(of_its_own.remedy, None, "{of_its_own:?}");
+    assert!(refused(vec![BackendRefusal::Excluded(samples::exclusion())]).what.contains("it crashed twice"));
     // It opened, and is of a kind that can.
     let cannot_change_it = refused(vec![not_offered(ArchiveVerb::Rewrite)]);
     assert!(!cannot_change_it.what.contains("this kind of archive"), "{cannot_change_it:?}");
@@ -206,27 +223,32 @@ fn a_file_that_cannot_be_opened_says_what_to_look_at() {
 }
 
 #[test]
-fn a_hand_off_that_failed_shows_both_views() {
-    let failure = failure_of(&failed(JobError::HandOffNotVerified {
+fn a_hand_off_that_failed_shows_both_views_in_the_log() {
+    let end = failed(JobError::HandOffNotVerified {
         from: Box::new(samples::seal()),
         why: Box::new(samples::refusals().remove(5)),
         to: samples::delegate(),
         entry: samples::entry_ref(),
         matches: 2,
-    }));
+    });
+    assert!(failure_of(&end).what.contains("do not show the same entries"));
+    let diagnosis = end.diagnosis().unwrap();
     for part in ["libarchive", "Ppmd", "macos-ditto", "2 of its entries"] {
-        assert!(failure.what.contains(part), "{part:?} is missing from: {}", failure.what);
+        assert!(diagnosis.contains(part), "{part:?} is missing from: {diagnosis}");
     }
 }
 
 #[test]
 fn other_errors_carry_the_text_they_were_given() {
     let delegate = ArchiveDelegateId("gnome-autoar".to_owned());
-    let failure = failure_of(&failed(JobError::DelegateResultDiffers { delegate, difference: "3 files are missing".to_owned() }));
-    assert!(failure.what.contains("3 files are missing"), "{failure:?}");
+    let end = failed(JobError::DelegateResultDiffers { delegate, difference: "3 files are missing".to_owned() });
+    assert!(failure_of(&end).what.contains("3 files are missing"));
+    assert!(end.diagnosis().unwrap().contains("gnome-autoar"));
 
-    let failure = failure_of(&failed(JobError::ArchiveDamaged { archive: path("a.zip"), what: "unexpected end".to_owned() }));
-    assert!(failure.what.contains("unexpected end"), "{failure:?}");
+    // A backend's, which may hold anything.
+    let end = failed(JobError::ArchiveDamaged { archive: path("a.zip"), what: "unexpected end at offset 7".to_owned() });
+    assert!(failure_of(&end).what.contains("damaged"));
+    assert!(end.diagnosis().unwrap().contains("unexpected end at offset 7"));
 
     let site = JobSyscallSite { call: JobSyscall::Write, path: path("/x/b") };
     let failure = failure_of(&failed(JobError::Io { site, error: "No space left on device".to_owned() }));
