@@ -122,57 +122,69 @@ with_timeout 20 shortcuts list 2>&1 | head -n 20
 
 step shortcuts-app
 open -a Shortcuts
-sleep 12
+sleep 10
 shot launched
-ax_dump com.apple.shortcuts launched
 # A new shortcut opens the editor, whose side panel is the action library.
 system_events 'tell process "Shortcuts" to set frontmost to true'
 system_events 'tell process "Shortcuts" to click menu item "New Shortcut" of menu 1 of menu bar item "File" of menu bar 1'
 sleep 5
 shot editor
-with_timeout 60 osascript <<'APPLESCRIPT' 2>&1 | tee "$SPIKE_OUT/shortcuts-search.txt"
-tell application "System Events" to tell process "Shortcuts"
-	set frontmost to true
-	set found to 0
-	repeat with w in windows
-		try
-			repeat with e in (entire contents of w)
-				try
-					if (role of e) is "AXTextField" and (subrole of e) is "AXSearchField" then
-						set found to found + 1
-						set focused of e to true
-						delay 0.5
-						keystroke "Diogenes"
-						delay 0.5
-						return "typed \"Diogenes\" into search field number " & found & " of window \"" & (name of w as text) & "\""
-					end if
-				end try
-			end repeat
-		end try
-	end repeat
-	return "no search field found in any Shortcuts window"
-end tell
-APPLESCRIPT
-sleep 6
+# The menu item puts the keyboard in the action library's search field.
+system_events 'tell process "Shortcuts" to click menu item "Search Actions" of menu 1 of menu bar item "Edit" of menu bar 1'
+sleep 1
+system_events 'keystroke "Diogenes"'
+sleep 5
 shot searched
 ax_dump com.apple.shortcuts searched
 echo "--- does the Shortcuts window mention the spike's actions?"
-grep -i -E "diogenes|ping" "$SPIKE_OUT/$STEP-searched.ax.txt" | head -n 20 || echo "(no element of the Shortcuts window mentions Diogenes)"
+grep -i -E "diogenes|ping" "$SPIKE_OUT/$STEP-searched.ax.txt" | head -n 20 || echo "(no element of the Shortcuts window mentions Diogenes; look at the screenshot)"
 
 step shortcuts-add-and-run
-# Best effort: add the first search result to the shortcut and run it. If the
-# action runs, the Rust side logs INTENT-INVOKED.
+# Add the first search result to the new shortcut, by the keyboard and then,
+# if no shortcut has an action yet, by double-clicking where the first result
+# is on the runner's 1024x768 screen ($S3_FIRST_RESULT to change it).
 system_events 'key code 125'
 sleep 0.5
 system_events 'key code 36'
 sleep 3
-shot added
-system_events 'keystroke "r" using command down'
+shot added-by-keyboard
+if [ -n "${S3_FIRST_RESULT:=880,166}" ]; then
+	with_timeout 20 python3 - "$S3_FIRST_RESULT" <<'PYTHON' 2>&1
+import ctypes, sys, time
+cg = ctypes.CDLL("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")
+class Point(ctypes.Structure):
+    _fields_ = [("x", ctypes.c_double), ("y", ctypes.c_double)]
+cg.CGEventCreateMouseEvent.restype = ctypes.c_void_p
+cg.CGEventCreateMouseEvent.argtypes = [ctypes.c_void_p, ctypes.c_uint32, Point, ctypes.c_uint32]
+cg.CGEventSetIntegerValueField.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.c_int64]
+cg.CGEventPost.argtypes = [ctypes.c_uint32, ctypes.c_void_p]
+at = Point(*map(float, sys.argv[1].split(",")))
+for clicks in (1, 2):
+    for kind in (1, 2):  # left mouse down, up
+        event = cg.CGEventCreateMouseEvent(None, kind, at, 0)
+        cg.CGEventSetIntegerValueField(event, 1, clicks)
+        cg.CGEventPost(0, event)
+        time.sleep(0.05)
+print("double-clicked at", sys.argv[1])
+PYTHON
+	sleep 3
+	shot added-by-double-click
+fi
+system_events 'tell process "Shortcuts" to click menu item "Run" of menu 1 of menu bar item "Shortcut" of menu bar 1'
 sleep 8
 shot ran
-ax_dump com.apple.shortcuts ran
+echo "--- shortcuts the system now has:"
+with_timeout 20 shortcuts list 2>&1 | tee "$SPIKE_OUT/shortcuts-list.txt"
+# What the shortcut returns, from the command line: the answer Rust gave.
+while IFS= read -r name; do
+	[ -n "$name" ] || continue
+	echo "--- shortcuts run \"$name\""
+	with_timeout 40 shortcuts run "$name" --output-type public.utf8-plain-text --output-path "$SPIKE_OUT/shortcut-output.txt" < /dev/null 2>&1
+	echo "exit $?; output: $(cat "$SPIKE_OUT/shortcut-output.txt" 2>&1)"
+	shot "ran-from-cli"
+done < "$SPIKE_OUT/shortcuts-list.txt"
 echo "--- did Rust see an intent?"
-grep "INTENT-" "$DIOGENES_SPIKE_DIR/app.log" || echo "(the Rust entry point was not called)"
+grep "INTENT-" "$DIOGENES_SPIKE_DIR/app.log" || echo "(the Rust entry point was not called in this process)"
 
 step after-shortcuts
 intents_log 5m > "$SPIKE_OUT/intents-log-after-shortcuts.txt"

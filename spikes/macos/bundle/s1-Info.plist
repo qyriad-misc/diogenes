@@ -22,10 +22,46 @@
 	<string>NSApplication</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>org.diogenes.spike.archive</string>
+			<key>UTTypeDescription</key>
+			<string>Diogenes spike archive</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.zip-archive</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>dgspike</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
 	<!-- Decision 0006 D4: the document class is found by this name, so the
 	     Rust side must have registered it before AppKit looks. -->
 	<key>CFBundleDocumentTypes</key>
 	<array>
+		<dict>
+			<!-- A type nothing else on the machine opens, so that a plain
+			     Finder open (a double-click) reaches this app. -->
+			<key>CFBundleTypeName</key>
+			<string>Diogenes spike archive</string>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>LSHandlerRank</key>
+			<string>Owner</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>org.diogenes.spike.archive</string>
+			</array>
+			<key>NSDocumentClass</key>
+			<string>DiogenesSpikeDocument</string>
+		</dict>
 		<dict>
 			<key>CFBundleTypeName</key>
 			<string>ZIP archive</string>

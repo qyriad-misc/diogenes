@@ -119,3 +119,23 @@ app_log_since_step() {
 collect_os_log() {
 	log show --last 20m --style compact --info --predicate "process == \"$1\"" 2>/dev/null | tail -n 3000 > "$SPIKE_OUT/$2" || true
 }
+
+# dismiss_alerts <process name>: presses OK on any alert that process shows,
+# so that one refused step does not cover the windows of the next.
+dismiss_alerts() {
+	with_timeout 15 osascript - "$1" <<'APPLESCRIPT' 2>&1
+on run argv
+	set pressed to ""
+	tell application "System Events" to tell process (item 1 of argv)
+		repeat with w in (get windows)
+			try
+				set alertText to value of every static text of w
+				click button "OK" of w
+				set pressed to pressed & "dismissed an alert of " & (item 1 of argv) & ": " & (alertText as text) & linefeed
+			end try
+		end repeat
+	end tell
+	return pressed
+end run
+APPLESCRIPT
+}

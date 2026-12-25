@@ -63,6 +63,17 @@
 			<element type="entry">
 				<cocoa key="entries"/>
 			</element>
+			<!-- Without these, a verb whose direct parameter is a document
+			     fails with -1708 before any code of ours runs. -->
+			<responds-to command="test archive">
+				<cocoa method="handleSpikeScriptCommand:"/>
+			</responds-to>
+			<responds-to command="count matching">
+				<cocoa method="handleSpikeScriptCommand:"/>
+			</responds-to>
+			<responds-to command="probe empty method">
+				<cocoa method=""/>
+			</responds-to>
 		</class>
 
 	</suite>
@@ -91,6 +102,31 @@
 				<cocoa key="suffix"/>
 			</parameter>
 			<result type="integer" description="How many entries matched."/>
+		</command>
+
+		<!-- The probes ask which declarations let performDefaultImplementation
+		     run for a direct parameter that is one of our objects. -->
+		<command name="probe specifier" code="DgNsPrSp" description="Direct parameter declared as a specifier; no responds-to.">
+			<cocoa class="DiogenesSpikeScriptCommand"/>
+			<direct-parameter type="specifier"/>
+			<result type="text"/>
+		</command>
+		<command name="probe any" code="DgNsPrAn" description="Direct parameter declared as any; no responds-to.">
+			<cocoa class="DiogenesSpikeScriptCommand"/>
+			<direct-parameter type="any"/>
+			<result type="text"/>
+		</command>
+		<command name="probe empty method" code="DgNsPrEm" description="Direct parameter a document; responds-to with an empty method.">
+			<cocoa class="DiogenesSpikeScriptCommand"/>
+			<direct-parameter type="document"/>
+			<result type="text"/>
+		</command>
+		<command name="probe named parameter" code="DgNsPrNa" description="No direct parameter; the document is a named one.">
+			<cocoa class="DiogenesSpikeScriptCommand"/>
+			<parameter name="in" code="DgIn" type="document">
+				<cocoa key="document"/>
+			</parameter>
+			<result type="text"/>
 		</command>
 
 		<command name="fail deliberately" code="DgNsFail" description="Always fails, to show what a script sees when a request is refused.">

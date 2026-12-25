@@ -39,7 +39,7 @@ mod macos {
     };
     use objc2_foundation::{
         NSArray, NSCocoaErrorDomain, NSCoder, NSCopying, NSDate, NSError, NSNotification, NSObject, NSPoint, NSRect, NSSize,
-        NSString, NSURL, ns_string,
+        NSRunLoop, NSRunLoopCommonModes, NSString, NSTimer, NSURL, ns_string,
     };
     use spike_support::{count_override, dump_override_table, log, note_override};
 
@@ -53,6 +53,10 @@ mod macos {
     /// Set by the `veto-close` command: `windowShouldClose:` then answers no,
     /// as D4.6 has it do while the store decides.
     static VETO_CLOSE: AtomicBool = AtomicBool::new(false);
+
+    /// Set by the `terminate-later` command: `applicationShouldTerminate:`
+    /// then answers "later", as D4.7 has it do while the store decides.
+    static TERMINATE_LATER: AtomicBool = AtomicBool::new(false);
 
     /// What the experiment varies between launches, from the environment.
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -357,8 +361,8 @@ mod macos {
             }
 
             #[unsafe(method(restoreDocumentWindowWithIdentifier:state:completionHandler:))]
-            fn restore_document_window(this: *const Self, identifier: &NSString, state: &NSCoder, handler: &DynBlock<dyn Fn(*mut NSWindow, *mut NSError)>) {
-                note_override(DOC, "-restoreDocumentWindowWithIdentifier:state:completionHandler:", format!("identifier {identifier}"));
+            fn restore_document_window(this: *const Self, identifier: Option<&NSString>, state: &NSCoder, handler: &DynBlock<dyn Fn(*mut NSWindow, *mut NSError)>) {
+                note_override(DOC, "-restoreDocumentWindowWithIdentifier:state:completionHandler:", format!("identifier {:?}", identifier.map(|identifier| identifier.to_string())));
                 unsafe { msg_send![super(&*this), restoreDocumentWindowWithIdentifier: identifier, state: state, completionHandler: handler] }
             }
         }
@@ -588,8 +592,11 @@ mod macos {
             }
 
             #[unsafe(method(restoreWindowWithIdentifier:state:completionHandler:))]
-            fn restore_window(identifier: &NSUserInterfaceItemIdentifier, state: &NSCoder, handler: &DynBlock<dyn Fn(*mut NSWindow, *mut NSError)>) {
-                note_override(DC, "+restoreWindowWithIdentifier:state:completionHandler:", format!("identifier {identifier}"));
+            fn restore_window(identifier: Option<&NSUserInterfaceItemIdentifier>, state: &NSCoder, handler: &DynBlock<dyn Fn(*mut NSWindow, *mut NSError)>) {
+                // The header (and so objc2-app-kit) says the identifier is
+                // never nil. AppKit passes nil for a window without one, and
+                // a plain reference here ended the process on relaunch.
+                note_override(DC, "+restoreWindowWithIdentifier:state:completionHandler:", format!("identifier {:?}", identifier.map(|identifier| identifier.to_string())));
                 unsafe { msg_send![super(Self::class(), NSDocumentController::class().metaclass()), restoreWindowWithIdentifier: identifier, state: state, completionHandler: handler] }
             }
         }
@@ -613,6 +620,7 @@ mod macos {
         /// Kept so the "Open Recent" submenu we may have made can be inspected.
         file_menu: RefCell<Option<Retained<NSMenu>>>,
         launched: Cell<bool>,
+        termination_refused: Cell<bool>,
     }
 
     const AD: &str = "DiogenesSpikeAppDelegate";
@@ -661,8 +669,14 @@ mod macos {
 
             #[unsafe(method(applicationShouldTerminate:))]
             fn should_terminate(&self, _sender: &NSApplication) -> NSApplicationTerminateReply {
-                note_override(AD, "-applicationShouldTerminate:", "-> now");
-                NSApplicationTerminateReply::TerminateNow
+                if TERMINATE_LATER.load(Ordering::Relaxed) {
+                    note_override(AD, "-applicationShouldTerminate:", "-> later");
+                    self.answer_termination_later();
+                    NSApplicationTerminateReply::TerminateLater
+                } else {
+                    note_override(AD, "-applicationShouldTerminate:", "-> now");
+                    NSApplicationTerminateReply::TerminateNow
+                }
             }
 
             #[unsafe(method(applicationWillTerminate:))]
@@ -674,6 +688,19 @@ mod macos {
     );
 
     impl SpikeAppDelegate {
+        /// The store's decision, arriving after a while: no the first time it
+        /// is asked, yes the second.
+        fn answer_termination_later(&self) {
+            let mtm = self.mtm();
+            let answer = self.ivars().termination_refused.replace(true);
+            let block = RcBlock::new(move |_timer: std::ptr::NonNull<NSTimer>| {
+                log(format!("replyToApplicationShouldTerminate: {answer}"));
+                NSApplication::sharedApplication(mtm).replyToApplicationShouldTerminate(answer);
+            });
+            let timer = unsafe { NSTimer::timerWithTimeInterval_repeats_block(1.5, false, &block) };
+            unsafe { NSRunLoop::mainRunLoop().addTimer_forMode(&timer, NSRunLoopCommonModes) };
+        }
+
         fn new(mtm: MainThreadMarker) -> Retained<Self> {
             let this = Self::alloc(mtm).set_ivars(SpikeAppDelegateIvars::default());
             unsafe { msg_send![super(this), init] }
@@ -836,6 +863,18 @@ mod macos {
                 }
                 _ => log("set-mod-date: needs a document and seconds since 1970"),
             },
+            "terminate-later" => TERMINATE_LATER.store(argument == "on", Ordering::Relaxed),
+            "note-recent" => {
+                // What the realiser could do after a commit has replaced the file.
+                if let Some(url) = first_document(mtm).and_then(|document| document.fileURL()) {
+                    controller.noteNewRecentDocumentURL(&url);
+                }
+            }
+            "close-named" => {
+                for document in controller.documents().iter().filter(|document| describe_url(document.fileURL().as_deref()).contains(argument)) {
+                    document.close();
+                }
+            }
             "close-documents" => {
                 for document in controller.documents().iter() {
                     document.close();

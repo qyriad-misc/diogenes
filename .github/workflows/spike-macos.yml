@@ -18,6 +18,11 @@ on:
         required: true
         default: all
         type: string
+      s2_grant:
+        description: "How S2 obtains Automation consent on the runner: auto (press Allow), or tcc (insert rows first)"
+        required: false
+        default: auto
+        type: string
 
 jobs:
   spike:
@@ -30,6 +35,7 @@ jobs:
       SPIKE_OUT: ${{ github.workspace }}/spikes/macos/out
       SPIKE_BUILD: ${{ github.workspace }}/spikes/macos/build
       CARGO_TERM_COLOR: never
+      S2_GRANT: ${{ inputs.s2_grant }}
     steps:
       - uses: actions/checkout@v4
 
@@ -59,6 +65,8 @@ jobs:
             echo "bash: $BASH_VERSION; /bin/bash: $(/bin/bash -c 'echo $BASH_VERSION')"
             system_profiler SPDisplaysDataType 2>/dev/null | grep -E "Resolution|Chipset|Display Type" || true
           } | tee "$SPIKE_OUT/machine.txt"
+          # A "quit unexpectedly" window from one spike must not cover the next.
+          defaults write com.apple.CrashReporter DialogType none
           screencapture -x "$SPIKE_OUT/desktop-before.png" || true
 
       - name: S1 build

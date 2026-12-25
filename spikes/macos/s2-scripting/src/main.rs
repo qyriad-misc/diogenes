@@ -23,6 +23,8 @@ fn main() {
 
 #[cfg(target_os = "macos")]
 mod macos {
+    use std::cell::RefCell;
+    use std::collections::BTreeMap;
     use std::sync::OnceLock;
 
     use block2::RcBlock;
@@ -108,6 +110,28 @@ mod macos {
     // Scripting objects: thin references (D5.2)
     // ---------------------------------------------------------------------
 
+    /// How `entries` is served, varied between launches with `S2_ENTRIES`.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    enum EntriesVariant {
+        /// Fresh wrappers on every call: no state in the scripting layer.
+        MadePerCall,
+        /// The array is made once and kept.
+        Cached,
+    }
+
+    impl EntriesVariant {
+        fn from_environment() -> Self {
+            match std::env::var("S2_ENTRIES").as_deref() {
+                Ok("cached") => EntriesVariant::Cached,
+                _ => EntriesVariant::MadePerCall,
+            }
+        }
+    }
+
+    thread_local! {
+        static ENTRY_WRAPPERS: RefCell<BTreeMap<u32, Retained<NSArray<SpikeScriptEntry>>>> = const { RefCell::new(BTreeMap::new()) };
+    }
+
     #[derive(Debug)]
     struct SpikeScriptDocumentIvars {
         document: SpikeDocumentId,
@@ -153,9 +177,45 @@ mod macos {
             fn entries(&self) -> Retained<NSArray<SpikeScriptEntry>> {
                 let document = self.ivars().document;
                 let count = store().document(document).map(|document| document.entries.len()).unwrap_or(0);
-                note_override(SD, "-entries", format!("document {} -> {count} wrappers made", document.0));
-                let wrappers: Vec<Retained<SpikeScriptEntry>> = (0..count as u32).map(|index| SpikeScriptEntry::new(document, SpikeEntryId(index))).collect();
-                NSArray::from_retained_slice(&wrappers)
+                count_override(SD, "-entries");
+                let make = || {
+                    log(format!("-entries: document {} -> {count} wrappers made", document.0));
+                    let wrappers: Vec<Retained<SpikeScriptEntry>> = (0..count as u32).map(|index| SpikeScriptEntry::new(document, SpikeEntryId(index))).collect();
+                    NSArray::from_retained_slice(&wrappers)
+                };
+                match EntriesVariant::from_environment() {
+                    EntriesVariant::MadePerCall => make(),
+                    EntriesVariant::Cached => ENTRY_WRAPPERS.with_borrow_mut(|cache| cache.entry(document.0).or_insert_with(make).clone()),
+                }
+            }
+
+            // The indexed accessors of key-value coding, and the scripting
+            // one. In the first recorded run only `-entries` existed and
+            // Cocoa Scripting called it once per element of a `whose`.
+            #[unsafe(method(countOfEntries))]
+            fn count_of_entries(&self) -> usize {
+                count_override(SD, "-countOfEntries");
+                self.store_entry_count()
+            }
+
+            #[unsafe(method_id(objectInEntriesAtIndex:))]
+            fn object_in_entries_at_index(&self, index: usize) -> Retained<SpikeScriptEntry> {
+                count_override(SD, "-objectInEntriesAtIndex:");
+                SpikeScriptEntry::new(self.ivars().document, SpikeEntryId(index as u32))
+            }
+
+            #[unsafe(method_id(valueInEntriesAtIndex:))]
+            fn value_in_entries_at_index(&self, index: usize) -> Option<Retained<SpikeScriptEntry>> {
+                count_override(SD, "-valueInEntriesAtIndex:");
+                (index < self.store_entry_count()).then(|| SpikeScriptEntry::new(self.ivars().document, SpikeEntryId(index as u32)))
+            }
+
+            /// Where every `responds-to` of the sdef points: the one door
+            /// for a verb aimed at a document.
+            #[unsafe(method_id(handleSpikeScriptCommand:))]
+            fn handle_script_command(&self, command: &SpikeScriptCommand) -> Option<Retained<AnyObject>> {
+                note_override(SD, "-handleSpikeScriptCommand:", "");
+                command.dispatch("responds-to method on the document")
             }
 
             /// Cocoa Scripting's optional fast path for `entry id "…"`.
@@ -312,30 +372,8 @@ mod macos {
         impl SpikeScriptCommand {
             #[unsafe(method_id(performDefaultImplementation))]
             fn perform_default_implementation(&self) -> Option<Retained<AnyObject>> {
-                let description = self.commandDescription();
-                let verb = description.commandName().to_string();
-                note_override(SC, "-performDefaultImplementation", format!(
-                    "verb \"{verb}\" directParameter {:?} receiversSpecifier {:?} evaluatedReceivers {:?} evaluatedArguments {:?}",
-                    self.directParameter(),
-                    self.receiversSpecifier(),
-                    self.evaluatedReceivers(),
-                    self.evaluatedArguments(),
-                ));
-                match verb.as_str() {
-                    "test archive" => self.test_archive(),
-                    "count matching" => self.count_matching(),
-                    "fail deliberately" => {
-                        // What a refused store request looks like to a script.
-                        self.setScriptErrorNumber(-10_000);
-                        self.setScriptErrorString(Some(ns_string!("The archive could not be tested because this verb fails on purpose. Nothing was changed.")));
-                        None
-                    }
-                    other => {
-                        self.setScriptErrorNumber(-1708);
-                        self.setScriptErrorString(Some(&NSString::from_str(&format!("The spike has no implementation for the verb \"{other}\"."))));
-                        None
-                    }
-                }
+                note_override(SC, "-performDefaultImplementation", "");
+                self.dispatch("performDefaultImplementation")
             }
 
             /// The timer of `test archive` lands here, standing in for a `JobEnd`.
@@ -348,9 +386,44 @@ mod macos {
     );
 
     impl SpikeScriptCommand {
+        /// Every verb, however Cocoa Scripting delivered it.
+        fn dispatch(&self, route: &str) -> Option<Retained<AnyObject>> {
+            let verb = self.commandDescription().commandName().to_string();
+            log(format!(
+                "verb \"{verb}\" through {route}: directParameter {:?} receiversSpecifier {:?} evaluatedReceivers {:?} evaluatedArguments {:?}",
+                self.directParameter(),
+                self.receiversSpecifier(),
+                self.evaluatedReceivers(),
+                self.evaluatedArguments(),
+            ));
+            match verb.as_str() {
+                "test archive" => self.test_archive(),
+                "count matching" => self.count_matching(),
+                "fail deliberately" => {
+                    // What a refused store request looks like to a script.
+                    self.setScriptErrorNumber(-10_000);
+                    self.setScriptErrorString(Some(ns_string!("The archive could not be tested because this verb fails on purpose. Nothing was changed.")));
+                    None
+                }
+                probe if probe.starts_with("probe ") => {
+                    let target = self.target_document().map(|document| document.store_name());
+                    Some(Retained::into_super(Retained::into_super(NSString::from_str(&format!("reached through {route}, target {target:?}")))))
+                }
+                other => {
+                    self.setScriptErrorNumber(-1708);
+                    self.setScriptErrorString(Some(&NSString::from_str(&format!("The spike has no implementation for the verb \"{other}\"."))));
+                    None
+                }
+            }
+        }
+
         /// The document a verb was aimed at, however Cocoa Scripting chose to hand it over.
         fn target_document(&self) -> Option<Retained<SpikeScriptDocument>> {
-            let candidates = [self.evaluatedReceivers(), self.evaluatedArguments().and_then(|arguments| arguments.objectForKey(ns_string!("")))];
+            let candidates = [
+                self.evaluatedReceivers(),
+                self.evaluatedArguments().and_then(|arguments| arguments.objectForKey(ns_string!(""))),
+                self.evaluatedArguments().and_then(|arguments| arguments.objectForKey(ns_string!("document"))),
+            ];
             for candidate in candidates.into_iter().flatten() {
                 if let Ok(document) = candidate.downcast::<SpikeScriptDocument>() {
                     return Some(document);

@@ -20,8 +20,11 @@ on run argv
 					set out to out & "  AXDocument=" & (value of attribute "AXDocument" of w as text) & linefeed
 				end try
 				try
-					repeat with e in (entire contents of w)
-						set out to out & my describe(e, 1)
+					-- Bound first: iterating the property itself asks for the
+					-- whole tree again on every step.
+					set elementList to entire contents of w
+					repeat with e in elementList
+						set out to out & my describe(contents of e, 1)
 					end repeat
 				on error message
 					set out to out & "  (entire contents failed: " & message & ")" & linefeed

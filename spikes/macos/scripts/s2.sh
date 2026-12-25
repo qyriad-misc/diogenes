@@ -7,6 +7,8 @@
 # Environment:
 #   S2_GRANT=auto   (default) if the first Apple event is refused or hangs,
 #                   try the remedies below, in order, and say which one worked
+#   S2_GRANT=tcc    apply remedy 2 before the first event, to learn whether it
+#                   is enough by itself
 #   S2_GRANT=never  only observe; change nothing. Use this on a Mac you care
 #                   about: you will be asked for consent in the normal way.
 #
@@ -104,9 +106,47 @@ head -n 12 "$SPIKE_OUT/environment.txt"
 tcc_rows > "$SPIKE_OUT/tcc-before.txt" 2>&1
 cat "$SPIKE_OUT/tcc-before.txt"
 
+# start_app [VAR=value]: launches the app and waits until it is up.
+start_app() {
+	echo "launch-marker $STEP" >> "$DIOGENES_SPIKE_DIR/app.log"
+	open -a "$APP" --env "DIOGENES_SPIKE_DIR=$DIOGENES_SPIKE_DIR" --env "${1:-S2_ENTRIES=per-call}" --stderr "$SPIKE_OUT/stderr.txt" --stdout "$SPIKE_OUT/stdout.txt"
+	local waited=0
+	until awk -v marker="launch-marker $STEP" 'found && /main pump installed/ { ok = 1 } $0 == marker { found = 1 } END { exit ok ? 0 : 1 }' "$DIOGENES_SPIKE_DIR/app.log"; do
+		sleep 0.25
+		waited=$((waited + 1))
+		[ "$waited" -ge 80 ] && return 1
+	done
+}
+
+# restart_app [VAR=value]: also when its main thread is stuck.
+restart_app() {
+	app_command dump-overrides
+	pkill -9 -x s2-scripting
+	wait_for_exit s2-scripting 5
+	CONSECUTIVE_TIMEOUTS=0
+	start_app "$@"
+	sleep 1
+}
+
+clone_tcc_rows() {
+	# Clone the image's own Finder rows, retargeted at this app.
+	local clone="create temp table spike as select * from access where service = 'kTCCServiceAppleEvents' and indirect_object_identifier = 'com.apple.finder';
+		update spike set indirect_object_identifier = '$BUNDLE_ID', indirect_object_code_identity = NULL, auth_value = 2;
+		insert or replace into access select * from spike;
+		select 'rows cloned: ' || count(*) from spike;"
+	echo "user database:"
+	sqlite3 "$USER_TCC" "$clone" 2>&1
+	echo "system database:"
+	sudo -n sqlite3 "$SYSTEM_TCC" "$clone" 2>&1
+}
+
+if [ "$S2_GRANT" = tcc ]; then
+	step grant-by-tcc-database-first
+	clone_tcc_rows | tee "$SPIKE_OUT/tcc-insert.txt"
+fi
+
 step launch
-open -a "$APP" --env "DIOGENES_SPIKE_DIR=$DIOGENES_SPIKE_DIR" --stderr "$SPIKE_OUT/stderr.txt" --stdout "$SPIKE_OUT/stdout.txt"
-if ! wait_for_log "main pump installed" 20; then
+if ! start_app; then
 	echo "FATAL: the S2 app did not start; nothing further can be learned in this run."
 	tail -n 60 "$SPIKE_OUT/stderr.txt" 2>/dev/null
 	cp "$DIOGENES_SPIKE_DIR/app.log" "$SPIKE_OUT/app.log" 2>/dev/null
@@ -121,7 +161,7 @@ shot
 # ---------------------------------------------------------------------------
 
 step first-event-without-consent
-GRANTED_BY="nothing was needed"
+GRANTED_BY="nothing was needed (S2_GRANT=$S2_GRANT)"
 if probe "first event, no consent given" 20 -e "$(tell_app 'get name of front document')"; then
 	echo "The first Apple event went through with no consent step."
 else
@@ -158,15 +198,7 @@ APPLESCRIPT
 		else
 			step grant-by-tcc-database
 			pkill -x UserNotificationCenter 2>/dev/null
-			# Clone the image's own Finder rows, retargeted at this app.
-			CLONE="create temp table spike as select * from access where service = 'kTCCServiceAppleEvents' and indirect_object_identifier = 'com.apple.finder';
-				update spike set indirect_object_identifier = '$BUNDLE_ID', indirect_object_code_identity = NULL, auth_value = 2;
-				insert or replace into access select * from spike;
-				select 'rows cloned: ' || count(*) from spike;"
-			echo "user database:"
-			sqlite3 "$USER_TCC" "$CLONE" 2>&1 | tee "$SPIKE_OUT/tcc-insert.txt"
-			echo "system database:"
-			sudo -n sqlite3 "$SYSTEM_TCC" "$CLONE" 2>&1 | tee -a "$SPIKE_OUT/tcc-insert.txt"
+			clone_tcc_rows | tee "$SPIKE_OUT/tcc-insert.txt"
 			sleep 1
 			if probe "after inserting TCC rows" 20 -e "$(tell_app 'get name of front document')"; then
 				GRANTED_BY="inserting Automation rows for this app into the TCC database"
@@ -217,22 +249,16 @@ probe "verb: count matching, named parameter" 20 -e "$(tell_app 'count matching 
 probe "verb: count matching, wrong parameter type" 20 -e "$(tell_app 'count matching document 1 suffix 5')"
 probe "verb: count matching, not a document" 20 -e "$(tell_app 'count matching "text" suffix ".raw"')"
 probe "verb: fail deliberately" 20 -e "$(tell_app 'fail deliberately')"
+probe "route: direct parameter is a specifier" 20 -e "$(tell_app 'probe specifier document 1')"
+probe "route: direct parameter is any" 20 -e "$(tell_app 'probe any document 1')"
+probe "route: responds-to with an empty method" 20 -e "$(tell_app 'probe empty method document 1')"
+probe "route: document as a named parameter" 20 -e "$(tell_app 'probe named parameter in document 1')"
 probe "JavaScript for Automation: whose" 20 -l JavaScript -e "Application('$BUNDLE_ID').documents[0].entries.whose({name: {_endsWith: '.raw'}}).length"
 probe "JavaScript for Automation: verb" 20 -l JavaScript -e "var app = Application('$BUNDLE_ID'); app.testArchive(app.documents[0])"
 
-step probes-on-100k-entries
-probe "100k: entry count" 30 -e "$(tell_app 'get entry count of document "big.zip"')"
-probe "100k: count entries" 60 -e "$(tell_app 'count entries of document "big.zip"')"
-probe "100k: whose name ends with .raw" 120 -e "$(tell_app 'count (entries of document "big.zip" whose name ends with ".raw")')"
-probe "100k: the same through the custom verb" 30 -e "$(tell_app 'count matching document "big.zip" suffix ".raw"')"
-probe "100k: one entry by index" 60 -e "$(tell_app 'get name of entry 99999 of document "big.zip"')"
-probe "100k: one entry by id (valueInEntriesWithUniqueID:)" 60 -e "$(tell_app 'get name of entry id "e-99998" of document "big.zip"')"
-probe "100k: one entry by name" 60 -e "$(tell_app 'get size of entry "dir499/file099999.txt" of document "big.zip"')"
-
 # ---------------------------------------------------------------------------
 # The same questions asked from inside the app's own process (no consent
-# needed). Last, because a script that blocks the app's main thread would
-# take every later probe down with it.
+# needed).
 # ---------------------------------------------------------------------------
 
 step in-process-scripts
@@ -257,6 +283,27 @@ sleep 1
 for result in "$DIOGENES_SPIKE_DIR"/in-process-*.result; do
 	echo "$(basename "$result"): $(cat "$result")"
 done | tee "$SPIKE_OUT/in-process-results.txt"
+
+# Quick ones first; the app is restarted after, in case a slow one leaves its
+# main thread busy for good.
+probes_on_100k() {
+	probe "100k, $1: entry count" 30 -e "$(tell_app 'get entry count of document "big.zip"')"
+	probe "100k, $1: the filter through the custom verb" 30 -e "$(tell_app 'count matching document "big.zip" suffix ".raw"')"
+	probe "100k, $1: count entries" 30 -e "$(tell_app 'count entries of document "big.zip"')"
+	probe "100k, $1: one entry by index" 30 -e "$(tell_app 'get name of entry 99999 of document "big.zip"')"
+	probe "100k, $1: one entry by id" 30 -e "$(tell_app 'get name of entry id "e-99998" of document "big.zip"')"
+	probe "100k, $1: one entry by name" 45 -e "$(tell_app 'get size of entry "dir499/file099999.txt" of document "big.zip"')"
+	probe "100k, $1: whose name ends with .raw" 60 -e "$(tell_app 'count (entries of document "big.zip" whose name ends with ".raw")')"
+}
+
+step probes-on-100k-entries
+restart_app S2_ENTRIES=per-call
+probes_on_100k "wrappers made per call"
+
+step probes-on-100k-entries-cached
+restart_app S2_ENTRIES=cached
+probes_on_100k "wrappers cached"
+restart_app S2_ENTRIES=per-call
 
 step quit
 shot

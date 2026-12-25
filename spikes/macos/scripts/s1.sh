@@ -94,6 +94,9 @@ mkdir -p "$FIXTURES"
 for name in alpha.zip beta.zip gamma.zip delta.zip extract-me.zip readonly.zip replacement.zip trashme.zip; do
 	make_zip "$name"
 done
+for name in finder-open extract-me; do
+	cp "$FIXTURES/alpha.zip" "$FIXTURES/$name.dgspike"
+done
 chmod 444 "$FIXTURES/readonly.zip"
 (cd "$FIXTURES" && tar cf viewer.tar alpha.zip)
 mkdir -p "$HOME/Downloads"
@@ -136,9 +139,11 @@ app_command menu-dump
 
 step open-by-finder
 # The real thing: Finder sends the open-documents event.
-with_timeout 30 osascript -e "tell application \"Finder\" to open (POSIX file \"$FIXTURES/beta.zip\" as alias) using (POSIX file \"$APP\" as alias)" 2>&1 || echo "(Finder open failed or timed out)"
+with_timeout 30 osascript -e "tell application \"Finder\" to open (POSIX file \"$FIXTURES/finder-open.dgspike\" as alias)" 2>&1 || echo "(Finder open failed or timed out)"
 sleep 3
 observe
+dismiss_alerts Finder
+app_command "close-named finder-open"
 
 step open-recent-menu
 app_command menu-dump
@@ -165,6 +170,7 @@ ls -la "$FIXTURES"
 
 step rename-by-mv
 # What a shell or another program does: rename(2), no file coordination.
+open_file "$FIXTURES/beta.zip"
 mv "$FIXTURES/beta.zip" "$FIXTURES/beta-moved.zip"
 sleep 3
 app_command status
@@ -174,6 +180,7 @@ sleep 1
 open -a "$APP"
 sleep 2
 observe after-reactivation
+app_command "close-named beta"
 
 step replaced-by-worker-rename
 # Exactly what the job engine's commit does (0008): write beside, rename over.
@@ -191,6 +198,25 @@ ax_dump "$BUNDLE_ID"
 # D2.4: tell the shell the modification time from the job's commit report.
 app_command "set-mod-date $(stat -f %m "$FIXTURES/alpha-renamed.zip")"
 app_command status
+# The first recorded run lost the file from Open Recent at this point.
+app_command note-recent
+app_command status
+
+step replaced-by-swap
+# The same commit done with renamex_np(RENAME_SWAP), then with
+# NSFileManager's replaceItemAtURL: do recents survive either?
+cp "$FIXTURES/replacement.zip" "$FIXTURES/.commit.tmp"
+python3 -c 'import ctypes, os, sys
+libc = ctypes.CDLL(None, use_errno=True)
+print("renamex_np(RENAME_SWAP):", libc.renamex_np(sys.argv[1].encode(), sys.argv[2].encode(), 2), os.strerror(ctypes.get_errno()))' "$FIXTURES/.commit.tmp" "$FIXTURES/alpha-renamed.zip"
+rm -f "$FIXTURES/.commit.tmp"
+sleep 3
+app_command status
+app_command note-recent
+cp "$FIXTURES/replacement.zip" "$FIXTURES/.commit.tmp"
+with_timeout 20 osascript -l JavaScript -e "ObjC.import('Foundation'); var u = p => \$.NSURL.fileURLWithPath(p); 'replaceItemAtURL: ' + \$.NSFileManager.defaultManager.replaceItemAtURLWithItemAtURLBackupItemNameOptionsResultingItemURLError(u('$FIXTURES/alpha-renamed.zip'), u('$FIXTURES/.commit.tmp'), \$(), 0, null, null)" 2>&1
+sleep 3
+observe
 
 step modified-in-place
 # Not what our jobs do, but what another program might: write into the file.
@@ -245,15 +271,6 @@ ax_dump "$BUNDLE_ID"
 system_events "key code 53"
 sleep 1
 
-step move-to-sheet
-app_command "perform moveDocument:"
-sleep 2
-shot
-ax_dump "$BUNDLE_ID"
-system_events "key code 53"
-sleep 1.5
-observe after-cancel
-
 step close-with-veto
 # D4.6: who is asked, in what order, and does a "no" from the window delegate hold?
 app_command "veto-close on"
@@ -271,13 +288,15 @@ step extract-disposition-open
 # The funnel completes with NSUserCancelledError and no document. Is anything shown?
 open_file "$FIXTURES/extract-me.zip"
 observe by-launchservices
-with_timeout 30 osascript -e "tell application \"Finder\" to open (POSIX file \"$FIXTURES/extract-me.zip\" as alias) using (POSIX file \"$APP\" as alias)" 2>&1 || echo "(Finder open failed or timed out)"
+with_timeout 30 osascript -e "tell application \"Finder\" to open (POSIX file \"$FIXTURES/extract-me.dgspike\" as alias)" 2>&1 || echo "(Finder open failed or timed out)"
 sleep 3
 observe by-finder
 app_command "open $FIXTURES/extract-me.zip"
 sleep 1.5
 observe by-the-store
 ax_dump "$BUNDLE_ID"
+dismiss_alerts Finder
+dismiss_alerts s1-document
 
 step open-read-only
 open_file "$FIXTURES/readonly.zip"
@@ -330,13 +349,54 @@ echo "--- main-thread stalls logged during the move:"
 app_log_since_step | grep MAIN-THREAD-STALL || echo "(none)"
 ls -la "/Volumes/$VOLUME_NAME" "$FIXTURES/big.zip" 2>&1
 echo "--- can the volume be ejected while the document is open?"
-hdiutil detach "/Volumes/$VOLUME_NAME" 2>&1 | tail -n 3
-sleep 2
+with_timeout 30 osascript -e "tell application \"Finder\" to eject disk \"$VOLUME_NAME\"" 2>&1
+sleep 3
+ls -d "/Volumes/$VOLUME_NAME" 2>&1
 observe after-eject-attempt
+dismiss_alerts Finder
 
-step quit-a
+step move-to-panel
+open_file "$FIXTURES/gamma.zip"
+app_command "perform moveDocument:"
+sleep 3
+shot
+ax_dump "$BUNDLE_ID"
+dismiss_alerts s1-document
+system_events "key code 53"
+sleep 1
+app_command status
+
+step open-panel
+# Is it the move panel, or every panel that lives in another process?
+system_events "keystroke \"o\" using command down"
+sleep 4
+shot
+dismiss_alerts s1-document
+system_events "key code 53"
+sleep 1
+app_command status
+
+step move-to-panel-in-textedit
+# The control: the same command in an app of Apple's.
+echo "a text file" > "$FIXTURES/control.txt"
+open -a TextEdit "$FIXTURES/control.txt"
+sleep 3
+(with_timeout 12 osascript -e "tell application \"System Events\" to tell process \"TextEdit\"" -e "click menu item \"Move To…\" of menu 1 of menu bar item \"File\" of menu bar 1" -e "end tell" 2>&1 &)
+sleep 4
+shot
+dismiss_alerts TextEdit
+pkill -x TextEdit
+
+step quit-deferred
+# D4.7: answer "later", then no; ask again, answer "later", then yes.
 app_command close-documents
-quit_app
+app_command "terminate-later on"
+with_timeout 20 osascript -e "tell application \"System Events\" to tell (first process whose bundle identifier is \"$BUNDLE_ID\")" -e "set frontmost to true" -e "keystroke \"q\" using command down" -e "end tell" 2>&1
+sleep 3
+pgrep -x s1-document > /dev/null && echo "still running after the store said no"
+app_command dump-overrides
+system_events "keystroke \"q\" using command down"
+wait_for_exit s1-document 10 && echo "exited after the store said yes"
 hdiutil detach "/Volumes/$VOLUME_NAME" -force > /dev/null 2>&1
 rm -f "$FIXTURES/big.zip" "$DIOGENES_SPIKE_DIR/volume.dmg"
 
@@ -370,6 +430,7 @@ ls -la "$HOME/Library/Saved Application State/$BUNDLE_ID.savedState" 2>&1
 step restoration-relaunch
 launch S1_OPEN_RECENT=clear-item
 observe
+grep -h -A3 panicked "$SPIKE_OUT/stderr-$STEP.txt"
 ax_dump "$BUNDLE_ID"
 quit_app
 
@@ -389,6 +450,25 @@ step control-default-writable-types
 launch S1_OPEN_RECENT=none S1_NO_WRITABLE_TYPES=0 -- "$FIXTURES/gamma.zip"
 observe
 app_command menu-dump
+quit_app
+
+step save-and-duplicate-on-a-shell
+# AppKit offers Save and Duplicate to a document with no writable types.
+# D2.3 disables them; this is what they would do if we did not, just after a
+# job has replaced the file.
+launch S1_OPEN_RECENT=none -- "$FIXTURES/gamma.zip"
+cp "$FIXTURES/replacement.zip" "$FIXTURES/.commit.tmp"
+mv -f "$FIXTURES/.commit.tmp" "$FIXTURES/gamma.zip"
+sleep 2
+system_events "keystroke \"s\" using command down"
+sleep 3
+shot save
+dismiss_alerts s1-document
+system_events "keystroke \"s\" using {command down, shift down}"
+sleep 3
+shot duplicate
+dismiss_alerts s1-document
+app_command status
 quit_app
 
 # ---------------------------------------------------------------------------
