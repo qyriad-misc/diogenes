@@ -14,7 +14,7 @@ use archiver_definition::ArchiverOperation;
 use archiver_definition::ids::{ENTRY_CAN_BE_OPENED, NOTHING_OPEN, PARAM_ARCHIVE};
 use diogenes_store::job::{JobCommand, JobPromptRoute};
 use diogenes_store::{
-    ComputedParamRequest, DocumentId, DocumentLocation, JobWork, JobWorkKind, ObservableWriter, OpenDisposition, OpenResolution, OpenedDocument,
+    ComputedParamRequest, DocumentId, DocumentListing, DocumentLocation, JobWork, JobWorkKind, ObservableWriter, OpenDisposition, OpenResolution, OpenedDocument,
     OperationCall, OperationOrigin, OperationOutcome, OperationRefusal, OperationRefusalReason, ParamValue, StoreApplication, StoreNotice,
     StoreUpdateScope, StoreView,
 };
@@ -132,9 +132,9 @@ fn open(call: OperationCall<'_>, scope: &mut StoreUpdateScope<'_>) -> Result<Ope
 /// What follows from an open, however it was asked for: the one function of 0013
 /// C10.3.
 ///
-/// An archive that is open already is not listed again, **not even if its listing
-/// failed**: 0013 takes its listing to exist or to be on its way. Whoever has put
-/// the file right has to close the document first.
+/// An archive that is open already is not listed again, unless it could not be read:
+/// whoever opens the same file once more has put it right, or wants to know whether it
+/// still is as it was (0020 item 1).
 ///
 /// `_origin` is what an extracting open will take its questions' route from
 /// (0013 C9).
@@ -152,7 +152,10 @@ fn opened(location: &DocumentLocation, _origin: OperationOrigin, resolution: Ope
             }
         },
         // The store has the platform bring it forward.
-        (OpenDisposition::Browse, OpenedDocument::AlreadyOpen(_)) => OperationOutcome::Completed,
+        (OpenDisposition::Browse, OpenedDocument::AlreadyOpen(document)) => match scope.view().listing(document) {
+            Some(DocumentListing::Failed { .. }) => OperationOutcome::AwaitsJob(list(document, location, scope)),
+            _ => OperationOutcome::Completed,
+        },
         // The archive it was in has been closed, and the store has recorded that.
         (OpenDisposition::Browse, OpenedDocument::NotOpen) => OperationOutcome::Completed,
 

@@ -16,7 +16,7 @@ use diogenes_archive_model::{BackendCandidate, BackendExclusion, BackendExclusio
 use diogenes_store::job::{JobFailure, JobTimestamp};
 use diogenes_store::{
     ActionContext, DocumentId, DocumentLocation, Intent, ParamValue, PromptAnswer, PromptQuestion, RequestOrigin, StoreJobEnding,
-    StorePlatformRequest, WallClockInUtc,
+    WallClockInUtc,
 };
 use jiff::tz::{Offset, TimeZone};
 
@@ -281,23 +281,26 @@ fn a_file_that_is_not_there_is_to_be_looked_for() {
     assert!(remedy.contains("Check that this place exists"), "{remedy}");
 }
 
-/// As 0013 C10.3 has it: an open that finds its document does nothing but bring it
-/// forward. So it is after a listing that failed, and closing is the way to try again.
+/// 0020 item 1: an open that finds its document brings it forward and, if it could not be read,
+/// reads it again. If it could, it does not (`opening_twice_opens_once` in the store's tests).
 #[test]
-fn an_archive_that_was_put_right_opens_once_its_document_was_closed() {
+fn an_archive_that_was_put_right_opens_when_it_is_opened_again() {
     let file = TemporaryFile::holding("a.zip", b"not yet");
     let mut session = in_utc();
     let document = session.open(&file.0);
     session.failure(document, &file.0);
-    std::fs::copy(fixture("plain.zip"), &file.0).unwrap();
 
+    // Still as it was: said again, and the document is the same.
     assert_eq!(session.open(&file.0), document);
-    assert!(session.run_until(PATIENCE, |_, shown| shown.platform_requests == [StorePlatformRequest::BringForward { document }]));
     session.failure(document, &file.0);
 
-    session.store.dispatch(Intent::CloseRequested { document });
-    let again = session.open(&file.0);
-    assert_eq!(session.rows(again).len(), 3);
+    std::fs::copy(fixture("plain.zip"), &file.0).unwrap();
+    assert_eq!(session.open(&file.0), document);
+    assert_eq!(session.rows(document).len(), 3);
+    let jobs = |session: &HeadlessSession| session.store.with(|store| store.view().jobs().count());
+    assert_eq!(jobs(&session), 3);
+    assert_eq!(session.open(&file.0), document);
+    assert_eq!(jobs(&session), 3, "it was read");
 }
 
 /// Closing the window on a disk that does not answer: the cancel goes all the way to
