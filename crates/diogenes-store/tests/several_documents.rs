@@ -99,6 +99,17 @@ fn everything_about(bench: &Bench, document: DocumentId) -> String {
     )
 }
 
+/// A generation is of one snapshot in the whole process (0003 D5), also of those that `update` numbers.
+#[test]
+fn two_documents_begin_with_two_snapshots() {
+    let mut bench = Bench::new(lister());
+    let generations = ["/a.zip", "/b.zip", "/c.zip"].map(|path| {
+        let document = bench.open(path);
+        bench.view().snapshot(document, COLLECTION).unwrap().generation()
+    });
+    assert!(generations[0] < generations[1] && generations[1] < generations[2], "{generations:?}");
+}
+
 // ---- what a job says ----------------------------------------------------------------------
 
 #[test]

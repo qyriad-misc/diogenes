@@ -137,6 +137,7 @@ fill in what the text left open, or say what could not be built as written.
 | **An edit of a selection under many folders** copies the map of all of them: 0.9 ms at 10⁴ folders with something selected, 10 ms at 10⁵ | M3.C, which declares the first collection in folders. `RowRanges` shares blocks; the map over it needs the same | the archiver's list is flat: one parent |
 | **Jobs are never forgotten**, and a sink goes through them in every turn | M2.I and M2.M, with the job surfaces | some hundreds in an evening |
 | **Starting hundreds of jobs.** `InProcessJobHost` starts a thread for each, on the UI thread, and they all run at once | M2.A's scheduling | as it is |
+| **A choice that is not offered on a platform** is taken from a script there: `ParamValue::fits` is not told the platform, and 0017 item 5 says of an operation, a parameter and an action that what is not offered does not exist | whoever declares the first parameter with choices (M5.D), in `invocation.rs` | the archiver declares none |
 | The notice of an archive that opened by `OpenedLeniently` says that it "describes its contents in more than one way", which nobody has found | M6.B, the first that can bring it about: a sentence for each reason | cannot happen |
 
 ## Revisit if

@@ -355,6 +355,19 @@ fn a_seal_is_kept_from_a_completed_listing_only() {
     assert_eq!(bench.view().job(job).unwrap().ending, Some(StoreJobEnding::Cancelled));
 }
 
+/// 0014 Deferred 3: nobody is shown them yet, so the log is where they are said.
+#[test]
+fn what_a_cancelled_job_left_behind_is_recorded() {
+    for left in [vec![], vec![JobWirePath { os: JobWireOsString::Unix(b"/out/.staging-1".to_vec()), access_grant: None }]] {
+        let (mut bench, job) = bench_with_job();
+        let cancelled = JobOutcome::Cancelled { committed: Default::default(), abandoned: vec![], debris: left.clone() };
+        bench.message(Message::JobEnded { job, end: JobEnd::Reported(cancelled) });
+        let said: Vec<String> = bench.diagnostics().iter().map(ToString::to_string).collect();
+        assert_eq!(said.len(), left.len(), "{said:?}");
+        assert!(said.iter().all(|said| said.contains("/out/.staging-1")), "{said:?}");
+    }
+}
+
 /// 0020 item 1. The end of a job and the entries it sent before are told apart here, because
 /// the rows made of them arrive later still.
 #[test]

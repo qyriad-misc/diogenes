@@ -157,6 +157,7 @@ fn two_open_documents_hold_different_values_of_one_observable() {
     assert_eq!(bench.changes(), [(Some(a), ANYTHING_SELECTED.id())]);
     assert_eq!([Some(a), Some(b), None].map(|document| bench.changed.contains(ANYTHING_SELECTED, document)), [true, false, false]);
     assert!(!bench.changed.contains(SEVERAL_ARE_OPEN, Some(a)));
+    assert!(!bench.changed.is_empty() && ChangeSet::new(definition()).is_empty(), "a document's alone is something");
 
     bench.select(b, true);
     bench.select(a, false);

@@ -16,7 +16,7 @@ use diogenes_store::{
     PromptAnswer, PromptId, PromptQuestion, RequestOrigin, SelectionEdit, SnapshotRow, StoreApplication, StoreDiagnostic, StoreInput, StoreNotice,
     StoreState, StoreTuning, StoreUpdateScope, StoreView,
 };
-use diogenes_ui_model::{ActionId, ParamId};
+use diogenes_ui_model::{ActionDeclaration, ActionEffect, ActionId, AppDefinition, ChoiceDeclaration, ChoiceId, ParamBinding, ParamBindingEntry, ParamId, ParamType};
 
 fn invoke(action: ActionId, document: Option<DocumentId>) -> Intent {
     Intent::ActionInvoked { action, context: ActionContext { document, locations: vec![] } }
@@ -316,4 +316,93 @@ fn a_question_is_no_effect() {
     let mut bench = Bench::new(RecordingApplication::default());
     assert!(bench.feed(StoreInput::Intent(invoke(ACTION_OPEN, None))).is_empty());
     assert!(bench.intent(open("/a.zip", RequestOrigin::OpenPanel)).is_empty());
+}
+
+// ---- how much would be affected ---------------------------------------------------------------
+
+const EXTRACT_ALL: ActionId = ActionId("extract-all");
+const EXTRACT_SOME: ActionId = ActionId("extract-some");
+
+/// Two ways to extract what is not simply the selection: everything, which the app computes, and
+/// what somebody says in the dialog.
+static WITH_OTHER_ENTRIES: AppDefinition = AppDefinition {
+    actions: &[
+        ActionDeclaration {
+            effect: ActionEffect::Performs {
+                operation: OPERATION_EXTRACT,
+                bindings: &[ParamBindingEntry { param: PARAM_DESTINATION, binding: ParamBinding::Ask }],
+            },
+            ..ActionDeclaration::new(EXTRACT_ALL)
+        },
+        ActionDeclaration {
+            effect: ActionEffect::Performs {
+                operation: OPERATION_EXTRACT,
+                bindings: &[
+                    ParamBindingEntry { param: PARAM_ENTRIES, binding: ParamBinding::Ask },
+                    ParamBindingEntry { param: PARAM_DESTINATION, binding: ParamBinding::Ask },
+                    ParamBindingEntry { param: PARAM_OVERWRITE, binding: ParamBinding::Ask },
+                ],
+            },
+            ..ActionDeclaration::new(EXTRACT_SOME)
+        },
+    ],
+    ..SYNTHETIC_APP
+};
+
+/// Whoever is asked "Extract 20 items?" is told the truth, wherever the entries came from.
+#[test]
+fn a_consequence_says_how_much_is_affected_wherever_the_entries_come_from() {
+    let all = ParamValue::Entries(JobWorkEntries::All);
+    let application = RecordingApplication { computed: vec![(PARAM_ENTRIES, all.clone()), (PARAM_PASSWORD, ParamValue::Secret(None))], ..Default::default() };
+    let mut bench = Bench::with_store(StoreState::new(&WITH_OTHER_ENTRIES, common::PLATFORM, common::NONCE), application);
+    let document = bench.open("/a.zip");
+    let rows = SyntheticCollection::new(&SYNTHETIC_APP.collections[0]).entries(20).folder_every(5).snapshot();
+    let shown = rebuilt(bench.view(), document, COLLECTION, rows);
+    bench.message(shown);
+    let generation = bench.view().snapshot(document, COLLECTION).unwrap().generation();
+    let edit = SelectionEdit::Add { parent: None, rows: SnapshotRow::new(0)..SnapshotRow::new(2) };
+    bench.intent(Intent::SelectionEdited { document, collection: COLLECTION, generation, edit });
+    let affected = |bench: &Bench| match asked(bench).1 {
+        PromptQuestion::Consequence { affects, .. } => affects,
+        other => panic!("{other:?}"),
+    };
+    let destination = (PARAM_DESTINATION, ParamValue::Directory("/out".into()));
+
+    bench.intent(invoke(EXTRACT_ALL, Some(document)));
+    answer(&mut bench, PromptAnswer::Gathered(vec![destination.clone()]));
+    let everything = affected(&bench);
+    assert_eq!(everything.rows, 20, "folders and what is in them");
+    assert!(everything.directories > 0 && everything.bytes > 0, "{everything:?}");
+    answer(&mut bench, PromptAnswer::Dismissed);
+
+    bench.intent(invoke(EXTRACT_SOME, Some(document)));
+    let PromptQuestion::Gather { asking, initial, .. } = asked(&bench).1 else { panic!() };
+    assert_eq!(asking, [PARAM_ENTRIES, PARAM_DESTINATION, PARAM_OVERWRITE]);
+    // In the order asked, though what is computed is known last. The destination has no default.
+    assert_eq!(initial, [(PARAM_ENTRIES, all), (PARAM_OVERWRITE, ParamValue::Flag(false))]);
+    let selected = ParamValue::Entries(JobWorkEntries::Selected(bench.view().selection(document, COLLECTION).unwrap()));
+    answer(&mut bench, PromptAnswer::Gathered(vec![(PARAM_OVERWRITE, ParamValue::Flag(true)), destination, (PARAM_ENTRIES, selected)]));
+    assert_eq!(affected(&bench), bench.view().selection_summary(document, COLLECTION));
+    assert_eq!(affected(&bench).rows, 2);
+}
+
+/// What an answer or a script may give a parameter of each type that has more to it than its kind.
+#[test]
+fn a_value_fits_only_what_its_parameter_admits() {
+    let files = |count: usize| ParamValue::Files(vec!["/a".into(); count]);
+    let of_files = |many| ParamType::ExistingFiles { many };
+    assert_eq!([0, 1, 2].map(|count| files(count).fits(of_files(false))), [false, true, false]);
+    assert_eq!([0, 1, 2].map(|count| files(count).fits(of_files(true))), [false, true, true]);
+
+    const CHOICES: ParamType = ParamType::Choice(&[ChoiceDeclaration::new(ChoiceId("fast")), ChoiceDeclaration::new(ChoiceId("small"))]);
+    assert_eq!(["fast", "small", "medium"].map(|id| ParamValue::Choice(ChoiceId(id)).fits(CHOICES)), [true, true, false]);
+    assert_eq!([0, 1, 9, 10].map(|number| ParamValue::Number(number).fits(ParamType::Number { min: 1, max: 9 })), [false, true, true, false]);
+    assert!(!ParamValue::Flag(true).fits(CHOICES) && !files(1).fits(ParamType::Flag));
+}
+
+#[test]
+fn a_secret_is_shown_to_nobody_and_given_to_whoever_asks_for_it() {
+    let secret = ParamSecret::new("open sesame".to_owned());
+    assert_eq!(secret.reveal(), "open sesame");
+    assert_eq!(format!("{secret:?}"), "ParamSecret(<redacted>)");
 }

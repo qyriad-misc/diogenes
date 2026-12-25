@@ -6,11 +6,11 @@ mod common;
 use common::{Rig, file, list_job};
 use diogenes_store::job::{JobCommand, JobControl, JobPromptRoute};
 use diogenes_store::testing::{
-    COLLECTION, CountingWaker, OPERATION_RENAME, QUESTION_KEEP, RecordingApplication, RecordingExecutor, RecordingSink, SYNTHETIC_APP, SyntheticCollection, rebuilt,
+    ACTION_RESET_NAME, COLLECTION, CountingWaker, OPERATION_RENAME, PARAM_NAME, QUESTION_KEEP, RecordingApplication, RecordingExecutor, RecordingSink, SYNTHETIC_APP, SyntheticCollection, rebuilt,
 };
 use diogenes_store::{
-    AppState, ChangeSet, ComputedParamRequest, DocumentFileEvent, DocumentId, Effect, Intent, JobWork, Message, ObservableWriter, OperationCall, OperationOutcome, OperationRefusal,
-    OperationRefusalReason, ParamValue, PhraseArguments, RequestOrigin, SnapshotRow, Store, StoreApplication, StoreDiagnostic, StoreHandle, StoreInbox, StoreInput, StoreNotice, StoreState,
+    ActionContext, AppState, ChangeSet, ComputedParamRequest, DocumentFileEvent, DocumentId, Effect, Intent, JobWork, Message, ObservableWriter, OperationCall, OperationOutcome, OperationRefusal,
+    OperationRefusalReason, ParamValue, PhraseArguments, PromptAnswer, RequestOrigin, SnapshotRow, Store, StoreApplication, StoreDiagnostic, StoreHandle, StoreInbox, StoreInput, StoreNotice, StoreState,
     StoreTuning, StoreUpdateScope, StoreView, update,
 };
 
@@ -23,7 +23,8 @@ struct ScriptedApplication {
 }
 
 impl StoreApplication for ScriptedApplication {
-    fn perform(&mut self, _: OperationCall<'_>, _: &mut StoreUpdateScope<'_>) -> OperationOutcome {
+    fn perform(&mut self, call: OperationCall<'_>, scope: &mut StoreUpdateScope<'_>) -> OperationOutcome {
+        scope.open_document(file("/performed.zip"), call.origin, None);
         OperationOutcome::Completed
     }
 
@@ -111,6 +112,31 @@ fn a_question_that_needs_no_answer_any_more_is_taken_back() {
     }]);
     assert_eq!(state.store.view().prompts().count(), 1);
     assert_eq!(state.store.diagnostics().count(), 0);
+}
+
+/// 0021 item 3.2. What an action opens is beside the document whose window it was invoked in, also
+/// when a question came between; what a script opens is beside none.
+#[test]
+fn what_an_operation_opens_is_beside_the_window_it_was_asked_in() {
+    let (mut state, _) = after(&[|_| {}, |_| {}]);
+    let mut give = |intent| update(&mut state, StoreInput::Intent(intent), &mut ChangeSet::new(&SYNTHETIC_APP));
+    let first = common::Bench::new(RecordingApplication::default()).open("/0.zip");
+    give(Intent::ActionInvoked { action: ACTION_RESET_NAME, context: ActionContext::of_document(first) });
+    let arguments = vec![(PARAM_NAME, ParamValue::Text("x".to_owned()))];
+    give(Intent::OperationRequested { operation: OPERATION_RENAME, document: Some(first), arguments, origin: RequestOrigin::Automation });
+    let opened = |state: &AppState<ScriptedApplication>| {
+        let view = state.store.view();
+        let document = view.document_at(&file("/performed.zip")).unwrap();
+        (document, view.opening(document).unwrap().asked_beside)
+    };
+    let (by_script, beside) = opened(&state);
+    assert_eq!(beside, None);
+
+    update(&mut state, StoreInput::Intent(Intent::CloseRequested { documents: vec![by_script] }), &mut ChangeSet::new(&SYNTHETIC_APP));
+    let (prompt, _) = state.store.view().prompts().next().unwrap();
+    update(&mut state, StoreInput::Intent(Intent::PromptAnswered { prompt, answer: PromptAnswer::Proceed }), &mut ChangeSet::new(&SYNTHETIC_APP));
+    assert_eq!(opened(&state).1, Some(first));
+    assert_eq!(state.store.view().location(first), Some(&file("/0.zip")), "the same id in any store");
 }
 
 // ---- what is kept, and how it reads -----------------------------------------------------------
