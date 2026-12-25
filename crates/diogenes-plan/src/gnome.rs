@@ -119,13 +119,12 @@ pub struct GnomeActionPlan {
     pub because: Because,
 }
 
-/// What the realiser does when an action is activated, *besides* dispatching
-/// `Intent::ActionInvoked`, which it always does (0010 D2.3).
+/// What the realiser does when the store passes an action back to it as
+/// `StorePlatformRequest::CarryOut`. The gesture itself only dispatches
+/// `Intent::ActionInvoked` (0017 item 4).
 ///
 /// It is here because which of these an action is follows from its standard
-/// role, a hint that a realiser may not see (0001 D4.4). **No ruling says how an
-/// action that `Presents` or is `RoleDefined` reaches the toolkit.** This
-/// enumeration is the plan's half of an answer.
+/// role, a hint that a realiser may not see (0001 D4.4).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
 pub enum GnomeActionEffect {
