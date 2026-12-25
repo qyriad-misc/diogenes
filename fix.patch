@@ -36,7 +36,7 @@ index 465936f..17eff3e 100644
      if entries >= WORTH_A_THREAD {
          // If no thread can be had, the closure is dropped here with all that is
 diff --git a/crates/diogenes-store/src/store.rs b/crates/diogenes-store/src/store.rs
-index 5dfc14a..1800455 100644
+index 5dfc14a..3b3ec36 100644
 --- a/crates/diogenes-store/src/store.rs
 +++ b/crates/diogenes-store/src/store.rs
 @@ -65,6 +65,8 @@ pub struct Store {
@@ -57,7 +57,7 @@ index 5dfc14a..1800455 100644
          store.publish();
          store.inbox.request_wake();
          store
-@@ -130,24 +132,36 @@ impl Store {
+@@ -130,24 +132,37 @@ impl Store {
      }
  
      /// What every `update` so far has taken: for the scale session.
@@ -80,8 +80,9 @@ index 5dfc14a..1800455 100644
          let began = Instant::now();
          let effects = update(&mut self.state, input, &mut self.changed);
          let took = began.elapsed();
-+        let taken_away = self.thread_clock.zip(thread_before).map_or(Duration::ZERO, |(clock, before)| (clock.taken_away)(before, took));
-+        let measured = MeasuredUpdate { input: name, took, taken_away, application: self.meter.share() };
++        let StoreThreadShare { taken_away, waits } =
++            self.thread_clock.zip(thread_before).map(|(clock, before)| (clock.share)(before, took)).unwrap_or_default();
++        let measured = MeasuredUpdate { input: name, took, taken_away, waits, application: self.meter.share() };
          self.measured.updates += 1;
 -        if self.measured.slowest.is_none_or(|slowest| took > slowest.took) {
 -            self.measured.slowest = Some(MeasuredUpdate { input: name, took, application: self.meter.share() });
@@ -99,7 +100,7 @@ index 5dfc14a..1800455 100644
          }
          for effect in effects {
              self.executor.execute(effect, self.state.store.view());
-@@ -212,19 +226,53 @@ impl Drop for Store {
+@@ -212,19 +227,62 @@ impl Drop for Store {
  }
  
  /// How many inputs a store has handled, and the slowest of them.
@@ -119,7 +120,14 @@ index 5dfc14a..1800455 100644
 +pub(crate) struct StoreThreadClock {
 +    pub start: fn() -> StoreThreadTimes,
 +    /// Since when, and how long that is by the clock on the wall.
-+    pub taken_away: fn(StoreThreadTimes, Duration) -> Duration,
++    pub share: fn(StoreThreadTimes, Duration) -> StoreThreadShare,
++}
++
++/// What a [`StoreThreadClock`] knows of a stretch of time.
++#[derive(Debug, Clone, Copy, Default)]
++pub(crate) struct StoreThreadShare {
++    pub taken_away: Duration,
++    pub waits: u64,
 +}
 +
 +/// Of this thread, in all its life.
@@ -140,6 +148,8 @@ index 5dfc14a..1800455 100644
 +    /// How much of that the thread could have run and was not let. Zero where nobody
 +    /// measures it.
 +    pub taken_away: Duration,
++    /// How often it stopped to wait for something. Zero where nobody measures it.
++    pub waits: u64,
      pub application: ApplicationShare,
  }
  
@@ -155,7 +165,7 @@ index 5dfc14a..1800455 100644
  /// store, which reads it, and the [`MeteredApplication`] inside the state.
  ///
 diff --git a/crates/diogenes-store/src/testing/scale.rs b/crates/diogenes-store/src/testing/scale.rs
-index b1dd36e..ff6ea46 100644
+index b1dd36e..6c535f9 100644
 --- a/crates/diogenes-store/src/testing/scale.rs
 +++ b/crates/diogenes-store/src/testing/scale.rs
 @@ -1,4 +1,9 @@
@@ -173,7 +183,7 @@ index b1dd36e..ff6ea46 100644
  use super::{CountingWaker, RecordingExecutor, RecordingSink, entry_records};
  use crate::collection::{CollectionPresenter, EntryFact, EntryListing, EntryPresentation, carried_over};
  use crate::job::JobId;
-+use crate::store::{MeasuredUpdate, StoreThreadClock, StoreThreadTimes};
++use crate::store::{MeasuredUpdate, StoreThreadClock, StoreThreadShare, StoreThreadTimes};
  use crate::{
      ActionContext, AppState, ApplicationShare, DerivationBasis, DerivationRequest, DocumentId, DocumentLocation, Effect, Intent, JobWorkEntries,
      JobWorkKind, Message, ParamValue, PromptAnswer, PromptQuestion, RequestOrigin, RowRanges, SelectionEdit, SnapshotGeneration, SnapshotRow,
@@ -251,9 +261,9 @@ index b1dd36e..ff6ea46 100644
 +        let (over, excused): (Vec<_>, Vec<_>) = measured.over_budget.iter().partition(|update| update.its_own() > budget);
 +        let over: Vec<_> = over
 +            .into_iter()
-+            .map(|&MeasuredUpdate { input, took, taken_away, application }| {
++            .map(|&MeasuredUpdate { input, took, taken_away, waits, application }| {
 +                let said = StoreDiagnostic::UpdateOverBudget { input, took, application, budget };
-+                format!("{said} (for {taken_away:?} of it the machine ran something else, which is not counted; the rest it ran, or waited for something)")
++                format!("{said} (for {taken_away:?} of it the machine ran something else, which is not counted; it stopped {waits} times to wait for something, such as a lock)")
 +            })
 +            .collect();
 +        assert!(over.is_empty(), "over the budget of {budget:?} with {ENTRIES} entries:\n{}", over.join("\n"));
@@ -270,7 +280,7 @@ index b1dd36e..ff6ea46 100644
              table_bytes_per_entry: bytes.0,
              snapshot_bytes_per_entry: bytes.1,
          }
-@@ -101,10 +152,85 @@ struct Session {
+@@ -101,10 +152,83 @@ struct Session {
      store: StoreHandle,
      effects: RecordingExecutor,
      document: DocumentId,
@@ -330,14 +340,12 @@ index b1dd36e..ff6ea46 100644
 +    read_thread_times().unwrap_or(StoreThreadTimes { ran: Duration::ZERO, queued: Duration::ZERO, waits: 0 })
 +}
 +
-+fn taken_away(before: StoreThreadTimes, took: Duration) -> Duration {
++fn thread_share(before: StoreThreadTimes, took: Duration) -> StoreThreadShare {
 +    // Before the yield, which may well have to stand in line or count as a wait.
-+    let Some(StoreThreadTimes { queued, waits, .. }) = read_thread_times() else { return Duration::ZERO };
-+    if waits == before.waits {
-+        took.saturating_sub(thread_times().ran.saturating_sub(before.ran))
-+    } else {
-+        queued.saturating_sub(before.queued)
-+    }
++    let Some(StoreThreadTimes { queued, waits, .. }) = read_thread_times() else { return StoreThreadShare::default() };
++    let waits = waits.saturating_sub(before.waits);
++    let taken_away = if waits == 0 { took.saturating_sub(thread_times().ran.saturating_sub(before.ran)) } else { queued.saturating_sub(before.queued) };
++    StoreThreadShare { taken_away, waits }
 +}
 +
 +/// Does a thread that works for a fifth of a millisecond see that it has? A clock that is
@@ -356,7 +364,7 @@ index b1dd36e..ff6ea46 100644
  impl Session {
      fn new<A: StoreApplication>(definition: &'static AppDefinition, application: A, tuning: StoreTuning) -> Self {
          let collection = definition.collections.first().expect("a scale session needs a definition with a collection");
-@@ -125,13 +251,19 @@ impl Session {
+@@ -125,13 +249,19 @@ impl Session {
          let state = AppState { store: StoreState::new(definition, Platform::Gnome, StoreInstanceNonce(0)), application };
          let effects = RecordingExecutor::default();
          let inbox = StoreInbox::new(Arc::new(CountingWaker::default()));
@@ -364,7 +372,7 @@ index b1dd36e..ff6ea46 100644
 +        let mut store = Store::new(state, Box::new(effects.clone()), inbox, tuning);
 +        let knows_what_is_taken_away = the_thread_clock_is_prompt();
 +        if knows_what_is_taken_away {
-+            store.measure_what_is_taken_away(StoreThreadClock { start: thread_times, taken_away });
++            store.measure_what_is_taken_away(StoreThreadClock { start: thread_times, share: thread_share });
 +        }
 +        let store = StoreHandle::new(store);
  
@@ -378,7 +386,7 @@ index b1dd36e..ff6ea46 100644
      }
  
      fn dispatch(&self, intent: Intent) {
-@@ -157,20 +289,23 @@ impl Session {
+@@ -157,20 +287,23 @@ impl Session {
                  match effect {
                      Effect::StartJob(request) if matches!(request.work.kind, JobWorkKind::List) => lists = Some(request.id),
                      Effect::Derive(DerivationRequest::Ingest { basis, listing, batch }) => {
@@ -406,7 +414,7 @@ index b1dd36e..ff6ea46 100644
                  self.post(Message::SnapshotDerived { document, collection, epoch, derived: presented.derived });
              } else if !self.store.inbox().has_waiting() {
                  return lists;
-@@ -183,7 +318,8 @@ impl Session {
+@@ -183,7 +316,8 @@ impl Session {
          let batches: Vec<_> = (0..ENTRIES).step_by(BATCH as usize).collect();
          for of_a_cadence in batches.chunks(BATCHES_IN_A_CADENCE) {
              for begins in of_a_cadence {

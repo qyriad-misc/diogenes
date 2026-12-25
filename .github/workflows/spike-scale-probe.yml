@@ -6,7 +6,7 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    strategy: { fail-fast: false, matrix: { of: [fix, inline], on: [1, 2, 3] } }
+    strategy: { fail-fast: false, matrix: { of: [fix], on: [1, 2, 3, 4, 5, 6] } }
     steps:
       - uses: actions/checkout@v4
       - run: |
@@ -14,4 +14,10 @@ jobs:
           c=$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml); rustup toolchain install $c --profile minimal --no-self-update
           cargo test --locked --no-run > whole 2>&1
           b=$(for b in $(sed -n 's/.*Executable tests\/scale.rs (\(.*\))/\1/p' whole); do grep -aq a_million_entries_cost_the_archiver $b && echo $b; done; true)
-          for i in $(seq 12); do echo "== $i"; "$b" --show-output 2>&1 | grep -aE 'update. took|slowest|took:|taken_away|excused|result' || true; done
+          sudo apt-get install -qy strace >/dev/null 2>&1; sudo sysctl -q kernel.yama.ptrace_scope=0
+          for i in $(seq 14); do echo "== plain $i"; "$b" --show-output 2>&1 | grep -aE 'update. took|result' | cut -c1-420 || true; done
+          for i in $(seq 10); do echo "== traced $i"
+            strace -f --seccomp-bpf -ttt -T -o st -e trace=mmap,munmap,mprotect,madvise,futex,clone3,exit "$b" --show-output 2>&1 | grep -aE 'update. took|result' | cut -c1-420 || true
+            t=$(head -400 st | awk '{print $1}' | sort | uniq -c | sort -rn | head -3 | awk '{print $2}' | xargs)
+            grep -nE '<0\.00[1-9][0-9]*>' st | tail -40 | cut -c1-160 | sed 's/^/ST /'; echo "ST threads $t"; tail -75 st | head -60 | cut -c1-130 | sed 's/^/TAIL /'
+          done
