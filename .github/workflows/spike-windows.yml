@@ -89,7 +89,7 @@ jobs:
             spikes/windows/.winappsdk/nupkg
           key: spike-msvc-${{ env.SPIKE_TOOLCHAIN }}-${{ hashFiles('spikes/windows/Cargo.lock') }}
       - name: Build spikes, driver and tools (MSVC)
-        run: cargo build --locked --release -p spike -p spike-driver -p spike-tools
+        run: cargo build --locked --release -p spike -p spike-shellext -p spike-driver -p spike-tools
       - name: Stage the Windows App Runtime
         run: cargo run --locked --release -p spike-tools --bin stage-winappsdk -- --runtime-out .winappsdk/runtime-x64
       - uses: actions/download-artifact@v4

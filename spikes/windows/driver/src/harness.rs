@@ -62,6 +62,7 @@ pub fn main() -> ExitCode {
         "w2" => scenarios::w2::run(&session, &options),
         "w3" => scenarios::w3::run(&session, &options),
         "w4" => scenarios::w4::run(&session, &options),
+        "w5" => scenarios::w5::run(&session, &options),
         other => Err(format!("unknown scenario {other:?}")),
     };
     match result {
@@ -363,6 +364,20 @@ impl Drop for Spike {
             _ = self.child.wait();
         }
     }
+}
+
+/// Every visible top-level window on the desktop, whoever owns it.
+pub fn all_top_level_windows() -> Vec<HWND> {
+    unsafe extern "system" fn visit(hwnd: HWND, lparam: LPARAM) -> BOOL {
+        let found = unsafe { &mut *(lparam.0 as *mut Vec<HWND>) };
+        if unsafe { IsWindowVisible(hwnd) }.as_bool() {
+            found.push(hwnd);
+        }
+        true.into()
+    }
+    let mut found: Vec<HWND> = Vec::new();
+    _ = unsafe { EnumWindows(Some(visit), LPARAM(&raw mut found as isize)) };
+    found
 }
 
 fn top_level_windows(pid: u32) -> Vec<HWND> {

@@ -5,7 +5,7 @@
 # product workspace above it. See README.md for what each spike asks.
 [workspace]
 resolver = "3"
-members = ["tools", "winui-sys", "spike", "driver"]
+members = ["tools", "winui-sys", "spike", "driver", "shellext"]
 
 [workspace.package]
 edition = "2024"

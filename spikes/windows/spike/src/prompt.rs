@@ -235,6 +235,24 @@ fn open_prompt(state: &Rc<PromptState>) {
             }
         })))?;
         let island = Island::new(prompt, &content, IslandBackdrop::ShowParent)?;
+        // The island is the whole window, so Tab off its last control has
+        // nowhere in the frame to go: without this it stays put (a trap, run
+        // 51764521212). Wrap to the other end instead, as a dialog does.
+        let wrap_state = Rc::downgrade(state);
+        let source: &crate::winui::IDesktopWindowXamlSource = &island.source;
+        xaml::keep(source.TakeFocusRequested(ui_thread::handler::<crate::winui::DesktopWindowXamlSource, crate::winui::DesktopWindowXamlSourceTakeFocusRequestedEventArgs, _>(move |_, args| {
+            let reason = args
+                .ok()
+                .and_then(|args| args.cast::<crate::winui::IDesktopWindowXamlSourceTakeFocusRequestedEventArgs>())
+                .and_then(|args| args.Request())
+                .and_then(|request| request.cast::<crate::winui::IXamlSourceFocusNavigationRequest>())
+                .and_then(|request| request.Reason());
+            // Leaving forward (First) re-enters at the first control; leaving backward (Last) at the last.
+            let reenter = if matches!(reason, Ok(XamlSourceFocusNavigationReason::Last)) { XamlSourceFocusNavigationReason::Last } else { XamlSourceFocusNavigationReason::First };
+            let Some(state) = wrap_state.upgrade() else { return };
+            let moved = state.island.borrow().as_ref().map(|island| island.navigate_focus(reenter));
+            say!("prompt: TakeFocusRequested (reason {:?}); wrapped with NavigateFocus -> {moved:?}", reason.map(|reason| reason.0));
+        })))?;
         let (width, height) = frame::client_size(prompt);
         island.move_and_resize(0, 0, width, height);
         *state.island.borrow_mut() = Some(island);

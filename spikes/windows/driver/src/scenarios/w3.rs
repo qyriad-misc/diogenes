@@ -7,7 +7,9 @@ use std::time::Duration;
 
 use windows::Win32::UI::Input::KeyboardAndMouse::VK_SHIFT;
 
-use crate::harness::{Options, Session, Spike, foreground, window_rect};
+use windows::Win32::UI::WindowsAndMessaging::{SW_MINIMIZE, ShowWindow};
+
+use crate::harness::{Options, Session, Spike, all_top_level_windows, class_name, foreground, window_rect};
 use crate::input;
 
 pub fn run(session: &Session, options: &Options) -> Result<(), String> {
@@ -15,7 +17,16 @@ pub fn run(session: &Session, options: &Options) -> Result<(), String> {
     let dir = session.stage("w3", &options.msvc, &["w3-drag.exe"], None)?;
     to_test_target(session, &dir, "ui")?;
     to_test_target(session, &dir, "mta")?;
-    to_desktop(session, &dir)?;
+    // The runner's own console window covers most of the desktop; out of the way.
+    for hwnd in all_top_level_windows() {
+        if class_name(hwnd) == "CASCADIA_HOSTING_WINDOW_CLASS" {
+            session.note(&format!("w3: minimising {}", crate::harness::describe_window(hwnd)));
+            _ = unsafe { ShowWindow(hwnd, SW_MINIMIZE) };
+        }
+    }
+    sleep(Duration::from_millis(800));
+    to_desktop(session, &dir, "ui")?;
+    to_desktop(session, &dir, "mta")?;
     Ok(())
 }
 
@@ -85,24 +96,25 @@ fn to_test_target(session: &Session, dir: &std::path::Path, stream: &str) -> Res
 }
 
 /// The real thing: Explorer's desktop as the drop target.
-fn to_desktop(session: &Session, dir: &std::path::Path) -> Result<(), String> {
-    session.note("--- drop on the desktop (the shell's drop target), stream object in the MTA ---");
+fn to_desktop(session: &Session, dir: &std::path::Path, stream: &str) -> Result<(), String> {
+    session.note(&format!("--- drop on the desktop (the shell's own drop target), stream object living on: {stream} ---"));
     let desktop = PathBuf::from(std::env::var_os("USERPROFILE").unwrap_or_default()).join("Desktop");
     let expected: Vec<PathBuf> = ["entry-0000002.dat", "entry-0000003.dat"].iter().map(|name| desktop.join(name)).collect();
     for file in &expected {
         _ = std::fs::remove_file(file);
     }
-    let Some((mut source, from)) = source_with_selection(session, dir, "w3-source-desktop", "mta")? else {
+    let tag = format!("w3-source-desktop-{stream}");
+    let Some((mut source, from)) = source_with_selection(session, dir, &tag, stream)? else {
         return Ok(());
     };
-    // Bare wallpaper on the runner's 1024x768 desktop: below the windows, above the taskbar.
-    let to = (300, 690);
-    session.shot("w3-desktop-before");
+    // Bare wallpaper on the runner's 1024x768 desktop, right of the source window.
+    let to = (800, 420);
+    session.shot(&format!("w3-desktop-{stream}-before"));
     input::drag(from, to, 30, Duration::from_millis(1500));
     session.note(&format!("w3: dropped at {to:?} on the desktop"));
     let transferred = source.wait_log("TRANSFER ALL DONE", Duration::from_secs(45));
     sleep(Duration::from_millis(1500));
-    session.shot("w3-desktop-after");
+    session.shot(&format!("w3-desktop-{stream}-after"));
     echo_source(session, &source);
     for file in &expected {
         match std::fs::metadata(file) {
@@ -111,7 +123,7 @@ fn to_desktop(session: &Session, dir: &std::path::Path) -> Result<(), String> {
         }
         _ = std::fs::remove_file(file);
     }
-    session.note(&format!("w3 [desktop]: source saw every stream read to the end: {transferred}"));
+    session.note(&format!("w3 [desktop, {stream}]: source saw every stream read to the end: {transferred}"));
     let hwnd = source.window("DiogenesFrame", Duration::from_secs(1));
     source.close(session, hwnd);
     Ok(())

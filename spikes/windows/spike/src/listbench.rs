@@ -57,6 +57,7 @@ fn theme_for(index: usize) -> Option<(ListTheme, &'static str)> {
         3 => (ListTheme::DarkClass("DarkMode_DarkTheme"), "DarkMode_DarkTheme"),
         4 => (ListTheme::DarkColoursOnly, "colours-only"),
         5 => (ListTheme::DarkUndocumentedFull, "undocumented-full"),
+        6 => (ListTheme::DarkClassesOnly, "classes-only"),
         _ => return None,
     })
 }

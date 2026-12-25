@@ -98,7 +98,7 @@ pub fn run(session: &Session, options: &Options) -> Result<(), String> {
     // dark: some theme classes render dark only then.
     set_apps_theme(session, true);
     sleep(Duration::from_millis(800));
-    for (index, name) in [(1usize, "DarkMode_Explorer"), (2, "DarkMode_ItemsView"), (3, "DarkMode_DarkTheme"), (4, "colours-only"), (0, "light-again"), (5, "undocumented-full")] {
+    for (index, name) in [(1usize, "DarkMode_Explorer"), (2, "DarkMode_ItemsView"), (3, "DarkMode_DarkTheme"), (4, "colours-only"), (0, "light-again"), (6, "classes-only"), (5, "undocumented-full")] {
         _ = unsafe { PostMessageW(Some(hwnd), WM_APP_THEME, WPARAM(index), LPARAM(0)) };
         sleep(Duration::from_millis(700));
         session.shot(&format!("w2-theme-{name}"));

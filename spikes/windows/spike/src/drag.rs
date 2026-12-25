@@ -67,6 +67,9 @@ const TICK_MS: u32 = 50;
 const FILE_SIZE: usize = 3 * 1024 * 1024;
 const CHUNK: usize = 64 * 1024;
 const CHUNK_DELAY: Duration = Duration::from_millis(30);
+/// Before the first byte: a solid archive has to decode up to the entry.
+/// Long enough that a `Read` waiting through it on the UI thread is a visible freeze.
+const FIRST_BYTE_DELAY: Duration = Duration::from_millis(1500);
 
 static UI_THREAD: AtomicU32 = AtomicU32::new(0);
 
@@ -123,6 +126,7 @@ fn start_producer(row: usize) -> SharedPipe {
     std::thread::spawn(move || {
         let (lock, ready) = &*producer;
         let mut produced = 0;
+        std::thread::sleep(FIRST_BYTE_DELAY);
         while produced < FILE_SIZE {
             std::thread::sleep(CHUNK_DELAY);
             let mut pipe = lock.lock().unwrap();

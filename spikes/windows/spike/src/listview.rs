@@ -31,6 +31,11 @@ pub enum ListTheme {
     DarkClass(&'static str),
     /// Documented colour messages only; the control's default theme (fallback F2).
     DarkColoursOnly,
+    /// Theme classes only, no uxtheme ordinals: `DarkMode_Explorer` on the
+    /// list, `DarkMode_ItemsView` on the header, and the header's text colour
+    /// by custom draw. Follows from what runs 51761956154 and 51764521212 showed
+    /// each class do alone, with the system app mode dark.
+    DarkClassesOnly,
     /// Everything the community recipe for a dark list-view uses, all of it
     /// undocumented: uxtheme ordinals 135 (`SetPreferredAppMode`) and 133
     /// (`AllowDarkModeForWindow`), `DarkMode_Explorer` on the list,
@@ -119,6 +124,15 @@ impl VirtualList {
             ListTheme::Light => (Some("Explorer"), None),
             ListTheme::DarkClass(class) => (Some(class), Some((0x0020_2020, 0x00FF_FFFF))),
             ListTheme::DarkColoursOnly => (None, Some((0x0020_2020, 0x00FF_FFFF))),
+            ListTheme::DarkClassesOnly => {
+                unsafe {
+                    let result = SetWindowTheme(self.header(), windows::core::w!("DarkMode_ItemsView"), PCWSTR::null());
+                    say!("header: SetWindowTheme(\"DarkMode_ItemsView\") -> {result:?}");
+                    let subclassed = SetWindowSubclass(self.hwnd, Some(header_text_subclass), 1, 0);
+                    say!("list: subclassed for header custom draw -> {subclassed:?}");
+                }
+                (Some("DarkMode_Explorer"), Some((0x0020_2020, 0x00FF_FFFF)))
+            }
             ListTheme::DarkUndocumentedFull => {
                 self.allow_dark_mode();
                 (Some("DarkMode_Explorer"), Some((0x0020_2020, 0x00FF_FFFF)))
