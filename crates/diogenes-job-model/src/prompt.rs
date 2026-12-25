@@ -72,6 +72,9 @@ pub enum JobConflictChoice {
 pub enum JobEntryFailedChoice {
     Skip,
     /// The disk has been emptied, the drive plugged back in: try it again.
+    /// With [`JobPromptScope::AllOfThisKind`], each entry that fails later is
+    /// tried once more without asking, and asked about if that fails too: a
+    /// standing answer must not become a loop.
     Retry,
 }
 
