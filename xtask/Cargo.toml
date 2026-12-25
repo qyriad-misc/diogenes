@@ -1,0 +1,33 @@
+[package]
+name = "xtask"
+description = "The only orchestrator of the Diogenes build: `cargo xtask <command>`"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+# What this crate is, checked by `cargo xtask layout --check` (0009 D4.4).
+[package.metadata.diogenes]
+layer = "build"
+platform = "all"
+
+[lints]
+workspace = true
+
+[dependencies]
+# `xtask` is specific to this app: it resolves the archiver's plans, so it
+# links the definition, the overrides and all four idiom crates (0001 D7;
+# 0009 D4). It must never come to depend on `archiver-plans`: that crate
+# refuses to build when a plan is stale, and `xtask` is what regenerates them.
+archiver-definition = { workspace = true }
+archiver-idiom = { workspace = true }
+diogenes-idiom-macos = { workspace = true }
+diogenes-idiom-windows = { workspace = true }
+diogenes-idiom-kde = { workspace = true }
+diogenes-idiom-gnome = { workspace = true }
+diogenes-buildkit = { workspace = true }
+
+clap = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+toml = { workspace = true }

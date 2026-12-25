@@ -54,11 +54,12 @@ members = [
     "apps/archiver/kde",
     "apps/archiver/gnome",
     "plans",
+    "xtask",
 ]
 
 # What a bare `cargo test` or `cargo check` covers: the suite that runs on
 # every host with nothing installed but rustup (0009 D4.6). That is the
-# `ui-pure`, `store`, `engine` and `build` crates, except an
+# `ui-pure`, `store`, `engine` and `build` crates and `xtask`, except an
 # engine crate that links a platform library (today one:
 # `diogenes-backend-kde-kio-archive`). No `ui-toolkit`, `app` or
 # `product-binary` crate is here; a product binary is built one at a time by
@@ -90,12 +91,14 @@ default-members = [
     "crates/diogenes-buildkit",
     "apps/archiver/definition",
     "apps/archiver/idiom",
+    "xtask",
 ]
 
 [workspace.package]
 version = "0.0.0"
 edition = "2024"
-# The channel in rust-toolchain.toml (0009 D4). Packaging sandboxes with no rustup use a compiler at least
+# The channel in rust-toolchain.toml (0009 D4). A test in `xtask` fails if the
+# two disagree. Packaging sandboxes with no rustup use a compiler at least
 # this new, and Cargo enforces that lower bound (0009 D11.3).
 rust-version = "1.97.0"
 publish = false
@@ -154,3 +157,9 @@ archiver-definition = { path = "apps/archiver/definition" }
 archiver-idiom = { path = "apps/archiver/idiom" }
 archiver-core = { path = "apps/archiver/core" }
 archiver-plans = { path = "plans" }
+
+# Third-party crates more than one member uses, so that a version is stated once.
+clap = { version = "4.6", features = ["derive"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+toml = "1.2"
