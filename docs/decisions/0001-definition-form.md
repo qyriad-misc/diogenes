@@ -697,3 +697,25 @@ Appended after 0017 (gaps in the store's contract) was decided. It changes nothi
   platform (0017 item 5).
 - **D4.4, the hint types.** The store reads the one hint it needs at run time through
   `OperationDeclaration::is_destructive`, not by naming a hint (0017 item 3).
+
+### 2026-12-25: by 0018
+
+Appended after 0018 (gaps in the plan types) was decided. Numbering continues from item 24.
+
+25. **D7, the row of `diogenes-ui-model`.** It may also depend on `databake`, behind a
+    feature: a plan holds its ids, and the orphan rule lets no other crate derive `Bake` for
+    them (0018 item 1).
+26. **D6.1, the emitters' signature.** The KXMLGUI `.rc`'s has a third parameter, `version`
+    (0018 item 3). An emitter whose artifact a realiser loads returns its text together with
+    its digest (0018 item 5).
+27. **D3.3, D4.5, D6.3, D7 and item 23, the plan digest.** It covers the text of one
+    artifact, not the plan. Only the `.rc` and the GSettings schema carry one, and `plan.rs`
+    has a constant for each in place of `<P>_PLAN_DIGEST` (0018 item 5).
+28. **D6.4, "whenever the body (version attribute excluded) differs".** Compared by emitting
+    with the checked-in file's version. A changed reason never changes the body
+    (0018 items 3, 5).
+29. **D3.2, "every node that is the result of a decision carries `because`".** The nearest one
+    around a node speaks for it; and what a node's documentation says of all of its kind is
+    part of the plan (0018 item 6).
+30. **D7, a plan and the job vocabulary.** The edge stays closed. A plan has one field for each
+    question a job can put (0018 item 4).

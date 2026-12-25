@@ -411,3 +411,15 @@ window, and distributions with older GTK cannot build us. Both costs are real an
   floor.
 - A Flathub reviewer refuses `host`, and `home` as well: `SingleFileGrant` becomes the normal
   case, and extracting beside the archive needs a folder-grant design.
+
+## Amendments
+
+### 2026-12-25: by 0018
+
+Appended after 0018 (gaps in the plan types) was decided. Nothing above was changed.
+
+1. **D6.2, D8, "the plan digest".** The schema's key `plan-digest` holds the digest of the
+   schema's own text, taken with the key's default blank. What it is compared with is the
+   constant `GNOME_GSETTINGS_SCHEMA_DIGEST` (0018 item 5).
+2. **D2.1, D5.9.** Catalog actions ("Keyboard Shortcuts", "Copy") are `GAction`s too, and
+   their plan node states group and name (0018 item 6).

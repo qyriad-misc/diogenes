@@ -674,3 +674,16 @@ an entry under "Provisional" above, that entry is history.
 12. **D7, the gallery's behaviour.** It writes its own `impl StoreApplication`, the second
     implementor, and does not reuse `RecordingApplication` (0011 D7.4, "Consequences",
     0004 D7).
+
+### 2026-12-25: by 0018
+
+Appended after 0018 (gaps in the plan types) was decided. Numbering continues.
+
+13. **"Consequences", `setupGUI` options.** `ToolBar | Keys | Save | Create`, not Ark's three.
+    Without `Create` the file name is ignored and the window has no menu bar, toolbar or About;
+    Ark can leave it out because it is a `KParts::MainWindow` (0018 item 2).
+14. **D1.3, D1.4.** `KAboutData` must be told the app's own bug address, or the Help menu
+    offers to report bugs to KDE and to donate to it (0018, "What was checked").
+15. **D5.5, "KXmlGui's free `…/MainWindow_1/actions/<name>` objects".** Only actions whose name
+    has no `-` have one, so none that is named by its wire id. `org.kde.KMainWindow.actions` and
+    `activateAction` reach all of them (0018, "What was checked").

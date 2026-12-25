@@ -1,6 +1,6 @@
 # Architecture
 
-Read `VISION.md` first. This file maps what decisions 0001–0016 in
+Read `VISION.md` first. This file maps what decisions 0001–0018 in
 `docs/decisions/` decided, read together. It decides nothing. Statements cite
 their ruling as "(0003 D6.2)"; "(0001 A9)" is item 9 of that record's appended
 "Amendments". Where the rulings do not fit, or leave a hole, see
@@ -39,7 +39,7 @@ Library crates are `crates/diogenes-*`; this app's crates are
 |---|---|---|
 | `diogenes-ui-hints` | ui-pure | The enums idiom rules read and realisers may not name (0001 D4.4; 0002 D9) |
 | `diogenes-ui-model` | ui-pure | The vocabulary: `AppDefinition`, declarations, wire ids, `Platform`, `closed_keys!` (0001 D1–D2; 0002 D1–D8) |
-| `diogenes-plan` | ui-pure | The four plan types, conditions, `Because`, `IdiomRuleId`, `PlanDigest` (0001 D3.2, D7) |
+| `diogenes-plan` | ui-pure | The four plan types, conditions, `Because`, `IdiomRuleId`, wording, `PlanDigest` (0001 D3.2, D7; 0018 item 5) |
 | `diogenes-idiom-{macos,windows,kde,gnome}` | ui-pure | Rule tables, `resolve_<p>`, override types, artifact emitters (0001 D3, D5, D6) |
 | `diogenes-store` | store | The UI-thread store, `update`, `StoreApplication`, intents, messages, effects, snapshots, selection; `store::job`, the job names realisers use (0003; 0011; 0012 E4) |
 | `diogenes-realise-{macos,windows,kde,gnome}` | ui-toolkit | Executes a plan against the toolkit; holds the waker, change sink and collection adapter (0001 D4; 0003 D9) |
@@ -191,8 +191,8 @@ toolkit (0009 D8).
    gathering dialog, and where its job shows, each node with a `Because`. The `.rc` is emitted from the same plan. Both are checked in
    under `plans/kde/` (0001 D3; 0002 D3.2; 0004 "Consequences").
 3. **Realised action.** `realise_kde(&KDE_PLAN, &ARCHIVER, store)` creates a
-   `QAction` in the window's own `KActionCollection`; `setupGUI` places it
-   from the `.rc`. `QAction::setEnabled` follows `StoreTurn::changed`
+   `QAction` in the window's own `KActionCollection`; `setupGUI`, told to
+   `Create`, places it from the `.rc` (0018 item 2). `QAction::setEnabled` follows `StoreTurn::changed`
    (0004 D1.2–D1.3, D5.1; 0003 D7.1). One value per observable, whatever the
    number of documents, is provisional (0017 item 2).
 4. **Intent.** `triggered` calls
@@ -325,7 +325,7 @@ allow-list of every non-Rust source file, each with its justification, and
 fails on any other (0006 D6.1). Generated text artifacts are checked in under
 `plans/<platform>/` (0001 D6). GNOME's are the `.desktop` file, the D-Bus
 activation `.service`, the AppStream metainfo, the `.gschema.xml`, which holds
-the plan digest as a key, and the introspection XML: a file is emitted only if
+its digest as a key (0018 item 5), and the introspection XML: a file is emitted only if
 something other than our own process reads it (0010 D1.2, D6.2, D8).
 
 ## How things are verified
@@ -420,8 +420,8 @@ other documents cite these ids.
 | G1 | the GNOME frontend. New against the provisional choice: drag-out is offered | 0010 |
 
 Gaps found while writing the archive and job data are settled by 0014, in the
-vocabulary by 0015, in the archive traits by 0016, and in the store's contract
-by 0017; the records they change have amendments.
+vocabulary by 0015, in the archive traits by 0016, in the store's contract by
+0017, and in the plan types by 0018; the records they change have amendments.
 
 ## Unresolved conflicts
 

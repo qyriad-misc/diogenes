@@ -5,6 +5,8 @@ As of 2026-12-25. Written by roadmap package M0.3a. The types are
 `crates/diogenes-ui-model/tests/toy/`, and what it becomes on each platform,
 by hand, is `crates/diogenes-plan/tests/toy_plans/`.
 
+Reviewed the same day; what that changed is 0018 item 6, and is worked in below.
+
 Nothing here has been realised by a toolkit. That a plan *can say* a window is
 shown by those files compiling and leaving nothing of the toy out; that what
 they say is right is for each platform's rules (M1.B–D) and realiser.
@@ -26,8 +28,8 @@ still have to choose.
 | the placeholder | `GnomeStatusPagePlan` | `KdeWelcomePagePlan` | `MacosPlaceholderPlan` | `WindowsPlaceholderPlan` |
 | Open asks for a file | `GnomeFileDialogPlan` | `KdeFileDialogPlan` | `MacosGatheringPanel::OpenPanel` | `WindowsFileDialogPlan` |
 
-Four of these are there because the walk found a decision that would otherwise
-have fallen to a realiser:
+These are there because a walk found a decision that would otherwise have fallen
+to a realiser (5 to 7 by the review):
 
 1. **The effect of an action.** `Close`, `Quit`, `Find` and `OpenRecent` have
    an effect only their *role* tells, and a role is a hint a realiser may not
@@ -40,6 +42,10 @@ have fallen to a realiser:
 4. **Who makes a KDE action, and who places it.** About is made by
    `KXmlGuiWindow` from `KHelpMenu`, and Open is placed by `ui_standards.rc`.
    A plan that said only "Open: File menu" would have had it placed twice.
+5. **The `GAction` name of a command nobody declared.** A `GMenu` can refer to
+   one in no other way.
+6. **What a file filter is called.** GTK and Win32 show a name and have none.
+7. **Which window an empty start shows** (`<P>EmptyStartPlan`).
 
 ## What else is there already
 
@@ -55,7 +61,7 @@ allows.
 | Left out | Because | Package |
 |---|---|---|
 | settings pages, the GSettings schema, KConfig keys | M1 has no settings | M3.D–F |
-| how a running job's own questions look (conflict, password) | M1's job asks nothing. **A plan cannot name them yet**: their kinds are `diogenes-job-model`'s, which this crate may not depend on (0001 D7) | M2.I–K |
+| how a running job's own questions look (conflict, password) | M1's job asks nothing. A plan will have one field for each kind (0018 item 4) | M2.I–K |
 | objects, properties and signals of the D-Bus and COM interfaces | their shape waits for a ruling. macOS has its classes, because 0006 rules them | M4.C |
 | shell verbs, App Actions, Services | artifacts of M4 | M4.C |
 | dropping files in; the drag on platforms other than GNOME | only 0010 has ruled a drag | M5.E |
@@ -66,7 +72,7 @@ allows.
 0001 Deferred 4 asks whether `databake` can write the real vocabulary. **Yes.**
 All four toy plans, built with every collection `Cow::Owned`, are written by
 `databake` 0.2.1 and `prettyplease` 0.2.37, compiled back as a `static`, and
-are equal to the value they came from; so are their digests.
+are equal to the value they came from.
 *Run:* `cargo test -p diogenes-idiom-gnome` (and `-kde`, `-macos`, `-windows`):
 `tests/bake_plan.rs` compares the text with `tests/baked/toy_plan.rs`, and
 `tests/baked_plan.rs` compiles that file and compares the value. The shapes
@@ -101,12 +107,25 @@ that occur are nested structs, all three kinds of enum variant, tuple structs,
   `createGUI(part)` itself. Our window is not and does not (0004 D1.2), so with
   those three it would have **no menu bar and no toolbar**. Read in
   <https://invent.kde.org/frameworks/kxmlgui/-/raw/master/src/kxmlguiwindow.cpp>
-  (lines 329–366), 2026-12-25; not run. `KdeSetupGuiOptions` has the flag and
-  the toy plan sets it; M1.C should make that its rule, and M1.N will see it.
+  (lines 329–366), 2026-12-25. Then run on KF 6.33: exactly so. Ruled in
+  0018 item 2.
 - **`KXmlGuiWindow::createGUI` adds the whole Help menu itself**, `help_about_app`
   included, from `KHelpMenu` (same file, lines 384–420). A realiser that also
   made one with `KStandardAction::create` would have two under one name (what
-  the collection then does was not looked up).
+  the collection then does was not looked up). Run on KF 6.33: one About is left.
+- **The Help menu depends on the bug address** in `KAboutData`, which is KDE's
+  until set: `help_donate` is made only while it is, `help_report_bug` while there
+  is any (`khelpmenu.cpp` 139–146, tag v6.33.0; run both ways).
+- **`org.kde.KMainWindow.actions` leaves out an action that is on no widget**
+  (`kmainwindowiface.cpp` 30–44, same tag), so a shortcut-only action would look
+  absent. The objects under `…/actions/` are fewer still: the actions `KHelpMenu`
+  makes are its children and not the collection's, and were not there when run.
+- **An action named by a kebab-case wire id has no object under `…/actions/`**:
+  a D-Bus path allows no `-`. Run on KF 6.33: `own-thing` had none, `own_other`
+  had. Both are in `org.kde.KMainWindow.actions`, and
+  `activateAction("own-thing")` triggered it. Drive our actions that way.
+- **A user's copy of the `.rc` keeps our comments.** KXmlGui rewrites it from the
+  newer shipped file, so a digest found there says nothing about what is installed.
 - **`ui_standards.rc` places standard actions on `mainToolBar` too**
   (`file_open`, `edit_find`), not only in menus: version 24, same repository,
   `src/ui_standards.rc`. An app whose Open should not be there names it otherwise, as Ark's
