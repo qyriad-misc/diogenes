@@ -39,4 +39,9 @@ pub enum JobEvent {
 
 /// Consecutive records of a listing (0007 D5: "`JobEntryBatch` =
 /// `Vec<EntryRecord>`").
+///
+/// To be consumed, never collected. A record is everything a backend said, 720
+/// bytes and its text on a 64-bit machine, so a million kept whole are most of
+/// a gigabyte. The engine folds each into the seal's digest and sends it on; the
+/// store's derivation worker turns each batch into columns (0003 D5).
 pub type JobEntryBatch = Vec<EntryRecord>;
