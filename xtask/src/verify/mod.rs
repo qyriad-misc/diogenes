@@ -14,7 +14,7 @@
 //! |---|---|
 //! | `session` | how to run and capture the app under `tools/headless-run` |
 //! | `accessibility`, `corpus` | how to read a dump, and what an archive is known to hold |
-//! | `gnome` | where a plan's nodes are in what that toolkit shows |
+//! | `gnome`, `kde` | where a plan's nodes are in what that toolkit shows |
 //! | `report` | what a comparison comes to |
 
 use std::path::{Path, PathBuf};
@@ -27,6 +27,7 @@ use crate::stage::{StageArgs, repository_root, stage};
 mod accessibility;
 mod corpus;
 mod gnome;
+mod kde;
 mod report;
 mod session;
 
@@ -71,6 +72,9 @@ trait DesktopChecks {
     /// What the plan says and only a screenshot shows.
     fn by_eye(&self) -> &'static [&'static str];
 
+    /// What the plan says and neither a dump nor a screenshot of a headless session shows.
+    fn out_of_reach(&self) -> &'static [&'static str];
+
     fn compare(&self, session: &AppSession, scenario: &Scenario, report: &mut VerifyReport);
 }
 
@@ -87,13 +91,7 @@ pub fn run(args: VerifyArgs) -> CommandResult {
     let staged = stage(&args.stage)?;
     let checks: Box<dyn DesktopChecks> = match staged.target.platform {
         Platform::Gnome => Box::new(gnome::GnomeChecks::new()),
-        Platform::Kde => {
-            return Err(CommandFailure::CouldNotRun {
-                doing: format!("verifying {}", staged.target.name),
-                problem: "it was staged, and holding KDE's window against its plan is not written yet".to_owned(),
-                remedy: "that follows in roadmap package M1.P; until then: tools/headless-run --desktop kde".to_owned(),
-            });
-        }
+        Platform::Kde => Box::new(kde::KdeChecks::new()),
         platform @ (Platform::Macos | Platform::Windows) => {
             return Err(CommandFailure::CouldNotRun {
                 doing: format!("verifying {}", staged.target.name),
@@ -113,6 +111,7 @@ pub fn run(args: VerifyArgs) -> CommandResult {
 
     let mut report = VerifyReport::default();
     report.by_eye.extend(checks.by_eye());
+    report.out_of_reach.extend(checks.out_of_reach());
     for scenario in &scenarios {
         let directory = captures.join(scenario.name);
         forget_captures_of(&directory)?;

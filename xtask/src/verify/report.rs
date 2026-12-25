@@ -8,6 +8,9 @@ pub struct VerifyReport {
     pub comparisons: Vec<Comparison>,
     /// What the plan says and no dump shows, so that only a person can compare it.
     pub by_eye: Vec<&'static str>,
+    /// What the plan says and this command shows to nobody. Printed each time, so that a
+    /// success is not read as more than it is.
+    pub out_of_reach: Vec<&'static str>,
 }
 
 /// One thing the plan or the corpus says, held against the running app.
@@ -71,10 +74,10 @@ impl fmt::Display for VerifyReport {
             }
         }
         writeln!(f, "{passed} pass, {differed} differ, {unchecked} not checked")?;
-        if !self.by_eye.is_empty() {
-            writeln!(f, "Only the screenshots show, so look at them for:")?;
-            for thing in &self.by_eye {
-                writeln!(f, "    {thing}")?;
+        for (heading, things) in [("Only the screenshots show, so look at them for:", &self.by_eye), ("Neither compared nor captured:", &self.out_of_reach)] {
+            if !things.is_empty() {
+                writeln!(f, "{heading}")?;
+                things.iter().try_for_each(|thing| writeln!(f, "    {thing}"))?;
             }
         }
         Ok(())

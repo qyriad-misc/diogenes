@@ -182,8 +182,11 @@ impl DesktopChecks for GnomeChecks {
         &[
             "icons: which picture each control and row has. The tree has no icon's name",
             "the page’s suggested button being blue, column widths and alignment, and all other looks",
-            "the shortcuts and About dialogs, and the file dialog's title and filters: verify does not open them",
         ]
+    }
+
+    fn out_of_reach(&self) -> &'static [&'static str] {
+        &["the shortcuts and About dialogs, and the file dialog's title and filters: verify does not open them"]
     }
 
     fn compare(&self, session: &AppSession, scenario: &Scenario, report: &mut VerifyReport) {
