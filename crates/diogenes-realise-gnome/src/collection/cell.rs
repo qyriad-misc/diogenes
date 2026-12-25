@@ -1,8 +1,8 @@
 //! The widget in one cell of the view.
 
 use diogenes_plan::gnome::GnomeColumnPlan;
-use diogenes_ui_model::{CellValueType, CollectionDeclaration, ColumnAlignment, ColumnDeclaration, ColumnId};
-use diogenes_store::{CellKind, CellValue, CollectionSnapshot, EntryId};
+use diogenes_store::EntryId;
+use diogenes_ui_model::{ColumnAlignment, ColumnDeclaration};
 use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
@@ -17,7 +17,6 @@ pub(super) struct GnomeColumnCells {
     /// that hold this, and the view holds the model as well. A cell without
     /// a model is one of a view that is being taken down.
     pub model: glib::WeakRef<GnomeCollectionModel>,
-    pub declaration: &'static CollectionDeclaration,
     pub column: &'static ColumnDeclaration,
     /// The column a row is known by: it has the row's icon, and its text is not dimmed.
     pub names_the_row: bool,
@@ -27,31 +26,11 @@ pub(super) struct GnomeColumnCells {
 impl GnomeColumnCells {
     pub fn new(
         model: &GnomeCollectionModel,
-        declaration: &'static CollectionDeclaration,
         column: &'static ColumnDeclaration,
         plan: &GnomeColumnPlan,
         format: std::rc::Rc<std::cell::Cell<GnomeCellFormat>>,
     ) -> Self {
-        Self { model: model.downgrade(), declaration, column, names_the_row: plan.shows_icon, format }
-    }
-
-    fn icon(&self, snapshot: &CollectionSnapshot, entry: EntryId) -> gtk::gio::Icon {
-        format::icon(kind_of(snapshot, self.declaration, self.column.id, entry))
-    }
-}
-
-/// What sort of thing an entry is. A snapshot says so only in a cell of a declared
-/// `Kind` column. Without one, a folder is what can be gone into, and the rest are taken
-/// for files of their name: a symbolic link then has a file's icon.
-fn kind_of<'s>(snapshot: &'s CollectionSnapshot, declaration: &CollectionDeclaration, named_by: ColumnId, entry: EntryId) -> CellKind<'s> {
-    let column = declaration.columns.iter().find(|column| column.value == CellValueType::Kind);
-    if let Some(CellValue::Kind(kind)) = column.map(|column| snapshot.cell(entry, column.id)) {
-        return kind;
-    }
-    match snapshot.cell(entry, named_by) {
-        _ if snapshot.is_expandable(entry) => CellKind::Directory,
-        CellValue::Text(name) => CellKind::File { name },
-        _ => CellKind::File { name: "" },
+        Self { model: model.downgrade(), column, names_the_row: plan.shows_icon, format }
     }
 }
 
@@ -153,7 +132,11 @@ impl GnomeCollectionCell {
         let Some(snapshot) = column.model.upgrade().and_then(|model| model.shown_snapshot()) else { return };
         label.set_text(&column.format.get().text(snapshot.cell(entry, column.column.id)));
         if let Some(icon) = imp.icon.get() {
-            icon.set_from_gicon(&column.icon(&snapshot, entry));
+            // It is in the snapshot shown, being a row of it; or the snapshot is of a later listing,
+            // and this cell is about to be unbound.
+            if let Some(kind) = snapshot.kind(entry) {
+                icon.set_from_gicon(&format::icon(kind));
+            }
         }
     }
 }

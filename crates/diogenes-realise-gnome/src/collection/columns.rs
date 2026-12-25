@@ -36,7 +36,7 @@ pub(super) fn append_columns(
             );
             continue;
         };
-        let cells = GnomeColumnCells::new(model, declaration, declared, planned, Rc::clone(format));
+        let cells = GnomeColumnCells::new(model, declared, planned, Rc::clone(format));
         view.append_column(&column(planned, declared, cells, phrases));
     }
     offer_hidden_columns(view, plan, phrases);
