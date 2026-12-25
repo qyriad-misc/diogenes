@@ -139,3 +139,49 @@ on run argv
 end run
 APPLESCRIPT
 }
+
+# launch [VAR=value ...] [-- file ...]: starts the app through LaunchServices,
+# the way Finder and the Dock do, with the given extra environment.
+launch() {
+	local arguments=(-a "$APP" --env "DIOGENES_SPIKE_DIR=$DIOGENES_SPIKE_DIR" --stderr "$SPIKE_OUT/stderr-$STEP.txt" --stdout "$SPIKE_OUT/stdout-$STEP.txt")
+	while [ $# -gt 0 ] && [ "$1" != "--" ]; do
+		arguments+=(--env "$1")
+		shift
+	done
+	if [ $# -gt 0 ]; then
+		shift
+		arguments+=("$@")
+	fi
+	echo "launch-marker $STEP" >> "$DIOGENES_SPIKE_DIR/app.log"
+	open "${arguments[@]}"
+	# The pump line is written once per launch; wait for one after our marker.
+	local waited=0
+	until awk -v marker="launch-marker $STEP" 'found && /main pump installed/ { ok = 1 } $0 == marker { found = 1 } END { exit ok ? 0 : 1 }' "$DIOGENES_SPIKE_DIR/app.log"; do
+		sleep 0.25
+		waited=$((waited + 1))
+		if [ "$waited" -ge 80 ]; then
+			echo "WARNING: the app did not come up within 20 s"
+			[ -s "$SPIKE_OUT/stderr-$STEP.txt" ] && tail -n 20 "$SPIKE_OUT/stderr-$STEP.txt"
+			return 1
+		fi
+	done
+	sleep 2
+}
+
+
+# finder_open <path>: selects the file in a Finder window and presses Command-O,
+# as a person would. Telling Finder to open it does not do: macOS 26 answers
+# that with "The application osascript does not have permission to open ...".
+finder_open() {
+	with_timeout 30 osascript - "$1" <<'APPLESCRIPT' 2>&1 || echo "(Finder open failed or timed out)"
+on run argv
+	tell application "Finder"
+		activate
+		reveal (POSIX file (item 1 of argv) as alias)
+	end tell
+	delay 1.5
+	tell application "System Events" to keystroke "o" using command down
+	return "pressed Command-O in Finder on " & (item 1 of argv)
+end run
+APPLESCRIPT
+}

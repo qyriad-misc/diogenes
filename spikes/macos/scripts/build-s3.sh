@@ -18,6 +18,10 @@
 #      (build the Swift artefacts once on a Mac, reuse them elsewhere) is
 #      sound as far as the metadata goes.
 #
+# S3_SIGN_IDENTITY names the signing identity (default "-", ad hoc). With an
+# Apple Development certificate in the keychain:
+#   S3_SIGN_IDENTITY="Apple Development" scripts/build.sh s3
+#
 # Needs full Xcode (not only the Command Line Tools) for the processor.
 
 set -e
@@ -27,6 +31,8 @@ S3_BUILD="$SPIKE_BUILD/s3"
 rm -rf "$S3_BUILD"
 mkdir -p "$S3_BUILD"
 
+: "${S3_SIGN_IDENTITY:=-}"
+: "${S3_METADATA:=late}"
 MODULE=DiogenesSpikeIntents
 BUNDLE_ID=org.diogenes.spike.s3
 DEPLOYMENT_TARGET=14.0
@@ -147,7 +153,12 @@ cp "$SPIKE_ROOT/bundle/s3-Info.plist" "$APP/Contents/Info.plist"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 if [ -n "$PROCESSOR" ]; then
 	run_processor "$S3_BUILD/metadata-late" "$APP/Contents/MacOS/s3-intents" "$S3_BUILD/s3-intents_dependency_info.dat" 2>&1 | tee "$S3_BUILD/processor-late.log"
-	if [ -d "$S3_BUILD/metadata-late/Metadata.appintents" ]; then
+	if [ "$S3_METADATA" = early ]; then
+		# Deferred 4's second question: is metadata made before the link,
+		# and merely copied in, as good to Shortcuts?
+		echo "S3_METADATA=early: bundling the metadata made before the executable existed."
+		cp -R "$S3_BUILD/metadata-early/Metadata.appintents" "$APP/Contents/Resources/"
+	elif [ -d "$S3_BUILD/metadata-late/Metadata.appintents" ]; then
 		cp -R "$S3_BUILD/metadata-late/Metadata.appintents" "$APP/Contents/Resources/"
 	elif [ -d "$S3_BUILD/metadata-early/Metadata.appintents" ]; then
 		echo "NOTE: only the early metadata exists; bundling that."
@@ -168,6 +179,19 @@ else
 	echo "WARNING: appintentsmetadataprocessor was not found. The app is built without Metadata.appintents, and Shortcuts will list nothing for it."
 fi
 
-codesign --force --sign - "$APP"
+codesign --force --sign "$S3_SIGN_IDENTITY" "$APP"
 codesign --verify --strict --verbose=2 "$APP"
 echo "assembled $APP"
+
+echo
+echo "--- 6. the control: an ordinary Swift app, built and signed by Xcode"
+xcodebuild -project "$SPIKE_ROOT/s3-control/Control.xcodeproj" -target Control -configuration Debug \
+	CODE_SIGN_IDENTITY="$S3_SIGN_IDENTITY" SYMROOT="$S3_BUILD/control" OBJROOT="$S3_BUILD/control-obj" \
+	> "$S3_BUILD/control-build.log" 2>&1 || echo "WARNING: the control app did not build; see control-build.log"
+tail -n 3 "$S3_BUILD/control-build.log"
+if [ -d "$S3_BUILD/control/Debug/Control.app" ]; then
+	rm -rf "$SPIKE_BUILD/DiogenesSpikeS3Control.app"
+	cp -R "$S3_BUILD/control/Debug/Control.app" "$SPIKE_BUILD/DiogenesSpikeS3Control.app"
+	codesign -dv --verbose=2 "$SPIKE_BUILD/DiogenesSpikeS3Control.app" 2>&1 | grep -E "Identifier|Signature|Authority"
+	find "$SPIKE_BUILD/DiogenesSpikeS3Control.app" -type f
+fi

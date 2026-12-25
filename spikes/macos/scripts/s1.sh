@@ -29,34 +29,6 @@ VOLUME_NAME=DiogenesSpikeVol
 # helpers particular to S1
 # ---------------------------------------------------------------------------
 
-# launch [VAR=value ...] [-- file ...]: starts the app through LaunchServices,
-# the way Finder and the Dock do, with the given extra environment.
-launch() {
-	local arguments=(-a "$APP" --env "DIOGENES_SPIKE_DIR=$DIOGENES_SPIKE_DIR" --stderr "$SPIKE_OUT/stderr-$STEP.txt" --stdout "$SPIKE_OUT/stdout-$STEP.txt")
-	while [ $# -gt 0 ] && [ "$1" != "--" ]; do
-		arguments+=(--env "$1")
-		shift
-	done
-	if [ $# -gt 0 ]; then
-		shift
-		arguments+=("$@")
-	fi
-	echo "launch-marker $STEP" >> "$DIOGENES_SPIKE_DIR/app.log"
-	open "${arguments[@]}"
-	# The pump line is written once per launch; wait for one after our marker.
-	local waited=0
-	until awk -v marker="launch-marker $STEP" 'found && /main pump installed/ { ok = 1 } $0 == marker { found = 1 } END { exit ok ? 0 : 1 }' "$DIOGENES_SPIKE_DIR/app.log"; do
-		sleep 0.25
-		waited=$((waited + 1))
-		if [ "$waited" -ge 80 ]; then
-			echo "WARNING: the app did not come up within 20 s"
-			[ -s "$SPIKE_OUT/stderr-$STEP.txt" ] && tail -n 20 "$SPIKE_OUT/stderr-$STEP.txt"
-			return 1
-		fi
-	done
-	sleep 2
-}
-
 # open_file <path>: hand a file to the (running or not) app the way a
 # double-click does when the app is the chosen handler.
 open_file() {
@@ -139,7 +111,7 @@ app_command menu-dump
 
 step open-by-finder
 # The real thing: Finder sends the open-documents event.
-with_timeout 30 osascript -e "tell application \"Finder\" to open (POSIX file \"$FIXTURES/finder-open.dgspike\" as alias)" 2>&1 || echo "(Finder open failed or timed out)"
+finder_open "$FIXTURES/finder-open.dgspike"
 sleep 3
 observe
 dismiss_alerts Finder
@@ -288,7 +260,7 @@ step extract-disposition-open
 # The funnel completes with NSUserCancelledError and no document. Is anything shown?
 open_file "$FIXTURES/extract-me.zip"
 observe by-launchservices
-with_timeout 30 osascript -e "tell application \"Finder\" to open (POSIX file \"$FIXTURES/extract-me.dgspike\" as alias)" 2>&1 || echo "(Finder open failed or timed out)"
+finder_open "$FIXTURES/extract-me.dgspike"
 sleep 3
 observe by-finder
 app_command "open $FIXTURES/extract-me.zip"

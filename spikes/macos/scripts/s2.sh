@@ -116,6 +116,8 @@ start_app() {
 		waited=$((waited + 1))
 		[ "$waited" -ge 80 ] && return 1
 	done
+	# Not implied: the loop's own status is that of the last test above.
+	return 0
 }
 
 # restart_app [VAR=value]: also when its main thread is stuck.

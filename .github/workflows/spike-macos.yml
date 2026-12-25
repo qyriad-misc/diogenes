@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       spike:
-        description: "Which spikes to run: all, or any of s1 s2 s3 (space-separated)"
+        description: "Which spikes to run: all, or any of s1 panels s2 s3 (space-separated; panels is a short second look at S1)"
         required: true
         default: all
         type: string
@@ -22,6 +22,12 @@ on:
         description: "How S2 obtains Automation consent on the runner: auto (press Allow), or tcc (insert rows first)"
         required: false
         default: auto
+        type: string
+
+      s3_metadata:
+        description: "Which App Intents metadata S3 bundles: late (after the link, as Xcode does), or early (made before the executable exists)"
+        required: false
+        default: late
         type: string
 
 jobs:
@@ -35,6 +41,7 @@ jobs:
       SPIKE_OUT: ${{ github.workspace }}/spikes/macos/out
       SPIKE_BUILD: ${{ github.workspace }}/spikes/macos/build
       CARGO_TERM_COLOR: never
+      S3_METADATA: ${{ inputs.s3_metadata }}
       S2_GRANT: ${{ inputs.s2_grant }}
     steps:
       - uses: actions/checkout@v4
@@ -70,12 +77,17 @@ jobs:
           screencapture -x "$SPIKE_OUT/desktop-before.png" || true
 
       - name: S1 build
-        if: ${{ !cancelled() && (inputs.spike == 'all' || contains(inputs.spike, 's1')) }}
+        if: ${{ !cancelled() && (inputs.spike == 'all' || contains(inputs.spike, 's1') || contains(inputs.spike, 'panels')) }}
         run: scripts/build.sh s1
       - name: S1 run (the NSDocument shell)
         if: ${{ !cancelled() && (inputs.spike == 'all' || contains(inputs.spike, 's1')) }}
         timeout-minutes: 12
         run: scripts/s1.sh
+
+      - name: S1 panels and title bar
+        if: ${{ !cancelled() && (inputs.spike == 'all' || contains(inputs.spike, 'panels')) }}
+        timeout-minutes: 6
+        run: scripts/s1-panels.sh
 
       - name: S2 build
         if: ${{ !cancelled() && (inputs.spike == 'all' || contains(inputs.spike, 's2')) }}

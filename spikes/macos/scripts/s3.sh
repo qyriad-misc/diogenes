@@ -51,7 +51,7 @@ index_evidence() {
 intents_log() {
 	log show --last "$1" --style compact --info --debug \
 		--predicate 'process == "linkd" OR process == "appintentsd" OR subsystem CONTAINS[c] "appintents" OR subsystem CONTAINS[c] "com.apple.link" OR subsystem CONTAINS[c] "shortcuts"' 2>/dev/null \
-		| grep -i -E "diogenes|$BUNDLE_ID" | tail -n 200
+		| grep -i -E "spike.s3|DiogenesSpike[PC]" | tail -n 200
 }
 
 step prepare
@@ -110,6 +110,12 @@ sleep 5
 shot
 grep "Shortcuts support" "$DIOGENES_SPIKE_DIR/app.log"
 
+CONTROL="$SPIKE_BUILD/DiogenesSpikeS3Control.app"
+if [ -d "$CONTROL" ]; then
+	"$LSREGISTER" -f "$CONTROL"
+	open -g -a "$CONTROL"
+fi
+
 step after-registration
 sleep 10
 intents_log 3m > "$SPIKE_OUT/intents-log-after-registration.txt"
@@ -124,67 +130,57 @@ step shortcuts-app
 open -a Shortcuts
 sleep 10
 shot launched
-# A new shortcut opens the editor, whose side panel is the action library.
-system_events 'tell process "Shortcuts" to set frontmost to true'
-system_events 'tell process "Shortcuts" to click menu item "New Shortcut" of menu 1 of menu bar item "File" of menu bar 1'
-sleep 5
-shot editor
-# The menu item puts the keyboard in the action library's search field.
-system_events 'tell process "Shortcuts" to click menu item "Search Actions" of menu 1 of menu bar item "Edit" of menu bar 1'
-sleep 1
-system_events 'keystroke "Diogenes"'
-sleep 5
+
+# search_library <text>: a new shortcut, with the action library searched.
+search_library() {
+	system_events 'tell process "Shortcuts" to set frontmost to true' > /dev/null
+	system_events 'tell process "Shortcuts" to click menu item "New Shortcut" of menu 1 of menu bar item "File" of menu bar 1' > /dev/null
+	sleep 4
+	# The menu item puts the keyboard in the library's search field.
+	system_events 'tell process "Shortcuts" to click menu item "Search Actions" of menu 1 of menu bar item "Edit" of menu bar 1' > /dev/null
+	sleep 1
+	system_events "keystroke \"$1\""
+	sleep 4
+}
+
+# add_and_run <action title> <name for the evidence>
+add_and_run() {
+	search_library "$1"
+	system_events 'key code 125'
+	sleep 0.5
+	system_events 'key code 36'
+	sleep 3
+	shot "$2-added"
+	system_events 'tell process "Shortcuts" to click menu item "Run" of menu 1 of menu bar item "Shortcut" of menu bar 1' > /dev/null
+	sleep 7
+	shot "$2-ran"
+	dismiss_alerts Shortcuts
+}
+
+search_library Diogenes
 shot searched
 ax_dump com.apple.shortcuts searched
 echo "--- does the Shortcuts window mention the spike's actions?"
-grep -i -E "diogenes|ping" "$SPIKE_OUT/$STEP-searched.ax.txt" | head -n 20 || echo "(no element of the Shortcuts window mentions Diogenes; look at the screenshot)"
+grep -i -E "name=.*diogenes" "$SPIKE_OUT/$STEP-searched.ax.txt" | head -n 20 || echo "(no element of the Shortcuts window mentions Diogenes; look at the screenshot)"
+system_events 'tell process "Shortcuts" to click menu item "Close" of menu 1 of menu bar item "File" of menu bar 1' > /dev/null
 
 step shortcuts-add-and-run
-# Add the first search result to the new shortcut, by the keyboard and then,
-# if no shortcut has an action yet, by double-clicking where the first result
-# is on the runner's 1024x768 screen ($S3_FIRST_RESULT to change it).
-system_events 'key code 125'
-sleep 0.5
-system_events 'key code 36'
-sleep 3
-shot added-by-keyboard
-if [ -n "${S3_FIRST_RESULT:=880,166}" ]; then
-	with_timeout 20 python3 - "$S3_FIRST_RESULT" <<'PYTHON' 2>&1
-import ctypes, sys, time
-cg = ctypes.CDLL("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")
-class Point(ctypes.Structure):
-    _fields_ = [("x", ctypes.c_double), ("y", ctypes.c_double)]
-cg.CGEventCreateMouseEvent.restype = ctypes.c_void_p
-cg.CGEventCreateMouseEvent.argtypes = [ctypes.c_void_p, ctypes.c_uint32, Point, ctypes.c_uint32]
-cg.CGEventSetIntegerValueField.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.c_int64]
-cg.CGEventPost.argtypes = [ctypes.c_uint32, ctypes.c_void_p]
-at = Point(*map(float, sys.argv[1].split(",")))
-for clicks in (1, 2):
-    for kind in (1, 2):  # left mouse down, up
-        event = cg.CGEventCreateMouseEvent(None, kind, at, 0)
-        cg.CGEventSetIntegerValueField(event, 1, clicks)
-        cg.CGEventPost(0, event)
-        time.sleep(0.05)
-print("double-clicked at", sys.argv[1])
-PYTHON
-	sleep 3
-	shot added-by-double-click
-fi
-system_events 'tell process "Shortcuts" to click menu item "Run" of menu 1 of menu bar item "Shortcut" of menu bar 1'
-sleep 8
-shot ran
+add_and_run "Ping Diogenes Spike" rust
+add_and_run "Ping Diogenes Control" control
 echo "--- shortcuts the system now has:"
-with_timeout 20 shortcuts list 2>&1 | tee "$SPIKE_OUT/shortcuts-list.txt"
-# What the shortcut returns, from the command line: the answer Rust gave.
-while IFS= read -r name; do
-	[ -n "$name" ] || continue
-	echo "--- shortcuts run \"$name\""
-	with_timeout 40 shortcuts run "$name" --output-type public.utf8-plain-text --output-path "$SPIKE_OUT/shortcut-output.txt" < /dev/null 2>&1
-	echo "exit $?; output: $(cat "$SPIKE_OUT/shortcut-output.txt" 2>&1)"
-	shot "ran-from-cli"
-done < "$SPIKE_OUT/shortcuts-list.txt"
+with_timeout 20 shortcuts list --show-identifiers 2>&1 | tee "$SPIKE_OUT/shortcuts-list.txt"
+# What each shortcut returns, from the command line.
+sed -n 's/.*(\([0-9A-F-]\{36\}\))$/\1/p' "$SPIKE_OUT/shortcuts-list.txt" > "$SPIKE_OUT/shortcuts-ids.txt"
+while IFS= read -r id; do
+	echo "--- shortcuts run $id"
+	with_timeout 40 shortcuts run "$id" --output-type public.utf8-plain-text --output-path "$SPIKE_OUT/output-$id.txt" < /dev/null 2>&1
+	echo "exit $?; output: $(cat "$SPIKE_OUT/output-$id.txt" 2>&1)"
+done < "$SPIKE_OUT/shortcuts-ids.txt"
 echo "--- did Rust see an intent?"
 grep "INTENT-" "$DIOGENES_SPIKE_DIR/app.log" || echo "(the Rust entry point was not called in this process)"
+# Unfiltered: why a connection was refused does not name the app.
+log show --last 2m --style compact --info --debug --predicate 'process == "linkd" OR process == "BackgroundShortcutRunner" OR process == "Control"' 2>/dev/null | tail -n 4000 > "$SPIKE_OUT/linkd-raw.txt"
+grep -i -E "team|reject|entitle|valid|denied|mediator" "$SPIKE_OUT/linkd-raw.txt" | cut -c1-400 | tail -n 40
 
 step after-shortcuts
 intents_log 5m > "$SPIKE_OUT/intents-log-after-shortcuts.txt"
@@ -195,6 +191,7 @@ cat "$SPIKE_OUT/index-after-shortcuts.txt"
 
 step collect
 pkill -x Shortcuts 2>/dev/null
+pkill -x Control 2>/dev/null
 app_command quit
 wait_for_exit s3-intents 8
 cp "$DIOGENES_SPIKE_DIR/app.log" "$SPIKE_OUT/app.log"
