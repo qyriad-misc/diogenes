@@ -40,6 +40,16 @@ impl CollectionDeclaration {
             offered_on: PlatformSet::ALL,
         }
     }
+
+    /// May items contain items?
+    ///
+    /// For the store, which puts an archive's entries into folders if they may and
+    /// side by side if not, and may not name the hint this is read from (as with
+    /// [`OperationDeclaration::is_destructive`](crate::OperationDeclaration::is_destructive);
+    /// 0017 item 3). Not for a realiser: its plan says how the collection is shown.
+    pub const fn is_hierarchical(&self) -> bool {
+        matches!(self.shape, CollectionShape::Hierarchical)
+    }
 }
 
 /// One thing that is known about every item of a collection (0002 D1).
