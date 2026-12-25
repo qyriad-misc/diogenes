@@ -131,6 +131,12 @@ dependencies = [
 name = "archiver-plans"
 version = "0.0.0"
 dependencies = [
+ "archiver-definition",
+ "archiver-idiom",
+ "diogenes-idiom-gnome",
+ "diogenes-idiom-kde",
+ "diogenes-idiom-macos",
+ "diogenes-idiom-windows",
  "diogenes-plan",
  "diogenes-ui-model",
 ]

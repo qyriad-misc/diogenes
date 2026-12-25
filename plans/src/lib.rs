@@ -3,13 +3,39 @@
 //! so that a change's effect on every platform is a diff a reviewer reads,
 //! including the platforms that cannot be run here (0001 D3.3–D3.5).
 //!
-//! Never edited by hand and never hand-merged: regenerate. The build script
-//! that re-resolves and refuses a stale plan, and its build-dependencies,
-//! arrive with the plan tool (roadmap M1.E); `xtask` does not depend on
-//! this crate, so it can always regenerate (0001 D7).
+//! | To see | Read |
+//! |---|---|
+//! | what a platform does with the definition | `plans/<platform>/outline.txt` |
+//! | the plan itself, with every citation | `plans/<platform>/plan.rs` |
+//! | why one declared thing is where it is | `cargo xtask plan --explain <platform> <wire-id>` |
+//!
+//! Only `Cargo.toml`, `build.rs` and this file are written by hand. The rest is
+//! never edited and never hand-merged: regenerate. The build script resolves the
+//! definition again and refuses to build a plan that is stale.
+//!
+//! A platform's binary takes its own plan from here and hands it to its realiser
+//! (0001 D4.1), with the digest of the artifact that the realiser loads, if there is
+//! one (0018 item 5).
 //!
 //! The layer `app` is `ARCHITECTURE.md`'s assignment (G8); no ruling states
 //! it.
-//!
-//! Nothing is implemented here yet: roadmap package M1.E
-//! (`docs/roadmap.md`).
+
+extern crate alloc; // What `databake` writes names `alloc::borrow::Cow`.
+
+mod gnome {
+    include!("../gnome/plan.rs");
+}
+mod kde {
+    include!("../kde/plan.rs");
+}
+mod macos {
+    include!("../macos/plan.rs");
+}
+mod windows {
+    include!("../windows/plan.rs");
+}
+
+pub use gnome::GNOME_PLAN;
+pub use kde::{KDE_PLAN, KDE_XMLGUI_RC_DIGEST};
+pub use macos::MACOS_PLAN;
+pub use windows::WINDOWS_PLAN;

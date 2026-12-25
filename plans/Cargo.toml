@@ -17,3 +17,15 @@ workspace = true
 [dependencies]
 diogenes-plan = { workspace = true }
 diogenes-ui-model = { workspace = true }
+
+# The verifier: `build.rs` resolves the definition again and compares (0001 D3.5).
+# Nothing here reaches what is shipped (0001 D7).
+[build-dependencies]
+diogenes-plan = { workspace = true }
+diogenes-ui-model = { workspace = true }
+archiver-definition = { workspace = true }
+archiver-idiom = { workspace = true }
+diogenes-idiom-macos = { workspace = true }
+diogenes-idiom-windows = { workspace = true }
+diogenes-idiom-kde = { workspace = true }
+diogenes-idiom-gnome = { workspace = true }
