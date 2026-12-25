@@ -813,3 +813,17 @@ Appended after 0020 (gaps found by the first realiser) was decided. Nothing abov
 
 32. **D6, `EntryPath::decoded`, "display and matching"** is shown through `legible_text`, which puts a
     sign for a control character or a bidirectional override. The name itself is not changed (0020 item 6).
+
+### 2026-12-25: by 0022
+
+Appended after 0022 (gaps found by the second reader of the zip backend and the list job) was
+decided. Nothing above was changed.
+
+33. **D4.2, when `BackendAttempting` is emitted:** before the first call to a candidate, which is
+    `presence`, and so before `NotOffered` can be known. Excluded candidates and those this build
+    does not carry are not announced (0022 item 4).
+34. **D3, `rust-zip`** also refuses an archive whose entries share more bytes than the file has, one
+    with two directories or two zip64 end records, and one with entries after its directory's
+    signature (0022 items 1 and 2).
+35. **D4.8, foreign code in process** is refused only after `presence` has loaded it. Referred to
+    litigation (0022 "Referred", 4).

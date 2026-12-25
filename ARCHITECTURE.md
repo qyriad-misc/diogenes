@@ -1,6 +1,6 @@
 # Architecture
 
-Read `VISION.md` first. This file maps what decisions 0001–0020 in
+Read `VISION.md` first. This file maps what decisions 0001–0022 in
 `docs/decisions/` decided, read together. It decides nothing. Statements cite
 their ruling as "(0003 D6.2)"; "(0001 A9)" is item 9 of that record's appended
 "Amendments". Where the rulings do not fit, or leave a hole, see
@@ -427,8 +427,11 @@ other documents cite these ids.
 
 Gaps found while writing the archive and job data are settled by 0014, in the
 vocabulary by 0015, in the archive traits by 0016, in the store's contract by
-0017, in the plan types by 0018, and by the first realiser by 0020; the records they
-change have amendments.
+0017, in the plan types by 0018, by the first realiser by 0020, and by the second
+reader of the zip backend and the list job by 0022; the records they change have
+amendments. 0022 "Referred" has four questions about archive data and traits that
+want a motion: anomalies by the million, anomalies without a word, a way past a
+refusal, and knowing foreign code before it is loaded.
 
 ## Unresolved conflicts
 

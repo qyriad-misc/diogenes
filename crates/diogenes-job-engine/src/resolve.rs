@@ -31,11 +31,9 @@ pub(crate) struct ArchiveToOpen<'a> {
 /// `Planned`, and would otherwise not say whom it had asked before.
 ///
 /// `BackendAttempting` precedes the first call to a candidate, which is
-/// `presence`, and not only `open`. 0007 D4.2 has it after the check for
-/// `NotOffered`, whose answer comes from `presence`. But that is what loads a
-/// library, and if it dies there the host would blame the candidate before it: a
-/// false strike (0014 "Why", 2), and what 0014 item 1.1 avoids for probes in this
-/// way.
+/// `presence`, and not only `open` (0022 item 4, which amends 0007 D4.2). That is
+/// what loads a library, and if it dies there the host would blame the candidate
+/// before it: a false strike (0014 "Why", 2).
 pub(crate) fn open_for_listing(
     wanted: &ArchiveToOpen<'_>,
     choice: &BackendChoice,
