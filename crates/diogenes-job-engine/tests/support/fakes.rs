@@ -2,6 +2,7 @@
 
 use std::ops::ControlFlow;
 use std::sync::{Arc, Condvar, Mutex};
+use std::time::Duration;
 
 use diogenes_archive::testing::ToyArchiveBackend;
 use diogenes_archive::{
@@ -83,7 +84,7 @@ impl ArchiveBackend for MisbehavingBackend {
             Misbehaviour::SealsSomethingElse => {}
         }
         let inside = ToyArchiveBackend::new(&self.id).open(source, options, cx)?;
-        Ok(Box::new(OddSession { inside, copies: 1, seals_something_else: matches!(self.how, Misbehaviour::SealsSomethingElse) }))
+        Ok(Box::new(OddSession { inside, copies: 1, pause: Duration::ZERO, seals_something_else: matches!(self.how, Misbehaviour::SealsSomethingElse) }))
     }
 
     fn self_test(&self, _cx: &JobStageContext) -> BackendSelfTestReport {
@@ -96,6 +97,14 @@ impl ArchiveBackend for MisbehavingBackend {
 #[derive(Debug, Clone)]
 pub struct EndlessBackend {
     pub copies: u64,
+    /// Before each entry, as a slow disk has it.
+    pub pause: Duration,
+}
+
+impl EndlessBackend {
+    pub fn of(copies: u64) -> Self {
+        Self { copies, pause: Duration::ZERO }
+    }
 }
 
 impl ArchiveBackend for EndlessBackend {
@@ -109,7 +118,7 @@ impl ArchiveBackend for EndlessBackend {
 
     fn open(&self, source: &dyn ArchiveSource, options: &ArchiveOpenOptions, cx: &JobStageContext) -> Result<Box<dyn ArchiveSession>, BackendAttemptError> {
         let inside = ToyArchiveBackend::new("endless").open(source, options, cx)?;
-        Ok(Box::new(OddSession { inside, copies: self.copies, seals_something_else: false }))
+        Ok(Box::new(OddSession { inside, copies: self.copies, pause: self.pause, seals_something_else: false }))
     }
 
     fn self_test(&self, _cx: &JobStageContext) -> BackendSelfTestReport {
@@ -121,6 +130,7 @@ impl ArchiveBackend for EndlessBackend {
 struct OddSession {
     inside: Box<dyn ArchiveSession>,
     copies: u64,
+    pause: Duration,
     seals_something_else: bool,
 }
 
@@ -141,6 +151,7 @@ impl ArchiveSession for OddSession {
         let mut digest = ArchiveListingDigest::new();
         for ordinal in 0..self.copies {
             cx.checkpoint()?;
+            std::thread::sleep(self.pause);
             record.ordinal = ordinal;
             digest.add(&record);
             if sink(record.clone()).is_break() {

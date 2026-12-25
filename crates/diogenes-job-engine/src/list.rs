@@ -243,3 +243,89 @@ fn path_size(path: &EntryPath) -> usize {
     let alternates: usize = alternates.iter().map(|alternate| stored_size(&alternate.stored) + 4 * LENGTH).sum();
     decoded.len() + decoding.encoding.0.len() + stored + alternates + LENGTH * hazards.len()
 }
+
+#[cfg(test)]
+mod tests {
+    use diogenes_archive_model::{
+        ArchiveEncryptionScheme, EntryAlternateName, EntryAlternateNameSource, EntryCompressionMethod, EntryEncryption, EntryNameDecoding,
+        EntryNameDecodingBasis, EntryNameEncoding, EntryPathHazard, EntryTimestamp, EntryTimestampPrecision, EntryTimestampZone,
+    };
+
+    use super::*;
+
+    const LONG: usize = 10_000;
+
+    fn path(name: &str) -> EntryPath {
+        EntryPath {
+            stored: ArchiveReported::Reported(EntryStoredName::Utf8SameAsDecoded),
+            alternates: vec![],
+            decoded: name.to_owned(),
+            decoding: EntryNameDecoding { encoding: EntryNameEncoding("UTF-8".to_owned()), basis: EntryNameDecodingBasis::ValidUtf8, lossy: true },
+            hazards: vec![],
+        }
+    }
+
+    /// Every number as large as it gets, and no text to speak of.
+    fn record() -> EntryRecord {
+        let time = EntryTimestamp { seconds: i64::MIN, nanos: u32::MAX, precision: EntryTimestampPrecision::Nanos, zone: EntryTimestampZone::LocalUnspecified };
+        let number = ArchiveReported::Reported(u64::MAX);
+        let unix = EntryUnixAttributes { mode: Some(u32::MAX), uid: Some(u64::MAX), gid: Some(u64::MAX), owner: None, group: None };
+        let scheme = ArchiveEncryptionScheme::Other("PKWARE strong encryption".to_owned());
+        EntryRecord {
+            ordinal: u64::MAX,
+            metadata: EntryMetadata {
+                path: path("a"),
+                kind: ArchiveReported::Reported(EntryKind::File),
+                size: number,
+                packed_size: number,
+                modified: ArchiveReported::Reported(time),
+                created: ArchiveReported::Reported(time),
+                accessed: ArchiveReported::Reported(time),
+                unix: ArchiveReported::Reported(unix),
+                dos_attributes: ArchiveReported::Reported(u32::MAX),
+                method: ArchiveReported::Reported(EntryCompressionMethod::Other("WavPack (zip method 97)".to_owned())),
+                encryption: ArchiveReported::Reported(EntryEncryption::Encrypted { scheme: ArchiveReported::Reported(scheme) }),
+                checksum: ArchiveReported::Reported(EntryChecksum::Crc32(u32::MAX)),
+                xattr_names: ArchiveReported::NotStored,
+                ntfs_stream_names: ArchiveReported::NotStored,
+                comment: ArchiveReported::NotStored,
+            },
+            check: EntryCheck { stored_name_hash: u64::MAX, size: number, checksum: ArchiveReported::NotStored, data_offset: number },
+        }
+    }
+
+    /// Each kind of text by itself, or one that is counted twice would make up for
+    /// one that is forgotten.
+    #[test]
+    fn a_record_takes_no_more_room_in_a_frame_than_is_reckoned() {
+        let long = "n".repeat(LONG);
+        let odd_checksum = || ArchiveReported::Reported(EntryChecksum::Other { algorithm: "a".repeat(LONG), value: vec![0xff; LONG] });
+        let many = || ArchiveReported::Reported(vec!["x".to_owned(); LONG]);
+        let owners = EntryUnixAttributes { owner: Some(long.clone()), group: Some(long.clone()), ..Default::default() };
+        let alternate = EntryAlternateName { source: EntryAlternateNameSource::PaxPath, stored: EntryStoredName::Bytes(vec![0xff; 3]), used: true };
+        type Change<'c> = &'c dyn Fn(&mut EntryRecord);
+        let cases: [(&str, Change<'_>); 15] = [
+            ("numbers", &|_| ()),
+            ("name", &|record| record.metadata.path = path(&long)),
+            ("stored name", &|record| record.metadata.path.stored = ArchiveReported::Reported(EntryStoredName::Bytes(vec![0xff; LONG]))),
+            ("wide name", &|record| record.metadata.path.stored = ArchiveReported::Reported(EntryStoredName::Wide(vec![0xffff; LONG]))),
+            ("alternate names", &|record| record.metadata.path.alternates = vec![alternate.clone(); LONG]),
+            ("encoding", &|record| record.metadata.path.decoding.encoding.0 = long.clone()),
+            ("hazards", &|record| record.metadata.path.hazards = vec![EntryPathHazard::Nul; LONG]),
+            ("symlink", &|record| record.metadata.kind = ArchiveReported::Reported(EntryKind::Symlink { target: path(&long) })),
+            ("hard link", &|record| record.metadata.kind = ArchiveReported::Reported(EntryKind::Hardlink { target: path(&long) })),
+            ("owners", &|record| record.metadata.unix = ArchiveReported::Reported(owners.clone())),
+            ("checksum", &|record| record.metadata.checksum = odd_checksum()),
+            ("checksum to compare", &|record| record.check.checksum = odd_checksum()),
+            ("attributes", &|record| record.metadata.xattr_names = many()),
+            ("streams", &|record| record.metadata.ntfs_stream_names = many()),
+            ("comment", &|record| record.metadata.comment = ArchiveReported::Reported(long.clone())),
+        ];
+        for (what, change) in cases {
+            let mut record = record();
+            change(&mut record);
+            let (reckoned, takes) = (encoded_size(&record), postcard::to_stdvec(&record).expect("it is data").len());
+            assert!(takes <= reckoned, "{what}: {takes} bytes, and {reckoned} were reckoned");
+        }
+    }
+}

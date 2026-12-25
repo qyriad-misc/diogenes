@@ -16,7 +16,7 @@ use diogenes_archive_model::{
 };
 use diogenes_job_engine::{run_job, run_job_among};
 use diogenes_job_model::{
-    JobCommand, JobIsolation, JobPassword, JobPauseOrigin, JobPromptAnswer, JobPromptQuestion, JobPromptRoute, JobPromptScope, JobState, JobSyscall,
+    JobCommand, JobConflictChoice, JobIsolation, JobPassword, JobPauseOrigin, JobPromptAnswer, JobPromptQuestion, JobPromptRoute, JobPromptScope, JobState, JobSyscall,
     JobTotal,
 };
 use diogenes_job_proto::{JobError, JobEvent, JobKind, JobOutcome, JobSpec};
@@ -227,6 +227,22 @@ fn a_question_waits_for_its_answer_and_can_be_put_again() {
     assert_eq!(events.iter().filter(|event| matches!(event, JobEvent::PromptRaised(_))).count(), 2);
 }
 
+/// A view that thinks it has answered will not answer again.
+#[test]
+fn an_answer_to_another_kind_of_question_chooses_nothing() {
+    let archive = locked_archive();
+    let candidates = set([linked(ToyArchiveBackend::new("toy"))]);
+    let spec = JobSpec { prompts: JobPromptRoute::Interactive, ..list_spec(&archive.0, chain([backend("toy")], vec![])) };
+    let mut raised = 0;
+    let (outcome, _) = run_replying(spec, &candidates, |event| {
+        let JobEvent::PromptRaised(prompt) = event else { return vec![] };
+        raised += 1;
+        let answer = JobPromptAnswer::Conflict { choice: JobConflictChoice::Skip, scope: JobPromptScope::ThisOne };
+        vec![JobCommand::Answer { prompt: prompt.id, answer }]
+    });
+    assert_eq!((error(outcome), raised), (JobError::PasswordRequired { archive: wire(&archive.0), for_entry: None }, 1));
+}
+
 #[test]
 fn a_cancel_withdraws_the_question() {
     let archive = locked_archive();
@@ -251,7 +267,7 @@ fn a_cancel_withdraws_the_question() {
 #[test]
 fn no_batch_has_more_than_4096_entries_and_all_arrive_in_order() {
     let archive = toy_archive();
-    let candidates = set([linked(EndlessBackend { copies: 10_000 })]);
+    let candidates = set([linked(EndlessBackend::of(10_000))]);
     let (outcome, events) = run(list_spec(&archive.0, chain([backend("endless")], vec![])), &candidates);
 
     let batches: Vec<usize> = events.iter().filter_map(|event| if let JobEvent::Entries(batch) = event { Some(batch.len()) } else { None }).collect();
@@ -261,6 +277,7 @@ fn no_batch_has_more_than_4096_entries_and_all_arrive_in_order() {
     assert_eq!(committed.listing.unwrap().entries, 10_000);
     let JobEvent::Progress(last) = &events[events.len() - 2] else { unreachable!() };
     assert_eq!((last.entries.done, last.entries.total), (10_000, JobTotal::Known(10_000)));
+    assert_eq!(last.current_entry.as_ref().map(|label| label.0.as_str()), Some("photos"));
 }
 
 /// 0014 Deferred 1: a frame is 16 MiB, whatever the names are.
@@ -268,18 +285,30 @@ fn no_batch_has_more_than_4096_entries_and_all_arrive_in_order() {
 fn a_batch_of_long_names_is_closed_by_its_size() {
     let long_name = "n".repeat(1024 * 1024);
     let archive = TemporaryFile::holding(&ToyArchive::independent().file(long_name, "").to_bytes());
-    let candidates = set([linked(EndlessBackend { copies: 40 })]);
+    let candidates = set([linked(EndlessBackend::of(40))]);
     let (_, events) = run(list_spec(&archive.0, chain([backend("endless")], vec![])), &candidates);
 
     let batches: Vec<usize> = events.iter().filter_map(|event| if let JobEvent::Entries(batch) = event { Some(batch.len()) } else { None }).collect();
     assert_eq!(batches.iter().sum::<usize>(), 40);
     assert!(batches.iter().all(|len| *len <= 15), "{batches:?}");
+    assert!(batches.iter().any(|len| *len > 1), "one that is not full is not closed: {batches:?}");
+}
+
+/// 0008 §3, "or 50 ms per batch": what a slow disk has given so far is shown.
+#[test]
+fn a_batch_does_not_wait_until_it_is_full() {
+    let archive = toy_archive();
+    let candidates = set([linked(EndlessBackend { copies: 40, pause: Duration::from_millis(10) })]);
+    let (_, events) = run(list_spec(&archive.0, chain([backend("endless")], vec![])), &candidates);
+    let batches = events.iter().filter(|event| matches!(event, JobEvent::Entries(_))).count();
+    // 400 ms at the least.
+    assert!(batches >= 4, "{batches}");
 }
 
 #[test]
 fn a_cancelled_listing_stops_and_has_no_seal() {
     let archive = toy_archive();
-    let candidates = set([linked(EndlessBackend { copies: u64::MAX })]);
+    let candidates = set([linked(EndlessBackend::of(u64::MAX))]);
     let (outcome, events) = run_replying(list_spec(&archive.0, chain([backend("endless")], vec![])), &candidates, |event| match event {
         JobEvent::Entries(_) => vec![JobCommand::Cancel, JobCommand::Cancel],
         _ => vec![],
@@ -293,7 +322,7 @@ fn a_cancelled_listing_stops_and_has_no_seal() {
 #[test]
 fn a_paused_listing_stands_still_until_it_is_resumed() {
     let archive = toy_archive();
-    let candidates = set([linked(EndlessBackend { copies: 100_000 })]);
+    let candidates = set([linked(EndlessBackend::of(100_000))]);
     let mut paused = false;
     let (outcome, events) = run_replying(list_spec(&archive.0, chain([backend("endless")], vec![])), &candidates, |event| match event {
         JobEvent::Entries(_) if !paused => {
@@ -323,6 +352,7 @@ fn a_thread_that_does_not_come_back_is_given_up_on_by_name() {
         let mut spec = list_spec(&archive.0, chain([backend("stuck")], vec![]));
         spec.tuning.stall_after = Duration::from_millis(50);
         let started = Instant::now();
+        let grace = spec.tuning.cancel_grace;
         let (outcome, events) = run_replying(spec, &candidates, |event| match event {
             JobEvent::StateChanged(JobState::Stalled { .. }) if marked => vec![JobCommand::Cancel],
             JobEvent::Diagnostic(_) if !marked => vec![JobCommand::Cancel],
@@ -333,9 +363,11 @@ fn a_thread_that_does_not_come_back_is_given_up_on_by_name() {
         let [worker] = &abandoned[..] else { panic!("{abandoned:?}") };
         assert_eq!(worker.thread, "job-00000000000000000123456789abcdef/read");
         assert_eq!((worker.site.call, &worker.site.path), (JobSyscall::Read, &wire(&archive.0)));
-        assert!(started.elapsed() < Duration::from_secs(3), "it did not wait");
+        assert!((grace..Duration::from_secs(3)).contains(&started.elapsed()), "it had its time to come back, and no more: {:?}", started.elapsed());
         // Only a marked call is known to be a wait.
         assert_eq!(events.iter().any(|event| matches!(event, JobEvent::StateChanged(JobState::Stalled { .. }))), marked);
+        let stalled_for = events.iter().find_map(|event| if let JobEvent::StateChanged(JobState::Stalled { stalled_for, .. }) = event { Some(*stalled_for) } else { None });
+        assert!(stalled_for.is_none_or(|stalled_for| stalled_for >= Duration::from_millis(50)), "{stalled_for:?}");
         gate.open();
     }
 }
@@ -463,6 +495,8 @@ fn other_jobs_fail_and_name_the_package_that_will_do_them() {
     };
     let (outcome, _) = run(spec, &candidates);
 
+    let JobOutcome::Failed { error: JobError::NoBackendAccepted { passed_over, .. }, .. } = &outcome else { panic!("{outcome:?}") };
+    assert!(matches!(&passed_over[..], [(candidate, BackendRefusal::NotInThisBuild { .. })] if *candidate == backend("toy")), "{passed_over:?}");
     let failure = diogenes_job_proto::JobEnd::Reported(outcome).failure().unwrap();
     assert!(failure.what.contains("extracting is not written yet; it is roadmap package M2.B"), "{}", failure.what);
     assert_eq!(std::fs::read(&archive.0).unwrap(), before);
