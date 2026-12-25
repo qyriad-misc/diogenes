@@ -1,0 +1,87 @@
+# GNOME and KDE Plasma, built in the Nix dev shell, started and looked at
+# (roadmap M1.P). `cargo xtask verify <desktop>` stages the app, runs it in a
+# headless session with nothing to open and with an archive, and holds what it
+# shows against its plan. A difference fails the job, and so does a comparison
+# that could not be made.
+#
+# The captures are this workflow's product as much as its verdict: the
+# accessibility tree has no icons and no looks, so download them and look
+# (docs/research/plan-against-accessibility.md). They are uploaded whatever
+# the verdict was.
+#
+# A file of its own, and not a job in ci.yml, because the two do not depend on
+# the same files: this one has to run when `nix/` or `tools/` changes, and the
+# bare-host suite does not.
+name: linux desktops
+on:
+  push:
+    branches: [main]
+    paths-ignore: &cannot-affect-what-a-window-shows
+      - "docs/**"
+      - "*.md"
+      - "spikes/**"
+      - "tools/smoke/**"
+      - "tools/sandbox/**"
+      - ".github/workflows/ci.yml"
+      - ".github/workflows/runner-probe.yml"
+      - ".github/workflows/spike-*.yml"
+  pull_request:
+    paths-ignore: *cannot-affect-what-a-window-shows
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# As in ci.yml: every commit on main gets its own result.
+concurrency:
+  group: linux-desktops-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: never
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_DEV_DEBUG: line-tables-only
+
+jobs:
+  verify:
+    name: ${{ matrix.desktop }} in the Nix dev shell
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      # One desktop's difference says nothing of the other's.
+      fail-fast: false
+      matrix:
+        desktop: [gnome, kde]
+    steps:
+      - uses: actions/checkout@v4
+
+      # Everything the shell needs is in cache.nixos.org for the revisions that
+      # flake.lock pins, so Nix downloads and compiles nothing. The token is for
+      # fetching those revisions from GitHub without its limit for strangers.
+      - uses: cachix/install-nix-action@v31
+        with:
+          github_access_token: ${{ github.token }}
+
+      - name: Download the dev shell
+        run: nix develop --command true
+
+      # rust-toolchain.toml has the channel; `rustup` reads it by itself, but would
+      # do so in the middle of the next step, and this keeps the two times apart.
+      - name: Download the Rust toolchain
+        run: nix develop --command cargo --version
+
+      - name: cargo xtask verify ${{ matrix.desktop }}
+        run: nix develop --command cargo xtask verify ${{ matrix.desktop }}
+
+      - name: What it took
+        if: always()
+        run: |
+          df -h /
+          du -sh /nix/store target/build/* target/stage/* || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captures-${{ matrix.desktop }}
+          path: target/verify/
+          if-no-files-found: error

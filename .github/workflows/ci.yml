@@ -15,7 +15,7 @@
 #   - `cargo fmt --check`. Formatting is not canonicalised in this repository:
 #     blank-line grouping and multi-line layout are deliberate (CLAUDE.md).
 #   - Anything that needs a toolkit. GNOME and KDE are built and looked at in
-#     the Nix dev shell (roadmap M1.P adds that job); macOS and Windows on
+#     the Nix dev shell, by linux-desktops.yml; macOS and Windows on
 #     their own runners.
 #   - `cargo xtask check`. It runs every toolkit-free check and cannot pass
 #     until all of them are written; this job runs the one that exists by
@@ -34,6 +34,7 @@ on:
       - "spikes/**"
       - "tools/**"
       - "nix/**"
+      - ".github/workflows/linux-desktops.yml"
       - ".github/workflows/runner-probe.yml"
       - ".github/workflows/spike-*.yml"
   pull_request:
