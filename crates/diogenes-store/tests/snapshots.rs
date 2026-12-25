@@ -166,6 +166,24 @@ fn cells_have_their_declared_types_and_can_be_absent() {
     assert_eq!(snapshot.cell(file, ColumnId("no-such")), CellValue::Absent);
 }
 
+/// An icon needs it, and a definition does not have to show a column of kinds for that (0020
+/// item 2).
+#[test]
+fn every_row_has_a_kind_whatever_the_columns_are() {
+    let only_names: &CollectionDeclaration = Box::leak(Box::new(CollectionDeclaration { columns: &DECLARATION.columns[..1], ..*DECLARATION }));
+    assert_eq!(only_names.columns[0].id, COLUMN_NAME);
+    let snapshot = SyntheticCollection::new(only_names).entries(300).folder_every(150).snapshot();
+    let folder = snapshot.child_at(None, row(0));
+    assert_eq!(snapshot.kind(folder), Some(CellKind::Directory));
+    let kinds: Vec<_> = children(&snapshot, Some(folder)).into_iter().map(|entry| (entry, snapshot.kind(entry).unwrap())).collect();
+    assert!(kinds.iter().any(|(_, kind)| *kind == CellKind::Symlink));
+    for (entry, kind) in kinds {
+        if let CellKind::File { name } = kind {
+            assert_eq!(snapshot.cell(entry, COLUMN_NAME), CellValue::Text(name));
+        }
+    }
+}
+
 #[test]
 fn ratios_compare_exactly_and_one_to_nothing_is_absent() {
     let ratio = |part, whole| StoredCellValue::Ratio { part, whole };

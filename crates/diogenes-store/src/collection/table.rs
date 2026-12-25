@@ -427,17 +427,23 @@ impl EntryTable {
         }
     }
 
+    /// As a platform is told it, whatever the columns are.
+    pub(crate) fn cell_kind(&self, entry: EntryId) -> CellKind<'_> {
+        let (chunk, index) = self.place(entry);
+        match chunk.marks[index].kind() {
+            EntryRowKind::Directory => CellKind::Directory,
+            EntryRowKind::File => CellKind::File { name: chunk.names.get(index) },
+            EntryRowKind::Symlink => CellKind::Symlink,
+            EntryRowKind::Special => CellKind::Special,
+        }
+    }
+
     pub(crate) fn cell(&self, entry: EntryId, column: ColumnId) -> CellValue<'_> {
         let Some((_, place)) = self.schema.columns.iter().find(|(id, _)| *id == column) else { return CellValue::Absent };
         let (chunk, index) = self.place(entry);
         let kind = chunk.marks[index].kind();
         match place {
-            ColumnPlace::Kind => CellValue::Kind(match kind {
-                EntryRowKind::Directory => CellKind::Directory,
-                EntryRowKind::File => CellKind::File { name: chunk.names.get(index) },
-                EntryRowKind::Symlink => CellKind::Symlink,
-                EntryRowKind::Special => CellKind::Special,
-            }),
+            ColumnPlace::Kind => CellValue::Kind(self.cell_kind(entry)),
             ColumnPlace::Name => CellValue::Text(chunk.names.get(index)),
             // An archive gives a folder a size of 0, which says nothing about it.
             ColumnPlace::Size if kind == EntryRowKind::Directory => CellValue::Absent,

@@ -10,7 +10,7 @@ use diogenes_ui_model::{ColumnId, SortDirection};
 
 use super::free::free_elsewhere;
 use super::{EntryRowKind, EntryTable};
-use crate::CellValue;
+use crate::{CellKind, CellValue};
 
 /// Who an entry *is*, for the life of one open document. Never reused within
 /// it, and meaningless in another document (0003 D5).
@@ -295,6 +295,14 @@ impl CollectionSnapshot {
             return CellValue::Absent;
         }
         self.table.cell(entry, column)
+    }
+
+    /// What sort of thing an entry is, for its icon: every row has one, whether or not a column
+    /// of type `Kind` is declared (0020 item 2). `None` for an entry of an earlier listing of the
+    /// same document.
+    pub fn kind(&self, entry: EntryId) -> Option<CellKind<'_>> {
+        self.table.index_of(entry)?;
+        Some(self.table.cell_kind(entry))
     }
 
     /// What `rows` of `parent` amount to: O(1) whatever their number. Rows past
