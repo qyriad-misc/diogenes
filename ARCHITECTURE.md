@@ -1,12 +1,12 @@
 # Architecture
 
-Read `VISION.md` first. This file maps what decisions 0001–0009 and 0011–0015
-in `docs/decisions/` decided, read together. It decides nothing. Statements cite
+Read `VISION.md` first. This file maps what decisions 0001–0015 in
+`docs/decisions/` decided, read together. It decides nothing. Statements cite
 their ruling as "(0003 D6.2)"; "(0001 A9)" is item 9 of that record's appended
 "Amendments". Where the rulings do not fit, or leave a hole, see
-[Unresolved conflicts](#unresolved-conflicts). As of 2026-12-25 only the
-workspace skeleton exists: this is what is to be built, in the order
-`docs/roadmap.md` gives.
+[Unresolved conflicts](#unresolved-conflicts). As of 2026-12-25 the
+workspace skeleton, the vocabulary and the archive and job data exist; the rest
+is to be built, in the order `docs/roadmap.md` gives.
 
 ## The shape
 
@@ -119,7 +119,7 @@ flowchart TD
 ```
 
 Not drawn: the macOS and GNOME realisers' third-party bindings (`objc2`;
-`gtk4` and `libadwaita`, G1); the KDE backend's use of
+`gtk4` and `libadwaita`, 0010 D1.1); the KDE backend's use of
 `diogenes-kde-qt6c-sys` with `core` only (0007 A2); the data crates
 `archiver-core` declares for the types it names (0012 E1); the data-crate edges
 any engine crate may add for the same reason (0013). No ruling says who
@@ -250,6 +250,30 @@ A script calling the same verb over D-Bus enters at step 5 as
 `StoreInbox::request`. Nothing is gathered or confirmed (0002 D7.5), and the
 job is `JobPromptRoute::Unattended` because that origin is (0012 C7.3; 0013 C9).
 
+## The GNOME realiser
+
+It fills the same roles as the KDE realiser in the walk above, and differs so:
+
+- **Widgets and actions.** Every widget is built in Rust from `GnomePlan`. Every
+  offered action is a `GSimpleAction` named by its wire id; the remote
+  `org.gtk.Actions` is a click by another route, not the automation interface
+  (0010 D1–D2).
+- **Collection.** One object, `GnomeCollectionModel`, is both `GListModel` and
+  `GtkSelectionModel`, and shows one folder at a time. A sort or a rebuild
+  empties the list and refills it, in two signals (0010 D4).
+- **Automation.** `GnomeAutomationEndpoint` serves the designed interface on
+  `GApplication`'s own connection, from a thread of its own that holds a
+  `StoreInbox` and no `StoreHandle`; replies that list entries are paged
+  (0010 D3).
+- **Drag and copy out.** One provider serves both. A drag extracts only after
+  the drop, a copy only on paste, into a private cache directory from which the
+  destination copies; so large transfers are written twice (0010 D5).
+- **Settings** are in `GSettings`; a missing schema is reported, not fatal
+  (0010 D6).
+- **Floor and sandbox.** The GNOME 51 runtime. The Flatpak has
+  `--filesystem=host`, and the app must be correct without it: the realiser
+  reports each document's `DocumentReach` (0010 D7).
+
 ## The life of a definition change
 
 1. Edit the definition (`apps/archiver/definition`), a rule table
@@ -285,14 +309,17 @@ job is `JobPromptRoute::Unattended` because that origin is (0012 C7.3; 0013 C9).
 | macOS | One generic Swift runtime and its C header | `crates/diogenes-realise-macos/swift/` | Names no app concept; re-argue at about 300 lines or a second file (0006 D6.1, "Revisit if"; 0006 A1) |
 | macOS | Generated App Intents declarations | The build directory; never committed | One `AppIntent` per verb, each a single call into the runtime (0006 D6.1) |
 | Windows | None | — | No C#, no C++, no compiled XAML; `XamlReader::Load` strings only in `islands/markup.rs` (0005 D7) |
-| GNOME | None ruled | — | See G1 |
+| GNOME | None | — | Zero lines; no `.ui`, Blueprint or templates (0010 D1.1, D1.4) |
 
 No QML, `.ui`, `.kcfg`, nib or Objective-C exists anywhere (0004 D1.1, D2.2;
-0006 D2, D6.1). No shell runs in the build path; `tools/headless-run` is
+0006 D2, D6.1; 0010 D1.1). No shell runs in the build path; `tools/headless-run` is
 session plumbing (0009 D1.4). `cargo xtask check-platform-sources` holds the
 allow-list of every non-Rust source file, each with its justification, and
 fails on any other (0006 D6.1). Generated text artifacts are checked in under
-`plans/<platform>/` (0001 D6).
+`plans/<platform>/` (0001 D6). GNOME's are the `.desktop` file, the D-Bus
+activation `.service`, the AppStream metainfo, the `.gschema.xml`, which holds
+the plan digest as a key, and the introspection XML: a file is emitted only if
+something other than our own process reads it (0010 D1.2, D6.2, D8).
 
 ## How things are verified
 
@@ -301,10 +328,11 @@ fails on any other (0006 D6.1). Generated text artifacts are checked in under
 | Any host | `cargo test` over the default members: pure crates, engine, and the store's scripted 10⁶-entry scale session. `archiver-core`, a default member by name, runs the same session with `ArchiverApplication` | 0009 D4.6; 0003 D2.5; 0011 D8.4; 0013 |
 | Any host | `cargo xtask check`: all four plans current and conformant; layout; build matrix; platform-source list; KDE vendor and binding checks | 0009 D8 |
 | Any host | The engine without a UI: `diogenes-job --spec-json … --events json-lines`; both hosts against the same transcripts; the per-backend fixture corpus | 0008 §1.3, §2; 0007 D8 |
-| Sandbox | GNOME and KDE: built in the Nix dev shell, staged, run under `tools/headless-run`: screenshot, AT-SPI dump, D-Bus dump. On KDE the gallery, and the exported action list compared with the plan | 0009 D1.4, D11.1; 0004 D7; `docs/research/linux-dev-environment.md` |
+| Sandbox | GNOME and KDE: built in the Nix dev shell, staged, run under `tools/headless-run`: screenshot, AT-SPI dump, D-Bus dump. On KDE the gallery, and the exported action list compared with the plan. On GNOME also: `org.gtk.Actions` equals the plan; a query is answered while the UI thread is blocked; a drag to Files with a slow job lands, and a hover extracts nothing | 0009 D1.4, D11.1; 0004 D7; 0010 "Consequences"; `docs/research/linux-dev-environment.md` |
 | Sandbox | Windows tier 1: cross-checked for `x86_64-pc-windows-gnullvm`; classic chrome under Wine. Evidence about our logic, never about Windows | 0005 D10 |
 | Hosted runner | Windows tier 2 on `windows-2025-vs2026`: the UI Automation tree against `WINDOWS_PLAN`, screenshots, the scale test. macOS spikes S1–S3 on `macos-latest` | 0005 D10; 0006 D7; `docs/research/hosted-runners.md` |
 | The owner's machines | Windows tier 3; a real Mac; a real Plasma session | 0005 D10; 0006 Deferred 2–4; 0004 Deferred 8 |
+| Not yet anywhere | GNOME under Mutter or inside Flatpak: 0010's runs were under sway | 0010 "What was checked", Deferred 1–2 |
 
 A build-matrix cell is "promised" only when `targets/evidence.toml` records
 that someone ran it; until then it is "expected" (0009 D10). A commit says
@@ -347,8 +375,13 @@ Terms the sections above already define are not repeated.
   addresses it (0003 D5; 0007 D5).
 - **Job command, job control.** Everything a job can be told; the subset a
   platform facility may ask for: pause, resume, cancel (0012 C8).
-- **Staging, commit unit.** Partial output lives in one staging directory;
-  the commit unit says how it leaves (0008 §5).
+- **Staging, commit unit.** Partial output lives in one staging directory, or,
+  for a whole archive where a directory is refused, one sibling file; the commit
+  unit says how it leaves (0008 §5; 0008 A26).
+- **Reach.** Whether an archive's own folder is usable or we were given one file
+  (`DocumentReach`) (0010 D7.3).
+- **Transfer.** Entries extracted to a private directory for a drop or a paste on
+  GNOME; deleted a day after its last delivery (0010 D5.5, D5.7).
 - **Backend roles.** An entry-level *backend*, a whole-verb *delegate*, a
   *destination applier*. The **floor** is the pure-Rust backends compiled in
   everywhere (0007 D1).
@@ -363,63 +396,39 @@ Terms the sections above already define are not repeated.
 
 ## Resolved conflicts
 
-Settled 2026-12-25. Each says how the ruling differs from the provisional
-resolution this file carried before.
+Settled 2026-12-25. The answers are in the sections above and in the rulings;
+other documents cite these ids.
 
-- **C1** (0012 C1). The path types are in the new `diogenes-job-model`, below
-  the archive data; `JobArchiveFingerprint` and `EntryIndependence` are in
-  archive-model. Before: all in archive-model, re-exported by proto.
-- **C2** (0012 C2). As before, `JobStageContext` is in `diogenes-archive`; now
-  with the trait `JobStageControl`, which the engine implements.
-- **C3** (0012 C3). `run_job(spec, link)` keeps two arguments and uses
-  `linked_archive_candidates()`; `run_job_among` takes a set. Before: a third
-  argument, built by each host. No composition root registers a backend.
-- **C4** (0012 C4). As before, `JobObserver` is in proto; not re-exported.
-- **C5** (0012 C5, E3–E5). The vocabulary is split now, not when the gallery
-  complains. There is still one `JobEvent`, and the store's archive edge is
-  explicit.
-- **C6** (0011). As before, one app-supplied trait. New: its four
-  methods, and `AppState<A>`, which keeps the app's state typed for tests.
-- **C7** (0012 C7). As before, two intents. New: both carry a `RequestOrigin`
-  (once `OpenOrigin`), and it, not the intent's variant, says whether anyone
-  can be asked. Both end in one app function without re-entry: one through
-  `StoreNotice::OpenResolved`, the other through the app's `perform` arm, to
-  which `open_document` returns the `OpenResolution` (0011 D4).
-- **C8** (0012 C8). As before, a view and an intent; the intent is
-  `JobControlRequested` and carries a `JobControl`, which cannot spell an
-  answer to a prompt.
+| Id | Was about | Settled by |
+|---|---|---|
+| C1, C2, C4 | which crate declares the path types, `JobStageContext`, `JobObserver` | 0012 C1, C2, C4 |
+| C3 | how `run_job` finds the backends | 0012 C3 |
+| C5 | splitting the job vocabulary from the archive's | 0012 C5, E3–E5 |
+| C6 | how the store calls the app | 0011 |
+| C7 | two intents for one "open", and who may be asked | 0012 C7; 0011 D4 |
+| C8 | how a platform job facility controls a job | 0012 C8 |
+| C9–C13 | where 0011 and 0012 met: origins, opening, endings, job records, job events | 0013 C9–C13 |
+| G1 | the GNOME frontend. New against the provisional choice: drag-out is offered | 0010 |
 
-- **C9** (0013 C9). `OperationOrigin` is `Invoked { action }` or `Requested { origin }`.
-  As before, the prompt route is the origin's attendance. New: a job started when an
-  unattended job ends is unattended too.
-- **C10** (0013 C10). As before, `open_document` takes `asked`. New: it takes the
-  `OperationOrigin` the app was handed, untranslated, and says whether the document is new.
-- **C11** (0013 C11). As before, a remote caller gets a `StoreJobEnding`. New: `Completed`
-  counts the entries left out, so a script is told of skips.
-- **C12** (0013 C12). As before, one record, `StoreJobState`. New: `JobWork` has a shape,
-  and states its archive as well as its operation.
-- **C13** (0013 C13). As before: the app sees no `JobEvent`.
-
-Seven gaps in the archive and job data, found while writing it, are settled by 0014. What
-changed in 0007's and 0008's listings: `BackendProbed` is a tenth `JobEvent`; `Planned` names
-nobody but in its resolution; `WorkerDied` blames a candidate or nobody; `Chain` carries
-`rules`, and the worker picks; `decode_entry_name` takes a name's units.
-
-Five gaps in the vocabulary, found while writing it, are settled by 0015: sentences are
-messages, not phrases; automation reads and sets settings; a setting may have no page;
-`CellValueType` has counts, ratios and flags; and a reference in a field must hold wherever
-the field is offered, while an entry in a list lapses.
+Gaps found while writing the archive and job data are settled by 0014, in the
+vocabulary by 0015; the records they change have amendments.
 
 ## Unresolved conflicts
 
-No conflict between rulings is open. Nothing below is a ruling.
+Nothing below is a ruling.
+
+- **C14. How a script on GNOME reads what is not an entry.** 0010 D3.4: "Queries
+  read `StoreInbox::publication` on that thread", and D3.2: the endpoint holds
+  "never a `StoreHandle`". But a publication holds one document's entries,
+  snapshot and selection (0003 D8.1), while automation properties are also drawn
+  from "observables, columns, facts **and settings**" (0015 D3.1), and the list of
+  open documents is in no publication. *Provisional:* entries and selection come
+  from the publication. Anything else is small state, so its read takes one store
+  turn, asked for through `StoreInbox` and answered later; 0003 D8.1 keeps only
+  *bulk* reads off the UI thread. The request needs a signature (M4.A).
 
 Gaps, with the provisional choice:
 
-- **G1. There is no GNOME frontend ruling.** Motion 10 is written and still to
-  be litigated. What binds GNOME meanwhile: 0001 D4.1, D6.1; 0002
-  "Consequences"; 0003 D6.2, D9; 0008 §6; 0009 D9. *First milestone only:* the
-  `gtk4` and `libadwaita` crates, widgets built in Rust from `GnomePlan`.
 - **G2.** `SettingId` and `ObservableId` are used by 0002 but missing from
   its list of id families; both are added.
 - **G3.** Settled for the vocabulary's own types: they have landed in
@@ -442,6 +451,10 @@ Gaps, with the provisional choice:
 - **G8.** The layer metadata marked † above.
 - **G9.** The roadmap's M1 lists through `InProcessJobHost` alone; 0008 §1.3
   ("both hosts … in the first milestone") is read as the job engine's first.
+- **G10. The job data cannot yet say two things 0010 needs**: the folder an
+  extraction is placed relative to (0010 "Consequences", 0002), and a staging
+  *file* (0008 A26). No ruling fixed those fields; `JobKind::Extract` and
+  `JobStagingPlan` each gain one when the first package needs it.
 
 ## Known unknowns
 
@@ -457,9 +470,9 @@ The deferred items that most threaten the design, with what settles each.
    the first `xtask plan --write`; the retreat is a hand-written trait.
 5. **Are parts the unit of reuse, and are three prominence levels enough?**
    (0002 Deferred 1–2). Settled by building `FactSheet` and counting overrides.
-6. **Collections at 10⁶ in real toolkits**: GNOME `Permuted` (0003 Deferred
-   3); KDE sort under a fragmented selection (0003 A12); Windows re-applying
-   ranges (0005 W2); and a prefix search that is not O(n), which nobody has
+6. **Collections at 10⁶ in real toolkits**: what a screen reader says when a
+   GNOME sort empties and refills the list (0010 Deferred 3); KDE sort under a
+   fragmented selection (0003 A12); Windows re-applying ranges (0005 W2); and a prefix search that is not O(n), which nobody has
    designed (0003 D2.3, A5). Settled by measurement.
 7. **Soundness of the generated Qt ABI** (0004 Deferred 1, 3, 4). Settled by
    gallery tests under AddressSanitizer.
@@ -489,3 +502,11 @@ The deferred items that most threaten the design, with what settles each.
 16. **What KDE's `doKill` returns; whether a pid is enough to kill a child on
     Windows** (0012 Deferred 3–4). Settled by M2.M; by the first subprocess
     delegate.
+17. **Drag and paste out of GNOME windows** under Mutter, and from inside Flatpak
+    (0010 Deferred 1–2). Offered until a run there fails; then the plan says
+    `NotOffered`.
+18. **The sibling-file commit on a real document portal** (0010 Deferred 4). Settled
+    by adding a file from the Flatpak and killing the worker midway.
+19. **Closing the last window while jobs run, on GNOME** (0010 Deferred 5). Needs a
+    short ruling. Until then: hold the application until the jobs end, then send a
+    notification that reopens the window; Quit asks first.
