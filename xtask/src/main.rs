@@ -66,9 +66,9 @@ enum XtaskCommand {
     /// Build one target's product binaries
     Build(UnwrittenCommandArgs),
     /// Lay a built target out as installed, under target/stage/<target>/
-    Stage(UnwrittenCommandArgs),
+    Stage(stage::StageArgs),
     /// Stage a target, run it, and capture what it shows
-    Verify(UnwrittenCommandArgs),
+    Verify(verify::VerifyArgs),
     /// Produce a target's deliverables
     Package(UnwrittenCommandArgs),
 
@@ -105,8 +105,8 @@ fn run(command: XtaskCommand) -> CommandResult {
         XtaskCommand::Matrix(typed) => matrix::run(typed),
         XtaskCommand::Sdk(typed) => sdk::run(typed),
         XtaskCommand::Build(typed) => build::run(typed),
-        XtaskCommand::Stage(typed) => stage::run(typed),
-        XtaskCommand::Verify(typed) => verify::run(typed),
+        XtaskCommand::Stage(args) => stage::run(args),
+        XtaskCommand::Verify(args) => verify::run(args),
         XtaskCommand::Package(typed) => package::run(typed),
 
         XtaskCommand::Layout(args) => layout::run(args),

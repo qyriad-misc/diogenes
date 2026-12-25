@@ -1,0 +1,204 @@
+//! What Diogenes consists of once it is installed: the one table that `stage` installs
+//! from, and later `package`, the Flatpak build and the Nix package (0009 D7.3).
+
+use std::path::PathBuf;
+
+use archiver_definition::ARCHIVER;
+use diogenes_buildkit::closure::{ForbiddenLibrary, LinkedLibraryRule};
+use diogenes_ui_model::Platform;
+
+/// The whole product, on every platform that has rows.
+#[derive(Debug)]
+pub struct Product {
+    pub binaries: &'static [ProductBinary],
+    pub data_files: &'static [ProductDataFile],
+}
+
+/// One executable, built by one Cargo invocation of its own (0009 D7.2).
+#[derive(Debug, Clone, Copy)]
+pub struct ProductBinary {
+    pub platforms: &'static [Platform],
+    /// Also the name of its Cargo bin target (0009 D4.2).
+    pub cargo_package: &'static str,
+    pub cargo_features: &'static [&'static str],
+    pub installed_as: InstalledPath,
+    pub may_load: LinkedLibraryRule,
+    /// The roadmap package that writes it, while there is only a stub that exits with an
+    /// error. Such a one is not staged: an app that finds a worker expects it to work.
+    pub not_written_yet: Option<&'static str>,
+}
+
+/// One installed file that is not an executable.
+#[derive(Debug, Clone, Copy)]
+pub struct ProductDataFile {
+    pub platforms: &'static [Platform],
+    pub source: ProductDataSource,
+    pub installed_in: InstallDirKind,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub enum ProductDataSource {
+    /// A generated file under `plans/`, named from there.
+    PlanArtifact(&'static str),
+    /// A file the product will have and nothing makes yet.
+    NotMadeYet { what: &'static str, roadmap_package: &'static str },
+}
+
+/// Where an executable goes, and what it is called there.
+#[derive(Debug, Clone, Copy)]
+pub enum InstalledPath {
+    Bin(&'static str),
+    Libexec(&'static str),
+}
+
+/// The directories an install tree has, by what is in them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InstallDirKind {
+    Applications,
+    DbusServices,
+    GSettingsSchemas,
+    Icons,
+    /// Where KXmlGui looks for the file that a window names by itself (0004 D1.3).
+    KxmlguiRc,
+    Metainfo,
+}
+
+impl InstallDirKind {
+    /// Under the prefix. KDE's are the defaults of ECM's `KDEInstallDirs6`; the two
+    /// platforms agree on all that both have.
+    pub fn directory(self) -> PathBuf {
+        match self {
+            Self::Applications => "share/applications".into(),
+            Self::DbusServices => "share/dbus-1/services".into(),
+            Self::GSettingsSchemas => "share/glib-2.0/schemas".into(),
+            Self::Icons => "share/icons/hicolor".into(),
+            Self::KxmlguiRc => PathBuf::from("share/kxmlgui5").join(ARCHIVER.component),
+            Self::Metainfo => "share/metainfo".into(),
+        }
+    }
+}
+
+impl InstalledPath {
+    /// Under the prefix (0009 D7.6: ECM's `LIBDIR/libexec` on KDE, `libexec` on GNOME).
+    pub fn under_prefix(self, platform: Platform) -> PathBuf {
+        match self {
+            Self::Bin(name) => PathBuf::from("bin").join(name),
+            Self::Libexec(name) if platform == Platform::Kde => PathBuf::from("lib/libexec").join(name),
+            Self::Libexec(name) => PathBuf::from("libexec").join(name),
+        }
+    }
+}
+
+const GNOME: &[Platform] = &[Platform::Gnome];
+const KDE: &[Platform] = &[Platform::Kde];
+const LINUX: &[Platform] = &[Platform::Kde, Platform::Gnome];
+
+const NO_OTHER_PLATFORM: &str = "KDE and GNOME are separate products with separate closures (0009 D1.3)";
+const ONLY_OPENED: &str = "it is opened at run time where it exists, and may not be needed to start (0007 D7)";
+const NO_GUI_IN_THE_WORKER: &str = "the worker links no GUI library (0008; 0009 D7.4)";
+const NO_QT_QUICK: &str = "there is no QML and no Qt Quick in the KDE closure (0004 D1.1)";
+
+const OPENED_BACKENDS: &[ForbiddenLibrary] = &[
+    ForbiddenLibrary { name: "libarchive.so", because: ONLY_OPENED, comes_through: "diogenes-backend-libarchive" },
+    ForbiddenLibrary { name: "libgnome-autoar", because: ONLY_OPENED, comes_through: "diogenes-backend-gnome-autoar" },
+];
+
+pub static ARCHIVER_PRODUCT: Product = Product {
+    binaries: &[
+        ProductBinary {
+            platforms: GNOME,
+            cargo_package: "archiver-gnome",
+            cargo_features: &[],
+            installed_as: InstalledPath::Bin("diogenes"),
+            may_load: LinkedLibraryRule {
+                links: &["libgtk-4.so", "libadwaita-1.so"],
+                never_loads: &[
+                    ForbiddenLibrary { name: "libQt6", because: NO_OTHER_PLATFORM, comes_through: "diogenes-kde-qt6c-sys" },
+                    ForbiddenLibrary { name: "libKF6", because: NO_OTHER_PLATFORM, comes_through: "diogenes-kde-qt6c-sys" },
+                ],
+                never_links: OPENED_BACKENDS,
+            },
+            not_written_yet: None,
+        },
+        ProductBinary {
+            platforms: KDE,
+            cargo_package: "archiver-kde",
+            cargo_features: &[],
+            installed_as: InstalledPath::Bin("diogenes"),
+            may_load: LinkedLibraryRule {
+                links: &["libQt6Widgets.so", "libKF6XmlGui.so"],
+                never_loads: &[
+                    ForbiddenLibrary { name: "libgtk-", because: NO_OTHER_PLATFORM, comes_through: "gtk4-sys" },
+                    ForbiddenLibrary { name: "libadwaita-", because: NO_OTHER_PLATFORM, comes_through: "libadwaita-sys" },
+                    ForbiddenLibrary { name: "libQt6Quick", because: NO_QT_QUICK, comes_through: "diogenes-kde-qt6c-sys" },
+                    ForbiddenLibrary { name: "libQt6Qml", because: NO_QT_QUICK, comes_through: "diogenes-kde-qt6c-sys" },
+                ],
+                never_links: OPENED_BACKENDS,
+            },
+            not_written_yet: None,
+        },
+        ProductBinary {
+            platforms: GNOME,
+            cargo_package: "diogenes-job",
+            cargo_features: &[],
+            installed_as: InstalledPath::Libexec("diogenes-job"),
+            may_load: LinkedLibraryRule { links: &[], never_loads: GUI_LIBRARIES, never_links: OPENED_BACKENDS },
+            not_written_yet: Some("M2.A"),
+        },
+        ProductBinary {
+            platforms: KDE,
+            cargo_package: "diogenes-job",
+            cargo_features: &["kde-kio-archive"],
+            installed_as: InstalledPath::Libexec("diogenes-job"),
+            may_load: LinkedLibraryRule { links: &["libQt6Core.so"], never_loads: GUI_LIBRARIES, never_links: OPENED_BACKENDS },
+            not_written_yet: Some("M2.A"),
+        },
+    ],
+
+    data_files: &[
+        ProductDataFile { platforms: KDE, source: ProductDataSource::PlanArtifact("kde/diogenesui.rc"), installed_in: InstallDirKind::KxmlguiRc },
+        not_made_yet(LINUX, "the .desktop file", InstallDirKind::Applications, "M4.H"),
+        not_made_yet(LINUX, "the D-Bus activation file", InstallDirKind::DbusServices, "M4.H"),
+        not_made_yet(LINUX, "the AppStream metainfo", InstallDirKind::Metainfo, "M4.H"),
+        not_made_yet(GNOME, "the GSettings schema", InstallDirKind::GSettingsSchemas, "M3.D"),
+        // 0010 and 0009 name the directory; no roadmap package draws one.
+        not_made_yet(LINUX, "the app's icon", InstallDirKind::Icons, "none names it"),
+    ],
+};
+
+const GUI_LIBRARIES: &[ForbiddenLibrary] = &[
+    ForbiddenLibrary { name: "libQt6Gui.so", because: NO_GUI_IN_THE_WORKER, comes_through: "diogenes-kde-qt6c-sys" },
+    ForbiddenLibrary { name: "libQt6Widgets.so", because: NO_GUI_IN_THE_WORKER, comes_through: "diogenes-kde-qt6c-sys" },
+    ForbiddenLibrary { name: "libgtk-", because: NO_GUI_IN_THE_WORKER, comes_through: "gtk4-sys" },
+    ForbiddenLibrary { name: "libadwaita-", because: NO_GUI_IN_THE_WORKER, comes_through: "libadwaita-sys" },
+];
+
+const fn not_made_yet(platforms: &'static [Platform], what: &'static str, installed_in: InstallDirKind, roadmap_package: &'static str) -> ProductDataFile {
+    ProductDataFile { platforms, source: ProductDataSource::NotMadeYet { what, roadmap_package }, installed_in }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_file_of_kxmlgui_is_where_a_window_named_by_the_plan_finds_it() {
+        let rc = ARCHIVER_PRODUCT.data_files.iter().find(|file| file.installed_in == InstallDirKind::KxmlguiRc).expect("KDE has one");
+        let ProductDataSource::PlanArtifact(source) = rc.source else { panic!("{rc:?}") };
+        let installed = rc.installed_in.directory().join(std::path::Path::new(source).file_name().unwrap());
+        // 0004 D1.3: `share/kxmlgui5/<component>/<component>ui.rc`.
+        assert_eq!(installed, std::path::Path::new("share/kxmlgui5/diogenes/diogenesui.rc"));
+    }
+
+    #[test]
+    fn each_linux_platform_has_one_program_a_user_runs() {
+        for platform in LINUX {
+            let programs: Vec<_> = ARCHIVER_PRODUCT
+                .binaries
+                .iter()
+                .filter(|binary| binary.platforms.contains(platform) && binary.installed_as.under_prefix(*platform) == *"bin/diogenes")
+                .collect();
+            assert_eq!(programs.len(), 1, "{platform:?}: {programs:?}");
+        }
+    }
+}

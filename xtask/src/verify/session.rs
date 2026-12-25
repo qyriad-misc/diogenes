@@ -1,0 +1,281 @@
+//! One run of the staged app in a throwaway desktop session of `tools/headless-run`,
+//! and what is captured of it.
+
+use std::fs::{self, File};
+use std::io::{BufRead, BufReader, Write};
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::sync::mpsc::{self, RecvTimeoutError};
+use std::time::{Duration, Instant};
+
+use crate::failure::CommandFailure;
+use crate::stage::{StagedProduct, repository_root};
+
+/// How long the wrapper has for everything it does before it says that the session can be
+/// used: compositor, bus, a window within its own 30 seconds, settling, three captures.
+const SESSION_DEADLINE: Duration = Duration::from_secs(120);
+
+/// How long the wrapper has to end everything it started.
+const STOPPING_DEADLINE: Duration = Duration::from_secs(15);
+
+/// What to start, and where to leave what is seen.
+#[derive(Debug)]
+pub struct SessionRequest<'a> {
+    pub staged: &'a StagedProduct,
+    /// `gnome` or `kde`, as `tools/headless-run` says it.
+    pub desktop: &'static str,
+    /// `empty` or `archive`: also the name of the directory of captures.
+    pub scenario: &'static str,
+    pub arguments: Vec<PathBuf>,
+    /// The directory for this scenario's captures.
+    pub captures: PathBuf,
+    pub settle_seconds: u32,
+}
+
+impl SessionRequest<'_> {
+    /// How a person starts the same by hand.
+    fn command_line(&self) -> String {
+        let arguments: String = self.arguments.iter().map(|argument| format!(" {}", argument.display())).collect();
+        format!("XDG_DATA_DIRS={}:$XDG_DATA_DIRS {}{arguments}", self.staged.root.join("share").display(), self.staged.program().display())
+    }
+}
+
+/// The app, running and looked at.
+#[derive(Debug)]
+pub struct AppSession {
+    wrapper: Child,
+    /// The session's own state. Not under `target/`: a Unix socket's path may have 107
+    /// bytes, and a checkout of any depth leaves too few.
+    directory: PathBuf,
+    captures: PathBuf,
+}
+
+/// The names of the captures, the same for each scenario and platform.
+pub const SCREENSHOT: &str = "window.png";
+pub const ACCESSIBILITY_DUMP: &str = "accessibility.txt";
+pub const DBUS_DUMP: &str = "dbus.txt";
+pub const SESSION_LOG: &str = "session.log";
+
+impl AppSession {
+    /// Starts the app and waits until its window has been captured.
+    pub fn start(request: &SessionRequest) -> Result<Self, CommandFailure> {
+        let captures = request.captures.clone();
+        let doing = format!("running the staged app in a headless {} session ({})", request.desktop, request.scenario);
+        let could_not = |problem: String, remedy: String| CommandFailure::CouldNotRun { doing: doing.clone(), problem, remedy };
+        let not_writable = |error: std::io::Error| could_not(format!("{}: {error}", captures.display()), "see that it can be written, and that the disk is not full".to_owned());
+
+        fs::create_dir_all(&captures).map_err(not_writable)?;
+        let log_path = captures.join(SESSION_LOG);
+        let mut log = File::create(&log_path).map_err(not_writable)?;
+
+        let directory = std::env::temp_dir().join(format!("diogenes-verify-{}-{}", std::process::id(), request.scenario));
+        let wrapper_path = headless_run();
+        let mut command = Command::new(&wrapper_path);
+        command
+            .args(["--desktop", request.desktop, "--keep-running", "--settle-seconds", &request.settle_seconds.to_string()])
+            .arg("--session-dir")
+            .arg(&directory)
+            .arg("--screenshot")
+            .arg(captures.join(SCREENSHOT))
+            .arg("--a11y-dump")
+            .arg(captures.join(ACCESSIBILITY_DUMP))
+            .arg("--dbus-dump")
+            .arg(captures.join(DBUS_DUMP))
+            .arg("--")
+            .arg(request.staged.program())
+            .args(&request.arguments)
+            // What is installed is found through the prefix, as on a real system (0004 D1.3).
+            .env("XDG_DATA_DIRS", with_staged_data(request.staged))
+            // `cargo run` adds its own library directories. The staged app has to start without.
+            .env_remove("LD_LIBRARY_PATH")
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(log.try_clone().map_err(not_writable)?);
+
+        let mut wrapper = command.spawn().map_err(|error| {
+            could_not(format!("{} did not start: {error}", wrapper_path.display()), "it is a bash script; see that bash is on PATH and the file is executable".to_owned())
+        })?;
+
+        // What it prints goes to the log like the rest; one line of it says that the
+        // window is there and the captures are made.
+        let printed = wrapper.stdout.take().expect("it was asked for");
+        let (said, lines) = mpsc::channel();
+        std::thread::spawn(move || {
+            for line in BufReader::new(printed).lines().map_while(Result::ok) {
+                let _ = writeln!(log, "{line}");
+                // Nobody listens once the session is ready; the log still wants the rest.
+                let _ = said.send(line);
+            }
+        });
+
+        // From here on, dropping it ends the session.
+        let mut session = Self { wrapper, directory, captures: captures.clone() };
+        let deadline = Instant::now() + SESSION_DEADLINE;
+        loop {
+            match lines.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
+                Ok(line) if line.starts_with("headless-run: session ") => {
+                    // It waits for the app from here on, so one that has already ended is
+                    // reported at once.
+                    std::thread::sleep(Duration::from_millis(300));
+                    return match session.app_has_ended() {
+                        None => Ok(session),
+                        Some(ended) => Err(could_not(
+                            format!("the app ended by itself while it was being captured: {ended}\n{}", tail_of(&log_path)),
+                            format!("what was captured before is in {}; start it alone: {}", captures.display(), request.command_line()),
+                        )),
+                    };
+                }
+                Ok(_) => {}
+                Err(RecvTimeoutError::Timeout) => {
+                    return Err(could_not(
+                        format!("there was no window to look at after {} seconds\n{}", SESSION_DEADLINE.as_secs(), tail_of(&log_path)),
+                        format!("read {}, and the compositor's and the bus's own logs in {}/logs", log_path.display(), session.directory.display()),
+                    ));
+                }
+                Err(RecvTimeoutError::Disconnected) => {
+                    let ended = session.wrapper.wait().map_or_else(|error| error.to_string(), |status| status.to_string());
+                    return Err(could_not(
+                        format!("the session ended before there was anything to look at ({ended})\n{}", tail_of(&log_path)),
+                        format!(
+                            "if the app exited, start it alone: {}\n    \
+                             if the session itself did not come up: tools/headless-run --desktop {} -- true",
+                            request.command_line(),
+                            request.desktop
+                        ),
+                    ));
+                }
+            }
+        }
+    }
+
+    /// What the wrapper said of it, if the app is not running any more.
+    pub fn app_has_ended(&self) -> Option<String> {
+        let log = fs::read_to_string(self.capture(SESSION_LOG)).ok()?;
+        log.lines().find_map(|line| line.strip_prefix("headless-run: the command exited with ").map(|status| status.trim_end_matches("; ending the session").to_owned()))
+    }
+
+    /// A capture's file.
+    pub fn capture(&self, name: &str) -> PathBuf {
+        self.captures.join(name)
+    }
+
+    pub fn read_capture(&self, name: &str) -> Result<String, String> {
+        let path = self.capture(name);
+        fs::read_to_string(&path).map_err(|error| format!("{}: {error}; {SESSION_LOG} beside it says why it was not made", path.display()))
+    }
+
+    /// Runs a command inside the session, and gives what it printed.
+    pub fn ask(&self, command: &[&str]) -> Result<String, String> {
+        self.attach(&[], command)
+    }
+
+    /// Captures the whole screen and the accessibility tree again, under other names.
+    pub fn capture_again(&self, screenshot: &str, accessibility: &str) -> Result<(), String> {
+        let (screenshot, accessibility) = (self.capture(screenshot), self.capture(accessibility));
+        self.attach(
+            &["--settle-seconds", "1", "--capture", "screen", "--screenshot", &screenshot.to_string_lossy(), "--a11y-dump", &accessibility.to_string_lossy()],
+            &[],
+        )
+        .map(drop)
+    }
+
+    /// Presses the control of that role and name.
+    pub fn press(&self, role: &str, name: &str) -> Result<(), String> {
+        self.ask(&["python3", "-c", include_str!("press.py"), role, name]).map(drop)
+    }
+
+    fn attach(&self, options: &[&str], command: &[&str]) -> Result<String, String> {
+        let mut attach = Command::new(headless_run());
+        attach.arg("--attach").arg(&self.directory).args(options);
+        if !command.is_empty() {
+            attach.arg("--").args(command);
+        }
+        let output = attach.stdin(Stdio::null()).output().map_err(|error| format!("tools/headless-run did not start: {error}"))?;
+        if output.status.success() {
+            return Ok(String::from_utf8_lossy(&output.stdout).into_owned());
+        }
+        let what = command.first().copied().unwrap_or("the capture");
+        Err(format!("{what} ended with {}: {}", output.status, String::from_utf8_lossy(&output.stderr).trim()))
+    }
+
+    /// Ends the session, and keeps its logs with the captures.
+    pub fn stop(mut self) {
+        self.end();
+    }
+
+    fn end(&mut self) {
+        if matches!(self.wrapper.try_wait(), Ok(None)) {
+            // `--stop` waits until the wrapper is gone, and a process of ours is not gone
+            // until we have waited for it: so both at once.
+            let stop = Command::new(headless_run()).arg("--stop").arg(&self.directory).stdin(Stdio::null()).stdout(Stdio::null()).spawn();
+            let deadline = Instant::now() + STOPPING_DEADLINE;
+            while matches!(self.wrapper.try_wait(), Ok(None)) && Instant::now() < deadline {
+                std::thread::sleep(Duration::from_millis(50));
+            }
+            // The wrapper is what cleans the session up, so it is only killed when it will not.
+            if matches!(self.wrapper.try_wait(), Ok(None)) {
+                eprintln!("the session in {} did not stop when asked; ending its wrapper", self.directory.display());
+                let _ = self.wrapper.kill();
+            }
+            if let Ok(mut stop) = stop {
+                let _ = stop.wait();
+            }
+        }
+        let _ = self.wrapper.wait();
+        // The logs of compositor and bus are worth more than the directory's tidiness.
+        let kept = self.captures.join("session-logs");
+        let _ = fs::remove_dir_all(&kept);
+        if let Err(error) = copy_files(&self.directory.join("logs"), &kept) {
+            eprintln!("the session's logs stay in {}: {error}", self.directory.display());
+            return;
+        }
+        let _ = fs::remove_dir_all(&self.directory);
+    }
+}
+
+impl Drop for AppSession {
+    fn drop(&mut self) {
+        if !self.directory.as_os_str().is_empty() && self.directory.exists() {
+            self.end();
+        }
+    }
+}
+
+fn headless_run() -> PathBuf {
+    repository_root().join("tools/headless-run")
+}
+
+fn with_staged_data(staged: &StagedProduct) -> std::ffi::OsString {
+    let mut directories = staged.root.join("share").into_os_string();
+    if let Some(rest) = std::env::var_os("XDG_DATA_DIRS") {
+        directories.push(":");
+        directories.push(rest);
+    }
+    directories
+}
+
+fn copy_files(from: &Path, to: &Path) -> std::io::Result<()> {
+    fs::create_dir_all(to)?;
+    for entry in fs::read_dir(from)? {
+        let entry = entry?;
+        if entry.file_type()?.is_file() {
+            fs::copy(entry.path(), to.join(entry.file_name()))?;
+        }
+    }
+    Ok(())
+}
+
+/// The last lines of a log, set off, for a message that has to stand alone.
+fn tail_of(path: &Path) -> String {
+    const LINES: usize = 15;
+    match fs::read_to_string(path) {
+        Ok(text) => {
+            let lines: Vec<&str> = text.lines().collect();
+            let from = lines.len().saturating_sub(LINES);
+            // A panic says why in two lines, and then says where in a hundred.
+            let panic = lines[..from].iter().position(|line| line.contains(" panicked at ")).map(|at| lines[at..(at + 2).min(from)].join("\n") + "\n…\n");
+            format!("the end of {}:\n{}", path.display(), crate::stage::indented(&(panic.unwrap_or_default() + &lines[from..].join("\n"))))
+        }
+        Err(error) => format!("and {} cannot be read: {error}", path.display()),
+    }
+}
