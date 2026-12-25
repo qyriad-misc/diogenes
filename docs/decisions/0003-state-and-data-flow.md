@@ -839,3 +839,14 @@ By experiment and not by a ruling; the evidence is in `docs/research/store-colle
     memory came from while it gives it back. The scale test does the same.
 48. **D6, `RowRanges`.** An edit costs what it changes, not the ranges there are: it copied them
     all, up to 2 MB after a sort.
+
+### 2026-12-25: by 0021
+
+Appended after 0021 (documents may share a window) was decided. Nothing above was changed.
+
+49. **D3, `Intent::OpenRequested`** is `{ locations: Vec<DocumentLocation>, origin, beside: Option<DocumentId> }`,
+    and **`Intent::CloseRequested`** is `{ documents: Vec<DocumentId> }`: one gesture is one intent
+    (0021 item 3).
+50. **D4, `ChangeSink::apply`.** New documents are placed first, one at a time and before anything
+    closes; the windows that took them are raised after the rest (0021 item 4). A view made in a turn
+    shows what that turn's transition says already, and is not given it.

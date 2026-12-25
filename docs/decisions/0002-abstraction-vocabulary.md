@@ -930,3 +930,15 @@ Appended after 0020 (gaps found by the first realiser) was decided. Nothing abov
 27. **D5, `BrowserSceneDeclaration`** gains `unreadable: Option<UnreadablePart>`: what stands in for a
     document's contents that could not be read. Its condition is the store's and its explanation the
     failure's (0020 item 1).
+
+### 2026-12-25: by 0021
+
+Appended after 0021 (documents may share a window) was decided. Nothing above was changed.
+
+28. **D11, tabs and several documents in a window.** No longer out of scope. No layout vocabulary
+    follows: a document kind says whether its documents may share a window (`window_sharing`), and
+    each plan says how it houses them (0021 items 1, 2).
+29. **D10.4** gains C13: the window plan of every browser scene has a housing node, and a fact
+    sheet's has none (0021 item 2).
+30. **D2, `ExistingFiles { many: true }`**, in an operation that an action of the role Open performs,
+    means one document each (0021 item 1.3).

@@ -257,3 +257,11 @@ pub struct KdeUnreadablePlan {
 
 What the KDE realiser shows without it (the reason and the remedy, in a widget of the right type) is
 what item 1.1 asks for until then.
+
+### 2026-12-25: by 0021
+
+Appended after 0021 (documents may share a window) was decided. Nothing above was changed.
+
+5. **Deferred, which window a new document takes, or replaces.** Settled: by `place_document`. A
+   window whose document could not be read at all gives it up to one that is asked for *in it*, and
+   to no other (0021 items 3.4, 4).

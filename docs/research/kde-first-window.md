@@ -192,7 +192,7 @@ No text, shortcut, order or role is decided there. What is, and what it wants:
 | How a date, a size, a ratio and a flag are written; which emblem a link has | **a missing noun**: Ark's way, chosen in `collection/cells.rs`. No rule can be asked about it or altered |
 | `--help` and `--version` are reported as unknown, and a window opens | **a missing noun**: Ark and Dolphin answer both (`QCommandLineParser`, `KAboutData::setupCommandLine`) |
 | Opening a file that cannot be opened does nothing | **a missing noun**: a plan cannot say what the user is told |
-| The empty window takes the first document | known, and referred to litigation (0020) |
+| The empty window takes the first document | ruled since: `place_document`, by the plan's housing node (0021) |
 | 128 pixels for the picture; all widths fixed once one is dragged; "All files" in the dialog; which widget has the focus | said in the documentation of the plan's nodes |
 | A start with nothing raises the front window; the mark of the first start in `diogenesrc` | mechanics |
 
@@ -222,3 +222,29 @@ and two called `thing` are two rows each. The entry without a name is an icon an
 
 After them: the first page has the picture of a package and not the app's own; "License: Custom"; F1 finds
 no handbook.
+
+## Several archives (0021), looked at
+
+As of 2026-12-25; Qt 6.12.1, KDE Frameworks 6.33, KWin nested in sway. The staged debug build, with files of
+the corpus copied to one directory. "From outside" is a second start of the program, which
+`KDBusService` hands over. In a window: `actions/file_open` of *that* `MainWindow_N` triggered over D-Bus, the
+path put into the dialog's name field and its Open pressed through AT-SPI. `wtype` is of no use
+here: the nested KWin reads its key codes with a keyboard map of its own.
+
+| Done | Seen |
+|---|---|
+| Started with nothing; `plain`, `times` and `methods` from outside in one request | [three windows](../milestones/m1/kde-three-from-outside.png) in a cascade, in the order of the files, the last in front |
+| Open `links` from the window of `plain` | [a window of its own](../milestones/m1/kde-open-from-occupied.png), in front |
+| Open `plain`, which is open, from the window of `links`; `links` again from outside | [no other window](../milestones/m1/kde-open-again.png); the one that has it is raised and active, both times |
+| Open `times` and `methods` together from the window of `not-a-zip` | [that window](../milestones/m1/kde-open-from-failed.png) has `times`, without the message, and `methods` has a new one |
+| An empty window has its file dialog open; `plain` from outside; then `links` chosen in the dialog | `plain` has [a window of its own](../milestones/m1/kde-outside-while-asking.png), and `links` came into the window that had asked |
+| The same, and the dialog cancelled | the empty window stays, with its first page |
+
+**What looks wrong for KDE:**
+
+- **A window for each archive.** Asked for three, Dolphin would give one window with three tabs, and that is what
+  is ruled (0021). Until the tabs package the plan says that it is a limitation:
+  `cargo xtask plan --explain kde kde.window.one-document-for-now`.
+- With four archives the task bar has four entries of one app. Not looked at: there is no Plasma here.
+
+Closing a window with several documents, and Quit, were not touched.

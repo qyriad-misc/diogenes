@@ -798,3 +798,14 @@ check on a real Mac".
   be decided by file identity, not by comparing path text.
 - Still owed by the owner's check: the Move To… panel (spike result 8).
 
+## Amendments by 0021 (2026-12-25)
+
+Appended after 0021 (documents may share a window) was decided. Nothing above was changed.
+
+- **D4 row 1.** `OpenRequested` carries several locations and the document it was asked for beside.
+  macOS sends one location for each call AppKit makes, and names the key window's document for the
+  open panel and Open Recent; nothing on macOS reads it (0021 item 3).
+- **D4 row 6.** `CloseRequested` carries several documents. macOS sends one: a tab there is an
+  `NSWindow` (0021 items 3, 5).
+- The plan's window has a housing node, which says whether AppKit may join windows into tabs:
+  `NSWindow.tabbingMode` (0021 item 2).

@@ -91,7 +91,7 @@ part of ours to a person who has never heard of it.
 | What a notification says | not written. In M1 no job is without a window |
 | Where an error of the file dialog itself, or a file with no path here, is told | the log |
 | What starting the app again does while it runs | its window comes to the front |
-| Which window a document takes | the empty one if there is one, else a new one. The title rule ("the app's while no document is open") implies it |
+| Which window a document takes | ruled since: `place_document`, by the plan's housing node (0021). See "Several archives" below |
 | Which *kind* of document opened | the store does not say; with two kinds the realiser could not choose a scene |
 | Who the developer is, for the About dialog; the full text of the licence | left out; the SPDX expression alone |
 
@@ -124,3 +124,35 @@ one that aborted.
 
 **Not run:** Mutter or a GNOME session; a Flatpak; a screen reader; a real pointer on any of it;
 the window at other sizes.
+
+## Several archives (0021), looked at
+
+As of 2026-12-25; GTK 4.24.1, libadwaita 1.10.0, sway, no Mutter. The staged debug build, with files of
+the corpus copied to one directory. "From outside" is a second start of the program with files as its
+arguments, which GApplication hands over as one `open`. In the window: Ctrl+O from `wtype`, the
+path typed into the portal's dialog, its Open pressed through AT-SPI (Return in its location field did
+nothing). Windows were moved apart with `swaymsg` for the pictures.
+
+| Done | Seen |
+|---|---|
+| Started with nothing; `plain`, `times` and `methods` from outside in one request | [three windows](../milestones/m1/gnome-three-from-outside.png): the empty one took `plain`, the others got one each. In front is `times`, the second, and not the last |
+| Open `links` from the window of `plain` | [a window of its own](../milestones/m1/gnome-open-from-occupied.png), in front; `plain` stays |
+| Open `times` from the window of `not-a-zip` | [that window](../milestones/m1/gnome-open-from-failed.png), at the same place and size, now has `times`. The page is gone and nothing of it is left |
+| Open `plain`, which is open, from the window of `links`; and again from outside | [no other window](../milestones/m1/gnome-open-again.png). It is **not** raised here: see below |
+| An empty window has its file dialog open; `plain` from outside; then `links` chosen in the dialog | `plain` has [a window of its own](../milestones/m1/gnome-outside-while-asking.png), and `links` came into the window that had asked |
+| The same, and the dialog cancelled | the empty window stays, with "No Archive Open" |
+
+**What looks wrong, or is not known:**
+
+- **Which of several new windows is in front.** They are presented in the order of the files, and GTK 4.24
+  maps them in the reverse order: in five runs with three files and two with four the first of the
+  *new* windows was in front. In File Roller it would be the same function (`gtk_window_present` for
+  each). Not looked at under Mutter.
+- **An archive that is open already is not raised in this session.** The app asks: `WAYLAND_DEBUG` shows
+  `get_activation_token`, `set_serial(0, …)` and `activate`. Sway declines, with
+  `focus_on_window_activation focus` too, as a compositor may for a request without an input event.
+  From a file manager in GNOME the request comes with a token of the click. Not seen there.
+- **The empty window went blank** when a document opened beside it, because "nothing is open" is said of the
+  app. Remedied so far as that it keeps its page; the question is open (0021, amendment 9).
+- Three windows for three files is the ruling, after File Roller. Under sway all three come up at the same
+  place, one over the other, and nothing shows that there are three. Mutter places them itself.

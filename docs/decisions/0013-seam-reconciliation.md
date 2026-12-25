@@ -448,3 +448,13 @@ Appended after 0020 (gaps found by the first realiser) was decided. Nothing abov
 
 5. **Deferred 5** stands: the budget was not loosened and the session is not `#[ignore]`d. What a
    busy machine takes away is subtracted (0003 item 46).
+
+### 2026-12-25: by 0021
+
+Appended after 0021 (documents may share a window) was decided. Nothing above was changed.
+
+6. **C10, an `OpenRequested`** names several locations. Each is resolved by itself, and there is one
+   `OpenResolved` for each, in their order (0021 item 3.1).
+7. **C10.2, `open_document`** keeps its signature. What a document was asked for with and beside, the
+   library records from the input it serves (`DocumentOpening`), as it takes the attendance (0021
+   item 3.3).

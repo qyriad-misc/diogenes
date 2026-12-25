@@ -287,3 +287,16 @@ practice; any claim on macOS or Windows.
 - `StorePlatformRequest` gains a third variant that only repeats a change of state.
 - An idiom rule and the store come to need different answers from `is_destructive`.
 - A definition declares two collections for one document.
+
+## Amendments
+
+### 2026-12-25: by 0021
+
+Appended after 0021 (documents may share a window) was decided. Nothing above was changed.
+
+1. **Item 1.** Of a document that is new, a realiser also reads `StoreView::opening`, to choose its
+   window. Item 1.2 stands: the store knows no window.
+2. **Item 4, `BringForward`**, in a window that holds several documents, also selects that one's tab.
+3. **Motion A.** Its judge should weigh that the store has no window, so that "the window's" is an
+   answer with a price (0021 "Consequences"), and what 0021's amendment 9 found: "nothing is open" is
+   true of the app and not of a window, and an empty window beside a full one shows that.

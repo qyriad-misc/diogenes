@@ -727,3 +727,12 @@ Appended after 0023 (gaps in the tooling; a single judge) was decided. Numbering
 31. **Deferred 1.** Answered for the first form: structure and words are compared by `cargo xtask
     verify`, looks are not (`docs/research/plan-against-accessibility.md`). A pass also stands for
     the picture, what the app prints, and Open and Quit over the free D-Bus surface (0023 item 1).
+
+### 2026-12-25: by 0021
+
+Appended after 0021 (documents may share a window) was decided. Nothing above was changed.
+
+32. **D3.2, "the plans share ids, provenance and wording, and nothing else".** And one function,
+    `place_document`, in `diogenes-plan`'s module `housing`: which window a new document takes. It is
+    no common "concrete UI" type; it evaluates a datum of the plan, so that realisers go on holding no
+    rules (0021 item 4).

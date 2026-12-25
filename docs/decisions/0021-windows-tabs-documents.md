@@ -416,3 +416,44 @@ process and closes one. Against: the motion's word that Gwenview has tabs is wro
 - KDE's tabs package finds that a page cannot be moved between windows without making its view anew.
 - A second app is defined and its author cannot say whether its documents `MayShare`.
 - File Roller gains tabs, or the owner finds windows on GNOME as surprising as Ark's.
+
+## Amendments
+
+### 2026-12-25: what building the row "M1, now" of section 7 found
+
+What the text did not say, or could not be built as written, and what was done.
+
+1. **Item 2, "a field in each `<P>WindowPlan`".** On Windows it is in `WindowsScenePlan`, which is that
+   plan's word for it. `KdeHousing::Tabs`, `KdeTabsPlan` and `KdeBeforeClosingSeveral` are not written:
+   they belong to the tabs package. `MacosHousing::placement` exists, as item 2 has it for each, and
+   nothing asks it.
+2. **Item 2, KDE's rule until then** is not `kde.window.shared-by-tabs`, for it would name what the plan
+   does not do. It is `kde.window.one-document-for-now`, after Windows' name for the same thing. For
+   `KeepApart` it is `kde.window.one-document`, because there one window each is not a limitation.
+   The tabs package brings the ruled name with the ruled row.
+3. **Item 2, the conformance check** is C13, beside 0002 D10.4's.
+4. **`plan --explain`** finds a node by what it names, and a housing node names nothing that is declared.
+   So it is asked for by its rule's id, which `plans/<platform>/outline.txt` shows beside the node:
+   `plan --explain kde kde.window.one-document-for-now`. Asked about the scene, it does not mention it.
+5. **Item 3.3, "one served input is one request".** The number is counted up with every input,
+   whether or not it opens anything. `asked_beside` comes from `OpenRequested`, `ActionInvoked` and the
+   answer to a prompt that an action raised. It is `None` for a script's `OperationRequested`, and also
+   for two that the table does not have: the answer to a *declared* question, and the end of a job.
+   The first app function that opens a document from either has to say what it wants (M5.B, M5.C).
+6. **Item 3.5.** If *none* of the documents named is open, the intent as a whole is dropped, so that a
+   script which named one is refused, as before. One named twice is closed once.
+7. **Deferred 3, a scripted `open` of several of which some are refused.** Those that can be are opened, and
+   the outcome is a refusal that names each of the others. "`Completed`" would hide them.
+8. **Item 4, "`windows` begins with the one in front".** GTK keeps an app's windows by when each had the
+   focus. Qt says only which is active: on KDE the others follow with the newest first. And a prompt
+   that is raised in the very turn in which a document arrives from outside is in no window yet, so
+   that window does not count as asking.
+9. **An empty window beside a full one** can now exist (row 4 passes over one that is asking, and its dialog
+   may then be cancelled), and nothing says what it shows. The archiver's placeholder is shown while
+   `nothing-open` holds, which is about the app (0017 item 2), so on GNOME that window went blank.
+   *Until it is ruled* both realisers leave an empty window the page it has. That does not help a window
+   that is made empty while something is open: **New Window (M2.I, M2.J) needs the answer first.** It is
+   motion A's question in another form.
+10. **Item 4, "then raise the windows that took documents".** They are raised in the order of the files. KWin
+    then has the last in front. GTK puts several new windows on the screen in the reverse order, so under
+    sway the first of the *new* ones is in front (`docs/research/gnome-first-window.md`).

@@ -39,7 +39,7 @@ Library crates are `crates/diogenes-*`; this app's crates are
 |---|---|---|
 | `diogenes-ui-hints` | ui-pure | The enums idiom rules read and realisers may not name (0001 D4.4; 0002 D9) |
 | `diogenes-ui-model` | ui-pure | The vocabulary: `AppDefinition`, declarations, wire ids, `Platform`, `closed_keys!` (0001 D1–D2; 0002 D1–D8) |
-| `diogenes-plan` | ui-pure | The four plan types, conditions, `Because`, `IdiomRuleId`, wording, `PlanDigest` (0001 D3.2, D7; 0018 item 5) |
+| `diogenes-plan` | ui-pure | The four plan types, conditions, `Because`, `IdiomRuleId`, wording, `PlanDigest`; `place_document`, the one rule that runs (0001 D3.2, D7; 0018 item 5; 0021 item 4) |
 | `diogenes-idiom-{macos,windows,kde,gnome}` | ui-pure | Rule tables, `resolve_<p>`, override types, artifact emitters (0001 D3, D5, D6) |
 | `diogenes-store` | store | The UI-thread store, `update`, `StoreApplication`, intents, messages, effects, snapshots, selection; `store::job`, the job names realisers use (0003; 0011; 0012 E4) |
 | `diogenes-realise-{macos,windows,kde,gnome}` | ui-toolkit | Executes a plan against the toolkit; holds the waker, change sink and collection adapter (0001 D4; 0003 D9) |
@@ -257,6 +257,29 @@ A script calling the same verb over D-Bus enters at step 5 as
 `StoreInbox::request`. Nothing is gathered or confirmed (0002 D7.5), and the
 job is `JobPromptRoute::Unattended` because that origin is (0012 C7.3; 0013 C9).
 
+## Which window a document is in
+
+The store knows documents and no window (0017 item 1.2; 0021 item 3.6). Four things decide where a
+document shows, each in one place (0021):
+
+1. **The definition** says of a document kind whether its documents may share a window
+   (`DocumentKindDeclaration::window_sharing`). The archiver's may.
+2. **The plan** of each browser window has a housing node with its reason: `KdeHousing`,
+   `MacosHousing`, `GnomeHousing`, `WindowsHousing`. All four say `OneDocument` today. On KDE that is a
+   limitation until roadmap package M2.N builds tabs, and on Windows until a spike shows that tabs work in
+   0005's frame; both nodes say so. On macOS the node also says whether AppKit may join windows into tabs.
+   Conformance C13 asks for the node.
+3. **The store** records how each document was asked for (`StoreView::opening`): with which others, because
+   one gesture is one intent; beside which document; and instead of which. It gives up a document of
+   which nothing could be read for the first one opened in its window, in the same `update`.
+4. **`diogenes_plan::place_document`** is the rule: given a plan's `DocumentPlacementPlan`, a new document and
+   the windows there are, it names the window. Both Linux realisers call it, first in every turn and before
+   anything closes. macOS does not: AppKit makes the window (0006 D4). It is tested without a toolkit, in
+   `crates/diogenes-plan/tests/housing.rs`, for tabbed plans too.
+
+The map from windows to documents is the realiser's, in its shell. Which prompt was put in which
+window is too, because a window with an open question takes no document from outside.
+
 ## The GNOME realiser
 
 It fills the same roles as the KDE realiser in the walk above, and differs so:
@@ -300,7 +323,7 @@ It fills the same roles as the KDE realiser in the walk above, and differs so:
 3. Otherwise the build fails in `archiver-plans`' build script, naming the
    stale plan and the command to run (0001 D3.5).
 4. `cargo xtask plan --write` resolves all four platforms on this host, runs
-   the conformance properties C1–C12 on each plan, and rewrites
+   the conformance properties C1–C13 on each plan, and rewrites
    `plans/<platform>/plan.rs` and that platform's artifacts (0001 D3.3–D3.6;
    0002 D10.4). A failed property, an override that did not apply or changed
    nothing, or a purity violation fails here (0001 D5.2).
@@ -428,7 +451,8 @@ other documents cite these ids.
 Gaps found while writing the archive and job data are settled by 0014, in the
 vocabulary by 0015, in the archive traits by 0016, in the store's contract by
 0017, in the plan types by 0018, by the first realiser by 0020, by the second
-reader of the zip backend and the list job by 0022, and in the tooling by 0023; the
+reader of the zip backend and the list job by 0022, and in the tooling by 0023. 0021 settles
+which window a new document takes, which 0020 had left open. The
 records they change have amendments. 0022 "Referred" has four questions about archive data and traits that
 want a motion: anomalies by the million, anomalies without a word, a way past a
 refusal, and knowing foreign code before it is loaded. 0023 has one: what a build host is.
