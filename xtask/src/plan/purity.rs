@@ -12,26 +12,12 @@ use syn::spanned::Spanned;
 use syn::visit::Visit;
 
 use crate::failure::CommandFailure;
-
-/// The pure crates (0001 D7; 0009 D4.4), each by its directory. `layout --check`
-/// holds the same crates to their dependencies, by their metadata.
-const PURE_CRATES: &[&str] = &[
-    "crates/diogenes-ui-hints",
-    "crates/diogenes-ui-model",
-    "crates/diogenes-plan",
-    "crates/diogenes-idiom-macos",
-    "crates/diogenes-idiom-windows",
-    "crates/diogenes-idiom-kde",
-    "crates/diogenes-idiom-gnome",
-    "crates/diogenes-build-model",
-    "apps/archiver/definition",
-    "apps/archiver/idiom",
-];
+use crate::layout::pure_crate_directories;
 
 /// Every place where a pure crate asks about the machine.
 pub fn impurities(root: &Path) -> Result<Vec<String>, CommandFailure> {
     let mut found = Vec::new();
-    for krate in PURE_CRATES {
+    for krate in pure_crate_directories()? {
         for path in rust_files(&root.join(krate).join("src"))? {
             let source = std::fs::read_to_string(&path).map_err(|error| could_not_read(&path, &error.to_string()))?;
             let shown = path.strip_prefix(root).unwrap_or(&path).display().to_string();
@@ -65,7 +51,7 @@ fn could_not_read(path: &Path, problem: &str) -> CommandFailure {
     CommandFailure::CouldNotRun {
         doing: format!("reading {} for `plan --check`", path.display()),
         problem: problem.to_owned(),
-        remedy: "make it readable Rust. If a pure crate was moved or renamed, correct PURE_CRATES in xtask/src/plan/purity.rs".to_owned(),
+        remedy: "make it readable Rust".to_owned(),
     }
 }
 

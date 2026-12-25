@@ -63,6 +63,14 @@ pub fn check() -> CommandResult {
     })
 }
 
+/// Where the pure crates are, relative to the workspace's root (0001 D7; 0009 D4.4), for
+/// `plan --check`, which reads their source. One list, so that a crate that is new to the
+/// layer is held to both halves of the rule.
+pub fn pure_crate_directories() -> Result<Vec<String>, CommandFailure> {
+    let graph = WorkspaceGraph::load()?;
+    Ok(graph.crates.values().filter(|krate| rules::is_pure(krate)).map(|krate| krate.directory.clone()).collect())
+}
+
 fn report() -> CommandResult {
     let graph = WorkspaceGraph::load()?;
     let report = report::LayoutReport::of(&graph).map_err(|problem| CommandFailure::CouldNotRun {

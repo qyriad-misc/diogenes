@@ -691,7 +691,7 @@ const PURITY_LINTS: &[&str] =
 const STORE_LINTS: &[&str] = &["clippy::disallowed_methods", "clippy::disallowed_types"];
 
 /// The purity list of 0001 D1.4 as 0009 D4.4 extends it.
-fn is_pure(krate: &WorkspaceCrate) -> bool {
+pub fn is_pure(krate: &WorkspaceCrate) -> bool {
     krate.layer() == Some(CrateLayer::UiPure) || krate.name == "diogenes-build-model"
 }
 
