@@ -18,6 +18,7 @@ where there is no display.
 nix develop                      # the pinned shell (flake.lock)
 nix-shell use-flake.nix -A devShell   # the same, without flakes
 nix-shell                        # unlocked: whatever <nixpkgs> is
+nix develop .#kde-floor          # the same shell with Qt 6.11, KDE's floor (platform-floors.md)
 
 tools/smoke/run                  # rebuild both smoke tests, regenerate tools/smoke/out/
 

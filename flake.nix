@@ -8,7 +8,8 @@
 			flake = false;
 		};
 
-		# Only for a KWin that composites without a GPU; see default.nix.
+		# For a KWin that composites without a GPU, and for the oldest Qt the
+		# KDE frontend supports; see default.nix.
 		# Do not move this past 26.05.
 		nixpkgs-kwin-qpainter = {
 			url = "github:NixOS/nixpkgs/nixos-26.05";
@@ -44,6 +45,8 @@
 	in {
 		devShells = lib.genAttrs systems (system: {
 			default = (perSystem system).devShell;
+			# The oldest Qt the KDE frontend supports: `nix develop .#kde-floor`.
+			kde-floor = (perSystem system).kdeFloorShell;
 		});
 	};
 }
