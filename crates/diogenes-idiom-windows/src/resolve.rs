@@ -347,11 +347,11 @@ impl<'a> WindowsResolver<'a> {
         let mut jobs = Vec::new();
         for operation in self.offered_operations() {
             let OperationRuns::AsJob { activity } = operation.runs else { continue };
-            self.record(DeclaredRef::Operation(operation.id), &rules.rule);
+            for rule in [rules.rule, self.rules.wording.activity_ellipsis] {
+                self.record(DeclaredRef::Operation(operation.id), &rule);
+            }
             jobs.push(WindowsJobPlan {
                 operation: operation.id,
-                // "A label that starts with a verb (gerund form) and ends with an
-                // ellipsis" (`uxguide/ctrl-status-bars`).
                 activity: self.label(activity).with_ellipsis(),
                 with_frame: rules.with_frame.clone(),
                 without_frame: rules.without_frame.clone(),

@@ -262,8 +262,8 @@ impl<'a> GnomeResolver<'a> {
         }
         if let Some(location) = scene.location.filter(|part| is_offered(part.offered_on)) {
             // With nothing to go into there is nowhere else to be.
-            let has_folders = collection.is_some_and(|collection| collection.shape == CollectionShape::Hierarchical);
-            let realised_as = if has_folders { GnomePartRealisation::PathBar } else { GnomePartRealisation::NotRealisedHere };
+            let goes_into_folders = collection.is_some_and(|collection| self.extent(collection) == GnomeCollectionExtent::OneFolder);
+            let realised_as = if goes_into_folders { GnomePartRealisation::PathBar } else { GnomePartRealisation::NotRealisedHere };
             parts.push(self.part(location.id, realised_as, self.rules.location));
         }
         if let Some(filter) = scene.filter.filter(|part| is_offered(part.offered_on)) {
@@ -315,6 +315,13 @@ impl<'a> GnomeResolver<'a> {
         GnomePartPlan { part, realised_as, because: rule.because() }
     }
 
+    fn extent(&self, collection: &CollectionDeclaration) -> GnomeCollectionExtent {
+        match collection.shape {
+            CollectionShape::Flat => GnomeCollectionExtent::Whole,
+            CollectionShape::Hierarchical => self.rules.hierarchy.shows,
+        }
+    }
+
     fn collection_part(
         &mut self,
         scene: &BrowserSceneDeclaration,
@@ -344,12 +351,12 @@ impl<'a> GnomeResolver<'a> {
         for rule in [self.rules.activation.rule, self.rules.selection.rule] {
             self.record(subject, &rule);
         }
+        if collection.shape == CollectionShape::Hierarchical {
+            self.record(subject, &self.rules.hierarchy.rule);
+        }
         let view = GnomeColumnViewPlan {
             collection: collection.id,
-            shows: match collection.shape {
-                CollectionShape::Flat => GnomeCollectionExtent::Whole,
-                CollectionShape::Hierarchical => GnomeCollectionExtent::OneFolder,
-            },
+            shows: self.extent(collection),
             columns: columns.into(),
             activation: part.activation,
             activation_gesture: self.rules.activation.gesture,

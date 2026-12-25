@@ -149,3 +149,61 @@ Where they contradict each other or themselves:
   the name first.
 - **The default of a risky confirmation** is not to proceed (`mess-confirm`), which is
   also 0001 D3.6. WinUI's dialog has no default unless told.
+
+## 2026-12-25: independently reviewed
+
+By somebody who did not write the rules. Every cited page was fetched; every link is
+alive. 35 of the rows were held against what their page says. **Nobody has looked at
+Windows for this either.**
+
+**One citation did not say what its rule claims, and it is a visible one:**
+`windows.command-bar.standard-commands-last`. The page on app settings says "place the
+settings entry point as one of the last items in the 'More' overflow menu", and that is
+all. In the M1 window there are no settings, and what the rule puts there is **About and
+Exit**. The same page wants About to be "a section at the bottom of your settings page",
+and no page has a place for Exit outside a File menu. The row now begins with "no source
+found".
+
+One detail differs from its page: "For Open File, include an 'All files' entry as the
+*first* item if users can open any file type" (`win-common-dlg`). The plan's file types
+put the archives first and "All files" last. The same page wants the type a user most
+likely chooses to be the *selected* one, which is a different thing from the first; the
+plan cannot say which is selected.
+
+### What rests on the Windows 7 guidelines alone
+
+Of what M1 shows, these are decided by pages under `/windows/win32/uxguide/` and by no
+current one:
+
+- the **words** "Open…", "Exit" and "About Diogenes", the ellipsis and the absence of
+  one, sentence style in commands (the current page on writing asks only for a capital
+  at the start), and the key Ctrl+O;
+- the **letters** O, X and A, as wishes (that everything has one is current guidance);
+- the ellipsis of "Opening…" in the status band;
+- the **whole classic menu bar**, which only `--windows-chrome=classic` shows;
+- in the list: the icon in the first column, which columns are there at first, and that
+  widths fit the longest value;
+- that an empty list is replaced by instructions;
+- the **Open dialog**: its title, its button's word, its list of types;
+- the frame's size at first (1024 by 768 is the 2009 page's idea of a screen).
+
+Decided by current guidance: the command bar, its glyphs, labels and overflow; the
+context menu and what is in it; dialogs, info bars, access keys as such. By our own
+rulings (0005): the bands, the details list, where jobs show. By nothing: the first
+page's accent, the start with an empty frame, and About and Exit in the overflow.
+
+### What a Windows user would notice first in the M1 window
+
+| | What they see | What it is |
+|---|---|---|
+| 1 | "…" opens to About and Exit | **A rule that is wrong**: its source does not cover either. What is right is not known. The conformance property that every action be in reach (C2) wants them somewhere |
+| 2 | A right click on a file does nothing until M5 | **A rule that is right and looks wrong**: the only command does not apply, and both sets of guidelines remove what does not apply. The old one has an exception the rule does not know: "disable menu items that don't apply if there is a reasonable expectation for them to be available" |
+| 3 | A command bar with one button, "Open…" | **A fact the definition cannot state**: that opening is the way in. The rule follows its page |
+
+Next after those: the two Opens in the classic File menu, confirmed; no recent files,
+confirmed, and the 2009 File menu lists them; and one the author did not list: **the
+column "Modified"**, which File Explorer calls "Date modified" (remembered, not looked
+at).
+
+Rows were added for two decisions that were in the resolver's code and in no table:
+`windows.collection.one-folder-at-a-time` and `windows.wording.activity-ends-in-an-ellipsis`.

@@ -151,6 +151,9 @@ impl KdeIdiomRules {
             height: 450,
             rule: KdeRule::new("kde.window.fact-sheet", "https://develop.kde.org/hig/displaying_content/#page-vs-dialog-vs-overlaysheet"),
         },
+        // "If the dialog was opened from a button or menu item, echo its label in the
+        // dialog title."
+        dialog_title: KdeRule::new("kde.window.dialog-echoes-its-command", "https://develop.kde.org/hig/text_and_labels/#window-titles"),
         empty_start: KdeRule::new("kde.start.browser-with-placeholder", HIG_WELCOMING),
 
         collection: KdeRule::new("kde.part.collection", ARK_VIEW),

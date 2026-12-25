@@ -182,3 +182,41 @@ because the menu bar, which is half the rules, is spelled out by Apple item by i
   item. The item has it here.
 - **Menu symbols.** `macos.md` §1.2. The plan states a symbol for each action;
   whether a menu shows it is AppKit's default.
+
+## 2026-12-25: independently reviewed
+
+By somebody who did not write the rules. Every cited page was fetched; every link is
+alive. 35 of the rows were held against what their page says, the menu bar's all.
+**Nobody has looked at a Mac for this either.**
+
+**Three citations did not say what their rules claim**, and now begin with "no source
+found":
+
+- `macos.start.window-if-nothing-can-be-opened`: the page on
+  `applicationShouldHandleReopen` says that AppKit makes an untitled document. It does
+  not say what an app shows that declines.
+- `macos.part.notice`: the page documents a class. That a lasting condition belongs in
+  it is ours.
+- `macos.catalog.customize-toolbar`: Apple's table writes "Customize Toolbar" without an
+  ellipsis, and "Settings…" and "Rename…" with one. The rule has an ellipsis from memory.
+  It decides nothing in M1. To be looked at on a Mac.
+
+**One quotation above is wrong.** "The page on alerts says 'as with all button titles, use
+sentence-style capitalization'": it says "title-style capitalization". (In the JSON the
+link's own title is "sentence-style", and the page overrides it.) So the pages on alerts
+and on buttons agree, and `macos.wording.title-style` follows both.
+
+### What a Mac user would notice first in the M1 app
+
+| | What they see | What it is |
+|---|---|---|
+| 1 | "Open…" and "Open" in one menu | **A fact the definition cannot state**: a word for an item that is free where the platform has "File". `macos.menu.own-title-is-taken` is right about the place, by Apple's own table |
+| 2 | A window with a title bar and a table and nothing else | **A fact the definition cannot state** (opening is the way in), answered by a rule that does well without it: `macos.toolbar.about-the-window`. It is bare and not wrong, and M2's Extract ends it |
+| 3 | Neither the space bar nor a right click does anything to a file | The right click: **a rule that is missing**, as on GNOME and KDE. The space bar: **a fact the definition cannot state**, that an item can be previewed; Apple's list has "Space bar: Use Quick Look to preview the selected item" (<https://support.apple.com/en-us/102650>) |
+
+Next after those: "Diogenes Help" that leads nowhere, confirmed; the open panel takes one
+archive, confirmed; and one the author did not list: **the column "Modified"**, which
+Finder calls "Date Modified"
+(<https://support.apple.com/guide/mac-help/sort-and-arrange-items-in-the-finder-on-mac-mchlp1745/mac>).
+The definition has one title for four platforms and no way to say that the column is
+*the* modification date.

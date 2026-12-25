@@ -3,7 +3,7 @@
 use std::borrow::Cow;
 
 use diogenes_plan::windows::{
-    WindowsCommandBarLabels, WindowsFileDialogMode, WindowsFormControl, WindowsInfoBarSeverity, WindowsJobSurface, WindowsKeyChord, WindowsLabelPosition,
+    WindowsCollectionExtent, WindowsCommandBarLabels, WindowsFileDialogMode, WindowsFormControl, WindowsInfoBarSeverity, WindowsJobSurface, WindowsKeyChord, WindowsLabelPosition,
     WindowsPlanCondition,
 };
 use diogenes_plan::{Because, IdiomRuleId, PlanCasing};
@@ -115,6 +115,8 @@ pub struct WindowsIdiomRules {
 
     /// A collection is a list-view in details view.
     pub collection: WindowsRule,
+    /// How one that has folders shows them.
+    pub hierarchy: WindowsHierarchyRule,
     /// Where a column stands, by how much it matters.
     pub columns: WindowsRuleTable<WindowsColumnRule>,
     /// How wide a column is, by what it holds.
@@ -212,6 +214,8 @@ pub struct WindowsWordingRules {
     pub nouns_alone: (PlanCasing, WindowsRule),
     /// A command that needs an answer before it does anything ends in "…".
     pub ellipsis: WindowsRule,
+    /// What a job is doing ends in "…", while it does it.
+    pub activity_ellipsis: WindowsRule,
     /// Everything that can be invoked has an access key, and no two on one surface the
     /// same.
     pub access_keys: WindowsRule,
@@ -441,6 +445,15 @@ pub struct WindowsChoiceRule {
     pub may_be_default: bool,
 }
 
+/// How folders are shown.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WindowsHierarchyRule {
+    /// Like this.
+    pub shows: WindowsCollectionExtent,
+    /// Why.
+    pub rule: WindowsRule,
+}
+
 /// Where jobs show.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WindowsJobRule {
@@ -462,19 +475,19 @@ impl WindowsIdiomRules {
             classic_menus, groups, menu_title_is_taken,
             flyout, flyout_icon_row, flyout_last,
             browser_frame, fact_sheet_frame, bands, status, empty_start,
-            collection, columns, column_widths: _, column_width,
+            collection, hierarchy, columns, column_widths: _, column_width,
             location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, placeholder_way_out, notice,
             gathering, open_lists_documents, consequences, choices: _, question, jobs, automation,
         } = self;
 
         let mut every = vec![
             *named_action, taken_shortcuts.rule, *no_alt_shortcuts, text_input.rule,
-            wording.labels.1, wording.nouns_alone.1, wording.ellipsis, wording.access_keys,
+            wording.labels.1, wording.nouns_alone.1, wording.ellipsis, wording.activity_ellipsis, wording.access_keys,
             command_bar_labels.1, *command_bar_glyphs, overflow_tail.rule, keys_only.rule, *selection_in_flyout_only,
             *menu_title_is_taken,
             *flyout, flyout_icon_row.rule, flyout_last.rule,
             browser_frame.rule, fact_sheet_frame.rule, *bands, status.rule, *empty_start,
-            *collection, *column_width,
+            *collection, hierarchy.rule, *column_width,
             *location, *filter, detail_in_browser.rule, *detail_in_fact_sheet, *placeholder, *placeholder_way_out, notice.rule,
             *open_lists_documents, *question, jobs.rule, *automation,
         ];

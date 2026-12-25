@@ -433,8 +433,8 @@ impl<'a> KdeResolver<'a> {
             }
         }
 
-        // "If the dialog was opened from a button or menu item, echo its label"
-        // (text_and_labels, "Window titles"). Else it is called after the document.
+        // It is called what the command is called that opens it, and failing that after
+        // the document.
         let presenter = self.offered_actions().find(|action| action.effect == ActionEffect::Presents(Presentable::Scene(scene.id)));
         let title = presenter
             .and_then(|declared| actions.iter().find(|planned| planned.action == declared.id))
@@ -449,7 +449,9 @@ impl<'a> KdeResolver<'a> {
             .unwrap_or_else(|| wording::words(self.definition.identity.display_name));
 
         let window = self.rules.fact_sheet_window;
-        self.record(DeclaredRef::Scene(scene.id), &window.rule);
+        for rule in [window.rule, self.rules.dialog_title] {
+            self.record(DeclaredRef::Scene(scene.id), &rule);
+        }
         let mut parts = Vec::new();
         if is_offered(scene.detail.offered_on) {
             parts.push(self.part(scene.detail.id, KdePartRealisation::FormRows, self.rules.detail_in_fact_sheet));

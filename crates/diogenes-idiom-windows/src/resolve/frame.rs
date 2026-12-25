@@ -61,18 +61,25 @@ impl<'a> WindowsResolver<'a> {
 
     fn collection_band(&mut self, part: &CollectionPart, collection: &CollectionDeclaration, actions: &[WindowsActionPlan]) -> WindowsCollectionBandPlan {
         let list = DeclaredRef::Part(part.id);
+        if collection.shape == CollectionShape::Hierarchical {
+            self.record(list, &self.rules.hierarchy.rule);
+        }
         let columns: Vec<_> =
             collection.columns.iter().filter(|column| is_offered(column.offered_on)).filter_map(|column| self.column(list, column)).collect();
         WindowsCollectionBandPlan {
             part: part.id,
             collection: collection.id,
-            shows: match collection.shape {
-                CollectionShape::Flat => WindowsCollectionExtent::Whole,
-                CollectionShape::Hierarchical => WindowsCollectionExtent::OneFolder,
-            },
+            shows: self.extent(collection),
             columns: columns.into(),
             activation: part.activation,
             context_flyout: self.context_flyout(part, actions),
+        }
+    }
+
+    fn extent(&self, collection: &CollectionDeclaration) -> WindowsCollectionExtent {
+        match collection.shape {
+            CollectionShape::Flat => WindowsCollectionExtent::Whole,
+            CollectionShape::Hierarchical => self.rules.hierarchy.shows,
         }
     }
 
@@ -123,8 +130,8 @@ impl<'a> WindowsResolver<'a> {
         }
         if let Some(location) = scene.location.filter(|part| is_offered(part.offered_on)) {
             // With nothing to go into there is nowhere else to be.
-            let has_folders = collection.is_some_and(|collection| collection.shape == CollectionShape::Hierarchical);
-            let realised_as = if has_folders { WindowsPartRealisation::BreadcrumbBar } else { WindowsPartRealisation::NotRealisedHere };
+            let goes_into_folders = collection.is_some_and(|collection| self.extent(collection) == WindowsCollectionExtent::OneFolder);
+            let realised_as = if goes_into_folders { WindowsPartRealisation::BreadcrumbBar } else { WindowsPartRealisation::NotRealisedHere };
             parts.push(self.part(location.id, realised_as, self.rules.location));
         }
         if let Some(filter) = filter_of(scene) {

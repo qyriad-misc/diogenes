@@ -138,3 +138,45 @@ Two places where the guidelines and the toolkit's documentation disagree:
 The guidelines keep them apart: search narrows a list, find goes from match to match
 (`patterns/nav/search`). The role `Find` is defined as revealing the *filter* part,
 so on GNOME it is called "Search", with Find's key, Ctrl+F.
+
+## 2026-12-25: independently reviewed
+
+By somebody who did not write the rules. Every cited page was fetched; every link is
+alive. Some 40 of the rows were held against what their page says. **Not run:** anything.
+
+**One citation did not say what its rule claims**, and now begins with "no source
+found": `gnome.collection.extended-selection`. The page it cited describes selection
+*mode*, with a check box on each item, and is silent about a list without that mode.
+The rule follows Files (`nautilus-view-model.c` makes a `gtk_multi_selection_new`).
+
+**Two things in the notes above to read more exactly:**
+
+- "None of the four first-party apps that open a document has Open in the header bar"
+  is right for the four (File Roller, Image Viewer, Document Viewer, Audio Player). A
+  fifth was not looked at: **Text Editor has it, at the start of the header bar**, as
+  the *word* "Open" with an arrow, which drops down the recent documents
+  (`editor-window.ui`, `open_menu_button`). So the place has a precedent, and what is
+  foreign is the picture: a bare `document-open-symbolic` was found in none of the five,
+  and the guidelines want an icon alone only if it "will be recognized by your users",
+  naming search, menu, forward, back and share.
+- `gnome.icon.by-intent` marks which *declared* icons are known by themselves. For a
+  standard role the resolver takes it for granted (`icon_is_known`), so nothing in a
+  table says that Open's is.
+
+### What a GNOME user would notice first in the M1 window
+
+| | What they see | What it is |
+|---|---|---|
+| 1 | A folder icon without a word at the start of the header bar, over a page whose big button says "Open…" | The icon alone: **a rule that is wrong** (`gnome.header.recognised-icons` does not ask about roles). The button at all: **a fact the definition cannot state**, that opening is the way into the app |
+| 2 | A right click on a file does nothing. File Roller's first item there is "Open" | **A rule that is missing.** The context menu has only the declared selection actions, and the archiver declares none. Opening an item is something one does to it, and Windows' rule adds it |
+| 3 | A small grey package on the first page | **A fact the definition cannot state**: that the page is the app's first impression. The guidelines want the illustration style "in the main view of an app, when it is empty", and the symbolic one "in other spaces" |
+
+Confirmed of the author's own doubts, after those: Open three times on the first screen;
+"Show Operations" for a listing, whose progress is the list (the guidelines say "inline,
+… a close visual relationship with the content items"); no "New Window", which Image
+Viewer's menu begins with. Not noticed by anybody on GNOME: the column "Modified", which
+Files and File Roller word the same.
+
+Two rows were added for decisions that were in the resolver's code and in no table:
+`gnome.collection.one-folder-at-a-time`, and see "Decisions that are not rows" in
+`vocabulary-findings-m1.md`.

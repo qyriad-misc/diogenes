@@ -107,7 +107,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                     accelerator: None,
                     because: Because::Rule {
                         rule: IdiomRuleId("windows.command-bar.standard-commands-last"),
-                        cites: "https://learn.microsoft.com/windows/apps/design/app-settings/guidelines-for-app-settings",
+                        cites: "no source found; the guidance puts Settings there, wants About inside the settings page, and has no place for Exit or Help. That they follow Settings is our own choice: https://learn.microsoft.com/windows/apps/design/app-settings/guidelines-for-app-settings",
                     },
                 },
                 label: PlanLabel {
@@ -132,7 +132,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                     accelerator: None,
                     because: Because::Rule {
                         rule: IdiomRuleId("windows.command-bar.standard-commands-last"),
-                        cites: "https://learn.microsoft.com/windows/apps/design/app-settings/guidelines-for-app-settings",
+                        cites: "no source found; the guidance puts Settings there, wants About inside the settings page, and has no place for Exit or Help. That they follow Settings is our own choice: https://learn.microsoft.com/windows/apps/design/app-settings/guidelines-for-app-settings",
                     },
                 },
                 label: PlanLabel {

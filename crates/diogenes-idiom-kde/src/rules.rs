@@ -115,6 +115,8 @@ pub struct KdeIdiomRules {
     pub browser_window: KdeWindowRule,
     /// The window of a fact sheet scene: a dialog.
     pub fact_sheet_window: KdeWindowRule,
+    /// What that dialog is called.
+    pub dialog_title: KdeRule,
     /// Which window shows when there is nothing to open.
     pub empty_start: KdeRule,
 
@@ -566,7 +568,7 @@ impl KdeIdiomRules {
             standards, groups, own_title_is_taken, groups_apart,
             tool_bar, tool_bar_selection, tool_bar_hamburger, hamburger_menu,
             context_menu, context_activation_first, context_by_relevance,
-            setup_gui, menu_bar_at_first, browser_window, fact_sheet_window, empty_start,
+            setup_gui, menu_bar_at_first, browser_window, fact_sheet_window, dialog_title, empty_start,
             collection, hierarchy, activation, columns, column_widths: _, column_width,
             location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, notice,
             gathering, one_dialog, open_lists_documents, consequences, choices: _, question, jobs, automation,
@@ -578,7 +580,7 @@ impl KdeIdiomRules {
             standards.placed, *own_title_is_taken, *groups_apart,
             *tool_bar_selection, *tool_bar_hamburger, hamburger_menu.rule,
             *context_menu, *context_activation_first, *context_by_relevance,
-            setup_gui.rule, menu_bar_at_first.rule, browser_window.rule, fact_sheet_window.rule, *empty_start,
+            setup_gui.rule, menu_bar_at_first.rule, browser_window.rule, fact_sheet_window.rule, *dialog_title, *empty_start,
             *collection, hierarchy.rule, activation.rule, *column_width,
             *location, filter.rule, detail_in_browser.rule, *detail_in_fact_sheet, placeholder.page, placeholder.way_out, notice.rule,
             *one_dialog, *open_lists_documents, *question, jobs.rule, *automation,

@@ -145,7 +145,8 @@ impl MacosIdiomRules {
         ),
         start_without_open: MacosRule::new(
             "macos.start.window-if-nothing-can-be-opened",
-            "https://developer.apple.com/documentation/appkit/nsapplicationdelegate/applicationshouldhandlereopen(_:hasvisiblewindows:)",
+            "no source found; AppKit would make an untitled document, which the app may decline. That its window is what shows instead is our own \
+             choice: https://developer.apple.com/documentation/appkit/nsapplicationdelegate/applicationshouldhandlereopen(_:hasvisiblewindows:)",
         ),
 
         // "Use an outline view instead of a table view to present hierarchical data."
@@ -172,7 +173,11 @@ impl MacosIdiomRules {
             "macos.part.no-window-without-a-document",
             "https://developer.apple.com/documentation/macos-release-notes/macos-big-sur-11_3-release-notes",
         ),
-        notice: MacosRule::new("macos.part.notice", "https://developer.apple.com/documentation/appkit/nstitlebaraccessoryviewcontroller"),
+        notice: MacosRule::new(
+            "macos.part.notice",
+            "no source found; the guidelines have no such thing. AppKit has a place for a line of one's own under the title bar, and that a lasting \
+             condition goes there is our own choice: https://developer.apple.com/documentation/appkit/nstitlebaraccessoryviewcontroller",
+        ),
 
         gathering: Cow::Borrowed(GATHERING),
         open_lists_documents: MacosRule::new("macos.gather.open-lists-documents", KEYBOARDS),
@@ -673,10 +678,18 @@ const CATALOG: &[MacosCatalogRule] = &[
     },
     MacosCatalogRule {
         supplied: MacosCatalogOccasion::WhereThereIsAToolbar,
-        // The page's table has no ellipsis. Finder's item has one, as remembered and not
-        // looked at.
         ellipsis: true,
-        ..supplied(MacosCatalogItem::CustomizeToolbar, "Customize Toolbar", None, MacosRule::new("macos.catalog.customize-toolbar", VIEW_MENU))
+        ..supplied(
+            MacosCatalogItem::CustomizeToolbar,
+            "Customize Toolbar",
+            None,
+            MacosRule::new(
+                "macos.catalog.customize-toolbar",
+                "no source found; the item is in Apple's table, which writes it without an ellipsis although it writes \"Settings…\" and \"Rename…\" \
+                 with one. That Finder's has one is remembered and not looked at: \
+                 https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#View-menu",
+            ),
+        )
     },
     supplied(
         MacosCatalogItem::ToggleFullScreen,

@@ -10,7 +10,7 @@ use std::borrow::Cow;
 
 use diogenes_plan::PlanCasing;
 use diogenes_plan::gnome::{
-    GnomeActionGroup, GnomeActivationGesture, GnomeCatalogAction, GnomeColumnWidth, GnomeCopyOutPolicy, GnomeDragOutPolicy, GnomeFileDialogMode,
+    GnomeActionGroup, GnomeActivationGesture, GnomeCatalogAction, GnomeCollectionExtent, GnomeColumnWidth, GnomeCopyOutPolicy, GnomeDragOutPolicy, GnomeFileDialogMode,
     GnomeFormControl, GnomeJobSurface, GnomePlanCondition, GnomeResponseAppearance, GnomeSelectionIdiom, GnomeWhenDisabled,
 };
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole};
@@ -170,6 +170,10 @@ impl GnomeIdiomRules {
         empty_start: GnomeRule::new("gnome.start.browser-with-placeholder", PLACEHOLDERS),
 
         collection: GnomeRule::new("gnome.part.collection", LISTS),
+        hierarchy: GnomeHierarchyRule {
+            shows: GnomeCollectionExtent::OneFolder,
+            rule: GnomeRule::new("gnome.collection.one-folder-at-a-time", "docs/decisions/0010-gnome-frontend.md D4.2"),
+        },
         activation: GnomeActivationRule {
             gesture: GnomeActivationGesture::DoubleClick,
             // The guidelines say to avoid double clicks
@@ -182,7 +186,14 @@ impl GnomeIdiomRules {
         },
         selection: GnomeSelectionRule {
             idiom: GnomeSelectionIdiom::Extended,
-            rule: GnomeRule::new("gnome.collection.extended-selection", SELECTION),
+            // The guidelines' selection mode, with a check box on each item, is for
+            // "intensive content management" (`patterns/containers/selection-mode.html`),
+            // and they do not say how a list without it selects.
+            rule: GnomeRule::new(
+                "gnome.collection.extended-selection",
+                "no source found; the guidelines describe selection mode only. Follows Files, whose lists have a `GtkMultiSelection`, as read on \
+                 2026-12-25: https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/nautilus-view-model.c",
+            ),
         },
         columns: Cow::Borrowed(COLUMNS),
         column_widths: Cow::Borrowed(COLUMN_WIDTHS),
@@ -406,7 +417,8 @@ const fn in_a_const<Row: Clone>(table: &GnomeRuleTable<Row>) -> &[Row] {
 /// shortcuts, but for "Search" (`patterns/feedback/tooltips.html`), which is what
 /// GNOME calls narrowing a list; "find" there means going from match to match
 /// (`patterns/nav/search.html`). Icons are only those a header bar button of a
-/// first-party app shows without a label.
+/// first-party app shows without a label, but for Open's: no first-party app was found
+/// that does. Text Editor's button says "Open", and has no icon.
 const ROLES: &[GnomeRoleRule] = &[
     role(StandardActionRole::New, "New", 'n', Some("document-new-symbolic"), &["<Control>n"], GnomeRule::new("gnome.action.role-new", SHORTCUTS)),
     role(StandardActionRole::Open, "Open", 'o', Some("document-open-symbolic"), &["<Control>o"], GnomeRule::new("gnome.action.role-open", SHORTCUTS)),

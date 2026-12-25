@@ -279,3 +279,27 @@ that the archiver declares no Close" still holds: the platform supplies it.
 (Ctrl+W; Ctrl+Esc), a line, Quit `file_quit` (Ctrl+Q), in that order; the accessibility
 tree is `docs/milestones/m1/kde-xmlgui-rc-close-a11y.txt`. Triggering Close closed the
 window. No picture of the open menu: a popup cannot be opened there without real input.
+
+## 2026-12-25: independently reviewed
+
+By somebody who did not write the rules. Every cited page and source file was fetched;
+every link is alive, and the fragments are there. 30 of the rows were held against what
+they cite, and **none claimed something its source does not say**. Two of them were run
+(Close, above).
+
+### What a KDE user would notice first in the M1 window
+
+| | What they see | What it is |
+|---|---|---|
+| 1 | No recent files: not in File, not on the first page | **A rule that is missing.** `file_open_recent` is as standard as Close: Okular and Gwenview make it, `ui_standards.rc` has its place, and the guidelines want the first page to "show a list or grid of recently-accessed content" if privacy allows. macOS' rules supply it unasked. `KdeCatalogActionPlan` can carry it since it has an effect. The first page's list needs a plan noun |
+| 2 | A right click on a file does nothing. Ark's menu begins with Preview and Open | **A rule that is missing**, as on GNOME: what opens an item is not in its context menu unless it is also declared as a selection action |
+| 3 | Edit > Open, beside File > Open… | The clash of two menus called File is **a fact the definition cannot state** (a word for an item that is free on this platform); where the action goes is settled by 0019 D1.3; the words are the definition's, and wait for M5 |
+
+Next after those: **Quit ends every window.** The apps differ, which the notes above do
+not say: Dolphin's Quit and Okular's close *this* window (`DolphinMainWindow::quit` is
+`close()`, and its What's This says "This closes this window"), Gwenview's closes all
+(`closeAllWindows`), and an Ark is one process for each window. So with Close beside it,
+Quit is the only one of the two whose reach a user has to guess.
+
+A row was added for a decision that was in the resolver's code and in no table:
+`kde.window.dialog-echoes-its-command`.

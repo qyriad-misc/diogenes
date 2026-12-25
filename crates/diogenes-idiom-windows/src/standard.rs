@@ -14,7 +14,7 @@ use std::borrow::Cow;
 
 use diogenes_plan::PlanCasing;
 use diogenes_plan::windows::{
-    WindowsCommandBarLabels, WindowsFileDialogMode, WindowsFormControl, WindowsInfoBarSeverity, WindowsJobSurface, WindowsKeyChord, WindowsLabelPosition,
+    WindowsCollectionExtent, WindowsCommandBarLabels, WindowsFileDialogMode, WindowsFormControl, WindowsInfoBarSeverity, WindowsJobSurface, WindowsKeyChord, WindowsLabelPosition,
     WindowsPlanCondition, WindowsVirtualKey,
 };
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole};
@@ -69,6 +69,12 @@ impl WindowsIdiomRules {
             // "Indicate a command that needs additional information (including a
             // confirmation) by adding an ellipsis at the end of the label."
             ellipsis: WindowsRule::new("windows.wording.ellipsis-if-it-asks", MENUS),
+            // "Indicate what the operation is doing with a label that starts with a verb
+            // (gerund form) and ends with an ellipsis."
+            activity_ellipsis: WindowsRule::new(
+                "windows.wording.activity-ends-in-an-ellipsis",
+                "https://learn.microsoft.com/windows/win32/uxguide/ctrl-status-bars",
+            ),
             access_keys: WindowsRule::new("windows.wording.access-keys", ACCESS_KEYS),
         },
 
@@ -97,13 +103,20 @@ impl WindowsIdiomRules {
         // "The app bar button controls are characterized by an icon and text label."
         command_bar_glyphs: WindowsRule::new("windows.command-bar.needs-a-glyph", COMMAND_BAR),
         // "Place the settings entry point as one of the last items in the 'More'
-        // overflow menu." Exit is the last item of a File menu, whose place this is.
+        // overflow menu." That is all the page says for this rule. It wants About to be
+        // a section at the bottom of the settings page, which an app without settings
+        // does not have, and is silent about Exit, which is the last item of a File menu.
         overflow_tail: WindowsTailRule {
             sections: Cow::Borrowed(&[
                 &[StandardActionRole::Preferences, StandardActionRole::Help, StandardActionRole::About],
                 &[StandardActionRole::Quit],
             ]),
-            rule: WindowsRule::new("windows.command-bar.standard-commands-last", SETTINGS),
+            rule: WindowsRule::new(
+                "windows.command-bar.standard-commands-last",
+                "no source found; the guidance puts Settings there, wants About inside the settings page, and has no place for Exit or Help. \
+                 That they follow Settings is our own choice: \
+                 https://learn.microsoft.com/windows/apps/design/app-settings/guidelines-for-app-settings",
+            ),
         },
         // The caption has a Close button, and the search box is there to be clicked.
         keys_only: WindowsRoleListRule {
@@ -170,6 +183,10 @@ impl WindowsIdiomRules {
         ),
 
         collection: WindowsRule::new("windows.collection.details-view", "docs/decisions/0005-windows-frontend.md D4"),
+        hierarchy: WindowsHierarchyRule {
+            shows: WindowsCollectionExtent::OneFolder,
+            rule: WindowsRule::new("windows.collection.one-folder-at-a-time", "docs/decisions/0005-windows-frontend.md D4"),
+        },
         columns: Cow::Borrowed(COLUMNS),
         column_widths: Cow::Borrowed(COLUMN_WIDTHS),
         // "Choose default column widths appropriate for the longest data."

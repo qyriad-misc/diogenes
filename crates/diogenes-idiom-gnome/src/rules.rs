@@ -3,7 +3,7 @@
 use std::borrow::Cow;
 
 use diogenes_plan::gnome::{
-    GnomeActionGroup, GnomeActivationGesture, GnomeCatalogAction, GnomeColumnWidth, GnomeCopyOutPolicy, GnomeDragOutPolicy, GnomeFileDialogMode,
+    GnomeActionGroup, GnomeActivationGesture, GnomeCatalogAction, GnomeCollectionExtent, GnomeColumnWidth, GnomeCopyOutPolicy, GnomeDragOutPolicy, GnomeFileDialogMode,
     GnomeFormControl, GnomeJobSurface, GnomePlanCondition, GnomeResponseAppearance, GnomeSelectionIdiom, GnomeWhenDisabled,
 };
 use diogenes_plan::{Because, IdiomRuleId, PlanCasing};
@@ -129,6 +129,8 @@ pub struct GnomeIdiomRules {
 
     /// A collection is a `GtkColumnView`.
     pub collection: GnomeRule,
+    /// How one that has folders shows them.
+    pub hierarchy: GnomeHierarchyRule,
     /// Which gesture opens an item.
     pub activation: GnomeActivationRule,
     /// How several items are selected.
@@ -520,6 +522,15 @@ pub struct GnomeChoiceRule {
     pub may_be_default: bool,
 }
 
+/// How folders are shown.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GnomeHierarchyRule {
+    /// Like this.
+    pub shows: GnomeCollectionExtent,
+    /// Why.
+    pub rule: GnomeRule,
+}
+
 /// Where jobs show.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GnomeJobRule {
@@ -541,7 +552,7 @@ impl GnomeIdiomRules {
             primary_menu, menu_by_group, groups, menu_omits, menu_tail, menu_leaves_out_selection, menu_when_disabled,
             context_menu, context_activation_first, context_by_relevance, context_destructive_last, shortcuts_dialog,
             browser_window, fact_sheet_window, dialog_header, empty_start,
-            collection, activation, selection, columns, column_widths: _, column_width, entry_transfer,
+            collection, hierarchy, activation, selection, columns, column_widths: _, column_width, entry_transfer,
             location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, placeholder_way_out, notice,
             gathering, open_lists_documents, consequences, choices: _, question, jobs, automation,
         } = self;
@@ -553,7 +564,7 @@ impl GnomeIdiomRules {
             *primary_menu, *menu_by_group, menu_omits.rule, menu_tail.rule, *menu_leaves_out_selection, menu_when_disabled.rule,
             *context_menu, *context_activation_first, *context_by_relevance, *context_destructive_last, *shortcuts_dialog,
             browser_window.rule, fact_sheet_window.rule, *dialog_header, *empty_start,
-            *collection, activation.rule, selection.rule, *column_width, entry_transfer.rule,
+            *collection, hierarchy.rule, activation.rule, selection.rule, *column_width, entry_transfer.rule,
             *location, *filter, detail_in_browser.rule, *detail_in_fact_sheet, *placeholder, *placeholder_way_out, *notice,
             *open_lists_documents, *question, jobs.button.rule, *automation,
         ];
