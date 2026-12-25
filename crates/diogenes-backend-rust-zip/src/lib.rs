@@ -36,6 +36,10 @@
 //!   is no anomaly to report it as.
 //! - **Nothing is allocated for a claim.** Memory grows with the records that were
 //!   found, by 32 bytes for each, and by no number that the archive states.
+//! - **Nothing is paid for twice.** Entries may share a header or a link's target,
+//!   as they do when a tool keeps one copy of equal files. Once what they claim for
+//!   themselves is together longer than the file, it is made to cost more than its
+//!   size, and the archive is `Malformed` (`ZipUnsharedBytes`, 0022 item 1).
 //!
 //! The layer `engine` is `ARCHITECTURE.md`'s assignment (G8); no ruling
 //! states it.

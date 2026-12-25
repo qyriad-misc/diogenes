@@ -10,19 +10,25 @@ pub(crate) const CHUNK: usize = 1024 * 1024;
 
 /// A piece of the file, kept because the next thing wanted is mostly in it.
 ///
-/// Every length asked of it comes from 16-bit fields or is a constant, so
-/// nothing an archive claims about its size becomes an allocation.
+/// Every length asked of it comes from 16-bit fields, or is a constant or below
+/// one, so nothing an archive claims about its size becomes an allocation.
 #[derive(Debug)]
 pub(crate) struct ArchiveWindow {
     /// Where the file ended when the job opened it. Nothing is sought beyond.
     archive_len: u64,
     start: u64,
     bytes: Vec<u8>,
+    /// Bytes read so far, those that were read again included.
+    fetched: u64,
 }
 
 impl ArchiveWindow {
     pub(crate) fn new(archive_len: u64) -> Self {
-        Self { archive_len, start: 0, bytes: Vec::new() }
+        Self { archive_len, start: 0, bytes: Vec::new(), fetched: 0 }
+    }
+
+    pub(crate) fn fetched(&self) -> u64 {
+        self.fetched
     }
 
     /// The `len` bytes at `at`; `None` if the file ends before the last of
@@ -37,6 +43,7 @@ impl ArchiveWindow {
             self.start = at;
             reader.seek(SeekFrom::Start(at)).map_err(ArchiveError::from_read_error)?;
             reader.take(len.max(ahead) as u64).read_to_end(&mut self.bytes).map_err(ArchiveError::from_read_error)?;
+            self.fetched += self.bytes.len() as u64;
         }
         Ok(self.held(at, len))
     }

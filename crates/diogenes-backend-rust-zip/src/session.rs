@@ -1,6 +1,6 @@
 //! An open zip: what was learnt by opening it, and listing it.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::hash::{BuildHasher as _, RandomState};
 use std::io::Read;
 use std::num::NonZeroU64;
@@ -13,7 +13,7 @@ use diogenes_archive::{
 };
 use diogenes_archive_model::{
     ArchiveAnomaly, ArchiveAppleDoublePresence, ArchiveEncryptionExtent, ArchiveFeature, ArchiveListingSeal, ArchiveMethodUse,
-    ArchiveModifiability, ArchiveOpenOptions, ArchiveReported, ArchiveSessionFacts, EntryCompanionRole, EntryIndependence, EntryPath,
+    ArchiveModifiability, ArchiveOpenOptions, ArchiveReported, ArchiveSessionFacts, EntryCompanionRole, EntryCompressionMethod, EntryIndependence, EntryPath,
     EntryRecord, EntryRef, JobArchiveCentralDirectory, JobArchiveFingerprint, classify_entry_companion,
 };
 
@@ -58,6 +58,24 @@ const ONE_HEADER: usize = 512;
 /// Windows' 32767 UTF-16 units.
 const LONGEST_LINK_TARGET: u64 = 64 * 1024;
 
+/// Where in the file a symlink says where it points.
+#[derive(Debug, Clone, Copy)]
+struct LinkTargetPlace {
+    at: u64,
+    len: usize,
+}
+
+impl LinkTargetPlace {
+    /// `None` if the entry is no link, or if reading its data takes what is not here
+    /// yet: decompressing, decrypting (roadmap package M2.E). Zip tools store so
+    /// short a thing as it is.
+    fn of(record: &ZipDirectoryRecord<'_>, entry: &ZipIndexedEntry) -> Option<Self> {
+        let is_plain = record.method == 0 && !record.is_encrypted() && record.size == record.packed_size && record.size <= LONGEST_LINK_TARGET;
+        let data_offset = entry.data_offset.filter(|_| record.is_symlink() && is_plain)?;
+        Some(Self { at: data_offset.get(), len: record.size as usize })
+    }
+}
+
 impl ZipSession {
     /// Reads the whole directory, and the header of every entry: which local
     /// names disagree is a fact about the archive, and facts are known when it is
@@ -70,17 +88,25 @@ impl ZipSession {
         let mut gathering = ZipFactsGathering::default();
         let mut window = ArchiveWindow::new(source.len());
         let mut local_headers = ZipLocalHeaders::new(source.len());
+        let mut unshared = ZipUnsharedBytes { left: source.len() };
         let mut at = directory.offset;
         let mut ordinal = 0;
         while let Some(record) = read_record(&mut *reader, &mut window, &directory, at, ordinal, CHUNK)? {
             cx.checkpoint()?;
             let header_at = record.local_header.checked_add(directory.shift);
             let header = header_at.map(|at| local_headers.read(&mut *reader, at, &record)).transpose()?.flatten();
-            entries.push(ZipIndexedEntry {
+            let entry = ZipIndexedEntry {
                 record_at: at,
                 data_offset: header.map(|header| header.data_offset),
                 local_header_says_more: header.is_some_and(|header| header.says_more),
-            });
+            };
+            if let (Some(header), Some(header_at)) = (header, header_at) {
+                unshared.take(header.data_offset.get() - header_at, ordinal, header_at)?;
+            }
+            if let Some(target) = LinkTargetPlace::of(&record, &entry) {
+                unshared.take(target.len as u64, ordinal, target.at)?;
+            }
+            entries.push(entry);
             gathering.add(ordinal, &record, header.is_some_and(|header| !header.names_agree), header.and(header_at), options);
             at += record.len as u64;
             ordinal += 1;
@@ -105,17 +131,50 @@ impl ZipSession {
     }
 }
 
+/// How many more bytes of the file entries may have to themselves, as headers and
+/// as links' targets.
+///
+/// Nothing in a zip forbids that entries share them. So a record of 46 bytes can
+/// cost a header of 128 KiB to look through, or a link's target of 64 KiB to report,
+/// again and again the same one, and a small file as much time and memory as it
+/// likes: the trick of <https://www.bamsoftware.com/hacks/zipbomb/>, which works on a
+/// listing too. Entries that share nothing cannot need more than the file has. Nor
+/// do those that share honestly, as when a tool keeps one copy of equal files:
+/// a header is about as long as its record, which is in the file as well.
+#[derive(Debug)]
+struct ZipUnsharedBytes {
+    left: u64,
+}
+
+impl ZipUnsharedBytes {
+    fn take(&mut self, bytes: u64, ordinal: u64, at: u64) -> Result<(), ZipProblem> {
+        let Some(left) = self.left.checked_sub(bytes) else {
+            let what = format!(
+                "its entries lie on top of each other: up to entry {ordinal}, their headers and the targets of links are together longer than the whole file, \
+                 which is how a small file is made to unpack into a huge one"
+            );
+            return Err(ZipProblem::Malformed { what, at });
+        };
+        self.left = left;
+        Ok(())
+    }
+}
+
 /// The headers in front of entries' data, one per entry and spread over the
 /// whole file.
 #[derive(Debug)]
 struct ZipLocalHeaders {
     window: ArchiveWindow,
     previous_at: u64,
+    /// The most that is read before reading ahead has shown to be of no use: twice
+    /// the file. The directory says where to read next, and in an order made for
+    /// it, every 256 KiB read ahead would serve one entry.
+    worthwhile: u64,
 }
 
 impl ZipLocalHeaders {
     fn new(archive_len: u64) -> Self {
-        Self { window: ArchiveWindow::new(archive_len), previous_at: 0 }
+        Self { window: ArchiveWindow::new(archive_len), previous_at: 0, worthwhile: archive_len.saturating_mul(2) }
     }
 
     /// Among small entries one read serves many; among large ones, reading on
@@ -123,7 +182,8 @@ impl ZipLocalHeaders {
     fn read(&mut self, reader: &mut dyn ArchiveSourceReader, at: u64, record: &ZipDirectoryRecord<'_>) -> Result<Option<ZipLocalHeader>, ArchiveError> {
         let is_near = at.checked_sub(self.previous_at).is_some_and(|gap| gap < 32 * 1024);
         self.previous_at = at;
-        read_local_header(reader, &mut self.window, at, record, if is_near { 256 * 1024 } else { ONE_HEADER })
+        let ahead = if is_near && self.window.fetched() < self.worthwhile { 256 * 1024 } else { ONE_HEADER };
+        read_local_header(reader, &mut self.window, at, record, ahead)
     }
 }
 
@@ -188,11 +248,14 @@ impl ZipFactsGathering {
         }
         anomalies.append(&mut self.local_names_disagree);
 
-        // Two numbers can have one name (Zstandard's).
+        // Two numbers can have one name (Zstandard's). An archive can use all 65536,
+        // so where a method is has to be looked up and not looked for.
         let mut methods: Vec<ArchiveMethodUse> = Vec::new();
+        let mut known: HashMap<EntryCompressionMethod, usize> = HashMap::new();
         for (number, entries) in self.methods {
             let method = method_named(number);
-            match methods.iter_mut().find(|known| known.method == method) {
+            let place = *known.entry(method.clone()).or_insert(methods.len());
+            match methods.get_mut(place) {
                 Some(known) => known.entries += entries,
                 // Roadmap package M2.E reads the first.
                 None => methods.push(ArchiveMethodUse { method, entries, readable_here: false }),
@@ -234,16 +297,12 @@ impl ZipLearnt {
         Ok(record.entry(ordinal, entry, link_target, &self.options))
     }
 
-    /// Where a symlink points, which is its data. `None` if it is no link, or if
-    /// reading its data takes what is not here yet: decompressing, decrypting
-    /// (roadmap package M2.E). Zip tools store so short a thing as it is.
+    /// Where a symlink points, which is its data. `None` if that cannot be read
+    /// ([`LinkTargetPlace`]), or is not what its checksum is of.
     fn link_target(&self, reader: &mut dyn ArchiveSourceReader, record: &ZipDirectoryRecord<'_>, entry: &ZipIndexedEntry) -> Result<Option<EntryPath>, ArchiveError> {
-        let is_plain = record.method == 0 && !record.is_encrypted() && record.size == record.packed_size && record.size <= LONGEST_LINK_TARGET;
-        let Some(data_offset) = entry.data_offset.filter(|_| record.is_symlink() && is_plain) else {
-            return Ok(None);
-        };
+        let Some(LinkTargetPlace { at, len }) = LinkTargetPlace::of(record, entry) else { return Ok(None) };
         let mut data = ArchiveWindow::new(self.archive.size);
-        let target = data.get(reader, data_offset.get(), record.size as usize, 0)?;
+        let target = data.get(reader, at, len, 0)?;
         Ok(target.filter(|target| crc32fast::hash(target) == record.crc32).map(|target| record.path_in_data(target, &self.options)))
     }
 }
