@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <title>Diogenes: application icon (placeholder)</title>
+  <metadata>
+    SPDX-License-Identifier: EUPL-1.2
+    placeholder: the KDE app icon, on the 48 px grid of Breeze's colourful icons
+    See assets/icons/README.md.
+  </metadata>
+  <defs>
+    <linearGradient id="jar-belly" gradientUnits="userSpaceOnUse" x1="0" y1="68" x2="0" y2="120">
+      <stop offset="0" stop-color="#f67400"/>
+      <stop offset="1" stop-color="#d35f00"/>
+    </linearGradient>
+    <linearGradient id="rim" gradientUnits="userSpaceOnUse" x1="0" y1="14" x2="0" y2="72">
+      <stop offset="0" stop-color="#fdbc4b"/>
+      <stop offset="1" stop-color="#f89b2f"/>
+    </linearGradient>
+    <linearGradient id="crab" gradientUnits="userSpaceOnUse" x1="0" y1="46" x2="0" y2="82">
+      <stop offset="0" stop-color="#3daee9"/>
+      <stop offset="1" stop-color="#2a8fd0"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(1.143 1.143) scale(0.357143)">
+    <!-- The hard shadow: one pixel of the 48 -->
+    <path d="M36 70.8 H92 C102 76.8 108 84.8 108 94.8 C108 108.8 100 116.8 92 122.8 H36 C28 116.8 20 108.8 20 94.8 C20 84.8 26 76.8 36 70.8 Z" fill="#000000" fill-opacity="0.2"/>
+    <!-- The dark inside, seen between lid and rim -->
+    <rect x="32" y="20" width="64" height="44" fill="#232629"/>
+    <!-- The inhabitant: eyes on stalks -->
+    <g id="eyes">
+      <path d="M44 40 h8 v24 h-8 Z M76 40 h8 v24 h-8 Z" fill="#2980b9"/>
+      <circle cx="48" cy="40" r="11" fill="#fcfcfc"/>
+      <circle cx="80" cy="40" r="11" fill="#fcfcfc"/>
+      <circle cx="50" cy="41" r="4.5" fill="#232629"/>
+      <circle cx="78" cy="41" r="4.5" fill="#232629"/>
+    </g>
+    <!-- The jar: belly, band, rim, lid -->
+    <g id="jar">
+      <path d="M36 68 H92 C102 74 108 82 108 92 C108 106 100 114 92 120 H36 C28 114 20 106 20 92 C20 82 26 74 36 68 Z" fill="url(#jar-belly)"/>
+      <path d="M20 88 H108 C108 91 107.6 93.6 107 96 H21 C20.4 93.6 20 91 20 88 Z" fill="#bf5a00"/>
+      <rect x="24" y="56" width="80" height="16" rx="6" fill="url(#rim)"/>
+      <path d="M56 16 V12 a4 4 0 0 1 4 -4 h8 a4 4 0 0 1 4 4 V16 Z" fill="#bf5a00"/>
+      <rect x="24" y="14" width="80" height="14" rx="6" fill="url(#rim)"/>
+    </g>
+    <!-- Its claws, holding on to the rim -->
+    <g id="claws">
+      <path d="M28 46 C38 46 44 54 44 64 C44 72 40 80 34 82 L32 66 L22 80 C16 76 12 70 12 62 C12 53 18 46 28 46 Z" fill="url(#crab)"/>
+      <path d="M100 46 C90 46 84 54 84 64 C84 72 88 80 94 82 L96 66 L106 80 C112 76 116 70 116 62 C116 53 110 46 100 46 Z" fill="url(#crab)"/>
+    </g>
+  </g>
+</svg>

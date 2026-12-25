@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>Diogenes: application icon (placeholder)</title>
+  <metadata>
+    SPDX-License-Identifier: EUPL-1.2
+    placeholder: the shared drawing, flat, without any platform's framing
+    See assets/icons/README.md.
+  </metadata>
+  <!-- The dark inside, seen between lid and rim -->
+  <rect x="32" y="20" width="64" height="44" fill="#241f31"/>
+  <!-- The inhabitant: eyes on stalks -->
+  <g id="eyes">
+    <path d="M44 40 h8 v24 h-8 Z M76 40 h8 v24 h-8 Z" fill="#1a5fb4"/>
+    <circle cx="48" cy="40" r="11" fill="#ffffff"/>
+    <circle cx="80" cy="40" r="11" fill="#ffffff"/>
+    <circle cx="50" cy="41" r="4.5" fill="#241f31"/>
+    <circle cx="78" cy="41" r="4.5" fill="#241f31"/>
+  </g>
+  <!-- The jar: belly, band, rim, lid -->
+  <g id="jar">
+    <path d="M36 68 H92 C102 74 108 82 108 92 C108 106 100 114 92 120 H36 C28 114 20 106 20 92 C20 82 26 74 36 68 Z" fill="#e66100"/>
+    <path d="M20 88 H108 C108 91 107.6 93.6 107 96 H21 C20.4 93.6 20 91 20 88 Z" fill="#c64600"/>
+    <rect x="24" y="56" width="80" height="16" rx="6" fill="#ffa348"/>
+    <path d="M56 16 V12 a4 4 0 0 1 4 -4 h8 a4 4 0 0 1 4 4 V16 Z" fill="#c64600"/>
+    <rect x="24" y="14" width="80" height="14" rx="6" fill="#ffa348"/>
+  </g>
+  <!-- Its claws, holding on to the rim -->
+  <g id="claws">
+    <path d="M28 46 C38 46 44 54 44 64 C44 72 40 80 34 82 L32 66 L22 80 C16 76 12 70 12 62 C12 53 18 46 28 46 Z" fill="#3584e4"/>
+    <path d="M100 46 C90 46 84 54 84 64 C84 72 88 80 94 82 L96 66 L106 80 C112 76 116 70 116 62 C116 53 110 46 100 46 Z" fill="#3584e4"/>
+  </g>
+</svg>

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <title>Diogenes: application icon (placeholder)</title>
+  <metadata>
+    SPDX-License-Identifier: EUPL-1.2
+    placeholder: the GNOME symbolic icon, in one colour
+    See assets/icons/README.md.
+  </metadata>
+  <!-- One colour, which the toolkit replaces: a drawing of its own, on whole pixels of 16 -->
+  <g fill="#2e3436">
+    <!-- lid -->
+    <path d="M7 0 h2 v1 h3 a1 1 0 0 1 1 1 v1 h-10 v-1 a1 1 0 0 1 1 -1 h3 Z"/>
+    <!-- eyes on stalks -->
+    <path d="M5.5 4 a1.5 1.5 0 0 1 0.5 2.91 V8 h-1 V6.91 A1.5 1.5 0 0 1 5.5 4 Z"/>
+    <path d="M10.5 4 a1.5 1.5 0 0 1 0.5 2.91 V8 h-1 V6.91 A1.5 1.5 0 0 1 10.5 4 Z"/>
+    <!-- jar: rim, belly -->
+    <path d="M3 8 h10 a1 1 0 0 1 0 2 h-10 a1 1 0 0 1 0 -2 Z"/>
+    <path d="M4 11 h8 c1.2 0 2 0.7 2 1.8 c0 1.5 -1 2.5 -2 3.2 h-8 c-1 -0.7 -2 -1.7 -2 -3.2 c0 -1.1 0.8 -1.8 2 -1.8 Z"/>
+  </g>
+</svg>
