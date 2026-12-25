@@ -85,3 +85,37 @@ jobs:
           name: captures-${{ matrix.desktop }}
           path: target/verify/
           if-no-files-found: error
+
+  # The same KDE app built against Qt 6.11, the floor (0004, amendment 23). A
+  # binary runs on no older Qt than it was built against, so the job above,
+  # which has Qt 6.12, cannot notice that something needs 6.12.
+  # What a failure here means: docs/research/platform-floors.md, "To repeat it".
+  kde-floor:
+    name: kde on its oldest Qt
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: cachix/install-nix-action@v31
+        with:
+          github_access_token: ${{ github.token }}
+
+      - name: Download the floor shell
+        run: nix develop .#kde-floor --command true
+
+      - name: Download the Rust toolchain
+        run: nix develop .#kde-floor --command cargo --version
+
+      - name: cargo test (the KDE crates)
+        run: nix develop .#kde-floor --command cargo test --locked -p diogenes-kde-toolkit -p diogenes-realise-kde
+
+      - name: cargo xtask verify kde
+        run: nix develop .#kde-floor --command cargo xtask verify kde
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captures-kde-floor
+          path: target/verify/
+          if-no-files-found: error

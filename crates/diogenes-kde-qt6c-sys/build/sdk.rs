@@ -12,10 +12,13 @@ use std::process::Command;
 
 use serde::Deserialize;
 
-/// The oldest versions this binding claims to compile against, until 0004
-/// Deferred 6 has been run.
-const FLOOR_QT: SdkVersion = SdkVersion { major: 6, minor: 12, patch: 0 };
-const FLOOR_KF: SdkVersion = SdkVersion { major: 6, minor: 33, patch: 0 };
+/// The oldest versions this binding is known to compile against (0004,
+/// "Amendments", on the floor). `nix develop .#kde-floor` has exactly these.
+///
+/// Qt's is the floor of the KDE frontend. The Frameworks' is lower than the
+/// frontend's, which is 6.33: it is what the floor shell happens to have.
+const FLOOR_QT: SdkVersion = SdkVersion { major: 6, minor: 11, patch: 0 };
+const FLOOR_KF: SdkVersion = SdkVersion { major: 6, minor: 26, patch: 0 };
 
 const MANIFEST: &str = "DIOGENES_KDE_SDK";
 const INCLUDE_DIRS: &str = "DIOGENES_KDE_INCLUDE_DIRS";

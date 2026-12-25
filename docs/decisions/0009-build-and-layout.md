@@ -807,3 +807,11 @@ Appended after 0016 (gaps in the archive traits) was decided. Numbering continue
 
 11. **D4.3, "the `dlopen` backends … on every Linux build".** `diogenes-backend-libarchive` is
     linked on macOS as well; an App Store build excludes the candidate by rule (0016 item 5).
+
+### 2026-12-25: by 0019 D14 and the experiment it asked for
+
+Appended after the KDE frontend was built against Qt 6.11. Numbering continues.
+
+12. **D5.3 and Deferred 2.** The vendored subset compiles against Qt 6.11 untouched, and the
+    KDE floor is Qt 6.11, KF 6.33 (0004, amendments 23–25). That was the cheaper first signal;
+    `org.kde.Sdk//6.11` itself is M9.E's to build in.

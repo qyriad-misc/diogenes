@@ -231,6 +231,9 @@ Run: `readelf -V` on the example, built by rustc with default flags, shows
 reference that 0009 "What was checked" describes
 (`runtime_versions::demand_the_qt_we_were_built_against`).
 
+Built in `nix develop .#kde-floor` it is `Qt_6.11`, and the same binary runs on
+6.11 and on 6.12 (`platform-floors.md`, "Result").
+
 ## Generating the declarations
 
 - The vendored `.hpp` files, read as C, need from the system `size_t`, the

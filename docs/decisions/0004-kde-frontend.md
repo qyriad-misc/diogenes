@@ -716,3 +716,21 @@ how is in `docs/research/kde-binding.md`. Nothing here is a new ruling. Numberin
     slowest of 200 scrolls. On the real snapshot they are M1.O's to measure.
 22. **Deferred 4, in part.** Windows opened, closed and quit under AddressSanitizer and valgrind
     show no fault and no leak that grows. The gallery's own run remains.
+
+### 2026-12-25: by 0019 D14 and the experiment it asked for
+
+Numbering continues. How it was run is in `docs/research/platform-floors.md`, "Result".
+
+23. **D6, Deferred 6 and amendment 5: the floor is Qt 6.11, KF 6.33**, the pair of the KDE
+    runtime on Flathub. It replaces the provisional Qt 6.12. Evidence: the vendored units, the
+    supplement, the toolkit, the realiser and the app build against Qt 6.11.3 with KF 6.26.0
+    untouched, their tests pass and the app shows an archive; the units also compile against
+    the headers of Qt 6.11.3 with KF 6.33.0; a binary so built needs no symbol version above
+    `Qt_6.11` and runs on Qt 6.12.1 with KF 6.33.0 as well. The checked-in declarations serve both. The build script
+    warns below Qt 6.11 and KF 6.26, the oldest it has been seen to compile against.
+24. **What is not shown.** Nothing was built in `org.kde.Sdk//6.11` itself, nor linked with
+    KF 6.33 on Qt 6.11; 0009 Deferred 2 is therefore answered by its "cheaper first signal"
+    only, and M9.E builds the real thing. No Fedora or KDE neon container was tried.
+25. **A deliverable for the floor is built against the floor.** The default dev shell stays on
+    Qt 6.12, and what it builds demands `Qt_6.12`. `nix develop .#kde-floor` has Qt 6.11, and a
+    wrapper added to `wrappers.toml` must compile there too; a CI job checks it.
