@@ -202,3 +202,16 @@ So **about 200 files at once are within the budget of 2 ms, and more are not**: 
 diagnostic. It grows with the square of the number, because `document_at` compares each file with every
 document that is open. Nothing is done about it: by then the desktop has been asked for 200 windows. If
 tabs make such a request sensible, keep the open locations in a map.
+
+## Many documents open at once
+
+As of 2026-12-25, the same machine. Since 0025 every input restates the observables of every open document.
+`crates/diogenes-store/tests/many_documents.rs`: 100 documents of 32 observables, 100 inputs that open them and 200
+about the first of them. The slowest `update` of each run, without what the machine took away:
+
+| Build | Every value changes | None does |
+|---|---|---|
+| release | 0.12 ms | 0.10 ms |
+| unoptimised | 0.94 ms | 0.87 ms |
+
+Nearly all of it is the application's `derive_observables`, and most of that the lookup and the comparison.

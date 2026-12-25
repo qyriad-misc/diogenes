@@ -942,3 +942,15 @@ Appended after 0021 (documents may share a window) was decided. Nothing above wa
     sheet's has none (0021 item 2).
 30. **D2, `ExistingFiles { many: true }`**, in an operation that an action of the role Open performs,
     means one document each (0021 item 1.3).
+
+### 2026-12-25: by 0025 and 0024
+
+Appended after both were decided and built. Nothing above was changed.
+
+31. **D3, `ActionAvailability`** gains `InADocument`: wherever there is a document to do it to. `When` is read for that document.
+32. **D5, `PlaceholderPart::shown_when`** is a `PlaceholderCondition`: `NoDocument`, or `While` an observable holds (0025 item 1).
+33. **D5** gains `UnreadablePart::way_past` and the slot `BrowserSceneDeclaration::in_doubt` (0024 item 3).
+34. **D10.4** gains C14: what waits for a document is in no place that has none. **C2 and C6** ask for no menu for an action that
+    is named only as a way past a refusal; it has its button.
+35. **D10.5** gains `ObservableOfAnotherScope`, `WayOutNeedsADocument`, and `OfferedWithoutItsDocument` (0025 amendment 1).
+    `FactOutsideDocument` comes with M3.C.

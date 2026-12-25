@@ -422,3 +422,23 @@ desktops.
 **What was checked.** The Rust code against the script of "What was checked", on 45 000 archives made by changing the
 fixtures at random: where they differ, it is by items 2, 3, 6 and 7, or the script compares only one end's numbers. More
 in `docs/research/zip-listing-scale.md`.
+
+### 2026-12-25: by whoever built the last bullet (roadmap package M1.S)
+
+Nothing above was changed; "What is left" above is done, on GNOME and KDE. Where item 3 was silent:
+
+16. **Whether the action is enabled.** It is `When` a new observable of the document, `ARCHIVE_CAN_BE_OPENED_ANYWAY`: the listing
+    failed with nothing listed and the failure has a `way_past`. A D-Bus client can invoke an action that no button shows, and
+    0024 does not say what then. Now the store refuses it, and the operation refuses it by itself too.
+17. **`JobWorkKind::List` has the field `reading`**, since the store starts the job and only the executor knows the options.
+18. **The operation `open-anyway` is not scripted**, and says why: a script gets `reading` on the open operation (M4.B).
+19. **The action and both parts are offered on KDE and GNOME only**, until macOS and Windows have nodes. "Show the words, log
+    the missing node" is for their realisers, and there is none yet on either. Their conformance now fails (C10) if either
+    part is offered there; before, an `unreadable` offered on macOS would have passed.
+20. **`is_in_doubt` is `false` where nothing could be listed.** The notice is about what is shown.
+21. **A refusal that was overcome** kept its row among GNOME's jobs, because a failed job's row stays until the window closes
+    (0020 item 5). `StoreView::is_overtaken_listing` says that the document was read again since, and the row goes. This holds
+    for an archive that was put right and opened again as well.
+22. **On KDE** the action is in the window's collection, so "Configure Keyboard Shortcuts" and "Configure Toolbars" list it: every action is
+    there. No menu and no toolbar has it.
+23. **On GNOME** the two buttons are as wide as the wider, 12 px apart.

@@ -275,3 +275,10 @@ Appended after 0024 (contradictory archives) was decided. Nothing above was chan
    field already.
 7. **"The words of a failure name our parts"** is settled as it says there: the names are in the log, and offsets
    with them (0024 item 3).
+
+### 2026-12-25: by 0025, and by what built 0024's item 3
+
+8. **Item 1.** `way_past` and `in_doubt` are built, for GNOME and KDE.
+9. **Item 5.** A failed listing's row goes when the document is read again (`StoreView::is_overtaken_listing`; 0024 amendment 21).
+10. **Item 1, "whose condition is an observable with one value for the app"**: an observable can be a document's now (0025). The slot
+    stays as it is, for its words are the failure's.

@@ -61,6 +61,8 @@ The three doubts of `gnome-idiom-rules.md`:
 > was found first.
 >
 > ![Could not open](../milestones/m1/gnome-unreadable.png)
+>
+> The picture was taken again after the words lost the names of our parts (0024 item 3).
 
 ![Not an archive](../milestones/m1/gnome-failed-open.png)
 
@@ -152,7 +154,32 @@ nothing). Windows were moved apart with `swaymsg` for the pictures.
   `get_activation_token`, `set_serial(0, …)` and `activate`. Sway declines, with
   `focus_on_window_activation focus` too, as a compositor may for a request without an input event.
   From a file manager in GNOME the request comes with a token of the click. Not seen there.
-- **The empty window went blank** when a document opened beside it, because "nothing is open" is said of the
-  app. Remedied so far as that it keeps its page; the question is open (0021, amendment 9).
+- **The empty window went blank** when a document opened beside it, because "nothing is open" was said of the
+  app. Settled the same day (0025): see the next section.
 - Three windows for three files is the ruling, after File Roller. Under sway all three come up at the same
   place, one over the other, and nothing shows that there are three. Mutter places them itself.
+
+## Each window by its own document, and an archive in doubt (0025, 0024), looked at
+
+As of 2026-12-25; the versions and the staged debug build of the section above, on an output of 1400 × 900. The states are from
+`org.gtk.Actions.Describe` on each window's object; buttons were pressed through AT-SPI; what is shown is from the
+accessibility tree and the captures. `nothing-whole.zip` is `two-directories.zip` with byte 29 of each directory record set to
+0xff, so that none of its contents is whole.
+
+| Done | Seen |
+|---|---|
+| `plain.zip` and `two-ends.zip` opened together | [two windows](../milestones/m1/gnome-commands-by-window.png). `win.open-anyway` is disabled in the first and enabled in the second. The second has the [page of a refusal](../milestones/m1/gnome-disputed.png), with "Open…" in blue and "Open Anyway" under it |
+| "Open Anyway" pressed | [the list](../milestones/m1/gnome-opened-anyway.png) of the reading that is preferred, one file, under a banner without a button. The action is disabled in both windows; the first window did not change |
+| The same file opened again from outside | nothing is read again; the banner stays |
+| Its window closed, and the file opened | the page of a refusal again, with both buttons |
+| `count-too-small.zip` | [its files at once, under the same banner](../milestones/m1/gnome-in-doubt.png) |
+| `nothing-whole.zip` | the page, "Open…" alone, no word of opening it anyway, and the action disabled |
+| Started with nothing; its file dialog opened; `plain.zip` from outside; the dialog cancelled | [the empty window](../milestones/m1/gnome-empty-beside.png) says "No Archive Open" beside the full one |
+
+- **Found on the way.** After "Open Anyway" the header bar kept the three dots, and behind them the refusal that was no longer so.
+  Mended (`StoreView::is_overtaken_listing`), and looked at again.
+- **The banner is bold and grey**, which is libadwaita's. It is as wide as the window and does not look like a warning. That is what
+  a banner is for, "persistent states"; whether anybody reads it is not known.
+- On the page of a refusal the button in blue leads to *another* file. For somebody who wants this one, the plain button is the
+  one they need. That is the ruling, and it reads as meant.
+- **Not looked at:** a dark style, Mutter, a screen reader. No key was pressed: that Tab reaches the second button is GTK's.

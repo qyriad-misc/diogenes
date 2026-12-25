@@ -391,3 +391,34 @@ through Cocoa Scripting can be deferred (spike S2 or M8.Mac-e).
 - An app declares an observable that is constant within a document. A word is missing from the vocabulary.
 - A definition wants to know whether a pane is shown.
 - A fact's worker is seen to lag behind the arrow keys in a list of 10⁶ entries.
+
+## Amendments
+
+### 2026-12-25: by whoever built the row "Now, before M2.H" of section 7
+
+Nothing above was changed. Where the text was silent, or could not be built as written:
+
+1. **Item 1, "No observable may say 'a document is open'".** The three checks do not catch one that does. A fourth
+   was added, `OfferedWithoutItsDocument`: an action that performs an operation on a document (`OperationTarget::Document`),
+   or presents a fact sheet, is `InADocument` or `When` a document's observable. So `When` an app's observable for "a
+   document is open" is refused, and so is `Always`, which would light the action in an empty window just the same.
+   **What it does not catch:** the same observable declared `OfADocument`, which is always true and does no harm
+   ("Revisit if" has the case); and an app's observable for "nothing is open" under a placeholder.
+2. **Item 1, macOS.** "A `NoDocument` placeholder is not realised" holds where an empty start shows a panel or nothing.
+   An app without an Open begins with its window (`MacosEmptyStart::Window`), and there the page is realised, or the
+   window would be blank. The plan's own node for the empty start decides; `way_out` does not. For the archiver the
+   macOS plan came out as it was.
+3. **C14.** GNOME: the group. macOS: also the action that an empty start's panel invokes, which is a place without a document
+   today. The KDE and Windows plans have no such place, and say in their documentation that whoever adds one adds the check.
+4. **Check 3** (`FactOutsideDocument`) is not built: section 7 gives it to M3.C.
+5. **Item 2, `contains`** of a document that has closed is `false`, by item 2.1, although what `get` answers for it may have
+   changed. Nobody shows it any more.
+6. **Item 2.5.** The search begins after the last one written and goes round, so that an app's observables declared in between
+   cost nothing.
+7. **Item 3, GNOME's `app.` actions** are read with `None`, though one is *invoked* with the document in front. By C14 no answer
+   there depends on it.
+8. **Cost**, by `many_documents.rs`: the slowest of 300 inputs with 100 documents took 0.12 ms in a release build with every
+   value changing, 0.10 ms with none, and 0.94 and 0.87 ms unoptimised, of the 2 ms allowed.
+9. **The archiver's first observable that differs between two archives** is 0024's `ARCHIVE_CAN_BE_OPENED_ANYWAY`: with
+   `ENTRY_CAN_BE_OPENED` alone, which is false until M5, no window could have shown that its commands follow its own
+   document. Seen on both desktops (`docs/research/gnome-first-window.md`, `kde-first-window.md`).

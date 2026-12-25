@@ -459,3 +459,8 @@ What the text did not say, or could not be built as written, and what was done.
     sway the first of the *new* ones is in front (`docs/research/gnome-first-window.md`).
 11. **Item 3.1, one gesture in one `update`.** About 200 files are within the 2 ms of 0003 D2.5; 500 took
     7.8 ms (`docs/research/store-collections-at-scale.md`). Not split up, because the request is the unit.
+
+### 2026-12-25: by 0025
+
+12. **Amendment 9 is settled.** An empty window shows the page for no document, whatever else is open: `PlaceholderCondition::NoDocument`.
+    The realisers no longer leave it the page it has. Seen on both desktops. New Window (M2.I, M2.J) needs nothing more.

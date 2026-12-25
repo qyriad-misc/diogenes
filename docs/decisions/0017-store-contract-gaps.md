@@ -300,3 +300,8 @@ Appended after 0021 (documents may share a window) was decided. Nothing above wa
 3. **Motion A.** Its judge should weigh that the store has no window, so that "the window's" is an
    answer with a price (0021 "Consequences"), and what 0021's amendment 9 found: "nothing is open" is
    true of the app and not of a window, and an empty window beside a full one shows that.
+
+### 2026-12-25: by 0025
+
+4. **Items 2 and 4b, "Motion A"**, are settled by 0025: an observable declares whether it is the app's or a document's, a toggle is
+   the app's, and a fact is computed when asked for. `StoreView::only_document` is gone.

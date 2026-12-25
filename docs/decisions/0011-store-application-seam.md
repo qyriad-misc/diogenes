@@ -645,3 +645,9 @@ Appended after 0017 (gaps in the store's contract) was decided. Numbering contin
 
 20. **D8.1, D8.4.** One timer still, and the application's share is still by the clock on the wall.
     What the scale test subtracts from the whole, and why, is 0003 item 46. The rest of D8 stands.
+
+### 2026-12-25: by 0025
+
+21. **D2** stands at four methods. **D5:** `StoreView::get` and `StoreHandle::read` take the document, `StoreView::is_available` says
+    whether an action can be used there, and `ObservableWriter::each_document` goes through every open document on every input.
+    An app that has observables of a document and does not call it is told, once. **Item 19 is history:** `only_document` is gone.

@@ -850,3 +850,12 @@ Appended after 0021 (documents may share a window) was decided. Nothing above wa
 50. **D4, `ChangeSink::apply`.** New documents are placed first, one at a time and before anything
     closes; the windows that took them are raised after the rest (0021 item 4). A view made in a turn
     shows what that turn's transition says already, and is not given it.
+
+### 2026-12-25: by 0025
+
+Appended after 0025 (state about a document) was decided. Nothing above was changed.
+
+51. **D4, D7.1 and item 37.** An observable has one value for each key and scope: the app's one, or one for each open document.
+    `ChangeSet::contains` takes the document, and what changed of a document goes with it. A window that comes to show another
+    document reads everything again.
+52. **D8.1.** The publication gains the location and the session's facts, with M3.A.

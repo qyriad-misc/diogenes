@@ -248,3 +248,27 @@ here: the nested KWin reads its key codes with a keyboard map of its own.
 - With four archives the task bar has four entries of one app. Not looked at: there is no Plasma here.
 
 Closing a window with several documents, and Quit, were not touched.
+
+## Each window by its own document, and an archive in doubt (0025, 0024), looked at
+
+As of 2026-12-25; as in the section above, on an output of 1400 × 900. The states are from `actionIsEnabled` of
+`org.kde.KMainWindow` on each `MainWindow_N`; buttons were pressed through AT-SPI. `nothing-whole.zip` is as in
+`gnome-first-window.md`.
+
+| Done | Seen |
+|---|---|
+| `plain.zip` and `two-ends.zip` opened together | [two windows](../milestones/m1/kde-commands-by-window.png). `open-anyway` is disabled in the first and enabled in the second, which has [the red message](../milestones/m1/kde-disputed.png) with the buttons "Open" and "Open Anyway" |
+| "Open Anyway" pressed | [the list](../milestones/m1/kde-opened-anyway.png), one file, under an orange message that has no button and cannot be closed. The action is disabled in both |
+| `open-anyway` activated over D-Bus in the window of `plain.zip` | nothing happens |
+| The window closed over D-Bus, and the file opened again | the red message again, with both buttons |
+| `count-too-small.zip` | [its files at once, under the orange message](../milestones/m1/kde-in-doubt.png) |
+| `nothing-whole.zip` | the red message with "Open" alone, no word of opening it anyway, and the action disabled |
+| Started with nothing; its file dialog opened; `plain.zip` from outside; the dialog cancelled | [the empty window](../milestones/m1/kde-empty-beside.png) keeps "No archive open" beside the full one; it is mostly hidden in the picture, and the accessibility tree has it |
+
+- **The first line of the message does not stand out** from the two under it: "Could not open archive" is as plain as the rest. With
+  three sentences under it that is noticed more than before. `KMessageWidget` takes rich text, which the realiser does
+  not use, because the words may quote a file's name.
+- "Open" beside "Open Anyway" reads for a moment as if it were the same file. GNOME's "Open…" has the dots; KDE's standard action
+  has none here.
+- `kde-failed-open.png` was taken again, because its words named our parts.
+- **Not looked at:** Plasma, a dark scheme, "Configure Toolbars" and "Configure Keyboard Shortcuts", which must list the new action too.

@@ -1,6 +1,6 @@
 # Architecture
 
-Read `VISION.md` first. This file maps what decisions 0001–0024 in
+Read `VISION.md` first. This file maps what decisions 0001–0025 in
 `docs/decisions/` decided, read together. It decides nothing. Statements cite
 their ruling as "(0003 D6.2)"; "(0001 A9)" is item 9 of that record's appended
 "Amendments". Where the rulings do not fit, or leave a hole, see
@@ -193,8 +193,8 @@ toolkit (0009 D8).
 3. **Realised action.** `realise_kde(&KDE_PLAN, &ARCHIVER, store)` creates a
    `QAction` in the window's own `KActionCollection`; `setupGUI`, told to
    `Create`, places it from the `.rc` (0018 item 2). `QAction::setEnabled` follows `StoreTurn::changed`
-   (0004 D1.2–D1.3, D5.1; 0003 D7.1). One value per observable, whatever the
-   number of documents, is provisional (0017 item 2).
+   (0004 D1.2–D1.3, D5.1; 0003 D7.1). Whether it is
+   enabled is `StoreView::is_available` for the document of its window (0025 item 3).
 4. **Intent.** `triggered` calls
    `StoreHandle::dispatch(Intent::ActionInvoked { action, context })`
    (0004 D5.1; 0003 D3, D4.2).
@@ -295,8 +295,28 @@ A zip says most things twice. What is done when the two differ (0024) is in five
   archive: nothing that is said once per entry travels in `Planned`.
 - **What a person reads** is `JobEnd::failure`, of which no sentence names a backend or an offset. Those are in
   `JobEnd::diagnosis`, which the store writes to its log, and in the typed error (0024 item 3).
-  `JobFailure::way_past` says that opening it anyway would help. **No window offers that yet**, nor the notice
-  above a listing that `others_may_show_different_files` is for: roadmap package M1.S.
+  `JobFailure::way_past` says that opening it anyway would help. On GNOME and KDE the page then has a second
+  button, for the action that the scene's `UnreadablePart::way_past` names; it is placed there and nowhere else.
+  Over a listing that `StoreView::is_in_doubt` stands the scene's `in_doubt` part. macOS and Windows have no node
+  for either yet (0024 item 3 and its amendments 16–23).
+
+## State about the app, and state about a document
+
+An observable is small state that enables, shows or is read by a script. What one is about is declared (0025):
+
+- **The definition** gives each a scope, `OfTheApp` or `OfADocument`. A toggle is always the app's. That there *is* a
+  document is no observable. It is a word: `ActionAvailability::InADocument`, `PlaceholderCondition::NoDocument`.
+  Three well-formedness checks and conformance property C14 keep the scopes apart (0025 item 1, amendments 1, 3).
+- **The store** keeps a document's values with the document. After every input the app restates its own, and in
+  `ObservableWriter::each_document` those of *every* open document, because a value left alone would be a
+  second copy to keep in step (0011 D2). `crates/diogenes-store/tests/many_documents.rs` holds the cost.
+- **Whoever reads says where it stands**: `get(key, document)`, `is_available(action, document)`,
+  `ChangeSet::contains(key, document)`. `None` is a window without a document, where a document's observable
+  enables and shows nothing.
+- **A realiser** passes the document its window shows, never the front one's, and reads everything again when that
+  becomes another one. A store that has no window cannot tell it to (0025 item 3).
+- **Not observables:** whether a pane is shown, which is the window's (0025 item 4.4); and facts, which are computed on
+  a worker when a pane or a script asks (0025 item 5). Facts are ruled and not built: roadmap M3.A, M3.C, M3.G–H.
 
 ## The GNOME realiser
 
@@ -341,7 +361,7 @@ It fills the same roles as the KDE realiser in the walk above, and differs so:
 3. Otherwise the build fails in `archiver-plans`' build script, naming the
    stale plan and the command to run (0001 D3.5).
 4. `cargo xtask plan --write` resolves all four platforms on this host, runs
-   the conformance properties C1–C13 on each plan, and rewrites
+   the conformance properties C1–C14 on each plan, and rewrites
    `plans/<platform>/plan.rs` and that platform's artifacts (0001 D3.3–D3.6;
    0002 D10.4). A failed property, an override that did not apply or changed
    nothing, or a purity violation fails here (0001 D5.2).
@@ -471,13 +491,14 @@ vocabulary by 0015, in the archive traits by 0016, in the store's contract by
 0017, in the plan types by 0018, by the first realiser by 0020, by the second
 reader of the zip backend and the list job by 0022, and in the tooling by 0023. 0021 settles
 which window a new document takes, which 0020 had left open. 0024 settles the first three
-questions that 0022 had referred ("An archive that contradicts itself", above). The
+questions that 0022 had referred ("An archive that contradicts itself", above). 0025 settles whose
+an observable, a toggle or a fact is, which 0017 had referred. The
 records they change have amendments. Two questions still want a motion: how foreign code is known
 before it is loaded (0022 "Referred", 4), and what a build host is (0023).
 
 ## Unresolved conflicts
 
-Nothing below is a ruling.
+Nothing below is a ruling. (C14 below is a conflict. The conformance property C14 of 0002 D10.4 is another thing.)
 
 - **C14. How a script on GNOME reads what is not an entry.** 0010 D3.4: "Queries
   read `StoreInbox::publication` on that thread", and D3.2: the endpoint holds
@@ -575,6 +596,3 @@ The deferred items that most threaten the design, with what settles each.
 20. **Which facts about an archive are known when it is opened.** All of them, as
     ruled, which costs a compressed tar a full decode in every job (0016 Deferred 1).
     A candidate for a litigated motion, wanted before M6.A.
-21. **Which document an observable or a fact is about** when several are open. Needs a
-    litigated motion (0017, "Motion A"), before M2.H for observables and M3.C for facts.
-    Until then: one value, derived from the only open document; no detail part.
