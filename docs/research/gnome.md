@@ -1239,6 +1239,14 @@ keyboard.
 | Icon | `g_content_type_get_icon`, in colour, 16 px | both; Files' sizes begin at 16 |
 | Text of columns other than the name | `dim-label`, `numeric`; the name is cut in its middle | Files `nautilus-label-cell.c`, `nautilus-name-cell.blp` |
 
+**Kind and icon need the package shared-mime-info**, the database that `g_content_type_guess` reads.
+Without one every name is `application/octet-stream` and every file has one icon; seen on the hosted
+runner, whose dev shell had none (2026-12-25). In a Flatpak the runtime has it (freedesktop-sdk's
+[`platform.bst`](https://gitlab.com/freedesktop-sdk/freedesktop-sdk/-/raw/master/elements/platform.bst)
+lists `components/shared-mime-info.bst`). A package for a distribution has to depend on it. It is the
+system's, shared by all apps, so the staged tree does not carry a copy; the app says in the log when it is
+missing.
+
 In a Flatpak `clock-format` is the sandbox's own setting and not the desktop's; the settings portal
 has that. Not handled, not tried.
 

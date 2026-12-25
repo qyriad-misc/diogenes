@@ -41,6 +41,7 @@
 	gobject-introspection,
 	xdg-desktop-portal,
 	xdg-desktop-portal-gtk,
+	shared-mime-info,
 
 	# KDE platform.
 	qt6,
@@ -163,6 +164,17 @@
 		xdg-desktop-portal-gtk
 	];
 
+	/** What a session of either desktop has installed.
+
+	Without a database of content types GIO knows none, and every file has
+	the icon of any file. It used to be found at the end of XDG_DATA_DIRS, in
+	the host's /usr/share, or not at all: a screenshot depended on the
+	machine.
+	*/
+	sharedRuntime = [
+		shared-mime-info
+	];
+
 	kdeRuntime = [
 		breeze
 		breeze-icons
@@ -180,7 +192,7 @@
 	runtimePrefix = buildEnv {
 		name = "diogenes-linux-runtime-prefix";
 		paths = map lib.getLib (gnomeLibs ++ kdeLibs)
-			++ map (pkg: pkg.out) (gnomeLibs ++ kdeLibs ++ gnomeRuntime ++ kdeRuntime)
+			++ map (pkg: pkg.out) (gnomeLibs ++ kdeLibs ++ gnomeRuntime ++ kdeRuntime ++ sharedRuntime)
 			++ [ dbus.out ];
 		pathsToLink = [
 			"/share"
@@ -190,6 +202,12 @@
 			"/${qtbase.qtQmlPrefix}"
 		];
 		ignoreCollisions = true;
+		# buildEnv leaves every package's compiled database of content types
+		# out, because only one made from all of share/mime/packages is right.
+		nativeBuildInputs = [ shared-mime-info ];
+		postBuild = ''
+			update-mime-database "$out/share/mime"
+		'';
 	};
 
 	/** A fontconfig configuration that knows exactly the given fonts.

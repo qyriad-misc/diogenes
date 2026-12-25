@@ -111,7 +111,8 @@ to the byte. In GNOME's, a `.txt` file has the icon of any file, and in the sand
 that of a text. The dev shell has no `shared-mime-info`: its merged prefix has a `share/mime` without a
 database, and in the sandbox GIO finds the one of the *host*, at the end of `XDG_DATA_DIRS`.
 KDE is spared, I suppose because Qt carries a copy of its own. No comparison
-could see this; it took the two screenshots.
+could see this; it took the two screenshots. **Since then the dev shell has the package** (what an
+installed app needs of it: `gnome.md` §8.3).
 
 ## What 0009 cannot express
 
