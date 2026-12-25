@@ -687,3 +687,32 @@ Appended after 0018 (gaps in the plan types) was decided. Numbering continues.
 15. **D5.5, "KXmlGui's free `…/MainWindow_1/actions/<name>` objects".** Only actions whose name
     has no `-` have one, so none that is named by its wire id. `org.kde.KMainWindow.actions` and
     `activateAction` reach all of them (0018, "What was checked").
+
+### 2026-12-25: by the independent review of M1.M
+
+What the binding, now built, establishes. Each was run that day on Qt 6.12.1 and KF 6.33.0;
+how is in `docs/research/kde-binding.md`. Nothing here is a new ruling. Numbering continues.
+
+16. **D2.8, KAboutData belongs to `gui`.** `kaboutdata.h` names `KCrash::defaultCrashHandler` as
+    a friend and the generator projects it, so `libkaboutdata.cpp` and `libkcrash.cpp` both
+    define `KCrash_DefaultCrashHandler`. Compiled as upstream publishes them, the two do not
+    link ("multiple definition"). The unit therefore refers to libKF6Crash, whose own `NEEDED`
+    entries include libQt6Gui. The copy is renamed by the preprocessor (`duplicates` in
+    `wrappers.toml`), so no vendored file is edited. A program built with `core` alone has no
+    GUI library in its `ldd` closure, nor has the archive linked whole.
+17. **D6 and Deferred 7: settled.** CMake discovery works in the dev shell, and all four probes
+    have been seen to succeed and to fail. The Nix shell needs no manifest; one saves about 8 s.
+18. **D2.6 and Deferred 1: settled, yes.** `callback_signatures.rs` is generated from the casts in
+    the vendored `.cpp` and the aliases in the `.hxx`. `bindings.rs` declares no registration at
+    all, so an untyped one does not exist in Rust. `kde-bindings --check` was seen to fail on an
+    exchanged pair of parameters.
+19. **D3.2, the cast table is checked in every build.** Each use of a Qt-owned object asks it for
+    its class with `qt_metacast` and compares addresses; that covers the single-base rows, which
+    upstream's INHERITANCE.md does not list, for every class whose objects are ever used.
+20. **D3.4 is enforced at run time, not by types.** A model's source may not use the toolkit, a
+    model may not be changed inside a change, and a change must be what was announced. Breaking
+    one ends the process with a sentence.
+21. **D5.2, the budgets are met on computed rows**: 82–95 ms of 250, and 12.7 ms of 16 for the
+    slowest of 200 scrolls. On the real snapshot they are M1.O's to measure.
+22. **Deferred 4, in part.** Windows opened, closed and quit under AddressSanitizer and valgrind
+    show no fault and no leak that grows. The gallery's own run remains.

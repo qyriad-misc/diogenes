@@ -50,10 +50,85 @@ Breeze's rounded selection.
 Qt, on the `offscreen` platform. Run: under valgrind 3.27.1 the same test
 program reports 0 errors (a window closed with its actions and widgets, a
 model dropped before its view, sorts, insertions and removals under a
-selection, 1,000 wakes from four threads). Leaks were not examined, and
-AddressSanitizer (0004 Deferred 4) was not used.
+selection, 1,000 wakes from four threads). Leaks and AddressSanitizer: see
+"What an independent review found".
 
 A window's collection holds `open_kcommand_bar` from birth, before `setupGUI`.
+
+## What an independent review found
+
+As of 2026-12-25, same versions; everything here was run.
+
+**Three ways to corrupt memory from safe Rust**, all fixed. Each is a hazard
+in `tests/hazards_of_safe_code.rs`, which does it in a process of its own.
+
+1. *Deleting an object inside its own callback.* Removing a selected row runs
+   the selection callback; if that dropped the view, or `data()` dropped the
+   model, the process died of SIGSEGV on return into Qt. A `KdeQtOwned`
+   QObject dropped while any callback runs now goes through `deleteLater`.
+2. *Untrue or unfinished changes of a model.* Qt keeps persistent indexes in a
+   hash by row, column and id. A row moved without telling the model can have
+   two; `changePersistentIndexList` then maps both to one key, one entry is
+   lost, and that index still points at the model after it is deleted
+   (valgrind: invalid read of 8 in `~QPersistentModelIndex`, freed by
+   `QAbstractItemModel_Delete`). Every persistent index is now compared with
+   the source around each change. A `switch` that panicked left
+   `beginInsertRows` without its end; a selection callback could start a
+   change inside a change.
+3. *A source that uses the toolkit.* `QTreeView::drawTree` loops over a vector
+   that `setModel` clears. A read out of bounds was not seen, only the call
+   being let through; the toolkit now refuses to be used from a source.
+
+**A replaced action is not deleted.** `KActionCollection::addAction` under a
+name in use takes the old action out and leaves it alive as a child.
+
+**`destroyed` comes early for widgets.** `~QWidget` emits it before deleting
+the children, so a handler's `Drop` that runs during a window's destruction
+already finds the window gone. No code reaching a half-destroyed object could
+be written against the safe API; the handle's class check at each use is a
+precaution.
+
+**`openRequested` works**: `org.freedesktop.Application.Open` over `gdbus`
+delivered three URLs, percent-encoded and one empty, and an empty list.
+
+**AddressSanitizer** (0004 Deferred 4; the C++ units, the supplement and the
+allocator, not Qt's libraries): both test programs and `kde-rows-at-scale`
+(200,000 rows, 20 windows) report no error. LeakSanitizer reports 320 bytes,
+fontconfig's own (`FcPatternObjectInsertElt`). **valgrind** sees no invalid
+access in any hazard. Its definite leaks are 5 blocks, the same after 5
+windows and after 25: fontconfig, `QFontCache`, `QFreetypeFace` and two of
+`KSharedConfig`'s, all caches that `~QApplication` or the thread's end would
+clear. Resident memory after 50 windows of 10⁶ rows is what it was after 10
+(75 MB).
+
+To repeat the first: `CXXFLAGS=-fsanitize=address`,
+`RUSTFLAGS="-Clink-arg=-fsanitize=address -Clink-arg=-lasan"`, an explicit
+`--target` so that build scripts are spared, and `libasan.so` in `LD_PRELOAD`
+of the program alone. For the second, valgrind with `--trace-children=yes`.
+
+## The two budgets of 0004 D5.2
+
+`cargo run --release -p diogenes-kde-toolkit --example kde-rows-at-scale`:
+10⁶ computed flat rows, four columns, icons, a window of 1000×700, Breeze.
+Three runs on `offscreen`, one under `tools/headless-run --desktop kde`; 4
+cores that other work shared.
+
+| | budget | offscreen | KWin |
+|---|---|---|---|
+| shown and first painted | 250 ms | 82–95 ms | 86 ms |
+| one far scroll and its repaint, median of 200 | 16 ms | 5.5–5.6 ms | 4.6 ms |
+| the slowest of the 200 | 16 ms | 11.5–12.7 ms | 9.3 ms |
+
+Both are met. Under callgrind the model's `data()` is 0.6 % of all
+instructions and `QTreeView::paintEvent` 69 %, so the crossing is not what
+painting costs. These are computed rows; the ruling's budgets are for the real
+snapshot, which M1.O measures. A view asks for the first row's texts to
+measure them before it paints anything; a stopwatch that stops at the first
+`data()` reads far too low.
+
+Not budgeted, and worth knowing: `selectAll()` on 10⁶ rows takes 280–650 ms,
+almost all of it Qt walking them one by one, and 29 ms on 10⁵; a sort takes
+210–230 ms with all selected and 115–120 ms with 2,000 separate rows.
 
 ## Size and time
 
@@ -139,6 +214,13 @@ and needs about 8 s. It does so whenever it runs; a `DIOGENES_KDE_SDK`
 manifest saves that. Its include directories are transitive, so
 `Qt6::Widgets` and `KF6::XmlGui` alone cover all that a unit includes.
 
+The other three probes were run too: the manifest and the environment lists
+with the dev shell's directories, and pkg-config with a distribution's layout
+assembled from links. Each compiled all units. A clean clone built with no
+network, and the build changed no file of the tree.
+A probe that fails is passed over with a warning, also a manifest that was named
+on purpose (0004 D6).
+
 `KF6ConfigCore` is in the package `KF6Config`, and `KF6KIOCore` in `KF6KIO`;
 for every other library so far the package has the library's name.
 
@@ -168,4 +250,6 @@ reference that 0009 "What was checked" describes
 With `DIOGENES_KDE_DECLARATIONS_ONLY=1` the build script leaves out the C++.
 `cargo clippy --workspace` then checks every crate that uses Qt on a host that
 has none, because the Rust declarations are checked in. Linking such a build
-fails. CI's bare job uses it.
+fails, also of a shared library, which could otherwise do without the symbols
+until it is loaded: the linker is asked for a library whose name is the reason.
+CI's bare job uses it.
