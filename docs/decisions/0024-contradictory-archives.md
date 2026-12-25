@@ -442,3 +442,10 @@ Nothing above was changed; "What is left" above is done, on GNOME and KDE. Where
 22. **On KDE** the action is in the window's collection, so "Configure Keyboard Shortcuts" and "Configure Toolbars" list it: every action is
     there. No menu and no toolbar has it.
 23. **On GNOME** the two buttons are as wide as the wider, 12 px apart.
+
+### 2026-12-25: by 0026
+
+24. **Amendment 9** (a preferred reading that breaks the bound goes on to the next candidate) is referred to litigation, since item 2.5
+    has the chain stop at a dispute (0026 "Referred", 2). Before M6.B.
+25. **Amendment 14.** The sentences of all failures were read once more, as whoever opened the file: 0026 item 6. The words of
+    item 3 for a disputed archive are unchanged.

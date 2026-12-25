@@ -1,6 +1,6 @@
 # Architecture
 
-Read `VISION.md` first. This file maps what decisions 0001–0025 in
+Read `VISION.md` first. This file maps what decisions 0001–0026 in
 `docs/decisions/` decided, read together. It decides nothing. Statements cite
 their ruling as "(0003 D6.2)"; "(0001 A9)" is item 9 of that record's appended
 "Amendments". Where the rulings do not fit, or leave a hole, see
@@ -257,6 +257,11 @@ A script calling the same verb over D-Bus enters at step 5 as
 `StoreInbox::request`. Nothing is gathered or confirmed (0002 D7.5), and the
 job is `JobPromptRoute::Unattended` because that origin is (0012 C7.3; 0013 C9).
 
+A document may be read more than once: opened again after a failure, or when somebody stopped it, or opened
+anyway. Only the latest listing is heard, its rows replace the ones before it, and one that
+finds nothing empties the list (0026 item 2). What comes late for a document that has closed is dropped, since
+no id is used twice.
+
 ## Which window a document is in
 
 The store knows documents and no window (0017 item 1.2; 0021 item 3.6). Four things decide where a
@@ -492,9 +497,12 @@ vocabulary by 0015, in the archive traits by 0016, in the store's contract by
 reader of the zip backend and the list job by 0022, and in the tooling by 0023. 0021 settles
 which window a new document takes, which 0020 had left open. 0024 settles the first three
 questions that 0022 had referred ("An archive that contradicts itself", above). 0025 settles whose
-an observable, a toggle or a fact is, which 0017 had referred. The
-records they change have amendments. Two questions still want a motion: how foreign code is known
-before it is loaded (0022 "Referred", 4), and what a build host is (0023).
+an observable, a toggle or a fact is, which 0017 had referred. What the second reader of the store and
+the application core found is settled by 0026. The
+records they change have amendments. Five questions still want a motion: how foreign code is known
+before it is loaded (0022 "Referred", 4), what a build host is (0023), and three of 0026's: what a script
+gets back that opened several files, whether "Open Anyway" may end in another backend's listing, and how an
+application says that it refused what nobody waits for.
 
 ## Unresolved conflicts
 

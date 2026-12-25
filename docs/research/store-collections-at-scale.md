@@ -188,8 +188,9 @@ subtracts nothing.
 ## Many files opened by one gesture
 
 As of 2026-12-25, on the machine of the sections above. Since 0021 one `OpenRequested` holds every file of a
-request, and is one `update`. Verified by experiment: a throwaway test, release build, a
-`RecordingApplication` that starts a listing for each; one run.
+request, and is one `update`. Verified by experiment.
+
+*As it was found:* a throwaway test, release build, a `RecordingApplication` that starts a listing for each; one run.
 
 | Files | Opening them | Closing them all, in one `CloseRequested` |
 |---|---|---|
@@ -198,10 +199,45 @@ request, and is one `update`. Verified by experiment: a throwaway test, release 
 | 200 | 1.8 ms | 0.38 ms |
 | 500 | 7.8 ms | 0.67 ms |
 
-So **about 200 files at once are within the budget of 2 ms, and more are not**: the store says so in a
-diagnostic. It grows with the square of the number, because `document_at` compares each file with every
-document that is open. Nothing is done about it: by then the desktop has been asked for 200 windows. If
-tabs make such a request sensible, keep the open locations in a map.
+It grew with the square of the number. `document_at` compared each file with every document that was open. The real
+archiver had a second such loop that this test could not show: closing a document went through every job there ever was to find its
+listing. A third was in its effect executor, outside any `update` and so measured by nothing: it looked for ended jobs with
+every effect.
+
+*Since 0026:* `crates/diogenes-store/tests/one_gesture.rs` and `apps/archiver/core/tests/many_documents.rs`, with `-- --nocapture`
+(with `--release` where it says so). For each file, the slower of opening and closing; the best of five:
+
+| | each of 500 | each of 8000 | so many fit in 2 ms |
+|---|---|---|---|
+| the archiver, release | 1.9 µs | 2.8 µs | about 1000 |
+| the archiver, unoptimised | 8.1 µs | 9.7 µs | 250 |
+| the archiver, release, with its loop over the jobs | 2.1 µs | 34 µs | |
+
+A `RecordingApplication` that writes down each call takes 4 µs for each in release.
+
+*Not measured:* what `InProcessJobHost` takes to start a thread for each, which is on the UI thread too and after the `update`.
+
+## A selection under many folders
+
+As of 2026-12-25. Verified by experiment: a throwaway test, release build, one run. Synthetic folders of three files, all of them
+selected, then one row taken out while the publication holds the selection:
+
+| Folders with something selected | that edit |
+|---|---|
+| 1 000 | 0.08 ms |
+| 10 000 | 0.92 ms |
+| 100 000 | 10 ms |
+
+`CollectionSelection::by_parent` is copied whole; only the ranges under one folder share their blocks. No app shows folders yet. The
+first that does needs this mended (roadmap M3.C).
+
+## The session that could not fail
+
+As of 2026-12-25. `Store` kept an `update` that went over its budget for the scale session only if it had a clock that knows what the
+machine took away. Off Linux there is none, so nothing was kept and the session passed whatever happened, on the hosted Windows
+and macOS runners too. By experiment, on Linux, with the clock made to say that it knows nothing and 3 ms of sleep in `perform`:
+the session passed, with "took: 3.18 ms" in its report. It fails now. So **what this file says of a budget being held was never
+shown on Windows or macOS before commit 1d83189.**
 
 ## Many documents open at once
 

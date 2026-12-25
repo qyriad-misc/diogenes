@@ -859,3 +859,14 @@ Appended after 0025 (state about a document) was decided. Nothing above was chan
     `ChangeSet::contains` takes the document, and what changed of a document goes with it. A window that comes to show another
     document reads everything again.
 52. **D8.1.** The publication gains the location and the session's facts, with M3.A.
+
+### 2026-12-25: by 0026
+
+Appended after 0026 (gaps in the store and the application core) was decided. Nothing above was changed.
+
+53. **D2.5, the turn.** Its budget holds for samples of progress as well as for messages (0026 item 4).
+54. **D2.5, item 46, the scale session** measures publishing too, by itself, and counts all of the time where the system does
+    not say what it took away. Until now it recorded nothing there and could not fail (0026 item 5).
+55. **D7.4.** An `Ingest` without records says that a listing found nothing. The epoch does not tell one listing from another;
+    the store does, and hears only the latest (0026 item 2).
+56. **Item 48** holds for the ranges under one folder. The map over folders is still copied whole (0026 "Deferred").

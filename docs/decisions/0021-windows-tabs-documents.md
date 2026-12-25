@@ -464,3 +464,10 @@ What the text did not say, or could not be built as written, and what was done.
 
 12. **Amendment 9 is settled.** An empty window shows the page for no document, whatever else is open: `PlaceholderCondition::NoDocument`.
     The realisers no longer leave it the page it has. Seen on both desktops. New Window (M2.I, M2.J) needs nothing more.
+
+### 2026-12-25: by 0026
+
+13. **Amendment 11 is replaced.** The 7.8 ms were loops over all documents and all jobs, for each file. Each file costs the same
+    now, however many there are; the archiver opens about a thousand in the 2 ms. That a request is not split up stands
+    (0026 item 1).
+14. **Amendment 7** (a refusal, where some of the files were opened) is referred to litigation (0026 "Referred", 1).

@@ -282,3 +282,7 @@ Appended after 0024 (contradictory archives) was decided. Nothing above was chan
 9. **Item 5.** A failed listing's row goes when the document is read again (`StoreView::is_overtaken_listing`; 0024 amendment 21).
 10. **Item 1, "whose condition is an observable with one value for the app"**: an observable can be a document's now (0025). The slot
     stays as it is, for its words are the failure's.
+
+### 2026-12-25: by 0026
+
+11. **Item 1.2, "trying again is opening again"**, holds for a listing that somebody stopped, too (0026 item 3).
