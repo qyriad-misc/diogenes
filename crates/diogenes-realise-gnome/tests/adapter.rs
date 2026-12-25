@@ -16,6 +16,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use common::{Believer, DECLARATION, Stage, entry_at};
+use diogenes_realise_gnome::collection::LONGEST_SPLICE_IN_ONE_SIGNAL;
 use diogenes_store::testing::{COLUMN_NAME, COLUMN_SIZE, CountingWaker, SyntheticCollection, SyntheticStep};
 use diogenes_store::{
     CellValue, DerivationRequest, Effect, EntryId, Intent, RowRanges, SelectionEdit, SnapshotRow, SortSpec, Splice, StoreDiagnostic,
@@ -134,6 +135,31 @@ fn whoever_believes_the_signals_has_the_snapshots_rows() {
     check(&[(0, 50, 0), (0, 0, 50), (0, 50, 0)], "everything removed");
     stage.show(SyntheticCollection::new(DECLARATION).snapshot());
     check(&[], "nothing rebuilt as nothing");
+}
+
+/// 0020 item 4: GTK would ask for every one of the new rows in search of the one it lost.
+#[gtk::test]
+fn a_splice_of_very_many_rows_is_replayed_in_two_signals() {
+    let stage = stage_with(20, 1);
+    let shown = Shown::new(&stage);
+    focus(&stage, 5);
+    shown.settle();
+    let believer = Believer::default();
+    let signals = Rc::clone(&believer.signals);
+    stage.adapter.model().connect_items_changed(move |_, at, removed, added| signals.borrow_mut().push((at, removed, added)));
+    let asked = || stage.adapter.model().row_object_census().asked;
+
+    let before = asked();
+    stage.step(&SyntheticStep::Splice(splice(None, 0, 20, LONGEST_SPLICE_IN_ONE_SIGNAL + 1)));
+    assert_eq!(believer.signals(), [(0, 20, 0), (0, 0, LONGEST_SPLICE_IN_ONE_SIGNAL + 1)]);
+    assert!(asked() - before < 1000, "GTK asked for {} rows", asked() - before);
+    assert!(shown.list_has_focus(&stage));
+
+    // Nothing can be lost by an append, however long.
+    stage.step(&SyntheticStep::Splice(splice(None, 5, 0, LONGEST_SPLICE_IN_ONE_SIGNAL + 1)));
+    assert_eq!(believer.signals(), [(5, 0, LONGEST_SPLICE_IN_ONE_SIGNAL + 1)]);
+    stage.step(&SyntheticStep::Splice(splice(None, 0, 2, 50)));
+    assert_eq!(believer.signals(), [(0, 2, 50)], "and a short one keeps the widgets");
 }
 
 /// GTK asks in the middle of an emission, and so may anyone. Nothing may be borrowed

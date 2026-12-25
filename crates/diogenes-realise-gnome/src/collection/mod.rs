@@ -34,7 +34,7 @@ mod format;
 mod model;
 mod row;
 
-pub use adapter::{GnomeCollectionAdapter, GnomeCollectionAdapterParts};
+pub use adapter::{GnomeCollectionAdapter, GnomeCollectionAdapterParts, LONGEST_SPLICE_IN_ONE_SIGNAL};
 pub use format::{GnomeCellFormat, GnomeClockFormat};
 pub use model::{GnomeCollectionModel, GnomeRowObjectCensus};
 pub use row::GnomeRowObject;

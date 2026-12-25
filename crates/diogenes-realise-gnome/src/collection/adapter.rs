@@ -17,6 +17,15 @@ use super::format::{CLOCK_FORMAT_KEY, desktop_interface_settings};
 use super::model::{GnomeCollectionSource, GnomeShownFolder};
 use super::{GnomeCellFormat, GnomeClockFormat, GnomeCollectionModel};
 
+/// Above this many inserted rows, a splice that also removes some is replayed in two signals
+/// (0020 item 4).
+///
+/// If a row that GTK keeps track of is among the removed, it asks for every inserted one in
+/// search of it, at 0.63 µs each; to empty the list and fill it costs some 65 ms, whatever its
+/// length (docs/research/gnome.md §8). The two are equal at about this number. Below it one signal
+/// is cheaper, and it keeps the widgets and the focus.
+pub const LONGEST_SPLICE_IN_ONE_SIGNAL: u32 = 100_000;
+
 /// What an adapter is made from.
 #[derive(Debug)]
 pub struct GnomeCollectionAdapterParts<'a> {
@@ -41,7 +50,7 @@ pub struct GnomeCollectionAdapterParts<'a> {
 /// |---|---|
 /// | another folder than before | as `Rebuilt`, whatever the change claims |
 /// | `CellsChanged` | `values-changed` of the row objects concerned |
-/// | `Spliced` | one `items-changed`, of this folder's splice if it has one |
+/// | `Spliced` | one `items-changed`, of this folder's splice if it has one; as `Rebuilt` if that puts more than [`LONGEST_SPLICE_IN_ONE_SIGNAL`] rows in the place of others |
 /// | `Permuted`, `Rebuilt` | `items-changed` to empty, then `items-changed` to full; then focus and scroll position are restored |
 ///
 /// Then `selection-changed` over every row, because nothing is claimed of the selection. That costs
@@ -267,6 +276,9 @@ impl GnomeAdapterState {
             CollectionChange::Spliced(splices) => {
                 // At most one is of this folder, and the others are none of its business.
                 let splice = splices.iter().find(|splice| splice.parent == folder);
+                if splice.is_some_and(|splice| splice.removed > 0 && splice.inserted > LONGEST_SPLICE_IN_ONE_SIGNAL) {
+                    return self.replace_keeping_place(GnomeShownFolder { snapshot: to.clone(), folder });
+                }
                 self.model.step(to.clone(), splice.map_or((0, 0, 0), |splice| (splice.at.get(), splice.removed, splice.inserted)));
             }
             CollectionChange::Permuted | CollectionChange::Rebuilt => {
