@@ -345,6 +345,11 @@ impl Staging<'_> {
                     tree.install(&self.repository.join("plans").join(artifact), &path).map_err(failed)?;
                     println!("    installed  {}", path.display());
                 }
+                ProductDataSource::AppIcon(picture, style) => {
+                    let path = directory.join(style.file_name());
+                    tree.install(&self.repository.join("assets/icons").join(picture), &path).map_err(failed)?;
+                    println!("    installed  {}", path.display());
+                }
                 ProductDataSource::NotMadeYet { what, roadmap_package } => {
                     println!("    not there  {}/: {what} is not made yet (roadmap package: {roadmap_package})", directory.display());
                 }

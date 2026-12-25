@@ -40,8 +40,30 @@ pub struct ProductDataFile {
 pub enum ProductDataSource {
     /// A generated file under `plans/`, named from there.
     PlanArtifact(&'static str),
+    /// A picture under `assets/icons/`, named from there. It is installed under the app's
+    /// id, by which both toolkits ask the icon theme for it.
+    AppIcon(&'static str, AppIconStyle),
     /// A file the product will have and nothing makes yet.
     NotMadeYet { what: &'static str, roadmap_package: &'static str },
+}
+
+/// Which of an app's two pictures (docs/research/app-icon-placeholder.md).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AppIconStyle {
+    FullColour,
+    /// One colour, which the toolkit replaces with that of the text beside it.
+    Symbolic,
+}
+
+impl AppIconStyle {
+    /// The name a theme looks up, with the ending of the only kind of file there is.
+    pub fn file_name(self) -> String {
+        let app_id = ARCHIVER.identity.id;
+        match self {
+            Self::FullColour => format!("{app_id}.svg"),
+            Self::Symbolic => format!("{app_id}-symbolic.svg"),
+        }
+    }
 }
 
 /// Where an executable goes, and what it is called there.
@@ -57,7 +79,11 @@ pub enum InstallDirKind {
     Applications,
     DbusServices,
     GSettingsSchemas,
-    Icons,
+    /// The Icon Theme Specification's place for an app's own icon: `hicolor`, which every
+    /// theme falls back to.
+    ScalableAppIcons,
+    /// Not in that specification; the `hicolor` theme's own index has it.
+    SymbolicAppIcons,
     /// Where KXmlGui looks for the file that a window names by itself (0004 D1.3).
     KxmlguiRc,
     Metainfo,
@@ -71,7 +97,8 @@ impl InstallDirKind {
             Self::Applications => "share/applications".into(),
             Self::DbusServices => "share/dbus-1/services".into(),
             Self::GSettingsSchemas => "share/glib-2.0/schemas".into(),
-            Self::Icons => "share/icons/hicolor".into(),
+            Self::ScalableAppIcons => "share/icons/hicolor/scalable/apps".into(),
+            Self::SymbolicAppIcons => "share/icons/hicolor/symbolic/apps".into(),
             Self::KxmlguiRc => PathBuf::from("share/kxmlgui5").join(ARCHIVER.component),
             Self::Metainfo => "share/metainfo".into(),
         }
@@ -161,8 +188,10 @@ pub static ARCHIVER_PRODUCT: Product = Product {
         not_made_yet(LINUX, "the D-Bus activation file", InstallDirKind::DbusServices, "M4.H"),
         not_made_yet(LINUX, "the AppStream metainfo", InstallDirKind::Metainfo, "M4.H"),
         not_made_yet(GNOME, "the GSettings schema", InstallDirKind::GSettingsSchemas, "M3.D"),
-        // 0010 and 0009 name the directory; no roadmap package draws one.
-        not_made_yet(LINUX, "the app's icon", InstallDirKind::Icons, "none names it"),
+        // Placeholders all three (0019 D8).
+        app_icon(GNOME, "gnome/app.svg", AppIconStyle::FullColour),
+        app_icon(KDE, "kde/app.svg", AppIconStyle::FullColour),
+        app_icon(LINUX, "gnome/app-symbolic.svg", AppIconStyle::Symbolic),
     ],
 };
 
@@ -172,6 +201,14 @@ const GUI_LIBRARIES: &[ForbiddenLibrary] = &[
     ForbiddenLibrary { name: "libgtk-", because: NO_GUI_IN_THE_WORKER, comes_through: "gtk4-sys" },
     ForbiddenLibrary { name: "libadwaita-", because: NO_GUI_IN_THE_WORKER, comes_through: "libadwaita-sys" },
 ];
+
+const fn app_icon(platforms: &'static [Platform], picture: &'static str, style: AppIconStyle) -> ProductDataFile {
+    let installed_in = match style {
+        AppIconStyle::FullColour => InstallDirKind::ScalableAppIcons,
+        AppIconStyle::Symbolic => InstallDirKind::SymbolicAppIcons,
+    };
+    ProductDataFile { platforms, source: ProductDataSource::AppIcon(picture, style), installed_in }
+}
 
 const fn not_made_yet(platforms: &'static [Platform], what: &'static str, installed_in: InstallDirKind, roadmap_package: &'static str) -> ProductDataFile {
     ProductDataFile { platforms, source: ProductDataSource::NotMadeYet { what, roadmap_package }, installed_in }
@@ -188,6 +225,33 @@ mod tests {
         let installed = rc.installed_in.directory().join(std::path::Path::new(source).file_name().unwrap());
         // 0004 D1.3: `share/kxmlgui5/<component>/<component>ui.rc`.
         assert_eq!(installed, std::path::Path::new("share/kxmlgui5/diogenes/diogenesui.rc"));
+    }
+
+    #[test]
+    fn each_linux_platform_has_both_icons_where_a_theme_is_asked_for_the_app_s_id() {
+        for platform in LINUX {
+            let icons: Vec<_> = ARCHIVER_PRODUCT
+                .data_files
+                .iter()
+                .filter(|file| file.platforms.contains(platform))
+                .filter_map(|file| match file.source {
+                    ProductDataSource::AppIcon(picture, style) => {
+                        let checked_in = crate::stage::repository_root().join("assets/icons").join(picture);
+                        assert!(checked_in.is_file(), "{} is not there", checked_in.display());
+                        Some(file.installed_in.directory().join(style.file_name()))
+                    }
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(
+                icons,
+                [
+                    PathBuf::from("share/icons/hicolor/scalable/apps/me.qyriad.Diogenes.svg"),
+                    PathBuf::from("share/icons/hicolor/symbolic/apps/me.qyriad.Diogenes-symbolic.svg"),
+                ],
+                "{platform:?}"
+            );
+        }
     }
 
     #[test]
