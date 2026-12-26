@@ -7,4 +7,5 @@ mod hostile;
 mod stopping;
 mod support;
 mod throughput;
+mod typed_names;
 mod writing;

@@ -5,9 +5,10 @@ use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
 
 use diogenes_archive::{ArchiveSecrets, JobCancelled};
 use diogenes_archive_model::EntryRef;
-use diogenes_job_model::JobConflictChoice;
 
 use super::intake::RepeatedName;
+use super::typed_name::NameDecision;
+use crate::DestinationName;
 use crate::pipeline::queue::LOOK_AGAIN;
 use crate::pipeline::stage::JobStage;
 
@@ -28,12 +29,15 @@ pub(crate) struct ExtractionWork {
     pub(crate) known_then: u32,
     /// What to do about its name being taken, where that has to be known before there
     /// is a file.
-    pub(crate) decided: Option<JobConflictChoice>,
+    pub(crate) decided: Option<NameDecision>,
+    /// The name that is about: one that somebody typed and that was taken too. `None`: the
+    /// archive's.
+    pub(crate) asked_about: Option<Box<DestinationName>>,
 }
 
 impl ExtractionWork {
     pub(crate) fn new(entry: EntryRef) -> Self {
-        Self { entry, repeated: None, refused: 0, wrong_passwords: 0, password: ArchiveSecrets::NotAsked, known_then: 0, decided: None }
+        Self { entry, repeated: None, refused: 0, wrong_passwords: 0, password: ArchiveSecrets::NotAsked, known_then: 0, decided: None, asked_about: None }
     }
 }
 

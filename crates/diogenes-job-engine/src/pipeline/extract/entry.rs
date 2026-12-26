@@ -14,7 +14,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use diogenes_archive::{ArchiveError, ArchiveIndexedReader, ArchiveSecrets, JobCancelled};
 use diogenes_archive_model::{ArchiveReported, EntryEncryption, EntryPath, EntryRecord, EntryTimestamp};
-use diogenes_job_model::{JobConflictChoice, JobSyscall, JobSyscallSite, JobWireOsString, JobWirePath};
+use diogenes_job_model::{JobConflictChoice, JobRefusedName, JobSyscall, JobSyscallSite, JobWireOsString, JobWirePath};
 use diogenes_job_proto::{JobCommitUnit, JobDiagnostic, JobDurability, JobExecutionPlan};
 
 use super::intake::RepeatedName;
@@ -22,6 +22,7 @@ use super::lane::{LaneEntry, LanePiece};
 use super::notes::ExtractionNotes;
 use super::places::{ExtractionPlace, ExtractionPlaces};
 use super::questions::{AskedAbout, ConflictToDecide, ExtractionQuestions};
+use super::typed_name::{NameDecision, refused_by_the_disk};
 use super::trouble::{EntryFailure, EntryTrouble, label};
 use super::work_list::{ExtractionWork, ExtractionWorkList};
 use crate::pipeline::queue::JobQueue;
@@ -85,7 +86,10 @@ pub(crate) struct StagedEntry {
     /// Below the staging directory; or, if it was written in place, in the destination, and
     /// then nearly always its final name.
     staged: DestinationName,
+    /// What it is to be called: the archive's name for it, or the last that somebody typed.
     pub(crate) name: DestinationName,
+    /// The archive's, by which hard links ask for it.
+    in_the_archive: DestinationName,
     pub(crate) repeated: Option<RepeatedName>,
 }
 
@@ -182,7 +186,7 @@ enum Written {
     Staged(File, Box<StagedEntry>),
     /// The name is taken where the file would have been written at once, so somebody
     /// has to decide before there is a file.
-    NameTaken,
+    NameTaken { name: DestinationName, refused: Option<JobRefusedName> },
     /// It is taken, and somebody has decided for that.
     Skipped,
 }
@@ -202,6 +206,10 @@ impl Extraction {
 
     fn output(&self) -> &ExtractionOutput {
         self.output.as_ref().expect("only an extraction has files to place")
+    }
+
+    pub(crate) fn naming(&self) -> &DestinationNamingRules {
+        &self.output().naming
     }
 
     pub(crate) fn places(&self) -> &dyn ExtractionPlaces {
@@ -272,7 +280,8 @@ impl Extraction {
             Err(failure) => return self.not_done(EntryTrouble::Failed(failure), &record.metadata.path, None, ticket, 0, stage),
         };
         stage.ledger().working_on(|| label(&entry.path));
-        if self.is_only_skipped(&entry, stage)? {
+        // Not if somebody has decided about this one, whatever holds for all since.
+        if ticket.work.decided.is_none() && self.is_only_skipped(&entry, stage)? {
             self.skip(&entry.path, &entry.name, entry.size, stage);
             ticket.end();
             return Ok(());
@@ -360,17 +369,19 @@ impl Extraction {
                     ticket.end();
                     Ok(())
                 }
-                Ok(Written::NameTaken) => match &ticket.list {
+                Ok(Written::NameTaken { name, refused }) => match &ticket.list {
                     Some(list) => {
                         list.set_aside();
-                        self.questions.decide(ConflictToDecide::BeforeWriting { path: entry.path, name: entry.name, size: entry.size, modified: entry.modified, ticket });
+                        ticket.work.asked_about = Some(Box::new(name.clone()));
+                        self.questions.decide(ConflictToDecide::BeforeWriting { path: entry.path, name, size: entry.size, modified: entry.modified, refused, ticket });
                         Ok(())
                     }
                     // It comes by once, in a stream, and there is no staging to keep it
                     // in. So the stream waits, with none of the entry read yet.
                     None => {
-                        let choice = self.questions.ask_at_once(self, AskedAbout { path: &entry.path, name: &entry.name, size: entry.size, modified: entry.modified, staged: None }, stage)?;
-                        ticket.work.decided = Some(choice);
+                        let about = AskedAbout { path: &entry.path, name: &name, size: entry.size, modified: entry.modified, staged: None };
+                        ticket.work.decided = Some(self.questions.ask_at_once(self, about, refused, stage)?);
+                        ticket.work.asked_about = Some(Box::new(name));
                         continue;
                     }
                 },
@@ -419,6 +430,7 @@ impl Extraction {
             bytes: *written,
             modified: entry.modified,
             name,
+            in_the_archive: entry.name.clone(),
             staged,
             repeated: entry.repeated,
         };
@@ -472,19 +484,24 @@ impl Extraction {
     fn make_file_in_place(&self, output: &ExtractionOutput, entry: &EntryToWrite, work: &ExtractionWork, stage: &JobStage) -> Result<Made, EntryTrouble> {
         let place = ExtractionPlace::Destination;
         let create = |name: &DestinationName| output.places.create_file(place, name, entry.access, &stage.cx);
-        let made = match create(&entry.name) {
-            Ok(file) => Ok(Made::File { file, staged: entry.name.clone(), name: entry.name.clone() }),
-            Err(DestinationError::Taken { .. }) => match work.decided.or(self.questions.standing_choice()) {
-                None => return Ok(Made::Nothing(Written::NameTaken)),
+        let asked_about = work.asked_about.as_deref().unwrap_or(&entry.name);
+        let (name, choice, is_typed) = match &work.decided {
+            Some(NameDecision::Under(typed)) => (typed, None, true),
+            Some(NameDecision::Choice(choice)) => (asked_about, Some(*choice), false),
+            None => (asked_about, None, false),
+        };
+        let made = match create(name) {
+            Ok(file) => Ok(Made::File { file, staged: name.clone(), name: name.clone() }),
+            Err(DestinationError::Taken { .. }) => match choice.or(self.questions.standing_choice()) {
+                None => return Ok(Made::Nothing(Written::NameTaken { name: name.clone(), refused: None })),
                 Some(JobConflictChoice::Skip) => return Ok(Made::Nothing(Written::Skipped)),
-                Some(JobConflictChoice::Overwrite) => {
-                    self.beside(&entry.name, entry.ordinal, create).map(|(file, staged)| Made::File { file, staged, name: entry.name.clone() })
-                }
-                Some(JobConflictChoice::KeepBoth) => self.under_a_free_name(place, &entry.name, create).map(|(file, name)| {
-                    self.note_new_name(&entry.path, &name, entry.repeated, stage);
-                    Made::File { file, staged: name.clone(), name }
-                }),
+                Some(JobConflictChoice::Overwrite) => self.beside(name, entry.ordinal, create).map(|(file, staged)| Made::File { file, staged, name: name.clone() }),
+                Some(JobConflictChoice::KeepBoth) => self.under_a_free_name(place, name, create).map(|(file, name)| Made::File { file, staged: name.clone(), name }),
             },
+            // The name that was asked about is taken as before.
+            Err(DestinationError::NoSuchName { .. }) if is_typed => {
+                return Ok(Made::Nothing(Written::NameTaken { name: asked_about.clone(), refused: Some(refused_by_the_disk(name)) }));
+            }
             Err(error) => Err(error),
         };
         made.map_err(|error| EntryTrouble::of_destination(error, &entry.path, &self.archive))
@@ -572,6 +589,27 @@ impl Extraction {
         }
     }
 
+    /// Under a name that somebody typed. Gives the entry back if that cannot be, to be asked
+    /// about again: about the typed name if that is taken, and otherwise about the same as before,
+    /// with the reason why there can be no such file (0028 items 6.2, 6.4).
+    pub(crate) fn settle_under(&self, typed: DestinationName, mut staged: StagedEntry, stage: &JobStage) -> Result<Option<(StagedEntry, Option<JobRefusedName>)>, EntryTrouble> {
+        match self.places().commit(&staged.staged, self.final_place(), &typed, &stage.cx) {
+            Ok(()) => {
+                self.has_its_place(&staged, &typed, stage);
+                Ok(None)
+            }
+            Err(DestinationError::Taken { .. }) => {
+                staged.name = typed;
+                Ok(Some((staged, None)))
+            }
+            Err(DestinationError::NoSuchName { .. }) => Ok(Some((staged, Some(refused_by_the_disk(&typed))))),
+            Err(error) => {
+                self.discard(ExtractionPlace::Staging, &staged.staged, stage);
+                Err(EntryTrouble::of_destination(error, &staged.path, &self.archive))
+            }
+        }
+    }
+
     /// Its name is taken, and this is what to do.
     pub(crate) fn settle_as(&self, choice: JobConflictChoice, staged: StagedEntry, stage: &JobStage) -> Result<(), EntryTrouble> {
         let (places, place) = (self.places(), self.final_place());
@@ -583,10 +621,7 @@ impl Extraction {
             }
             JobConflictChoice::Overwrite => places.replace(&staged.staged, place, &staged.name, &stage.cx).map(|()| staged.name.clone()),
             JobConflictChoice::KeepBoth => {
-                self.under_a_free_name(place, &staged.name, |name| places.commit(&staged.staged, place, name, &stage.cx)).map(|((), name)| {
-                    self.note_new_name(&staged.path, &name, staged.repeated, stage);
-                    name
-                })
+                self.under_a_free_name(place, &staged.name, |name| places.commit(&staged.staged, place, name, &stage.cx)).map(|((), name)| name)
             }
         };
         match settled {
@@ -602,8 +637,17 @@ impl Extraction {
     }
 
     fn has_its_place(&self, staged: &StagedEntry, name: &DestinationName, stage: &JobStage) {
-        self.given.remember(&staged.name, name);
+        self.is_called(&staged.path, &staged.in_the_archive, name, staged.repeated, stage);
         self.is_there(staged.bytes, stage);
+    }
+
+    /// The entry that the archive calls `wanted` has the name `given`. Hard links to it find it by
+    /// the first, and if they differ, whoever gave it the second, that is said.
+    pub(crate) fn is_called(&self, path: &EntryPath, wanted: &DestinationName, given: &DestinationName, repeated: Option<RepeatedName>, stage: &JobStage) {
+        self.given.remember(wanted, given);
+        if wanted.components != given.components {
+            self.note_new_name(path, given, repeated, stage);
+        }
     }
 
     /// One more entry is where it belongs, or will be when the whole tree is.
@@ -757,7 +801,7 @@ impl ExtractionTicket {
 
 impl StagedEntry {
     pub(crate) fn of_link(ordinal: u64, path: EntryPath, modified: Option<EntryTimestamp>, staged: DestinationName, name: DestinationName, repeated: Option<RepeatedName>) -> Self {
-        Self { ordinal, path, bytes: 0, modified, staged, name, repeated }
+        Self { ordinal, path, bytes: 0, modified, staged, in_the_archive: name.clone(), name, repeated }
     }
 
     pub(crate) fn staged(&self) -> &DestinationName {

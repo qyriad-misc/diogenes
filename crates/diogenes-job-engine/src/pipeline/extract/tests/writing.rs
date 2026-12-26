@@ -301,7 +301,7 @@ fn an_archive_that_has_changed_since_it_was_listed_is_let_be() {
 // ---- links -----------------------------------------------------------------------------
 
 /// The toy format has no hard links, so a link to `=x` is one to the entry `x`.
-fn with_hard_links() -> AlteredBackend {
+pub(super) fn with_hard_links() -> AlteredBackend {
     AlteredBackend::altering(|record| {
         if let ArchiveReported::Reported(EntryKind::Symlink { target }) = &mut record.metadata.kind
             && let Some(entry) = target.decoded.strip_prefix('=')

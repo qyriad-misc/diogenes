@@ -135,6 +135,7 @@ impl PlacesDouble {
 fn result<T>(call: JobSyscall, path: &Path, result: io::Result<T>) -> Result<T, DestinationError> {
     result.map_err(|error| match error.kind() {
         io::ErrorKind::AlreadyExists | io::ErrorKind::NotADirectory => DestinationError::Taken { path: wire(path) },
+        io::ErrorKind::InvalidFilename => DestinationError::NoSuchName { path: wire(path), error: error.to_string() },
         _ => DestinationError::Failed(ArchiveError::io(JobSyscallSite { call, path: wire(path) }, &error)),
     })
 }
@@ -509,12 +510,16 @@ impl Setting {
     }
 
     /// Into the destination that ships, instead of the double.
-    pub fn run_for_real(mut self) -> Ran {
+    pub fn run_for_real(self) -> Ran {
+        self.run_for_real_replying(|_| vec![])
+    }
+
+    pub fn run_for_real_replying(mut self, reply: impl FnMut(&JobEvent) -> Vec<JobCommand>) -> Ran {
         let staging = JobStagingPlan { directories: vec![wire(&self.out().join(STAGING))] };
         let places = Arc::new(JobDestination::new(&wire(&self.out()), &staging).unwrap());
         self.request.output = Some(ExtractionOutputRequest { destination: wire(&self.out()), places });
         let nobodys = Arc::new(PlacesDouble::new(&self.out()));
-        self.run_with(|_| vec![], nobodys)
+        self.run_with(reply, nobodys)
     }
 
     pub fn test(self, reply: impl FnMut(&JobEvent) -> Vec<JobCommand>) -> Ran {

@@ -17,7 +17,7 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use diogenes_archive::{ArchiveSecrets, JobCancelled};
 use diogenes_archive_model::{EntryPath, EntryTimestamp};
 use diogenes_job_model::{
-    JobConflictChoice, JobConflictPolicy, JobEntryFailedChoice, JobFailure, JobFileFacts, JobItemLabel, JobPassword, JobPromptAnswer, JobPromptQuestion, JobPromptRoute,
+    JobConflictChoice, JobConflictPolicy, JobEntryFailedChoice, JobFileFacts, JobItemLabel, JobPassword, JobPromptAnswer, JobPromptQuestion, JobPromptRoute,
     JobPromptScope, JobRefusedName, JobSyscall, JobSyscallSite,
 };
 use diogenes_job_proto::JobStagedLimit;
@@ -25,6 +25,7 @@ use diogenes_job_proto::JobStagedLimit;
 use super::entry::{Extraction, ExtractionTicket, StagedEntry, wire};
 use super::listed_time::instant_of;
 use super::places::ExtractionPlace;
+use super::typed_name::{NameDecision, name_as_typed};
 use super::trouble::{EntryFailure, EntryTrouble, label};
 use super::work_list::{ExtractionWork, ExtractionWorkList};
 use crate::DestinationName;
@@ -35,6 +36,10 @@ use crate::pipeline::stage::{JobStage, JobStop};
 /// Entries that failed and may yet be tried again, at most. They hold nothing but
 /// themselves, and a thousand say that the trouble is not theirs. No ruling fixes it.
 const MOST_FAILED_WAITING: usize = 1000;
+
+/// Every answer is written out where one is read, so that a new one cannot be taken for "skip"
+/// (0028 item 6.7).
+const NO_ANSWER_TO_ANOTHER: &str = "the control thread lets no answer to another question through";
 
 /// The open questions of one extraction, and the answers that stand.
 #[derive(Debug)]
@@ -78,7 +83,8 @@ pub(crate) enum ConflictToDecide {
     /// The usual case (0008 §3): it is extracted, and only its commit waits.
     Staged(StagedEntry),
     /// Where nothing can be staged, the file cannot be written before it is known where.
-    BeforeWriting { path: EntryPath, name: DestinationName, size: Option<u64>, modified: Option<EntryTimestamp>, ticket: ExtractionTicket },
+    /// `refused`: what somebody typed last, and the disk does not take.
+    BeforeWriting { path: EntryPath, name: DestinationName, size: Option<u64>, modified: Option<EntryTimestamp>, refused: Option<JobRefusedName>, ticket: ExtractionTicket },
 }
 
 /// What of a conflict makes the question.
@@ -94,11 +100,8 @@ pub(crate) struct AskedAbout<'c> {
 }
 
 impl<'c> AskedAbout<'c> {
-    fn of(conflict: &'c ConflictToDecide) -> Self {
-        match conflict {
-            ConflictToDecide::Staged(staged) => Self { path: &staged.path, name: &staged.name, size: Some(staged.bytes), modified: staged.modified, staged: Some(staged.staged()) },
-            ConflictToDecide::BeforeWriting { path, name, size, modified, .. } => Self { path, name, size: *size, modified: *modified, staged: None },
-        }
+    fn of(staged: &'c StagedEntry) -> Self {
+        Self { path: &staged.path, name: &staged.name, size: Some(staged.bytes), modified: staged.modified, staged: Some(staged.staged()) }
     }
 }
 
@@ -186,11 +189,22 @@ impl ExtractionQuestions {
     pub(crate) fn ask_about_conflicts(&self, extraction: &Extraction, stage: &JobStage) -> Result<(), JobStop> {
         while let Some(conflict) = self.wait_until(stage, |state| next_or_closed(state.conflicts.pop_front(), state.closed))? {
             let staged_bytes = conflict.staged_bytes();
-            let choice = match self.standing_choice() {
-                Some(choice) => Some(choice),
-                None => self.ask_about(extraction, &AskedAbout::of(&conflict), stage)?,
-            };
-            self.carry_out(choice, conflict, extraction, stage)?;
+            match conflict {
+                ConflictToDecide::Staged(staged) => self.see_to_its_name(staged, extraction, stage)?,
+                ConflictToDecide::BeforeWriting { path, name, size, modified, refused, ticket } => {
+                    let about = AskedAbout { path: &path, name: &name, size, modified, staged: None };
+                    let decided = self.decision_about(extraction, &about, refused, stage)?;
+                    let ExtractionTicket { mut work, list } = ticket;
+                    let list = list.expect("what comes by once is asked about at once");
+                    if let Some(NameDecision::Choice(JobConflictChoice::Skip)) = decided {
+                        extraction.skip(&path, &name, size, stage);
+                        list.drop_set_aside();
+                    } else {
+                        work.decided = decided;
+                        list.put_back(work);
+                    }
+                }
+            }
             self.change(|state| {
                 state.undecided.entries -= 1;
                 state.undecided.bytes -= staged_bytes;
@@ -200,86 +214,70 @@ impl ExtractionQuestions {
     }
 
     /// `None`: what had the name is gone, so there is nothing to decide.
-    fn ask_about(&self, extraction: &Extraction, conflict: &AskedAbout<'_>, stage: &JobStage) -> Result<Option<JobConflictChoice>, JobCancelled> {
-        let AskedAbout { path, name, size, modified, staged } = *conflict;
-        let places = extraction.places();
-        let existing = places.path(extraction.final_place(), name);
-        let Some(existing) = facts_of(JobItemLabel(name.relative_path().to_string_lossy().into_owned()), &existing, stage) else {
-            return Ok(None);
-        };
-        let incoming = staged.and_then(|staged| facts_of(label(path), &places.path(ExtractionPlace::Staging, staged), stage));
-        let mut incoming = incoming.unwrap_or_else(|| JobFileFacts { label: label(path), path: None, size, modified: None });
-        // Which of two versions is the newer is what a person decides by, and the staged
-        // file was made a moment ago whatever is in it. If the archive says nothing, that is
-        // the answer.
-        incoming.modified = modified.map(instant_of);
-
-        let mut refused = None;
+    fn decision_about(&self, extraction: &Extraction, conflict: &AskedAbout<'_>, mut refused: Option<JobRefusedName>, stage: &JobStage) -> Result<Option<NameDecision>, JobCancelled> {
         loop {
-            let answer = stage.cx.ask(JobPromptQuestion::Conflict { existing: existing.clone(), incoming: incoming.clone(), refused: refused.take() })?;
-            return Ok(Some(match answer {
+            if let Some(choice) = self.standing_choice() {
+                return Ok(Some(NameDecision::Choice(choice)));
+            }
+            let Some(question) = question_about(extraction, conflict, refused.take(), stage) else { return Ok(None) };
+            return Ok(Some(match stage.cx.ask(question)? {
                 JobPromptAnswer::Conflict { choice, scope } => {
                     if scope == JobPromptScope::AllOfThisKind {
                         self.change(|state| state.standing_choice = Some(choice));
                     }
-                    choice
+                    NameDecision::Choice(choice)
                 }
-                // The engine cannot use one yet, and says so: it is not to be read as "skip".
-                JobPromptAnswer::KeepBothAs { name } => {
-                    let because = JobFailure {
-                        what: "This app cannot use a name that somebody types yet.".to_owned(),
-                        to: None,
-                        remedy: Some("Keep both, and a free name is found for the new one.".to_owned()),
-                        way_past: None,
-                    };
-                    refused = Some(JobRefusedName { typed: name, because });
-                    continue;
-                }
-                JobPromptAnswer::Dismissed => JobConflictChoice::Skip,
-                JobPromptAnswer::Password { .. } | JobPromptAnswer::EntryFailed { .. } => unreachable!("the control thread lets no answer to another question through"),
+                JobPromptAnswer::KeepBothAs { name } => match name_as_typed(&name, conflict.name, extraction.naming()) {
+                    Ok(name) => NameDecision::Under(name),
+                    Err(because) => {
+                        refused = Some(because);
+                        continue;
+                    }
+                },
+                JobPromptAnswer::Dismissed => NameDecision::Choice(JobConflictChoice::Skip),
+                JobPromptAnswer::Password { .. } | JobPromptAnswer::EntryFailed { .. } => unreachable!("{NO_ANSWER_TO_ANOTHER}"),
             }));
         }
     }
 
-    fn carry_out(&self, choice: Option<JobConflictChoice>, conflict: ConflictToDecide, extraction: &Extraction, stage: &JobStage) -> Result<(), JobStop> {
-        match conflict {
-            ConflictToDecide::Staged(staged) => {
-                let (path, bytes) = (staged.path.clone(), staged.bytes);
+    /// An entry that is extracted, until it has a name or is left out. A name that somebody typed
+    /// can be taken too, and then the question is about that one (0028 item 6.4).
+    fn see_to_its_name(&self, mut staged: StagedEntry, extraction: &Extraction, stage: &JobStage) -> Result<(), JobStop> {
+        let mut refused = None;
+        let (path, bytes) = (staged.path.clone(), staged.bytes);
+        let settled = loop {
+            break match self.decision_about(extraction, &AskedAbout::of(&staged), refused.take(), stage)? {
+                Some(NameDecision::Choice(choice)) => extraction.settle_as(choice, staged, stage),
+                Some(NameDecision::Under(name)) => match extraction.settle_under(name, staged, stage) {
+                    Ok(None) => Ok(()),
+                    Ok(Some((again, why))) => {
+                        (staged, refused) = (again, why);
+                        continue;
+                    }
+                    Err(trouble) => Err(trouble),
+                },
                 // If the name is free now, and taken again by the time it is used, that is
                 // a conflict of its own. Without a question, or two that fight over the
                 // name would have the person answer for ever.
-                let settled = match choice {
-                    Some(choice) => extraction.settle_as(choice, staged, stage),
-                    None => extraction.settle_or_number(staged, stage),
-                };
-                match settled {
-                    Ok(()) => {}
-                    Err(EntryTrouble::Stop(stop)) => return Err(stop),
-                    Err(_) if stage.is_ending() => return Err(JobStop::Cancelled),
-                    Err(EntryTrouble::Locked) => unreachable!("it was read already"),
-                    Err(EntryTrouble::Failed(failure)) => {
-                        stage.ledger().wasted(bytes);
-                        extraction.give_up(&path, failure, Some(bytes), stage);
-                    }
-                }
-            }
-            ConflictToDecide::BeforeWriting { path, name, size, modified: _, ticket: ExtractionTicket { mut work, list } } => {
-                let list = list.expect("what comes by once is asked about at once");
-                if choice == Some(JobConflictChoice::Skip) {
-                    extraction.skip(&path, &name, size, stage);
-                    list.drop_set_aside();
-                } else {
-                    work.decided = choice;
-                    list.put_back(work);
-                }
+                None => extraction.settle_or_number(staged, stage),
+            };
+        };
+        match settled {
+            Ok(()) => {}
+            Err(EntryTrouble::Stop(stop)) => return Err(stop),
+            Err(_) if stage.is_ending() => return Err(JobStop::Cancelled),
+            Err(EntryTrouble::Locked) => unreachable!("it was read already"),
+            Err(EntryTrouble::Failed(failure)) => {
+                stage.ledger().wasted(bytes);
+                extraction.give_up(&path, failure, Some(bytes), stage);
             }
         }
         Ok(())
     }
 
     /// For an entry that cannot be laid aside: the calling thread waits.
-    pub(crate) fn ask_at_once(&self, extraction: &Extraction, conflict: AskedAbout<'_>, stage: &JobStage) -> Result<JobConflictChoice, JobCancelled> {
-        Ok(self.ask_about(extraction, &conflict, stage)?.unwrap_or(JobConflictChoice::KeepBoth))
+    pub(crate) fn ask_at_once(&self, extraction: &Extraction, conflict: AskedAbout<'_>, refused: Option<JobRefusedName>, stage: &JobStage) -> Result<NameDecision, JobCancelled> {
+        Ok(self.decision_about(extraction, &conflict, refused, stage)?.unwrap_or(NameDecision::Choice(JobConflictChoice::KeepBoth)))
     }
 
     // ---- entries that are locked -----------------------------------------------------
@@ -347,7 +345,8 @@ impl ExtractionQuestions {
                 match answer {
                     JobPromptAnswer::Password { password, scope: JobPromptScope::ThisOne } => work.password = ArchiveSecrets::Password(password),
                     JobPromptAnswer::Password { password, scope: JobPromptScope::AllOfThisKind } => state.passwords.insert(0, password),
-                    _ => state.no_password_will_come = true,
+                    JobPromptAnswer::Dismissed => state.no_password_will_come = true,
+                    JobPromptAnswer::Conflict { .. } | JobPromptAnswer::KeepBothAs { .. } | JobPromptAnswer::EntryFailed { .. } => unreachable!("{NO_ANSWER_TO_ANOTHER}"),
                 }
                 list.put_back(work);
                 std::mem::take(&mut state.also_locked).into_iter().for_each(|(work, list)| list.put_back(work));
@@ -370,10 +369,11 @@ impl ExtractionQuestions {
                 }
                 ArchiveSecrets::Password(password)
             }
-            _ => {
+            JobPromptAnswer::Dismissed => {
                 self.change(|state| state.no_password_will_come = true);
                 ArchiveSecrets::Declined
             }
+            JobPromptAnswer::Conflict { .. } | JobPromptAnswer::KeepBothAs { .. } | JobPromptAnswer::EntryFailed { .. } => unreachable!("{NO_ANSWER_TO_ANOTHER}"),
         })
     }
 
@@ -419,7 +419,7 @@ impl ExtractionQuestions {
                         }
                         JobPromptAnswer::Dismissed => JobEntryFailedChoice::Skip,
                         JobPromptAnswer::Conflict { .. } | JobPromptAnswer::KeepBothAs { .. } | JobPromptAnswer::Password { .. } => {
-                            unreachable!("the control thread lets no answer to another question through")
+                            unreachable!("{NO_ANSWER_TO_ANOTHER}")
                         }
                     }
                 }
@@ -468,6 +468,21 @@ fn next_or_closed<T>(next: Option<T>, closed: bool) -> Option<Option<T>> {
         None if closed => Some(None),
         None => None,
     }
+}
+
+/// `None`: what had the name is gone, or nobody can look at it.
+fn question_about(extraction: &Extraction, conflict: &AskedAbout<'_>, refused: Option<JobRefusedName>, stage: &JobStage) -> Option<JobPromptQuestion> {
+    let AskedAbout { path, name, size, modified, staged } = *conflict;
+    let places = extraction.places();
+    let existing = places.path(extraction.final_place(), name);
+    let existing = facts_of(JobItemLabel(name.relative_path().to_string_lossy().into_owned()), &existing, stage)?;
+    let incoming = staged.and_then(|staged| facts_of(label(path), &places.path(ExtractionPlace::Staging, staged), stage));
+    let mut incoming = incoming.unwrap_or_else(|| JobFileFacts { label: label(path), path: None, size, modified: None });
+    // Which of two versions is the newer is what a person decides by, and the staged
+    // file was made a moment ago whatever is in it. If the archive says nothing, that is
+    // the answer.
+    incoming.modified = modified.map(instant_of);
+    Some(JobPromptQuestion::Conflict { existing, incoming, refused })
 }
 
 /// A file as it is on disk (0012 C5.2), without following a link. `None`: there is none,

@@ -32,6 +32,7 @@ mod selection;
 #[cfg(test)]
 mod tests;
 mod trouble;
+mod typed_name;
 mod work_list;
 
 use std::collections::BTreeMap;
@@ -57,6 +58,7 @@ use self::notes::ExtractionNotes;
 use self::places::{ExtractionPlace, ExtractionPlaces, ExtractionPlacesFacts};
 use self::questions::{AskedAbout, ExtractionQuestions};
 use self::selection::ExtractionSelection;
+use self::typed_name::{NameDecision, refused_by_the_disk};
 use self::trouble::{EntryFailure, EntryTrouble, label, stop_for_destination};
 use self::work_list::{ExtractionWork, ExtractionWorkList};
 use super::ledger::JobExpected;
@@ -681,6 +683,10 @@ fn make_link(job: &Extraction, link: LinkToMake, stage: &JobStage) -> Result<(),
     let refused = |refusal| EntryTrouble::Failed(EntryFailure::refused_name(&path, refusal));
     let to = if is_hard {
         let target = destination_name(&target, &output.naming).map_err(refused)?;
+        // It may be a link itself, whose name is being decided about.
+        if job.name_given_to(&target).is_none() {
+            job.questions.wait_until_decided(stage)?;
+        }
         // Of this job's, or it would be a name for a file of the person's.
         LinkTo::File(job.name_given_to(&target).ok_or_else(|| EntryTrouble::Failed(EntryFailure::link_to_nothing(&path)))?)
     } else {
@@ -697,29 +703,40 @@ fn make_link(job: &Extraction, link: LinkToMake, stage: &JobStage) -> Result<(),
     if job.plan.commit == JobCommitUnit::InPlaceBestEffort {
         // A link is there whole or not at all, so nothing is lost by it.
         let place = ExtractionPlace::Destination;
-        let made = match make(place, &name) {
-            Err(DestinationError::Taken { .. }) => {
-                let choice = match job.questions.standing_choice() {
-                    Some(choice) => choice,
-                    // Every file has been done, so there is nothing else to go on with.
-                    None => job.questions.ask_at_once(job, AskedAbout { path: &path, name: &name, size: None, modified, staged: None }, stage)?,
-                };
-                match choice {
-                    JobConflictChoice::Skip => {
-                        job.skip(&path, &name, None, stage);
-                        return Ok(());
-                    }
-                    // What is there stays until there is a link: not every disk, nor every Windows,
-                    // lets one be made.
-                    JobConflictChoice::Overwrite => job.beside(&name, ordinal, |beside| make(place, beside)).and_then(|((), beside)| {
-                        output.places.replace_from_beside(&beside, &name, &stage.cx).inspect_err(|_| job.discard(place, &beside, stage))
-                    }),
-                    JobConflictChoice::KeepBoth => job.under_a_free_name(place, &name, |name| make(place, name)).map(|((), given)| job.note_new_name(&path, &given, repeated, stage)),
+        // The name that is taken, and one that somebody typed instead.
+        let mut asked_about = name.clone();
+        let mut typed: Option<DestinationName> = None;
+        let given = loop {
+            let refused = match make(place, typed.as_ref().unwrap_or(&name)) {
+                Ok(()) => break typed.unwrap_or_else(|| name.clone()),
+                Err(DestinationError::Taken { .. }) => {
+                    asked_about = typed.take().unwrap_or(asked_about);
+                    None
+                }
+                Err(DestinationError::NoSuchName { .. }) if typed.is_some() => typed.as_ref().map(refused_by_the_disk),
+                Err(error) => return Err(trouble(error)),
+            };
+            // Every file has been done, so there is nothing else to go on with.
+            match job.questions.ask_at_once(job, AskedAbout { path: &path, name: &asked_about, size: None, modified, staged: None }, refused, stage)? {
+                NameDecision::Under(name) => typed = Some(name),
+                NameDecision::Choice(JobConflictChoice::Skip) => {
+                    job.skip(&path, &asked_about, None, stage);
+                    return Ok(());
+                }
+                // What is there stays until there is a link: not every disk, nor every Windows,
+                // lets one be made.
+                NameDecision::Choice(JobConflictChoice::Overwrite) => {
+                    let ((), beside) = job.beside(&asked_about, ordinal, |beside| make(place, beside)).map_err(trouble)?;
+                    let replaced = output.places.replace_from_beside(&beside, &asked_about, &stage.cx);
+                    replaced.inspect_err(|_| job.discard(place, &beside, stage)).map_err(trouble)?;
+                    break asked_about;
+                }
+                NameDecision::Choice(JobConflictChoice::KeepBoth) => {
+                    break job.under_a_free_name(place, &asked_about, |name| make(place, name)).map_err(trouble)?.1;
                 }
             }
-            made => made,
         };
-        made.map_err(trouble)?;
+        job.is_called(&path, &name, &given, repeated, stage);
         job.is_there(0, stage);
         return Ok(());
     }
