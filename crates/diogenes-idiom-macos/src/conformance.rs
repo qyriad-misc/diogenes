@@ -4,7 +4,7 @@
 use std::fmt;
 
 use diogenes_plan::macos::{
-    MacosActionEffect, MacosAlertAnswer, MacosAlertKey, MacosCatalogItem, MacosEmptyStart, MacosGatheringPanel, MacosJobSurface, MacosKeyEquivalent, MacosMenuItem,
+    MacosActionEffect, MacosAlertAnswer, MacosAlertKey, MacosCatalogItem, MacosEmptyStart, MacosGatheringPanel, MacosJobAnswer, MacosJobQuestionsPlan, MacosJobSurface, MacosKeyEquivalent, MacosMenuItem,
     MacosMenuItemMaker, MacosMenuItemPlan, MacosMenuPlan, MacosMenuRole, MacosPartRealisation, MacosPlan, MacosToolbarControl, MacosToolbarItemIdentifier,
 };
 use diogenes_ui_model::{
@@ -56,6 +56,7 @@ pub fn macos_conformance(plan: &MacosPlan, definition: &AppDefinition) -> Vec<Ma
     check.macos_the_menu_bar_is_complete();
     check.macos_no_key_is_given_twice();
     check.macos_toolbars_hold_what_they_allow();
+    check.macos_no_toolbar_begins_with_one_symbol_twice();
     check.macos_nothing_has_a_mnemonic();
     check.failures
 }
@@ -224,7 +225,7 @@ impl<'a> Check<'a> {
 
     fn c4_nothing_destructive_is_a_default(&mut self) {
         for (whose, alert) in alerts_of(self.plan) {
-            let is_of_consequence = |answer| matches!(answer, MacosAlertAnswer::Proceed);
+            let is_of_consequence = |answer| matches!(answer, MacosAlertAnswer::Proceed | MacosAlertAnswer::AnswerJob(MacosJobAnswer::Replace | MacosJobAnswer::StopJob));
             for button in alert.buttons.iter().filter(|button| button.key == MacosAlertKey::Return) {
                 if button.is_destructive || is_of_consequence(button.answer) {
                     self.fail("C4", format!("Return does something destructive in the alert for `{whose}`"));
@@ -357,12 +358,20 @@ impl<'a> Check<'a> {
 
     /// 0027 item 3. A notification comes when the job has ended, the Dock draws no name and
     /// Finder may not be looked at: only a window of its own is sure to be seen, and can cancel.
+    ///
+    /// 0027 item 5. Quit ends the app, here always, so the plan always has its question (the type sees
+    /// to that), and it can be answered both ways.
     fn c15_a_job_that_serves_the_person_always_has_a_visible_place(&mut self) {
         for operation in self.offered_operations() {
             let OperationRuns::AsJob { serves: OperationJobServes::ThePerson, .. } = operation.runs else { continue };
             let Some(job) = self.plan.jobs.iter().find(|job| job.operation == operation.id) else { continue };
             if !job.without_window.contains(&MacosJobSurface::ProgressWindow) {
                 self.fail("C15", format!("the job of `{}` outlives the windows, and nothing is sure to show it then: give it a window", operation.id.0));
+            }
+        }
+        for answer in [MacosAlertAnswer::Proceed, MacosAlertAnswer::Dismiss] {
+            if !self.plan.quit_with_jobs.alert.buttons.iter().any(|button| button.answer == answer) {
+                self.fail("C15", format!("the question before the app quits with a job undone has no button that answers {answer:?}"));
             }
         }
     }
@@ -376,6 +385,19 @@ impl<'a> Check<'a> {
             for choice in question.choices.iter().filter(|choice| is_offered(choice.offered_on)) {
                 if !planned.alert.buttons.iter().any(|button| button.answer == MacosAlertAnswer::Choose(choice.id)) {
                     self.fail("C12", format!("the choice `{}` of the question `{}` has no button", choice.id.0, question.id.0));
+                }
+            }
+        }
+        let MacosJobQuestionsPlan { name_taken, password, entry_failed } = &self.plan.job_questions;
+        let of_jobs = [
+            ("a name that is taken", &name_taken.alert, &[MacosJobAnswer::Skip, MacosJobAnswer::KeepBoth, MacosJobAnswer::Replace][..]),
+            ("a password", &password.alert, &[MacosJobAnswer::KeepLocked, MacosJobAnswer::Unlock]),
+            ("an entry that failed", &entry_failed.alert, &[MacosJobAnswer::Skip, MacosJobAnswer::TryAgain, MacosJobAnswer::StopJob]),
+        ];
+        for (whose, alert, answers) in of_jobs {
+            for answer in answers {
+                if !alert.buttons.iter().any(|button| button.answer == MacosAlertAnswer::AnswerJob(*answer)) {
+                    self.fail("C12", format!("a running job asks about {whose}, and no button answers {answer:?}"));
                 }
             }
         }
@@ -454,6 +476,21 @@ impl<'a> Check<'a> {
             for identifier in toolbar.default_items.iter() {
                 if matches!(identifier, MacosToolbarItemIdentifier::Own(_)) && !allowed.contains(&identifier) {
                     self.fail("MACOS", format!("the toolbar of `{}` begins with {identifier:?}, which it does not allow", window.scene.0));
+                }
+            }
+        }
+    }
+
+    /// Its items are symbols without words, so the second of two that look the same says nothing.
+    /// Those the user may add have their labels beside them when they are chosen.
+    fn macos_no_toolbar_begins_with_one_symbol_twice(&mut self) {
+        for window in self.plan.windows.iter() {
+            let Some(toolbar) = &window.toolbar else { continue };
+            let shown = toolbar.default_items.iter().filter_map(|identifier| toolbar.allowed_items.iter().find(|item| item.identifier == *identifier));
+            let symbols: Vec<_> = shown.filter_map(|item| item.symbol.as_ref()).collect();
+            for (index, symbol) in symbols.iter().enumerate() {
+                if symbols[..index].contains(symbol) {
+                    self.fail("MACOS", format!("the toolbar of `{}` begins with the symbol `{}` twice", window.scene.0, symbol.0));
                 }
             }
         }

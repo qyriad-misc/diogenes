@@ -4,20 +4,27 @@
 // has changed. The same plan in short, without citations, is `outline.txt`.
 
 use alloc::borrow::Cow;
-use diogenes_plan::{Because, IdiomRuleId, PlanCasing, PlanLabel, PlanLabelText};
+use diogenes_plan::{
+    Because, IdiomRuleId, PlanCasing, PlanLabel, PlanLabelText, PlanMessage,
+    PlanMessageText,
+};
 use diogenes_plan::macos::{
-    MacosActionEffect, MacosActionPlan, MacosActionSelector, MacosAllowedContent,
+    MacosActionEffect, MacosActionPlan, MacosActionSelector, MacosAlertAnswer,
+    MacosAlertButton, MacosAlertKey, MacosAlertPlan, MacosAllowedContent,
     MacosAutomationPlan, MacosCatalogItem, MacosCatalogItemPlan, MacosClassLookup,
     MacosCollectionExtent, MacosColumnPlan, MacosDocumentTypePlan, MacosDocumentTypeRole,
-    MacosEmptyStart, MacosEmptyStartPlan, MacosGatheringPanel, MacosGatheringPlan,
-    MacosHousing, MacosJobPlan, MacosJobSurface, MacosKeyEquivalent, MacosMenuBarPlan,
-    MacosMenuItem, MacosMenuItemMaker, MacosMenuItemPlan, MacosMenuPlan, MacosMenuRole,
-    MacosPartPlan, MacosPartRealisation, MacosPlan, MacosPlanCondition,
-    MacosPresentation, MacosRuntimeClassPlan, MacosScriptClassPlan,
-    MacosScriptCommandPlan, MacosScriptingDictionary, MacosSymbolName, MacosTablePlan,
-    MacosToolbarControl, MacosToolbarItemIdentifier, MacosToolbarItemPlan,
-    MacosToolbarPlan, MacosToolbarStyle, MacosVisibilityPriority, MacosWindowHousingPlan,
-    MacosWindowKind, MacosWindowPlan, MacosWindowTabbing,
+    MacosEmptyStart, MacosEmptyStartPlan, MacosEntryFailedPlan, MacosGatheringPanel,
+    MacosGatheringPlan, MacosHousing, MacosJobAnswer, MacosJobEndingWords,
+    MacosJobNotificationPlan, MacosJobPasswordPlan, MacosJobPlan,
+    MacosJobPresentationPlan, MacosJobQuestionsPlan, MacosJobRowPlan, MacosJobSurface,
+    MacosKeyEquivalent, MacosMenuBarPlan, MacosMenuItem, MacosMenuItemMaker,
+    MacosMenuItemPlan, MacosMenuPlan, MacosMenuRole, MacosNameTakenPlan, MacosPartPlan,
+    MacosPartRealisation, MacosPlan, MacosPlanCondition, MacosPresentation,
+    MacosProgressWindowPlan, MacosQuitQuestionPlan, MacosRuntimeClassPlan,
+    MacosScriptClassPlan, MacosScriptCommandPlan, MacosScriptingDictionary,
+    MacosSymbolName, MacosTablePlan, MacosToolbarControl, MacosToolbarItemIdentifier,
+    MacosToolbarItemPlan, MacosToolbarPlan, MacosToolbarStyle, MacosVisibilityPriority,
+    MacosWindowHousingPlan, MacosWindowKind, MacosWindowPlan, MacosWindowTabbing,
 };
 use diogenes_ui_model::{
     ActionId, AppleEventCode, AutomationSubject, CollectionId, ColumnId, DocumentKindId,
@@ -87,7 +94,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                 effect: MacosActionEffect::StoreOnly,
                 because: Because::Rule {
                     rule: IdiomRuleId("macos.action.shortcut-is-taken"),
-                    cites: "https://developer.apple.com/design/human-interface-guidelines/keyboards#Standard-keyboard-shortcuts",
+                    cites: "https://developer.apple.com/design/human-interface-guidelines/keyboards#Standard-keyboard-shortcuts (these are \"Use Selection for Find\")",
                 },
             },
             MacosActionPlan {
@@ -939,16 +946,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                 toolbar: Some(MacosToolbarPlan {
                     identifier: Cow::Borrowed("browser"),
                     default_items: Cow::Borrowed(
-                        &[
-                            MacosToolbarItemIdentifier::Own(
-                                Cow::Borrowed("extract-all"),
-                            ),
-                            MacosToolbarItemIdentifier::Space,
-                            MacosToolbarItemIdentifier::Own(
-                                Cow::Borrowed("extract-here"),
-                            ),
-                            MacosToolbarItemIdentifier::Own(Cow::Borrowed("extract-to")),
-                        ],
+                        &[MacosToolbarItemIdentifier::Own(Cow::Borrowed("extract-all"))],
                     ),
                     allowed_items: Cow::Borrowed(
                         &[
@@ -998,7 +996,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                                 visibility_priority: MacosVisibilityPriority::High,
                                 shown_when: MacosPlanCondition::Always,
                                 because: Because::Rule {
-                                    rule: IdiomRuleId("macos.toolbar.in-view"),
+                                    rule: IdiomRuleId("macos.toolbar.one-symbol-once"),
                                     cites: "https://developer.apple.com/design/human-interface-guidelines/toolbars",
                                 },
                             },
@@ -1023,7 +1021,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                                 visibility_priority: MacosVisibilityPriority::Standard,
                                 shown_when: MacosPlanCondition::Always,
                                 because: Because::Rule {
-                                    rule: IdiomRuleId("macos.toolbar.if-room"),
+                                    rule: IdiomRuleId("macos.toolbar.one-symbol-once"),
                                     cites: "https://developer.apple.com/design/human-interface-guidelines/toolbars",
                                 },
                             },
@@ -1108,6 +1106,22 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                                 activation: ActionId("open-entry"),
                                 context_menu: Cow::Borrowed(
                                     &[
+                                        MacosMenuItemPlan {
+                                            item: MacosMenuItem::Action(ActionId("open-entry")),
+                                            made_by: MacosMenuItemMaker::Realiser,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("macos.context.opening-first"),
+                                                cites: "https://developer.apple.com/design/human-interface-guidelines/context-menus",
+                                            },
+                                        },
+                                        MacosMenuItemPlan {
+                                            item: MacosMenuItem::Separator,
+                                            made_by: MacosMenuItemMaker::Realiser,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("macos.menu.separate-groups"),
+                                                cites: "https://developer.apple.com/design/human-interface-guidelines/menus",
+                                            },
+                                        },
                                         MacosMenuItemPlan {
                                             item: MacosMenuItem::Action(ActionId("extract-here")),
                                             made_by: MacosMenuItemMaker::Realiser,
@@ -1201,8 +1215,9 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                     allows_multiple: false,
                     allows: MacosAllowedContent::Anything,
                     prompt: PlanLabel {
-                        text: PlanLabelText::Platform {
-                            text: Cow::Borrowed("Choose"),
+                        text: PlanLabelText::Phrase {
+                            key: PhraseKey("extract-all"),
+                            casing: PlanCasing::Title,
                         },
                         ellipsis: false,
                         access_key: None,
@@ -1211,8 +1226,8 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                 },
                 presented: MacosPresentation::Sheet,
                 because: Because::Rule {
-                    rule: IdiomRuleId("macos.gather.panel"),
-                    cites: "https://developer.apple.com/documentation/appkit/nssavepanel/prompt",
+                    rule: IdiomRuleId("macos.gather.destination-named-after-action"),
+                    cites: "https://developer.apple.com/design/human-interface-guidelines/file-management",
                 },
             },
             MacosGatheringPlan {
@@ -1223,8 +1238,9 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                     allows_multiple: false,
                     allows: MacosAllowedContent::Anything,
                     prompt: PlanLabel {
-                        text: PlanLabelText::Platform {
-                            text: Cow::Borrowed("Choose"),
+                        text: PlanLabelText::Phrase {
+                            key: PhraseKey("extract-to"),
+                            casing: PlanCasing::Title,
                         },
                         ellipsis: false,
                         access_key: None,
@@ -1233,8 +1249,8 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                 },
                 presented: MacosPresentation::Sheet,
                 because: Because::Rule {
-                    rule: IdiomRuleId("macos.gather.panel"),
-                    cites: "https://developer.apple.com/documentation/appkit/nssavepanel/prompt",
+                    rule: IdiomRuleId("macos.gather.destination-named-after-action"),
+                    cites: "https://developer.apple.com/design/human-interface-guidelines/file-management",
                 },
             },
         ],
@@ -1341,6 +1357,408 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
             },
         ],
     ),
+    job_presentation: MacosJobPresentationPlan {
+        one: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("{activity} “{archive}”"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        waiting: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("Waiting for an answer"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        ended: MacosJobEndingWords {
+            completed: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("{activity} “{archive}” Has Finished"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            left_out_one: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed("One item was left out."),
+                },
+                shows_final_full_stop: true,
+            },
+            left_out_many: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed("{count} items were left out."),
+                },
+                shows_final_full_stop: true,
+            },
+            cancelled: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("{activity} “{archive}” Was Cancelled"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            failed: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("{activity} “{archive}” Has Failed"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+        },
+        row: MacosJobRowPlan {
+            of_a_known_total: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("{done} of {total}"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            of_an_unknown_total: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("{done}"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            cancelling: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Cancelling…"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            cancel_symbol: MacosSymbolName(Cow::Borrowed("xmark.circle.fill")),
+            cancel: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Cancel"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            because: Because::Rule {
+                rule: IdiomRuleId("macos.job.row"),
+                cites: "https://developer.apple.com/design/human-interface-guidelines/progress-indicators",
+            },
+        },
+        progress_window: MacosProgressWindowPlan {
+            title: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Activity"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            width: 400u32,
+            because: Because::Rule {
+                rule: IdiomRuleId("macos.job.window-without-close-button"),
+                cites: "docs/decisions/0027-jobs-outliving-windows.md items 3 and 4. Its title and width are our own choice",
+            },
+        },
+        notification: MacosJobNotificationPlan {
+            because: Because::Rule {
+                rule: IdiomRuleId("macos.job.notification-when-it-ends"),
+                cites: "https://developer.apple.com/design/human-interface-guidelines/notifications",
+            },
+        },
+        because: Because::Rule {
+            rule: IdiomRuleId("macos.job.says-what-and-of-what"),
+            cites: "docs/decisions/0027-jobs-outliving-windows.md item 4",
+        },
+    },
+    job_questions: MacosJobQuestionsPlan {
+        name_taken: MacosNameTakenPlan {
+            alert: MacosAlertPlan {
+                critical: false,
+                message_text: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed(
+                            "Something named “{name}” is already there. Do you want to replace it?",
+                        ),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                informative_text: Some(PlanMessage {
+                    text: PlanMessageText::Platform {
+                        text: Cow::Borrowed("Replacing it deletes what is there now."),
+                    },
+                    shows_final_full_stop: true,
+                }),
+                buttons: Cow::Borrowed(
+                    &[
+                        MacosAlertButton {
+                            answer: MacosAlertAnswer::AnswerJob(MacosJobAnswer::Replace),
+                            label: PlanLabel {
+                                text: PlanLabelText::Platform {
+                                    text: Cow::Borrowed("Replace"),
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            is_destructive: true,
+                            key: MacosAlertKey::None,
+                        },
+                        MacosAlertButton {
+                            answer: MacosAlertAnswer::AnswerJob(
+                                MacosJobAnswer::KeepBoth,
+                            ),
+                            label: PlanLabel {
+                                text: PlanLabelText::Platform {
+                                    text: Cow::Borrowed("Keep Both"),
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            is_destructive: false,
+                            key: MacosAlertKey::None,
+                        },
+                        MacosAlertButton {
+                            answer: MacosAlertAnswer::AnswerJob(MacosJobAnswer::Skip),
+                            label: PlanLabel {
+                                text: PlanLabelText::Platform {
+                                    text: Cow::Borrowed("Skip"),
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            is_destructive: false,
+                            key: MacosAlertKey::Escape,
+                        },
+                    ],
+                ),
+                presented: MacosPresentation::Sheet,
+            },
+            existing: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Already There"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            incoming: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("New"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            size: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Size: {size}"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            modified: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Modified: {modified}"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            for_all: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Apply to All"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            because: Because::Rule {
+                rule: IdiomRuleId("macos.job.asks-before-replacing"),
+                cites: "https://developer.apple.com/design/human-interface-guidelines/alerts",
+            },
+        },
+        password: MacosJobPasswordPlan {
+            alert: MacosAlertPlan {
+                critical: false,
+                message_text: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Enter the password for “{locked}”."),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                informative_text: None,
+                buttons: Cow::Borrowed(
+                    &[
+                        MacosAlertButton {
+                            answer: MacosAlertAnswer::AnswerJob(MacosJobAnswer::Unlock),
+                            label: PlanLabel {
+                                text: PlanLabelText::Platform {
+                                    text: Cow::Borrowed("Unlock"),
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            is_destructive: false,
+                            key: MacosAlertKey::Return,
+                        },
+                        MacosAlertButton {
+                            answer: MacosAlertAnswer::AnswerJob(
+                                MacosJobAnswer::KeepLocked,
+                            ),
+                            label: PlanLabel {
+                                text: PlanLabelText::Platform {
+                                    text: Cow::Borrowed("Keep Locked"),
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            is_destructive: false,
+                            key: MacosAlertKey::Escape,
+                        },
+                    ],
+                ),
+                presented: MacosPresentation::Sheet,
+            },
+            after_a_wrong_one: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed(
+                        "The last password did not open it. Try another one.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            field: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Password"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            because: Because::Rule {
+                rule: IdiomRuleId("macos.job.asks-for-password"),
+                cites: "https://developer.apple.com/design/human-interface-guidelines/alerts",
+            },
+        },
+        entry_failed: MacosEntryFailedPlan {
+            alert: MacosAlertPlan {
+                critical: false,
+                message_text: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("There is a problem with “{entry}”."),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                informative_text: None,
+                buttons: Cow::Borrowed(
+                    &[
+                        MacosAlertButton {
+                            answer: MacosAlertAnswer::AnswerJob(
+                                MacosJobAnswer::TryAgain,
+                            ),
+                            label: PlanLabel {
+                                text: PlanLabelText::Platform {
+                                    text: Cow::Borrowed("Try Again"),
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            is_destructive: false,
+                            key: MacosAlertKey::None,
+                        },
+                        MacosAlertButton {
+                            answer: MacosAlertAnswer::AnswerJob(MacosJobAnswer::Skip),
+                            label: PlanLabel {
+                                text: PlanLabelText::Platform {
+                                    text: Cow::Borrowed("Skip"),
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            is_destructive: false,
+                            key: MacosAlertKey::Escape,
+                        },
+                        MacosAlertButton {
+                            answer: MacosAlertAnswer::AnswerJob(MacosJobAnswer::StopJob),
+                            label: PlanLabel {
+                                text: PlanLabelText::Platform {
+                                    text: Cow::Borrowed("Stop"),
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            is_destructive: false,
+                            key: MacosAlertKey::None,
+                        },
+                    ],
+                ),
+                presented: MacosPresentation::Sheet,
+            },
+            for_all: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Apply to All Later Problems"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            because: Because::Rule {
+                rule: IdiomRuleId("macos.job.asks-after-a-failure"),
+                cites: "https://developer.apple.com/design/human-interface-guidelines/alerts",
+            },
+        },
+    },
+    quit_with_jobs: MacosQuitQuestionPlan {
+        alert: MacosAlertPlan {
+            critical: false,
+            message_text: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("{app} is still {activity} “{archive}”."),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            informative_text: Some(PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed("What is not finished is lost if it quits now."),
+                },
+                shows_final_full_stop: true,
+            }),
+            buttons: Cow::Borrowed(
+                &[
+                    MacosAlertButton {
+                        answer: MacosAlertAnswer::Proceed,
+                        label: PlanLabel {
+                            text: PlanLabelText::Platform {
+                                text: Cow::Borrowed("Stop and Quit"),
+                            },
+                            ellipsis: false,
+                            access_key: None,
+                        },
+                        is_destructive: true,
+                        key: MacosAlertKey::None,
+                    },
+                    MacosAlertButton {
+                        answer: MacosAlertAnswer::Dismiss,
+                        label: PlanLabel {
+                            text: PlanLabelText::Platform {
+                                text: Cow::Borrowed("Cancel"),
+                            },
+                            ellipsis: false,
+                            access_key: None,
+                        },
+                        is_destructive: false,
+                        key: MacosAlertKey::Escape,
+                    },
+                ],
+            ),
+            presented: MacosPresentation::ApplicationModal,
+        },
+        of_several: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("{app} still has {count} operations in progress."),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        because: Because::Rule {
+            rule: IdiomRuleId("macos.quit.asks-while-a-job-runs"),
+            cites: "docs/decisions/0027-jobs-outliving-windows.md item 5; https://developer.apple.com/design/human-interface-guidelines/alerts",
+        },
+    },
     automation: MacosAutomationPlan {
         dictionary: MacosScriptingDictionary {
             suite_name: Cow::Borrowed("Diogenes Suite"),

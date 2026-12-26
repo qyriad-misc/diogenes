@@ -3,8 +3,9 @@
 use std::borrow::Cow;
 
 use diogenes_plan::macos::{
-    MacosCatalogItem, MacosClassLookup, MacosDocumentTypeRole, MacosFormControl, MacosHousing, MacosJobSurface, MacosKeyEquivalent, MacosMenuItemMaker, MacosMenuRole,
-    MacosToolbarStyle, MacosVisibilityPriority,
+    MacosCatalogItem, MacosClassLookup, MacosDocumentTypeRole, MacosEntryFailedPlan, MacosFormControl, MacosHousing, MacosJobEndingWords, MacosJobNotificationPlan,
+    MacosJobPasswordPlan, MacosJobRowPlan, MacosJobSurface, MacosKeyEquivalent, MacosMenuItemMaker, MacosMenuRole, MacosNameTakenPlan, MacosProgressWindowPlan,
+    MacosQuitQuestionPlan, MacosToolbarStyle, MacosVisibilityPriority,
 };
 use diogenes_plan::{Because, IdiomRuleId, PlanCasing};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole};
@@ -94,6 +95,8 @@ pub struct MacosIdiomRules {
     pub toolbar_is_about_content: MacosRule,
     /// Only what has a symbol can be in a toolbar.
     pub toolbar_symbols: MacosRule,
+    /// What has the symbol of something that is there already is not there from the start.
+    pub toolbar_twins: MacosRule,
     /// The search field is at the trailing end.
     pub toolbar_search: MacosRule,
     /// The toolbar itself.
@@ -155,8 +158,12 @@ pub struct MacosIdiomRules {
     /// How a question is laid out.
     pub question: MacosRule,
 
-    /// Where a job shows.
+    /// Where a job shows, and what it says there.
     pub jobs: MacosJobRule,
+    /// How each question of a running job is put.
+    pub job_questions: MacosJobQuestionRules,
+    /// What is asked before the app ends with jobs undone.
+    pub quit_with_jobs: MacosNodeRule<MacosQuitQuestionPlan>,
 
     /// The app's suite of the scripting dictionary.
     pub scripting_suite: MacosRule,
@@ -220,9 +227,20 @@ pub struct MacosSymbolRule {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MacosTakenShortcutsRule {
     /// The keys, and what they mean.
-    pub taken: MacosRuleTable<(MacosKeyEquivalent, &'static str)>,
-    /// Why.
+    pub taken: MacosRuleTable<MacosTakenShortcut>,
+    /// Why. The reason on an action that wanted such keys cites what has them instead.
     pub rule: MacosRule,
+}
+
+/// Keys that are spoken for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MacosTakenShortcut {
+    /// The keys.
+    pub key: MacosKeyEquivalent,
+    /// What they mean.
+    pub means: &'static str,
+    /// Where that can be looked up, and what it is that they mean.
+    pub cites: &'static str,
 }
 
 /// How things are worded. These rows speak for every label, and none of them is a
@@ -451,9 +469,9 @@ pub enum MacosGatheringMeans {
         chooses_folder: bool,
         /// For several.
         allows_multiple: bool,
-        /// Its button, for an action the app names. One with a standard role has the
-        /// role's word there.
-        prompt: &'static str,
+        /// Its button, for an action the app names; `None` for the action's own words. One
+        /// with a standard role has the role's word there.
+        prompt: Option<&'static str>,
     },
     /// An `NSSavePanel`.
     SavePanel {
@@ -495,6 +513,48 @@ pub struct MacosJobRule {
     pub with_window: MacosRuleTable<MacosJobSurface>,
     /// While none is.
     pub without_window: MacosRuleTable<MacosJobSurface>,
+    /// Why.
+    pub rule: MacosRule,
+    /// What one is called, and what is said of one that waits.
+    pub words: MacosJobWordsRule,
+    /// How it is said that one has ended.
+    pub ended: MacosJobEndingWords,
+    /// One of them in a list.
+    pub row: MacosNodeRule<MacosJobRowPlan>,
+    /// The window for those that have none.
+    pub progress_window: MacosNodeRule<MacosProgressWindowPlan>,
+    /// The notifications of their ends.
+    pub notification: MacosNodeRule<MacosJobNotificationPlan>,
+}
+
+/// What a job is called, with the arguments of
+/// [`MacosJobPresentationPlan`](diogenes_plan::macos::MacosJobPresentationPlan).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MacosJobWordsRule {
+    /// One.
+    pub one: &'static str,
+    /// One that waits for an answer.
+    pub waiting: &'static str,
+    /// Why.
+    pub rule: MacosRule,
+}
+
+/// How a running job asks.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MacosJobQuestionRules {
+    /// About a name that is taken.
+    pub name_taken: MacosNodeRule<MacosNameTakenPlan>,
+    /// For a password.
+    pub password: MacosNodeRule<MacosJobPasswordPlan>,
+    /// About an entry that could not be done.
+    pub entry_failed: MacosNodeRule<MacosEntryFailedPlan>,
+}
+
+/// A piece of the plan that nothing in a definition has a say in, as it goes there.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MacosNodeRule<Node> {
+    /// The piece. Its `because` is that of the rule.
+    pub node: Node,
     /// Why.
     pub rule: MacosRule,
 }
@@ -562,12 +622,12 @@ impl MacosIdiomRules {
         let Self {
             roles, named_action, symbols, taken_shortcuts, wording,
             menus, catalog, groups, menu_title_is_taken, menu_bar, menu_separators,
-            toolbar, toolbar_is_about_content, toolbar_symbols, toolbar_search, toolbar_shape,
+            toolbar, toolbar_is_about_content, toolbar_symbols, toolbar_twins, toolbar_search, toolbar_shape,
             context_menu, context_activation_first, context_by_relevance, context_destructive_last,
             browser_window, fact_sheet_window, housing, start_with_open_panel, start_without_open,
             collection, columns, column_widths: _, column_width,
             location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, placeholder_without_window, notice,
-            gathering, open_lists_documents, consequences, choices: _, question, jobs,
+            gathering, open_lists_documents, consequences, choices: _, question, jobs, job_questions, quit_with_jobs,
             scripting_suite, scripting_command, scripting_standard_verbs, scripting_class, app_intents, document_types, runtime_classes: _,
         } = self;
 
@@ -575,12 +635,14 @@ impl MacosIdiomRules {
             *named_action, taken_shortcuts.rule,
             wording.titles.1, wording.questions.1, wording.ellipsis, wording.no_access_keys,
             *menu_title_is_taken, *menu_bar, *menu_separators,
-            *toolbar_is_about_content, *toolbar_symbols, *toolbar_search, toolbar_shape.rule,
+            *toolbar_is_about_content, *toolbar_symbols, *toolbar_twins, *toolbar_search, toolbar_shape.rule,
             *context_menu, *context_activation_first, *context_by_relevance, *context_destructive_last,
             browser_window.rule, fact_sheet_window.rule, *start_with_open_panel, *start_without_open,
             *collection, *column_width,
             *location, *filter, *detail_in_browser, *detail_in_fact_sheet, *placeholder, *placeholder_without_window, *notice,
-            *open_lists_documents, *question, jobs.rule,
+            *open_lists_documents, *question,
+            jobs.rule, jobs.words.rule, jobs.row.rule, jobs.progress_window.rule, jobs.notification.rule,
+            job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule, quit_with_jobs.rule,
             *scripting_suite, *scripting_command, scripting_standard_verbs.rule, *scripting_class, *app_intents, document_types.rule,
         ];
         every.extend(roles.iter().map(|row| row.rule));

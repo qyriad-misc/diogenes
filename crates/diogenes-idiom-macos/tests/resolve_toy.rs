@@ -177,7 +177,9 @@ fn keys_that_mean_something_else_on_macos_are_not_given_away() {
     // The author had ⇧⌘A in mind, which is "Deselect All".
     let add = action(&plan, HerbariumAction::AddSpecimens.id());
     assert_eq!(add.key_equivalent, None);
-    assert!(matches!(add.because, Because::Rule { rule: IdiomRuleId("macos.action.shortcut-is-taken"), .. }));
+    // And the plan says what has them.
+    let Because::Rule { rule: IdiomRuleId("macos.action.shortcut-is-taken"), cites } = add.because else { panic!("{}", add.because) };
+    assert!(cites.contains("\"Deselect All\""), "{cites}");
 }
 
 #[test]
@@ -486,4 +488,146 @@ fn a_job_that_outlives_its_window_has_a_place_that_is_sure_to_be_seen() {
     }
     let failures = macos_conformance(&plan, &HERBARIUM_APP);
     assert!(hidden > 0 && failures.len() == hidden && failures.iter().all(|failure| failure.property == "C15"), "{failures:?}");
+}
+
+// ---- jobs --------------------------------------------------------------------------------
+
+/// 0027 item 5: on macOS Quit ends the app, and so it is the one that asks. In its words, and with no
+/// button for whoever only presses Return.
+#[test]
+fn quit_ends_the_app_and_asks_first_if_a_job_is_running() {
+    let plan = plan();
+    assert_eq!(action(&plan, HerbariumAction::Quit.id()).effect, MacosActionEffect::Terminate);
+    let alert = &plan.quit_with_jobs.alert;
+    assert_eq!(said(&alert.message_text), "{app} is still {activity} “{archive}”.");
+    let buttons: Vec<_> = alert.buttons.iter().map(|button| (said(&button.label), button.answer, button.is_destructive, button.key)).collect();
+    assert_eq!(
+        buttons,
+        [
+            ("Stop and Quit".to_owned(), MacosAlertAnswer::Proceed, true, MacosAlertKey::None),
+            ("Cancel".to_owned(), MacosAlertAnswer::Dismiss, false, MacosAlertKey::Escape),
+        ],
+    );
+    // It is about no document, whose window could have it as a sheet.
+    assert_eq!(alert.presented, MacosPresentation::ApplicationModal);
+}
+
+/// C15, the other half: a question that cannot be answered both ways is not one.
+#[test]
+fn the_question_before_quitting_can_be_answered_both_ways() {
+    for left in [0, 1] {
+        let mut plan = plan();
+        let alert = &mut plan.quit_with_jobs.alert;
+        alert.buttons = vec![alert.buttons[left].clone()].into();
+        assert!(failed_properties(&plan).contains(&"C15"), "{:?}", failed_properties(&plan));
+    }
+}
+
+#[test]
+fn a_job_shows_in_its_window_or_else_in_one_of_its_own() {
+    for job in plan().jobs.iter() {
+        assert_eq!(*job.with_window, [MacosJobSurface::WindowProgressBar, MacosJobSurface::DockTileProgress]);
+        assert_eq!(*job.without_window, [MacosJobSurface::ProgressWindow, MacosJobSurface::UserNotification]);
+    }
+}
+
+/// Up to three buttons, by the guidelines. Return must not replace a file, and Escape is always the
+/// answer that costs least: `NSAlert` knows no way to be left without a button.
+#[test]
+fn a_running_job_asks_with_few_buttons_and_escape_costs_nothing() {
+    let MacosJobQuestionsPlan { name_taken, password, entry_failed } = plan().job_questions;
+    let pressed_by = |alert: &MacosAlertPlan, key| alert.buttons.iter().filter(|button| button.key == key).map(|button| button.answer).collect::<Vec<_>>();
+    for (alert, escape, enter) in [
+        (&name_taken.alert, MacosJobAnswer::Skip, None),
+        (&password.alert, MacosJobAnswer::KeepLocked, Some(MacosJobAnswer::Unlock)),
+        (&entry_failed.alert, MacosJobAnswer::Skip, None),
+    ] {
+        assert!((1..=3).contains(&alert.buttons.len()));
+        assert_eq!(alert.presented, MacosPresentation::Sheet);
+        assert_eq!(pressed_by(alert, MacosAlertKey::Escape), [MacosAlertAnswer::AnswerJob(escape)]);
+        assert_eq!(pressed_by(alert, MacosAlertKey::Return), enter.map(MacosAlertAnswer::AnswerJob).into_iter().collect::<Vec<_>>());
+    }
+    let destructive: Vec<_> = name_taken.alert.buttons.iter().filter(|button| button.is_destructive).map(|button| button.answer).collect();
+    assert_eq!(destructive, [MacosAlertAnswer::AnswerJob(MacosJobAnswer::Replace)]);
+}
+
+/// Each button of each of them, taken away; and Return on one that costs something.
+#[test]
+fn a_question_of_a_job_that_cannot_be_answered_does_not_conform() {
+    fn alert(plan: &mut MacosPlan, which: usize) -> &mut MacosAlertPlan {
+        let MacosJobQuestionsPlan { name_taken, password, entry_failed } = &mut plan.job_questions;
+        [&mut name_taken.alert, &mut password.alert, &mut entry_failed.alert].into_iter().nth(which).unwrap()
+    }
+    for which in 0..3 {
+        for button in 0..alert(&mut plan(), which).buttons.len() {
+            let mut plan = plan();
+            alert(&mut plan, which).buttons.to_mut().remove(button);
+            assert!(failed_properties(&plan).contains(&"C12"), "question {which} without button {button}");
+        }
+    }
+    // The second is not marked as destructive, and still costs the whole job.
+    for (which, button) in [(0, MacosJobAnswer::Replace), (2, MacosJobAnswer::StopJob)] {
+        let mut plan = plan();
+        let buttons = alert(&mut plan, which).buttons.to_mut();
+        buttons.iter_mut().find(|other| other.answer == MacosAlertAnswer::AnswerJob(button)).unwrap().key = MacosAlertKey::Return;
+        assert_eq!(failed_properties(&plan), ["C4"], "{button:?}");
+    }
+}
+
+// ---- asking for a folder, and what one symbol says ------------------------------------------
+
+/// A sheet has no title: its button is all that says what the folder is for.
+#[test]
+fn a_folder_is_asked_for_by_what_is_then_done_there() {
+    let plan = plan();
+    let gathering = plan.gathering.iter().find(|gathering| gathering.action == HerbariumAction::ExportTo.id()).unwrap();
+    let MacosGatheringPanel::OpenPanel { chooses_folder, prompt, .. } = &gathering.panel else { panic!("{:?}", gathering.panel) };
+    assert_eq!((*chooses_folder, said(prompt), gathering.presented), (true, "Export To".to_owned(), MacosPresentation::Sheet));
+}
+
+/// The toy, with the icon of adding specimens on exporting them too.
+fn with_twins() -> AppDefinition {
+    let mut actions = HERBARIUM_APP.actions.to_vec();
+    let icon_of = |action: &ActionDeclaration| match action.naming {
+        ActionNaming::Named { icon, .. } => icon,
+        ActionNaming::Standard(_) => panic!("the toy names it itself"),
+    };
+    let added = icon_of(actions.iter().find(|action| action.id == HerbariumAction::AddSpecimens.id()).unwrap());
+    let export = actions.iter_mut().find(|action| action.id == HerbariumAction::ExportTo.id()).unwrap();
+    let ActionNaming::Named { icon, .. } = &mut export.naming else { panic!("the toy names it itself") };
+    *icon = added;
+    AppDefinition { actions: actions.leak(), ..HERBARIUM_APP }
+}
+
+#[test]
+fn a_symbol_is_in_the_toolbar_once_and_the_other_can_be_added() {
+    let definition = with_twins();
+    let resolution = resolve_macos(&definition, &MacosIdiomRules::STANDARD, &[]);
+    assert_eq!(resolution.diagnostics, []);
+    let plan = resolution.plan;
+    assert_eq!(macos_conformance(&plan, &definition), []);
+    assert_eq!(default_items(&plan), ["add-specimens", " ", "view-specimen", "<->", "filter"]);
+    let twin = toolbar(&plan).allowed_items.iter().find(|item| item.control == MacosToolbarControl::Button(HerbariumAction::ExportTo.id())).unwrap();
+    assert!(matches!(twin.because, Because::Rule { rule: IdiomRuleId("macos.toolbar.one-symbol-once"), .. }), "{}", twin.because);
+
+    // Put there by hand all the same.
+    let place = MacosOverrideChange::Place { on: MacosSurface::ToolbarDefault, before: None };
+    let overridden = [change(of_action(HerbariumAction::ExportTo), "macos.toolbar.one-symbol-once", place)];
+    let resolution = resolve_macos(&definition, &MacosIdiomRules::STANDARD, &overridden);
+    assert_eq!(resolution.diagnostics, []);
+    let failures = macos_conformance(&resolution.plan, &definition);
+    assert!(matches!(&failures[..], [failure] if failure.property == "MACOS" && failure.problem.contains("twice")), "{failures:?}");
+}
+
+/// Opening an item is something one does to it, whether or not the definition says so twice.
+#[test]
+fn the_context_menu_begins_with_opening_even_if_only_a_double_click_names_it() {
+    let scenes = Box::leak(HERBARIUM_APP.scenes.to_vec().into_boxed_slice());
+    let SceneDeclaration::Browser(browser) = &mut scenes[0] else { panic!("the first scene is a browser") };
+    let (opens, listed) = (browser.collection.activation, browser.collection.selection_actions);
+    assert!(listed.iter().any(|relevance| relevance.action == opens));
+    browser.collection.selection_actions = listed.iter().copied().filter(|relevance| relevance.action != opens).collect::<Vec<_>>().leak();
+
+    let without = resolve_macos(&AppDefinition { scenes, ..HERBARIUM_APP }, &MacosIdiomRules::STANDARD, &[]).plan;
+    assert_eq!(table(&without).context_menu, table(&plan()).context_menu);
 }

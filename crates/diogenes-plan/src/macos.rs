@@ -37,6 +37,14 @@ pub struct MacosPlan {
     pub questions: Cow<'static, [MacosQuestionPlan]>,
     /// Where each operation that runs as a job shows (0002 D10.4, C11).
     pub jobs: Cow<'static, [MacosJobPlan]>,
+    /// What those places show of a job, and what is said when one has ended.
+    pub job_presentation: MacosJobPresentationPlan,
+    /// How each question is put that a running job can have (0018 item 4).
+    pub job_questions: MacosJobQuestionsPlan,
+    /// What is asked before [`Terminate`](MacosActionEffect::Terminate), or any other request to
+    /// quit, ends the app with work undone. Always there: on macOS Quit has to end the app, and
+    /// AppKit asks for it without our menu too (0027 item 5).
+    pub quit_with_jobs: MacosQuitQuestionPlan,
     /// What scripts, Shortcuts and Siri call things (0002 D10.4, C9).
     pub automation: MacosAutomationPlan,
     /// `CFBundleDocumentTypes`: one per content type (0006 D4).
@@ -146,7 +154,10 @@ pub enum MacosActionEffect {
     ShowWindow(SceneId),
     /// `performClose:` on the key window, which asks the store (0006 D4, row 6).
     PerformClose,
-    /// `terminate:`, which asks the store (0006 D4, row 7).
+    /// `terminate:`, which asks the store (0006 D4, row 7): `applicationShouldTerminate:`
+    /// dispatches `Intent::QuitRequested`, returns `NSTerminateLater`, and answers with
+    /// `StorePlatformRequest::QuitDecided`. The question the store may raise meanwhile is
+    /// [`MacosPlan::quit_with_jobs`].
     Terminate,
     /// Holds the documents opened lately, which `NSDocumentController` keeps.
     /// AppKit's list, not ours (0006 D4, row 3).
@@ -662,13 +673,16 @@ pub enum MacosGatheringPanel {
     OpenPanel {
         /// The parameter it answers.
         param: ParamId,
-        /// `canChooseDirectories`, and not `canChooseFiles`.
+        /// `canChooseDirectories`, and not `canChooseFiles`. Then `canCreateDirectories` is
+        /// set too, since what is asked for is a place to put something, and `directoryURL`
+        /// is the folder the store proposes.
         chooses_folder: bool,
         /// `allowsMultipleSelection`.
         allows_multiple: bool,
         /// Which files can be chosen.
         allows: MacosAllowedContent,
-        /// `prompt`: the button's title. A verb.
+        /// `prompt`: the button's title. A verb. A sheet shows no title, so for a folder this
+        /// is also all that says what it is wanted for.
         prompt: PlanLabel,
         /// The rows of its `accessoryView`.
         accessory_rows: Cow<'static, [MacosFormRow]>,
@@ -835,10 +849,12 @@ pub enum MacosAlertKey {
 pub enum MacosAlertAnswer {
     /// `PromptAnswer::Dismissed`.
     Dismiss,
-    /// `PromptAnswer::Proceed`, to a consequence.
+    /// `PromptAnswer::Proceed`, to a consequence or to `PromptQuestion::JobsUnfinished`.
     Proceed,
     /// `PromptAnswer::Chose`, to a declared question.
     Choose(ChoiceId),
+    /// An answer to a question of a running job.
+    AnswerJob(MacosJobAnswer),
 }
 
 // ---- jobs ---------------------------------------------------------------------
@@ -853,7 +869,8 @@ pub struct MacosJobPlan {
     pub activity: PlanLabel,
     /// Where it shows while a window of its document is open.
     pub with_window: Cow<'static, [MacosJobSurface]>,
-    /// Where it shows when none is, as when Finder started it.
+    /// Where it shows when none is, as when Finder started it, or from the turn in which that
+    /// window has closed. Other windows of the app do not count: none of them is about it.
     pub without_window: Cow<'static, [MacosJobSurface]>,
     /// Why there.
     pub because: Because,
@@ -863,17 +880,237 @@ pub struct MacosJobPlan {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
 pub enum MacosJobSurface {
-    /// An `NSProgressIndicator` with a cancel button, in a line under the
-    /// toolbar.
+    /// The [row](MacosJobRowPlan) of the job, in a line under the toolbar.
     WindowProgressBar,
-    /// A small window of its own that lists the jobs, as Finder's for copying.
+    /// A small window of its own that lists the jobs, as Finder's for copying and as
+    /// [`MacosProgressWindowPlan`] has it.
     ProgressWindow,
     /// A published `NSProgress` on the file, which Finder draws on its icon.
     FinderFileProgress,
     /// A bar drawn on the Dock tile.
     DockTileProgress,
-    /// A user notification when it ends and the app is not in front.
+    /// A user notification when it ends and the app is not in front, as
+    /// [`MacosJobNotificationPlan`] has it.
     UserNotification,
+}
+
+/// What the places of [`MacosJobSurface`] show of a job, whichever it is.
+///
+/// The arguments of its labels: `{activity}` is [`MacosJobPlan::activity`], `{archive}` the name of
+/// what the job works on, `{count}` a number.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosJobPresentationPlan {
+    /// What a job is called, wherever it shows: "{activity} “{archive}”". Also the title of a
+    /// question of the job that is put without a parent.
+    pub one: PlanLabel,
+    /// What is said of a job while a question of its is open, in place of its row's line.
+    pub waiting: PlanLabel,
+    /// How it is said that one has ended.
+    pub ended: MacosJobEndingWords,
+    /// A job among others in a list, or by itself under a toolbar.
+    pub row: MacosJobRowPlan,
+    /// The window for the jobs that have none.
+    pub progress_window: MacosProgressWindowPlan,
+    /// The notifications of their ends.
+    pub notification: MacosJobNotificationPlan,
+    /// Why it is called so.
+    pub because: Because,
+}
+
+/// How a job has ended: a title that says which job, and more about it if there is more.
+///
+/// An end *has something to tell* if there is more: the job failed, left entries out, or left
+/// behind what it could not remove. It is never shown as a plain success (0013 C11).
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosJobEndingWords {
+    /// It is done.
+    pub completed: PlanLabel,
+    /// The more, if it left out one entry.
+    pub left_out_one: PlanMessage,
+    /// If it left out `{count}` of them.
+    pub left_out_many: PlanMessage,
+    /// It was cancelled. The more is what it left behind.
+    pub cancelled: PlanLabel,
+    /// It failed. The more is the failure's `what` and, in a paragraph of its own, its `remedy`.
+    pub failed: PlanLabel,
+}
+
+/// The row of one job: its name, a bar `NSProgressIndicator`, a small line in the secondary label
+/// colour under that, and at the trailing end a borderless button that cancels it.
+///
+/// Once it has ended with something to tell, the title of [`MacosJobEndingWords`] stands in place of
+/// the name and the rest in the line, and there is neither bar nor button. In a document's window
+/// that stays until the window closes or another job of the document takes its place.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosJobRowPlan {
+    /// The line, when it is known how much there is to do: "{done} of {total}", both amounts
+    /// of bytes as `NSByteCountFormatter` writes them.
+    pub of_a_known_total: PlanLabel,
+    /// The line, while it is not known or still grows: "{done}". The bar is then indeterminate.
+    pub of_an_unknown_total: PlanLabel,
+    /// The line, from when the job was told to cancel until it has. The button is disabled then.
+    pub cancelling: PlanLabel,
+    /// The button's symbol.
+    pub cancel_symbol: MacosSymbolName,
+    /// Its tool tip and accessibility label.
+    pub cancel: PlanLabel,
+    /// Why such a row.
+    pub because: Because,
+}
+
+/// The window for jobs without one: an `NSWindow` with the rows and no toolbar, as high as its
+/// content and not resizable. One for all of them.
+///
+/// It is put in front in the turn in which there is something for it to show, and does not become
+/// key or activate the app. It has no close button (`styleMask` without `closable`), since what
+/// closing it would do is unclear; a close request that comes all the same stops nothing and leaves it
+/// there (0027 item 4.4). It goes when the last of its jobs has ended or has a window again. But if
+/// the end of one has something to tell, it stays with that row, and once no job runs it is
+/// `closable`: closing it stops nothing any more.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosProgressWindowPlan {
+    /// Its title.
+    pub title: PlanLabel,
+    /// Its width, in points.
+    pub width: u32,
+    /// Why there is one.
+    pub because: Because,
+}
+
+/// What `UNUserNotificationCenter` is given when a job has ended and the app is not active: the
+/// title of [`MacosJobEndingWords`] and the rest as its body.
+///
+/// Each has an identifier of its own, so that a success does not take the place of a failure. There is
+/// none while a job runs, which its window says. Clicking one activates the app, which macOS does by
+/// itself. Permission is asked for when there is first one to send, and if it is refused nothing is
+/// lost: an end with something to tell is in the window too.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosJobNotificationPlan {
+    /// Why then, and only then.
+    pub because: Because,
+}
+
+/// How the questions of a running job are put: a field for each kind there is, so that none can
+/// be left out (0018 item 4).
+///
+/// Each is an `NSAlert`, as a sheet on a window of the job's document while there is one. Otherwise it
+/// is a window without a parent, shown at once and not asking for the focus. If its window closes, it is
+/// not answered but put again without one (0027 items 2, 4). If the store withdraws the question, it
+/// is taken down and answers nothing.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosJobQuestionsPlan {
+    /// `JobPromptQuestion::Conflict`.
+    pub name_taken: MacosNameTakenPlan,
+    /// `JobPromptQuestion::Password`.
+    pub password: MacosJobPasswordPlan,
+    /// `JobPromptQuestion::EntryFailed`.
+    pub entry_failed: MacosEntryFailedPlan,
+}
+
+/// Something already has the name of an entry.
+///
+/// The alert's accessory view is an `NSGridView` with a column for each of the two files, the one that is
+/// there first, and under it a checkbox. A column has a line for each fact that is known.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosNameTakenPlan {
+    /// The alert. `{name}` in its message text is the name that is taken.
+    pub alert: MacosAlertPlan,
+    /// The heading of the file that is there.
+    pub existing: PlanLabel,
+    /// That of the one that would take its place.
+    pub incoming: PlanLabel,
+    /// The line with the `{size}` of a file.
+    pub size: PlanLabel,
+    /// The line with when it was last `{modified}`.
+    pub modified: PlanLabel,
+    /// The checkbox, off at first: with it the answer is `JobPromptScope::AllOfThisKind`,
+    /// whichever button is pressed.
+    pub for_all: PlanLabel,
+    /// Why like this.
+    pub because: Because,
+}
+
+/// An entry, or the archive as a whole, is locked.
+///
+/// The alert's accessory view is an `NSSecureTextField`, which is its window's initial first responder.
+/// The answer is `JobPromptScope::AllOfThisKind`: whether a password opens an entry is found by
+/// trying it, so there is nothing to ask about its reach.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosJobPasswordPlan {
+    /// The alert, whose message text names the `{locked}` entry, or else the archive. Its button
+    /// [`Unlock`](MacosJobAnswer::Unlock) is disabled while the field is empty.
+    pub alert: MacosAlertPlan,
+    /// The informative text from the second attempt on; before that there is none.
+    pub after_a_wrong_one: PlanMessage,
+    /// The field's placeholder and accessibility label.
+    pub field: PlanLabel,
+    /// Why like this.
+    pub because: Because,
+}
+
+/// One entry could not be done, and the others can.
+///
+/// The alert's accessory view is a checkbox.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosEntryFailedPlan {
+    /// The alert. `{entry}` in its message text is the entry. It has no informative text of its
+    /// own: that is the failure's `what` and, in a paragraph of its own, its `remedy`.
+    pub alert: MacosAlertPlan,
+    /// The checkbox, off at first: with it the answer is `JobPromptScope::AllOfThisKind`. It
+    /// says nothing about [`StopJob`](MacosJobAnswer::StopJob).
+    pub for_all: PlanLabel,
+    /// Why like this.
+    pub because: Because,
+}
+
+/// What a button of a job's question tells the store.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub enum MacosJobAnswer {
+    /// `JobConflictChoice::Skip` or `JobEntryFailedChoice::Skip`.
+    Skip,
+    /// `JobConflictChoice::KeepBoth`.
+    KeepBoth,
+    /// `JobConflictChoice::Overwrite`.
+    Replace,
+    /// `JobPromptAnswer::Dismissed`, to a password: no more are asked for in this job.
+    KeepLocked,
+    /// `JobPromptAnswer::Password`.
+    Unlock,
+    /// `JobEntryFailedChoice::Retry`.
+    TryAgain,
+    /// `Intent::JobControlRequested` with `JobControl::Cancel`, which takes the question away.
+    StopJob,
+}
+
+/// `PromptQuestion::JobsUnfinished`, which `Intent::QuitRequested` raises while a job runs that
+/// would outlive the windows: the question before the app ends with work undone.
+///
+/// Only somebody who is there is asked. A quit that nobody attends is refused by the store, in its own
+/// words, and nothing of this is shown (0027 item 5.6). If the jobs end while it is open, the store
+/// withdraws it and the app quits. AppKit runs the loop in the modal-panel mode meanwhile, and the
+/// store's waker has to run in that mode too.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosQuitQuestionPlan {
+    /// The alert: `Proceed` stops the jobs and quits, `Dismiss` stays. In its message text
+    /// `{app}` is what the app is called, `{activity}` the job's [`activity`](MacosJobPlan::activity)
+    /// with a small first letter, for it stands in the middle of a sentence, and `{archive}` the
+    /// name of what the job works on.
+    pub alert: MacosAlertPlan,
+    /// The message text in place of that if there are several: `{app}` and `{count}`.
+    pub of_several: PlanLabel,
+    /// Why it asks so.
+    pub because: Because,
 }
 
 // ---- automation and the bundle ------------------------------------------------

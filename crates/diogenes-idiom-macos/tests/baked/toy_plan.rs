@@ -2063,6 +2063,425 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
             },
         ],
     ),
+    job_presentation: diogenes_plan::macos::MacosJobPresentationPlan {
+        one: diogenes_plan::PlanLabel {
+            text: diogenes_plan::PlanLabelText::Platform {
+                text: alloc::borrow::Cow::Borrowed("{activity} “{archive}”"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        waiting: diogenes_plan::PlanLabel {
+            text: diogenes_plan::PlanLabelText::Platform {
+                text: alloc::borrow::Cow::Borrowed("Waiting for an answer"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        ended: diogenes_plan::macos::MacosJobEndingWords {
+            completed: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "{activity} “{archive}” Has Finished",
+                    ),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            left_out_one: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("One item was left out."),
+                },
+                shows_final_full_stop: true,
+            },
+            left_out_many: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("{count} items were left out."),
+                },
+                shows_final_full_stop: true,
+            },
+            cancelled: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "{activity} “{archive}” Was Cancelled",
+                    ),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            failed: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "{activity} “{archive}” Has Failed",
+                    ),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+        },
+        row: diogenes_plan::macos::MacosJobRowPlan {
+            of_a_known_total: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("{done} of {total}"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            of_an_unknown_total: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("{done}"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            cancelling: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Cancelling…"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            cancel_symbol: diogenes_plan::macos::MacosSymbolName(
+                alloc::borrow::Cow::Borrowed("xmark.circle.fill"),
+            ),
+            cancel: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Cancel"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            because: diogenes_plan::Because::Rule {
+                rule: diogenes_plan::IdiomRuleId("macos.job.row"),
+                cites: "docs/research/macos.md §1.3",
+            },
+        },
+        progress_window: diogenes_plan::macos::MacosProgressWindowPlan {
+            title: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Activity"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            width: 400u32,
+            because: diogenes_plan::Because::Rule {
+                rule: diogenes_plan::IdiomRuleId("macos.job.progress-window"),
+                cites: "docs/decisions/0027-jobs-outliving-windows.md",
+            },
+        },
+        notification: diogenes_plan::macos::MacosJobNotificationPlan {
+            because: diogenes_plan::Because::Rule {
+                rule: diogenes_plan::IdiomRuleId("macos.job.notification"),
+                cites: "docs/research/macos.md §1.3",
+            },
+        },
+        because: diogenes_plan::Because::Rule {
+            rule: diogenes_plan::IdiomRuleId("macos.job.says-what-and-of-what"),
+            cites: "docs/decisions/0027-jobs-outliving-windows.md",
+        },
+    },
+    job_questions: diogenes_plan::macos::MacosJobQuestionsPlan {
+        name_taken: diogenes_plan::macos::MacosNameTakenPlan {
+            alert: diogenes_plan::macos::MacosAlertPlan {
+                critical: false,
+                message_text: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed("Replace “{name}”?"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                informative_text: Some(diogenes_plan::PlanMessage {
+                    text: diogenes_plan::PlanMessageText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "Something with this name is there already.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                }),
+                buttons: alloc::borrow::Cow::Borrowed(
+                    &[
+                        diogenes_plan::macos::MacosAlertButton {
+                            answer: diogenes_plan::macos::MacosAlertAnswer::AnswerJob(
+                                diogenes_plan::macos::MacosJobAnswer::Replace,
+                            ),
+                            label: diogenes_plan::PlanLabel {
+                                text: diogenes_plan::PlanLabelText::Platform {
+                                    text: alloc::borrow::Cow::Borrowed("Replace"),
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            is_destructive: true,
+                            key: diogenes_plan::macos::MacosAlertKey::None,
+                        },
+                        diogenes_plan::macos::MacosAlertButton {
+                            answer: diogenes_plan::macos::MacosAlertAnswer::AnswerJob(
+                                diogenes_plan::macos::MacosJobAnswer::KeepBoth,
+                            ),
+                            label: diogenes_plan::PlanLabel {
+                                text: diogenes_plan::PlanLabelText::Platform {
+                                    text: alloc::borrow::Cow::Borrowed("Keep Both"),
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            is_destructive: false,
+                            key: diogenes_plan::macos::MacosAlertKey::None,
+                        },
+                        diogenes_plan::macos::MacosAlertButton {
+                            answer: diogenes_plan::macos::MacosAlertAnswer::AnswerJob(
+                                diogenes_plan::macos::MacosJobAnswer::Skip,
+                            ),
+                            label: diogenes_plan::PlanLabel {
+                                text: diogenes_plan::PlanLabelText::Platform {
+                                    text: alloc::borrow::Cow::Borrowed("Skip"),
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            is_destructive: false,
+                            key: diogenes_plan::macos::MacosAlertKey::Escape,
+                        },
+                    ],
+                ),
+                presented: diogenes_plan::macos::MacosPresentation::Sheet,
+            },
+            existing: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Already There"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            incoming: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("New"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            size: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Size: {size}"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            modified: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Modified: {modified}"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            for_all: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Apply to all"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            because: diogenes_plan::Because::Rule {
+                rule: diogenes_plan::IdiomRuleId("macos.job.asks-before-replacing"),
+                cites: "https://developer.apple.com/design/human-interface-guidelines/alerts",
+            },
+        },
+        password: diogenes_plan::macos::MacosJobPasswordPlan {
+            alert: diogenes_plan::macos::MacosAlertPlan {
+                critical: false,
+                message_text: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed("“{locked}” is locked."),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                informative_text: None,
+                buttons: alloc::borrow::Cow::Borrowed(
+                    &[
+                        diogenes_plan::macos::MacosAlertButton {
+                            answer: diogenes_plan::macos::MacosAlertAnswer::AnswerJob(
+                                diogenes_plan::macos::MacosJobAnswer::Unlock,
+                            ),
+                            label: diogenes_plan::PlanLabel {
+                                text: diogenes_plan::PlanLabelText::Platform {
+                                    text: alloc::borrow::Cow::Borrowed("Unlock"),
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            is_destructive: false,
+                            key: diogenes_plan::macos::MacosAlertKey::Return,
+                        },
+                        diogenes_plan::macos::MacosAlertButton {
+                            answer: diogenes_plan::macos::MacosAlertAnswer::AnswerJob(
+                                diogenes_plan::macos::MacosJobAnswer::KeepLocked,
+                            ),
+                            label: diogenes_plan::PlanLabel {
+                                text: diogenes_plan::PlanLabelText::Platform {
+                                    text: alloc::borrow::Cow::Borrowed("Keep Locked"),
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            is_destructive: false,
+                            key: diogenes_plan::macos::MacosAlertKey::Escape,
+                        },
+                    ],
+                ),
+                presented: diogenes_plan::macos::MacosPresentation::Sheet,
+            },
+            after_a_wrong_one: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("That password was not right."),
+                },
+                shows_final_full_stop: true,
+            },
+            field: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Password"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            because: diogenes_plan::Because::Rule {
+                rule: diogenes_plan::IdiomRuleId("macos.job.asks-for-password"),
+                cites: "https://developer.apple.com/design/human-interface-guidelines/alerts",
+            },
+        },
+        entry_failed: diogenes_plan::macos::MacosEntryFailedPlan {
+            alert: diogenes_plan::macos::MacosAlertPlan {
+                critical: false,
+                message_text: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "There is a problem with “{entry}”.",
+                        ),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                informative_text: None,
+                buttons: alloc::borrow::Cow::Borrowed(
+                    &[
+                        diogenes_plan::macos::MacosAlertButton {
+                            answer: diogenes_plan::macos::MacosAlertAnswer::AnswerJob(
+                                diogenes_plan::macos::MacosJobAnswer::TryAgain,
+                            ),
+                            label: diogenes_plan::PlanLabel {
+                                text: diogenes_plan::PlanLabelText::Platform {
+                                    text: alloc::borrow::Cow::Borrowed("Try Again"),
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            is_destructive: false,
+                            key: diogenes_plan::macos::MacosAlertKey::None,
+                        },
+                        diogenes_plan::macos::MacosAlertButton {
+                            answer: diogenes_plan::macos::MacosAlertAnswer::AnswerJob(
+                                diogenes_plan::macos::MacosJobAnswer::Skip,
+                            ),
+                            label: diogenes_plan::PlanLabel {
+                                text: diogenes_plan::PlanLabelText::Platform {
+                                    text: alloc::borrow::Cow::Borrowed("Skip"),
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            is_destructive: false,
+                            key: diogenes_plan::macos::MacosAlertKey::Escape,
+                        },
+                        diogenes_plan::macos::MacosAlertButton {
+                            answer: diogenes_plan::macos::MacosAlertAnswer::AnswerJob(
+                                diogenes_plan::macos::MacosJobAnswer::StopJob,
+                            ),
+                            label: diogenes_plan::PlanLabel {
+                                text: diogenes_plan::PlanLabelText::Platform {
+                                    text: alloc::borrow::Cow::Borrowed("Stop"),
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            is_destructive: false,
+                            key: diogenes_plan::macos::MacosAlertKey::None,
+                        },
+                    ],
+                ),
+                presented: diogenes_plan::macos::MacosPresentation::Sheet,
+            },
+            for_all: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Apply to all"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            because: diogenes_plan::Because::Rule {
+                rule: diogenes_plan::IdiomRuleId("macos.job.asks-after-a-failure"),
+                cites: "https://developer.apple.com/design/human-interface-guidelines/alerts",
+            },
+        },
+    },
+    quit_with_jobs: diogenes_plan::macos::MacosQuitQuestionPlan {
+        alert: diogenes_plan::macos::MacosAlertPlan {
+            critical: false,
+            message_text: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "{app} is still {activity} “{archive}”.",
+                    ),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            informative_text: None,
+            buttons: alloc::borrow::Cow::Borrowed(
+                &[
+                    diogenes_plan::macos::MacosAlertButton {
+                        answer: diogenes_plan::macos::MacosAlertAnswer::Proceed,
+                        label: diogenes_plan::PlanLabel {
+                            text: diogenes_plan::PlanLabelText::Platform {
+                                text: alloc::borrow::Cow::Borrowed("Stop and Quit"),
+                            },
+                            ellipsis: false,
+                            access_key: None,
+                        },
+                        is_destructive: true,
+                        key: diogenes_plan::macos::MacosAlertKey::None,
+                    },
+                    diogenes_plan::macos::MacosAlertButton {
+                        answer: diogenes_plan::macos::MacosAlertAnswer::Dismiss,
+                        label: diogenes_plan::PlanLabel {
+                            text: diogenes_plan::PlanLabelText::Platform {
+                                text: alloc::borrow::Cow::Borrowed("Cancel"),
+                            },
+                            ellipsis: false,
+                            access_key: None,
+                        },
+                        is_destructive: false,
+                        key: diogenes_plan::macos::MacosAlertKey::Escape,
+                    },
+                ],
+            ),
+            presented: diogenes_plan::macos::MacosPresentation::ApplicationModal,
+        },
+        of_several: diogenes_plan::PlanLabel {
+            text: diogenes_plan::PlanLabelText::Platform {
+                text: alloc::borrow::Cow::Borrowed(
+                    "{app} is still working on {count} things.",
+                ),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        because: diogenes_plan::Because::Rule {
+            rule: diogenes_plan::IdiomRuleId("macos.quit.asks-while-jobs-run"),
+            cites: "docs/decisions/0027-jobs-outliving-windows.md",
+        },
+    },
     automation: diogenes_plan::macos::MacosAutomationPlan {
         dictionary: diogenes_plan::macos::MacosScriptingDictionary {
             suite_name: alloc::borrow::Cow::Borrowed("Herbarium Suite"),

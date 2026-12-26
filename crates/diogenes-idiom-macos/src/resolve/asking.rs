@@ -168,7 +168,7 @@ impl<'a> MacosResolver<'a> {
                     continue;
                 }
                 MacosGatheringMeans::OpenPanel { chooses_folder, allows_multiple, prompt } => {
-                    let prompt = if role_of(action).is_some() { self.verb(action) } else { words(prompt) };
+                    let prompt = prompt.filter(|_| role_of(action).is_none()).map_or_else(|| self.verb(action), words);
                     let allows = if chooses_folder { MacosAllowedContent::Anything } else { self.allowed_content(action, param) };
                     panel = Some(Panel::Open { param: param.id, chooses_folder, allows_multiple, allows, prompt });
                 }

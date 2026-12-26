@@ -8,11 +8,13 @@
 
 use std::borrow::Cow;
 
-use diogenes_plan::PlanCasing;
 use diogenes_plan::macos::{
-    MacosCatalogItem, MacosClassLookup, MacosDocumentTypeRole, MacosFormControl, MacosHousing, MacosWindowTabbing, MacosJobSurface, MacosKeyEquivalent, MacosMenuItemMaker, MacosMenuRole,
-    MacosToolbarStyle, MacosVisibilityPriority,
+    MacosAlertAnswer, MacosAlertButton, MacosAlertKey, MacosAlertPlan, MacosCatalogItem, MacosClassLookup, MacosDocumentTypeRole, MacosEntryFailedPlan, MacosFormControl,
+    MacosHousing, MacosJobAnswer, MacosJobEndingWords, MacosJobNotificationPlan, MacosJobPasswordPlan, MacosJobRowPlan, MacosJobSurface, MacosKeyEquivalent,
+    MacosMenuItemMaker, MacosMenuRole, MacosNameTakenPlan, MacosPresentation, MacosProgressWindowPlan, MacosQuitQuestionPlan, MacosSymbolName, MacosToolbarStyle,
+    MacosVisibilityPriority, MacosWindowTabbing,
 };
+use diogenes_plan::{PlanCasing, PlanLabel, PlanMessage, PlanMessageText};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole};
 use diogenes_ui_model::{CellValueType, DocumentWindowSharing};
 
@@ -57,10 +59,13 @@ impl MacosIdiomRules {
         taken_shortcuts: MacosTakenShortcutsRule {
             taken: Cow::Borrowed(TAKEN),
             // "In general, don't repurpose standard keyboard shortcuts for custom
-            // actions."
+            // actions." Nor is another made of it: "Avoid creating a new shortcut by adding a
+            // modifier to an existing shortcut for an unrelated command." Whoever misses one
+            // adds it in System Settings, by the command's title
+            // (<https://support.apple.com/guide/mac-help/create-keyboard-shortcuts-for-apps-mchlp2271/mac>).
             rule: MacosRule::new(
                 "macos.action.shortcut-is-taken",
-                "A shortcut that means something else in every Mac app is not given to an action of the app's own.",
+                "A shortcut that means something else in every Mac app is not given to an action of the app's own, which then has none.",
                 KEYBOARDS,
             ),
         },
@@ -116,40 +121,7 @@ impl MacosIdiomRules {
             MENUS,
         ),
 
-        toolbar: Cow::Borrowed(&[
-            MacosProminenceRule {
-                prominence: ActionProminence::InView,
-                in_default_set: true,
-                visibility: MacosVisibilityPriority::High,
-                rule: MacosRule::new(
-                    "macos.toolbar.in-view",
-                    "The most prominent actions are in the toolbar, and stay the longest.",
-                    TOOLBARS,
-                ),
-            },
-            MacosProminenceRule {
-                prominence: ActionProminence::InViewIfRoom,
-                in_default_set: true,
-                visibility: MacosVisibilityPriority::Standard,
-                rule: MacosRule::new(
-                    "macos.toolbar.if-room",
-                    "What is only fairly prominent is in the toolbar, and leaves it before the rest when the window gets narrow.",
-                    TOOLBARS,
-                ),
-            },
-            // "Consider letting people customize the toolbar to include their most
-            // common items."
-            MacosProminenceRule {
-                prominence: ActionProminence::Reachable,
-                in_default_set: false,
-                visibility: MacosVisibilityPriority::Low,
-                rule: MacosRule::new(
-                    "macos.toolbar.reachable-by-customising",
-                    "What is not prominent is not in the toolbar until the user puts it there.",
-                    TOOLBARS,
-                ),
-            },
-        ]),
+        toolbar: Cow::Borrowed(TOOLBAR),
         // It "manages the controls and views that apply to the main window's content
         // area". Opening another document does not.
         toolbar_is_about_content: MacosRule::new(
@@ -161,6 +133,16 @@ impl MacosIdiomRules {
         toolbar_symbols: MacosRule::new(
             "macos.toolbar.needs-a-symbol",
             "Only what has a symbol is in the toolbar.",
+            TOOLBARS,
+        ),
+        // "Don't make people guess or experiment to figure out what a toolbar item does."
+        // The toolbar shows symbols without words (AppKit's default, from memory). A pull-down
+        // button would hold them, but "if you need to list only one or two items, consider using
+        // alternative components" (`pull-down-buttons`). In the customisation sheet each has its
+        // label.
+        toolbar_twins: MacosRule::new(
+            "macos.toolbar.one-symbol-once",
+            "What has the same symbol as something that matters more is not in the toolbar until the user puts it there.",
             TOOLBARS,
         ),
         // "Put a search field at the trailing side of the toolbar for many common
@@ -309,30 +291,7 @@ impl MacosIdiomRules {
             "The panel of \"Open\" lets one choose only the documents the app opens, and any other every file.",
             KEYBOARDS,
         ),
-        consequences: Cow::Borrowed(&[
-            // "When people take an uncommon destructive action that they can't undo,
-            // it's important to display an alert."
-            MacosConsequenceRule {
-                reversal: OperationReversal::Irreversible,
-                asks: Some("You can’t undo this action."),
-                rule: MacosRule::new(
-                    "macos.consequence.ask-if-irreversible",
-                    "Before something is destroyed for good, an alert asks.",
-                    ALERTS,
-                ),
-            },
-            // "Avoid displaying alerts for common, undoable actions, even when they're
-            // destructive."
-            MacosConsequenceRule {
-                reversal: OperationReversal::RecoverableFromTrash,
-                asks: None,
-                rule: MacosRule::new(
-                    "macos.consequence.the-trash-is-enough",
-                    "What can be got back from the Trash is done without asking.",
-                    ALERTS,
-                ),
-            },
-        ]),
+        consequences: Cow::Borrowed(CONSEQUENCES),
         choices: Cow::Borrowed(CHOICES),
         // "Always place the default button on the trailing side of a row"; "Cancel
         // buttons are typically on the leading side".
@@ -350,7 +309,117 @@ impl MacosIdiomRules {
                 "A running job shows under the title bar and in the Dock, or in a small window if its document has none.",
                 CHECKLIST,
             ),
+            words: MacosJobWordsRule {
+                one: "{activity} “{archive}”",
+                waiting: "Waiting for an answer",
+                rule: MacosRule::new(
+                    "macos.job.says-what-and-of-what",
+                    "A job is called by what it does and what it does it to, wherever it shows.",
+                    "docs/decisions/0027-jobs-outliving-windows.md item 4",
+                ),
+            },
+            // Of a notification: "Use title-style capitalization and no ending punctuation"
+            // for its title, and complete sentences in its body (`notifications`).
+            ended: MacosJobEndingWords {
+                completed: PlanLabel::platform("{activity} “{archive}” Has Finished"),
+                left_out_one: tells("One item was left out."),
+                left_out_many: tells("{count} items were left out."),
+                cancelled: PlanLabel::platform("{activity} “{archive}” Was Cancelled"),
+                failed: PlanLabel::platform("{activity} “{archive}” Has Failed"),
+            },
+            row: MacosNodeRule { rule: JOB_ROW, node: MacosJobRowPlan {
+                of_a_known_total: PlanLabel::platform("{done} of {total}"),
+                of_an_unknown_total: PlanLabel::platform("{done}"),
+                cancelling: PlanLabel::platform("Cancelling…"),
+                cancel_symbol: MacosSymbolName(Cow::Borrowed("xmark.circle.fill")),
+                cancel: PlanLabel::platform("Cancel"),
+                because: JOB_ROW.because(),
+            } },
+            progress_window: MacosNodeRule { rule: PROGRESS_WINDOW, node: MacosProgressWindowPlan {
+                title: PlanLabel::platform("Activity"),
+                width: 400,
+                because: PROGRESS_WINDOW.because(),
+            } },
+            notification: MacosNodeRule { rule: JOB_NOTIFICATION, node: MacosJobNotificationPlan { because: JOB_NOTIFICATION.because() } },
         },
+        job_questions: MacosJobQuestionRules {
+            name_taken: MacosNodeRule { rule: NAME_TAKEN, node: MacosNameTakenPlan {
+                alert: MacosAlertPlan {
+                    critical: false,
+                    message_text: PlanLabel::platform("Something named “{name}” is already there. Do you want to replace it?"),
+                    informative_text: Some(tells("Replacing it deletes what is there now.")),
+                    buttons: Cow::Borrowed(&[
+                        // Nobody chose to replace anything when they chose to extract.
+                        MacosAlertButton {
+                            answer: MacosAlertAnswer::AnswerJob(MacosJobAnswer::Replace),
+                            label: PlanLabel::platform("Replace"),
+                            is_destructive: true,
+                            key: MacosAlertKey::None,
+                        },
+                        answers_job(MacosJobAnswer::KeepBoth, "Keep Both", MacosAlertKey::None),
+                        answers_job(MacosJobAnswer::Skip, "Skip", MacosAlertKey::Escape),
+                    ]),
+                    presented: MacosPresentation::Sheet,
+                },
+                existing: PlanLabel::platform("Already There"),
+                incoming: PlanLabel::platform("New"),
+                size: PlanLabel::platform("Size: {size}"),
+                modified: PlanLabel::platform("Modified: {modified}"),
+                for_all: PlanLabel::platform("Apply to All"),
+                because: NAME_TAKEN.because(),
+            } },
+            password: MacosNodeRule { rule: PASSWORD, node: MacosJobPasswordPlan {
+                alert: MacosAlertPlan {
+                    critical: false,
+                    message_text: PlanLabel::platform("Enter the password for “{locked}”."),
+                    informative_text: None,
+                    buttons: Cow::Borrowed(&[
+                        answers_job(MacosJobAnswer::Unlock, "Unlock", MacosAlertKey::Return),
+                        // Not "Cancel": the job goes on with what is not locked.
+                        answers_job(MacosJobAnswer::KeepLocked, "Keep Locked", MacosAlertKey::Escape),
+                    ]),
+                    presented: MacosPresentation::Sheet,
+                },
+                after_a_wrong_one: tells("The last password did not open it. Try another one."),
+                field: PlanLabel::platform("Password"),
+                because: PASSWORD.because(),
+            } },
+            entry_failed: MacosNodeRule { rule: ENTRY_FAILED, node: MacosEntryFailedPlan {
+                alert: MacosAlertPlan {
+                    critical: false,
+                    message_text: PlanLabel::platform("There is a problem with “{entry}”."),
+                    informative_text: None,
+                    buttons: Cow::Borrowed(&[
+                        answers_job(MacosJobAnswer::TryAgain, "Try Again", MacosAlertKey::None),
+                        answers_job(MacosJobAnswer::Skip, "Skip", MacosAlertKey::Escape),
+                        answers_job(MacosJobAnswer::StopJob, "Stop", MacosAlertKey::None),
+                    ]),
+                    presented: MacosPresentation::Sheet,
+                },
+                for_all: PlanLabel::platform("Apply to All Later Problems"),
+                because: ENTRY_FAILED.because(),
+            } },
+        },
+        quit_with_jobs: MacosNodeRule { rule: QUIT_WITH_JOBS, node: MacosQuitQuestionPlan {
+            alert: MacosAlertPlan {
+                critical: false,
+                message_text: PlanLabel::platform("{app} is still {activity} “{archive}”."),
+                // "Avoid explaining alert buttons." What is lost is not on them.
+                informative_text: Some(tells("What is not finished is lost if it quits now.")),
+                buttons: Cow::Borrowed(&[
+                    MacosAlertButton {
+                        answer: MacosAlertAnswer::Proceed,
+                        label: PlanLabel::platform("Stop and Quit"),
+                        is_destructive: true,
+                        key: MacosAlertKey::None,
+                    },
+                    MacosAlertButton { answer: MacosAlertAnswer::Dismiss, label: PlanLabel::platform("Cancel"), is_destructive: false, key: MacosAlertKey::Escape },
+                ]),
+                presented: MacosPresentation::ApplicationModal,
+            },
+            of_several: PlanLabel::platform("{app} still has {count} operations in progress."),
+            because: QUIT_WITH_JOBS.because(),
+        } },
 
         scripting_suite: MacosRule::new(
             "macos.scripting.one-suite",
@@ -547,16 +616,8 @@ rows_are_in_place! {
     COLUMN_WIDTHS, value at place_of_value, 7 rows;
     CHOICES, role at place_of_choice, 5 rows;
     GATHERING, asked at place_of_asked, 10 rows;
-    in_a_const(&MacosIdiomRules::STANDARD.toolbar), prominence at place_of_prominence, 3 rows;
-    in_a_const(&MacosIdiomRules::STANDARD.consequences), reversal at place_of_reversal, 2 rows;
-}
-
-/// The rows of a table that is written in place.
-const fn in_a_const<Row: Clone>(table: &MacosRuleTable<Row>) -> &[Row] {
-    match table {
-        Cow::Borrowed(rows) => rows,
-        Cow::Owned(_) => panic!("a standard table is borrowed"),
-    }
+    TOOLBAR, prominence at place_of_prominence, 3 rows;
+    CONSEQUENCES, reversal at place_of_reversal, 2 rows;
 }
 
 // ---- keys -----------------------------------------------------------------------------
@@ -573,38 +634,48 @@ const fn option_command(key: char) -> MacosKeyEquivalent {
     MacosKeyEquivalent { option: true, ..command(key) }
 }
 
+macro_rules! taken {
+    ($key:expr, $means:literal) => {
+        MacosTakenShortcut {
+            key: $key,
+            means: $means,
+            cites: concat!("https://developer.apple.com/design/human-interface-guidelines/keyboards#Standard-keyboard-shortcuts (these are \"", $means, "\")"),
+        }
+    };
+}
+
 /// The standard shortcuts of the guidelines that no role and no catalog item
 /// stands for, as far as a definition could ask for them (it has no word for
 /// Control, nor for most punctuation).
-const TAKEN: &[(MacosKeyEquivalent, &str)] = &[
-    (command('-'), "Smaller"),
-    (shift_command('='), "Bigger"),
-    (command('.'), "Cancel"),
-    (shift_command('3'), "Capture the screen to a file"),
-    (shift_command('4'), "Capture a selection to a file"),
-    (shift_command('a'), "Deselect All"),
-    (command('b'), "Bold"),
-    (shift_command('c'), "Show Colors"),
-    (option_command('c'), "Copy Style"),
-    (option_command('d'), "Show or hide the Dock"),
-    (command('e'), "Use Selection for Find"),
-    (option_command('f'), "Jump to the search field"),
-    (command('g'), "Find Next"),
-    (shift_command('g'), "Find Previous"),
-    (option_command('i'), "Show Inspector"),
-    (command('j'), "Jump to Selection"),
-    (option_command('m'), "Minimize All"),
-    (command('p'), "Print"),
-    (shift_command('p'), "Page Setup"),
-    (shift_command('q'), "Log Out"),
-    (command('s'), "Save"),
-    (shift_command('s'), "Duplicate"),
-    (command('t'), "Show Fonts"),
-    (command('u'), "Underline"),
-    (shift_command('v'), "Paste as"),
-    (option_command('v'), "Paste Style"),
-    (shift_command('w'), "Close File"),
-    (option_command('w'), "Close All"),
+const TAKEN: &[MacosTakenShortcut] = &[
+    taken!(command('-'), "Smaller"),
+    taken!(shift_command('='), "Bigger"),
+    taken!(command('.'), "Cancel"),
+    taken!(shift_command('3'), "Capture the screen to a file"),
+    taken!(shift_command('4'), "Capture a selection to a file"),
+    taken!(shift_command('a'), "Deselect All"),
+    taken!(command('b'), "Bold"),
+    taken!(shift_command('c'), "Show Colors"),
+    taken!(option_command('c'), "Copy Style"),
+    taken!(option_command('d'), "Show or hide the Dock"),
+    taken!(command('e'), "Use Selection for Find"),
+    taken!(option_command('f'), "Jump to the search field"),
+    taken!(command('g'), "Find Next"),
+    taken!(shift_command('g'), "Find Previous"),
+    taken!(option_command('i'), "Show Inspector"),
+    taken!(command('j'), "Jump to Selection"),
+    taken!(option_command('m'), "Minimize All"),
+    taken!(command('p'), "Print"),
+    taken!(shift_command('p'), "Page Setup"),
+    taken!(shift_command('q'), "Log Out"),
+    taken!(command('s'), "Save"),
+    taken!(shift_command('s'), "Duplicate"),
+    taken!(command('t'), "Show Fonts"),
+    taken!(command('u'), "Underline"),
+    taken!(shift_command('v'), "Paste as"),
+    taken!(option_command('v'), "Paste Style"),
+    taken!(shift_command('w'), "Close File"),
+    taken!(option_command('w'), "Close All"),
 ];
 
 // ---- actions --------------------------------------------------------------------------
@@ -742,6 +813,43 @@ const fn symbol(intent: SemanticIcon, symbol: &'static str) -> MacosSymbolRule {
     );
     MacosSymbolRule { intent, symbol, rule }
 }
+
+// ---- the toolbar ------------------------------------------------------------------------
+
+const TOOLBAR: &[MacosProminenceRule] = &[
+    MacosProminenceRule {
+        prominence: ActionProminence::InView,
+        in_default_set: true,
+        visibility: MacosVisibilityPriority::High,
+        rule: MacosRule::new(
+            "macos.toolbar.in-view",
+            "The most prominent actions are in the toolbar, and stay the longest.",
+            TOOLBARS,
+        ),
+    },
+    MacosProminenceRule {
+        prominence: ActionProminence::InViewIfRoom,
+        in_default_set: true,
+        visibility: MacosVisibilityPriority::Standard,
+        rule: MacosRule::new(
+            "macos.toolbar.if-room",
+            "What is only fairly prominent is in the toolbar, and leaves it before the rest when the window gets narrow.",
+            TOOLBARS,
+        ),
+    },
+    // "Consider letting people customize the toolbar to include their most
+    // common items."
+    MacosProminenceRule {
+        prominence: ActionProminence::Reachable,
+        in_default_set: false,
+        visibility: MacosVisibilityPriority::Low,
+        rule: MacosRule::new(
+            "macos.toolbar.reachable-by-customising",
+            "What is not prominent is not in the toolbar until the user puts it there.",
+            TOOLBARS,
+        ),
+    },
+];
 
 // ---- the menu bar -----------------------------------------------------------------------
 
@@ -1174,6 +1282,13 @@ const PANEL: MacosRule = MacosRule::new(
     "A file or folder is asked for with Apple's own open and save panels.",
     "https://developer.apple.com/documentation/appkit/nssavepanel/prompt",
 );
+/// "In a macOS open panel, you can customize the title of the Open button to reflect the
+/// task".
+const DESTINATION: MacosRule = MacosRule::new(
+    "macos.gather.destination-named-after-action",
+    "The button of the panel for a folder says what is then done there, and not only that it is chosen.",
+    "https://developer.apple.com/design/human-interface-guidelines/file-management",
+);
 const FORM: MacosRule = MacosRule::new(
     "macos.gather.form",
     "What an action has to know besides a file is asked for in rows, below the files if there are any.",
@@ -1181,9 +1296,13 @@ const FORM: MacosRule = MacosRule::new(
 );
 
 const GATHERING: &[MacosGatheringRule] = &[
-    open_panel(MacosAskedValue::ExistingFile, false, false),
-    open_panel(MacosAskedValue::ExistingFiles, false, true),
-    open_panel(MacosAskedValue::DestinationDirectory, true, false),
+    open_panel(MacosAskedValue::ExistingFile, false),
+    open_panel(MacosAskedValue::ExistingFiles, true),
+    MacosGatheringRule {
+        asked: MacosAskedValue::DestinationDirectory,
+        by: MacosGatheringMeans::OpenPanel { chooses_folder: true, allows_multiple: false, prompt: None },
+        rule: DESTINATION,
+    },
     MacosGatheringRule { asked: MacosAskedValue::NewFile, by: MacosGatheringMeans::SavePanel { prompt: "Save" }, rule: PANEL },
     MacosGatheringRule { asked: MacosAskedValue::Entries, by: MacosGatheringMeans::NoIdiom, rule: FORM },
     row(MacosAskedValue::Flag, MacosFormControl::Checkbox),
@@ -1193,13 +1312,38 @@ const GATHERING: &[MacosGatheringRule] = &[
     row(MacosAskedValue::Secret, MacosFormControl::SecureTextField),
 ];
 
-const fn open_panel(asked: MacosAskedValue, chooses_folder: bool, allows_multiple: bool) -> MacosGatheringRule {
-    MacosGatheringRule { asked, by: MacosGatheringMeans::OpenPanel { chooses_folder, allows_multiple, prompt: "Choose" }, rule: PANEL }
+const fn open_panel(asked: MacosAskedValue, allows_multiple: bool) -> MacosGatheringRule {
+    MacosGatheringRule { asked, by: MacosGatheringMeans::OpenPanel { chooses_folder: false, allows_multiple, prompt: Some("Choose") }, rule: PANEL }
 }
 
 const fn row(asked: MacosAskedValue, control: MacosFormControl) -> MacosGatheringRule {
     MacosGatheringRule { asked, by: MacosGatheringMeans::Row(control), rule: FORM }
 }
+
+const CONSEQUENCES: &[MacosConsequenceRule] = &[
+    // "When people take an uncommon destructive action that they can't undo,
+    // it's important to display an alert."
+    MacosConsequenceRule {
+        reversal: OperationReversal::Irreversible,
+        asks: Some("You can’t undo this action."),
+        rule: MacosRule::new(
+            "macos.consequence.ask-if-irreversible",
+            "Before something is destroyed for good, an alert asks.",
+            ALERTS,
+        ),
+    },
+    // "Avoid displaying alerts for common, undoable actions, even when they're
+    // destructive."
+    MacosConsequenceRule {
+        reversal: OperationReversal::RecoverableFromTrash,
+        asks: None,
+        rule: MacosRule::new(
+            "macos.consequence.the-trash-is-enough",
+            "What can be got back from the Trash is done without asking.",
+            ALERTS,
+        ),
+    },
+];
 
 /// "Use the destructive style to identify a button that performs a destructive action
 /// people didn't deliberately choose", which one among several choices is.
@@ -1210,6 +1354,62 @@ const CHOICES: &[MacosChoiceRule] = &[
     MacosChoiceRule { role: QuestionChoiceRole::ProceedDestructively, is_destructive: true, may_be_default: false },
     MacosChoiceRule { role: QuestionChoiceRole::Cancel, is_destructive: false, may_be_default: false },
 ];
+
+// ---- jobs ------------------------------------------------------------------------------
+
+/// "When it's feasible, let people halt processing … include a Cancel button."
+const JOB_ROW: MacosRule = MacosRule::new(
+    "macos.job.row",
+    "A running job has a row with its name, a bar, how much is done, and a round button that cancels it.",
+    "https://developer.apple.com/design/human-interface-guidelines/progress-indicators",
+);
+const PROGRESS_WINDOW: MacosRule = MacosRule::new(
+    "macos.job.window-without-close-button",
+    "Jobs whose document has no window have a small one together, which cannot be closed while one runs.",
+    "docs/decisions/0027-jobs-outliving-windows.md items 3 and 4. Its title and width are our own choice",
+);
+/// "Your app's notifications don't appear when your app is in the front."
+const JOB_NOTIFICATION: MacosRule = MacosRule::new(
+    "macos.job.notification-when-it-ends",
+    "When a job without a window ends and the app is not in front, a notification says how it ended.",
+    "https://developer.apple.com/design/human-interface-guidelines/notifications",
+);
+/// Finder's own has "Keep Both", "Stop" and "Replace", or "Skip" in place of the first, and
+/// "Apply to All" (`docs/research/macos.md` §7.3). An alert has three buttons at most, and of
+/// many files one is more often skipped than the whole given up.
+const NAME_TAKEN: MacosRule = MacosRule::new(
+    "macos.job.asks-before-replacing",
+    "Before a file is replaced, an alert shows both and offers to skip it, to keep both, or to replace it, which is marked and has no key.",
+    ALERTS,
+);
+/// "You might need to present a secure text field to receive a password."
+const PASSWORD: MacosRule = MacosRule::new(
+    "macos.job.asks-for-password",
+    "A password is asked for in an alert with one field, and Return unlocks.",
+    ALERTS,
+);
+const ENTRY_FAILED: MacosRule = MacosRule::new(
+    "macos.job.asks-after-a-failure",
+    "When one file fails, an alert says why and offers to try again, to skip it, or to stop.",
+    ALERTS,
+);
+/// "If there's a destructive action, include a Cancel button"; "if you want to encourage
+/// people to read an alert …, avoid making any button the default button."
+const QUIT_WITH_JOBS: MacosRule = MacosRule::new(
+    "macos.quit.asks-while-a-job-runs",
+    "Quitting ends the app, and so it asks first if a job is running that somebody still wants, and no button is the default.",
+    "docs/decisions/0027-jobs-outliving-windows.md item 5; https://developer.apple.com/design/human-interface-guidelines/alerts",
+);
+
+const fn tells(text: &'static str) -> PlanMessage {
+    PlanMessage { text: PlanMessageText::Platform { text: Cow::Borrowed(text) }, shows_final_full_stop: true }
+}
+
+const fn answers_job(answer: MacosJobAnswer, label: &'static str, key: MacosAlertKey) -> MacosAlertButton {
+    MacosAlertButton { answer: MacosAlertAnswer::AnswerJob(answer), label: PlanLabel::platform(label), is_destructive: false, key }
+}
+
+// ---- the bundle ------------------------------------------------------------------------
 
 /// The names 0006 D4 pins ("Class names and registration").
 const RUNTIME_CLASSES: &[MacosRuntimeClassRule] = &[

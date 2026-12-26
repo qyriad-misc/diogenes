@@ -80,6 +80,7 @@ impl<'a> MacosResolver<'a> {
         let mut default_items = Vec::new();
         let mut last_group: Option<ActionGroupId> = None;
         let mut seen: Vec<ActionId> = Vec::new();
+        let mut symbols_shown: Vec<MacosSymbolName> = Vec::new();
 
         let of_selection = if is_offered(scene.collection.offered_on) { scene.collection.selection_actions } else { &[] };
         for relevance in scene.actions.iter().chain(of_selection) {
@@ -97,14 +98,19 @@ impl<'a> MacosResolver<'a> {
                 continue;
             };
             let Some(planned) = actions.iter().find(|planned| planned.action == declared.id) else { continue };
-            let Some(item) = toolbar_item(planned, row.visibility, row.rule.because()) else {
+            // The first to have a symbol matters most: the window's before the selection's, and
+            // each list in the definition's order.
+            let is_a_twin = row.in_default_set && planned.symbol.as_ref().is_some_and(|symbol| symbols_shown.contains(symbol));
+            let rule = if is_a_twin { self.rules.toolbar_twins } else { row.rule };
+            let Some(item) = toolbar_item(planned, row.visibility, rule.because()) else {
                 let rule = self.rules.toolbar_symbols;
                 self.record(subject, &rule);
                 continue;
             };
-            self.record(subject, &row.rule);
+            self.record(subject, &rule);
 
-            if row.in_default_set {
+            if row.in_default_set && !is_a_twin {
+                symbols_shown.extend(planned.symbol.clone());
                 // "Group toolbar items logically by function."
                 if last_group.is_some_and(|last| last != declared.group) {
                     default_items.push(MacosToolbarItemIdentifier::Space);
@@ -253,12 +259,14 @@ impl<'a> MacosResolver<'a> {
         })
     }
 
-    /// Opening by itself, then the rest in the definition's order, then what
-    /// destroys something.
+    /// Opening by itself, whether or not the definition names it among what is done to the
+    /// selection; then the rest in the definition's order, then what destroys something.
     fn context_menu(&mut self, part: &CollectionPart, actions: &[MacosActionPlan]) -> Vec<MacosMenuItemPlan> {
         let (mut opening, mut middle, mut destroying) = (Vec::new(), Vec::new(), Vec::new());
-        for relevance in part.selection_actions {
-            let Some(declared) = self.action(relevance.action) else { continue };
+        let listed = part.selection_actions.iter().map(|relevance| relevance.action);
+        let unlisted = (!listed.clone().any(|id| id == part.activation)).then_some(part.activation);
+        for id in unlisted.into_iter().chain(listed) {
+            let Some(declared) = self.action(id) else { continue };
             let Some(planned) = actions.iter().find(|planned| planned.action == declared.id) else { continue };
             let (section, rule) = if declared.id == part.activation {
                 (&mut opening, self.rules.context_activation_first)

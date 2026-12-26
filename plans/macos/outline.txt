@@ -71,11 +71,11 @@ menu_bar:  [macos.menu.standard-menus-in-order]
 
 windows:
   - scene: browser, kind: Document, default_width: 860, default_height: 540  [macos.window.document]
-    toolbar: identifier: "browser", default_items: [Own "extract-all", Space, Own "extract-here", Own "extract-to"], user_can_customize: true, style: Unified  [macos.toolbar.unified-and-the-users]
+    toolbar: identifier: "browser", default_items: [Own "extract-all"], user_can_customize: true, style: Unified  [macos.toolbar.unified-and-the-users]
       allowed_items:
         - identifier: Own "extract-all", control: Button extract-all, label: “Extract All”, symbol: tray.and.arrow.up, visibility_priority: High, shown_when: Always  [macos.toolbar.in-view]
-        - identifier: Own "extract-here", control: Button extract-here, label: “Extract Here”, symbol: tray.and.arrow.up, visibility_priority: High, shown_when: Always  [macos.toolbar.in-view]
-        - identifier: Own "extract-to", control: Button extract-to, label: “Extract To”, symbol: tray.and.arrow.up, visibility_priority: Standard, shown_when: Always  [macos.toolbar.if-room]
+        - identifier: Own "extract-here", control: Button extract-here, label: “Extract Here”, symbol: tray.and.arrow.up, visibility_priority: High, shown_when: Always  [macos.toolbar.one-symbol-once]
+        - identifier: Own "extract-to", control: Button extract-to, label: “Extract To”, symbol: tray.and.arrow.up, visibility_priority: Standard, shown_when: Always  [macos.toolbar.one-symbol-once]
     parts:
       - part: entry-list  [macos.collection.table-or-outline]
         realised_as: Table, collection: entries, shows: Flat, autosave_name: "entry-list", activation: open-entry
@@ -84,6 +84,8 @@ windows:
             - column: size, title: “Size”, width: 90, takes_extra_width: false, shows_icon: false, initially_visible: true  [macos.column.width-by-value]
             - column: modified, title: “Modified”, width: 180, takes_extra_width: false, shows_icon: false, initially_visible: true  [macos.column.width-by-value]
           context_menu:
+            - item: Action open-entry, made_by: Realiser  [macos.context.opening-first]
+            - item: Separator, made_by: Realiser  [macos.menu.separate-groups]
             - item: Action extract-here, made_by: Realiser  [macos.context.by-relevance]
             - item: Action extract-to, made_by: Realiser  [macos.context.by-relevance]
       - part: nothing-open, realised_as: NotRealisedHere  [macos.part.no-window-without-a-document]
@@ -93,8 +95,8 @@ empty_start: shows: OpenPanel open  [macos.start.open-panel]
 
 gathering:
   - action: open, panel: OpenPanel { param: archive, chooses_folder: false, allows_multiple: true, allows: Documents [archive], prompt: “Open”, accessory_rows: none }, presented: ApplicationModal  [macos.gather.panel]
-  - action: extract-all, panel: OpenPanel { param: destination, chooses_folder: true, allows_multiple: false, allows: Anything, prompt: “Choose”, accessory_rows: none }, presented: Sheet  [macos.gather.panel]
-  - action: extract-to, panel: OpenPanel { param: destination, chooses_folder: true, allows_multiple: false, allows: Anything, prompt: “Choose”, accessory_rows: none }, presented: Sheet  [macos.gather.panel]
+  - action: extract-all, panel: OpenPanel { param: destination, chooses_folder: true, allows_multiple: false, allows: Anything, prompt: “Extract All”, accessory_rows: none }, presented: Sheet  [macos.gather.destination-named-after-action]
+  - action: extract-to, panel: OpenPanel { param: destination, chooses_folder: true, allows_multiple: false, allows: Anything, prompt: “Extract To”, accessory_rows: none }, presented: Sheet  [macos.gather.destination-named-after-action]
 
 consequences: none
 
@@ -105,6 +107,18 @@ jobs:
   - operation: open-entry, activity: “Opening”, with_window: [WindowProgressBar, DockTileProgress], without_window: [ProgressWindow, UserNotification]  [macos.job.window-else-progress-window]
   - operation: open-anyway, activity: “Opening”, with_window: [WindowProgressBar, DockTileProgress], without_window: [ProgressWindow, UserNotification]  [macos.job.window-else-progress-window]
   - operation: extract, activity: “Extracting”, with_window: [WindowProgressBar, DockTileProgress], without_window: [ProgressWindow, UserNotification]  [macos.job.window-else-progress-window]
+
+job_presentation: one: “{activity} “{archive}””, waiting: “Waiting for an answer”, ended: { completed: “{activity} “{archive}” Has Finished”, left_out_one: “One item was left out.”, left_out_many: “{count} items were left out.”, cancelled: “{activity} “{archive}” Was Cancelled”, failed: “{activity} “{archive}” Has Failed” }  [macos.job.says-what-and-of-what]
+  row: of_a_known_total: “{done} of {total}”, of_an_unknown_total: “{done}”, cancelling: “Cancelling…”, cancel_symbol: xmark.circle.fill, cancel: “Cancel”  [macos.job.row]
+  progress_window: title: “Activity”, width: 400  [macos.job.window-without-close-button]
+  notification:  [macos.job.notification-when-it-ends]
+
+job_questions:
+  name_taken: alert: { critical: false, message_text: “Something named “{name}” is already there. Do you want to replace it?”, informative_text: “Replacing it deletes what is there now.”, buttons: [{ answer: AnswerJob Replace, label: “Replace”, is_destructive: true, key: None }, { answer: AnswerJob KeepBoth, label: “Keep Both”, is_destructive: false, key: None }, { answer: AnswerJob Skip, label: “Skip”, is_destructive: false, key: Escape }], presented: Sheet }, existing: “Already There”, incoming: “New”, size: “Size: {size}”, modified: “Modified: {modified}”, for_all: “Apply to All”  [macos.job.asks-before-replacing]
+  password: alert: { critical: false, message_text: “Enter the password for “{locked}”.”, informative_text: none, buttons: [{ answer: AnswerJob Unlock, label: “Unlock”, is_destructive: false, key: Return }, { answer: AnswerJob KeepLocked, label: “Keep Locked”, is_destructive: false, key: Escape }], presented: Sheet }, after_a_wrong_one: “The last password did not open it. Try another one.”, field: “Password”  [macos.job.asks-for-password]
+  entry_failed: alert: { critical: false, message_text: “There is a problem with “{entry}”.”, informative_text: none, buttons: [{ answer: AnswerJob TryAgain, label: “Try Again”, is_destructive: false, key: None }, { answer: AnswerJob Skip, label: “Skip”, is_destructive: false, key: Escape }, { answer: AnswerJob StopJob, label: “Stop”, is_destructive: false, key: None }], presented: Sheet }, for_all: “Apply to All Later Problems”  [macos.job.asks-after-a-failure]
+
+quit_with_jobs: alert: { critical: false, message_text: “{app} is still {activity} “{archive}”.”, informative_text: “What is not finished is lost if it quits now.”, buttons: [{ answer: Proceed, label: “Stop and Quit”, is_destructive: true, key: None }, { answer: Dismiss, label: “Cancel”, is_destructive: false, key: Escape }], presented: ApplicationModal }, of_several: “{app} still has {count} operations in progress.”  [macos.quit.asks-while-a-job-runs]
 
 automation: app_intents: none
   dictionary: suite_name: "Diogenes Suite", suite_code: 'DgAr'  [macos.scripting.one-suite]

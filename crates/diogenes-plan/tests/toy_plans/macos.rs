@@ -6,6 +6,7 @@
     const TOOLBARS: &str = "https://developer.apple.com/design/human-interface-guidelines/toolbars";
     const ALERTS: &str = "https://developer.apple.com/design/human-interface-guidelines/alerts";
     const CHECKLIST: &str = "docs/research/macos.md §1.3";
+    const OUTLIVING: &str = "docs/decisions/0027-jobs-outliving-windows.md";
     const SCRIPTING: &str = "docs/decisions/0006-macos-frontend.md D5";
 
     const COMMAND: MacosKeyEquivalent = MacosKeyEquivalent { key: ' ', command: true, shift: false, option: false, control: false };
@@ -59,6 +60,11 @@
                 made_by: MacosMenuItemMaker::Realiser,
                 because: rule("macos.menu.standard-items", MENU_BAR),
             }
+        }
+    }
+    helper! {
+        fn answers(answer: MacosAlertAnswer, label: &'static str, is_destructive: bool, key: MacosAlertKey) -> MacosAlertButton {
+            MacosAlertButton { answer, label: words(label), is_destructive, key }
         }
     }
     helper! {
@@ -556,6 +562,93 @@
             job(HerbariumOperation::Export, "exporting"),
             job(HerbariumOperation::Discard, "discarding"),
         ],
+        job_presentation: MacosJobPresentationPlan {
+            one: words("{activity} “{archive}”"),
+            waiting: words("Waiting for an answer"),
+            ended: MacosJobEndingWords {
+                completed: words("{activity} “{archive}” Has Finished"),
+                left_out_one: platform_says("One item was left out."),
+                left_out_many: platform_says("{count} items were left out."),
+                cancelled: words("{activity} “{archive}” Was Cancelled"),
+                failed: words("{activity} “{archive}” Has Failed"),
+            },
+            row: MacosJobRowPlan {
+                of_a_known_total: words("{done} of {total}"),
+                of_an_unknown_total: words("{done}"),
+                cancelling: words("Cancelling…"),
+                cancel_symbol: MacosSymbolName(text!("xmark.circle.fill")),
+                cancel: words("Cancel"),
+                because: rule("macos.job.row", CHECKLIST),
+            },
+            progress_window: MacosProgressWindowPlan { title: words("Activity"), width: 400, because: rule("macos.job.progress-window", OUTLIVING) },
+            notification: MacosJobNotificationPlan { because: rule("macos.job.notification", CHECKLIST) },
+            because: rule("macos.job.says-what-and-of-what", OUTLIVING),
+        },
+        job_questions: MacosJobQuestionsPlan {
+            name_taken: MacosNameTakenPlan {
+                alert: MacosAlertPlan {
+                    critical: false,
+                    message_text: words("Replace “{name}”?"),
+                    informative_text: Some(platform_says("Something with this name is there already.")),
+                    buttons: list![
+                        answers(MacosAlertAnswer::AnswerJob(MacosJobAnswer::Replace), "Replace", true, MacosAlertKey::None),
+                        answers(MacosAlertAnswer::AnswerJob(MacosJobAnswer::KeepBoth), "Keep Both", false, MacosAlertKey::None),
+                        answers(MacosAlertAnswer::AnswerJob(MacosJobAnswer::Skip), "Skip", false, MacosAlertKey::Escape),
+                    ],
+                    presented: MacosPresentation::Sheet,
+                },
+                existing: words("Already There"),
+                incoming: words("New"),
+                size: words("Size: {size}"),
+                modified: words("Modified: {modified}"),
+                for_all: words("Apply to all"),
+                because: rule("macos.job.asks-before-replacing", ALERTS),
+            },
+            password: MacosJobPasswordPlan {
+                alert: MacosAlertPlan {
+                    critical: false,
+                    message_text: words("“{locked}” is locked."),
+                    informative_text: None,
+                    buttons: list![
+                        answers(MacosAlertAnswer::AnswerJob(MacosJobAnswer::Unlock), "Unlock", false, MacosAlertKey::Return),
+                        answers(MacosAlertAnswer::AnswerJob(MacosJobAnswer::KeepLocked), "Keep Locked", false, MacosAlertKey::Escape),
+                    ],
+                    presented: MacosPresentation::Sheet,
+                },
+                after_a_wrong_one: platform_says("That password was not right."),
+                field: words("Password"),
+                because: rule("macos.job.asks-for-password", ALERTS),
+            },
+            entry_failed: MacosEntryFailedPlan {
+                alert: MacosAlertPlan {
+                    critical: false,
+                    message_text: words("There is a problem with “{entry}”."),
+                    informative_text: None,
+                    buttons: list![
+                        answers(MacosAlertAnswer::AnswerJob(MacosJobAnswer::TryAgain), "Try Again", false, MacosAlertKey::None),
+                        answers(MacosAlertAnswer::AnswerJob(MacosJobAnswer::Skip), "Skip", false, MacosAlertKey::Escape),
+                        answers(MacosAlertAnswer::AnswerJob(MacosJobAnswer::StopJob), "Stop", false, MacosAlertKey::None),
+                    ],
+                    presented: MacosPresentation::Sheet,
+                },
+                for_all: words("Apply to all"),
+                because: rule("macos.job.asks-after-a-failure", ALERTS),
+            },
+        },
+        quit_with_jobs: MacosQuitQuestionPlan {
+            alert: MacosAlertPlan {
+                critical: false,
+                message_text: words("{app} is still {activity} “{archive}”."),
+                informative_text: None,
+                buttons: list![
+                    answers(MacosAlertAnswer::Proceed, "Stop and Quit", true, MacosAlertKey::None),
+                    answers(MacosAlertAnswer::Dismiss, "Cancel", false, MacosAlertKey::Escape),
+                ],
+                presented: MacosPresentation::ApplicationModal,
+            },
+            of_several: words("{app} is still working on {count} things."),
+            because: rule("macos.quit.asks-while-jobs-run", OUTLIVING),
+        },
         automation: MacosAutomationPlan {
             dictionary: MacosScriptingDictionary {
                 suite_name: text!("Herbarium Suite"),

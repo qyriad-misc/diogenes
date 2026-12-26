@@ -12,7 +12,7 @@ use std::borrow::Cow;
 
 use diogenes_plan::macos::{
     MacosActionEffect, MacosActionPlan, MacosActionSelector, MacosEmptyStart, MacosEmptyStartPlan, MacosGatheringPanel, MacosGatheringPlan, MacosJobPlan,
-    MacosKeyEquivalent, MacosPlan, MacosSymbolName,
+    MacosJobPresentationPlan, MacosJobQuestionsPlan, MacosKeyEquivalent, MacosPlan, MacosSymbolName,
 };
 use diogenes_plan::{IdiomDiagnostic, IdiomResolution, IdiomRuleId, PlanLabel};
 use diogenes_ui_hints::{SemanticIcon, ShortcutIntent, ShortcutKey, StandardActionRole};
@@ -69,6 +69,9 @@ impl<'a> MacosResolver<'a> {
             consequences: consequences.into(),
             questions: self.questions().into(),
             jobs: self.jobs().into(),
+            job_presentation: self.job_presentation(),
+            job_questions: self.job_questions(),
+            quit_with_jobs: self.rules.quit_with_jobs.node.clone(),
             automation: self.automation(&actions),
             document_types: self.document_types().into(),
             runtime_classes: self.runtime_classes().into(),
@@ -209,17 +212,24 @@ impl<'a> MacosResolver<'a> {
         row.map(|row| row.symbol)
     }
 
-    /// The keys an author had in mind, unless macOS has another use for them.
+    /// The keys an author had in mind, unless macOS has another use for them. The rule that
+    /// takes them away then cites that use.
     fn key_for(&mut self, subject: DeclaredRef, intent: ShortcutIntent, given: &[MacosKeyEquivalent]) -> (Option<MacosKeyEquivalent>, MacosRule) {
         let Some(key) = key_equivalent(intent) else {
             self.unanswered(subject, "AppKit's character for the key of its shortcut is not known here: add it to `key_character`, or choose another key");
             return (None, self.rules.named_action);
         };
-        let is_taken = self.rules.taken_shortcuts.taken.iter().any(|(taken, _)| *taken == key)
-            || self.rules.roles.iter().any(|row| row.key == Some(key))
-            || self.rules.catalog.iter().any(|row| row.key == Some(key))
-            || given.contains(&key);
-        if is_taken { (None, self.rules.taken_shortcuts.rule) } else { (Some(key), self.rules.named_action) }
+        let rules = self.rules;
+        let (of_macos, of_roles, supplied) = (rules.taken_shortcuts.taken.iter(), rules.roles.iter(), rules.catalog.iter());
+        let taken_by = of_macos.filter(|taken| taken.key == key).map(|taken| taken.cites)
+            .chain(of_roles.filter(|row| row.key == Some(key)).map(|row| row.rule.cites))
+            .chain(supplied.filter(|row| row.key == Some(key)).map(|row| row.rule.cites))
+            .chain(given.contains(&key).then_some(rules.taken_shortcuts.rule.cites))
+            .next();
+        match taken_by {
+            Some(cites) => (None, MacosRule { cites, ..rules.taken_shortcuts.rule }),
+            None => (Some(key), rules.named_action),
+        }
     }
 
     fn action_effect(&mut self, action: &ActionDeclaration) -> MacosActionEffect {
@@ -301,6 +311,28 @@ impl<'a> MacosResolver<'a> {
             });
         }
         jobs
+    }
+
+    fn job_presentation(&self) -> MacosJobPresentationPlan {
+        let rules = &self.rules.jobs;
+        MacosJobPresentationPlan {
+            one: wording::words(rules.words.one),
+            waiting: wording::words(rules.words.waiting),
+            ended: rules.ended.clone(),
+            row: rules.row.node.clone(),
+            progress_window: rules.progress_window.node.clone(),
+            notification: rules.notification.node.clone(),
+            because: rules.words.rule.because(),
+        }
+    }
+
+    fn job_questions(&self) -> MacosJobQuestionsPlan {
+        let rules = &self.rules.job_questions;
+        MacosJobQuestionsPlan {
+            name_taken: rules.name_taken.node.clone(),
+            password: rules.password.node.clone(),
+            entry_failed: rules.entry_failed.node.clone(),
+        }
     }
 }
 
