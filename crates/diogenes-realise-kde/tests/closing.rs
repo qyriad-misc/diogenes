@@ -22,10 +22,10 @@ mod linux {
         KdeActionCollectionMethods, KdeActionMethods, KdeApplication, KdeQtParented, KdeUiThread, KdeUiThreadWaker, KdeWidgetMethods, KdeXmlGuiWindowMethods, qt,
     };
     use diogenes_plan::kde::{
-        KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeAutomationPlan, KdeEmptyStartPlan, KdeHamburgerMenuPlan, KdePlan, KdeSetupGuiOptions,
-        KdeStandardAction, KdeWindowFrame, KdeWindowPlan, KdeXmlGuiPlan,
+        KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeAutomationPlan, KdeEmptyStartPlan, KdeEntryFailedPlan, KdeHamburgerMenuPlan, KdeJobEndingsPlan, KdeJobPasswordPlan,
+        KdeJobQuestionCancel, KdeJobQuestionsPlan, KdeNameTakenPlan, KdePlan, KdeSetupGuiOptions, KdeStandardAction, KdeWindowFrame, KdeWindowPlan, KdeXmlGuiPlan,
     };
-    use diogenes_plan::{Because, PlanDigest, PlanLabel};
+    use diogenes_plan::{Because, PlanDigest, PlanLabel, PlanMessage, PlanMessageText};
     use diogenes_realise_kde::{KdeRealisedApp, realise_kde, start_kde};
     use diogenes_store::testing::{RecordedApplicationCall, RecordingApplication, RecordingExecutor, SYNTHETIC_APP};
     use diogenes_store::{
@@ -196,6 +196,9 @@ mod linux {
     }
 
     fn plan(quit: KdeActionEffect) -> KdePlan {
+        // There is no job here, and nothing of this is ever said.
+        let nothing = || PlanMessage { text: PlanMessageText::Platform { text: Cow::Borrowed("") }, shows_final_full_stop: true };
+        let cancel = KdeJobQuestionCancel::Dismiss;
         KdePlan {
             actions: Cow::Owned(vec![KdeActionPlan {
                 action: QUIT,
@@ -228,6 +231,14 @@ mod linux {
             consequences: Cow::Borrowed(&[]),
             questions: Cow::Borrowed(&[]),
             jobs: Cow::Borrowed(&[]),
+            job_questions: KdeJobQuestionsPlan {
+                name_taken: KdeNameTakenPlan { title: PlanLabel::platform(""), cancel, because: BECAUSE },
+                password: KdeJobPasswordPlan { prompt_for_entry: nothing(), prompt_for_archive: nothing(), after_a_wrong_one: nothing(), cancel, because: BECAUSE },
+                entry_failed: KdeEntryFailedPlan { cancel, because: BECAUSE },
+                while_unanswered: PlanLabel::platform(""),
+            },
+            job_endings: KdeJobEndingsPlan { left_out: nothing(), because: BECAUSE },
+            quit_with_jobs: None,
             automation: KdeAutomationPlan {
                 interface: Cow::Borrowed("org.example.Closing"),
                 object_path: Cow::Borrowed("/Closing"),
