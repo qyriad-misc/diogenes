@@ -101,7 +101,7 @@ mod linux {
         let ours = actions.add_action(ui, "polish-the-shell").unwrap();
         ours.set_text(ui, "&Polish").unwrap();
         ours.set_icon_name(ui, "edit-clear").unwrap();
-        ours.set_default_shortcut(ui, "Ctrl+Shift+P").unwrap();
+        ours.set_default_shortcuts(ui, &["Ctrl+Shift+P"]).unwrap();
         assert_eq!(actions.action_names(ui).unwrap(), ["open_kcommand_bar", "file_open", "polish-the-shell"], "the first is the window's own, from birth");
         assert!(actions.action(ui, "polish-the-shell").unwrap().is_some());
         assert!(actions.action(ui, "no-such-action").unwrap().is_none());

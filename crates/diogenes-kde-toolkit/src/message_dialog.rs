@@ -188,6 +188,8 @@ pub trait KdeMessageDialogMethods: KdeQtHandle<Class = sys::KMessageDialog> {
     }
 
     /// `setDontAskAgainChecked(bool)`
+    ///
+    /// For tests: nobody is there to tick the box.
     fn check_not_to_ask_again(&self, ui: KdeUiThread, is_checked: bool) -> Result<(), KdeQtObjectGone> {
         // SAFETY: as above.
         unsafe { sys::KMessageDialog_SetDontAskAgainChecked(self.raw(ui)?.as_ptr(), is_checked) };

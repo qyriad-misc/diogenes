@@ -41,6 +41,8 @@ pub trait KdeDialogMethods: KdeQtHandle<Class: KdeUpcastsTo<sys::QDialog>> {
     }
 
     /// `QDialog::done(int)`: as if it had been answered with this result of its class's.
+    ///
+    /// For tests: nobody is there to press its buttons.
     fn finish_with(&self, ui: KdeUiThread, result: c_int) -> Result<(), KdeQtObjectGone> {
         // SAFETY: as above.
         unsafe { sys::QDialog_Done(self.raw(ui)?.as_ptr().cast(), result) };

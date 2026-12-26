@@ -153,16 +153,11 @@ pub trait KdeActionMethods: KdeQtHandle<Class = sys::QAction> {
     }
 
     /// `isEnabled()`
+    ///
+    /// For tests: whether an action can be chosen is the store's to say, and this is what came of it.
     fn is_enabled(&self, ui: KdeUiThread) -> Result<bool, KdeQtObjectGone> {
         // SAFETY: as for `set_text`.
         Ok(unsafe { sys::QAction_IsEnabled(self.raw(ui)?.as_ptr()) })
-    }
-
-    /// `setCheckable(bool)`
-    fn set_checkable(&self, ui: KdeUiThread, checkable: bool) -> Result<(), KdeQtObjectGone> {
-        // SAFETY: as for `set_text`.
-        unsafe { sys::QAction_SetCheckable(self.raw(ui)?.as_ptr(), checkable) };
-        Ok(())
     }
 
     /// `isChecked()`
@@ -178,22 +173,10 @@ pub trait KdeActionMethods: KdeQtHandle<Class = sys::QAction> {
         Ok(())
     }
 
-    /// `KActionCollection::setDefaultShortcut(action, QKeySequence::fromString(text))`,
-    /// in Qt's portable form: `Ctrl+Shift+E`. Not `QAction::setShortcut`,
-    /// after which the shortcut editor would have no default to go back to.
-    fn set_default_shortcut(&self, ui: KdeUiThread, portable: &str) -> Result<(), KdeQtObjectGone> {
-        let action = self.raw(ui)?.as_ptr();
-        // SAFETY: as for `set_icon_name`.
-        unsafe {
-            let keys: KdeQtOwned<sys::QKeySequence> = KdeQtOwned::from_raw(sys::QKeySequence_FromString(lent(portable)));
-            sys::KActionCollection_SetDefaultShortcut(action, keys.as_ptr());
-        }
-        Ok(())
-    }
-
-    /// `KActionCollection::setDefaultShortcuts(action, …)`: several, the first shown in
-    /// menus. None leaves it without. See
-    /// [`set_default_shortcut`](Self::set_default_shortcut).
+    /// `KActionCollection::setDefaultShortcuts(action, …)`, each read by
+    /// `QKeySequence::fromString` in Qt's portable form: `Ctrl+Shift+E`. The first is shown in
+    /// menus; none leaves the action without. Not `QAction::setShortcuts`, after which the
+    /// shortcut editor would have no default to go back to.
     fn set_default_shortcuts(&self, ui: KdeUiThread, portable: &[&str]) -> Result<(), KdeQtObjectGone> {
         let action = self.raw(ui)?.as_ptr();
         // SAFETY: as for `set_icon_name`; the list holds pointers to live values,
@@ -227,6 +210,8 @@ pub trait KdeActionMethods: KdeQtHandle<Class = sys::QAction> {
     }
 
     /// `shortcuts()`, in Qt's portable form.
+    ///
+    /// For tests: that KDE's own keys come first in what `set_default_shortcuts_like` sets.
     fn shortcuts(&self, ui: KdeUiThread) -> Result<Vec<String>, KdeQtObjectGone> {
         // SAFETY: alive, on its thread; returns values for us to delete, each alive until then.
         let keys: KdeReturnedValues<sys::QKeySequence> = unsafe { KdeReturnedValues::from_raw(sys::QAction_Shortcuts(self.raw(ui)?.as_ptr())) };
@@ -244,6 +229,8 @@ pub trait KdeActionMethods: KdeQtHandle<Class = sys::QAction> {
     }
 
     /// `trigger()`: as if it had been chosen from a menu.
+    ///
+    /// For tests: nobody is there to choose it.
     fn trigger(&self, ui: KdeUiThread) -> Result<(), KdeQtObjectGone> {
         // SAFETY: as for `set_text`.
         unsafe { sys::QAction_Trigger(self.raw(ui)?.as_ptr()) };

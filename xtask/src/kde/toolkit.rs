@@ -1,7 +1,7 @@
 //! What `kde-check` holds `diogenes-kde-toolkit` to in place of a size (0038).
 //!
 //! A size said only that something had been built. These say that something is wrong,
-//! whatever the size: an argument that C++ may keep, `unsafe`
+//! whatever the size: an argument that C++ may keep, a wrapper nobody calls, `unsafe`
 //! outside the one crate that answers for it, more generated units than anybody has
 //! argued for. The figures are printed and limit nothing.
 //!
@@ -26,10 +26,13 @@ const UNITS_BEFORE_A_COMPARISON: usize = 150;
 /// The files of the `-sys` crate that declare what can be called.
 const DECLARATIONS: &[&str] = &["bindings.rs", "supplement.rs", "callback_signatures.rs"];
 
-/// The crates that use the toolkit in a program, each with its root: these hold no `unsafe`
-/// of their own (0038 item 5.1).
+/// The crates that use the toolkit in a program, each with its root: these may call the
+/// wrappers, and hold no `unsafe` of their own (0038 items 5.1 and 5.2).
 const PRODUCT_ROOTS: &[&str] =
     &["crates/diogenes-realise-kde/src/lib.rs", "crates/diogenes-kde-gallery/src/main.rs", "apps/archiver/kde/src/main.rs"];
+
+/// How a wrapper that only tests call says so, at the start of a line of its documentation.
+const FOR_TESTS: &str = "For tests:";
 
 /// Printed by `kde-check`, and limited by nothing but `units` (0038 item 2).
 #[derive(Debug)]
@@ -158,6 +161,7 @@ impl ToolkitAsFound {
             ));
         }
         problems.extend(self.what_may_be_kept()?);
+        problems.extend(self.uncalled_wrappers()?.iter().map(UncalledWrapper::to_string));
         for root in &self.roots {
             let source = self.product.iter().find(|source| source.path == *root);
             if !source.map(RustSource::syntax).transpose()?.is_some_and(|file| forbids_unsafe_code(&file)) {
@@ -202,6 +206,25 @@ impl ToolkitAsFound {
         }
         Ok(problems)
     }
+
+    /// 0038 item 5.2: nothing is wrapped in advance.
+    fn uncalled_wrappers(&self) -> Result<Vec<UncalledWrapper>, CommandFailure> {
+        let mut called = BTreeSet::new();
+        for source in self.toolkit.iter().chain(&self.product) {
+            each_use(source.tokens()?, &mut |name| {
+                called.insert(name.to_string());
+            });
+        }
+        let mut uncalled = Vec::new();
+        for source in &self.toolkit {
+            let mut offered = OfferedWrappers::default();
+            offered.visit_file(&source.syntax()?);
+            uncalled.extend(offered.found.into_iter().filter(|wrapper| !wrapper.is_for_tests && !called.contains(&wrapper.name)).map(
+                |wrapper| UncalledWrapper { file: source.path.clone(), line: wrapper.line, name: wrapper.name },
+            ));
+        }
+        Ok(uncalled)
+    }
 }
 
 /// A generated function that the toolkit names, whose argument C++ may keep.
@@ -222,6 +245,26 @@ impl fmt::Display for MayKeepATemporary {
              gone when the call returns. Use a function that takes a pointer to storage of ours, or say under `not_kept` of `{unit}` in \
              wrappers.toml why it is neither kept nor written (0038 item 3)",
             named_at.display()
+        )
+    }
+}
+
+/// A public function of the toolkit that no program of ours calls.
+#[derive(Debug)]
+struct UncalledWrapper {
+    file: PathBuf,
+    line: usize,
+    name: String,
+}
+
+impl fmt::Display for UncalledWrapper {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let UncalledWrapper { file, line, name } = self;
+        write!(
+            f,
+            "{}:{line}: `{name}` is called by neither the toolkit, the realiser, the gallery nor the app. Delete it, or write its caller; if a \
+             test cannot do without it, begin a line of its documentation with `{FOR_TESTS}` and say what for (0038 item 5.2)",
+            file.display()
         )
     }
 }
@@ -316,6 +359,61 @@ fn each_name(tokens: TokenStream, meet: &mut dyn FnMut(&proc_macro2::Ident)) {
     }
 }
 
+/// The names in the code that may be uses of a function. Not among them: the name that a `fn`
+/// defines, what `use` only brings in or passes on, and whatever is `#[cfg(test)]`.
+fn each_use(tokens: TokenStream, meet: &mut dyn FnMut(&proc_macro2::Ident)) {
+    let mut tokens = tokens.into_iter().peekable();
+    while let Some(token) = tokens.next() {
+        match token {
+            TokenTree::Punct(mark) if mark.as_char() == '#' => {
+                let is_for_tests = |next: &TokenTree| matches!(next, TokenTree::Group(group) if is_cfg_test(group));
+                if tokens.next_if(is_for_tests).is_some() {
+                    // The item ends with its body, or without one at a semicolon.
+                    for token in tokens.by_ref() {
+                        match token {
+                            TokenTree::Group(group) if group.delimiter() == Delimiter::Brace => break,
+                            TokenTree::Punct(mark) if mark.as_char() == ';' => break,
+                            _ => {}
+                        }
+                    }
+                }
+            }
+            TokenTree::Ident(keyword) if keyword == "fn" => {
+                tokens.next_if(|next| matches!(next, TokenTree::Ident(_)));
+            }
+            // `use<'a>` in a type is no import.
+            TokenTree::Ident(keyword) if keyword == "use" && !matches!(tokens.peek(), Some(TokenTree::Punct(mark)) if mark.as_char() == '<') => {
+                let imported = tokens.by_ref().take_while(|token| !matches!(token, TokenTree::Punct(mark) if mark.as_char() == ';'));
+                each_renamed(imported.collect(), meet);
+            }
+            TokenTree::Ident(name) => meet(&name),
+            TokenTree::Group(group) => each_use(group.stream(), meet),
+            TokenTree::Punct(_) | TokenTree::Literal(_) => {}
+        }
+    }
+}
+
+/// `use a::b as c`: from here on the code says `c`, so `b` counts as used.
+fn each_renamed(imported: TokenStream, meet: &mut dyn FnMut(&proc_macro2::Ident)) {
+    let mut before = None;
+    for token in imported {
+        match token {
+            TokenTree::Ident(name) if name == "as" => {
+                if let Some(original) = before.take() {
+                    meet(&original);
+                }
+            }
+            TokenTree::Ident(name) => before = Some(name),
+            TokenTree::Group(group) => each_renamed(group.stream(), meet),
+            TokenTree::Punct(_) | TokenTree::Literal(_) => before = None,
+        }
+    }
+}
+
+fn is_cfg_test(attribute: &proc_macro2::Group) -> bool {
+    attribute.delimiter() == Delimiter::Bracket && attribute.stream().to_string().replace(' ', "") == "cfg(test)"
+}
+
 fn unsafe_blocks(tokens: TokenStream) -> usize {
     let mut blocks = 0;
     let mut after_unsafe = false;
@@ -338,6 +436,60 @@ fn forbids_unsafe_code(file: &syn::File) -> bool {
         each_name(list.tokens.clone(), &mut |lint| names_it |= lint == "unsafe_code");
         list.path.is_ident("forbid") && names_it
     })
+}
+
+/// What a file offers to other crates: every `pub fn`, and every method of a `pub trait`.
+#[derive(Debug, Default)]
+struct OfferedWrappers {
+    found: Vec<OfferedWrapper>,
+}
+
+#[derive(Debug)]
+struct OfferedWrapper {
+    name: String,
+    line: usize,
+    is_for_tests: bool,
+}
+
+impl OfferedWrappers {
+    fn offer(&mut self, signature: &syn::Signature, attributes: &[syn::Attribute]) {
+        self.found.push(OfferedWrapper {
+            name: signature.ident.to_string(),
+            line: signature.ident.span().start().line,
+            is_for_tests: attributes.iter().any(says_it_is_for_tests),
+        });
+    }
+}
+
+impl Visit<'_> for OfferedWrappers {
+    fn visit_item_fn(&mut self, function: &syn::ItemFn) {
+        if matches!(function.vis, syn::Visibility::Public(_)) {
+            self.offer(&function.sig, &function.attrs);
+        }
+    }
+
+    fn visit_impl_item_fn(&mut self, function: &syn::ImplItemFn) {
+        if matches!(function.vis, syn::Visibility::Public(_)) {
+            self.offer(&function.sig, &function.attrs);
+        }
+    }
+
+    fn visit_item_trait(&mut self, item: &syn::ItemTrait) {
+        if matches!(item.vis, syn::Visibility::Public(_)) {
+            for method in &item.items {
+                if let syn::TraitItem::Fn(method) = method {
+                    self.offer(&method.sig, &method.attrs);
+                }
+            }
+        }
+    }
+}
+
+fn says_it_is_for_tests(attribute: &syn::Attribute) -> bool {
+    let syn::Meta::NameValue(documentation) = &attribute.meta else { return false };
+    let syn::Expr::Lit(syn::ExprLit { lit: syn::Lit::Str(text), .. }) = &documentation.value else { return false };
+    documentation.path.is_ident("doc")
+        && text.value().lines().any(|line| line.trim_start().strip_prefix(FOR_TESTS).is_some_and(|why| !why.trim().is_empty()))
 }
 
 /// The tree as it is, with one rule broken in memory: each test shows that the check it is
@@ -458,6 +610,43 @@ libqt_string KCoreConfigSkeleton_CurrentGroup(const KCoreConfigSkeleton* self);
             declared.retain(|function| !read.contains(function));
             assert_eq!(declared, BTreeSet::new(), "{}", source.path.display());
         }
+    }
+
+    #[test]
+    fn a_wrapper_nothing_calls_is_refused() {
+        let mut tree = as_found();
+        // The definition, a re-export, a test and a comment are no call.
+        add_to_the_toolkit(
+            &mut tree,
+            "pub use here::invented_wrapper;\npub fn invented_wrapper() {}\n// invented_wrapper()\n#[cfg(test)]\nmod tests { fn t() { invented_wrapper(); } }",
+        );
+        assert_one_problem(&tree, &["added.rs:2: `invented_wrapper`", FOR_TESTS]);
+
+        tree.product.push(RustSource { path: PathBuf::from("caller.rs"), text: "fn f() { toolkit::invented_wrapper() }".to_owned() });
+        assert_eq!(problems(&tree), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_method_of_a_trait_or_a_type_is_a_wrapper_too() {
+        let mut tree = as_found();
+        add_to_the_toolkit(
+            &mut tree,
+            "pub trait T { fn invented_method(&self); }\nimpl T for X { fn invented_method(&self) {} }\nimpl X { pub fn invented_inherent(&self) {} pub(crate) fn of_ours(&self) {} }",
+        );
+        let problems = problems(&tree);
+        assert_eq!(problems.len(), 2, "{problems:#?}");
+        assert!(problems[0].contains("`invented_method`") && problems[1].contains("`invented_inherent`"), "{problems:#?}");
+    }
+
+    #[test]
+    fn a_wrapper_for_tests_says_what_for() {
+        let mut tree = as_found();
+        add_to_the_toolkit(&mut tree, "/// Does it.\n///\n/// For tests: nobody clicks there.\npub fn invented_wrapper() {}");
+        assert_eq!(problems(&tree), Vec::<String>::new());
+
+        let mut tree = as_found();
+        add_to_the_toolkit(&mut tree, "/// For tests:\npub fn invented_wrapper() {}");
+        assert_one_problem(&tree, &["`invented_wrapper`"]);
     }
 
     #[test]

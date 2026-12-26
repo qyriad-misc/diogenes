@@ -152,6 +152,8 @@ pub trait KdeTabWidgetMethods: KdeQtHandle<Class = sys::QTabWidget> {
     }
 
     /// `tabText(tab)`: what [`set_tab_text`](Self::set_tab_text) was given.
+    ///
+    /// For tests: which document each tab is said to be of.
     fn tab_text(&self, ui: KdeUiThread, tab: usize) -> Result<String, KdeQtObjectGone> {
         // SAFETY: alive, on its thread; returns a string for us to free.
         let text = unsafe { KdeReturnedString::from_raw(sys::QTabWidget_TabText(self.raw(ui)?.as_ptr(), number(tab))) };
@@ -197,6 +199,8 @@ pub trait KdeTabWidgetMethods: KdeQtHandle<Class = sys::QTabWidget> {
     }
 
     /// `tabCloseRequested(tab)`: as if its button had been pressed.
+    ///
+    /// For tests: nobody is there to press it.
     fn ask_to_close_tab(&self, ui: KdeUiThread, tab: usize) -> Result<(), KdeQtObjectGone> {
         // SAFETY: alive, on its thread; a signal may be emitted by anybody.
         unsafe { sys::QTabWidget_TabCloseRequested(self.raw(ui)?.as_ptr(), number(tab)) };

@@ -91,6 +91,8 @@ pub trait KdeTreeViewMethods: KdeQtHandle<Class = sys::QTreeView> {
 
     /// `setExpanded(index, bool)`. Nothing happens if the view shows another
     /// model, or the row does not exist.
+    ///
+    /// For tests: a person opens a folder in the view itself, and nobody is there to do it.
     fn set_expanded(&self, ui: KdeUiThread, model: &KdeItemModel, row: KdeRowId, expanded: bool) -> Result<(), KdeQtObjectGone> {
         let index = model.index_of(ui, row, 0);
         // SAFETY: both alive, on their thread.
@@ -248,6 +250,8 @@ pub trait KdeTreeViewMethods: KdeQtHandle<Class = sys::QTreeView> {
 
     /// Emits `activated(index)`: as if the user had opened the row. Nothing happens if
     /// it does not exist.
+    ///
+    /// For tests: nobody is there to open it.
     fn activate_row(&self, ui: KdeUiThread, model: &KdeItemModel, row: KdeRowId) -> Result<(), KdeQtObjectGone> {
         let index = model.index_of(ui, row, 0);
         if item_model::row_named_by(&index).is_some() {

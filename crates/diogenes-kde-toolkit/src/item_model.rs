@@ -402,6 +402,8 @@ impl KdeItemModel {
     }
 
     /// `rowCount(parent)`, asked as a view asks it: across the ABI and back.
+    ///
+    /// For tests: that Qt sees as many rows as the source has.
     pub fn row_count_qt_sees(&self, ui: KdeUiThread, parent: KdeRowId) -> usize {
         callback::refuse_while_answering();
         let parent = self.index_of(ui, parent, 0);
@@ -412,6 +414,8 @@ impl KdeItemModel {
 
     /// `data(index(row, column, parent), DisplayRole).toString()`, asked as a view asks
     /// it, with who the row then is. `None` if Qt gets no index for that place.
+    ///
+    /// For tests: that Qt sees the source's rows, in its order and with its texts.
     pub fn row_qt_sees(&self, ui: KdeUiThread, parent: KdeRowId, row: usize, column: usize) -> Option<(KdeRowId, String)> {
         callback::refuse_while_answering();
         const DISPLAY: c_int = sys::QT_ITEMDATAROLE_DISPLAYROLE as c_int;

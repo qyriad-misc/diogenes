@@ -194,8 +194,10 @@ impl KdeApplication {
     }
 
     /// `QCoreApplication::processEvents()`: handles what is waiting and
-    /// returns. For tests; an application that calls this in a handler makes
-    /// Qt re-enter it. Objects deleted "later" are deleted by the loop only.
+    /// returns. An application that calls this in a handler makes Qt re-enter
+    /// it. Objects deleted "later" are deleted by the loop only.
+    ///
+    /// For tests: to look at what Qt makes of one step before the next is taken.
     ///
     /// Refused, with a panic, while a model is being changed or asked.
     pub fn process_events(_ui: KdeUiThread) {
@@ -241,7 +243,9 @@ impl KdeApplication {
         }
     }
 
-    /// `QCoreApplication::quit()`: asks as something outside would, for a test.
+    /// `QCoreApplication::quit()`: asks as something outside would.
+    ///
+    /// For tests: `quit` of `/MainApplication` without a session bus.
     pub fn ask_to_quit_as_from_outside(_ui: KdeUiThread) {
         // SAFETY: a static function that needs the application object.
         unsafe { sys::QCoreApplication_Quit() };

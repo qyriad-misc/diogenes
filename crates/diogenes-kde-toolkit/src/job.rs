@@ -145,6 +145,8 @@ pub trait KdeJobMethods: KdeQtHandle<Class = sys::KJob> {
     }
 
     /// `percent()`: what KDE has made of that.
+    ///
+    /// For tests: that the amounts reported arrive as the unit and the sum they were meant as.
     fn percent(&self, ui: KdeUiThread) -> Result<u64, KdeQtObjectGone> {
         // SAFETY: alive, on its thread.
         Ok(unsafe { sys::KJob_Percent(self.raw(ui)?.as_ptr()) })

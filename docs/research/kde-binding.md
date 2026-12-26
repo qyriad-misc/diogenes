@@ -261,6 +261,29 @@ QtWidgets.
    `QEventLoopLocker` has gone, is a posted `QEvent::Quit`, for which `QEvent::spontaneous()` is false; the slot called over D-Bus sends one for which it is true (Qt 6.12.1 and
    6.11.3; `docs/decisions/0027`, "What was checked"). An event filter on the application tells them apart. The toolkit's own `quit` therefore calls `exit`.
 
+## Faults of the generated ABI's conventions
+
+As of 2026-12-26, libqt6c `08f963ec`. 0004 reopens the choice of this binding when "more than two memory-safety defects are traced to the generated ABI's
+conventions (ownership of returned objects, casts, callback signatures)"; this is where they are counted (0038 item 4). **Only those that reached `main` count: 0.**
+Each new *kind* gets a check, or a sentence here saying why it cannot have one.
+
+| Found | Function | Convention | How it was found | Reached `main`? | What catches it now |
+|---|---|---|---|---|---|
+| 2026-12-26 | `KCoreConfigSkeleton_AddItemString`, `…AddItemPath`, `…AddItemPassword` | A C++ `QString&` is a `libqt_string` without `const`, and C++ is given a local variable of the generated code. KConfig keeps the reference and writes to it at each `load()` | building a settings dialog with it for 0038: AddressSanitizer, `stack-use-after-return` in `reference_QString`. `load()` itself said nothing | no; the unit is not vendored yet | `kde-check`: 67 functions of the vendored units have such a parameter, and the toolkit may name one only with a reason under `not_kept` |
+| 2026-12-24 | every `…_On<Virtual>` and `…_Connect_<Signal>` | A callback is an `intptr_t`, cast back unseen: a wrong type is undefined behaviour that no compiler reports | reading the generated code for 0004 | no | `callback_signatures.rs` has the types from the casts, `kde-bindings --check` compares it, and the untyped declarations do not exist in Rust |
+| 2026-12-24 | every method of a class's second or virtual base | A pointer is passed as it is, and is the wrong address for any base but the first | reading, for 0004 | no | the cast table: `kde-bindings --check` against upstream's INHERITANCE.md, and `qt_metacast` at each use |
+| 2026-12-25 | `QAbstractItemModel_OnIndex`, `…_OnData` and other overrides that return an object | What a callback returns by pointer is moved from and deleted (trap 7), so null, or an object that is kept, corrupts memory | reading the `.hxx` before the first override was written | no | nothing mechanical: the pointer's type is the same for an object that is new and for one that is kept. The `SAFETY` comment of the callback says that it is new; valgrind over the toolkit's tests would show a mistake |
+| 2026-12-25 | `KCrash_DefaultCrashHandler` | A `friend` is projected with each class that names it, so two units define one symbol (trap 2). Not a memory fault | linking the two | no | the linker; `duplicates` in `wrappers.toml` |
+
+**What did reach `main`, and why it is not in the count.** Six ways to make Qt touch freed memory or crash were on `main` for between twenty minutes and five hours, found by reviews and mended (`git log
+-- crates/diogenes-kde-toolkit`): the three under "What an independent review found" (`fd4d850`), an event loop begun inside a callback and the same by way of a dialog's own loop (`0516d88`, `92828cc`), and
+deletions still waiting when the process ended (`ea0ba88`). In each it was *Qt's* rule that our safe functions did not keep: what may be deleted or changed while Qt is in the middle of something. A shim in
+C++ with safe Rust above it would have had to keep the same rules, and no function of the generated ABI did anything with an argument or a result that Qt's own does not. They say that the toolkit needs its
+hazard tests, one for each of these but the last; they say nothing about generated against hand-written, which is what the count is for. Whoever reads 0004 more widely, as "any memory fault in the
+toolkit", has to count six.
+
+To falsify: find in that history a fault whose cause is in the vendored `.cpp` or `.hxx`, and not in what we asked of it.
+
 ## Discovery
 
 **The `cmake-package` crate finds Qt and KF6 in the dev shell** (0004

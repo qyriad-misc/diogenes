@@ -790,3 +790,8 @@ Appended after 0038 (the size of the KDE binding) was decided. None of it is bui
     reason can be written for an exception. Compare for that class." Everything else in that list stays (0038 item 1).
 38. **D3 gains rule 8:** the toolkit may not name a generated function that takes a `libqt_string`, `libqt_list` or `libqt_map` without `const`, unless `wrappers.toml` says under `not_kept` why that is sound (0038 item 3).
 39. **"More than two memory-safety defects"** is counted in `docs/research/kde-binding.md`, "Faults of the generated ABI's conventions". Only those that reached `main` count: none so far (0038 item 4).
+
+### 2026-12-26: by M3.S
+
+40. **Amendments 37 to 39 are built.** `kde-check` fails above 150 units and for a function of rule 8 without a reason, and prints: 376 crossings, 68 units, 3,494 lines of code, 1,587 of comments, 283 `unsafe` blocks.
+    No row of `not_kept` was needed. The count of amendment 39 was checked against the history: 0, with six faults of another kind beside it (`docs/research/kde-binding.md`).

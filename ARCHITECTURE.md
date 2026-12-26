@@ -408,7 +408,6 @@ Each is a package of the roadmap. Until it is done the code does the older thing
 | 0034 | listings have places of their own; a paused job counts as unfinished and not as at work; "Resume" never waits | M3.L |
 | 0033 | the engine keeps an account of what did not come out as asked; the end says how many, a report says which | M3.M, M3.D–H |
 | 0036, sections 1 to 4 and 6 | a job asks before it makes folders in bulk that nobody listed, or more than there is room for | M3.O, M3.R |
-| 0038 | what holds the KDE binding in check, in place of a size | M3.S |
 | 0035 | a script's selection: names in one list, patterns in another | M4.I |
 | 0019 D16, the owner's | on KDE, Ctrl+E extracts the selection where there is one, as in Ark; a rule of the KDE resolver alone | M2.X |
 | 0039 | the window for a question on macOS | M8.Mac-g, M8.Mac-d |

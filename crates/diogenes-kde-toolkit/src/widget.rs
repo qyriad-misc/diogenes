@@ -79,6 +79,8 @@ pub trait KdeWidgetMethods: KdeQtHandle<Class: KdeUpcastsTo<sys::QWidget>> {
     }
 
     /// `QWidget::resize(int w, int h)`, in device-independent pixels.
+    ///
+    /// For tests: how much of a list is on screen, and that a view hears of a change of its size.
     fn resize(&self, ui: KdeUiThread, width: i32, height: i32) -> Result<(), KdeQtObjectGone> {
         // SAFETY: as for `show`.
         unsafe { sys::QWidget_Resize(self.raw(ui)?.as_ptr().cast(), width, height) };
@@ -99,6 +101,8 @@ pub trait KdeWidgetMethods: KdeQtHandle<Class: KdeUpcastsTo<sys::QWidget>> {
     }
 
     /// `QWidget::windowTitle()`: without what the platform adds.
+    ///
+    /// For tests: that a window is named after the tab it shows.
     fn window_title(&self, ui: KdeUiThread) -> Result<String, KdeQtObjectGone> {
         // SAFETY: as for `show`; returns a string for us to free.
         let title = unsafe { KdeReturnedString::from_raw(sys::QWidget_WindowTitle(self.raw(ui)?.as_ptr().cast())) };
