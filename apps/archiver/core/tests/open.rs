@@ -209,7 +209,12 @@ fn a_script_is_answered_when_the_listing_has_ended() {
     let script = std::thread::spawn(move || {
         inbox.request(Intent::OperationRequested { operation, document: None, arguments, origin: RequestOrigin::Automation }).wait()
     });
-    assert!(session.run_until(PATIENCE, |_, _| script.is_finished()) || script.is_finished());
+    // Nothing wakes the loop when the script's thread is done, so it is looked at now and then.
+    let began = std::time::Instant::now();
+    while !script.is_finished() {
+        assert!(began.elapsed() < PATIENCE, "the script was never answered");
+        session.run_until(Duration::from_millis(10), |_, _| script.is_finished());
+    }
     let answer = script.join().unwrap().unwrap();
     assert_eq!(answer, diogenes_store::OperationCompletion::JobEnded(StoreJobEnding::Completed { entries_left_out: 0 }));
 }
