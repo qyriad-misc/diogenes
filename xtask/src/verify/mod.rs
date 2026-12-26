@@ -245,11 +245,17 @@ fn forget_captures_of(directory: &Path) -> CommandResult {
     })
 }
 
-/// What either app prints on a machine that is busy, a hosted runner above all.
-const NOISE_OF_EITHER: &[SessionNoise] = &[SessionNoise {
-    holds: "`update` took ",
-    because: "the store tells of each update over its budget, and one run of a debug build is no measurement. The scale tests are what holds the budget",
-}];
+/// What either app prints: on a machine that is busy, a hosted runner above all, and in every session.
+const NOISE_OF_EITHER: &[SessionNoise] = &[
+    SessionNoise {
+        holds: "`update` took ",
+        because: "the store tells of each update over its budget, and one run of a debug build is no measurement. The scale tests are what holds the budget",
+    },
+    SessionNoise {
+        holds: "no settings are remembered, because this ",
+        because: "neither desktop has a storage for settings before roadmap packages M3.G and M3.H, and each app says so once (0045). Take this row out with the later of them",
+    },
+];
 
 /// Asks the app to quit, and waits until it has.
 fn quit(session: &mut AppSession, checks: &dyn DesktopChecks) -> Result<ComparisonOutcome, String> {

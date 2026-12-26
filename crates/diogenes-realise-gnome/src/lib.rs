@@ -54,8 +54,9 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use diogenes_plan::gnome::GnomePlan;
-use diogenes_store::StoreHandle;
+use diogenes_store::{StoreHandle, legible_text};
 use diogenes_ui_model::AppDefinition;
+use gtk::glib;
 
 pub use waker::GnomeUiThreadWaker;
 
@@ -98,6 +99,10 @@ impl GnomeRealisedApp {
     /// it to an instance that is running already.
     pub fn run(self) -> ExitCode {
         let code = self.shell.app.run();
+        // Nobody waits for a window any more, and a setting may still be on its way (0045 section 8).
+        for lost in self.shell.store.finish_settings() {
+            glib::g_warning!("diogenes", "{}", legible_text(&lost.to_string()));
+        }
         drop(self.turns);
         code.into()
     }

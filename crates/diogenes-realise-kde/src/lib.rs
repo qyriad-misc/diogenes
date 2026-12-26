@@ -166,6 +166,10 @@ impl KdeRealisedApp {
     /// one that does.
     pub fn run(self) -> ExitCode {
         let status = self.application.run();
+        // Nobody waits for a window any more, and a setting may still be on its way (0045 section 8).
+        for lost in self.shell.store.finish_settings() {
+            wording::report(lost);
+        }
         drop(self.shell);
         status
     }
