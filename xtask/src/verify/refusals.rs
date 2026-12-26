@@ -98,12 +98,15 @@ pub(super) fn compare_refusals(checks: &dyn DesktopChecks, staged: &StagedProduc
             // Longer than anything but that alert could have kept it.
             std::thread::sleep(Duration::from_secs(1));
             let still_there = session.app_has_ended();
-            let ended = way.leave(session, &runs.button()).map(|()| match (still_there, session.wait_for_end(PATIENCE)) {
-                (Some(ended), _) => ComparisonOutcome::Differs(vec![format!("the app ended ({ended}) before anybody had read it")]),
-                (None, Some(ended)) if ended == "status 0" => ComparisonOutcome::of(changes_in(folder, count), || format!("{way:?} closed it, and only then the app ended, with status 0")),
-                (None, Some(ended)) => ComparisonOutcome::Differs(vec![format!("the app ended with {ended}")]),
-                (None, None) => ComparisonOutcome::Differs(vec![format!("{} seconds after {way:?} the app still runs, with nothing to show", PATIENCE.as_secs())]),
-            });
+            // The session ends with the app, and what presses the key may be cut off by that: it has pressed it then.
+            let pressed = way.leave(session, &runs.button());
+            let ended = match (still_there, session.wait_for_end(PATIENCE), pressed) {
+                (Some(ended), ..) => Ok(ComparisonOutcome::Differs(vec![format!("the app ended ({ended}) before anybody had read it")])),
+                (None, Some(ended), _) if ended == "status 0" => Ok(ComparisonOutcome::of(changes_in(folder, count), || format!("{way:?} closed it, and only then the app ended, with status 0"))),
+                (None, Some(ended), _) => Ok(ComparisonOutcome::Differs(vec![format!("the app ended with {ended}")])),
+                (None, None, Err(problem)) => Err(problem),
+                (None, None, Ok(())) => Ok(ComparisonOutcome::Differs(vec![format!("{} seconds after {way:?} the app still runs, with nothing to show", PATIENCE.as_secs())])),
+            };
             report.compared(scenario, "reading it, and the app's end", ended);
         });
     }
