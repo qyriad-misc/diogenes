@@ -263,6 +263,11 @@ impl DetailPart {
         Self { id, describes: DetailSubject::Document, facts: FactSheetId::UNSTATED, offered_on: PlatformSet::ALL }
     }
 
+    /// Facts about what is selected, and none while nothing is. Which facts must be stated.
+    pub const fn of_the_selection(id: PartId) -> Self {
+        Self { describes: DetailSubject::Selection, ..Self::new(id) }
+    }
+
     /// Whose facts it shows at this moment.
     ///
     /// For the store, which has them worked out and may not name the hint that this is read from
