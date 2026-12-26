@@ -4,15 +4,15 @@
 use std::fmt;
 
 use diogenes_plan::gnome::{
-    GnomeActionGroup, GnomeAlertAnswer, GnomeAlertDialogPlan, GnomeBeforeConsequence, GnomeCommand, GnomeFormRow, GnomeGatheringStep, GnomeHeaderControl,
-    GnomePartRealisation, GnomePlan, GnomeResponseAppearance,
+    GnomeActionEffect, GnomeActionGroup, GnomeAlertAnswer, GnomeAlertDialogPlan, GnomeBeforeConsequence, GnomeCommand, GnomeFormRow, GnomeGatheringStep,
+    GnomeHeaderControl, GnomeJobAnswer, GnomeJobQuestionsPlan, GnomeJobSurface, GnomePartRealisation, GnomePlan, GnomeResponseAppearance,
 };
 use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionId, ActionRelevance, AppDefinition, OperationDeclaration, OperationRuns, OperationScripting, ParamBinding,
     ParamDefault, ParamId, PartId, SceneDeclaration,
 };
 
-use crate::resolve::is_offered;
+use crate::resolve::{is_offered, outlives_windows};
 use crate::wording::{commands_in, menus_of};
 
 /// Something every plan has to satisfy and this one does not.
@@ -53,6 +53,7 @@ pub fn gnome_conformance(plan: &GnomePlan, definition: &AppDefinition) -> Vec<Gn
     check.c12_every_question_can_be_answered();
     check.c13_every_window_of_documents_says_how_it_houses_them();
     check.c14_what_waits_for_a_document_is_where_there_is_one();
+    check.c15_a_job_that_serves_the_person_always_has_a_visible_place();
     check.gnome_no_name_and_no_key_is_given_twice();
     check.failures
 }
@@ -237,7 +238,19 @@ impl<'a> Check<'a> {
             GnomeBeforeConsequence::Ask(dialog) => Some((consequence.action.0, dialog)),
             GnomeBeforeConsequence::ProceedWithoutAsking => None,
         });
-        questions.chain(consequences).collect()
+        let quitting = self.plan.quit_with_jobs.iter().map(|asks| ("quitting", &asks.dialog));
+        questions.chain(consequences).chain(quitting).chain(self.job_questions().map(|(whose, dialog, _)| (whose, dialog))).collect()
+    }
+
+    /// The questions of a running job, with every answer that each must take.
+    fn job_questions(&self) -> impl Iterator<Item = (&'static str, &'a GnomeAlertDialogPlan, &'static [GnomeJobAnswer])> + use<'a> {
+        let GnomeJobQuestionsPlan { name_taken, password, entry_failed } = &self.plan.job_questions;
+        [
+            ("a name that is taken", &name_taken.dialog, &[GnomeJobAnswer::Skip, GnomeJobAnswer::KeepBoth, GnomeJobAnswer::Replace][..]),
+            ("a password", &password.dialog, &[GnomeJobAnswer::KeepLocked, GnomeJobAnswer::Unlock]),
+            ("an entry that failed", &entry_failed.dialog, &[GnomeJobAnswer::Skip, GnomeJobAnswer::TryAgain]),
+        ]
+        .into_iter()
     }
 
     fn c6_every_action_is_relevant_somewhere(&mut self) {
@@ -367,6 +380,23 @@ impl<'a> Check<'a> {
         }
     }
 
+    /// 0027 items 3 and 5: nobody is left with a process that they cannot see, and none ends
+    /// with a job undone without a question.
+    fn c15_a_job_that_serves_the_person_always_has_a_visible_place(&mut self) {
+        for operation in self.offered_operations().filter(|operation| outlives_windows(operation)) {
+            let Some(job) = self.plan.jobs.iter().find(|job| job.operation == operation.id) else { continue };
+            // A notification alone may be gone before anybody looks for it.
+            if !job.without_window.iter().any(|surface| matches!(surface, GnomeJobSurface::JobsWindow { .. })) {
+                self.fail("C15", format!("the job of `{}` outlives the windows, and nothing is sure to show it then: give it a window", operation.id.0));
+            }
+        }
+        for action in self.plan.actions.iter().filter(|action| action.effect == GnomeActionEffect::QuitApplication) {
+            if self.plan.quit_with_jobs.is_none() {
+                self.fail("C15", format!("the action `{}` ends the process, and the plan does not say what is asked if a job is running", action.name.id.0));
+            }
+        }
+    }
+
     fn c12_every_question_can_be_answered(&mut self) {
         for question in self.definition.questions.iter().filter(|question| is_offered(question.offered_on)) {
             let Some(planned) = self.plan.questions.iter().find(|planned| planned.question == question.id) else {
@@ -379,10 +409,20 @@ impl<'a> Check<'a> {
                 }
             }
         }
+        for (whose, dialog, answers) in self.job_questions() {
+            for answer in answers {
+                if !dialog.responses.iter().any(|response| response.answer == GnomeAlertAnswer::AnswerJob(*answer)) {
+                    self.fail("C12", format!("a running job asks about {whose}, and no button answers {answer:?}"));
+                }
+            }
+        }
+        let of_jobs: Vec<&GnomeAlertDialogPlan> = self.job_questions().map(|(_, dialog, _)| dialog).collect();
         for (whose, dialog) in self.alerts() {
+            // Escape says that nobody chose, which is no button of such a dialog.
+            let wanted = if of_jobs.iter().any(|other| std::ptr::eq(*other, dialog)) { 0 } else { 1 };
             let closing = dialog.responses.iter().filter(|response| response.is_close).count();
             let default = dialog.responses.iter().filter(|response| response.is_default).count();
-            if closing != 1 || default > 1 {
+            if closing != wanted || default > 1 {
                 self.fail("C12", format!("in the dialog for `{whose}`, Escape chooses {closing} buttons and Return {default}"));
             }
         }
@@ -404,6 +444,21 @@ impl<'a> Check<'a> {
             if keys[..index].contains(key) {
                 self.fail("GNOME", format!("two actions have the keys {key}"));
             }
+        }
+
+        for (whose, dialog) in self.alerts() {
+            let access_keys: Vec<char> = dialog.responses.iter().filter_map(|response| response.label.access_key).collect();
+            for (index, key) in access_keys.iter().enumerate() {
+                if access_keys[..index].contains(key) {
+                    self.fail("GNOME", format!("two buttons of the dialog for `{whose}` have the access key `{key}`"));
+                }
+            }
+        }
+
+        let has_command = |wanted| catalog.iter().any(|action| action.action == wanted && action.group == GnomeActionGroup::App);
+        let leads_to = self.plan.job_presentation.notification.invokes;
+        if self.offered_operations().any(outlives_windows) && !has_command(leads_to) {
+            self.fail("GNOME", format!("a notification of running jobs leads to {leads_to:?}, which is no command of the app's: it would lead nowhere"));
         }
 
         for menu in menus_of(self.plan) {

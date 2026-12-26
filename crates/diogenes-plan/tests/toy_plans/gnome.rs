@@ -30,9 +30,18 @@
                 operation: operation.id(),
                 activity: title(activity),
                 with_window: list![GnomeJobSurface::JobsPopover],
-                without_window: list![GnomeJobSurface::Notification],
-                because: rule("gnome.job.popover-else-notification", JOBS),
+                without_window: list![
+                    GnomeJobSurface::Notification,
+                    GnomeJobSurface::JobsWindow { shown: GnomeJobsWindowShown::WhileNotificationsDoNotPersist },
+                ],
+                because: rule("gnome.job.popover-else-notification-else-window", JOBS),
             }
+        }
+    }
+
+    helper! {
+        fn answer(answer: GnomeJobAnswer, label: PlanLabel, appearance: GnomeResponseAppearance) -> GnomeAlertResponse {
+            GnomeAlertResponse { answer: GnomeAlertAnswer::AnswerJob(answer), label, appearance, is_default: false, is_close: false }
         }
     }
 
@@ -67,7 +76,7 @@
                 label: words("Quit"),
                 icon: None,
                 accelerators: list![GnomeAccelerator(text!("<Control>q"))],
-                effect: GnomeActionEffect::QuitApplication,
+                effect: GnomeActionEffect::CloseEveryWindow,
                 because: rule("gnome.action.role-quit", KEYBOARD),
             },
             GnomeActionPlan {
@@ -235,7 +244,7 @@
                             tooltip: words("Show Operations"),
                             shown_when: GnomePlanCondition::Always,
                             when_disabled: GnomeWhenDisabled::Insensitive,
-                            because: rule("gnome.job.popover-else-notification", JOBS),
+                            because: rule("gnome.job.popover-else-notification-else-window", JOBS),
                         },
                     ],
                     because: rule("gnome.header.document-title", HEADER_BARS),
@@ -603,6 +612,86 @@
             job(HerbariumOperation::Export, "exporting"),
             job(HerbariumOperation::Discard, "discarding"),
         ],
+        job_presentation: GnomeJobPresentationPlan {
+            one: words("{activity} “{archive}”"),
+            several: words("{count} Operations in Progress"),
+            waiting: words("Waiting for an answer"),
+            row: GnomeJobRowPlan {
+                of_a_known_total: words("{done} of {total}"),
+                of_an_unknown_total: words("{done}"),
+                cancelling: words("Cancelling…"),
+                cancel_icon: GnomeIconName(text!("process-stop-symbolic")),
+                cancel: words("Cancel"),
+                because: rule("gnome.job.row", JOBS),
+            },
+            notification: GnomeJobNotificationPlan {
+                waiting_line: words("{job}: waiting for an answer"),
+                button: words("Show Details"),
+                invokes: GnomeCatalogAction::ShowOperations,
+                completed: words("{activity} “{archive}” Has Finished"),
+                left_out_one: platform_says("One specimen was left out."),
+                left_out_many: platform_says("{count} specimens were left out."),
+                cancelled: words("{activity} “{archive}” Was Cancelled"),
+                failed: words("{activity} “{archive}” Has Failed"),
+                because: rule("gnome.job.notification", JOBS),
+            },
+            window: GnomeJobsWindowPlan {
+                title: words("Operations"),
+                width: 400,
+                because: rule("gnome.job.window-without-close-button", JOBS),
+            },
+            inhibit: GnomeJobInhibitPlan {
+                flags: list![GnomeInhibitFlag::Logout, GnomeInhibitFlag::Suspend],
+                because: rule("gnome.job.holds-up-logout", JOBS),
+            },
+            because: rule("gnome.job.says-what-and-of-what", JOBS),
+        },
+        job_questions: GnomeJobQuestionsPlan {
+            name_taken: GnomeNameTakenPlan {
+                dialog: GnomeAlertDialogPlan {
+                    heading: words("Replace “{name}”?"),
+                    body: None,
+                    responses: list![
+                        answer(GnomeJobAnswer::Skip, words("Skip"), GnomeResponseAppearance::Default),
+                        answer(GnomeJobAnswer::KeepBoth, words("Keep Both"), GnomeResponseAppearance::Default),
+                        answer(GnomeJobAnswer::Replace, words("Replace"), GnomeResponseAppearance::Destructive),
+                    ],
+                },
+                existing: words("Already There"),
+                incoming: words("New"),
+                size: words("Size: {size}"),
+                modified: words("Last modified: {modified}"),
+                for_all: words("Apply to everything whose name is taken"),
+                because: rule("gnome.job.asks-before-replacing", DIALOGS),
+            },
+            password: GnomeJobPasswordPlan {
+                dialog: GnomeAlertDialogPlan {
+                    heading: words("Password Required"),
+                    body: Some(platform_says("“{locked}” is password-protected.")),
+                    responses: list![
+                        answer(GnomeJobAnswer::KeepLocked, words("Keep Locked"), GnomeResponseAppearance::Default),
+                        answer(GnomeJobAnswer::Unlock, words("Unlock"), GnomeResponseAppearance::Suggested),
+                    ],
+                },
+                body_after_a_wrong_one: platform_says("That password does not open “{locked}”."),
+                entry: words("Password"),
+                because: rule("gnome.job.asks-for-password", DIALOGS),
+            },
+            entry_failed: GnomeEntryFailedPlan {
+                dialog: GnomeAlertDialogPlan {
+                    heading: words("Problem With “{entry}”"),
+                    body: None,
+                    responses: list![
+                        answer(GnomeJobAnswer::StopJob, words("Stop"), GnomeResponseAppearance::Default),
+                        answer(GnomeJobAnswer::Skip, words("Skip"), GnomeResponseAppearance::Default),
+                        answer(GnomeJobAnswer::TryAgain, words("Try Again"), GnomeResponseAppearance::Default),
+                    ],
+                },
+                for_all: words("Apply to every later problem"),
+                because: rule("gnome.job.asks-after-a-failure", DIALOGS),
+            },
+        },
+        quit_with_jobs: None,
         automation: GnomeAutomationPlan {
             interface: text!("org.example.Herbarium1"),
             object_path: text!("/org/example/Herbarium"),

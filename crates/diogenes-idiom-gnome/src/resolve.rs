@@ -8,14 +8,14 @@ use std::borrow::Cow;
 
 use diogenes_plan::gnome::{
     GnomeAccelerator, GnomeActionEffect, GnomeActionGroup, GnomeActionName, GnomeActionPlan, GnomeAutomationPlan, GnomeCatalogAction,
-    GnomeCatalogActionPlan, GnomeCommand, GnomeDbusMethod, GnomeEmptyStartPlan, GnomeIconName, GnomeJobPlan, GnomePlan, GnomeShortcutsDialogPlan,
-    GnomeShortcutsSection,
+    GnomeCatalogActionPlan, GnomeCommand, GnomeDbusMethod, GnomeEmptyStartPlan, GnomeIconName, GnomeJobPlan, GnomeJobPresentationPlan,
+    GnomeJobQuestionsPlan, GnomePlan, GnomeShortcutsDialogPlan, GnomeShortcutsSection,
 };
 use diogenes_plan::{IdiomDiagnostic, IdiomResolution, IdiomRuleId, PlanLabel};
 use diogenes_ui_hints::{ActionGroupAbout, ShortcutIntent, ShortcutKey, StandardActionRole};
 use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionId, ActionNaming, ActionRelevance, AppDefinition, BrowserSceneDeclaration, DeclaredRef, FactSheetSceneDeclaration,
-    OperationDeclaration, OperationId, OperationRuns, OperationScripting, PartId, PhraseKey, Platform, PlatformSet, Presentable, SceneDeclaration, SceneId,
+    OperationDeclaration, OperationId, OperationJobServes, OperationRuns, OperationScripting, PartId, PhraseKey, Platform, PlatformSet, Presentable, SceneDeclaration, SceneId,
 };
 
 use crate::overrides::GnomeOverride;
@@ -76,6 +76,9 @@ impl<'a> GnomeResolver<'a> {
             consequences: consequences.into(),
             questions: self.questions().into(),
             jobs: jobs.into(),
+            job_presentation: self.job_presentation(),
+            job_questions: self.job_questions(),
+            quit_with_jobs: self.rules.quit_with_jobs.as_ref().map(|asks| asks.node.clone()),
             automation: self.automation(),
             actions: actions.into(),
             catalog_actions: catalog_actions.into(),
@@ -266,9 +269,7 @@ impl<'a> GnomeResolver<'a> {
             ActionEffect::Presents(Presentable::Settings) => GnomeActionEffect::PresentPreferencesDialog,
             ActionEffect::Presents(Presentable::Scene(scene)) => GnomeActionEffect::PresentWindow(scene),
             ActionEffect::RoleDefined => match role_of(action) {
-                Some(StandardActionRole::Close) => GnomeActionEffect::CloseWindow,
-                Some(StandardActionRole::Quit) => GnomeActionEffect::QuitApplication,
-                Some(StandardActionRole::OpenRecent) => GnomeActionEffect::OfferRecentDocuments,
+                Some(role) if let Some(effect) = self.rules.roles.iter().find(|row| row.role == role).and_then(|row| row.effect) => effect,
                 Some(StandardActionRole::Find) => match self.browsers().find_map(filter_of) {
                     Some(part) => GnomeActionEffect::RevealSearch(part),
                     None => {
@@ -304,6 +305,7 @@ impl<'a> GnomeResolver<'a> {
     fn catalog_actions(&self) -> Vec<GnomeCatalogActionPlan> {
         let has_collection_with_drag = self.browsers().any(|browser| takes_out(browser).is_some());
         let has_detail = self.browsers().any(|browser| browser.detail.is_some_and(|detail| is_offered(detail.offered_on)));
+        let has_lasting_job = self.definition.operations.iter().filter(|operation| is_offered(operation.offered_on)).any(outlives_windows);
 
         self.rules
             .catalog
@@ -313,13 +315,19 @@ impl<'a> GnomeResolver<'a> {
                 GnomeCatalogOccasion::UnlessDeclared(role) => self.action_with_role(role).is_none(),
                 GnomeCatalogOccasion::WhereItemsCanBeTakenOut => has_collection_with_drag,
                 GnomeCatalogOccasion::WhereAUtilityPane => has_detail,
+                GnomeCatalogOccasion::WhereAWindowCanBeEmpty => self.browsers().next().is_some(),
+                GnomeCatalogOccasion::WhereAJobOutlivesWindows => has_lasting_job,
             })
             .map(|row| GnomeCatalogActionPlan {
                 action: row.action,
                 group: row.group,
                 name: Cow::Borrowed(row.name),
                 label: PlanLabel { access_key: Some(row.access_key), ..wording::words(row.words) },
-                accelerators: row.accelerators.iter().map(|&keys| GnomeAccelerator(Cow::Borrowed(keys))).collect::<Vec<_>>().into(),
+                accelerators: if row.keys_are_for.is_some_and(|role| self.action_with_role(role).is_some()) {
+                    Cow::Borrowed(&[])
+                } else {
+                    row.accelerators.iter().map(|&keys| GnomeAccelerator(Cow::Borrowed(keys))).collect::<Vec<_>>().into()
+                },
                 because: row.rule.because(),
             })
             .collect()
@@ -431,6 +439,29 @@ impl<'a> GnomeResolver<'a> {
         jobs
     }
 
+    fn job_presentation(&self) -> GnomeJobPresentationPlan {
+        let rules = &self.rules.jobs;
+        GnomeJobPresentationPlan {
+            one: wording::words(rules.words.one),
+            several: wording::words(rules.words.several),
+            waiting: wording::words(rules.words.waiting),
+            row: rules.row.node.clone(),
+            notification: rules.notification.node.clone(),
+            window: rules.window.node.clone(),
+            inhibit: rules.inhibit.node.clone(),
+            because: rules.words.rule.because(),
+        }
+    }
+
+    fn job_questions(&self) -> GnomeJobQuestionsPlan {
+        let rules = &self.rules.job_questions;
+        GnomeJobQuestionsPlan {
+            name_taken: rules.name_taken.node.clone(),
+            password: rules.password.node.clone(),
+            entry_failed: rules.entry_failed.node.clone(),
+        }
+    }
+
     fn automation(&mut self) -> GnomeAutomationPlan {
         // An element of a D-Bus name takes no "-", and an application id should have
         // none (<https://docs.gtk.org/gio/type_func.Application.id_is_valid.html>).
@@ -457,6 +488,11 @@ pub(crate) fn role_of(action: &ActionDeclaration) -> Option<StandardActionRole> 
         ActionNaming::Standard(role) => Some(role),
         ActionNaming::Named { .. } => None,
     }
+}
+
+/// Whether its job goes on when its document closes (0027 item 1).
+pub(crate) fn outlives_windows(operation: &OperationDeclaration) -> bool {
+    matches!(operation.runs, OperationRuns::AsJob { serves: OperationJobServes::ThePerson, .. })
 }
 
 pub(crate) fn lists(relevances: &[ActionRelevance], action: ActionId) -> bool {

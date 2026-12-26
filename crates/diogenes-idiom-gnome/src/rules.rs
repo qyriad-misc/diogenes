@@ -3,8 +3,9 @@
 use std::borrow::Cow;
 
 use diogenes_plan::gnome::{
-    GnomeActionGroup, GnomeActivationGesture, GnomeCatalogAction, GnomeCollectionExtent, GnomeColumnWidth, GnomeCopyOutPolicy, GnomeDragOutPolicy, GnomeFileDialogMode,
-    GnomeFormControl, GnomeHousing, GnomeJobSurface, GnomePlanCondition, GnomeResponseAppearance, GnomeSelectionIdiom, GnomeWhenDisabled,
+    GnomeActionEffect, GnomeActionGroup, GnomeActivationGesture, GnomeCatalogAction, GnomeCollectionExtent, GnomeColumnWidth, GnomeCopyOutPolicy, GnomeDragOutPolicy,
+    GnomeEntryFailedPlan, GnomeFileDialogMode, GnomeFormControl, GnomeHousing, GnomeJobInhibitPlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobRowPlan,
+    GnomeJobSurface, GnomeJobsWindowPlan, GnomeNameTakenPlan, GnomePlanCondition, GnomeQuitQuestionPlan, GnomeResponseAppearance, GnomeSelectionIdiom, GnomeWhenDisabled,
 };
 use diogenes_plan::{Because, IdiomRuleId, PlanCasing};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole};
@@ -96,6 +97,8 @@ pub struct GnomeIdiomRules {
 
     /// There is one primary menu, in place of a menu bar.
     pub primary_menu: GnomeRule,
+    /// A new window comes first, with what the app opens.
+    pub menu_new_window_first: GnomeRule,
     /// The app's own items: a section for each group.
     pub menu_by_group: GnomeRule,
     /// Which section titles a group gets, by what it is about.
@@ -182,8 +185,12 @@ pub struct GnomeIdiomRules {
     /// How a question is laid out.
     pub question: GnomeRule,
 
-    /// Where a job shows.
+    /// Where a job shows, and what it says there.
     pub jobs: GnomeJobRule,
+    /// How each question of a running job is put.
+    pub job_questions: GnomeJobQuestionRules,
+    /// What is asked where Quit ends the process; `None` where it does not (0027 item 5).
+    pub quit_with_jobs: Option<GnomeNodeRule<GnomeQuitQuestionPlan>>,
     /// What scripts call things.
     pub automation: GnomeRule,
 }
@@ -201,6 +208,9 @@ pub struct GnomeRoleRule {
     pub icon: Option<&'static str>,
     /// Its keys, the usual one first.
     pub accelerators: &'static [&'static str],
+    /// What it makes the toolkit do, where that is the same for every app. `None` where an action
+    /// says it itself, or the resolver has to find what it acts on (Search, Select All).
+    pub effect: Option<GnomeActionEffect>,
     /// Why.
     pub rule: GnomeRule,
 }
@@ -289,8 +299,10 @@ pub struct GnomeCatalogRule {
     pub words: &'static str,
     /// The letter that invokes it in a menu.
     pub access_key: char,
-    /// Its keys.
+    /// Its keys, unless an action offered has the role that they are for.
     pub accelerators: &'static [&'static str],
+    /// That role.
+    pub keys_are_for: Option<StandardActionRole>,
     /// What it is about, which says where in the shortcuts dialog it is.
     pub about: ActionGroupAbout,
     /// Why.
@@ -308,6 +320,10 @@ pub enum GnomeCatalogOccasion {
     WhereItemsCanBeTakenOut,
     /// If a browser shows facts beside its collection.
     WhereAUtilityPane,
+    /// If there is a browser, whose window can be empty.
+    WhereAWindowCanBeEmpty,
+    /// If the job of some operation serves the person, and so may outlive the windows.
+    WhereAJobOutlivesWindows,
 }
 
 /// What a prominence is worth in a header bar.
@@ -572,6 +588,50 @@ pub struct GnomeJobRule {
     pub without_window: GnomeRuleTable<GnomeJobSurface>,
     /// The header bar's button for them.
     pub button: GnomeControlRule,
+    /// What one job is called, what several are, and what is said of one that waits.
+    pub words: GnomeJobWordsRule,
+    /// One of them in a list.
+    pub row: GnomeNodeRule<GnomeJobRowPlan>,
+    /// The notifications.
+    pub notification: GnomeNodeRule<GnomeJobNotificationPlan>,
+    /// The window where a notification does not last.
+    pub window: GnomeNodeRule<GnomeJobsWindowPlan>,
+    /// What the session is kept from meanwhile.
+    pub inhibit: GnomeNodeRule<GnomeJobInhibitPlan>,
+}
+
+/// What jobs are called, with the arguments of
+/// [`GnomeJobPresentationPlan`](diogenes_plan::gnome::GnomeJobPresentationPlan).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GnomeJobWordsRule {
+    /// One.
+    pub one: &'static str,
+    /// Several.
+    pub several: &'static str,
+    /// One that waits for an answer.
+    pub waiting: &'static str,
+    /// Why.
+    pub rule: GnomeRule,
+}
+
+/// How a running job asks.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GnomeJobQuestionRules {
+    /// About a name that is taken.
+    pub name_taken: GnomeNodeRule<GnomeNameTakenPlan>,
+    /// For a password.
+    pub password: GnomeNodeRule<GnomeJobPasswordPlan>,
+    /// About an entry that could not be done.
+    pub entry_failed: GnomeNodeRule<GnomeEntryFailedPlan>,
+}
+
+/// A piece of the plan that nothing in a definition has a say in, as it goes there.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GnomeNodeRule<Node> {
+    /// The piece. Its `because` is that of the rule.
+    pub node: Node,
+    /// Why.
+    pub rule: GnomeRule,
 }
 
 impl GnomeIdiomRules {
@@ -581,25 +641,28 @@ impl GnomeIdiomRules {
         let Self {
             roles, named_action, icons, contexts, taken_shortcuts, no_alt_shortcuts, wording, catalog,
             header, header_icons, header_search, header_title, primary_menu_button,
-            primary_menu, menu_by_group, groups, menu_omits, menu_tail, menu_leaves_out_selection, menu_when_disabled,
+            primary_menu, menu_new_window_first, menu_by_group, groups, menu_omits, menu_tail, menu_leaves_out_selection, menu_when_disabled,
             context_menu, context_activation_first, context_by_relevance, context_destructive_last, shortcuts_dialog,
             browser_window, fact_sheet_window, housing, dialog_header, empty_start,
             collection, hierarchy, activation, selection, columns, column_widths: _, column_width, entry_transfer,
             location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, placeholder_way_out, unreadable, way_past, in_doubt, notice,
-            gathering, open_lists_documents, consequences, choices: _, question, jobs, automation,
+            gathering, open_lists_documents, consequences, choices: _, question, jobs, job_questions, quit_with_jobs, automation,
         } = self;
 
         let mut every = vec![
             *named_action, taken_shortcuts.rule, *no_alt_shortcuts,
             wording.headings.1, wording.ellipsis, wording.access_keys, wording.no_final_stop,
             *header_icons, *header_search, *header_title, primary_menu_button.rule,
-            *primary_menu, *menu_by_group, menu_omits.rule, menu_tail.rule, *menu_leaves_out_selection, menu_when_disabled.rule,
+            *primary_menu, *menu_new_window_first, *menu_by_group, menu_omits.rule, menu_tail.rule, *menu_leaves_out_selection, menu_when_disabled.rule,
             *context_menu, *context_activation_first, *context_by_relevance, *context_destructive_last, *shortcuts_dialog,
             browser_window.rule, fact_sheet_window.rule, *dialog_header, *empty_start,
             *collection, hierarchy.rule, activation.rule, selection.rule, *column_width, entry_transfer.rule,
             *location, *filter, detail_in_browser.rule, *detail_in_fact_sheet, *placeholder, *placeholder_way_out, unreadable.rule, *way_past, *in_doubt, *notice,
             *open_lists_documents, *question, jobs.button.rule, *automation,
+            jobs.words.rule, jobs.row.rule, jobs.notification.rule, jobs.window.rule, jobs.inhibit.rule,
+            job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule,
         ];
+        every.extend(quit_with_jobs.iter().map(|asks| asks.rule));
         every.extend(roles.iter().map(|row| row.rule));
         every.extend(icons.iter().map(|row| row.rule));
         every.extend(contexts.iter().map(|row| row.rule));

@@ -37,7 +37,7 @@ fn every_row_cites_something_that_can_be_looked_up() {
 
     // Not a budget: a number that is written down is one that somebody sees rise.
     let unsourced = rules.iter().filter(|rule| !rule.is_sourced()).count();
-    assert_eq!((rules.len(), unsourced), (81, 19), "rules, and rules without a source");
+    assert_eq!((rules.len(), unsourced), (93, 20), "rules, and rules without a source");
 }
 
 /// A research file or ruling that is cited is there.
@@ -47,5 +47,23 @@ fn every_file_that_is_cited_exists() {
     for rule in GnomeIdiomRules::STANDARD.every_rule().iter().filter(|rule| rule.cites.starts_with("docs/")) {
         let file = rule.cites.split(' ').next().unwrap_or_default();
         assert!(std::path::Path::new(root).join(file).is_file(), "{} cites {file}, which is not there", rule.id);
+    }
+}
+
+/// A piece of plan that is written into a table says why by the rule beside it.
+#[test]
+fn a_piece_of_plan_in_a_table_has_the_reason_of_its_rule() {
+    let rules = GnomeIdiomRules::STANDARD;
+    let (jobs, asks) = (rules.jobs, rules.job_questions);
+    for (because, rule) in [
+        (jobs.row.node.because, jobs.row.rule),
+        (jobs.notification.node.because, jobs.notification.rule),
+        (jobs.window.node.because, jobs.window.rule),
+        (jobs.inhibit.node.because, jobs.inhibit.rule),
+        (asks.name_taken.node.because, asks.name_taken.rule),
+        (asks.password.node.because, asks.password.rule),
+        (asks.entry_failed.node.because, asks.entry_failed.rule),
+    ] {
+        assert_eq!(because, rule.because());
     }
 }

@@ -40,6 +40,14 @@ pub struct GnomePlan {
     pub questions: Cow<'static, [GnomeQuestionPlan]>,
     /// Where each operation that runs as a job shows (0002 D10.4, C11).
     pub jobs: Cow<'static, [GnomeJobPlan]>,
+    /// What those places look like and say, whichever job it is.
+    pub job_presentation: GnomeJobPresentationPlan,
+    /// How each question is put that a running job can have (0018 item 4).
+    pub job_questions: GnomeJobQuestionsPlan,
+    /// What is asked if [`QuitApplication`](GnomeActionEffect::QuitApplication) is invoked
+    /// while a job runs that would outlive the windows: `PromptQuestion::JobsUnfinished`.
+    /// `None` where no action ends the process (0027 item 5; C15).
+    pub quit_with_jobs: Option<GnomeQuitQuestionPlan>,
     /// What scripts call things (0002 D10.4, C9).
     pub automation: GnomeAutomationPlan,
 }
@@ -159,7 +167,14 @@ pub enum GnomeActionEffect {
     PresentWindow(SceneId),
     /// Closes the window it was activated in: dispatches `Intent::CloseRequested`.
     CloseWindow,
-    /// Quits: dispatches `Intent::QuitRequested`, and the store decides.
+    /// Closes every window, and is what Quit does (0027 item 5): dispatches one
+    /// `Intent::CloseRequested` that names every open document, and closes the windows that have
+    /// none. Not `g_application_quit`, which ignores the application's hold: the process ends by
+    /// itself, when no job is left that outlives the windows.
+    CloseEveryWindow,
+    /// Ends the process: dispatches `Intent::QuitRequested`, and the store decides, which may
+    /// put [`GnomePlan::quit_with_jobs`]. By no standard rule; for a caller whose Quit has to
+    /// stop what is still going on.
     QuitApplication,
     /// Offers the documents opened lately, from `GtkRecentManager`.
     OfferRecentDocuments,
@@ -202,6 +217,13 @@ impl GnomeCatalogActionPlan {
 pub enum GnomeCatalogAction {
     /// Presents the [`GnomeShortcutsDialogPlan`].
     KeyboardShortcuts,
+    /// Presents one more window of the scene of [`GnomeEmptyStartPlan`]. It has no document,
+    /// and so shows the page for that, whatever else is open (0021 item 5; 0025).
+    NewWindow,
+    /// Brings the window in front forward, or a new one without a document if there is none, and
+    /// opens the popover of its [`JobsButton`](GnomeHeaderControl::JobsButton). It is what a
+    /// notification of running jobs leads to. In no menu: with a window there, that button is.
+    ShowOperations,
     /// Puts the selected entries on the clipboard, by the policy of
     /// [`GnomeEntryTransferPlan::copy`]. Derived from a collection's `drag_out`,
     /// until the clipboard has a ruling of its own (0010 D5.9).
@@ -453,7 +475,9 @@ pub enum GnomeHeaderControl {
     /// The `GtkMenuButton` of the window's primary menu, with `primary` set, so
     /// that F10 opens it.
     PrimaryMenuButton,
-    /// The `GtkMenuButton` whose popover lists the jobs of the window's document.
+    /// The `GtkMenuButton` whose popover lists the jobs of the window's document, and, in every
+    /// window, the jobs that have outlived the window they began in, as Files lists all of
+    /// them everywhere.
     /// Shown only while there is a row, as in Files (`docs/research/gnome.md`
     /// §1.3).
     ///
@@ -917,7 +941,8 @@ pub struct GnomeAlertResponse {
     /// Whether Return chooses it: `default-response`. At most one, and never a
     /// destructive one (0001 D3.6).
     pub is_default: bool,
-    /// Whether Escape chooses it: `close-response`. Exactly one.
+    /// Whether Escape chooses it: `close-response`. Exactly one, but in a question of a job
+    /// ([`GnomeJobQuestionsPlan`]), which has none.
     pub is_close: bool,
 }
 
@@ -927,10 +952,12 @@ pub struct GnomeAlertResponse {
 pub enum GnomeAlertAnswer {
     /// `PromptAnswer::Dismissed`.
     Dismiss,
-    /// `PromptAnswer::Proceed`, to a consequence.
+    /// `PromptAnswer::Proceed`, to a consequence or to `PromptQuestion::JobsUnfinished`.
     Proceed,
     /// `PromptAnswer::Chose`, to a declared question.
     Choose(ChoiceId),
+    /// An answer to a question of a running job.
+    AnswerJob(GnomeJobAnswer),
 }
 
 /// `AdwResponseAppearance`.
@@ -955,9 +982,9 @@ pub struct GnomeJobPlan {
     pub operation: OperationId,
     /// What it is called while it runs: "Extracting".
     pub activity: PlanLabel,
-    /// Where it shows while a window of its document is open.
+    /// Where it shows while the app has a window.
     pub with_window: Cow<'static, [GnomeJobSurface]>,
-    /// Where it shows when none is, as when the file manager started it.
+    /// Where it shows when it has none, from the turn in which the last one goes (0027 item 4).
     pub without_window: Cow<'static, [GnomeJobSurface]>,
     /// Why there.
     pub because: Because,
@@ -973,8 +1000,262 @@ pub enum GnomeJobSurface {
     JobsPopover,
     /// A thin `GtkProgressBar` along the bottom of the header bar.
     HeaderBarProgress,
-    /// A `GNotification`, which brings a window up when it is clicked.
+    /// A `GNotification`, as [`GnomeJobNotificationPlan`] has it.
     Notification,
+    /// The popover's list in a small window of its own, as [`GnomeJobsWindowPlan`] has it.
+    JobsWindow {
+        /// When.
+        shown: GnomeJobsWindowShown,
+    },
+}
+
+/// A fact of the session that the plan waits for, as [`GnomePlanCondition`] waits for a width
+/// (0027 item 3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub enum GnomeJobsWindowShown {
+    /// `org.freedesktop.Notifications` has no owner on the session bus, or its
+    /// `GetCapabilities` lacks `persistence`: a notification is gone before anybody looks for
+    /// it. Asked again when the owner changes. If it cannot be asked, as in a sandbox, this does
+    /// not hold.
+    WhileNotificationsDoNotPersist,
+}
+
+/// What the places of [`GnomeJobSurface`] show of a job, whichever it is.
+///
+/// The arguments of its labels: `{activity}` is [`GnomeJobPlan::activity`], `{archive}` the name of
+/// what the job works on, `{count}` a number. Without a window, only the jobs of
+/// `StoreView::jobs_that_outlive_windows` are shown and only they keep the process.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub struct GnomeJobPresentationPlan {
+    /// What a job is called, wherever it shows: "{activity} “{archive}”". Also the title of a
+    /// question of the job that is put without a parent.
+    pub one: PlanLabel,
+    /// What several are called together.
+    pub several: PlanLabel,
+    /// What is said of a job while a question of its is open.
+    pub waiting: PlanLabel,
+    /// A job among others in a list.
+    pub row: GnomeJobRowPlan,
+    /// The notification of the jobs that run, and those of their ends.
+    pub notification: GnomeJobNotificationPlan,
+    /// The window for them.
+    pub window: GnomeJobsWindowPlan,
+    /// What the session is told meanwhile.
+    pub inhibit: GnomeJobInhibitPlan,
+    /// Why it is called so.
+    pub because: Because,
+}
+
+/// The row of one job, in the popover and in the window alike: its name, a `GtkProgressBar`, a
+/// dimmed line under that, and at the end a button that cancels it.
+///
+/// Once it has failed, the failure's `what` stands in place of the name and its `remedy` in the
+/// line, and there is neither bar nor button.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub struct GnomeJobRowPlan {
+    /// The line, when it is known how much there is to do: "{done} of {total}", both amounts
+    /// of bytes as `g_format_size` writes them.
+    pub of_a_known_total: PlanLabel,
+    /// The line, while it is not known or still grows: "{done}".
+    pub of_an_unknown_total: PlanLabel,
+    /// The line, from when the job was told to cancel until it has. The button is insensitive
+    /// then.
+    pub cancelling: PlanLabel,
+    /// The button's icon. It has the style class `circular`.
+    pub cancel_icon: GnomeIconName,
+    /// Its tooltip and accessible name.
+    pub cancel: PlanLabel,
+    /// Why such a row.
+    pub because: Because,
+}
+
+/// What `g_application_send_notification` is given.
+///
+/// While there is no window, one notification stands for all jobs that run. Its title is
+/// [`one`](GnomeJobPresentationPlan::one), or [`several`](GnomeJobPresentationPlan::several) with a
+/// line for each job in the body. It is sent again when a job joins or leaves or begins or
+/// ceases to wait, and not for progress. It is withdrawn when a window opens and when the last
+/// job has ended.
+///
+/// When a job ends and no window of the app is active, one more says how. Each such has an id of
+/// its own, so that a success does not take the place of a failure. Clicking it starts the app,
+/// which is what GIO does by itself.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub struct GnomeJobNotificationPlan {
+    /// Of several jobs, the line of one that [waits](GnomeJobPresentationPlan::waiting). Its
+    /// argument `{job}` is what the job is called.
+    pub waiting_line: PlanLabel,
+    /// The one button.
+    pub button: PlanLabel,
+    /// What that and a click on the notification invoke. Of the group `app.`, since the shell
+    /// reaches no other.
+    pub invokes: GnomeCatalogAction,
+    /// The title when a job is done.
+    pub completed: PlanLabel,
+    /// The body then, if it left out one entry; if it left out none there is no body.
+    pub left_out_one: PlanMessage,
+    /// The same, for `{count}` of them.
+    pub left_out_many: PlanMessage,
+    /// The title when it was cancelled. The body is what it could not remove, if anything.
+    pub cancelled: PlanLabel,
+    /// The title when it failed. The body is the failure's `what` and `remedy`.
+    pub failed: PlanLabel,
+    /// Why so.
+    pub because: Because,
+}
+
+/// The window for jobs without one: an `AdwWindow` with an `AdwHeaderBar` and the rows. It has
+/// the height of its content and cannot be resized.
+///
+/// It has no close button, since what closing it would do is unclear. A close request that comes
+/// all the same stops nothing and leaves it there. It goes when another window opens or the last
+/// job has ended. But if one of its jobs has failed, it stays with that row, and has a close
+/// button from then on: nothing else might ever have said so, and closing it stops nothing any more.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub struct GnomeJobsWindowPlan {
+    /// Its title.
+    pub title: PlanLabel,
+    /// Its width, in application pixels.
+    pub width: u32,
+    /// Why there is one at all, though the guidelines advise against it.
+    pub because: Because,
+}
+
+/// `gtk_application_inhibit`: one for all jobs that outlive windows, whether or not there is a
+/// window, from the first of them to the end of the last. The reason it gives is
+/// [`one`](GnomeJobPresentationPlan::one) or [`several`](GnomeJobPresentationPlan::several).
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub struct GnomeJobInhibitPlan {
+    /// What is held up.
+    pub flags: Cow<'static, [GnomeInhibitFlag]>,
+    /// Why.
+    pub because: Because,
+}
+
+/// `GtkApplicationInhibitFlags`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub enum GnomeInhibitFlag {
+    /// `GTK_APPLICATION_INHIBIT_LOGOUT`. The person can go on all the same.
+    Logout,
+    /// `GTK_APPLICATION_INHIBIT_SUSPEND`: the computer does not go to sleep by itself.
+    Suspend,
+}
+
+/// How the questions of a running job are put: a field for each kind there is, so that none can
+/// be left out (0018 item 4).
+///
+/// Each is an `AdwAlertDialog` in a window of the job's document while there is one. Otherwise it
+/// has no parent, is shown at once and does not ask for the focus. If its window closes, it is not
+/// answered but put again without one (0027 items 2, 4).
+///
+/// Its first response has the keyboard focus, unless there is an entry, which has it then: the
+/// question may come while somebody types. Escape is `JobPromptAnswer::Dismissed`, whatever is
+/// checked: `close-response` names none of the responses.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub struct GnomeJobQuestionsPlan {
+    /// `JobPromptQuestion::Conflict`.
+    pub name_taken: GnomeNameTakenPlan,
+    /// `JobPromptQuestion::Password`.
+    pub password: GnomeJobPasswordPlan,
+    /// `JobPromptQuestion::EntryFailed`.
+    pub entry_failed: GnomeEntryFailedPlan,
+}
+
+/// Something already has the name of an entry.
+///
+/// The dialog's extra child is an `AdwPreferencesGroup` with one `AdwActionRow` for each of the two
+/// files, the one that is there first, and under it a `GtkCheckButton`. A row's subtitle has a line
+/// for each fact that is known.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub struct GnomeNameTakenPlan {
+    /// The dialog. `{name}` in its heading is the name that is taken.
+    pub dialog: GnomeAlertDialogPlan,
+    /// The title of the row of the file that is there.
+    pub existing: PlanLabel,
+    /// That of the one that would take its place.
+    pub incoming: PlanLabel,
+    /// The line with the `{size}` of a file.
+    pub size: PlanLabel,
+    /// The line with when it was last `{modified}`.
+    pub modified: PlanLabel,
+    /// The check button, off at first: with it the answer is `JobPromptScope::AllOfThisKind`.
+    pub for_all: PlanLabel,
+    /// Why like this.
+    pub because: Because,
+}
+
+/// An entry, or the archive as a whole, is locked.
+///
+/// The dialog's extra child is a `GtkPasswordEntry` with `show-peek-icon` and `activates-default`.
+/// The answer is `JobPromptScope::AllOfThisKind`: whether a password opens an entry is found by
+/// trying it, so there is nothing to ask about its reach.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub struct GnomeJobPasswordPlan {
+    /// The dialog, whose body names the `{locked}` entry, or else the archive. Its response
+    /// [`Unlock`](GnomeJobAnswer::Unlock) is disabled while the entry is empty.
+    pub dialog: GnomeAlertDialogPlan,
+    /// The body in place of that from the second attempt on, with the same argument.
+    pub body_after_a_wrong_one: PlanMessage,
+    /// The entry's placeholder text and accessible name.
+    pub entry: PlanLabel,
+    /// Why like this.
+    pub because: Because,
+}
+
+/// One entry could not be done, and the others can.
+///
+/// The dialog's extra child is a `GtkCheckButton`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub struct GnomeEntryFailedPlan {
+    /// The dialog. `{entry}` in its heading is the entry. It has no body of its own: that is the
+    /// failure's `what` and, in a paragraph of its own, its `remedy`.
+    pub dialog: GnomeAlertDialogPlan,
+    /// The check button, off at first: with it the answer is `JobPromptScope::AllOfThisKind`. It
+    /// says nothing about [`StopJob`](GnomeJobAnswer::StopJob).
+    pub for_all: PlanLabel,
+    /// Why like this.
+    pub because: Because,
+}
+
+/// What a response to a question of a job tells the store.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub enum GnomeJobAnswer {
+    /// `JobConflictChoice::Skip` or `JobEntryFailedChoice::Skip`.
+    Skip,
+    /// `JobConflictChoice::KeepBoth`.
+    KeepBoth,
+    /// `JobConflictChoice::Overwrite`.
+    Replace,
+    /// `JobPromptAnswer::Dismissed`, to a password: no more are asked for in this job.
+    KeepLocked,
+    /// `JobPromptAnswer::Password`.
+    Unlock,
+    /// `JobEntryFailedChoice::Retry`.
+    TryAgain,
+    /// `Intent::JobControlRequested` with `JobControl::Cancel`, which takes the question away.
+    StopJob,
+}
+
+/// The question before the app ends with its jobs undone.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub struct GnomeQuitQuestionPlan {
+    /// The dialog: `Proceed` stops the jobs and quits, `Dismiss` stays.
+    pub dialog: GnomeAlertDialogPlan,
+    /// Why it asks so.
+    pub because: Because,
 }
 
 /// The designed D-Bus interface (0010 D3).

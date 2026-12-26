@@ -84,7 +84,7 @@ fn the_primary_menu_is_by_group_with_the_standard_items_last() {
     assert_eq!(
         primary_menu(&plan()),
         [
-            vec!["Open…", "Open Recent"],
+            vec!["New Window", "Open…", "Open Recent"],
             vec!["Add Specimens…", "Unlock…", "Properties", "Search"],
             vec!["Show Details", "Side Pane"],
             vec!["Preferences", "Keyboard Shortcuts", "About Herbarium"],
@@ -264,7 +264,7 @@ fn overridden_words_and_keys_are_so_everywhere() {
     ]);
     assert_eq!(resolution.diagnostics, []);
     let plan = &resolution.plan;
-    assert_eq!(primary_menu(plan)[0][0], "Browse…");
+    assert_eq!(primary_menu(plan)[0][1], "Browse…");
     assert_eq!(said(&plan.windows[0].header_bar.start[0].tooltip), "Browse");
     let show_details = GnomeCommand::Action(action(plan, HerbariumAction::ShowDetails).name);
     assert!(plan.shortcuts_dialog.sections.iter().any(|section| section.items.contains(&show_details)));
@@ -332,7 +332,7 @@ fn failed_properties(plan: &GnomePlan) -> Vec<&'static str> {
 /// One thing wrong at a time, and the property that notices.
 #[test]
 fn each_property_notices_its_own_violation() {
-    let spoil: [Change<GnomePlan>; 10] = [
+    let spoil: [Change<GnomePlan>; 15] = [
         ("C1", |plan| plan.windows.to_mut()[0].scene = SceneId("elsewhere")),
         ("C2", |plan| plan.windows.to_mut()[0].primary_menu = None),
         ("C3", |plan| plan.windows.to_mut()[0].primary_menu.as_mut().unwrap().sections.to_mut().clear()),
@@ -347,6 +347,18 @@ fn each_property_notices_its_own_violation() {
         ("C10", |plan| plan.windows.to_mut()[0].parts.to_mut().truncate(1)),
         ("C11", |plan| plan.jobs.to_mut()[0].without_window = Cow::Borrowed(&[])),
         ("C12", |plan| plan.questions = Cow::Borrowed(&[])),
+        ("C12", |plan| drop(plan.job_questions.name_taken.dialog.responses.to_mut().remove(1))),
+        ("C12", |plan| plan.job_questions.password.dialog.responses.to_mut()[0].is_close = true),
+        ("C15", |plan| {
+            for job in plan.jobs.to_mut() {
+                job.without_window = Cow::Borrowed(&[GnomeJobSurface::Notification]);
+            }
+        }),
+        ("C15", |plan| {
+            let quit = plan.actions.to_mut().iter_mut().find(|action| action.effect == GnomeActionEffect::CloseEveryWindow).unwrap();
+            quit.effect = GnomeActionEffect::QuitApplication;
+        }),
+        ("GNOME", |plan| plan.catalog_actions.to_mut().retain(|action| action.action != GnomeCatalogAction::ShowOperations)),
     ];
     for (property, spoil) in spoil {
         let mut plan = plan();
@@ -435,4 +447,146 @@ fn what_is_only_a_way_past_is_on_its_page_alone() {
         }
     }
     assert!(gnome_conformance(&without, &definition).iter().any(|failure| failure.property == "C2"));
+}
+
+// ---- jobs, and what is there when no window is -------------------------------------------
+
+/// 0027 item 5: it is what Files does, and it is no `g_application_quit`.
+#[test]
+fn quit_closes_every_window_and_asks_nothing() {
+    let plan = plan();
+    let quit = action(&plan, HerbariumAction::Quit);
+    assert_eq!(quit.effect, GnomeActionEffect::CloseEveryWindow);
+    assert!(matches!(quit.because, Because::Rule { rule: IdiomRuleId("gnome.action.quit-closes-every-window"), .. }), "{}", quit.because);
+    assert_eq!(plan.quit_with_jobs, None);
+}
+
+/// A caller whose Quit ends the process says so in one row, and then has to say what it asks.
+#[test]
+fn a_quit_that_ends_the_process_needs_its_question() {
+    let mut rules = GnomeIdiomRules::STANDARD;
+    let quit = rules.roles.to_mut().iter_mut().find(|row| row.effect == Some(GnomeActionEffect::CloseEveryWindow)).unwrap();
+    quit.effect = Some(GnomeActionEffect::QuitApplication);
+    let failures = |rules: &GnomeIdiomRules| gnome_conformance(&resolve_gnome(&HERBARIUM_APP, rules, &[]).plan, &HERBARIUM_APP);
+    assert!(matches!(&failures(&rules)[..], [failure] if failure.property == "C15"), "{:?}", failures(&rules));
+
+    let button = |answer, words, is_default| GnomeAlertResponse {
+        answer,
+        label: PlanLabel::platform(words),
+        appearance: GnomeResponseAppearance::Default,
+        is_default,
+        is_close: is_default,
+    };
+    let rule = diogenes_idiom_gnome::rules::GnomeRule::new("gnome.quit.test", "It asks.", "a test");
+    rules.quit_with_jobs = Some(diogenes_idiom_gnome::rules::GnomeNodeRule {
+        node: GnomeQuitQuestionPlan {
+            dialog: GnomeAlertDialogPlan {
+                heading: PlanLabel::platform("Stop and Quit?"),
+                body: None,
+                responses: vec![button(GnomeAlertAnswer::Dismiss, "Cancel", true), button(GnomeAlertAnswer::Proceed, "Stop and Quit", false)].into(),
+            },
+            because: rule.because(),
+        },
+        rule,
+    });
+    assert_eq!(failures(&rules), []);
+}
+
+#[test]
+fn a_job_without_a_window_shows_in_a_notification_or_else_in_a_window() {
+    for job in plan().jobs.iter() {
+        assert_eq!(*job.with_window, [GnomeJobSurface::JobsPopover]);
+        assert_eq!(
+            *job.without_window,
+            [GnomeJobSurface::Notification, GnomeJobSurface::JobsWindow { shown: GnomeJobsWindowShown::WhileNotificationsDoNotPersist }]
+        );
+    }
+}
+
+/// Where a notification leads has to be an action of the application's, and is in no menu.
+#[test]
+fn a_notification_of_jobs_leads_to_them_if_any_job_can_be_left_alone() {
+    let shows = |definition: &AppDefinition| {
+        let plan = resolve_gnome(definition, &GnomeIdiomRules::STANDARD, &[]).plan;
+        plan.catalog_actions.iter().any(|action| (action.action, action.group) == (GnomeCatalogAction::ShowOperations, GnomeActionGroup::App))
+    };
+    assert!(shows(&HERBARIUM_APP));
+    let command = GnomeCommand::Catalog(GnomeCatalogAction::ShowOperations);
+    assert!(!format!("{:?}", plan().windows).contains(&format!("{command:?}")));
+
+    let mut operations = HERBARIUM_APP.operations.to_vec();
+    for operation in &mut operations {
+        if let OperationRuns::AsJob { serves, .. } = &mut operation.runs {
+            *serves = OperationJobServes::TheDocument;
+        }
+    }
+    let definition = AppDefinition { operations: operations.leak(), ..HERBARIUM_APP };
+    assert!(!shows(&definition), "nothing outlives a window, and so nothing leads back to one");
+    assert_eq!(gnome_conformance(&resolve_gnome(&definition, &GnomeIdiomRules::STANDARD, &[]).plan, &definition), []);
+}
+
+/// 0021 item 5: Ctrl+N is New's where the app has one.
+#[test]
+fn a_new_window_has_ctrl_n_only_if_nothing_new_is_made_with_it() {
+    let keys = |definition: &AppDefinition| {
+        let plan = resolve_gnome(definition, &GnomeIdiomRules::STANDARD, &[]).plan;
+        assert_eq!(gnome_conformance(&plan, definition), []);
+        let window = plan.catalog_actions.iter().find(|action| action.action == GnomeCatalogAction::NewWindow).unwrap();
+        window.accelerators.iter().map(|keys| keys.0.to_string()).collect::<Vec<_>>()
+    };
+    assert_eq!(keys(&HERBARIUM_APP), ["<Control>n"]);
+
+    let mut actions = HERBARIUM_APP.actions.to_vec();
+    let open = actions.iter_mut().find(|action| action.id == HerbariumAction::Open.id()).unwrap();
+    open.naming = ActionNaming::Standard(diogenes_ui_hints::StandardActionRole::New);
+    assert_eq!(keys(&AppDefinition { actions: actions.leak(), ..HERBARIUM_APP }), [""; 0]);
+}
+
+/// An app that opens nothing by itself still has windows.
+#[test]
+fn a_new_window_heads_the_menu_without_a_group_about_opening() {
+    let mut groups = HERBARIUM_APP.groups.to_vec();
+    for group in &mut groups {
+        if group.about == diogenes_ui_hints::ActionGroupAbout::DocumentLifecycle {
+            group.about = diogenes_ui_hints::ActionGroupAbout::Navigation;
+        }
+    }
+    let definition = AppDefinition { groups: groups.leak(), ..HERBARIUM_APP };
+    let plan = resolve_gnome(&definition, &GnomeIdiomRules::STANDARD, &[]).plan;
+    assert_eq!(primary_menu(&plan)[..2], [vec!["New Window"], vec!["Open…", "Open Recent"]]);
+}
+
+/// Opening an item is something one does to it, whether or not the definition says so twice.
+#[test]
+fn the_context_menu_begins_with_opening_even_if_only_a_double_click_names_it() {
+    let scenes = Box::leak(HERBARIUM_APP.scenes.to_vec().into_boxed_slice());
+    let SceneDeclaration::Browser(browser) = &mut scenes[0] else { panic!("the first scene is a browser") };
+    let (opens, listed) = (browser.collection.activation, browser.collection.selection_actions);
+    assert!(listed.iter().any(|relevance| relevance.action == opens));
+    browser.collection.selection_actions = listed.iter().copied().filter(|relevance| relevance.action != opens).collect::<Vec<_>>().leak();
+
+    let without = resolve_gnome(&AppDefinition { scenes, ..HERBARIUM_APP }, &GnomeIdiomRules::STANDARD, &[]).plan;
+    assert_eq!(list(&without).context_menu, list(&plan()).context_menu);
+}
+
+/// The button says what happens, as the guidelines want it, and not that a folder is chosen.
+#[test]
+fn a_folder_is_asked_for_by_what_is_then_done_there() {
+    let plan = plan();
+    let gathering = plan.gathering.iter().find(|gathering| gathering.action == HerbariumAction::ExportTo.id()).unwrap();
+    let [GnomeGatheringStep::FileDialog(dialog)] = &*gathering.steps else { panic!("{:?}", gathering.steps) };
+    assert_eq!((dialog.mode, said(&dialog.title), said(&dialog.accept_label)), (GnomeFileDialogMode::SelectFolder, "Export To".to_owned(), "Export To".to_owned()));
+}
+
+/// The guidelines give an alert dialog one to three buttons, and Return must not replace a file.
+#[test]
+fn a_running_job_asks_with_few_buttons_and_nothing_red_by_default() {
+    let GnomeJobQuestionsPlan { name_taken, password, entry_failed } = plan().job_questions;
+    for dialog in [&name_taken.dialog, &password.dialog, &entry_failed.dialog] {
+        assert!((1..=3).contains(&dialog.responses.len()));
+        assert!(dialog.responses.iter().all(|response| !response.is_close));
+    }
+    let of_role = |appearance| name_taken.dialog.responses.iter().filter(move |response| response.appearance == appearance).map(|response| response.answer);
+    assert!(of_role(GnomeResponseAppearance::Destructive).eq([GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::Replace)]));
+    assert!(name_taken.dialog.responses.iter().all(|response| !response.is_default));
 }

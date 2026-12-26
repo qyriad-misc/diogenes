@@ -1,7 +1,8 @@
 //! Every label and message of a plan, to find the ones whose words nobody wrote.
 
 use diogenes_plan::gnome::{
-    GnomeAlertDialogPlan, GnomeBeforeConsequence, GnomeFileFilter, GnomeGatheringStep, GnomePartRealisation, GnomePlan, GnomeWindowTitle,
+    GnomeAlertDialogPlan, GnomeBeforeConsequence, GnomeFileFilter, GnomeGatheringStep, GnomeJobPresentationPlan, GnomeJobQuestionsPlan,
+    GnomePartRealisation, GnomePlan, GnomeWindowTitle,
 };
 use diogenes_plan::{IdiomDiagnostic, PlanLabel, PlanMessage};
 use diogenes_ui_model::AppDefinition;
@@ -78,11 +79,24 @@ fn everything_said(plan: &GnomePlan) -> (Vec<&PlanLabel>, Vec<&PlanMessage>) {
         GnomeBeforeConsequence::Ask(dialog) => Some(dialog),
         GnomeBeforeConsequence::ProceedWithoutAsking => None,
     }));
+    let GnomeJobQuestionsPlan { name_taken, password, entry_failed } = &plan.job_questions;
+    alerts.extend([&name_taken.dialog, &password.dialog, &entry_failed.dialog]);
+    alerts.extend(plan.quit_with_jobs.as_ref().map(|asks| &asks.dialog));
     for alert in alerts {
         labels.push(&alert.heading);
         labels.extend(alert.responses.iter().map(|response| &response.label));
         messages.extend(&alert.body);
     }
+
+    labels.extend([&name_taken.existing, &name_taken.incoming, &name_taken.size, &name_taken.modified, &name_taken.for_all]);
+    labels.extend([&password.entry, &entry_failed.for_all]);
+    messages.push(&password.body_after_a_wrong_one);
+
+    let GnomeJobPresentationPlan { one, several, waiting, row, notification, window, inhibit: _, because: _ } = &plan.job_presentation;
+    labels.extend([one, several, waiting, &window.title]);
+    labels.extend([&row.of_a_known_total, &row.of_an_unknown_total, &row.cancelling, &row.cancel]);
+    labels.extend([&notification.waiting_line, &notification.button, &notification.completed, &notification.cancelled, &notification.failed]);
+    messages.extend([&notification.left_out_one, &notification.left_out_many]);
 
     (labels, messages)
 }

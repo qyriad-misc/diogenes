@@ -323,7 +323,7 @@ impl DesktopChecks for GnomeChecks {
     }
 
     fn ask_to_quit(&self, session: &AppSession) -> Result<(), String> {
-        let quits = self.plan.actions.iter().find(|action| action.effect == GnomeActionEffect::QuitApplication).ok_or("the plan has no action that quits")?;
+        let quits = self.plan.actions.iter().find(|action| action.effect == GnomeActionEffect::CloseEveryWindow).ok_or("the plan has no action that quits")?;
         self.activate(session, quits.name)
     }
 }
@@ -565,7 +565,7 @@ mod tests {
     }
 
     /// As `menu-items.py` printed it on 2026-12-26 with GTK 4.24.1.
-    const MENU: &str = r#"[{"role": "menu item", "name": "", "keys": "Control+O Alt+o"}, {"role": "separator", "name": "", "keys": ""},
+    const MENU: &str = r#"[{"role": "menu item", "name": "", "keys": "Control+N Alt+n"}, {"role": "menu item", "name": "", "keys": "Control+O Alt+o"}, {"role": "separator", "name": "", "keys": ""},
         {"role": "menu item", "name": "", "keys": "Control+E Alt+e"}, {"role": "separator", "name": "", "keys": ""},
         {"role": "menu item", "name": "", "keys": "Control+? Alt+k"}, {"role": "menu item", "name": "", "keys": "Alt+a"}]"#;
 
@@ -586,15 +586,15 @@ mod tests {
     fn the_items_of_a_menu_are_known_by_their_keys_while_gtk_names_none() {
         let mut rows: Vec<GtkMenuRow> = serde_json::from_str(MENU).unwrap();
         let agreed = compare_with(&rows).unwrap();
-        assert!(matches!(&agreed, ComparisonOutcome::Pass(said) if said.starts_with("app.open | win.extract-all | app.shortcuts app.about (known by their keys")), "{agreed:?}");
+        assert!(matches!(&agreed, ComparisonOutcome::Pass(said) if said.starts_with("app.new-window app.open | win.extract-all | app.shortcuts app.about (known by their keys")), "{agreed:?}");
 
         // Should GTK name them one day, the name counts.
-        rows[5].name = "Credits".to_owned();
+        rows[6].name = "Credits".to_owned();
         assert!(format!("{:?}", compare_with(&rows)).contains("calls it “About Diogenes”; there is “Credits”"));
 
-        rows[5].name.clear();
-        rows.swap(4, 5);
-        assert!(format!("{:?}", compare_with(&rows)).contains("`app.shortcuts` at place 5"));
+        rows[6].name.clear();
+        rows.swap(5, 6);
+        assert!(format!("{:?}", compare_with(&rows)).contains("`app.shortcuts` at place 6"));
         rows.pop();
         assert!(format!("{:?}", compare_with(&rows)).contains("the open menu has"));
     }

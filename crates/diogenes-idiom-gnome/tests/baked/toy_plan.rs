@@ -98,7 +98,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                         ),
                     ],
                 ),
-                effect: diogenes_plan::gnome::GnomeActionEffect::QuitApplication,
+                effect: diogenes_plan::gnome::GnomeActionEffect::CloseEveryWindow,
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("gnome.action.role-quit"),
                     cites: "https://developer.gnome.org/hig/reference/keyboard.html",
@@ -566,7 +566,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                                 when_disabled: diogenes_plan::gnome::GnomeWhenDisabled::Insensitive,
                                 because: diogenes_plan::Because::Rule {
                                     rule: diogenes_plan::IdiomRuleId(
-                                        "gnome.job.popover-else-notification",
+                                        "gnome.job.popover-else-notification-else-window",
                                     ),
                                     cites: "docs/research/gnome.md §1.3",
                                 },
@@ -1577,11 +1577,16 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                     &[diogenes_plan::gnome::GnomeJobSurface::JobsPopover],
                 ),
                 without_window: alloc::borrow::Cow::Borrowed(
-                    &[diogenes_plan::gnome::GnomeJobSurface::Notification],
+                    &[
+                        diogenes_plan::gnome::GnomeJobSurface::Notification,
+                        diogenes_plan::gnome::GnomeJobSurface::JobsWindow {
+                            shown: diogenes_plan::gnome::GnomeJobsWindowShown::WhileNotificationsDoNotPersist,
+                        },
+                    ],
                 ),
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId(
-                        "gnome.job.popover-else-notification",
+                        "gnome.job.popover-else-notification-else-window",
                     ),
                     cites: "docs/research/gnome.md §1.3",
                 },
@@ -1600,11 +1605,16 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                     &[diogenes_plan::gnome::GnomeJobSurface::JobsPopover],
                 ),
                 without_window: alloc::borrow::Cow::Borrowed(
-                    &[diogenes_plan::gnome::GnomeJobSurface::Notification],
+                    &[
+                        diogenes_plan::gnome::GnomeJobSurface::Notification,
+                        diogenes_plan::gnome::GnomeJobSurface::JobsWindow {
+                            shown: diogenes_plan::gnome::GnomeJobsWindowShown::WhileNotificationsDoNotPersist,
+                        },
+                    ],
                 ),
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId(
-                        "gnome.job.popover-else-notification",
+                        "gnome.job.popover-else-notification-else-window",
                     ),
                     cites: "docs/research/gnome.md §1.3",
                 },
@@ -1623,11 +1633,16 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                     &[diogenes_plan::gnome::GnomeJobSurface::JobsPopover],
                 ),
                 without_window: alloc::borrow::Cow::Borrowed(
-                    &[diogenes_plan::gnome::GnomeJobSurface::Notification],
+                    &[
+                        diogenes_plan::gnome::GnomeJobSurface::Notification,
+                        diogenes_plan::gnome::GnomeJobSurface::JobsWindow {
+                            shown: diogenes_plan::gnome::GnomeJobsWindowShown::WhileNotificationsDoNotPersist,
+                        },
+                    ],
                 ),
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId(
-                        "gnome.job.popover-else-notification",
+                        "gnome.job.popover-else-notification-else-window",
                     ),
                     cites: "docs/research/gnome.md §1.3",
                 },
@@ -1646,17 +1661,425 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                     &[diogenes_plan::gnome::GnomeJobSurface::JobsPopover],
                 ),
                 without_window: alloc::borrow::Cow::Borrowed(
-                    &[diogenes_plan::gnome::GnomeJobSurface::Notification],
+                    &[
+                        diogenes_plan::gnome::GnomeJobSurface::Notification,
+                        diogenes_plan::gnome::GnomeJobSurface::JobsWindow {
+                            shown: diogenes_plan::gnome::GnomeJobsWindowShown::WhileNotificationsDoNotPersist,
+                        },
+                    ],
                 ),
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId(
-                        "gnome.job.popover-else-notification",
+                        "gnome.job.popover-else-notification-else-window",
                     ),
                     cites: "docs/research/gnome.md §1.3",
                 },
             },
         ],
     ),
+    job_presentation: diogenes_plan::gnome::GnomeJobPresentationPlan {
+        one: diogenes_plan::PlanLabel {
+            text: diogenes_plan::PlanLabelText::Platform {
+                text: alloc::borrow::Cow::Borrowed("{activity} “{archive}”"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        several: diogenes_plan::PlanLabel {
+            text: diogenes_plan::PlanLabelText::Platform {
+                text: alloc::borrow::Cow::Borrowed("{count} Operations in Progress"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        waiting: diogenes_plan::PlanLabel {
+            text: diogenes_plan::PlanLabelText::Platform {
+                text: alloc::borrow::Cow::Borrowed("Waiting for an answer"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        row: diogenes_plan::gnome::GnomeJobRowPlan {
+            of_a_known_total: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("{done} of {total}"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            of_an_unknown_total: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("{done}"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            cancelling: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Cancelling…"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            cancel_icon: diogenes_plan::gnome::GnomeIconName(
+                alloc::borrow::Cow::Borrowed("process-stop-symbolic"),
+            ),
+            cancel: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Cancel"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            because: diogenes_plan::Because::Rule {
+                rule: diogenes_plan::IdiomRuleId("gnome.job.row"),
+                cites: "docs/research/gnome.md §1.3",
+            },
+        },
+        notification: diogenes_plan::gnome::GnomeJobNotificationPlan {
+            waiting_line: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("{job}: waiting for an answer"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            button: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Show Details"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            invokes: diogenes_plan::gnome::GnomeCatalogAction::ShowOperations,
+            completed: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "{activity} “{archive}” Has Finished",
+                    ),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            left_out_one: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("One specimen was left out."),
+                },
+                shows_final_full_stop: true,
+            },
+            left_out_many: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "{count} specimens were left out.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            cancelled: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "{activity} “{archive}” Was Cancelled",
+                    ),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            failed: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "{activity} “{archive}” Has Failed",
+                    ),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            because: diogenes_plan::Because::Rule {
+                rule: diogenes_plan::IdiomRuleId("gnome.job.notification"),
+                cites: "docs/research/gnome.md §1.3",
+            },
+        },
+        window: diogenes_plan::gnome::GnomeJobsWindowPlan {
+            title: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Operations"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            width: 400u32,
+            because: diogenes_plan::Because::Rule {
+                rule: diogenes_plan::IdiomRuleId(
+                    "gnome.job.window-without-close-button",
+                ),
+                cites: "docs/research/gnome.md §1.3",
+            },
+        },
+        inhibit: diogenes_plan::gnome::GnomeJobInhibitPlan {
+            flags: alloc::borrow::Cow::Borrowed(
+                &[
+                    diogenes_plan::gnome::GnomeInhibitFlag::Logout,
+                    diogenes_plan::gnome::GnomeInhibitFlag::Suspend,
+                ],
+            ),
+            because: diogenes_plan::Because::Rule {
+                rule: diogenes_plan::IdiomRuleId("gnome.job.holds-up-logout"),
+                cites: "docs/research/gnome.md §1.3",
+            },
+        },
+        because: diogenes_plan::Because::Rule {
+            rule: diogenes_plan::IdiomRuleId("gnome.job.says-what-and-of-what"),
+            cites: "docs/research/gnome.md §1.3",
+        },
+    },
+    job_questions: diogenes_plan::gnome::GnomeJobQuestionsPlan {
+        name_taken: diogenes_plan::gnome::GnomeNameTakenPlan {
+            dialog: diogenes_plan::gnome::GnomeAlertDialogPlan {
+                heading: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed("Replace “{name}”?"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                body: None,
+                responses: alloc::borrow::Cow::Borrowed(
+                    &[
+                        diogenes_plan::gnome::GnomeAlertResponse {
+                            answer: diogenes_plan::gnome::GnomeAlertAnswer::AnswerJob(
+                                diogenes_plan::gnome::GnomeJobAnswer::Skip,
+                            ),
+                            label: diogenes_plan::PlanLabel {
+                                text: diogenes_plan::PlanLabelText::Platform {
+                                    text: alloc::borrow::Cow::Borrowed("Skip"),
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            appearance: diogenes_plan::gnome::GnomeResponseAppearance::Default,
+                            is_default: false,
+                            is_close: false,
+                        },
+                        diogenes_plan::gnome::GnomeAlertResponse {
+                            answer: diogenes_plan::gnome::GnomeAlertAnswer::AnswerJob(
+                                diogenes_plan::gnome::GnomeJobAnswer::KeepBoth,
+                            ),
+                            label: diogenes_plan::PlanLabel {
+                                text: diogenes_plan::PlanLabelText::Platform {
+                                    text: alloc::borrow::Cow::Borrowed("Keep Both"),
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            appearance: diogenes_plan::gnome::GnomeResponseAppearance::Default,
+                            is_default: false,
+                            is_close: false,
+                        },
+                        diogenes_plan::gnome::GnomeAlertResponse {
+                            answer: diogenes_plan::gnome::GnomeAlertAnswer::AnswerJob(
+                                diogenes_plan::gnome::GnomeJobAnswer::Replace,
+                            ),
+                            label: diogenes_plan::PlanLabel {
+                                text: diogenes_plan::PlanLabelText::Platform {
+                                    text: alloc::borrow::Cow::Borrowed("Replace"),
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            appearance: diogenes_plan::gnome::GnomeResponseAppearance::Destructive,
+                            is_default: false,
+                            is_close: false,
+                        },
+                    ],
+                ),
+            },
+            existing: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Already There"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            incoming: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("New"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            size: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Size: {size}"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            modified: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Last modified: {modified}"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            for_all: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "Apply to everything whose name is taken",
+                    ),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            because: diogenes_plan::Because::Rule {
+                rule: diogenes_plan::IdiomRuleId("gnome.job.asks-before-replacing"),
+                cites: "https://developer.gnome.org/hig/patterns/feedback/dialogs.html",
+            },
+        },
+        password: diogenes_plan::gnome::GnomeJobPasswordPlan {
+            dialog: diogenes_plan::gnome::GnomeAlertDialogPlan {
+                heading: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed("Password Required"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                body: Some(diogenes_plan::PlanMessage {
+                    text: diogenes_plan::PlanMessageText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "“{locked}” is password-protected.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                }),
+                responses: alloc::borrow::Cow::Borrowed(
+                    &[
+                        diogenes_plan::gnome::GnomeAlertResponse {
+                            answer: diogenes_plan::gnome::GnomeAlertAnswer::AnswerJob(
+                                diogenes_plan::gnome::GnomeJobAnswer::KeepLocked,
+                            ),
+                            label: diogenes_plan::PlanLabel {
+                                text: diogenes_plan::PlanLabelText::Platform {
+                                    text: alloc::borrow::Cow::Borrowed("Keep Locked"),
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            appearance: diogenes_plan::gnome::GnomeResponseAppearance::Default,
+                            is_default: false,
+                            is_close: false,
+                        },
+                        diogenes_plan::gnome::GnomeAlertResponse {
+                            answer: diogenes_plan::gnome::GnomeAlertAnswer::AnswerJob(
+                                diogenes_plan::gnome::GnomeJobAnswer::Unlock,
+                            ),
+                            label: diogenes_plan::PlanLabel {
+                                text: diogenes_plan::PlanLabelText::Platform {
+                                    text: alloc::borrow::Cow::Borrowed("Unlock"),
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            appearance: diogenes_plan::gnome::GnomeResponseAppearance::Suggested,
+                            is_default: false,
+                            is_close: false,
+                        },
+                    ],
+                ),
+            },
+            body_after_a_wrong_one: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "That password does not open “{locked}”.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            entry: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Password"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            because: diogenes_plan::Because::Rule {
+                rule: diogenes_plan::IdiomRuleId("gnome.job.asks-for-password"),
+                cites: "https://developer.gnome.org/hig/patterns/feedback/dialogs.html",
+            },
+        },
+        entry_failed: diogenes_plan::gnome::GnomeEntryFailedPlan {
+            dialog: diogenes_plan::gnome::GnomeAlertDialogPlan {
+                heading: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed("Problem With “{entry}”"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                body: None,
+                responses: alloc::borrow::Cow::Borrowed(
+                    &[
+                        diogenes_plan::gnome::GnomeAlertResponse {
+                            answer: diogenes_plan::gnome::GnomeAlertAnswer::AnswerJob(
+                                diogenes_plan::gnome::GnomeJobAnswer::StopJob,
+                            ),
+                            label: diogenes_plan::PlanLabel {
+                                text: diogenes_plan::PlanLabelText::Platform {
+                                    text: alloc::borrow::Cow::Borrowed("Stop"),
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            appearance: diogenes_plan::gnome::GnomeResponseAppearance::Default,
+                            is_default: false,
+                            is_close: false,
+                        },
+                        diogenes_plan::gnome::GnomeAlertResponse {
+                            answer: diogenes_plan::gnome::GnomeAlertAnswer::AnswerJob(
+                                diogenes_plan::gnome::GnomeJobAnswer::Skip,
+                            ),
+                            label: diogenes_plan::PlanLabel {
+                                text: diogenes_plan::PlanLabelText::Platform {
+                                    text: alloc::borrow::Cow::Borrowed("Skip"),
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            appearance: diogenes_plan::gnome::GnomeResponseAppearance::Default,
+                            is_default: false,
+                            is_close: false,
+                        },
+                        diogenes_plan::gnome::GnomeAlertResponse {
+                            answer: diogenes_plan::gnome::GnomeAlertAnswer::AnswerJob(
+                                diogenes_plan::gnome::GnomeJobAnswer::TryAgain,
+                            ),
+                            label: diogenes_plan::PlanLabel {
+                                text: diogenes_plan::PlanLabelText::Platform {
+                                    text: alloc::borrow::Cow::Borrowed("Try Again"),
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            appearance: diogenes_plan::gnome::GnomeResponseAppearance::Default,
+                            is_default: false,
+                            is_close: false,
+                        },
+                    ],
+                ),
+            },
+            for_all: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Apply to every later problem"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            because: diogenes_plan::Because::Rule {
+                rule: diogenes_plan::IdiomRuleId("gnome.job.asks-after-a-failure"),
+                cites: "https://developer.gnome.org/hig/patterns/feedback/dialogs.html",
+            },
+        },
+    },
+    quit_with_jobs: None,
     automation: diogenes_plan::gnome::GnomeAutomationPlan {
         interface: alloc::borrow::Cow::Borrowed("org.example.Herbarium1"),
         object_path: alloc::borrow::Cow::Borrowed("/org/example/Herbarium"),

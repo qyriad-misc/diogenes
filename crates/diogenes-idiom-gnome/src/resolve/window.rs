@@ -180,10 +180,17 @@ impl<'a> GnomeResolver<'a> {
             tail.extend(command.map(|command| self.menu_item(command, self.rules.menu_tail.rule.because())));
         }
 
+        // A section of its own if the app has no group for opening.
+        let new_window = catalog.iter().find(|action| action.action == GnomeCatalogAction::NewWindow);
+        let mut new_window = new_window.map(|action| self.menu_item(GnomeCommand::Catalog(action.action), self.rules.menu_new_window_first.because()));
+
         let mut sections = Vec::new();
         let mut decided: Vec<(ActionId, GnomeRule)> = in_tail.iter().map(|&action| (action, self.rules.menu_tail.rule)).collect();
         for group in self.definition.groups.iter().filter(|group| is_offered(group.offered_on)) {
             let mut items = Vec::new();
+            if group.about == ActionGroupAbout::DocumentLifecycle {
+                items.extend(new_window.take());
+            }
             for planned in actions {
                 let Some(declared) = self.action(planned.name.id).filter(|declared| declared.group == group.id) else { continue };
                 if in_tail.contains(&declared.id) || self.definition.is_only_a_way_past(declared.id) {
@@ -213,6 +220,9 @@ impl<'a> GnomeResolver<'a> {
             push_section(&mut sections, vec![self.menu_item(side_pane, action.because)]);
         }
         push_section(&mut sections, tail);
+        if let Some(item) = new_window {
+            sections.insert(0, GnomeMenuSection { label: None, items: vec![item].into() });
+        }
 
         for (action, rule) in decided {
             self.record(DeclaredRef::Action(action), &rule);
@@ -222,12 +232,14 @@ impl<'a> GnomeResolver<'a> {
         GnomeMenuPlan { sections: sections.into(), because: rule.because() }
     }
 
-    /// Opening by itself, then the rest in the definition's order, then what
-    /// destroys something.
+    /// Opening by itself, whether or not the definition names it among what is done to the
+    /// selection; then the rest in the definition's order, then what destroys something.
     fn context_menu(&mut self, part: &CollectionPart, actions: &[GnomeActionPlan], copies: Option<&GnomeCatalogActionPlan>) -> Option<GnomeMenuPlan> {
         let (mut opening, mut middle, mut destroying) = (Vec::new(), Vec::new(), Vec::new());
-        for relevance in part.selection_actions {
-            let Some(declared) = self.action(relevance.action) else { continue };
+        let is_listed = lists(part.selection_actions, part.activation);
+        let unlisted = (!is_listed).then_some(part.activation);
+        for id in unlisted.into_iter().chain(part.selection_actions.iter().map(|relevance| relevance.action)) {
+            let Some(declared) = self.action(id) else { continue };
             let Some(planned) = actions.iter().find(|action| action.name.id == declared.id) else { continue };
 
             let (section, rule) = if declared.id == part.activation {

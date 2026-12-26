@@ -10,17 +10,21 @@ use diogenes_plan::{
 };
 use diogenes_plan::gnome::{
     GnomeAccelerator, GnomeActionEffect, GnomeActionGroup, GnomeActionName,
-    GnomeActionPlan, GnomeActivationGesture, GnomeAutomationPlan, GnomeCatalogAction,
-    GnomeCatalogActionPlan, GnomeCollectionExtent, GnomeColumnPlan, GnomeColumnViewPlan,
-    GnomeColumnWidth, GnomeCommand, GnomeDbusMethod, GnomeEmptyStartPlan,
+    GnomeActionPlan, GnomeActivationGesture, GnomeAlertAnswer, GnomeAlertDialogPlan,
+    GnomeAlertResponse, GnomeAutomationPlan, GnomeCatalogAction, GnomeCatalogActionPlan,
+    GnomeCollectionExtent, GnomeColumnPlan, GnomeColumnViewPlan, GnomeColumnWidth,
+    GnomeCommand, GnomeDbusMethod, GnomeEmptyStartPlan, GnomeEntryFailedPlan,
     GnomeFileDialogMode, GnomeFileDialogPlan, GnomeFileFilter, GnomeGatheringPlan,
     GnomeGatheringStep, GnomeHeaderBarPlan, GnomeHeaderControl, GnomeHeaderFace,
-    GnomeHeaderItem, GnomeHousing, GnomeIconName, GnomeInDoubtPlan, GnomeJobPlan,
-    GnomeJobSurface, GnomeMenuItem, GnomeMenuPlan, GnomeMenuSection, GnomePartPlan,
-    GnomePartRealisation, GnomePlan, GnomePlanCondition, GnomeSelectionIdiom,
-    GnomeShortcutsDialogPlan, GnomeShortcutsSection, GnomeStatusPageButton,
-    GnomeStatusPagePlan, GnomeUnreadablePlan, GnomeWhenDisabled, GnomeWindowHousingPlan,
-    GnomeWindowPlan, GnomeWindowShape, GnomeWindowTitle,
+    GnomeHeaderItem, GnomeHousing, GnomeIconName, GnomeInDoubtPlan, GnomeInhibitFlag,
+    GnomeJobAnswer, GnomeJobInhibitPlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan,
+    GnomeJobPlan, GnomeJobPresentationPlan, GnomeJobQuestionsPlan, GnomeJobRowPlan,
+    GnomeJobSurface, GnomeJobsWindowPlan, GnomeJobsWindowShown, GnomeMenuItem,
+    GnomeMenuPlan, GnomeMenuSection, GnomeNameTakenPlan, GnomePartPlan,
+    GnomePartRealisation, GnomePlan, GnomePlanCondition, GnomeResponseAppearance,
+    GnomeSelectionIdiom, GnomeShortcutsDialogPlan, GnomeShortcutsSection,
+    GnomeStatusPageButton, GnomeStatusPagePlan, GnomeUnreadablePlan, GnomeWhenDisabled,
+    GnomeWindowHousingPlan, GnomeWindowPlan, GnomeWindowShape, GnomeWindowTitle,
 };
 use diogenes_ui_model::{
     ActionId, CollectionId, ColumnId, DocumentKindId, MessageKey, OperationId, ParamId,
@@ -64,7 +68,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                         casing: PlanCasing::Title,
                     },
                     ellipsis: false,
-                    access_key: None,
+                    access_key: Some('o'),
                 },
                 icon: Some(GnomeIconName(Cow::Borrowed("view-reveal-symbolic"))),
                 accelerators: Cow::Borrowed(&[]),
@@ -196,10 +200,10 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                 accelerators: Cow::Borrowed(
                     &[GnomeAccelerator(Cow::Borrowed("<Control>q"))],
                 ),
-                effect: GnomeActionEffect::QuitApplication,
+                effect: GnomeActionEffect::CloseEveryWindow,
                 because: Because::Rule {
-                    rule: IdiomRuleId("gnome.action.role-quit"),
-                    cites: "https://developer.gnome.org/hig/reference/keyboard.html",
+                    rule: IdiomRuleId("gnome.action.quit-closes-every-window"),
+                    cites: "https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/nautilus-application.c (`action_quit`); docs/decisions/0027-jobs-outliving-windows.md item 5",
                 },
             },
         ],
@@ -223,6 +227,42 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                 because: Because::Rule {
                     rule: IdiomRuleId("gnome.catalog.keyboard-shortcuts"),
                     cites: "https://developer.gnome.org/hig/patterns/controls/menus.html",
+                },
+            },
+            GnomeCatalogActionPlan {
+                action: GnomeCatalogAction::NewWindow,
+                group: GnomeActionGroup::App,
+                name: Cow::Borrowed("new-window"),
+                label: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("New Window"),
+                    },
+                    ellipsis: false,
+                    access_key: Some('n'),
+                },
+                accelerators: Cow::Borrowed(
+                    &[GnomeAccelerator(Cow::Borrowed("<Control>n"))],
+                ),
+                because: Because::Rule {
+                    rule: IdiomRuleId("gnome.catalog.new-window"),
+                    cites: "docs/decisions/0021-windows-tabs-documents.md item 5; https://gitlab.gnome.org/GNOME/loupe/-/blob/main/src/application.rs",
+                },
+            },
+            GnomeCatalogActionPlan {
+                action: GnomeCatalogAction::ShowOperations,
+                group: GnomeActionGroup::App,
+                name: Cow::Borrowed("show-operations"),
+                label: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Show Operations"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                accelerators: Cow::Borrowed(&[]),
+                because: Because::Rule {
+                    rule: IdiomRuleId("gnome.catalog.show-operations"),
+                    cites: "https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/nautilus-progress-persistence-handler.c",
                 },
             },
             GnomeCatalogActionPlan {
@@ -342,8 +382,10 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                 shown_when: GnomePlanCondition::Always,
                                 when_disabled: GnomeWhenDisabled::Insensitive,
                                 because: Because::Rule {
-                                    rule: IdiomRuleId("gnome.job.popover-else-notification"),
-                                    cites: "docs/research/gnome.md §1.3",
+                                    rule: IdiomRuleId(
+                                        "gnome.job.popover-else-notification-else-window",
+                                    ),
+                                    cites: "docs/decisions/0027-jobs-outliving-windows.md item 3; docs/research/gnome.md §1.3",
                                 },
                             },
                         ],
@@ -360,6 +402,16 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                 label: None,
                                 items: Cow::Borrowed(
                                     &[
+                                        GnomeMenuItem {
+                                            command: GnomeCommand::Catalog(
+                                                GnomeCatalogAction::NewWindow,
+                                            ),
+                                            when_disabled: GnomeWhenDisabled::Insensitive,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("gnome.menu.new-window-first"),
+                                                cites: "no source found; the guidelines have no such item. Follows Image Viewer, as read on 2026-12-26: https://gitlab.gnome.org/GNOME/loupe/-/blob/main/src/widgets/image_window.ui",
+                                            },
+                                        },
                                         GnomeMenuItem {
                                             command: GnomeCommand::Action(GnomeActionName {
                                                 group: GnomeActionGroup::App,
@@ -498,6 +550,24 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                 context_menu: Some(GnomeMenuPlan {
                                     sections: Cow::Borrowed(
                                         &[
+                                            GnomeMenuSection {
+                                                label: None,
+                                                items: Cow::Borrowed(
+                                                    &[
+                                                        GnomeMenuItem {
+                                                            command: GnomeCommand::Action(GnomeActionName {
+                                                                group: GnomeActionGroup::Win,
+                                                                id: ActionId("open-entry"),
+                                                            }),
+                                                            when_disabled: GnomeWhenDisabled::Insensitive,
+                                                            because: Because::Rule {
+                                                                rule: IdiomRuleId("gnome.context-menu.activation-first"),
+                                                                cites: "no source found; follows File Roller, whose \"Open\" heads both its context menus, as read on 2026-12-25: https://gitlab.gnome.org/GNOME/file-roller/-/blob/master/src/ui/menus.ui",
+                                                            },
+                                                        },
+                                                    ],
+                                                ),
+                                            },
                                             GnomeMenuSection {
                                                 label: None,
                                                 items: Cow::Borrowed(
@@ -682,6 +752,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                 group: GnomeActionGroup::App,
                                 id: ActionId("open"),
                             }),
+                            GnomeCommand::Catalog(GnomeCatalogAction::NewWindow),
                             GnomeCommand::Action(GnomeActionName {
                                 group: GnomeActionGroup::App,
                                 id: ActionId("quit"),
@@ -782,18 +853,19 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                 access_key: None,
                             },
                             accept_label: PlanLabel {
-                                text: PlanLabelText::Platform {
-                                    text: Cow::Borrowed("Select"),
+                                text: PlanLabelText::Phrase {
+                                    key: PhraseKey("extract-all"),
+                                    casing: PlanCasing::Title,
                                 },
                                 ellipsis: false,
-                                access_key: Some('s'),
+                                access_key: Some('e'),
                             },
                         }),
                     ],
                 ),
                 because: Because::Rule {
-                    rule: IdiomRuleId("gnome.gather.file-dialog"),
-                    cites: "https://docs.gtk.org/gtk4/class.FileDialog.html",
+                    rule: IdiomRuleId("gnome.gather.destination-named-after-action"),
+                    cites: "https://developer.gnome.org/hig/patterns/feedback/dialogs.html",
                 },
             },
             GnomeGatheringPlan {
@@ -813,18 +885,19 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                 access_key: None,
                             },
                             accept_label: PlanLabel {
-                                text: PlanLabelText::Platform {
-                                    text: Cow::Borrowed("Select"),
+                                text: PlanLabelText::Phrase {
+                                    key: PhraseKey("extract-to"),
+                                    casing: PlanCasing::Title,
                                 },
                                 ellipsis: false,
-                                access_key: Some('s'),
+                                access_key: Some('t'),
                             },
                         }),
                     ],
                 ),
                 because: Because::Rule {
-                    rule: IdiomRuleId("gnome.gather.file-dialog"),
-                    cites: "https://docs.gtk.org/gtk4/class.FileDialog.html",
+                    rule: IdiomRuleId("gnome.gather.destination-named-after-action"),
+                    cites: "https://developer.gnome.org/hig/patterns/feedback/dialogs.html",
                 },
             },
         ],
@@ -844,10 +917,17 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                     access_key: None,
                 },
                 with_window: Cow::Borrowed(&[GnomeJobSurface::JobsPopover]),
-                without_window: Cow::Borrowed(&[GnomeJobSurface::Notification]),
+                without_window: Cow::Borrowed(
+                    &[
+                        GnomeJobSurface::Notification,
+                        GnomeJobSurface::JobsWindow {
+                            shown: GnomeJobsWindowShown::WhileNotificationsDoNotPersist,
+                        },
+                    ],
+                ),
                 because: Because::Rule {
-                    rule: IdiomRuleId("gnome.job.popover-else-notification"),
-                    cites: "docs/research/gnome.md §1.3",
+                    rule: IdiomRuleId("gnome.job.popover-else-notification-else-window"),
+                    cites: "docs/decisions/0027-jobs-outliving-windows.md item 3; docs/research/gnome.md §1.3",
                 },
             },
             GnomeJobPlan {
@@ -861,10 +941,17 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                     access_key: None,
                 },
                 with_window: Cow::Borrowed(&[GnomeJobSurface::JobsPopover]),
-                without_window: Cow::Borrowed(&[GnomeJobSurface::Notification]),
+                without_window: Cow::Borrowed(
+                    &[
+                        GnomeJobSurface::Notification,
+                        GnomeJobSurface::JobsWindow {
+                            shown: GnomeJobsWindowShown::WhileNotificationsDoNotPersist,
+                        },
+                    ],
+                ),
                 because: Because::Rule {
-                    rule: IdiomRuleId("gnome.job.popover-else-notification"),
-                    cites: "docs/research/gnome.md §1.3",
+                    rule: IdiomRuleId("gnome.job.popover-else-notification-else-window"),
+                    cites: "docs/decisions/0027-jobs-outliving-windows.md item 3; docs/research/gnome.md §1.3",
                 },
             },
             GnomeJobPlan {
@@ -878,10 +965,17 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                     access_key: None,
                 },
                 with_window: Cow::Borrowed(&[GnomeJobSurface::JobsPopover]),
-                without_window: Cow::Borrowed(&[GnomeJobSurface::Notification]),
+                without_window: Cow::Borrowed(
+                    &[
+                        GnomeJobSurface::Notification,
+                        GnomeJobSurface::JobsWindow {
+                            shown: GnomeJobsWindowShown::WhileNotificationsDoNotPersist,
+                        },
+                    ],
+                ),
                 because: Because::Rule {
-                    rule: IdiomRuleId("gnome.job.popover-else-notification"),
-                    cites: "docs/research/gnome.md §1.3",
+                    rule: IdiomRuleId("gnome.job.popover-else-notification-else-window"),
+                    cites: "docs/decisions/0027-jobs-outliving-windows.md item 3; docs/research/gnome.md §1.3",
                 },
             },
             GnomeJobPlan {
@@ -895,14 +989,400 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                     access_key: None,
                 },
                 with_window: Cow::Borrowed(&[GnomeJobSurface::JobsPopover]),
-                without_window: Cow::Borrowed(&[GnomeJobSurface::Notification]),
+                without_window: Cow::Borrowed(
+                    &[
+                        GnomeJobSurface::Notification,
+                        GnomeJobSurface::JobsWindow {
+                            shown: GnomeJobsWindowShown::WhileNotificationsDoNotPersist,
+                        },
+                    ],
+                ),
                 because: Because::Rule {
-                    rule: IdiomRuleId("gnome.job.popover-else-notification"),
-                    cites: "docs/research/gnome.md §1.3",
+                    rule: IdiomRuleId("gnome.job.popover-else-notification-else-window"),
+                    cites: "docs/decisions/0027-jobs-outliving-windows.md item 3; docs/research/gnome.md §1.3",
                 },
             },
         ],
     ),
+    job_presentation: GnomeJobPresentationPlan {
+        one: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("{activity} “{archive}”"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        several: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("{count} Operations in Progress"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        waiting: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("Waiting for an answer"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        row: GnomeJobRowPlan {
+            of_a_known_total: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("{done} of {total}"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            of_an_unknown_total: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("{done}"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            cancelling: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Cancelling…"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            cancel_icon: GnomeIconName(Cow::Borrowed("process-stop-symbolic")),
+            cancel: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Cancel"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            because: Because::Rule {
+                rule: IdiomRuleId("gnome.job.row"),
+                cites: "https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/resources/ui/nautilus-progress-info-widget.blp",
+            },
+        },
+        notification: GnomeJobNotificationPlan {
+            waiting_line: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("{job}: waiting for an answer"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            button: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Show Details"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            invokes: GnomeCatalogAction::ShowOperations,
+            completed: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("{activity} “{archive}” Has Finished"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            left_out_one: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed("One item was left out."),
+                },
+                shows_final_full_stop: false,
+            },
+            left_out_many: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed("{count} items were left out."),
+                },
+                shows_final_full_stop: false,
+            },
+            cancelled: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("{activity} “{archive}” Was Cancelled"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            failed: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("{activity} “{archive}” Has Failed"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            because: Because::Rule {
+                rule: IdiomRuleId("gnome.job.notification"),
+                cites: "https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/nautilus-progress-persistence-handler.c",
+            },
+        },
+        window: GnomeJobsWindowPlan {
+            title: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Operations"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            width: 400u32,
+            because: Because::Rule {
+                rule: IdiomRuleId("gnome.job.window-without-close-button"),
+                cites: "docs/decisions/0027-jobs-outliving-windows.md items 3 and 4, against the guidelines' advice (https://developer.gnome.org/hig/patterns/feedback/progress-bars.html), whose reason is that it is unclear what closing would do",
+            },
+        },
+        inhibit: GnomeJobInhibitPlan {
+            flags: Cow::Borrowed(&[GnomeInhibitFlag::Logout, GnomeInhibitFlag::Suspend]),
+            because: Because::Rule {
+                rule: IdiomRuleId("gnome.job.holds-up-logout"),
+                cites: "docs/decisions/0027-jobs-outliving-windows.md item 6",
+            },
+        },
+        because: Because::Rule {
+            rule: IdiomRuleId("gnome.job.says-what-and-of-what"),
+            cites: "docs/decisions/0027-jobs-outliving-windows.md item 4",
+        },
+    },
+    job_questions: GnomeJobQuestionsPlan {
+        name_taken: GnomeNameTakenPlan {
+            dialog: GnomeAlertDialogPlan {
+                heading: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Replace “{name}”?"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                body: Some(PlanMessage {
+                    text: PlanMessageText::Platform {
+                        text: Cow::Borrowed(
+                            "Something with this name is there already. Replacing it deletes what is there now.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                }),
+                responses: Cow::Borrowed(
+                    &[
+                        GnomeAlertResponse {
+                            answer: GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::Skip),
+                            label: PlanLabel {
+                                text: PlanLabelText::Platform {
+                                    text: Cow::Borrowed("Skip"),
+                                },
+                                ellipsis: false,
+                                access_key: Some('s'),
+                            },
+                            appearance: GnomeResponseAppearance::Default,
+                            is_default: false,
+                            is_close: false,
+                        },
+                        GnomeAlertResponse {
+                            answer: GnomeAlertAnswer::AnswerJob(
+                                GnomeJobAnswer::KeepBoth,
+                            ),
+                            label: PlanLabel {
+                                text: PlanLabelText::Platform {
+                                    text: Cow::Borrowed("Keep Both"),
+                                },
+                                ellipsis: false,
+                                access_key: Some('k'),
+                            },
+                            appearance: GnomeResponseAppearance::Default,
+                            is_default: false,
+                            is_close: false,
+                        },
+                        GnomeAlertResponse {
+                            answer: GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::Replace),
+                            label: PlanLabel {
+                                text: PlanLabelText::Platform {
+                                    text: Cow::Borrowed("Replace"),
+                                },
+                                ellipsis: false,
+                                access_key: Some('r'),
+                            },
+                            appearance: GnomeResponseAppearance::Destructive,
+                            is_default: false,
+                            is_close: false,
+                        },
+                    ],
+                ),
+            },
+            existing: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Already There"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            incoming: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("New"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            size: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Size: {size}"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            modified: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Last modified: {modified}"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            for_all: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Apply to everything whose name is taken"),
+                },
+                ellipsis: false,
+                access_key: Some('a'),
+            },
+            because: Because::Rule {
+                rule: IdiomRuleId("gnome.job.asks-before-replacing"),
+                cites: "https://gnome.pages.gitlab.gnome.org/libadwaita/doc/1-latest/class.AlertDialog.html (\"Replace File?\"); what it shows and that one answer can be for all is from Files, https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/resources/ui/nautilus-file-conflict-dialog.blp",
+            },
+        },
+        password: GnomeJobPasswordPlan {
+            dialog: GnomeAlertDialogPlan {
+                heading: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Password Required"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                body: Some(PlanMessage {
+                    text: PlanMessageText::Platform {
+                        text: Cow::Borrowed("“{locked}” is password-protected."),
+                    },
+                    shows_final_full_stop: false,
+                }),
+                responses: Cow::Borrowed(
+                    &[
+                        GnomeAlertResponse {
+                            answer: GnomeAlertAnswer::AnswerJob(
+                                GnomeJobAnswer::KeepLocked,
+                            ),
+                            label: PlanLabel {
+                                text: PlanLabelText::Platform {
+                                    text: Cow::Borrowed("Keep Locked"),
+                                },
+                                ellipsis: false,
+                                access_key: Some('k'),
+                            },
+                            appearance: GnomeResponseAppearance::Default,
+                            is_default: false,
+                            is_close: false,
+                        },
+                        GnomeAlertResponse {
+                            answer: GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::Unlock),
+                            label: PlanLabel {
+                                text: PlanLabelText::Platform {
+                                    text: Cow::Borrowed("Unlock"),
+                                },
+                                ellipsis: false,
+                                access_key: Some('u'),
+                            },
+                            appearance: GnomeResponseAppearance::Suggested,
+                            is_default: true,
+                            is_close: false,
+                        },
+                    ],
+                ),
+            },
+            body_after_a_wrong_one: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed(
+                        "That password does not open “{locked}”. Try another one.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            entry: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Password"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            because: Because::Rule {
+                rule: IdiomRuleId("gnome.job.asks-for-password"),
+                cites: "https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/resources/ui/nautilus-operations-ui-manager-request-passphrase.blp",
+            },
+        },
+        entry_failed: GnomeEntryFailedPlan {
+            dialog: GnomeAlertDialogPlan {
+                heading: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Problem With “{entry}”"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                body: None,
+                responses: Cow::Borrowed(
+                    &[
+                        GnomeAlertResponse {
+                            answer: GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::StopJob),
+                            label: PlanLabel {
+                                text: PlanLabelText::Platform {
+                                    text: Cow::Borrowed("Stop"),
+                                },
+                                ellipsis: false,
+                                access_key: Some('s'),
+                            },
+                            appearance: GnomeResponseAppearance::Default,
+                            is_default: false,
+                            is_close: false,
+                        },
+                        GnomeAlertResponse {
+                            answer: GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::Skip),
+                            label: PlanLabel {
+                                text: PlanLabelText::Platform {
+                                    text: Cow::Borrowed("Skip"),
+                                },
+                                ellipsis: false,
+                                access_key: Some('k'),
+                            },
+                            appearance: GnomeResponseAppearance::Default,
+                            is_default: false,
+                            is_close: false,
+                        },
+                        GnomeAlertResponse {
+                            answer: GnomeAlertAnswer::AnswerJob(
+                                GnomeJobAnswer::TryAgain,
+                            ),
+                            label: PlanLabel {
+                                text: PlanLabelText::Platform {
+                                    text: Cow::Borrowed("Try Again"),
+                                },
+                                ellipsis: false,
+                                access_key: Some('t'),
+                            },
+                            appearance: GnomeResponseAppearance::Default,
+                            is_default: false,
+                            is_close: false,
+                        },
+                    ],
+                ),
+            },
+            for_all: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Apply to every later problem"),
+                },
+                ellipsis: false,
+                access_key: Some('a'),
+            },
+            because: Because::Rule {
+                rule: IdiomRuleId("gnome.job.asks-after-a-failure"),
+                cites: "https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/nautilus-file-operations.c",
+            },
+        },
+    },
+    quit_with_jobs: None,
     automation: GnomeAutomationPlan {
         interface: Cow::Borrowed("me.qyriad.Diogenes1"),
         object_path: Cow::Borrowed("/me/qyriad/Diogenes"),

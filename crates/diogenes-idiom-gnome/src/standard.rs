@@ -8,11 +8,13 @@
 
 use std::borrow::Cow;
 
-use diogenes_plan::PlanCasing;
 use diogenes_plan::gnome::{
-    GnomeActionGroup, GnomeActivationGesture, GnomeCatalogAction, GnomeCollectionExtent, GnomeColumnWidth, GnomeCopyOutPolicy, GnomeDragOutPolicy, GnomeFileDialogMode,
-    GnomeFormControl, GnomeHousing, GnomeJobSurface, GnomePlanCondition, GnomeResponseAppearance, GnomeSelectionIdiom, GnomeWhenDisabled,
+    GnomeActionEffect, GnomeActionGroup, GnomeActivationGesture, GnomeAlertAnswer, GnomeAlertDialogPlan, GnomeAlertResponse, GnomeCatalogAction, GnomeCollectionExtent,
+    GnomeColumnWidth, GnomeCopyOutPolicy, GnomeDragOutPolicy, GnomeEntryFailedPlan, GnomeFileDialogMode, GnomeFormControl, GnomeHousing, GnomeIconName, GnomeInhibitFlag,
+    GnomeJobAnswer, GnomeJobInhibitPlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobRowPlan, GnomeJobSurface, GnomeJobsWindowPlan, GnomeJobsWindowShown,
+    GnomeNameTakenPlan, GnomePlanCondition, GnomeResponseAppearance, GnomeSelectionIdiom, GnomeWhenDisabled,
 };
+use diogenes_plan::{PlanCasing, PlanLabel, PlanMessage, PlanMessageText};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole};
 use diogenes_ui_model::{CellValueType, DocumentWindowSharing};
 
@@ -116,37 +118,7 @@ impl GnomeIdiomRules {
 
         catalog: Cow::Borrowed(CATALOG),
 
-        header: Cow::Borrowed(&[
-            GnomeProminenceRule {
-                prominence: ActionProminence::InView,
-                in_header_when: Some(GnomePlanCondition::Always),
-                rule: GnomeRule::new(
-                    "gnome.header.primary-at-start",
-                    "The most prominent actions are buttons at the start of the header bar.",
-                    HEADER_BARS,
-                ),
-            },
-            GnomeProminenceRule {
-                prominence: ActionProminence::InViewIfRoom,
-                in_header_when: Some(GnomePlanCondition::WindowAtLeast { sp: 550 }),
-                rule: GnomeRule::new(
-                    "gnome.header.if-room",
-                    "What is only fairly prominent is in the header bar while the window is wide enough.",
-                    "no source found; the guidelines want few controls and name no width. 550sp is where libadwaita's own example \
-                     takes controls out of a header bar, as read on 2026-12-25: \
-                     https://gnome.pages.gitlab.gnome.org/libadwaita/doc/1-latest/adaptive-layouts.html",
-                ),
-            },
-            GnomeProminenceRule {
-                prominence: ActionProminence::Reachable,
-                in_header_when: None,
-                rule: GnomeRule::new(
-                    "gnome.header.few-controls",
-                    "What is not prominent is left out of the header bar, which should hold few controls.",
-                    HEADER_BARS,
-                ),
-            },
-        ]),
+        header: Cow::Borrowed(HEADER),
         header_icons: GnomeRule::new(
             "gnome.header.recognised-icons",
             "A header bar button shows an icon alone only if people know it, and an action without an icon has no button.",
@@ -178,6 +150,12 @@ impl GnomeIdiomRules {
             "gnome.menu.primary",
             "Every main window has a main menu, for the whole app and the window.",
             MENUS,
+        ),
+        menu_new_window_first: GnomeRule::new(
+            "gnome.menu.new-window-first",
+            "A new window is the first thing in the main menu, together with opening.",
+            "no source found; the guidelines have no such item. Follows Image Viewer, as read on 2026-12-26: \
+             https://gitlab.gnome.org/GNOME/loupe/-/blob/main/src/widgets/image_window.ui",
         ),
         menu_by_group: GnomeRule::new(
             "gnome.menu.by-group",
@@ -407,27 +385,7 @@ impl GnomeIdiomRules {
             "no source found; that \"Open\" wants documents and other actions want any file is inferred from the role, because a \
              parameter cannot say it (docs/research/plan-vocabulary.md)",
         ),
-        consequences: Cow::Borrowed(&[
-            GnomeConsequenceRule {
-                reversal: OperationReversal::RecoverableFromTrash,
-                asks: None,
-                rule: GnomeRule::new(
-                    "gnome.consequence.no-question-if-recoverable",
-                    "What can be got back from the trash is done without asking.",
-                    "no source found; the guidelines want a question or an offer to undo, and prefer the offer, for which neither a \
-                     definition nor a plan has a word yet (0002 Deferred 5). What is in the trash can at least be put back",
-                ),
-            },
-            GnomeConsequenceRule {
-                reversal: OperationReversal::Irreversible,
-                asks: Some("This cannot be undone."),
-                rule: GnomeRule::new(
-                    "gnome.consequence.ask-if-irreversible",
-                    "Before something is destroyed for good, a dialog asks.",
-                    DIALOGS,
-                ),
-            },
-        ]),
+        consequences: Cow::Borrowed(CONSEQUENCES),
         choices: Cow::Borrowed(CHOICES),
         question: GnomeRule::new(
             "gnome.question.button-roles",
@@ -437,25 +395,180 @@ impl GnomeIdiomRules {
 
         jobs: GnomeJobRule {
             with_window: Cow::Borrowed(&[GnomeJobSurface::JobsPopover]),
-            without_window: Cow::Borrowed(&[GnomeJobSurface::Notification]),
+            without_window: Cow::Borrowed(&[
+                GnomeJobSurface::Notification,
+                GnomeJobSurface::JobsWindow { shown: GnomeJobsWindowShown::WhileNotificationsDoNotPersist },
+            ]),
             button: GnomeControlRule {
                 // Files draws a pie in place of an icon. This is the nearest in
                 // the theme for "work is going on".
                 icon: "content-loading-symbolic",
                 tooltip: "Show Operations",
                 rule: GnomeRule::new(
-                    "gnome.job.popover-else-notification",
-                    "A running job shows in a popover of the header bar, or in a notification if there is no window.",
-                    "docs/research/gnome.md §1.3",
+                    "gnome.job.popover-else-notification-else-window",
+                    "A running job shows in a popover of the header bar; without a window in a notification, or in a small window if notifications do not last.",
+                    "docs/decisions/0027-jobs-outliving-windows.md item 3; docs/research/gnome.md §1.3",
                 ),
             },
+            words: GnomeJobWordsRule {
+                one: "{activity} “{archive}”",
+                several: "{count} Operations in Progress",
+                waiting: "Waiting for an answer",
+                rule: GnomeRule::new(
+                    "gnome.job.says-what-and-of-what",
+                    "A job is called by what it does and what it does it to, wherever it shows.",
+                    "docs/decisions/0027-jobs-outliving-windows.md item 4",
+                ),
+            },
+            row: GnomeNodeRule { rule: JOB_ROW, node: GnomeJobRowPlan {
+                of_a_known_total: PlanLabel::platform("{done} of {total}"),
+                of_an_unknown_total: PlanLabel::platform("{done}"),
+                cancelling: PlanLabel::platform("Cancelling…"),
+                // Files brings a cross of its own. This is the theme's.
+                cancel_icon: GnomeIconName(Cow::Borrowed("process-stop-symbolic")),
+                cancel: PlanLabel::platform("Cancel"),
+                because: JOB_ROW.because(),
+            } },
+            notification: GnomeNodeRule { rule: JOB_NOTIFICATION, node: GnomeJobNotificationPlan {
+                waiting_line: PlanLabel::platform("{job}: waiting for an answer"),
+                button: PlanLabel::platform("Show Details"),
+                invokes: GnomeCatalogAction::ShowOperations,
+                completed: PlanLabel::platform("{activity} “{archive}” Has Finished"),
+                left_out_one: one_sentence("One item was left out."),
+                left_out_many: one_sentence("{count} items were left out."),
+                cancelled: PlanLabel::platform("{activity} “{archive}” Was Cancelled"),
+                failed: PlanLabel::platform("{activity} “{archive}” Has Failed"),
+                because: JOB_NOTIFICATION.because(),
+            } },
+            window: GnomeNodeRule { rule: JOBS_WINDOW, node: GnomeJobsWindowPlan {
+                title: PlanLabel::platform("Operations"),
+                width: 400,
+                because: JOBS_WINDOW.because(),
+            } },
+            inhibit: GnomeNodeRule { rule: JOB_INHIBIT, node: GnomeJobInhibitPlan {
+                flags: Cow::Borrowed(&[GnomeInhibitFlag::Logout, GnomeInhibitFlag::Suspend]),
+                because: JOB_INHIBIT.because(),
+            } },
         },
+        job_questions: GnomeJobQuestionRules {
+            name_taken: GnomeNodeRule { rule: NAME_TAKEN, node: GnomeNameTakenPlan {
+                dialog: GnomeAlertDialogPlan {
+                    heading: PlanLabel::platform("Replace “{name}”?"),
+                    body: Some(sentences("Something with this name is there already. Replacing it deletes what is there now.")),
+                    responses: Cow::Borrowed(&[
+                        answers_job(GnomeJobAnswer::Skip, "Skip", 's', GnomeResponseAppearance::Default),
+                        answers_job(GnomeJobAnswer::KeepBoth, "Keep Both", 'k', GnomeResponseAppearance::Default),
+                        answers_job(GnomeJobAnswer::Replace, "Replace", 'r', GnomeResponseAppearance::Destructive),
+                    ]),
+                },
+                existing: PlanLabel::platform("Already There"),
+                incoming: PlanLabel::platform("New"),
+                size: PlanLabel::platform("Size: {size}"),
+                modified: PlanLabel::platform("Last modified: {modified}"),
+                for_all: PlanLabel::platform("Apply to everything whose name is taken").with_access_key('a'),
+                because: NAME_TAKEN.because(),
+            } },
+            password: GnomeNodeRule { rule: PASSWORD, node: GnomeJobPasswordPlan {
+                dialog: GnomeAlertDialogPlan {
+                    heading: PlanLabel::platform("Password Required"),
+                    body: Some(one_sentence("“{locked}” is password-protected.")),
+                    responses: Cow::Borrowed(&[
+                        answers_job(GnomeJobAnswer::KeepLocked, "Keep Locked", 'k', GnomeResponseAppearance::Default),
+                        GnomeAlertResponse {
+                            answer: GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::Unlock),
+                            label: PlanLabel::platform("Unlock").with_access_key('u'),
+                            appearance: GnomeResponseAppearance::Suggested,
+                            is_default: true,
+                            is_close: false,
+                        },
+                    ]),
+                },
+                body_after_a_wrong_one: sentences("That password does not open “{locked}”. Try another one."),
+                entry: PlanLabel::platform("Password"),
+                because: PASSWORD.because(),
+            } },
+            entry_failed: GnomeNodeRule { rule: ENTRY_FAILED, node: GnomeEntryFailedPlan {
+                dialog: GnomeAlertDialogPlan {
+                    heading: PlanLabel::platform("Problem With “{entry}”"),
+                    body: None,
+                    responses: Cow::Borrowed(&[
+                        // Not "Cancel", which Escape would have to choose: this costs what is done.
+                        answers_job(GnomeJobAnswer::StopJob, "Stop", 's', GnomeResponseAppearance::Default),
+                        answers_job(GnomeJobAnswer::Skip, "Skip", 'k', GnomeResponseAppearance::Default),
+                        answers_job(GnomeJobAnswer::TryAgain, "Try Again", 't', GnomeResponseAppearance::Default),
+                    ]),
+                },
+                for_all: PlanLabel::platform("Apply to every later problem").with_access_key('a'),
+                because: ENTRY_FAILED.because(),
+            } },
+        },
+        // Quit ends nothing (`gnome.action.quit-closes-every-window`).
+        quit_with_jobs: None,
         automation: GnomeRule::new(
             "gnome.automation.dbus-names",
             "Scripts reach the app under its id with a version number, and an operation is a method named after it.",
             "https://dbus.freedesktop.org/doc/dbus-api-design.html",
         ),
     };
+}
+
+const FILES_JOBS: &str = "https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/nautilus-progress-persistence-handler.c";
+
+const JOB_ROW: GnomeRule = GnomeRule::new(
+    "gnome.job.row",
+    "A running job has a row with its name, a bar, how much is done, and a round button that cancels it.",
+    "https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/resources/ui/nautilus-progress-info-widget.blp",
+);
+const JOB_NOTIFICATION: GnomeRule = GnomeRule::new(
+    "gnome.job.notification",
+    "One notification stands for all jobs while there is no window, and leads to them; when a job ends unseen, another says how.",
+    FILES_JOBS,
+);
+const JOBS_WINDOW: GnomeRule = GnomeRule::new(
+    "gnome.job.window-without-close-button",
+    "Where notifications do not last, jobs without a window have a small one that cannot be closed, instead of running unseen.",
+    "docs/decisions/0027-jobs-outliving-windows.md items 3 and 4, against the guidelines' advice \
+     (https://developer.gnome.org/hig/patterns/feedback/progress-bars.html), whose reason is that it is unclear what closing would do",
+);
+const JOB_INHIBIT: GnomeRule = GnomeRule::new(
+    "gnome.job.holds-up-logout",
+    "While a job runs that somebody wants done, logging out asks first and the computer does not go to sleep by itself.",
+    "docs/decisions/0027-jobs-outliving-windows.md item 6",
+);
+const NAME_TAKEN: GnomeRule = GnomeRule::new(
+    "gnome.job.asks-before-replacing",
+    "Before a file is replaced, a dialog shows both and offers to skip it, to keep both, or to replace it, which is red.",
+    "https://gnome.pages.gitlab.gnome.org/libadwaita/doc/1-latest/class.AlertDialog.html (\"Replace File?\"); what it shows and that one answer \
+     can be for all is from Files, https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/resources/ui/nautilus-file-conflict-dialog.blp",
+);
+const PASSWORD: GnomeRule = GnomeRule::new(
+    "gnome.job.asks-for-password",
+    "A password is asked for in an alert dialog with one entry, and Return unlocks.",
+    "https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/resources/ui/nautilus-operations-ui-manager-request-passphrase.blp",
+);
+const ENTRY_FAILED: GnomeRule = GnomeRule::new(
+    "gnome.job.asks-after-a-failure",
+    "When one file fails, a dialog says why and offers to stop, to skip it, or to try again.",
+    "https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/nautilus-file-operations.c",
+);
+
+/// A message that the guidelines leave without its full stop.
+const fn one_sentence(text: &'static str) -> PlanMessage {
+    PlanMessage { text: PlanMessageText::Platform { text: Cow::Borrowed(text) }, shows_final_full_stop: false }
+}
+
+const fn sentences(text: &'static str) -> PlanMessage {
+    PlanMessage { text: PlanMessageText::Platform { text: Cow::Borrowed(text) }, shows_final_full_stop: true }
+}
+
+const fn answers_job(answer: GnomeJobAnswer, label: &'static str, access_key: char, appearance: GnomeResponseAppearance) -> GnomeAlertResponse {
+    GnomeAlertResponse {
+        answer: GnomeAlertAnswer::AnswerJob(answer),
+        label: PlanLabel::platform(label).with_access_key(access_key),
+        appearance,
+        is_default: false,
+        is_close: false,
+    }
 }
 
 /// The place of each role's row. Exhaustive: a new role stops this from compiling
@@ -592,17 +705,63 @@ rows_are_in_place! {
     COLUMN_WIDTHS, value at place_of_value, 7 rows;
     CHOICES, role at place_of_choice, 5 rows;
     GATHERING, asked at place_of_asked, 10 rows;
-    in_a_const(&GnomeIdiomRules::STANDARD.header), prominence at place_of_prominence, 3 rows;
-    in_a_const(&GnomeIdiomRules::STANDARD.consequences), reversal at place_of_reversal, 2 rows;
+    HEADER, prominence at place_of_prominence, 3 rows;
+    CONSEQUENCES, reversal at place_of_reversal, 2 rows;
 }
 
-/// The rows of a table that is written in place.
-const fn in_a_const<Row: Clone>(table: &GnomeRuleTable<Row>) -> &[Row] {
-    match table {
-        Cow::Borrowed(rows) => rows,
-        Cow::Owned(_) => panic!("a standard table is borrowed"),
-    }
-}
+const HEADER: &[GnomeProminenceRule] = &[
+    GnomeProminenceRule {
+        prominence: ActionProminence::InView,
+        in_header_when: Some(GnomePlanCondition::Always),
+        rule: GnomeRule::new(
+            "gnome.header.primary-at-start",
+            "The most prominent actions are buttons at the start of the header bar.",
+            HEADER_BARS,
+        ),
+    },
+    GnomeProminenceRule {
+        prominence: ActionProminence::InViewIfRoom,
+        in_header_when: Some(GnomePlanCondition::WindowAtLeast { sp: 550 }),
+        rule: GnomeRule::new(
+            "gnome.header.if-room",
+            "What is only fairly prominent is in the header bar while the window is wide enough.",
+            "no source found; the guidelines want few controls and name no width. 550sp is where libadwaita's own example \
+             takes controls out of a header bar, as read on 2026-12-25: \
+             https://gnome.pages.gitlab.gnome.org/libadwaita/doc/1-latest/adaptive-layouts.html",
+        ),
+    },
+    GnomeProminenceRule {
+        prominence: ActionProminence::Reachable,
+        in_header_when: None,
+        rule: GnomeRule::new(
+            "gnome.header.few-controls",
+            "What is not prominent is left out of the header bar, which should hold few controls.",
+            HEADER_BARS,
+        ),
+    },
+];
+
+const CONSEQUENCES: &[GnomeConsequenceRule] = &[
+    GnomeConsequenceRule {
+        reversal: OperationReversal::RecoverableFromTrash,
+        asks: None,
+        rule: GnomeRule::new(
+            "gnome.consequence.no-question-if-recoverable",
+            "What can be got back from the trash is done without asking.",
+            "no source found; the guidelines want a question or an offer to undo, and prefer the offer, for which neither a \
+             definition nor a plan has a word yet (0002 Deferred 5). What is in the trash can at least be put back",
+        ),
+    },
+    GnomeConsequenceRule {
+        reversal: OperationReversal::Irreversible,
+        asks: Some("This cannot be undone."),
+        rule: GnomeRule::new(
+            "gnome.consequence.ask-if-irreversible",
+            "Before something is destroyed for good, a dialog asks.",
+            DIALOGS,
+        ),
+    },
+];
 
 /// Shortcuts: `reference/keyboard.html`. Words of the standard items:
 /// `patterns/controls/menus.html`. The others are the words of that same table of
@@ -622,28 +781,37 @@ const ROLES: &[GnomeRoleRule] = &[
         "Open is called \"Open\", has a folder as its icon, and has Ctrl+O.",
         SHORTCUTS,
     )),
-    role(
-        StandardActionRole::OpenRecent,
-        "Open Recent",
-        'r',
-        None,
-        &[],
-        GnomeRule::new(
-            "gnome.action.role-open-recent",
-            "The list of recent documents is called \"Open Recent\".",
-            "no source found; the guidelines have no such item, and the words are our own",
-        ),
-    ),
-    role(StandardActionRole::Close, "Close Window", 'c', None, &["<Control>w"], GnomeRule::new(
-        "gnome.action.role-close",
-        "Close is called \"Close Window\" and has Ctrl+W.",
-        SHORTCUTS,
-    )),
-    role(StandardActionRole::Quit, "Quit", 'q', None, &["<Control>q"], GnomeRule::new(
-        "gnome.action.role-quit",
-        "Quit is called \"Quit\" and has Ctrl+Q.",
-        SHORTCUTS,
-    )),
+    GnomeRoleRule {
+        effect: Some(GnomeActionEffect::OfferRecentDocuments),
+        ..role(
+            StandardActionRole::OpenRecent,
+            "Open Recent",
+            'r',
+            None,
+            &[],
+            GnomeRule::new(
+                "gnome.action.role-open-recent",
+                "The list of recent documents is called \"Open Recent\".",
+                "no source found; the guidelines have no such item, and the words are our own",
+            ),
+        )
+    },
+    GnomeRoleRule {
+        effect: Some(GnomeActionEffect::CloseWindow),
+        ..role(StandardActionRole::Close, "Close Window", 'c', None, &["<Control>w"], GnomeRule::new(
+            "gnome.action.role-close",
+            "Close is called \"Close Window\" and has Ctrl+W.",
+            SHORTCUTS,
+        ))
+    },
+    GnomeRoleRule {
+        effect: Some(GnomeActionEffect::CloseEveryWindow),
+        ..role(StandardActionRole::Quit, "Quit", 'q', None, &["<Control>q"], GnomeRule::new(
+            "gnome.action.quit-closes-every-window",
+            "Quit has Ctrl+Q and closes every window, and work that is still going on is finished and not cut off.",
+            "https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/nautilus-application.c (`action_quit`); docs/decisions/0027-jobs-outliving-windows.md item 5",
+        ))
+    },
     role(StandardActionRole::Preferences, "Preferences", 'p', None, &["<Control>comma"], GnomeRule::new(
         "gnome.action.role-preferences",
         "Settings are called \"Preferences\" and have Ctrl+comma.",
@@ -655,6 +823,7 @@ const ROLES: &[GnomeRoleRule] = &[
         access_key: 'a',
         icon: None,
         accelerators: &[],
+        effect: None,
         rule: GnomeRule::new(
             "gnome.action.role-about",
             "About is called \"About\" and the app's name.",
@@ -732,7 +901,7 @@ const fn role(
     accelerators: &'static [&'static str],
     rule: GnomeRule,
 ) -> GnomeRoleRule {
-    GnomeRoleRule { role, words: GnomeRoleWords::Words(words), access_key, icon, accelerators, rule }
+    GnomeRoleRule { role, words: GnomeRoleWords::Words(words), access_key, icon, accelerators, effect: None, rule }
 }
 
 /// All of them are names in adwaita-icon-theme's `symbolic` folder.
@@ -792,11 +961,44 @@ const CATALOG: &[GnomeCatalogRule] = &[
         words: "Keyboard Shortcuts",
         access_key: 'k',
         accelerators: &["<Control>question"],
+        keys_are_for: None,
         about: ActionGroupAbout::Application,
         rule: GnomeRule::new(
             "gnome.catalog.keyboard-shortcuts",
             "Every app has a dialog that lists its shortcuts, on Ctrl+?.",
             MENUS,
+        ),
+    },
+    GnomeCatalogRule {
+        action: GnomeCatalogAction::NewWindow,
+        supplied: GnomeCatalogOccasion::WhereAWindowCanBeEmpty,
+        group: GnomeActionGroup::App,
+        name: "new-window",
+        words: "New Window",
+        access_key: 'n',
+        accelerators: &["<Control>n"],
+        keys_are_for: Some(StandardActionRole::New),
+        about: ActionGroupAbout::DocumentLifecycle,
+        rule: GnomeRule::new(
+            "gnome.catalog.new-window",
+            "There can always be one more window, on Ctrl+N unless the app makes something new with that.",
+            "docs/decisions/0021-windows-tabs-documents.md item 5; https://gitlab.gnome.org/GNOME/loupe/-/blob/main/src/application.rs",
+        ),
+    },
+    GnomeCatalogRule {
+        action: GnomeCatalogAction::ShowOperations,
+        supplied: GnomeCatalogOccasion::WhereAJobOutlivesWindows,
+        group: GnomeActionGroup::App,
+        name: "show-operations",
+        words: "Show Operations",
+        access_key: 'o',
+        accelerators: &[],
+        keys_are_for: None,
+        about: ActionGroupAbout::Application,
+        rule: GnomeRule::new(
+            "gnome.catalog.show-operations",
+            "The notification of running jobs leads to the list of them, in a window that is opened if there is none.",
+            FILES_JOBS,
         ),
     },
     GnomeCatalogRule {
@@ -807,6 +1009,7 @@ const CATALOG: &[GnomeCatalogRule] = &[
         words: "Close Window",
         access_key: 'c',
         accelerators: &["<Control>w"],
+        keys_are_for: None,
         about: ActionGroupAbout::Application,
         rule: GnomeRule::new(
             "gnome.catalog.every-window-closes",
@@ -822,6 +1025,7 @@ const CATALOG: &[GnomeCatalogRule] = &[
         words: "Copy",
         access_key: 'c',
         accelerators: &["<Control>c"],
+        keys_are_for: None,
         about: ActionGroupAbout::Selection,
         rule: GnomeRule::new(
             "gnome.catalog.copy-where-dragging-out",
@@ -837,6 +1041,7 @@ const CATALOG: &[GnomeCatalogRule] = &[
         words: "Side Pane",
         access_key: 's',
         accelerators: &["F9"],
+        keys_are_for: None,
         about: ActionGroupAbout::Presentation,
         rule: GnomeRule::new(
             "gnome.catalog.side-pane",
@@ -942,7 +1147,16 @@ const FORM: GnomeRule = GnomeRule::new(
 const GATHERING: &[GnomeGatheringRule] = &[
     file(GnomeAskedValue::ExistingFile, GnomeFileDialogMode::Open, None),
     file(GnomeAskedValue::ExistingFiles, GnomeFileDialogMode::OpenMultiple, None),
-    file(GnomeAskedValue::DestinationDirectory, GnomeFileDialogMode::SelectFolder, Some("Select")),
+    GnomeGatheringRule {
+        asked: GnomeAskedValue::DestinationDirectory,
+        by: GnomeGatheringMeans::FileDialog { mode: GnomeFileDialogMode::SelectFolder, accept: None },
+        // Files says "Select" on its own, and File Roller "Extract".
+        rule: GnomeRule::new(
+            "gnome.gather.destination-named-after-action",
+            "The button of the dialog for a folder says what is then done there, and not only that it is chosen.",
+            DIALOGS,
+        ),
+    },
     file(GnomeAskedValue::NewFile, GnomeFileDialogMode::Save, Some("Save")),
     GnomeGatheringRule { asked: GnomeAskedValue::Entries, by: GnomeGatheringMeans::NoIdiom, rule: FORM },
     row(GnomeAskedValue::Flag, GnomeFormControl::SwitchRow, PlanCasing::Title),
