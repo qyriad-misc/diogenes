@@ -12,6 +12,7 @@ use diogenes_ui_model::{
     ParamId, ParamType, Platform,
 };
 
+use crate::job_flow::WHILE_QUITTING;
 use crate::prompt::OpenPrompt;
 use crate::state::Flow;
 use crate::{
@@ -238,6 +239,9 @@ impl Flow<'_> {
     /// because nothing says which kind a document is.
     fn expect_operation(&self, operation: OperationId, document: Option<DocumentId>) -> Result<&'static OperationDeclaration, OperationRefusal> {
         let refuse = |reason, message| OperationRefusal { operation, reason, message };
+        if self.store.is_ending() {
+            return Err(refuse(OperationRefusalReason::NotNow, WHILE_QUITTING.to_owned()));
+        }
         let declared = self.store.definition.operations.iter().find(|declared| declared.id == operation).ok_or_else(|| {
             refuse(OperationRefusalReason::Undeclared, "There is no such operation. Look for its name in the scripting dictionary.".to_owned())
         })?;

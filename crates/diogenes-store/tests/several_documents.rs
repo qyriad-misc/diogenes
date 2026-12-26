@@ -15,7 +15,7 @@ use diogenes_store::testing::{
 };
 use diogenes_store::{
     ActionContext, ChangeSet, DerivationRequest, DocumentFileEvent, DocumentId, DocumentListing, DocumentReach, Effect, Intent, JobWorkEntries, Message,
-    OperationOrigin, ParamValue, PromptAnswer, PromptQuestion, RequestOrigin, SelectionEdit, SnapshotRow, StoreDiagnostic, StoreInput, StoreState, update,
+    OperationOrigin, ParamValue, PromptAnswer, PromptQuestion, RequestAttendance, RequestOrigin, SelectionEdit, SnapshotRow, StoreDiagnostic, StoreInput, StoreState, update,
 };
 use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionId, AppDefinition, DocumentKindId, OperationDeclaration, OperationId, OperationTarget, ParamBinding, ParamBindingEntry, ParamDeclaration, ParamId,
@@ -257,7 +257,7 @@ fn a_file_is_found_where_it_is_now_and_nowhere_else() {
     let (third, _) = open_and_list(&mut bench, "/d.zip");
     bench.message(moved(second, "/d.zip"));
     assert_eq!(at(&bench, "/d.zip"), Some(second), "older, though it came there later");
-    bench.intent(Intent::QuitRequested);
+    bench.intent(Intent::QuitRequested { attendance: RequestAttendance::Attended });
     assert_eq!((at(&bench, "/a.zip"), at(&bench, "/d.zip")), (None, None));
     assert!(third > second);
 }

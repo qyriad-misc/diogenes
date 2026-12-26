@@ -412,8 +412,8 @@ pub struct StoreTurn {
     pub platform_requests: Vec<StorePlatformRequest>,
 }
 
-/// Something the store has agreed to and cannot do, because it is about windows
-/// and the store has none (0017 item 4).
+/// Something the store has agreed to and cannot do, because it is about windows or
+/// the process, and the store has neither (0017 item 4).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StorePlatformRequest {
     /// An action was invoked whose effect is `Presents` or `RoleDefined`: the
@@ -439,6 +439,14 @@ pub enum StorePlatformRequest {
     BringForward {
         /// Which document.
         document: DocumentId,
+    },
+    /// The answer to a [`QuitRequested`](Intent::QuitRequested), once for each that was not
+    /// refused (0027 item 5).
+    QuitDecided {
+        /// `true`: end the process now. Every document has closed, and every job that was
+        /// stopped for it has cleaned up. `false`: somebody would rather stay, and nothing has
+        /// changed.
+        ends: bool,
     },
 }
 

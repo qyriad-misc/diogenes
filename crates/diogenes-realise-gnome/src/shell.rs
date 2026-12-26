@@ -8,7 +8,7 @@ use adw::prelude::*;
 use diogenes_plan::gnome::{GnomeActionGroup, GnomePlan, GnomeWindowPlan};
 use diogenes_plan::{DocumentPlacementPlan, DocumentToPlace, HousedWindow, PlacedIn, place_document};
 use diogenes_store::{
-    ChangeSink, DocumentId, DocumentLocation, Intent, PromptAnswer, PromptId, PromptQuestion, RequestOrigin, Store, StoreDiagnostic, StoreHandle, StorePlatformRequest,
+    ChangeSink, DocumentId, DocumentLocation, Intent, PromptAnswer, PromptId, PromptQuestion, RequestAttendance, RequestOrigin, Store, StoreDiagnostic, StoreHandle, StorePlatformRequest,
     StoreTurn, StoreView, legible_text,
 };
 use diogenes_ui_model::{AppDefinition, SceneDeclaration, SceneId};
@@ -213,8 +213,7 @@ impl GnomeShell {
     }
 
     pub(crate) fn quit(&self) {
-        self.quitting.set(true);
-        self.store.dispatch(Intent::QuitRequested);
+        self.store.dispatch(Intent::QuitRequested { attendance: RequestAttendance::Attended });
     }
 
     fn keep_alive(&self, needed: bool) {
@@ -381,6 +380,9 @@ impl ChangeSink for GnomeChangeSink {
         for request in &turn.platform_requests {
             match *request {
                 StorePlatformRequest::CarryOut { action, document } => carry_out(shell, action, document),
+                // Roadmap package M2.L puts the question and closes the windows instead (0027 item 5).
+                // Until then a job that must not be cut off keeps the app.
+                StorePlatformRequest::QuitDecided { ends } => shell.quitting.set(ends),
                 StorePlatformRequest::BringForward { document } => {
                     if let Some(window) = shell.window_for(Some(document)) {
                         window.present();

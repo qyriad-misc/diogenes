@@ -55,7 +55,7 @@ pub use definition::{
     OPERATION_OPEN, OPERATION_RENAME, PARAM_DESTINATION, PARAM_ENTRIES, PARAM_FILE, PARAM_NAME, PARAM_OVERWRITE, PARAM_PASSWORD, PROTECTED,
     QUESTION_KEEP, SUMMARY, SYNTHETIC_APP,
 };
-pub use doubles::{CountingWaker, RecordingExecutor, RecordingSink, RecordedTurn};
+pub use doubles::{CountingWaker, RecordingExecutor, RecordingSink, RecordedTurn, platform_requests};
 pub use records::{entry_record, entry_records};
 pub use scale::{
     ManyDocumentsReport, ScaleSessionReport, assert_one_gesture_costs_the_same_for_each_file, run_many_documents_session, run_one_gesture_session, run_scale_session,

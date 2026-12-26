@@ -10,7 +10,7 @@ use diogenes_ui_model::{ActionId, CollectionId, OperationId, ParamId};
 use crate::job::{JobControl, JobId, JobProgressSnapshot};
 use crate::{
     DerivationEpoch, DerivedSnapshot, DocumentFileEvent, DocumentId, DocumentLocation, DocumentReach, EntryId, FilterSpec, ParamValue,
-    PromptAnswer, PromptId, ReplySlot, RequestOrigin, SelectionEdit, SnapshotGeneration, SortSpec,
+    PromptAnswer, PromptId, ReplySlot, RequestAttendance, RequestOrigin, SelectionEdit, SnapshotGeneration, SortSpec,
 };
 
 /// Anything [`update`](crate::update) can be given (0003 D1.2).
@@ -48,7 +48,7 @@ impl StoreInput {
                 Intent::OperationRequested { .. } => "Intent::OperationRequested",
                 Intent::OpenRequested { .. } => "Intent::OpenRequested",
                 Intent::CloseRequested { .. } => "Intent::CloseRequested",
-                Intent::QuitRequested => "Intent::QuitRequested",
+                Intent::QuitRequested { .. } => "Intent::QuitRequested",
                 Intent::JobControlRequested { .. } => "Intent::JobControlRequested",
             },
             Self::Message(message) => match message {
@@ -179,9 +179,20 @@ pub enum Intent {
         /// Which. One that is not open is recorded, and the others are closed.
         documents: Vec<DocumentId>,
     },
-    /// The user, or the platform, wants the app to end. Every document leaves
-    /// the store; the realiser that dispatched this then ends its loop.
-    QuitRequested,
+    /// The user, or the platform, wants the process to end, whatever is being done. **Not for a
+    /// Quit that only closes the windows**, as it does on GNOME, KDE and Windows: that is one
+    /// [`CloseRequested`](Self::CloseRequested) of all documents, and the jobs go on
+    /// (0027 item 5).
+    ///
+    /// If a job is running that outlives windows, a person is asked, by
+    /// [`PromptQuestion::JobsUnfinished`](crate::PromptQuestion::JobsUnfinished), and a request that nobody
+    /// attends is refused. Whatever comes of it, wait for
+    /// [`StorePlatformRequest::QuitDecided`](crate::StorePlatformRequest::QuitDecided) before
+    /// ending the loop.
+    QuitRequested {
+        /// Is anybody there to be asked?
+        attendance: RequestAttendance,
+    },
     /// A platform's job facility wants a job paused, resumed or cancelled
     /// (0012 C8). For a job that has ended it does nothing, and that is no
     /// error: the click was in flight.

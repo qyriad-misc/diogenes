@@ -10,7 +10,7 @@ use diogenes_store::testing::{
 };
 use diogenes_store::{
     ActionContext, AppState, ChangeSet, ComputedParamRequest, DocumentFileEvent, DocumentId, Effect, Intent, JobWork, Message, ObservableWriter, OperationCall, OperationOutcome, OperationRefusal,
-    OperationRefusalReason, ParamValue, PhraseArguments, PromptAnswer, RequestOrigin, SnapshotRow, Store, StoreApplication, StoreDiagnostic, StoreHandle, StoreInbox, StoreInput, StoreNotice, StoreState,
+    OperationRefusalReason, ParamValue, PhraseArguments, PromptAnswer, RequestAttendance, RequestOrigin, SnapshotRow, Store, StoreApplication, StoreDiagnostic, StoreHandle, StoreInbox, StoreInput, StoreNotice, StoreState,
     StoreTuning, StoreUpdateScope, StoreView, update,
 };
 
@@ -145,7 +145,7 @@ fn what_an_operation_opens_is_beside_the_window_it_was_asked_in() {
 fn the_latest_diagnostics_are_kept_and_the_others_are_counted() {
     let rig = Rig::new(RecordingApplication::default(), StoreTuning { diagnostics_kept: 3, update_budget: std::time::Duration::MAX, ..Default::default() });
     let gone: Vec<DocumentId> = (0..5).map(|nth| rig.open(&format!("/{nth}.zip"))).collect();
-    rig.store.dispatch(Intent::QuitRequested);
+    rig.store.dispatch(Intent::QuitRequested { attendance: RequestAttendance::Attended });
     let close = |document: &DocumentId| rig.store.dispatch(Intent::CloseRequested { documents: vec![*document] });
     let kept = || {
         rig.store.with(|store| {

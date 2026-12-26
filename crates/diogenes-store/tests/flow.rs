@@ -23,7 +23,7 @@ use diogenes_store::{
     ActionContext, AppState, CellValue, ChangeSet, ComputedParamRequest, DerivationBasis, DerivationRequest, DocumentFileEvent, DocumentId, DocumentListing, DocumentLocation, DocumentReach, Effect, FilterSpec, Intent,
     JobWorkEntries, Message, ObservableWriter, OpenDisposition, OpenDispositionPolicy, OpenResolution, OpenedDocument, OperationArguments,
     OperationCall, OperationOrigin, OperationOutcome, OperationRefusal, OperationRefusalReason, ParamSecret, ParamValue, PhraseArguments,
-    PromptAnswer, PromptId, RequestOrigin, RowRanges, SelectionEdit, SnapshotRow, SortSpec, Splice, StoreApplication, StoreDiagnostic,
+    PromptAnswer, PromptId, RequestAttendance, RequestOrigin, RowRanges, SelectionEdit, SnapshotRow, SortSpec, Splice, StoreApplication, StoreDiagnostic,
     StoreInput, StoreJobEnding, StoreNotice, StoreState, StoreUpdateScope, StoreView, StoredCellValue, update,
 };
 use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, Observable, QuestionId, SortDirection};
@@ -107,7 +107,7 @@ fn closing_and_quitting_tell_the_app_while_the_document_is_there() {
     assert_eq!(bench.view().documents().collect::<Vec<_>>(), [second]);
     let third = bench.open("/c.zip");
     assert!(third > second, "an id is never used again");
-    bench.intent(Intent::QuitRequested);
+    bench.intent(Intent::QuitRequested { attendance: RequestAttendance::Attended });
     assert_eq!(bench.view().documents().count(), 0);
 
     let closing: Vec<_> =
@@ -838,7 +838,7 @@ fn what_is_not_the_apps_to_say_is_not_stored() {
         (Observable::new(diogenes_ui_model::ObservableId("no-such")), StoredCellValue::Absent),
     ];
     let mut bench = Bench::new(RecordingApplication { derived, ..Default::default() });
-    bench.intent(Intent::QuitRequested);
+    bench.intent(Intent::QuitRequested { attendance: RequestAttendance::Attended });
     assert!(bench.view().get(diogenes_store::testing::DETAILS_SHOWN, None));
     assert!(!bench.view().get(PROTECTED, None));
     assert_eq!(bench.diagnostics().len(), 4);

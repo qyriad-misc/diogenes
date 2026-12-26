@@ -2,12 +2,16 @@
 //!
 //! Here: the job's start, state, progress, controls and end, and the seal of a
 //! listing. Beside it: what a job asks (`questions`), and listing again after a
-//! worker has died (`relisting`).
+//! worker has died (`relisting`), and the end of the app, which may have to wait for
+//! jobs (`quitting`).
 //!
 //! Every input is about one job, and nothing here goes through the others (0026 item 1).
 
 mod questions;
+mod quitting;
 mod relisting;
+
+pub(crate) use quitting::{QuitProgress, WHILE_QUITTING, refused_while_quitting};
 
 use std::collections::BTreeMap;
 
@@ -91,17 +95,21 @@ impl StoreState {
         let document = work.document;
         effects.push(Effect::StartJob(JobRequest { id: job, work }));
 
-        let wanted_by = match serves {
-            OperationJobServes::ThePerson => Some(&mut self.jobs_for_the_person),
-            OperationJobServes::TheDocument => document.and_then(|document| self.documents.get_mut(&document)).map(|document| &mut document.jobs),
-        };
-        match (wanted_by, document) {
-            (Some(jobs), _) => drop(jobs.insert(job)),
-            (None, document) => {
-                // It is started all the same, so that whoever waits for its end hears of one.
-                self.diagnostics.extend(document.map(|document| StoreDiagnostic::JobForClosedDocument { job, document }));
-                effects.extend(self.control_job(job, JobControl::Cancel));
+        let is_wanted = match (serves, document.and_then(|document| self.documents.get_mut(&document))) {
+            (OperationJobServes::ThePerson, _) => {
+                self.jobs_for_the_person.insert(job);
+                self.add_to_unfinished_jobs(job);
+                true
             }
+            (OperationJobServes::TheDocument, Some(document)) => document.jobs.insert(job),
+            (OperationJobServes::TheDocument, None) => false,
+        };
+        if let Some(document) = document.filter(|_| !is_wanted) {
+            self.diagnostics.write(StoreDiagnostic::JobForClosedDocument { job, document });
+        }
+        if !is_wanted || self.is_ending() {
+            // It is started all the same, so that whoever waits for its end hears of one.
+            effects.extend(self.control_job(job, JobControl::Cancel));
         }
         job
     }
@@ -261,7 +269,10 @@ impl StoreState {
 
         match serves_document {
             Some(document) => drop(self.documents.get_mut(&document).map(|document| document.jobs.remove(&job))),
-            None => drop(self.jobs_for_the_person.remove(&job)),
+            None => {
+                self.jobs_for_the_person.remove(&job);
+                self.remove_from_unfinished_jobs(job);
+            }
         }
         // A worker that died has withdrawn nothing.
         self.withdraw_questions_of(job);

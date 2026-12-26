@@ -541,7 +541,7 @@ impl Session {
                 PromptAnswer::Gathered(params.filter(|param| asking.contains(&param.id)).map(|param| (param.id, some_value(param.value))).collect())
             }
             PromptQuestion::Consequence { .. } => PromptAnswer::Proceed,
-            PromptQuestion::Declared { .. } | PromptQuestion::Job { .. } => PromptAnswer::Dismissed,
+            PromptQuestion::Declared { .. } | PromptQuestion::Job { .. } | PromptQuestion::JobsUnfinished { .. } => PromptAnswer::Dismissed,
         }
     }
 

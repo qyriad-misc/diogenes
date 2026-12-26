@@ -210,7 +210,7 @@ fn closing_an_archive_stops_its_listing_and_no_other() {
         commands.collect()
     };
     assert_eq!(cancelled(&effects), [first_listing]);
-    assert_eq!(cancelled(&bench.intent(Intent::QuitRequested)), [second_listing]);
+    assert_eq!(cancelled(&bench.intent(Intent::QuitRequested { attendance: diogenes_store::RequestAttendance::Attended })), [second_listing]);
 }
 
 /// 0026 item 3. Whoever stopped the reading has a list that ends somewhere, or none, and the only

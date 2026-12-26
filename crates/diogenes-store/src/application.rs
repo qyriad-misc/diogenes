@@ -746,6 +746,10 @@ impl StoreUpdateScope<'_> {
                     self.state.diagnostics.write(StoreDiagnostic::OuterDocumentClosed { outer });
                     OpenedDocument::NotOpen
                 }
+                location if self.state.is_ending() => {
+                    self.state.diagnostics.write(StoreDiagnostic::NotOpenedWhileQuitting { location });
+                    OpenedDocument::NotOpen
+                }
                 location => OpenedDocument::Created(self.state.create_document(location, self.asked)),
             },
             (None, OpenDisposition::ExtractBeside | OpenDisposition::ExtractSmart | OpenDisposition::Ask) => OpenedDocument::NotOpen,

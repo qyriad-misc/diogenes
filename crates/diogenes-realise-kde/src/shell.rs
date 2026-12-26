@@ -9,7 +9,7 @@ use diogenes_kde_toolkit::{KdeApplication, KdeQtObjectGone, KdeQtParented, KdeUi
 use diogenes_plan::kde::{KdeBeforeConsequence, KdeGatheringDialog, KdePlan, KdeWindowPlan};
 use diogenes_plan::{DocumentPlacementPlan, DocumentToPlace, HousedWindow, PlacedIn, place_document};
 use diogenes_store::{
-    ActionContext, ChangeSink, DocumentId, DocumentLocation, Intent, PromptAnswer, PromptId, PromptQuestion, RequestOrigin, Store, StoreDiagnostic, StoreHandle,
+    ActionContext, ChangeSink, DocumentId, DocumentLocation, Intent, PromptAnswer, PromptId, PromptQuestion, RequestAttendance, RequestOrigin, Store, StoreDiagnostic, StoreHandle,
     StorePlatformRequest, StoreTurn, StoreView,
 };
 use diogenes_ui_model::{ActionId, AppDefinition, SceneDeclaration, SceneId};
@@ -179,8 +179,7 @@ impl KdeShell {
 
     /// Every window, and the app.
     pub(crate) fn quit(&self) {
-        self.quitting.set(true);
-        self.store.dispatch(Intent::QuitRequested);
+        self.store.dispatch(Intent::QuitRequested { attendance: RequestAttendance::Attended });
     }
 
     // ---- prompts ----------------------------------------------------------
@@ -226,7 +225,7 @@ impl KdeShell {
             PromptQuestion::Consequence { action, .. } if self.proceeds_without_asking(*action) => PromptAnswer::Proceed,
             // Left alone it would wait for ever, and dismissing is the least destructive
             // of its answers (0002 D7.3).
-            PromptQuestion::Consequence { .. } | PromptQuestion::Job { .. } | PromptQuestion::Declared { .. } => {
+            PromptQuestion::Consequence { .. } | PromptQuestion::Job { .. } | PromptQuestion::JobsUnfinished { .. } | PromptQuestion::Declared { .. } => {
                 report_not_written(format_args!("an answer to {question:?}"));
                 PromptAnswer::Dismissed
             }
@@ -282,6 +281,9 @@ impl KdeShell {
         for request in &turn.platform_requests {
             match *request {
                 StorePlatformRequest::CarryOut { action, document } => self.carry_out(ui, action, document, &mut invoked),
+                // Roadmap package M2.M puts the question and closes the windows instead (0027 item 5).
+                // Until then a job that must not be cut off keeps the app.
+                StorePlatformRequest::QuitDecided { ends } => self.quitting.set(ends),
                 StorePlatformRequest::BringForward { document } => {
                     if let Some(window) = self.window_of(document) {
                         let _ = window.widget.bring_to_front(ui);

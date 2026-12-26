@@ -5,7 +5,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use diogenes_ui_model::{CollectionId, ObservableId};
 
 use crate::{
-    ChangeSink, CollectionTransition, DocumentId, Effect, EffectExecutor, Store, StorePlatformRequest, StoreTurn, StoreView, UiThreadWaker,
+    ChangeSink, CollectionTransition, DocumentId, Effect, EffectExecutor, Store, StorePlatformRequest, StoreState, StoreTurn, StoreView, UiThreadWaker,
 };
 
 /// A waker that counts and wakes nobody: the test calls `run_turn` where a
@@ -77,4 +77,10 @@ impl ChangeSink for RecordingSink {
             platform_requests: turn.platform_requests.clone(),
         });
     }
+}
+
+/// What the platform has been asked for since the last turn, or, of a state that is only ever given
+/// to [`update`](crate::update), since it was made: so that a test needs no store and no turns.
+pub fn platform_requests(state: &StoreState) -> &[StorePlatformRequest] {
+    &state.outbox.platform_requests
 }

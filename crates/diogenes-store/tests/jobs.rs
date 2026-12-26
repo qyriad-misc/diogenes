@@ -10,17 +10,30 @@ use diogenes_store::job::{
     JobCommand, JobConflictChoice, JobControl, JobEntryFailedChoice, JobFailure, JobFileFacts, JobId, JobItemLabel, JobPassword, JobPrompt, JobPromptAnswer, JobPromptId,
     JobPromptQuestion, JobPromptRoute, JobPromptScope, JobStartError, JobState,
 };
-use diogenes_store::testing::{OPERATION_OPEN, OPERATION_RENAME, PARAM_NAME, QUESTION_KEEP, RecordedApplicationCall, RecordingApplication};
-use diogenes_store::{
-    DocumentFileEvent, DocumentId, DocumentListing, Effect, Intent, JobWork, Message, ParamValue, PromptAnswer, PromptId, PromptQuestion, RequestOrigin, StoreDiagnostic,
-    StoreJobEnding,
+use diogenes_store::testing::{
+    ACTION_OPEN, OPERATION_OPEN, OPERATION_RENAME, PARAM_NAME, QUESTION_KEEP, RecordedApplicationCall, RecordingApplication, SYNTHETIC_APP, platform_requests,
 };
-use diogenes_ui_model::ChoiceId;
+use diogenes_store::{
+    ActionContext, DocumentFileEvent, DocumentId, DocumentListing, Effect, Intent, JobWork, Message, OperationRefusalReason, ParamValue, PromptAnswer, PromptId,
+    PromptQuestion, RequestAttendance, RequestOrigin, StoreDiagnostic, StoreJobEnding, StorePlatformRequest, StoreState,
+};
+use RequestAttendance::{Attended, Unattended};
+use diogenes_ui_model::{AppDefinition, ChoiceId, PhraseDeclaration, PhraseKey};
 
 /// An app that lists what it opens, as an archive manager does.
 fn lister() -> Bench {
-    Bench::new(RecordingApplication { lists_for: Some(OPERATION_OPEN), ..Default::default() })
+    let store = StoreState::new(&WITH_PHRASES, common::PLATFORM, common::NONCE);
+    Bench::with_store(store, RecordingApplication { lists_for: Some(OPERATION_OPEN), ..Default::default() })
 }
+
+/// So that what a job does can be named.
+static WITH_PHRASES: AppDefinition = AppDefinition {
+    phrases: &[
+        PhraseDeclaration { title_style: "OPENING", sentence_style: "Opening", ..PhraseDeclaration::new(PhraseKey("opening")) },
+        PhraseDeclaration { title_style: "EXTRACTING", sentence_style: "Extracting", ..PhraseDeclaration::new(PhraseKey("extracting")) },
+    ],
+    ..SYNTHETIC_APP
+};
 
 fn open_and_list(bench: &mut Bench, path: &str) -> (DocumentId, JobId) {
     let effects = bench.intent(common::open(path, RequestOrigin::FileManager));
@@ -217,9 +230,9 @@ fn a_question_of_the_apps_is_not_put_to_a_script_either() {
         fn derive_observables(&self, _: &mut diogenes_store::ObservableWriter<'_>) {}
     }
 
-    let store = diogenes_store::StoreState::new(&diogenes_store::testing::SYNTHETIC_APP, common::PLATFORM, common::NONCE);
+    let store = StoreState::new(&SYNTHETIC_APP, common::PLATFORM, common::NONCE);
     let mut state = diogenes_store::AppState { store, application: Asking::default() };
-    let mut changed = diogenes_store::ChangeSet::new(&diogenes_store::testing::SYNTHETIC_APP);
+    let mut changed = diogenes_store::ChangeSet::new(&SYNTHETIC_APP);
     let mut open = |state: &mut diogenes_store::AppState<Asking>, path, origin| {
         diogenes_store::update(state, diogenes_store::StoreInput::Intent(common::open(path, origin)), &mut changed);
         std::mem::take(&mut state.application.0)
@@ -426,4 +439,184 @@ fn a_listing_that_is_begun_again_asks_no_more_than_the_first() {
     let (first, _) = started(&effects)[0];
     let again = started(&bench.message(died(first, "x")));
     assert_eq!(again[0].1, JobPromptRoute::Unattended);
+}
+
+// ---- the end of the app (0027 item 5) -----------------------------------------------------------
+
+fn quit_decided(bench: &Bench) -> Vec<bool> {
+    let decided = |request: &StorePlatformRequest| if let StorePlatformRequest::QuitDecided { ends } = request { Some(*ends) } else { None };
+    platform_requests(&bench.state.store).iter().filter_map(decided).collect()
+}
+
+fn quit(bench: &mut Bench, attendance: RequestAttendance) -> Vec<Effect> {
+    bench.intent(Intent::QuitRequested { attendance })
+}
+
+/// Two documents being listed, and two jobs for the person, one of them of the first.
+fn busy() -> (Bench, [DocumentId; 2], [JobId; 2], [JobId; 2]) {
+    let mut bench = lister();
+    let [(first, listing), (second, other_listing)] = ["/a.zip", "/b.zip"].map(|path| open_and_list(&mut bench, path));
+    let working = [extracting(&mut bench, Some(first)), extracting(&mut bench, None)];
+    (bench, [first, second], [listing, other_listing], working)
+}
+
+/// Item 5.1. A listing stands against nothing, and is not waited for.
+#[test]
+fn quitting_with_nothing_to_lose_asks_nobody() {
+    for attendance in [Attended, Unattended] {
+        let mut bench = lister();
+        let (_, listing) = open_and_list(&mut bench, "/a.zip");
+        assert_eq!(commands(quit(&mut bench, attendance)), [cancel(listing)]);
+        assert_eq!((bench.view().documents().count(), open_prompts(&bench)), (0, vec![]));
+        assert_eq!(quit_decided(&bench), [true], "at once");
+        assert_eq!(bench.diagnostics(), []);
+    }
+}
+
+/// Items 5.2 and 5.3.
+#[test]
+fn quitting_asks_once_and_ends_when_each_stopped_job_has() {
+    let (mut bench, _, listings, working) = busy();
+    let on_its_own = extracting(&mut bench, None);
+    bench.message(asks(working[0], 1, conflict()));
+    assert!(quit(&mut bench, Attended).is_empty());
+    assert!(quit(&mut bench, Attended).is_empty(), "it was asked already");
+    let [_, (prompt, question)] = &open_prompts(&bench)[..] else { panic!("{:?}", open_prompts(&bench)) };
+    let prompt = *prompt;
+    assert_eq!(*question, PromptQuestion::JobsUnfinished { jobs: vec![working[0], working[1], on_its_own] });
+    assert_eq!(bench.view().prompt_document(prompt), None);
+    assert_eq!((bench.view().documents().count(), quit_decided(&bench)), (2, vec![]), "nothing has happened yet");
+
+    // What it says stays true.
+    bench.message(completed(on_its_own));
+    let begun = extracting(&mut bench, None);
+    let jobs = vec![working[0], working[1], begun];
+    assert_eq!(open_prompts(&bench)[1].1, PromptQuestion::JobsUnfinished { jobs });
+
+    assert_eq!(answer(&mut bench, prompt, PromptAnswer::Chose(ChoiceId("keep"))), []);
+    assert_eq!(bench.diagnostics(), [StoreDiagnostic::JobAnswerDoesNotFit { prompt }]);
+
+    let stopped = [working[0], working[1], begun, listings[0], listings[1]].map(cancel);
+    assert_eq!(answer(&mut bench, prompt, PromptAnswer::Proceed), stopped);
+    assert_eq!((bench.view().documents().count(), open_prompts(&bench)), (0, vec![]));
+    for job in [begun, working[0]] {
+        bench.message(completed(job));
+        assert_eq!(quit_decided(&bench), [], "one of them is still cleaning up");
+    }
+    // The listings have not ended.
+    bench.message(died(working[1], "x"));
+    assert_eq!(quit_decided(&bench), [true, true], "once for each that asked");
+}
+
+/// Item 5.3, "Until then opens are refused", in every way that leads to one, and whatever else
+/// would begin something.
+#[test]
+fn nothing_is_begun_while_the_app_waits_for_its_jobs_to_stop() {
+    let (mut bench, _, _, working) = busy();
+    // Asked about no document, and so not gone with one.
+    bench.intent(Intent::ActionInvoked { action: ACTION_OPEN, context: ActionContext::default() });
+    quit(&mut bench, Attended);
+    let (prompt, _) = *open_prompts(&bench).last().unwrap();
+    // The app reacts to a closing with more work, which nobody will wait for either.
+    bench.state.application.jobs_on_notice = [extract_job(None, JobPromptRoute::Interactive)].into();
+    let effects = bench.intent(Intent::PromptAnswered { prompt, answer: PromptAnswer::Proceed });
+    let [(begun, _)] = started(&effects)[..] else { panic!("{effects:?}") };
+    assert!(effects.iter().any(|effect| matches!(effect, Effect::CommandJob { job, command: JobCommand::Cancel } if *job == begun)));
+    assert_eq!(open_prompts(&bench), [], "the file dialog, too");
+
+    let calls = bench.state.application.calls.to_vec().len();
+    let arguments = vec![(PARAM_NAME, ParamValue::Text("x".to_owned()))];
+    for intent in [
+        common::open("/c.zip", RequestOrigin::FileManager),
+        Intent::OperationRequested { operation: OPERATION_RENAME, document: None, arguments, origin: RequestOrigin::Automation },
+        Intent::ActionInvoked { action: ACTION_OPEN, context: ActionContext::default() },
+    ] {
+        let said = bench.diagnostics().len();
+        assert!(bench.intent(intent).is_empty());
+        let [StoreDiagnostic::OperationRefused(refusal)] = &bench.diagnostics()[said..] else { panic!("{:?}", bench.diagnostics()) };
+        assert_eq!(refusal.reason, OperationRefusalReason::NotNow);
+        assert!(refusal.message.contains("is quitting"), "{refusal}");
+    }
+    assert_eq!((bench.view().documents().count(), open_prompts(&bench), bench.state.application.calls.to_vec().len()), (0, vec![], calls));
+
+    // It is on its way, so nobody is refused, and nobody is asked.
+    quit(&mut bench, Unattended);
+    quit(&mut bench, Attended);
+    assert_eq!(open_prompts(&bench), []);
+    for job in working {
+        bench.message(completed(job));
+    }
+    assert_eq!(quit_decided(&bench), []);
+    bench.message(completed(begun));
+    assert_eq!(quit_decided(&bench), [true; 3]);
+}
+
+/// Item 5.4.
+#[test]
+fn whoever_would_rather_stay_loses_nothing() {
+    let (mut bench, documents, _, working) = busy();
+    let before = format!("{:?}", bench.view().jobs().collect::<Vec<_>>());
+    quit(&mut bench, Attended);
+    let [(prompt, _)] = open_prompts(&bench)[..] else { panic!() };
+    assert_eq!(answer(&mut bench, prompt, PromptAnswer::Dismissed), []);
+    assert_eq!((quit_decided(&bench), open_prompts(&bench)), (vec![false], vec![]));
+    assert_eq!(bench.view().documents().collect::<Vec<_>>(), documents);
+    assert_eq!(format!("{:?}", bench.view().jobs().collect::<Vec<_>>()), before);
+    // And nothing of it is left to happen later.
+    for job in working {
+        bench.message(completed(job));
+    }
+    assert_eq!(quit_decided(&bench), [false]);
+    open_and_list(&mut bench, "/c.zip");
+    quit(&mut bench, Attended);
+    assert_eq!(quit_decided(&bench), [false, true]);
+}
+
+/// Item 5.5.
+#[test]
+fn jobs_that_end_while_it_is_asked_let_the_app_quit() {
+    let (mut bench, _, listings, working) = busy();
+    quit(&mut bench, Attended);
+    bench.message(completed(working[1]));
+    assert_eq!((open_prompts(&bench).len(), quit_decided(&bench)), (1, vec![]));
+    assert_eq!(commands(bench.message(completed(working[0]))), listings.map(cancel));
+    assert_eq!((open_prompts(&bench), bench.view().documents().count()), (vec![], 0));
+    assert_eq!(quit_decided(&bench), [true]);
+}
+
+/// Item 5.6.
+#[test]
+fn a_script_is_refused_and_told_what_is_being_done() {
+    let (mut bench, documents, _, _) = busy();
+    let refusal = |bench: &mut Bench| {
+        assert!(quit(bench, Unattended).is_empty());
+        let Some(StoreDiagnostic::OperationRefused(refusal)) = bench.diagnostics().pop() else { panic!("{:?}", bench.diagnostics()) };
+        assert_eq!(refusal.reason, OperationRefusalReason::NotNow);
+        refusal.message
+    };
+    let why = "This app was not closed, because it is still at work";
+    let then = "Wait until that is done, or cancel it, and ask again.";
+    assert_eq!(refusal(&mut bench), format!("{why}: Extracting “a.zip”, Extracting “a.zip”. {then}"));
+    for _ in 0..3 {
+        extracting(&mut bench, None);
+    }
+    assert_eq!(refusal(&mut bench), format!("{why}: {}, and 2 more. {then}", ["Extracting “a.zip”"; 3].join(", ")));
+    assert_eq!(quit_decided(&bench), [], "it was told already");
+    assert_eq!((bench.view().documents().collect::<Vec<_>>(), open_prompts(&bench)), (documents.to_vec(), vec![]));
+
+    // A person has been asked. The script is no answer to that, and is not told of the outcome.
+    quit(&mut bench, Attended);
+    refusal(&mut bench);
+    let [(prompt, _)] = open_prompts(&bench)[..] else { panic!() };
+    answer(&mut bench, prompt, PromptAnswer::Dismissed);
+    assert_eq!(quit_decided(&bench), [false]);
+}
+
+/// 0027 item 2.1, and what `CloseEveryWindow` will dispatch: whatever runs.
+#[test]
+fn closing_everything_is_not_quitting() {
+    let (mut bench, documents, listings, working) = busy();
+    assert_eq!(commands(bench.intent(Intent::CloseRequested { documents: documents.to_vec() })), listings.map(cancel));
+    assert_eq!((open_prompts(&bench), quit_decided(&bench)), (vec![], vec![]));
+    assert_eq!(outliving(&bench), working);
 }

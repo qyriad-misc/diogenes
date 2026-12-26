@@ -58,6 +58,14 @@ pub enum PromptQuestion {
         /// The question.
         question: JobPromptQuestion,
     },
+    /// The app is to end, and these jobs would be cut off (0027 item 5). About no document.
+    /// `Proceed`: stop them and quit. If they end by themselves meanwhile, the question goes and
+    /// the app quits, which is what was asked for.
+    JobsUnfinished {
+        /// Those that still run, oldest first. One that ends leaves the list. What to call one
+        /// is in its [`StoreJobState`](crate::StoreJobState): the activity and the archive.
+        jobs: Vec<JobId>,
+    },
     /// One of the app's declared questions.
     Declared {
         /// Which.
@@ -90,6 +98,14 @@ pub(crate) struct OpenPrompts {
 impl OpenPrompts {
     pub fn get(&self, prompt: PromptId) -> Option<&OpenPrompt> {
         self.open.get(&prompt)
+    }
+
+    pub fn get_mut(&mut self, prompt: PromptId) -> Option<&mut OpenPrompt> {
+        self.open.get_mut(&prompt)
+    }
+
+    pub fn clear(&mut self) {
+        *self = Self::default();
     }
 
     pub fn iter(&self) -> impl Iterator<Item = (PromptId, &OpenPrompt)> {
@@ -131,7 +147,7 @@ impl OpenPrompts {
 pub enum PromptAnswer {
     /// To `Gather`: a value for every parameter asked for.
     Gathered(Vec<(ParamId, ParamValue)>),
-    /// To `Consequence`: go ahead.
+    /// To `Consequence` and `JobsUnfinished`: go ahead.
     Proceed,
     /// To `Job`.
     Job(JobPromptAnswer),

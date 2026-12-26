@@ -326,3 +326,26 @@ experiment settled that point.
   `JobWork`, with the declaration as its default.
 - Something appears that closing really would lose. Then `CloseRequested` gets its one question.
 - GNOME's guidelines, or Files, gain a surface for work without a window.
+
+## Amendments
+
+### 2026-12-26: by M2.G
+
+Appended by the package that wrote the store's share. Each fills a gap; none changes what was ruled.
+
+1. **Item 1.3, a job for whoever looks at a document that is not open.** An app can start one, in answer to an end that came after the
+   closing. It is started and told to stop in the same `update`, with a diagnostic: whoever waits for its end then hears of one.
+2. **Item 2.3, `StoreView::prompt_document`** answers `None` for a question whose document has closed. It can change to that while the question is on
+   the screen, which is when the realiser puts it again (item 4.5).
+3. **Item 4.1, the name of the archive** is `StoreJobState::archive`: when its document has gone, nothing else in the store knew it.
+4. **Item 5.3, "the jobs"** whose ends are waited for are those that outlive windows. A job that serves a document is told to stop and not waited for, as
+   item 5.1 already has it for a listing: it may be one of a dead drive.
+5. **Item 5.3, "opens are refused"** is so for every request that would begin something: an open, an operation, an action that performs one. An app that
+   starts a job all the same, in a `notice`, gets one that is told to stop at once, and it is waited for like the others. Every question goes with `Proceed`, also one about no document.
+6. **Item 5, several requests.** Each that was not refused is owed one `QuitDecided`, and all get the same. One that comes while the jobs stop is
+   not refused, attended or not: it is decided already. One that nobody attends, while a person is being asked, is refused as item 5.6 has it.
+7. **Item 5.2, `JobsUnfinished { jobs }`** follows what runs while it is open: a job that ends leaves the list and one that starts joins it, since `Proceed` stops them all.
+8. **Item 5.6, the words:** "This app was not closed, because it is still at work: Extracting “backup.zip”, … and 2 more. Wait until that is done, or
+   cancel it, and ask again." At most three are named. The sentence is in the store, as every refusal of a request is; `diogenes-job-proto` has those about how a job ended (0026 item 6.4).
+9. **Until M2.L and M2.M** the shells of GNOME and KDE dismiss `JobsUnfinished`, as they do every question they cannot put, so their Quit does nothing
+   while such a job runs. They end the app on `QuitDecided` and no longer when the last document has gone.

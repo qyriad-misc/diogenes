@@ -202,7 +202,8 @@ pub enum StoreDiagnostic {
         /// The job.
         job: JobId,
     },
-    /// An answer that does not fit what a job asked. The question stays open.
+    /// An answer that does not fit what a job asked, or what was asked about jobs. The question
+    /// stays open.
     JobAnswerDoesNotFit {
         /// The prompt.
         prompt: PromptId,
@@ -226,6 +227,11 @@ pub enum StoreDiagnostic {
     /// "Ask what to do" was resolved to showing the archive, because nobody is
     /// there (0012 C7.3).
     NobodyToAsk {
+        /// What was to be opened.
+        location: DocumentLocation,
+    },
+    /// The app wanted to open something and is being ended. It was not opened (0027 item 5.3).
+    NotOpenedWhileQuitting {
         /// What was to be opened.
         location: DocumentLocation,
     },
@@ -413,7 +419,7 @@ impl fmt::Display for StoreDiagnostic {
                  backend that asks without looking at the job's prompt route"
             ),
             Self::JobAnswerDoesNotFit { prompt } => {
-                write!(f, "{prompt:?} is a job's question, and was given the answer to another kind of question; it stays open")
+                write!(f, "{prompt:?} is a question of a job or about jobs, and was given the answer to another kind of question; it stays open")
             }
             Self::QuestionNobodyAttends { question } => write!(
                 f,
@@ -425,6 +431,9 @@ impl fmt::Display for StoreDiagnostic {
             }
             Self::NobodyToAsk { location } => {
                 write!(f, "opening {location:?} should have asked what to do; nobody is there to ask, so it is shown")
+            }
+            Self::NotOpenedWhileQuitting { location } => {
+                write!(f, "{location:?} was not opened, because the app is quitting and waits only for its jobs to stop")
             }
             Self::OuterDocumentClosed { outer } => {
                 write!(f, "an archive inside {outer:?} was not opened, because that document has closed; open it first")
@@ -466,10 +475,6 @@ impl DiagnosticLog {
     pub fn write(&mut self, diagnostic: StoreDiagnostic) {
         self.kept.push_back(diagnostic);
         self.trim();
-    }
-
-    pub fn extend(&mut self, diagnostics: impl IntoIterator<Item = StoreDiagnostic>) {
-        diagnostics.into_iter().for_each(|diagnostic| self.write(diagnostic));
     }
 
     pub fn iter(&self) -> impl Iterator<Item = &StoreDiagnostic> {

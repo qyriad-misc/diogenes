@@ -15,7 +15,7 @@ use crate::collection::{CollectionState, EditRefusal, InstallRefusal, Installati
 use crate::diagnostic::DiagnosticLog;
 use crate::document::{DocumentState, OpenLocations};
 use crate::job::{JobControl, JobId};
-use crate::job_flow::{JobHasEnded, JobRecord};
+use crate::job_flow::{JobHasEnded, JobRecord, QuitProgress, refused_while_quitting};
 use crate::observable::{initial_values, position_of};
 use crate::prompt::OpenPrompts;
 use crate::{
@@ -64,6 +64,8 @@ pub struct StoreState {
     pub(crate) observables: Vec<StoredCellValue>,
     /// That `DocumentObservablesNotDerived` has been said, which is said once.
     said_not_derived: bool,
+    /// How far the end of the app has come, if somebody has asked for it.
+    pub(crate) quit: QuitProgress,
     /// Remote callers waiting for a job's end.
     pub(crate) parked: BTreeMap<JobId, ReplySlot>,
     pub(crate) diagnostics: DiagnosticLog,
@@ -134,6 +136,7 @@ impl StoreState {
             asked_of_nobody: Vec::new(),
             observables: initial_values(definition),
             said_not_derived: false,
+            quit: QuitProgress::default(),
             parked: BTreeMap::new(),
             diagnostics: DiagnosticLog::new(StoreTuning::default().diagnostics_kept),
             sync_projection_limit: StoreTuning::default().sync_projection_limit,
@@ -385,6 +388,7 @@ pub fn update(state: &mut AppState, input: StoreInput, changed: &mut ChangeSet) 
 
     flow.dismiss_what_was_asked_of_nobody();
     flow.give_up_a_failed_document();
+    flow.quit_if_nothing_is_left();
 
     changed.keep_only(|document| state.store.documents.contains_key(&document));
     // Last, on every input without exception (0011 D4.7).
@@ -461,6 +465,7 @@ impl Flow<'_> {
             Intent::OperationRequested { operation, document, arguments, origin } => {
                 return Ok(self.operation_requested(operation, document, arguments, origin).unwrap_or_else(OperationOutcome::Refused));
             }
+            Intent::OpenRequested { .. } if self.store.is_ending() => return Ok(OperationOutcome::Refused(refused_while_quitting())),
             Intent::OpenRequested { locations, origin, beside: _ } => {
                 let by = OperationOrigin::Requested { origin };
                 for location in &locations {
@@ -470,10 +475,7 @@ impl Flow<'_> {
                 }
             }
             Intent::CloseRequested { documents } => self.close_all(documents)?,
-            Intent::QuitRequested => {
-                let open: Vec<_> = self.store.documents.keys().copied().collect();
-                open.into_iter().for_each(|document| self.close(document));
-            }
+            Intent::QuitRequested { attendance } => return Ok(self.quit_requested(attendance)),
             Intent::JobControlRequested { job, control } => {
                 self.effects.extend(self.store.control_job(job, control));
             }
@@ -586,7 +588,7 @@ impl Flow<'_> {
         self.close(failed);
     }
 
-    fn close(&mut self, document: DocumentId) {
+    pub(crate) fn close(&mut self, document: DocumentId) {
         self.notice(RequestAttendance::Attended, StoreNotice::DocumentClosing { document });
         self.store.drop_document(document, self.effects);
     }
@@ -633,6 +635,7 @@ impl Flow<'_> {
         let question = match &open.question {
             PromptQuestion::Declared { question, .. } => question,
             PromptQuestion::Gather { .. } | PromptQuestion::Consequence { .. } => return self.invocation_answered(prompt, answer),
+            PromptQuestion::JobsUnfinished { .. } => return self.unfinished_jobs_answered(prompt, &answer),
             PromptQuestion::Job { .. } => {
                 let effect = self.store.job_question_answered(prompt, answer)?;
                 self.effects.extend(effect);

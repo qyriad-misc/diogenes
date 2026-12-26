@@ -147,8 +147,9 @@ impl OpenedDocument {
 /// How an open was resolved: what it means, and which document is concerned
 /// (0013 C10).
 ///
-/// `Browse` with `NotOpen` is one case only: an archive inside an archive whose
-/// outer document has closed. There is nothing to do (0013 Deferred 1).
+/// `Browse` with `NotOpen` is one of two cases: an archive inside an archive whose
+/// outer document has closed (0013 Deferred 1), or the app is being ended. There is nothing to
+/// do in either, and the store has recorded it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct OpenResolution {
     /// What is to be done.
