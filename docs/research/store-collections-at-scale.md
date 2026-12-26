@@ -312,3 +312,16 @@ machine loses, and one try cannot tell. To falsify the rule of five sessions: an
 - 5000 jobs with 20 samples each, and their ends, before a sink that had fallen behind: 4 turns, 17 ms, the longest 4.8 ms. It was shown 2592 ended jobs at once, and 64 were left.
 
 **What the store's tests did not notice.** `cargo mutants` 27.1.0, one change at a time, over `job_flow/`, `answering.rs`, `refusal.rs`, `prompt.rs`, `state.rs` and `remote/reply.rs`, before the last few commits: 327 tried, 242 noticed (7 of those by a test that never ended), 73 did not compile, 12 not noticed. Over the archiver's `application.rs`, `effects.rs` and `job_preparation.rs`: 58 tried, 34 noticed, 20 did not compile, 4 not noticed. Four of all these could have cost somebody something and have tests now: a waiting caller taken for one that has given up, who would have been told that nobody knows what came of it; a closing that takes back what others had asked of the platform; the line for the log; and that no command reaches a job that has begun, in the archiver. The others: when those who gave up are looked for, twice the number or that and two (3); the length of what is cut short (1); an app's setting, which no definition has yet (2); two changes that change nothing (2); an action that opens without asking opens beside its window (1), known since M1; and in the archiver when ended jobs are swept (2), and which verb a backend is chosen for (1), which no rule asks about yet.
+
+## The thread that was to spare a wait
+
+As of 2026-12-26, Linux 6.18, glibc 2.39, 4 cores. The gate of a million entries failed in CI for 2.17 ms of publishing, in which the store's thread had stopped once to wait (run 51940805346, commit 8c1792c). There the store lets go of an old
+snapshot, and `collection/free.rs` started a thread for each. By experiment, a program of its own: one thread gives 64 MB back to the system, and 0.2 ms later the main thread hands on the next 64 MB, 60 times, two runs.
+
+| | median | 90 of 100 | longest |
+|---|---|---|---|
+| a new thread for each | 42, 47 µs | 69, 78 µs | 2.07, 1.37 ms |
+| one thread that is there, by a channel | 1.2, 1.4 µs | 2.1, 2.7 µs | 3.3, 2.9 µs |
+
+So since then there is one thread. What I take for the reason: a new thread's stack is an `mmap`, which waits for the lock that a `munmap` holds ("A wait for the address space", above). Not shown: that it was this wait in CI. It did not come here in 36 sessions
+with a limit of 0.4 ms, nor beside six busy loops. To falsify: the same failure with one thread.

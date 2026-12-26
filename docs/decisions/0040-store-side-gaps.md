@@ -186,4 +186,9 @@ The unoptimised build was the larger half. The gate that failed measured 1.0 to 
 
 ## Amendments
 
-None yet. The message of the commit that built item 1 calls this record 0038, which was taken meanwhile.
+### 2026-12-26: the first time that item 1.3 was put to use
+
+1. The gate of a million entries failed in CI on the commit of this record, by a wait of 2 ms while the store published. By item 1.3 one is enough, and it was looked into and not tried again: the store started a thread for every snapshot
+   that it let go of, and that can wait for the one before (`docs/research/store-collections-at-scale.md`, "The thread that was to spare a wait"). There is one thread now. The rule stands.
+
+The message of the commit that built item 1 calls this record 0038, which was taken meanwhile.
