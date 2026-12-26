@@ -85,10 +85,11 @@ feature = "gui"
 because = "`setWindowIcon`, which Ark and Dolphin call as they start: the icon in About, and in the title bar where no compositor finds the .desktop file"
 
 [[wrapper]]
-unit    = "libqwidget"
-links   = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
-feature = "gui"
-because = "show, size and title of anything on screen"
+unit      = "libqwidget"
+links     = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature   = "gui"
+because   = "show, size and title of anything on screen, and that a menu was asked for on it"
+callbacks = ["QWidget_Connect_CustomContextMenuRequested"]
 
 [[wrapper]]
 unit    = "libqmainwindow"
@@ -141,7 +142,7 @@ unit    = "libqnamespace"
 links   = ["Qt6Core"]
 feature = "core"
 because = "the enums of namespace Qt that the item model and its view speak in"
-enums   = ["Qt__ItemDataRole", "Qt__Orientation", "Qt__SortOrder", "Qt__AlignmentFlag", "Qt__CheckState", "Qt__TextFormat", "Qt__ToolButtonStyle"]
+enums   = ["Qt__ItemDataRole", "Qt__Orientation", "Qt__SortOrder", "Qt__AlignmentFlag", "Qt__CheckState", "Qt__TextFormat", "Qt__ToolButtonStyle", "Qt__ContextMenuPolicy"]
 
 [[wrapper]]
 unit    = "libqvariant"
@@ -345,3 +346,48 @@ unit    = "libqsize"
 links   = ["Qt6Core"]
 feature = "core"
 because = "the size a window has when nothing is remembered: `setupGUI(QSize, …)`"
+
+[[wrapper]]
+unit      = "libqtabwidget"
+links     = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature   = "gui"
+because   = "documents as tabs of one window (0021 item 2)"
+callbacks = ["QTabWidget_Connect_CurrentChanged", "QTabWidget_Connect_TabCloseRequested"]
+
+[[wrapper]]
+unit    = "libqtabbar"
+links   = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "which tab a menu was asked for on"
+
+[[wrapper]]
+unit    = "extras-kwidgetsaddons/libkmessagedialog"
+links   = ["KF6WidgetsAddons", "Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "a KMessageBox that answers later, for no event loop may be begun in a callback (0004 D1.5, amendment 29)"
+enums   = ["KMessageDialog__ButtonType", "KMessageDialog__Type"]
+
+[[wrapper]]
+unit    = "extras-kwidgetsaddons/libkmessagebox"
+links   = ["KF6WidgetsAddons", "Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "where KDE keeps that a question is not to be asked again"
+enums   = ["KMessageBox__ButtonCode"]
+
+[[wrapper]]
+unit    = "extras-kwidgetsaddons/libkguiitem"
+links   = ["KF6WidgetsAddons", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "the text and icon of a message dialog's button"
+
+[[wrapper]]
+unit    = "extras-kwidgetsaddons/libkstandardguiitem"
+links   = ["KF6WidgetsAddons", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "KDE's own Cancel"
+
+[[wrapper]]
+unit    = "extras-kconfig/libkstandardshortcut"
+links   = ["KF6ConfigGui", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "the keys the person has for the next and the previous tab everywhere in KDE"

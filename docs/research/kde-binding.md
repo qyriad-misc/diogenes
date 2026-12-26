@@ -138,6 +138,7 @@ almost all of it Qt walking them one by one, and 29 ms on 10⁵; a sort takes
 | with actions, model and view | 22 | 36,734 | 45 s |
 | of those, `core` | 9 | | 23 s |
 | with the shell of M1.N: menus, pages, dialogs | 47 | | 44 s for the 17 units added last |
+| with tabs, message dialogs and standard keys (2026-12-26) | 55 | | 67 s for all of it, the C++ side by side |
 
 Each time includes compiling the build script's own dependencies and about
 8 s of CMake. With the 22 units, the vendored directory is 3.0 MB. Adding a
@@ -223,6 +224,27 @@ QtWidgets.
 14. **`cargo xtask kde-bindings` takes one to two minutes** now, with 47 units, where it took
    seconds with 22: bindgen's allow-list is one set of regular expressions, and past some size the
    `regex` crate falls back to its slow engine (seen in a debugger, in a debug build).
+
+15. **`KMessageBox` asks in an event loop of its own; `KMessageDialog` does not.** No loop may be begun
+   in a callback here, and closing a window is one. `KMessageDialog` (KWidgetsAddons, since 5.77) is the
+   same box, shown with `open()`. What it lacks is the memory of "Do not ask again"; that is
+   `KMessageBox::shouldBeShownTwoActions` and `saveDontShowAgainTwoActions`, which are functions of
+   their own. Run: the answer is in `<component>rc` under `[Notification Messages]`. The plugin
+   `FrameworkIntegrationPlugin` writes it there; without one KDE keeps it until the process ends (read:
+   `kmessagebox.cpp`, v6.33.0).
+
+16. **Escape finishes a `KMessageDialog` twice**: it answers `rejected` with `done(Cancel)`, and then Qt
+   says `finished` of the first `done` (read: `kmessagedialog.cpp`; run). The toolkit answers once.
+
+17. **`QTabWidget` shows a page's title with access keys and its tool tip as markup if it looks like any.**
+   A file named `a & b.zip` loses its `&`, and one named `<b>` its whole name. The toolkit doubles the
+   one and escapes the other.
+
+18. **A page goes from one `QTabWidget` to another as it is** (2026-12-26, Qt 6.12.1; 0021, "Revisit if").
+   `removeTab` deletes nothing, and `addTab` elsewhere makes the page a child there. Run, in
+   `tests/toolkit_against_qt.rs`: a `QTreeView` of 100,000 rows, scrolled to one far down, with two
+   ranges selected and a current row, has all three after it has gone to a second window, after the
+   first window was closed, and after going on to a third.
 
 ## Discovery
 

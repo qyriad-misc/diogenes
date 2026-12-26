@@ -6,7 +6,7 @@ use std::fmt;
 use diogenes_kde_qt6c_sys as sys;
 
 use crate::callback::{self, KdeCallbackState};
-use crate::list::KdeReturnedList;
+use crate::list::{KdeReturnedList, KdeReturnedValues};
 use crate::ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtOwned, KdeQtParented};
 use crate::string::{KdeReturnedString, lent};
 use crate::thread::KdeUiThread;
@@ -80,6 +80,15 @@ unsafe fn read_object_name(object: *mut sys::QObject) -> String {
     // SAFETY: the caller's promise; returns a string for us to free.
     let name = unsafe { KdeReturnedString::from_raw(sys::QObject_ObjectName(object)) };
     name.as_str().into_owned()
+}
+
+/// `KStandardShortcut::StandardShortcut`, for an action that is none of `KStandardAction`'s.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KdeStandardKeys {
+    /// `TabNext`: Ctrl+PgDown and Ctrl+], unless the person has others.
+    NextTab,
+    /// `TabPrev`: Ctrl+PgUp and Ctrl+[.
+    PreviousTab,
 }
 
 /// `QAction`'s methods.
@@ -178,6 +187,36 @@ pub trait KdeActionMethods: KdeQtHandle<Class = sys::QAction> {
             sys::KActionCollection_SetDefaultShortcuts(action, list);
         }
         Ok(())
+    }
+
+    /// The same, beginning with the keys that KDE has for this everywhere, which the person may
+    /// have changed in System Settings: `KStandardShortcut::shortcut(id)`.
+    fn set_default_shortcuts_like(&self, ui: KdeUiThread, standard: KdeStandardKeys, more: &[&str]) -> Result<(), KdeQtObjectGone> {
+        let action = self.raw(ui)?.as_ptr();
+        // SAFETY: returns `QList<QKeySequence>` as values for us to delete; otherwise as for
+        // `set_default_shortcuts`.
+        unsafe {
+            let standard: KdeReturnedValues<sys::QKeySequence> = KdeReturnedValues::from_raw(match standard {
+                KdeStandardKeys::NextTab => sys::KStandardShortcut_TabNext(),
+                KdeStandardKeys::PreviousTab => sys::KStandardShortcut_TabPrev(),
+            });
+            let more: Vec<KdeQtOwned<sys::QKeySequence>> = more.iter().map(|text| KdeQtOwned::from_raw(sys::QKeySequence_FromString(lent(text)))).collect();
+            let mut pointers: Vec<*mut sys::QKeySequence> = standard.pointers().iter().copied().chain(more.iter().map(KdeQtOwned::as_ptr)).collect();
+            let list = sys::libqt_list { len: pointers.len(), data: sys::libqt_list__bindgen_ty_1 { ptr: pointers.as_mut_ptr().cast() } };
+            sys::KActionCollection_SetDefaultShortcuts(action, list);
+        }
+        Ok(())
+    }
+
+    /// `shortcuts()`, in Qt's portable form.
+    fn shortcuts(&self, ui: KdeUiThread) -> Result<Vec<String>, KdeQtObjectGone> {
+        // SAFETY: alive, on its thread; returns values for us to delete, each alive until then.
+        let keys: KdeReturnedValues<sys::QKeySequence> = unsafe { KdeReturnedValues::from_raw(sys::QAction_Shortcuts(self.raw(ui)?.as_ptr())) };
+        let texts = keys.pointers().iter().map(|&keys| {
+            // SAFETY: as above; returns a string for us to free.
+            unsafe { KdeReturnedString::from_raw(sys::QKeySequence_ToString(keys)) }.as_str().into_owned()
+        });
+        Ok(texts.collect())
     }
 
     /// `objectName()`: the name it has in its collection.

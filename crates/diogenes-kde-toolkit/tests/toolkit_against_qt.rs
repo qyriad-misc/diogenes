@@ -15,15 +15,15 @@ mod support;
 
 #[cfg(target_os = "linux")]
 mod linux {
-    use std::cell::Cell;
+    use std::cell::{Cell, RefCell};
     use std::process::ExitCode;
     use std::rc::Rc;
 
     use diogenes_kde_toolkit::{
         KdeActionCollectionMethods, KdeActionMethods, KdeApplication, KdeCellValue, KdeItemModel, KdeItemModelSource, KdeMainWindowMethods,
-        KdeMimeDatabase, KdeRowGesture, KdeRowId, KdeRowPlace, KdeSelectedRows, KdeSortOrder, KdeStackedWidgetMethods, KdeStandardWindowOptions, KdeStartError,
+        KdeGuiItemText, KdeMessageDialogAnswer, KdeMessageDialogKind, KdeMessageDialogMethods, KdeMimeDatabase, KdeStandardKeys, KdeTabWidgetMethods, KdeRowGesture, KdeRowId, KdeRowPlace, KdeSelectedRows, KdeSortOrder, KdeStackedWidgetMethods, KdeStandardWindowOptions, KdeStartError,
         KdeTreeViewColumnMethods, KdeTreeViewMethods, KdeUiThread, KdeUiThreadWaker,
-        KdeWidgetMethods, KdeXmlGuiWindowMethods, new_stacked_widget, new_tree_view, new_widget, new_xml_gui_window, qt,
+        KdeWidgetMethods, KdeXmlGuiWindowMethods, is_still_to_be_asked, never_ask_again, new_message_dialog, new_stacked_widget, new_tab_widget, new_tree_view, new_widget, new_xml_gui_window, qt,
     };
 
     use crate::support::{Alive as _, IDENTITY, Rows, counting, view_of};
@@ -56,6 +56,10 @@ mod linux {
             ("a selection is replaced by ranges, and the current row stays", a_selection_is_replaced_by_ranges),
             ("a name with any character in it crosses whole", a_name_with_any_character_crosses_whole),
             ("a model may be dropped before its view", a_model_may_be_dropped_before_its_view),
+            ("a page goes to another window as it is", a_page_goes_to_another_window_as_it_is),
+            ("tabs say what was asked of them", tabs_say_what_was_asked_of_them),
+            ("a message dialog answers once, and KDE remembers what not to ask", a_message_dialog_answers_once),
+            ("an action has the keys KDE has for changing tabs", an_action_has_kdes_keys_for_tabs),
         ];
         for (name, test) in tests {
             test(ui);
@@ -299,6 +303,117 @@ mod linux {
         KdeApplication::process_events(ui);
         assert_eq!(view.selected_rows(ui).unwrap(), []);
         assert_eq!(Rc::strong_count(&rows), 1, "nothing of the model is left to ask the source");
+    }
+
+    /// What 0021 rests on: nothing of a page is made anew when a tab becomes a window.
+    fn a_page_goes_to_another_window_as_it_is(ui: KdeUiThread) {
+        let tabs_in_a_window = || {
+            let window = new_xml_gui_window(ui);
+            let tabs = window.set_central_widget(ui, new_tab_widget(ui)).unwrap();
+            window.resize(ui, 500, 400).unwrap();
+            window.show(ui).unwrap();
+            (window, tabs)
+        };
+        let ((window, tabs), (_, others)) = (tabs_in_a_window(), tabs_in_a_window());
+        let rows = Rows::new([(0, (1..=100_000).collect())]);
+        let model = KdeItemModel::new_flat(ui, rows);
+        let view = tabs.add_tab(ui, new_tree_view(ui)).unwrap();
+        tabs.add_tab(ui, new_widget(ui)).unwrap();
+        view.set_uniform_row_heights(ui, true).unwrap();
+        view.set_selection_mode(ui, qt::QABSTRACTITEMVIEW_SELECTIONMODE_EXTENDEDSELECTION).unwrap();
+        view.set_model(ui, &model).unwrap();
+        KdeApplication::process_events(ui);
+
+        let ranges = [KdeSelectedRows { parent: ROOT, top: 3, bottom: 5 }, KdeSelectedRows { parent: ROOT, top: 70_000, bottom: 70_009 }];
+        view.set_current_row(ui, &model, KdeRowId(70_003)).unwrap();
+        view.select_only_rows(ui, &model, &ranges).unwrap();
+        view.scroll_row_to_top(ui, &model, KdeRowId(69_990)).unwrap();
+        KdeApplication::process_events(ui);
+        let seen = || (view.row_at_top(ui).unwrap(), view.current_row(ui).unwrap(), view.selected_rows(ui).unwrap());
+        let before = seen();
+        assert_eq!(before, (Some(KdeRowId(69_990)), Some(KdeRowId(70_003)), ranges.to_vec()));
+
+        others.take_tab_from(ui, &tabs, &view).unwrap();
+        KdeApplication::process_events(ui);
+        assert_eq!((tabs.tab_count(ui).unwrap(), tabs.tab_of(ui, &view).unwrap()), (1, None));
+        assert_eq!((others.tab_count(ui).unwrap(), others.tab_of(ui, &view).unwrap()), (1, Some(0)));
+        assert_eq!(seen(), before);
+
+        // It is no longer the first window's to delete, and goes back as it came.
+        assert!(window.close(ui).unwrap());
+        let (_, third) = tabs_in_a_window();
+        third.take_tab_from(ui, &others, &view).unwrap();
+        KdeApplication::process_events(ui);
+        assert_eq!(seen(), before);
+    }
+
+    fn tabs_say_what_was_asked_of_them(ui: KdeUiThread) {
+        let window = new_xml_gui_window(ui);
+        let tabs = window.set_central_widget(ui, new_tab_widget(ui)).unwrap();
+        let (changes, asked) = (Rc::new(Cell::new(0)), Rc::new(Cell::new(None)));
+        tabs.on_current_tab_changed(ui, counting(&changes)).unwrap();
+        tabs.on_tab_close_asked(ui, { let asked = Rc::clone(&asked); move |_ui, tab| asked.set(Some(tab)) }).unwrap();
+        assert_eq!(tabs.current_tab(ui).unwrap(), None);
+
+        let [first, second] = [(); 2].map(|()| tabs.add_tab(ui, new_widget(ui)).unwrap());
+        assert_eq!((tabs.current_tab(ui).unwrap(), changes.get()), (Some(0), 1), "the first is shown by itself, and no other");
+        tabs.show_tab(ui, 1).unwrap();
+        assert_eq!((tabs.current_tab(ui).unwrap(), changes.get()), (Some(1), 2));
+
+        tabs.set_tab_text(ui, 1, "Crab & Shell.zip").unwrap();
+        tabs.set_tab_tool_tip(ui, 1, "/a <b>/Crab & Shell.zip").unwrap();
+        assert_eq!(tabs.tab_text(ui, 1).unwrap(), "Crab & Shell.zip");
+
+        tabs.ask_to_close_tab(ui, 1).unwrap();
+        assert_eq!((asked.get(), tabs.tab_count(ui).unwrap()), (Some(1), 2), "it asks, and closes nothing");
+        tabs.remove_tab(ui, &second).unwrap();
+        assert_eq!((tabs.tab_count(ui).unwrap(), tabs.current_tab(ui).unwrap(), changes.get()), (1, Some(0), 3));
+        assert!(second.is_alive(ui), "it may be what has called us");
+        tabs.remove_tab(ui, &second).unwrap();
+        assert_eq!(tabs.tab_of(ui, &first).unwrap(), Some(0), "removing what is no tab removes none");
+    }
+
+    fn a_message_dialog_answers_once(ui: KdeUiThread) {
+        let window = new_xml_gui_window(ui);
+        window.show(ui).unwrap();
+        let answers = Rc::new(RefCell::new(Vec::new()));
+        let ask = |not_again| {
+            let (close, keep) = (KdeGuiItemText { text: "Close &Window", icon: Some("window-close") }, KdeGuiItemText { text: "Close &Tab", icon: None });
+            let dialog = new_message_dialog(ui, &window, KdeMessageDialogKind::Question, "Close all of it?", close, keep).unwrap();
+            dialog.set_message_caption(ui, "Close").unwrap();
+            dialog.offer_not_to_ask_again(ui, "Do not ask again").unwrap();
+            dialog.check_not_to_ask_again(ui, not_again).unwrap();
+            let answers = Rc::clone(&answers);
+            dialog.ask(ui, move |_ui, answer, not_again| answers.borrow_mut().push((answer, not_again))).unwrap();
+            assert!(dialog.is_wanted_visible(ui).unwrap());
+            dialog
+        };
+        ask(true).answer(ui, KdeMessageDialogAnswer::Primary).unwrap();
+        ask(false).answer(ui, KdeMessageDialogAnswer::Secondary).unwrap();
+        // As Escape does, after which it finishes twice.
+        ask(false).close(ui).unwrap();
+        assert_eq!(answers.take(), [
+            (KdeMessageDialogAnswer::Primary, true),
+            (KdeMessageDialogAnswer::Secondary, false),
+            (KdeMessageDialogAnswer::Cancel, false),
+        ]);
+
+        assert!(is_still_to_be_asked(ui, "CloseSeveral"));
+        never_ask_again(ui, "CloseSeveral");
+        assert!(!is_still_to_be_asked(ui, "CloseSeveral") && is_still_to_be_asked(ui, "SomethingElse"));
+        // It is in the app's settings, and so there the next time.
+        let settings = std::path::PathBuf::from(std::env::var_os("XDG_CONFIG_HOME").unwrap()).join("toolkit-against-qtrc");
+        let kept = std::fs::read_to_string(&settings).unwrap_or_default();
+        assert!(kept.contains("[Notification Messages]") && kept.contains("CloseSeveral="), "{}: {kept:?}", settings.display());
+    }
+
+    fn an_action_has_kdes_keys_for_tabs(ui: KdeUiThread) {
+        let window = new_xml_gui_window(ui);
+        let next = window.action_collection(ui).unwrap().add_action(ui, "activate_next_tab").unwrap();
+        next.set_default_shortcuts_like(ui, KdeStandardKeys::NextTab, &["Ctrl+Tab"]).unwrap();
+        assert_eq!(next.shortcuts(ui).unwrap(), ["Ctrl+PgDown", "Ctrl+]", "Ctrl+Tab"]);
+        next.set_default_shortcuts_like(ui, KdeStandardKeys::PreviousTab, &[]).unwrap();
+        assert_eq!(next.shortcuts(ui).unwrap(), ["Ctrl+PgUp", "Ctrl+["]);
     }
 
     // -------------------------------------------------------- the event loop

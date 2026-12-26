@@ -54,10 +54,12 @@ mod item_model;
 mod lifetime;
 mod list;
 mod menu;
+mod message_dialog;
 mod ownership;
 mod page;
 mod runtime_versions;
 mod string;
+mod tabs;
 mod thread;
 mod tree_columns;
 mod tree_view;
@@ -66,7 +68,7 @@ mod waker;
 mod widget;
 mod window;
 
-pub use action::{KdeActionCollectionMethods, KdeActionMethods};
+pub use action::{KdeActionCollectionMethods, KdeActionMethods, KdeStandardKeys};
 pub use application::{KdeApplication, KdeApplicationIdentity, KdeStartError};
 pub use bus::{KdeActivation, KdeBusError, KdeBusHandlers, KdeBusName, KdeInstancePolicy};
 pub use callback::KdeCallbackTable;
@@ -76,13 +78,17 @@ pub use format::{KdeLocaleFormat, KdeMimeDatabase, KdeMimeType};
 pub use item_model::{KdeCellValue, KdeItemModel, KdeItemModelSource, KdeRowId, KdeRowPlace};
 pub use list::{KdeReturnedList, KdeReturnedValues};
 pub use menu::{KdeHamburgerMenuMethods, KdeMenuMethods, KdeWindowMenuMethods, new_menu};
+pub use message_dialog::{
+    KdeGuiItemText, KdeMessageDialogAnswer, KdeMessageDialogKind, KdeMessageDialogMethods, is_still_to_be_asked, never_ask_again, new_message_dialog,
+};
 pub use ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtOwned, KdeQtParented};
 pub use page::{
-    KdeColumnMethods, KdeMessageKind, KdeMessagePosition, KdeMessageWidgetMethods, KdeRowFill, KdeStackedWidgetMethods, lay_out_as_column,
+    KdeColumnMethods, KdeMessageKind, KdeMessagePosition, KdeMessageWidgetMethods, KdeRowFill, KdeStackedWidgetMethods, KdeToolButtonMethods, lay_out_as_column,
     new_action_button, new_centred_label, new_centred_title, new_message_widget, new_picture, new_stacked_widget, new_widget,
 };
 pub use runtime_versions::{KdeRuntimeVersions, KdeVersionMismatch};
 pub use string::KdeReturnedString;
+pub use tabs::{KdeScreenPlace, KdeTabWidgetMethods, new_tab_widget};
 pub use thread::KdeUiThread;
 pub use tree_columns::{KdeSortOrder, KdeTreeViewColumnMethods};
 pub use tree_view::{KdeRowGesture, KdeSelectedRows, KdeTreeViewMethods, new_tree_view};
@@ -95,9 +101,9 @@ pub use window::{KdeMainWindowMethods, KdeStandardWindowOptions, KdeXmlGuiWindow
 /// here: a missing one is wrapped in this crate, once (0004 D3.5).
 pub mod qt {
     pub use diogenes_kde_qt6c_sys::{
-        KActionCollection, KDBusService, KHamburgerMenu, KMainWindow, KMessageWidget, KTitleWidget, KXmlGuiWindow, QAbstractItemModel,
+        KActionCollection, KDBusService, KHamburgerMenu, KMainWindow, KMessageDialog, KMessageWidget, KTitleWidget, KXmlGuiWindow, QAbstractItemModel,
         QAbstractItemView, QAction, QApplication, QCoreApplication, QDialog, QFileDialog, QItemSelectionModel, QLabel, QMainWindow, QMenu, QMenuBar,
-        QObject, QStackedWidget, QToolButton, QTreeView, QVBoxLayout, QWidget,
+        QObject, QStackedWidget, QTabWidget, QToolButton, QTreeView, QVBoxLayout, QWidget,
     };
 
     pub use diogenes_kde_qt6c_sys::{

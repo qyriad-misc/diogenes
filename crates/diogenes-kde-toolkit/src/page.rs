@@ -83,6 +83,18 @@ where
     }
 }
 
+/// `QToolButton`'s methods.
+pub trait KdeToolButtonMethods: KdeQtHandle<Class = sys::QToolButton> {
+    /// `setDefaultAction(action)`: follows this one from now on, and not the one before.
+    fn set_default_action<A: KdeQtHandle<Class = sys::QAction>>(&self, ui: KdeUiThread, action: &A) -> Result<(), KdeQtObjectGone> {
+        // SAFETY: both alive, on their thread; as for `new_action_button`.
+        unsafe { sys::QToolButton_SetDefaultAction(self.raw(ui)?.as_ptr(), action.raw(ui)?.as_ptr()) };
+        Ok(())
+    }
+}
+
+impl<H: KdeQtHandle<Class = sys::QToolButton>> KdeToolButtonMethods for H {}
+
 /// Where a widget goes in its row of a [`KdeColumnMethods`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KdeRowFill {
@@ -132,7 +144,7 @@ pub trait KdeColumnMethods: KdeQtHandle<Class = sys::QVBoxLayout> {
         };
         // SAFETY: alive, on its thread, and starts with its QBoxLayout (upcasts.rs).
         // The layout has a widget (`lay_out_as_column`), which becomes the parent.
-        unsafe { refuse_a_circle(&widget, sys::QLayout_ParentWidget(column.cast())) };
+        unsafe { refuse_a_circle(widget.as_ptr().cast(), sys::QLayout_ParentWidget(column.cast())) };
         // SAFETY: as above.
         Ok(unsafe { widget.adopted(ui, |widget| sys::QBoxLayout_AddWidget3(column, widget.cast(), stretch, alignment)) })
     }
@@ -164,10 +176,9 @@ impl<H: KdeQtHandle<Class = sys::QVBoxLayout>> KdeColumnMethods for H {}
 ///
 /// # Safety
 ///
-/// `parent` is alive, on this thread.
-unsafe fn refuse_a_circle<W: KdeQtDeletable + KdeUpcastsTo<sys::QWidget>>(widget: &KdeQtOwned<W>, parent: *mut sys::QWidget) {
-    let widget: *mut sys::QWidget = widget.as_ptr().cast();
-    // SAFETY: we own the one, and the caller promises the other.
+/// Both are alive, on this thread.
+pub(crate) unsafe fn refuse_a_circle(widget: *mut sys::QWidget, parent: *mut sys::QWidget) {
+    // SAFETY: the caller's promise.
     let inside = widget == parent || unsafe { sys::QWidget_IsAncestorOf(widget, parent) };
     assert!(!inside, "a widget cannot be put into itself, or into what is inside it");
 }
@@ -191,7 +202,7 @@ pub trait KdeStackedWidgetMethods: KdeQtHandle<Class = sys::QStackedWidget> {
     {
         let stack = self.raw(ui)?.as_ptr();
         // SAFETY: both alive, on their thread; a QStackedWidget starts with its QWidget.
-        unsafe { refuse_a_circle(&widget, stack.cast()) };
+        unsafe { refuse_a_circle(widget.as_ptr().cast(), stack.cast()) };
         // SAFETY: alive, on its thread; the stack becomes the parent.
         Ok(unsafe {
             widget.adopted(ui, |widget| {

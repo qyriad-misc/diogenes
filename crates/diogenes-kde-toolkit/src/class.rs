@@ -119,11 +119,15 @@ qt_classes! {
     KTitleWidget, delete_object KTitleWidget_Delete;
     KMessageWidget, delete_object KMessageWidget_Delete;
     QStackedWidget, delete_object QStackedWidget_Delete;
+    QTabWidget, delete_object QTabWidget_Delete;
+    QTabBar;
     QLayout;
     QBoxLayout;
     QVBoxLayout;
     QDialog;
     QFileDialog;
+    KMessageDialog;
+    KGuiItem, delete_value KGuiItem_Delete;
     QPixmap, delete_value QPixmap_Delete;
     QSize, delete_value QSize_Delete;
     KAboutLicense, delete_value KAboutLicense_Delete;

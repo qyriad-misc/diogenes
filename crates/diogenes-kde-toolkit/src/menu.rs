@@ -7,8 +7,9 @@ use diogenes_kde_qt6c_sys as sys;
 
 use crate::callback::{self, KdeCallbackState};
 use crate::class::KdeUpcastsTo;
-use crate::ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtParented};
+use crate::ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtOwned, KdeQtParented};
 use crate::string::lent;
+use crate::tabs::KdeScreenPlace;
 use crate::thread::KdeUiThread;
 
 /// The menus of a window that KXmlGui has built.
@@ -68,6 +69,18 @@ pub trait KdeMenuMethods: KdeQtHandle<Class = sys::QMenu> {
     fn add_action<A: KdeQtHandle<Class = sys::QAction>>(&self, ui: KdeUiThread, action: &A) -> Result<(), KdeQtObjectGone> {
         // SAFETY: both alive, on their thread; a QMenu starts with its QWidget (upcasts.rs).
         unsafe { sys::QWidget_AddAction(self.raw(ui)?.as_ptr().cast(), action.raw(ui)?.as_ptr()) };
+        Ok(())
+    }
+
+    /// `popup(place)`: shows it there and returns; what is chosen in it is triggered later.
+    fn popup(&self, ui: KdeUiThread, KdeScreenPlace { x, y }: KdeScreenPlace) -> Result<(), KdeQtObjectGone> {
+        let menu = self.raw(ui)?.as_ptr();
+        // SAFETY: alive, on its thread; the point is a value for us to delete, and is copied.
+        unsafe {
+            // QPoint(int xpos, int ypos)
+            let place: KdeQtOwned<sys::QPoint> = KdeQtOwned::from_raw(sys::QPoint_New4(x, y));
+            sys::QMenu_Popup(menu, place.as_ptr());
+        }
         Ok(())
     }
 

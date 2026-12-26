@@ -61,7 +61,10 @@ primary_base_chains! {
     KTitleWidget => QWidget => QObject;
     KMessageWidget => QFrame => QWidget => QObject;
     QStackedWidget => QFrame => QWidget => QObject;
+    QTabWidget => QWidget => QObject;
+    QTabBar => QWidget => QObject;
     QDialog => QWidget => QObject;
+    KMessageDialog => QDialog => QWidget => QObject;
     QFileDialog => QDialog => QWidget => QObject;
 
     // Not QLayout's second base, QLayoutItem.

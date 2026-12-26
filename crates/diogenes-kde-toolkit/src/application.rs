@@ -202,6 +202,14 @@ impl KdeApplication {
         unsafe { sys::QCoreApplication_ProcessEvents() };
     }
 
+    /// `qApp->isSavingSession()`: the desktop is ending the session, and that is why windows are
+    /// asked to close.
+    pub fn is_session_ending(_ui: KdeUiThread) -> bool {
+        // SAFETY: there is an application object (`ui`), and this crate makes it a QApplication,
+        // which starts with its QCoreApplication and its QGuiApplication (upcasts.rs).
+        unsafe { sys::QGuiApplication_IsSavingSession(sys::QCoreApplication_Instance().cast()) }
+    }
+
     /// Ends the event loop once Qt gets back to it.
     pub fn quit(_ui: KdeUiThread) {
         // SAFETY: a static function that needs the application object.

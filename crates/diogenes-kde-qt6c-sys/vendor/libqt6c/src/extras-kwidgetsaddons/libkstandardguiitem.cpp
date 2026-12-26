@@ -1,0 +1,161 @@
+#include <KGuiItem>
+#include <KStandardGuiItem>
+#include <QPair>
+#include <QPushButton>
+#include <QString>
+#include <kstandardguiitem.h>
+#include "libkstandardguiitem.hpp"
+#include "libkstandardguiitem.hxx"
+
+KGuiItem* KStandardGuiItem_GuiItem(int id) {
+    return new KGuiItem(KStandardGuiItem::guiItem(static_cast<KStandardGuiItem::StandardItem>(id)));
+}
+
+libqt_string KStandardGuiItem_StandardItem(int id) {
+    auto _ret = KStandardGuiItem::standardItem(static_cast<KStandardGuiItem::StandardItem>(id));
+    // Convert QString from UTF-16 in C++ RAII memory to UTF-8 in manually-managed C memory
+    QByteArray _b = _ret.toUtf8();
+    libqt_string _str;
+    _str.len = _b.length();
+    _str.data = static_cast<const char*>(malloc(_str.len + 1));
+    memcpy((void*)_str.data, _b.data(), _str.len);
+    ((char*)_str.data)[_str.len] = '\0';
+    return _str;
+}
+
+KGuiItem* KStandardGuiItem_Ok() {
+    return new KGuiItem(KStandardGuiItem::ok());
+}
+
+KGuiItem* KStandardGuiItem_Cancel() {
+    return new KGuiItem(KStandardGuiItem::cancel());
+}
+
+KGuiItem* KStandardGuiItem_Insert() {
+    return new KGuiItem(KStandardGuiItem::insert());
+}
+
+KGuiItem* KStandardGuiItem_Discard() {
+    return new KGuiItem(KStandardGuiItem::discard());
+}
+
+KGuiItem* KStandardGuiItem_Save() {
+    return new KGuiItem(KStandardGuiItem::save());
+}
+
+KGuiItem* KStandardGuiItem_Help() {
+    return new KGuiItem(KStandardGuiItem::help());
+}
+
+KGuiItem* KStandardGuiItem_DontSave() {
+    return new KGuiItem(KStandardGuiItem::dontSave());
+}
+
+KGuiItem* KStandardGuiItem_SaveAs() {
+    return new KGuiItem(KStandardGuiItem::saveAs());
+}
+
+KGuiItem* KStandardGuiItem_Apply() {
+    return new KGuiItem(KStandardGuiItem::apply());
+}
+
+KGuiItem* KStandardGuiItem_Clear() {
+    return new KGuiItem(KStandardGuiItem::clear());
+}
+
+KGuiItem* KStandardGuiItem_Defaults() {
+    return new KGuiItem(KStandardGuiItem::defaults());
+}
+
+KGuiItem* KStandardGuiItem_Close() {
+    return new KGuiItem(KStandardGuiItem::close());
+}
+
+KGuiItem* KStandardGuiItem_CloseWindow() {
+    return new KGuiItem(KStandardGuiItem::closeWindow());
+}
+
+KGuiItem* KStandardGuiItem_CloseDocument() {
+    return new KGuiItem(KStandardGuiItem::closeDocument());
+}
+
+KGuiItem* KStandardGuiItem_Print() {
+    return new KGuiItem(KStandardGuiItem::print());
+}
+
+KGuiItem* KStandardGuiItem_Properties() {
+    return new KGuiItem(KStandardGuiItem::properties());
+}
+
+KGuiItem* KStandardGuiItem_Reset() {
+    return new KGuiItem(KStandardGuiItem::reset());
+}
+
+KGuiItem* KStandardGuiItem_Overwrite() {
+    return new KGuiItem(KStandardGuiItem::overwrite());
+}
+
+KGuiItem* KStandardGuiItem_AdminMode() {
+    return new KGuiItem(KStandardGuiItem::adminMode());
+}
+
+KGuiItem* KStandardGuiItem_Cont() {
+    return new KGuiItem(KStandardGuiItem::cont());
+}
+
+KGuiItem* KStandardGuiItem_Del() {
+    return new KGuiItem(KStandardGuiItem::del());
+}
+
+KGuiItem* KStandardGuiItem_Open() {
+    return new KGuiItem(KStandardGuiItem::open());
+}
+
+KGuiItem* KStandardGuiItem_Back(int useBidi) {
+    return new KGuiItem(KStandardGuiItem::back(static_cast<KStandardGuiItem::BidiMode>(useBidi)));
+}
+
+KGuiItem* KStandardGuiItem_Forward(int useBidi) {
+    return new KGuiItem(KStandardGuiItem::forward(static_cast<KStandardGuiItem::BidiMode>(useBidi)));
+}
+
+KGuiItem* KStandardGuiItem_Configure() {
+    return new KGuiItem(KStandardGuiItem::configure());
+}
+
+pair_kguiitem_kguiitem /* tuple of KGuiItem* and KGuiItem* */ KStandardGuiItem_BackAndForward() {
+    QPair<KGuiItem, KGuiItem> _ret = KStandardGuiItem::backAndForward();
+    // Convert QPair<> from C++ memory to manually-managed C memory
+    pair_kguiitem_kguiitem /* tuple of KGuiItem* and KGuiItem* */ _out;
+    _out.first = new KGuiItem(_ret.first);
+    _out.second = new KGuiItem(_ret.second);
+    return _out;
+}
+
+KGuiItem* KStandardGuiItem_Quit() {
+    return new KGuiItem(KStandardGuiItem::quit());
+}
+
+KGuiItem* KStandardGuiItem_Find() {
+    return new KGuiItem(KStandardGuiItem::find());
+}
+
+KGuiItem* KStandardGuiItem_Stop() {
+    return new KGuiItem(KStandardGuiItem::stop());
+}
+
+KGuiItem* KStandardGuiItem_Add() {
+    return new KGuiItem(KStandardGuiItem::add());
+}
+
+KGuiItem* KStandardGuiItem_Remove() {
+    return new KGuiItem(KStandardGuiItem::remove());
+}
+
+KGuiItem* KStandardGuiItem_Test() {
+    return new KGuiItem(KStandardGuiItem::test());
+}
+
+void KStandardGuiItem_Assign(QPushButton* button, int item) {
+    KStandardGuiItem::assign(button, static_cast<KStandardGuiItem::StandardItem>(item));
+}

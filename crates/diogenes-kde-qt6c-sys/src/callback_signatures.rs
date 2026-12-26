@@ -25,6 +25,15 @@ unsafe extern "C" {
     pub fn QObject_OnEvent(self_: *mut QObject, slot: QObject_Event_Callback);
 }
 
+/// `void (*)(QWidget*, QPoint*)`
+#[cfg(feature = "gui")]
+pub type QWidget_Connect_CustomContextMenuRequested_Callback = unsafe extern "C" fn(*mut QWidget, *mut QPoint);
+#[cfg(feature = "gui")]
+unsafe extern "C" {
+    /// Casts its slot to `void (*)(QWidget*, QPoint*)`.
+    pub fn QWidget_Connect_CustomContextMenuRequested(self_: *mut QWidget, slot: QWidget_Connect_CustomContextMenuRequested_Callback);
+}
+
 /// `bool (*)(KXmlGuiWindow*)`
 #[cfg(feature = "gui")]
 pub type KXmlGuiWindow_QueryClose_Callback = unsafe extern "C" fn(*mut KXmlGuiWindow) -> bool;
@@ -153,4 +162,22 @@ pub type QDialog_Connect_Finished_Callback = unsafe extern "C" fn(*mut QDialog, 
 unsafe extern "C" {
     /// Casts its slot to `void (*)(QDialog*, int)`.
     pub fn QDialog_Connect_Finished(self_: *mut QDialog, slot: QDialog_Connect_Finished_Callback);
+}
+
+/// `void (*)(QTabWidget*, int)`
+#[cfg(feature = "gui")]
+pub type QTabWidget_Connect_CurrentChanged_Callback = unsafe extern "C" fn(*mut QTabWidget, c_int);
+#[cfg(feature = "gui")]
+unsafe extern "C" {
+    /// Casts its slot to `void (*)(QTabWidget*, int)`.
+    pub fn QTabWidget_Connect_CurrentChanged(self_: *mut QTabWidget, slot: QTabWidget_Connect_CurrentChanged_Callback);
+}
+
+/// `void (*)(QTabWidget*, int)`
+#[cfg(feature = "gui")]
+pub type QTabWidget_Connect_TabCloseRequested_Callback = unsafe extern "C" fn(*mut QTabWidget, c_int);
+#[cfg(feature = "gui")]
+unsafe extern "C" {
+    /// Casts its slot to `void (*)(QTabWidget*, int)`.
+    pub fn QTabWidget_Connect_TabCloseRequested(self_: *mut QTabWidget, slot: QTabWidget_Connect_TabCloseRequested_Callback);
 }
