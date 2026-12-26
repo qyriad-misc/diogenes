@@ -356,6 +356,19 @@ impl DestinationSlot {
         marked(cx, JobSyscall::ReadMetadata, &self.path(), || self.parent.look_at(&self.name)).map(|thing| thing.map(|thing| thing.kind))
     }
 
+    /// The folder of this name, as a root of its own: for the staging directory, once it is
+    /// made. By the name in the folder that is held, and not by its path: between the
+    /// making and the opening it can become a link, in a folder that others may write to.
+    pub(crate) fn open_folder(&self, cx: &JobStageContext) -> Result<DestinationRoot, DestinationError> {
+        let path = self.path();
+        match marked(cx, JobSyscall::Open, &path, || self.parent.step(&self.name))? {
+            FolderStep::Folder(held) => Ok(DestinationRoot { path, held: Arc::new(held), said_what_is_weaker: Arc::default() }),
+            FolderStep::Link => Err(DestinationError::Escapes { path: wire(&path), refusal: DestinationNameRefusal::SymlinkEscape }),
+            FolderStep::NotAFolder => Err(DestinationError::Taken { path: wire(&path) }),
+            FolderStep::Missing => Err(failed(JobSyscall::Open, &path, &io::ErrorKind::NotFound.into())),
+        }
+    }
+
     pub(crate) fn held(&self) -> (&HeldFolder, &OsStr) {
         (&self.parent, &self.name)
     }

@@ -1,7 +1,7 @@
 //! Where an archive that a job makes or changes goes, and its staging (0008 §5,
 //! `WholeArchive`).
 
-use std::ffi::OsString;
+use std::ffi::{OsStr, OsString};
 use std::fs::File;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -74,6 +74,8 @@ pub struct JobArchivePlace {
 #[derive(Debug, Default)]
 struct StagedArchive {
     place: Option<StagedAs>,
+    /// The staging directory, held: whatever has its name by the time of the commit.
+    directory: Option<DestinationRoot>,
     /// Somebody was told that it is there and to put it in its place by hand.
     is_to_be_kept: bool,
 }
@@ -109,7 +111,9 @@ impl JobArchivePlace {
         match marked(cx, JobSyscall::CreateDirectory, &self.staging, || Ok(folder.make_private_folder(name)))? {
             Ok(()) => {
                 self.staged().place = Some(StagedAs::InADirectory);
-                let staged = slot_of(&self.staging.join(STAGED), cx)?;
+                let made = directory.open_folder(cx)?;
+                self.staged().directory = Some(made.clone());
+                let staged = slot_in(&made, STAGED.as_ref(), cx)?;
                 staged.create_file(cx)?;
                 Ok(wire(&staged.path()))
             }
@@ -140,7 +144,11 @@ impl JobArchivePlace {
             Some(StagedAs::AsAFile) => self.staging_file.clone(),
             None => return Err(failed(JobSyscall::Rename, &self.staging, &io::Error::new(io::ErrorKind::NotFound, "nothing was staged")).into()),
         };
-        let staged = slot_of(&staged_path, cx)?;
+        let directory = self.staged().directory.clone();
+        let staged = match directory {
+            Some(directory) => slot_in(&directory, STAGED.as_ref(), cx)?,
+            None => slot_of(&staged_path, cx)?,
+        };
         let place = match how {
             JobArchiveCommit::New => slot_of(&self.archive, cx)?,
             // The person's own link, followed as it was when the archive was read.
@@ -230,6 +238,8 @@ impl JobArchivePlace {
     pub fn remove_what_is_not_kept(&self, cx: &JobStageContext) -> Vec<JobWirePath> {
         let (place, is_to_be_kept) = {
             let mut staged = self.staged();
+            // Windows removes nothing that is held.
+            staged.directory = None;
             (staged.place.take(), staged.is_to_be_kept)
         };
         let Some(place) = place.filter(|_| !is_to_be_kept) else { return Vec::new() };
@@ -253,7 +263,11 @@ impl JobArchivePlace {
 /// it is.
 fn slot_of(path: &Path, cx: &JobStageContext) -> Result<DestinationSlot, DestinationError> {
     let (Some(folder), Some(name)) = (path.parent(), path.file_name()) else { return Err(DestinationError::Taken { path: wire(path) }) };
-    DestinationRoot::open(folder, cx)?.enter(&DestinationName { components: vec![OsString::from(name)], changes: Vec::new() }, cx)
+    slot_in(&DestinationRoot::open(folder, cx)?, name, cx)
+}
+
+fn slot_in(folder: &DestinationRoot, name: &OsStr, cx: &JobStageContext) -> Result<DestinationSlot, DestinationError> {
+    folder.enter(&DestinationName { components: vec![OsString::from(name)], changes: Vec::new() }, cx)
 }
 
 /// A rename gives the name to another file, which is nobody's idea of changing an archive

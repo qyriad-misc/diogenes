@@ -60,6 +60,8 @@ struct OpenTrees {
     /// The folder the staging directory is in, and the directory.
     beside: Option<DestinationRoot>,
     staging: Option<DestinationRoot>,
+    /// Also if it could then not be opened.
+    staging_was_made: bool,
     /// Folders on the way to the destination that were not there, topmost first.
     made_on_the_way: Vec<PathBuf>,
     /// Whoever asked for the facts has been told, and says it.
@@ -125,7 +127,7 @@ impl JobDestination {
         }
         let probed = {
             let _inside = cx.entering(JobSyscallSite { call: JobSyscall::Open, path: wire(&path) });
-            let probed = DestinationRoot::open(&path, cx).map(|root| probe(root.held()));
+            let probed = staging.open_folder(cx).map(|root| probe(root.held()));
             let _ = remove_tree(folder, name);
             probed?
         };
@@ -147,7 +149,8 @@ impl JobDestination {
         let (folder, name) = staging.held();
         let path = staging.path();
         marked(cx, JobSyscall::CreateDirectory, &path, || folder.make_private_folder(name))?;
-        let root = DestinationRoot::open(&path, cx)?;
+        self.trees().staging_was_made = true;
+        let root = staging.open_folder(cx)?;
         self.trees().staging = Some(root);
         Ok(())
     }
@@ -221,7 +224,11 @@ impl JobDestination {
     /// that are empty (0008 §4). Returns what is still there and should not be.
     pub fn remove_what_is_not_kept(&self, job_was_stopped: bool, cx: &JobStageContext) -> Vec<JobWirePath> {
         // Let go of first: Windows removes nothing that is held.
-        let had_staging = self.trees().staging.take().is_some();
+        let had_staging = {
+            let mut trees = self.trees();
+            trees.staging = None;
+            std::mem::take(&mut trees.staging_was_made)
+        };
         let mut left = Vec::new();
         if had_staging {
             let removed = self.staging_slot(cx).and_then(|staging| {

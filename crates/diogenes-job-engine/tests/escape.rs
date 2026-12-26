@@ -629,6 +629,58 @@ fn nothing_gets_out_while_somebody_changes_the_tree() {
     assert_unchanged(&before, &world, "swapping");
 }
 
+/// The staging directory itself becomes a link, as soon as it is there: in a folder that
+/// several people may write to, one of them can do that to another's job.
+#[test]
+fn a_staging_directory_that_is_swapped_for_a_link_is_not_written_to() {
+    let world = World::new();
+    let before = world.theirs();
+    let (staging, away, outside) = (world.destination.join(STAGING), world.destination.join("away"), world.scratch.0.join("folder"));
+    let is_over = AtomicBool::new(false);
+    let link = |at: &Path| {
+        #[cfg(windows)]
+        return disk::junction_to(&outside, at);
+        #[cfg(not(windows))]
+        link_to(&outside, at, true)
+    };
+    let (swapped, got_there, refused) = thread::scope(|scope| {
+        let swapping = scope.spawn(|| {
+            let mut swapped = 0u32;
+            while !is_over.load(Ordering::Relaxed) {
+                if fs::rename(&staging, &away).is_err() {
+                    std::hint::spin_loop();
+                    continue;
+                }
+                swapped += u32::from(link(&staging).is_ok());
+                let _ = fs::remove_dir_all(&away);
+            }
+            swapped
+        });
+        let cx = JobStageContext::detached();
+        let (mut got_there, mut refused) = (0u32, 0u32);
+        let began = std::time::Instant::now();
+        while began.elapsed() < std::time::Duration::from_secs(3) {
+            let destination = JobDestination::new(&wire(&world.destination), &JobStagingPlan { directories: vec![wire(&staging)] }).unwrap();
+            let facts = destination.facts(&cx);
+            match destination.begin(&cx).and_then(|()| destination.create_file(JobDestinationTree::Staging, &name("new.txt"), &cx)) {
+                Ok(_) => got_there += 1,
+                Err(_) => refused += 1,
+            }
+            drop(facts);
+            let _ = destination.remove_what_is_not_kept(true, &cx);
+            // For the next one, whatever is there now: the link, and not what it leads to.
+            let _ = fs::remove_file(&staging);
+            let _ = fs::remove_dir(&staging);
+        }
+        is_over.store(true, Ordering::Relaxed);
+        (swapping.join().unwrap(), got_there, refused)
+    });
+    observed(&format!("while the staging was swapped for a link {swapped} times: {got_there} jobs began, {refused} did not"));
+    let _ = fs::remove_file(&staging);
+    let _ = fs::remove_dir_all(&away);
+    assert_unchanged(&before, &world, "swapping the staging");
+}
+
 /// 0016 Deferred 4: what is held is used, whatever has its name by then.
 #[test]
 fn a_folder_that_is_held_is_the_one_that_is_written_to() {
