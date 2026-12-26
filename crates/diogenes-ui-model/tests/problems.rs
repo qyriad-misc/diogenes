@@ -285,7 +285,7 @@ fn a_dangling_reference_from_every_field_of_operations() {
         "document kind `missing`",
     );
     assert_dangles(
-        with_operation(HerbariumOperation::Discard, |discard| discard.runs = OperationRuns::AsJob { activity: missing }),
+        with_operation(HerbariumOperation::Discard, |discard| discard.runs = OperationRuns::AsJob { activity: missing, serves: OperationJobServes::ThePerson }),
         "`runs.activity` of operation `discard`",
         "phrase `missing`",
     );

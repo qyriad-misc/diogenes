@@ -3,7 +3,7 @@
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, OperationConsequence, SemanticIcon, StandardActionRole};
 use diogenes_ui_model::{
     ActionAvailability, ActionDeclaration, ActionEffect, ActionGroupDeclaration, ActionId, ActionNaming, ActionRelevance, AppleEventCode, FourCharCode,
-    OperationDeclaration, OperationId, OperationRuns, OperationScripting, OperationTarget, ParamBinding, ParamBindingEntry, ParamDeclaration, ParamType,
+    OperationDeclaration, OperationId, OperationJobServes, OperationRuns, OperationScripting, OperationTarget, ParamBinding, ParamBindingEntry, ParamDeclaration, ParamType,
     Presentable,
 };
 
@@ -22,7 +22,7 @@ impl ArchiverOperation {
                     ..ParamDeclaration::new(PARAM_ARCHIVE)
                 }] },
                 consequence: OperationConsequence::Benign,
-                runs: OperationRuns::AsJob { activity: PHRASE_OPENING },
+                runs: OperationRuns::AsJob { activity: PHRASE_OPENING, serves: OperationJobServes::TheDocument },
                 scripting: OperationScripting::Scripted {
                     apple_event: AppleEventCode { class: FourCharCode(*b"DgAr"), event: FourCharCode(*b"Open") },
                     in_shortcuts: false,
@@ -40,7 +40,7 @@ impl ArchiverOperation {
                 }] },
                 consequence: OperationConsequence::Benign,
                 // It has to be taken out of the archive first.
-                runs: OperationRuns::AsJob { activity: PHRASE_OPENING },
+                runs: OperationRuns::AsJob { activity: PHRASE_OPENING, serves: OperationJobServes::TheDocument },
                 scripting: OperationScripting::NotScripted { reason: "it cannot open anything yet: roadmap milestone M5" },
                 ..OperationDeclaration::new(self.id())
             },
@@ -48,7 +48,7 @@ impl ArchiverOperation {
                 target: OperationTarget::Document(ARCHIVE),
                 // It reads, and changes nothing. What it risks is that somebody believes the list.
                 consequence: OperationConsequence::Benign,
-                runs: OperationRuns::AsJob { activity: PHRASE_OPENING },
+                runs: OperationRuns::AsJob { activity: PHRASE_OPENING, serves: OperationJobServes::TheDocument },
                 scripting: OperationScripting::NotScripted {
                     reason: "a script says how to read an archive when it opens it: the parameter `reading` of `open`, roadmap package M4.B",
                 },

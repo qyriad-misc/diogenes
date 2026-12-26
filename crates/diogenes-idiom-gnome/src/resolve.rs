@@ -418,7 +418,7 @@ impl<'a> GnomeResolver<'a> {
         let rules = &self.rules.jobs;
         let mut jobs = Vec::new();
         for operation in self.definition.operations.iter().filter(|operation| is_offered(operation.offered_on)) {
-            let OperationRuns::AsJob { activity } = operation.runs else { continue };
+            let OperationRuns::AsJob { activity, .. } = operation.runs else { continue };
             self.record(DeclaredRef::Operation(operation.id), &rules.button.rule);
             jobs.push(GnomeJobPlan {
                 operation: operation.id,

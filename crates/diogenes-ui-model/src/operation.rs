@@ -87,7 +87,22 @@ pub enum OperationRuns {
     AsJob {
         /// What the app is doing meanwhile: "Extracting".
         activity: PhraseKey,
+        /// Who wants what it makes. No default: only whoever declares it knows (0027 item 1).
+        serves: OperationJobServes,
     },
+}
+
+/// Who still wants the job once its document is closed (0027 item 1).
+///
+/// The store reads it from the operation the job is *shown* as, so that a listing always
+/// serves what `open` serves, whatever caused it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OperationJobServes {
+    /// Only whoever is looking at the document. Closing the document cancels it.
+    TheDocument,
+    /// The person, wherever they look. It outlives every window, and ends by itself or by being
+    /// cancelled.
+    ThePerson,
 }
 
 /// Whether scripts may call an operation (0002 D2, D10.4 C9).

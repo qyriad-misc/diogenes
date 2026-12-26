@@ -3,7 +3,7 @@
 use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionId, AppDefinition, AppIdentityDeclaration, AutomationDeclaration, CellValueType, ChoiceId,
     CollectionDeclaration, CollectionId, ColumnDeclaration, ColumnId, ColumnSort, Observable, ObservableDeclaration, ObservableId,
-    ObservableScope, ObservableSource, OperationDeclaration, OperationId, OperationRuns, ParamBinding, ParamBindingEntry, ParamConstant, ParamDeclaration, ParamDefault, ParamId, ParamType,
+    ObservableScope, ObservableSource, OperationDeclaration, OperationId, OperationJobServes, OperationRuns, ParamBinding, ParamBindingEntry, ParamConstant, ParamDeclaration, ParamDefault, ParamId, ParamType,
     PhraseKey, Presentable, QuestionChoiceDeclaration, QuestionDeclaration, QuestionId, SettingsDeclaration, SortDirection,
 };
 
@@ -100,7 +100,7 @@ pub static SYNTHETIC_APP: AppDefinition = AppDefinition {
     operations: &[
         OperationDeclaration {
             params: &[ParamDeclaration { value: ParamType::ExistingFiles { many: false }, ..ParamDeclaration::new(PARAM_FILE) }],
-            runs: OperationRuns::AsJob { activity: PhraseKey("opening") },
+            runs: OperationRuns::AsJob { activity: PhraseKey("opening"), serves: OperationJobServes::TheDocument },
             ..OperationDeclaration::new(OPERATION_OPEN)
         },
         OperationDeclaration {
@@ -118,7 +118,7 @@ pub static SYNTHETIC_APP: AppDefinition = AppDefinition {
                 },
                 ParamDeclaration { value: ParamType::Secret, default: ParamDefault::Computed, ..ParamDeclaration::new(PARAM_PASSWORD) },
             ],
-            runs: OperationRuns::AsJob { activity: PhraseKey("extracting") },
+            runs: OperationRuns::AsJob { activity: PhraseKey("extracting"), serves: OperationJobServes::ThePerson },
             ..OperationDeclaration::new(OPERATION_EXTRACT)
         },
         OperationDeclaration { params: &[ParamDeclaration::new(PARAM_NAME)], ..OperationDeclaration::new(OPERATION_RENAME) },

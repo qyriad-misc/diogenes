@@ -186,7 +186,7 @@ impl HerbariumOperation {
                     ..ParamDeclaration::new(PARAM_FILE)
                 }] },
                 consequence: OperationConsequence::Benign,
-                runs: OperationRuns::AsJob { activity: PhraseKey("opening") },
+                runs: OperationRuns::AsJob { activity: PhraseKey("opening"), serves: OperationJobServes::TheDocument },
                 scripting: scripted(b"Open", false),
                 ..OperationDeclaration::new(self.id())
             },
@@ -206,7 +206,7 @@ impl HerbariumOperation {
                     },
                 ] },
                 consequence: OperationConsequence::Benign,
-                runs: OperationRuns::AsJob { activity: PhraseKey("adding") },
+                runs: OperationRuns::AsJob { activity: PhraseKey("adding"), serves: OperationJobServes::ThePerson },
                 scripting: scripted(b"AddS", true),
                 ..OperationDeclaration::new(self.id())
             },
@@ -241,7 +241,7 @@ impl HerbariumOperation {
                     },
                 ] },
                 consequence: OperationConsequence::Benign,
-                runs: OperationRuns::AsJob { activity: PhraseKey("exporting") },
+                runs: OperationRuns::AsJob { activity: PhraseKey("exporting"), serves: OperationJobServes::ThePerson },
                 scripting: scripted(b"Expt", true),
                 ..OperationDeclaration::new(self.id())
             },
@@ -256,7 +256,7 @@ impl HerbariumOperation {
                 target: OperationTarget::Document(HERBARIUM),
                 params: &[SPECIMENS_PARAM],
                 consequence: OperationConsequence::Destructive { reversal: OperationReversal::Irreversible },
-                runs: OperationRuns::AsJob { activity: PhraseKey("discarding") },
+                runs: OperationRuns::AsJob { activity: PhraseKey("discarding"), serves: OperationJobServes::ThePerson },
                 scripting: scripted(b"Disc", false),
                 ..OperationDeclaration::new(self.id())
             },

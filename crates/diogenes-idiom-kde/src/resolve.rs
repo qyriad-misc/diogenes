@@ -349,7 +349,7 @@ impl<'a> KdeResolver<'a> {
         let rules = &self.rules.jobs;
         let mut jobs = Vec::new();
         for operation in self.offered_operations() {
-            let OperationRuns::AsJob { activity } = operation.runs else { continue };
+            let OperationRuns::AsJob { activity, .. } = operation.runs else { continue };
             self.record(DeclaredRef::Operation(operation.id), &rules.rule);
             jobs.push(KdeJobPlan {
                 operation: operation.id,

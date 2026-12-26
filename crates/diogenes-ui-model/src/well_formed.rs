@@ -580,7 +580,7 @@ impl ProblemSearch<'_> {
         if let OperationTarget::Document(kind) = operation.target {
             self.document_resolves(kind, at(name, "target"));
         }
-        if let OperationRuns::AsJob { activity } = operation.runs {
+        if let OperationRuns::AsJob { activity, serves: _ } = operation.runs {
             self.phrase_resolves(activity, at(name, "runs.activity"));
         }
         self.apple_event_is_distinct(operation, at(name, "scripting.apple_event"));

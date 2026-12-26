@@ -63,6 +63,7 @@ const fn param(id: &'static str, value: ParamType, default: ParamDefault) -> Par
 const fn job(
     id: &'static str,
     activity: &'static str,
+    serves: OperationJobServes,
     target: OperationTarget,
     consequence: OperationConsequence,
     event: &[u8; 4],
@@ -72,7 +73,7 @@ const fn job(
         target,
         params,
         consequence,
-        runs: OperationRuns::AsJob { activity: PhraseKey(activity) },
+        runs: OperationRuns::AsJob { activity: PhraseKey(activity), serves },
         scripting: OperationScripting::Scripted {
             apple_event: AppleEventCode { class: FourCharCode(*b"DgAr"), event: FourCharCode(*event) },
             in_shortcuts: true,
@@ -117,6 +118,7 @@ const fn property(name: &'static str, code: &[u8; 4], reads: AutomationPropertyS
 
 use ActionProminence::{InView, InViewIfRoom, Reachable};
 use ColumnStanding::{AvailableOnRequest, ShownByDefault};
+use OperationJobServes::{TheDocument, ThePerson};
 use ParamBinding::{Ask, CurrentSelection};
 use StandardActionRole as Role;
 
@@ -149,6 +151,7 @@ const MODIFIED: ColumnDeclaration = ColumnDeclaration {
 const OPEN: OperationDeclaration = job(
     "open",
     "opening",
+    TheDocument,
     OperationTarget::Application,
     BENIGN,
     b"Open",
@@ -525,6 +528,7 @@ const OPERATIONS: &[OperationDeclaration] = &[
     job(
         "extract",
         "extracting",
+        ThePerson,
         OF_ARCHIVE,
         BENIGN,
         b"Extr",
@@ -542,30 +546,33 @@ const OPERATIONS: &[OperationDeclaration] = &[
     job(
         "add",
         "adding",
+        ThePerson,
         OF_ARCHIVE,
         BENIGN,
         b"AddF",
         &[param("sources", ParamType::ExistingFiles { many: true }, ParamDefault::Required), BACKEND],
     ),
-    job("delete", "deleting", OF_ARCHIVE, IRREVERSIBLE, b"Dele", &[ENTRIES_PARAM]),
+    job("delete", "deleting", ThePerson, OF_ARCHIVE, IRREVERSIBLE, b"Dele", &[ENTRIES_PARAM]),
     job(
         "rename",
         "renaming",
+        ThePerson,
         OF_ARCHIVE,
         BENIGN,
         b"Renm",
         &[ENTRIES_PARAM, param("name", ParamType::Text(TextRule::EntryName), ParamDefault::Required)],
     ),
-    job("test", "testing", OF_ARCHIVE, BENIGN, b"Test", &[PASSWORD, BACKEND]),
+    job("test", "testing", ThePerson, OF_ARCHIVE, BENIGN, b"Test", &[PASSWORD, BACKEND]),
     // To a temporary copy, from the user's point of view in place.
-    job("open-entry", "opening", OF_ARCHIVE, BENIGN, b"OpEn", &[ENTRIES_PARAM]),
-    job("compress", "compressing", OperationTarget::Application, BENIGN, b"Cmpr", COMPRESS_PARAMS),
+    job("open-entry", "opening", TheDocument, OF_ARCHIVE, BENIGN, b"OpEn", &[ENTRIES_PARAM]),
+    job("compress", "compressing", ThePerson, OperationTarget::Application, BENIGN, b"Cmpr", COMPRESS_PARAMS),
     // Compress in place: the sources go once the archive is whole. STRAIN: an
     // operation of its own, because a consequence cannot follow from a
     // parameter ("and delete the originals").
     job(
         "replace-with-archive",
         "compressing",
+        ThePerson,
         OperationTarget::Application,
         OperationConsequence::Destructive { reversal: OperationReversal::RecoverableFromTrash },
         b"Repl",

@@ -346,7 +346,7 @@ impl<'a> WindowsResolver<'a> {
         let rules = &self.rules.jobs;
         let mut jobs = Vec::new();
         for operation in self.offered_operations() {
-            let OperationRuns::AsJob { activity } = operation.runs else { continue };
+            let OperationRuns::AsJob { activity, .. } = operation.runs else { continue };
             for rule in [rules.rule, self.rules.wording.activity_ellipsis] {
                 self.record(DeclaredRef::Operation(operation.id), &rule);
             }
