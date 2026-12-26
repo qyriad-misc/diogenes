@@ -692,14 +692,15 @@ impl<'a> StoreView<'a> {
     /// [`ContentsInDoubtPart`](diogenes_ui_model::ContentsInDoubtPart) waits for. Compare it in
     /// every turn, as [`listing`](Self::listing).
     ///
-    /// `None` while nothing is known, and where nothing could be listed: that there may be
-    /// other contents is said over contents.
+    /// `None` while nothing is known, and where nothing was listed, because it failed or somebody
+    /// stopped it: that there may be other contents is said over contents.
     ///
     /// If both reasons hold it is the first, which was seen in the archive; the other is only
-    /// somebody's judgement of it. `Some` exactly if
+    /// somebody's judgement of it. Otherwise `Some` exactly if
     /// [`others_may_show_different_files`](ArchiveSessionFacts::others_may_show_different_files).
     pub fn contents_doubt(&self, document: DocumentId) -> Option<ContentsDoubt> {
-        if let Some(DocumentListing::Failed { nothing_listed: true, .. }) = self.listing(document) {
+        let nothing_listed = self.state.documents.get(&document)?.archive.entries_of.is_none();
+        if nothing_listed && matches!(self.listing(document), Some(DocumentListing::Failed { .. } | DocumentListing::Stopped)) {
             return None;
         }
         let mut because = self.session_facts(document)?.anomalies.iter().filter_map(|anomaly| match anomaly {

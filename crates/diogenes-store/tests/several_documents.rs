@@ -230,6 +230,13 @@ fn a_doubt_does_not_outlive_the_entries_it_is_about() {
     let job = list_again(&mut bench, document);
     assert!(bench.view().contents_doubt(document).is_none(), "nothing is known yet");
 
+    // Stopped before the first entry, as well.
+    bench.message(planned(job, "x"));
+    bench.message(Message::JobEnded { job, end: JobEnd::Reported(JobOutcome::Cancelled { committed: Default::default(), abandoned: vec![], debris: vec![] }) });
+    assert_eq!(bench.view().listing(document), Some(DocumentListing::Stopped));
+    assert!(bench.view().contents_doubt(document).is_none(), "nothing is shown");
+    let job = list_again(&mut bench, document);
+
     // Where some of it is shown, it is about that until something else is.
     bench.message(planned(job, "x"));
     bench.message(entries(job, 3));
