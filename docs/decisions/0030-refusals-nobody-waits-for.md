@@ -332,3 +332,8 @@ Both correct section 3, from its own argument ("Why not `attendance()`") and fro
 16. **Section 3, `JobEnded`.** Not "attended" and "a caller waits", but how the job began: the person hears if a gesture led to it, unless the request that began it had a caller. A script that waits for a job that somebody else began is no such
     caller. After a job of a session that is put back, or of a file that was seen to change, the log alone hears (0040 item 3).
 17. **Item 2.3, `beside`,** of a gesture made in the window of a document that was given up for a new one (0021 item 3.4): the new one.
+
+### 2026-12-26: by 0045, as built by M3.B
+
+18. **Item 2.1, `RefusalHearer::of`** knows `Setting { .. }`: the caller, or the person. Both alerts show its message, which is written for a person, but for `Undeclared`, which gets the plan's `mistake`.
+19. **Section 4, "This Was Not Done",** is false over a setting that is in force and could not be saved. It needs a heading of its own in GNOME's plan before M3.G has a page of settings (0045 amendment 12).

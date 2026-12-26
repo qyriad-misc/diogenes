@@ -305,3 +305,7 @@ Appended after 0021 (documents may share a window) was decided. Nothing above wa
 
 4. **Items 2 and 4b, "Motion A"**, are settled by 0025: an observable declares whether it is the app's or a document's, a toggle is
    the app's, and a fact is computed when asked for. `StoreView::only_document` is gone.
+
+### 2026-12-26: by 0045, as built by M3.B
+
+5. **Item 7** is done as it asks: the store holds each setting's value from before the first input on, `FromSetting` reads it, and a folder that nobody has chosen is still a refusal that names the parameter.

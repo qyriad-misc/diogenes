@@ -663,3 +663,8 @@ Written by the package that built both. All of it carries out what they rule. Nu
     (0029 items 3, 4.4). **D4.3, `AwaitsJob`, "park it under `job`":** a reply waits for as many jobs as its items name, and a job is waited for by as many replies as there are.
 25. **D4.3, "The library shows a person nothing for a refusal",** is no longer so, and **Deferred 1's interim** ("asks a declared question, or sets state … before returning
     `Refused`") is withdrawn: whoever made the gesture is told, by `StoreTurn::refusals` (0030). What the realisers do with it until the plans have a node for it is to write it to the log.
+
+### 2026-12-26: by 0045, as built by M3.B
+
+26. **D2, the trait** has a fifth method, `arrangement`: how the rows of a collection compare. Pure, and called when a document has opened and for every open one after a setting has changed (0045 section 6).
+27. **D3, `OperationRefusalReason`** gains `Setting { setting, because }`. With `NotKept` it is the second exception to "nothing was done", after `AnswerLost`.

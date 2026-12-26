@@ -505,3 +505,7 @@ Appended after 0033 (what a person is told when a job ends) was decided. Not bui
 
 17. **C11, `StoreJobEnding::Completed`** has a second field, `account: JobAccountCounts`. `entries_left_out` keeps its meaning and its number. "Has something to tell", by which ended jobs are kept, is `standing() == NeedsAttention` (0033 section 3).
 18. **C11, an ended job of a document** that needs attention goes by its close button or with its window, and no longer because another job begins (0033 section 5, "Going away").
+
+### 2026-12-26: by 0045, as built by M3.B
+
+19. **"`from_file_manager` becomes a declared setting".** It is one: `when-a-file-manager-opens`, by `OpenDispositionSetting`. A policy that a composition root states still wins (0045 amendment 8).

@@ -42,7 +42,7 @@ Library crates are `crates/diogenes-*`; this app's crates are
 | `diogenes-ui-model` | ui-pure | The vocabulary: `AppDefinition`, declarations, wire ids, `Platform`, `closed_keys!` (0001 D1–D2; 0002 D1–D8) |
 | `diogenes-plan` | ui-pure | The four plan types, conditions, `Because`, `IdiomRuleId`, wording, `PlanDigest`; `place_document`, the one rule that runs (0001 D3.2, D7; 0018 item 5; 0021 item 4) |
 | `diogenes-idiom-{macos,windows,kde,gnome}` | ui-pure | Rule tables, `resolve_<p>`, override types, artifact emitters (0001 D3, D5, D6) |
-| `diogenes-store` | store | The UI-thread store, `update`, `StoreApplication`, intents, messages, effects, snapshots, selection; `store::job`, the job names realisers use (0003; 0011; 0012 E4) |
+| `diogenes-store` | store | The UI-thread store, `update`, `StoreApplication`, intents, messages, effects, snapshots, selection, settings; `store::job`, the job names realisers use (0003; 0011; 0012 E4; 0045) |
 | `diogenes-realise-{macos,windows,kde,gnome}` | ui-toolkit | Executes a plan against the toolkit; holds the waker, change sink and collection adapter (0001 D4; 0003 D9) |
 | `diogenes-kde-qt6c-sys` | ui-toolkit† | Vendored generated C ABI for Qt/KF6, the supplement, raw bindings (0004 D2) |
 | `diogenes-kde-toolkit` | ui-toolkit | Ownership, strings, callbacks and UI-thread proof over the raw ABI (0004 D3) |
@@ -341,6 +341,21 @@ An observable is small state that enables, shows or is read by a script. What on
 - **Not observables:** whether a pane is shown, which is the window's (0025 item 4.4); and facts, which are computed on
   a worker when a pane or a script asks (0025 item 5). Facts are ruled and not built: roadmap M3.A, M3.C, M3.G–H.
 
+## Settings
+
+Ruled by 0045. What is shared is built; each platform's storage and page is not.
+
+- **The store owns what is in force, the platform's storage what is remembered.** `StoreView::setting` reads the first. A realiser supplies the second, a `SettingStorage`, when the store is made, and it is asked what it holds before the first input.
+- **A change is one thing, whoever asks**: a page, an action that flips one (`ActionEffect::TogglesSetting`) or a script. `Intent::SettingsChangeRequested` is checked as a whole, is in force at once, and goes to the storage as a numbered
+  `SettingsWrite`. The storage writes, reads back what it wrote, and answers with `SettingsKept`; only then is a script answered. What could not be saved stays in force until the process ends, and is said.
+- **What somebody changes outside wins**, as `SettingsObserved`. So does an administrator's lock.
+- **A stored value that does not fit** is not used, not clamped and not written over: what lies beneath it is used, and the log has it. On GNOME nobody can know, because GLib hides it, and on macOS a write that failed is not reported: two
+  exceptions, made by the platforms, to "never swallow an error".
+- **How rows are arranged** is a setting of all documents: after a change the store asks the application's pure `arrangement()` for each, and derives anew where the answer differs. By which column a list is sorted is one document's, and no setting.
+- **Quit does not wait for a write.** The realiser does, after its loop has ended (`StoreHandle::finish_settings`).
+
+The archiver has two: `group-folders-first`, and `when-a-file-manager-opens`. Until roadmap packages M3.G and M3.H neither desktop can remember them, so both are at their defaults and cannot be changed (`NoSettingStorage`), which each app says once in its log.
+
 ## Jobs that outlive their windows
 
 Ruled by 0027, and built in the store and on GNOME and KDE. macOS and Windows have it in their plans.
@@ -396,8 +411,8 @@ It fills the same roles as the KDE realiser in the walk above, and differs so:
 - **Drag and copy out.** One provider serves both. A drag extracts only after
   the drop, a copy only on paste, into a private cache directory from which the
   destination copies; so large transfers are written twice (0010 D5).
-- **Settings** will be in `GSettings`; a missing schema is reported, not fatal
-  (0010 D6; roadmap M3).
+- **Settings** will be in `GSettings`, on a thread of its own; a missing schema is reported, not fatal
+  (0010 D6; 0045 section 4; roadmap M3.G).
 - **Floor and sandbox.** The GNOME 51 runtime. The Flatpak has
   `--filesystem=host`, and the app must be correct without it: the realiser
   reports each document's `DocumentReach` (0010 D7).
@@ -415,6 +430,7 @@ Each is a package of the roadmap. Until it is done the code does the older thing
 | 0036, sections 1 to 4 and 6 | a job asks before it makes folders in bulk that nobody listed, or more than there is room for | M3.O, M3.R |
 | 0035 | a script's selection: names in one list, patterns in another | M4.I |
 | 0019 D16, the owner's | on KDE, Ctrl+E extracts the selection where there is one, as in Ark; a rule of the KDE resolver alone | M2.X |
+| 0045, sections 3 to 5 and 7 | a storage of settings and a page of them on each platform | M3.D–F, M3.G, M3.H, M8 |
 | 0039 | the window for a question on macOS | M8.Mac-g, M8.Mac-d |
 
 ## The life of a definition change

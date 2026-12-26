@@ -884,3 +884,8 @@ Appended after 0040 (the store side of M2, reviewed) was decided.
 58. **D2.5, the scale session.** It measures optimised code, for which the budget is stated: three crates are optimised in every profile. An `update` is over budget if it was over at the same place in each of five sessions, or, on Linux, if it
     stopped to wait once. This replaces item 54's "more than half of the like inputs" (0040 item 1). Item 46 stands.
 59. **D2.1, "bounded by the definition and by the user's gestures".** A caller who has given up is let go of, and what is said of an argument that does not fit is cut to 200 characters (0040 item 5).
+
+### 2026-12-26: by 0045, as built by M3.B
+
+60. **D8.2, "answered … at once for a state change".** Not of a setting: whoever asks for one to be changed is answered when the storage has said that it has it, or at once if it had it already (0045 section 2). In force it is at once, as D4.2 has it.
+61. **D3 and D4.** `Intent::SettingsChangeRequested`, `Message::SettingsKept` and `SettingsObserved`; `StoreTurn::settings_changed`. A store is made with a `SettingStorage`, which is asked what it holds before the first input.

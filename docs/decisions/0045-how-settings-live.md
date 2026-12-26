@@ -248,3 +248,34 @@ The brief for, in the order in which I would come back to it:
 - People change something on a page, are told that it was not kept, and do not understand what that means.
 - A platform's settings page cannot be made to behave as its own do without binding to the storage, in a way that somebody can point at.
 - Two processes of ours run at once and disagree for longer than a notice takes.
+
+## Amendments
+
+Nothing above this heading was changed.
+
+### 2026-12-26: as built by M3.B
+
+Sections 1, 2, 5 (what is shared of it), 6 and 8, in `crates/diogenes-store/src/setting/`, with the archiver's two settings. What started it are the owner's words on the order of names (0019 D12): "Perfect, but also allow a user
+preference to override the sort order or to group folders first". Folders first is there. The sort order waits for M3.A (Deferred 2). Items 1 to 11 fill gaps; item 12 is a question.
+
+1. **Rule 2, a storage that breaks its promises.** Section 3 has it answer once and in order. If one does not, nothing old may come back: for each setting an answer counts only if its write is later than the last one heard. With the rule as
+   written, an older answer that came last put an old value into `seen`, and asking for that value again was then "nothing to write". A setting that an answer leaves out has failed, or whoever waits would wait for ever. An answer to a write that never was,
+   and one that is given twice, do nothing and are logged.
+2. **Rule 2, `Failed` after the notice of a lock.** The notice comes while the write is underway, and so is adopted by nobody; the write then fails without knowing why. As written the person's value stayed in force over an administrator's until the process
+   ended. It is now as `LockedMeanwhile`.
+3. **Rule 4, who is told of what.** Of a setting that only went along with the write: the log alone, since they have been told. Of a write that the same person has overtaken: the log alone, since the later one decides. A caller hears of
+   their own write in any case, also if something else holds by now. `LockedMeanwhile` is told as the refusal `LockedByAdministrator`, to a person too: their switch goes back, and nothing else would say why.
+4. **Rule 5, "once for each stored text",** is: whenever a text is found where another, or none, was found before. To remember every text that ever was would let somebody outside fill the store.
+5. **What fits, where nothing said so.** A yes-or-no as text is one of the four words KConfig knows for each, in any case, and nothing else is a yes; as a number it is 0 or 1. A folder has to be a whole path, because any other is another folder
+   with each place that the app is started from. No text and no folder has a NUL in it. What a storage hands over without having had it judged is judged once more.
+6. **Section 1, names.** `StoreHandle::read_settings_again` and `finish_settings` are how a realiser reaches the storage; `finish_settings` can be called without harm by every way out. `StoreState::with_settings` is for a test without a running store. A storage finds what
+   it has to hold with `SettingsDeclaration::offered_on(platform)`. A setting that the storage says nothing about at the start is `NoStorage`. One that is declared and not offered here reads as declared.
+7. **Section 5, the form.** `SettingsForm` holds rules 1 and 3 without a toolkit: what each row was filled with, its default, and what Apply asks for. When to fill it again (rule 4) is the dialog's, which knows whether it has open edits.
+8. **Section 6, how a file manager's open is taken.** The policy is consulted by the library, inside a scope that has no way to the application. So the archiver says with data which setting it is and what each choice means
+   (`OpenDispositionSetting`), and `StoreApplication` gains no second method. A policy that a composition root states wins over the setting, as a caller who knows better.
+9. **Section 6, folders first,** holds in either direction of the sort. `NameOrder::Portable` is the collation that the derivation workers were given, which is the portable one unless a composition root says otherwise.
+10. **The archiver's settings** are on one page, `general`. `group-folders-first` is off, the order that the owner has confirmed. `when-a-file-manager-opens` has the two choices that the app can do, `show` and `extract-here`;
+    "ask" and "the best place" come with who writes them (M5.B). A choice that is added is no new meaning, so the id stays.
+11. **Until M3.G and M3.H** each desktop has a `NoSettingStorage`: defaults, every change refused, one line in the log. `xtask verify` knows that line; it goes with the later of the two packages.
+12. **Open, for M3.D: the heading over `NotKept`.** 0030 section 4 has GNOME's alert say "This Was Not Done" over whatever names no archive. Over a setting that is in force and was not saved, that is false. The plan needs a heading for it before
+    M3.G shows a page; nothing can bring it about before that. KDE says "Error" and is not affected.
