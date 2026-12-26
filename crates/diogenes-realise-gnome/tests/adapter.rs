@@ -369,6 +369,44 @@ fn after_a_sort_the_same_entry_has_the_focus_if_the_list_had_it() {
     stage.check_against_snapshot();
 }
 
+/// 0010 amendment 7. The window gives the list the focus when it shows it, and GTK puts that on the
+/// first row. Nobody chose that row, so nobody wants to be taken to where a sort puts it.
+#[gtk::test]
+fn a_list_that_nobody_has_touched_stays_at_its_beginning() {
+    let stage = stage_with(40_000, 4);
+    let shown = Shown::new(&stage);
+    let scrolled = || stage.adapter.widget().vadjustment().value();
+    let at_the_top = |what: &str| {
+        shown.settle();
+        assert_eq!(scrolled(), 0.0, "{what}");
+        assert!(shown.list_has_focus(&stage), "{what}");
+    };
+    stage.adapter.column_view().grab_focus();
+    at_the_top("as it opens");
+    let first = entry_at(stage.adapter.model(), 0);
+    assert_eq!(stage.adapter.focused_entry(), Some(first), "GTK has put the focus on the first row, or this test shows nothing");
+
+    // Twice, as whoever wants the largest on top clicks twice.
+    for _ in 0..2 {
+        stage.step(&SyntheticStep::Reverse);
+        at_the_top("after a sort");
+    }
+    // Sorted while it does not have the focus, as from a menu.
+    assert!(shown.elsewhere.grab_focus());
+    stage.step(&SyntheticStep::Reverse);
+    shown.settle();
+    assert_eq!(scrolled(), 0.0);
+    stage.adapter.column_view().grab_focus();
+
+    // The first row, but selected: it is followed to the other end.
+    let first = entry_at(stage.adapter.model(), 0);
+    assert!(stage.adapter.model().select_item(0, true));
+    stage.step(&SyntheticStep::Reverse);
+    shown.settle();
+    assert_eq!(stage.adapter.focused_entry(), Some(first));
+    assert!(scrolled() > 10_000.0, "it is at {}", scrolled());
+}
+
 #[gtk::test]
 fn it_shows_the_folder_the_store_is_in() {
     let stage = stage_with(400, 4);

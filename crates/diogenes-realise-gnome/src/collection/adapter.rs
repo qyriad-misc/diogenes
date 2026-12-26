@@ -53,6 +53,9 @@ pub struct GnomeCollectionAdapterParts<'a> {
 /// | `Spliced` | one `items-changed`, of this folder's splice if it has one; as `Rebuilt` if that puts more than [`LONGEST_SPLICE_IN_ONE_SIGNAL`] rows in the place of others |
 /// | `Permuted`, `Rebuilt` | `items-changed` to empty, then `items-changed` to full; then focus and scroll position are restored |
 ///
+/// The place that is restored is one that a person has chosen: a selected row, or one that they moved the
+/// focus to. A list that nobody has touched shows its beginning, whatever comes there.
+///
 /// Then `selection-changed` over every row, because nothing is claimed of the selection. That costs
 /// what the rows with a widget cost.
 #[derive(Debug)]
@@ -300,8 +303,20 @@ impl GnomeAdapterState {
     /// 0010 D4.5. The focus does not survive the list being empty, and `scroll_to` alone
     /// leaves it outside.
     fn replace_keeping_place(&self, next: GnomeShownFolder) {
-        let place = self.focused_entry();
+        let place = self.focused_entry().filter(|place| self.is_chosen(*place));
         self.replace(next, place);
+    }
+
+    /// Whether a person may have put the keyboard's place there. Not if nothing is selected and it is
+    /// the first row: there GTK puts it by itself, as soon as the list has the focus. Such a list is
+    /// untouched, and to follow its first row would lead to wherever a sort takes that, the
+    /// far end for one (0010 amendment 7). It shows its new beginning.
+    fn is_chosen(&self, place: EntryId) -> bool {
+        let is_first = self.model.shown().is_some_and(|shown| shown.position_of(place) == Some(0));
+        // Of the store and not of the model: the selection has gone on to the snapshot that is about
+        // to be shown, and of that the model says nothing yet.
+        let GnomeCollectionSource { store, document, collection } = &self.source;
+        !is_first || store.with(|store| store.view().collection_selection(*document, *collection).is_some_and(|selection| selection.summary.rows > 0))
     }
 
     /// Into a folder: its first row. Out of one: the folder one was in, as in Files.

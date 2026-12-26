@@ -1285,7 +1285,22 @@ and after a sort the adapter goes to the row that had the focus (0010 D4.5). Tog
 chose. With a row clicked first, following it is what D4.5 is for, and looked right.
 
 The KDE adapter does not do this: a list at its top stays there (`KdeListPlace::top`,
-`crates/diogenes-realise-kde/src/collection/adapter.rs`). That is its author's and in no decision. What Files does was not looked up.
+`crates/diogenes-realise-kde/src/collection/adapter.rs`). That is its author's and in no decision.
+
+**What Files does**, as of 2026-12-26. Verified by experiment: Files 51.1 from Nixpkgs, under `tools/headless-run --desktop gnome` as uid 1000 (`unshare -U
+--map-user=1000`, since it refuses root), in list view, on a folder of 1500 files of which the first by name is the smallest. Nothing selected.
+
+| Clicks on "Size" | Shown |
+|---|---|
+| none | `file-00000` (1 byte), `file-00001`, … |
+| one, smallest first | `file-00000` (1 byte), 101 bytes, 201 bytes, … |
+| **two, largest first** | the end of the list: … 201 bytes, 101 bytes, `file-00000` (1 byte) |
+| one, after a click on `file-00002` in the third row | the part of the list around `file-00002`, which is still selected |
+
+So it has the same defect. Read in 51.1: `nautilus-list-view.c` gives the column view's sorter to a `GtkSortListModel` and does nothing about the scroll position, in `on_sorter_changed` or elsewhere. What moves the
+view is GTK 4.24.1: `gtk_list_item_manager_model_items_changed_cb` looks for the rows of its trackers among the added ones, and two of those trackers are the focus and the row that the scroll position
+hangs on (`gtklistbase.c`, `anchor`). Files' maintainers have it as a bug and a regression, open:
+[nautilus#2804](https://gitlab.gnome.org/GNOME/nautilus/-/issues/2804), reported against 43. We depart from it: 0010 amendment 7.
 
 ## 9. What an archive manager's jobs are like on GNOME
 

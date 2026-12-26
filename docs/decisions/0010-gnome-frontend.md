@@ -448,3 +448,19 @@ Appended by the package that wrote the commit of a whole archive. Nothing above 
 6. **Deferred 4, the sibling-file commit,** works on a real document portal (xdg-desktop-portal 1.22.1): `mkdir` beside the document is refused with `EPERM`, the file beside it is made, and renaming it over the document replaces the
    file on the host. Run outside Flatpak, on the portal's own mount. And what that item feared is so: on the host the unfinished file is called `.xdp-.diogenes-staging-<id>.part-XXXXXX`, and stays when the portal ends. The journal then names a path that is not there,
    and nobody finds the file. Still owed: the run from the Flatpak, with the worker killed midway, and what to do about such a file.
+
+### 2026-12-26: by M2.L, on a list that nobody has touched
+
+Appended by the package that found what Files does. It narrows D4.5; nothing else above was changed.
+
+7. **D4.5, "the row of the focused `EntryId`",** is followed only if a person has chosen it. The list has the focus as soon as it is shown, and GTK then puts that on the
+    first row by itself. So a list is *untouched* while nothing in it is selected and the place of the keyboard is its first row. After `Permuted` or `Rebuilt` such a list
+    shows its new beginning, with the focus there if it had it. A row that was selected, or that the arrow keys went to, is followed as before.
+    - **Why.** Whoever clicks "Size" twice asks for the largest. D4.5 took them to the smallest, at the far end, after a row that they never saw marked.
+    - **What Files does.** The same as D4.5 did: 51.1 was run, and goes to the far end. That is no idiom to follow. Its own tracker has it as a bug and a regression, open since 2023
+      ([nautilus#2804](https://gitlab.gnome.org/GNOME/nautilus/-/issues/2804), "Scrollbar jumps on sorting without user-selected items"), and nothing in its source asks for it: GTK follows
+      the rows that it keeps track of (`docs/research/gnome.md` §8.5).
+    - **Where this differs from what that report asks for:** a list that was scrolled, with nothing chosen, goes to its beginning too, and does not keep the position of its scroll bar.
+      What is at that position after a sort has nothing to do with what was there.
+    - **Not a rule in the plan.** It says what the realiser does so that a toolkit's bookkeeping does not show, as D4.4 and D4.5 do, and there is no second outcome for anybody to choose.
+      KDE's adapter keeps a list at its top as well, by the scroll position and not by the choice (`KdeListPlace::top`).
