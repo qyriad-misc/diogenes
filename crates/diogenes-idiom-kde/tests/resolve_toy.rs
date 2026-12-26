@@ -285,10 +285,12 @@ fn a_caller_can_have_quit_end_every_window() {
     let quit = action(&plan, HerbariumAction::Quit);
     assert_eq!((quit.effect, &quit.description), (KdeActionEffect::Quit, &None));
 
-    // Then it can stop what somebody still wants, and has to ask (0027 item 5).
+    // Then it can stop what somebody still wants, and has to ask (0027 item 5; C15).
     let asked = plan.quit_with_jobs.as_ref().expect("the plan says how");
     assert_eq!(asked.buttons.iter().map(|button| button.answer).collect::<Vec<_>>(), [KdeMessageBoxAnswer::Proceed, KdeMessageBoxAnswer::Dismiss]);
     assert_eq!(kde_conformance(&plan, &HERBARIUM_APP), []);
+    let failures = kde_conformance(&KdePlan { quit_with_jobs: None, ..plan.clone() }, &HERBARIUM_APP);
+    assert!(matches!(&failures[..], [failure] if failure.property == "C15"), "{failures:?}");
 }
 
 /// "Delete" is for good and asks first. "Move to Trash" is not, and does not.
@@ -801,4 +803,15 @@ fn a_question_of_a_job_can_be_answered_without_guessing_what_cancel_does() {
     let mut rules = KdeIdiomRules::STANDARD;
     rules.job_questions.name_taken.cancel = KdeJobQuestionCancel::Dismiss;
     assert_eq!(resolve_kde(&HERBARIUM_APP, &rules, &[]).plan.job_questions.name_taken.cancel, KdeJobQuestionCancel::Dismiss);
+}
+
+/// C15 (0027 item 3.4). A strip at the bottom of a window is no place without the window.
+#[test]
+fn a_job_that_serves_the_person_always_has_a_place_to_be_seen() {
+    let mut rules = KdeIdiomRules::STANDARD;
+    rules.jobs.without_window = vec![KdeJobSurface::WindowJobTracker].into();
+    let failures = kde_conformance(&resolve_kde(&HERBARIUM_APP, &rules, &[]).plan, &HERBARIUM_APP);
+    let serve_the_person = HERBARIUM_APP.operations.iter().filter(|operation| matches!(operation.runs, OperationRuns::AsJob { serves: OperationJobServes::ThePerson, .. }));
+    assert_eq!(failures.iter().map(|failure| failure.property).collect::<Vec<_>>(), vec!["C15"; serve_the_person.count()], "{failures:?}");
+    assert!(!failures.is_empty());
 }

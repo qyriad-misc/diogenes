@@ -4,13 +4,13 @@
 use std::fmt;
 
 use diogenes_plan::kde::{
-    KdeActionMaker, KdeActionName, KdeBeforeConsequence, KdeCatalogActionMaker, KdeFormRow, KdeGatheringDialog, KdeHamburgerMenuItem, KdeMenuItem,
+    KdeActionEffect, KdeActionMaker, KdeActionName, KdeBeforeConsequence, KdeCatalogActionMaker, KdeFormRow, KdeGatheringDialog, KdeHamburgerMenuItem, KdeJobSurface, KdeMenuItem,
     KdeMenuPlan, KdeMessageBoxAnswer, KdeMessageBoxPlan, KdeMessageBoxPosition, KdePartRealisation, KdePlan, KdeStandardAction, KdeToolBarItem, KdeToolBarPriority,
     KdeWindowFrame, KdeXmlGuiPlan,
 };
 use diogenes_ui_hints::QuestionChoiceRole;
 use diogenes_ui_model::{
-    ActionDeclaration, ActionEffect, ActionId, ActionRelevance, AppDefinition, OperationDeclaration, OperationRuns, OperationScripting, ParamBinding,
+    ActionDeclaration, ActionEffect, ActionId, ActionRelevance, AppDefinition, OperationDeclaration, OperationJobServes, OperationRuns, OperationScripting, ParamBinding,
     ParamDefault, ParamId, PartId, SceneDeclaration,
 };
 
@@ -57,6 +57,7 @@ pub fn kde_conformance(plan: &KdePlan, definition: &AppDefinition) -> Vec<KdeCon
     check.c11_every_job_shows_somewhere();
     check.c12_every_question_can_be_answered();
     check.c13_every_window_of_documents_says_how_it_houses_them();
+    check.c15_a_job_that_serves_the_person_always_has_a_visible_place();
     check.kde_no_name_and_no_key_is_given_twice();
     check.kde_nothing_is_placed_twice();
     check.kde_no_icon_without_words_is_there_twice();
@@ -419,6 +420,22 @@ impl<'a> Check<'a> {
                     self.fail("C13", format!("the window of the fact sheet `{}` is said to house documents, and shows only facts about one", sheet.id.0));
                 }
             }
+        }
+    }
+
+    /// 0027 item 3.4: the tracker is a window where nothing else shows the job, and a strip in a
+    /// window that has closed is not. And what ends the process asks first.
+    fn c15_a_job_that_serves_the_person_always_has_a_visible_place(&mut self) {
+        for operation in self.offered_operations() {
+            let OperationRuns::AsJob { serves: OperationJobServes::ThePerson, .. } = operation.runs else { continue };
+            let Some(job) = self.plan.jobs.iter().find(|job| job.operation == operation.id) else { continue };
+            if !job.without_window.contains(&KdeJobSurface::KioJobTracker) {
+                self.fail("C15", format!("the job of `{}` outlives its window, and nothing surely shows it then", operation.id.0));
+            }
+        }
+        let mut effects = self.plan.actions.iter().map(|action| action.effect).chain(self.plan.catalog_actions.iter().map(|action| action.effect));
+        if effects.any(|effect| effect == KdeActionEffect::Quit) && self.plan.quit_with_jobs.is_none() {
+            self.fail("C15", "an action ends the app, and the plan does not say what is asked if a job is still running".to_owned());
         }
     }
 
