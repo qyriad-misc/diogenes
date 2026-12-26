@@ -202,7 +202,7 @@ impl KdeSceneWindow {
         question.set_message_caption(ui, &shell.wording.plain(&asks.title))?;
         question.offer_not_to_ask_again(ui, &shell.wording.plain(&asks.do_not_ask_again))?;
         let (weak, number) = (shell.weak(), self.number);
-        question.on_answered(ui, move |ui, answer, not_again| {
+        question.on_answered_or_not_again(ui, move |ui, answer, not_again| {
             let Some((shell, window)) = weak.upgrade().and_then(|shell| shell.window(number).map(|window| (shell, window))) else { return };
             window.question.take();
             if not_again && answer != KdeMessageDialogAnswer::Cancel {

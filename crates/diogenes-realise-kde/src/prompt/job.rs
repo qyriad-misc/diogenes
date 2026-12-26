@@ -1,16 +1,21 @@
 //! The questions of a running job, in KDE's own dialogs (0008 §3; 0012 C5.2; 0018 item 4).
 //!
-//! **What each result of a dialog means to a job is in three functions here and nowhere else**:
+//! **What each result of a dialog means to a job is in four functions here and nowhere else**:
 //! [`reply_to_name_taken`], [`reply_to_password`] and [`reply_to_entry_failed`]. They are the
-//! tables that `KdeNameTakenPlan` and the two others have in their documentation.
+//! tables that `KdeNameTakenPlan` and the two others have in their documentation. Whether to go ahead
+//! is asked with a message box, which KDE has no other dialog for: [`reply_to_go_ahead`].
 
 use diogenes_kde_toolkit::{
     KdeDialogParent, KdeIncomingFile, KdeMimeDatabase, KdeNoticeKind, KdeQtObjectGone, KdeQtParented, KdeRenameDialogResult, KdeSkipDialogResult, KdeUiThread, new_notice_dialog, new_password_dialog, new_rename_dialog, new_skip_dialog, qt, scheme_of_archives,
 };
-use diogenes_plan::kde::{KdeJobQuestionCancel, KdeJobQuestionsPlan};
-use diogenes_store::job::{JobConflictChoice, JobEntryFailedChoice, JobFileFacts, JobItemLabel, JobPassword, JobPromptAnswer, JobPromptQuestion, JobPromptScope, JobRefusedName, JobTypedName};
-use diogenes_store::{DocumentLocation, legible_text};
+use diogenes_plan::kde::{KdeJobQuestionCancel, KdeJobQuestionsPlan, KdeMessageBoxText};
+use diogenes_store::job::{
+    JobConflictChoice, JobDoubt, JobEntryFailedChoice, JobFileFacts, JobItemLabel, JobPassword, JobPromptAnswer, JobPromptQuestion, JobPromptScope, JobRefusedName, JobRoomLacking, JobTypedName, JobWirePath,
+};
+use diogenes_store::{CellValue, DocumentLocation, PromptAnswer, legible_text};
 
+use super::message_box::new_message_box_saying;
+use crate::collection::KdeCellFormat;
 use crate::page::KdePageTitle;
 use crate::wording::{KdeWording, failure_in_words, fill};
 
@@ -67,6 +72,13 @@ fn reply_to_entry_failed(result: KdeSkipDialogResult, cancel: KdeJobQuestionCanc
     }
 }
 
+fn reply_to_go_ahead(answer: &PromptAnswer, cancel: KdeJobQuestionCancel) -> KdeJobReply {
+    match answer {
+        PromptAnswer::Proceed => KdeJobReply::Answer(JobPromptAnswer::GoAhead),
+        _ => cancel.into(),
+    }
+}
+
 /// What a question of a job is put with, beside the question.
 #[derive(Debug)]
 pub(super) struct KdeJobAsking<'a> {
@@ -75,6 +87,8 @@ pub(super) struct KdeJobAsking<'a> {
     pub(super) plan: &'static KdeJobQuestionsPlan,
     /// What the job works on.
     pub(super) archive: Option<&'a DocumentLocation>,
+    /// The folder it writes to.
+    pub(super) destination: Option<&'a JobWirePath>,
     /// Other programs may read other files in it, and KDE's worker for archives is one.
     pub(super) is_in_doubt: bool,
     pub(super) parent: KdeDialogParent<'a>,
@@ -100,7 +114,7 @@ impl KdeJobAsking<'_> {
                 let text = format!("{}\n{}", legible_text(&entry.0), failure_in_words(error));
                 new_skip_dialog(self.ui, self.parent, &text, move |_ui, result| replied(reply_to_entry_failed(result, cancel)))
             }
-            JobPromptQuestion::GoAhead { .. } => unreachable!("it is not put"),
+            JobPromptQuestion::GoAhead { doubt } => self.go_ahead(*doubt, replied),
         }
     }
 
@@ -118,6 +132,34 @@ impl KdeJobAsking<'_> {
         new_rename_dialog(self.ui, self.parent, &self.wording.plain(&plan.title), file, &legible_text(&taken), move |_ui, result| {
             replied(reply_to_name_taken(result, plan.cancel));
         })
+    }
+
+    /// The table of `KdeGoAheadPlan`.
+    fn go_ahead(&self, doubt: JobDoubt, replied: impl FnOnce(KdeJobReply) + 'static) -> Asked {
+        let plan = &self.plan.go_ahead;
+        let format = KdeCellFormat::new(self.ui);
+        let (count, size) = (|number| format.text(CellValue::Count(number)), |bytes| format.text(CellValue::ByteCount(bytes)));
+        let (instead, numbers) = match doubt {
+            JobDoubt::ManyUnlistedFolders { entries, folders, is_all } => ((!is_all).then_some(&plan.so_far), [("entries", count(entries)), ("folders", count(folders))]),
+            JobDoubt::NotEnoughRoom { files, folders, bytes, free_files, free_bytes } => match JobRoomLacking::of(files, folders, bytes, free_files, free_bytes) {
+                Some(JobRoomLacking::Bytes { needed, free }) => (Some(&plan.lacks_bytes), [("needed", size(needed)), ("free", size(free))]),
+                Some(JobRoomLacking::Files { needed, free }) => (Some(&plan.lacks_files), [("needed", count(needed)), ("free", count(free))]),
+                // The engine asks by the same function.
+                None => (Some(&plan.lacks_bytes), [("needed", "?".to_owned()), ("free", "?".to_owned())]),
+            },
+        };
+        let value_of = |name: &str| match name {
+            "archive" => self.archive.map(|archive| KdePageTitle::of(archive).name),
+            "destination" => self.destination.map(|folder| legible_text(&folder.last_name_lossy()).into_owned()),
+            _ => numbers.iter().find(|(number, _)| *number == name).map(|(_, text)| text.clone()),
+        };
+        let (title, text) = match (instead, &plan.message_box.text) {
+            (Some(words), _) => (&words.title, self.wording.message(&words.text)),
+            (None, KdeMessageBoxText::Message(message)) => (&plan.message_box.title, self.wording.message(message)),
+            (None, KdeMessageBoxText::Heading(heading)) => (&plan.message_box.title, self.wording.plain(heading)),
+        };
+        let said = [&fill(&self.wording.plain(title), value_of), &fill(&text, value_of)];
+        new_message_box_saying(self.ui, self.wording, &plan.message_box, said.map(String::as_str), self.parent, move |answer| replied(reply_to_go_ahead(&answer, plan.cancel)))
     }
 
     fn password(&self, for_entry: Option<&JobItemLabel>, attempt: u32, replied: impl FnOnce(KdeJobReply) + 'static) -> Asked {
@@ -145,7 +187,9 @@ mod tests {
         let dismissed = KdeJobReply::Answer(JobPromptAnswer::Dismissed);
         assert_eq!([stop, dismiss].map(|cancel| reply_to_name_taken(KdeRenameDialogResult::Cancel, cancel)), [KdeJobReply::StopJob, dismissed.clone()]);
         assert_eq!([stop, dismiss].map(|cancel| reply_to_password(None, cancel)), [KdeJobReply::StopJob, dismissed.clone()]);
-        assert_eq!([stop, dismiss].map(|cancel| reply_to_entry_failed(KdeSkipDialogResult::Cancel, cancel)), [KdeJobReply::StopJob, dismissed]);
+        assert_eq!([stop, dismiss].map(|cancel| reply_to_entry_failed(KdeSkipDialogResult::Cancel, cancel)), [KdeJobReply::StopJob, dismissed.clone()]);
+        assert_eq!([stop, dismiss].map(|cancel| reply_to_go_ahead(&PromptAnswer::Dismissed, cancel)), [KdeJobReply::StopJob, dismissed]);
+        assert_eq!(reply_to_go_ahead(&PromptAnswer::Proceed, stop), KdeJobReply::Answer(JobPromptAnswer::GoAhead));
 
         for result in [KdeRenameDialogResult::Skip, KdeRenameDialogResult::AutoSkip, KdeRenameDialogResult::Overwrite, KdeRenameDialogResult::OverwriteAll, KdeRenameDialogResult::AutoRename] {
             assert!(matches!(reply_to_name_taken(result.clone(), stop), KdeJobReply::Answer(JobPromptAnswer::Conflict { .. })), "{result:?}");

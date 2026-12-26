@@ -31,7 +31,7 @@ mod linux {
     use diogenes_plan::{DocumentPlacement, DocumentPlacementPlan, PlanLabel, PlanMessage, PlanMessageText};
     use diogenes_realise_kde::KdeRealisedApp;
     use diogenes_store::job::{
-        JobCommand, JobConflictChoice, JobConflictPolicy, JobEntryFailedChoice, JobFailure, JobFileFacts, JobId, JobItemLabel, JobPromptAnswer, JobPromptId, JobPromptQuestion,
+        JobCommand, JobConflictChoice, JobConflictPolicy, JobDoubt, JobEntryFailedChoice, JobFailure, JobFileFacts, JobId, JobItemLabel, JobPromptAnswer, JobPromptId, JobPromptQuestion,
         JobPromptRoute, JobPromptScope, JobRefusedName, JobState, JobTypedName, JobWireOsString, JobWirePath,
     };
     use diogenes_store::testing::{OPERATION_EXTRACT, OPERATION_OPEN, OPERATION_RENAME, PARAM_NAME, RecordingApplication, RecordingExecutor, CountingWaker, SYNTHETIC_APP, job_asks, job_cancelled, job_completed, job_is, job_takes_back};
@@ -55,6 +55,7 @@ mod linux {
 
     const CASES: &[(&str, Case)] = &[
         ("each result of KDE's dialogs reaches the job as the plan says", each_result_reaches_the_job),
+        ("whether to go ahead is asked with the numbers, and only one button does", whether_to_go_ahead_is_asked),
         ("a name that was refused is explained first, and then asked for again", a_refused_name_is_explained_first),
         ("a job's question outlives its window, and is put again in none", a_question_outlives_its_window),
         ("a window that closes with a job's question in it does not answer it", a_window_closes_with_a_question),
@@ -204,6 +205,28 @@ mod linux {
         assert!(rig.app.questions().is_empty() && rig.told(job).is_empty());
 
         rig.ask(job, 92, conflict());
+        rig.app.questions()[0].0.close(rig.ui).unwrap();
+        assert_eq!(rig.told(job), [JobCommand::Cancel], "it is the end of the job, and no answer");
+        assert!(rig.app.questions().is_empty());
+        rig.quit()
+    }
+
+    /// 0036 section 4: in KDE's message box, each doubt under its own title; Escape stops the job.
+    fn whether_to_go_ahead_is_asked(rig: Rig) -> ExitCode {
+        /// `KMessageDialog::PrimaryAction`.
+        const PRIMARY: i32 = 3;
+        let job = rig.extract(&["/shore/first.zip"]);
+        rig.told(job);
+        let folders = |is_all| JobDoubt::ManyUnlistedFolders { entries: 2, folders: 71, is_all };
+        let room = |free_files, free_bytes| JobDoubt::NotEnoughRoom { files: 2, folders: 71, bytes: Some(1500), free_files, free_bytes };
+        for (id, (doubt, title)) in (0..).zip([(folders(true), "71"), (folders(false), "more than 71"), (room(None, Some(3)), "1.5 KiB into shore"), (room(Some(4), Some(2000)), "73 of first.zip, 4")]) {
+            rig.ask(job, id, JobPromptQuestion::GoAhead { doubt });
+            let [(dialog, _)] = &rig.app.questions()[..] else { panic!("one question is asked") };
+            assert_eq!(dialog.window_title(rig.ui).unwrap(), title);
+            dialog.finish_with(rig.ui, PRIMARY).unwrap();
+            assert_eq!(rig.told(job), [JobCommand::Answer { prompt: JobPromptId(id), answer: JobPromptAnswer::GoAhead }]);
+        }
+        rig.ask(job, 9, JobPromptQuestion::GoAhead { doubt: folders(true) });
         rig.app.questions()[0].0.close(rig.ui).unwrap();
         assert_eq!(rig.told(job), [JobCommand::Cancel], "it is the end of the job, and no answer");
         assert!(rig.app.questions().is_empty());

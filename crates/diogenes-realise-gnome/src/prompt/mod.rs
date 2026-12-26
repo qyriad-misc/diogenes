@@ -13,8 +13,8 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 
 use diogenes_plan::gnome::{GnomeAlertAnswer, GnomeAlertDialogPlan, GnomeBeforeConsequence};
-use diogenes_store::job::{JobControl, JobPromptQuestion};
-use diogenes_store::{Intent, PhraseArguments, PromptAnswer, PromptId, PromptQuestion, StoreView};
+use diogenes_store::job::JobControl;
+use diogenes_store::{Intent, PhraseArguments, PromptAnswer, PromptId, PromptQuestion, StoreView, legible_text};
 use gtk::glib;
 
 use self::alert::{GnomeAlert, GnomeShownAlert};
@@ -140,8 +140,6 @@ fn ask(shell: &GnomeShell, prompt: PromptId, question: &PromptQuestion, view: St
             Some(planned) => put(shell, prompt, &planned.dialog, &PhraseArguments::NONE, view),
             None => not_planned(shell, prompt, question),
         },
-        // Until the plan says how (0036 section 4).
-        PromptQuestion::Job { question: JobPromptQuestion::GoAhead { .. }, .. } => not_planned(shell, prompt, question),
         PromptQuestion::Job { job, prompt: _, question } => {
             let state = view.job(*job);
             // Only in a window of its own document. No other has to do with it, and it would block what is done there.
@@ -150,6 +148,7 @@ fn ask(shell: &GnomeShell, prompt: PromptId, question: &PromptQuestion, view: St
                 question,
                 called: state.map(|state| GnomeJobWords { plan, wording: shell.wording }.called(state)).unwrap_or_default(),
                 archive: state.and_then(|state| name_of(&state.archive)),
+                destination: state.and_then(|state| Some(legible_text(&state.destination.as_ref()?.last_name_lossy()).into_owned())),
                 plan: &plan.job_questions,
                 wording: shell.wording,
             };

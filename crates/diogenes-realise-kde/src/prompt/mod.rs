@@ -4,7 +4,7 @@
 //! |---|---|
 //! | what an action needs | `gather` |
 //! | before something is destroyed, the app's own, before a Quit | [`message_box`] |
-//! | a running job's | [`job`]; if it is about a name that was refused, a box that says why comes first |
+//! | a running job's | [`job`], with the box of [`message_box`] for whether to go ahead; if it is about a name that was refused, a box that says why comes first |
 
 mod job;
 pub(crate) mod message_box;
@@ -187,8 +187,6 @@ impl KdeShell {
                 };
                 self.asking(ui, view, *job, parent).refusal(refused, read).map(Some)
             }
-            // Until the plan says how (0036 section 4).
-            PromptQuestion::Job { question: JobPromptQuestion::GoAhead { .. }, .. } => Ok(None),
             PromptQuestion::Job { job, question, .. } => self.ask_for_a_job(ui, prompt, *job, question, view, parent).map(Some),
         };
         match asked {
@@ -204,7 +202,7 @@ impl KdeShell {
     fn asking<'a>(&self, ui: KdeUiThread, view: StoreView<'a>, job: JobId, parent: KdeDialogParent<'a>) -> KdeJobAsking<'a> {
         let job = view.job(job);
         let is_in_doubt = job.and_then(|job| job.document).is_some_and(|document| view.contents_doubt(document).is_some());
-        KdeJobAsking { ui, wording: self.wording, plan: &self.plan.job_questions, archive: job.map(|job| &job.archive), is_in_doubt, parent }
+        KdeJobAsking { ui, wording: self.wording, plan: &self.plan.job_questions, archive: job.map(|job| &job.archive), destination: job.and_then(|job| job.destination.as_ref()), is_in_doubt, parent }
     }
 
     fn ask_for_a_job(self: &Rc<Self>, ui: KdeUiThread, prompt: PromptId, job: JobId, question: &JobPromptQuestion, view: StoreView<'_>, parent: KdeDialogParent<'_>) -> Result<Dialog, KdeQtObjectGone> {

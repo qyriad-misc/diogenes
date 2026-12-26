@@ -24,6 +24,18 @@ pub(super) fn new_message_box(
         KdeMessageBoxText::Message(message) => wording.message(message),
         KdeMessageBoxText::Heading(heading) => wording.plain(heading),
     };
+    new_message_box_saying(ui, wording, plan, [&wording.plain(&plan.title), &fill(&text, value_of)], parent, answered)
+}
+
+/// The same with this title and this text, both ready, in place of the plan's.
+pub(super) fn new_message_box_saying(
+    ui: KdeUiThread,
+    wording: KdeWording,
+    plan: &'static KdeMessageBoxPlan,
+    [title, text]: [&str; 2],
+    parent: KdeDialogParent<'_>,
+    answered: impl FnOnce(PromptAnswer) + 'static,
+) -> Result<KdeQtParented<qt::QDialog>, KdeQtObjectGone> {
     let button_at = |position: KdeMessageBoxPosition| plan.buttons.iter().find(|button| button.position == position);
     let words = |button: &'static KdeMessageBoxButton| KdeButtonWords::of(wording, &button.gui_item);
     let [primary, secondary, cancel] = [KdeMessageBoxPosition::Primary, KdeMessageBoxPosition::Secondary, KdeMessageBoxPosition::Cancel].map(|position| button_at(position).map(words));
@@ -40,9 +52,9 @@ pub(super) fn new_message_box(
         KdeMessageBoxKind::Question => KdeMessageDialogKind::Question,
         KdeMessageBoxKind::Warning => KdeMessageDialogKind::Warning,
     };
-    let dialog = new_message_dialog(ui, parent, kind, &fill(&text, value_of), buttons)?;
-    dialog.set_message_caption(ui, &wording.plain(&plan.title))?;
-    dialog.on_answered(ui, move |_ui, pressed, _| {
+    let dialog = new_message_dialog(ui, parent, kind, text, buttons)?;
+    dialog.set_message_caption(ui, title)?;
+    dialog.on_answered(ui, move |_ui, pressed| {
         let button = match pressed {
             KdeMessageDialogAnswer::Primary => button_at(KdeMessageBoxPosition::Primary),
             // The second of two is what Escape means where there is no Cancel, and the other way round.

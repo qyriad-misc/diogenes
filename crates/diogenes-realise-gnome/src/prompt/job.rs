@@ -4,10 +4,11 @@ use std::time::Duration;
 
 use adw::prelude::*;
 use diogenes_plan::gnome::{
-    GnomeAlertAnswer, GnomeEntryFailedPlan, GnomeJobAnswer, GnomeJobPasswordPlan, GnomeJobQuestionLeft, GnomeJobQuestionsPlan, GnomeKeepBothPlan, GnomeNameTakenPlan, GnomeResponseAppearance,
+    GnomeAlertAnswer, GnomeEntryFailedPlan, GnomeGoAheadPlan, GnomeJobAnswer, GnomeJobPasswordPlan, GnomeJobQuestionLeft, GnomeJobQuestionsPlan, GnomeKeepBothPlan, GnomeNameTakenPlan, GnomeResponseAppearance,
 };
 use diogenes_store::job::{
-    JobConflictChoice, JobEntryFailedChoice, JobFailure, JobFileFacts, JobItemLabel, JobPassword, JobPromptAnswer, JobPromptQuestion, JobPromptScope, JobRefusedName, JobTypedName,
+    JobConflictChoice, JobDoubt, JobEntryFailedChoice, JobFailure, JobFileFacts, JobItemLabel, JobPassword, JobPromptAnswer, JobPromptQuestion, JobPromptScope, JobRefusedName, JobRoomLacking,
+    JobTypedName,
 };
 use diogenes_store::{CellValue, legible_text};
 use gtk::glib;
@@ -24,6 +25,8 @@ pub(super) struct GnomeJobQuestion<'a> {
     pub(super) called: String,
     /// What it works on.
     pub(super) archive: Option<String>,
+    /// The name of the folder it writes to.
+    pub(super) destination: Option<String>,
     pub(super) plan: &'static GnomeJobQuestionsPlan,
     pub(super) wording: GnomeWording,
 }
@@ -47,6 +50,7 @@ enum GnomeJobQuestionKind {
     NameTaken,
     Password,
     EntryFailed,
+    GoAhead,
 }
 
 /// What a person has entered beside the buttons.
@@ -73,7 +77,7 @@ impl GnomeJobQuestion<'_> {
             JobPromptQuestion::Conflict { existing, incoming, refused } => self.name_taken(&self.plan.name_taken, [existing, incoming], refused.as_ref(), parent, replied),
             JobPromptQuestion::Password { for_entry, attempt } => self.password(&self.plan.password, for_entry.as_ref(), *attempt, parent, replied),
             JobPromptQuestion::EntryFailed { entry, error } => self.entry_failed(&self.plan.entry_failed, entry, error, parent, replied),
-            JobPromptQuestion::GoAhead { .. } => unreachable!("it is not put"),
+            JobPromptQuestion::GoAhead { doubt } => self.go_ahead(&self.plan.go_ahead, *doubt, parent, replied),
         }
     }
 
@@ -192,6 +196,32 @@ impl GnomeJobQuestion<'_> {
         self.present(alert, asked, parent, replied, move || GnomeJobEntered { for_all: for_all.is_active(), ..Default::default() })
     }
 
+    /// The table of `GnomeGoAheadPlan`.
+    fn go_ahead(&self, plan: &'static GnomeGoAheadPlan, doubt: JobDoubt, parent: Option<&adw::ApplicationWindow>, replied: GnomeJobReplied) -> GnomeShownAlert {
+        let format = GnomeCellFormat::of_the_desktop();
+        let (count, size) = (|number| format.text(CellValue::Count(number)), |bytes| format.text(CellValue::ByteCount(bytes)));
+        let (instead, numbers) = match doubt {
+            JobDoubt::ManyUnlistedFolders { entries, folders, is_all } => ((!is_all).then_some(&plan.so_far), [("entries", count(entries)), ("folders", count(folders))]),
+            JobDoubt::NotEnoughRoom { files, folders, bytes, free_files, free_bytes } => match JobRoomLacking::of(files, folders, bytes, free_files, free_bytes) {
+                Some(JobRoomLacking::Bytes { needed, free }) => (Some(&plan.lacks_bytes), [("needed", size(needed)), ("free", size(free))]),
+                Some(JobRoomLacking::Files { needed, free }) => (Some(&plan.lacks_files), [("needed", count(needed)), ("free", count(free))]),
+                // The engine asks by the same function.
+                None => (Some(&plan.lacks_bytes), [("needed", "?".to_owned()), ("free", "?".to_owned())]),
+            },
+        };
+        let mut arguments: Vec<_> = numbers.iter().map(|(name, number)| (*name, number.as_str())).collect();
+        arguments.extend(self.archive.as_deref().map(|archive| ("archive", archive)));
+        arguments.extend(self.destination.as_deref().map(|destination| ("destination", destination)));
+
+        let body = instead.map(|words| &words.body).or(plan.dialog.body.as_ref()).map(|body| fill(&self.wording.message(body), &arguments));
+        let alert = GnomeAlert::new(&plan.dialog, self.wording, &arguments, body.as_deref());
+        if let Some(words) = instead {
+            alert.dialog.set_heading(Some(&fill(&self.wording.plain(&words.heading), &arguments)));
+        }
+        let asked = GnomeJobAsked { kind: GnomeJobQuestionKind::GoAhead, left: plan.left };
+        self.present(alert, asked, parent, replied, GnomeJobEntered::default)
+    }
+
     fn present(&self, alert: GnomeAlert, asked: GnomeJobAsked, parent: Option<&adw::ApplicationWindow>, replied: GnomeJobReplied, entered: impl Fn() -> GnomeJobEntered + 'static) -> GnomeShownAlert {
         // Shown only where it is a window of its own, which nothing else says the job of.
         alert.dialog.set_title(&self.called);
@@ -202,7 +232,7 @@ impl GnomeJobQuestion<'_> {
 /// Between what is above the buttons.
 const SPACING: i32 = 12;
 
-/// What a response, or none, comes to. **The only place that knows it**, for each of the three
+/// What a response, or none, comes to. **The only place that knows it**, for each of the four
 /// questions: `None` is Escape, or the dialog closed in another way, where no response has that.
 fn reply_of(GnomeJobAsked { kind, left }: GnomeJobAsked, answer: Option<GnomeAlertAnswer>, GnomeJobEntered { for_all, password, keep_both }: GnomeJobEntered) -> GnomeJobReply {
     let scope = if for_all { JobPromptScope::AllOfThisKind } else { JobPromptScope::ThisOne };
@@ -230,6 +260,7 @@ fn reply_of(GnomeJobAsked { kind, left }: GnomeJobAsked, answer: Option<GnomeAle
         }
         (GnomeJobQuestionKind::EntryFailed, Some(GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::Skip))) => failed(JobEntryFailedChoice::Skip),
         (GnomeJobQuestionKind::EntryFailed, Some(GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::TryAgain))) => failed(JobEntryFailedChoice::Retry),
+        (GnomeJobQuestionKind::GoAhead, Some(GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::GoAhead))) => JobPromptAnswer::GoAhead,
         (_, Some(other)) => {
             glib::g_critical!("diogenes", "the plan has the answer {other:?} to a question of a job that it does not answer ({kind:?}); the question is dismissed. This is a mistake in the resolver or in an override.");
             JobPromptAnswer::Dismissed
@@ -266,7 +297,7 @@ mod tests {
             let replies: Rc<RefCell<Vec<_>>> = Rc::default();
             let heard = Rc::clone(&replies);
             let wording = GnomeWording { phrases: &[], messages: &[] };
-            let question = GnomeJobQuestion { question, called: "Extracting “a.zip”".to_owned(), archive: Some("a.zip".to_owned()), plan: PLAN, wording };
+            let question = GnomeJobQuestion { question, called: "Extracting “a.zip”".to_owned(), archive: Some("a.zip".to_owned()), destination: Some("Backup {free}".to_owned()), plan: PLAN, wording };
             let alert = question.put(Some(&window), move |reply| heard.borrow_mut().push(reply));
             let asked = Self { window, alert: Some(alert), replies };
             asked.settle();
@@ -371,7 +402,9 @@ mod tests {
         let kind = GnomeJobQuestionKind::Password;
         assert_eq!(said(kind, Says::Unlock, false), GnomeJobReply::Answer(JobPromptAnswer::Password { password: JobPassword("p".to_owned()), scope: AllOfThisKind }));
         assert_eq!(said(kind, Says::KeepLocked, false), dismissed);
-        for kind in [GnomeJobQuestionKind::NameTaken, GnomeJobQuestionKind::Password, GnomeJobQuestionKind::EntryFailed] {
+        let kind = GnomeJobQuestionKind::GoAhead;
+        assert_eq!([Says::GoAhead, Says::StopJob].map(|says| said(kind, says, false)), [GnomeJobReply::Answer(JobPromptAnswer::GoAhead), GnomeJobReply::StopJob]);
+        for kind in [GnomeJobQuestionKind::NameTaken, GnomeJobQuestionKind::Password, GnomeJobQuestionKind::EntryFailed, GnomeJobQuestionKind::GoAhead] {
             assert_eq!(reply_of(asked(kind), None, entered(true)), GnomeJobReply::SetAside, "Escape, whatever is checked");
         }
     }
@@ -407,6 +440,34 @@ mod tests {
         asked.all::<gtk::CheckButton>()[0].set_active(true);
         asked.button("Replace").emit_clicked();
         assert_eq!(asked.replies.take(), [conflict(JobConflictChoice::Overwrite, JobPromptScope::AllOfThisKind)]);
+    }
+
+    /// Each doubt in its own words, with its numbers as the desktop writes them (0036 section 4).
+    #[gtk::test]
+    fn whether_to_go_ahead_is_asked_with_the_numbers() {
+        let folders = |is_all| JobDoubt::ManyUnlistedFolders { entries: 200, folders: 380, is_all };
+        let room = |free_files, free_bytes| JobDoubt::NotEnoughRoom { files: 200, folders: 380, bytes: Some(1_600_000_000), free_files, free_bytes };
+        for (doubt, heading, says) in [
+            (folders(true), "Make 380 Folders?", ["200 items", "makes 380 folders"]),
+            (folders(false), "Make More Than 380 Folders?", ["first 200 items", "more than 380 folders"]),
+            (room(None, Some(900_000_000)), "Extract Without Enough Space?", ["takes 1.6\u{a0}GB", "“Backup {free}” has 900.0\u{a0}MB free"]),
+            (room(Some(262), None), "Extract Without Enough Space?", ["makes 580 files", "room for 262 more"]),
+        ] {
+            let asked = Asked::new(&JobPromptQuestion::GoAhead { doubt });
+            let texts = asked.texts();
+            assert!(texts.iter().any(|text| text == heading), "{texts:?}");
+            let body = texts.iter().find(|text| text.contains("“a.zip”")).unwrap_or_else(|| panic!("{texts:?}")).clone();
+            for part in says {
+                assert!(body.contains(part), "{part:?} is not in {body:?}");
+            }
+            assert_eq!(asked.focused(), asked.button("Cancel").upcast::<gtk::Widget>(), "Return costs nothing");
+            assert!(asked.dialog().unwrap().close());
+            assert_eq!(asked.replies.take(), [GnomeJobReply::StopJob], "Escape presses Cancel");
+
+            let asked = Asked::new(&JobPromptQuestion::GoAhead { doubt });
+            asked.button("Extract Anyway").emit_clicked();
+            assert_eq!(asked.replies.take(), [GnomeJobReply::Answer(JobPromptAnswer::GoAhead)]);
+        }
     }
 
     /// It may come under the hands of somebody who types, and Escape is among what they may press.
@@ -503,7 +564,7 @@ mod tests {
         let question = JobPromptQuestion::Conflict { existing: facts("a", Some(1)), incoming: facts("a", Some(1)), refused: None };
         let wording = GnomeWording { phrases: &[], messages: &[] };
         let known: Vec<_> = gtk::Window::list_toplevels();
-        let _alert = GnomeJobQuestion { question: &question, called: "Extracting “a.zip”".to_owned(), archive: None, plan: PLAN, wording }.put(None, |_| {});
+        let _alert = GnomeJobQuestion { question: &question, called: "Extracting “a.zip”".to_owned(), archive: None, destination: None, plan: PLAN, wording }.put(None, |_| {});
         run_for(GUARD + Duration::from_millis(300));
         let window = gtk::Window::list_toplevels().into_iter().find(|window| !known.contains(window)).and_downcast::<gtk::Window>().expect("a window of its own");
         assert_eq!(window.title().as_deref(), Some("Extracting “a.zip”"));

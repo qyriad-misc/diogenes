@@ -389,7 +389,7 @@ mod linux {
             dialog.offer_not_to_ask_again(ui, "Do not ask again").unwrap();
             dialog.check_not_to_ask_again(ui, not_again).unwrap();
             let answers = Rc::clone(&answers);
-            dialog.on_answered(ui, move |_ui, answer, not_again| answers.borrow_mut().push((answer, not_again))).unwrap();
+            dialog.on_answered_or_not_again(ui, move |_ui, answer, not_again| answers.borrow_mut().push((answer, not_again))).unwrap();
             dialog.open_over_its_parent(ui).unwrap();
             assert!(dialog.is_wanted_visible(ui).unwrap());
             dialog

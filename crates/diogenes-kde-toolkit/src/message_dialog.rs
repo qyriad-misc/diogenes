@@ -171,6 +171,17 @@ fn new_dialog(ui: KdeUiThread, parent: KdeDialogParent<'_>, kind: sys::KMessageD
     }
 }
 
+/// `result` is what it was done with.
+fn answer_of(result: c_int) -> KdeMessageDialogAnswer {
+    const PRIMARY: c_int = sys::KMESSAGEDIALOG_BUTTONTYPE_PRIMARYACTION as c_int;
+    const SECONDARY: c_int = sys::KMESSAGEDIALOG_BUTTONTYPE_SECONDARYACTION as c_int;
+    match result {
+        PRIMARY => KdeMessageDialogAnswer::Primary,
+        SECONDARY => KdeMessageDialogAnswer::Secondary,
+        _ => KdeMessageDialogAnswer::Cancel,
+    }
+}
+
 /// `KMessageDialog`'s methods.
 pub trait KdeMessageDialogMethods: KdeQtHandle<Class = sys::KMessageDialog> {
     /// `setCaption(const QString&)`: its title.
@@ -196,24 +207,24 @@ pub trait KdeMessageDialogMethods: KdeQtHandle<Class = sys::KMessageDialog> {
         Ok(())
     }
 
-    /// Has `answered` run once, with whether not to be asked again was checked; the dialog then
-    /// deletes itself. If it is deleted before, with its parent, `answered` never runs. It is
-    /// shown by [`KdeDialogMethods`](crate::KdeDialogMethods).
-    fn on_answered(&self, ui: KdeUiThread, answered: impl FnOnce(KdeUiThread, KdeMessageDialogAnswer, bool) + 'static) -> Result<(), KdeQtObjectGone> {
+    /// Has `answered` run once; the dialog then deletes itself. If it is deleted before, with its
+    /// parent, `answered` never runs. It is shown by [`KdeDialogMethods`](crate::KdeDialogMethods).
+    fn on_answered(&self, ui: KdeUiThread, answered: impl FnOnce(KdeUiThread, KdeMessageDialogAnswer) + 'static) -> Result<(), KdeQtObjectGone> {
+        // SAFETY: alive, on its thread, and Qt's to delete since `new_dialog`.
+        let dialog: KdeQtParented<sys::KMessageDialog> = unsafe { KdeQtParented::from_raw(ui, self.raw(ui)?.as_ptr()) };
+        when_finished(ui, &dialog.upcast(), move |ui, result| answered(ui, answer_of(result)))
+    }
+
+    /// The same of one that has [the check box](Self::offer_not_to_ask_again), with whether that was
+    /// checked. KDE prints a complaint if it is asked that of one without.
+    fn on_answered_or_not_again(&self, ui: KdeUiThread, answered: impl FnOnce(KdeUiThread, KdeMessageDialogAnswer, bool) + 'static) -> Result<(), KdeQtObjectGone> {
         // SAFETY: alive, on its thread, and Qt's to delete since `new_dialog`.
         let dialog: KdeQtParented<sys::KMessageDialog> = unsafe { KdeQtParented::from_raw(ui, self.raw(ui)?.as_ptr()) };
         let asked = dialog.clone();
         when_finished(ui, &dialog.upcast(), move |ui, result| {
-            const PRIMARY: c_int = sys::KMESSAGEDIALOG_BUTTONTYPE_PRIMARYACTION as c_int;
-            const SECONDARY: c_int = sys::KMESSAGEDIALOG_BUTTONTYPE_SECONDARYACTION as c_int;
             // SAFETY: alive, for its deletion waits for the event loop.
             let not_again = asked.as_ptr_now(ui).is_ok_and(|dialog| unsafe { sys::KMessageDialog_IsDontAskAgainChecked(dialog) });
-            let answer = match result {
-                PRIMARY => KdeMessageDialogAnswer::Primary,
-                SECONDARY => KdeMessageDialogAnswer::Secondary,
-                _ => KdeMessageDialogAnswer::Cancel,
-            };
-            answered(ui, answer, not_again);
+            answered(ui, answer_of(result), not_again);
         })
     }
 

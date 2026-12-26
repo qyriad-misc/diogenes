@@ -3,7 +3,7 @@
 use std::cell::RefCell;
 
 use diogenes_plan::gnome::GnomeJobRowPlan;
-use diogenes_store::job::{JobAmount, JobControl, JobId, JobState, JobTotal};
+use diogenes_store::job::{JobAmount, JobControl, JobId, JobProgressSnapshot, JobState, JobTotal};
 use diogenes_store::{Intent, StoreHandle, StoreJobState, StoreView};
 use gtk::pango;
 use gtk::prelude::*;
@@ -151,12 +151,21 @@ impl GnomeJobRow {
         self.cancel.set_sensitive(stopping.is_none());
 
         let progress = job.progress.as_ref().filter(|_| stopping != Some(GnomeJobStopping::CleaningUp));
-        match progress.and_then(|progress| fraction(progress.bytes).or_else(|| fraction(progress.entries))) {
+        match progress.and_then(shown_by_the_bar) {
             Some(fraction) => self.progress.set_fraction(fraction),
             // A bar that moves says that something is being done.
             None if matches!(job.state, JobState::Queued { .. }) => self.progress.set_fraction(0.0),
             None => self.progress.pulse(),
         }
+    }
+}
+
+/// The folders, while they are all that is being done, as the line below the bar says; else the bytes, or
+/// of empty files their number.
+fn shown_by_the_bar(progress: &JobProgressSnapshot) -> Option<f64> {
+    match progress.folders_being_made() {
+        Some(folders) => fraction(folders),
+        None => fraction(progress.bytes).or_else(|| fraction(progress.entries)),
     }
 }
 

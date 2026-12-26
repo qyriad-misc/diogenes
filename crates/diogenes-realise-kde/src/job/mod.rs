@@ -27,12 +27,13 @@ use diogenes_kde_toolkit::{KdeJobAmount, KdeJobHandlers, KdeJobMethods, KdeJobPr
 use diogenes_plan::PlanLabel;
 use diogenes_plan::kde::{KdeJobPlan, KdeJobQueuedWords, KdeJobSurface, KdePlan};
 use diogenes_store::job::{JobAmount, JobControl, JobId, JobProgressSnapshot, JobQueueReason, JobState, JobTotal};
-use diogenes_store::{Intent, StoreJobEnding, StoreJobState, StoreView};
+use diogenes_store::{CellValue, Intent, StoreJobEnding, StoreJobState, StoreView};
 
+use crate::collection::KdeCellFormat;
 use crate::page::KdePageTitle;
 use crate::shell::KdeShell;
 use crate::window::KdeSceneWindow;
-use crate::wording::report;
+use crate::wording::{fill, report};
 use ending::tell_ending;
 use row::KdeJobRow;
 
@@ -59,8 +60,8 @@ struct KdeJobView {
     /// KDE's own tracker has it.
     is_with_kde: bool,
     row: Option<KdeJobRow>,
-    /// What its info message says, if it waits for something.
-    waits_for: Option<&'static PlanLabel>,
+    /// What its info message says, if it waits for something or makes folders.
+    says: Option<String>,
     progress: Option<JobProgressSnapshot>,
 }
 
@@ -124,7 +125,7 @@ impl KdeShell {
             })
         };
         let handlers = KdeJobHandlers { kill: control(JobControl::Cancel), suspend: control(JobControl::Pause), resume: control(JobControl::Resume) };
-        KdeJobView { kjob: new_job(ui, handlers), plan, since: Instant::now(), is_with_kde: false, row: None, waits_for: None, progress: None }
+        KdeJobView { kjob: new_job(ui, handlers), plan, since: Instant::now(), is_with_kde: false, row: None, says: None, progress: None }
     }
 
     /// A person has pressed a button of a tracker's, or this follows what was asked elsewhere, of
@@ -185,7 +186,7 @@ impl KdeShell {
         let window = job.document.and_then(|document| self.window_of(document));
         // Cloned out, so that nothing is borrowed while Qt calls back.
         let Some((kjob, plan, is_with_kde, since, said)) =
-            self.jobs.with_view(id, |shown| (shown.kjob.clone(), shown.plan, shown.is_with_kde, shown.since, shown.waits_for))
+            self.jobs.with_view(id, |shown| (shown.kjob.clone(), shown.plan, shown.is_with_kde, shown.since, shown.says.clone()))
         else {
             return Ok(());
         };
@@ -209,14 +210,30 @@ impl KdeShell {
         if kjob.is_suspended(ui)? != is_to_stand_still(job) {
             kjob.set_suspended(ui, is_to_stand_still(job))?;
         }
-        let waits_for = waits_for(self.plan, job, asks);
-        if said != waits_for {
-            self.jobs.with_view(id, |shown| shown.waits_for = waits_for);
-            kjob.say(ui, &waits_for.map(|words| self.wording.plain(words)).unwrap_or_default())?;
+        let says = waits_for(self.plan, job, asks).map(|words| self.wording.plain(words)).or_else(|| self.making_folders(ui, job));
+        if said != says {
+            kjob.say(ui, says.as_deref().unwrap_or_default())?;
+            self.jobs.with_view(id, |shown| shown.says.clone_from(&says));
         }
-        let activity = self.wording.plain(waits_for.unwrap_or(&plan.activity));
+        let activity = says.unwrap_or_else(|| self.wording.plain(&plan.activity));
         let row = self.jobs.with_view(id, |shown| shown.row.clone()).flatten();
         row.map_or(Ok(()), |row| row.say(ui, &activity))
+    }
+
+    /// How many, while there is nothing else to tell of the job (0036 section 1). Not of one that stands still.
+    fn making_folders(&self, ui: KdeUiThread, job: &StoreJobState) -> Option<String> {
+        let JobAmount { done, total } = job.progress.as_ref().filter(|_| !is_to_stand_still(job))?.folders_being_made()?;
+        let format = KdeCellFormat::new(ui);
+        let count = |number| Some(format.text(CellValue::Count(number)));
+        let words = &self.plan.making_folders;
+        Some(match total {
+            JobTotal::Known(total) => fill(&self.wording.plain(&words.of_a_known_total), |name| match name {
+                "done" => count(done),
+                "total" => count(total),
+                _ => None,
+            }),
+            JobTotal::AtLeast(_) | JobTotal::Unknown => fill(&self.wording.plain(&words.of_an_unknown_total), |name| (name == "done").then(|| count(done)).flatten()),
+        })
     }
 
     /// Has KDE show it, and tells KDE what it is. In this order: what a signal says is heard by who

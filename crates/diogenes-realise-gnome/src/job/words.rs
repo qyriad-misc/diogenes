@@ -2,7 +2,7 @@
 
 use diogenes_plan::PlanLabel;
 use diogenes_plan::gnome::{GnomeJobPlan, GnomeJobQueuedWords, GnomeJobSurface, GnomePlan};
-use diogenes_store::job::{JobControl, JobProgressSnapshot, JobQueueReason, JobState, JobTotal};
+use diogenes_store::job::{JobAmount, JobControl, JobProgressSnapshot, JobQueueReason, JobState, JobTotal};
 use diogenes_store::{CellValue, StoreJobEnding, StoreJobState, legible_text};
 use gtk::glib;
 
@@ -109,7 +109,14 @@ impl GnomeJobWords {
                 JobQueueReason::JobsUnfinished { .. } => unfinished,
             }));
         }
-        let JobProgressSnapshot { bytes, .. } = job.progress.as_ref()?;
+        let progress @ JobProgressSnapshot { bytes, .. } = job.progress.as_ref()?;
+        if let Some(JobAmount { done, total }) = progress.folders_being_made() {
+            let row = &presentation.row;
+            return Some(match total {
+                JobTotal::Known(total) => fill(&self.wording.plain(&row.making_folders), &[("done", &count(done)), ("total", &count(total))]),
+                JobTotal::AtLeast(_) | JobTotal::Unknown => fill(&self.wording.plain(&row.making_folders_of_an_unknown_total), &[("done", &count(done))]),
+            });
+        }
         let size = |bytes| glib::format_size(bytes).to_string();
         Some(match bytes.total {
             // Of empty files alone. "0 bytes of 0 bytes" tells nobody anything, and the bar goes by their number.
@@ -138,7 +145,7 @@ pub(crate) fn count(of: u64) -> String {
 #[cfg(test)]
 mod tests {
     use diogenes_store::DocumentLocation;
-    use diogenes_store::job::{JobAccountCounts, JobAmount, JobFailure, JobId};
+    use diogenes_store::job::{JobAccountCounts, JobFailure, JobId};
 
     use super::*;
     use crate::toy_plans;
@@ -196,6 +203,18 @@ mod tests {
         assert!(growing.contains("1.0\u{a0}kB") && !growing.contains("2.0"), "{growing}");
         assert_eq!(WORDS.line(&StoreJobState { progress: bytes(JobTotal::Known(0)), ..job("a.zip") }, false), None);
         assert_eq!(WORDS.line(&known, true), Some(WORDS.wording.plain(&presentation.waiting)));
+        // 0036 section 1: until something else can be told.
+        let making = |total| {
+            let mut making = job("a.zip");
+            making.progress = bytes(JobTotal::Known(1500)).map(|told| JobProgressSnapshot {
+                bytes: JobAmount { done: 0, ..told.bytes },
+                entries: JobAmount { done: 0, ..told.entries },
+                folders: JobAmount { done: 12, total },
+                ..told
+            });
+            WORDS.line(&making, false).unwrap()
+        };
+        assert_eq!([JobTotal::Known(38), JobTotal::Unknown].map(making), ["Making folders: 12 of 38", "Making folders: 12"]);
         let queued = &presentation.row.queued;
         for (reason, says) in [
             (JobQueueReason::JobsAtOnce { limit: 4 }, &queued.at_once),
