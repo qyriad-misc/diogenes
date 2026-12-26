@@ -3,8 +3,9 @@
 //! and what it must refuse.
 //!
 //! It is part of the floor: pure Rust, compiled in on every platform (0007 D1).
-//! It opens and lists; reading what entries hold is roadmap package M2.E, and
-//! writing M5.A.
+//! It opens, lists and reads; writing is roadmap package M5.A. It reads what is stored
+//! or deflated and not encrypted. An entry that is neither is listed, and says so when
+//! it is opened.
 //!
 //! # Why it reads the directory itself
 //!
@@ -13,7 +14,7 @@
 //! "What was checked"); names as bytes, with the flag and the extra fields that
 //! say how to read them; the second name in front of each entry's data; and where
 //! in the file the trouble is when there is some. All of it is in a few records
-//! of fixed layout. Decompression, which is not, will be a library's.
+//! of fixed layout. Decompression, which is not, is a library's.
 //!
 //! # What it believes
 //!
@@ -26,6 +27,10 @@
 //!   (`own_header_disagrees` of the entry, `OwnHeadersDisagree` of the archive). An
 //!   entry without one is listed, with no data offset; the others are not worse for
 //!   it.
+//! - **What comes out is what was listed, or an error.** An entry is decoded by the
+//!   directory's method and sizes and held to its size and checksum, whatever its own
+//!   header says. If that holds, it is what was promised. If not, the error has what both
+//!   headers claim (0024 item 4; `contents`).
 //! - **There must be one place where the directory can start** (0024 item 1). The
 //!   records at the end say it up to six times, by place and by length. If all that
 //!   leads anywhere leads to one place, that is the archive: it is opened, and each
@@ -43,15 +48,20 @@
 //! - **Data before the archive** is allowed and reported (`PrependedData`), whether
 //!   the archive knows about it or not. So is data after it (`TrailingData`).
 //! - **Nothing is allocated for a claim.** Memory grows with the records that were
-//!   found, by 32 bytes for each, and by no number that the archive states.
+//!   found, by 32 bytes for each, and for a moment by 48 more if their data does not lie
+//!   in their order; and by no number that the archive states.
 //! - **Nothing is paid for twice.** Entries may share a header or a link's target,
 //!   as they do when a tool keeps one copy of equal files. Once what they claim for
 //!   themselves is together longer than the file, it is made to cost more than its
 //!   size, and the archive is `Malformed` (`ZipUnsharedBytes`, 0022 item 1).
+//! - **Entries may share their data** (`EntriesShareData`), and together unpack to no more
+//!   than a file of that length could without sharing: 1032 times its length. Those beyond
+//!   that, in the directory's order, are listed and cannot be read (`sharing`).
 //!
 //! The layer `engine` is `ARCHITECTURE.md`'s assignment (G8); no ruling
 //! states it.
 
+mod contents;
 mod end;
 mod entry;
 mod fields;
@@ -59,6 +69,7 @@ mod problem;
 mod record;
 mod self_test;
 mod session;
+mod sharing;
 mod times;
 mod window;
 
@@ -72,7 +83,7 @@ use diogenes_archive_model::{
 
 use crate::session::ZipSession;
 
-/// Lists zip archives, in Rust alone.
+/// Lists and reads zip archives, in Rust alone.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct RustZipBackend;
 
@@ -117,7 +128,7 @@ impl ArchiveBackend for RustZipBackend {
         let offer = BackendFormatOffer {
             format: zip_format(),
             list: true,
-            read: BackendReadOffer::None,
+            read: BackendReadOffer::IndexedPossible,
             create: None,
             rewrite_carrying_over: false,
             encryption_read: Vec::new(),
@@ -141,10 +152,10 @@ impl ArchiveBackend for RustZipBackend {
         Ok(Box::new(ZipSession::open(source, options, cx)?))
     }
 
-    /// Lists the archive that readers disagree on most plainly. Reading an entry
-    /// is not offered and so not tested.
+    /// Lists the archive that readers disagree on most plainly, and reads an entry by each
+    /// method there is.
     fn self_test(&self, cx: &JobStageContext) -> BackendSelfTestReport {
-        let failure = self_test::list_two_of_one_name(self, cx).err();
+        let failure = self_test::list_two_of_one_name(self, cx).and_then(|()| self_test::read_stored_and_deflated(self, cx)).err();
         if cx.checkpoint().is_err() {
             return BackendSelfTestReport::default();
         }

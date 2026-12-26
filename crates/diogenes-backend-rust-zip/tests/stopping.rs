@@ -9,14 +9,15 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 
 use diogenes_archive::{
-    ArchiveBackend, ArchiveError, ArchiveSource, ArchiveSourceReader, BackendAttemptError, JobCancelled, JobChildToken, JobStageContext,
+    ArchiveBackend, ArchiveError, ArchiveSecrets, ArchiveSession, ArchiveSource, ArchiveSourceReader, BackendAttemptError, JobCancelled, JobChildToken, JobStageContext,
     JobStageControl, JobSyscallToken,
 };
-use diogenes_archive_model::{ArchiveOpenOptions};
+use diogenes_archive_model::{ArchiveOpenOptions, EntryRecord, EntryRef};
 use diogenes_backend_rust_zip::RustZipBackend;
 use diogenes_job_model::{JobPromptAnswer, JobPromptQuestion, JobSyscall, JobSyscallSite, JobTimestamp, JobWireOsString, JobWirePath};
 use diogenes_job_proto::JobDiagnostic;
 
+const DEFLATED: &[u8] = include_bytes!("../../../tests/corpus/zip/deflate.zip");
 const PLAIN: &[u8] = include_bytes!("../../../tests/corpus/zip/plain.zip");
 /// Whoever looks for its end finds two and has to read for both.
 const TWO_ENDS: &[u8] = include_bytes!("../../../tests/corpus/zip/two-ends.zip");
@@ -195,4 +196,90 @@ fn a_listing_that_was_stopped_has_no_seal() {
     };
     assert_eq!(session.list(&mut two, &cx), Err(ArchiveError::ListingStopped));
     assert_eq!(seen, 2);
+}
+
+// ---- reading ----------------------------------------------------------------------------
+
+fn listed(session: &mut dyn ArchiveSession) -> Vec<EntryRef> {
+    let mut entries = Vec::new();
+    let mut keep = |record: EntryRecord| {
+        entries.push(EntryRef { ordinal: record.ordinal, check: record.check });
+        ControlFlow::Continue(())
+    };
+    session.list(&mut keep, &JobStageContext::detached()).unwrap();
+    entries
+}
+
+/// The first thing that goes wrong in reading all, one by one and then in one pass, or the
+/// number of bytes.
+fn read_everything(mut session: Box<dyn ArchiveSession>, entries: &[EntryRef]) -> Result<u64, ArchiveError> {
+    let mut bytes = 0;
+    for entry in entries {
+        let mut data = session.indexed().unwrap().open_entry(entry, &ArchiveSecrets::NotAsked)?;
+        bytes += io::copy(&mut data, &mut io::sink()).map_err(ArchiveError::from_read_error)?;
+    }
+    let mut reader = session.into_sequential()?;
+    while let Some((_, data)) = reader.next_entry(&ArchiveSecrets::NotAsked)? {
+        bytes += io::copy(data, &mut io::sink()).map_err(ArchiveError::from_read_error)?;
+    }
+    Ok(bytes)
+}
+
+/// Not as damage to the entry: another try may do better, and only then is somebody asked.
+#[test]
+fn a_disk_that_fails_under_an_entry_is_reported_as_one_wherever_it_fails() {
+    let source = ShakySource::of(DEFLATED, u32::MAX);
+    let mut session = RustZipBackend.open(&source, &ArchiveOpenOptions::default(), &JobStageContext::detached()).unwrap();
+    let entries = listed(&mut *session);
+    let mut reads = 0;
+    let bytes = loop {
+        let clone = session.try_clone().unwrap();
+        source.reads_left.store(reads, Ordering::Relaxed);
+        let read = read_everything(clone, &entries);
+        source.reads_left.store(u32::MAX, Ordering::Relaxed);
+        match read {
+            Err(error) => assert_eq!(error, ArchiveError::Io { site: site(), error: "host is down".to_owned() }, "after {reads} reads"),
+            Ok(bytes) => break bytes,
+        }
+        reads += 1;
+    };
+    assert_eq!(bytes, 2 * (3 * 21 + 2 * 1984));
+    assert!(reads > 2 * 5, "one for each entry that has data, each time: {reads}");
+}
+
+#[test]
+fn a_file_that_shrinks_under_an_entry_is_damage_and_not_an_end() {
+    let source = ShakySource::of(DEFLATED, u32::MAX);
+    let mut session = RustZipBackend.open(&source, &ArchiveOpenOptions::default(), &JobStageContext::detached()).unwrap();
+    let entries = listed(&mut *session);
+    let mut data = session.indexed().unwrap().open_entry(&entries[1], &ArchiveSecrets::NotAsked).unwrap();
+    source.bytes.lock().unwrap().truncate(200);
+    let error = io::copy(&mut data, &mut io::sink()).map_err(ArchiveError::from_read_error).unwrap_err();
+    assert!(matches!(&error, ArchiveError::Damaged { what } if what.contains("the file ends")), "{error}");
+}
+
+/// Compressed data can go on for as long as it likes and make nothing: here a million
+/// blocks that are empty. One read goes through them all, so it has to look for a
+/// cancel by itself.
+#[test]
+fn a_cancel_is_heard_inside_a_single_read() {
+    let empty_blocks = b"\0\0\0\xff\xff".repeat(1_000_000);
+    let len = empty_blocks.len() as u32;
+    let header = [b"PK\x03\x04\x14\0\0\0\x08\0\0\0\0\0\0\0\0\0", &len.to_le_bytes()[..], b"\x01\0\0\0\x01\0\0\0f"].concat();
+    let record = [b"PK\x01\x02\x14\0\x14\0\0\0\x08\0\0\0\0\0\0\0\0\0", &len.to_le_bytes()[..], b"\x01\0\0\0\x01\0", &[0; 16], b"f"].concat();
+    let directory_at = (header.len() + empty_blocks.len()) as u32;
+    let end = [b"PK\x05\x06\0\0\0\0\x01\0\x01\0", &(record.len() as u32).to_le_bytes()[..], &directory_at.to_le_bytes(), b"\0\0"].concat();
+    let archive = [header, empty_blocks, record, end].concat();
+
+    let ends = |checkpoints| {
+        let mut session = RustZipBackend.open(&ShakySource::of(&archive, u32::MAX), &ArchiveOpenOptions::default(), &cancels_after(checkpoints)).unwrap();
+        let [entry] = &listed(&mut *session)[..] else { panic!("one entry") };
+        let mut data = session.indexed().unwrap().open_entry(entry, &ArchiveSecrets::NotAsked).unwrap();
+        data.read(&mut [0; 16]).map_err(ArchiveError::from_read_error).unwrap_err()
+    };
+    assert!(matches!(ends(u32::MAX), ArchiveError::Damaged { what } if what.contains("ends after 0 bytes")));
+    // Some are for opening it. Five megabytes are 39 pieces.
+    for checkpoints in [10, 20, 30] {
+        assert_eq!(ends(checkpoints), ArchiveError::Cancelled, "after {checkpoints}");
+    }
 }

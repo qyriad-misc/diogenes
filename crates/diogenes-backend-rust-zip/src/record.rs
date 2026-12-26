@@ -1,13 +1,14 @@
 //! One entry as the archive's directory has it, and its own header before its
 //! data (APPNOTE.TXT 4.3.7, 4.3.12, 4.5).
 
+use std::fmt;
 use std::num::NonZeroU64;
 
 use diogenes_archive::{ArchiveError, ArchiveSourceReader};
-use diogenes_archive_model::{ArchiveFeature, EntryOwnHeaderDisagreement};
+use diogenes_archive_model::{ArchiveFeature, EntryCompressionMethod, EntryOwnHeaderDisagreement};
 
 use crate::end::ZipDirectoryPlace;
-use crate::entry::ZipUnicodeField;
+use crate::entry::{ZipUnicodeField, method_named};
 use crate::fields::{split, u16_at, u32_at};
 use crate::problem::ZipProblem;
 use crate::window::ArchiveWindow;
@@ -223,12 +224,46 @@ pub(crate) fn method_number(method: u16, extra: ZipExtraFields<'_>) -> u16 {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct ZipLocalHeader {
     pub(crate) data_offset: NonZeroU64,
+    claims: ZipDataNumbers,
     /// Where whoever goes by this header reads something else than the directory
     /// says (0024 item 2).
     pub(crate) disagrees: EntryOwnHeaderDisagreement,
     /// It has times or owners that the directory lacks. They are not reported,
     /// and must not be said not to be there (0007 D6).
     pub(crate) says_more: bool,
+}
+
+/// What a header says of the data after it, as it stands there.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct ZipDataNumbers {
+    method: u16,
+    packed_size: u64,
+    size: u64,
+    crc32: u32,
+}
+
+/// What one of an entry's two headers says of its data, for a person to compare with
+/// the other.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ZipDataClaims {
+    pub(crate) method: EntryCompressionMethod,
+    pub(crate) packed_size: u64,
+    pub(crate) size: u64,
+    pub(crate) crc32: u32,
+}
+
+impl ZipLocalHeader {
+    pub(crate) fn claims(&self) -> ZipDataClaims {
+        let ZipDataNumbers { method, packed_size, size, crc32 } = self.claims;
+        ZipDataClaims { method: method_named(method), packed_size, size, crc32 }
+    }
+}
+
+impl fmt::Display for ZipDataClaims {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let Self { method, packed_size, size, crc32 } = self;
+        write!(f, "{size} bytes with the checksum {crc32:08x}, in {packed_size} bytes of {method:?}")
+    }
 }
 
 /// Reads the header at `at`, of the entry with the directory record `record`;
@@ -300,6 +335,7 @@ pub(crate) fn read_local_header(
         });
     Ok(Some(ZipLocalHeader {
         data_offset: NonZeroU64::new(at + len as u64).expect("a header is before it"),
+        claims: ZipDataNumbers { method: method_number(method, extra), packed_size, size, crc32 },
         disagrees,
         says_more,
     }))

@@ -12,8 +12,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
-use diogenes_archive::{ArchiveBackend, ArchiveSource, ArchiveSourceReader, BackendAttemptError, JobStageContext};
-use diogenes_archive_model::{ArchiveOpenOptions, ArchiveReported, BackendRefusal, EntryKind};
+use diogenes_archive::{ArchiveBackend, ArchiveError, ArchiveSecrets, ArchiveSource, ArchiveSourceReader, BackendAttemptError, JobStageContext};
+use diogenes_archive_model::{ArchiveAnomaly, ArchiveOpenOptions, ArchiveReported, BackendRefusal, EntryKind, EntryRecord, EntryRef};
 use diogenes_backend_rust_zip::RustZipBackend;
 use diogenes_job_model::JobTimestamp;
 
@@ -330,4 +330,188 @@ fn a_comment_full_of_end_records_is_gone_through_once() {
     let cost = Cost::of([vec![0; 100_000], end].concat());
     assert!(matches!(cost.ended, Err(BackendAttemptError::Refused(_))), "{cost:?}");
     assert!(cost.read < 4 * 1024 * 1024, "{cost:?}");
+}
+
+// ---- reading --------------------------------------------------------------------------
+
+/// `data` in raw deflate, as small as it gets.
+fn deflated(data: &[u8]) -> Vec<u8> {
+    let mut packed = Vec::with_capacity(data.len() / 100 + 1024);
+    let status = flate2::Compress::new(flate2::Compression::best(), false).compress_vec(data, &mut packed, flate2::FlushCompress::Finish);
+    assert_eq!(status.unwrap(), flate2::Status::StreamEnd);
+    packed
+}
+
+fn deflated_record(name: &[u8], header_at: usize, contents: &[u8], packed: usize, mode: u32) -> Vec<u8> {
+    let mut record = record(name, header_at, Numbers { method: 8, crc32: crc32fast::hash(contents), size: contents.len() as u32, mode });
+    record[20..24].copy_from_slice(&(packed as u32).to_le_bytes());
+    record
+}
+
+/// What came of reading every entry.
+#[derive(Debug)]
+struct Unpacked {
+    archive_len: u64,
+    /// That the archive says there are.
+    sharing: u64,
+    bytes: u64,
+    was_read: Vec<bool>,
+}
+
+impl Unpacked {
+    fn of(archive: Vec<u8>) -> Self {
+        let source = CountingSource { bytes: Arc::new(archive), read: Arc::default(), reads: Arc::default() };
+        let cx = JobStageContext::detached();
+        let mut session = RustZipBackend.open(&source, &ArchiveOpenOptions::default(), &cx).unwrap();
+        let sharing = session.facts().anomalies.iter().find_map(|anomaly| if let ArchiveAnomaly::EntriesShareData { entries } = anomaly { Some(*entries) } else { None });
+        let mut entries = Vec::new();
+        let mut keep = |record: EntryRecord| {
+            entries.push((EntryRef { ordinal: record.ordinal, check: record.check }, record.metadata.size));
+            ControlFlow::Continue(())
+        };
+        session.list(&mut keep, &cx).unwrap();
+
+        let (mut bytes, mut was_read) = (0, Vec::new());
+        // Backwards, and with a clone: which of them can be read is not a matter of who
+        // comes first.
+        let mut clone = session.try_clone().unwrap();
+        for (entry, size) in entries.iter().rev() {
+            match clone.indexed().unwrap().open_entry(entry, &ArchiveSecrets::NotAsked) {
+                Ok(mut data) => {
+                    let count = io::copy(&mut data, &mut io::sink()).unwrap();
+                    assert_eq!(ArchiveReported::Reported(count), *size);
+                    bytes += count;
+                    was_read.push(true);
+                }
+                Err(ArchiveError::Damaged { what }) => {
+                    assert!(what.contains("also that of other entries"), "{what}");
+                    was_read.push(false);
+                }
+                Err(other) => panic!("{other:?}"),
+            }
+        }
+        was_read.reverse();
+        for ((entry, _), was_read) in entries.iter().zip(&was_read) {
+            assert_eq!(session.indexed().unwrap().open_entry(entry, &ArchiveSecrets::NotAsked).is_ok(), *was_read, "entry {}", entry.ordinal);
+        }
+        let mut reader = session.into_sequential().unwrap();
+        for was_read in &was_read {
+            let (record, data) = reader.next_entry(&ArchiveSecrets::NotAsked).unwrap().unwrap();
+            assert_eq!(data.read(&mut [0]).is_ok(), *was_read, "entry {}, in one pass", record.ordinal);
+        }
+
+        let unpacked = Self { archive_len: source.len(), sharing: sharing.unwrap_or(0), bytes, was_read };
+        println!("{} entries of {} share data; {} were read, {} bytes of {}", unpacked.sharing, unpacked.was_read.len(), unpacked.was_read.iter().filter(|was| **was).count(), bytes, unpacked.archive_len);
+        unpacked
+    }
+
+    /// The first so many, and no more than a file that shares nothing could hold.
+    #[track_caller]
+    fn is_bounded(&self) {
+        assert!(self.bytes <= 1032 * self.archive_len, "{self:?}");
+        assert!(self.was_read[0] && !self.was_read[self.was_read.len() - 1], "{self:?}");
+        assert!(self.was_read.is_sorted_by(|a, b| a >= b), "in the directory's order: {self:?}");
+    }
+}
+
+/// The plain form: 500 entries, 256 KiB each, all of them the same 300 bytes of the file.
+/// 131 MB of 24 KB.
+#[test]
+fn many_entries_that_are_one_unpack_to_a_bounded_amount() {
+    let contents = vec![0; 256 * 1024];
+    let packed = deflated(&contents);
+    let shared = [local_header(b"f", b""), packed.clone()].concat();
+    let unpacked = Unpacked::of(zip(shared, (0..500).map(|_| deflated_record(b"f", 0, &contents, packed.len(), 0))));
+    assert_eq!(unpacked.sharing, 500);
+    unpacked.is_bounded();
+    assert!(unpacked.bytes > 1031 * unpacked.archive_len - 256 * 1024, "and it is not less than that: {unpacked:?}");
+}
+
+/// The better one (<https://www.bamsoftware.com/hacks/zipbomb/>, "Overlapping files"): each
+/// entry has a header of its own, and holds the next one's as text and then its data. No
+/// two are the same, and all are sound.
+#[test]
+fn entries_that_hold_each_other_unpack_to_a_bounded_amount() {
+    const ENTRIES: usize = 300;
+    let mut contents = vec![0; 256 * 1024];
+    let mut packed = deflated(&contents);
+    // From the last to the first; what is known of each is where it begins, from the end.
+    let mut records = Vec::new();
+    for number in (0..ENTRIES).rev() {
+        let name = format!("{number:03}");
+        let header = local_header(name.as_bytes(), b"");
+        records.push((name, crc32fast::hash(&contents), contents.len(), packed.len(), header.len() + packed.len()));
+        if number > 0 {
+            let len = header.len() as u16;
+            packed = [&[0][..], &len.to_le_bytes(), &(!len).to_le_bytes(), &header, &packed].concat();
+            contents.splice(0..0, header);
+        } else {
+            packed = [header, packed].concat();
+        }
+    }
+    let end = packed.len();
+    let records = records.into_iter().rev().map(|(name, crc32, size, packed, from_the_end)| {
+        let mut record = record(name.as_bytes(), end - from_the_end, Numbers { method: 8, crc32, size: size as u32, mode: 0 });
+        record[20..24].copy_from_slice(&(packed as u32).to_le_bytes());
+        record
+    });
+    let unpacked = Unpacked::of(zip(packed, records));
+    assert_eq!(unpacked.sharing, ENTRIES as u64);
+    unpacked.is_bounded();
+}
+
+/// Only those that share: one that has its data for itself is read whatever others do, and
+/// one that touches another shares nothing with it.
+#[test]
+fn an_entry_with_data_of_its_own_is_not_held_to_what_others_share() {
+    let contents = vec![0; 256 * 1024];
+    let packed = deflated(&contents);
+    let one = [local_header(b"f", b""), packed.clone()].concat();
+    let own_at = one.len();
+    let entry = |at| deflated_record(b"f", at, &contents, packed.len(), 0);
+    let archive = zip(one.repeat(2), (0..500).map(|_| entry(0)).chain([entry(own_at)]));
+    let unpacked = Unpacked::of(archive);
+    assert_eq!(unpacked.sharing, 500);
+    assert_eq!(unpacked.was_read[498..], [false, false, true]);
+
+    // Also where the directory has them in another order.
+    let unpacked = Unpacked::of(zip(one.repeat(3), [entry(own_at), entry(2 * own_at), entry(0)].into_iter()));
+    assert_eq!((unpacked.sharing, unpacked.was_read), (0, vec![true; 3]));
+}
+
+/// A size that cannot be true is not taken from the others.
+#[test]
+fn an_impossible_size_does_not_use_up_what_others_may_unpack_to() {
+    let shared = [local_header(b"f", b""), b"data".to_vec()].concat();
+    let sound = Numbers { crc32: crc32fast::hash(b"data"), size: 4, ..Numbers::default() };
+    let mut liar = record(b"f", 0, sound);
+    liar[24..28].copy_from_slice(&0xffff_0000u32.to_le_bytes());
+    let archive = zip(shared, [liar, record(b"f", 0, sound)].into_iter());
+    let source = CountingSource { bytes: Arc::new(archive), read: Arc::default(), reads: Arc::default() };
+    let session = RustZipBackend.open(&source, &ArchiveOpenOptions::default(), &JobStageContext::detached()).unwrap();
+    let mut reader = session.into_sequential().unwrap();
+    let mut read = || {
+        let mut contents = Vec::new();
+        let (_, data) = reader.next_entry(&ArchiveSecrets::NotAsked).unwrap().unwrap();
+        data.read_to_end(&mut contents).map(|_| contents).map_err(ArchiveError::from_read_error)
+    };
+    assert!(matches!(read(), Err(ArchiveError::Damaged { what }) if what.contains("its data ends after 4 bytes")));
+    assert_eq!(read(), Ok(b"data".to_vec()));
+}
+
+/// Links whose targets are compressed: 64 KiB of one letter are 80 bytes, and a listing
+/// reports the target.
+#[test]
+fn a_links_compressed_target_is_reported_only_if_it_could_be_a_path() {
+    let bomb = vec![b'x'; 64 * 1024];
+    let path = b"../../a/fairly/long/path/as/paths/go/in/a/fairly/long/path/to/a/file.txt".repeat(3);
+    let (mut data, mut records) = (Vec::new(), Vec::new());
+    let (packed_bomb, packed_path) = (deflated(&bomb), deflated(&path));
+    for (contents, packed) in std::iter::repeat_n((&bomb, &packed_bomb), 5000).chain([(&path, &packed_path)]) {
+        records.push(deflated_record(b"l", data.len(), contents, packed.len(), 0o120_777));
+        data.extend([local_header(b"l", b""), packed.clone()].concat());
+    }
+    let cost = Cost::of(zip(data, records.into_iter()));
+    assert_eq!(cost.ended, Ok(5001));
+    assert_eq!(cost.text, 5001 + path.len() as u64);
 }

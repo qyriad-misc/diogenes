@@ -102,6 +102,17 @@ pub fn all() -> Vec<Fixture> {
         Zip::of(methods()).bytes(),
     );
 
+    add(
+        "zip/deflate.zip",
+        "Compressed by a real compressor, zlib: with the codes that deflate has fixed, and in two blocks with codes\nof their own and an empty block between them. Then what is odd and whole: a block that is stored; nothing,\ncompressed; nothing, called compressed; bytes after the end of the compressed data that belong to nobody;\nand data whose last bits, that say it is the last, are cut off.",
+        Zip::of(deflate()).bytes(),
+    );
+    add(
+        "zip/contents-not-as-listed.zip",
+        "Entries whose data is not what the directory says it is: it ends too early or too late, makes no sense, has\nanother checksum, or goes on beyond the end of the file. In the last three the entry's own header has it\nright, and a reader that goes by that one gets the data out.",
+        Zip::of(not_as_listed()).bytes(),
+    );
+
     // ---- Names ---------------------------------------------------------------
 
     add(
@@ -424,6 +435,65 @@ fn plain() -> Zip {
             like_info_zip(Entry::file("deflated.txt", "deflated\n").deflated(), 0o100_600),
         ])
     }
+}
+
+const SHORT: &str = "so so so so so short\n";
+
+/// [`SHORT`], in raw deflate, by zlib 1.3 with `Z_FIXED`.
+const SHORT_DEFLATED: &[u8] = b"+\xceW(FF\x19\xf9E%\x5c\x00";
+
+/// Sixty lines, no two alike.
+fn long_text() -> String {
+    (0..60).map(|number| format!("line {number} of the text, squared {}\n", number * number)).collect()
+}
+
+/// [`long_text`], in raw deflate, by zlib 1.3 at level 9, with `Z_FULL_FLUSH` after 1000
+/// bytes.
+const LONG_DEFLATED: &[u8] = b"\
+    t\xd2M\x0a\x021\x0c\x86\xe1\xbd\xa7\xe8\x01\x5c4\xe9\xffq\x04;(\x0c\x8aZ\xc1\xe3\xcb\xd0\xa4\xab|\xeb\x17c\xf2\
+    L\xf7\xfb\xa3;\xef\x9e\x9b\x1b\xb7\xeeF\xff\x8d\xb3\xfb\xbc\xbe\x97w\xbf:\x7f\xda\x8fJv\xa5Y\xd9\xaeq\xd6`\xd7\
+    6k\x04\x93\xf3\xcc\xc9\xce\x9cf\xcev\x0e\xf2\xeb\x02\x16\x93\xff\xaev\xce\xb2x\xb3s\x95\xab\x09\x90\x91W4\xa4\
+    \xc6:\x01\xc0Q\x94\x0d( \x1d\xb9\x80\x10_\x13\x01B\x80*H\x19\x09\xeb\x04\x80\xc8Uw\x00\x8c\x81\xf5\x8a\x86\xbe\
+    \x92\xbe\x1f \x19U\x92\x81d\x8c:\x01=\xc1*;0\x90L,W0\x90LE\x1c\x18Hf\x95d \x99\xd7\x04 Y\xd6\x0e@\xb2\xac+\xd0\
+    \x93T\x87\x00$\xdb!\xf9\x07\x00\x00\xff\xffu\xd2A\x0a\x021\x0c\x85\xe1\xbd\xa7\xe8\x01\x5c\xa4/I\xa7=\x8e\xe0\
+    \x88\x03\xa2\xa8#x|\x15\x92Y\xf9\xf6?!\xf9\xda\xe5:\x17\xad\xe5v*\xeby.\xeb\xfc^\xf7\xe5y\x7f\x1d\x1e\xf3\xb1\
+    \x8cVw\x97\xe5\x17\xe0\x7fP\x05\x16\x85\xb2\xa2\x8f(\x8c\x14\xd5[\x14N\x0a\xc0\xa3h\xac\x189c\x22\x85\xb6\xdc\
+    \xa3\x93\xc2,o\x19\xa4p\x84\x87\x09)\x9aH\x14\x95\x15=g0\xd3\xa9\xc5\x1e\xc6L\xbb\xc5-\xc6L\x87\x86\x87\x11SH\
+    \x9a\x1a1E\xad9\x83\x98\x02\x92{\x10S\xa8\xe4-\xc4\x14&\xe1\xe1\xc4\x14\x9e\xa6NL\xd1\xb6\x19\xc4\x14S\xee\xe1\
+    \xc4\x14=oqb\x8a\x91\x1eNLu3ub\xaa5\xdf\xc5\x89\xa9\x22\xdf\xd6\x89\xa9j\xfe\x0f'\xa6j\xdf?\xf6\x01";
+
+fn deflate() -> Vec<Entry> {
+    let cut = &LONG_DEFLATED[..LONG_DEFLATED.len() - 1];
+    vec![
+        Entry::file("fixed-codes.txt", SHORT).deflated_as(SHORT_DEFLATED),
+        Entry::file("two-blocks.txt", long_text()).deflated_as(LONG_DEFLATED),
+        Entry::file("stored-block.txt", SHORT).deflated(),
+        Entry::file("empty.txt", "").deflated_as(b"\x03\0"),
+        Entry::file("empty-of-no-bytes.txt", "").deflated_as(b""),
+        Entry::file("with-more-after-it.txt", SHORT).deflated_as(&[SHORT_DEFLATED, b"nobody's"].concat()),
+        Entry::file("without-its-end.txt", long_text()).deflated_as(cut),
+    ]
+}
+
+fn not_as_listed() -> Vec<Entry> {
+    let short = |name: &str| Entry::file(name, SHORT);
+    let deflated = |name: &str| short(name).deflated_as(SHORT_DEFLATED);
+    let len = SHORT.len() as u32;
+    let (crc, packed) = (zip::crc32(SHORT.as_bytes()), SHORT_DEFLATED.len() as u32);
+    vec![
+        Entry { size: len + 1, ..short("stored-too-short.txt") },
+        Entry { size: len - 1, ..short("stored-too-long.txt") },
+        Entry { size: len + 1, ..deflated("deflated-too-short.txt") },
+        Entry { size: len - 1, ..deflated("deflated-too-long.txt") },
+        short("cut-in-the-middle.txt").deflated_as(&SHORT_DEFLATED[..5]),
+        // The kind of block that there is not (RFC 1951, 3.2.3).
+        short("nonsense.txt").deflated_as(b"\x07nonsense"),
+        Entry { crc32: !crc, ..deflated("wrong-checksum.txt") },
+        Entry { claimed_packed_size: Some(0x7000_0000), size: 0x7000_0000, ..short("beyond-the-end.txt") },
+        Entry { size: len - 1, local_numbers: Some([crc, packed, len]), ..deflated("own-header-knows-the-size.txt") },
+        Entry { local_method: Some(zip::DEFLATE), method: zip::STORED, size: packed, ..deflated("own-header-knows-the-method.txt") },
+        Entry { crc32: !crc, local_numbers: Some([crc, len, len]), ..short("own-header-knows-the-checksum.txt") },
+    ]
 }
 
 fn own_headers() -> Vec<Entry> {

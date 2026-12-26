@@ -45,7 +45,7 @@ Planned {
                 },
                 independence: Independent,
                 modifiability: None {
-                    because: "this version can list zip archives and not change them yet",
+                    because: "this version can read zip archives and not change them yet",
                 },
                 encryption: Reported(
                     NoEntries,
@@ -54,7 +54,7 @@ Planned {
                     ArchiveMethodUse {
                         method: Stored,
                         entries: 2,
-                        readable_here: false,
+                        readable_here: true,
                     },
                 ],
                 anomalies: [

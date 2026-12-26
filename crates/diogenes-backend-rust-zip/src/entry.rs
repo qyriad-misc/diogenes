@@ -149,16 +149,16 @@ impl ZipDirectoryRecord<'_> {
     }
 
     fn encryption(&self) -> EntryEncryption {
-        if !self.is_encrypted() {
-            return EntryEncryption::Unencrypted;
-        }
-        EntryEncryption::Encrypted {
-            scheme: ArchiveReported::Reported(match () {
-                () if self.method == METHOD_AES => ArchiveEncryptionScheme::WinZipAes,
-                () if self.flags & FLAG_STRONG_ENCRYPTION != 0 => ArchiveEncryptionScheme::Other("PKWARE strong encryption".to_owned()),
-                () => ArchiveEncryptionScheme::ZipCrypto,
-            }),
-        }
+        self.encryption_scheme().map_or(EntryEncryption::Unencrypted, |scheme| EntryEncryption::Encrypted { scheme: ArchiveReported::Reported(scheme) })
+    }
+
+    /// `None`: it is not encrypted.
+    pub(crate) fn encryption_scheme(&self) -> Option<ArchiveEncryptionScheme> {
+        self.is_encrypted().then(|| match () {
+            () if self.method == METHOD_AES => ArchiveEncryptionScheme::WinZipAes,
+            () if self.flags & FLAG_STRONG_ENCRYPTION != 0 => ArchiveEncryptionScheme::Other("PKWARE strong encryption".to_owned()),
+            () => ArchiveEncryptionScheme::ZipCrypto,
+        })
     }
 
     /// Version 2 of WinZip's AES leaves the field empty, so that it does not

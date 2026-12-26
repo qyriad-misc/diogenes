@@ -46,6 +46,8 @@ pub struct Entry {
     pub local_extra: Vec<u8>,
     pub comment: Vec<u8>,
     pub disk: u16,
+    /// Of the data, in both headers, if that is to be another than it has.
+    pub claimed_packed_size: Option<u32>,
     /// What the directory gives as the place of the entry's header.
     pub claimed_header: Option<u32>,
 }
@@ -73,6 +75,7 @@ impl Entry {
             local_extra: Vec::new(),
             comment: Vec::new(),
             disk: 0,
+            claimed_packed_size: None,
             claimed_header: None,
         }
     }
@@ -113,6 +116,15 @@ impl Entry {
         self
     }
 
+    /// Compressed by someone else, whose output this is.
+    pub fn deflated_as(self, data: &[u8]) -> Self {
+        Self { data: data.to_vec(), method: DEFLATE, ..self }
+    }
+
+    fn packed_size(&self) -> u32 {
+        self.claimed_packed_size.unwrap_or(self.data.len() as u32)
+    }
+
     /// The signature, up to the crc, that both headers have in common.
     fn common(&self, flags: u16, method: u16) -> Vec<u8> {
         [20, flags, method, self.dos_time, self.dos_date].map(u16::to_le_bytes).concat()
@@ -123,7 +135,7 @@ impl Entry {
         [
             b"PK\x03\x04".to_vec(),
             self.common(self.local_flags.unwrap_or(self.flags), self.local_method.unwrap_or(self.method)),
-            self.local_numbers.unwrap_or([self.crc32, self.data.len() as u32, self.size]).map(u32::to_le_bytes).concat(),
+            self.local_numbers.unwrap_or([self.crc32, self.packed_size(), self.size]).map(u32::to_le_bytes).concat(),
             [name.len(), self.local_extra.len()].map(|len| (len as u16).to_le_bytes()).concat(),
             name.clone(),
             self.local_extra.clone(),
@@ -132,7 +144,7 @@ impl Entry {
     }
 
     fn record(&self, header_at: u32, zip64: bool) -> Vec<u8> {
-        let mut numbers = [self.size, self.data.len() as u32, self.claimed_header.unwrap_or(header_at)];
+        let mut numbers = [self.size, self.packed_size(), self.claimed_header.unwrap_or(header_at)];
         let mut extras = self.extra.clone();
         if zip64 {
             extras.extend(extra(0x0001, &numbers.map(|number| u64::from(number).to_le_bytes()).concat()));

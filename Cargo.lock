@@ -484,6 +484,7 @@ dependencies = [
  "diogenes-archive-model",
  "diogenes-job-model",
  "diogenes-job-proto",
+ "flate2",
 ]
 
 [[package]]

@@ -23,6 +23,8 @@ diogenes-job-model = { workspace = true }
 # Zip's checksum: of a name, to tell whether its Unicode Path field still
 # belongs to it, and of data. Pure Rust (0009 D12.2).
 crc32fast = "1.5.6"
+# Deflate. Pure Rust as well: `zlib-rs`, a port of zlib, and nothing of C.
+flate2 = { version = "1.1.11", default-features = false, features = ["runtime_detection", "zlib-rs"] }
 
 [dev-dependencies]
 # For a test's own `JobStageControl`.

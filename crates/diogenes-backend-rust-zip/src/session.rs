@@ -1,8 +1,9 @@
-//! An open zip: what was learnt by opening it, and listing it.
+//! An open zip: what was learnt by opening it, listing it, and reading its entries.
 
+use std::borrow::BorrowMut;
 use std::collections::{BTreeMap, HashMap};
 use std::hash::{BuildHasher as _, RandomState};
-use std::io::Read;
+use std::io::{self, Read};
 use std::num::NonZeroU64;
 use std::ops::ControlFlow;
 use std::sync::Arc;
@@ -12,22 +13,33 @@ use diogenes_archive::{
     ArchiveSource, ArchiveSourceReader, JobStageContext,
 };
 use diogenes_archive_model::{
-    ArchiveAnomaly, ArchiveAppleDoublePresence, ArchiveEncryptionExtent, ArchiveFeature, ArchiveListingSeal, ArchiveMethodUse,
-    ArchiveModifiability, ArchiveOpenOptions, ArchiveReported, ArchiveSessionFacts, EntryCompanionRole, EntryCompressionMethod, EntryIndependence, EntryOwnHeaderDisagreement, EntryPath,
-    EntryRecord, EntryRef, JobArchiveFingerprint, classify_entry_companion,
+    ArchiveAnomaly, ArchiveAppleDoublePresence, ArchiveEncryptionExtent, ArchiveListingSeal, ArchiveMethodUse,
+    ArchiveModifiability, ArchiveOpenOptions, ArchiveReported, ArchiveSessionFacts, EntryCompanionRole, EntryCompressionMethod, EntryIndependence, EntryKind,
+    EntryOwnHeaderDisagreement, EntryRecord, EntryRef, JobArchiveFingerprint, classify_entry_companion,
 };
 
+use crate::contents::{ZipDecoder, ZipEntryContents, ZipPackedData, ZipReadableMethod};
 use crate::end::{ZipDirectoryPlace, ZipFoundDirectory, find_directory};
 use crate::entry::method_named;
 use crate::problem::ZipProblem;
 use crate::record::{ZipDirectoryRecord, ZipLocalHeader, extra_id, read_local_header, read_record};
+use crate::sharing::ZipDataOrder;
 use crate::window::{ArchiveWindow, CHUNK};
 use crate::{RustZipBackend, zip_format, zip_surface};
 
 #[derive(Debug)]
 pub(crate) struct ZipSession {
-    reader: Box<dyn ArchiveSourceReader>,
+    file: ZipOpenFile,
     learnt: Arc<ZipLearnt>,
+}
+
+/// What a session has for itself: a place in the file, and what it takes to decode.
+#[derive(Debug)]
+struct ZipOpenFile {
+    reader: Box<dyn ArchiveSourceReader>,
+    decoder: ZipDecoder,
+    /// The one the archive was opened with, for whoever reads from it later.
+    cx: JobStageContext,
 }
 
 /// What opening found out: shared between a session and its clones.
@@ -50,6 +62,14 @@ pub(crate) struct ZipIndexedEntry {
     pub(crate) data_offset: Option<NonZeroU64>,
     pub(crate) local_header_says_more: bool,
     pub(crate) own_header_disagrees: EntryOwnHeaderDisagreement,
+    /// It shares its data, and is one too many of those that do (`sharing`).
+    pub(crate) is_beyond_the_shared_bound: bool,
+}
+
+impl ZipIndexedEntry {
+    pub(crate) fn record_at(&self) -> u64 {
+        self.record_at
+    }
 }
 
 const _: () = assert!(size_of::<ZipIndexedEntry>() == 24, "there is one for each of a million entries");
@@ -61,22 +81,21 @@ const ONE_HEADER: usize = 512;
 /// Windows' 32767 UTF-16 units.
 const LONGEST_LINK_TARGET: u64 = 64 * 1024;
 
-/// Where in the file a symlink says where it points.
-#[derive(Debug, Clone, Copy)]
-struct LinkTargetPlace {
-    at: u64,
-    len: usize,
-}
-
-impl LinkTargetPlace {
-    /// `None` if the entry is no link, or if reading its data takes what is not here
-    /// yet: decompressing, decrypting (roadmap package M2.E). Zip tools store so
-    /// short a thing as it is.
-    fn of(record: &ZipDirectoryRecord<'_>, entry: &ZipIndexedEntry) -> Option<Self> {
-        let is_plain = record.method == 0 && !record.is_encrypted() && record.size == record.packed_size && record.size <= LONGEST_LINK_TARGET;
-        let data_offset = entry.data_offset.filter(|_| record.is_symlink() && is_plain)?;
-        Some(Self { at: data_offset.get(), len: record.size as usize })
+/// The data of a symlink, which says where it points; `None` if `record` is no link, or
+/// if that is not to be found out: it is encrypted or damaged, or no target.
+///
+/// A listing reads this, and reports it. So what comes of compressed data is held to a
+/// few times what it took to write it down, or a megabyte of links could be listed with
+/// a gigabyte of targets. No path packs that well.
+fn link_target_data(record: &ZipDirectoryRecord<'_>, entry: &ZipIndexedEntry) -> Option<ZipPackedData> {
+    if !record.is_symlink() || record.size.max(record.packed_size) > LONGEST_LINK_TARGET {
+        return None;
     }
+    let is_plausible = match ZipReadableMethod::numbered(record.method)? {
+        ZipReadableMethod::Stored => record.size == record.packed_size,
+        ZipReadableMethod::Deflate => record.size <= 4 * (record.packed_size + record.len as u64),
+    };
+    ZipPackedData::of(record, entry, "").ok().filter(|_| is_plausible)
 }
 
 impl ZipSession {
@@ -92,6 +111,7 @@ impl ZipSession {
         let mut gathering = ZipFactsGathering::default();
         let mut window = ArchiveWindow::new(source.len());
         let mut local_headers = ZipLocalHeaders::new(source.len());
+        let mut data_order = ZipDataOrder::new(source.len());
         let mut unshared = ZipUnsharedBytes { left: source.len() };
         let mut at = directory.offset;
         let mut ordinal = 0;
@@ -104,19 +124,22 @@ impl ZipSession {
                 data_offset: header.map(|header| header.data_offset),
                 local_header_says_more: header.is_some_and(|header| header.says_more),
                 own_header_disagrees: header.map(|header| header.disagrees).unwrap_or_default(),
+                is_beyond_the_shared_bound: false,
             };
             if let (Some(header), Some(header_at)) = (header, header_at) {
                 unshared.take(header.data_offset.get() - header_at, ordinal, header_at)?;
             }
-            if let Some(target) = LinkTargetPlace::of(&record, &entry) {
-                unshared.take(target.len as u64, ordinal, target.at)?;
+            if let Some(target) = link_target_data(&record, &entry) {
+                unshared.take(record.packed_size, ordinal, target.at())?;
             }
+            data_order.add(&record, &entry);
             entries.push(entry);
             gathering.add(&record, entry.own_header_disagrees, header.and(header_at), options);
             at += record.len as u64;
             ordinal += 1;
         }
         found.check_choice(options.reading, ordinal)?;
+        gathering.sharing_data = data_order.find_shared(&mut entries, &directory, &mut *reader, cx)?;
 
         let archive = JobArchiveFingerprint {
             size: source.len(),
@@ -124,7 +147,8 @@ impl ZipSession {
             zip_central_directory: Some(directory.into()),
         };
         let facts = gathering.finish(&found, ordinal);
-        Ok(Self { reader, learnt: Arc::new(ZipLearnt { archive, options: options.clone(), directory, entries, facts }) })
+        let file = ZipOpenFile { reader, decoder: ZipDecoder::default(), cx: cx.clone() };
+        Ok(Self { file, learnt: Arc::new(ZipLearnt { archive, options: options.clone(), directory, entries, facts }) })
     }
 }
 
@@ -212,6 +236,7 @@ struct ZipFactsGathering {
     methods: BTreeMap<u16, u64>,
     any_encrypted: bool,
     own_headers_disagree: ZipDisagreementCount,
+    sharing_data: u64,
     first_header_at: Option<u64>,
     any_without_header: bool,
     apple_double: Option<ArchiveAppleDoublePresence>,
@@ -267,6 +292,9 @@ impl ZipFactsGathering {
         if name + size + method + checksum > 0 {
             anomalies.push(ArchiveAnomaly::OwnHeadersDisagree { name, size, method, checksum });
         }
+        if self.sharing_data > 0 {
+            anomalies.push(ArchiveAnomaly::EntriesShareData { entries: self.sharing_data });
+        }
 
         // Two numbers can have one name (Zstandard's). An archive can use all 65536,
         // so where a method is has to be looked up and not looked for.
@@ -277,8 +305,7 @@ impl ZipFactsGathering {
             let place = *known.entry(method.clone()).or_insert(methods.len());
             match methods.get_mut(place) {
                 Some(known) => known.entries += entries,
-                // Roadmap package M2.E reads the first.
-                None => methods.push(ArchiveMethodUse { method, entries, readable_here: false }),
+                None => methods.push(ArchiveMethodUse { method, entries, readable_here: ZipReadableMethod::numbered(number).is_some() }),
             }
         }
 
@@ -286,7 +313,7 @@ impl ZipFactsGathering {
             format: zip_format(),
             independence: EntryIndependence::Independent,
             // Roadmap package M5.A.
-            modifiability: ArchiveModifiability::None { because: "this version can list zip archives and not change them yet".to_owned() },
+            modifiability: ArchiveModifiability::None { because: "this version can read zip archives and not change them yet".to_owned() },
             encryption: ArchiveReported::Reported(match self.any_encrypted {
                 true => ArchiveEncryptionExtent::SomeEntries,
                 false => ArchiveEncryptionExtent::NoEntries,
@@ -301,37 +328,83 @@ impl ZipFactsGathering {
 }
 
 impl ZipLearnt {
-    /// Entry `ordinal`, read again from the directory. `ahead` as in
+    fn indexed(&self, ordinal: u64) -> Option<&ZipIndexedEntry> {
+        self.entries.get(usize::try_from(ordinal).ok()?)
+    }
+
+    /// The record of entry `ordinal`, read again from the directory. `ahead` as in
     /// [`ArchiveWindow::get`].
-    fn read_entry(
+    fn read_record<'w>(
         &self,
         reader: &mut dyn ArchiveSourceReader,
-        window: &mut ArchiveWindow,
+        window: &'w mut ArchiveWindow,
         ordinal: u64,
         entry: &ZipIndexedEntry,
         ahead: usize,
-    ) -> Result<EntryRecord, ArchiveError> {
-        let Some(record) = read_record(reader, window, &self.directory, entry.record_at, ordinal, ahead)? else {
-            return Err(ArchiveError::Damaged { what: format!("entry {ordinal} is gone from its directory: the file has changed since it was opened") });
+    ) -> Result<ZipDirectoryRecord<'w>, ArchiveError> {
+        read_record(reader, window, &self.directory, entry.record_at, ordinal, ahead)?
+            .ok_or_else(|| ArchiveError::Damaged { what: format!("entry {ordinal} is gone from its directory: the file has changed since it was opened") })
+    }
+
+    /// What is reported of it.
+    fn entry_of(&self, file: &mut ZipOpenFile, record: &ZipDirectoryRecord<'_>, ordinal: u64, entry: &ZipIndexedEntry) -> Result<EntryRecord, ArchiveError> {
+        let link_target = match link_target_data(record, entry) {
+            Some(data) => file.read_link_target(data)?.map(|target| record.path_in_data(&target, &self.options)),
+            None => None,
         };
-        let link_target = self.link_target(reader, &record, entry)?;
         Ok(record.entry(ordinal, entry, link_target, &self.options))
     }
 
-    /// Where a symlink points, which is its data. `None` if that cannot be read
-    /// ([`LinkTargetPlace`]), or is not what its checksum is of.
-    fn link_target(&self, reader: &mut dyn ArchiveSourceReader, record: &ZipDirectoryRecord<'_>, entry: &ZipIndexedEntry) -> Result<Option<EntryPath>, ArchiveError> {
-        let Some(LinkTargetPlace { at, len }) = LinkTargetPlace::of(record, entry) else { return Ok(None) };
-        let mut data = ArchiveWindow::new(self.archive.size);
-        let target = data.get(reader, at, len, 0)?;
-        Ok(target.filter(|target| crc32fast::hash(target) == record.crc32).map(|target| record.path_in_data(target, &self.options)))
+    /// Its data, from the start. `listed` is what [`entry_of`](Self::entry_of) says of it.
+    fn contents_of(&self, file: &mut ZipOpenFile, record: &ZipDirectoryRecord<'_>, entry: &ZipIndexedEntry, listed: &EntryRecord) -> Result<ZipEntryContents, ArchiveError> {
+        let name = &listed.metadata.path.decoded;
+        match &listed.metadata.kind {
+            ArchiveReported::Reported(EntryKind::File) => {}
+            ArchiveReported::Reported(_) => return Ok(ZipEntryContents::Nothing),
+            // A link whose target could not be told. Its data is no file's: whoever took it
+            // for one would make a file with a path in it.
+            ArchiveReported::NotStored | ArchiveReported::NotReportedByBackend => {
+                ZipPackedData::of(record, entry, name)?;
+                return Err(ArchiveError::Damaged { what: format!("“{name}” is a link, and its data does not say where to") });
+            }
+        }
+
+        let data = ZipPackedData::of(record, entry, name)?;
+        let EntryOwnHeaderDisagreement { name: _, size, method, checksum } = entry.own_header_disagrees;
+        let own_header = match record.local_header.checked_add(self.directory.shift) {
+            // Read once more, in case the data is not what was listed.
+            Some(at) if size || method || checksum => read_local_header(&mut *file.reader, &mut ArchiveWindow::new(self.archive.size), at, record, ONE_HEADER)?,
+            _ => None,
+        };
+        file.decoder.begin(&mut *file.reader, data, name.clone(), own_header.map(|header| header.claims()))
     }
 }
 
-/// Until roadmap package M2.E. The offer says so as well, so a chain does not
-/// come here (0007 D2).
-fn reading_is_not_here_yet() -> ArchiveError {
-    ArchiveError::Unsupported(ArchiveFeature::Other("reading the contents of entries, which is not written yet".to_owned()))
+impl ZipOpenFile {
+    /// `None` if it is damaged, or is not what its checksum is of.
+    fn read_link_target(&mut self, data: ZipPackedData) -> Result<Option<Vec<u8>>, ArchiveError> {
+        let mut contents = self.decoder.begin(&mut *self.reader, data, String::new(), None)?;
+        let mut target = Vec::new();
+        match (ZipContentsReader { file: self, contents: &mut contents }).read_to_end(&mut target).map_err(ArchiveError::from_read_error) {
+            Ok(_) => Ok(Some(target)),
+            Err(ArchiveError::Damaged { .. }) => Ok(None),
+            Err(error) => Err(error),
+        }
+    }
+}
+
+/// One entry's data, for as long as nothing else is asked of the session.
+#[derive(Debug)]
+struct ZipContentsReader<'f, C> {
+    file: &'f mut ZipOpenFile,
+    contents: C,
+}
+
+impl<C: BorrowMut<ZipEntryContents>> Read for ZipContentsReader<'_, C> {
+    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+        let ZipOpenFile { reader, decoder, cx } = &mut *self.file;
+        self.contents.borrow_mut().read_from(&mut **reader, decoder, buffer, cx)
+    }
 }
 
 impl ArchiveSession for ZipSession {
@@ -340,12 +413,13 @@ impl ArchiveSession for ZipSession {
     }
 
     fn list(&mut self, sink: &mut dyn FnMut(EntryRecord) -> ControlFlow<()>, cx: &JobStageContext) -> Result<ArchiveListingSeal, ArchiveError> {
-        let Self { reader, learnt } = self;
+        let Self { file, learnt } = self;
         let mut window = ArchiveWindow::new(learnt.archive.size);
         let mut digest = ArchiveListingDigest::new();
         for (ordinal, entry) in (0..).zip(&learnt.entries) {
             cx.checkpoint()?;
-            let record = learnt.read_entry(&mut **reader, &mut window, ordinal, entry, CHUNK)?;
+            let record = learnt.read_record(&mut *file.reader, &mut window, ordinal, entry, CHUNK)?;
+            let record = learnt.entry_of(file, &record, ordinal, entry)?;
             digest.add(&record);
             if sink(record).is_break() {
                 return Err(ArchiveError::ListingStopped);
@@ -362,37 +436,92 @@ impl ArchiveSession for ZipSession {
         })
     }
 
-    /// Always `Some`, for [`record`](ArchiveIndexedReader::record).
+    /// Always `Some`: a zip has an index, or it did not open.
     fn indexed(&mut self) -> Option<&mut dyn ArchiveIndexedReader> {
         Some(self)
     }
 
     fn try_clone(&self) -> Result<Box<dyn ArchiveSession>, ArchiveError> {
-        let reader = self.reader.reopen().map_err(ArchiveError::from_read_error)?;
-        Ok(Box::new(Self { reader, learnt: self.learnt.clone() }))
+        let reader = self.file.reader.reopen().map_err(ArchiveError::from_read_error)?;
+        let file = ZipOpenFile { reader, decoder: ZipDecoder::default(), cx: self.file.cx.clone() };
+        Ok(Box::new(Self { file, learnt: self.learnt.clone() }))
     }
 
     fn into_sequential(self: Box<Self>) -> Result<Box<dyn ArchiveSequentialReader>, ArchiveError> {
-        Err(reading_is_not_here_yet())
+        let Self { file, learnt } = *self;
+        let window = ArchiveWindow::new(learnt.archive.size);
+        Ok(Box::new(ZipSequentialReader { file, learnt, window, next: 0, contents: ZipEntryContents::Nothing }))
+    }
+}
+
+impl ZipSession {
+    /// The entry that `wanted` is, and `then` with its record as it stands in the
+    /// directory.
+    fn verified<T>(
+        &mut self,
+        wanted: &EntryRef,
+        then: impl FnOnce(&ZipLearnt, &mut ZipOpenFile, &ZipDirectoryRecord<'_>, &ZipIndexedEntry, EntryRecord) -> Result<T, ArchiveError>,
+    ) -> Result<T, ArchiveError> {
+        let Self { file, learnt } = self;
+        let mismatch = |found| ArchiveError::EntryDoesNotMatch(Box::new(ArchiveEntryMismatch { wanted: wanted.clone(), found }));
+        let entry = learnt.indexed(wanted.ordinal).ok_or_else(|| mismatch(None))?;
+        let mut window = ArchiveWindow::new(learnt.archive.size);
+        let record = learnt.read_record(&mut *file.reader, &mut window, wanted.ordinal, entry, ONE_HEADER)?;
+        let listed = learnt.entry_of(file, &record, wanted.ordinal, entry)?;
+        if listed.check != wanted.check {
+            return Err(mismatch(Some(listed.check)));
+        }
+        then(learnt, file, &record, entry, listed)
     }
 }
 
 impl ArchiveIndexedReader for ZipSession {
     fn record(&mut self, wanted: &EntryRef) -> Result<EntryRecord, ArchiveError> {
-        let mismatch = |found| ArchiveError::EntryDoesNotMatch(Box::new(ArchiveEntryMismatch { wanted: wanted.clone(), found }));
-        let learnt = &*self.learnt;
-        let Some(entry) = usize::try_from(wanted.ordinal).ok().and_then(|index| learnt.entries.get(index)) else {
-            return Err(mismatch(None));
-        };
-        let record = learnt.read_entry(&mut *self.reader, &mut ArchiveWindow::new(learnt.archive.size), wanted.ordinal, entry, ONE_HEADER)?;
-        if record.check != wanted.check {
-            return Err(mismatch(Some(record.check)));
-        }
-        Ok(record)
+        self.verified(wanted, |_, _, _, _, listed| Ok(listed))
     }
 
+    /// The secrets are of no use yet: what is encrypted is `Unsupported`, as the offer
+    /// says.
     fn open_entry(&mut self, wanted: &EntryRef, _secrets: &ArchiveSecrets) -> Result<Box<dyn Read + Send + '_>, ArchiveError> {
-        self.record(wanted)?;
-        Err(reading_is_not_here_yet())
+        let contents = self.verified(wanted, |learnt, file, record, entry, listed| learnt.contents_of(file, record, entry, &listed))?;
+        Ok(Box::new(ZipContentsReader { file: &mut self.file, contents }))
+    }
+}
+
+/// The entries in the directory's order, which is the order they are listed in. Their
+/// data may lie in another.
+#[derive(Debug)]
+struct ZipSequentialReader {
+    file: ZipOpenFile,
+    learnt: Arc<ZipLearnt>,
+    /// Of the directory.
+    window: ArchiveWindow,
+    next: u64,
+    /// Of the entry before `next`.
+    contents: ZipEntryContents,
+}
+
+impl ArchiveSequentialReader for ZipSequentialReader {
+    /// Nothing is skipped by reading it: the next entry's place is known. An entry whose
+    /// data cannot be read is given with a reader that says so.
+    fn next_entry(&mut self, _secrets: &ArchiveSecrets) -> Result<Option<(EntryRecord, &mut dyn Read)>, ArchiveError> {
+        let Self { file, learnt, window, next, contents } = self;
+        *contents = ZipEntryContents::Nothing;
+        let Some(entry) = learnt.indexed(*next) else { return Ok(None) };
+        let record = learnt.read_record(&mut *file.reader, window, *next, entry, CHUNK)?;
+        let listed = learnt.entry_of(file, &record, *next, entry)?;
+        *contents = match learnt.contents_of(file, &record, entry, &listed) {
+            Err(error @ (ArchiveError::Damaged { .. } | ArchiveError::Unsupported(_))) => ZipEntryContents::Failed(error),
+            contents => contents?,
+        };
+        *next += 1;
+        Ok(Some((listed, self)))
+    }
+}
+
+/// Reads the data of the current entry.
+impl Read for ZipSequentialReader {
+    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+        ZipContentsReader { file: &mut self.file, contents: &mut self.contents }.read(buffer)
     }
 }

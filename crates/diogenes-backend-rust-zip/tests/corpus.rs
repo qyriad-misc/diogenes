@@ -10,14 +10,17 @@
 mod fixtures;
 
 use std::fmt::Write as _;
+use std::io::Read as _;
 use std::ops::ControlFlow;
 use std::path::PathBuf;
 
 use diogenes_archive::testing::ToyArchiveSource;
 use diogenes_archive::{ArchiveBackend, ArchiveError, ArchiveSecrets, ArchiveSession, BackendAttemptError, JobStageContext};
 use diogenes_archive_model::{
-    ArchiveAnomaly, ArchiveAppleDoublePresence, ArchiveDispute, ArchiveEncryptionScheme, ArchiveEndStatement, ArchiveFeature, ArchiveListingSeal, ArchiveOpenOptions,
-    ArchiveReading, ArchiveReadingChoice, ArchiveReported, ArchiveSessionFacts, JobArchiveCentralDirectory, BackendRefusal, EntryChecksum, EntryKind,
+    ArchiveAnomaly, ArchiveAppleDoublePresence, ArchiveDispute, ArchiveEncryptionScheme, ArchiveEndStatement, ArchiveFeature, ArchiveListingSeal, ArchiveMethodUse,
+    ArchiveOpenOptions,
+    ArchiveReading, ArchiveReadingChoice, ArchiveReported, ArchiveSessionFacts, JobArchiveCentralDirectory, BackendReadOffer, BackendRefusal, EntryChecksum,
+    EntryCompressionMethod, EntryKind,
     EntryMetadataFacet,
     EntryNameDecodingBasis, EntryNameEncoding, EntryOwnHeaderDisagreement, EntryPath, EntryPathHazard, EntryRecord, EntryRef, EntryStoredName,
 };
@@ -48,6 +51,26 @@ fn list(session: &mut dyn ArchiveSession) -> (Vec<EntryRecord>, ArchiveListingSe
     };
     let seal = session.list(&mut keep, &JobStageContext::detached()).unwrap();
     (records, seal)
+}
+
+/// What an entry holds, or why that cannot be had.
+fn contents(session: &mut dyn ArchiveSession, record: &EntryRecord) -> Result<Vec<u8>, ArchiveError> {
+    let wanted = EntryRef { ordinal: record.ordinal, check: record.check.clone() };
+    let mut contents = Vec::new();
+    session.indexed().unwrap().open_entry(&wanted, &ArchiveSecrets::NotAsked)?.read_to_end(&mut contents).map_err(ArchiveError::from_read_error)?;
+    Ok(contents)
+}
+
+/// The same of every entry, in one pass.
+fn all_in_order(session: Box<dyn ArchiveSession>) -> Vec<(EntryRecord, Result<Vec<u8>, ArchiveError>)> {
+    let mut reader = session.into_sequential().unwrap();
+    let mut all = Vec::new();
+    while let Some((record, data)) = reader.next_entry(&ArchiveSecrets::NotAsked).unwrap() {
+        let mut contents = Vec::new();
+        let read = data.read_to_end(&mut contents).map_err(ArchiveError::from_read_error);
+        all.push((record, read.map(|_| contents)));
+    }
+    all
 }
 
 fn names(records: &[EntryRecord]) -> Vec<&str> {
@@ -81,7 +104,7 @@ fn every_fixture_is_read_as_written_down() {
 #     DIOGENES_WRITE_EXPECTED=1 cargo test -p diogenes-backend-rust-zip --test corpus
 # For each entry: its number, name, and what the name rests on; then what is
 # reported. `-` is \"the archive does not say\"; `?` is \"it may, and this backend
-# does not\".
+# does not\". `contents` is what comes of reading a file, or why nothing does.
 "
     .to_owned();
     for fixture in fixtures::all().into_iter().filter(|fixture| fixture.path.starts_with("zip/")) {
@@ -121,7 +144,8 @@ fn describe(session: &mut dyn ArchiveSession, out: &mut String) {
     for anomaly in &facts.anomalies {
         writeln!(out, "  anomaly: {anomaly:?}").unwrap();
     }
-    let methods: Vec<String> = facts.methods.iter().map(|used| format!("{} {:?}", used.entries, used.method)).collect();
+    let readable = |used: &ArchiveMethodUse| if used.readable_here { "" } else { " (not readable here)" };
+    let methods: Vec<String> = facts.methods.iter().map(|used| format!("{} {:?}{}", used.entries, used.method, readable(used))).collect();
     writeln!(out, "  methods: {}; encryption: {}", methods.join(", "), reported(&facts.encryption)).unwrap();
     if facts.apple_double != ArchiveAppleDoublePresence::None {
         writeln!(out, "  AppleDouble: {:?}", facts.apple_double).unwrap();
@@ -175,6 +199,13 @@ fn describe(session: &mut dyn ArchiveSession, out: &mut String) {
         let points: Vec<&str> = points.into_iter().filter_map(|(disagrees, point)| disagrees.then_some(point)).collect();
         if !points.is_empty() {
             writeln!(out, "      its own header has another {}", points.join(", ")).unwrap();
+        }
+        match contents(session, &records[*ordinal as usize]) {
+            Ok(contents) if metadata.kind == ArchiveReported::Reported(EntryKind::File) => {
+                writeln!(out, "      contents: {} bytes, as listed", contents.len()).unwrap();
+            }
+            Ok(contents) => assert_eq!(contents, b"", "what is no file has none"),
+            Err(error) => writeln!(out, "      contents: {error}").unwrap(),
         }
     }
 }
@@ -316,17 +347,229 @@ fn a_reference_to_another_entry_is_an_error_and_never_a_guess() {
     }
 }
 
-/// Reading is roadmap package M2.E. Until then it is refused in words, not by a
-/// panic: these methods are in reach of any caller.
-#[test]
-fn contents_are_declined() {
-    let mut session = open("zip/plain.zip");
+// ---- reading ---------------------------------------------------------------------
+
+/// By name, in the directory's order.
+fn read_all(path: &str) -> Vec<(String, Result<String, ArchiveError>)> {
+    let mut session = open(path);
     let (records, _) = list(&mut *session);
-    let wanted = EntryRef { ordinal: 1, check: records[1].check.clone() };
-    let declined = session.indexed().unwrap().open_entry(&wanted, &ArchiveSecrets::NotAsked).err();
-    assert!(matches!(declined, Some(ArchiveError::Unsupported(ArchiveFeature::Other(_)))), "{declined:?}");
-    let declined = session.into_sequential().err();
-    assert!(matches!(declined, Some(ArchiveError::Unsupported(ArchiveFeature::Other(_)))), "{declined:?}");
+    let read = |record: EntryRecord| {
+        let contents = contents(&mut *session, &record).map(|contents| String::from_utf8(contents).unwrap());
+        (record.metadata.path.decoded, contents)
+    };
+    records.into_iter().map(read).collect()
+}
+
+/// 0007 D8, for the offer's `read`: any entry, in any order, as often as wanted, from
+/// several threads at once, and all in one pass.
+#[test]
+fn an_entry_is_read_the_same_whichever_way() {
+    assert_eq!(RustZipBackend.presence().unwrap().offers[0].read, BackendReadOffer::IndexedPossible);
+    for fixture in fixtures::all() {
+        let Ok(mut session) = try_open(&fixture.bytes, &ArchiveOpenOptions::default()) else { continue };
+        let (records, _) = list(&mut *session);
+        let once: Vec<_> = records.iter().map(|record| contents(&mut *session, record)).collect();
+        for (record, once) in records.iter().zip(&once).rev() {
+            assert_eq!(contents(&mut *session, record), *once, "{}, again and backwards", fixture.path);
+        }
+        let clones: Vec<_> = (0..3).map(|_| session.try_clone().unwrap()).collect();
+        std::thread::scope(|scope| {
+            for mut clone in clones {
+                let (records, once) = (&records, &once);
+                scope.spawn(move || {
+                    let read: Vec<_> = records.iter().map(|record| contents(&mut *clone, record)).collect();
+                    assert_eq!(read, *once, "{}, on a thread", fixture.path);
+                });
+            }
+        });
+        assert_eq!(all_in_order(session), records.into_iter().zip(once).collect::<Vec<_>>(), "{}, in one pass", fixture.path);
+    }
+}
+
+#[test]
+fn what_was_put_in_comes_out() {
+    let sound = |name: &str, contents: &str| (name.to_owned(), Ok(contents.to_owned()));
+    assert_eq!(read_all("zip/dup.zip"), [sound("notes.txt", "old\n"), sound("notes.txt", "new\n")]);
+    // Its offsets are too small, and in the other the sizes are in zip64 fields.
+    assert_eq!(read_all("zip/prepended.zip"), [sound("folder/", ""), sound("folder/stored.txt", "stored\n"), sound("deflated.txt", "deflated\n")]);
+    assert_eq!(read_all("zip/zip64.zip"), [sound("a.txt", "a\n"), sound("b.txt", "b\n")]);
+
+    let short = "so so so so so short\n";
+    let long: String = (0..60).map(|number| format!("line {number} of the text, squared {}\n", number * number)).collect();
+    let expected = [
+        sound("fixed-codes.txt", short),
+        sound("two-blocks.txt", &long),
+        sound("stored-block.txt", short),
+        sound("empty.txt", ""),
+        sound("empty-of-no-bytes.txt", ""),
+        sound("with-more-after-it.txt", short),
+        sound("without-its-end.txt", &long),
+    ];
+    assert_eq!(read_all("zip/deflate.zip"), expected);
+}
+
+/// An entry that was left in the middle leaves nothing behind for the next.
+#[test]
+fn an_entry_can_be_left_in_the_middle() {
+    let mut session = open("zip/deflate.zip");
+    let (records, _) = list(&mut *session);
+    let whole = contents(&mut *session, &records[1]).unwrap();
+    for len in [1, 100, 1983] {
+        let wanted = EntryRef { ordinal: 1, check: records[1].check.clone() };
+        let mut some = vec![0; len];
+        session.indexed().unwrap().open_entry(&wanted, &ArchiveSecrets::NotAsked).unwrap().read_exact(&mut some).unwrap();
+        assert_eq!(some, whole[..len]);
+        assert_eq!(contents(&mut *session, &records[1]).unwrap(), whole);
+        assert_eq!(contents(&mut *session, &records[0]).unwrap(), b"so so so so so short\n");
+    }
+
+    let mut reader = session.into_sequential().unwrap();
+    let mut sizes = Vec::new();
+    while let Some((record, data)) = reader.next_entry(&ArchiveSecrets::NotAsked).unwrap() {
+        sizes.push((record.ordinal, data.read(&mut [0; 7]).unwrap()));
+    }
+    assert_eq!(sizes, [(0, 7), (1, 7), (2, 7), (3, 0), (4, 0), (5, 7), (6, 7)]);
+    assert!(reader.next_entry(&ArchiveSecrets::NotAsked).unwrap().is_none(), "and it stays so");
+}
+
+/// Damaged data is an error after what was sound of it, never an end, and not one that is
+/// told once and then forgotten.
+#[test]
+fn contents_that_are_not_as_listed_never_look_like_an_end() {
+    let mut session = open("zip/contents-not-as-listed.zip");
+    let (records, _) = list(&mut *session);
+    for record in &records {
+        let wanted = EntryRef { ordinal: record.ordinal, check: record.check.clone() };
+        let mut data = session.indexed().unwrap().open_entry(&wanted, &ArchiveSecrets::NotAsked).unwrap();
+        let (mut buffer, mut read) = ([0; 4], 0);
+        let error = loop {
+            match data.read(&mut buffer) {
+                Ok(count) => {
+                    assert_ne!(count, 0, "{record:?}");
+                    read += count as u64;
+                    assert!(matches!(record.metadata.size, ArchiveReported::Reported(size) if read <= size), "{record:?}");
+                }
+                Err(error) => break ArchiveError::from_read_error(error),
+            }
+        };
+        assert!(matches!(error, ArchiveError::Damaged { .. }), "{error}");
+        assert_eq!(ArchiveError::from_read_error(data.read(&mut buffer).unwrap_err()), error, "and again");
+    }
+}
+
+/// Not `PasswordRequired`: the person would be asked for something that is of no use.
+#[test]
+fn what_cannot_be_read_here_says_which_method_or_encryption_it_is() {
+    let found: Vec<_> = read_all("zip/methods.zip").into_iter().map(|(name, contents)| (name, contents.err())).collect();
+    let method = |method| Some(ArchiveError::Unsupported(ArchiveFeature::Method(method)));
+    let locked = |scheme| Some(ArchiveError::Unsupported(ArchiveFeature::Encryption(scheme)));
+    let of = |name: &str| found.iter().find(|(found, _)| found == name).unwrap().1.clone();
+    assert_eq!((of("store"), of("deflate"), of("stored-with-a-stray-aes-field")), (None, None, None));
+    assert_eq!(of("deflate64"), method(EntryCompressionMethod::Deflate64));
+    assert_eq!(of("zstd"), method(EntryCompressionMethod::Zstd));
+    assert_eq!(of("unknown"), method(EntryCompressionMethod::Other("zip method 1234".to_owned())));
+    assert_eq!(of("locked-zipcrypto"), locked(ArchiveEncryptionScheme::ZipCrypto));
+    assert_eq!(of("locked-aes-2"), locked(ArchiveEncryptionScheme::WinZipAes));
+    assert!(matches!(of("locked-pkware"), Some(ArchiveError::Unsupported(ArchiveFeature::Encryption(ArchiveEncryptionScheme::Other(_))))));
+    assert_eq!(found.iter().filter(|(_, error)| error.is_none()).count(), 3);
+
+    let readable: Vec<_> = open("zip/methods.zip").facts().methods.iter().filter(|used| used.readable_here).map(|used| used.method.clone()).collect();
+    assert_eq!(readable, [EntryCompressionMethod::Stored, EntryCompressionMethod::Deflate], "and it is known beforehand");
+}
+
+/// A link's data is its target and no file's. If it cannot be told, a file with a path in
+/// it would be the wrong thing to make of it.
+#[test]
+fn a_link_has_no_contents() {
+    let mut session = open("zip/links.zip");
+    let (records, _) = list(&mut *session);
+    let target = |name: &str| match &records.iter().find(|record| record.metadata.path.decoded == name).unwrap().metadata.kind {
+        ArchiveReported::Reported(EntryKind::Symlink { target }) => Some(target.decoded.clone()),
+        _ => None,
+    };
+    assert_eq!(target("link").as_deref(), Some("folder/target.txt"));
+    assert_eq!(target("deflated-link").as_deref(), Some("folder/target.txt"));
+
+    let read: Vec<_> = read_all("zip/links.zip");
+    let of = |name: &str| read.iter().find(|(found, _)| found == name).unwrap().1.clone();
+    for name in ["link", "deflated-link", "pipe", "socket", "folder-by-mode"] {
+        assert_eq!(of(name).as_deref(), Ok(""), "{name}");
+    }
+    assert_eq!(of("no-link-on-fat").as_deref(), Ok("folder/target.txt"));
+    assert_eq!(of("locked-link"), Err(ArchiveError::Unsupported(ArchiveFeature::Encryption(ArchiveEncryptionScheme::ZipCrypto))));
+    for name in ["link-with-two-lengths", "link-with-a-wrong-checksum"] {
+        assert_eq!(target(name), None);
+        assert!(matches!(of(name), Err(ArchiveError::Damaged { what }) if what.contains("does not say where to")), "{name}");
+    }
+}
+
+// ---- 0024 item 4, row by row ----------------------------------------------------------
+
+/// "Own header has another name: extracted under the listed name; a diagnostic."
+#[test]
+fn an_entry_whose_own_header_has_another_name_is_read_as_the_one_that_was_listed() {
+    assert_eq!(read_all("zip/cdlh.zip"), [("safe.txt".to_owned(), Ok("payload\n".to_owned()))]);
+    assert_eq!(open("zip/cdlh.zip").facts().anomalies, [ArchiveAnomaly::OwnHeadersDisagree { name: 1, size: 0, method: 0, checksum: 0 }]);
+    for other in ["flag-disagrees", "field-disagrees", "masked-name"] {
+        assert!(read_all(&format!("zip/{other}.zip"))[0].1.is_ok(), "{other}");
+    }
+}
+
+/// "Own header has another size, method or checksum: decoded by the directory's method and
+/// sizes, checked against the directory's checksum. If it holds: extracted, with a
+/// diagnostic."
+#[test]
+fn an_entry_whose_own_header_has_other_numbers_is_read_if_the_directorys_hold() {
+    let read = read_all("zip/own-headers-disagree.zip");
+    let (locked, sound) = read.split_last().unwrap();
+    assert_eq!(sound.len(), 8);
+    for (name, contents) in sound {
+        assert_eq!(contents.as_deref(), Ok("ten bytes."), "{name}");
+    }
+    assert_eq!(locked.1, Err(ArchiveError::Unsupported(ArchiveFeature::Encryption(ArchiveEncryptionScheme::WinZipAes))));
+    assert_eq!(open("zip/own-headers-disagree.zip").facts().anomalies, [ArchiveAnomaly::OwnHeadersDisagree { name: 0, size: 2, method: 2, checksum: 2 }]);
+}
+
+/// "If not: that entry fails, and the message has both claims." And no other entry does.
+#[test]
+fn an_entry_that_the_directorys_numbers_do_not_fit_fails_with_both_claims() {
+    let read = read_all("zip/contents-not-as-listed.zip");
+    let told = |name: &str| match &read.iter().find(|(found, _)| found == name).unwrap().1 {
+        Err(ArchiveError::Damaged { what }) => what.clone(),
+        other => panic!("{name}: {other:?}"),
+    };
+    let own = "the entry's own header says something else: ";
+    for (name, listed, claimed) in [
+        ("own-header-knows-the-size.txt", "20 bytes with the checksum f3d75623, in 12 bytes of Deflate", "21 bytes with the checksum f3d75623, in 12 bytes of Deflate"),
+        ("own-header-knows-the-method.txt", "in 12 bytes of Stored", "in 12 bytes of Deflate"),
+        ("own-header-knows-the-checksum.txt", "21 bytes with the checksum 0c28a9dc", "21 bytes with the checksum f3d75623"),
+    ] {
+        let told = told(name);
+        let (before, after) = told.split_once(own).unwrap_or_else(|| panic!("{told}"));
+        assert!(before.contains(name) && before.contains(listed) && after.contains(claimed), "{told}");
+    }
+    assert!(!told("wrong-checksum.txt").contains(own), "both headers have the wrong one");
+}
+
+/// "No own header where the directory says: that entry fails."
+#[test]
+fn an_entry_without_a_header_of_its_own_fails_alone() {
+    let read = read_all("zip/header-outside.zip");
+    for (name, contents) in &read[..2] {
+        assert!(matches!(contents, Err(ArchiveError::Damaged { what }) if what.contains("there is no header") && what.contains(name.as_str())), "{contents:?}");
+    }
+    assert_eq!(read[2], ("sound.txt".to_owned(), Ok("three".to_owned())));
+}
+
+/// "Shares data with others: extracted, within the bound." What is beyond it is in
+/// `hostile.rs`.
+#[test]
+fn entries_that_share_data_are_read_and_counted() {
+    assert_eq!(open("zip/overlap.zip").facts().anomalies.last(), Some(&ArchiveAnomaly::EntriesShareData { entries: 2 }));
+    let shared = |name: &str| (name.to_owned(), Ok("shared".to_owned()));
+    assert_eq!(read_all("zip/overlap.zip"), [shared("first.txt"), shared("second.txt")]);
+    // Out of order is not on top of each other.
+    assert_eq!(open("zip/rev.zip").facts().anomalies, []);
 }
 
 #[test]
@@ -679,24 +922,38 @@ fn the_self_test_passes() {
 
 /// Hostile input, by the thousand: every fixture cut at every length, and with
 /// every byte of it changed in four ways. Nothing panics, and whatever opens can
-/// be listed to its end and sealed with what was listed.
+/// be listed to its end and sealed with what was listed. What can be read of it is what
+/// was listed, and the same in one pass as entry by entry; half of them are read, as that
+/// takes most of the time.
 #[test]
 fn no_damage_makes_it_panic() {
-    let try_out = |bytes: &[u8]| {
+    let try_out = |bytes: &[u8], reads: bool| {
         if let Ok(mut session) = try_open(bytes, &ArchiveOpenOptions::default()) {
             let (records, seal) = list(&mut *session);
             assert_eq!(records.len() as u64, seal.entries);
+            if !reads {
+                return;
+            }
+            let one_by_one: Vec<_> = records.iter().map(|record| contents(&mut *session, record)).collect();
+            for (record, contents) in records.iter().zip(&one_by_one) {
+                if let (Ok(contents), ArchiveReported::Reported(EntryKind::File)) = (contents, &record.metadata.kind) {
+                    assert_eq!(ArchiveReported::Reported(contents.len() as u64), record.metadata.size);
+                    assert_eq!(ArchiveReported::Reported(EntryChecksum::Crc32(crc32fast::hash(contents))), record.metadata.checksum);
+                }
+            }
+            let in_one_pass: Vec<_> = records.into_iter().zip(one_by_one).collect();
+            assert_eq!(all_in_order(session), in_one_pass);
         }
     };
     for fixture in fixtures::all().into_iter().filter(|fixture| fixture.path.starts_with("zip/")) {
         for len in 0..fixture.bytes.len() {
-            try_out(&fixture.bytes[..len]);
+            try_out(&fixture.bytes[..len], len % 2 == 0);
         }
         let mut changed = fixture.bytes.clone();
         for at in 0..changed.len() {
-            for byte in [0, 0xff, changed[at] ^ 1, changed[at].wrapping_add(0x80)] {
+            for (byte, reads) in [(0, false), (0xff, true), (changed[at] ^ 1, true), (changed[at].wrapping_add(0x80), false)] {
                 changed[at] = byte;
-                try_out(&changed);
+                try_out(&changed, reads);
             }
             changed[at] = fixture.bytes[at];
         }
