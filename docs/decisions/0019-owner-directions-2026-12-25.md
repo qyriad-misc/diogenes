@@ -290,3 +290,20 @@ asks, what "the selection" is while a listing has not ended) is read from
 Ark's source by whoever builds this, cited in `docs/research/kde.md`, and
 followed where our vocabulary can say it. Where it cannot, the difference is
 recorded and not papered over.
+
+Told that the plan would have to say what the menus show beside a key that
+means two commands, the owner added:
+
+> If nothing selected makes Ctrl+E extract all, then that probably means that
+> the "extract selection" menu bar item should turn into "extract all" when
+> nothing is selected
+
+So the key belongs to **one** item, whose label and command follow the
+selection: it says that it extracts the selection while there is one, and that
+it extracts everything while there is none, and Ctrl+E stands beside it either
+way. The "probably" is the owner's: if Ark's source shows a reason against it,
+that is to be reported to them and not decided for them.
+
+One thing this leaves to whoever builds it, to be answered by what Ark does
+and reported: where "extract everything" is reached while something is
+selected, so that no command is lost when the item says "selection".
