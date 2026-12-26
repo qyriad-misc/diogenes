@@ -3,6 +3,7 @@
 #include "dio_kde_supplement.h"
 
 #include <KDBusService>
+#include <KJob>
 #include <QAbstractItemModel>
 #include <QAbstractListModel>
 #include <QAbstractTableModel>
@@ -34,6 +35,10 @@ libqt_string returned(const QString& text) {
 	char* copy = static_cast<char*>(std::malloc(size_t(utf8.size()) + 1));
 	std::memcpy(copy, utf8.constData(), size_t(utf8.size()) + 1);
 	return libqt_string{size_t(utf8.size()), copy};
+}
+
+QString read(libqt_string text) {
+	return QString::fromUtf8(text.data, qsizetype(text.len));
 }
 
 /// Views into `utf8`, which must outlive them.
@@ -102,4 +107,8 @@ void dio_kde_action_set_menu(QAction* self, QMenu* menu) {
 
 QAbstractItemModel* dio_kde_flat_item_model_new() {
 	return new FlatItemModel();
+}
+
+void dio_kde_job_describe(KJob* self, libqt_string title, libqt_string label1, libqt_string value1, libqt_string label2, libqt_string value2) {
+	Q_EMIT self->description(self, read(title), {read(label1), read(value1)}, {read(label2), read(value2)});
 }

@@ -63,4 +63,12 @@ unsafe extern "C" {
     );
     pub fn dio_kde_action_set_menu(self_: *mut QAction, menu: *mut QMenu);
     pub fn dio_kde_flat_item_model_new() -> *mut QAbstractItemModel;
+    pub fn dio_kde_job_describe(
+        self_: *mut KJob,
+        title: libqt_string,
+        label1: libqt_string,
+        value1: libqt_string,
+        label2: libqt_string,
+        value2: libqt_string,
+    );
 }

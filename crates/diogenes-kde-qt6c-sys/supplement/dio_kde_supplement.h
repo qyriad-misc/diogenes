@@ -17,6 +17,7 @@
 
 #ifdef __cplusplus
 class KDBusService;
+class KJob;
 class QAbstractItemModel;
 class QAction;
 class QItemSelection;
@@ -25,6 +26,7 @@ class QObject;
 extern "C" {
 #else
 typedef struct KDBusService KDBusService;
+typedef struct KJob KJob;
 typedef struct QAbstractItemModel QAbstractItemModel;
 typedef struct QAction QAction;
 typedef struct QItemSelection QItemSelection;
@@ -65,6 +67,10 @@ void dio_kde_action_set_menu(QAction* self, QMenu* menu);
 // a painted cell once for every selected range.
 
 QAbstractItemModel* dio_kde_flat_item_model_new(void);
+
+// S5: KJob's signal `description`. A second label that is empty means that there is none.
+
+void dio_kde_job_describe(KJob* self, libqt_string title, libqt_string label1, libqt_string value1, libqt_string label2, libqt_string value2);
 
 #ifdef __cplusplus
 }

@@ -171,6 +171,12 @@ fn compiler(sdk: &KdeSdkLocation) -> cc::Build {
             build.flag("-isystem").flag(directory);
         }
     }
+    // KIO's headers are in a folder below what CMake and KDE's own programs name
+    // (`<kio/renamedialog.h>`), and upstream's units include them without it. Last, because they
+    // are called `job.h` and `global.h`.
+    for of_kio in sdk.include_dirs.iter().map(|directory| directory.join("kio")).filter(|below| below.is_dir()) {
+        build.flag("-isystem").flag(of_kio);
+    }
     build
 }
 

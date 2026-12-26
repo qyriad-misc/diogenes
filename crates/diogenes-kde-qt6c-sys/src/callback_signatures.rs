@@ -25,6 +25,13 @@ unsafe extern "C" {
     pub fn QObject_OnEvent(self_: *mut QObject, slot: QObject_Event_Callback);
 }
 
+/// `bool (*)(QObject*, QObject*, QEvent*)`
+pub type QObject_EventFilter_Callback = unsafe extern "C" fn(*mut QObject, *mut QObject, *mut QEvent) -> bool;
+unsafe extern "C" {
+    /// Casts its slot to `bool (*)(QObject*, QObject*, QEvent*)`.
+    pub fn QObject_OnEventFilter(self_: *mut QObject, slot: QObject_EventFilter_Callback);
+}
+
 /// `void (*)(QWidget*, QPoint*)`
 #[cfg(feature = "gui")]
 pub type QWidget_Connect_CustomContextMenuRequested_Callback = unsafe extern "C" fn(*mut QWidget, *mut QPoint);
@@ -180,4 +187,32 @@ pub type QTabWidget_Connect_TabCloseRequested_Callback = unsafe extern "C" fn(*m
 unsafe extern "C" {
     /// Casts its slot to `void (*)(QTabWidget*, int)`.
     pub fn QTabWidget_Connect_TabCloseRequested(self_: *mut QTabWidget, slot: QTabWidget_Connect_TabCloseRequested_Callback);
+}
+
+/// `bool (*)(KJob*)`
+pub type KJob_DoKill_Callback = unsafe extern "C" fn(*mut KJob) -> bool;
+unsafe extern "C" {
+    /// Casts its slot to `bool (*)(KJob*)`.
+    pub fn KJob_OnDoKill(self_: *mut KJob, slot: KJob_DoKill_Callback);
+}
+
+/// `bool (*)(KJob*)`
+pub type KJob_DoSuspend_Callback = unsafe extern "C" fn(*mut KJob) -> bool;
+unsafe extern "C" {
+    /// Casts its slot to `bool (*)(KJob*)`.
+    pub fn KJob_OnDoSuspend(self_: *mut KJob, slot: KJob_DoSuspend_Callback);
+}
+
+/// `bool (*)(KJob*)`
+pub type KJob_DoResume_Callback = unsafe extern "C" fn(*mut KJob) -> bool;
+unsafe extern "C" {
+    /// Casts its slot to `bool (*)(KJob*)`.
+    pub fn KJob_OnDoResume(self_: *mut KJob, slot: KJob_DoResume_Callback);
+}
+
+/// `void (*)(QTimer*)`
+pub type QTimer_Connect_Timeout_Callback = unsafe extern "C" fn(*mut QTimer);
+unsafe extern "C" {
+    /// Casts its slot to `void (*)(QTimer*)`.
+    pub fn QTimer_Connect_Timeout(self_: *mut QTimer, slot: QTimer_Connect_Timeout_Callback);
 }

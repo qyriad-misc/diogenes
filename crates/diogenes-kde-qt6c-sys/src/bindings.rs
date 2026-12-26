@@ -244,6 +244,21 @@ pub struct KFormat {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct KJob {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KJobTrackerInterface {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KJobUiDelegate {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct KLocalizedString {
     _unused: [u8; 0],
 }
@@ -459,7 +474,17 @@ pub struct QTimeZone {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct QTimer {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct QUrl {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct QUrlQuery {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -667,6 +692,110 @@ pub const QT_ALIGNMENTFLAG_ALIGNBASELINE: Qt__AlignmentFlag = 256;
 pub const QT_ALIGNMENTFLAG_ALIGNVERTICAL_MASK: Qt__AlignmentFlag = 480;
 pub const QT_ALIGNMENTFLAG_ALIGNCENTER: Qt__AlignmentFlag = 132;
 pub type Qt__AlignmentFlag = ::std::os::raw::c_uint;
+pub const QT_WIDGETATTRIBUTE_WA_DISABLED: Qt__WidgetAttribute = 0;
+pub const QT_WIDGETATTRIBUTE_WA_UNDERMOUSE: Qt__WidgetAttribute = 1;
+pub const QT_WIDGETATTRIBUTE_WA_MOUSETRACKING: Qt__WidgetAttribute = 2;
+pub const QT_WIDGETATTRIBUTE_WA_OPAQUEPAINTEVENT: Qt__WidgetAttribute = 4;
+pub const QT_WIDGETATTRIBUTE_WA_STATICCONTENTS: Qt__WidgetAttribute = 5;
+pub const QT_WIDGETATTRIBUTE_WA_LAIDOUT: Qt__WidgetAttribute = 7;
+pub const QT_WIDGETATTRIBUTE_WA_PAINTONSCREEN: Qt__WidgetAttribute = 8;
+pub const QT_WIDGETATTRIBUTE_WA_NOSYSTEMBACKGROUND: Qt__WidgetAttribute = 9;
+pub const QT_WIDGETATTRIBUTE_WA_UPDATESDISABLED: Qt__WidgetAttribute = 10;
+pub const QT_WIDGETATTRIBUTE_WA_MAPPED: Qt__WidgetAttribute = 11;
+pub const QT_WIDGETATTRIBUTE_WA_INPUTMETHODENABLED: Qt__WidgetAttribute = 14;
+pub const QT_WIDGETATTRIBUTE_WA_WSTATE_VISIBLE: Qt__WidgetAttribute = 15;
+pub const QT_WIDGETATTRIBUTE_WA_WSTATE_HIDDEN: Qt__WidgetAttribute = 16;
+pub const QT_WIDGETATTRIBUTE_WA_FORCEDISABLED: Qt__WidgetAttribute = 32;
+pub const QT_WIDGETATTRIBUTE_WA_KEYCOMPRESSION: Qt__WidgetAttribute = 33;
+pub const QT_WIDGETATTRIBUTE_WA_PENDINGMOVEEVENT: Qt__WidgetAttribute = 34;
+pub const QT_WIDGETATTRIBUTE_WA_PENDINGRESIZEEVENT: Qt__WidgetAttribute = 35;
+pub const QT_WIDGETATTRIBUTE_WA_SETPALETTE: Qt__WidgetAttribute = 36;
+pub const QT_WIDGETATTRIBUTE_WA_SETFONT: Qt__WidgetAttribute = 37;
+pub const QT_WIDGETATTRIBUTE_WA_SETCURSOR: Qt__WidgetAttribute = 38;
+pub const QT_WIDGETATTRIBUTE_WA_NOCHILDEVENTSFROMCHILDREN: Qt__WidgetAttribute = 39;
+pub const QT_WIDGETATTRIBUTE_WA_WINDOWMODIFIED: Qt__WidgetAttribute = 41;
+pub const QT_WIDGETATTRIBUTE_WA_RESIZED: Qt__WidgetAttribute = 42;
+pub const QT_WIDGETATTRIBUTE_WA_MOVED: Qt__WidgetAttribute = 43;
+pub const QT_WIDGETATTRIBUTE_WA_PENDINGUPDATE: Qt__WidgetAttribute = 44;
+pub const QT_WIDGETATTRIBUTE_WA_INVALIDSIZE: Qt__WidgetAttribute = 45;
+pub const QT_WIDGETATTRIBUTE_WA_CUSTOMWHATSTHIS: Qt__WidgetAttribute = 47;
+pub const QT_WIDGETATTRIBUTE_WA_LAYOUTONENTIRERECT: Qt__WidgetAttribute = 48;
+pub const QT_WIDGETATTRIBUTE_WA_OUTSIDEWSRANGE: Qt__WidgetAttribute = 49;
+pub const QT_WIDGETATTRIBUTE_WA_GRABBEDSHORTCUT: Qt__WidgetAttribute = 50;
+pub const QT_WIDGETATTRIBUTE_WA_TRANSPARENTFORMOUSEEVENTS: Qt__WidgetAttribute = 51;
+pub const QT_WIDGETATTRIBUTE_WA_PAINTUNCLIPPED: Qt__WidgetAttribute = 52;
+pub const QT_WIDGETATTRIBUTE_WA_SETWINDOWICON: Qt__WidgetAttribute = 53;
+pub const QT_WIDGETATTRIBUTE_WA_NOMOUSEREPLAY: Qt__WidgetAttribute = 54;
+pub const QT_WIDGETATTRIBUTE_WA_DELETEONCLOSE: Qt__WidgetAttribute = 55;
+pub const QT_WIDGETATTRIBUTE_WA_RIGHTTOLEFT: Qt__WidgetAttribute = 56;
+pub const QT_WIDGETATTRIBUTE_WA_SETLAYOUTDIRECTION: Qt__WidgetAttribute = 57;
+pub const QT_WIDGETATTRIBUTE_WA_NOCHILDEVENTSFORPARENT: Qt__WidgetAttribute = 58;
+pub const QT_WIDGETATTRIBUTE_WA_FORCEUPDATESDISABLED: Qt__WidgetAttribute = 59;
+pub const QT_WIDGETATTRIBUTE_WA_WSTATE_CREATED: Qt__WidgetAttribute = 60;
+pub const QT_WIDGETATTRIBUTE_WA_WSTATE_COMPRESSKEYS: Qt__WidgetAttribute = 61;
+pub const QT_WIDGETATTRIBUTE_WA_WSTATE_INPAINTEVENT: Qt__WidgetAttribute = 62;
+pub const QT_WIDGETATTRIBUTE_WA_WSTATE_REPARENTED: Qt__WidgetAttribute = 63;
+pub const QT_WIDGETATTRIBUTE_WA_WSTATE_CONFIGPENDING: Qt__WidgetAttribute = 64;
+pub const QT_WIDGETATTRIBUTE_WA_WSTATE_POLISHED: Qt__WidgetAttribute = 66;
+pub const QT_WIDGETATTRIBUTE_WA_WSTATE_OWNSIZEPOLICY: Qt__WidgetAttribute = 68;
+pub const QT_WIDGETATTRIBUTE_WA_WSTATE_EXPLICITSHOWHIDE: Qt__WidgetAttribute = 69;
+pub const QT_WIDGETATTRIBUTE_WA_SHOWMODAL: Qt__WidgetAttribute = 70;
+pub const QT_WIDGETATTRIBUTE_WA_MOUSENOMASK: Qt__WidgetAttribute = 71;
+pub const QT_WIDGETATTRIBUTE_WA_NOMOUSEPROPAGATION: Qt__WidgetAttribute = 73;
+pub const QT_WIDGETATTRIBUTE_WA_HOVER: Qt__WidgetAttribute = 74;
+pub const QT_WIDGETATTRIBUTE_WA_INPUTMETHODTRANSPARENT: Qt__WidgetAttribute = 75;
+pub const QT_WIDGETATTRIBUTE_WA_QUITONCLOSE: Qt__WidgetAttribute = 76;
+pub const QT_WIDGETATTRIBUTE_WA_KEYBOARDFOCUSCHANGE: Qt__WidgetAttribute = 77;
+pub const QT_WIDGETATTRIBUTE_WA_ACCEPTDROPS: Qt__WidgetAttribute = 78;
+pub const QT_WIDGETATTRIBUTE_WA_DROPSITEREGISTERED: Qt__WidgetAttribute = 79;
+pub const QT_WIDGETATTRIBUTE_WA_WINDOWPROPAGATION: Qt__WidgetAttribute = 80;
+pub const QT_WIDGETATTRIBUTE_WA_NOX11EVENTCOMPRESSION: Qt__WidgetAttribute = 81;
+pub const QT_WIDGETATTRIBUTE_WA_TINTEDBACKGROUND: Qt__WidgetAttribute = 82;
+pub const QT_WIDGETATTRIBUTE_WA_X11OPENGLOVERLAY: Qt__WidgetAttribute = 83;
+pub const QT_WIDGETATTRIBUTE_WA_ALWAYSSHOWTOOLTIPS: Qt__WidgetAttribute = 84;
+pub const QT_WIDGETATTRIBUTE_WA_MACOPAQUESIZEGRIP: Qt__WidgetAttribute = 85;
+pub const QT_WIDGETATTRIBUTE_WA_SETSTYLE: Qt__WidgetAttribute = 86;
+pub const QT_WIDGETATTRIBUTE_WA_SETLOCALE: Qt__WidgetAttribute = 87;
+pub const QT_WIDGETATTRIBUTE_WA_MACSHOWFOCUSRECT: Qt__WidgetAttribute = 88;
+pub const QT_WIDGETATTRIBUTE_WA_MACNORMALSIZE: Qt__WidgetAttribute = 89;
+pub const QT_WIDGETATTRIBUTE_WA_MACSMALLSIZE: Qt__WidgetAttribute = 90;
+pub const QT_WIDGETATTRIBUTE_WA_MACMINISIZE: Qt__WidgetAttribute = 91;
+pub const QT_WIDGETATTRIBUTE_WA_LAYOUTUSESWIDGETRECT: Qt__WidgetAttribute = 92;
+pub const QT_WIDGETATTRIBUTE_WA_STYLEDBACKGROUND: Qt__WidgetAttribute = 93;
+pub const QT_WIDGETATTRIBUTE_WA_CANHOSTQMDISUBWINDOWTITLEBAR: Qt__WidgetAttribute = 95;
+pub const QT_WIDGETATTRIBUTE_WA_MACALWAYSSHOWTOOLWINDOW: Qt__WidgetAttribute = 96;
+pub const QT_WIDGETATTRIBUTE_WA_STYLESHEET: Qt__WidgetAttribute = 97;
+pub const QT_WIDGETATTRIBUTE_WA_SHOWWITHOUTACTIVATING: Qt__WidgetAttribute = 98;
+pub const QT_WIDGETATTRIBUTE_WA_X11BYPASSTRANSIENTFORHINT: Qt__WidgetAttribute = 99;
+pub const QT_WIDGETATTRIBUTE_WA_NATIVEWINDOW: Qt__WidgetAttribute = 100;
+pub const QT_WIDGETATTRIBUTE_WA_DONTCREATENATIVEANCESTORS: Qt__WidgetAttribute = 101;
+pub const QT_WIDGETATTRIBUTE_WA_DONTSHOWONSCREEN: Qt__WidgetAttribute = 103;
+pub const QT_WIDGETATTRIBUTE_WA_X11NETWMWINDOWTYPEDESKTOP: Qt__WidgetAttribute = 104;
+pub const QT_WIDGETATTRIBUTE_WA_X11NETWMWINDOWTYPEDOCK: Qt__WidgetAttribute = 105;
+pub const QT_WIDGETATTRIBUTE_WA_X11NETWMWINDOWTYPETOOLBAR: Qt__WidgetAttribute = 106;
+pub const QT_WIDGETATTRIBUTE_WA_X11NETWMWINDOWTYPEMENU: Qt__WidgetAttribute = 107;
+pub const QT_WIDGETATTRIBUTE_WA_X11NETWMWINDOWTYPEUTILITY: Qt__WidgetAttribute = 108;
+pub const QT_WIDGETATTRIBUTE_WA_X11NETWMWINDOWTYPESPLASH: Qt__WidgetAttribute = 109;
+pub const QT_WIDGETATTRIBUTE_WA_X11NETWMWINDOWTYPEDIALOG: Qt__WidgetAttribute = 110;
+pub const QT_WIDGETATTRIBUTE_WA_X11NETWMWINDOWTYPEDROPDOWNMENU: Qt__WidgetAttribute = 111;
+pub const QT_WIDGETATTRIBUTE_WA_X11NETWMWINDOWTYPEPOPUPMENU: Qt__WidgetAttribute = 112;
+pub const QT_WIDGETATTRIBUTE_WA_X11NETWMWINDOWTYPETOOLTIP: Qt__WidgetAttribute = 113;
+pub const QT_WIDGETATTRIBUTE_WA_X11NETWMWINDOWTYPENOTIFICATION: Qt__WidgetAttribute = 114;
+pub const QT_WIDGETATTRIBUTE_WA_X11NETWMWINDOWTYPECOMBO: Qt__WidgetAttribute = 115;
+pub const QT_WIDGETATTRIBUTE_WA_X11NETWMWINDOWTYPEDND: Qt__WidgetAttribute = 116;
+pub const QT_WIDGETATTRIBUTE_WA_SETWINDOWMODALITY: Qt__WidgetAttribute = 118;
+pub const QT_WIDGETATTRIBUTE_WA_WSTATE_WINDOWOPACITYSET: Qt__WidgetAttribute = 119;
+pub const QT_WIDGETATTRIBUTE_WA_TRANSLUCENTBACKGROUND: Qt__WidgetAttribute = 120;
+pub const QT_WIDGETATTRIBUTE_WA_ACCEPTTOUCHEVENTS: Qt__WidgetAttribute = 121;
+pub const QT_WIDGETATTRIBUTE_WA_WSTATE_ACCEPTEDTOUCHBEGINEVENT: Qt__WidgetAttribute = 122;
+pub const QT_WIDGETATTRIBUTE_WA_TOUCHPADACCEPTSINGLETOUCHEVENTS: Qt__WidgetAttribute = 123;
+pub const QT_WIDGETATTRIBUTE_WA_X11DONOTACCEPTFOCUS: Qt__WidgetAttribute = 126;
+pub const QT_WIDGETATTRIBUTE_WA_ALWAYSSTACKONTOP: Qt__WidgetAttribute = 128;
+pub const QT_WIDGETATTRIBUTE_WA_TABLETTRACKING: Qt__WidgetAttribute = 129;
+pub const QT_WIDGETATTRIBUTE_WA_CONTENTSMARGINSRESPECTSSAFEAREA: Qt__WidgetAttribute = 130;
+pub const QT_WIDGETATTRIBUTE_WA_STYLESHEETTARGET: Qt__WidgetAttribute = 131;
+pub const QT_WIDGETATTRIBUTE_WA_ATTRIBUTECOUNT: Qt__WidgetAttribute = 132;
+pub type Qt__WidgetAttribute = ::std::os::raw::c_uint;
 pub const QT_TEXTFORMAT_PLAINTEXT: Qt__TextFormat = 0;
 pub const QT_TEXTFORMAT_RICHTEXT: Qt__TextFormat = 1;
 pub const QT_TEXTFORMAT_AUTOTEXT: Qt__TextFormat = 2;
@@ -734,6 +863,19 @@ pub const QMIMEDATABASE_MATCHMODE_MATCHDEFAULT: QMimeDatabase__MatchMode = 0;
 pub const QMIMEDATABASE_MATCHMODE_MATCHEXTENSION: QMimeDatabase__MatchMode = 1;
 pub const QMIMEDATABASE_MATCHMODE_MATCHCONTENT: QMimeDatabase__MatchMode = 2;
 pub type QMimeDatabase__MatchMode = ::std::os::raw::c_uint;
+pub const KJOB_UNIT_BYTES: KJob__Unit = 0;
+pub const KJOB_UNIT_FILES: KJob__Unit = 1;
+pub const KJOB_UNIT_DIRECTORIES: KJob__Unit = 2;
+pub const KJOB_UNIT_ITEMS: KJob__Unit = 3;
+pub const KJOB_UNIT_UNITSCOUNT: KJob__Unit = 4;
+pub type KJob__Unit = ::std::os::raw::c_uint;
+pub const KJOB_CAPABILITY_NOCAPABILITIES: KJob__Capability = 0;
+pub const KJOB_CAPABILITY_KILLABLE: KJob__Capability = 1;
+pub const KJOB_CAPABILITY_SUSPENDABLE: KJob__Capability = 2;
+pub type KJob__Capability = ::std::os::raw::c_uint;
+pub const KJOB_KILLVERBOSITY_QUIETLY: KJob__KillVerbosity = 0;
+pub const KJOB_KILLVERBOSITY_EMITRESULT: KJob__KillVerbosity = 1;
+pub type KJob__KillVerbosity = ::std::os::raw::c_uint;
 unsafe extern "C" {
     pub fn qobject_QFindChildrenHelper(
         parent: *const QObject,
@@ -6005,6 +6147,435 @@ unsafe extern "C" {
     pub fn QSizeF_ToSize(self_: *const QSizeF) -> *mut QSize;
     pub fn QSizeF_OperatorAssign(self_: *mut QSizeF, param1: *const QSizeF);
     pub fn QSizeF_Delete(self_: *mut QSizeF);
+    pub fn KJob_New() -> *mut KJob;
+    pub fn KJob_New2(parent: *mut QObject) -> *mut KJob;
+    pub fn KJob_MetaObject(self_: *const KJob) -> *mut QMetaObject;
+    pub fn KJob_Metacast(
+        self_: *mut KJob,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn KJob_Metacall(
+        self_: *mut KJob,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn KJob_SetUiDelegate(self_: *mut KJob, delegate: *mut KJobUiDelegate);
+    pub fn KJob_UiDelegate(self_: *const KJob) -> *mut KJobUiDelegate;
+    pub fn KJob_Capabilities(self_: *const KJob) -> ::std::os::raw::c_int;
+    pub fn KJob_IsSuspended(self_: *const KJob) -> bool;
+    pub fn KJob_Start(self_: *mut KJob);
+    pub fn KJob_Kill(self_: *mut KJob) -> bool;
+    pub fn KJob_Suspend(self_: *mut KJob) -> bool;
+    pub fn KJob_Resume(self_: *mut KJob) -> bool;
+    pub fn KJob_DoKill(self_: *mut KJob) -> bool;
+    pub fn KJob_DoSuspend(self_: *mut KJob) -> bool;
+    pub fn KJob_DoResume(self_: *mut KJob) -> bool;
+    pub fn KJob_Exec(self_: *mut KJob) -> bool;
+    pub fn KJob_Error(self_: *const KJob) -> ::std::os::raw::c_int;
+    pub fn KJob_ErrorText(self_: *const KJob) -> libqt_string;
+    pub fn KJob_ErrorString(self_: *const KJob) -> libqt_string;
+    pub fn KJob_ProcessedAmount(
+        self_: *const KJob,
+        unit: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_ulonglong;
+    pub fn KJob_TotalAmount(
+        self_: *const KJob,
+        unit: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_ulonglong;
+    pub fn KJob_Percent(self_: *const KJob) -> ::std::os::raw::c_ulong;
+    pub fn KJob_SetAutoDelete(self_: *mut KJob, autodelete: bool);
+    pub fn KJob_IsAutoDelete(self_: *const KJob) -> bool;
+    pub fn KJob_SetFinishedNotificationHidden(self_: *mut KJob);
+    pub fn KJob_IsFinishedNotificationHidden(self_: *const KJob) -> bool;
+    pub fn KJob_IsStartedWithExec(self_: *const KJob) -> bool;
+    pub fn KJob_ElapsedTime(self_: *const KJob) -> ::std::os::raw::c_longlong;
+    pub fn KJob_InfoMessage(self_: *mut KJob, job: *mut KJob, message: libqt_string);
+    pub fn KJob_Warning(self_: *mut KJob, job: *mut KJob, message: libqt_string);
+    pub fn KJob_TotalSize(
+        self_: *mut KJob,
+        job: *mut KJob,
+        size: ::std::os::raw::c_ulonglong,
+    );
+    pub fn KJob_ProcessedSize(
+        self_: *mut KJob,
+        job: *mut KJob,
+        size: ::std::os::raw::c_ulonglong,
+    );
+    pub fn KJob_Speed(self_: *mut KJob, job: *mut KJob, speed: ::std::os::raw::c_ulong);
+    pub fn KJob_Kill1(self_: *mut KJob, verbosity: ::std::os::raw::c_int) -> bool;
+    pub fn KJob_SetFinishedNotificationHidden1(self_: *mut KJob, hide: bool);
+    pub fn KJob_SuperMetaObject(self_: *const KJob) -> *mut QMetaObject;
+    pub fn KJob_SuperMetacast(
+        self_: *mut KJob,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn KJob_SuperMetacall(
+        self_: *mut KJob,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn KJob_SuperDoKill(self_: *mut KJob) -> bool;
+    pub fn KJob_SuperDoSuspend(self_: *mut KJob) -> bool;
+    pub fn KJob_SuperDoResume(self_: *mut KJob) -> bool;
+    pub fn KJob_SuperErrorString(self_: *const KJob) -> libqt_string;
+    pub fn KJob_Event(self_: *mut KJob, event: *mut QEvent) -> bool;
+    pub fn KJob_SuperEvent(self_: *mut KJob, event: *mut QEvent) -> bool;
+    pub fn KJob_EventFilter(
+        self_: *mut KJob,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn KJob_SuperEventFilter(
+        self_: *mut KJob,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn KJob_TimerEvent(self_: *mut KJob, event: *mut QTimerEvent);
+    pub fn KJob_SuperTimerEvent(self_: *mut KJob, event: *mut QTimerEvent);
+    pub fn KJob_ChildEvent(self_: *mut KJob, event: *mut QChildEvent);
+    pub fn KJob_SuperChildEvent(self_: *mut KJob, event: *mut QChildEvent);
+    pub fn KJob_CustomEvent(self_: *mut KJob, event: *mut QEvent);
+    pub fn KJob_SuperCustomEvent(self_: *mut KJob, event: *mut QEvent);
+    pub fn KJob_ConnectNotify(self_: *mut KJob, signal: *const QMetaMethod);
+    pub fn KJob_SuperConnectNotify(self_: *mut KJob, signal: *const QMetaMethod);
+    pub fn KJob_DisconnectNotify(self_: *mut KJob, signal: *const QMetaMethod);
+    pub fn KJob_SuperDisconnectNotify(self_: *mut KJob, signal: *const QMetaMethod);
+    pub fn KJob_SetCapabilities(self_: *mut KJob, capabilities: ::std::os::raw::c_int);
+    pub fn KJob_IsFinished(self_: *const KJob) -> bool;
+    pub fn KJob_SetError(self_: *mut KJob, errorCode: ::std::os::raw::c_int);
+    pub fn KJob_SetErrorText(self_: *mut KJob, errorText: libqt_string);
+    pub fn KJob_SetProcessedAmount(
+        self_: *mut KJob,
+        unit: ::std::os::raw::c_int,
+        amount: ::std::os::raw::c_ulonglong,
+    );
+    pub fn KJob_SetTotalAmount(
+        self_: *mut KJob,
+        unit: ::std::os::raw::c_int,
+        amount: ::std::os::raw::c_ulonglong,
+    );
+    pub fn KJob_SetProgressUnit(self_: *mut KJob, unit: ::std::os::raw::c_int);
+    pub fn KJob_SetPercent(self_: *mut KJob, percentage: ::std::os::raw::c_ulong);
+    pub fn KJob_EmitResult(self_: *mut KJob);
+    pub fn KJob_EmitPercent(
+        self_: *mut KJob,
+        processedAmount: ::std::os::raw::c_ulonglong,
+        totalAmount: ::std::os::raw::c_ulonglong,
+    );
+    pub fn KJob_EmitSpeed(self_: *mut KJob, speed: ::std::os::raw::c_ulong);
+    pub fn KJob_StartElapsedTimer(self_: *mut KJob);
+    pub fn KJob_Sender(self_: *const KJob) -> *mut QObject;
+    pub fn KJob_SenderSignalIndex(self_: *const KJob) -> ::std::os::raw::c_int;
+    pub fn KJob_Receivers(
+        self_: *const KJob,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn KJob_IsSignalConnected(
+        self_: *const KJob,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn KJob_Delete(self_: *mut KJob);
+    pub fn KJobTrackerInterface_New() -> *mut KJobTrackerInterface;
+    pub fn KJobTrackerInterface_New2(parent: *mut QObject) -> *mut KJobTrackerInterface;
+    pub fn KJobTrackerInterface_MetaObject(
+        self_: *const KJobTrackerInterface,
+    ) -> *mut QMetaObject;
+    pub fn KJobTrackerInterface_Metacast(
+        self_: *mut KJobTrackerInterface,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn KJobTrackerInterface_Metacall(
+        self_: *mut KJobTrackerInterface,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn KJobTrackerInterface_RegisterJob(
+        self_: *mut KJobTrackerInterface,
+        job: *mut KJob,
+    );
+    pub fn KJobTrackerInterface_UnregisterJob(
+        self_: *mut KJobTrackerInterface,
+        job: *mut KJob,
+    );
+    pub fn KJobTrackerInterface_Delete(self_: *mut KJobTrackerInterface);
+    pub fn qurl_QHash(url: *const QUrl, seed: usize) -> usize;
+    pub fn QUrl_New() -> *mut QUrl;
+    pub fn QUrl_New2(copy: *const QUrl) -> *mut QUrl;
+    pub fn QUrl_New3(url: libqt_string) -> *mut QUrl;
+    pub fn QUrl_New4(url: libqt_string, mode: ::std::os::raw::c_int) -> *mut QUrl;
+    pub fn QUrl_OperatorAssign(self_: *mut QUrl, copy: *const QUrl);
+    pub fn QUrl_OperatorAssign2(self_: *mut QUrl, url: libqt_string);
+    pub fn QUrl_Swap(self_: *mut QUrl, other: *mut QUrl);
+    pub fn QUrl_SetUrl(self_: *mut QUrl, url: libqt_string);
+    pub fn QUrl_Url(self_: *const QUrl) -> libqt_string;
+    pub fn QUrl_ToString(self_: *const QUrl) -> libqt_string;
+    pub fn QUrl_ToDisplayString(self_: *const QUrl) -> libqt_string;
+    pub fn QUrl_ToEncoded(self_: *const QUrl) -> libqt_string;
+    pub fn QUrl_FromEncoded(input: libqt_string) -> *mut QUrl;
+    pub fn QUrl_FromUserInput(userInput: libqt_string) -> *mut QUrl;
+    pub fn QUrl_IsValid(self_: *const QUrl) -> bool;
+    pub fn QUrl_ErrorString(self_: *const QUrl) -> libqt_string;
+    pub fn QUrl_IsEmpty(self_: *const QUrl) -> bool;
+    pub fn QUrl_Clear(self_: *mut QUrl);
+    pub fn QUrl_SetScheme(self_: *mut QUrl, scheme: libqt_string);
+    pub fn QUrl_Scheme(self_: *const QUrl) -> libqt_string;
+    pub fn QUrl_SetAuthority(self_: *mut QUrl, authority: libqt_string);
+    pub fn QUrl_Authority(self_: *const QUrl) -> libqt_string;
+    pub fn QUrl_SetUserInfo(self_: *mut QUrl, userInfo: libqt_string);
+    pub fn QUrl_UserInfo(self_: *const QUrl) -> libqt_string;
+    pub fn QUrl_SetUserName(self_: *mut QUrl, userName: libqt_string);
+    pub fn QUrl_UserName(self_: *const QUrl) -> libqt_string;
+    pub fn QUrl_SetPassword(self_: *mut QUrl, password: libqt_string);
+    pub fn QUrl_Password(self_: *const QUrl) -> libqt_string;
+    pub fn QUrl_SetHost(self_: *mut QUrl, host: libqt_string);
+    pub fn QUrl_Host(self_: *const QUrl) -> libqt_string;
+    pub fn QUrl_SetPort(self_: *mut QUrl, port: ::std::os::raw::c_int);
+    pub fn QUrl_Port(self_: *const QUrl) -> ::std::os::raw::c_int;
+    pub fn QUrl_SetPath(self_: *mut QUrl, path: libqt_string);
+    pub fn QUrl_Path(self_: *const QUrl) -> libqt_string;
+    pub fn QUrl_FileName(self_: *const QUrl) -> libqt_string;
+    pub fn QUrl_HasQuery(self_: *const QUrl) -> bool;
+    pub fn QUrl_SetQuery(self_: *mut QUrl, query: libqt_string);
+    pub fn QUrl_SetQuery2(self_: *mut QUrl, query: *const QUrlQuery);
+    pub fn QUrl_Query(self_: *const QUrl) -> libqt_string;
+    pub fn QUrl_HasFragment(self_: *const QUrl) -> bool;
+    pub fn QUrl_Fragment(self_: *const QUrl) -> libqt_string;
+    pub fn QUrl_SetFragment(self_: *mut QUrl, fragment: libqt_string);
+    pub fn QUrl_Resolved(self_: *const QUrl, relative: *const QUrl) -> *mut QUrl;
+    pub fn QUrl_IsRelative(self_: *const QUrl) -> bool;
+    pub fn QUrl_IsParentOf(self_: *const QUrl, url: *const QUrl) -> bool;
+    pub fn QUrl_IsLocalFile(self_: *const QUrl) -> bool;
+    pub fn QUrl_FromLocalFile(localfile: libqt_string) -> *mut QUrl;
+    pub fn QUrl_ToLocalFile(self_: *const QUrl) -> libqt_string;
+    pub fn QUrl_Detach(self_: *mut QUrl);
+    pub fn QUrl_IsDetached(self_: *const QUrl) -> bool;
+    pub fn QUrl_FromPercentEncoding(param1: libqt_string) -> libqt_string;
+    pub fn QUrl_ToPercentEncoding(param1: libqt_string) -> libqt_string;
+    pub fn QUrl_FromAce(domain: libqt_string) -> libqt_string;
+    pub fn QUrl_ToAce(domain: libqt_string) -> libqt_string;
+    pub fn QUrl_IdnWhitelist() -> libqt_list;
+    pub fn QUrl_ToStringList(uris: libqt_list) -> libqt_list;
+    pub fn QUrl_FromStringList(uris: libqt_list) -> libqt_list;
+    pub fn QUrl_SetIdnWhitelist(idnWhitelist: libqt_list);
+    pub fn QUrl_SetUrl2(
+        self_: *mut QUrl,
+        url: libqt_string,
+        mode: ::std::os::raw::c_int,
+    );
+    pub fn QUrl_FromEncoded2(
+        input: libqt_string,
+        mode: ::std::os::raw::c_int,
+    ) -> *mut QUrl;
+    pub fn QUrl_FromUserInput2(
+        userInput: libqt_string,
+        workingDirectory: libqt_string,
+    ) -> *mut QUrl;
+    pub fn QUrl_FromUserInput3(
+        userInput: libqt_string,
+        workingDirectory: libqt_string,
+        options: ::std::os::raw::c_int,
+    ) -> *mut QUrl;
+    pub fn QUrl_SetAuthority2(
+        self_: *mut QUrl,
+        authority: libqt_string,
+        mode: ::std::os::raw::c_int,
+    );
+    pub fn QUrl_Authority1(
+        self_: *const QUrl,
+        options: ::std::os::raw::c_uint,
+    ) -> libqt_string;
+    pub fn QUrl_SetUserInfo2(
+        self_: *mut QUrl,
+        userInfo: libqt_string,
+        mode: ::std::os::raw::c_int,
+    );
+    pub fn QUrl_UserInfo1(
+        self_: *const QUrl,
+        options: ::std::os::raw::c_uint,
+    ) -> libqt_string;
+    pub fn QUrl_SetUserName2(
+        self_: *mut QUrl,
+        userName: libqt_string,
+        mode: ::std::os::raw::c_int,
+    );
+    pub fn QUrl_UserName1(
+        self_: *const QUrl,
+        options: ::std::os::raw::c_uint,
+    ) -> libqt_string;
+    pub fn QUrl_SetPassword2(
+        self_: *mut QUrl,
+        password: libqt_string,
+        mode: ::std::os::raw::c_int,
+    );
+    pub fn QUrl_Password1(
+        self_: *const QUrl,
+        param1: ::std::os::raw::c_uint,
+    ) -> libqt_string;
+    pub fn QUrl_SetHost2(
+        self_: *mut QUrl,
+        host: libqt_string,
+        mode: ::std::os::raw::c_int,
+    );
+    pub fn QUrl_Host1(
+        self_: *const QUrl,
+        param1: ::std::os::raw::c_uint,
+    ) -> libqt_string;
+    pub fn QUrl_Port1(
+        self_: *const QUrl,
+        defaultPort: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QUrl_SetPath2(
+        self_: *mut QUrl,
+        path: libqt_string,
+        mode: ::std::os::raw::c_int,
+    );
+    pub fn QUrl_Path1(
+        self_: *const QUrl,
+        options: ::std::os::raw::c_uint,
+    ) -> libqt_string;
+    pub fn QUrl_FileName1(
+        self_: *const QUrl,
+        options: ::std::os::raw::c_uint,
+    ) -> libqt_string;
+    pub fn QUrl_SetQuery22(
+        self_: *mut QUrl,
+        query: libqt_string,
+        mode: ::std::os::raw::c_int,
+    );
+    pub fn QUrl_Query1(
+        self_: *const QUrl,
+        param1: ::std::os::raw::c_uint,
+    ) -> libqt_string;
+    pub fn QUrl_Fragment1(
+        self_: *const QUrl,
+        options: ::std::os::raw::c_uint,
+    ) -> libqt_string;
+    pub fn QUrl_SetFragment2(
+        self_: *mut QUrl,
+        fragment: libqt_string,
+        mode: ::std::os::raw::c_int,
+    );
+    pub fn QUrl_ToPercentEncoding2(
+        param1: libqt_string,
+        exclude: libqt_string,
+    ) -> libqt_string;
+    pub fn QUrl_ToPercentEncoding3(
+        param1: libqt_string,
+        exclude: libqt_string,
+        include: libqt_string,
+    ) -> libqt_string;
+    pub fn QUrl_FromAce2(
+        domain: libqt_string,
+        options: ::std::os::raw::c_uint,
+    ) -> libqt_string;
+    pub fn QUrl_ToAce2(
+        domain: libqt_string,
+        options: ::std::os::raw::c_uint,
+    ) -> libqt_string;
+    pub fn QUrl_FromStringList2(
+        uris: libqt_list,
+        mode: ::std::os::raw::c_int,
+    ) -> libqt_list;
+    pub fn QUrl_Delete(self_: *mut QUrl);
+    pub fn QTimer_New() -> *mut QTimer;
+    pub fn QTimer_New2(parent: *mut QObject) -> *mut QTimer;
+    pub fn QTimer_MetaObject(self_: *const QTimer) -> *mut QMetaObject;
+    pub fn QTimer_Metacast(
+        self_: *mut QTimer,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QTimer_Metacall(
+        self_: *mut QTimer,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTimer_IsActive(self_: *const QTimer) -> bool;
+    pub fn QTimer_TimerId(self_: *const QTimer) -> ::std::os::raw::c_int;
+    pub fn QTimer_Id(self_: *const QTimer) -> ::std::os::raw::c_int;
+    pub fn QTimer_SetInterval(self_: *mut QTimer, msec: ::std::os::raw::c_int);
+    pub fn QTimer_Interval(self_: *const QTimer) -> ::std::os::raw::c_int;
+    pub fn QTimer_RemainingTime(self_: *const QTimer) -> ::std::os::raw::c_int;
+    pub fn QTimer_SetTimerType(self_: *mut QTimer, atype: ::std::os::raw::c_int);
+    pub fn QTimer_TimerType(self_: *const QTimer) -> ::std::os::raw::c_int;
+    pub fn QTimer_SetSingleShot(self_: *mut QTimer, singleShot: bool);
+    pub fn QTimer_IsSingleShot(self_: *const QTimer) -> bool;
+    pub fn QTimer_SingleShot(
+        msec: ::std::os::raw::c_int,
+        receiver: *const QObject,
+        member: *const ::std::os::raw::c_char,
+    );
+    pub fn QTimer_SingleShot2(
+        msec: ::std::os::raw::c_int,
+        timerType: ::std::os::raw::c_int,
+        receiver: *const QObject,
+        member: *const ::std::os::raw::c_char,
+    );
+    pub fn QTimer_Start(self_: *mut QTimer, msec: ::std::os::raw::c_int);
+    pub fn QTimer_Start2(self_: *mut QTimer);
+    pub fn QTimer_Stop(self_: *mut QTimer);
+    pub fn QTimer_SetInterval2(self_: *mut QTimer, value: i64);
+    pub fn QTimer_IntervalAsDuration(self_: *const QTimer) -> i64;
+    pub fn QTimer_RemainingTimeAsDuration(self_: *const QTimer) -> i64;
+    pub fn QTimer_SingleShot3(
+        value: i64,
+        receiver: *const QObject,
+        member: *const ::std::os::raw::c_char,
+    );
+    pub fn QTimer_SingleShot4(
+        interval: i64,
+        timerType: ::std::os::raw::c_int,
+        receiver: *const QObject,
+        member: *const ::std::os::raw::c_char,
+    );
+    pub fn QTimer_Start3(self_: *mut QTimer, value: i64);
+    pub fn QTimer_TimerEvent(self_: *mut QTimer, param1: *mut QTimerEvent);
+    pub fn QTimer_SuperMetaObject(self_: *const QTimer) -> *mut QMetaObject;
+    pub fn QTimer_SuperMetacast(
+        self_: *mut QTimer,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QTimer_SuperMetacall(
+        self_: *mut QTimer,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTimer_SuperTimerEvent(self_: *mut QTimer, param1: *mut QTimerEvent);
+    pub fn QTimer_Event(self_: *mut QTimer, event: *mut QEvent) -> bool;
+    pub fn QTimer_SuperEvent(self_: *mut QTimer, event: *mut QEvent) -> bool;
+    pub fn QTimer_EventFilter(
+        self_: *mut QTimer,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QTimer_SuperEventFilter(
+        self_: *mut QTimer,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QTimer_ChildEvent(self_: *mut QTimer, event: *mut QChildEvent);
+    pub fn QTimer_SuperChildEvent(self_: *mut QTimer, event: *mut QChildEvent);
+    pub fn QTimer_CustomEvent(self_: *mut QTimer, event: *mut QEvent);
+    pub fn QTimer_SuperCustomEvent(self_: *mut QTimer, event: *mut QEvent);
+    pub fn QTimer_ConnectNotify(self_: *mut QTimer, signal: *const QMetaMethod);
+    pub fn QTimer_SuperConnectNotify(self_: *mut QTimer, signal: *const QMetaMethod);
+    pub fn QTimer_DisconnectNotify(self_: *mut QTimer, signal: *const QMetaMethod);
+    pub fn QTimer_SuperDisconnectNotify(self_: *mut QTimer, signal: *const QMetaMethod);
+    pub fn QTimer_Sender(self_: *const QTimer) -> *mut QObject;
+    pub fn QTimer_SenderSignalIndex(self_: *const QTimer) -> ::std::os::raw::c_int;
+    pub fn QTimer_Receivers(
+        self_: *const QTimer,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn QTimer_IsSignalConnected(
+        self_: *const QTimer,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn QTimer_Delete(self_: *mut QTimer);
 }
 
 /// The units that link a GUI library (0004 D2.8).
@@ -6014,6 +6585,23 @@ pub use gui_units::*;
 mod gui_units {
 use super::*;
 
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct libqt_pair {
+    pub first: *mut ::std::os::raw::c_void,
+    pub second: *mut ::std::os::raw::c_void,
+}
+#[allow(clippy::unnecessary_operation, clippy::identity_op)]
+const _: () = {
+    ["Size of libqt_pair"][::std::mem::size_of::<libqt_pair>() - 16usize];
+    ["Alignment of libqt_pair"][::std::mem::align_of::<libqt_pair>() - 8usize];
+    [
+        "Offset of field: libqt_pair::first",
+    ][::std::mem::offset_of!(libqt_pair, first) - 0usize];
+    [
+        "Offset of field: libqt_pair::second",
+    ][::std::mem::offset_of!(libqt_pair, second) - 8usize];
+};
 #[repr(C)]
 #[derive(Debug)]
 pub struct KAboutComponent {
@@ -6046,6 +6634,11 @@ pub struct QCommandLineParser {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct KAbstractWidgetJobTracker {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct KActionCollection {
     _unused: [u8; 0],
 }
@@ -6057,6 +6650,26 @@ pub struct KGuiItem {
 #[repr(C)]
 #[derive(Debug)]
 pub struct KHamburgerMenu {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KIO {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KIO__JobUiDelegateExtension {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KIO__RenameDialog {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KIO__SkipDialog {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -6091,6 +6704,11 @@ pub struct KMessageWidget {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct KPasswordDialog {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct KRecentFilesAction {
     _unused: [u8; 0],
 }
@@ -6111,6 +6729,11 @@ pub struct KStandardShortcut {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct KStatusBarJobTracker {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct KTitleWidget {
     _unused: [u8; 0],
 }
@@ -6127,6 +6750,11 @@ pub struct KToggleFullScreenAction {
 #[repr(C)]
 #[derive(Debug)]
 pub struct KToolBar {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
+pub struct KToolBarPopupAction {
     _unused: [u8; 0],
 }
 #[repr(C)]
@@ -6786,6 +7414,12 @@ pub type QFileDialog__FileMode = ::std::os::raw::c_uint;
 pub const QFILEDIALOG_ACCEPTMODE_ACCEPTOPEN: QFileDialog__AcceptMode = 0;
 pub const QFILEDIALOG_ACCEPTMODE_ACCEPTSAVE: QFileDialog__AcceptMode = 1;
 pub type QFileDialog__AcceptMode = ::std::os::raw::c_uint;
+pub const QFILEDIALOG_DIALOGLABEL_LOOKIN: QFileDialog__DialogLabel = 0;
+pub const QFILEDIALOG_DIALOGLABEL_FILENAME: QFileDialog__DialogLabel = 1;
+pub const QFILEDIALOG_DIALOGLABEL_FILETYPE: QFileDialog__DialogLabel = 2;
+pub const QFILEDIALOG_DIALOGLABEL_ACCEPT: QFileDialog__DialogLabel = 3;
+pub const QFILEDIALOG_DIALOGLABEL_REJECT: QFileDialog__DialogLabel = 4;
+pub type QFileDialog__DialogLabel = ::std::os::raw::c_uint;
 pub const KMESSAGEDIALOG_BUTTONTYPE_OK: KMessageDialog__ButtonType = 1;
 pub const KMESSAGEDIALOG_BUTTONTYPE_CANCEL: KMessageDialog__ButtonType = 2;
 pub const KMESSAGEDIALOG_BUTTONTYPE_PRIMARYACTION: KMessageDialog__ButtonType = 3;
@@ -6848,6 +7482,37 @@ const _: () = {
         "Offset of field: pair_kguiitem_kguiitem::second",
     ][::std::mem::offset_of!(pair_kguiitem_kguiitem, second) - 8usize];
 };
+pub const KSTATUSBARJOBTRACKER_STATUSBARMODE_NOINFORMATION: KStatusBarJobTracker__StatusBarMode = 0;
+pub const KSTATUSBARJOBTRACKER_STATUSBARMODE_LABELONLY: KStatusBarJobTracker__StatusBarMode = 1;
+pub const KSTATUSBARJOBTRACKER_STATUSBARMODE_PROGRESSONLY: KStatusBarJobTracker__StatusBarMode = 2;
+pub type KStatusBarJobTracker__StatusBarMode = ::std::os::raw::c_uint;
+pub const KIO_RENAMEDIALOG_OPTION_RENAMEDIALOG_OVERWRITE: KIO__RenameDialog_Option = 1;
+pub const KIO_RENAMEDIALOG_OPTION_RENAMEDIALOG_OVERWRITEITSELF: KIO__RenameDialog_Option = 2;
+pub const KIO_RENAMEDIALOG_OPTION_RENAMEDIALOG_SKIP: KIO__RenameDialog_Option = 4;
+pub const KIO_RENAMEDIALOG_OPTION_RENAMEDIALOG_MULTIPLEITEMS: KIO__RenameDialog_Option = 8;
+pub const KIO_RENAMEDIALOG_OPTION_RENAMEDIALOG_RESUME: KIO__RenameDialog_Option = 16;
+pub const KIO_RENAMEDIALOG_OPTION_RENAMEDIALOG_NORENAME: KIO__RenameDialog_Option = 64;
+pub const KIO_RENAMEDIALOG_OPTION_RENAMEDIALOG_DESTISDIRECTORY: KIO__RenameDialog_Option = 128;
+pub const KIO_RENAMEDIALOG_OPTION_RENAMEDIALOG_SOURCEISDIRECTORY: KIO__RenameDialog_Option = 256;
+pub type KIO__RenameDialog_Option = ::std::os::raw::c_uint;
+pub const KIO_SKIPDIALOG_OPTION_SKIPDIALOG_MULTIPLEITEMS: KIO__SkipDialog_Option = 8;
+pub const KIO_SKIPDIALOG_OPTION_SKIPDIALOG_REPLACE_INVALID_CHARS: KIO__SkipDialog_Option = 16;
+pub const KIO_SKIPDIALOG_OPTION_SKIPDIALOG_HIDE_RETRY: KIO__SkipDialog_Option = 32;
+pub type KIO__SkipDialog_Option = ::std::os::raw::c_uint;
+pub const KIO_RENAMEDIALOG_RESULT_RESULT_CANCEL: KIO__RenameDialog_Result = 0;
+pub const KIO_RENAMEDIALOG_RESULT_RESULT_RENAME: KIO__RenameDialog_Result = 1;
+pub const KIO_RENAMEDIALOG_RESULT_RESULT_SKIP: KIO__RenameDialog_Result = 2;
+pub const KIO_RENAMEDIALOG_RESULT_RESULT_AUTOSKIP: KIO__RenameDialog_Result = 3;
+pub const KIO_RENAMEDIALOG_RESULT_RESULT_OVERWRITE: KIO__RenameDialog_Result = 4;
+pub const KIO_RENAMEDIALOG_RESULT_RESULT_OVERWRITEALL: KIO__RenameDialog_Result = 5;
+pub const KIO_RENAMEDIALOG_RESULT_RESULT_RESUME: KIO__RenameDialog_Result = 6;
+pub const KIO_RENAMEDIALOG_RESULT_RESULT_RESUMEALL: KIO__RenameDialog_Result = 7;
+pub const KIO_RENAMEDIALOG_RESULT_RESULT_AUTORENAME: KIO__RenameDialog_Result = 8;
+pub const KIO_RENAMEDIALOG_RESULT_RESULT_RETRY: KIO__RenameDialog_Result = 9;
+pub const KIO_RENAMEDIALOG_RESULT_RESULT_OVERWRITEWHENOLDER: KIO__RenameDialog_Result = 10;
+pub const KIO_RENAMEDIALOG_RESULT_RESULT_REPLACEINVALIDCHARS: KIO__RenameDialog_Result = 11;
+pub const KIO_RENAMEDIALOG_RESULT_RESULT_REPLACEALLINVALIDCHARS: KIO__RenameDialog_Result = 12;
+pub type KIO__RenameDialog_Result = ::std::os::raw::c_uint;
 unsafe extern "C" {
     pub fn KAboutPerson_New() -> *mut KAboutPerson;
     pub fn KAboutPerson_New2(other: *const KAboutPerson) -> *mut KAboutPerson;
@@ -21171,5 +21836,1651 @@ unsafe extern "C" {
     pub fn KStandardShortcut_ShowHideHiddenFiles() -> libqt_list;
     pub fn KStandardShortcut_OpenMainMenu() -> libqt_list;
     pub fn KStandardShortcut_OpenContextMenu() -> libqt_list;
+    pub fn KIO_GetJobTracker() -> *mut KJobTrackerInterface;
+    pub fn KIO_SetJobTracker(tracker: *mut KJobTrackerInterface);
+    pub fn KStatusBarJobTracker_New(parent: *mut QWidget) -> *mut KStatusBarJobTracker;
+    pub fn KStatusBarJobTracker_New2() -> *mut KStatusBarJobTracker;
+    pub fn KStatusBarJobTracker_New3(
+        parent: *mut QWidget,
+        button: bool,
+    ) -> *mut KStatusBarJobTracker;
+    pub fn KStatusBarJobTracker_MetaObject(
+        self_: *const KStatusBarJobTracker,
+    ) -> *mut QMetaObject;
+    pub fn KStatusBarJobTracker_Metacast(
+        self_: *mut KStatusBarJobTracker,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn KStatusBarJobTracker_Metacall(
+        self_: *mut KStatusBarJobTracker,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn KStatusBarJobTracker_RegisterJob(
+        self_: *mut KStatusBarJobTracker,
+        job: *mut KJob,
+    );
+    pub fn KStatusBarJobTracker_UnregisterJob(
+        self_: *mut KStatusBarJobTracker,
+        job: *mut KJob,
+    );
+    pub fn KStatusBarJobTracker_Widget(
+        self_: *mut KStatusBarJobTracker,
+        job: *mut KJob,
+    ) -> *mut QWidget;
+    pub fn KStatusBarJobTracker_SetStatusBarMode(
+        self_: *mut KStatusBarJobTracker,
+        statusBarMode: ::std::os::raw::c_int,
+    );
+    pub fn KStatusBarJobTracker_Description(
+        self_: *mut KStatusBarJobTracker,
+        job: *mut KJob,
+        title: libqt_string,
+        field1: libqt_pair,
+        field2: libqt_pair,
+    );
+    pub fn KStatusBarJobTracker_TotalAmount(
+        self_: *mut KStatusBarJobTracker,
+        job: *mut KJob,
+        unit: ::std::os::raw::c_int,
+        amount: ::std::os::raw::c_ulonglong,
+    );
+    pub fn KStatusBarJobTracker_Percent(
+        self_: *mut KStatusBarJobTracker,
+        job: *mut KJob,
+        percent: ::std::os::raw::c_ulong,
+    );
+    pub fn KStatusBarJobTracker_Speed(
+        self_: *mut KStatusBarJobTracker,
+        job: *mut KJob,
+        value: ::std::os::raw::c_ulong,
+    );
+    pub fn KStatusBarJobTracker_SlotClean(
+        self_: *mut KStatusBarJobTracker,
+        job: *mut KJob,
+    );
+    pub fn KStatusBarJobTracker_Delete(self_: *mut KStatusBarJobTracker);
+    pub fn KIO__RenameDialog_New(
+        parent: *mut QWidget,
+        title: libqt_string,
+        src: *const QUrl,
+        dest: *const QUrl,
+        options: ::std::os::raw::c_int,
+    ) -> *mut KIO__RenameDialog;
+    pub fn KIO__RenameDialog_New2(
+        parent: *mut QWidget,
+        title: libqt_string,
+        src: *const QUrl,
+        dest: *const QUrl,
+        options: ::std::os::raw::c_int,
+        sizeSrc: ::std::os::raw::c_ulonglong,
+    ) -> *mut KIO__RenameDialog;
+    pub fn KIO__RenameDialog_New3(
+        parent: *mut QWidget,
+        title: libqt_string,
+        src: *const QUrl,
+        dest: *const QUrl,
+        options: ::std::os::raw::c_int,
+        sizeSrc: ::std::os::raw::c_ulonglong,
+        sizeDest: ::std::os::raw::c_ulonglong,
+    ) -> *mut KIO__RenameDialog;
+    pub fn KIO__RenameDialog_New4(
+        parent: *mut QWidget,
+        title: libqt_string,
+        src: *const QUrl,
+        dest: *const QUrl,
+        options: ::std::os::raw::c_int,
+        sizeSrc: ::std::os::raw::c_ulonglong,
+        sizeDest: ::std::os::raw::c_ulonglong,
+        ctimeSrc: *const QDateTime,
+    ) -> *mut KIO__RenameDialog;
+    pub fn KIO__RenameDialog_New5(
+        parent: *mut QWidget,
+        title: libqt_string,
+        src: *const QUrl,
+        dest: *const QUrl,
+        options: ::std::os::raw::c_int,
+        sizeSrc: ::std::os::raw::c_ulonglong,
+        sizeDest: ::std::os::raw::c_ulonglong,
+        ctimeSrc: *const QDateTime,
+        ctimeDest: *const QDateTime,
+    ) -> *mut KIO__RenameDialog;
+    pub fn KIO__RenameDialog_New6(
+        parent: *mut QWidget,
+        title: libqt_string,
+        src: *const QUrl,
+        dest: *const QUrl,
+        options: ::std::os::raw::c_int,
+        sizeSrc: ::std::os::raw::c_ulonglong,
+        sizeDest: ::std::os::raw::c_ulonglong,
+        ctimeSrc: *const QDateTime,
+        ctimeDest: *const QDateTime,
+        mtimeSrc: *const QDateTime,
+    ) -> *mut KIO__RenameDialog;
+    pub fn KIO__RenameDialog_New7(
+        parent: *mut QWidget,
+        title: libqt_string,
+        src: *const QUrl,
+        dest: *const QUrl,
+        options: ::std::os::raw::c_int,
+        sizeSrc: ::std::os::raw::c_ulonglong,
+        sizeDest: ::std::os::raw::c_ulonglong,
+        ctimeSrc: *const QDateTime,
+        ctimeDest: *const QDateTime,
+        mtimeSrc: *const QDateTime,
+        mtimeDest: *const QDateTime,
+    ) -> *mut KIO__RenameDialog;
+    pub fn KIO__RenameDialog_MetaObject(
+        self_: *const KIO__RenameDialog,
+    ) -> *mut QMetaObject;
+    pub fn KIO__RenameDialog_Metacast(
+        self_: *mut KIO__RenameDialog,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn KIO__RenameDialog_Metacall(
+        self_: *mut KIO__RenameDialog,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn KIO__RenameDialog_NewDestUrl(self_: *mut KIO__RenameDialog) -> *mut QUrl;
+    pub fn KIO__RenameDialog_AutoDestUrl(self_: *const KIO__RenameDialog) -> *mut QUrl;
+    pub fn KIO__RenameDialog_CancelPressed(self_: *mut KIO__RenameDialog);
+    pub fn KIO__RenameDialog_RenamePressed(self_: *mut KIO__RenameDialog);
+    pub fn KIO__RenameDialog_SkipPressed(self_: *mut KIO__RenameDialog);
+    pub fn KIO__RenameDialog_OverwritePressed(self_: *mut KIO__RenameDialog);
+    pub fn KIO__RenameDialog_OverwriteAllPressed(self_: *mut KIO__RenameDialog);
+    pub fn KIO__RenameDialog_OverwriteWhenOlderPressed(self_: *mut KIO__RenameDialog);
+    pub fn KIO__RenameDialog_ResumePressed(self_: *mut KIO__RenameDialog);
+    pub fn KIO__RenameDialog_ResumeAllPressed(self_: *mut KIO__RenameDialog);
+    pub fn KIO__RenameDialog_SuggestNewNamePressed(self_: *mut KIO__RenameDialog);
+    pub fn KIO__RenameDialog_SuperMetaObject(
+        self_: *const KIO__RenameDialog,
+    ) -> *mut QMetaObject;
+    pub fn KIO__RenameDialog_SuperMetacast(
+        self_: *mut KIO__RenameDialog,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn KIO__RenameDialog_SuperMetacall(
+        self_: *mut KIO__RenameDialog,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn KIO__RenameDialog_SetVisible(self_: *mut KIO__RenameDialog, visible: bool);
+    pub fn KIO__RenameDialog_SuperSetVisible(
+        self_: *mut KIO__RenameDialog,
+        visible: bool,
+    );
+    pub fn KIO__RenameDialog_SizeHint(self_: *const KIO__RenameDialog) -> *mut QSize;
+    pub fn KIO__RenameDialog_SuperSizeHint(
+        self_: *const KIO__RenameDialog,
+    ) -> *mut QSize;
+    pub fn KIO__RenameDialog_MinimumSizeHint(
+        self_: *const KIO__RenameDialog,
+    ) -> *mut QSize;
+    pub fn KIO__RenameDialog_SuperMinimumSizeHint(
+        self_: *const KIO__RenameDialog,
+    ) -> *mut QSize;
+    pub fn KIO__RenameDialog_Open(self_: *mut KIO__RenameDialog);
+    pub fn KIO__RenameDialog_SuperOpen(self_: *mut KIO__RenameDialog);
+    pub fn KIO__RenameDialog_Exec(
+        self_: *mut KIO__RenameDialog,
+    ) -> ::std::os::raw::c_int;
+    pub fn KIO__RenameDialog_SuperExec(
+        self_: *mut KIO__RenameDialog,
+    ) -> ::std::os::raw::c_int;
+    pub fn KIO__RenameDialog_Done(
+        self_: *mut KIO__RenameDialog,
+        param1: ::std::os::raw::c_int,
+    );
+    pub fn KIO__RenameDialog_SuperDone(
+        self_: *mut KIO__RenameDialog,
+        param1: ::std::os::raw::c_int,
+    );
+    pub fn KIO__RenameDialog_Accept(self_: *mut KIO__RenameDialog);
+    pub fn KIO__RenameDialog_SuperAccept(self_: *mut KIO__RenameDialog);
+    pub fn KIO__RenameDialog_Reject(self_: *mut KIO__RenameDialog);
+    pub fn KIO__RenameDialog_SuperReject(self_: *mut KIO__RenameDialog);
+    pub fn KIO__RenameDialog_KeyPressEvent(
+        self_: *mut KIO__RenameDialog,
+        param1: *mut QKeyEvent,
+    );
+    pub fn KIO__RenameDialog_SuperKeyPressEvent(
+        self_: *mut KIO__RenameDialog,
+        param1: *mut QKeyEvent,
+    );
+    pub fn KIO__RenameDialog_CloseEvent(
+        self_: *mut KIO__RenameDialog,
+        param1: *mut QCloseEvent,
+    );
+    pub fn KIO__RenameDialog_SuperCloseEvent(
+        self_: *mut KIO__RenameDialog,
+        param1: *mut QCloseEvent,
+    );
+    pub fn KIO__RenameDialog_ShowEvent(
+        self_: *mut KIO__RenameDialog,
+        param1: *mut QShowEvent,
+    );
+    pub fn KIO__RenameDialog_SuperShowEvent(
+        self_: *mut KIO__RenameDialog,
+        param1: *mut QShowEvent,
+    );
+    pub fn KIO__RenameDialog_ResizeEvent(
+        self_: *mut KIO__RenameDialog,
+        param1: *mut QResizeEvent,
+    );
+    pub fn KIO__RenameDialog_SuperResizeEvent(
+        self_: *mut KIO__RenameDialog,
+        param1: *mut QResizeEvent,
+    );
+    pub fn KIO__RenameDialog_ContextMenuEvent(
+        self_: *mut KIO__RenameDialog,
+        param1: *mut QContextMenuEvent,
+    );
+    pub fn KIO__RenameDialog_SuperContextMenuEvent(
+        self_: *mut KIO__RenameDialog,
+        param1: *mut QContextMenuEvent,
+    );
+    pub fn KIO__RenameDialog_EventFilter(
+        self_: *mut KIO__RenameDialog,
+        param1: *mut QObject,
+        param2: *mut QEvent,
+    ) -> bool;
+    pub fn KIO__RenameDialog_SuperEventFilter(
+        self_: *mut KIO__RenameDialog,
+        param1: *mut QObject,
+        param2: *mut QEvent,
+    ) -> bool;
+    pub fn KIO__RenameDialog_DevType(
+        self_: *const KIO__RenameDialog,
+    ) -> ::std::os::raw::c_int;
+    pub fn KIO__RenameDialog_SuperDevType(
+        self_: *const KIO__RenameDialog,
+    ) -> ::std::os::raw::c_int;
+    pub fn KIO__RenameDialog_HeightForWidth(
+        self_: *const KIO__RenameDialog,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn KIO__RenameDialog_SuperHeightForWidth(
+        self_: *const KIO__RenameDialog,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn KIO__RenameDialog_HasHeightForWidth(self_: *const KIO__RenameDialog) -> bool;
+    pub fn KIO__RenameDialog_SuperHasHeightForWidth(
+        self_: *const KIO__RenameDialog,
+    ) -> bool;
+    pub fn KIO__RenameDialog_PaintEngine(
+        self_: *const KIO__RenameDialog,
+    ) -> *mut QPaintEngine;
+    pub fn KIO__RenameDialog_SuperPaintEngine(
+        self_: *const KIO__RenameDialog,
+    ) -> *mut QPaintEngine;
+    pub fn KIO__RenameDialog_Event(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn KIO__RenameDialog_SuperEvent(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn KIO__RenameDialog_MousePressEvent(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QMouseEvent,
+    );
+    pub fn KIO__RenameDialog_SuperMousePressEvent(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QMouseEvent,
+    );
+    pub fn KIO__RenameDialog_MouseReleaseEvent(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QMouseEvent,
+    );
+    pub fn KIO__RenameDialog_SuperMouseReleaseEvent(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QMouseEvent,
+    );
+    pub fn KIO__RenameDialog_MouseDoubleClickEvent(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QMouseEvent,
+    );
+    pub fn KIO__RenameDialog_SuperMouseDoubleClickEvent(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QMouseEvent,
+    );
+    pub fn KIO__RenameDialog_MouseMoveEvent(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QMouseEvent,
+    );
+    pub fn KIO__RenameDialog_SuperMouseMoveEvent(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QMouseEvent,
+    );
+    pub fn KIO__RenameDialog_WheelEvent(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QWheelEvent,
+    );
+    pub fn KIO__RenameDialog_SuperWheelEvent(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QWheelEvent,
+    );
+    pub fn KIO__RenameDialog_KeyReleaseEvent(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QKeyEvent,
+    );
+    pub fn KIO__RenameDialog_SuperKeyReleaseEvent(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QKeyEvent,
+    );
+    pub fn KIO__RenameDialog_FocusInEvent(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QFocusEvent,
+    );
+    pub fn KIO__RenameDialog_SuperFocusInEvent(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QFocusEvent,
+    );
+    pub fn KIO__RenameDialog_FocusOutEvent(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QFocusEvent,
+    );
+    pub fn KIO__RenameDialog_SuperFocusOutEvent(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QFocusEvent,
+    );
+    pub fn KIO__RenameDialog_EnterEvent(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QEnterEvent,
+    );
+    pub fn KIO__RenameDialog_SuperEnterEvent(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QEnterEvent,
+    );
+    pub fn KIO__RenameDialog_LeaveEvent(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QEvent,
+    );
+    pub fn KIO__RenameDialog_SuperLeaveEvent(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QEvent,
+    );
+    pub fn KIO__RenameDialog_PaintEvent(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QPaintEvent,
+    );
+    pub fn KIO__RenameDialog_SuperPaintEvent(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QPaintEvent,
+    );
+    pub fn KIO__RenameDialog_MoveEvent(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QMoveEvent,
+    );
+    pub fn KIO__RenameDialog_SuperMoveEvent(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QMoveEvent,
+    );
+    pub fn KIO__RenameDialog_TabletEvent(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QTabletEvent,
+    );
+    pub fn KIO__RenameDialog_SuperTabletEvent(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QTabletEvent,
+    );
+    pub fn KIO__RenameDialog_ActionEvent(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QActionEvent,
+    );
+    pub fn KIO__RenameDialog_SuperActionEvent(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QActionEvent,
+    );
+    pub fn KIO__RenameDialog_DragEnterEvent(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QDragEnterEvent,
+    );
+    pub fn KIO__RenameDialog_SuperDragEnterEvent(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QDragEnterEvent,
+    );
+    pub fn KIO__RenameDialog_DragMoveEvent(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QDragMoveEvent,
+    );
+    pub fn KIO__RenameDialog_SuperDragMoveEvent(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QDragMoveEvent,
+    );
+    pub fn KIO__RenameDialog_DragLeaveEvent(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QDragLeaveEvent,
+    );
+    pub fn KIO__RenameDialog_SuperDragLeaveEvent(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QDragLeaveEvent,
+    );
+    pub fn KIO__RenameDialog_DropEvent(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QDropEvent,
+    );
+    pub fn KIO__RenameDialog_SuperDropEvent(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QDropEvent,
+    );
+    pub fn KIO__RenameDialog_HideEvent(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QHideEvent,
+    );
+    pub fn KIO__RenameDialog_SuperHideEvent(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QHideEvent,
+    );
+    pub fn KIO__RenameDialog_NativeEvent(
+        self_: *mut KIO__RenameDialog,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn KIO__RenameDialog_SuperNativeEvent(
+        self_: *mut KIO__RenameDialog,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn KIO__RenameDialog_ChangeEvent(
+        self_: *mut KIO__RenameDialog,
+        param1: *mut QEvent,
+    );
+    pub fn KIO__RenameDialog_SuperChangeEvent(
+        self_: *mut KIO__RenameDialog,
+        param1: *mut QEvent,
+    );
+    pub fn KIO__RenameDialog_Metric(
+        self_: *const KIO__RenameDialog,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn KIO__RenameDialog_SuperMetric(
+        self_: *const KIO__RenameDialog,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn KIO__RenameDialog_InitPainter(
+        self_: *const KIO__RenameDialog,
+        painter: *mut QPainter,
+    );
+    pub fn KIO__RenameDialog_SuperInitPainter(
+        self_: *const KIO__RenameDialog,
+        painter: *mut QPainter,
+    );
+    pub fn KIO__RenameDialog_Redirected(
+        self_: *const KIO__RenameDialog,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn KIO__RenameDialog_SuperRedirected(
+        self_: *const KIO__RenameDialog,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn KIO__RenameDialog_SharedPainter(
+        self_: *const KIO__RenameDialog,
+    ) -> *mut QPainter;
+    pub fn KIO__RenameDialog_SuperSharedPainter(
+        self_: *const KIO__RenameDialog,
+    ) -> *mut QPainter;
+    pub fn KIO__RenameDialog_InputMethodEvent(
+        self_: *mut KIO__RenameDialog,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn KIO__RenameDialog_SuperInputMethodEvent(
+        self_: *mut KIO__RenameDialog,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn KIO__RenameDialog_InputMethodQuery(
+        self_: *const KIO__RenameDialog,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn KIO__RenameDialog_SuperInputMethodQuery(
+        self_: *const KIO__RenameDialog,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn KIO__RenameDialog_FocusNextPrevChild(
+        self_: *mut KIO__RenameDialog,
+        next: bool,
+    ) -> bool;
+    pub fn KIO__RenameDialog_SuperFocusNextPrevChild(
+        self_: *mut KIO__RenameDialog,
+        next: bool,
+    ) -> bool;
+    pub fn KIO__RenameDialog_TimerEvent(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QTimerEvent,
+    );
+    pub fn KIO__RenameDialog_SuperTimerEvent(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QTimerEvent,
+    );
+    pub fn KIO__RenameDialog_ChildEvent(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QChildEvent,
+    );
+    pub fn KIO__RenameDialog_SuperChildEvent(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QChildEvent,
+    );
+    pub fn KIO__RenameDialog_CustomEvent(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QEvent,
+    );
+    pub fn KIO__RenameDialog_SuperCustomEvent(
+        self_: *mut KIO__RenameDialog,
+        event: *mut QEvent,
+    );
+    pub fn KIO__RenameDialog_ConnectNotify(
+        self_: *mut KIO__RenameDialog,
+        signal: *const QMetaMethod,
+    );
+    pub fn KIO__RenameDialog_SuperConnectNotify(
+        self_: *mut KIO__RenameDialog,
+        signal: *const QMetaMethod,
+    );
+    pub fn KIO__RenameDialog_DisconnectNotify(
+        self_: *mut KIO__RenameDialog,
+        signal: *const QMetaMethod,
+    );
+    pub fn KIO__RenameDialog_SuperDisconnectNotify(
+        self_: *mut KIO__RenameDialog,
+        signal: *const QMetaMethod,
+    );
+    pub fn KIO__RenameDialog_EnableRenameButton(
+        self_: *mut KIO__RenameDialog,
+        param1: libqt_string,
+    );
+    pub fn KIO__RenameDialog_AdjustPosition(
+        self_: *mut KIO__RenameDialog,
+        param1: *mut QWidget,
+    );
+    pub fn KIO__RenameDialog_UpdateMicroFocus(self_: *mut KIO__RenameDialog);
+    pub fn KIO__RenameDialog_Create(self_: *mut KIO__RenameDialog);
+    pub fn KIO__RenameDialog_Destroy(self_: *mut KIO__RenameDialog);
+    pub fn KIO__RenameDialog_FocusNextChild(self_: *mut KIO__RenameDialog) -> bool;
+    pub fn KIO__RenameDialog_FocusPreviousChild(self_: *mut KIO__RenameDialog) -> bool;
+    pub fn KIO__RenameDialog_Sender(self_: *const KIO__RenameDialog) -> *mut QObject;
+    pub fn KIO__RenameDialog_SenderSignalIndex(
+        self_: *const KIO__RenameDialog,
+    ) -> ::std::os::raw::c_int;
+    pub fn KIO__RenameDialog_Receivers(
+        self_: *const KIO__RenameDialog,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn KIO__RenameDialog_IsSignalConnected(
+        self_: *const KIO__RenameDialog,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn KIO__RenameDialog_GetDecodedMetricF(
+        self_: *const KIO__RenameDialog,
+        metricA: ::std::os::raw::c_int,
+        metricB: ::std::os::raw::c_int,
+    ) -> f64;
+    pub fn KIO__RenameDialog_Delete(self_: *mut KIO__RenameDialog);
+    pub fn KIO__SkipDialog_New(
+        parent: *mut QWidget,
+        options: ::std::os::raw::c_int,
+        _error_text: libqt_string,
+    ) -> *mut KIO__SkipDialog;
+    pub fn KIO__SkipDialog_MetaObject(self_: *const KIO__SkipDialog) -> *mut QMetaObject;
+    pub fn KIO__SkipDialog_Metacast(
+        self_: *mut KIO__SkipDialog,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn KIO__SkipDialog_Metacall(
+        self_: *mut KIO__SkipDialog,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn KIO__SkipDialog_SuperMetaObject(
+        self_: *const KIO__SkipDialog,
+    ) -> *mut QMetaObject;
+    pub fn KIO__SkipDialog_SuperMetacast(
+        self_: *mut KIO__SkipDialog,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn KIO__SkipDialog_SuperMetacall(
+        self_: *mut KIO__SkipDialog,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn KIO__SkipDialog_SetVisible(self_: *mut KIO__SkipDialog, visible: bool);
+    pub fn KIO__SkipDialog_SuperSetVisible(self_: *mut KIO__SkipDialog, visible: bool);
+    pub fn KIO__SkipDialog_SizeHint(self_: *const KIO__SkipDialog) -> *mut QSize;
+    pub fn KIO__SkipDialog_SuperSizeHint(self_: *const KIO__SkipDialog) -> *mut QSize;
+    pub fn KIO__SkipDialog_MinimumSizeHint(self_: *const KIO__SkipDialog) -> *mut QSize;
+    pub fn KIO__SkipDialog_SuperMinimumSizeHint(
+        self_: *const KIO__SkipDialog,
+    ) -> *mut QSize;
+    pub fn KIO__SkipDialog_Open(self_: *mut KIO__SkipDialog);
+    pub fn KIO__SkipDialog_SuperOpen(self_: *mut KIO__SkipDialog);
+    pub fn KIO__SkipDialog_Exec(self_: *mut KIO__SkipDialog) -> ::std::os::raw::c_int;
+    pub fn KIO__SkipDialog_SuperExec(
+        self_: *mut KIO__SkipDialog,
+    ) -> ::std::os::raw::c_int;
+    pub fn KIO__SkipDialog_Done(
+        self_: *mut KIO__SkipDialog,
+        param1: ::std::os::raw::c_int,
+    );
+    pub fn KIO__SkipDialog_SuperDone(
+        self_: *mut KIO__SkipDialog,
+        param1: ::std::os::raw::c_int,
+    );
+    pub fn KIO__SkipDialog_Accept(self_: *mut KIO__SkipDialog);
+    pub fn KIO__SkipDialog_SuperAccept(self_: *mut KIO__SkipDialog);
+    pub fn KIO__SkipDialog_Reject(self_: *mut KIO__SkipDialog);
+    pub fn KIO__SkipDialog_SuperReject(self_: *mut KIO__SkipDialog);
+    pub fn KIO__SkipDialog_KeyPressEvent(
+        self_: *mut KIO__SkipDialog,
+        param1: *mut QKeyEvent,
+    );
+    pub fn KIO__SkipDialog_SuperKeyPressEvent(
+        self_: *mut KIO__SkipDialog,
+        param1: *mut QKeyEvent,
+    );
+    pub fn KIO__SkipDialog_CloseEvent(
+        self_: *mut KIO__SkipDialog,
+        param1: *mut QCloseEvent,
+    );
+    pub fn KIO__SkipDialog_SuperCloseEvent(
+        self_: *mut KIO__SkipDialog,
+        param1: *mut QCloseEvent,
+    );
+    pub fn KIO__SkipDialog_ShowEvent(
+        self_: *mut KIO__SkipDialog,
+        param1: *mut QShowEvent,
+    );
+    pub fn KIO__SkipDialog_SuperShowEvent(
+        self_: *mut KIO__SkipDialog,
+        param1: *mut QShowEvent,
+    );
+    pub fn KIO__SkipDialog_ResizeEvent(
+        self_: *mut KIO__SkipDialog,
+        param1: *mut QResizeEvent,
+    );
+    pub fn KIO__SkipDialog_SuperResizeEvent(
+        self_: *mut KIO__SkipDialog,
+        param1: *mut QResizeEvent,
+    );
+    pub fn KIO__SkipDialog_ContextMenuEvent(
+        self_: *mut KIO__SkipDialog,
+        param1: *mut QContextMenuEvent,
+    );
+    pub fn KIO__SkipDialog_SuperContextMenuEvent(
+        self_: *mut KIO__SkipDialog,
+        param1: *mut QContextMenuEvent,
+    );
+    pub fn KIO__SkipDialog_EventFilter(
+        self_: *mut KIO__SkipDialog,
+        param1: *mut QObject,
+        param2: *mut QEvent,
+    ) -> bool;
+    pub fn KIO__SkipDialog_SuperEventFilter(
+        self_: *mut KIO__SkipDialog,
+        param1: *mut QObject,
+        param2: *mut QEvent,
+    ) -> bool;
+    pub fn KIO__SkipDialog_DevType(
+        self_: *const KIO__SkipDialog,
+    ) -> ::std::os::raw::c_int;
+    pub fn KIO__SkipDialog_SuperDevType(
+        self_: *const KIO__SkipDialog,
+    ) -> ::std::os::raw::c_int;
+    pub fn KIO__SkipDialog_HeightForWidth(
+        self_: *const KIO__SkipDialog,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn KIO__SkipDialog_SuperHeightForWidth(
+        self_: *const KIO__SkipDialog,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn KIO__SkipDialog_HasHeightForWidth(self_: *const KIO__SkipDialog) -> bool;
+    pub fn KIO__SkipDialog_SuperHasHeightForWidth(self_: *const KIO__SkipDialog) -> bool;
+    pub fn KIO__SkipDialog_PaintEngine(
+        self_: *const KIO__SkipDialog,
+    ) -> *mut QPaintEngine;
+    pub fn KIO__SkipDialog_SuperPaintEngine(
+        self_: *const KIO__SkipDialog,
+    ) -> *mut QPaintEngine;
+    pub fn KIO__SkipDialog_Event(
+        self_: *mut KIO__SkipDialog,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn KIO__SkipDialog_SuperEvent(
+        self_: *mut KIO__SkipDialog,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn KIO__SkipDialog_MousePressEvent(
+        self_: *mut KIO__SkipDialog,
+        event: *mut QMouseEvent,
+    );
+    pub fn KIO__SkipDialog_SuperMousePressEvent(
+        self_: *mut KIO__SkipDialog,
+        event: *mut QMouseEvent,
+    );
+    pub fn KIO__SkipDialog_MouseReleaseEvent(
+        self_: *mut KIO__SkipDialog,
+        event: *mut QMouseEvent,
+    );
+    pub fn KIO__SkipDialog_SuperMouseReleaseEvent(
+        self_: *mut KIO__SkipDialog,
+        event: *mut QMouseEvent,
+    );
+    pub fn KIO__SkipDialog_MouseDoubleClickEvent(
+        self_: *mut KIO__SkipDialog,
+        event: *mut QMouseEvent,
+    );
+    pub fn KIO__SkipDialog_SuperMouseDoubleClickEvent(
+        self_: *mut KIO__SkipDialog,
+        event: *mut QMouseEvent,
+    );
+    pub fn KIO__SkipDialog_MouseMoveEvent(
+        self_: *mut KIO__SkipDialog,
+        event: *mut QMouseEvent,
+    );
+    pub fn KIO__SkipDialog_SuperMouseMoveEvent(
+        self_: *mut KIO__SkipDialog,
+        event: *mut QMouseEvent,
+    );
+    pub fn KIO__SkipDialog_WheelEvent(
+        self_: *mut KIO__SkipDialog,
+        event: *mut QWheelEvent,
+    );
+    pub fn KIO__SkipDialog_SuperWheelEvent(
+        self_: *mut KIO__SkipDialog,
+        event: *mut QWheelEvent,
+    );
+    pub fn KIO__SkipDialog_KeyReleaseEvent(
+        self_: *mut KIO__SkipDialog,
+        event: *mut QKeyEvent,
+    );
+    pub fn KIO__SkipDialog_SuperKeyReleaseEvent(
+        self_: *mut KIO__SkipDialog,
+        event: *mut QKeyEvent,
+    );
+    pub fn KIO__SkipDialog_FocusInEvent(
+        self_: *mut KIO__SkipDialog,
+        event: *mut QFocusEvent,
+    );
+    pub fn KIO__SkipDialog_SuperFocusInEvent(
+        self_: *mut KIO__SkipDialog,
+        event: *mut QFocusEvent,
+    );
+    pub fn KIO__SkipDialog_FocusOutEvent(
+        self_: *mut KIO__SkipDialog,
+        event: *mut QFocusEvent,
+    );
+    pub fn KIO__SkipDialog_SuperFocusOutEvent(
+        self_: *mut KIO__SkipDialog,
+        event: *mut QFocusEvent,
+    );
+    pub fn KIO__SkipDialog_EnterEvent(
+        self_: *mut KIO__SkipDialog,
+        event: *mut QEnterEvent,
+    );
+    pub fn KIO__SkipDialog_SuperEnterEvent(
+        self_: *mut KIO__SkipDialog,
+        event: *mut QEnterEvent,
+    );
+    pub fn KIO__SkipDialog_LeaveEvent(self_: *mut KIO__SkipDialog, event: *mut QEvent);
+    pub fn KIO__SkipDialog_SuperLeaveEvent(
+        self_: *mut KIO__SkipDialog,
+        event: *mut QEvent,
+    );
+    pub fn KIO__SkipDialog_PaintEvent(
+        self_: *mut KIO__SkipDialog,
+        event: *mut QPaintEvent,
+    );
+    pub fn KIO__SkipDialog_SuperPaintEvent(
+        self_: *mut KIO__SkipDialog,
+        event: *mut QPaintEvent,
+    );
+    pub fn KIO__SkipDialog_MoveEvent(
+        self_: *mut KIO__SkipDialog,
+        event: *mut QMoveEvent,
+    );
+    pub fn KIO__SkipDialog_SuperMoveEvent(
+        self_: *mut KIO__SkipDialog,
+        event: *mut QMoveEvent,
+    );
+    pub fn KIO__SkipDialog_TabletEvent(
+        self_: *mut KIO__SkipDialog,
+        event: *mut QTabletEvent,
+    );
+    pub fn KIO__SkipDialog_SuperTabletEvent(
+        self_: *mut KIO__SkipDialog,
+        event: *mut QTabletEvent,
+    );
+    pub fn KIO__SkipDialog_ActionEvent(
+        self_: *mut KIO__SkipDialog,
+        event: *mut QActionEvent,
+    );
+    pub fn KIO__SkipDialog_SuperActionEvent(
+        self_: *mut KIO__SkipDialog,
+        event: *mut QActionEvent,
+    );
+    pub fn KIO__SkipDialog_DragEnterEvent(
+        self_: *mut KIO__SkipDialog,
+        event: *mut QDragEnterEvent,
+    );
+    pub fn KIO__SkipDialog_SuperDragEnterEvent(
+        self_: *mut KIO__SkipDialog,
+        event: *mut QDragEnterEvent,
+    );
+    pub fn KIO__SkipDialog_DragMoveEvent(
+        self_: *mut KIO__SkipDialog,
+        event: *mut QDragMoveEvent,
+    );
+    pub fn KIO__SkipDialog_SuperDragMoveEvent(
+        self_: *mut KIO__SkipDialog,
+        event: *mut QDragMoveEvent,
+    );
+    pub fn KIO__SkipDialog_DragLeaveEvent(
+        self_: *mut KIO__SkipDialog,
+        event: *mut QDragLeaveEvent,
+    );
+    pub fn KIO__SkipDialog_SuperDragLeaveEvent(
+        self_: *mut KIO__SkipDialog,
+        event: *mut QDragLeaveEvent,
+    );
+    pub fn KIO__SkipDialog_DropEvent(
+        self_: *mut KIO__SkipDialog,
+        event: *mut QDropEvent,
+    );
+    pub fn KIO__SkipDialog_SuperDropEvent(
+        self_: *mut KIO__SkipDialog,
+        event: *mut QDropEvent,
+    );
+    pub fn KIO__SkipDialog_HideEvent(
+        self_: *mut KIO__SkipDialog,
+        event: *mut QHideEvent,
+    );
+    pub fn KIO__SkipDialog_SuperHideEvent(
+        self_: *mut KIO__SkipDialog,
+        event: *mut QHideEvent,
+    );
+    pub fn KIO__SkipDialog_NativeEvent(
+        self_: *mut KIO__SkipDialog,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn KIO__SkipDialog_SuperNativeEvent(
+        self_: *mut KIO__SkipDialog,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn KIO__SkipDialog_ChangeEvent(self_: *mut KIO__SkipDialog, param1: *mut QEvent);
+    pub fn KIO__SkipDialog_SuperChangeEvent(
+        self_: *mut KIO__SkipDialog,
+        param1: *mut QEvent,
+    );
+    pub fn KIO__SkipDialog_Metric(
+        self_: *const KIO__SkipDialog,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn KIO__SkipDialog_SuperMetric(
+        self_: *const KIO__SkipDialog,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn KIO__SkipDialog_InitPainter(
+        self_: *const KIO__SkipDialog,
+        painter: *mut QPainter,
+    );
+    pub fn KIO__SkipDialog_SuperInitPainter(
+        self_: *const KIO__SkipDialog,
+        painter: *mut QPainter,
+    );
+    pub fn KIO__SkipDialog_Redirected(
+        self_: *const KIO__SkipDialog,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn KIO__SkipDialog_SuperRedirected(
+        self_: *const KIO__SkipDialog,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn KIO__SkipDialog_SharedPainter(self_: *const KIO__SkipDialog) -> *mut QPainter;
+    pub fn KIO__SkipDialog_SuperSharedPainter(
+        self_: *const KIO__SkipDialog,
+    ) -> *mut QPainter;
+    pub fn KIO__SkipDialog_InputMethodEvent(
+        self_: *mut KIO__SkipDialog,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn KIO__SkipDialog_SuperInputMethodEvent(
+        self_: *mut KIO__SkipDialog,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn KIO__SkipDialog_InputMethodQuery(
+        self_: *const KIO__SkipDialog,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn KIO__SkipDialog_SuperInputMethodQuery(
+        self_: *const KIO__SkipDialog,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn KIO__SkipDialog_FocusNextPrevChild(
+        self_: *mut KIO__SkipDialog,
+        next: bool,
+    ) -> bool;
+    pub fn KIO__SkipDialog_SuperFocusNextPrevChild(
+        self_: *mut KIO__SkipDialog,
+        next: bool,
+    ) -> bool;
+    pub fn KIO__SkipDialog_TimerEvent(
+        self_: *mut KIO__SkipDialog,
+        event: *mut QTimerEvent,
+    );
+    pub fn KIO__SkipDialog_SuperTimerEvent(
+        self_: *mut KIO__SkipDialog,
+        event: *mut QTimerEvent,
+    );
+    pub fn KIO__SkipDialog_ChildEvent(
+        self_: *mut KIO__SkipDialog,
+        event: *mut QChildEvent,
+    );
+    pub fn KIO__SkipDialog_SuperChildEvent(
+        self_: *mut KIO__SkipDialog,
+        event: *mut QChildEvent,
+    );
+    pub fn KIO__SkipDialog_CustomEvent(self_: *mut KIO__SkipDialog, event: *mut QEvent);
+    pub fn KIO__SkipDialog_SuperCustomEvent(
+        self_: *mut KIO__SkipDialog,
+        event: *mut QEvent,
+    );
+    pub fn KIO__SkipDialog_ConnectNotify(
+        self_: *mut KIO__SkipDialog,
+        signal: *const QMetaMethod,
+    );
+    pub fn KIO__SkipDialog_SuperConnectNotify(
+        self_: *mut KIO__SkipDialog,
+        signal: *const QMetaMethod,
+    );
+    pub fn KIO__SkipDialog_DisconnectNotify(
+        self_: *mut KIO__SkipDialog,
+        signal: *const QMetaMethod,
+    );
+    pub fn KIO__SkipDialog_SuperDisconnectNotify(
+        self_: *mut KIO__SkipDialog,
+        signal: *const QMetaMethod,
+    );
+    pub fn KIO__SkipDialog_AdjustPosition(
+        self_: *mut KIO__SkipDialog,
+        param1: *mut QWidget,
+    );
+    pub fn KIO__SkipDialog_UpdateMicroFocus(self_: *mut KIO__SkipDialog);
+    pub fn KIO__SkipDialog_Create(self_: *mut KIO__SkipDialog);
+    pub fn KIO__SkipDialog_Destroy(self_: *mut KIO__SkipDialog);
+    pub fn KIO__SkipDialog_FocusNextChild(self_: *mut KIO__SkipDialog) -> bool;
+    pub fn KIO__SkipDialog_FocusPreviousChild(self_: *mut KIO__SkipDialog) -> bool;
+    pub fn KIO__SkipDialog_Sender(self_: *const KIO__SkipDialog) -> *mut QObject;
+    pub fn KIO__SkipDialog_SenderSignalIndex(
+        self_: *const KIO__SkipDialog,
+    ) -> ::std::os::raw::c_int;
+    pub fn KIO__SkipDialog_Receivers(
+        self_: *const KIO__SkipDialog,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn KIO__SkipDialog_IsSignalConnected(
+        self_: *const KIO__SkipDialog,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn KIO__SkipDialog_GetDecodedMetricF(
+        self_: *const KIO__SkipDialog,
+        metricA: ::std::os::raw::c_int,
+        metricB: ::std::os::raw::c_int,
+    ) -> f64;
+    pub fn KIO__SkipDialog_Delete(self_: *mut KIO__SkipDialog);
+    pub fn KIO__JobUiDelegateExtension_AskDeleteConfirmation(
+        self_: *mut KIO__JobUiDelegateExtension,
+        urls: libqt_list,
+        deletionType: ::std::os::raw::c_int,
+        confirmationType: ::std::os::raw::c_int,
+    ) -> bool;
+    pub fn KIO__JobUiDelegateExtension_UpdateUrlInClipboard(
+        self_: *mut KIO__JobUiDelegateExtension,
+        src: *const QUrl,
+        dest: *const QUrl,
+    );
+    pub fn KIO_DefaultJobUiDelegateExtension() -> *mut KIO__JobUiDelegateExtension;
+    pub fn KIO_SetDefaultJobUiDelegateExtension(
+        extension: *mut KIO__JobUiDelegateExtension,
+    );
+    pub fn KPasswordDialog_New(parent: *mut QWidget) -> *mut KPasswordDialog;
+    pub fn KPasswordDialog_New2() -> *mut KPasswordDialog;
+    pub fn KPasswordDialog_New3(
+        parent: *mut QWidget,
+        flags: *const ::std::os::raw::c_int,
+    ) -> *mut KPasswordDialog;
+    pub fn KPasswordDialog_MetaObject(self_: *const KPasswordDialog) -> *mut QMetaObject;
+    pub fn KPasswordDialog_Metacast(
+        self_: *mut KPasswordDialog,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn KPasswordDialog_Metacall(
+        self_: *mut KPasswordDialog,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn KPasswordDialog_SetPrompt(self_: *mut KPasswordDialog, prompt: libqt_string);
+    pub fn KPasswordDialog_Prompt(self_: *const KPasswordDialog) -> libqt_string;
+    pub fn KPasswordDialog_SetIcon(self_: *mut KPasswordDialog, icon: *const QIcon);
+    pub fn KPasswordDialog_Icon(self_: *const KPasswordDialog) -> *mut QIcon;
+    pub fn KPasswordDialog_AddCommentLine(
+        self_: *mut KPasswordDialog,
+        label: libqt_string,
+        comment: libqt_string,
+    );
+    pub fn KPasswordDialog_ShowErrorMessage(
+        self_: *mut KPasswordDialog,
+        message: libqt_string,
+    );
+    pub fn KPasswordDialog_Password(self_: *const KPasswordDialog) -> libqt_string;
+    pub fn KPasswordDialog_SetUsername(
+        self_: *mut KPasswordDialog,
+        username: libqt_string,
+    );
+    pub fn KPasswordDialog_Username(self_: *const KPasswordDialog) -> libqt_string;
+    pub fn KPasswordDialog_SetDomain(self_: *mut KPasswordDialog, domain: libqt_string);
+    pub fn KPasswordDialog_Domain(self_: *const KPasswordDialog) -> libqt_string;
+    pub fn KPasswordDialog_SetAnonymousMode(
+        self_: *mut KPasswordDialog,
+        anonymous: bool,
+    );
+    pub fn KPasswordDialog_AnonymousMode(self_: *const KPasswordDialog) -> bool;
+    pub fn KPasswordDialog_KeepPassword(self_: *const KPasswordDialog) -> bool;
+    pub fn KPasswordDialog_SetKeepPassword(self_: *mut KPasswordDialog, b: bool);
+    pub fn KPasswordDialog_SetUsernameReadOnly(
+        self_: *mut KPasswordDialog,
+        readOnly: bool,
+    );
+    pub fn KPasswordDialog_SetPassword(
+        self_: *mut KPasswordDialog,
+        password: libqt_string,
+    );
+    pub fn KPasswordDialog_SetKnownLogins(
+        self_: *mut KPasswordDialog,
+        knownLogins: libqt_map,
+    );
+    pub fn KPasswordDialog_Accept(self_: *mut KPasswordDialog);
+    pub fn KPasswordDialog_ButtonBox(
+        self_: *const KPasswordDialog,
+    ) -> *mut QDialogButtonBox;
+    pub fn KPasswordDialog_SetUsernameContextHelp(
+        self_: *mut KPasswordDialog,
+        help: libqt_string,
+    );
+    pub fn KPasswordDialog_SetRevealPasswordAvailable(
+        self_: *mut KPasswordDialog,
+        reveal: bool,
+    );
+    pub fn KPasswordDialog_IsRevealPasswordAvailable(
+        self_: *const KPasswordDialog,
+    ) -> bool;
+    pub fn KPasswordDialog_RevealPasswordMode(
+        self_: *const KPasswordDialog,
+    ) -> ::std::os::raw::c_int;
+    pub fn KPasswordDialog_SetRevealPasswordMode(
+        self_: *mut KPasswordDialog,
+        revealPasswordMode: ::std::os::raw::c_int,
+    );
+    pub fn KPasswordDialog_GotPassword(
+        self_: *mut KPasswordDialog,
+        password: libqt_string,
+        keep: bool,
+    );
+    pub fn KPasswordDialog_GotUsernameAndPassword(
+        self_: *mut KPasswordDialog,
+        username: libqt_string,
+        password: libqt_string,
+        keep: bool,
+    );
+    pub fn KPasswordDialog_CheckPassword(self_: *mut KPasswordDialog) -> bool;
+    pub fn KPasswordDialog_ShowErrorMessage2(
+        self_: *mut KPasswordDialog,
+        message: libqt_string,
+        type_: ::std::os::raw::c_int,
+    );
+    pub fn KPasswordDialog_SuperMetaObject(
+        self_: *const KPasswordDialog,
+    ) -> *mut QMetaObject;
+    pub fn KPasswordDialog_SuperMetacast(
+        self_: *mut KPasswordDialog,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn KPasswordDialog_SuperMetacall(
+        self_: *mut KPasswordDialog,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn KPasswordDialog_SuperAccept(self_: *mut KPasswordDialog);
+    pub fn KPasswordDialog_SuperCheckPassword(self_: *mut KPasswordDialog) -> bool;
+    pub fn KPasswordDialog_SetVisible(self_: *mut KPasswordDialog, visible: bool);
+    pub fn KPasswordDialog_SuperSetVisible(self_: *mut KPasswordDialog, visible: bool);
+    pub fn KPasswordDialog_SizeHint(self_: *const KPasswordDialog) -> *mut QSize;
+    pub fn KPasswordDialog_SuperSizeHint(self_: *const KPasswordDialog) -> *mut QSize;
+    pub fn KPasswordDialog_MinimumSizeHint(self_: *const KPasswordDialog) -> *mut QSize;
+    pub fn KPasswordDialog_SuperMinimumSizeHint(
+        self_: *const KPasswordDialog,
+    ) -> *mut QSize;
+    pub fn KPasswordDialog_Open(self_: *mut KPasswordDialog);
+    pub fn KPasswordDialog_SuperOpen(self_: *mut KPasswordDialog);
+    pub fn KPasswordDialog_Exec(self_: *mut KPasswordDialog) -> ::std::os::raw::c_int;
+    pub fn KPasswordDialog_SuperExec(
+        self_: *mut KPasswordDialog,
+    ) -> ::std::os::raw::c_int;
+    pub fn KPasswordDialog_Done(
+        self_: *mut KPasswordDialog,
+        param1: ::std::os::raw::c_int,
+    );
+    pub fn KPasswordDialog_SuperDone(
+        self_: *mut KPasswordDialog,
+        param1: ::std::os::raw::c_int,
+    );
+    pub fn KPasswordDialog_Reject(self_: *mut KPasswordDialog);
+    pub fn KPasswordDialog_SuperReject(self_: *mut KPasswordDialog);
+    pub fn KPasswordDialog_KeyPressEvent(
+        self_: *mut KPasswordDialog,
+        param1: *mut QKeyEvent,
+    );
+    pub fn KPasswordDialog_SuperKeyPressEvent(
+        self_: *mut KPasswordDialog,
+        param1: *mut QKeyEvent,
+    );
+    pub fn KPasswordDialog_CloseEvent(
+        self_: *mut KPasswordDialog,
+        param1: *mut QCloseEvent,
+    );
+    pub fn KPasswordDialog_SuperCloseEvent(
+        self_: *mut KPasswordDialog,
+        param1: *mut QCloseEvent,
+    );
+    pub fn KPasswordDialog_ShowEvent(
+        self_: *mut KPasswordDialog,
+        param1: *mut QShowEvent,
+    );
+    pub fn KPasswordDialog_SuperShowEvent(
+        self_: *mut KPasswordDialog,
+        param1: *mut QShowEvent,
+    );
+    pub fn KPasswordDialog_ResizeEvent(
+        self_: *mut KPasswordDialog,
+        param1: *mut QResizeEvent,
+    );
+    pub fn KPasswordDialog_SuperResizeEvent(
+        self_: *mut KPasswordDialog,
+        param1: *mut QResizeEvent,
+    );
+    pub fn KPasswordDialog_ContextMenuEvent(
+        self_: *mut KPasswordDialog,
+        param1: *mut QContextMenuEvent,
+    );
+    pub fn KPasswordDialog_SuperContextMenuEvent(
+        self_: *mut KPasswordDialog,
+        param1: *mut QContextMenuEvent,
+    );
+    pub fn KPasswordDialog_EventFilter(
+        self_: *mut KPasswordDialog,
+        param1: *mut QObject,
+        param2: *mut QEvent,
+    ) -> bool;
+    pub fn KPasswordDialog_SuperEventFilter(
+        self_: *mut KPasswordDialog,
+        param1: *mut QObject,
+        param2: *mut QEvent,
+    ) -> bool;
+    pub fn KPasswordDialog_DevType(
+        self_: *const KPasswordDialog,
+    ) -> ::std::os::raw::c_int;
+    pub fn KPasswordDialog_SuperDevType(
+        self_: *const KPasswordDialog,
+    ) -> ::std::os::raw::c_int;
+    pub fn KPasswordDialog_HeightForWidth(
+        self_: *const KPasswordDialog,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn KPasswordDialog_SuperHeightForWidth(
+        self_: *const KPasswordDialog,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn KPasswordDialog_HasHeightForWidth(self_: *const KPasswordDialog) -> bool;
+    pub fn KPasswordDialog_SuperHasHeightForWidth(self_: *const KPasswordDialog) -> bool;
+    pub fn KPasswordDialog_PaintEngine(
+        self_: *const KPasswordDialog,
+    ) -> *mut QPaintEngine;
+    pub fn KPasswordDialog_SuperPaintEngine(
+        self_: *const KPasswordDialog,
+    ) -> *mut QPaintEngine;
+    pub fn KPasswordDialog_Event(
+        self_: *mut KPasswordDialog,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn KPasswordDialog_SuperEvent(
+        self_: *mut KPasswordDialog,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn KPasswordDialog_MousePressEvent(
+        self_: *mut KPasswordDialog,
+        event: *mut QMouseEvent,
+    );
+    pub fn KPasswordDialog_SuperMousePressEvent(
+        self_: *mut KPasswordDialog,
+        event: *mut QMouseEvent,
+    );
+    pub fn KPasswordDialog_MouseReleaseEvent(
+        self_: *mut KPasswordDialog,
+        event: *mut QMouseEvent,
+    );
+    pub fn KPasswordDialog_SuperMouseReleaseEvent(
+        self_: *mut KPasswordDialog,
+        event: *mut QMouseEvent,
+    );
+    pub fn KPasswordDialog_MouseDoubleClickEvent(
+        self_: *mut KPasswordDialog,
+        event: *mut QMouseEvent,
+    );
+    pub fn KPasswordDialog_SuperMouseDoubleClickEvent(
+        self_: *mut KPasswordDialog,
+        event: *mut QMouseEvent,
+    );
+    pub fn KPasswordDialog_MouseMoveEvent(
+        self_: *mut KPasswordDialog,
+        event: *mut QMouseEvent,
+    );
+    pub fn KPasswordDialog_SuperMouseMoveEvent(
+        self_: *mut KPasswordDialog,
+        event: *mut QMouseEvent,
+    );
+    pub fn KPasswordDialog_WheelEvent(
+        self_: *mut KPasswordDialog,
+        event: *mut QWheelEvent,
+    );
+    pub fn KPasswordDialog_SuperWheelEvent(
+        self_: *mut KPasswordDialog,
+        event: *mut QWheelEvent,
+    );
+    pub fn KPasswordDialog_KeyReleaseEvent(
+        self_: *mut KPasswordDialog,
+        event: *mut QKeyEvent,
+    );
+    pub fn KPasswordDialog_SuperKeyReleaseEvent(
+        self_: *mut KPasswordDialog,
+        event: *mut QKeyEvent,
+    );
+    pub fn KPasswordDialog_FocusInEvent(
+        self_: *mut KPasswordDialog,
+        event: *mut QFocusEvent,
+    );
+    pub fn KPasswordDialog_SuperFocusInEvent(
+        self_: *mut KPasswordDialog,
+        event: *mut QFocusEvent,
+    );
+    pub fn KPasswordDialog_FocusOutEvent(
+        self_: *mut KPasswordDialog,
+        event: *mut QFocusEvent,
+    );
+    pub fn KPasswordDialog_SuperFocusOutEvent(
+        self_: *mut KPasswordDialog,
+        event: *mut QFocusEvent,
+    );
+    pub fn KPasswordDialog_EnterEvent(
+        self_: *mut KPasswordDialog,
+        event: *mut QEnterEvent,
+    );
+    pub fn KPasswordDialog_SuperEnterEvent(
+        self_: *mut KPasswordDialog,
+        event: *mut QEnterEvent,
+    );
+    pub fn KPasswordDialog_LeaveEvent(self_: *mut KPasswordDialog, event: *mut QEvent);
+    pub fn KPasswordDialog_SuperLeaveEvent(
+        self_: *mut KPasswordDialog,
+        event: *mut QEvent,
+    );
+    pub fn KPasswordDialog_PaintEvent(
+        self_: *mut KPasswordDialog,
+        event: *mut QPaintEvent,
+    );
+    pub fn KPasswordDialog_SuperPaintEvent(
+        self_: *mut KPasswordDialog,
+        event: *mut QPaintEvent,
+    );
+    pub fn KPasswordDialog_MoveEvent(
+        self_: *mut KPasswordDialog,
+        event: *mut QMoveEvent,
+    );
+    pub fn KPasswordDialog_SuperMoveEvent(
+        self_: *mut KPasswordDialog,
+        event: *mut QMoveEvent,
+    );
+    pub fn KPasswordDialog_TabletEvent(
+        self_: *mut KPasswordDialog,
+        event: *mut QTabletEvent,
+    );
+    pub fn KPasswordDialog_SuperTabletEvent(
+        self_: *mut KPasswordDialog,
+        event: *mut QTabletEvent,
+    );
+    pub fn KPasswordDialog_ActionEvent(
+        self_: *mut KPasswordDialog,
+        event: *mut QActionEvent,
+    );
+    pub fn KPasswordDialog_SuperActionEvent(
+        self_: *mut KPasswordDialog,
+        event: *mut QActionEvent,
+    );
+    pub fn KPasswordDialog_DragEnterEvent(
+        self_: *mut KPasswordDialog,
+        event: *mut QDragEnterEvent,
+    );
+    pub fn KPasswordDialog_SuperDragEnterEvent(
+        self_: *mut KPasswordDialog,
+        event: *mut QDragEnterEvent,
+    );
+    pub fn KPasswordDialog_DragMoveEvent(
+        self_: *mut KPasswordDialog,
+        event: *mut QDragMoveEvent,
+    );
+    pub fn KPasswordDialog_SuperDragMoveEvent(
+        self_: *mut KPasswordDialog,
+        event: *mut QDragMoveEvent,
+    );
+    pub fn KPasswordDialog_DragLeaveEvent(
+        self_: *mut KPasswordDialog,
+        event: *mut QDragLeaveEvent,
+    );
+    pub fn KPasswordDialog_SuperDragLeaveEvent(
+        self_: *mut KPasswordDialog,
+        event: *mut QDragLeaveEvent,
+    );
+    pub fn KPasswordDialog_DropEvent(
+        self_: *mut KPasswordDialog,
+        event: *mut QDropEvent,
+    );
+    pub fn KPasswordDialog_SuperDropEvent(
+        self_: *mut KPasswordDialog,
+        event: *mut QDropEvent,
+    );
+    pub fn KPasswordDialog_HideEvent(
+        self_: *mut KPasswordDialog,
+        event: *mut QHideEvent,
+    );
+    pub fn KPasswordDialog_SuperHideEvent(
+        self_: *mut KPasswordDialog,
+        event: *mut QHideEvent,
+    );
+    pub fn KPasswordDialog_NativeEvent(
+        self_: *mut KPasswordDialog,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn KPasswordDialog_SuperNativeEvent(
+        self_: *mut KPasswordDialog,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn KPasswordDialog_ChangeEvent(self_: *mut KPasswordDialog, param1: *mut QEvent);
+    pub fn KPasswordDialog_SuperChangeEvent(
+        self_: *mut KPasswordDialog,
+        param1: *mut QEvent,
+    );
+    pub fn KPasswordDialog_Metric(
+        self_: *const KPasswordDialog,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn KPasswordDialog_SuperMetric(
+        self_: *const KPasswordDialog,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn KPasswordDialog_InitPainter(
+        self_: *const KPasswordDialog,
+        painter: *mut QPainter,
+    );
+    pub fn KPasswordDialog_SuperInitPainter(
+        self_: *const KPasswordDialog,
+        painter: *mut QPainter,
+    );
+    pub fn KPasswordDialog_Redirected(
+        self_: *const KPasswordDialog,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn KPasswordDialog_SuperRedirected(
+        self_: *const KPasswordDialog,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn KPasswordDialog_SharedPainter(self_: *const KPasswordDialog) -> *mut QPainter;
+    pub fn KPasswordDialog_SuperSharedPainter(
+        self_: *const KPasswordDialog,
+    ) -> *mut QPainter;
+    pub fn KPasswordDialog_InputMethodEvent(
+        self_: *mut KPasswordDialog,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn KPasswordDialog_SuperInputMethodEvent(
+        self_: *mut KPasswordDialog,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn KPasswordDialog_InputMethodQuery(
+        self_: *const KPasswordDialog,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn KPasswordDialog_SuperInputMethodQuery(
+        self_: *const KPasswordDialog,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn KPasswordDialog_FocusNextPrevChild(
+        self_: *mut KPasswordDialog,
+        next: bool,
+    ) -> bool;
+    pub fn KPasswordDialog_SuperFocusNextPrevChild(
+        self_: *mut KPasswordDialog,
+        next: bool,
+    ) -> bool;
+    pub fn KPasswordDialog_TimerEvent(
+        self_: *mut KPasswordDialog,
+        event: *mut QTimerEvent,
+    );
+    pub fn KPasswordDialog_SuperTimerEvent(
+        self_: *mut KPasswordDialog,
+        event: *mut QTimerEvent,
+    );
+    pub fn KPasswordDialog_ChildEvent(
+        self_: *mut KPasswordDialog,
+        event: *mut QChildEvent,
+    );
+    pub fn KPasswordDialog_SuperChildEvent(
+        self_: *mut KPasswordDialog,
+        event: *mut QChildEvent,
+    );
+    pub fn KPasswordDialog_CustomEvent(self_: *mut KPasswordDialog, event: *mut QEvent);
+    pub fn KPasswordDialog_SuperCustomEvent(
+        self_: *mut KPasswordDialog,
+        event: *mut QEvent,
+    );
+    pub fn KPasswordDialog_ConnectNotify(
+        self_: *mut KPasswordDialog,
+        signal: *const QMetaMethod,
+    );
+    pub fn KPasswordDialog_SuperConnectNotify(
+        self_: *mut KPasswordDialog,
+        signal: *const QMetaMethod,
+    );
+    pub fn KPasswordDialog_DisconnectNotify(
+        self_: *mut KPasswordDialog,
+        signal: *const QMetaMethod,
+    );
+    pub fn KPasswordDialog_SuperDisconnectNotify(
+        self_: *mut KPasswordDialog,
+        signal: *const QMetaMethod,
+    );
+    pub fn KPasswordDialog_AdjustPosition(
+        self_: *mut KPasswordDialog,
+        param1: *mut QWidget,
+    );
+    pub fn KPasswordDialog_UpdateMicroFocus(self_: *mut KPasswordDialog);
+    pub fn KPasswordDialog_Create(self_: *mut KPasswordDialog);
+    pub fn KPasswordDialog_Destroy(self_: *mut KPasswordDialog);
+    pub fn KPasswordDialog_FocusNextChild(self_: *mut KPasswordDialog) -> bool;
+    pub fn KPasswordDialog_FocusPreviousChild(self_: *mut KPasswordDialog) -> bool;
+    pub fn KPasswordDialog_Sender(self_: *const KPasswordDialog) -> *mut QObject;
+    pub fn KPasswordDialog_SenderSignalIndex(
+        self_: *const KPasswordDialog,
+    ) -> ::std::os::raw::c_int;
+    pub fn KPasswordDialog_Receivers(
+        self_: *const KPasswordDialog,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn KPasswordDialog_IsSignalConnected(
+        self_: *const KPasswordDialog,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn KPasswordDialog_GetDecodedMetricF(
+        self_: *const KPasswordDialog,
+        metricA: ::std::os::raw::c_int,
+        metricB: ::std::os::raw::c_int,
+    ) -> f64;
+    pub fn KPasswordDialog_Delete(self_: *mut KPasswordDialog);
+    pub fn KToolBarPopupAction_New(
+        icon: *const QIcon,
+        text: libqt_string,
+        parent: *mut QObject,
+    ) -> *mut KToolBarPopupAction;
+    pub fn KToolBarPopupAction_MetaObject(
+        self_: *const KToolBarPopupAction,
+    ) -> *mut QMetaObject;
+    pub fn KToolBarPopupAction_Metacast(
+        self_: *mut KToolBarPopupAction,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn KToolBarPopupAction_Metacall(
+        self_: *mut KToolBarPopupAction,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn KToolBarPopupAction_PopupMenu(
+        self_: *const KToolBarPopupAction,
+    ) -> *mut QMenu;
+    pub fn KToolBarPopupAction_PopupMode(
+        self_: *const KToolBarPopupAction,
+    ) -> ::std::os::raw::c_int;
+    pub fn KToolBarPopupAction_SetPopupMode(
+        self_: *mut KToolBarPopupAction,
+        popupMode: ::std::os::raw::c_int,
+    );
+    pub fn KToolBarPopupAction_CreateWidget(
+        self_: *mut KToolBarPopupAction,
+        parent: *mut QWidget,
+    ) -> *mut QWidget;
+    pub fn KToolBarPopupAction_SuperMetaObject(
+        self_: *const KToolBarPopupAction,
+    ) -> *mut QMetaObject;
+    pub fn KToolBarPopupAction_SuperMetacast(
+        self_: *mut KToolBarPopupAction,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn KToolBarPopupAction_SuperMetacall(
+        self_: *mut KToolBarPopupAction,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn KToolBarPopupAction_SuperCreateWidget(
+        self_: *mut KToolBarPopupAction,
+        parent: *mut QWidget,
+    ) -> *mut QWidget;
+    pub fn KToolBarPopupAction_Event(
+        self_: *mut KToolBarPopupAction,
+        param1: *mut QEvent,
+    ) -> bool;
+    pub fn KToolBarPopupAction_SuperEvent(
+        self_: *mut KToolBarPopupAction,
+        param1: *mut QEvent,
+    ) -> bool;
+    pub fn KToolBarPopupAction_EventFilter(
+        self_: *mut KToolBarPopupAction,
+        param1: *mut QObject,
+        param2: *mut QEvent,
+    ) -> bool;
+    pub fn KToolBarPopupAction_SuperEventFilter(
+        self_: *mut KToolBarPopupAction,
+        param1: *mut QObject,
+        param2: *mut QEvent,
+    ) -> bool;
+    pub fn KToolBarPopupAction_DeleteWidget(
+        self_: *mut KToolBarPopupAction,
+        widget: *mut QWidget,
+    );
+    pub fn KToolBarPopupAction_SuperDeleteWidget(
+        self_: *mut KToolBarPopupAction,
+        widget: *mut QWidget,
+    );
+    pub fn KToolBarPopupAction_TimerEvent(
+        self_: *mut KToolBarPopupAction,
+        event: *mut QTimerEvent,
+    );
+    pub fn KToolBarPopupAction_SuperTimerEvent(
+        self_: *mut KToolBarPopupAction,
+        event: *mut QTimerEvent,
+    );
+    pub fn KToolBarPopupAction_ChildEvent(
+        self_: *mut KToolBarPopupAction,
+        event: *mut QChildEvent,
+    );
+    pub fn KToolBarPopupAction_SuperChildEvent(
+        self_: *mut KToolBarPopupAction,
+        event: *mut QChildEvent,
+    );
+    pub fn KToolBarPopupAction_CustomEvent(
+        self_: *mut KToolBarPopupAction,
+        event: *mut QEvent,
+    );
+    pub fn KToolBarPopupAction_SuperCustomEvent(
+        self_: *mut KToolBarPopupAction,
+        event: *mut QEvent,
+    );
+    pub fn KToolBarPopupAction_ConnectNotify(
+        self_: *mut KToolBarPopupAction,
+        signal: *const QMetaMethod,
+    );
+    pub fn KToolBarPopupAction_SuperConnectNotify(
+        self_: *mut KToolBarPopupAction,
+        signal: *const QMetaMethod,
+    );
+    pub fn KToolBarPopupAction_DisconnectNotify(
+        self_: *mut KToolBarPopupAction,
+        signal: *const QMetaMethod,
+    );
+    pub fn KToolBarPopupAction_SuperDisconnectNotify(
+        self_: *mut KToolBarPopupAction,
+        signal: *const QMetaMethod,
+    );
+    pub fn KToolBarPopupAction_CreatedWidgets(
+        self_: *const KToolBarPopupAction,
+    ) -> libqt_list;
+    pub fn KToolBarPopupAction_Sender(self_: *const KToolBarPopupAction) -> *mut QObject;
+    pub fn KToolBarPopupAction_SenderSignalIndex(
+        self_: *const KToolBarPopupAction,
+    ) -> ::std::os::raw::c_int;
+    pub fn KToolBarPopupAction_Receivers(
+        self_: *const KToolBarPopupAction,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn KToolBarPopupAction_IsSignalConnected(
+        self_: *const KToolBarPopupAction,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn KToolBarPopupAction_Delete(self_: *mut KToolBarPopupAction);
 }
 }
