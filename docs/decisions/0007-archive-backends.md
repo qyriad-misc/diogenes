@@ -862,3 +862,13 @@ fill gaps. What the platforms do is in `docs/research/destination-names.md`.
     `docs/b` end in one folder, and nothing reports that one of them is spelt otherwise.
 46. **0016 item 3.4, a link's target** that stays inside but has a NUL is `Nul`. An empty one stays empty, and the system refuses it. The changes made to a target's parts are not reported: the function
     returns a path alone. They are the ones reported for the entry it names, if there is one.
+
+### 2026-12-26: by M2.B
+
+Appended by the package that wrote the extraction. Both fill gaps.
+
+47. **D5, what a glob of `EntryPredicate` may say.** `?` is one character and `*` any number of them, neither a `/`; `**` is any number of any characters.
+    Everything else is itself, letters in their own case, and the whole of `EntryPath::decoded` has to match, without the `/` that ends a folder's name.
+    There is no way yet to write a `*` that is meant as one.
+48. **D5, `Refs` are looked up** (`ArchiveIndexedReader::record`) and the archive is not listed for them. Every other selection lists it. The same entry named twice
+    is one entry, and named with two different checks it is `ListingNoLongerMatches`.

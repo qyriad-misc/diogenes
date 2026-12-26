@@ -845,3 +845,43 @@ Appended by the package that wrote the worker and its host. Numbering continues.
 44. **Deferred 7, Windows job objects** (gap; item 31). The worker puts itself into one that ends its members when it closes. The app has
     none around the worker: it would end the worker with the app, and nobody would clean up.
 45. **§3, `FinishHeadless`** (gap). A specification that asks for it is told by a diagnostic that it gets `AbortAndClean`.
+
+### 2026-12-26: by M2.B
+
+Appended by the package that wrote the pipeline. Numbering continues. (gap) and (change) as above. What was measured is in
+`docs/research/extraction-throughput.md`.
+
+46. **§4, the stream lane's three threads** (change) are two, `/decode` and `/write-<W+1>`. `ArchiveIndexedReader::open_entry` gives
+    decoded data, so reading and decoding are one stage inside the backend, and the system reads ahead by itself. With one worker the
+    lane comes after the small entries, and otherwise beside them.
+47. **§4, space "reserved up front"** (gap). On Linux, for entries of 16 MiB or more, and only if the packed data could come to that much
+    by deflate (1032 to 1): a size is what an archive says of itself. Not yet on macOS and Windows.
+48. **§4, an entry's size is held to** (gap). One that unpacks to more than it is listed with is stopped there, one that unpacks to less is
+    not kept, and both fail as damaged. That bounds what a job writes by what the person was shown.
+49. **§4, workers** (gap). A destination that is known not to seek and does not say whether it is remote gets 2, as an unknown one does. Never
+    more workers than small entries. A job without a destination goes by its source.
+50. **§4, an archive with no index** (gap) is planned without knowing its entries, which would take reading it twice. So its totals are
+    `AtLeast` until the end, and it is always committed file by file.
+51. **§4, order** (gap). Folders, files, files whose names an earlier entry has, hard links, links. The result then does not depend
+    on which thread was faster, no link exists before what the archive has behind it, and a hard link is only ever to a file this job made.
+52. **§3, a conflict whose answer is known to be "skip"** (gap) is looked for before extracting, and not only at the commit, which still has the last word.
+53. **§3, a dismissed password** (change) stands for all locked entries, not for one. There is no answer that says "I do not know it" for
+    all, and an archive may lock a million.
+54. **§3, `EntryFailed`** (gap) is asked only if trying again could help: the system refused something, and the entry can be read again. Damage, and
+    anything in an archive that is read in order, is reported and not asked about. At most 1000 such entries wait; then the job parks.
+55. **§3, one question of a kind** (gap) is open at a time, so that a name, a password and a full disk can be asked about at once. A thread asks for each
+    kind, `/ask-name`, `/ask-password` and `/ask-failure`, and no worker waits for a person.
+56. **§3, `AwaitingDecision`** (gap): a question is open and for 40 ms no thread has been at work.
+57. **§3, the ladder** (gap) is climbed by a job that *fails*, too, while others of its threads are at work: it ends as `Failed`, with those that did not come
+    back in `abandoned`. Only threads that are stuck are named, and none that waits for one of them.
+58. **§3, rung 2** (gap) interrupts only calls that began before the cancel, so that it does not interrupt the cleaning up. It cannot reach `MoveFileExW` and
+    `ReplaceFileW`, which cannot be cancelled: a commit that is stuck goes to rung 3.
+59. **§5, `StagedRoot`, if the folder's name is taken meanwhile** (gap). The folder gets the next free name, `x (2)`, whatever the policy, and that is said. A folder is never
+    replaced, and what is finished is not thrown away.
+60. **§3, `KeepBoth`** (gap) puts the number before the last ending: `report (2).txt`. A file never replaces a folder, nor the other way round, whatever was
+    answered: that entry fails.
+61. **§5, `InPlaceBestEffort` and conflicts** (gap). There is no staging to wait in, so the question comes before the file is written, and an archive that is read
+    in order waits with it.
+62. **"Revisit if", traffic that follows the number of entries** (gap). Of diagnostics about single entries a job sends 1000, or 4 MiB of names, and then one
+    `MoreEntriesNotNamed` with the number of the others.
+63. **§5 G3, `SyncOnCommit` for an extraction** (gap) is the same as `SyncEveryFile`: each file has a commit of its own.
