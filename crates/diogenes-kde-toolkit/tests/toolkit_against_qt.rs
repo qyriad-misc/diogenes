@@ -432,17 +432,20 @@ mod linux {
             (Some(&parent), KdeRenameDialogResult::AutoSkip),
             (None, KdeRenameDialogResult::Overwrite),
             (None, KdeRenameDialogResult::OverwriteAll),
+            // Nobody has typed: its field has the name of what is there.
+            (Some(&parent), KdeRenameDialogResult::Rename { name: "null".to_owned() }),
+            (None, KdeRenameDialogResult::AutoRename),
             (None, KdeRenameDialogResult::Cancel),
         ] {
             let incoming = KdeIncomingFile { scheme: "ark", path: "/shore.zip/shell <1>", size: Some(5) };
-            let kept = Rc::clone(&answers);
-            let dialog = new_rename_dialog(ui, over, "File Already Exists", incoming, "/dev/null", move |_ui, result| kept.borrow_mut().push((press, result))).unwrap();
+            let (kept, pressed) = (Rc::clone(&answers), press.clone());
+            let dialog = new_rename_dialog(ui, over, "File Already Exists", incoming, "/dev/null", move |_ui, result| kept.borrow_mut().push((pressed, result))).unwrap();
             dialog.open_without_activating(ui).unwrap();
             assert!(dialog.is_wanted_visible(ui).unwrap());
             dialog.finish_with(ui, press.number()).unwrap();
         }
         let answered = answers.take();
-        assert!(answered.len() == 5 && answered.iter().all(|(pressed, result)| pressed == result), "{answered:?}");
+        assert!(answered.len() == 7 && answered.iter().all(|(pressed, result)| pressed == result), "{answered:?}");
 
         let answers = Rc::new(RefCell::new(Vec::new()));
         for press in [Some(KdeSkipDialogResult::Retry), Some(KdeSkipDialogResult::Skip), Some(KdeSkipDialogResult::AutoSkip), None] {

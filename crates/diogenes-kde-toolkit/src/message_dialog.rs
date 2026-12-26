@@ -125,9 +125,16 @@ pub enum KdeNoticeKind {
     Error,
 }
 
-/// `new KMessageDialog(type, text, parent)` with KDE's own "OK", not shown yet; it deletes
-/// itself once it has been read. It shows `text` as it is, and never as markup.
-pub fn new_notice_dialog(ui: KdeUiThread, parent: KdeDialogParent<'_>, kind: KdeNoticeKind, title: &str, text: &str) -> Result<KdeQtParented<sys::QDialog>, KdeQtObjectGone> {
+/// `new KMessageDialog(type, text, parent)` with KDE's own "OK", not shown yet; `read` runs once it
+/// has been read, and it deletes itself then. It shows `text` as it is, and never as markup.
+pub fn new_notice_dialog(
+    ui: KdeUiThread,
+    parent: KdeDialogParent<'_>,
+    kind: KdeNoticeKind,
+    title: &str,
+    text: &str,
+    read: impl FnOnce(KdeUiThread) + 'static,
+) -> Result<KdeQtParented<sys::QDialog>, KdeQtObjectGone> {
     let kind = match kind {
         KdeNoticeKind::Information => sys::KMESSAGEDIALOG_TYPE_INFORMATION,
         KdeNoticeKind::Error => sys::KMESSAGEDIALOG_TYPE_ERROR,
@@ -137,7 +144,7 @@ pub fn new_notice_dialog(ui: KdeUiThread, parent: KdeDialogParent<'_>, kind: Kde
     unsafe { sys::KMessageDialog_SetButtons(dialog.as_ptr_now(ui)?) };
     dialog.set_message_caption(ui, title)?;
     let dialog = dialog.upcast();
-    when_finished(ui, &dialog, |_, _| {})?;
+    when_finished(ui, &dialog, move |ui, _| read(ui))?;
     Ok(dialog)
 }
 

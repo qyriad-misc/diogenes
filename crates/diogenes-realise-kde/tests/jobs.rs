@@ -32,7 +32,7 @@ mod linux {
     use diogenes_realise_kde::KdeRealisedApp;
     use diogenes_store::job::{
         JobCommand, JobConflictChoice, JobConflictPolicy, JobEntryFailedChoice, JobFailure, JobFileFacts, JobId, JobItemLabel, JobPromptAnswer, JobPromptId, JobPromptQuestion,
-        JobPromptRoute, JobPromptScope, JobState, JobWireOsString, JobWirePath,
+        JobPromptRoute, JobPromptScope, JobRefusedName, JobState, JobTypedName, JobWireOsString, JobWirePath,
     };
     use diogenes_store::testing::{OPERATION_EXTRACT, OPERATION_OPEN, OPERATION_RENAME, PARAM_NAME, RecordingApplication, RecordingExecutor, CountingWaker, SYNTHETIC_APP, job_asks, job_cancelled, job_completed, job_is, job_takes_back};
     use diogenes_store::{
@@ -55,6 +55,7 @@ mod linux {
 
     const CASES: &[(&str, Case)] = &[
         ("each result of KDE's dialogs reaches the job as the plan says", each_result_reaches_the_job),
+        ("a name that was refused is explained first, and then asked for again", a_refused_name_is_explained_first),
         ("a job's question outlives its window, and is put again in none", a_question_outlives_its_window),
         ("a window that closes with a job's question in it does not answer it", a_window_closes_with_a_question),
         ("a job's question goes along with a tab that is detached", a_question_goes_along_with_its_tab),
@@ -154,6 +155,13 @@ mod linux {
         JobPromptQuestion::Conflict { existing: facts("/dev/null"), incoming: facts("/shore/.diogenes-staging-1/shell.txt"), refused: None }
     }
 
+    /// The same, after somebody has typed "..".
+    fn conflict_again() -> JobPromptQuestion {
+        let JobPromptQuestion::Conflict { existing, incoming, .. } = conflict() else { unreachable!("it is one") };
+        let because = JobFailure { what: "That is the folder above.".to_owned(), to: None, remedy: None, way_past: None };
+        JobPromptQuestion::Conflict { existing, incoming, refused: Some(JobRefusedName { typed: JobTypedName("..".to_owned()), because }) }
+    }
+
     fn entry_failed() -> JobPromptQuestion {
         let error = JobFailure { what: "It is occupied.".to_owned(), to: None, remedy: None, way_past: None };
         JobPromptQuestion::EntryFailed { entry: JobItemLabel("shell.txt".to_owned()), error }
@@ -172,6 +180,9 @@ mod linux {
             (conflict(), KdeRenameDialogResult::AutoSkip.number(), conflicts(JobConflictChoice::Skip, all)),
             (conflict(), KdeRenameDialogResult::Overwrite.number(), conflicts(JobConflictChoice::Overwrite, this)),
             (conflict(), KdeRenameDialogResult::OverwriteAll.number(), conflicts(JobConflictChoice::Overwrite, all)),
+            // Nobody has typed here, and so it is the name that is taken.
+            (conflict(), KdeRenameDialogResult::Rename { name: String::new() }.number(), JobPromptAnswer::KeepBothAs { name: JobTypedName("null".to_owned()) }),
+            (conflict(), KdeRenameDialogResult::AutoRename.number(), conflicts(JobConflictChoice::KeepBoth, all)),
             (entry_failed(), KdeSkipDialogResult::Retry.number(), failures(JobEntryFailedChoice::Retry, this)),
             (entry_failed(), KdeSkipDialogResult::Skip.number(), failures(JobEntryFailedChoice::Skip, this)),
             (entry_failed(), KdeSkipDialogResult::AutoSkip.number(), failures(JobEntryFailedChoice::Skip, all)),
@@ -196,6 +207,46 @@ mod linux {
         rig.app.questions()[0].0.close(rig.ui).unwrap();
         assert_eq!(rig.told(job), [JobCommand::Cancel], "it is the end of the job, and no answer");
         assert!(rig.app.questions().is_empty());
+        rig.quit()
+    }
+
+    fn a_refused_name_is_explained_first(rig: Rig) -> ExitCode {
+        let job = rig.extract(&["/shore/first.zip", "/shore/second.zip"]);
+        rig.told(job);
+        let one = |rig: &Rig| match &rig.app.questions()[..] {
+            [(dialog, window)] => (dialog.clone(), window.is_some()),
+            others => panic!("one thing is asked, and not {others:?}"),
+        };
+        rig.ask(job, 1, conflict_again());
+        let (explains, _) = one(&rig);
+        // Escape, or its one button.
+        explains.close(rig.ui).unwrap();
+        settle(rig.ui);
+        let (asks, is_in_the_window) = one(&rig);
+        assert!(!asks.is_same_object(&explains) && is_in_the_window && asks.is_wanted_visible(rig.ui).unwrap());
+        assert!(rig.told(job).is_empty(), "reading is no answer");
+        asks.finish_with(rig.ui, KdeRenameDialogResult::AutoRename.number()).unwrap();
+        assert!(matches!(rig.told(job)[..], [JobCommand::Answer { prompt: JobPromptId(1), answer: JobPromptAnswer::Conflict { choice: JobConflictChoice::KeepBoth, .. } }]));
+
+        // Taken back while it is explained, nothing is asked after that.
+        rig.ask(job, 2, conflict_again());
+        rig.say(job_takes_back(job, JobPromptId(2)));
+        assert!(rig.app.questions().is_empty() && rig.told(job).is_empty());
+
+        // The document closes in between: it begins anew, in no window.
+        rig.ask(job, 3, conflict_again());
+        one(&rig).0.close(rig.ui).unwrap();
+        settle(rig.ui);
+        rig.store.dispatch(Intent::CloseRequested { documents: vec![first_document()] });
+        settle(rig.ui);
+        let (explains, is_in_a_window) = one(&rig);
+        assert!(!is_in_a_window);
+        explains.close(rig.ui).unwrap();
+        settle(rig.ui);
+        let (asks, is_in_a_window) = one(&rig);
+        assert!(!is_in_a_window && asks.is_wanted_visible(rig.ui).unwrap());
+        asks.close(rig.ui).unwrap();
+        assert_eq!(rig.told(job), [JobCommand::Cancel]);
         rig.quit()
     }
 

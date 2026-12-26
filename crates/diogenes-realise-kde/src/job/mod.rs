@@ -19,14 +19,14 @@ mod ending;
 mod row;
 
 use std::cell::RefCell;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::rc::Rc;
 use std::time::Instant;
 
 use diogenes_kde_toolkit::{KdeJobAmount, KdeJobHandlers, KdeJobMethods, KdeJobProgress, KdeQtObjectGone, KdeQtParented, KdeUiThread, new_job, qt};
 use diogenes_plan::kde::{KdeJobPlan, KdeJobSurface};
 use diogenes_store::job::{JobAmount, JobControl, JobId, JobProgressSnapshot, JobState, JobTotal};
-use diogenes_store::{Intent, PromptQuestion, StoreJobEnding, StoreJobState, StoreView};
+use diogenes_store::{Intent, StoreJobEnding, StoreJobState, StoreView};
 
 use crate::page::KdePageTitle;
 use crate::shell::KdeShell;
@@ -77,11 +77,6 @@ impl KdeShell {
     /// Brings everything that shows a job up to date. After the windows have their documents,
     /// for a job's row is in the window of its own.
     pub(crate) fn show_jobs(self: &Rc<Self>, ui: KdeUiThread, view: StoreView<'_>) {
-        let wait_for_an_answer: BTreeSet<JobId> = view.prompts().filter_map(|(_, question)| match question {
-            PromptQuestion::Job { job, .. } => Some(*job),
-            _ => None,
-        }).collect();
-
         for (id, job) in view.jobs() {
             let is_known = self.jobs.0.borrow().contains_key(&id);
             if !is_known {
@@ -100,7 +95,7 @@ impl KdeShell {
                 }
             } else if is_told_to_stop(job) {
                 self.show_no_more(ui, id);
-            } else if self.bring_up_to_date(ui, id, job, wait_for_an_answer.contains(&id)).is_err() {
+            } else if self.bring_up_to_date(ui, id, job, view.is_waiting_for_an_answer(id)).is_err() {
                 // Only Qt could have deleted a `KJob` that has not finished, and nothing makes it.
                 report(format_args!("{id:?} is shown no more, because Qt has deleted what showed it"));
                 drop(self.jobs.take_view(id));

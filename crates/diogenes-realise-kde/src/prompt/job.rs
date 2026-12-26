@@ -5,10 +5,10 @@
 //! tables that `KdeNameTakenPlan` and the two others have in their documentation.
 
 use diogenes_kde_toolkit::{
-    KdeDialogParent, KdeIncomingFile, KdeQtObjectGone, KdeQtParented, KdeRenameDialogResult, KdeSkipDialogResult, KdeUiThread, new_password_dialog, new_rename_dialog, new_skip_dialog, qt,
+    KdeDialogParent, KdeIncomingFile, KdeNoticeKind, KdeQtObjectGone, KdeQtParented, KdeRenameDialogResult, KdeSkipDialogResult, KdeUiThread, new_notice_dialog, new_password_dialog, new_rename_dialog, new_skip_dialog, qt,
 };
 use diogenes_plan::kde::{KdeJobQuestionCancel, KdeJobQuestionsPlan};
-use diogenes_store::job::{JobConflictChoice, JobEntryFailedChoice, JobFileFacts, JobItemLabel, JobPassword, JobPromptAnswer, JobPromptQuestion, JobPromptScope};
+use diogenes_store::job::{JobConflictChoice, JobEntryFailedChoice, JobFileFacts, JobItemLabel, JobPassword, JobPromptAnswer, JobPromptQuestion, JobPromptScope, JobRefusedName, JobTypedName};
 use diogenes_store::{DocumentLocation, legible_text};
 
 use crate::page::KdePageTitle;
@@ -41,6 +41,9 @@ fn reply_to_name_taken(result: KdeRenameDialogResult, cancel: KdeJobQuestionCanc
         KdeRenameDialogResult::AutoSkip => conflict(JobConflictChoice::Skip, JobPromptScope::AllOfThisKind),
         KdeRenameDialogResult::Overwrite => conflict(JobConflictChoice::Overwrite, JobPromptScope::ThisOne),
         KdeRenameDialogResult::OverwriteAll => conflict(JobConflictChoice::Overwrite, JobPromptScope::AllOfThisKind),
+        // As it was typed: only the engine knows what can be a name there.
+        KdeRenameDialogResult::Rename { name } => KdeJobReply::Answer(JobPromptAnswer::KeepBothAs { name: JobTypedName(name) }),
+        KdeRenameDialogResult::AutoRename => conflict(JobConflictChoice::KeepBoth, JobPromptScope::AllOfThisKind),
         KdeRenameDialogResult::Cancel => cancel.into(),
     }
 }
@@ -78,7 +81,14 @@ pub(super) struct KdeJobAsking<'a> {
 type Asked = Result<KdeQtParented<qt::QDialog>, KdeQtObjectGone>;
 
 impl KdeJobAsking<'_> {
-    /// The dialog, not shown yet. `replied` runs once.
+    /// Why the name that was typed last cannot be, in a box that comes before the dialog, since that has no
+    /// place for it. Not shown yet. `read` runs once.
+    pub(super) fn refusal(&self, refused: &JobRefusedName, read: impl FnOnce(KdeUiThread) + 'static) -> Asked {
+        let title = self.wording.plain(&self.plan.name_taken.refused_title);
+        new_notice_dialog(self.ui, self.parent, KdeNoticeKind::Error, &title, &failure_in_words(&refused.because), read)
+    }
+
+    /// The dialog, not shown yet. `replied` runs once. What is [refused](Self::refusal) it does not say.
     pub(super) fn dialog(&self, question: &JobPromptQuestion, replied: impl FnOnce(KdeJobReply) + 'static) -> Asked {
         match question {
             JobPromptQuestion::Conflict { existing, incoming, refused: _ } => self.name_taken(existing, incoming, replied),
@@ -132,9 +142,11 @@ mod tests {
         assert_eq!([stop, dismiss].map(|cancel| reply_to_password(None, cancel)), [KdeJobReply::StopJob, dismissed.clone()]);
         assert_eq!([stop, dismiss].map(|cancel| reply_to_entry_failed(KdeSkipDialogResult::Cancel, cancel)), [KdeJobReply::StopJob, dismissed]);
 
-        for result in [KdeRenameDialogResult::Skip, KdeRenameDialogResult::AutoSkip, KdeRenameDialogResult::Overwrite, KdeRenameDialogResult::OverwriteAll] {
-            assert!(matches!(reply_to_name_taken(result, stop), KdeJobReply::Answer(JobPromptAnswer::Conflict { .. })), "{result:?}");
+        for result in [KdeRenameDialogResult::Skip, KdeRenameDialogResult::AutoSkip, KdeRenameDialogResult::Overwrite, KdeRenameDialogResult::OverwriteAll, KdeRenameDialogResult::AutoRename] {
+            assert!(matches!(reply_to_name_taken(result.clone(), stop), KdeJobReply::Answer(JobPromptAnswer::Conflict { .. })), "{result:?}");
         }
+        let typed = |name: &str| reply_to_name_taken(KdeRenameDialogResult::Rename { name: name.to_owned() }, stop);
+        assert_eq!(typed(".. "), KdeJobReply::Answer(JobPromptAnswer::KeepBothAs { name: JobTypedName(".. ".to_owned()) }));
         for result in [KdeSkipDialogResult::Retry, KdeSkipDialogResult::Skip, KdeSkipDialogResult::AutoSkip] {
             assert!(matches!(reply_to_entry_failed(result, stop), KdeJobReply::Answer(JobPromptAnswer::EntryFailed { .. })), "{result:?}");
         }
@@ -149,6 +161,7 @@ mod tests {
         let cancel = KdeJobQuestionCancel::StopJob;
         assert!(is_for_all(reply_to_name_taken(KdeRenameDialogResult::AutoSkip, cancel)) && is_for_all(reply_to_name_taken(KdeRenameDialogResult::OverwriteAll, cancel)));
         assert!(!is_for_all(reply_to_name_taken(KdeRenameDialogResult::Skip, cancel)) && !is_for_all(reply_to_name_taken(KdeRenameDialogResult::Overwrite, cancel)));
+        assert!(is_for_all(reply_to_name_taken(KdeRenameDialogResult::AutoRename, cancel)));
         assert!(is_for_all(reply_to_entry_failed(KdeSkipDialogResult::AutoSkip, cancel)));
         assert!(!is_for_all(reply_to_entry_failed(KdeSkipDialogResult::Skip, cancel)) && !is_for_all(reply_to_entry_failed(KdeSkipDialogResult::Retry, cancel)));
     }

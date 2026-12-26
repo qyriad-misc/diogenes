@@ -4,7 +4,7 @@
 //! |---|---|
 //! | what an action needs | `gather` |
 //! | before something is destroyed, the app's own, before a Quit | [`message_box`] |
-//! | a running job's | [`job`] |
+//! | a running job's | [`job`]; if it is about a name that was refused, a box that says why comes first |
 
 mod job;
 pub(crate) mod message_box;
@@ -13,9 +13,9 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::{Rc, Weak};
 
-use diogenes_kde_toolkit::{KdeDialogMethods, KdeQtObjectGone, KdeQtParented, KdeUiThread, KdeWidgetMethods, qt};
+use diogenes_kde_toolkit::{KdeDialogMethods, KdeDialogParent, KdeQtObjectGone, KdeQtParented, KdeUiThread, KdeWidgetMethods, qt};
 use diogenes_plan::kde::{KdeBeforeConsequence, KdeMessageBoxPlan};
-use diogenes_store::job::JobControl;
+use diogenes_store::job::{JobControl, JobId, JobPromptQuestion};
 use diogenes_store::{DocumentId, Intent, PromptAnswer, PromptId, PromptQuestion, StoreView};
 use diogenes_ui_model::ActionId;
 
@@ -122,8 +122,7 @@ impl KdeShell {
                 KdeAsking::Dialog(dialog, window) => {
                     let asked = KdeAskedPrompt { dialog: Some(dialog.clone()), window: window.as_ref().map(Rc::downgrade).unwrap_or_default() };
                     self.asked.0.borrow_mut().insert(id, asked);
-                    // Of a question without a window nobody may be thinking just now.
-                    let _ = if window.is_some() { dialog.open_over_its_parent(ui) } else { dialog.open_without_activating(ui) }; // Gone: as above.
+                    show(ui, &dialog, window.as_ref());
                 }
                 KdeAsking::AnsweredAlready(answer) => self.store.dispatch(Intent::PromptAnswered { prompt: id, answer }),
             }
@@ -179,19 +178,16 @@ impl KdeShell {
                 }
                 None => Ok(None),
             },
-            PromptQuestion::Job { job, prompt: _, question } => {
-                let archive = view.job(*job).map(|job| &job.archive);
-                let asking = KdeJobAsking { ui, wording: self.wording, plan: &self.plan.job_questions, archive, parent };
-                let (shell, job) = (Rc::downgrade(self), *job);
-                asking.dialog(question, move |reply| {
-                    if let Some(shell) = shell.upgrade().filter(|shell| shell.has_been_answered(prompt)) {
-                        shell.store.dispatch(match reply {
-                            KdeJobReply::Answer(answer) => Intent::PromptAnswered { prompt, answer: PromptAnswer::Job(answer) },
-                            KdeJobReply::StopJob => Intent::JobControlRequested { job, control: JobControl::Cancel },
-                        });
+            PromptQuestion::Job { job, question: JobPromptQuestion::Conflict { refused: Some(refused), .. }, .. } => {
+                let shell = Rc::downgrade(self);
+                let read = move |ui| {
+                    if let Some(shell) = shell.upgrade() {
+                        shell.ask_after_the_refusal(ui, prompt);
                     }
-                }).map(Some)
+                };
+                self.asking(ui, view, *job, parent).refusal(refused, read).map(Some)
             }
+            PromptQuestion::Job { job, question, .. } => self.ask_for_a_job(ui, prompt, *job, question, view, parent).map(Some),
         };
         match asked {
             Ok(Some(dialog)) => return KdeAsking::Dialog(dialog, window),
@@ -203,8 +199,54 @@ impl KdeShell {
         KdeAsking::AnsweredAlready(PromptAnswer::Dismissed)
     }
 
+    fn asking<'a>(&self, ui: KdeUiThread, view: StoreView<'a>, job: JobId, parent: KdeDialogParent<'a>) -> KdeJobAsking<'a> {
+        KdeJobAsking { ui, wording: self.wording, plan: &self.plan.job_questions, archive: view.job(job).map(|job| &job.archive), parent }
+    }
+
+    fn ask_for_a_job(self: &Rc<Self>, ui: KdeUiThread, prompt: PromptId, job: JobId, question: &JobPromptQuestion, view: StoreView<'_>, parent: KdeDialogParent<'_>) -> Result<Dialog, KdeQtObjectGone> {
+        let shell = Rc::downgrade(self);
+        self.asking(ui, view, job, parent).dialog(question, move |reply| {
+            if let Some(shell) = shell.upgrade().filter(|shell| shell.has_been_answered(prompt)) {
+                shell.store.dispatch(match reply {
+                    KdeJobReply::Answer(answer) => Intent::PromptAnswered { prompt, answer: PromptAnswer::Job(answer) },
+                    KdeJobReply::StopJob => Intent::JobControlRequested { job, control: JobControl::Cancel },
+                });
+            }
+        })
+    }
+
+    /// The box about a refused name has been read: the dialog takes its place, in the same window. If the
+    /// question moves to another after that, it is put there from the beginning.
+    fn ask_after_the_refusal(self: &Rc<Self>, ui: KdeUiThread, prompt: PromptId) {
+        // Taken down, and not read: within a turn, and with the store in use.
+        let Some(window) = self.asked.0.borrow().get(&prompt).filter(|asked| asked.dialog.is_some()).map(|asked| asked.window.upgrade()) else { return };
+        let parent = window.as_ref().map(|window| window.widget.upcast());
+        let next = self.store.with(|store| {
+            let view = store.view();
+            view.prompts().find(|(open, _)| *open == prompt).and_then(|(_, question)| match question {
+                PromptQuestion::Job { job, question, .. } => Some(self.ask_for_a_job(ui, prompt, *job, question, view, parent.as_ref())),
+                _ => None,
+            })
+        });
+        match next {
+            Some(Ok(dialog)) => {
+                if let Some(asked) = self.asked.0.borrow_mut().get_mut(&prompt) {
+                    asked.dialog = Some(dialog.clone());
+                }
+                show(ui, &dialog, window.as_ref());
+            }
+            Some(Err(gone)) => {
+                report(format_args!("nobody could be asked for another name: {gone}"));
+                self.has_been_answered(prompt);
+                self.store.dispatch(Intent::PromptAnswered { prompt, answer: PromptAnswer::Dismissed });
+            }
+            // The next turn takes it off the list.
+            None => {}
+        }
+    }
+
     /// What a job does to what: "Extracting “backup.zip”".
-    fn in_words(&self, view: StoreView<'_>, job: diogenes_store::job::JobId) -> Option<String> {
+    fn in_words(&self, view: StoreView<'_>, job: JobId) -> Option<String> {
         let job = view.job(job)?;
         let activity = self.plan.jobs.iter().find(|planned| planned.operation == job.operation).map(|planned| self.wording.plain(&planned.activity)).unwrap_or_default();
         Some(format!("{activity} “{}”", KdePageTitle::of(&job.archive).name))
@@ -216,6 +258,11 @@ impl KdeShell {
         let of_the_gesture = || invoked.iter().rev().find(|gesture| Some(gesture.action) == action).and_then(|gesture| self.window(gesture.window));
         document.and_then(|document| self.window_of(document)).or_else(of_the_gesture).or_else(|| self.front_window(ui))
     }
+}
+
+fn show(ui: KdeUiThread, dialog: &Dialog, window: Option<&Window>) {
+    // Of a question without a window nobody may be thinking just now.
+    let _ = if window.is_some() { dialog.open_over_its_parent(ui) } else { dialog.open_without_activating(ui) }; // Gone: with its window.
 }
 
 /// What came of asking.

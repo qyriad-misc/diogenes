@@ -21,8 +21,8 @@ pub struct KdeIncomingFile<'a> {
     pub size: Option<u64>,
 }
 
-/// How a `KIO::RenameDialog` that offers no other name ended: `KIO::RenameDialog_Result`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// How a `KIO::RenameDialog` ended: `KIO::RenameDialog_Result`.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum KdeRenameDialogResult {
     Skip,
     /// With "Apply to All" checked.
@@ -30,29 +30,36 @@ pub enum KdeRenameDialogResult {
     Overwrite,
     /// With "Apply to All" checked.
     OverwriteAll,
+    /// The file name of `newDestUrl()`, which is what was typed, but with U+2044 for each `/`.
+    Rename { name: String },
+    /// With "Apply to All" checked: a name is to be found for each.
+    AutoRename,
     /// Escape too, and closing it: `QDialog::reject` gives the same number.
     Cancel,
 }
 
 impl KdeRenameDialogResult {
     /// KIO's number for it, for [`finish_with`](crate::KdeDialogMethods::finish_with).
-    pub const fn number(self) -> c_int {
+    pub const fn number(&self) -> c_int {
         (match self {
             Self::Skip => sys::KIO_RENAMEDIALOG_RESULT_RESULT_SKIP,
             Self::AutoSkip => sys::KIO_RENAMEDIALOG_RESULT_RESULT_AUTOSKIP,
+            Self::Rename { .. } => sys::KIO_RENAMEDIALOG_RESULT_RESULT_RENAME,
+            Self::AutoRename => sys::KIO_RENAMEDIALOG_RESULT_RESULT_AUTORENAME,
             Self::Overwrite => sys::KIO_RENAMEDIALOG_RESULT_RESULT_OVERWRITE,
             Self::OverwriteAll => sys::KIO_RENAMEDIALOG_RESULT_RESULT_OVERWRITEALL,
             Self::Cancel => sys::KIO_RENAMEDIALOG_RESULT_RESULT_CANCEL,
         }) as c_int
     }
 
-    fn of(result: c_int) -> Self {
-        [Self::Skip, Self::AutoSkip, Self::Overwrite, Self::OverwriteAll].into_iter().find(|known| known.number() == result).unwrap_or(Self::Cancel)
+    /// `name` is what the dialog has for one.
+    fn of(result: c_int, name: String) -> Self {
+        [Self::Skip, Self::AutoSkip, Self::Overwrite, Self::OverwriteAll, Self::Rename { name }, Self::AutoRename].into_iter().find(|known| known.number() == result).unwrap_or(Self::Cancel)
     }
 }
 
-/// `new KIO::RenameDialog(…)` with the options `Overwrite`, `MultipleItems`, `Skip` and
-/// `NoRename`, not shown yet. `answered` runs once.
+/// `new KIO::RenameDialog(…)` with the options `Overwrite`, `MultipleItems` and `Skip`, not shown
+/// yet. `answered` runs once.
 ///
 /// Of `existing`, a file of this machine, KDE looks up the size and the date by itself. It is
 /// told no date. With one alone it says that this file is the more recent, whatever the other is
@@ -68,8 +75,7 @@ pub fn new_rename_dialog(
 ) -> Result<KdeQtParented<sys::QDialog>, KdeQtObjectGone> {
     const OPTIONS: c_int = (sys::KIO_RENAMEDIALOG_OPTION_RENAMEDIALOG_OVERWRITE
         | sys::KIO_RENAMEDIALOG_OPTION_RENAMEDIALOG_MULTIPLEITEMS
-        | sys::KIO_RENAMEDIALOG_OPTION_RENAMEDIALOG_SKIP
-        | sys::KIO_RENAMEDIALOG_OPTION_RENAMEDIALOG_NORENAME) as c_int;
+        | sys::KIO_RENAMEDIALOG_OPTION_RENAMEDIALOG_SKIP) as c_int;
     // What KIO takes for "not known".
     const NO_SIZE: u64 = u64::MAX;
     let parent = parent_pointer(ui, parent)?;
@@ -86,10 +92,18 @@ pub fn new_rename_dialog(
         let dialog = sys::KIO__RenameDialog_New7(
             parent, lent(title), from.as_ptr(), to.as_ptr(), OPTIONS, size, NO_SIZE, unknown.as_ptr(), unknown.as_ptr(), unknown.as_ptr(), unknown.as_ptr(),
         );
-        KdeQtParented::<sys::KIO__RenameDialog>::from_raw(ui, dialog).upcast()
+        KdeQtParented::<sys::KIO__RenameDialog>::from_raw(ui, dialog)
     };
-    when_finished(ui, &dialog, move |ui, result| answered(ui, KdeRenameDialogResult::of(result)))?;
-    Ok(dialog)
+    let asked = dialog.clone();
+    when_finished(ui, &dialog.upcast(), move |ui, result| {
+        // SAFETY: alive, for its deletion waits for the event loop; returns a URL and that a string, for us to free.
+        let name_in = |dialog: *mut sys::KIO__RenameDialog| unsafe {
+            let new: KdeQtOwned<sys::QUrl> = KdeQtOwned::from_raw(sys::KIO__RenameDialog_NewDestUrl(dialog));
+            KdeReturnedString::from_raw(sys::QUrl_FileName(new.as_ptr())).as_str().into_owned()
+        };
+        answered(ui, KdeRenameDialogResult::of(result, asked.as_ptr_now(ui).map(name_in).unwrap_or_default()));
+    })?;
+    Ok(dialog.upcast())
 }
 
 /// How a `KIO::SkipDialog` ended: `KIO::SkipDialog_Result`, which is the same enum.
