@@ -8,7 +8,7 @@ use diogenes_archive_model::{BackendCandidate, BackendChoice, BackendRefusal};
 use diogenes_job_model::{JobCommand, JobWirePath};
 use diogenes_job_proto::{JobError, JobEvent, JobKind, JobOutcome, JobSpec};
 
-use crate::control::{JobSupervision, failed, finish, nothing_done, supervise};
+use crate::pipeline::control::{JobSupervision, failed, finish, nothing_done, supervise};
 use crate::list::{ListingRequest, list_archive};
 
 /// The engine's only view of its venue (0008 §3): a pipe to another process, or

@@ -9,7 +9,7 @@ use diogenes_archive_model::{
 use diogenes_job_model::{JobIsolation, JobWirePath};
 use diogenes_job_proto::{JobDiagnostic, JobError};
 
-use crate::stage::{JobStage, JobStop};
+use crate::pipeline::stage::{JobStage, JobStop};
 
 /// An archive to list, and how it may be opened.
 #[derive(Debug)]

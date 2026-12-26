@@ -27,7 +27,7 @@ use diogenes_job_proto::{
 };
 
 use crate::JobLink;
-use crate::stage::{EngineStageControl, JobStage, JobStageEnd, JobStageMessage, JobStop};
+use crate::pipeline::stage::{EngineStageControl, JobStage, JobStageEnd, JobStageMessage, JobStop};
 
 /// The longest a command waits to be noticed, and well below what a person
 /// notices. No ruling fixes it.

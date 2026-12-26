@@ -17,7 +17,7 @@ use diogenes_job_proto::{
 use crate::local_archive::LocalArchive;
 use crate::resolve::{ArchiveToOpen, open_for_listing};
 use crate::sniff::sniff_format;
-use crate::stage::{JobStage, JobStop};
+use crate::pipeline::stage::{JobStage, JobStop};
 
 /// A `List` job's own part of its specification.
 #[derive(Debug)]
