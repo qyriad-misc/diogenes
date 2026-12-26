@@ -92,15 +92,17 @@ windows:
             - item: Action { name: hamburger_menu, priority: Low }, placed_by: Ours, shown_when: MenuBarHidden  [kde.toolbar.hamburger-last]
     parts:
       - part: entry-list  [kde.part.collection]
-        realised_as: TreeView, collection: entries, shows: Flat, activation: open-entry, activation_gesture: SystemSetting
+        realised_as: TreeView, collection: entries, shows: Tree, activation: open-entry, activation_gesture: SystemSetting
           columns:
             - column: name, title: “Name”, width: Remaining, shows_icon: true, initially_visible: true  [kde.column.identifying-takes-the-rest]
             - column: size, title: “Size”, width: Pixels 100, shows_icon: false, initially_visible: true  [kde.column.width-by-value]
             - column: modified, title: “Modified”, width: Pixels 150, shows_icon: false, initially_visible: true  [kde.column.width-by-value]
+            - column: kind, title: “Type”, width: Pixels 150, shows_icon: false, initially_visible: true  [kde.column.width-by-value]
           context_menu: name: "context_menu", title: none  [kde.context-menu.selection-actions]
             entries:
               - item: Action extract-here, placed_by: Ours  [kde.context-menu.by-relevance]
               - item: Action extract-to, placed_by: Ours  [kde.context-menu.by-relevance]
+      - part: location, realised_as: NotRealisedHere  [kde.part.location-only-by-folder]
       - part: nothing-open, realised_as: WelcomePage { shown_when: NoDocument, icon: package-x-generic, heading: “No archive open”, explanation: “Open an archive to see what is in it.”, button: file_open }  [kde.part.placeholder]
       - part: unreadable, realised_as: Unreadable { heading: “Could not open archive”, incomplete: “Some files are not listed”, button: file_open, way_past: open-anyway }  [kde.part.unreadable]
       - part: in-doubt, realised_as: InDoubt { message_type: Warning, described_in_more_than_one_way: “This archive describes its contents in more than one way. Other apps may show different files.”, opened_though_damaged: “This archive appears to be damaged. Some files may be missing, and other apps may show different ones.”, closable: false }  [kde.part.in-doubt]

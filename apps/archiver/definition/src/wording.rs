@@ -17,6 +17,24 @@ pub(crate) const PHRASES: &[PhraseDeclaration] = &[
     phrase(PHRASE_NAME, "Name", "Name", "Column title: what a file in an archive is called"),
     phrase(PHRASE_SIZE, "Size", "Size", "Column title: how large a file is once it is out of the archive"),
     phrase(PHRASE_MODIFIED, "Modified", "Modified", "Column title: when a file was last changed before it went into the archive"),
+    phrase(PHRASE_KIND, "Type", "Type", "Column title, and label: what sort of file it is, as the desktop calls it, such as \"PNG image\""),
+    phrase(PHRASE_PACKED_SIZE, "Packed Size", "Packed size", "Column title, and label: how much room a file takes in the archive"),
+    phrase(PHRASE_UNPACKED_SIZE, "Unpacked Size", "Unpacked size", "Label: how large everything in the archive is once it is out"),
+    phrase(PHRASE_RATIO, "Packed To", "Packed to", "Column title, and label. A percentage follows: the packed size as a part of the size, so that less is better"),
+    phrase(PHRASE_CREATED, "Created", "Created", "Column title, and label: when a file was made before it went into the archive"),
+    phrase(PHRASE_ENCRYPTED, "Encrypted", "Encrypted", "Column title, and label: whether a password is needed for a file. Yes or no follows"),
+    phrase(PHRASE_COMMENT, "Comment", "Comment", "Column title, and label: what someone wrote about a file, in the archive"),
+    phrase(PHRASE_FORMAT, "Format", "Format", "Label: what sort of archive it is, such as \"ZIP\""),
+    phrase(PHRASE_CONTENTS, "Contents", "Contents", "Label: whether everything in the archive has been read. It is there only while not everything has"),
+    phrase(PHRASE_FOLDERS, "Folders", "Folders", "Label: how many folders are in the archive"),
+    phrase(PHRASE_METHODS, "Compression", "Compression", "Label: how the files in the archive are compressed. One or more names of methods follow, such as \"Deflate\""),
+    phrase(PHRASE_STORED, "Stored", "Stored", "Among the names of methods beside the label \"Compression\": some files are in the archive as they are, not compressed"),
+    phrase(PHRASE_ENCRYPTION, "Encryption", "Encryption", "Label: how much of the archive is encrypted"),
+    phrase(PHRASE_SAME_NAMES, "Files That Share a Name", "Files that share a name", "Label: how many files in the archive have the name of another one, so that they cannot all be extracted to one place"),
+    phrase(PHRASE_SHARED_DATA, "Files That Share Data", "Files that share data", "Label: for how many files the archive has some of its bytes only once, for several of them"),
+    phrase(PHRASE_DATA_BEFORE, "Data Before the Archive", "Data before the archive", "Label: how much there is in the file in front of where the archive begins, as in one that extracts itself"),
+    phrase(PHRASE_DATA_AFTER, "Data After the Archive", "Data after the archive", "Label: how much there is in the file behind where the archive ends"),
+    phrase(PHRASE_CONTRADICTIONS, "Contradictions", "Contradictions", "Label: an archive describes everything in it twice. How often the two do not agree, or how far that is known, follows"),
     phrase(PHRASE_OPENING, "Opening", "Opening", "What the app is doing while it opens an archive, or a file in one"),
     PhraseDeclaration { access_key: Some('o'), ..phrase(PHRASE_OPEN_ENTRY, "Open", "Open", "Verb: open the selected file in an archive") },
     PhraseDeclaration {
@@ -77,5 +95,76 @@ pub(crate) const MESSAGES: &[MessageDeclaration] = &[
         text: "An archive that is already open is shown in any case.",
         note: "Explains the setting \"Opening from a file manager\", whose other choice is to extract the archive and show nothing",
         ..MessageDeclaration::new(MESSAGE_WHEN_A_FILE_MANAGER_OPENS)
+    },
+    MessageDeclaration {
+        text: "This app cannot extract some of the files in this archive, because they are encrypted or compressed in a way that it does not know.",
+        note: "Above the list of files, for as long as the archive is open",
+        ..MessageDeclaration::new(MESSAGE_SOME_FILES_CANNOT_BE_EXTRACTED)
+    },
+    // Values of facts. A platform that puts no full stop after a value leaves it out.
+    MessageDeclaration {
+        text: "Still being read.",
+        note: "Beside the label \"Contents\": not everything in the archive has been read yet, and what is missing below is not known",
+        ..MessageDeclaration::new(MESSAGE_STILL_READING)
+    },
+    MessageDeclaration {
+        text: "Not known: the archive was not read to its end.",
+        note: "Beside the label \"Contents\": what is missing below will not be known",
+        ..MessageDeclaration::new(MESSAGE_NOT_READ_TO_ITS_END)
+    },
+    MessageDeclaration {
+        text: "None.",
+        note: "Beside the label \"Encryption\"",
+        ..MessageDeclaration::new(MESSAGE_NOTHING_ENCRYPTED)
+    },
+    MessageDeclaration {
+        text: "Some files.",
+        note: "Beside the label \"Encryption\"",
+        ..MessageDeclaration::new(MESSAGE_SOME_FILES_ENCRYPTED)
+    },
+    MessageDeclaration {
+        text: "All files, and their names.",
+        note: "Beside the label \"Encryption\"",
+        ..MessageDeclaration::new(MESSAGE_NAMES_ENCRYPTED_TOO)
+    },
+    MessageDeclaration {
+        text: "Compared {compared} of {total} items so far.",
+        note: "Beside the label \"Contradictions\", which is about how often the two descriptions of a file or folder in the archive differ. None was found yet",
+        ..MessageDeclaration::new(MESSAGE_COMPARED_SO_FAR)
+    },
+    MessageDeclaration {
+        text: "{found} found. Compared {compared} of {total} items so far.",
+        note: "Beside the label \"Contradictions\", which is about how often the two descriptions of a file or folder in the archive differ. {found} is a number",
+        ..MessageDeclaration::new(MESSAGE_FOUND_AND_COMPARED_SO_FAR)
+    },
+    MessageDeclaration {
+        text: "None found.",
+        note: "Beside the label \"Contradictions\", which is about how often the two descriptions of a file or folder in the archive differ. All were compared",
+        ..MessageDeclaration::new(MESSAGE_NONE_FOUND)
+    },
+    MessageDeclaration {
+        text: "{found} found.",
+        note: "Beside the label \"Contradictions\", which is about how often the two descriptions of a file or folder in the archive differ. All were compared. {found} is a number",
+        ..MessageDeclaration::new(MESSAGE_FOUND)
+    },
+    MessageDeclaration {
+        text: "At least {found} found.",
+        note: "Beside the label \"Contradictions\", which is about how often the two descriptions of a file or folder in the archive differ. All were compared, and one that differs in two ways may count once or twice. {found} is a number",
+        ..MessageDeclaration::new(MESSAGE_FOUND_AT_LEAST)
+    },
+    MessageDeclaration {
+        text: "Not known for all items.",
+        note: "Beside the label \"Contradictions\", which is about how often the two descriptions of a file or folder in the archive differ. The comparison was stopped, and had found none",
+        ..MessageDeclaration::new(MESSAGE_NOT_KNOWN_FOR_ALL)
+    },
+    MessageDeclaration {
+        text: "At least {found} found. Not known for all items.",
+        note: "Beside the label \"Contradictions\", which is about how often the two descriptions of a file or folder in the archive differ. The comparison was stopped. {found} is a number",
+        ..MessageDeclaration::new(MESSAGE_FOUND_AND_NOT_KNOWN_FOR_ALL)
+    },
+    MessageDeclaration {
+        text: "Found. What is said of the items cannot all be true.",
+        note: "Beside the label \"Contradictions\", which is about how often the two descriptions of a file or folder in the archive differ. The comparison was given up, because the descriptions claim more than fits into the file",
+        ..MessageDeclaration::new(MESSAGE_CANNOT_ALL_BE_TRUE)
     },
 ];

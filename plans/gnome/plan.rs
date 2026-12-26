@@ -487,7 +487,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                             part: PartId("entry-list"),
                             realised_as: GnomePartRealisation::ColumnView(GnomeColumnViewPlan {
                                 collection: CollectionId("entries"),
-                                shows: GnomeCollectionExtent::Whole,
+                                shows: GnomeCollectionExtent::OneFolder,
                                 columns: Cow::Borrowed(
                                     &[
                                         GnomeColumnPlan {
@@ -542,6 +542,96 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                             because: Because::Rule {
                                                 rule: IdiomRuleId("gnome.column.width-by-value"),
                                                 cites: "no source found; follows File Roller (`SIZE_COLUMN_WIDTH`, `TIME_COLUMN_WIDTH`, `OTHER_COLUMN_WIDTH`), as read on 2026-12-25: https://gitlab.gnome.org/GNOME/file-roller/-/blob/master/src/fr-window.c",
+                                            },
+                                        },
+                                        GnomeColumnPlan {
+                                            column: ColumnId("packed-size"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("packed-size"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            width: GnomeColumnWidth::Fixed(150u32),
+                                            shows_icon: false,
+                                            initially_visible: false,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("gnome.column.on-request-hidden"),
+                                                cites: "no source found; follows Files, which has a dialog to choose columns with, as read on 2026-12-25: https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/resources/ui/nautilus-column-chooser.blp",
+                                            },
+                                        },
+                                        GnomeColumnPlan {
+                                            column: ColumnId("ratio"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("ratio"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            width: GnomeColumnWidth::Fixed(150u32),
+                                            shows_icon: false,
+                                            initially_visible: false,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("gnome.column.on-request-hidden"),
+                                                cites: "no source found; follows Files, which has a dialog to choose columns with, as read on 2026-12-25: https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/resources/ui/nautilus-column-chooser.blp",
+                                            },
+                                        },
+                                        GnomeColumnPlan {
+                                            column: ColumnId("created"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("created"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            width: GnomeColumnWidth::Fixed(250u32),
+                                            shows_icon: false,
+                                            initially_visible: false,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("gnome.column.on-request-hidden"),
+                                                cites: "no source found; follows Files, which has a dialog to choose columns with, as read on 2026-12-25: https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/resources/ui/nautilus-column-chooser.blp",
+                                            },
+                                        },
+                                        GnomeColumnPlan {
+                                            column: ColumnId("encrypted"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("encrypted"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            width: GnomeColumnWidth::Fixed(150u32),
+                                            shows_icon: false,
+                                            initially_visible: false,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("gnome.column.on-request-hidden"),
+                                                cites: "no source found; follows Files, which has a dialog to choose columns with, as read on 2026-12-25: https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/resources/ui/nautilus-column-chooser.blp",
+                                            },
+                                        },
+                                        GnomeColumnPlan {
+                                            column: ColumnId("comment"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("comment"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            width: GnomeColumnWidth::Fixed(150u32),
+                                            shows_icon: false,
+                                            initially_visible: false,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("gnome.column.on-request-hidden"),
+                                                cites: "no source found; follows Files, which has a dialog to choose columns with, as read on 2026-12-25: https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/resources/ui/nautilus-column-chooser.blp",
                                             },
                                         },
                                     ],
@@ -611,6 +701,14 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                             because: Because::Rule {
                                 rule: IdiomRuleId("gnome.part.collection"),
                                 cites: "https://developer.gnome.org/hig/patterns/containers/list-column-views.html",
+                            },
+                        },
+                        GnomePartPlan {
+                            part: PartId("location"),
+                            realised_as: GnomePartRealisation::PathBar,
+                            because: Because::Rule {
+                                rule: IdiomRuleId("gnome.part.location"),
+                                cites: "docs/decisions/0010-gnome-frontend.md D4.2",
                             },
                         },
                         GnomePartPlan {

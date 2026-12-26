@@ -915,7 +915,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                             part: PartId("entry-list"),
                             realised_as: KdePartRealisation::TreeView(KdeTreeViewPlan {
                                 collection: CollectionId("entries"),
-                                shows: KdeCollectionExtent::Flat,
+                                shows: KdeCollectionExtent::Tree,
                                 columns: Cow::Borrowed(
                                     &[
                                         KdeColumnPlan {
@@ -972,6 +972,24 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 cites: "no source found; the widths are our own, enough for such values in Breeze's font. Ark's follow the contents (`ResizeToContents`), which would have to look at every row",
                                             },
                                         },
+                                        KdeColumnPlan {
+                                            column: ColumnId("kind"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("kind"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            width: KdeColumnWidth::Pixels(150u32),
+                                            shows_icon: false,
+                                            initially_visible: true,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("kde.column.width-by-value"),
+                                                cites: "no source found; the widths are our own, enough for such values in Breeze's font. Ark's follow the contents (`ResizeToContents`), which would have to look at every row",
+                                            },
+                                        },
                                     ],
                                 ),
                                 activation: ActionId("open-entry"),
@@ -1012,6 +1030,14 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                             because: Because::Rule {
                                 rule: IdiomRuleId("kde.part.collection"),
                                 cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/archiveview.cpp",
+                            },
+                        },
+                        KdePartPlan {
+                            part: PartId("location"),
+                            realised_as: KdePartRealisation::NotRealisedHere,
+                            because: Because::Rule {
+                                rule: IdiomRuleId("kde.part.location-only-by-folder"),
+                                cites: "docs/decisions/0002-abstraction-vocabulary.md D5.3",
                             },
                         },
                         KdePartPlan {

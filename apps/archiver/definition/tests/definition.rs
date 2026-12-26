@@ -1,9 +1,10 @@
 //! What roadmap package M1.A promises about the definition.
 
-use archiver_definition::ids::{ARCHIVE_CAN_BE_EXTRACTED, CHOICE_SHOW, ENTRIES_ARE_SELECTED, ENTRY_CAN_BE_OPENED, MESSAGE_EXTRACTS_BESIDE_THE_ARCHIVE, PARAM_DESTINATION, PARAM_ENTRIES};
+use archiver_definition::ids::{ARCHIVE_CAN_BE_EXTRACTED, CHOICE_SHOW, ENTRIES_ARE_SELECTED, ENTRY_CAN_BE_OPENED, MESSAGE_EXTRACTS_BESIDE_THE_ARCHIVE, PARAM_DESTINATION, PARAM_ENTRIES, SHEET_ARCHIVE_FACTS, SHEET_DETAILS};
 use archiver_definition::{ARCHIVER, ArchiverAction, ArchiverOperation};
+use diogenes_ui_hints::ColumnStanding;
 use diogenes_ui_model::{
-    ActionAvailability, ActionEffect, ObservableScope, ObservableSource, OperationJobServes, OperationRuns, OperationScripting, ParamBinding, ParamConstant, ParamDefault,
+    ActionAvailability, ActionEffect, DetailDescribes, ObservableScope, ObservableSource, OperationJobServes, OperationRuns, OperationScripting, ParamBinding, ParamConstant, ParamDefault,
     PlaceholderCondition, Platform, PlatformSet, SceneDeclaration, SettingType,
 };
 
@@ -20,14 +21,44 @@ fn every_id_of_the_closed_enums_is_declared_once_and_in_order() {
     assert!(ARCHIVER.operations.iter().map(|operation| operation.id).eq(ArchiverOperation::ALL.iter().map(|operation| operation.id())));
 }
 
-/// "The definition for M1" in `docs/roadmap.md`: one of each, and three columns.
+/// Roadmap package M3.C: a list in folders, with everything that a browser can have around it.
 #[test]
-fn it_holds_what_m1_needs() {
-    assert_eq!((ARCHIVER.documents.len(), ARCHIVER.collections.len(), ARCHIVER.scenes.len()), (1, 1, 1));
-    assert_eq!(ARCHIVER.collections[0].columns.len(), 3);
-    let SceneDeclaration::Browser(browser) = &ARCHIVER.scenes[0] else { panic!("the scene is not a browser") };
+fn its_window_holds_what_an_archive_managers_does() {
+    assert_eq!((ARCHIVER.documents.len(), ARCHIVER.collections.len()), (1, 1));
+    assert!(ARCHIVER.collections[0].is_hierarchical());
+    let [SceneDeclaration::Browser(browser), SceneDeclaration::FactSheet(properties)] = ARCHIVER.scenes else { panic!("{:#?}", ARCHIVER.scenes) };
+    assert!(browser.location.is_some_and(|location| location.offered_on == PlatformSet::ALL));
+    assert!(browser.filter.is_some() && browser.notices.len() == 1);
+    // Beside the list it is the selection's facts while there is one, and otherwise the archive's.
+    let detail = browser.detail.unwrap();
+    assert_eq!([true, false].map(|selected| detail.describes_now(selected)), [DetailDescribes::TheSelection, DetailDescribes::TheDocument]);
+    assert_eq!((detail.facts, properties.detail.facts), (SHEET_DETAILS, SHEET_ARCHIVE_FACTS));
     assert_eq!(browser.placeholders.len(), 1);
     assert_eq!(browser.placeholders[0].shown_when, PlaceholderCondition::NoDocument);
+}
+
+/// Asked for by their ids, so they are spelt out: which columns a person sees at first, on a platform that shows
+/// all that are offered to it.
+#[test]
+fn three_columns_and_the_type_are_there_at_first() {
+    let shown = |platform| {
+        let columns = ARCHIVER.collections[0].columns.iter().filter(move |column| column.offered_on.contains(platform));
+        columns.filter(|column| column.standing != ColumnStanding::AvailableOnRequest).map(|column| column.id.0).collect::<Vec<_>>()
+    };
+    assert_eq!(shown(Platform::Kde), ["name", "size", "modified", "kind"]);
+    // Until its rule is there that hides the last (0043 section 2; roadmap package M3.D).
+    assert_eq!(shown(Platform::Gnome), ["name", "size", "modified"]);
+    // What a summary of the selection adds up is the first that can be added up.
+    assert_eq!(ARCHIVER.collections[0].columns.iter().find(|column| column.summable).map(|column| column.id.0), Some("size"));
+}
+
+/// A fact in both sheets is one fact, with one meaning and one type, whatever it is called in each.
+#[test]
+fn a_fact_of_two_sheets_is_of_one_type() {
+    let [archive, details] = ARCHIVER.fact_sheets else { panic!() };
+    let shared: Vec<_> = archive.facts.iter().filter_map(|fact| Some((fact, details.facts.iter().find(|other| other.id == fact.id)?))).collect();
+    assert!(shared.len() > 3, "{shared:?}");
+    assert!(shared.iter().all(|(one, other)| one.value == other.value), "{shared:?}");
 }
 
 /// Nothing can open an entry before M5, and a script is not told otherwise.
@@ -71,11 +102,15 @@ fn what_is_read_goes_with_the_document_and_what_is_made_does_not() {
 }
 
 /// The platforms are peers, and this app is the same thing on each. What an archive that was
-/// refused is offered waits for two of the plans (`content.rs`).
+/// refused is offered waits for two of the plans, and three commands for two of the realisers (`content.rs`): whoever
+/// brings one of those takes its action out of here.
 #[test]
 fn everything_is_offered_everywhere() {
-    let refusals = [ArchiverAction::OpenAnyway.id()];
-    assert!(ARCHIVER.actions.iter().all(|action| action.offered_on == PlatformSet::ALL || refusals.contains(&action.id)));
+    let waiting = [ArchiverAction::OpenAnyway, ArchiverAction::Find, ArchiverAction::Properties, ArchiverAction::Preferences].map(ArchiverAction::id);
+    for action in ARCHIVER.actions {
+        assert_eq!(action.offered_on == PlatformSet::ALL, !waiting.contains(&action.id), "{:?}", action.id);
+        assert!(!action.offered_on.is_empty(), "{:?}", action.id);
+    }
     assert!(ARCHIVER.operations.iter().all(|operation| operation.offered_on == PlatformSet::ALL));
     // And what is declared is about an archive: whether one is open is not declared (0025 item 1).
     let of_a_document = ObservableSource::DerivedByApp { scope: ObservableScope::OfADocument };

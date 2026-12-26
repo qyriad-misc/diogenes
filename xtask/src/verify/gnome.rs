@@ -32,6 +32,10 @@ use super::{
     dumped_tree, keep, results_in,
 };
 
+/// Whatever the plan says of folders, until the realiser has a way out of one (`arrangement_on` in
+/// archiver-core; roadmap package M3.G).
+const EVERYTHING_IN_ONE_LIST: bool = false;
+
 /// The accessible name and description libadwaita gives the window's own close button.
 pub(super) const CLOSE_BUTTON: (&str, &str) = ("Close", "Close the window");
 
@@ -229,7 +233,7 @@ impl GnomeChecks {
                 };
                 list.children.iter().filter(|child| child.role == "table row").map(row).collect()
             };
-            report.compared(scenario.name, "rows", compare_rows(scenario, shown, rows, size_words));
+            report.compared(scenario.name, "rows", compare_rows(scenario, EVERYTHING_IN_ONE_LIST, shown, rows, size_words));
         }
     }
 }
@@ -267,6 +271,10 @@ impl DesktopChecks for GnomeChecks {
             SessionNoise {
                 holds: "config/gtk-3.0/bookmarks': ",
                 because: "GTK's own folder dialog looks for the bookmarks of a person who has saved none, as nobody has in this session",
+            },
+            SessionNoise {
+                holds: "the plan wants the part `location` of the scene `browser`, which the GNOME realiser cannot do yet",
+                because: "true, and why every entry is in one list there (`arrangement_on` in archiver-core). Take this row out with the path bar, roadmap package M3.G",
             },
             SessionNoise { holds: "Widget reports min ", because: MEASURED_ALERT },
             SessionNoise { holds: "Trying to measure GtkLabel", because: MEASURED_ALERT },

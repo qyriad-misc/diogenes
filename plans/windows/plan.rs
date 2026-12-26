@@ -17,19 +17,20 @@ use diogenes_plan::windows::{
     WindowsDispatchMethod, WindowsEmptyStartPlan, WindowsEntryFailedPlan,
     WindowsFileDialogMode, WindowsFileDialogPlan, WindowsFileTypes, WindowsFramePlan,
     WindowsGatheringPlan, WindowsGatheringStep, WindowsGlyph, WindowsHousing,
-    WindowsInitialFolder, WindowsJobAnswer, WindowsJobEndingWords,
-    WindowsJobNotificationPlan, WindowsJobPasswordPlan, WindowsJobPlan,
-    WindowsJobPresentationPlan, WindowsJobQuestionLeft, WindowsJobQuestionsPlan,
-    WindowsJobQueuedWords, WindowsJobRowPlan, WindowsJobSurface, WindowsKeyChord,
-    WindowsLabelPosition, WindowsNameTakenPlan, WindowsPartPlan, WindowsPartRealisation,
-    WindowsPlacedAction, WindowsPlaceholderButton, WindowsPlaceholderPlan,
-    WindowsPlacement, WindowsPlan, WindowsProgressFramePlan, WindowsPromptAnswer,
-    WindowsPromptButton, WindowsPromptPlan, WindowsRefusalsPlan, WindowsScenePlan,
-    WindowsStatusBandPlan, WindowsVirtualKey, WindowsWindowHousingPlan,
+    WindowsInfoBarPlan, WindowsInfoBarSeverity, WindowsInitialFolder, WindowsJobAnswer,
+    WindowsJobEndingWords, WindowsJobNotificationPlan, WindowsJobPasswordPlan,
+    WindowsJobPlan, WindowsJobPresentationPlan, WindowsJobQuestionLeft,
+    WindowsJobQuestionsPlan, WindowsJobQueuedWords, WindowsJobRowPlan, WindowsJobSurface,
+    WindowsKeyChord, WindowsLabelPosition, WindowsNameTakenPlan, WindowsPartPlan,
+    WindowsPartRealisation, WindowsPlacedAction, WindowsPlaceholderButton,
+    WindowsPlaceholderPlan, WindowsPlacement, WindowsPlan, WindowsPlanCondition,
+    WindowsProgressFramePlan, WindowsPromptAnswer, WindowsPromptButton,
+    WindowsPromptPlan, WindowsRefusalsPlan, WindowsScenePlan, WindowsStatusBandPlan,
+    WindowsVirtualKey, WindowsWindowHousingPlan,
 };
 use diogenes_ui_model::{
-    ActionId, CollectionId, ColumnId, DocumentKindId, MessageKey, OperationId, ParamId,
-    PartId, PhraseKey, SceneId,
+    ActionId, CollectionId, ColumnId, DocumentKindId, MessageKey, ObservableId,
+    OperationId, ParamId, PartId, PhraseKey, SceneId,
 };
 
 /// What Diogenes is on Windows.
@@ -209,6 +210,99 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
             },
             WindowsActionPlan {
                 placed: WindowsPlacedAction {
+                    action: ActionId("find"),
+                    placements: Cow::Borrowed(&[WindowsPlacement::AcceleratorOnly]),
+                    access_key: None,
+                    accelerator: Some(WindowsAccelerator {
+                        chord: WindowsKeyChord {
+                            control: true,
+                            shift: false,
+                            alt: false,
+                            key: WindowsVirtualKey(70u16),
+                        },
+                        yields_to_text_input: false,
+                    }),
+                    because: Because::Rule {
+                        rule: IdiomRuleId(
+                            "windows.command-bar.no-button-for-what-has-a-control",
+                        ),
+                        cites: "https://learn.microsoft.com/windows/win32/uxguide/win-window-mgt",
+                    },
+                },
+                label: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Find"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                glyph: Some(WindowsGlyph('\u{e721}')),
+                effect: WindowsActionEffect::FocusSearchBox(PartId("filter")),
+                because: Because::Rule {
+                    rule: IdiomRuleId("windows.action.role-find"),
+                    cites: "https://learn.microsoft.com/windows/win32/uxguide/cmd-menus#standard-menus",
+                },
+            },
+            WindowsActionPlan {
+                placed: WindowsPlacedAction {
+                    action: ActionId("properties"),
+                    placements: Cow::Borrowed(&[WindowsPlacement::CommandBarSecondary]),
+                    access_key: Some(WindowsAccessKey('R')),
+                    accelerator: Some(WindowsAccelerator {
+                        chord: WindowsKeyChord {
+                            control: false,
+                            shift: false,
+                            alt: true,
+                            key: WindowsVirtualKey(13u16),
+                        },
+                        yields_to_text_input: false,
+                    }),
+                    because: Because::Rule {
+                        rule: IdiomRuleId("windows.command-bar.reachable-in-overflow"),
+                        cites: "https://learn.microsoft.com/windows/apps/develop/ui/controls/command-bar",
+                    },
+                },
+                label: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Properties"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                glyph: Some(WindowsGlyph('\u{e946}')),
+                effect: WindowsActionEffect::ShowFrame(SceneId("properties")),
+                because: Because::Rule {
+                    rule: IdiomRuleId("windows.action.role-properties"),
+                    cites: "https://learn.microsoft.com/windows/win32/uxguide/cmd-menus",
+                },
+            },
+            WindowsActionPlan {
+                placed: WindowsPlacedAction {
+                    action: ActionId("preferences"),
+                    placements: Cow::Borrowed(&[WindowsPlacement::CommandBarSecondary]),
+                    access_key: Some(WindowsAccessKey('S')),
+                    accelerator: None,
+                    because: Because::Rule {
+                        rule: IdiomRuleId("windows.command-bar.standard-commands-last"),
+                        cites: "no source found; the guidance puts Settings there, wants About inside the settings page, and has no place for Exit or Help. That they follow Settings is our own choice: https://learn.microsoft.com/windows/apps/design/app-settings/guidelines-for-app-settings",
+                    },
+                },
+                label: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Settings"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                glyph: Some(WindowsGlyph('\u{e713}')),
+                effect: WindowsActionEffect::ShowSettings,
+                because: Because::Rule {
+                    rule: IdiomRuleId("windows.action.role-settings"),
+                    cites: "https://learn.microsoft.com/windows/apps/design/app-settings/guidelines-for-app-settings",
+                },
+            },
+            WindowsActionPlan {
+                placed: WindowsPlacedAction {
                     action: ActionId("about"),
                     placements: Cow::Borrowed(&[WindowsPlacement::CommandBarSecondary]),
                     access_key: Some(WindowsAccessKey('A')),
@@ -283,6 +377,9 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                                 ),
                                 secondary: Cow::Borrowed(
                                     &[
+                                        WindowsCommandBarItem::Action(ActionId("properties")),
+                                        WindowsCommandBarItem::Separator,
+                                        WindowsCommandBarItem::Action(ActionId("preferences")),
                                         WindowsCommandBarItem::Action(ActionId("about")),
                                         WindowsCommandBarItem::Separator,
                                         WindowsCommandBarItem::Action(ActionId("quit")),
@@ -292,7 +389,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                             WindowsBandPlan::Collection(WindowsCollectionBandPlan {
                                 part: PartId("entry-list"),
                                 collection: CollectionId("entries"),
-                                shows: WindowsCollectionExtent::Whole,
+                                shows: WindowsCollectionExtent::OneFolder,
                                 columns: Cow::Borrowed(
                                     &[
                                         WindowsColumnPlan {
@@ -348,6 +445,124 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                                             initially_visible: true,
                                             because: Because::Rule {
                                                 rule: IdiomRuleId("windows.column.width-by-value"),
+                                                cites: "https://learn.microsoft.com/windows/win32/uxguide/ctrl-list-views",
+                                            },
+                                        },
+                                        WindowsColumnPlan {
+                                            column: ColumnId("kind"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("kind"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            width: 140u32,
+                                            shows_icon: false,
+                                            initially_visible: true,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("windows.column.width-by-value"),
+                                                cites: "https://learn.microsoft.com/windows/win32/uxguide/ctrl-list-views",
+                                            },
+                                        },
+                                        WindowsColumnPlan {
+                                            column: ColumnId("packed-size"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("packed-size"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            width: 100u32,
+                                            shows_icon: false,
+                                            initially_visible: false,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId(
+                                                    "windows.column.on-request-in-the-header-menu",
+                                                ),
+                                                cites: "https://learn.microsoft.com/windows/win32/uxguide/ctrl-list-views",
+                                            },
+                                        },
+                                        WindowsColumnPlan {
+                                            column: ColumnId("ratio"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("ratio"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            width: 80u32,
+                                            shows_icon: false,
+                                            initially_visible: false,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId(
+                                                    "windows.column.on-request-in-the-header-menu",
+                                                ),
+                                                cites: "https://learn.microsoft.com/windows/win32/uxguide/ctrl-list-views",
+                                            },
+                                        },
+                                        WindowsColumnPlan {
+                                            column: ColumnId("created"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("created"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            width: 150u32,
+                                            shows_icon: false,
+                                            initially_visible: false,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId(
+                                                    "windows.column.on-request-in-the-header-menu",
+                                                ),
+                                                cites: "https://learn.microsoft.com/windows/win32/uxguide/ctrl-list-views",
+                                            },
+                                        },
+                                        WindowsColumnPlan {
+                                            column: ColumnId("encrypted"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("encrypted"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            width: 80u32,
+                                            shows_icon: false,
+                                            initially_visible: false,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId(
+                                                    "windows.column.on-request-in-the-header-menu",
+                                                ),
+                                                cites: "https://learn.microsoft.com/windows/win32/uxguide/ctrl-list-views",
+                                            },
+                                        },
+                                        WindowsColumnPlan {
+                                            column: ColumnId("comment"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("comment"),
+                                                    casing: PlanCasing::Sentence,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            width: 160u32,
+                                            shows_icon: false,
+                                            initially_visible: false,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId(
+                                                    "windows.column.on-request-in-the-header-menu",
+                                                ),
                                                 cites: "https://learn.microsoft.com/windows/win32/uxguide/ctrl-list-views",
                                             },
                                         },
@@ -444,6 +659,11 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                                         },
                                         WindowsClassicMenuItem::Separator,
                                         WindowsClassicMenuItem::Action {
+                                            action: ActionId("properties"),
+                                            access_key: Some(WindowsAccessKey('R')),
+                                        },
+                                        WindowsClassicMenuItem::Separator,
+                                        WindowsClassicMenuItem::Action {
                                             action: ActionId("quit"),
                                             access_key: Some(WindowsAccessKey('X')),
                                         },
@@ -451,6 +671,27 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                                 ),
                                 because: Because::Rule {
                                     rule: IdiomRuleId("windows.classic-menu.file"),
+                                    cites: "https://learn.microsoft.com/windows/win32/uxguide/cmd-menus#standard-menus",
+                                },
+                            },
+                            WindowsClassicMenu {
+                                title: PlanLabel {
+                                    text: PlanLabelText::Platform {
+                                        text: Cow::Borrowed("Edit"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: Some('E'),
+                                },
+                                items: Cow::Borrowed(
+                                    &[
+                                        WindowsClassicMenuItem::Action {
+                                            action: ActionId("find"),
+                                            access_key: Some(WindowsAccessKey('F')),
+                                        },
+                                    ],
+                                ),
+                                because: Because::Rule {
+                                    rule: IdiomRuleId("windows.classic-menu.edit"),
                                     cites: "https://learn.microsoft.com/windows/win32/uxguide/cmd-menus#standard-menus",
                                 },
                             },
@@ -474,6 +715,27 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                                 because: Because::Rule {
                                     rule: IdiomRuleId("windows.group.content"),
                                     cites: "https://learn.microsoft.com/windows/win32/uxguide/cmd-menus",
+                                },
+                            },
+                            WindowsClassicMenu {
+                                title: PlanLabel {
+                                    text: PlanLabelText::Platform {
+                                        text: Cow::Borrowed("Tools"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: Some('T'),
+                                },
+                                items: Cow::Borrowed(
+                                    &[
+                                        WindowsClassicMenuItem::Action {
+                                            action: ActionId("preferences"),
+                                            access_key: Some(WindowsAccessKey('S')),
+                                        },
+                                    ],
+                                ),
+                                because: Because::Rule {
+                                    rule: IdiomRuleId("windows.classic-menu.tools"),
+                                    cites: "https://learn.microsoft.com/windows/win32/uxguide/cmd-menus#standard-menus",
                                 },
                             },
                             WindowsClassicMenu {
@@ -515,6 +777,42 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                             },
                         },
                         WindowsPartPlan {
+                            part: PartId("location"),
+                            realised_as: WindowsPartRealisation::BreadcrumbBar,
+                            because: Because::Rule {
+                                rule: IdiomRuleId("windows.part.location"),
+                                cites: "https://learn.microsoft.com/windows/apps/develop/ui/controls/breadcrumbbar",
+                            },
+                        },
+                        WindowsPartPlan {
+                            part: PartId("filter"),
+                            realised_as: WindowsPartRealisation::SearchBox {
+                                placeholder: PlanLabel {
+                                    text: PlanLabelText::Platform {
+                                        text: Cow::Borrowed("Search files"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                            },
+                            because: Because::Rule {
+                                rule: IdiomRuleId("windows.part.filter"),
+                                cites: "https://learn.microsoft.com/windows/apps/develop/ui/controls/auto-suggest-box",
+                            },
+                        },
+                        WindowsPartPlan {
+                            part: PartId("details"),
+                            realised_as: WindowsPartRealisation::DetailsPane {
+                                shown_when: WindowsPlanCondition::FrameAtLeast {
+                                    epx: 800u32,
+                                },
+                            },
+                            because: Because::Rule {
+                                rule: IdiomRuleId("windows.part.detail-in-browser"),
+                                cites: "no source found; follows File Explorer's details pane, as remembered. The width is our own choice",
+                            },
+                        },
+                        WindowsPartPlan {
                             part: PartId("nothing-open"),
                             realised_as: WindowsPartRealisation::Placeholder(WindowsPlaceholderPlan {
                                 shown_when: PlanPlaceholderCondition::NoDocument,
@@ -547,6 +845,25 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                                 cites: "https://learn.microsoft.com/windows/win32/uxguide/ctrl-list-views",
                             },
                         },
+                        WindowsPartPlan {
+                            part: PartId("not-all-can-be-extracted"),
+                            realised_as: WindowsPartRealisation::InfoBar(WindowsInfoBarPlan {
+                                shown_when: ObservableId("some-files-cannot-be-extracted"),
+                                severity: WindowsInfoBarSeverity::Informational,
+                                message: PlanMessage {
+                                    text: PlanMessageText::Declared(
+                                        MessageKey("some-files-cannot-be-extracted"),
+                                    ),
+                                    shows_final_full_stop: true,
+                                },
+                                closable: false,
+                                button: None,
+                            }),
+                            because: Because::Rule {
+                                rule: IdiomRuleId("windows.part.notice"),
+                                cites: "https://learn.microsoft.com/windows/apps/develop/ui/controls/infobar",
+                            },
+                        },
                     ],
                 ),
                 housing: Some(WindowsWindowHousingPlan {
@@ -559,6 +876,43 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                 because: Because::Rule {
                     rule: IdiomRuleId("windows.frame.browser"),
                     cites: "https://learn.microsoft.com/windows/win32/uxguide/win-window-mgt",
+                },
+            },
+            WindowsScenePlan {
+                scene: SceneId("properties"),
+                caption: WindowsCaption::Fixed(PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Properties"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                }),
+                default_width: 400u32,
+                default_height: 480u32,
+                frame: WindowsFramePlan {
+                    bands: Cow::Borrowed(&[WindowsBandPlan::WholeClient]),
+                    classic_menu_bar: Cow::Borrowed(&[]),
+                    because: Because::Rule {
+                        rule: IdiomRuleId("windows.frame.fact-sheet"),
+                        cites: "docs/decisions/0005-windows-frontend.md D6.3. The size is our own choice",
+                    },
+                },
+                parts: Cow::Borrowed(
+                    &[
+                        WindowsPartPlan {
+                            part: PartId("properties-facts"),
+                            realised_as: WindowsPartRealisation::FactRows,
+                            because: Because::Rule {
+                                rule: IdiomRuleId("windows.part.detail-in-fact-sheet"),
+                                cites: "docs/decisions/0005-windows-frontend.md D6.3",
+                            },
+                        },
+                    ],
+                ),
+                housing: None,
+                because: Because::Rule {
+                    rule: IdiomRuleId("windows.frame.fact-sheet"),
+                    cites: "docs/decisions/0005-windows-frontend.md D6.3. The size is our own choice",
                 },
             },
         ],

@@ -319,3 +319,16 @@ to decide, and has nothing to cross with. Anything in it that will resize a wind
 room) has to reckon with this.
 
 **To falsify:** put one `window.resize` and one `settle` in `Stage::resize`, and run the test under both.
+
+## A hidden column is there for a screen reader
+
+As of 2026-12-26; Qt 6.12.1, under `tools/headless-run --desktop kde`. Verified by experiment: the archiver with five more columns, each hidden by
+`QTreeView::setColumnHidden` as its list was made; `cargo xtask verify kde`, whose dump of the accessibility tree is `target/verify/kde-nix-x86_64/archive/accessibility.txt`.
+
+The picture has the columns that are shown and no others. The accessibility tree has all: a "table column header" for each hidden one, among the others, and a cell for it in each row.
+Whoever hears the list hears a packed size that nobody sees. Whether Orca passes over them, for want of a size or a place, was not tried.
+
+So the archiver offers those columns on KDE only once its list has a menu to choose them by (`WHERE_COLUMNS_CAN_BE_CHOSEN` in its definition; roadmap package M3.H), which then has this to settle. A model that has
+only the columns that are shown would.
+
+**To falsify:** `setColumnHidden(1, true)` on any `QTreeView` with a model of two columns, and `tools/headless-run --a11y-dump`.

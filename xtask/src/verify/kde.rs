@@ -11,7 +11,7 @@ use archiver_definition::ids::COLUMN_SIZE;
 use archiver_idiom::KDE_OVERRIDES;
 use diogenes_idiom_kde::{KdeIdiomRules, resolve_kde};
 use diogenes_plan::kde::{
-    KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeCatalogActionMaker, KdeFileDialogMode, KdeFileDialogPlan, KdeGatheringDialog, KdeMenuItem, KdeMenuPlan, KdePartRealisation, KdePlan, KdePlanCondition, KdeStandardAction, KdeToolBarItem, KdeToolBarPlan, KdeWelcomePagePlan,
+    KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeCatalogActionMaker, KdeCollectionExtent, KdeFileDialogMode, KdeFileDialogPlan, KdeGatheringDialog, KdeMenuItem, KdeMenuPlan, KdePartRealisation, KdePlan, KdePlanCondition, KdeStandardAction, KdeToolBarItem, KdeToolBarPlan, KdeWelcomePagePlan,
     KdeWindowFrame, KdeWindowPlan, KdeWithoutASelectionPlan, KdeXmlGuiPlan,
 };
 use diogenes_plan::{PlanLabel, render_label, render_message};
@@ -276,7 +276,7 @@ impl KdeChecks {
                 };
                 cells.chunks(headers(tree).len().max(1)).map(row).collect()
             };
-            report.compared(scenario.name, "rows", compare_rows(scenario, tree.ok_or_else(missing), rows, size_words));
+            report.compared(scenario.name, "rows", compare_rows(scenario, view.shows == KdeCollectionExtent::Tree, tree.ok_or_else(missing), rows, size_words));
         }
     }
 }
@@ -311,6 +311,10 @@ impl DesktopChecks for KdeChecks {
             SessionNoise {
                 holds: "qt.qpa.services: Failed to register with host portal",
                 because: "the portal wants an installed .desktop file of the app's id, which is roadmap package M4.H's. Take this row out with it",
+            },
+            SessionNoise {
+                holds: "the plan wants `entries` shown as Tree, which is written only in part",
+                because: "Qt opens and closes folders by itself, and the store is not told which are open, so they are closed after a list was made anew. Take this row out with roadmap package M3.H",
             },
             SessionNoise {
                 holds: "AtSpiAdaptor::applicationInterface does not implement \"GetApplicationBusAddress\"",

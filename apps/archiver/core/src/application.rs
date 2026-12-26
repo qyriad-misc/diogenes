@@ -13,8 +13,8 @@
 use std::path::Path;
 
 use archiver_definition::ArchiverOperation;
-use archiver_definition::ids::{ARCHIVE_CAN_BE_EXTRACTED, ARCHIVE_CAN_BE_OPENED_ANYWAY, ENTRIES, ENTRIES_ARE_SELECTED, ENTRY_CAN_BE_OPENED, GROUP_FOLDERS_FIRST, PARAM_ARCHIVE, PARAM_DESTINATION, PARAM_ENTRIES};
-use diogenes_archive_model::ArchiveReadingChoice;
+use archiver_definition::ids::{ARCHIVE_CAN_BE_EXTRACTED, ARCHIVE_CAN_BE_OPENED_ANYWAY, ENTRIES, ENTRIES_ARE_SELECTED, ENTRY_CAN_BE_OPENED, GROUP_FOLDERS_FIRST, PARAM_ARCHIVE, PARAM_DESTINATION, PARAM_ENTRIES, SOME_FILES_CANNOT_BE_EXTRACTED};
+use diogenes_archive_model::{ArchiveEncryptionExtent, ArchiveReadingChoice, ArchiveReported, ArchiveSessionFacts};
 use diogenes_ui_model::CollectionId;
 use diogenes_store::job::{JobConflictPolicy, JobFailureWayPast, JobId, JobWireOsString, JobWirePath};
 use diogenes_store::{
@@ -132,6 +132,7 @@ impl StoreApplication for ArchiverApplication {
             let selected = is_listed && view.selection_summary(document, ENTRIES).rows > 0;
             out.set(ARCHIVE_CAN_BE_EXTRACTED, !is_refused);
             out.set(ENTRIES_ARE_SELECTED, selected);
+            out.set(SOME_FILES_CANNOT_BE_EXTRACTED, out.view().session_facts(document).is_some_and(holds_what_cannot_be_unpacked));
             // Whatever is selected: nothing can open it before roadmap package M5.C.
             out.set(ENTRY_CAN_BE_OPENED, false);
             let refused = can_be_opened_anyway(out.view(), out.document());
@@ -309,6 +310,14 @@ fn can_be_opened_anyway(view: StoreView<'_>, document: DocumentId) -> bool {
         Some(DocumentListing::Failed { failure, nothing_listed: true, .. }) => failure.way_past == Some(JobFailureWayPast::OpenPreferredReading),
         _ => false,
     }
+}
+
+/// Encrypted files are among them until roadmap package M6.B asks for a password, and takes that half away.
+fn holds_what_cannot_be_unpacked(archive: &ArchiveSessionFacts) -> bool {
+    let is_encrypted = matches!(archive.encryption, ArchiveReported::Reported(ArchiveEncryptionExtent::SomeEntries | ArchiveEncryptionExtent::Headers));
+    // An archive can name thousands of methods, and this is asked in every input. The few that can be read
+    // are passed, and the next one ends it.
+    is_encrypted || archive.contents.known().is_some_and(|findings| findings.methods.iter().any(|method| !method.readable_here))
 }
 
 fn not_now(operation: ArchiverOperation, message: String) -> OperationRefusal {

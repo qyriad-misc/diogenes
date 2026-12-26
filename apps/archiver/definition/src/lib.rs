@@ -6,9 +6,9 @@
 //! The layer `ui-pure` is `ARCHITECTURE.md`'s assignment (G8); 0001 D7 marks
 //! this crate pure.
 //!
-//! It holds what roadmap milestones M1 and M2 can use and no more: an archive can be
-//! opened, what is in it is listed, and that can be extracted. It names no platform, but where one part waits for the other plans (0020
-//! item 1). How it looks on one is in `plans/`.
+//! It holds what roadmap milestones M1 to M3 can use and no more: an archive can be opened, what is in it is
+//! listed in its folders, narrowed and described, and that can be extracted. It names no platform, but where a part waits for the
+//! plans or the realisers of some (`content.rs`). How it looks on one is in `plans/`.
 
 // A pure crate (0001 D1.4): nothing here may observe the machine it runs on.
 // The deny-list these lints read is the `clippy.toml` at the repository root;
@@ -41,12 +41,13 @@ pub static ARCHIVER: AppDefinition = AppDefinition {
     observables: &[
         ObservableDeclaration::new(ids::ARCHIVE_CAN_BE_EXTRACTED.id(), ObservableScope::OfADocument),
         ObservableDeclaration::new(ids::ENTRIES_ARE_SELECTED.id(), ObservableScope::OfADocument),
+        ObservableDeclaration::new(ids::SOME_FILES_CANNOT_BE_EXTRACTED.id(), ObservableScope::OfADocument),
         ObservableDeclaration::new(ids::ENTRY_CAN_BE_OPENED.id(), ObservableScope::OfADocument),
         ObservableDeclaration::new(ids::ARCHIVE_CAN_BE_OPENED_ANYWAY.id(), ObservableScope::OfADocument),
     ],
     documents: content::DOCUMENTS,
     collections: content::COLLECTIONS,
-    fact_sheets: &[],
+    fact_sheets: &[content::SHEET_ARCHIVE, content::SHEET_BESIDE_THE_LIST],
     operations: &actions::OPERATIONS,
     groups: actions::GROUPS,
     actions: &actions::ACTIONS,

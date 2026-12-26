@@ -167,6 +167,30 @@ impl ArchiverAction {
                 enabled: ActionAvailability::When(ENTRIES_ARE_SELECTED),
                 ..ActionDeclaration::new(self.id())
             },
+            // In a window without an archive there is nothing to look through.
+            Self::Find => ActionDeclaration {
+                naming: ActionNaming::Standard(StandardActionRole::Find),
+                group: GROUP_CONTENT,
+                effect: ActionEffect::RoleDefined,
+                enabled: ActionAvailability::InADocument,
+                offered_on: crate::content::WHERE_A_LIST_CAN_BE_NARROWED,
+                ..ActionDeclaration::new(self.id())
+            },
+            Self::Properties => ActionDeclaration {
+                naming: ActionNaming::Standard(StandardActionRole::Properties),
+                group: GROUP_CONTENT,
+                effect: ActionEffect::Presents(Presentable::Scene(SCENE_PROPERTIES)),
+                enabled: ActionAvailability::InADocument,
+                offered_on: crate::content::WHERE_FACTS_ARE_SHOWN,
+                ..ActionDeclaration::new(self.id())
+            },
+            Self::Preferences => ActionDeclaration {
+                naming: ActionNaming::Standard(StandardActionRole::Preferences),
+                group: GROUP_APPLICATION,
+                effect: ActionEffect::Presents(Presentable::Settings),
+                offered_on: crate::content::WHERE_SETTINGS_HAVE_A_PAGE,
+                ..ActionDeclaration::new(self.id())
+            },
             Self::About => ActionDeclaration {
                 naming: ActionNaming::Standard(StandardActionRole::About),
                 group: GROUP_APPLICATION,
@@ -211,6 +235,7 @@ pub(crate) const GROUPS: &[ActionGroupDeclaration] = &[
 pub(crate) const APP_ACTIONS: &[ActionRelevance] = &[
     // There is nothing to do here without an archive.
     ActionRelevance { action: ArchiverAction::Open.id(), prominence: ActionProminence::InView },
+    ActionRelevance { action: ArchiverAction::Preferences.id(), prominence: ActionProminence::Reachable },
     ActionRelevance { action: ArchiverAction::About.id(), prominence: ActionProminence::Reachable },
     ActionRelevance { action: ArchiverAction::Quit.id(), prominence: ActionProminence::Reachable },
 ];
@@ -219,6 +244,8 @@ pub(crate) const APP_ACTIONS: &[ActionRelevance] = &[
 pub(crate) const BROWSER_ACTIONS: &[ActionRelevance] = &[
     // It is what most people open an archive for.
     ActionRelevance { action: ArchiverAction::ExtractAll.id(), prominence: ActionProminence::InView },
+    ActionRelevance { action: ArchiverAction::Find.id(), prominence: ActionProminence::InViewIfRoom },
+    ActionRelevance { action: ArchiverAction::Properties.id(), prominence: ActionProminence::Reachable },
 ];
 
 /// What one does to the selected files, most important first.

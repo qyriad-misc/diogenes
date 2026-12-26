@@ -15,6 +15,12 @@ actions:
     placed: action: extract-here, placements: [CommandBarPrimary { label: Default, dynamic_overflow_order: 2 }, ContextFlyoutSecondary], access_key: H, accelerator: none  [windows.command-bar.in-view-is-primary]
   - label: “Extract to…”, glyph: U+EDE1, effect: StoreOnly  [windows.action.named]
     placed: action: extract-to, placements: [CommandBarPrimary { label: Default, dynamic_overflow_order: 1 }, ContextFlyoutSecondary], access_key: T, accelerator: none  [windows.command-bar.one-glyph-once-without-words]
+  - label: “Find”, glyph: U+E721, effect: FocusSearchBox filter  [windows.action.role-find]
+    placed: action: find, placements: [AcceleratorOnly], access_key: none, accelerator: { chord: Ctrl+F, yields_to_text_input: false }  [windows.command-bar.no-button-for-what-has-a-control]
+  - label: “Properties”, glyph: U+E946, effect: ShowFrame properties  [windows.action.role-properties]
+    placed: action: properties, placements: [CommandBarSecondary], access_key: R, accelerator: { chord: Alt+VK 0x0d, yields_to_text_input: false }  [windows.command-bar.reachable-in-overflow]
+  - label: “Settings”, glyph: U+E713, effect: ShowSettings  [windows.action.role-settings]
+    placed: action: preferences, placements: [CommandBarSecondary], access_key: S, accelerator: none  [windows.command-bar.standard-commands-last]
   - label: “About Diogenes”, glyph: none, effect: ShowAbout  [windows.action.role-about]
     placed: action: about, placements: [CommandBarSecondary], access_key: A, accelerator: none  [windows.command-bar.standard-commands-last]
   - label: “Exit”, glyph: none, effect: CloseEveryFrame  [windows.action.exit-closes-every-frame]
@@ -24,24 +30,40 @@ scenes:
   - scene: browser, caption: DocumentAndApplication, default_width: 960, default_height: 600  [windows.frame.browser]
     frame:  [windows.frame.bands]
       bands:
-        - Commands { labels: Right, primary: [Action open, Separator, Action extract-all, Separator, Action extract-here, Action extract-to], secondary: [Action about, Separator, Action quit] }
-        - Collection, part: entry-list, collection: entries, shows: Whole, activation: open-entry
+        - Commands { labels: Right, primary: [Action open, Separator, Action extract-all, Separator, Action extract-here, Action extract-to], secondary: [Action properties, Separator, Action preferences, Action about, Separator, Action quit] }
+        - Collection, part: entry-list, collection: entries, shows: OneFolder, activation: open-entry
           columns:
             - column: name, title: “Name”, width: 340, shows_icon: true, initially_visible: true  [windows.column.identifying-has-the-icon]
             - column: size, title: “Size”, width: 100, shows_icon: false, initially_visible: true  [windows.column.width-by-value]
             - column: modified, title: “Modified”, width: 150, shows_icon: false, initially_visible: true  [windows.column.width-by-value]
+            - column: kind, title: “Type”, width: 140, shows_icon: false, initially_visible: true  [windows.column.width-by-value]
+            - column: packed-size, title: “Packed size”, width: 100, shows_icon: false, initially_visible: false  [windows.column.on-request-in-the-header-menu]
+            - column: ratio, title: “Packed to”, width: 80, shows_icon: false, initially_visible: false  [windows.column.on-request-in-the-header-menu]
+            - column: created, title: “Created”, width: 150, shows_icon: false, initially_visible: false  [windows.column.on-request-in-the-header-menu]
+            - column: encrypted, title: “Encrypted”, width: 80, shows_icon: false, initially_visible: false  [windows.column.on-request-in-the-header-menu]
+            - column: comment, title: “Comment”, width: 160, shows_icon: false, initially_visible: false  [windows.column.on-request-in-the-header-menu]
           context_flyout: primary: none, secondary: [Action open-entry, Separator, Action extract-here, Action extract-to]  [windows.flyout.everything-that-can-be-done]
         - Status, items: { one: “{count} item”, other: “{count} items” }, selected: { one: “{count} item selected”, other: “{count} items selected” }, selected_total: size  [windows.status.items-and-selected]
       classic_menu_bar:
-        - title: “File” (access key F), items: [Action { action: open, access_key: O }, Separator, Action { action: open-entry, access_key: N }, Action { action: extract-here, access_key: H }, Action { action: extract-to, access_key: T }, Separator, Action { action: quit, access_key: X }]  [windows.classic-menu.file]
+        - title: “File” (access key F), items: [Action { action: open, access_key: O }, Separator, Action { action: open-entry, access_key: N }, Action { action: extract-here, access_key: H }, Action { action: extract-to, access_key: T }, Separator, Action { action: properties, access_key: R }, Separator, Action { action: quit, access_key: X }]  [windows.classic-menu.file]
+        - title: “Edit” (access key E), items: [Action { action: find, access_key: F }]  [windows.classic-menu.edit]
         - title: “Archive” (access key A), items: [Action { action: extract-all, access_key: E }]  [windows.group.content]
+        - title: “Tools” (access key T), items: [Action { action: preferences, access_key: S }]  [windows.classic-menu.tools]
         - title: “Help” (access key H), items: [Action { action: about, access_key: A }]  [windows.classic-menu.help]
     parts:
       - part: entry-list, realised_as: CollectionBand  [windows.collection.details-view]
+      - part: location, realised_as: BreadcrumbBar  [windows.part.location]
+      - part: filter, realised_as: SearchBox { placeholder: “Search files” }  [windows.part.filter]
+      - part: details, realised_as: DetailsPane { shown_when: FrameAtLeast { epx: 800 } }  [windows.part.detail-in-browser]
       - part: nothing-open  [windows.part.placeholder]
         realised_as: Placeholder, shown_when: NoDocument, glyph: U+E7B8, heading: “No archive open”, explanation: “Open an archive to see what is in it.”
           button: action: open, accent: true  [windows.placeholder.way-out-accented]
+      - part: not-all-can-be-extracted, realised_as: InfoBar { shown_when: some-files-cannot-be-extracted, severity: Informational, message: “This app cannot extract some of the files in this archive, because they are encrypted or compressed in a way that it does not know.”, closable: false, button: none }  [windows.part.notice]
     housing: housing: OneDocument  [windows.window.one-document-for-now]
+  - scene: properties, caption: Fixed “Properties”, default_width: 400, default_height: 480, housing: none  [windows.frame.fact-sheet]
+    frame: bands: [WholeClient], classic_menu_bar: none  [windows.frame.fact-sheet]
+    parts:
+      - part: properties-facts, realised_as: FactRows  [windows.part.detail-in-fact-sheet]
 
 empty_start: frame: browser  [windows.start.browser-with-placeholder]
 

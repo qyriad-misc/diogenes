@@ -19,9 +19,9 @@ use diogenes_plan::macos::{
     MacosJobPresentationPlan, MacosJobQuestionLeft, MacosJobQuestionsPlan,
     MacosJobQueuedWords, MacosJobRowPlan, MacosJobSurface, MacosKeyEquivalent,
     MacosMenuBarPlan, MacosMenuItem, MacosMenuItemMaker, MacosMenuItemPlan,
-    MacosMenuPlan, MacosMenuRole, MacosNameTakenPlan, MacosOwnWindowArrival,
-    MacosOwnWindowPlan, MacosPartPlan, MacosPartRealisation, MacosPlan,
-    MacosPlanCondition, MacosPresentation, MacosProgressWindowPlan,
+    MacosMenuPlan, MacosMenuRole, MacosNameTakenPlan, MacosNoticePlan,
+    MacosOwnWindowArrival, MacosOwnWindowPlan, MacosPartPlan, MacosPartRealisation,
+    MacosPlan, MacosPlanCondition, MacosPresentation, MacosProgressWindowPlan,
     MacosQuitQuestionPlan, MacosRefusalsPlan, MacosRuntimeClassPlan,
     MacosScriptClassPlan, MacosScriptCommandPlan, MacosScriptingDictionary,
     MacosSymbolName, MacosTablePlan, MacosToolbarControl, MacosToolbarItemIdentifier,
@@ -30,7 +30,8 @@ use diogenes_plan::macos::{
 };
 use diogenes_ui_model::{
     ActionId, AppleEventCode, AutomationSubject, CollectionId, ColumnId, DocumentKindId,
-    FourCharCode, OperationId, ParamId, PartId, PhraseKey, SceneId,
+    FourCharCode, MessageKey, ObservableId, OperationId, ParamId, PartId, PhraseKey,
+    SceneId,
 };
 
 /// What Diogenes is on macOS.
@@ -138,6 +139,78 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                 },
             },
             MacosActionPlan {
+                action: ActionId("find"),
+                label: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Find"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                symbol: Some(MacosSymbolName(Cow::Borrowed("magnifyingglass"))),
+                key_equivalent: Some(MacosKeyEquivalent {
+                    key: 'f',
+                    command: true,
+                    shift: false,
+                    option: false,
+                    control: false,
+                }),
+                selector: MacosActionSelector::Dispatch,
+                effect: MacosActionEffect::FocusSearchField(PartId("filter")),
+                because: Because::Rule {
+                    rule: IdiomRuleId("macos.action.role-find"),
+                    cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#Edit-menu",
+                },
+            },
+            MacosActionPlan {
+                action: ActionId("properties"),
+                label: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Get Info"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                symbol: Some(MacosSymbolName(Cow::Borrowed("info.circle"))),
+                key_equivalent: Some(MacosKeyEquivalent {
+                    key: 'i',
+                    command: true,
+                    shift: false,
+                    option: false,
+                    control: false,
+                }),
+                selector: MacosActionSelector::Dispatch,
+                effect: MacosActionEffect::ShowWindow(SceneId("properties")),
+                because: Because::Rule {
+                    rule: IdiomRuleId("macos.action.role-get-info"),
+                    cites: "https://support.apple.com/en-us/102650",
+                },
+            },
+            MacosActionPlan {
+                action: ActionId("preferences"),
+                label: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Settings"),
+                    },
+                    ellipsis: true,
+                    access_key: None,
+                },
+                symbol: Some(MacosSymbolName(Cow::Borrowed("gearshape"))),
+                key_equivalent: Some(MacosKeyEquivalent {
+                    key: ',',
+                    command: true,
+                    shift: false,
+                    option: false,
+                    control: false,
+                }),
+                selector: MacosActionSelector::Dispatch,
+                effect: MacosActionEffect::ShowSettingsWindow,
+                because: Because::Rule {
+                    rule: IdiomRuleId("macos.action.role-settings"),
+                    cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#App-menu",
+                },
+            },
+            MacosActionPlan {
                 action: ActionId("about"),
                 label: PlanLabel {
                     text: PlanLabelText::Platform {
@@ -197,6 +270,22 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                         &[
                             MacosMenuItemPlan {
                                 item: MacosMenuItem::Action(ActionId("about")),
+                                made_by: MacosMenuItemMaker::Realiser,
+                                because: Because::Rule {
+                                    rule: IdiomRuleId("macos.menu.app"),
+                                    cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#App-menu",
+                                },
+                            },
+                            MacosMenuItemPlan {
+                                item: MacosMenuItem::Separator,
+                                made_by: MacosMenuItemMaker::Realiser,
+                                because: Because::Rule {
+                                    rule: IdiomRuleId("macos.menu.separate-groups"),
+                                    cites: "https://developer.apple.com/design/human-interface-guidelines/menus",
+                                },
+                            },
+                            MacosMenuItemPlan {
+                                item: MacosMenuItem::Action(ActionId("preferences")),
                                 made_by: MacosMenuItemMaker::Realiser,
                                 because: Because::Rule {
                                     rule: IdiomRuleId("macos.menu.app"),
@@ -445,6 +534,22 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                                     cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#File-menu",
                                 },
                             },
+                            MacosMenuItemPlan {
+                                item: MacosMenuItem::Separator,
+                                made_by: MacosMenuItemMaker::Realiser,
+                                because: Because::Rule {
+                                    rule: IdiomRuleId("macos.menu.separate-groups"),
+                                    cites: "https://developer.apple.com/design/human-interface-guidelines/menus",
+                                },
+                            },
+                            MacosMenuItemPlan {
+                                item: MacosMenuItem::Action(ActionId("properties")),
+                                made_by: MacosMenuItemMaker::Realiser,
+                                because: Because::Rule {
+                                    rule: IdiomRuleId("macos.menu.file"),
+                                    cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#File-menu",
+                                },
+                            },
                         ],
                     ),
                     because: Because::Rule {
@@ -630,6 +735,22 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                                 made_by: MacosMenuItemMaker::Realiser,
                                 because: Because::Rule {
                                     rule: IdiomRuleId("macos.catalog.select-all"),
+                                    cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#Edit-menu",
+                                },
+                            },
+                            MacosMenuItemPlan {
+                                item: MacosMenuItem::Separator,
+                                made_by: MacosMenuItemMaker::Realiser,
+                                because: Because::Rule {
+                                    rule: IdiomRuleId("macos.menu.separate-groups"),
+                                    cites: "https://developer.apple.com/design/human-interface-guidelines/menus",
+                                },
+                            },
+                            MacosMenuItemPlan {
+                                item: MacosMenuItem::Action(ActionId("find")),
+                                made_by: MacosMenuItemMaker::Realiser,
+                                because: Because::Rule {
+                                    rule: IdiomRuleId("macos.menu.edit"),
                                     cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#Edit-menu",
                                 },
                             },
@@ -948,7 +1069,13 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                 toolbar: Some(MacosToolbarPlan {
                     identifier: Cow::Borrowed("browser"),
                     default_items: Cow::Borrowed(
-                        &[MacosToolbarItemIdentifier::Own(Cow::Borrowed("extract-all"))],
+                        &[
+                            MacosToolbarItemIdentifier::Own(
+                                Cow::Borrowed("extract-all"),
+                            ),
+                            MacosToolbarItemIdentifier::FlexibleSpace,
+                            MacosToolbarItemIdentifier::Own(Cow::Borrowed("filter")),
+                        ],
                     ),
                     allowed_items: Cow::Borrowed(
                         &[
@@ -974,6 +1101,28 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                                 shown_when: MacosPlanCondition::Always,
                                 because: Because::Rule {
                                     rule: IdiomRuleId("macos.toolbar.in-view"),
+                                    cites: "https://developer.apple.com/design/human-interface-guidelines/toolbars",
+                                },
+                            },
+                            MacosToolbarItemPlan {
+                                identifier: MacosToolbarItemIdentifier::Own(
+                                    Cow::Borrowed("properties"),
+                                ),
+                                control: MacosToolbarControl::Button(
+                                    ActionId("properties"),
+                                ),
+                                label: PlanLabel {
+                                    text: PlanLabelText::Platform {
+                                        text: Cow::Borrowed("Get Info"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                symbol: Some(MacosSymbolName(Cow::Borrowed("info.circle"))),
+                                visibility_priority: MacosVisibilityPriority::Low,
+                                shown_when: MacosPlanCondition::Always,
+                                because: Because::Rule {
+                                    rule: IdiomRuleId("macos.toolbar.reachable-by-customising"),
                                     cites: "https://developer.apple.com/design/human-interface-guidelines/toolbars",
                                 },
                             },
@@ -1027,6 +1176,26 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                                     cites: "https://developer.apple.com/design/human-interface-guidelines/toolbars",
                                 },
                             },
+                            MacosToolbarItemPlan {
+                                identifier: MacosToolbarItemIdentifier::Own(
+                                    Cow::Borrowed("filter"),
+                                ),
+                                control: MacosToolbarControl::SearchField(PartId("filter")),
+                                label: PlanLabel {
+                                    text: PlanLabelText::Platform {
+                                        text: Cow::Borrowed("Search"),
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                symbol: None,
+                                visibility_priority: MacosVisibilityPriority::High,
+                                shown_when: MacosPlanCondition::Always,
+                                because: Because::Rule {
+                                    rule: IdiomRuleId("macos.toolbar.search-at-trailing-edge"),
+                                    cites: "https://developer.apple.com/design/human-interface-guidelines/search-fields",
+                                },
+                            },
                         ],
                     ),
                     user_can_customize: true,
@@ -1042,7 +1211,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                             part: PartId("entry-list"),
                             realised_as: MacosPartRealisation::Table(MacosTablePlan {
                                 collection: CollectionId("entries"),
-                                shows: MacosCollectionExtent::Flat,
+                                shows: MacosCollectionExtent::Outline,
                                 autosave_name: Cow::Borrowed("entry-list"),
                                 columns: Cow::Borrowed(
                                     &[
@@ -1103,6 +1272,130 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                                                 cites: "no source found; widths that hold the longest usual value at 13 pt were estimated and have to be looked at in a window",
                                             },
                                         },
+                                        MacosColumnPlan {
+                                            column: ColumnId("kind"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("kind"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            width: 130u32,
+                                            takes_extra_width: false,
+                                            shows_icon: false,
+                                            initially_visible: true,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("macos.column.width-by-value"),
+                                                cites: "no source found; widths that hold the longest usual value at 13 pt were estimated and have to be looked at in a window",
+                                            },
+                                        },
+                                        MacosColumnPlan {
+                                            column: ColumnId("packed-size"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("packed-size"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            width: 90u32,
+                                            takes_extra_width: false,
+                                            shows_icon: false,
+                                            initially_visible: false,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId(
+                                                    "macos.column.on-request-in-the-header-menu",
+                                                ),
+                                                cites: "docs/research/macos.md §1.3",
+                                            },
+                                        },
+                                        MacosColumnPlan {
+                                            column: ColumnId("ratio"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("ratio"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            width: 70u32,
+                                            takes_extra_width: false,
+                                            shows_icon: false,
+                                            initially_visible: false,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId(
+                                                    "macos.column.on-request-in-the-header-menu",
+                                                ),
+                                                cites: "docs/research/macos.md §1.3",
+                                            },
+                                        },
+                                        MacosColumnPlan {
+                                            column: ColumnId("created"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("created"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            width: 180u32,
+                                            takes_extra_width: false,
+                                            shows_icon: false,
+                                            initially_visible: false,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId(
+                                                    "macos.column.on-request-in-the-header-menu",
+                                                ),
+                                                cites: "docs/research/macos.md §1.3",
+                                            },
+                                        },
+                                        MacosColumnPlan {
+                                            column: ColumnId("encrypted"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("encrypted"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            width: 70u32,
+                                            takes_extra_width: false,
+                                            shows_icon: false,
+                                            initially_visible: false,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId(
+                                                    "macos.column.on-request-in-the-header-menu",
+                                                ),
+                                                cites: "docs/research/macos.md §1.3",
+                                            },
+                                        },
+                                        MacosColumnPlan {
+                                            column: ColumnId("comment"),
+                                            title: PlanLabel {
+                                                text: PlanLabelText::Phrase {
+                                                    key: PhraseKey("comment"),
+                                                    casing: PlanCasing::Title,
+                                                },
+                                                ellipsis: false,
+                                                access_key: None,
+                                            },
+                                            width: 150u32,
+                                            takes_extra_width: false,
+                                            shows_icon: false,
+                                            initially_visible: false,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId(
+                                                    "macos.column.on-request-in-the-header-menu",
+                                                ),
+                                                cites: "docs/research/macos.md §1.3",
+                                            },
+                                        },
                                     ],
                                 ),
                                 activation: ActionId("open-entry"),
@@ -1149,6 +1442,30 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                             },
                         },
                         MacosPartPlan {
+                            part: PartId("location"),
+                            realised_as: MacosPartRealisation::NotRealisedHere,
+                            because: Because::Rule {
+                                rule: IdiomRuleId("macos.part.location-is-in-the-outline"),
+                                cites: "https://developer.apple.com/design/human-interface-guidelines/lists-and-tables",
+                            },
+                        },
+                        MacosPartPlan {
+                            part: PartId("filter"),
+                            realised_as: MacosPartRealisation::ToolbarSearchField,
+                            because: Because::Rule {
+                                rule: IdiomRuleId("macos.part.filter"),
+                                cites: "https://developer.apple.com/documentation/appkit/nssearchtoolbaritem",
+                            },
+                        },
+                        MacosPartPlan {
+                            part: PartId("details"),
+                            realised_as: MacosPartRealisation::Inspector,
+                            because: Because::Rule {
+                                rule: IdiomRuleId("macos.part.detail-in-an-inspector"),
+                                cites: "https://developer.apple.com/design/human-interface-guidelines/windows#macOS",
+                            },
+                        },
+                        MacosPartPlan {
                             part: PartId("nothing-open"),
                             realised_as: MacosPartRealisation::NotRealisedHere,
                             because: Because::Rule {
@@ -1156,6 +1473,23 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                                     "macos.part.no-window-without-a-document",
                                 ),
                                 cites: "https://developer.apple.com/documentation/macos-release-notes/macos-big-sur-11_3-release-notes",
+                            },
+                        },
+                        MacosPartPlan {
+                            part: PartId("not-all-can-be-extracted"),
+                            realised_as: MacosPartRealisation::Notice(MacosNoticePlan {
+                                shown_when: ObservableId("some-files-cannot-be-extracted"),
+                                message: PlanMessage {
+                                    text: PlanMessageText::Declared(
+                                        MessageKey("some-files-cannot-be-extracted"),
+                                    ),
+                                    shows_final_full_stop: true,
+                                },
+                                button: None,
+                            }),
+                            because: Because::Rule {
+                                rule: IdiomRuleId("macos.part.notice"),
+                                cites: "no source found; the guidelines have no such thing. AppKit has a place for a line of one's own under the title bar, and that a lasting condition goes there is our own choice: https://developer.apple.com/documentation/appkit/nstitlebaraccessoryviewcontroller",
                             },
                         },
                     ],
@@ -1172,6 +1506,38 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                 because: Because::Rule {
                     rule: IdiomRuleId("macos.window.document"),
                     cites: "docs/decisions/0006-macos-frontend.md D2.1. The size is our own choice",
+                },
+            },
+            MacosWindowPlan {
+                scene: SceneId("properties"),
+                kind: MacosWindowKind::Auxiliary {
+                    title: PlanLabel {
+                        text: PlanLabelText::Platform {
+                            text: Cow::Borrowed("Get Info"),
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                },
+                default_width: 320u32,
+                default_height: 420u32,
+                toolbar: None,
+                parts: Cow::Borrowed(
+                    &[
+                        MacosPartPlan {
+                            part: PartId("properties-facts"),
+                            realised_as: MacosPartRealisation::FactGrid,
+                            because: Because::Rule {
+                                rule: IdiomRuleId("macos.part.detail-in-fact-sheet"),
+                                cites: "no source found; follows Finder's Get Info, which has a column of labels and one of values",
+                            },
+                        },
+                    ],
+                ),
+                housing: None,
+                because: Because::Rule {
+                    rule: IdiomRuleId("macos.window.fact-sheet"),
+                    cites: "no source found; follows Finder's Get Info, a small window about something and not a dialog on it. The size is our own choice",
                 },
             },
         ],

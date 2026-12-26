@@ -5,10 +5,13 @@ use std::hash::{BuildHasher as _, Hasher as _};
 use std::sync::Arc;
 
 use archiver_definition::ARCHIVER;
-use archiver_definition::ids::{CHOICE_EXTRACT_HERE, CHOICE_SHOW, COLUMN_MODIFIED, COLUMN_NAME, COLUMN_SIZE, WHEN_A_FILE_MANAGER_OPENS};
+use archiver_definition::ids::{
+    CHOICE_EXTRACT_HERE, CHOICE_SHOW, COLUMN_COMMENT, COLUMN_CREATED, COLUMN_ENCRYPTED, COLUMN_KIND, COLUMN_MODIFIED, COLUMN_NAME, COLUMN_PACKED_SIZE, COLUMN_RATIO, COLUMN_SIZE,
+    WHEN_A_FILE_MANAGER_OPENS,
+};
 use diogenes_job_host::JobHost;
 use diogenes_store::{
-    AppState, DerivationWorkers, EntryFact, EntryPresentation, NoFactSource, OpenDisposition, OpenDispositionPolicy, OpenDispositionSetting, SettingStorage, Store, StoreHandle, StoreInbox, StoreInstanceNonce, StoreState, StoreTuning,
+    AppState, DerivationWorkers, EntryArrangement, EntryFact, EntryPresentation, NoFactSource, OpenDisposition, OpenDispositionPolicy, OpenDispositionSetting, SettingStorage, Store, StoreHandle, StoreInbox, StoreInstanceNonce, StoreState, StoreTuning,
     UiThreadWaker,
 };
 use diogenes_ui_model::Platform;
@@ -87,7 +90,7 @@ impl ArchiverComposition {
             settings,
             backends: ArchiverBackendRules::default(),
             open_policy: None,
-            presentation: archiver_presentation(),
+            presentation: EntryPresentation { arrangement: arrangement_on(platform), ..archiver_presentation() },
             tuning: StoreTuning::default(),
             // `RandomState` is seeded from the system's randomness, and is the only
             // way to that in `std`.
@@ -99,7 +102,7 @@ impl ArchiverComposition {
     pub fn start(self) -> StoreHandle {
         let Self { platform, waker, jobs, settings, backends, open_policy, presentation, tuning, instance } = self;
         let inbox = StoreInbox::new(waker);
-        // No fact sheet is declared yet: roadmap package M3.C, with the source for it.
+        // The sheets are declared and nothing is known of any: `ArchiverFactSource` comes next.
         let derivations = DerivationWorkers::new(&ARCHIVER, presentation, Arc::new(NoFactSource), inbox.clone(), &tuning);
         let executor = ArchiverEffectExecutor::new(jobs, derivations, inbox.clone(), backends);
         let state = AppState {
@@ -123,9 +126,30 @@ pub fn archiver_state(platform: Platform, instance: StoreInstanceNonce) -> Store
     StoreState::new(&ARCHIVER, platform, instance).with_open_disposition_setting(as_set)
 }
 
+/// Entries are in folders, as they are declared, but on GNOME. There a window shows one folder at a time,
+/// and until roadmap package M3.G writes the bar that says which and leads out of it, whoever went into
+/// one could not come back. So there every entry is in one list, under its whole path. That
+/// package takes this function away.
+fn arrangement_on(platform: Platform) -> EntryArrangement {
+    match platform {
+        Platform::Gnome => EntryArrangement::SideBySide,
+        Platform::Kde | Platform::Macos | Platform::Windows => EntryArrangement::AsDeclared,
+    }
+}
+
 /// What each of the archiver's columns shows of an entry, with zone-less times read in
 /// this machine's zone. The definition names the columns and cannot say this.
 pub fn archiver_presentation() -> EntryPresentation {
-    let facts = [(COLUMN_NAME, EntryFact::Name), (COLUMN_SIZE, EntryFact::Size), (COLUMN_MODIFIED, EntryFact::Modified)];
+    let facts = [
+        (COLUMN_NAME, EntryFact::Name),
+        (COLUMN_SIZE, EntryFact::Size),
+        (COLUMN_MODIFIED, EntryFact::Modified),
+        (COLUMN_KIND, EntryFact::Kind),
+        (COLUMN_PACKED_SIZE, EntryFact::PackedSize),
+        (COLUMN_RATIO, EntryFact::PackedRatio),
+        (COLUMN_CREATED, EntryFact::Created),
+        (COLUMN_ENCRYPTED, EntryFact::Encrypted),
+        (COLUMN_COMMENT, EntryFact::Comment),
+    ];
     EntryPresentation { wall_clock: Arc::new(LocalWallClock::new()), ..EntryPresentation::new(facts) }
 }

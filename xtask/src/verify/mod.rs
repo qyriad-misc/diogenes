@@ -429,8 +429,11 @@ struct ShownRow {
 ///
 /// Not their order: the plan leaves that to the declared sort and its collation, which is
 /// the store's and tested there. A folder is shown without the "/" that a zip ends it with.
+///
+/// `in_folders`: the list has folders, which are closed at first, so that it shows what is in none.
 fn compare_rows(
     scenario: &Scenario,
+    in_folders: bool,
     list: Result<&AccessibleNode, String>,
     rows: impl Fn(&AccessibleNode) -> Vec<ShownRow>,
     size_words: fn(u64) -> Option<String>,
@@ -439,7 +442,20 @@ fn compare_rows(
     if let [left_out, ..] = list.everything_not_dumped()[..] {
         return Err(format!("the dump does not hold every row: {left_out}. Choose a smaller fixture"));
     }
-    Ok(differences_in_rows(scenario.entries.clone()?, &rows(list), size_words))
+    let entries = scenario.entries.clone()?;
+    Ok(differences_in_rows(if in_folders { in_no_folder(entries) } else { entries }, &rows(list), size_words))
+}
+
+/// What is in no folder, and the folders that the others are in, whether or not the archive lists those.
+fn in_no_folder(entries: Vec<CorpusEntry>) -> Vec<CorpusEntry> {
+    let (inside, mut outside): (Vec<_>, Vec<_>) = entries.into_iter().partition(|entry| entry.name.trim_end_matches('/').contains('/'));
+    for entry in inside {
+        let folder = format!("{}/", entry.name.split('/').next().expect("there is a `/` in it"));
+        if !outside.iter().any(|entry| entry.name == folder) {
+            outside.push(CorpusEntry { name: folder, size: None });
+        }
+    }
+    outside
 }
 
 fn differences_in_rows(mut expected: Vec<CorpusEntry>, shown: &[ShownRow], size_words: fn(u64) -> Option<String>) -> ComparisonOutcome {
@@ -512,6 +528,13 @@ mod tests {
 
         let said = format!("{:?}", compare(&[row("a", "9 B"), row("a", "0 B"), row("folder", ""), row("larger", "")]));
         assert!(said.contains("says “0 B” for a size") && said.contains("should say “7 B”") && said.contains("no such entry left") && said.contains("no row has that name"), "{said}");
+    }
+
+    #[test]
+    fn a_list_in_folders_shows_what_is_in_none() {
+        let archive = vec![entry("listed/", None), entry("listed/a", Some(1)), entry("unlisted/b/c", Some(2)), entry("unlisted/d", Some(3)), entry("e", Some(4))];
+        let names: Vec<_> = in_no_folder(archive).into_iter().map(|entry| entry.name).collect();
+        assert_eq!(names, ["listed/", "e", "unlisted/"]);
     }
 
     #[test]

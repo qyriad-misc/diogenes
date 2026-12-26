@@ -76,7 +76,8 @@ pub struct ShownRow {
 
 impl HeadlessSession {
     /// Starts the archiver on this thread, with `adjust` to change how it is put
-    /// together. It runs as on GNOME, which for what it does so far is as on any other.
+    /// together. It runs as on GNOME, where every entry is a row of one list; `adjust` may have the
+    /// entries in folders, as they are on the others.
     pub fn start(adjust: impl FnOnce(&mut ArchiverComposition)) -> Self {
         let (waker, wakes) = channel();
         let mut composition = ArchiverComposition::new(Platform::Gnome, Arc::new(LoopWaker(waker)), Arc::new(InProcessJobHost::new()), Box::new(RecordingSettingStorage::default()));

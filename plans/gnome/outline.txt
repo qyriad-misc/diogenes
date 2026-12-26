@@ -44,11 +44,16 @@ windows:
             - command: Action app.about, when_disabled: Insensitive  [gnome.menu.standard-tail]
     parts:
       - part: entry-list  [gnome.part.collection]
-        realised_as: ColumnView, collection: entries, shows: Whole, activation: open-entry, activation_gesture: DoubleClick, selection: Extended, entry_transfer: none
+        realised_as: ColumnView, collection: entries, shows: OneFolder, activation: open-entry, activation_gesture: DoubleClick, selection: Extended, entry_transfer: none
           columns:
             - column: name, title: “Name”, width: Expand, shows_icon: true, initially_visible: true  [gnome.column.identifying-expands]
             - column: size, title: “Size”, width: Fixed 150, shows_icon: false, initially_visible: true  [gnome.column.width-by-value]
             - column: modified, title: “Modified”, width: Fixed 250, shows_icon: false, initially_visible: true  [gnome.column.width-by-value]
+            - column: packed-size, title: “Packed Size”, width: Fixed 150, shows_icon: false, initially_visible: false  [gnome.column.on-request-hidden]
+            - column: ratio, title: “Packed To”, width: Fixed 150, shows_icon: false, initially_visible: false  [gnome.column.on-request-hidden]
+            - column: created, title: “Created”, width: Fixed 250, shows_icon: false, initially_visible: false  [gnome.column.on-request-hidden]
+            - column: encrypted, title: “Encrypted”, width: Fixed 150, shows_icon: false, initially_visible: false  [gnome.column.on-request-hidden]
+            - column: comment, title: “Comment”, width: Fixed 150, shows_icon: false, initially_visible: false  [gnome.column.on-request-hidden]
           context_menu:  [gnome.context-menu.selection-actions]
             sections:
               - label: none
@@ -58,6 +63,7 @@ windows:
                 items:
                   - command: Action win.extract-here, when_disabled: Insensitive  [gnome.context-menu.by-relevance]
                   - command: Action win.extract-to, when_disabled: Insensitive  [gnome.context-menu.by-relevance]
+      - part: location, realised_as: PathBar  [gnome.part.location]
       - part: nothing-open  [gnome.part.placeholder]
         realised_as: StatusPage, shown_when: NoDocument, icon: package-x-generic-symbolic, title: “No Archive Open”, description: “Open an archive to see what is in it”
           button: action: app.open, suggested: true  [gnome.placeholder.way-out-suggested]
