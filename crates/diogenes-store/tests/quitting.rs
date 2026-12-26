@@ -123,3 +123,19 @@ fn the_app_is_told_of_no_closing_of_what_it_has_closed_itself() {
     update(&mut state, StoreInput::Intent(Intent::QuitRequested { attendance: RequestAttendance::Attended }), &mut changed);
     assert_eq!(state.application.0, [(first, true)]);
 }
+
+/// Opened once more and closed before a turn came: there is no window to put in front, and what else was
+/// asked of the platform stands, the answer to a Quit above all.
+#[test]
+fn closing_a_document_takes_back_that_it_was_to_be_brought_forward_and_nothing_else() {
+    let mut bench = Bench::new(RecordingApplication::default());
+    let [first, second] = ["/a.zip", "/b.zip"].map(|path| bench.open(path));
+    for path in ["/a.zip", "/b.zip"] {
+        bench.intent(open(path, RequestOrigin::FileManager));
+    }
+    let asked = |bench: &Bench| platform_requests(&bench.state.store).to_vec();
+    let forward = |document| StorePlatformRequest::BringForward { document };
+    assert_eq!(asked(&bench), [forward(first), forward(second)]);
+    bench.intent(Intent::CloseRequested { documents: vec![first] });
+    assert_eq!(asked(&bench), [forward(second)]);
+}
