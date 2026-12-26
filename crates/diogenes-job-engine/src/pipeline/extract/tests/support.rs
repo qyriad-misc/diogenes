@@ -22,7 +22,7 @@ use diogenes_archive_model::{
     BackendRuleScope, BackendSelfTestReport, EntryIndependence, EntryRef,
 };
 use diogenes_job_model::{JobAccount, JobAccountCause, JobAccountClass, JobAccountFate, JobAccountPart, JobCommand, JobId, JobProgressSnapshot, JobPrompt, JobPromptAnswer, JobPromptId};
-use diogenes_job_proto::{JobOutcome, JobStagingPlan, JobTuning};
+use diogenes_job_proto::{JobMakes, JobOutcome, JobStagingPlan, JobTuning};
 
 use super::super::*;
 use crate::pipeline::control::{JobSupervision, supervise};
@@ -87,7 +87,7 @@ impl PlacesDouble {
         let device = JobDeviceFacts { seek_penalty: JobDeviceAnswer::No, remote: JobDeviceAnswer::No, atomic_no_replace: JobDeviceAnswer::Yes };
         Self {
             root: root.to_owned(),
-            facts: ExtractionPlacesFacts { device, can_stage: true, naming: DestinationNamingRules::UNIX },
+            facts: ExtractionPlacesFacts { device, can_stage: true, naming: DestinationNamingRules::UNIX, free_bytes: None, free_files: None },
             folds_case: false,
             spelled: Mutex::default(),
             keeps_what_is_discarded: false,
@@ -271,6 +271,11 @@ impl ExtractionPlaces for PlacesDouble {
             Err(error) if error.kind() != io::ErrorKind::NotFound => vec![wire(&staging)],
             _ => vec![],
         }
+    }
+
+    /// How many there are is for `JobDestination` to know.
+    fn folders_there(&self) -> u64 {
+        0
     }
 
     fn path(&self, place: ExtractionPlace, name: &DestinationName) -> PathBuf {
@@ -497,6 +502,7 @@ impl Setting {
             conflicts: JobConflictPolicy::Ask,
             prompts: JobPromptRoute::Interactive,
             max_staged_uncommitted: tuning.max_staged_uncommitted,
+            limits: ExtractionLimits { unlisted_folders: tuning.unlisted_folders, room: tuning.room },
             output: None,
             machine: JobMachineFacts { cores: 4.try_into().unwrap(), closing_is_slow: false },
         };
@@ -570,6 +576,7 @@ impl Setting {
     fn run_with(self, reply: impl FnMut(&JobEvent) -> Vec<JobCommand>, places: Arc<PlacesDouble>) -> Ran {
         let Self { scratch, mut request, tuning, places: _ } = self;
         request.max_staged_uncommitted = tuning.max_staged_uncommitted;
+        request.limits = ExtractionLimits { unlisted_folders: tuning.unlisted_folders, room: tuning.room };
         let job = JobSupervision { id: JobId(7), archive: request.archive.clone(), prompts: request.prompts, tuning };
         let started = Instant::now();
         let mut link = ReplyingLink { started, events: Vec::new(), commands: VecDeque::new(), reply };
@@ -662,6 +669,11 @@ impl Ran {
 
     pub fn plan(&self) -> &JobExecutionPlan {
         self.events().find_map(|event| if let JobEvent::Planned { plan, .. } = event { Some(plan) } else { None }).expect("it was planned")
+    }
+
+    /// `None`: it did not say.
+    pub fn makes(&self) -> Option<JobMakes> {
+        self.events().find_map(|event| if let JobEvent::Planned { makes, .. } = event { Some(*makes) } else { None }).expect("it was planned")
     }
 
     pub fn events(&self) -> impl Iterator<Item = &JobEvent> {

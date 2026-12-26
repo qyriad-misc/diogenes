@@ -4,18 +4,18 @@ use std::fs::read_to_string;
 use std::os::unix::fs::MetadataExt as _;
 use std::path::{Path, PathBuf};
 
-use rustix::fs::{AtFlags, CWD, StatxFlags, major, minor};
+use rustix::fs::{AtFlags, CWD, StatVfs, StatxFlags, major, minor};
 
 use super::{JobDeviceReport, answer};
 use crate::JobDeviceAnswer::{self, No, Unknown, Yes};
 use crate::JobDeviceFacts;
 
 pub(super) fn report(path: &Path) -> JobDeviceReport {
-    let free_bytes = rustix::fs::statvfs(path).ok().map(|space| space.f_bavail.saturating_mul(space.f_frsize));
+    let (free_bytes, free_files) = rustix::fs::statvfs(path).ok().map(|space| free_of(&space)).unwrap_or_default();
     let volume = path.metadata().ok().map(|metadata| metadata.dev());
     let table = read_to_string("/proc/self/mountinfo").unwrap_or_default();
     let mount = mount_of(path, volume, &table);
-    let Some(mount) = mount else { return JobDeviceReport { free_bytes, volume, ..Default::default() } };
+    let Some(mount) = mount else { return JobDeviceReport { free_bytes, free_files, volume, ..Default::default() } };
 
     let disk = mount.disk(Path::new("/sys/dev/block"));
     let in_memory = matches!(mount.file_system, "tmpfs" | "ramfs");
@@ -28,8 +28,17 @@ pub(super) fn report(path: &Path) -> JobDeviceReport {
         removable: if in_memory { No } else { disk.as_deref().map_or(Unknown, is_removable) },
         file_system: Some(mount.file_system.to_owned()),
         free_bytes,
+        free_files,
         volume,
     }
+}
+
+/// Bytes, and files. A file system that does not count something says that there is none of it at all,
+/// and so none free: btrfs and FAT of their files, a tmpfs without a limit of either, and one that
+/// a program serves which does not say.
+fn free_of(space: &StatVfs) -> (Option<u64>, Option<u64>) {
+    let free_bytes = (space.f_blocks > 0).then(|| space.f_bavail.saturating_mul(space.f_frsize));
+    (free_bytes, (space.f_files > 0).then_some(space.f_favail))
 }
 
 /// One line of `/proc/self/mountinfo`.
@@ -212,6 +221,18 @@ a line that is none
         assert_eq!(mount.disk(&by_number).unwrap(), nvme.canonicalize().unwrap());
         assert_eq!(Mount { device: (0, 9), source: "none", ..mount }.disk(&by_number), None);
         std::fs::remove_dir_all(&sys).unwrap();
+    }
+
+    /// 0036 §3: what is not counted is not known, and not used up.
+    #[test]
+    fn what_a_file_system_does_not_count_is_not_known() {
+        let some = rustix::fs::statvfs("/").unwrap();
+        let of = |f_blocks, f_bavail, f_files, f_favail| free_of(&StatVfs { f_frsize: 4096, f_blocks, f_bavail, f_files, f_favail, ..some });
+        assert_eq!(of(100, 10, 7, 3), (Some(40_960), Some(3)));
+        assert_eq!(of(100, 0, 7, 0), (Some(0), Some(0)), "full");
+        assert_eq!(of(100, 10, 0, 0), (Some(40_960), None), "btrfs");
+        assert_eq!(of(0, 0, 0, 0), (None, None), "a tmpfs without a limit");
+        assert_eq!(of(u64::MAX, u64::MAX, 1, 1), (Some(u64::MAX), Some(1)));
     }
 
     #[test]

@@ -12,6 +12,7 @@ use diogenes_job_model::JobWireOsString;
 use diogenes_job_proto::{DestinationNameChange, JobDiagnostic};
 
 use super::entry::reported;
+use super::makes::FirstNames;
 use super::notes::ExtractionNotes;
 use super::selection::ExtractionSelection;
 use super::trouble::EntryFailure;
@@ -148,13 +149,28 @@ pub(crate) struct GatheredEntries {
     pub(crate) folder_entries: Vec<(EntryPath, DestinationName)>,
     /// Those, and those that only a file's path names; with who may use them, which is what
     /// all their entries allow.
-    pub(crate) folders: BTreeMap<Vec<OsString>, DestinationAccess>,
+    pub(crate) folders: BTreeMap<Vec<OsString>, GatheredFolder>,
     pub(crate) sizes: JobEntrySizeHistogram,
     /// Of all entries the job is about. Those that were refused were counted already.
     pub(crate) entries: u64,
     /// `None`: of some it is not known.
     pub(crate) bytes: Option<u64>,
+    /// Files and links that will be there: of several entries of one name one, unless both are kept. A
+    /// hard link is none.
+    pub(crate) names: u64,
+    /// Of those that are files.
+    pub(crate) bytes_of_names: Option<u64>,
+    keeps_both: bool,
     pub(crate) top: TopFolder,
+    pub(crate) first_names: FirstNames,
+}
+
+/// A folder that something is to be put into, or that the archive lists.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct GatheredFolder {
+    pub(crate) access: DestinationAccess,
+    /// An entry stands for it.
+    pub(crate) is_listed: bool,
 }
 
 /// Whether everything lies in one folder of the archive's own, so that one rename can
@@ -168,7 +184,9 @@ pub(crate) enum TopFolder {
 }
 
 impl GatheredEntries {
-    pub(crate) fn new() -> Self {
+    /// `keeps_both`: of two entries of one name each becomes a file, because somebody said so
+    /// beforehand.
+    pub(crate) fn new(keeps_both: bool) -> Self {
         Self {
             files: Vec::new(),
             repeated: Vec::new(),
@@ -178,7 +196,11 @@ impl GatheredEntries {
             sizes: JobEntrySizeHistogram::EMPTY,
             entries: 0,
             bytes: Some(0),
+            names: 0,
+            bytes_of_names: Some(0),
+            keeps_both,
             top: TopFolder::NothingYet,
+            first_names: FirstNames::default(),
         }
     }
 
@@ -188,26 +210,34 @@ impl GatheredEntries {
         match task {
             EntryTask::NotAsked | EntryTask::LeftOut(_) => return,
             EntryTask::Folder(name, access) => {
-                self.top.add(&name, true, path);
-                self.folders.entry(name.components.clone()).and_modify(|before| *before = before.and(access)).or_insert(access);
+                self.is_at(&name, true, path);
+                let listed = GatheredFolder { access, is_listed: true };
+                self.folders.entry(name.components.clone()).and_modify(|before| *before = GatheredFolder { access: before.access.and(access), is_listed: true }).or_insert(listed);
                 self.folder_entries.push((path.clone(), name));
             }
             EntryTask::File { name, repeated } => {
-                self.top.add(&name, false, path);
+                self.is_at(&name, false, path);
                 self.add_parent(&name);
                 self.sizes.add(record.metadata.size);
-                self.bytes = match (self.bytes, record.metadata.size) {
-                    // A total beyond any number is a lie and not a total.
-                    (Some(bytes), ArchiveReported::Reported(size)) => bytes.checked_add(size),
-                    _ => None,
+                // A total beyond any number is a lie and not a total.
+                let plus = |bytes: Option<u64>| match record.metadata.size {
+                    ArchiveReported::Reported(size) => bytes.and_then(|bytes| bytes.checked_add(size)),
+                    ArchiveReported::NotStored | ArchiveReported::NotReportedByBackend => None,
                 };
+                self.bytes = plus(self.bytes);
+                // The first is written whatever is decided about the second.
+                if repeated.is_none() || self.keeps_both {
+                    self.names += 1;
+                    self.bytes_of_names = plus(self.bytes_of_names);
+                }
                 match repeated {
                     None => self.files.push(entry()),
                     Some(repeated) => self.repeated.push((entry(), repeated)),
                 }
             }
             EntryTask::Link(link) => {
-                self.top.add(&link.name, false, path);
+                self.is_at(&link.name, false, path);
+                self.names += u64::from(!link.is_hard && (link.repeated.is_none() || self.keeps_both));
                 self.add_parent(&link.name);
                 self.links.push(*link);
             }
@@ -215,11 +245,18 @@ impl GatheredEntries {
         self.entries += 1;
     }
 
+    fn is_at(&mut self, name: &DestinationName, is_folder: bool, path: &EntryPath) {
+        self.top.add(name, is_folder, path);
+        if let Some(first) = name.components.first() {
+            self.first_names.add(first);
+        }
+    }
+
     fn add_parent(&mut self, name: &DestinationName) {
         if let Some((_, parent @ [_, ..])) = name.components.split_last()
             && !self.folders.contains_key(parent)
         {
-            self.folders.insert(parent.to_vec(), DestinationAccess::AS_USUAL);
+            self.folders.insert(parent.to_vec(), GatheredFolder { access: DestinationAccess::AS_USUAL, is_listed: false });
         }
     }
 }

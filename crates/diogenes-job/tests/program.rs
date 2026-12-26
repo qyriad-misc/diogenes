@@ -146,22 +146,44 @@ fn a_command_line_that_is_not_understood_is_said_so() {
     assert!(output.status.success() && String::from_utf8(output.stdout).unwrap().contains("--spec-json"));
 }
 
-/// 0036 §7, test 6, with a quarter of its folders: 98,852 of them, 1901 deep, for 52 entries. With
-/// a whole path for each that was 195 MB, and is 22 in this build.
+/// 0036 §7, tests 1 and 6: 1.5 MB of zip that make 380,000 folders, 1900 deep, for 200 entries. By
+/// itself the job is refused, and nothing is there; one of its files alone is not; and if its caller
+/// knows better all of it is made, without a whole path in memory for each. That was 725 MB, and is
+/// 52 in this build.
 #[cfg(target_os = "linux")]
 #[test]
-fn what_is_remembered_of_a_folder_is_not_its_path() {
-    use diogenes_archive_model::EntrySelection;
-    use diogenes_job_proto::JobKind;
+fn a_small_archive_makes_many_folders_only_if_it_may_and_not_from_memory() {
+    use diogenes_archive_model::{EntryPredicate, EntrySelection};
+    use diogenes_job_model::JobUnlistedFolderLimit;
+    use diogenes_job_proto::{JobError, JobKind, JobMakes, JobTuning};
 
-    let entries: Vec<_> = (0..52).map(|number| zip::Entry::file(format!("{number:03}{}/f", "/d".repeat(1900)), "")).collect();
+    let entries: Vec<_> = (0..200).map(|number| zip::Entry::file(format!("{number:03}{}/f", "/d".repeat(1899)), "")).collect();
     let archive = TemporaryFile::holding(&zip::Zip::of(entries).bytes());
     // In memory if there is such a place: some disks take minutes to remove so many.
     let beside = [Path::new("/dev/shm"), &std::env::temp_dir()].into_iter().find(|folder| folder.is_dir()).unwrap().to_owned();
     let destination = beside.join(format!("diogenes-remembered-{}", std::process::id()));
     std::fs::create_dir(&destination).unwrap();
-    let kind = JobKind::Extract { archive: wire(&archive.0), fingerprint: None, selection: EntrySelection::All, destination: wire(&destination) };
-    let spec = serde_json::to_vec(&JobSpec { kind, ..zip_spec(&archive.0) }).unwrap();
+    let spec = |selection, tuning| {
+        let kind = JobKind::Extract { archive: wire(&archive.0), fingerprint: None, selection, destination: wire(&destination) };
+        serde_json::to_vec(&JobSpec { kind, tuning, ..zip_spec(&archive.0) }).unwrap()
+    };
+    let is_empty = || std::fs::read_dir(&destination).unwrap().next().is_none();
+    let makes = |entries| JobMakes { entries, files: entries, folders: entries * 1900, unlisted_folders: entries * 1900, bytes: Some(0) };
+    let says_that_it_makes = |said: &[JobEvent]| said.iter().find_map(|event| if let JobEvent::Planned { makes, .. } = event { *makes } else { None });
+
+    let output = headless(&spec(EntrySelection::All, JobTuning::default()), |_| ());
+    let said = events(&output.stdout);
+    let refused = JobError::MakesTooManyFolders { archive: wire(&archive.0), entries: 200, folders: 380_000, is_all: true };
+    assert!(matches!(said.last(), Some(JobEvent::Finished(JobOutcome::Failed { error, .. })) if *error == refused), "{:?}", said.last());
+    assert_eq!((says_that_it_makes(&said), output.status.code(), is_empty()), (Some(makes(200)), Some(1), true));
+
+    let one = EntrySelection::Predicate(EntryPredicate { globs: vec!["007/**".to_owned()] });
+    let output = headless(&spec(one, JobTuning::default()), |_| ());
+    let said = events(&output.stdout);
+    assert_eq!((says_that_it_makes(&said), output.status.code(), is_empty()), (Some(makes(1)), Some(0), false));
+    assert!(Command::new("rm").arg("-rf").arg(destination.join("007")).status().unwrap().success());
+
+    let spec = spec(EntrySelection::All, JobTuning { unlisted_folders: JobUnlistedFolderLimit::Unlimited, ..JobTuning::default() });
 
     let mut command = worker();
     let mut worker = command.args(["--spec-json", "-", "--events", "json-lines"]).spawn().unwrap();
@@ -182,9 +204,9 @@ fn what_is_remembered_of_a_folder_is_not_its_path() {
     }
     let end = events(&reading.join().unwrap()).pop();
     let _ = std::process::Command::new("rm").arg("-rf").arg(&destination).status();
-    assert!(matches!(&end, Some(JobEvent::Finished(JobOutcome::Completed { committed, .. })) if committed.entries == 52), "{end:?}");
+    assert!(matches!(&end, Some(JobEvent::Finished(JobOutcome::Completed { committed, .. })) if (committed.entries, committed.folders) == (200, 380_000)), "{end:?}");
     println!("at most {} MB", peak / 1024);
-    assert!((1..60 * 1024).contains(&peak), "{peak} kB");
+    assert!((1..150 * 1024).contains(&peak), "{peak} kB");
 }
 
 #[cfg(unix)]

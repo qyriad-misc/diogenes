@@ -31,8 +31,12 @@ pub struct JobDeviceReport {
     pub removable: JobDeviceAnswer,
     /// As the system calls it: `ext4`, `apfs`, `NTFS`.
     pub file_system: Option<String>,
-    /// That this person may still use.
+    /// That this person may still use. `None` too of a file system without a limit, or that says
+    /// nothing about it: it has no size then either.
     pub free_bytes: Option<u64>,
+    /// Files and folders that this person may still make. `None`: there is no such limit, or it is
+    /// not said (0036 §3).
+    pub free_files: Option<u64>,
     /// Two paths with the same number are on one volume, and one can be renamed to the
     /// other. Two numbers may still be one disk.
     pub volume: Option<u64>,

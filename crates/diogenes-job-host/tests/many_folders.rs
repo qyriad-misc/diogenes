@@ -19,7 +19,7 @@ use std::time::{Duration, Instant};
 
 use diogenes_archive_model::{ArchiveOwnHeaders, EntrySelection, OwnHeaderComparisonEnd};
 use diogenes_job_host::{InProcessJobHost, JobHost, WorkerProcessJobHost};
-use diogenes_job_model::JobState;
+use diogenes_job_model::{JobState, JobUnlistedFolderLimit};
 use diogenes_job_proto::{JobCommitReport, JobDiagnostic, JobEnd, JobEvent, JobKind, JobOutcome, JobSpec, JobTuning};
 
 use processes::{Folder, Heard, Listener, names_in, worker, zip};
@@ -66,14 +66,14 @@ fn topmost(number: usize) -> String {
     format!("{number:03}")
 }
 
-/// As anybody's job is: with the patience that is the default.
+/// As anybody's job is: with the patience that is the default. Whoever starts it knows how many it makes.
 fn extraction(folder: &Folder, destination: &Path) -> JobSpec {
     let archive = folder.join("folders.zip");
     let way = "/d".repeat(DEEP - 1);
     let entries: Vec<_> = (0..TOPMOST).map(|number| zip::Entry::file(format!("{}{way}/f", topmost(number)), "")).collect();
     std::fs::write(&archive, zip::Zip::of(entries).bytes()).unwrap();
     let kind = JobKind::Extract { archive: wire(&archive), fingerprint: None, selection: EntrySelection::All, destination: wire(destination) };
-    JobSpec { kind, tuning: JobTuning::default(), ..list_spec(&archive, chain([backend("rust-zip")], vec![])) }
+    JobSpec { kind, tuning: JobTuning { unlisted_folders: JobUnlistedFolderLimit::Unlimited, ..JobTuning::default() }, ..list_spec(&archive, chain([backend("rust-zip")], vec![])) }
 }
 
 #[derive(Debug, PartialEq, Eq)]

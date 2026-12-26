@@ -24,7 +24,9 @@ pub(super) fn report(path: &Path) -> JobDeviceReport {
         facts: JobDeviceFacts { seek_penalty: disk.seek_penalty, remote: answer(!is_local), atomic_no_replace: Unknown },
         removable: disk.removable,
         file_system: Some(text(&mount.f_fstypename)),
-        free_bytes: Some(mount.f_bavail.saturating_mul(mount.f_bsize.into())),
+        // Whatever is counted is not nothing in all. `statvfs` would say the second in 32 bits.
+        free_bytes: (mount.f_blocks > 0).then(|| mount.f_bavail.saturating_mul(mount.f_bsize.into())),
+        free_files: (mount.f_files > 0).then_some(mount.f_ffree),
         volume,
     }
 }

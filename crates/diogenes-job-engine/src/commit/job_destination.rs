@@ -4,6 +4,7 @@ use std::ffi::OsString;
 use std::fs::File;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use diogenes_archive::{ArchiveError, JobStageContext};
@@ -14,7 +15,7 @@ use super::made_folders::MadeFolders;
 use super::probe::{NAMING_HERE, probe};
 use super::remove::{Removing, remove_tree};
 use crate::destination_root::{failed, marked, wire};
-use crate::device::device_report;
+use crate::device::{JobDeviceReport, device_report};
 use crate::{DestinationAccess, DestinationError, DestinationName, DestinationNamingRules, DestinationRoot, DestinationSlot, JobDeviceAnswer, JobDeviceFacts};
 
 /// Which of the two trees that an extraction writes in.
@@ -45,6 +46,10 @@ pub struct JobDestinationFacts {
     /// A staging directory can be made, on the destination's own volume.
     pub can_stage: bool,
     pub naming: DestinationNamingRules,
+    /// That may still be written, and files and folders that may still be made, before the job makes
+    /// any. `None`: there is no limit, or it is not said.
+    pub free_bytes: Option<u64>,
+    pub free_files: Option<u64>,
 }
 
 /// The folder an `Extract` job writes to, and the staging directory the host named for
@@ -68,6 +73,10 @@ pub struct JobDestination {
     /// done where the whole tree gets its name at once. Otherwise it mirrors the destination
     /// and goes as a whole.
     made_in_staging: Mutex<MadeFolders>,
+    /// In the destination, by this job, less those that it took back.
+    folders_there: AtomicU64,
+    /// The same of the staging directory, where it is all of it that gets its name.
+    folders_staged: AtomicU64,
 }
 
 /// What is held for as long as the job runs.
@@ -91,7 +100,7 @@ impl JobDestination {
     pub fn new(destination: &JobWirePath, staging: &JobStagingPlan) -> Result<Self, Box<JobError>> {
         let staging = staging.directories.first().ok_or_else(|| no_staging_named(destination))?;
         let (destination, staging) = (path_here(destination)?, path_here(staging)?);
-        Ok(Self { destination, staging, given_facts: None, trees: Mutex::default(), made: Mutex::new(MadeFolders::new(NAMING_HERE)), made_in_staging: Mutex::new(MadeFolders::new(NAMING_HERE)) })
+        Ok(Self { destination, staging, given_facts: None, trees: Mutex::default(), made: Mutex::new(MadeFolders::new(NAMING_HERE)), made_in_staging: Mutex::new(MadeFolders::new(NAMING_HERE)), folders_there: AtomicU64::new(0), folders_staged: AtomicU64::new(0) })
     }
 
     /// For a caller who knows better: [`facts`](Self::facts) then answers this and tries
@@ -134,7 +143,7 @@ impl JobDestination {
 
     fn find_facts(&self, cx: &JobStageContext) -> Result<JobDestinationFacts, DestinationError> {
         let destination = self.destination(cx)?;
-        let mut device = device_report(destination.path(), cx).facts;
+        let JobDeviceReport { facts: mut device, free_bytes, free_files, .. } = device_report(destination.path(), cx);
 
         let staging = self.staging_slot(cx)?;
         let is_on_the_same_volume = {
@@ -143,7 +152,7 @@ impl JobDestination {
         };
         let (folder, name) = staging.held();
         let path = staging.path();
-        let cannot_stage = JobDestinationFacts { device: JobDeviceFacts { atomic_no_replace: JobDeviceAnswer::Unknown, ..device }, can_stage: false, naming: NAMING_HERE };
+        let cannot_stage = JobDestinationFacts { device: JobDeviceFacts { atomic_no_replace: JobDeviceAnswer::Unknown, ..device }, can_stage: false, naming: NAMING_HERE, free_bytes, free_files };
         match marked(cx, JobSyscall::CreateDirectory, &path, || Ok(folder.make_private_folder(name)))? {
             Ok(()) => {}
             Err(error) if error.kind() == io::ErrorKind::PermissionDenied => {
@@ -163,7 +172,7 @@ impl JobDestination {
             return Ok(JobDestinationFacts { naming: probed.naming, ..cannot_stage });
         }
         device.atomic_no_replace = probed.atomic_no_replace;
-        Ok(JobDestinationFacts { device, can_stage: true, naming: probed.naming })
+        Ok(JobDestinationFacts { device, can_stage: true, naming: probed.naming, free_bytes, free_files })
     }
 
     /// What could be left behind once [`begin`](Self::begin) was called.
@@ -207,6 +216,7 @@ impl JobDestination {
         let slot = self.enter_noting(tree, name, true, cx)?;
         let is_new = slot.create_folder_telling(access, cx)?;
         if is_new {
+            self.is_made(tree, cx);
             self.made_in(tree).note_made(&name.components, &[name.components.len()]);
         } else if access != DestinationAccess::AS_USUAL && (tree == JobDestinationTree::Staging || self.made_in(tree).is_made(&name.components)) {
             slot.limit_folder(access, cx)?;
@@ -255,6 +265,10 @@ impl JobDestination {
         let staged = self.is_there(JobDestinationTree::Staging, staged, cx)?;
         self.enter(tree, name, cx)?.commit(&staged, cx)?;
         self.note_filled(tree, name);
+        if tree == JobDestinationTree::Destination {
+            // If folders are counted in the staging, this is the one with all of them in it.
+            self.folders_there.fetch_add(self.folders_staged.swap(0, Ordering::Relaxed), Ordering::Relaxed);
+        }
         Ok(())
     }
 
@@ -293,7 +307,8 @@ impl JobDestination {
         let made = self.made_in(JobDestinationTree::Staging).taken();
         let staging = self.root(JobDestinationTree::Staging, cx)?;
         // Nobody else puts anything there. What stays is in the way of nobody.
-        let _ = made.take_back(staging.held(), staging.path(), false, &Removing::of(cx));
+        let left = made.take_back(staging.held(), staging.path(), false, &Removing::of(cx));
+        self.folders_staged.fetch_sub(left.gone, Ordering::Relaxed);
         Ok(())
     }
 
@@ -330,6 +345,7 @@ impl JobDestination {
             && let Ok(destination) = self.destination(cx)
         {
             let stayed = made.take_back(destination.held(), destination.path(), is_stopped, &Removing::of(cx));
+            self.folders_there.fetch_sub(stayed.gone, Ordering::Relaxed);
             if let Some(because) = stayed.what_to_say() {
                 cx.note(JobDiagnostic::GuaranteeDegraded { because });
             }
@@ -363,11 +379,32 @@ impl JobDestination {
     /// come to the end of it.
     fn enter_noting(&self, tree: JobDestinationTree, name: &DestinationName, is_noted: bool, cx: &JobStageContext) -> Result<DestinationSlot, DestinationError> {
         let mut made = Vec::new();
-        let slot = self.root(tree, cx)?.enter_telling(name, cx, &mut |depth| made.push(depth));
+        let slot = self.root(tree, cx)?.enter_telling(name, cx, &mut |depth| {
+            made.push(depth);
+            if is_noted {
+                self.is_made(tree, cx);
+            }
+        });
         if is_noted && !made.is_empty() {
             self.made_in(tree).note_made(&name.components, &made);
         }
         slot
+    }
+
+    /// One more folder is where the job makes its folders (0036 §1). One that only mirrors another in the
+    /// staging is not.
+    fn is_made(&self, tree: JobDestinationTree, cx: &JobStageContext) {
+        cx.add_folder();
+        let count = match tree {
+            JobDestinationTree::Staging => &self.folders_staged,
+            JobDestinationTree::Destination => &self.folders_there,
+        };
+        count.fetch_add(1, Ordering::Relaxed);
+    }
+
+    /// Folders in the destination that this job made and that are there still, as far as it knows.
+    pub fn folders_there(&self) -> u64 {
+        self.folders_there.load(Ordering::Relaxed)
     }
 
     /// Something that the job made has the name `name` for good, if that is in the

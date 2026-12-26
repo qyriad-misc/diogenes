@@ -18,6 +18,7 @@
 //!   account at its end as well, which
 //!   differs between two runs under one host as well. Every extraction is done once more by
 //!   one thread, and then the order counts.
+//! - **What the disk has room for**, which others change all the time.
 //! - **How far a job had come** that is cancelled in the middle of an entry; and whether one that is
 //!   resumed says that it is planning, which it may have done by the time it is asked.
 //! - **The time of a file that the job itself has just made**, on disk. The engine sets none. Of
@@ -47,8 +48,8 @@ use diogenes_job_engine as the_real_engine;
 use diogenes_job_engine::JobLink;
 use diogenes_job_host::{InProcessJobHost, JobClassLimits, JobHandle, JobHost, JobHostConfig, WorkerProcessJobHost};
 use diogenes_job_model::{
-    JobAccount, JobAccountCause, JobAmount, JobConflictChoice, JobConflictPolicy, JobIsolation, JobIsolationReason, JobPassword, JobProgressSnapshot, JobPromptAnswer, JobPromptId, JobPromptQuestion,
-    JobPromptRoute, JobPromptScope, JobQueueReason, JobState, JobTypedName, JobWireOsString,
+    JobAccount, JobAccountCause, JobAmount, JobConflictChoice, JobConflictPolicy, JobDoubt, JobIsolation, JobIsolationReason, JobPassword, JobPrompt, JobProgressSnapshot, JobPromptAnswer, JobPromptId, JobPromptQuestion,
+    JobPromptRoute, JobPromptScope, JobQueueReason, JobState, JobTypedName, JobUnlistedFolderLimit, JobWireOsString,
 };
 use diogenes_job_proto::{
     JobDiagnostic, JobEnd, JobError, JobEvent, JobKind, JobObserver, JobOutcome, JobPipelineShape, JobSpec, JobTuning, JobWorkerExit,
@@ -300,7 +301,8 @@ impl WhatWasSaid {
         assert_eq!(events.next(), Some(hosted), "{}: first it is said where the job runs", job.name);
 
         let mut kept: Vec<JobEvent> = Vec::new();
-        for event in events {
+        for mut event in events {
+            forget_what_is_free(&mut event);
             assert!(!matches!(event, JobEvent::Hosted { .. } | JobEvent::Progress(_)), "{}: {event:?}", job.name);
             match (event, kept.last_mut()) {
                 (JobEvent::StateChanged(JobState::Planning), _) if !job.is_resumed_in_order => {}
@@ -325,7 +327,27 @@ impl WhatWasSaid {
                 sort_what_is_about_entries(outcome);
             }
         }
+        if let JobEnd::Reported(JobOutcome::Failed { error, .. }) = &mut end {
+            forget_what_is_free_in(error);
+        }
         Self { events: kept, end, amounts: last_progress.filter(|_| job.is_as_far).map(|last| (last.entries, last.bytes)) }
+    }
+}
+
+/// Only that it is known, where it is.
+fn forget_what_is_free(event: &mut JobEvent) {
+    match event {
+        JobEvent::PromptRaised(JobPrompt { question: JobPromptQuestion::GoAhead { doubt: JobDoubt::NotEnoughRoom { free_files, free_bytes, .. } }, .. }) => {
+            [free_files, free_bytes].into_iter().flatten().for_each(|free| *free = 0);
+        }
+        JobEvent::Finished(JobOutcome::Failed { error, .. }) => forget_what_is_free_in(error),
+        _ => {}
+    }
+}
+
+fn forget_what_is_free_in(error: &mut JobError) {
+    if let JobError::NotEnoughRoom { free_files, free_bytes, .. } = error {
+        [free_files, free_bytes].into_iter().flatten().for_each(|free| *free = 0);
     }
 }
 
@@ -659,6 +681,63 @@ fn a_name_that_is_taken_is_asked_about_alike() {
         let typed_in_vain: Vec<_> = answers.iter().filter_map(|answer| if let JobPromptAnswer::KeepBothAs { name } = answer { Some(name) } else { None }).filter(|name| is_refused(name)).collect();
         let refused = ran.questions().into_iter().filter_map(|question| if let JobPromptQuestion::Conflict { refused, .. } = question { refused.as_ref() } else { None });
         assert_eq!(refused.map(|refused| &refused.typed).collect::<Vec<_>>(), typed_in_vain, "{answers:?}");
+    }
+}
+
+/// 0036 section 4: the two doubts, by a person who agrees, who leaves, and where nobody is.
+#[test]
+fn whether_to_go_ahead_is_asked_and_refused_alike() {
+    let hosts = BothHosts::new();
+    let archives: [(&str, Vec<zip::Entry>); 2] = [
+        ("many folders", vec![zip::Entry::file("a/b/c/d/e/f", "deep"), zip::Entry::file("g", "flat")]),
+        // Eight terabytes, by what it says.
+        ("no room", (0..2000).map(|number| zip::Entry { size: 0xffff_fff0, method: zip::DEFLATE, ..zip::Entry::file(format!("big/{number}"), "") }).collect()),
+    ];
+    for (name, entries) in archives {
+        let archive = hosts.folder.join(&format!("{name}.zip"));
+        fs::write(&archive, zip::Zip::of(entries).bytes()).unwrap();
+        let few = |mut job: Job<'static>| {
+            job.spec.tuning.unlisted_folders = JobUnlistedFolderLimit::AtMost { always: 3, for_each_entry: 1 };
+            job
+        };
+        let is_the_doubt = |question: &JobPromptQuestion| match question {
+            JobPromptQuestion::GoAhead { doubt: JobDoubt::ManyUnlistedFolders { entries: 2, folders: 5, is_all: true } } => name == "many folders",
+            JobPromptQuestion::GoAhead { doubt: JobDoubt::NotEnoughRoom { files: 2000, folders: 1, bytes: Some(_), free_bytes: Some(_), .. } } => name == "no room",
+            _ => false,
+        };
+        let is_the_error = |error: &JobError| match error {
+            JobError::MakesTooManyFolders { entries: 2, folders: 5, is_all: true, .. } => name == "many folders",
+            JobError::NotEnoughRoom { .. } => name == "no room",
+            _ => false,
+        };
+
+        let ran = hosts.same(&few(Job::new(format!("{name}, unattended"), hosts.extract(&archive))));
+        assert!(matches!(ran.outcome(), JobOutcome::Failed { error, .. } if is_the_error(error)), "{name}: {:?}", ran.said.end);
+        assert_eq!((ran.questions().len(), ran.looks.len()), (0, 5), "{name}: the destination is as it was");
+
+        for answer in [None, Some(JobPromptAnswer::Dismissed), Some(JobPromptAnswer::GoAhead)] {
+            // What says that it is so large is not.
+            if answer == Some(JobPromptAnswer::GoAhead) && name == "no room" {
+                continue;
+            }
+            let person = |heard: &Heard, job: &JobHandle| {
+                if let Some(prompt) = is_parked(heard) {
+                    match &answer {
+                        Some(answer) => job.answer(prompt, answer.clone()),
+                        None => job.cancel(),
+                    }
+                }
+            };
+            let job = few(Job::new(format!("{name}: {answer:?}"), asking(hosts.extract(&archive))));
+            let ran = hosts.same(&Job { person: &person, ..job });
+            assert!(ran.questions().len() == 1 && is_the_doubt(ran.questions()[0]), "{name}: {:?}", ran.questions());
+            match (&answer, ran.outcome()) {
+                (None, JobOutcome::Cancelled { .. }) => assert_eq!(ran.looks.len(), 5),
+                (Some(JobPromptAnswer::Dismissed), JobOutcome::Failed { error, .. }) => assert!(is_the_error(error) && ran.looks.len() == 5, "{error:?}"),
+                (Some(JobPromptAnswer::GoAhead), JobOutcome::Completed { committed, .. }) => assert_eq!((committed.entries, committed.folders, ran.text("g")), (2, 5, Some("flat"))),
+                other => panic!("{name}: {other:?}"),
+            }
+        }
     }
 }
 

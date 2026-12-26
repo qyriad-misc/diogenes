@@ -58,6 +58,8 @@ pub(super) fn report(path: &Path) -> JobDeviceReport {
         },
         file_system: has_name.then(|| String::from_utf16_lossy(&name[..name.iter().position(|unit| *unit == 0).unwrap_or(name.len())])),
         free_bytes: has_free.then_some(free),
+        // NTFS has a limit of 2³² of them, and nobody says how many there are.
+        free_files: None,
         volume: has_name.then_some(serial.into()),
     }
 }

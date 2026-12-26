@@ -11,7 +11,7 @@ use diogenes_job_proto::{JobError, JobEvent, JobKind, JobOutcome, JobSpec};
 
 use crate::pipeline::control::{JobSupervision, failed, finish, nothing_done, supervise};
 use crate::JobDestination;
-use crate::pipeline::extract::{ExtractionOutputRequest, ExtractionRequest, extract_archive};
+use crate::pipeline::extract::{ExtractionLimits, ExtractionOutputRequest, ExtractionRequest, extract_archive};
 use crate::plan::JobMachineFacts;
 use crate::list::{ListingRequest, list_archive};
 
@@ -105,6 +105,7 @@ pub fn run_job_among(spec: JobSpec, link: &mut dyn JobLink, candidates: &Archive
                 conflicts,
                 prompts,
                 max_staged_uncommitted: tuning.max_staged_uncommitted,
+                limits: ExtractionLimits { unlisted_folders: tuning.unlisted_folders, room: tuning.room },
                 output: Some(ExtractionOutputRequest { destination, places }),
                 machine: JobMachineFacts::here(),
             };
@@ -122,6 +123,7 @@ pub fn run_job_among(spec: JobSpec, link: &mut dyn JobLink, candidates: &Archive
                 conflicts,
                 prompts,
                 max_staged_uncommitted: tuning.max_staged_uncommitted,
+                limits: ExtractionLimits { unlisted_folders: tuning.unlisted_folders, room: tuning.room },
                 output: None,
                 machine: JobMachineFacts::here(),
             };

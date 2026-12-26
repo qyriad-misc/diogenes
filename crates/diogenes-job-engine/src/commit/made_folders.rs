@@ -271,10 +271,16 @@ impl Walk<'_> {
         let MadeFolder { name, has_something, .. } = &self.folders[number as usize];
         let path = self.path.join(&**name);
         let here = self.held(self.way.len() - 1);
-        let Err(error) = self.removing.remove(&path, || here.remove_folder(name)) else { return };
+        let Err(error) = self.removing.remove(&path, || here.remove_folder(name)) else {
+            self.left.gone += 1;
+            return;
+        };
         match error.kind() {
             // Somebody was quicker, or has moved it: then it is where they want it.
-            io::ErrorKind::NotFound => return,
+            io::ErrorKind::NotFound => {
+                self.left.gone += 1;
+                return;
+            }
             // POSIX lets a system say the second.
             io::ErrorKind::DirectoryNotEmpty | io::ErrorKind::AlreadyExists if *has_something => {}
             io::ErrorKind::DirectoryNotEmpty | io::ErrorKind::AlreadyExists => self.left.filled.add(path),
@@ -337,6 +343,8 @@ pub(super) struct FoldersLeft {
     /// What has their name now is no folder.
     replaced: SomeFolders,
     refused: SomeFolders,
+    /// Those that are not there any more, whoever removed them.
+    pub(super) gone: u64,
     first_refusal: Option<io::Error>,
 }
 

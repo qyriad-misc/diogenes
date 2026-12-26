@@ -542,7 +542,7 @@ fn a_staging_directory_on_another_disk_is_none() {
 #[test]
 fn a_caller_who_knows_better_is_believed() {
     let scratch = Scratch::new();
-    let known = JobDestinationFacts { device: Default::default(), can_stage: false, naming: diogenes_job_engine::DestinationNamingRules::WINDOWS };
+    let known = JobDestinationFacts { device: Default::default(), can_stage: false, naming: diogenes_job_engine::DestinationNamingRules::WINDOWS, free_bytes: None, free_files: Some(1) };
     assert_eq!(destination(&scratch.0.join("not there")).with_facts(known).facts(&JobStageContext::detached()), Ok(known));
 }
 

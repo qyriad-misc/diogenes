@@ -25,6 +25,7 @@ mod entry;
 mod intake;
 mod lane;
 mod listed_time;
+mod makes;
 mod names_told;
 mod notes;
 mod places;
@@ -54,8 +55,10 @@ use diogenes_job_proto::{
 };
 
 use self::entry::{Closers, EntryToWrite, Extraction, ExtractionOutput, ExtractionTicket, StagedEntry, aside, is_left_out, wire};
-use self::intake::{EntryTask, ExtractionIntake, GatheredEntries, LinkToMake, RepeatedName, TopFolder};
+use self::intake::{EntryTask, ExtractionIntake, GatheredEntries, GatheredFolder, LinkToMake, RepeatedName, TopFolder};
 use self::lane::ExtractionLane;
+pub(crate) use self::makes::ExtractionLimits;
+use self::makes::{FoldersAsTheyCome, ask_about_folders, asks_whether_to_go_ahead, what_it_makes};
 use self::names_told::NameChosenBy;
 use self::notes::ExtractionNotes;
 use self::places::{ExtractionPlace, ExtractionPlaces, ExtractionPlacesFacts};
@@ -90,6 +93,7 @@ pub(crate) struct ExtractionRequest {
     pub(crate) conflicts: JobConflictPolicy,
     pub(crate) prompts: JobPromptRoute,
     pub(crate) max_staged_uncommitted: JobStagedLimit,
+    pub(crate) limits: ExtractionLimits,
     /// `None`: a `Test`.
     pub(crate) output: Option<ExtractionOutputRequest>,
     pub(crate) machine: JobMachineFacts,
@@ -121,6 +125,7 @@ pub(crate) fn extract_archive(request: ExtractionRequest, stage: &JobStage) -> R
             Ok(()) => JobDestinationEnding::Complete,
         };
         stage.ledger().staging_ends(output.places.remove_what_is_not_kept(ending, &undisturbed.cx));
+        stage.ledger().folders_there(output.places.folders_there());
     }
     ended.map(|()| stage.ledger().report())
 }
@@ -128,7 +133,7 @@ pub(crate) fn extract_archive(request: ExtractionRequest, stage: &JobStage) -> R
 /// `begun`: something may have been made that has to be removed.
 fn extract(request: ExtractionRequest, begun: &mut bool, stage: &JobStage) -> Result<(), JobStop> {
     let ExtractionRequest {
-        archive, fingerprint, selection, backend, isolation, plan_overrides, candidates, conflicts, prompts, max_staged_uncommitted, output, machine,
+        archive, fingerprint, selection, backend, isolation, plan_overrides, candidates, conflicts, prompts, max_staged_uncommitted, limits, output, machine,
     } = request;
     let source_trouble = |error: ArchiveError| stop_for(error, &archive, None);
 
@@ -163,7 +168,8 @@ fn extract(request: ExtractionRequest, begun: &mut bool, stage: &JobStage) -> Re
     // is, and once for the data. So then the entries are sorted as they come by, and the
     // plan is made without knowing them.
     let (gathered, intake) = if facts.indexed {
-        let (gathered, seal) = gather(&mut *session, intake, &notes, &archive, &resolution, stage)?;
+        let keeps_both = conflicts == JobConflictPolicy::KeepBoth;
+        let (gathered, seal) = gather(&mut *session, intake, keeps_both, &notes, &archive, &resolution, stage)?;
         if let Some(seal) = seal {
             is_as_listed(&archive, fingerprint.as_ref(), seal)?;
         }
@@ -176,7 +182,7 @@ fn extract(request: ExtractionRequest, begun: &mut bool, stage: &JobStage) -> Re
         (Some(output), Some(facts)) => {
             let top = gathered.as_ref().and_then(|gathered| new_top_folder(&gathered.top, &*output.places, stage));
             let kind = if top.is_some() { JobOutputKind::NewFolder } else { JobOutputKind::ExistingFolder };
-            let ExtractionPlacesFacts { device, can_stage, naming: _ } = facts;
+            let ExtractionPlacesFacts { device, can_stage, .. } = facts;
             (Some(JobOutputFacts { device, kind, can_stage }), top)
         }
         _ => (None, None),
@@ -190,15 +196,23 @@ fn extract(request: ExtractionRequest, begun: &mut bool, stage: &JobStage) -> Re
         machine,
     };
     let plan = overridden(DefaultJobExecutionPlanner.plan(&plan_facts), plan_overrides, &plan_facts);
-    stage.emit(JobEvent::Planned { plan: plan.clone(), resolution: resolution.clone(), makes: None })?;
+    let left_out_already = stage.ledger().entries_left_out();
+    let makes = match (&gathered, place_facts) {
+        (Some(gathered), Some(facts)) => Some(what_it_makes(gathered, left_out_already, facts.naming, stage)?),
+        _ => None,
+    };
+    stage.emit(JobEvent::Planned { plan: plan.clone(), resolution: resolution.clone(), makes })?;
     say_what_is_not_promised(&plan, output_facts, stage);
 
-    let (left_out_already, expected) = (stage.ledger().entries_left_out(), gathered.as_ref());
+    let expected = gathered.as_ref();
     stage.ledger().expect(JobExpected {
         entries: expected.map(|gathered| gathered.entries + left_out_already),
         bytes: expected.and_then(|gathered| gathered.bytes),
-        folders: output_facts.is_none().then_some(0),
+        folders: if output_facts.is_some() { makes.map(|makes| makes.folders) } else { Some(0) },
     });
+    if let (Some(gathered), Some(makes), Some(output), Some(facts)) = (&gathered, &makes, &output, &place_facts) {
+        asks_whether_to_go_ahead(makes, limits, &gathered.first_names, &*output.places, facts, (&archive, &output.destination), stage)?;
+    }
 
     let asks = prompts == JobPromptRoute::Interactive;
     let asks_about_names = asks && conflicts == JobConflictPolicy::Ask && output.is_some();
@@ -234,10 +248,11 @@ fn extract(request: ExtractionRequest, begun: &mut bool, stage: &JobStage) -> Re
     let links = match (gathered, intake) {
         (Some(gathered), _) => extract_gathered(&extraction, gathered, session, stage)?,
         (None, Some(intake)) => {
+            let folders = naming.and_then(|naming| FoldersAsTheyCome::new(limits.unlisted_folders, naming));
             let writers = match extraction.plan.shape {
                 JobPipelineShape::SequentialDecode { writers } | JobPipelineShape::PerEntryFanOut { workers: writers, .. } => writers,
             };
-            pass_through(&extraction, EntriesInOrder::AsTheyCome { intake, links: Vec::new() }, session, writers, stage)?
+            pass_through(&extraction, EntriesInOrder::AsTheyCome { intake, folders, links: Vec::new() }, session, writers, stage)?
         }
         (None, None) => unreachable!("one of them was made above"),
     };
@@ -283,13 +298,14 @@ fn is_as_listed(archive: &JobWirePath, listed: Option<&JobArchiveFingerprint>, f
 fn gather(
     session: &mut dyn ArchiveSession,
     mut intake: ExtractionIntake,
+    keeps_both: bool,
     notes: &ExtractionNotes,
     archive: &JobWirePath,
     resolution: &BackendResolution,
     stage: &JobStage,
 ) -> Result<(GatheredEntries, Option<JobArchiveFingerprint>), JobStop> {
     let named = intake.selection().named();
-    let mut gathered = GatheredEntries::new();
+    let mut gathered = GatheredEntries::new(keeps_both);
     let mut sort = |record: EntryRecord| -> Result<(), JobStop> {
         match intake.take(&record, notes, stage)? {
             EntryTask::LeftOut(failure) => leave_out_at_once(&record.metadata.path, failure, notes, stage),
@@ -485,8 +501,8 @@ fn extract_gathered(job: &Arc<Extraction>, gathered: GatheredEntries, mut sessio
 }
 
 /// "Skeleton created once, up front, sorted, by one thread" (0008 §4).
-fn make_folders(job: &Extraction, entries: Vec<(EntryPath, DestinationName)>, folders: BTreeMap<Vec<OsString>, DestinationAccess>, stage: &JobStage) -> Result<(), JobStop> {
-    for (components, access) in folders {
+fn make_folders(job: &Extraction, entries: Vec<(EntryPath, DestinationName)>, folders: BTreeMap<Vec<OsString>, GatheredFolder>, stage: &JobStage) -> Result<(), JobStop> {
+    for (components, GatheredFolder { access, .. }) in folders {
         stage.cx.checkpoint()?;
         job.names_told.comes_to(&components);
         // If it cannot be made, whatever belongs in it will say so, each by its name, and
@@ -556,7 +572,8 @@ enum EntriesInOrder {
     /// them is done.
     Gathered(BTreeMap<u64, Option<RepeatedName>>),
     /// Nobody has seen them before.
-    AsTheyCome { intake: ExtractionIntake, links: Vec<LinkToMake> },
+    /// `folders`: `None` once nobody has to agree to how many there are.
+    AsTheyCome { intake: ExtractionIntake, folders: Option<Box<FoldersAsTheyCome>>, links: Vec<LinkToMake> },
 }
 
 impl EntriesInOrder {
@@ -564,12 +581,28 @@ impl EntriesInOrder {
     /// else, it has been dealt with.
     fn sort(&mut self, record: &EntryRecord, job: &Extraction, stage: &JobStage) -> Result<Option<EntryToWrite>, JobStop> {
         let path = &record.metadata.path;
-        let (intake, links) = match self {
+        let (intake, folders, links) = match self {
             // A name that is refused was refused when it was gathered.
             Self::Gathered(wanted) => return Ok(wanted.remove(&record.ordinal).and_then(|repeated| job.entry_to_write(record, repeated).ok())),
-            Self::AsTheyCome { intake, links } => (intake, links),
+            Self::AsTheyCome { intake, folders, links } => (intake, folders, links),
         };
-        match intake.take(record, &job.notes, stage)? {
+        let task = intake.take(record, &job.notes, stage)?;
+        let doubt = match (&task, &mut *folders) {
+            (EntryTask::NotAsked, _) | (_, None) => None,
+            (EntryTask::LeftOut(_), Some(counted)) => {
+                counted.passes_by();
+                None
+            }
+            (EntryTask::Folder(name, _), Some(counted)) => counted.come_to(name, true).err(),
+            (EntryTask::File { name, .. }, Some(counted)) => counted.come_to(name, false).err(),
+            (EntryTask::Link(link), Some(counted)) => counted.come_to(&link.name, false).err(),
+        };
+        if let Some(doubt) = doubt {
+            ask_about_folders(doubt, &job.archive, stage)?;
+            // Whoever agrees does so for the rest of the job.
+            *folders = None;
+        }
+        match task {
             EntryTask::NotAsked => {}
             EntryTask::LeftOut(failure) => job.give_up(path, failure, None, stage),
             EntryTask::Folder(name, access) if job.output.is_some() => make_folder(job, path, &name, access, stage)?,
@@ -602,7 +635,7 @@ impl EntriesInOrder {
     fn finish(self) -> Result<Vec<LinkToMake>, JobStop> {
         match self {
             Self::Gathered(_) => Ok(Vec::new()),
-            Self::AsTheyCome { intake, links } => {
+            Self::AsTheyCome { intake, links, .. } => {
                 intake.finish()?;
                 Ok(links)
             }

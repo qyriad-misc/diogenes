@@ -32,7 +32,8 @@ pub(crate) enum ExtractionPlace {
 /// - Nothing is replaced but by [`replace`](Self::replace). A name that is taken is
 ///   [`DestinationError::Taken`], by whatever it is taken: a file, a link (which is
 ///   not followed), a folder. So is a name behind something that is not a folder.
-/// - Folders on the way to a name are made. It remembers which it made in the
+/// - Folders on the way to a name are made. It counts, with the context it is given, those that it
+///   makes where the job's folders are to be. It remembers which it made in the
 ///   destination, for [`remove_what_is_not_kept`](Self::remove_what_is_not_kept).
 /// - Every system call is marked with the context it is given, and its errors carry
 ///   the path: a destination may stop answering at any of them.
@@ -102,6 +103,10 @@ pub(crate) trait ExtractionPlaces: Debug + Send + Sync {
     /// removes. Returns what is still there and should not be. Its context never cancels.
     fn remove_what_is_not_kept(&self, ending: JobDestinationEnding, cx: &JobStageContext) -> Vec<JobWirePath>;
 
+    /// Folders in the destination that this job made and that are there still. Of all of the job after
+    /// [`remove_what_is_not_kept`](Self::remove_what_is_not_kept).
+    fn folders_there(&self) -> u64;
+
     /// For messages, and for looking at a file that is there.
     fn path(&self, place: ExtractionPlace, name: &DestinationName) -> PathBuf;
 }
@@ -112,6 +117,9 @@ pub(crate) struct ExtractionPlacesFacts {
     pub(crate) device: JobDeviceFacts,
     pub(crate) can_stage: bool,
     pub(crate) naming: DestinationNamingRules,
+    /// `None`: there is no limit, or it is not said.
+    pub(crate) free_bytes: Option<u64>,
+    pub(crate) free_files: Option<u64>,
 }
 
 impl From<ExtractionPlace> for JobDestinationTree {
@@ -125,8 +133,8 @@ impl From<ExtractionPlace> for JobDestinationTree {
 
 impl ExtractionPlaces for JobDestination {
     fn facts(&self, cx: &JobStageContext) -> Result<ExtractionPlacesFacts, DestinationError> {
-        let JobDestinationFacts { device, can_stage, naming } = self.facts(cx)?;
-        Ok(ExtractionPlacesFacts { device, can_stage, naming })
+        let JobDestinationFacts { device, can_stage, naming, free_bytes, free_files } = self.facts(cx)?;
+        Ok(ExtractionPlacesFacts { device, can_stage, naming, free_bytes, free_files })
     }
 
     fn staging(&self) -> Vec<JobWirePath> {
@@ -186,6 +194,10 @@ impl ExtractionPlaces for JobDestination {
 
     fn remove_what_is_not_kept(&self, ending: JobDestinationEnding, cx: &JobStageContext) -> Vec<JobWirePath> {
         self.remove_what_is_not_kept(ending, cx)
+    }
+
+    fn folders_there(&self) -> u64 {
+        self.folders_there()
     }
 
     fn path(&self, place: ExtractionPlace, name: &DestinationName) -> PathBuf {

@@ -27,8 +27,11 @@ const MAKES: [&str; 31] = [
 ];
 
 /// Opens a volume and no file, for no access at all: to ask which disk it is on.
-const ASKS: [(&str, &str); 2] =
-    [("device/windows.rs", "use std::os::windows::fs::OpenOptionsExt as _;"), ("device/windows.rs", "std::fs::OpenOptions::new().access_mode(0).share_mode(")];
+const ASKS: [(&str, &str); 3] = [
+    ("device/linux.rs", "use rustix::fs::{AtFlags, CWD, StatVfs, StatxFlags, major, minor};"),
+    ("device/windows.rs", "use std::os::windows::fs::OpenOptionsExt as _;"),
+    ("device/windows.rs", "std::fs::OpenOptions::new().access_mode(0).share_mode("),
+];
 
 /// `File::` and what may follow it.
 const FILE_MAY: [&str; 2] = ["open", "from"];

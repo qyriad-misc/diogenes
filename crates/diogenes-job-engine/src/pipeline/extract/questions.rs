@@ -39,7 +39,7 @@ const MOST_FAILED_WAITING: usize = 1000;
 
 /// Every answer is written out where one is read, so that a new one cannot be taken for "skip"
 /// (0028 item 6.7).
-const NO_ANSWER_TO_ANOTHER: &str = "the control thread lets no answer to another question through";
+pub(super) const NO_ANSWER_TO_ANOTHER: &str = "the control thread lets no answer to another question through";
 
 /// The open questions of one extraction, and the answers that stand.
 #[derive(Debug)]

@@ -15,6 +15,8 @@ use super::accounting::JobAccounting;
 pub(crate) struct JobLedger {
     committed_entries: AtomicU64,
     committed_bytes: AtomicU64,
+    /// Of the job's own, once it has cleaned up.
+    folders_there: AtomicU64,
     /// What was left out is counted here and nowhere else, so that no two numbers have to agree.
     account: Mutex<JobAccounting>,
     /// The control thread has shown the label there was and would like another.
@@ -57,6 +59,7 @@ impl JobLedger {
         Self {
             committed_entries: AtomicU64::new(0),
             committed_bytes: AtomicU64::new(0),
+            folders_there: AtomicU64::new(0),
             account: Mutex::default(),
             wants_a_label: AtomicBool::new(true),
             rest: Mutex::new(JobLedgerRest { current_entry: None, expected: JobExpected { entries: None, bytes: Some(0), folders: Some(0) }, staging: Vec::new(), own_headers: ArchiveOwnHeaders::NotCompared }),
@@ -102,6 +105,7 @@ impl JobLedger {
         JobCommitReport {
             entries: self.committed_entries.load(Ordering::Relaxed),
             bytes: self.committed_bytes.load(Ordering::Relaxed),
+            folders: self.folders_there.load(Ordering::Relaxed),
             entries_left_out: self.entries_left_out(),
             own_headers: self.rest().own_headers.clone(),
             ..JobCommitReport::default()
@@ -168,6 +172,11 @@ impl JobLedger {
         // Of folders the number so far says nothing about how many will come.
         let folders = JobAmount { done: done_folders, total: expected.folders.map_or(JobTotal::Unknown, |total| JobTotal::Known(total.max(done_folders))) };
         JobDone { entries: amount(done_entries, expected.entries), bytes: amount(done_bytes, expected.bytes), folders }
+    }
+
+    /// That the job made in the destination, and has not taken back.
+    pub(crate) fn folders_there(&self, folders: u64) {
+        self.folders_there.store(folders, Ordering::Relaxed);
     }
 
     pub(crate) fn staging_begins(&self, directories: Vec<JobWirePath>) {

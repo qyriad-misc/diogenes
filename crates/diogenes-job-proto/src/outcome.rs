@@ -58,6 +58,7 @@ pub struct JobCommitReport {
     /// Their uncompressed size.
     pub bytes: u64,
     /// Folders that this job made and that are there still, whether an entry stands for them or not.
+    /// Of a job whose threads were given up on it is not known, and 0.
     pub folders: u64,
     /// See [`JobCommitReport::entries_left_out`].
     pub entries_left_out: u64,
