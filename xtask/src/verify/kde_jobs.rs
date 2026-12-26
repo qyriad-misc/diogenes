@@ -32,7 +32,9 @@ mod kde_says {
     pub const PAUSE: &str = "Pause";
     pub const SKIP: &str = "Skip";
     pub const OVERWRITE: &str = "Overwrite";
+    pub const RENAME: &str = "Rename";
     pub const APPLY_TO_ALL: &str = "Apply to All";
+    pub const APPLY_TO_ALL_KEY: &str = "Alt+y";
     pub const OK: &str = "OK";
 }
 
@@ -116,9 +118,16 @@ pub(super) fn compare_jobs(checks: &KdeChecks, staged: &StagedProduct, captures:
     let each = [KdePress { apply_to_all: false, button: kde_says::SKIP }, KdePress { apply_to_all: false, button: kde_says::OVERWRITE }, KdePress { apply_to_all: false, button: kde_says::CANCEL }];
     let for_all = [KdePress { apply_to_all: true, button: kde_says::OVERWRITE }];
     let some_for_all = [KdePress { apply_to_all: false, button: kde_says::OVERWRITE }, KdePress { apply_to_all: true, button: kde_says::SKIP }];
-    for (scenario, presses) in [("job-asks", &each[..]), ("job-asks-once", &for_all[..]), ("job-leaves-out", &some_for_all[..])] {
+    let renamed = [KdePress { apply_to_all: false, button: kde_says::RENAME }, KdePress { apply_to_all: true, button: kde_says::RENAME }];
+    for (scenario, presses) in [("job-asks", &each[..]), ("job-asks-once", &for_all[..]), ("job-leaves-out", &some_for_all[..]), ("job-asks-for-names", &renamed[..])] {
         let folder = scratch.join(scenario);
         with_session(checks, staged, captures, settle_seconds, report, scenario, &folder, &taken, |session, report| {
+            // Without Plasma, KDE's window for the job opens over the question, and has the keyboard.
+            if scenario == "job-asks-for-names"
+                && let Err(problem) = start_job_view_server(session, &session.capture("job-views.jsonl"))
+            {
+                return report.compared(scenario, "everything", Err(problem));
+            }
             compare_name_taken(checks, scenario, &folder, session, presses, report);
             if scenario == "job-asks-once" {
                 report.compared(scenario, "the dialog that asks where to extract to", compare_folder_dialog(checks, session));
@@ -194,14 +203,10 @@ impl JobRun<'_> {
     }
 
     fn start_server(&self, session: &AppSession, log: &Path) -> Result<(), String> {
-        if self.server == JobViewServer::Absent {
-            return Ok(());
+        match self.server {
+            JobViewServer::Absent => Ok(()),
+            JobViewServer::Present => start_job_view_server(session, log),
         }
-        let server = repository_root().join("tools/headless/job-view-server.py");
-        session.ask_for_its_lifetime(&["python3", &server.to_string_lossy(), &log.to_string_lossy()])?;
-        wait_until(|| events(log).is_ok_and(|events| events.iter().any(|event| event.did == "owns-names")))
-            .then_some(())
-            .ok_or_else(|| format!("the stand-in for Plasma did not get its names within {} seconds", PATIENCE.as_secs()))
     }
 
     /// For the question that a script must not run into.
@@ -359,6 +364,14 @@ impl JobRun<'_> {
     }
 }
 
+fn start_job_view_server(session: &AppSession, log: &Path) -> Result<(), String> {
+    let server = repository_root().join("tools/headless/job-view-server.py");
+    session.ask_for_its_lifetime(&["python3", &server.to_string_lossy(), &log.to_string_lossy()])?;
+    wait_until(|| events(log).is_ok_and(|events| events.iter().any(|event| event.did == "owns-names")))
+        .then_some(())
+        .ok_or_else(|| format!("the stand-in for Plasma did not get its names within {} seconds", PATIENCE.as_secs()))
+}
+
 /// Of the action that takes everything, whose dialog needs a document. It stays open.
 fn compare_folder_dialog(checks: &KdeChecks, session: &AppSession) -> Result<ComparisonOutcome, String> {
     let id = archiver_definition::ArchiverAction::ExtractAll.id();
@@ -405,19 +418,30 @@ fn compare_name_taken(checks: &KdeChecks, scenario: &'static str, folder: &Path,
                 return Ok(ComparisonOutcome::Differs(vec![format!("the question names none of {left:?} in {}: {texts:?}", folder.display())]));
             };
             let name = left.remove(place);
-            let mut differences = missing(dialog, &[("button", kde_says::SKIP.to_owned()), ("button", kde_says::OVERWRITE.to_owned()), ("button", kde_says::CANCEL.to_owned()), ("check box", kde_says::APPLY_TO_ALL.to_owned())], "the question has");
+            let mut differences = missing(dialog, &[("button", kde_says::SKIP.to_owned()), ("button", kde_says::OVERWRITE.to_owned()), ("button", kde_says::RENAME.to_owned()), ("button", kde_says::CANCEL.to_owned()), ("check box", kde_says::APPLY_TO_ALL.to_owned())], "the question has");
             let source = format!("ark:{}/{name}", folder.join(ARCHIVE).display());
             if !texts.contains(&source.as_str()) || texts.iter().any(|text| text.contains(".diogenes-staging")) {
                 differences.push(format!("its source should be “{source}”, and never what is staged; it says {texts:?}"));
             }
 
-            if *apply_to_all {
-                session.press_in(&title, "check box", kde_says::APPLY_TO_ALL)?;
+            match *button {
+                // By its access key: KIO enables "Rename" when the box is clicked, and what a press through
+                // the accessibility bus does to it is no click for Qt.
+                kde_says::RENAME if *apply_to_all => session.press_keys(&[kde_says::APPLY_TO_ALL_KEY, "wait:300"])?,
+                _ if *apply_to_all => session.press_in(&title, "check box", kde_says::APPLY_TO_ALL)?,
+                _ => {}
+            }
+            if *button == kde_says::RENAME && !apply_to_all {
+                differences.extend(compare_refused_name(checks, session, &title)?);
+                session.press_keys(&["Ctrl+a", &format!("type:{TYPED_NAME}"), "wait:300"])?;
+                self::windows(session, &format!("question-{}-typed", at + 1))?;
             }
             session.press_in(&title, "button", button)?;
             let touched: Vec<&str> = if *apply_to_all { std::iter::once(name).chain(left.drain(..)).collect() } else { vec![name] };
             let is_done = match *button {
                 kde_says::OVERWRITE => wait_until(|| touched.iter().all(|name| is_new(name))),
+                kde_says::RENAME if *apply_to_all => wait_until(|| touched.iter().all(|name| is_old(name) && is_new(&name.replace(".bin", " (2).bin")))),
+                kde_says::RENAME => wait_until(|| is_old(name) && is_new(TYPED_NAME)),
                 kde_says::SKIP => {
                     std::thread::sleep(Duration::from_millis(500));
                     touched.iter().all(|name| is_old(name))
@@ -441,12 +465,31 @@ fn compare_name_taken(checks: &KdeChecks, scenario: &'static str, folder: &Path,
     report.compared(scenario, "after the last answer", compare_after_the_questions(checks, session, folder, &names, presses));
 }
 
+const TYPED_NAME: &str = "typed.txt";
+
+/// Types a name that there cannot be: a box says why, and then the question titled `title` is there again.
+fn compare_refused_name(checks: &KdeChecks, session: &AppSession, title: &str) -> Result<Option<String>, String> {
+    session.press_keys(&["Ctrl+a", "type:..", "wait:300"])?;
+    session.press_in(title, "button", kde_says::RENAME)?;
+    std::thread::sleep(Duration::from_millis(1200));
+    let box_title = format!("{} — {}", label(&checks.plan().job_questions.name_taken.refused_title), ARCHIVER.identity.display_name);
+    let shown = windows(session, "name-refused")?;
+    let is_there = |windows: &[AccessibleNode], title: &str| windows.iter().any(|window| window.name == title);
+    if !is_there(&shown, &box_title) || is_there(&shown, title) {
+        return Ok(Some(format!("there can be no file “..”, and only “{box_title}” should be there; the windows are {}", names(&shown))));
+    }
+    session.press_in(&box_title, "button", kde_says::OK)?;
+    std::thread::sleep(Duration::from_millis(1200));
+    let again = windows(session, "after-name-refused")?;
+    Ok((!is_there(&again, title)).then(|| format!("once that was read, “{title}” should be there again; the windows are {}", names(&again))))
+}
+
 fn compare_after_the_questions(checks: &KdeChecks, session: &AppSession, folder: &Path, names: &[&str], presses: &[KdePress]) -> Result<ComparisonOutcome, String> {
     std::thread::sleep(Duration::from_secs(1));
     let mut differences = left_over(folder);
     let skipped = match presses.last() {
         // Then the job did not run to its end, and that is no news to whoever pressed it.
-        Some(KdePress { button: kde_says::CANCEL, .. }) => 0,
+        Some(KdePress { button: kde_says::CANCEL | kde_says::RENAME, .. }) => 0,
         _ => names.iter().filter(|name| fs::metadata(folder.join(name)).is_ok_and(|file| file.len() < 1_000_000)).count(),
     };
     let windows = windows(session, "after-the-questions")?;
