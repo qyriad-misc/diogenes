@@ -616,6 +616,13 @@
             one: words("{activity} “{archive}”"),
             several: words("{count} Operations in Progress"),
             waiting: words("Waiting for an answer"),
+            ended: GnomeJobEndingWords {
+                completed: words("{activity} “{archive}” Has Finished"),
+                left_out_one: platform_says("One specimen was left out."),
+                left_out_many: platform_says("{count} specimens were left out."),
+                cancelled: words("{activity} “{archive}” Was Cancelled"),
+                failed: words("{activity} “{archive}” Has Failed"),
+            },
             row: GnomeJobRowPlan {
                 of_a_known_total: words("{done} of {total}"),
                 of_an_unknown_total: words("{done}"),
@@ -628,11 +635,6 @@
                 waiting_line: words("{job}: waiting for an answer"),
                 button: words("Show Details"),
                 invokes: GnomeCatalogAction::ShowOperations,
-                completed: words("{activity} “{archive}” Has Finished"),
-                left_out_one: platform_says("One specimen was left out."),
-                left_out_many: platform_says("{count} specimens were left out."),
-                cancelled: words("{activity} “{archive}” Was Cancelled"),
-                failed: words("{activity} “{archive}” Has Failed"),
                 because: rule("gnome.job.notification", JOBS),
             },
             window: GnomeJobsWindowPlan {

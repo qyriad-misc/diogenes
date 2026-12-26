@@ -92,11 +92,11 @@ fn everything_said(plan: &GnomePlan) -> (Vec<&PlanLabel>, Vec<&PlanMessage>) {
     labels.extend([&password.entry, &entry_failed.for_all]);
     messages.push(&password.body_after_a_wrong_one);
 
-    let GnomeJobPresentationPlan { one, several, waiting, row, notification, window, inhibit: _, because: _ } = &plan.job_presentation;
+    let GnomeJobPresentationPlan { one, several, waiting, ended, row, notification, window, inhibit: _, because: _ } = &plan.job_presentation;
     labels.extend([one, several, waiting, &window.title]);
     labels.extend([&row.of_a_known_total, &row.of_an_unknown_total, &row.cancelling, &row.cancel]);
-    labels.extend([&notification.waiting_line, &notification.button, &notification.completed, &notification.cancelled, &notification.failed]);
-    messages.extend([&notification.left_out_one, &notification.left_out_many]);
+    labels.extend([&notification.waiting_line, &notification.button, &ended.completed, &ended.cancelled, &ended.failed]);
+    messages.extend([&ended.left_out_one, &ended.left_out_many]);
 
     (labels, messages)
 }

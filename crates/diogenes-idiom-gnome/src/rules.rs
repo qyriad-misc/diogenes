@@ -4,7 +4,7 @@ use std::borrow::Cow;
 
 use diogenes_plan::gnome::{
     GnomeActionEffect, GnomeActionGroup, GnomeActivationGesture, GnomeCatalogAction, GnomeCollectionExtent, GnomeColumnWidth, GnomeCopyOutPolicy, GnomeDragOutPolicy,
-    GnomeEntryFailedPlan, GnomeFileDialogMode, GnomeFormControl, GnomeHousing, GnomeJobInhibitPlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobRowPlan,
+    GnomeEntryFailedPlan, GnomeFileDialogMode, GnomeFormControl, GnomeHousing, GnomeJobEndingWords, GnomeJobInhibitPlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobRowPlan,
     GnomeJobSurface, GnomeJobsWindowPlan, GnomeNameTakenPlan, GnomePlanCondition, GnomeQuitQuestionPlan, GnomeResponseAppearance, GnomeSelectionIdiom, GnomeWhenDisabled,
 };
 use diogenes_plan::{Because, IdiomRuleId, PlanCasing};
@@ -590,6 +590,8 @@ pub struct GnomeJobRule {
     pub button: GnomeControlRule,
     /// What one job is called, what several are, and what is said of one that waits.
     pub words: GnomeJobWordsRule,
+    /// How it is said that one has ended.
+    pub ended: GnomeJobEndingWords,
     /// One of them in a list.
     pub row: GnomeNodeRule<GnomeJobRowPlan>,
     /// The notifications.

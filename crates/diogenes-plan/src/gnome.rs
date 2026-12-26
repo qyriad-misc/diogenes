@@ -481,8 +481,8 @@ pub enum GnomeHeaderControl {
     /// Shown only while there is a row, as in Files (`docs/research/gnome.md`
     /// §1.3).
     ///
-    /// A job has a row while it runs. One that failed keeps it, with the failure's
-    /// words, until the window closes; but not a listing that failed with nothing
+    /// A job has a row while it runs. One whose end has something to tell
+    /// ([`GnomeJobEndingWords`]) keeps it until the window closes; but not a listing that failed with nothing
     /// read, for which the document's own page speaks (0020 item 5), nor one after which
     /// the document was read again: what it says is no longer so.
     JobsButton,
@@ -1036,6 +1036,8 @@ pub struct GnomeJobPresentationPlan {
     pub several: PlanLabel,
     /// What is said of a job while a question of its is open.
     pub waiting: PlanLabel,
+    /// How it is said that one has ended.
+    pub ended: GnomeJobEndingWords,
     /// A job among others in a list.
     pub row: GnomeJobRowPlan,
     /// The notification of the jobs that run, and those of their ends.
@@ -1048,11 +1050,30 @@ pub struct GnomeJobPresentationPlan {
     pub because: Because,
 }
 
+/// How a job has ended: a sentence that says which job, and more about it if there is more.
+///
+/// An end *has something to tell* if there is more: the job failed, left entries out, or left
+/// behind what it could not remove. It is never shown as a plain success (0013 C11).
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub struct GnomeJobEndingWords {
+    /// It is done.
+    pub completed: PlanLabel,
+    /// The more, if it left out one entry.
+    pub left_out_one: PlanMessage,
+    /// If it left out `{count}` of them.
+    pub left_out_many: PlanMessage,
+    /// It was cancelled. The more is what it left behind.
+    pub cancelled: PlanLabel,
+    /// It failed. The more is the failure's `what` and, in a paragraph of its own, its `remedy`.
+    pub failed: PlanLabel,
+}
+
 /// The row of one job, in the popover and in the window alike: its name, a `GtkProgressBar`, a
 /// dimmed line under that, and at the end a button that cancels it.
 ///
-/// Once it has failed, the failure's `what` stands in place of the name and its `remedy` in the
-/// line, and there is neither bar nor button.
+/// Once it has ended with something to tell, the sentence of [`GnomeJobEndingWords`] stands in place
+/// of the name and the rest in the line, and there is neither bar nor button.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
 pub struct GnomeJobRowPlan {
@@ -1080,9 +1101,10 @@ pub struct GnomeJobRowPlan {
 /// ceases to wait, and not for progress. It is withdrawn when a window opens and when the last
 /// job has ended.
 ///
-/// When a job ends and no window of the app is active, one more says how. Each such has an id of
-/// its own, so that a success does not take the place of a failure. Clicking it starts the app,
-/// which is what GIO does by itself.
+/// When a job ends and no window of the app is active, one more says how: the sentence of
+/// [`GnomeJobEndingWords`] is its title, and the rest its body. Each such has an id of its own, so that
+/// a success does not take the place of a failure. Clicking it starts the app, which is what GIO does
+/// by itself.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
 pub struct GnomeJobNotificationPlan {
@@ -1094,16 +1116,6 @@ pub struct GnomeJobNotificationPlan {
     /// What that and a click on the notification invoke. Of the group `app.`, since the shell
     /// reaches no other.
     pub invokes: GnomeCatalogAction,
-    /// The title when a job is done.
-    pub completed: PlanLabel,
-    /// The body then, if it left out one entry; if it left out none there is no body.
-    pub left_out_one: PlanMessage,
-    /// The same, for `{count}` of them.
-    pub left_out_many: PlanMessage,
-    /// The title when it was cancelled. The body is what it could not remove, if anything.
-    pub cancelled: PlanLabel,
-    /// The title when it failed. The body is the failure's `what` and `remedy`.
-    pub failed: PlanLabel,
     /// Why so.
     pub because: Because,
 }
@@ -1113,8 +1125,9 @@ pub struct GnomeJobNotificationPlan {
 ///
 /// It has no close button, since what closing it would do is unclear. A close request that comes
 /// all the same stops nothing and leaves it there. It goes when another window opens or the last
-/// job has ended. But if one of its jobs has failed, it stays with that row, and has a close
-/// button from then on: nothing else might ever have said so, and closing it stops nothing any more.
+/// job has ended. But if the end of one of its jobs has something to tell, it stays with that row,
+/// and once no job runs it has a close button: nothing else might ever have said so, and closing it
+/// stops nothing any more.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
 pub struct GnomeJobsWindowPlan {

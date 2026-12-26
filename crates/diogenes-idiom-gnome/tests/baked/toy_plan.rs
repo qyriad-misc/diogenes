@@ -1699,6 +1699,49 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
             ellipsis: false,
             access_key: None,
         },
+        ended: diogenes_plan::gnome::GnomeJobEndingWords {
+            completed: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "{activity} “{archive}” Has Finished",
+                    ),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            left_out_one: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("One specimen was left out."),
+                },
+                shows_final_full_stop: true,
+            },
+            left_out_many: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "{count} specimens were left out.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            cancelled: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "{activity} “{archive}” Was Cancelled",
+                    ),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            failed: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "{activity} “{archive}” Has Failed",
+                    ),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+        },
         row: diogenes_plan::gnome::GnomeJobRowPlan {
             of_a_known_total: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {
@@ -1752,47 +1795,6 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                 access_key: None,
             },
             invokes: diogenes_plan::gnome::GnomeCatalogAction::ShowOperations,
-            completed: diogenes_plan::PlanLabel {
-                text: diogenes_plan::PlanLabelText::Platform {
-                    text: alloc::borrow::Cow::Borrowed(
-                        "{activity} “{archive}” Has Finished",
-                    ),
-                },
-                ellipsis: false,
-                access_key: None,
-            },
-            left_out_one: diogenes_plan::PlanMessage {
-                text: diogenes_plan::PlanMessageText::Platform {
-                    text: alloc::borrow::Cow::Borrowed("One specimen was left out."),
-                },
-                shows_final_full_stop: true,
-            },
-            left_out_many: diogenes_plan::PlanMessage {
-                text: diogenes_plan::PlanMessageText::Platform {
-                    text: alloc::borrow::Cow::Borrowed(
-                        "{count} specimens were left out.",
-                    ),
-                },
-                shows_final_full_stop: true,
-            },
-            cancelled: diogenes_plan::PlanLabel {
-                text: diogenes_plan::PlanLabelText::Platform {
-                    text: alloc::borrow::Cow::Borrowed(
-                        "{activity} “{archive}” Was Cancelled",
-                    ),
-                },
-                ellipsis: false,
-                access_key: None,
-            },
-            failed: diogenes_plan::PlanLabel {
-                text: diogenes_plan::PlanLabelText::Platform {
-                    text: alloc::borrow::Cow::Borrowed(
-                        "{activity} “{archive}” Has Failed",
-                    ),
-                },
-                ellipsis: false,
-                access_key: None,
-            },
             because: diogenes_plan::Because::Rule {
                 rule: diogenes_plan::IdiomRuleId("gnome.job.notification"),
                 cites: "docs/research/gnome.md §1.3",

@@ -445,6 +445,7 @@ impl<'a> GnomeResolver<'a> {
             one: wording::words(rules.words.one),
             several: wording::words(rules.words.several),
             waiting: wording::words(rules.words.waiting),
+            ended: rules.ended.clone(),
             row: rules.row.node.clone(),
             notification: rules.notification.node.clone(),
             window: rules.window.node.clone(),

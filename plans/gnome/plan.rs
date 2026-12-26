@@ -17,10 +17,10 @@ use diogenes_plan::gnome::{
     GnomeFileDialogMode, GnomeFileDialogPlan, GnomeFileFilter, GnomeGatheringPlan,
     GnomeGatheringStep, GnomeHeaderBarPlan, GnomeHeaderControl, GnomeHeaderFace,
     GnomeHeaderItem, GnomeHousing, GnomeIconName, GnomeInDoubtPlan, GnomeInhibitFlag,
-    GnomeJobAnswer, GnomeJobInhibitPlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan,
-    GnomeJobPlan, GnomeJobPresentationPlan, GnomeJobQuestionsPlan, GnomeJobRowPlan,
-    GnomeJobSurface, GnomeJobsWindowPlan, GnomeJobsWindowShown, GnomeMenuItem,
-    GnomeMenuPlan, GnomeMenuSection, GnomeNameTakenPlan, GnomePartPlan,
+    GnomeJobAnswer, GnomeJobEndingWords, GnomeJobInhibitPlan, GnomeJobNotificationPlan,
+    GnomeJobPasswordPlan, GnomeJobPlan, GnomeJobPresentationPlan, GnomeJobQuestionsPlan,
+    GnomeJobRowPlan, GnomeJobSurface, GnomeJobsWindowPlan, GnomeJobsWindowShown,
+    GnomeMenuItem, GnomeMenuPlan, GnomeMenuSection, GnomeNameTakenPlan, GnomePartPlan,
     GnomePartRealisation, GnomePlan, GnomePlanCondition, GnomeResponseAppearance,
     GnomeSelectionIdiom, GnomeShortcutsDialogPlan, GnomeShortcutsSection,
     GnomeStatusPageButton, GnomeStatusPagePlan, GnomeUnreadablePlan, GnomeWhenDisabled,
@@ -1026,6 +1026,41 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
             ellipsis: false,
             access_key: None,
         },
+        ended: GnomeJobEndingWords {
+            completed: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("{activity} “{archive}” Has Finished"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            left_out_one: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed("One item was left out."),
+                },
+                shows_final_full_stop: false,
+            },
+            left_out_many: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed("{count} items were left out."),
+                },
+                shows_final_full_stop: false,
+            },
+            cancelled: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("{activity} “{archive}” Was Cancelled"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            failed: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("{activity} “{archive}” Has Failed"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+        },
         row: GnomeJobRowPlan {
             of_a_known_total: PlanLabel {
                 text: PlanLabelText::Platform {
@@ -1077,39 +1112,6 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                 access_key: None,
             },
             invokes: GnomeCatalogAction::ShowOperations,
-            completed: PlanLabel {
-                text: PlanLabelText::Platform {
-                    text: Cow::Borrowed("{activity} “{archive}” Has Finished"),
-                },
-                ellipsis: false,
-                access_key: None,
-            },
-            left_out_one: PlanMessage {
-                text: PlanMessageText::Platform {
-                    text: Cow::Borrowed("One item was left out."),
-                },
-                shows_final_full_stop: false,
-            },
-            left_out_many: PlanMessage {
-                text: PlanMessageText::Platform {
-                    text: Cow::Borrowed("{count} items were left out."),
-                },
-                shows_final_full_stop: false,
-            },
-            cancelled: PlanLabel {
-                text: PlanLabelText::Platform {
-                    text: Cow::Borrowed("{activity} “{archive}” Was Cancelled"),
-                },
-                ellipsis: false,
-                access_key: None,
-            },
-            failed: PlanLabel {
-                text: PlanLabelText::Platform {
-                    text: Cow::Borrowed("{activity} “{archive}” Has Failed"),
-                },
-                ellipsis: false,
-                access_key: None,
-            },
             because: Because::Rule {
                 rule: IdiomRuleId("gnome.job.notification"),
                 cites: "https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/nautilus-progress-persistence-handler.c",

@@ -11,7 +11,7 @@ use std::borrow::Cow;
 use diogenes_plan::gnome::{
     GnomeActionEffect, GnomeActionGroup, GnomeActivationGesture, GnomeAlertAnswer, GnomeAlertDialogPlan, GnomeAlertResponse, GnomeCatalogAction, GnomeCollectionExtent,
     GnomeColumnWidth, GnomeCopyOutPolicy, GnomeDragOutPolicy, GnomeEntryFailedPlan, GnomeFileDialogMode, GnomeFormControl, GnomeHousing, GnomeIconName, GnomeInhibitFlag,
-    GnomeJobAnswer, GnomeJobInhibitPlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobRowPlan, GnomeJobSurface, GnomeJobsWindowPlan, GnomeJobsWindowShown,
+    GnomeJobAnswer, GnomeJobEndingWords, GnomeJobInhibitPlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobRowPlan, GnomeJobSurface, GnomeJobsWindowPlan, GnomeJobsWindowShown,
     GnomeNameTakenPlan, GnomePlanCondition, GnomeResponseAppearance, GnomeSelectionIdiom, GnomeWhenDisabled,
 };
 use diogenes_plan::{PlanCasing, PlanLabel, PlanMessage, PlanMessageText};
@@ -420,6 +420,13 @@ impl GnomeIdiomRules {
                     "docs/decisions/0027-jobs-outliving-windows.md item 4",
                 ),
             },
+            ended: GnomeJobEndingWords {
+                completed: PlanLabel::platform("{activity} “{archive}” Has Finished"),
+                left_out_one: one_sentence("One item was left out."),
+                left_out_many: one_sentence("{count} items were left out."),
+                cancelled: PlanLabel::platform("{activity} “{archive}” Was Cancelled"),
+                failed: PlanLabel::platform("{activity} “{archive}” Has Failed"),
+            },
             row: GnomeNodeRule { rule: JOB_ROW, node: GnomeJobRowPlan {
                 of_a_known_total: PlanLabel::platform("{done} of {total}"),
                 of_an_unknown_total: PlanLabel::platform("{done}"),
@@ -433,11 +440,6 @@ impl GnomeIdiomRules {
                 waiting_line: PlanLabel::platform("{job}: waiting for an answer"),
                 button: PlanLabel::platform("Show Details"),
                 invokes: GnomeCatalogAction::ShowOperations,
-                completed: PlanLabel::platform("{activity} “{archive}” Has Finished"),
-                left_out_one: one_sentence("One item was left out."),
-                left_out_many: one_sentence("{count} items were left out."),
-                cancelled: PlanLabel::platform("{activity} “{archive}” Was Cancelled"),
-                failed: PlanLabel::platform("{activity} “{archive}” Has Failed"),
                 because: JOB_NOTIFICATION.because(),
             } },
             window: GnomeNodeRule { rule: JOBS_WINDOW, node: GnomeJobsWindowPlan {
@@ -492,7 +494,7 @@ impl GnomeIdiomRules {
                     heading: PlanLabel::platform("Problem With “{entry}”"),
                     body: None,
                     responses: Cow::Borrowed(&[
-                        // Not "Cancel", which Escape would have to choose: this costs what is done.
+                        // Not "Cancel", which Escape would have to choose: this may cost what is done.
                         answers_job(GnomeJobAnswer::StopJob, "Stop", 's', GnomeResponseAppearance::Default),
                         answers_job(GnomeJobAnswer::Skip, "Skip", 'k', GnomeResponseAppearance::Default),
                         answers_job(GnomeJobAnswer::TryAgain, "Try Again", 't', GnomeResponseAppearance::Default),
