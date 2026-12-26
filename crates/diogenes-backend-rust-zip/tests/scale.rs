@@ -7,8 +7,8 @@ use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use diogenes_archive::{ArchiveBackend, ArchiveError, ArchiveSecrets, ArchiveSource, ArchiveSourceReader, BackendAttemptError, JobStageContext};
-use diogenes_archive_model::{ArchiveOpenOptions, ArchiveReadingChoice, ArchiveReported, EntryRef};
+use diogenes_archive::{ArchiveBackend, ArchiveError, ArchiveSecrets, ArchiveSource, ArchiveSourceReader, JobStageContext};
+use diogenes_archive_model::{ArchiveOpenOptions, ArchiveReported, EntryRef};
 use diogenes_backend_rust_zip::RustZipBackend;
 use diogenes_job_model::{JobSyscall, JobSyscallSite, JobTimestamp, JobWireOsString, JobWirePath};
 
@@ -345,6 +345,9 @@ fn drop_from_the_page_cache(path: &Path) {
 #[ignore = "writes 3.4 GB at a time and measures; run it by name, in a release build"]
 #[cfg(target_os = "linux")]
 fn the_readings_of_a_disputed_archive() {
+    use diogenes_archive::BackendAttemptError;
+    use diogenes_archive_model::ArchiveReadingChoice;
+
     let zip = TemporaryZip(std::env::temp_dir().join(format!("diogenes-{}-disputed.zip", std::process::id())));
     // The second have their headers too far apart for reading ahead to serve several.
     for (count, len) in [(100_000, 16), (20_000, 64 << 10), (100_000, 33 << 10)] {
