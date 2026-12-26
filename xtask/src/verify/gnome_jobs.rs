@@ -106,6 +106,7 @@ pub(super) fn compare_jobs(checks: &GnomeChecks, staged: &StagedProduct, capture
         report.compared(scenario, "quitting", quit(session, checks));
     });
     let _ = fs::remove_dir_all(&scratch);
+    super::gnome_waits::compare_waits(checks, staged, captures, settle_seconds, report);
 }
 
 /// Selects everything and extracts it from the list's menu; and once more, which needs the list to have the
@@ -348,7 +349,7 @@ impl JobRun<'_> {
 }
 
 /// Selects everything, has it extracted beside the archive, and stops the worker in the middle.
-fn extract_and_hold(checks: &GnomeChecks, session: &AppSession, folder: &Path) -> Result<String, String> {
+pub(super) fn extract_and_hold(checks: &GnomeChecks, session: &AppSession, folder: &Path) -> Result<String, String> {
     extract(checks, session)?;
     ask_helper(session, &["hold", &folder.to_string_lossy()])
 }
@@ -527,12 +528,7 @@ fn compare_question_left(checks: &GnomeChecks, scenario: &'static str, folder: &
     let asks = |windows: &[AccessibleNode]| windows.iter().find_map(|window| Some(window.find(|node| node.role == "label" && node.name.starts_with(before) && node.is_showing())?.name.clone()));
     let row = &checks.plan().job_presentation.row;
     let (answer, waiting) = (words(&row.answer), words(&checks.plan().job_presentation.waiting));
-    let show_jobs = || -> Result<Vec<AccessibleNode>, String> {
-        let bar = &checks.window().header_bar;
-        let button = bar.start.iter().chain(&*bar.end).find(|item| item.control == GnomeHeaderControl::JobsButton).ok_or("the plan has no button for jobs in the header bar")?;
-        session.press("toggle button", &words(&button.tooltip))?;
-        windows(session, "left")
-    };
+    let show_jobs = || show_jobs(checks, session, "left");
 
     let begun = extract_and_hold(checks, session, folder).and_then(|held| {
         let held: Vec<String> = held.split_whitespace().map(ToOwned::to_owned).collect();
@@ -584,7 +580,7 @@ fn several() -> Vec<(String, u64)> {
     (0..SEVERAL).map(|nth| (format!("small-{nth}.bin"), 1)).collect()
 }
 
-fn is_shown(windows: &[AccessibleNode], text: &str) -> bool {
+pub(super) fn is_shown(windows: &[AccessibleNode], text: &str) -> bool {
     windows.iter().any(|window| window.find(|node| node.name == text && node.is_showing()).is_some())
 }
 
@@ -597,8 +593,16 @@ fn events(log: &Path) -> Result<Vec<NotificationEvent>, String> {
     text.lines().map(|line| serde_json::from_str(line).map_err(|error| format!("the notification server wrote something else than it should ({error}): {line}"))).collect()
 }
 
-fn words(label: &PlanLabel) -> String {
+pub(super) fn words(label: &PlanLabel) -> String {
     render_label(label, ARCHIVER.phrases)
+}
+
+/// Opens the popover with the jobs, and gives every window.
+pub(super) fn show_jobs(checks: &GnomeChecks, session: &AppSession, capture: &str) -> Result<Vec<AccessibleNode>, String> {
+    let bar = &checks.window().header_bar;
+    let button = bar.start.iter().chain(&*bar.end).find(|item| item.control == GnomeHeaderControl::JobsButton).ok_or("the plan has no button for jobs in the header bar")?;
+    session.press("toggle button", &words(&button.tooltip))?;
+    windows(session, capture)
 }
 
 /// What the extraction is called.

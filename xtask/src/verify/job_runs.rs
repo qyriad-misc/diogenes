@@ -10,9 +10,9 @@ use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 use super::accessibility::{AccessibleNode, read_applications};
-use super::report::VerifyReport;
+use super::report::{ComparisonOutcome, VerifyReport};
 use super::session::{AppSession, SessionRequest};
-use super::{DesktopChecks, compare_printed};
+use super::{BusObject, DesktopChecks, call, compare_printed};
 use crate::stage::{StagedProduct, repository_root};
 
 /// The archive of these runs, and what is in it.
@@ -64,15 +64,40 @@ pub(super) fn with_session(
 pub(super) fn make_archive(folder: &Path, files: &[(&str, u64)]) -> Result<PathBuf, String> {
     fs::create_dir_all(folder).map_err(|error| format!("{}: {error}", folder.display()))?;
     let archive = folder.join(ARCHIVE);
+    write_archive(&archive, files)?;
+    Ok(archive)
+}
+
+fn write_archive(archive: &Path, files: &[(&str, u64)]) -> Result<(), String> {
     let made = Command::new("python3")
         .arg(helper())
         .arg("archive")
-        .arg(&archive)
+        .arg(archive)
         .args(files.iter().map(|(name, megabytes)| format!("{name}:{megabytes}")))
         .stdin(Stdio::null())
         .output()
         .map_err(|error| format!("python3 did not start: {error}"))?;
-    if made.status.success() { Ok(archive) } else { Err(format!("the archive was not written: {}", String::from_utf8_lossy(&made.stderr).trim())) }
+    if made.status.success() { Ok(()) } else { Err(format!("the archive was not written: {}", String::from_utf8_lossy(&made.stderr).trim())) }
+}
+
+/// What is in the archive that is opened beside jobs, so that its window is known by its rows.
+const BESIDE: (&str, u64) = ("beside.bin", 1);
+
+/// Has the app open another archive while jobs stand in front of each other. It has to list it at once
+/// (0034 item 1): whatever holds those jobs does not end while this waits. `app` is who takes `Open` of
+/// `org.freedesktop.Application`.
+pub(super) fn compare_opens_beside(session: &AppSession, app: BusObject<'_>, folder: &Path, jobs: &str) -> Result<ComparisonOutcome, String> {
+    let other = folder.join("beside.zip");
+    write_archive(&other, &[BESIDE])?;
+    call(session, app, "Open", &["asa{sv}", "1", &format!("file://{}", other.display()), "0"])?;
+    let since = Instant::now();
+    std::thread::sleep(Duration::from_secs(1));
+    while since.elapsed() < PATIENCE {
+        if windows(session, "beside")?.iter().any(|window| window.find(|node| node.name.starts_with(BESIDE.0) && node.is_showing()).is_some()) {
+            return Ok(ComparisonOutcome::Pass(format!("an archive that is opened beside {jobs} shows what is in it")));
+        }
+    }
+    Ok(ComparisonOutcome::Differs(vec![format!("an archive was opened beside {jobs}, and {} seconds later it shows nothing", PATIENCE.as_secs())]))
 }
 
 /// An archive as it is on a network drive that has gone: whoever reads it waits for ever. A pipe that

@@ -20,6 +20,7 @@
 //! | `accessibility`, `corpus` | how to read a dump, and what an archive is known to hold |
 //! | `gnome`, `kde` | where a plan's nodes are in what that toolkit shows |
 //! | `gnome_jobs` | runs with a job in them, with windows and without |
+//! | `gnome_waits`, `kde_waits` | runs with more jobs than may be at work, and an archive opened beside them |
 //! | `doubt` | runs with archives that contradict themselves, or are called damaged |
 //! | `refusals` | runs in which something is refused to whoever asked for it |
 //! | `report` | what a comparison comes to |
@@ -38,10 +39,12 @@ mod corpus;
 mod doubt;
 mod gnome;
 mod gnome_jobs;
+mod gnome_waits;
 mod job_runs;
 mod kde;
 mod kde_jobs;
 mod kde_selection;
+mod kde_waits;
 mod refusals;
 mod report;
 mod screenshot;

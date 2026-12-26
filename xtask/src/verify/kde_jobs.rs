@@ -80,18 +80,21 @@ struct JobRun<'a> {
 
 /// A line of the stand-in's log.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
-struct JobViewEvent {
-    did: String,
+pub(super) struct JobViewEvent {
+    pub(super) did: String,
+    /// Counts from 1, in the order in which the views were asked for.
+    #[serde(default)]
+    pub(super) job: u32,
     #[serde(default)]
     app: String,
     #[serde(default)]
     capabilities: u32,
     #[serde(default)]
-    hints: Map<String, Value>,
+    pub(super) hints: Map<String, Value>,
     #[serde(default)]
-    properties: Map<String, Value>,
+    pub(super) properties: Map<String, Value>,
     #[serde(default)]
-    error: u32,
+    pub(super) error: u32,
     #[serde(default)]
     message: String,
 }
@@ -143,6 +146,7 @@ pub(super) fn compare_jobs(checks: &KdeChecks, staged: &StagedProduct, captures:
         });
     }
     let _ = fs::remove_dir_all(&scratch);
+    super::kde_waits::compare_waits(checks, staged, captures, settle_seconds, report);
 }
 
 /// A job that serves only the document keeps nothing (0027 item 3.5): its window closes, and the app ends.
@@ -262,7 +266,7 @@ impl JobRun<'_> {
         let other = self.folder.join("other.zip");
         fs::copy(self.folder.join(ARCHIVE), &other).map_err(|error| format!("{}: {error}", other.display()))?;
         let window = self.checks.window_on_the_bus(session)?;
-        let path = format!("/{}", ARCHIVER.identity.id.replace('.', "/"));
+        let path = path_of_the_app();
         let app = BusObject { bus_name: &window, path: &path, interface: "org.freedesktop.Application" };
         call(session, app, "Open", &["asa{sv}", "1", &format!("file://{}", other.display()), "0"])?;
         std::thread::sleep(Duration::from_secs(1));
@@ -330,10 +334,7 @@ impl JobRun<'_> {
     fn cancel(&self, session: &AppSession) -> Result<ComparisonOutcome, String> {
         match self.server {
             JobViewServer::Absent => session.press("button", kde_says::CANCEL)?,
-            JobViewServer::Present => {
-                let list = BusObject { bus_name: "org.kde.JobViewServer", path: "/JobViewServer", interface: "me.qyriad.Diogenes.Test.JobViews" };
-                call(session, list, "Press", &["us", "1", "cancel"])?;
-            }
+            JobViewServer::Present => press_in_the_list(session, 1, "cancel")?,
         }
         std::thread::sleep(Duration::from_millis(700));
         let windows = windows(session, "cancelled")?;
@@ -409,7 +410,17 @@ impl JobRun<'_> {
     }
 }
 
-fn start_job_view_server(session: &AppSession, log: &Path) -> Result<(), String> {
+/// Presses `cancel`, `suspend` or `resume` of a job where Plasma would show it.
+pub(super) fn press_in_the_list(session: &AppSession, job: u32, button: &str) -> Result<(), String> {
+    let list = BusObject { bus_name: "org.kde.JobViewServer", path: "/JobViewServer", interface: "me.qyriad.Diogenes.Test.JobViews" };
+    call(session, list, "Press", &["us", &job.to_string(), button]).map(drop)
+}
+
+pub(super) fn path_of_the_app() -> String {
+    format!("/{}", ARCHIVER.identity.id.replace('.', "/"))
+}
+
+pub(super) fn start_job_view_server(session: &AppSession, log: &Path) -> Result<(), String> {
     let server = repository_root().join("tools/headless/job-view-server.py");
     session.ask_for_its_lifetime(&["python3", &server.to_string_lossy(), &log.to_string_lossy()])?;
     wait_until(|| events(log).is_ok_and(|events| events.iter().any(|event| event.did == "owns-names")))
@@ -562,11 +573,11 @@ fn names(windows: &[AccessibleNode]) -> String {
     quoted_list(&windows.iter().map(|window| window.name.clone()).collect::<Vec<_>>())
 }
 
-fn events(log: &Path) -> Result<Vec<JobViewEvent>, String> {
+pub(super) fn events(log: &Path) -> Result<Vec<JobViewEvent>, String> {
     let text = fs::read_to_string(log).map_err(|error| format!("{}: {error}", log.display()))?;
     text.lines().map(|line| serde_json::from_str(line).map_err(|error| format!("the job-view server wrote something else than it should ({error}): {line}"))).collect()
 }
 
-fn label(label: &PlanLabel) -> String {
+pub(super) fn label(label: &PlanLabel) -> String {
     render_label(label, ARCHIVER.phrases)
 }
