@@ -4,8 +4,8 @@
 use std::fmt;
 
 use diogenes_plan::windows::{
-    WindowsAccessKey, WindowsBandPlan, WindowsClassicMenuItem, WindowsGatheringStep, WindowsJobSurface, WindowsKeyChord, WindowsPlacement, WindowsPlan,
-    WindowsPromptAnswer, WindowsScenePlan,
+    WindowsAccessKey, WindowsActionEffect, WindowsBandPlan, WindowsClassicMenuItem, WindowsGatheringStep, WindowsJobAnswer, WindowsJobQuestionsPlan, WindowsJobSurface,
+    WindowsKeyChord, WindowsLabelPosition, WindowsPlacement, WindowsPlan, WindowsPromptAnswer, WindowsScenePlan,
 };
 use diogenes_ui_hints::QuestionChoiceRole;
 use diogenes_ui_model::{
@@ -62,6 +62,7 @@ pub fn windows_conformance(plan: &WindowsPlan, definition: &AppDefinition) -> Ve
     check.windows_text_fields_keep_their_keys();
     check.windows_no_access_key_is_given_twice();
     check.windows_placements_are_where_the_frames_say();
+    check.windows_no_glyph_without_words_is_there_twice();
     check.failures
 }
 
@@ -210,6 +211,7 @@ impl<'a> Check<'a> {
                 let is_destructive = match button.answer {
                     WindowsPromptAnswer::Dismiss => false,
                     WindowsPromptAnswer::Proceed => true,
+                    WindowsPromptAnswer::AnswerJob(answer) => matches!(answer, WindowsJobAnswer::Replace | WindowsJobAnswer::StopJob),
                     // The plan has no word for it: no control on Windows looks different.
                     WindowsPromptAnswer::Choose(chosen) => {
                         let mut choices = self.definition.questions.iter().filter(|question| question.id.0 == whose).flat_map(|question| question.choices);
@@ -341,7 +343,8 @@ impl<'a> Check<'a> {
         }
     }
 
-    /// 0027 item 3. A notification can be turned off or swept away, and a taskbar button and a
+    /// 0027 items 3 and 5: nobody is left with a process that they cannot see, and none ends with a
+    /// job undone without a question. A notification can be turned off or swept away, and a taskbar button and a
     /// status band go with their frame: only a frame of its own is sure to be seen.
     fn c15_a_job_that_serves_the_person_always_has_a_visible_place(&mut self) {
         for operation in self.offered_operations() {
@@ -349,6 +352,18 @@ impl<'a> Check<'a> {
             let Some(job) = self.plan.jobs.iter().find(|job| job.operation == operation.id) else { continue };
             if !job.without_frame.contains(&WindowsJobSurface::ProgressFrame) {
                 self.fail("C15", format!("the job of `{}` outlives the frames, and nothing is sure to show it then: give it a frame", operation.id.0));
+            }
+        }
+        for action in self.plan.actions.iter().filter(|action| action.effect == WindowsActionEffect::Quit) {
+            let id = action.placed.action.0;
+            let Some(asks) = &self.plan.quit_with_jobs else {
+                self.fail("C15", format!("the action `{id}` ends the process, and the plan does not say what is asked if a job is running"));
+                continue;
+            };
+            for answer in [WindowsPromptAnswer::Proceed, WindowsPromptAnswer::Dismiss] {
+                if !asks.prompt.buttons.iter().any(|button| button.answer == answer) {
+                    self.fail("C15", format!("the question before `{id}` ends the process with a job undone has no button that answers {answer:?}"));
+                }
             }
         }
     }
@@ -362,6 +377,19 @@ impl<'a> Check<'a> {
             for choice in question.choices.iter().filter(|choice| is_offered(choice.offered_on)) {
                 if !planned.prompt.buttons.iter().any(|button| button.answer == WindowsPromptAnswer::Choose(choice.id)) {
                     self.fail("C12", format!("the choice `{}` of the question `{}` has no button", choice.id.0, question.id.0));
+                }
+            }
+        }
+        let WindowsJobQuestionsPlan { name_taken, password, entry_failed } = &self.plan.job_questions;
+        let of_jobs = [
+            ("a name that is taken", &name_taken.prompt, &[WindowsJobAnswer::Skip, WindowsJobAnswer::KeepBoth, WindowsJobAnswer::Replace][..]),
+            ("a password", &password.prompt, &[WindowsJobAnswer::KeepLocked, WindowsJobAnswer::Unlock]),
+            ("an entry that failed", &entry_failed.prompt, &[WindowsJobAnswer::Skip, WindowsJobAnswer::TryAgain, WindowsJobAnswer::StopJob]),
+        ];
+        for (whose, prompt, answers) in of_jobs {
+            for answer in answers {
+                if !prompt.buttons.iter().any(|button| button.answer == WindowsPromptAnswer::AnswerJob(*answer)) {
+                    self.fail("C12", format!("a running job asks about {whose}, and no button answers {answer:?}"));
                 }
             }
         }
@@ -415,6 +443,13 @@ impl<'a> Check<'a> {
                 surfaces.push((format!("the classic menu {index} of `{}`", scene.scene.0), keys.collect()));
             }
         }
+        let WindowsJobQuestionsPlan { name_taken, password, entry_failed } = &plan.job_questions;
+        let beside_the_buttons = [("a name that is taken", &name_taken.for_all), ("a password", &password.field), ("an entry that failed", &entry_failed.for_all)];
+        for (whose, prompt) in prompts_of(plan) {
+            let others = beside_the_buttons.iter().filter(|(other, _)| *other == whose).filter_map(|(_, label)| label.access_key);
+            let keys = prompt.buttons.iter().filter_map(|button| button.label.access_key).chain(others).map(WindowsAccessKey);
+            surfaces.push((format!("the prompt for `{whose}`"), keys.collect()));
+        }
         for (surface, keys) in surfaces {
             for (index, key) in keys.iter().enumerate() {
                 if keys[..index].contains(key) {
@@ -452,6 +487,24 @@ impl<'a> Check<'a> {
                     let denies = if is_there { "a frame has it there and its placements do not" } else { "its placements say so and no frame has it there" };
                     self.fail("WINDOWS", format!("the action `{}`, {kind}: {denies}", id.0));
                 }
+            }
+        }
+    }
+
+    /// The second of two glyphs that look the same is told from the first by its tooltip alone.
+    fn windows_no_glyph_without_words_is_there_twice(&mut self) {
+        let mut on_the_bar = Vec::new();
+        for action in self.plan.actions.iter() {
+            for placement in action.placed.placements.iter() {
+                if let WindowsPlacement::CommandBarPrimary { label, .. } = placement {
+                    on_the_bar.push((action.placed.action, *label, action.glyph));
+                }
+            }
+        }
+        for (id, label, glyph) in &on_the_bar {
+            let has_a_twin = glyph.is_some() && on_the_bar.iter().any(|(other, _, of_other)| other != id && of_other == glyph);
+            if *label == WindowsLabelPosition::Collapsed && has_a_twin {
+                self.fail("WINDOWS", format!("the action `{}` is on the command bar as a glyph without words, and another there has the same glyph", id.0));
             }
         }
     }

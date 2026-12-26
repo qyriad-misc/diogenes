@@ -14,13 +14,18 @@ use diogenes_plan::windows::{
     WindowsClassicMenuItem, WindowsCollectionBandPlan, WindowsCollectionExtent,
     WindowsColumnPlan, WindowsCommandBandPlan, WindowsCommandBarItem,
     WindowsCommandBarLabels, WindowsContextFlyoutPlan, WindowsCountWording,
-    WindowsDispatchMethod, WindowsEmptyStartPlan, WindowsFileDialogMode,
-    WindowsFileDialogPlan, WindowsFileTypes, WindowsFramePlan, WindowsGatheringPlan,
-    WindowsGatheringStep, WindowsGlyph, WindowsHousing, WindowsInitialFolder,
-    WindowsJobPlan, WindowsJobSurface, WindowsKeyChord, WindowsLabelPosition,
+    WindowsDispatchMethod, WindowsEmptyStartPlan, WindowsEntryFailedPlan,
+    WindowsFileDialogMode, WindowsFileDialogPlan, WindowsFileTypes, WindowsFramePlan,
+    WindowsGatheringPlan, WindowsGatheringStep, WindowsGlyph, WindowsHousing,
+    WindowsInitialFolder, WindowsJobAnswer, WindowsJobEndingWords,
+    WindowsJobNotificationPlan, WindowsJobPasswordPlan, WindowsJobPlan,
+    WindowsJobPresentationPlan, WindowsJobQuestionsPlan, WindowsJobRowPlan,
+    WindowsJobSurface, WindowsKeyChord, WindowsLabelPosition, WindowsNameTakenPlan,
     WindowsPartPlan, WindowsPartRealisation, WindowsPlacedAction,
     WindowsPlaceholderButton, WindowsPlaceholderPlan, WindowsPlacement, WindowsPlan,
-    WindowsScenePlan, WindowsStatusBandPlan, WindowsVirtualKey, WindowsWindowHousingPlan,
+    WindowsProgressFramePlan, WindowsPromptAnswer, WindowsPromptButton,
+    WindowsPromptPlan, WindowsScenePlan, WindowsStatusBandPlan, WindowsVirtualKey,
+    WindowsWindowHousingPlan,
 };
 use diogenes_ui_model::{
     ActionId, CollectionId, ColumnId, DocumentKindId, MessageKey, OperationId, ParamId,
@@ -129,7 +134,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                 effect: WindowsActionEffect::StoreOnly,
                 because: Because::Rule {
                     rule: IdiomRuleId("windows.action.shortcut-is-taken"),
-                    cites: "https://learn.microsoft.com/windows/win32/uxguide/inter-keyboard",
+                    cites: "https://support.microsoft.com/windows/keyboard-shortcuts-in-windows-dcc61a57-8ff0-cffe-9796-cb9706c75eec (these are \"Select the search box\")",
                 },
             },
             WindowsActionPlan {
@@ -172,7 +177,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                     placements: Cow::Borrowed(
                         &[
                             WindowsPlacement::CommandBarPrimary {
-                                label: WindowsLabelPosition::Collapsed,
+                                label: WindowsLabelPosition::Default,
                                 dynamic_overflow_order: Some(1u16),
                             },
                             WindowsPlacement::ContextFlyoutSecondary,
@@ -181,7 +186,9 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                     access_key: Some(WindowsAccessKey('T')),
                     accelerator: None,
                     because: Because::Rule {
-                        rule: IdiomRuleId("windows.command-bar.if-room-without-label"),
+                        rule: IdiomRuleId(
+                            "windows.command-bar.one-glyph-once-without-words",
+                        ),
                         cites: "https://learn.microsoft.com/windows/apps/develop/ui/controls/command-bar",
                     },
                 },
@@ -244,10 +251,10 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                     access_key: None,
                 },
                 glyph: None,
-                effect: WindowsActionEffect::Quit,
+                effect: WindowsActionEffect::CloseEveryFrame,
                 because: Because::Rule {
-                    rule: IdiomRuleId("windows.action.role-exit"),
-                    cites: "https://learn.microsoft.com/windows/win32/uxguide/cmd-menus#standard-menus",
+                    rule: IdiomRuleId("windows.action.exit-closes-every-frame"),
+                    cites: "docs/decisions/0027-jobs-outliving-windows.md item 5; its word is from https://learn.microsoft.com/windows/win32/uxguide/cmd-menus#standard-menus",
                 },
             },
         ],
@@ -630,8 +637,9 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                                 access_key: None,
                             },
                             accept_label: PlanLabel {
-                                text: PlanLabelText::Platform {
-                                    text: Cow::Borrowed("Select folder"),
+                                text: PlanLabelText::Phrase {
+                                    key: PhraseKey("extract-all"),
+                                    casing: PlanCasing::Sentence,
                                 },
                                 ellipsis: false,
                                 access_key: None,
@@ -641,8 +649,8 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                     ],
                 ),
                 because: Because::Rule {
-                    rule: IdiomRuleId("windows.gather.file-dialog"),
-                    cites: "https://learn.microsoft.com/windows/win32/uxguide/win-common-dlg",
+                    rule: IdiomRuleId("windows.gather.destination-named-after-action"),
+                    cites: "https://learn.microsoft.com/windows/win32/uxguide/win-dialog-box",
                 },
             },
             WindowsGatheringPlan {
@@ -662,8 +670,9 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                                 access_key: None,
                             },
                             accept_label: PlanLabel {
-                                text: PlanLabelText::Platform {
-                                    text: Cow::Borrowed("Select folder"),
+                                text: PlanLabelText::Phrase {
+                                    key: PhraseKey("extract-to"),
+                                    casing: PlanCasing::Sentence,
                                 },
                                 ellipsis: false,
                                 access_key: None,
@@ -673,8 +682,8 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                     ],
                 ),
                 because: Because::Rule {
-                    rule: IdiomRuleId("windows.gather.file-dialog"),
-                    cites: "https://learn.microsoft.com/windows/win32/uxguide/win-common-dlg",
+                    rule: IdiomRuleId("windows.gather.destination-named-after-action"),
+                    cites: "https://learn.microsoft.com/windows/win32/uxguide/win-dialog-box",
                 },
             },
         ],
@@ -781,6 +790,369 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
             },
         ],
     ),
+    job_presentation: WindowsJobPresentationPlan {
+        one: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("{activity} “{archive}”"),
+            },
+            ellipsis: true,
+            access_key: None,
+        },
+        several: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("{count} operations in progress"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        waiting: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("Waiting for an answer"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        ended: WindowsJobEndingWords {
+            completed: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("{activity} “{archive}” has finished"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            left_out_one: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed("One item was left out."),
+                },
+                shows_final_full_stop: true,
+            },
+            left_out_many: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed("{count} items were left out."),
+                },
+                shows_final_full_stop: true,
+            },
+            cancelled: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("{activity} “{archive}” was cancelled"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            failed: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("{activity} “{archive}” has failed"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+        },
+        row: WindowsJobRowPlan {
+            of_a_known_total: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("{done} of {total}"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            of_an_unknown_total: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("{done}"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            cancelling: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Cancelling…"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            cancel_glyph: WindowsGlyph('\u{e711}'),
+            cancel: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Cancel"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            because: Because::Rule {
+                rule: IdiomRuleId("windows.job.row"),
+                cites: "https://learn.microsoft.com/windows/win32/uxguide/win-dialog-box#progress-dialogs",
+            },
+        },
+        progress_frame: WindowsProgressFramePlan {
+            caption_of_a_known_total: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("{percent}% complete"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            width: 440u32,
+            close: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Close"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            because: Because::Rule {
+                rule: IdiomRuleId("windows.job.progress-frame-closes-as-cancel"),
+                cites: "https://learn.microsoft.com/windows/win32/uxguide/win-dialog-box#progress-dialogs",
+            },
+        },
+        notification: WindowsJobNotificationPlan {
+            because: Because::Rule {
+                rule: IdiomRuleId("windows.job.notification-when-its-frame-goes"),
+                cites: "https://learn.microsoft.com/windows/win32/uxguide/win-dialog-box#progress-dialogs",
+            },
+        },
+        because: Because::Rule {
+            rule: IdiomRuleId("windows.job.says-what-and-of-what"),
+            cites: "https://learn.microsoft.com/windows/win32/uxguide/win-dialog-box#progress-dialogs",
+        },
+    },
+    job_questions: WindowsJobQuestionsPlan {
+        name_taken: WindowsNameTakenPlan {
+            prompt: WindowsPromptPlan {
+                heading: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Replace “{name}”?"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                body: Some(PlanMessage {
+                    text: PlanMessageText::Platform {
+                        text: Cow::Borrowed(
+                            "Something with this name is already there. Replacing it deletes what is there now.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                }),
+                buttons: Cow::Borrowed(
+                    &[
+                        WindowsPromptButton {
+                            answer: WindowsPromptAnswer::AnswerJob(
+                                WindowsJobAnswer::Replace,
+                            ),
+                            label: PlanLabel {
+                                text: PlanLabelText::Platform {
+                                    text: Cow::Borrowed("Replace"),
+                                },
+                                ellipsis: false,
+                                access_key: Some('R'),
+                            },
+                            is_default: false,
+                            is_cancel: false,
+                        },
+                        WindowsPromptButton {
+                            answer: WindowsPromptAnswer::AnswerJob(
+                                WindowsJobAnswer::KeepBoth,
+                            ),
+                            label: PlanLabel {
+                                text: PlanLabelText::Platform {
+                                    text: Cow::Borrowed("Keep both"),
+                                },
+                                ellipsis: false,
+                                access_key: Some('K'),
+                            },
+                            is_default: false,
+                            is_cancel: false,
+                        },
+                        WindowsPromptButton {
+                            answer: WindowsPromptAnswer::AnswerJob(
+                                WindowsJobAnswer::Skip,
+                            ),
+                            label: PlanLabel {
+                                text: PlanLabelText::Platform {
+                                    text: Cow::Borrowed("Skip"),
+                                },
+                                ellipsis: false,
+                                access_key: Some('S'),
+                            },
+                            is_default: true,
+                            is_cancel: true,
+                        },
+                    ],
+                ),
+            },
+            existing: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Already there"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            incoming: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("New"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            size: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Size: {size}"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            modified: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Date modified: {modified}"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            for_all: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Do this for every name that is taken"),
+                },
+                ellipsis: false,
+                access_key: Some('D'),
+            },
+            because: Because::Rule {
+                rule: IdiomRuleId("windows.job.asks-before-replacing"),
+                cites: "https://learn.microsoft.com/windows/win32/uxguide/mess-confirm",
+            },
+        },
+        password: WindowsJobPasswordPlan {
+            prompt: WindowsPromptPlan {
+                heading: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Enter the password for “{locked}”"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                body: None,
+                buttons: Cow::Borrowed(
+                    &[
+                        WindowsPromptButton {
+                            answer: WindowsPromptAnswer::AnswerJob(
+                                WindowsJobAnswer::Unlock,
+                            ),
+                            label: PlanLabel {
+                                text: PlanLabelText::Platform {
+                                    text: Cow::Borrowed("Unlock"),
+                                },
+                                ellipsis: false,
+                                access_key: Some('U'),
+                            },
+                            is_default: true,
+                            is_cancel: false,
+                        },
+                        WindowsPromptButton {
+                            answer: WindowsPromptAnswer::AnswerJob(
+                                WindowsJobAnswer::KeepLocked,
+                            ),
+                            label: PlanLabel {
+                                text: PlanLabelText::Platform {
+                                    text: Cow::Borrowed("Keep locked"),
+                                },
+                                ellipsis: false,
+                                access_key: Some('K'),
+                            },
+                            is_default: false,
+                            is_cancel: true,
+                        },
+                    ],
+                ),
+            },
+            after_a_wrong_one: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed(
+                        "The last password didn't open it. Try another one.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            field: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Password"),
+                },
+                ellipsis: false,
+                access_key: Some('P'),
+            },
+            because: Because::Rule {
+                rule: IdiomRuleId("windows.job.asks-for-password"),
+                cites: "docs/decisions/0005-windows-frontend.md D6.2",
+            },
+        },
+        entry_failed: WindowsEntryFailedPlan {
+            prompt: WindowsPromptPlan {
+                heading: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("There is a problem with “{entry}”"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                body: None,
+                buttons: Cow::Borrowed(
+                    &[
+                        WindowsPromptButton {
+                            answer: WindowsPromptAnswer::AnswerJob(
+                                WindowsJobAnswer::TryAgain,
+                            ),
+                            label: PlanLabel {
+                                text: PlanLabelText::Platform {
+                                    text: Cow::Borrowed("Try again"),
+                                },
+                                ellipsis: false,
+                                access_key: Some('T'),
+                            },
+                            is_default: false,
+                            is_cancel: false,
+                        },
+                        WindowsPromptButton {
+                            answer: WindowsPromptAnswer::AnswerJob(
+                                WindowsJobAnswer::StopJob,
+                            ),
+                            label: PlanLabel {
+                                text: PlanLabelText::Platform {
+                                    text: Cow::Borrowed("Stop"),
+                                },
+                                ellipsis: false,
+                                access_key: Some('O'),
+                            },
+                            is_default: false,
+                            is_cancel: false,
+                        },
+                        WindowsPromptButton {
+                            answer: WindowsPromptAnswer::AnswerJob(
+                                WindowsJobAnswer::Skip,
+                            ),
+                            label: PlanLabel {
+                                text: PlanLabelText::Platform {
+                                    text: Cow::Borrowed("Skip"),
+                                },
+                                ellipsis: false,
+                                access_key: Some('S'),
+                            },
+                            is_default: true,
+                            is_cancel: true,
+                        },
+                    ],
+                ),
+            },
+            for_all: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Do this for every later problem"),
+                },
+                ellipsis: false,
+                access_key: Some('D'),
+            },
+            because: Because::Rule {
+                rule: IdiomRuleId("windows.job.asks-after-a-failure"),
+                cites: "https://learn.microsoft.com/windows/win32/uxguide/win-dialog-box",
+            },
+        },
+    },
+    quit_with_jobs: None,
     automation: WindowsAutomationPlan {
         prog_id: Cow::Borrowed("Diogenes.Application"),
         methods: Cow::Borrowed(

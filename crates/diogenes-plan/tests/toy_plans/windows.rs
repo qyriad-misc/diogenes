@@ -10,6 +10,13 @@
     const SECONDARY: WindowsPlacement = WindowsPlacement::CommandBarSecondary;
     const FLYOUT_LIST: WindowsPlacement = WindowsPlacement::ContextFlyoutSecondary;
 
+    const PROGRESS: &str = "https://learn.microsoft.com/windows/win32/uxguide/win-dialog-box#progress-dialogs";
+
+    helper! {
+        fn answers(answer: WindowsJobAnswer, label: &'static str, access_key: char, is_default: bool, is_cancel: bool) -> WindowsPromptButton {
+            WindowsPromptButton { answer: WindowsPromptAnswer::AnswerJob(answer), label: words(label).with_access_key(access_key), is_default, is_cancel }
+        }
+    }
     helper! {
         fn with_control(key: char, yields_to_text_input: bool) -> Option<WindowsAccelerator> {
             Some(WindowsAccelerator {
@@ -487,6 +494,80 @@
             job(HerbariumOperation::Export, "exporting"),
             job(HerbariumOperation::Discard, "discarding"),
         ],
+        job_presentation: WindowsJobPresentationPlan {
+            one: words("{activity} “{archive}”").with_ellipsis(),
+            several: words("{count} operations in progress"),
+            waiting: words("Waiting for an answer"),
+            ended: WindowsJobEndingWords {
+                completed: words("{activity} “{archive}” has finished"),
+                left_out_one: platform_says("One item was left out."),
+                left_out_many: platform_says("{count} items were left out."),
+                cancelled: words("{activity} “{archive}” was cancelled"),
+                failed: words("{activity} “{archive}” has failed"),
+            },
+            row: WindowsJobRowPlan {
+                of_a_known_total: words("{done} of {total}"),
+                of_an_unknown_total: words("{done}"),
+                cancelling: words("Cancelling…"),
+                cancel_glyph: WindowsGlyph('\u{E711}'),
+                cancel: words("Cancel"),
+                because: rule("windows.job.row", PROGRESS),
+            },
+            progress_frame: WindowsProgressFramePlan {
+                caption_of_a_known_total: words("{percent}% complete"),
+                width: 440,
+                close: words("Close"),
+                because: rule("windows.job.progress-frame", PROGRESS),
+            },
+            notification: WindowsJobNotificationPlan { because: rule("windows.job.notification", PROGRESS) },
+            because: rule("windows.job.says-what-and-of-what", PROGRESS),
+        },
+        job_questions: WindowsJobQuestionsPlan {
+            name_taken: WindowsNameTakenPlan {
+                prompt: WindowsPromptPlan {
+                    heading: words("Replace “{name}”?"),
+                    body: Some(platform_says("Something with this name is there already.")),
+                    buttons: list![
+                        answers(WindowsJobAnswer::Replace, "Replace", 'R', false, false),
+                        answers(WindowsJobAnswer::KeepBoth, "Keep both", 'K', false, false),
+                        answers(WindowsJobAnswer::Skip, "Skip", 'S', true, true),
+                    ],
+                },
+                existing: words("Already there"),
+                incoming: words("New"),
+                size: words("Size: {size}"),
+                modified: words("Modified: {modified}"),
+                for_all: words("Do this for all").with_access_key('D'),
+                because: rule("windows.job.asks-before-replacing", PROGRESS),
+            },
+            password: WindowsJobPasswordPlan {
+                prompt: WindowsPromptPlan {
+                    heading: words("“{locked}” is locked"),
+                    body: None,
+                    buttons: list![
+                        answers(WindowsJobAnswer::Unlock, "Unlock", 'U', true, false),
+                        answers(WindowsJobAnswer::KeepLocked, "Keep locked", 'K', false, true),
+                    ],
+                },
+                after_a_wrong_one: platform_says("That password was not right."),
+                field: words("Password"),
+                because: rule("windows.job.asks-for-password", PROGRESS),
+            },
+            entry_failed: WindowsEntryFailedPlan {
+                prompt: WindowsPromptPlan {
+                    heading: words("There is a problem with “{entry}”"),
+                    body: None,
+                    buttons: list![
+                        answers(WindowsJobAnswer::TryAgain, "Try again", 'T', false, false),
+                        answers(WindowsJobAnswer::Skip, "Skip", 'S', true, true),
+                        answers(WindowsJobAnswer::StopJob, "Stop", 'P', false, false),
+                    ],
+                },
+                for_all: words("Do this for all").with_access_key('D'),
+                because: rule("windows.job.asks-after-a-failure", PROGRESS),
+            },
+        },
+        quit_with_jobs: None,
         automation: WindowsAutomationPlan {
             prog_id: text!("Herbarium.Application"),
             methods: list![

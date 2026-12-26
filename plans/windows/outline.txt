@@ -14,10 +14,10 @@ actions:
   - label: “Extract here”, glyph: U+EDE1, effect: StoreOnly  [windows.action.named]
     placed: action: extract-here, placements: [CommandBarPrimary { label: Default, dynamic_overflow_order: 2 }, ContextFlyoutSecondary], access_key: H, accelerator: none  [windows.command-bar.in-view-is-primary]
   - label: “Extract to…”, glyph: U+EDE1, effect: StoreOnly  [windows.action.named]
-    placed: action: extract-to, placements: [CommandBarPrimary { label: Collapsed, dynamic_overflow_order: 1 }, ContextFlyoutSecondary], access_key: T, accelerator: none  [windows.command-bar.if-room-without-label]
+    placed: action: extract-to, placements: [CommandBarPrimary { label: Default, dynamic_overflow_order: 1 }, ContextFlyoutSecondary], access_key: T, accelerator: none  [windows.command-bar.one-glyph-once-without-words]
   - label: “About Diogenes”, glyph: none, effect: ShowAbout  [windows.action.role-about]
     placed: action: about, placements: [CommandBarSecondary], access_key: A, accelerator: none  [windows.command-bar.standard-commands-last]
-  - label: “Exit”, glyph: none, effect: Quit  [windows.action.role-exit]
+  - label: “Exit”, glyph: none, effect: CloseEveryFrame  [windows.action.exit-closes-every-frame]
     placed: action: quit, placements: [CommandBarSecondary], access_key: X, accelerator: none  [windows.command-bar.standard-commands-last]
 
 scenes:
@@ -47,8 +47,8 @@ empty_start: frame: browser  [windows.start.browser-with-placeholder]
 
 gathering:
   - action: open, steps: [FileDialog { param: archive, mode: OpenMultiple, offers: Documents { kinds: [archive], label: “Archives”, all_files_label: “All files” }, title: “Open”, accept_label: “Open”, initial_folder: Suggested }]  [windows.gather.file-dialog]
-  - action: extract-all, steps: [FileDialog { param: destination, mode: PickFolder, offers: Anything, title: “Extract all”, accept_label: “Select folder”, initial_folder: Imposed }]  [windows.gather.file-dialog]
-  - action: extract-to, steps: [FileDialog { param: destination, mode: PickFolder, offers: Anything, title: “Extract to”, accept_label: “Select folder”, initial_folder: Imposed }]  [windows.gather.file-dialog]
+  - action: extract-all, steps: [FileDialog { param: destination, mode: PickFolder, offers: Anything, title: “Extract all”, accept_label: “Extract all”, initial_folder: Imposed }]  [windows.gather.destination-named-after-action]
+  - action: extract-to, steps: [FileDialog { param: destination, mode: PickFolder, offers: Anything, title: “Extract to”, accept_label: “Extract to”, initial_folder: Imposed }]  [windows.gather.destination-named-after-action]
 
 consequences: none
 
@@ -59,5 +59,17 @@ jobs:
   - operation: open-entry, activity: “Opening…”, with_frame: [StatusBand, TaskbarProgress], without_frame: [ProgressFrame, AppNotification]  [windows.job.status-else-progress-frame]
   - operation: open-anyway, activity: “Opening…”, with_frame: [StatusBand, TaskbarProgress], without_frame: [ProgressFrame, AppNotification]  [windows.job.status-else-progress-frame]
   - operation: extract, activity: “Extracting…”, with_frame: [StatusBand, TaskbarProgress], without_frame: [ProgressFrame, AppNotification]  [windows.job.status-else-progress-frame]
+
+job_presentation: one: “{activity} “{archive}”…”, several: “{count} operations in progress”, waiting: “Waiting for an answer”, ended: { completed: “{activity} “{archive}” has finished”, left_out_one: “One item was left out.”, left_out_many: “{count} items were left out.”, cancelled: “{activity} “{archive}” was cancelled”, failed: “{activity} “{archive}” has failed” }  [windows.job.says-what-and-of-what]
+  row: of_a_known_total: “{done} of {total}”, of_an_unknown_total: “{done}”, cancelling: “Cancelling…”, cancel_glyph: U+E711, cancel: “Cancel”  [windows.job.row]
+  progress_frame: caption_of_a_known_total: “{percent}% complete”, width: 440, close: “Close”  [windows.job.progress-frame-closes-as-cancel]
+  notification:  [windows.job.notification-when-its-frame-goes]
+
+job_questions:
+  name_taken: prompt: { heading: “Replace “{name}”?”, body: “Something with this name is already there. Replacing it deletes what is there now.”, buttons: [{ answer: AnswerJob Replace, label: “Replace” (access key R), is_default: false, is_cancel: false }, { answer: AnswerJob KeepBoth, label: “Keep both” (access key K), is_default: false, is_cancel: false }, { answer: AnswerJob Skip, label: “Skip” (access key S), is_default: true, is_cancel: true }] }, existing: “Already there”, incoming: “New”, size: “Size: {size}”, modified: “Date modified: {modified}”, for_all: “Do this for every name that is taken” (access key D)  [windows.job.asks-before-replacing]
+  password: prompt: { heading: “Enter the password for “{locked}””, body: none, buttons: [{ answer: AnswerJob Unlock, label: “Unlock” (access key U), is_default: true, is_cancel: false }, { answer: AnswerJob KeepLocked, label: “Keep locked” (access key K), is_default: false, is_cancel: true }] }, after_a_wrong_one: “The last password didn't open it. Try another one.”, field: “Password” (access key P)  [windows.job.asks-for-password]
+  entry_failed: prompt: { heading: “There is a problem with “{entry}””, body: none, buttons: [{ answer: AnswerJob TryAgain, label: “Try again” (access key T), is_default: false, is_cancel: false }, { answer: AnswerJob StopJob, label: “Stop” (access key O), is_default: false, is_cancel: false }, { answer: AnswerJob Skip, label: “Skip” (access key S), is_default: true, is_cancel: true }] }, for_all: “Do this for every later problem” (access key D)  [windows.job.asks-after-a-failure]
+
+quit_with_jobs: none
 
 automation: prog_id: "Diogenes.Application", methods: [{ operation: open, name: "Open", dispid: 1 }, { operation: extract, name: "Extract", dispid: 2 }]  [windows.automation.dispids-in-order]

@@ -3,8 +3,9 @@
 use std::borrow::Cow;
 
 use diogenes_plan::windows::{
-    WindowsCollectionExtent, WindowsCommandBarLabels, WindowsFileDialogMode, WindowsHousing, WindowsFormControl, WindowsInfoBarSeverity, WindowsJobSurface, WindowsKeyChord, WindowsLabelPosition,
-    WindowsPlanCondition,
+    WindowsActionEffect, WindowsCollectionExtent, WindowsCommandBarLabels, WindowsEntryFailedPlan, WindowsFileDialogMode, WindowsFormControl, WindowsHousing,
+    WindowsInfoBarSeverity, WindowsJobEndingWords, WindowsJobNotificationPlan, WindowsJobPasswordPlan, WindowsJobRowPlan, WindowsJobSurface, WindowsKeyChord,
+    WindowsLabelPosition, WindowsNameTakenPlan, WindowsPlanCondition, WindowsProgressFramePlan, WindowsQuitQuestionPlan,
 };
 use diogenes_plan::{Because, IdiomRuleId, PlanCasing};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole};
@@ -70,7 +71,7 @@ pub struct WindowsIdiomRules {
     pub glyphs: WindowsRuleTable<WindowsGlyphRule>,
     /// Keys that mean something else on Windows, and so are not given to an app's
     /// own action whatever its author had in mind.
-    pub taken_shortcuts: WindowsChordListRule,
+    pub taken_shortcuts: WindowsTakenShortcutsRule,
     /// Alt belongs to access keys, so no shortcut intent with it is followed.
     pub no_alt_shortcuts: WindowsRule,
     /// Keys a text field has a use for, and gets while somebody types in it.
@@ -84,6 +85,8 @@ pub struct WindowsIdiomRules {
     pub command_bar_labels: (WindowsCommandBarLabels, WindowsRule),
     /// Only what has a glyph can be a primary command.
     pub command_bar_glyphs: WindowsRule,
+    /// What would be a glyph without words, and one that is there already, has its words.
+    pub command_bar_twins: WindowsRule,
     /// The standard commands, last in the overflow.
     pub overflow_tail: WindowsTailRule,
     /// What the frame has a control of its own for has no button, and only keys.
@@ -156,8 +159,14 @@ pub struct WindowsIdiomRules {
     /// How a question is laid out.
     pub question: WindowsRule,
 
-    /// Where a job shows.
+    /// Where a job shows, and what it says there.
     pub jobs: WindowsJobRule,
+    /// How each question of a running job is put.
+    pub job_questions: WindowsJobQuestionRules,
+    /// What is asked if an action ends the process while a job runs. It is in the plan only if one
+    /// does. So all that has to change for an Exit that asks is
+    /// [`WindowsRoleRule::effect`] in the row of the role Quit (0027 Deferred 4).
+    pub quit_with_jobs: WindowsNodeRule<WindowsQuitQuestionPlan>,
     /// What scripts call things.
     pub automation: WindowsRule,
 }
@@ -176,6 +185,9 @@ pub struct WindowsRoleRule {
     pub glyph: Option<char>,
     /// Its keys.
     pub accelerator: Option<WindowsKeyChord>,
+    /// What it makes the toolkit do, where that is the same for every app. `None` where an action
+    /// says it itself, or the resolver has to find what it acts on (Find, Select all).
+    pub effect: Option<WindowsActionEffect>,
     /// Why.
     pub rule: WindowsRule,
 }
@@ -198,6 +210,26 @@ pub struct WindowsGlyphRule {
     pub glyph: char,
     /// Why.
     pub rule: WindowsRule,
+}
+
+/// Keys that are spoken for, besides those of the table of roles.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WindowsTakenShortcutsRule {
+    /// The keys, and what they mean.
+    pub taken: WindowsRuleTable<WindowsTakenShortcut>,
+    /// Why. The reason on an action that wanted such keys cites what has them instead.
+    pub rule: WindowsRule,
+}
+
+/// Keys that are spoken for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WindowsTakenShortcut {
+    /// The keys.
+    pub chord: WindowsKeyChord,
+    /// What they mean.
+    pub means: &'static str,
+    /// Where that can be looked up, and what it is that they mean.
+    pub cites: &'static str,
 }
 
 /// Some keys, and one thing about them.
@@ -480,6 +512,50 @@ pub struct WindowsJobRule {
     pub without_frame: WindowsRuleTable<WindowsJobSurface>,
     /// Why.
     pub rule: WindowsRule,
+    /// What one job is called, what several are, and what is said of one that waits.
+    pub words: WindowsJobWordsRule,
+    /// How it is said that one has ended.
+    pub ended: WindowsJobEndingWords,
+    /// One of them in a list.
+    pub row: WindowsNodeRule<WindowsJobRowPlan>,
+    /// The frame for those that have none.
+    pub progress_frame: WindowsNodeRule<WindowsProgressFramePlan>,
+    /// The notifications of their ends.
+    pub notification: WindowsNodeRule<WindowsJobNotificationPlan>,
+}
+
+/// What jobs are called, with the arguments of
+/// [`WindowsJobPresentationPlan`](diogenes_plan::windows::WindowsJobPresentationPlan).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WindowsJobWordsRule {
+    /// One. An ellipsis follows, as [`WindowsWordingRules::activity_ellipsis`] has it.
+    pub one: &'static str,
+    /// Several.
+    pub several: &'static str,
+    /// One that waits for an answer.
+    pub waiting: &'static str,
+    /// Why.
+    pub rule: WindowsRule,
+}
+
+/// How a running job asks.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WindowsJobQuestionRules {
+    /// About a name that is taken.
+    pub name_taken: WindowsNodeRule<WindowsNameTakenPlan>,
+    /// For a password.
+    pub password: WindowsNodeRule<WindowsJobPasswordPlan>,
+    /// About an entry that could not be done.
+    pub entry_failed: WindowsNodeRule<WindowsEntryFailedPlan>,
+}
+
+/// A piece of the plan that nothing in a definition has a say in, as it goes there.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WindowsNodeRule<Node> {
+    /// The piece. Its `because` is that of the rule.
+    pub node: Node,
+    /// Why.
+    pub rule: WindowsRule,
 }
 
 impl WindowsIdiomRules {
@@ -488,25 +564,27 @@ impl WindowsIdiomRules {
         // Without `..`, so that a new field cannot be left out.
         let Self {
             roles, named_action, glyphs, taken_shortcuts, no_alt_shortcuts, text_input, wording,
-            command_bar, command_bar_labels, command_bar_glyphs, overflow_tail, keys_only, selection_in_flyout_only,
+            command_bar, command_bar_labels, command_bar_glyphs, command_bar_twins, overflow_tail, keys_only, selection_in_flyout_only,
             classic_menus, groups, menu_title_is_taken,
             flyout, flyout_icon_row, flyout_last,
             browser_frame, fact_sheet_frame, housing, bands, status, empty_start,
             collection, hierarchy, columns, column_widths: _, column_width,
             location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, placeholder_way_out, notice,
-            gathering, open_lists_documents, consequences, choices: _, question, jobs, automation,
+            gathering, open_lists_documents, consequences, choices: _, question, jobs, job_questions, quit_with_jobs, automation,
         } = self;
 
         let mut every = vec![
             *named_action, taken_shortcuts.rule, *no_alt_shortcuts, text_input.rule,
             wording.labels.1, wording.nouns_alone.1, wording.ellipsis, wording.activity_ellipsis, wording.access_keys,
-            command_bar_labels.1, *command_bar_glyphs, overflow_tail.rule, keys_only.rule, *selection_in_flyout_only,
+            command_bar_labels.1, *command_bar_glyphs, *command_bar_twins, overflow_tail.rule, keys_only.rule, *selection_in_flyout_only,
             *menu_title_is_taken,
             *flyout, flyout_icon_row.rule, flyout_last.rule,
             browser_frame.rule, fact_sheet_frame.rule, *bands, status.rule, *empty_start,
             *collection, hierarchy.rule, *column_width,
             *location, *filter, detail_in_browser.rule, *detail_in_fact_sheet, *placeholder, *placeholder_way_out, notice.rule,
-            *open_lists_documents, *question, jobs.rule, *automation,
+            *open_lists_documents, *question, *automation,
+            jobs.rule, jobs.words.rule, jobs.row.rule, jobs.progress_frame.rule, jobs.notification.rule,
+            job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule, quit_with_jobs.rule,
         ];
         every.extend(roles.iter().map(|row| row.rule));
         every.extend(glyphs.iter().map(|row| row.rule));

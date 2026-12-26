@@ -1550,6 +1550,375 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
             },
         ],
     ),
+    job_presentation: diogenes_plan::windows::WindowsJobPresentationPlan {
+        one: diogenes_plan::PlanLabel {
+            text: diogenes_plan::PlanLabelText::Platform {
+                text: alloc::borrow::Cow::Borrowed("{activity} “{archive}”"),
+            },
+            ellipsis: true,
+            access_key: None,
+        },
+        several: diogenes_plan::PlanLabel {
+            text: diogenes_plan::PlanLabelText::Platform {
+                text: alloc::borrow::Cow::Borrowed("{count} operations in progress"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        waiting: diogenes_plan::PlanLabel {
+            text: diogenes_plan::PlanLabelText::Platform {
+                text: alloc::borrow::Cow::Borrowed("Waiting for an answer"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        ended: diogenes_plan::windows::WindowsJobEndingWords {
+            completed: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "{activity} “{archive}” has finished",
+                    ),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            left_out_one: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("One item was left out."),
+                },
+                shows_final_full_stop: true,
+            },
+            left_out_many: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("{count} items were left out."),
+                },
+                shows_final_full_stop: true,
+            },
+            cancelled: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "{activity} “{archive}” was cancelled",
+                    ),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            failed: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "{activity} “{archive}” has failed",
+                    ),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+        },
+        row: diogenes_plan::windows::WindowsJobRowPlan {
+            of_a_known_total: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("{done} of {total}"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            of_an_unknown_total: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("{done}"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            cancelling: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Cancelling…"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            cancel_glyph: diogenes_plan::windows::WindowsGlyph('\u{e711}'),
+            cancel: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Cancel"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            because: diogenes_plan::Because::Rule {
+                rule: diogenes_plan::IdiomRuleId("windows.job.row"),
+                cites: "https://learn.microsoft.com/windows/win32/uxguide/win-dialog-box#progress-dialogs",
+            },
+        },
+        progress_frame: diogenes_plan::windows::WindowsProgressFramePlan {
+            caption_of_a_known_total: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("{percent}% complete"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            width: 440u32,
+            close: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Close"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            because: diogenes_plan::Because::Rule {
+                rule: diogenes_plan::IdiomRuleId("windows.job.progress-frame"),
+                cites: "https://learn.microsoft.com/windows/win32/uxguide/win-dialog-box#progress-dialogs",
+            },
+        },
+        notification: diogenes_plan::windows::WindowsJobNotificationPlan {
+            because: diogenes_plan::Because::Rule {
+                rule: diogenes_plan::IdiomRuleId("windows.job.notification"),
+                cites: "https://learn.microsoft.com/windows/win32/uxguide/win-dialog-box#progress-dialogs",
+            },
+        },
+        because: diogenes_plan::Because::Rule {
+            rule: diogenes_plan::IdiomRuleId("windows.job.says-what-and-of-what"),
+            cites: "https://learn.microsoft.com/windows/win32/uxguide/win-dialog-box#progress-dialogs",
+        },
+    },
+    job_questions: diogenes_plan::windows::WindowsJobQuestionsPlan {
+        name_taken: diogenes_plan::windows::WindowsNameTakenPlan {
+            prompt: diogenes_plan::windows::WindowsPromptPlan {
+                heading: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed("Replace “{name}”?"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                body: Some(diogenes_plan::PlanMessage {
+                    text: diogenes_plan::PlanMessageText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "Something with this name is there already.",
+                        ),
+                    },
+                    shows_final_full_stop: true,
+                }),
+                buttons: alloc::borrow::Cow::Borrowed(
+                    &[
+                        diogenes_plan::windows::WindowsPromptButton {
+                            answer: diogenes_plan::windows::WindowsPromptAnswer::AnswerJob(
+                                diogenes_plan::windows::WindowsJobAnswer::Replace,
+                            ),
+                            label: diogenes_plan::PlanLabel {
+                                text: diogenes_plan::PlanLabelText::Platform {
+                                    text: alloc::borrow::Cow::Borrowed("Replace"),
+                                },
+                                ellipsis: false,
+                                access_key: Some('R'),
+                            },
+                            is_default: false,
+                            is_cancel: false,
+                        },
+                        diogenes_plan::windows::WindowsPromptButton {
+                            answer: diogenes_plan::windows::WindowsPromptAnswer::AnswerJob(
+                                diogenes_plan::windows::WindowsJobAnswer::KeepBoth,
+                            ),
+                            label: diogenes_plan::PlanLabel {
+                                text: diogenes_plan::PlanLabelText::Platform {
+                                    text: alloc::borrow::Cow::Borrowed("Keep both"),
+                                },
+                                ellipsis: false,
+                                access_key: Some('K'),
+                            },
+                            is_default: false,
+                            is_cancel: false,
+                        },
+                        diogenes_plan::windows::WindowsPromptButton {
+                            answer: diogenes_plan::windows::WindowsPromptAnswer::AnswerJob(
+                                diogenes_plan::windows::WindowsJobAnswer::Skip,
+                            ),
+                            label: diogenes_plan::PlanLabel {
+                                text: diogenes_plan::PlanLabelText::Platform {
+                                    text: alloc::borrow::Cow::Borrowed("Skip"),
+                                },
+                                ellipsis: false,
+                                access_key: Some('S'),
+                            },
+                            is_default: true,
+                            is_cancel: true,
+                        },
+                    ],
+                ),
+            },
+            existing: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Already there"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            incoming: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("New"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            size: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Size: {size}"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            modified: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Modified: {modified}"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            for_all: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Do this for all"),
+                },
+                ellipsis: false,
+                access_key: Some('D'),
+            },
+            because: diogenes_plan::Because::Rule {
+                rule: diogenes_plan::IdiomRuleId("windows.job.asks-before-replacing"),
+                cites: "https://learn.microsoft.com/windows/win32/uxguide/win-dialog-box#progress-dialogs",
+            },
+        },
+        password: diogenes_plan::windows::WindowsJobPasswordPlan {
+            prompt: diogenes_plan::windows::WindowsPromptPlan {
+                heading: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed("“{locked}” is locked"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                body: None,
+                buttons: alloc::borrow::Cow::Borrowed(
+                    &[
+                        diogenes_plan::windows::WindowsPromptButton {
+                            answer: diogenes_plan::windows::WindowsPromptAnswer::AnswerJob(
+                                diogenes_plan::windows::WindowsJobAnswer::Unlock,
+                            ),
+                            label: diogenes_plan::PlanLabel {
+                                text: diogenes_plan::PlanLabelText::Platform {
+                                    text: alloc::borrow::Cow::Borrowed("Unlock"),
+                                },
+                                ellipsis: false,
+                                access_key: Some('U'),
+                            },
+                            is_default: true,
+                            is_cancel: false,
+                        },
+                        diogenes_plan::windows::WindowsPromptButton {
+                            answer: diogenes_plan::windows::WindowsPromptAnswer::AnswerJob(
+                                diogenes_plan::windows::WindowsJobAnswer::KeepLocked,
+                            ),
+                            label: diogenes_plan::PlanLabel {
+                                text: diogenes_plan::PlanLabelText::Platform {
+                                    text: alloc::borrow::Cow::Borrowed("Keep locked"),
+                                },
+                                ellipsis: false,
+                                access_key: Some('K'),
+                            },
+                            is_default: false,
+                            is_cancel: true,
+                        },
+                    ],
+                ),
+            },
+            after_a_wrong_one: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("That password was not right."),
+                },
+                shows_final_full_stop: true,
+            },
+            field: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Password"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            because: diogenes_plan::Because::Rule {
+                rule: diogenes_plan::IdiomRuleId("windows.job.asks-for-password"),
+                cites: "https://learn.microsoft.com/windows/win32/uxguide/win-dialog-box#progress-dialogs",
+            },
+        },
+        entry_failed: diogenes_plan::windows::WindowsEntryFailedPlan {
+            prompt: diogenes_plan::windows::WindowsPromptPlan {
+                heading: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "There is a problem with “{entry}”",
+                        ),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                body: None,
+                buttons: alloc::borrow::Cow::Borrowed(
+                    &[
+                        diogenes_plan::windows::WindowsPromptButton {
+                            answer: diogenes_plan::windows::WindowsPromptAnswer::AnswerJob(
+                                diogenes_plan::windows::WindowsJobAnswer::TryAgain,
+                            ),
+                            label: diogenes_plan::PlanLabel {
+                                text: diogenes_plan::PlanLabelText::Platform {
+                                    text: alloc::borrow::Cow::Borrowed("Try again"),
+                                },
+                                ellipsis: false,
+                                access_key: Some('T'),
+                            },
+                            is_default: false,
+                            is_cancel: false,
+                        },
+                        diogenes_plan::windows::WindowsPromptButton {
+                            answer: diogenes_plan::windows::WindowsPromptAnswer::AnswerJob(
+                                diogenes_plan::windows::WindowsJobAnswer::Skip,
+                            ),
+                            label: diogenes_plan::PlanLabel {
+                                text: diogenes_plan::PlanLabelText::Platform {
+                                    text: alloc::borrow::Cow::Borrowed("Skip"),
+                                },
+                                ellipsis: false,
+                                access_key: Some('S'),
+                            },
+                            is_default: true,
+                            is_cancel: true,
+                        },
+                        diogenes_plan::windows::WindowsPromptButton {
+                            answer: diogenes_plan::windows::WindowsPromptAnswer::AnswerJob(
+                                diogenes_plan::windows::WindowsJobAnswer::StopJob,
+                            ),
+                            label: diogenes_plan::PlanLabel {
+                                text: diogenes_plan::PlanLabelText::Platform {
+                                    text: alloc::borrow::Cow::Borrowed("Stop"),
+                                },
+                                ellipsis: false,
+                                access_key: Some('P'),
+                            },
+                            is_default: false,
+                            is_cancel: false,
+                        },
+                    ],
+                ),
+            },
+            for_all: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Do this for all"),
+                },
+                ellipsis: false,
+                access_key: Some('D'),
+            },
+            because: diogenes_plan::Because::Rule {
+                rule: diogenes_plan::IdiomRuleId("windows.job.asks-after-a-failure"),
+                cites: "https://learn.microsoft.com/windows/win32/uxguide/win-dialog-box#progress-dialogs",
+            },
+        },
+    },
+    quit_with_jobs: None,
     automation: diogenes_plan::windows::WindowsAutomationPlan {
         prog_id: alloc::borrow::Cow::Borrowed("Herbarium.Application"),
         methods: alloc::borrow::Cow::Borrowed(

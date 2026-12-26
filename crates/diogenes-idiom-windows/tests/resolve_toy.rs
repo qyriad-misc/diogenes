@@ -463,3 +463,152 @@ fn a_job_that_outlives_its_window_has_a_place_that_is_sure_to_be_seen() {
     let failures = windows_conformance(&plan, &HERBARIUM_APP);
     assert!(hidden > 0 && failures.len() == hidden && failures.iter().all(|failure| failure.property == "C15"), "{failures:?}");
 }
+
+// ---- Exit and jobs ---------------------------------------------------------------------------
+
+/// 0027 item 5.
+#[test]
+fn exit_closes_every_frame_and_asks_nothing() {
+    let plan = plan();
+    let exit = action(&plan, HerbariumAction::Quit.id());
+    assert_eq!((said(&exit.label), exit.effect), ("Exit".to_owned(), WindowsActionEffect::CloseEveryFrame));
+    assert!(matches!(exit.because, Because::Rule { rule: IdiomRuleId("windows.action.exit-closes-every-frame"), .. }), "{}", exit.because);
+    assert_eq!(plan.quit_with_jobs, None);
+}
+
+/// 0027 Deferred 4: whether it should ask is open. It is one field of one row, and its question
+/// comes with it.
+#[test]
+fn an_exit_that_ends_the_process_is_one_change_and_brings_its_question() {
+    let mut rules = WindowsIdiomRules::STANDARD;
+    let exit = rules.roles.to_mut().iter_mut().find(|row| row.effect == Some(WindowsActionEffect::CloseEveryFrame)).unwrap();
+    exit.effect = Some(WindowsActionEffect::Quit);
+    let resolution = resolve_windows(&HERBARIUM_APP, &rules, &[]);
+    assert_eq!(resolution.diagnostics, []);
+    let plan = resolution.plan;
+    assert_eq!(windows_conformance(&plan, &HERBARIUM_APP), []);
+    let asked = &plan.quit_with_jobs.as_ref().expect("the plan says how").prompt;
+    let buttons: Vec<_> = asked.buttons.iter().map(|button| (said(&button.label), button.answer, button.is_default)).collect();
+    assert_eq!(buttons, [("Stop and exit".to_owned(), WindowsPromptAnswer::Proceed, false), ("Cancel".to_owned(), WindowsPromptAnswer::Dismiss, true)]);
+
+    // C15: without it, or with one that cannot be answered both ways.
+    let failures = windows_conformance(&WindowsPlan { quit_with_jobs: None, ..plan.clone() }, &HERBARIUM_APP);
+    assert!(matches!(&failures[..], [failure] if failure.property == "C15"), "{failures:?}");
+    for left in [0, 1] {
+        let mut plan = plan.clone();
+        let prompt = &mut plan.quit_with_jobs.as_mut().unwrap().prompt;
+        prompt.buttons = vec![prompt.buttons[left].clone()].into();
+        assert!(failed_properties(&plan).contains(&"C15"), "{:?}", failed_properties(&plan));
+    }
+}
+
+#[test]
+fn a_job_shows_in_its_frame_or_else_in_one_of_its_own() {
+    for job in plan().jobs.iter() {
+        assert_eq!(*job.with_frame, [WindowsJobSurface::StatusBand, WindowsJobSurface::TaskbarProgress]);
+        assert_eq!(*job.without_frame, [WindowsJobSurface::ProgressFrame, WindowsJobSurface::AppNotification]);
+    }
+}
+
+/// Neither Enter nor Escape may cost a file or the job.
+#[test]
+fn a_running_job_asks_with_few_buttons_and_enter_and_escape_cost_nothing() {
+    let WindowsJobQuestionsPlan { name_taken, password, entry_failed } = plan().job_questions;
+    for (prompt, enter, escape) in [
+        (&name_taken.prompt, WindowsJobAnswer::Skip, WindowsJobAnswer::Skip),
+        (&password.prompt, WindowsJobAnswer::Unlock, WindowsJobAnswer::KeepLocked),
+        (&entry_failed.prompt, WindowsJobAnswer::Skip, WindowsJobAnswer::Skip),
+    ] {
+        assert!((1..=3).contains(&prompt.buttons.len()));
+        let default: Vec<_> = prompt.buttons.iter().filter(|button| button.is_default).map(|button| button.answer).collect();
+        let cancel: Vec<_> = prompt.buttons.iter().filter(|button| button.is_cancel).map(|button| button.answer).collect();
+        assert_eq!((default, cancel), (vec![WindowsPromptAnswer::AnswerJob(enter)], vec![WindowsPromptAnswer::AnswerJob(escape)]));
+        assert_eq!(prompt.buttons.last().map(|button| button.answer), Some(WindowsPromptAnswer::AnswerJob(escape)), "what is safe is on the right");
+    }
+}
+
+/// Each button of each of them, taken away; Enter on the one that replaces; one letter twice.
+#[test]
+fn a_question_of_a_job_that_cannot_be_answered_does_not_conform() {
+    fn prompt(plan: &mut WindowsPlan, which: usize) -> &mut WindowsPromptPlan {
+        let WindowsJobQuestionsPlan { name_taken, password, entry_failed } = &mut plan.job_questions;
+        [&mut name_taken.prompt, &mut password.prompt, &mut entry_failed.prompt].into_iter().nth(which).unwrap()
+    }
+    for which in 0..3 {
+        for button in 0..prompt(&mut plan(), which).buttons.len() {
+            let mut plan = plan();
+            prompt(&mut plan, which).buttons.to_mut().remove(button);
+            assert!(failed_properties(&plan).contains(&"C12"), "question {which} without button {button}");
+        }
+    }
+    let mut replaces = plan();
+    let buttons = prompt(&mut replaces, 0).buttons.to_mut();
+    (buttons[0].is_default, buttons[2].is_default) = (true, false);
+    assert_eq!(failed_properties(&replaces), ["C4"]);
+
+    let mut one_letter_twice = plan();
+    one_letter_twice.job_questions.name_taken.for_all.access_key = Some('S');
+    assert_eq!(failed_properties(&one_letter_twice), ["WINDOWS"]);
+}
+
+// ---- asking for a folder, keys, and what one glyph says ------------------------------------------
+
+#[test]
+fn a_folder_is_asked_for_by_what_is_then_done_there() {
+    let plan = plan();
+    let gathering = plan.gathering.iter().find(|gathering| gathering.action == HerbariumAction::ExportTo.id()).unwrap();
+    let [WindowsGatheringStep::FileDialog(dialog)] = &*gathering.steps else { panic!("{:?}", gathering.steps) };
+    assert_eq!((dialog.mode, said(&dialog.title), said(&dialog.accept_label)), (WindowsFileDialogMode::PickFolder, "Export to".to_owned(), "Export to".to_owned()));
+}
+
+/// The toy, with one action changed.
+fn with(action: HerbariumAction, change: impl Fn(&mut ActionNaming)) -> AppDefinition {
+    let mut actions = HERBARIUM_APP.actions.to_vec();
+    change(&mut actions.iter_mut().find(|declared| declared.id == action.id()).unwrap().naming);
+    AppDefinition { actions: actions.leak(), ..HERBARIUM_APP }
+}
+
+/// Ctrl+E is Explorer's search box. The plan says so, and the action has its letter.
+#[test]
+fn keys_that_are_taken_are_not_given_away_and_the_plan_says_who_has_them() {
+    let definition = with(HerbariumAction::AddSpecimens, |naming| {
+        let ActionNaming::Named { shortcut: Some(shortcut), .. } = naming else { panic!("the toy wishes for keys") };
+        (shortcut.shift, shortcut.key) = (false, diogenes_ui_hints::ShortcutKey::Character('e'));
+    });
+    let plan = resolve_windows(&definition, &WindowsIdiomRules::STANDARD, &[]).plan;
+    let add = action(&plan, HerbariumAction::AddSpecimens.id());
+    assert_eq!(add.placed.accelerator, None);
+    let Because::Rule { rule: IdiomRuleId("windows.action.shortcut-is-taken"), cites } = add.because else { panic!("{}", add.because) };
+    assert!(cites.contains("\"Select the search box\""), "{cites}");
+    assert_eq!(add.placed.access_key, Some(WindowsAccessKey('A')));
+}
+
+#[test]
+fn a_glyph_that_is_there_twice_has_its_words_both_times() {
+    let ActionNaming::Named { icon: added, .. } = HERBARIUM_APP.actions.iter().find(|action| action.id == HerbariumAction::AddSpecimens.id()).unwrap().naming else {
+        panic!("the toy names it itself")
+    };
+    let definition = with(HerbariumAction::ExportTo, |naming| {
+        let ActionNaming::Named { icon, .. } = naming else { panic!("the toy names it itself") };
+        *icon = added;
+    });
+    let label = |plan: &WindowsPlan, id: HerbariumAction| match action(plan, id.id()).placed.placements[0] {
+        WindowsPlacement::CommandBarPrimary { label, .. } => label,
+        other => panic!("it is {other:?}"),
+    };
+    assert_eq!(label(&plan(), HerbariumAction::ExportTo), WindowsLabelPosition::Collapsed);
+
+    let mut plan = resolve_windows(&definition, &WindowsIdiomRules::STANDARD, &[]).plan;
+    assert_eq!(windows_conformance(&plan, &definition), []);
+    assert_eq!(label(&plan, HerbariumAction::ExportTo), WindowsLabelPosition::Default);
+    let because = action(&plan, HerbariumAction::ExportTo.id()).placed.because;
+    assert!(matches!(because, Because::Rule { rule: IdiomRuleId("windows.command-bar.one-glyph-once-without-words"), .. }), "{because}");
+    assert_eq!(label(&plan, HerbariumAction::OpenRecent), WindowsLabelPosition::Collapsed, "nothing else looks like it");
+
+    // Without its words after all.
+    let export = plan.actions.to_mut().iter_mut().find(|action| action.placed.action == HerbariumAction::ExportTo.id()).unwrap();
+    let WindowsPlacement::CommandBarPrimary { label, .. } = &mut export.placed.placements.to_mut()[0] else { return };
+    *label = WindowsLabelPosition::Collapsed;
+    let failures = windows_conformance(&plan, &definition);
+    assert!(matches!(&failures[..], [failure] if failure.property == "WINDOWS" && failure.problem.contains("export-to")), "{failures:?}");
+}

@@ -12,11 +12,13 @@
 
 use std::borrow::Cow;
 
-use diogenes_plan::PlanCasing;
 use diogenes_plan::windows::{
-    WindowsCollectionExtent, WindowsCommandBarLabels, WindowsFileDialogMode, WindowsHousing, WindowsFormControl, WindowsInfoBarSeverity, WindowsJobSurface, WindowsKeyChord, WindowsLabelPosition,
-    WindowsPlanCondition, WindowsVirtualKey,
+    WindowsActionEffect, WindowsCollectionExtent, WindowsCommandBarLabels, WindowsEntryFailedPlan, WindowsFileDialogMode, WindowsFormControl, WindowsGlyph,
+    WindowsHousing, WindowsInfoBarSeverity, WindowsJobAnswer, WindowsJobEndingWords, WindowsJobNotificationPlan, WindowsJobPasswordPlan, WindowsJobRowPlan,
+    WindowsJobSurface, WindowsKeyChord, WindowsLabelPosition, WindowsNameTakenPlan, WindowsPlanCondition, WindowsProgressFramePlan, WindowsPromptAnswer,
+    WindowsPromptButton, WindowsPromptPlan, WindowsQuitQuestionPlan, WindowsVirtualKey,
 };
+use diogenes_plan::{PlanCasing, PlanLabel, PlanMessage, PlanMessageText};
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole};
 use diogenes_ui_model::{CellValueType, DocumentWindowSharing};
 
@@ -35,6 +37,8 @@ const KEYBOARD: &str = "https://learn.microsoft.com/windows/win32/uxguide/inter-
 const LIST_VIEWS: &str = "https://learn.microsoft.com/windows/win32/uxguide/ctrl-list-views";
 const COMMON_DIALOGS: &str = "https://learn.microsoft.com/windows/win32/uxguide/win-common-dlg";
 const SYSTEM_KEYS: &str = "https://support.microsoft.com/windows/keyboard-shortcuts-in-windows-dcc61a57-8ff0-cffe-9796-cb9706c75eec";
+const PROGRESS_DIALOGS: &str = "https://learn.microsoft.com/windows/win32/uxguide/win-dialog-box#progress-dialogs";
+const CONFIRMATIONS: &str = "https://learn.microsoft.com/windows/win32/uxguide/mess-confirm";
 const PROMPTS: &str = "docs/decisions/0005-windows-frontend.md D6.2";
 
 /// A limitation, and it says so (0021 Deferred 1).
@@ -56,12 +60,14 @@ impl WindowsIdiomRules {
             COMMAND_BAR,
         ),
         glyphs: Cow::Borrowed(GLYPHS),
-        taken_shortcuts: WindowsChordListRule {
-            chords: Cow::Borrowed(TAKEN),
-            // "Don't assign different meanings to well-known shortcut keys."
+        taken_shortcuts: WindowsTakenShortcutsRule {
+            taken: Cow::Borrowed(TAKEN),
+            // "Don't assign different meanings to well-known shortcut keys." Nor is another
+            // found for it: access keys "are the way to provide keyboard access to all
+            // commands", and every command has one here.
             rule: WindowsRule::new(
                 "windows.action.shortcut-is-taken",
-                "A shortcut that means something else in every Windows app is not given to an action of the app's own.",
+                "A shortcut that means something else in every Windows app is not given to an action of the app's own, which is left with its access key.",
                 KEYBOARD,
             ),
         },
@@ -122,35 +128,7 @@ impl WindowsIdiomRules {
 
         // "You should add commands in order of their importance so that the most
         // important commands are always visible."
-        command_bar: Cow::Borrowed(&[
-            WindowsProminenceRule {
-                prominence: ActionProminence::InView,
-                primary: Some(WindowsLabelPosition::Default),
-                rule: WindowsRule::new(
-                    "windows.command-bar.in-view-is-primary",
-                    "The most prominent actions are in the command bar, the most important first and the last to leave when it gets narrow.",
-                    COMMAND_BAR,
-                ),
-            },
-            WindowsProminenceRule {
-                prominence: ActionProminence::InViewIfRoom,
-                primary: Some(WindowsLabelPosition::Collapsed),
-                rule: WindowsRule::new(
-                    "windows.command-bar.if-room-without-label",
-                    "What is only fairly prominent is in the command bar as a glyph without words.",
-                    COMMAND_BAR,
-                ),
-            },
-            WindowsProminenceRule {
-                prominence: ActionProminence::Reachable,
-                primary: None,
-                rule: WindowsRule::new(
-                    "windows.command-bar.reachable-in-overflow",
-                    "What is not prominent is behind the \"…\" of the command bar.",
-                    COMMAND_BAR,
-                ),
-            },
-        ]),
+        command_bar: Cow::Borrowed(COMMAND_BAR_PROMINENCE),
         // "On larger windows, consider moving labels to the right of app bar button
         // icons to improve legibility."
         command_bar_labels: (WindowsCommandBarLabels::Right, WindowsRule::new(
@@ -162,6 +140,14 @@ impl WindowsIdiomRules {
         command_bar_glyphs: WindowsRule::new(
             "windows.command-bar.needs-a-glyph",
             "What has no glyph is in the overflow and not in the bar itself.",
+            COMMAND_BAR,
+        ),
+        // A picture that is there twice says nothing, and "consider moving labels to the right
+        // of app bar button icons to improve legibility" is what the words are for. File
+        // Explorer writes "Extract all" beside its glyph, as remembered.
+        command_bar_twins: WindowsRule::new(
+            "windows.command-bar.one-glyph-once-without-words",
+            "An action that would be only a glyph in the command bar, and one that is there already, has its words beside it too.",
             COMMAND_BAR,
         ),
         // "Place the settings entry point as one of the last items in the 'More'
@@ -354,30 +340,7 @@ impl WindowsIdiomRules {
             "The dialog of \"Open\" lists the documents the app opens, and any other lists every file.",
             COMMON_DIALOGS,
         ),
-        consequences: Cow::Borrowed(&[
-            // "For actions that can't be undone and have major consequences, we recommend
-            // using a confirmation dialog."
-            WindowsConsequenceRule {
-                reversal: OperationReversal::Irreversible,
-                asks: Some("You can't undo this."),
-                rule: WindowsRule::new(
-                    "windows.consequence.ask-if-irreversible",
-                    "Before something is destroyed for good, a dialog asks.",
-                    COMMANDING,
-                ),
-            },
-            // "Deleting a file in Microsoft Windows usually doesn't require a confirmation
-            // because deleted files can be recovered from the Recycle Bin."
-            WindowsConsequenceRule {
-                reversal: OperationReversal::RecoverableFromTrash,
-                asks: None,
-                rule: WindowsRule::new(
-                    "windows.consequence.the-recycle-bin-is-enough",
-                    "What can be got back from the Recycle Bin is done without asking.",
-                    "https://learn.microsoft.com/windows/win32/uxguide/mess-confirm",
-                ),
-            },
-        ]),
+        consequences: Cow::Borrowed(CONSEQUENCES),
         choices: Cow::Borrowed(CHOICES),
         // "The 'do it' action button(s) should appear as the leftmost buttons. The safe,
         // nondestructive action should appear as the rightmost button."
@@ -392,10 +355,107 @@ impl WindowsIdiomRules {
             without_frame: Cow::Borrowed(&[WindowsJobSurface::ProgressFrame, WindowsJobSurface::AppNotification]),
             rule: WindowsRule::new(
                 "windows.job.status-else-progress-frame",
-                "A running job shows in the status line and on the taskbar button, or in a small window and a notification if its document has no window.",
+                "A running job shows in the status line and on the taskbar button, or in a small window if its document has none.",
                 "docs/decisions/0005-windows-frontend.md D6.6",
             ),
+            // "For progress dialogs, use a gerund phrase briefly explaining the operation in
+            // progress, ending with an ellipsis."
+            words: WindowsJobWordsRule {
+                one: "{activity} “{archive}”",
+                several: "{count} operations in progress",
+                waiting: "Waiting for an answer",
+                rule: WindowsRule::new(
+                    "windows.job.says-what-and-of-what",
+                    "A job is called by what it does and what it does it to, wherever it shows.",
+                    PROGRESS_DIALOGS,
+                ),
+            },
+            ended: WindowsJobEndingWords {
+                completed: PlanLabel::platform("{activity} “{archive}” has finished"),
+                left_out_one: tells("One item was left out."),
+                left_out_many: tells("{count} items were left out."),
+                cancelled: PlanLabel::platform("{activity} “{archive}” was cancelled"),
+                failed: PlanLabel::platform("{activity} “{archive}” has failed"),
+            },
+            row: WindowsNodeRule { rule: JOB_ROW, node: WindowsJobRowPlan {
+                of_a_known_total: PlanLabel::platform("{done} of {total}"),
+                of_an_unknown_total: PlanLabel::platform("{done}"),
+                cancelling: PlanLabel::platform("Cancelling…"),
+                cancel_glyph: WindowsGlyph('\u{E711}'), // Cancel
+                cancel: PlanLabel::platform("Cancel"),
+                because: JOB_ROW.because(),
+            } },
+            progress_frame: WindowsNodeRule { rule: PROGRESS_FRAME, node: WindowsProgressFramePlan {
+                caption_of_a_known_total: PlanLabel::platform("{percent}% complete"),
+                width: 440,
+                close: PlanLabel::platform("Close"),
+                because: PROGRESS_FRAME.because(),
+            } },
+            notification: WindowsNodeRule { rule: JOB_NOTIFICATION, node: WindowsJobNotificationPlan { because: JOB_NOTIFICATION.because() } },
         },
+        job_questions: WindowsJobQuestionRules {
+            name_taken: WindowsNodeRule { rule: NAME_TAKEN, node: WindowsNameTakenPlan {
+                prompt: WindowsPromptPlan {
+                    heading: PlanLabel::platform("Replace “{name}”?"),
+                    body: Some(tells("Something with this name is already there. Replacing it deletes what is there now.")),
+                    buttons: Cow::Borrowed(&[
+                        answers_job(WindowsJobAnswer::Replace, "Replace", 'R', PressedBy::Nothing),
+                        answers_job(WindowsJobAnswer::KeepBoth, "Keep both", 'K', PressedBy::Nothing),
+                        answers_job(WindowsJobAnswer::Skip, "Skip", 'S', PressedBy::EnterAndEscape),
+                    ]),
+                },
+                existing: PlanLabel::platform("Already there"),
+                incoming: PlanLabel::platform("New"),
+                size: PlanLabel::platform("Size: {size}"),
+                modified: PlanLabel::platform("Date modified: {modified}"),
+                for_all: PlanLabel::platform("Do this for every name that is taken").with_access_key('D'),
+                because: NAME_TAKEN.because(),
+            } },
+            password: WindowsNodeRule { rule: PASSWORD, node: WindowsJobPasswordPlan {
+                prompt: WindowsPromptPlan {
+                    heading: PlanLabel::platform("Enter the password for “{locked}”"),
+                    body: None,
+                    buttons: Cow::Borrowed(&[
+                        answers_job(WindowsJobAnswer::Unlock, "Unlock", 'U', PressedBy::Enter),
+                        // Not "Cancel": the job goes on with what is not locked.
+                        answers_job(WindowsJobAnswer::KeepLocked, "Keep locked", 'K', PressedBy::Escape),
+                    ]),
+                },
+                after_a_wrong_one: tells("The last password didn't open it. Try another one."),
+                field: PlanLabel::platform("Password").with_access_key('P'),
+                because: PASSWORD.because(),
+            } },
+            entry_failed: WindowsNodeRule { rule: ENTRY_FAILED, node: WindowsEntryFailedPlan {
+                prompt: WindowsPromptPlan {
+                    heading: PlanLabel::platform("There is a problem with “{entry}”"),
+                    body: None,
+                    buttons: Cow::Borrowed(&[
+                        answers_job(WindowsJobAnswer::TryAgain, "Try again", 'T', PressedBy::Nothing),
+                        answers_job(WindowsJobAnswer::StopJob, "Stop", 'O', PressedBy::Nothing),
+                        answers_job(WindowsJobAnswer::Skip, "Skip", 'S', PressedBy::EnterAndEscape),
+                    ]),
+                },
+                for_all: PlanLabel::platform("Do this for every later problem").with_access_key('D'),
+                because: ENTRY_FAILED.because(),
+            } },
+        },
+        quit_with_jobs: WindowsNodeRule { rule: QUIT_WITH_JOBS, node: WindowsQuitQuestionPlan {
+            prompt: WindowsPromptPlan {
+                heading: PlanLabel::platform("{app} is still {activity} “{archive}”"),
+                body: Some(tells("What isn't finished is lost if it exits now.")),
+                buttons: Cow::Borrowed(&[
+                    WindowsPromptButton {
+                        answer: WindowsPromptAnswer::Proceed,
+                        label: PlanLabel::platform("Stop and exit").with_access_key('S'),
+                        is_default: false,
+                        is_cancel: false,
+                    },
+                    WindowsPromptButton { answer: WindowsPromptAnswer::Dismiss, label: PlanLabel::platform("Cancel"), is_default: true, is_cancel: true },
+                ]),
+            },
+            of_several: PlanLabel::platform("{app} still has {count} operations in progress"),
+            because: QUIT_WITH_JOBS.because(),
+        } },
         automation: WindowsRule::new(
             "windows.automation.dispids-in-order",
             "Scripts reach the app as \"<Name>.Application\", where an operation is a method, numbered in the app's order.",
@@ -553,16 +613,8 @@ rows_are_in_place! {
     COLUMN_WIDTHS, value at place_of_value, 7 rows;
     CHOICES, role at place_of_choice, 5 rows;
     GATHERING, asked at place_of_asked, 10 rows;
-    in_a_const(&WindowsIdiomRules::STANDARD.command_bar), prominence at place_of_prominence, 3 rows;
-    in_a_const(&WindowsIdiomRules::STANDARD.consequences), reversal at place_of_reversal, 2 rows;
-}
-
-/// The rows of a table that is written in place.
-const fn in_a_const<Row: Clone>(table: &WindowsRuleTable<Row>) -> &[Row] {
-    match table {
-        Cow::Borrowed(rows) => rows,
-        Cow::Owned(_) => panic!("a standard table is borrowed"),
-    }
+    COMMAND_BAR_PROMINENCE, prominence at place_of_prominence, 3 rows;
+    CONSEQUENCES, reversal at place_of_reversal, 2 rows;
 }
 
 // ---- keys -----------------------------------------------------------------------------
@@ -586,37 +638,56 @@ const fn function(number: u16) -> WindowsVirtualKey {
 /// `VK_INSERT`.
 const INSERT: WindowsVirtualKey = WindowsVirtualKey(0x2D);
 
+macro_rules! taken {
+    ($chord:expr, $means:literal, by accelerators) => {
+        taken!($chord, $means, "https://learn.microsoft.com/windows/apps/develop/input/keyboard-accelerators")
+    };
+    ($chord:expr, $means:literal, by menus) => {
+        taken!($chord, $means, "https://learn.microsoft.com/windows/win32/uxguide/cmd-menus#standard-menus")
+    };
+    ($chord:expr, $means:literal, by the system) => {
+        taken!($chord, $means, "https://support.microsoft.com/windows/keyboard-shortcuts-in-windows-dcc61a57-8ff0-cffe-9796-cb9706c75eec")
+    };
+    ($chord:expr, $means:literal, $page:literal) => {
+        WindowsTakenShortcut { chord: $chord, means: $means, cites: concat!($page, " (these are \"", $means, "\")") }
+    };
+}
+
 /// The standard shortcuts that no role stands for: the tables of
 /// `keyboard-accelerators` and of the standard menus in `cmd-menus`, and the ones the
-/// system takes for its own (`dcc61a57`, the list of all of them).
-const TAKEN: &[(WindowsKeyChord, &str)] = &[
-    (control('b'), "Bold"),
-    (control('d'), "Delete"),
-    (control('e'), "Search"),
-    (control('g'), "Go to"),
-    (control('h'), "Replace"),
-    (control('i'), "Italic"),
-    (control('l'), "Address bar"),
-    (control('p'), "Print"),
-    (control('r'), "Refresh"),
-    (control('s'), "Save"),
-    (control('t'), "New tab"),
-    (control('u'), "Underline"),
-    (control('y'), "Redo"),
-    (control('z'), "Undo"),
-    (control('0'), "Zoom to default"),
-    (control_shift('n'), "New folder"),
-    (control_shift('v'), "Paste as plain text"),
-    (plain(function(3)), "Find next"),
-    (plain(WindowsVirtualKey::F4), "Address bar list"),
-    (plain(function(5)), "Refresh"),
-    (plain(function(6)), "Next pane"),
-    (plain(function(10)), "Menu bar"),
-    (plain(function(11)), "Full screen"),
-    (WindowsKeyChord { shift: true, ..plain(function(6)) }, "Previous pane"),
-    (WindowsKeyChord { shift: true, ..plain(function(10)) }, "Context menu"),
-    (WindowsKeyChord { shift: true, ..plain(WindowsVirtualKey::DELETE) }, "Delete permanently"),
-    (WindowsKeyChord { control: true, ..plain(WindowsVirtualKey::F4) }, "Close document"),
+/// system takes for its own (`dcc61a57`, the list of all of them). Each row cites the page
+/// that has it, as read on 2026-12-26.
+const TAKEN: &[WindowsTakenShortcut] = &[
+    taken!(control('b'), "Bold", by accelerators),
+    taken!(control('d'), "Delete", by accelerators),
+    // To `keyboard-accelerators` they are "Begin editing mode". File Explorer's are what
+    // somebody with a list of files in front of them has in their fingers.
+    taken!(control('e'), "Select the search box", by the system),
+    taken!(control('g'), "Go to", by menus),
+    taken!(control('h'), "Replace", by accelerators),
+    taken!(control('i'), "Italic", by accelerators),
+    // The browsers', as remembered: none of the three pages has it.
+    taken!(control('l'), "Address bar", "no source found; a browser's, from memory"),
+    taken!(control('p'), "Print", by accelerators),
+    taken!(control('r'), "Refresh", by accelerators),
+    taken!(control('s'), "Save", by accelerators),
+    taken!(control('t'), "New tab", by the system),
+    taken!(control('u'), "Underline", by accelerators),
+    taken!(control('y'), "Redo", by accelerators),
+    taken!(control('z'), "Undo", by accelerators),
+    taken!(control('0'), "Zoom to default", by accelerators),
+    taken!(control_shift('n'), "New folder", by the system),
+    taken!(control_shift('v'), "Paste as plain text", by the system),
+    taken!(plain(function(3)), "Find next", by menus),
+    taken!(plain(WindowsVirtualKey::F4), "Address bar list", by the system),
+    taken!(plain(function(5)), "Refresh", by accelerators),
+    taken!(plain(function(6)), "Next pane", by accelerators),
+    taken!(plain(function(10)), "Menu bar", by the system),
+    taken!(plain(function(11)), "Full screen", by menus),
+    taken!(WindowsKeyChord { shift: true, ..plain(function(6)) }, "Previous pane", by accelerators),
+    taken!(WindowsKeyChord { shift: true, ..plain(function(10)) }, "Context menu", by the system),
+    taken!(WindowsKeyChord { shift: true, ..plain(WindowsVirtualKey::DELETE) }, "Delete permanently", by accelerators),
+    taken!(WindowsKeyChord { control: true, ..plain(WindowsVirtualKey::F4) }, "Close document", by the system),
 ];
 
 /// What a text box does something with (`dcc61a57`, "Text editing shortcuts"). Keys
@@ -673,30 +744,43 @@ const ROLES: &[WindowsRoleRule] = &[
         "Open is called \"Open\" and has Ctrl+O.",
         STANDARD_MENUS,
     )),
-    role(
-        StandardActionRole::OpenRecent,
-        "Open recent",
-        None,
-        Some('\u{E81C}'),
-        None,
-        WindowsRule::new(
-            "windows.action.role-open-recent",
-            "The list of recent documents is called \"Open recent\".",
-            "no source found; the standard File menu lists the files themselves and has no word for the list",
-        ),
-    ),
-    role(StandardActionRole::Close, "Close", Some('C'), None, Some(control('w')), WindowsRule::new(
-        "windows.action.role-close",
-        "Close is called \"Close\" and has Ctrl+W.",
-        SYSTEM_KEYS,
-    )),
+    WindowsRoleRule {
+        effect: Some(WindowsActionEffect::OfferRecentDocuments),
+        ..role(
+            StandardActionRole::OpenRecent,
+            "Open recent",
+            None,
+            Some('\u{E81C}'),
+            None,
+            WindowsRule::new(
+                "windows.action.role-open-recent",
+                "The list of recent documents is called \"Open recent\".",
+                "no source found; the standard File menu lists the files themselves and has no word for the list",
+            ),
+        )
+    },
+    WindowsRoleRule {
+        effect: Some(WindowsActionEffect::CloseFrame),
+        ..role(StandardActionRole::Close, "Close", Some('C'), None, Some(control('w')), WindowsRule::new(
+            "windows.action.role-close",
+            "Close is called \"Close\" and has Ctrl+W.",
+            SYSTEM_KEYS,
+        ))
+    },
     // "Exit Alt+F4 (shortcut usually not given)": those keys are the system's, for the
     // frame in front.
-    role(StandardActionRole::Quit, "Exit", Some('X'), None, None, WindowsRule::new(
-        "windows.action.role-exit",
-        "Quit is called \"Exit\", and its keys, Alt+F4, are the system's.",
-        STANDARD_MENUS,
-    )),
+    //
+    // Whether it should ask while a job runs is open with the owner (0027 Deferred 4). The
+    // effect `Quit` here is all it takes: the question is written (`quit_with_jobs`), and
+    // comes with it.
+    WindowsRoleRule {
+        effect: Some(WindowsActionEffect::CloseEveryFrame),
+        ..role(StandardActionRole::Quit, "Exit", Some('X'), None, None, WindowsRule::new(
+            "windows.action.exit-closes-every-frame",
+            "Quit is called \"Exit\" and closes every window, and work that is still going on is finished and not cut off.",
+            "docs/decisions/0027-jobs-outliving-windows.md item 5; its word is from https://learn.microsoft.com/windows/win32/uxguide/cmd-menus#standard-menus",
+        ))
+    },
     // The guidelines of 2009 say "Options"; today's say "Settings", without an ellipsis.
     role(StandardActionRole::Preferences, "Settings", None, Some('\u{E713}'), None, WindowsRule::new(
         "windows.action.role-settings",
@@ -794,7 +878,7 @@ const fn role(
     accelerator: Option<WindowsKeyChord>,
     rule: WindowsRule,
 ) -> WindowsRoleRule {
-    WindowsRoleRule { role, words: WindowsRoleWords::Words(words), access_key, glyph, accelerator, rule }
+    WindowsRoleRule { role, words: WindowsRoleWords::Words(words), access_key, glyph, accelerator, effect: None, rule }
 }
 
 const GLYPHS: &[WindowsGlyphRule] = &[
@@ -817,6 +901,38 @@ const fn glyph(intent: SemanticIcon, glyph: char) -> WindowsGlyphRule {
     );
     WindowsGlyphRule { intent, glyph, rule }
 }
+
+// ---- the command bar ---------------------------------------------------------------------
+
+const COMMAND_BAR_PROMINENCE: &[WindowsProminenceRule] = &[
+    WindowsProminenceRule {
+        prominence: ActionProminence::InView,
+        primary: Some(WindowsLabelPosition::Default),
+        rule: WindowsRule::new(
+            "windows.command-bar.in-view-is-primary",
+            "The most prominent actions are in the command bar, the most important first and the last to leave when it gets narrow.",
+            COMMAND_BAR,
+        ),
+    },
+    WindowsProminenceRule {
+        prominence: ActionProminence::InViewIfRoom,
+        primary: Some(WindowsLabelPosition::Collapsed),
+        rule: WindowsRule::new(
+            "windows.command-bar.if-room-without-label",
+            "What is only fairly prominent is in the command bar as a glyph without words.",
+            COMMAND_BAR,
+        ),
+    },
+    WindowsProminenceRule {
+        prominence: ActionProminence::Reachable,
+        primary: None,
+        rule: WindowsRule::new(
+            "windows.command-bar.reachable-in-overflow",
+            "What is not prominent is behind the \"…\" of the command bar.",
+            COMMAND_BAR,
+        ),
+    },
+];
 
 // ---- the classic menu bar ---------------------------------------------------------------
 
@@ -1007,6 +1123,15 @@ const FILE_DIALOG: WindowsRule = WindowsRule::new(
     "A file or folder is asked for with Windows' own file dialog.",
     COMMON_DIALOGS,
 );
+/// "Use specific commit button labels that make sense on their own"; "start commit button
+/// labels with a verb". The folder mode, `FOS_PICKFOLDERS`, is what `win-common-dlg` wants of new
+/// programs. File Explorer asks for the folder in a wizard of its own, which no API offers
+/// (`docs/research/windows.md` §9.1).
+const DESTINATION: WindowsRule = WindowsRule::new(
+    "windows.gather.destination-named-after-action",
+    "A folder is asked for with the file dialog in its folder mode, and its button says what is then done there.",
+    "https://learn.microsoft.com/windows/win32/uxguide/win-dialog-box",
+);
 const FORM: WindowsRule = WindowsRule::new(
     "windows.gather.form",
     "Anything else an action has to know is asked for in a dialog with a labelled row for each answer.",
@@ -1016,7 +1141,11 @@ const FORM: WindowsRule = WindowsRule::new(
 const GATHERING: &[WindowsGatheringRule] = &[
     file(WindowsAskedValue::ExistingFile, WindowsFileDialogMode::Open, None),
     file(WindowsAskedValue::ExistingFiles, WindowsFileDialogMode::OpenMultiple, None),
-    file(WindowsAskedValue::DestinationDirectory, WindowsFileDialogMode::PickFolder, Some("Select folder")),
+    WindowsGatheringRule {
+        asked: WindowsAskedValue::DestinationDirectory,
+        by: WindowsGatheringMeans::FileDialog { mode: WindowsFileDialogMode::PickFolder, accept: None },
+        rule: DESTINATION,
+    },
     file(WindowsAskedValue::NewFile, WindowsFileDialogMode::Save, Some("Save")),
     WindowsGatheringRule { asked: WindowsAskedValue::Entries, by: WindowsGatheringMeans::NoIdiom, rule: FORM },
     row(WindowsAskedValue::Flag, WindowsFormControl::CheckBox),
@@ -1034,6 +1163,31 @@ const fn row(asked: WindowsAskedValue, control: WindowsFormControl) -> WindowsGa
     WindowsGatheringRule { asked, by: WindowsGatheringMeans::Row(control), rule: FORM }
 }
 
+const CONSEQUENCES: &[WindowsConsequenceRule] = &[
+    // "For actions that can't be undone and have major consequences, we recommend
+    // using a confirmation dialog."
+    WindowsConsequenceRule {
+        reversal: OperationReversal::Irreversible,
+        asks: Some("You can't undo this."),
+        rule: WindowsRule::new(
+            "windows.consequence.ask-if-irreversible",
+            "Before something is destroyed for good, a dialog asks.",
+            COMMANDING,
+        ),
+    },
+    // "Deleting a file in Microsoft Windows usually doesn't require a confirmation
+    // because deleted files can be recovered from the Recycle Bin."
+    WindowsConsequenceRule {
+        reversal: OperationReversal::RecoverableFromTrash,
+        asks: None,
+        rule: WindowsRule::new(
+            "windows.consequence.the-recycle-bin-is-enough",
+            "What can be got back from the Recycle Bin is done without asking.",
+            "https://learn.microsoft.com/windows/win32/uxguide/mess-confirm",
+        ),
+    },
+];
+
 const CHOICES: &[WindowsChoiceRule] = &[
     WindowsChoiceRule { role: QuestionChoiceRole::Proceed, may_be_default: true },
     WindowsChoiceRule { role: QuestionChoiceRole::Alternative, may_be_default: false },
@@ -1041,3 +1195,79 @@ const CHOICES: &[WindowsChoiceRule] = &[
     WindowsChoiceRule { role: QuestionChoiceRole::Decline, may_be_default: false },
     WindowsChoiceRule { role: QuestionChoiceRole::Cancel, may_be_default: false },
 ];
+
+// ---- jobs ------------------------------------------------------------------------------
+
+/// "Along with a command to cancel or stop the operation."
+const JOB_ROW: WindowsRule = WindowsRule::new(
+    "windows.job.row",
+    "A running job has a row with its name, a bar, how much is done, and a button that cancels it.",
+    PROGRESS_DIALOGS,
+);
+/// "Implement modeless progress dialogs so that they continue to run even if the owner window
+/// is closed"; "the Close button on the title bar should have the same effect as the Cancel or
+/// Close button"; "display the feedback in the progress dialog, and change the Cancel button to
+/// Close". That there is one for all jobs is Explorer's, since Windows 8: "all pending copy jobs
+/// in this single dialog"
+/// (<https://learn.microsoft.com/archive/blogs/b8/improving-our-file-management-basics-copy-move-rename-and-delete>).
+const PROGRESS_FRAME: WindowsRule = WindowsRule::new(
+    "windows.job.progress-frame-closes-as-cancel",
+    "Jobs whose document has no window have a small one together, and closing it cancels them.",
+    PROGRESS_DIALOGS,
+);
+/// "Don't use a notification for completion feedback. Use either a progress dialog or an action
+/// success notification, but not both."
+const JOB_NOTIFICATION: WindowsRule = WindowsRule::new(
+    "windows.job.notification-when-its-frame-goes",
+    "When a job without a window is done and its progress window goes, a notification says so, and says nothing that the window still says.",
+    PROGRESS_DIALOGS,
+);
+/// Of a risky action the default response is "don't proceed (or the safe choice)".
+/// What it shows, and what is bold in it, is from Explorer's dialog
+/// (<https://learn.microsoft.com/archive/blogs/b8/designing-the-windows-8-file-name-collision-experience>).
+const NAME_TAKEN: WindowsRule = WindowsRule::new(
+    "windows.job.asks-before-replacing",
+    "Before a file is replaced, a dialog shows both and offers to replace it, to keep both, or to skip it, which Enter and Escape do.",
+    CONFIRMATIONS,
+);
+const PASSWORD: WindowsRule = WindowsRule::new(
+    "windows.job.asks-for-password",
+    "A password is asked for in a dialog with one field, and Enter unlocks.",
+    PROMPTS,
+);
+/// "If users just need to cancel the dialog but not the task, use a button with a specific,
+/// negative response …, and don't have a Cancel button": "Skip". The same page would call "Stop",
+/// which ends the whole job, "Cancel". But Escape would then have to press it, and a question that
+/// is left unanswered may cost no more than one file (0002 D7.3).
+const ENTRY_FAILED: WindowsRule = WindowsRule::new(
+    "windows.job.asks-after-a-failure",
+    "When one file fails, a dialog says why and offers to try again, to stop, or to skip it, which Enter and Escape do.",
+    "https://learn.microsoft.com/windows/win32/uxguide/win-dialog-box",
+);
+const QUIT_WITH_JOBS: WindowsRule = WindowsRule::new(
+    "windows.question.quit-with-jobs",
+    "An action that ends the whole app asks first if a job is still running, which no standard action does.",
+    "docs/decisions/0027-jobs-outliving-windows.md item 5",
+);
+
+const fn tells(text: &'static str) -> PlanMessage {
+    PlanMessage { text: PlanMessageText::Platform { text: Cow::Borrowed(text) }, shows_final_full_stop: true }
+}
+
+/// Which keys press a button besides its own letter.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PressedBy {
+    Enter,
+    Escape,
+    EnterAndEscape,
+    Nothing,
+}
+
+const fn answers_job(answer: WindowsJobAnswer, label: &'static str, access_key: char, pressed_by: PressedBy) -> WindowsPromptButton {
+    WindowsPromptButton {
+        answer: WindowsPromptAnswer::AnswerJob(answer),
+        label: PlanLabel::platform(label).with_access_key(access_key),
+        is_default: matches!(pressed_by, PressedBy::Enter | PressedBy::EnterAndEscape),
+        is_cancel: matches!(pressed_by, PressedBy::Escape | PressedBy::EnterAndEscape),
+    }
+}

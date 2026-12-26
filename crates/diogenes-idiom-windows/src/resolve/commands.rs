@@ -57,6 +57,15 @@ impl<'a> WindowsResolver<'a> {
             }
         }
 
+        // One picture twice says nothing: the one without words gets them.
+        let glyph_of = |id: ActionId| actions.iter().find(|planned| planned.placed.action == id).and_then(|planned| planned.glyph);
+        let glyphs: Vec<_> = primary.iter().map(|command| glyph_of(command.action.id)).collect();
+        for (command, glyph) in primary.iter_mut().zip(&glyphs) {
+            if command.label == WindowsLabelPosition::Collapsed && glyphs.iter().filter(|other| *other == glyph).count() > 1 {
+                (command.label, command.rule) = (WindowsLabelPosition::Default, self.rules.command_bar_twins);
+            }
+        }
+
         // Stable: among equals, as the definition has them.
         primary.sort_by_key(|command| command.prominence != ActionProminence::InView);
         let count = u16::try_from(primary.len()).unwrap_or(u16::MAX);

@@ -1,8 +1,8 @@
 //! Every label and message of a plan, to find the ones whose words nobody wrote.
 
 use diogenes_plan::windows::{
-    WindowsBandPlan, WindowsBeforeConsequence, WindowsCaption, WindowsFileTypes, WindowsGatheringStep, WindowsPartRealisation, WindowsPlan,
-    WindowsPromptPlan,
+    WindowsBandPlan, WindowsBeforeConsequence, WindowsCaption, WindowsFileTypes, WindowsGatheringStep, WindowsJobEndingWords, WindowsJobPresentationPlan,
+    WindowsJobQuestionsPlan, WindowsPartRealisation, WindowsPlan, WindowsPromptPlan,
 };
 use diogenes_plan::{IdiomDiagnostic, PlanLabel, PlanMessage};
 use diogenes_ui_model::AppDefinition;
@@ -82,15 +82,32 @@ fn everything_said(plan: &WindowsPlan) -> (Vec<&PlanLabel>, Vec<&PlanMessage>) {
         messages.extend(&prompt.body);
     }
 
+    // Without `..`, so that a new label cannot be left out.
+    let WindowsJobPresentationPlan { one, several, waiting, ended, row, progress_frame, notification: _, because: _ } = &plan.job_presentation;
+    let WindowsJobEndingWords { completed, left_out_one, left_out_many, cancelled, failed } = ended;
+    labels.extend([one, several, waiting, completed, cancelled, failed, &progress_frame.caption_of_a_known_total, &progress_frame.close]);
+    labels.extend([&row.of_a_known_total, &row.of_an_unknown_total, &row.cancelling, &row.cancel]);
+    messages.extend([left_out_one, left_out_many]);
+
+    let WindowsJobQuestionsPlan { name_taken, password, entry_failed } = &plan.job_questions;
+    labels.extend([&name_taken.existing, &name_taken.incoming, &name_taken.size, &name_taken.modified, &name_taken.for_all]);
+    labels.extend([&password.field, &entry_failed.for_all]);
+    labels.extend(plan.quit_with_jobs.as_ref().map(|asks| &asks.of_several));
+    messages.push(&password.after_a_wrong_one);
+
     (labels, messages)
 }
 
-/// Every prompt, and the wire id of what it is about.
+/// Every prompt, and the wire id of what it is about; of those that no app declares, what they
+/// are about in words.
 pub(crate) fn prompts_of(plan: &WindowsPlan) -> Vec<(&'static str, &WindowsPromptPlan)> {
     let questions = plan.questions.iter().map(|question| (question.question.0, &question.prompt));
     let consequences = plan.consequences.iter().filter_map(|consequence| match &consequence.before {
         WindowsBeforeConsequence::Ask(prompt) => Some((consequence.action.0, prompt)),
         WindowsBeforeConsequence::ProceedWithoutAsking => None,
     });
-    questions.chain(consequences).collect()
+    let WindowsJobQuestionsPlan { name_taken, password, entry_failed } = &plan.job_questions;
+    let of_jobs = [("a name that is taken", &name_taken.prompt), ("a password", &password.prompt), ("an entry that failed", &entry_failed.prompt)];
+    let quitting = plan.quit_with_jobs.iter().map(|asks| ("quitting", &asks.prompt));
+    questions.chain(consequences).chain(of_jobs).chain(quitting).collect()
 }

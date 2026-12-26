@@ -261,7 +261,7 @@ mod tests {
 
         // Windows says what an action is called around the places it is in.
         let quit = explained(Platform::Windows, "quit");
-        assert!(quit.contains("“Exit”") && quit.contains("windows.action.role-exit"), "{quit}");
+        assert!(quit.contains("“Exit”") && quit.contains("windows.action.exit-closes-every-frame"), "{quit}");
     }
 
     #[test]

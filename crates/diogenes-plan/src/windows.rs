@@ -33,6 +33,16 @@ pub struct WindowsPlan {
     pub questions: Cow<'static, [WindowsQuestionPlan]>,
     /// Where each operation that runs as a job shows (0002 D10.4, C11).
     pub jobs: Cow<'static, [WindowsJobPlan]>,
+    /// What those places show of a job, and what is said when one has ended.
+    pub job_presentation: WindowsJobPresentationPlan,
+    /// How each question is put that a running job can have (0018 item 4).
+    pub job_questions: WindowsJobQuestionsPlan,
+    /// What is asked if [`Quit`](WindowsActionEffect::Quit) is invoked while a job runs that would
+    /// outlive the frames: `PromptQuestion::JobsUnfinished`.
+    ///
+    /// `None` where no action ends the process, and by the standard rules none does (0027
+    /// item 5; C15).
+    pub quit_with_jobs: Option<WindowsQuitQuestionPlan>,
     /// What scripts call things (0002 D10.4, C9).
     pub automation: WindowsAutomationPlan,
 }
@@ -246,7 +256,15 @@ pub enum WindowsActionEffect {
     ShowFrame(SceneId),
     /// Closes the frame it was invoked in: dispatches `Intent::CloseRequested`.
     CloseFrame,
-    /// Quits: dispatches `Intent::QuitRequested`, and the store decides.
+    /// Closes every frame of the app: dispatches one `Intent::CloseRequested` with all open
+    /// documents, none if there is none, and closes the frames that hold no document. Nothing is
+    /// asked. The process ends when no frame is left, and a job that somebody still wants has its
+    /// [`ProgressFrame`](WindowsJobSurface::ProgressFrame) until it is done, which this does not
+    /// close (0027 item 5).
+    CloseEveryFrame,
+    /// Ends the process: dispatches `Intent::QuitRequested`, and the store decides, for which the
+    /// realiser may have to put [`WindowsPlan::quit_with_jobs`]. By no standard rule; for a caller
+    /// whose Exit has to end it.
     Quit,
     /// Offers the documents opened lately.
     OfferRecentDocuments,
@@ -680,7 +698,8 @@ pub enum WindowsFileDialogMode {
     Open,
     /// `IFileOpenDialog` with `FOS_ALLOWMULTISELECT`.
     OpenMultiple,
-    /// `IFileOpenDialog` with `FOS_PICKFOLDERS`.
+    /// `IFileOpenDialog` with `FOS_PICKFOLDERS`, and `FOS_FORCEFILESYSTEM`, since a job writes
+    /// through the file system. The dialog can make a new folder by itself.
     PickFolder,
     /// `IFileSaveDialog`.
     Save,
@@ -809,10 +828,12 @@ pub struct WindowsPromptButton {
 pub enum WindowsPromptAnswer {
     /// `PromptAnswer::Dismissed`.
     Dismiss,
-    /// `PromptAnswer::Proceed`, to a consequence.
+    /// `PromptAnswer::Proceed`, to a consequence or to `PromptQuestion::JobsUnfinished`.
     Proceed,
     /// `PromptAnswer::Chose`, to a declared question.
     Choose(ChoiceId),
+    /// An answer to a question of a running job.
+    AnswerJob(WindowsJobAnswer),
 }
 
 // ---- jobs and automation ------------------------------------------------------
@@ -827,7 +848,8 @@ pub struct WindowsJobPlan {
     pub activity: PlanLabel,
     /// Where it shows while a frame of its document is open.
     pub with_frame: Cow<'static, [WindowsJobSurface]>,
-    /// Where it shows when none is, as when Explorer started it.
+    /// Where it shows when none is, as when Explorer started it, or from the turn in which that
+    /// frame has closed. Other frames of the app do not count: none of them is about it.
     pub without_frame: Cow<'static, [WindowsJobSurface]>,
     /// Why there.
     pub because: Because,
@@ -837,15 +859,237 @@ pub struct WindowsJobPlan {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
 pub enum WindowsJobSurface {
-    /// `ITaskbarList3` on the frame's taskbar button.
+    /// `ITaskbarList3` on the taskbar button of the document's frame.
     TaskbarProgress,
-    /// A `ProgressBar` with a cancel button in the
+    /// The [row](WindowsJobRowPlan) of the job, at the right end of the
     /// [`Status`](WindowsBandPlan::Status) band.
     StatusBand,
-    /// A small frame of its own, as Explorer's for copying.
+    /// A small frame of its own, as Explorer's for copying and as
+    /// [`WindowsProgressFramePlan`] has it.
     ProgressFrame,
-    /// An `AppNotification`, with a progress bar while it runs.
+    /// An `AppNotification` when it has ended, as [`WindowsJobNotificationPlan`] has it. None
+    /// while it runs: the progress frame says that.
     AppNotification,
+}
+
+/// What the places of [`WindowsJobSurface`] show of a job, whichever it is.
+///
+/// The arguments of its labels: `{activity}` is [`WindowsJobPlan::activity`] without its ellipsis,
+/// `{archive}` the name of what the job works on, `{count}` a number.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsJobPresentationPlan {
+    /// What a job is called, wherever it shows: "{activity} “{archive}”…". Also the caption of a
+    /// question of the job that is put without an owner, and the reason that
+    /// `ShutdownBlockReasonCreate` gives for a job that outlives the frames, on the frame it shows
+    /// in (0027 item 6).
+    pub one: PlanLabel,
+    /// What several are called together, where there is one line for them all.
+    pub several: PlanLabel,
+    /// What is said of a job while a question of its is open, in place of its row's line.
+    pub waiting: PlanLabel,
+    /// How it is said that one has ended.
+    pub ended: WindowsJobEndingWords,
+    /// A job among others in a list, or by itself in a status band.
+    pub row: WindowsJobRowPlan,
+    /// The frame for the jobs that have none.
+    pub progress_frame: WindowsProgressFramePlan,
+    /// The notifications of their ends.
+    pub notification: WindowsJobNotificationPlan,
+    /// Why it is called so.
+    pub because: Because,
+}
+
+/// How a job has ended: a line that says which job, and more about it if there is more.
+///
+/// An end *has something to tell* if there is more: the job failed, left entries out, or left
+/// behind what it could not remove. It is never shown as a plain success (0013 C11).
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsJobEndingWords {
+    /// It is done.
+    pub completed: PlanLabel,
+    /// The more, if it left out one entry.
+    pub left_out_one: PlanMessage,
+    /// If it left out `{count}` of them.
+    pub left_out_many: PlanMessage,
+    /// It was cancelled. The more is what it left behind.
+    pub cancelled: PlanLabel,
+    /// It failed. The more is the failure's `what` and, in a paragraph of its own, its `remedy`.
+    pub failed: PlanLabel,
+}
+
+/// The row of one job: its name, under it a `ProgressBar` and a line in the secondary text
+/// colour, and at the right a button that cancels it, beside the bar.
+///
+/// Once it has ended with something to tell, the line of [`WindowsJobEndingWords`] stands in place of
+/// the name and the rest in the line, and there is neither bar nor button. In a document's frame that
+/// stays until the frame closes or another job of the document takes its place.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsJobRowPlan {
+    /// The line, when it is known how much there is to do: "{done} of {total}", both amounts
+    /// of bytes as `StrFormatByteSizeEx` writes them.
+    pub of_a_known_total: PlanLabel,
+    /// The line, while it is not known or still grows: "{done}". The bar is then indeterminate.
+    pub of_an_unknown_total: PlanLabel,
+    /// The line, from when the job was told to cancel until it has. The button is disabled then.
+    pub cancelling: PlanLabel,
+    /// The button's glyph.
+    pub cancel_glyph: WindowsGlyph,
+    /// Its tooltip and UI Automation name.
+    pub cancel: PlanLabel,
+    /// Why such a row.
+    pub because: Because,
+}
+
+/// The frame for jobs without one: one island with the rows, one frame for all of them, as high as
+/// its content and not resizable. It has no owner, a taskbar button with
+/// [progress](WindowsJobSurface::TaskbarProgress), and a caption with Minimise and Close.
+///
+/// It is shown in the turn in which there is something for it to show, with `SW_SHOWNOACTIVATE`. Being a
+/// frame, it is what keeps the process (0027 item 3). Its Close cancels every job in it, as if the
+/// button of each row had been pressed, and it goes when they have ended (0027 item 4.4). By itself it
+/// goes when the last of its jobs has ended or has a frame again. But if the end of one has something
+/// to tell, it stays with that row and a button at the bottom right that closes it, and its taskbar
+/// button is red (`TBPF_ERROR`) if one failed. Closing it stops nothing any more then.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsProgressFramePlan {
+    /// Its caption while it is known how much there is to do: `{percent}` of all its jobs
+    /// together. Otherwise it is [`one`](WindowsJobPresentationPlan::one) or
+    /// [`several`](WindowsJobPresentationPlan::several), and the ended job's line once none runs.
+    pub caption_of_a_known_total: PlanLabel,
+    /// Its client width, in effective pixels.
+    pub width: u32,
+    /// The button that is there once no job runs. Enter and Escape press it.
+    pub close: PlanLabel,
+    /// Why there is one, and why it closes so.
+    pub because: Because,
+}
+
+/// What `AppNotificationManager` is given when a job without a frame has ended, has *nothing* more to
+/// tell, was not cancelled, and no frame of the app is in front: the line of
+/// [`WindowsJobEndingWords`]. An end with more to tell is in the progress frame, which then stays, and
+/// is not said twice. Clicking the notification starts the app.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsJobNotificationPlan {
+    /// Why then, and only then.
+    pub because: Because,
+}
+
+/// How the questions of a running job are put: a field for each kind there is, so that none can
+/// be left out (0018 item 4).
+///
+/// Each is a prompt frame, owned by a frame of the job's document while there is one, which is
+/// disabled meanwhile. Otherwise it has no owner, is shown at once, and with `SW_SHOWNOACTIVATE`:
+/// nobody may be expecting it. If its owner closes, it is not answered but put again without one (0027
+/// items 2, 4). If the store withdraws the question, it is taken down and answers nothing.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsJobQuestionsPlan {
+    /// `JobPromptQuestion::Conflict`.
+    pub name_taken: WindowsNameTakenPlan,
+    /// `JobPromptQuestion::Password`.
+    pub password: WindowsJobPasswordPlan,
+    /// `JobPromptQuestion::EntryFailed`.
+    pub entry_failed: WindowsEntryFailedPlan,
+}
+
+/// Something already has the name of an entry.
+///
+/// Between the prompt's text and its buttons are two columns, one for each of the two files, the one that
+/// is there first, and under them a `CheckBox`. A column has a line for each fact that is known, and of two
+/// that differ the later time and the greater size are bold, as Explorer has them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsNameTakenPlan {
+    /// The prompt. `{name}` in its heading is the name that is taken.
+    pub prompt: WindowsPromptPlan,
+    /// The heading of the file that is there.
+    pub existing: PlanLabel,
+    /// That of the one that would take its place.
+    pub incoming: PlanLabel,
+    /// The line with the `{size}` of a file.
+    pub size: PlanLabel,
+    /// The line with when it was last `{modified}`.
+    pub modified: PlanLabel,
+    /// The checkbox, off at first: with it the answer is `JobPromptScope::AllOfThisKind`,
+    /// whichever button is pressed.
+    pub for_all: PlanLabel,
+    /// Why like this.
+    pub because: Because,
+}
+
+/// An entry, or the archive as a whole, is locked.
+///
+/// Between the prompt's text and its buttons is a `PasswordBox`, which has the focus.
+/// The answer is `JobPromptScope::AllOfThisKind`: whether a password opens an entry is found by
+/// trying it, so there is nothing to ask about its reach.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsJobPasswordPlan {
+    /// The prompt, whose heading names the `{locked}` entry, or else the archive. Its button
+    /// [`Unlock`](WindowsJobAnswer::Unlock) is disabled while the box is empty.
+    pub prompt: WindowsPromptPlan,
+    /// The text from the second attempt on; before that there is none.
+    pub after_a_wrong_one: PlanMessage,
+    /// The box's `Header`.
+    pub field: PlanLabel,
+    /// Why like this.
+    pub because: Because,
+}
+
+/// One entry could not be done, and the others can.
+///
+/// Between the prompt's text and its buttons is a `CheckBox`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsEntryFailedPlan {
+    /// The prompt. `{entry}` in its heading is the entry. It has no text of its own: that is the
+    /// failure's `what` and, in a paragraph of its own, its `remedy`.
+    pub prompt: WindowsPromptPlan,
+    /// The checkbox, off at first: with it the answer is `JobPromptScope::AllOfThisKind`. It
+    /// says nothing about [`StopJob`](WindowsJobAnswer::StopJob).
+    pub for_all: PlanLabel,
+    /// Why like this.
+    pub because: Because,
+}
+
+/// What a button of a job's question tells the store.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub enum WindowsJobAnswer {
+    /// `JobConflictChoice::Skip` or `JobEntryFailedChoice::Skip`.
+    Skip,
+    /// `JobConflictChoice::KeepBoth`.
+    KeepBoth,
+    /// `JobConflictChoice::Overwrite`.
+    Replace,
+    /// `JobPromptAnswer::Dismissed`, to a password: no more are asked for in this job.
+    KeepLocked,
+    /// `JobPromptAnswer::Password`.
+    Unlock,
+    /// `JobEntryFailedChoice::Retry`.
+    TryAgain,
+    /// `Intent::JobControlRequested` with `JobControl::Cancel`, which takes the question away.
+    StopJob,
+}
+
+/// The question before the process ends with its jobs undone.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::windows))]
+pub struct WindowsQuitQuestionPlan {
+    /// The prompt: `Proceed` stops the jobs and exits, `Dismiss` stays. In its heading `{app}` is
+    /// what the app is called, `{activity}` the job's [`activity`](WindowsJobPlan::activity)
+    /// without its ellipsis and with a small first letter, for it stands in the middle of a
+    /// sentence, and `{archive}` the name of what the job works on.
+    pub prompt: WindowsPromptPlan,
+    /// The heading in place of that if there are several: `{app}` and `{count}`.
+    pub of_several: PlanLabel,
+    /// Why it asks so.
+    pub because: Because,
 }
 
 /// The COM automation server's names (0005 D9).

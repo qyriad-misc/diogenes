@@ -10,7 +10,7 @@ use std::borrow::Cow;
 
 use diogenes_plan::windows::{
     WindowsAccelerator, WindowsActionEffect, WindowsActionPlan, WindowsAutomationPlan, WindowsDispatchMethod, WindowsEmptyStartPlan, WindowsGlyph,
-    WindowsJobPlan, WindowsKeyChord, WindowsPlacedAction, WindowsPlacement, WindowsPlan, WindowsVirtualKey,
+    WindowsJobPlan, WindowsJobPresentationPlan, WindowsJobQuestionsPlan, WindowsKeyChord, WindowsPlacedAction, WindowsPlacement, WindowsPlan, WindowsVirtualKey,
 };
 use diogenes_plan::{IdiomDiagnostic, IdiomResolution, IdiomRuleId, PlanLabel};
 use diogenes_ui_hints::{SemanticIcon, ShortcutIntent, ShortcutKey, StandardActionRole};
@@ -79,6 +79,9 @@ impl<'a> WindowsResolver<'a> {
             consequences: consequences.into(),
             questions: self.questions().into(),
             jobs: self.jobs().into(),
+            job_presentation: self.job_presentation(),
+            job_questions: self.job_questions(),
+            quit_with_jobs: actions.iter().any(|action| action.effect == WindowsActionEffect::Quit).then(|| self.rules.quit_with_jobs.node.clone()),
             automation: self.automation(),
             actions: actions.into(),
             scenes: scenes.into(),
@@ -261,7 +264,8 @@ impl<'a> WindowsResolver<'a> {
         row.map(|row| row.glyph)
     }
 
-    /// The keys an author had in mind, unless Windows has another use for them.
+    /// The keys an author had in mind, unless Windows has another use for them. The rule that
+    /// takes them away then cites that use.
     fn chord_for(&mut self, subject: DeclaredRef, intent: ShortcutIntent, given: &[WindowsKeyChord]) -> (Option<WindowsKeyChord>, WindowsRule) {
         if intent.alternate {
             return (None, self.rules.no_alt_shortcuts);
@@ -275,11 +279,17 @@ impl<'a> WindowsResolver<'a> {
             return (None, self.rules.named_action);
         };
         let chord = WindowsKeyChord { control: intent.primary, shift: intent.shift, alt: false, key };
-        let is_taken = self.rules.taken_shortcuts.chords.iter().any(|(taken, _)| *taken == chord)
-            || self.rules.text_input.chords.iter().any(|(taken, _)| *taken == chord)
-            || self.rules.roles.iter().any(|row| row.accelerator == Some(chord))
-            || given.contains(&chord);
-        if is_taken { (None, self.rules.taken_shortcuts.rule) } else { (Some(chord), self.rules.named_action) }
+        let rules = self.rules;
+        let (of_windows, of_text, of_roles) = (rules.taken_shortcuts.taken.iter(), rules.text_input.chords.iter(), rules.roles.iter());
+        let taken_by = of_windows.filter(|taken| taken.chord == chord).map(|taken| taken.cites)
+            .chain(of_text.filter(|(taken, _)| *taken == chord).map(|_| rules.text_input.rule.cites))
+            .chain(of_roles.filter(|row| row.accelerator == Some(chord)).map(|row| row.rule.cites))
+            .chain(given.contains(&chord).then_some(rules.taken_shortcuts.rule.cites))
+            .next();
+        match taken_by {
+            Some(cites) => (None, WindowsRule { cites, ..rules.taken_shortcuts.rule }),
+            None => (Some(chord), rules.named_action),
+        }
     }
 
     fn action_effect(&mut self, action: &ActionDeclaration) -> WindowsActionEffect {
@@ -290,9 +300,7 @@ impl<'a> WindowsResolver<'a> {
             ActionEffect::Presents(Presentable::Settings) => WindowsActionEffect::ShowSettings,
             ActionEffect::Presents(Presentable::Scene(scene)) => WindowsActionEffect::ShowFrame(scene),
             ActionEffect::RoleDefined => match role_of(action) {
-                Some(StandardActionRole::Close) => WindowsActionEffect::CloseFrame,
-                Some(StandardActionRole::Quit) => WindowsActionEffect::Quit,
-                Some(StandardActionRole::OpenRecent) => WindowsActionEffect::OfferRecentDocuments,
+                Some(role) if let Some(effect) = self.rules.roles.iter().find(|row| row.role == role).and_then(|row| row.effect) => effect,
                 Some(StandardActionRole::SelectAll) => match self.browsers().find(|browser| is_offered(browser.collection.offered_on)) {
                     Some(browser) => WindowsActionEffect::SelectAll(browser.collection.id),
                     None => {
@@ -359,6 +367,29 @@ impl<'a> WindowsResolver<'a> {
             });
         }
         jobs
+    }
+
+    fn job_presentation(&self) -> WindowsJobPresentationPlan {
+        let rules = &self.rules.jobs;
+        WindowsJobPresentationPlan {
+            one: wording::words(rules.words.one).with_ellipsis(),
+            several: wording::words(rules.words.several),
+            waiting: wording::words(rules.words.waiting),
+            ended: rules.ended.clone(),
+            row: rules.row.node.clone(),
+            progress_frame: rules.progress_frame.node.clone(),
+            notification: rules.notification.node.clone(),
+            because: rules.words.rule.because(),
+        }
+    }
+
+    fn job_questions(&self) -> WindowsJobQuestionsPlan {
+        let rules = &self.rules.job_questions;
+        WindowsJobQuestionsPlan {
+            name_taken: rules.name_taken.node.clone(),
+            password: rules.password.node.clone(),
+            entry_failed: rules.entry_failed.node.clone(),
+        }
     }
 
     fn automation(&mut self) -> WindowsAutomationPlan {
