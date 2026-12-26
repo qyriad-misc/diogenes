@@ -12,13 +12,15 @@
 //! `pipeline::extract` for `Extract` and `Test`, shaped by `plan`. An `Extract` job is
 //! refused until there is something that makes its files (`pipeline::extract::places`),
 //! and whatever has no body yet says so when it is asked, naming the package that owns
-//! it: M2.C, M5.A or M6.C (`docs/roadmap.md`).
+//! it: M5.A or M6.C (`docs/roadmap.md`).
 //!
 //! **"No ruling fixes this"** means here what it means in `diogenes-archive`.
 
 mod cancel;
+mod commit;
 mod destination_name;
 mod destination_root;
+mod device;
 mod list;
 mod local_archive;
 mod pipeline;
@@ -27,11 +29,15 @@ mod resolve;
 mod run;
 mod sniff;
 
+pub use commit::{
+    JobArchiveCommit, JobArchiveCommitError, JobArchivePlace, JobDestination, JobDestinationFacts, JobDestinationTree,
+};
 pub use destination_name::{
     DestinationCharacterRules, DestinationName, DestinationNameClaims, DestinationNameCollision, DestinationNameRefusal, DestinationNamingRules,
     destination_link_target, destination_name,
 };
 pub use destination_root::{DestinationError, DestinationRoot, DestinationSlot};
+pub use device::{JobDeviceReport, device_report};
 pub use plan::{
     DefaultJobExecutionPlanner, JobDeviceAnswer, JobDeviceFacts, JobEntrySizeHistogram, JobExecutionPlanner, JobMachineFacts, JobOpenedArchiveFacts, JobOutputFacts,
     JobOutputKind, JobPlanFacts,

@@ -4,21 +4,38 @@
 //! [`DestinationRoot::enter`]. The engine has no other code that creates, renames
 //! or links a file there, and must not get any: a check made anywhere else is a
 //! check of a name, and by the time the name is used the disk may say otherwise.
+//! `tests/only_commit_makes_files.rs` reads the source and holds it to that.
+//!
+//! What it rests on, for each system: `docs/research/commit-and-containment.md`.
 
-use std::ffi::OsString;
+use std::collections::HashMap;
+use std::ffi::{OsStr, OsString};
 use std::fs::File;
-use std::path::{Path, PathBuf};
+use std::io;
+use std::path::{Component, Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use diogenes_archive::{ArchiveError, JobStageContext};
-use diogenes_job_model::JobWirePath;
+use diogenes_job_model::{JobSyscall, JobSyscallSite, JobWireOsString, JobWirePath};
+use diogenes_job_proto::JobDiagnostic;
 
+use crate::commit::held::{FolderStep, HeldFolder, NamedKind, RenamedHow};
+use crate::commit::moved::move_across;
 use crate::{DestinationName, DestinationNameRefusal};
+
+/// How often a folder is made again that somebody removes as soon as it is there.
+const TRIES_TO_MAKE_A_FOLDER: u32 = 16;
 
 /// A folder that a job writes in and never out of: the destination, or a
 /// staging directory.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct DestinationRoot {
     path: PathBuf,
+    held: Arc<HeldFolder>,
+    /// Whether somebody has been told that a commit here can lose something. Once is
+    /// enough: it is of the file system and not of the entry.
+    said_what_is_weaker: Arc<AtomicBool>,
 }
 
 /// Why something was not made.
@@ -38,23 +55,23 @@ impl DestinationRoot {
     /// `directory` must exist. The person chose it, so links that lead *to* it
     /// are followed; it is then held open, and is this folder whatever becomes of
     /// its name.
-    ///
-    /// # Panics
-    ///
-    /// Always, until roadmap package M2.C writes the body.
     pub fn open(directory: &Path, cx: &JobStageContext) -> Result<Self, DestinationError> {
-        unimplemented!("DestinationRoot::open has only its signature until roadmap package M2.C; asked for {directory:?} with {cx:?}")
+        // For messages, and for whoever works by path: the current folder may change.
+        let path = std::path::absolute(directory).unwrap_or_else(|_| directory.to_owned());
+        let held = marked(cx, JobSyscall::Open, &path, || HeldFolder::open(&path))?;
+        Ok(Self { path, held: Arc::new(held), said_what_is_weaker: Arc::default() })
     }
 
     /// **The function that keeps extraction inside its destination.** The place
     /// for `name` below this root, with the folders on the way made if they are
     /// missing.
     ///
-    /// What the body must guarantee, on every platform:
+    /// What the body guarantees, on every platform:
     ///
     /// - It goes from the held root one component at a time, and each folder is
     ///   opened relative to the one before and *held*, so that what was checked
-    ///   is what is used.
+    ///   is what is used. (On Linux the kernel does the same for the whole way in
+    ///   one call, if nothing has to be made or refused.)
     /// - It never goes through a link, wherever that points and whoever made it:
     ///   an entry of this archive, or the person last year. That is
     ///   `SymlinkEscape`, and never a reason to replace the link.
@@ -62,33 +79,153 @@ impl DestinationRoot {
     ///   (junctions, symbolic links). Others are ordinary folders with a filter
     ///   behind them: a OneDrive folder is one, and is a usual place to extract
     ///   to.
-    /// - It checks the components again (none empty, `.` or `..`, none with a
-    ///   separator of the running system), because it cannot know who made `name`.
+    /// - It checks the components again, because it cannot know who made `name`:
+    ///   none is empty, `.` or `..`, none has a separator of the running system or
+    ///   a NUL. On Windows none has a `:` either, which would name a stream of
+    ///   another file or a drive, and none ends in a dot or a space, which every
+    ///   function that takes a path drops.
+    /// - It makes nothing so deep that no other program could open it by its path.
+    ///   The system would say so of the path, and is only ever given one name.
     ///
     /// `name` is not the root itself: that has nothing to make.
     ///
-    /// # Panics
-    ///
-    /// Always, until roadmap package M2.C writes the body.
+    /// If somebody *moves* a folder out of the destination while this holds it, what
+    /// is made then goes with it. That is where they put the folder that was asked
+    /// for, and not somewhere the archive chose.
     pub fn enter(&self, name: &DestinationName, cx: &JobStageContext) -> Result<DestinationSlot, DestinationError> {
-        unimplemented!("DestinationRoot::enter has only its signature until roadmap package M2.C; asked for {name:?} in {:?} with {cx:?}", self.path)
+        self.enter_telling(name, cx, &mut |_| ())
+    }
+
+    /// `made` is called for each folder this had to make, with its path below the root,
+    /// from the top down.
+    pub(crate) fn enter_telling(&self, name: &DestinationName, cx: &JobStageContext, made: &mut dyn FnMut(&Path)) -> Result<DestinationSlot, DestinationError> {
+        self.go_to(name, cx, Some(made)).map(|slot| slot.expect("folders that are missing are made"))
+    }
+
+    /// The same without making anything: `None` if there is no such folder.
+    pub(crate) fn find(&self, name: &DestinationName, cx: &JobStageContext) -> Result<Option<DestinationSlot>, DestinationError> {
+        self.go_to(name, cx, None)
+    }
+
+    fn go_to(&self, name: &DestinationName, cx: &JobStageContext, mut made: Option<&mut dyn FnMut(&Path)>) -> Result<Option<DestinationSlot>, DestinationError> {
+        cx.checkpoint().map_err(|cancelled| DestinationError::Failed(cancelled.into()))?;
+        let full_path = || self.path.join(name.relative_path());
+        if let Some(refusal) = name.components.iter().find_map(|component| refusal_of(component)) {
+            return Err(DestinationError::Escapes { path: wire(&full_path()), refusal });
+        }
+        let Some((last, folders)) = name.components.split_last() else {
+            return Err(DestinationError::Taken { path: wire(&self.path) });
+        };
+        let length = length_of(&self.path) + name.components.iter().map(|component| 1 + length_of(component.as_ref())).sum::<usize>();
+        if length >= HeldFolder::LONGEST_PATH {
+            let too_long = io::Error::new(io::ErrorKind::InvalidFilename, format!("its path would have {length} characters, and none longer than {} can be opened", HeldFolder::LONGEST_PATH - 1));
+            return Err(failed(JobSyscall::Open, &full_path(), &too_long));
+        }
+
+        let slot = |parent, parent_path| Some(DestinationSlot { parent, parent_path, name: last.clone(), said_what_is_weaker: self.said_what_is_weaker.clone() });
+        if folders.is_empty() {
+            return Ok(slot(self.held.clone(), self.path.clone()));
+        }
+        let parent_path = self.path.join(folders.iter().collect::<PathBuf>());
+        {
+            let _inside = cx.entering(JobSyscallSite { call: JobSyscall::Open, path: wire(&parent_path) });
+            if let Some(parent) = self.held.descend(folders) {
+                return Ok(slot(Arc::new(parent), parent_path));
+            }
+        }
+
+        let (mut at, mut path, mut below) = (self.held.clone(), self.path.clone(), PathBuf::new());
+        for folder in folders {
+            path.push(folder);
+            below.push(folder);
+            let mut tries = 0;
+            at = loop {
+                match marked(cx, JobSyscall::Open, &path, || at.step(folder))? {
+                    FolderStep::Folder(next) => break Arc::new(next),
+                    FolderStep::Link => return Err(DestinationError::Escapes { path: wire(&path), refusal: DestinationNameRefusal::SymlinkEscape }),
+                    FolderStep::NotAFolder => return Err(DestinationError::Taken { path: wire(&path) }),
+                    FolderStep::Missing if made.is_none() => return Ok(None),
+                    FolderStep::Missing if tries == TRIES_TO_MAKE_A_FOLDER => return Err(failed(JobSyscall::Open, &path, &io::ErrorKind::NotFound.into())),
+                    FolderStep::Missing => {}
+                }
+                tries += 1;
+                match marked(cx, JobSyscall::CreateDirectory, &path, || at.make_folder(folder)) {
+                    Ok(()) => made.iter_mut().for_each(|made| made(&below)),
+                    // Another thread's, or anybody's. What it is, the next look says.
+                    Err(DestinationError::Taken { .. }) => {}
+                    Err(error) => return Err(error),
+                }
+            };
+        }
+        Ok(slot(at, path))
     }
 
     /// Looks through a tree that a facility staged, before any of it is
     /// committed (0007 D4.5; 0008 A3). Follows no link. Refuses a link whose
     /// target [`destination_link_target`](crate::destination_link_target) would,
-    /// a device, a socket, and a file with more names than the tree holds, since
-    /// the others are outside.
+    /// a device, a pipe, a socket, and a file with more names than the tree holds,
+    /// since the others are outside.
     ///
     /// It says what the facility left in staging, and cannot say what it did
     /// elsewhere: that is the facility's own to prevent, and is why no delegate
     /// ships before it has passed the escape corpus (0016 item 3).
-    ///
-    /// # Panics
-    ///
-    /// Always, until roadmap package M2.C writes the body.
     pub fn vet(&self, cx: &JobStageContext) -> Result<(), DestinationError> {
-        unimplemented!("DestinationRoot::vet has only its signature until roadmap package M2.C; asked for {:?} with {cx:?}", self.path)
+        let refused = |path: &Path| Err(DestinationError::Escapes { path: wire(path), refusal: DestinationNameRefusal::SymlinkEscape });
+        // Files with several names: how many, and how many of them were seen. Where the
+        // first was, to say something of.
+        let mut several: HashMap<u64, (u64, u64, PathBuf)> = HashMap::new();
+        // By their names and not held: a tree may be deeper than a process may hold.
+        let mut to_do: Vec<Vec<OsString>> = vec![Vec::new()];
+        while let Some(components) = to_do.pop() {
+            cx.checkpoint().map_err(|cancelled| DestinationError::Failed(cancelled.into()))?;
+            let below: PathBuf = components.iter().collect();
+            let folder_path = self.path.join(&below);
+            let mut folder = self.held.clone();
+            for component in &components {
+                folder = match marked(cx, JobSyscall::Open, &folder_path, || folder.step(component))? {
+                    FolderStep::Folder(next) => Arc::new(next),
+                    // It was a folder when it was listed.
+                    _ => return refused(&folder_path),
+                };
+            }
+
+            for (name, kind) in marked(cx, JobSyscall::ReadMetadata, &folder_path, || folder.names(usize::MAX))? {
+                let path = folder_path.join(&name);
+                match kind {
+                    NamedKind::Folder => to_do.push([&components[..], &[name]].concat()),
+                    NamedKind::Other => return refused(&path),
+                    NamedKind::Link => {
+                        let target = marked(cx, JobSyscall::ReadMetadata, &path, || folder.link_target(&name))?;
+                        if !stays_inside(&target, components.len()) {
+                            return refused(&path);
+                        }
+                    }
+                    NamedKind::File => {
+                        let Some(thing) = marked(cx, JobSyscall::ReadMetadata, &path, || folder.look_at(&name))? else { continue };
+                        if thing.names > 1 {
+                            several.entry(thing.file).or_insert((thing.names, 0, path)).1 += 1;
+                        }
+                    }
+                }
+            }
+        }
+        match several.into_values().find(|(names, seen, _)| names > seen) {
+            Some((_, _, path)) => refused(&path),
+            None => Ok(()),
+        }
+    }
+
+    pub(crate) fn path(&self) -> &Path {
+        &self.path
+    }
+
+    pub(crate) fn held(&self) -> &HeldFolder {
+        &self.held
+    }
+
+    /// Somebody else has said it, or will.
+    pub(crate) fn it_is_known_what_is_weaker(&self) {
+        self.said_what_is_weaker.store(true, Ordering::Relaxed);
     }
 }
 
@@ -96,58 +233,201 @@ impl DestinationRoot {
 /// can make, or move, a file there.
 ///
 /// Each method acts on the name itself and never on what a link of that name
-/// points to; none replaces what is there, and says [`DestinationError::Taken`].
-/// Replacing is a decision somebody made about one conflict, and a function of its
-/// own in M2.C's hands.
+/// points to. None replaces what is there, and says [`DestinationError::Taken`],
+/// but for [`replace`](Self::replace), which is for when somebody has decided so
+/// about one conflict.
 #[derive(Debug)]
 pub struct DestinationSlot {
-    parent: PathBuf,
+    parent: Arc<HeldFolder>,
+    parent_path: PathBuf,
     name: OsString,
+    said_what_is_weaker: Arc<AtomicBool>,
 }
 
 impl DestinationSlot {
     /// For messages, and for a [`DestinationApplier`](diogenes_archive::DestinationApplier),
     /// which works by path on what was just staged.
     pub fn path(&self) -> PathBuf {
-        self.parent.join(&self.name)
+        self.parent_path.join(&self.name)
     }
 
     /// A new, empty file.
-    ///
-    /// # Panics
-    ///
-    /// Always, until roadmap package M2.C writes the body; so do the methods
-    /// below.
     pub fn create_file(&self, cx: &JobStageContext) -> Result<File, DestinationError> {
-        self.not_yet("create_file", cx)
+        marked(cx, JobSyscall::Open, &self.path(), || self.parent.create_file(&self.name))
     }
 
     /// `Ok` also if a folder, and not a link to one, is there: folders merge.
     pub fn create_folder(&self, cx: &JobStageContext) -> Result<(), DestinationError> {
-        self.not_yet("create_folder", cx)
+        self.create_folder_telling(cx).map(drop)
     }
 
-    /// `target` from [`destination_link_target`](crate::destination_link_target).
+    /// Whether it was this that made it.
+    pub(crate) fn create_folder_telling(&self, cx: &JobStageContext) -> Result<bool, DestinationError> {
+        match marked(cx, JobSyscall::CreateDirectory, &self.path(), || self.parent.make_folder(&self.name)) {
+            Ok(()) => Ok(true),
+            Err(DestinationError::Taken { path }) => match self.kind(cx)? {
+                Some(NamedKind::Folder) => Ok(false),
+                _ => Err(DestinationError::Taken { path }),
+            },
+            Err(error) => Err(error),
+        }
+    }
+
+    /// `target` from [`destination_link_target`](crate::destination_link_target). Where
+    /// a link has to say whether it leads to a folder (Windows), it says what is there
+    /// now, and to a file if nothing is.
     pub fn create_link(&self, target: &Path, cx: &JobStageContext) -> Result<(), DestinationError> {
-        let _ = target;
-        self.not_yet("create_link", cx)
+        self.create_link_to(target, cfg!(windows) && self.parent_path.join(target).is_dir(), cx)
+    }
+
+    pub(crate) fn create_link_to(&self, target: &Path, is_a_folder: bool, cx: &JobStageContext) -> Result<(), DestinationError> {
+        marked(cx, JobSyscall::Open, &self.path(), || self.parent.create_link(&self.name, target, is_a_folder))
     }
 
     /// A second name for `existing`, which must be a file of this job's and not a
     /// link.
     pub fn create_hard_link(&self, existing: &DestinationSlot, cx: &JobStageContext) -> Result<(), DestinationError> {
-        let _ = existing;
-        self.not_yet("create_hard_link", cx)
+        match existing.kind(cx)? {
+            Some(NamedKind::File) => marked(cx, JobSyscall::Open, &self.path(), || self.parent.create_hard_link(&self.name, &existing.parent, &existing.name)),
+            // Whose file it leads to nobody here knows.
+            Some(NamedKind::Link) => Err(DestinationError::Escapes { path: wire(&existing.path()), refusal: DestinationNameRefusal::SymlinkEscape }),
+            Some(NamedKind::Folder | NamedKind::Other) => Err(DestinationError::Taken { path: wire(&existing.path()) }),
+            None => Err(failed(JobSyscall::Open, &existing.path(), &io::ErrorKind::NotFound.into())),
+        }
     }
 
     /// Moves what is `staged` to this name in one step, if the name is free (0008
     /// §5, "no-replace"): a file, or a whole folder.
+    ///
+    /// Where the file system cannot do that, somebody looks first, and a diagnostic
+    /// says what may be lost: once for each root. Another volume, mounted in a folder
+    /// of the destination, gets a copy, and a diagnostic too.
     pub fn commit(&self, staged: &DestinationSlot, cx: &JobStageContext) -> Result<(), DestinationError> {
-        let _ = staged;
-        self.not_yet("commit", cx)
+        let path = self.path();
+        let renamed = {
+            let _inside = cx.entering(JobSyscallSite { call: JobSyscall::Rename, path: wire(&path) });
+            self.parent.rename_if_free(&self.name, &staged.parent, &staged.name)
+        };
+        match renamed {
+            Ok(RenamedHow::InOneStep) => Ok(()),
+            Ok(RenamedHow::AfterLooking) => {
+                self.say_what_is_weaker(cx, || NAMES_CAN_BE_LOST.to_owned());
+                Ok(())
+            }
+            Err(error) if error.kind() == io::ErrorKind::CrossesDevices => {
+                self.say_what_is_weaker(cx, || on_another_disk(&self.parent_path));
+                move_across(staged, self, cx)
+            }
+            Err(error) => Err(error_at(JobSyscall::Rename, &path, &error)),
+        }
     }
 
-    fn not_yet(&self, method: &str, cx: &JobStageContext) -> ! {
-        unimplemented!("DestinationSlot::{method} has only its signature until roadmap package M2.C; asked of {:?} with {cx:?}", self.path())
+    /// The same over what is there, because somebody decided so. A link is replaced and
+    /// not what it points to; a folder never is, and stays [`DestinationError::Taken`].
+    pub fn replace(&self, staged: &DestinationSlot, cx: &JobStageContext) -> Result<(), DestinationError> {
+        let path = self.path();
+        if self.kind(cx)? == Some(NamedKind::Folder) {
+            return Err(DestinationError::Taken { path: wire(&path) });
+        }
+        let renamed = {
+            let _inside = cx.entering(JobSyscallSite { call: JobSyscall::Rename, path: wire(&path) });
+            self.parent.rename_over(&self.name, &staged.parent, &staged.name)
+        };
+        match renamed {
+            Err(error) if error.kind() == io::ErrorKind::CrossesDevices => {
+                self.say_what_is_weaker(cx, || on_another_disk(&self.parent_path));
+                self.remove(cx)?;
+                move_across(staged, self, cx)
+            }
+            Err(error) => Err(error_at(JobSyscall::Rename, &path, &error)),
+            Ok(()) => Ok(()),
+        }
     }
+
+    /// Removes the file or link of this name, and never a folder. `Ok` if there is none.
+    pub(crate) fn remove(&self, cx: &JobStageContext) -> Result<(), DestinationError> {
+        marked(cx, JobSyscall::Remove, &self.path(), || match self.parent.remove_file(&self.name) {
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
+            removed => removed,
+        })
+    }
+
+    pub(crate) fn kind(&self, cx: &JobStageContext) -> Result<Option<NamedKind>, DestinationError> {
+        marked(cx, JobSyscall::ReadMetadata, &self.path(), || self.parent.look_at(&self.name)).map(|thing| thing.map(|thing| thing.kind))
+    }
+
+    pub(crate) fn held(&self) -> (&HeldFolder, &OsStr) {
+        (&self.parent, &self.name)
+    }
+
+    fn say_what_is_weaker(&self, cx: &JobStageContext, because: impl FnOnce() -> String) {
+        if !self.said_what_is_weaker.swap(true, Ordering::Relaxed) {
+            cx.note(JobDiagnostic::GuaranteeDegraded { because: because() });
+        }
+    }
+}
+
+/// 0008 §5 G4.
+pub(crate) const NAMES_CAN_BE_LOST: &str = "the destination cannot give a file a name only if it is free, in one step: a file that another program makes under the same name in that moment can be lost";
+
+fn on_another_disk(folder: &Path) -> String {
+    format!("“{}” is on another disk than the folder it is in, so files are copied there under their final names: if the job is ended by force, one can be left incomplete", folder.display())
+}
+
+/// A name that is not one, or not everybody's.
+fn refusal_of(component: &OsStr) -> Option<DestinationNameRefusal> {
+    let name = component.as_encoded_bytes();
+    if name.contains(&0) {
+        return Some(DestinationNameRefusal::Nul);
+    }
+    let is_no_name = matches!(name, b"" | b"." | b"..") || name.contains(&b'/');
+    if is_no_name || cfg!(windows) && (name.contains(&b'\\') || matches!(name.last(), Some(b'.' | b' '))) {
+        return Some(DestinationNameRefusal::ParentTraversal);
+    }
+    (cfg!(windows) && name.contains(&b':')).then_some(DestinationNameRefusal::DriveLetter)
+}
+
+/// Whether a link `depth` folders below the root leads somewhere below the root, as
+/// [`destination_link_target`](crate::destination_link_target) has it: climbing first, no
+/// further than it is deep, and descending after.
+fn stays_inside(target: &Path, depth: usize) -> bool {
+    let climbs = target.components().take_while(|component| *component == Component::ParentDir).count();
+    let descends = |component: Component<'_>| matches!(component, Component::Normal(_) | Component::CurDir);
+    !target.as_os_str().is_empty() && climbs <= depth && target.components().skip(climbs).all(descends)
+}
+
+#[cfg(unix)]
+fn length_of(path: &Path) -> usize {
+    path.as_os_str().len()
+}
+
+#[cfg(windows)]
+fn length_of(path: &Path) -> usize {
+    use std::os::windows::ffi::OsStrExt as _;
+    path.as_os_str().encode_wide().count()
+}
+
+pub(crate) fn wire(path: &Path) -> JobWirePath {
+    JobWirePath { os: JobWireOsString::from_os_str(path.as_os_str()), access_grant: None }
+}
+
+/// `act` marked as a call that may never return, and its error with where it happened.
+pub(crate) fn marked<T>(cx: &JobStageContext, call: JobSyscall, path: &Path, act: impl FnOnce() -> io::Result<T>) -> Result<T, DestinationError> {
+    let done = {
+        let _inside = cx.entering(JobSyscallSite { call, path: wire(path) });
+        act()
+    };
+    done.map_err(|error| error_at(call, path, &error))
+}
+
+fn error_at(call: JobSyscall, path: &Path, error: &io::Error) -> DestinationError {
+    match error.kind() {
+        // The last two of a rename onto a folder.
+        io::ErrorKind::AlreadyExists | io::ErrorKind::DirectoryNotEmpty | io::ErrorKind::IsADirectory => DestinationError::Taken { path: wire(path) },
+        _ => failed(call, path, error),
+    }
+}
+
+pub(crate) fn failed(call: JobSyscall, path: &Path, error: &io::Error) -> DestinationError {
+    DestinationError::Failed(ArchiveError::io(JobSyscallSite { call, path: wire(path) }, error))
 }

@@ -1,0 +1,612 @@
+//! How what a job made gets its name (0008 §5): each unit, on the disk this runs on, with
+//! somebody watching the name all the while; and what is done where the kernel or the
+//! file system does less than all of it.
+
+mod disk;
+
+use std::fs;
+use std::io::{Read as _, Seek as _, SeekFrom, Write as _};
+use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::thread;
+
+use diogenes_archive::JobStageContext;
+use diogenes_job_engine::{
+    DestinationError, JobArchiveCommit, JobArchiveCommitError, JobArchivePlace, JobDestination, JobDestinationFacts, JobDestinationTree, JobDeviceAnswer,
+};
+use diogenes_job_proto::{JobDurability, JobStagingPlan};
+
+use disk::{Scratch, Told, link_to, links_climb, name, observed, wire};
+use JobDestinationTree::{Destination, Staging};
+
+const STAGING: &str = ".diogenes-staging-00000000000000000000000000000abc";
+
+fn staging_in(folder: &Path) -> JobStagingPlan {
+    JobStagingPlan { directories: vec![wire(&folder.join(STAGING))] }
+}
+
+fn destination(folder: &Path) -> JobDestination {
+    JobDestination::new(&wire(folder), &staging_in(folder)).unwrap()
+}
+
+fn begun(folder: &Path, cx: &JobStageContext) -> JobDestination {
+    let destination = destination(folder);
+    destination.begin(cx).unwrap();
+    destination
+}
+
+fn stage(destination: &JobDestination, path: &str, contents: &str, cx: &JobStageContext) {
+    destination.create_file(Staging, &name(path), cx).unwrap().write_all(contents.as_bytes()).unwrap();
+}
+
+fn names_in(folder: &Path) -> Vec<String> {
+    let mut names: Vec<String> = fs::read_dir(folder).unwrap().map(|entry| entry.unwrap().file_name().into_string().unwrap()).collect();
+    names.sort();
+    names
+}
+
+fn read(path: &Path) -> String {
+    fs::read_to_string(path).unwrap()
+}
+
+/// Runs `act` while another thread looks at `path` as often as it can, and returns all
+/// that it saw there, each once.
+fn watched<T>(path: &Path, act: impl FnOnce() -> T) -> (T, Vec<Option<String>>) {
+    /// Also if `act` panics, or nobody would ever hear of it.
+    #[derive(Debug)]
+    struct Over<'a>(&'a AtomicBool);
+    impl Drop for Over<'_> {
+        fn drop(&mut self) {
+            self.0.store(true, Ordering::Release);
+        }
+    }
+    let is_over = AtomicBool::new(false);
+    thread::scope(|scope| {
+        let watching = scope.spawn(|| {
+            let mut seen: Vec<Option<String>> = Vec::new();
+            loop {
+                let last = is_over.load(Ordering::Acquire);
+                let now = match fs::read(path) {
+                    Ok(contents) => Some(String::from_utf8(contents).unwrap()),
+                    Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+                    // Windows, while it is being replaced: not a state of the name.
+                    Err(_) => {
+                        if last {
+                            return seen;
+                        }
+                        continue;
+                    }
+                };
+                if !seen.contains(&now) {
+                    seen.push(now);
+                }
+                if last {
+                    return seen;
+                }
+                if cfg!(windows) {
+                    // Whoever has it open all the time keeps Windows from replacing it.
+                    thread::sleep(std::time::Duration::from_micros(300));
+                }
+            }
+        });
+        let over = Over(&is_over);
+        let done = act();
+        drop(over);
+        (done, watching.join().unwrap())
+    })
+}
+
+// ---- StagedRoot ------------------------------------------------------------------------------
+
+#[test]
+fn a_new_folder_appears_whole_and_cancelling_leaves_nothing() {
+    let scratch = Scratch::new();
+    let cx = JobStageContext::detached();
+    let job = begun(&scratch.0, &cx);
+    for number in 0..50 {
+        stage(&job, &format!("photos/{}/{number}", number % 7), "whole", &cx);
+    }
+    job.create_folder(Staging, &name("photos/empty"), &cx).unwrap();
+    assert_eq!(names_in(&scratch.0), [STAGING]);
+    // The last file that was made is there from the first moment that the folder is.
+    let last = scratch.0.join("photos/0/49");
+    let ((), seen) = watched(&last, || job.commit(&name("photos"), Destination, &name("photos"), &cx).unwrap());
+    assert!(seen.iter().all(|seen| seen.is_none() || seen.as_deref() == Some("whole")), "{seen:?}");
+    assert_eq!(job.remove_what_is_not_kept(false, &cx), []);
+    assert_eq!(names_in(&scratch.0), ["photos"]);
+    assert_eq!(names_in(&scratch.0.join("photos")).len(), 8);
+
+    // Somebody has the name, with something in it, or as an empty folder, or as a file.
+    let job = begun(&scratch.0, &cx);
+    fs::create_dir(scratch.0.join("empty")).unwrap();
+    scratch.write("file", "the person's");
+    stage(&job, "again/file", "new", &cx);
+    for taken in ["photos", "empty", "file"] {
+        let refused = job.commit(&name("again"), Destination, &name(taken), &cx);
+        assert_eq!(refused, Err(DestinationError::Taken { path: wire(&scratch.0.join(taken)) }));
+    }
+    assert_eq!(read(&scratch.0.join("file")), "the person's");
+    assert_eq!(job.remove_what_is_not_kept(true, &cx), []);
+    assert_eq!(names_in(&scratch.0), ["empty", "file", "photos"]);
+}
+
+// ---- PerFile ---------------------------------------------------------------------------------
+
+#[test]
+fn each_file_appears_whole_and_replaces_only_if_somebody_said_so() {
+    let scratch = Scratch::new();
+    let (cx, told) = Told::context();
+    let job = begun(&scratch.0, &cx);
+    let long = "x".repeat(300_000);
+    let place = scratch.0.join("a/b/file");
+    let (_, seen) = watched(&place, || {
+        stage(&job, "a/b/file", &long, &cx);
+        job.commit(&name("a/b/file"), Destination, &name("a/b/file"), &cx).unwrap();
+    });
+    assert!(seen.iter().flatten().all(|seen| *seen == long));
+
+    stage(&job, "a/b/file", "second", &cx);
+    let commit = || job.commit(&name("a/b/file"), Destination, &name("a/b/file"), &cx);
+    assert_eq!(commit(), Err(DestinationError::Taken { path: wire(&place) }));
+    assert_eq!(read(&place), long);
+    let ((), seen) = watched(&place, || job.replace(&name("a/b/file"), Destination, &name("a/b/file"), &cx).unwrap());
+    assert!(seen.iter().flatten().all(|seen| *seen == long || seen == "second"), "half of one was seen");
+    assert_eq!(read(&place), "second");
+
+    // A link is replaced and not what it leads to, and a folder never is.
+    scratch.write("outside/file", "the person's");
+    link_to(&Path::new("..").join("outside").join("file"), &scratch.0.join("a/link"), false).unwrap();
+    link_to(&Path::new("..").join("outside"), &scratch.0.join("a/folder-link"), true).unwrap();
+    for to in ["a/link", "a/folder-link"] {
+        stage(&job, "staged", "new", &cx);
+        assert!(matches!(job.commit(&name("staged"), Destination, &name(to), &cx), Err(DestinationError::Taken { .. })), "{to}");
+        job.replace(&name("staged"), Destination, &name(to), &cx).unwrap();
+        assert!(scratch.0.join(to).symlink_metadata().unwrap().is_file(), "{to}");
+    }
+    assert_eq!(read(&scratch.0.join("outside/file")), "the person's");
+    stage(&job, "staged", "new", &cx);
+    assert!(matches!(job.replace(&name("staged"), Destination, &name("a/b"), &cx), Err(DestinationError::Taken { .. })));
+    assert_eq!(read(&place), "second");
+
+    assert_eq!(told.degraded(), Vec::<String>::new());
+    // It ends well, so that folders that it made are left, empty or not.
+    job.create_folder(Destination, &name("a/empty"), &cx).unwrap();
+    assert_eq!(job.remove_what_is_not_kept(false, &cx), []);
+    assert_eq!(names_in(&scratch.0), ["a", "outside"]);
+    assert_eq!(names_in(&scratch.0.join("a")), ["b", "empty", "folder-link", "link"]);
+}
+
+#[test]
+fn a_job_that_is_stopped_takes_its_empty_folders_along_and_nobody_elses() {
+    let scratch = Scratch::new();
+    let cx = JobStageContext::detached();
+    fs::create_dir(scratch.0.join("theirs")).unwrap();
+    let job = begun(&scratch.0, &cx);
+    for folder in ["made/deep/er", "theirs/made", "theirs", "kept"] {
+        job.create_folder(Destination, &name(folder), &cx).unwrap();
+    }
+    stage(&job, "f", "committed", &cx);
+    job.commit(&name("f"), Destination, &name("kept/on/the/way/f"), &cx).unwrap();
+    stage(&job, "g", "not committed", &cx);
+    assert_eq!(job.remove_what_is_not_kept(true, &cx), []);
+    assert_eq!(names_in(&scratch.0), ["kept", "theirs"]);
+    assert_eq!(names_in(&scratch.0.join("theirs")), Vec::<String>::new());
+    assert_eq!(read(&scratch.0.join("kept/on/the/way/f")), "committed");
+}
+
+#[test]
+fn a_second_name_is_only_given_to_a_file() {
+    let scratch = Scratch::new();
+    let cx = JobStageContext::detached();
+    let job = begun(&scratch.0, &cx);
+    stage(&job, "a/file", "one", &cx);
+    job.create_hard_link(Staging, &name("b/same"), Staging, &name("a/file"), &cx).unwrap();
+    job.create_link(Staging, &name("b/link"), &Path::new("..").join("a").join("file"), &cx).unwrap();
+    assert!(matches!(job.create_hard_link(Staging, &name("b/other"), Staging, &name("b/link"), &cx), Err(DestinationError::Escapes { .. })));
+    assert!(job.create_hard_link(Staging, &name("b/other"), Staging, &name("a"), &cx).is_err());
+    let staged = |path: &str| job.path(Staging, &name(path));
+    assert_eq!(read(&staged("b/same")), "one");
+    if links_climb() {
+        assert_eq!(read(&staged("b").join("link")), "one");
+    }
+
+    // Two of one name, and a file where a folder has to be.
+    assert!(matches!(job.create_file(Staging, &name("a/file"), &cx), Err(DestinationError::Taken { .. })));
+    assert!(matches!(job.create_folder(Staging, &name("a/file"), &cx), Err(DestinationError::Taken { .. })));
+    assert!(matches!(job.create_file(Staging, &name("a/file/deeper"), &cx), Err(DestinationError::Taken { path }) if path == wire(&staged("a/file"))));
+    job.discard(Staging, &name("a/file"), &cx).unwrap();
+    job.discard(Staging, &name("a/file"), &cx).unwrap();
+    job.discard(Staging, &name("not/there"), &cx).unwrap();
+    assert!(!staged("a/file").exists() && !staged("not").exists());
+    job.remove_what_is_not_kept(true, &cx);
+}
+
+/// On Windows a link says whether it leads to a folder, and does not work if that is wrong.
+#[test]
+fn a_link_to_a_folder_leads_there_wherever_it_was_staged() {
+    let scratch = Scratch::new();
+    let cx = JobStageContext::detached();
+    let job = begun(&scratch.0, &cx);
+    stage(&job, "f", "found", &cx);
+    job.commit(&name("f"), Destination, &name("lib/f"), &cx).unwrap();
+    let target = Path::new("..").join("lib");
+    job.create_link(Staging, &name("app/lib"), &target, &cx).unwrap();
+    job.commit(&name("app/lib"), Destination, &name("app/lib"), &cx).unwrap();
+    if links_climb() {
+        assert_eq!(read(&scratch.0.join("app").join("lib").join("f")), "found");
+    }
+    assert_eq!(fs::read_link(scratch.0.join("app/lib")).unwrap(), target);
+    job.remove_what_is_not_kept(false, &cx);
+}
+
+/// An archive may have an entry that is called as a file system calls another file for the
+/// sake of old programs. Only the disk knows.
+#[cfg(windows)]
+#[test]
+fn a_short_name_is_taken_too() {
+    use std::os::windows::ffi::{OsStrExt as _, OsStringExt as _};
+    let scratch = Scratch::new();
+    let cx = JobStageContext::detached();
+    let long = scratch.write("a rather long name.txt", "the person's");
+    let units: Vec<u16> = long.as_os_str().encode_wide().chain([0]).collect();
+    let mut short = [0u16; 400];
+    // SAFETY: the path ends in a zero, and there is as much room as is said.
+    let length = unsafe { windows_sys::Win32::Storage::FileSystem::GetShortPathNameW(units.as_ptr(), short.as_mut_ptr(), short.len() as u32) };
+    let short = std::path::PathBuf::from(std::ffi::OsString::from_wide(&short[..length as usize]));
+    let short = short.file_name().unwrap_or_default().to_str().unwrap().to_owned();
+    observed(&format!("the short name of “a rather long name.txt”: {short:?}"));
+    if short.contains('~') {
+        let job = begun(&scratch.0, &cx);
+        stage(&job, "staged", "new", &cx);
+        assert!(matches!(job.commit(&name("staged"), Destination, &name(&short), &cx), Err(DestinationError::Taken { .. })));
+        job.remove_what_is_not_kept(true, &cx);
+    }
+    assert_eq!(read(&long), "the person's");
+}
+
+/// A share of this machine's own, which administrators have: as far as one machine can be a
+/// network.
+#[cfg(windows)]
+#[test]
+fn a_share_is_a_destination_too() {
+    let scratch = Scratch::new();
+    let local = scratch.0.to_str().unwrap().trim_start_matches(r"\\?\").to_owned();
+    let share = std::path::PathBuf::from(format!(r"\\localhost\{}", local.replacen(':', "$", 1)));
+    if !share.is_dir() {
+        observed(&format!("{} is not there, so nothing is said of shares", share.display()));
+        return;
+    }
+    scratch.write("taken", "the person's");
+    let (cx, told) = Told::context();
+    let job = destination(&share);
+    observed(&format!("on a share: {:?}, {:?}", job.facts(&cx), diogenes_job_engine::device_report(&share, &cx)));
+    job.begin(&cx).unwrap();
+    stage(&job, "new/deep", "new", &cx);
+    stage(&job, "f", "new", &cx);
+    job.create_hard_link(Staging, &name("same"), Staging, &name("f"), &cx).unwrap();
+    assert!(matches!(job.commit(&name("f"), Destination, &name("taken"), &cx), Err(DestinationError::Taken { .. })));
+    for path in ["f", "new"] {
+        job.commit(&name(path), Destination, &name(path), &cx).unwrap();
+    }
+    job.replace(&name("same"), Destination, &name("taken"), &cx).unwrap();
+    assert_eq!(job.remove_what_is_not_kept(false, &cx), []);
+    assert_eq!(names_in(&scratch.0), ["f", "new", "taken"]);
+    assert_eq!([read(&scratch.0.join("taken")), read(&scratch.0.join("new").join("deep"))], ["new", "new"]);
+    assert_eq!(told.degraded(), Vec::<String>::new());
+}
+
+// ---- the destination itself --------------------------------------------------------------------
+
+#[test]
+fn a_destination_is_found_out_about_without_leaving_a_trace() {
+    let scratch = Scratch::new();
+    let cx = JobStageContext::detached();
+    let folder = scratch.0.join("not/there/yet");
+    let job = destination(&folder);
+    let facts = job.facts(&cx).unwrap();
+    observed(&format!("{facts:?}"));
+    assert_eq!((facts.can_stage, facts.device.atomic_no_replace), (true, JobDeviceAnswer::Yes));
+    assert_eq!(names_in(&scratch.0), Vec::<String>::new());
+
+    // It is made when there is something to put in it, and goes again with a job that stops.
+    job.begin(&cx).unwrap();
+    stage(&job, "f", "", &cx);
+    assert_eq!(job.remove_what_is_not_kept(true, &cx), []);
+    assert_eq!(names_in(&scratch.0), Vec::<String>::new());
+    job.begin(&cx).unwrap();
+    stage(&job, "f", "", &cx);
+    job.commit(&name("f"), Destination, &name("f"), &cx).unwrap();
+    job.remove_what_is_not_kept(false, &cx);
+    assert_eq!(names_in(&folder), ["f"]);
+
+    // A file is no destination, and is not touched.
+    let file = scratch.write("file", "the person's");
+    assert!(destination(&file).facts(&cx).is_err());
+    assert_eq!(read(&file), "the person's");
+}
+
+#[test]
+fn a_caller_who_knows_better_is_believed() {
+    let scratch = Scratch::new();
+    let known = JobDestinationFacts { device: Default::default(), can_stage: false, naming: diogenes_job_engine::DestinationNamingRules::WINDOWS };
+    assert_eq!(destination(&scratch.0.join("not there")).with_facts(known).facts(&JobStageContext::detached()), Ok(known));
+}
+
+/// Names on a stick from a Windows machine, if there is one: `DIOGENES_TEST_FAT=/mnt/stick`.
+#[test]
+fn what_a_folder_that_was_named_says_of_itself() {
+    let Some(folder) = std::env::var_os("DIOGENES_TEST_FOLDER") else { return };
+    let cx = JobStageContext::detached();
+    let folder = Path::new(&folder);
+    observed(&format!("{:?}\n{:?}", destination(folder).facts(&cx), diogenes_job_engine::device_report(folder, &cx)));
+}
+
+// ---- WholeArchive --------------------------------------------------------------------------------
+
+fn write_staged(staged: &diogenes_job_model::JobWirePath, contents: &str) {
+    // As a backend does, by the path in its `ArchiveSink`: going back to fill something in.
+    let mut file = fs::OpenOptions::new().read(true).write(true).truncate(true).open(staged.os.to_os_string().unwrap()).unwrap();
+    file.write_all(contents.as_bytes()).unwrap();
+    file.seek(SeekFrom::Start(0)).unwrap();
+    let mut back = String::new();
+    file.read_to_string(&mut back).unwrap();
+    assert_eq!(back, contents);
+}
+
+#[test]
+fn an_archive_takes_the_old_ones_place_whole() {
+    let scratch = Scratch::new();
+    let (cx, told) = Told::context();
+    let (old, new) = ("old ".repeat(50_000), "new ".repeat(60_000));
+    let archive = scratch.write("a.zip", &old);
+    let job = JobArchivePlace::new(&wire(&archive), &staging_in(&scratch.0)).unwrap();
+    let (fingerprint, seen) = watched(&archive, || {
+        let staged = job.begin(&cx).unwrap();
+        write_staged(&staged, &new);
+        job.commit(JobArchiveCommit::Replace, JobDurability::SyncOnCommit, &cx).unwrap()
+    });
+    assert!(seen.iter().flatten().all(|seen| *seen == old || *seen == new), "half of one was seen");
+    assert!(cfg!(windows) || !seen.contains(&None), "for a moment there was none");
+    assert_eq!((fingerprint.size, read(&archive)), (240_000, new.clone()));
+    assert!(fingerprint.modified.is_some());
+    assert_eq!(job.remove_what_is_not_kept(&cx), []);
+    assert_eq!(names_in(&scratch.0), ["a.zip"]);
+    assert_eq!(told.degraded(), Vec::<String>::new());
+
+    // A new one has a name that is free, or none.
+    let job = JobArchivePlace::new(&wire(&archive), &staging_in(&scratch.0)).unwrap();
+    write_staged(&job.begin(&cx).unwrap(), "another");
+    let refused = job.commit(JobArchiveCommit::New, JobDurability::None, &cx);
+    assert_eq!(refused, Err(JobArchiveCommitError::NotCommitted(DestinationError::Taken { path: wire(&archive) })));
+    assert_eq!(job.remove_what_is_not_kept(&cx), []);
+    assert_eq!((names_in(&scratch.0), read(&archive)), (vec!["a.zip".to_owned()], new));
+
+    let job = JobArchivePlace::new(&wire(&scratch.0.join("b.zip")), &staging_in(&scratch.0)).unwrap();
+    write_staged(&job.begin(&cx).unwrap(), "another");
+    job.commit(JobArchiveCommit::New, JobDurability::None, &cx).unwrap();
+    job.remove_what_is_not_kept(&cx);
+    assert_eq!(names_in(&scratch.0), ["a.zip", "b.zip"]);
+}
+
+/// What the person sees of an archive that they reach by a link, or that others may not
+/// read, must not change with what is in it.
+#[cfg(unix)]
+#[test]
+fn an_archive_keeps_its_permissions_and_a_link_to_it_stays_one() {
+    use std::os::unix::fs::{MetadataExt as _, PermissionsExt as _};
+    let scratch = Scratch::new();
+    let cx = JobStageContext::detached();
+    let archive = scratch.write("real/a.zip", "old");
+    fs::set_permissions(&archive, fs::Permissions::from_mode(0o640)).unwrap();
+    let link = scratch.0.join("a.zip");
+    link_to(Path::new("real/a.zip"), &link, false).unwrap();
+    let job = JobArchivePlace::new(&wire(&link), &staging_in(&scratch.0)).unwrap();
+    write_staged(&job.begin(&cx).unwrap(), "new");
+    job.commit(JobArchiveCommit::Replace, JobDurability::None, &cx).unwrap();
+    job.remove_what_is_not_kept(&cx);
+    assert!(link.symlink_metadata().unwrap().is_symlink());
+    assert_eq!((read(&archive).as_str(), archive.metadata().unwrap().mode() & 0o7777), ("new", 0o640));
+}
+
+/// What is finished is not thrown away because it could not be put in its place.
+#[test]
+fn a_finished_archive_that_cannot_take_its_place_is_kept() {
+    let scratch = Scratch::new();
+    let cx = JobStageContext::detached();
+    // Where the archive was there is a folder now, which nothing replaces.
+    let archive = scratch.0.join("a.zip");
+    fs::create_dir(&archive).unwrap();
+    scratch.write("a.zip/theirs", "the person's");
+    let job = JobArchivePlace::new(&wire(&archive), &staging_in(&scratch.0)).unwrap();
+    let staged = job.begin(&cx).unwrap();
+    write_staged(&staged, "new");
+    let committed = job.commit(JobArchiveCommit::Replace, JobDurability::None, &cx);
+    let Err(JobArchiveCommitError::LeftToThePerson(error)) = committed else { panic!("{committed:?}") };
+    assert!(matches!(&*error, diogenes_job_proto::JobError::ReplaceLeftOriginal { staged: left, .. } if *left == staged), "{error:?}");
+    assert_eq!(job.remove_what_is_not_kept(&cx), []);
+    assert_eq!(read(Path::new(&staged.os.to_os_string().unwrap())), "new");
+    assert_eq!(read(&archive.join("theirs")), "the person's");
+}
+
+// ---- where less can be done ------------------------------------------------------------------------
+
+#[cfg(target_os = "linux")]
+mod where_something_is_refused {
+    use super::*;
+    use diogenes_archive::ArchiveError;
+    use disk::refusing::{Refused, while_refusing};
+
+    fn refused(call: libc::c_long, with: i32) -> Refused {
+        Refused { call, with }
+    }
+
+    /// A document portal: one file, a file beside it, and no folder (0008 A26).
+    fn no_folders(with: i32) -> Vec<Refused> {
+        vec![refused(libc::SYS_mkdirat, with), #[cfg(target_arch = "x86_64")] refused(libc::SYS_mkdir, with)]
+    }
+
+    #[test]
+    fn an_archive_is_staged_as_a_file_where_no_folder_may_be_made() {
+        for with in [libc::EPERM, libc::EACCES] {
+            let scratch = Scratch::new();
+            let archive = scratch.write("a.zip", "old");
+            while_refusing(&no_folders(with), || {
+                let (cx, told) = Told::context();
+                let job = JobArchivePlace::new(&wire(&archive), &staging_in(&scratch.0)).unwrap();
+                let staged = job.begin(&cx).unwrap();
+                assert_eq!(staged, wire(&scratch.0.join(format!("{STAGING}.part"))));
+                assert!(job.staging().contains(&staged));
+                let [because] = &told.degraded()[..] else { panic!("{told:?}") };
+                assert!(because.contains("a.zip") && because.contains(".part"), "{because}");
+
+                let ((), seen) = watched(&archive, || {
+                    write_staged(&staged, "new");
+                    job.commit(JobArchiveCommit::Replace, JobDurability::SyncOnCommit, &cx).unwrap();
+                });
+                assert!(seen.iter().all(|seen| matches!(seen.as_deref(), Some("old" | "new"))), "{seen:?}");
+                assert_eq!(job.remove_what_is_not_kept(&cx), []);
+
+                // And one that is given up on.
+                let job = JobArchivePlace::new(&wire(&archive), &staging_in(&scratch.0)).unwrap();
+                job.begin(&cx).unwrap();
+                assert_eq!(job.remove_what_is_not_kept(&cx), []);
+            });
+            assert_eq!((names_in(&scratch.0), read(&archive)), (vec!["a.zip".to_owned()], "new".to_owned()));
+        }
+    }
+
+    /// Any other error is one: a full disk is not a portal.
+    #[test]
+    fn no_other_refusal_makes_it_a_file() {
+        let scratch = Scratch::new();
+        let archive = scratch.write("a.zip", "old");
+        while_refusing(&no_folders(libc::ENOSPC), || {
+            let (cx, told) = Told::context();
+            let job = JobArchivePlace::new(&wire(&archive), &staging_in(&scratch.0)).unwrap();
+            assert!(matches!(job.begin(&cx), Err(DestinationError::Failed(ArchiveError::Io { .. }))));
+            assert_eq!(told.degraded(), Vec::<String>::new());
+            assert!(destination(&scratch.0).facts(&cx).is_err());
+        });
+        assert_eq!(names_in(&scratch.0), ["a.zip"]);
+    }
+
+    /// An extraction has no such way out, since it makes folders of its own: it can write in
+    /// place, or not at all.
+    #[test]
+    fn a_destination_without_folders_cannot_stage() {
+        let scratch = Scratch::new();
+        while_refusing(&no_folders(libc::EACCES), || {
+            let facts = destination(&scratch.0).facts(&JobStageContext::detached()).unwrap();
+            assert!(!facts.can_stage);
+        });
+        while_refusing(&[no_folders(libc::EACCES), vec![refused(libc::SYS_openat, libc::EACCES)]].concat(), || {
+            // Not even a file: then it is no destination.
+            assert!(destination(&scratch.0).facts(&JobStageContext::detached()).is_err());
+        });
+        assert_eq!(names_in(&scratch.0), Vec::<String>::new());
+    }
+
+    /// NFS: no rename that refuses, but second names.
+    #[test]
+    fn a_second_name_will_do_where_no_rename_refuses() {
+        let scratch = Scratch::new();
+        scratch.write("taken", "the person's");
+        while_refusing(&[refused(libc::SYS_renameat2, libc::EINVAL)], || {
+            let (cx, told) = Told::context();
+            let job = destination(&scratch.0);
+            assert_eq!(job.facts(&cx).unwrap().device.atomic_no_replace, JobDeviceAnswer::Yes);
+            job.begin(&cx).unwrap();
+            stage(&job, "f", "new", &cx);
+            job.create_link(Staging, &name("link"), Path::new("f"), &cx).unwrap();
+            for (staged, to) in [("f", "taken"), ("link", "taken")] {
+                assert!(matches!(job.commit(&name(staged), Destination, &name(to), &cx), Err(DestinationError::Taken { .. })));
+            }
+            for path in ["f", "link"] {
+                job.commit(&name(path), Destination, &name(path), &cx).unwrap();
+            }
+            assert_eq!(told.degraded(), Vec::<String>::new());
+            assert_eq!(names_in(&scratch.0.join(STAGING)), Vec::<String>::new());
+            job.remove_what_is_not_kept(false, &cx);
+        });
+        assert_eq!(names_in(&scratch.0), ["f", "link", "taken"]);
+        assert_eq!(read(&scratch.0.join("taken")), "the person's");
+        use std::os::unix::fs::MetadataExt as _;
+        assert_eq!(scratch.0.join("f").metadata().unwrap().nlink(), 1);
+    }
+
+    /// Neither: somebody looks first, a name that is taken is still left alone, and it is
+    /// said once what may happen in between.
+    #[test]
+    fn looking_first_is_the_last_resort_and_is_said() {
+        let scratch = Scratch::new();
+        scratch.write("taken", "the person's");
+        scratch.write("folder/file", "the person's");
+        while_refusing(&[refused(libc::SYS_renameat2, libc::EINVAL), refused(libc::SYS_linkat, libc::EPERM)], || {
+            let (cx, told) = Told::context();
+            let job = begun(&scratch.0, &cx);
+            for path in ["f", "g", "new/deep"] {
+                stage(&job, path, "new", &cx);
+            }
+            for to in ["taken", "folder"] {
+                assert!(matches!(job.commit(&name("f"), Destination, &name(to), &cx), Err(DestinationError::Taken { .. })));
+                assert!(matches!(job.commit(&name("new"), Destination, &name(to), &cx), Err(DestinationError::Taken { .. })));
+            }
+            for path in ["f", "g", "new"] {
+                job.commit(&name(path), Destination, &name(path), &cx).unwrap();
+            }
+            let [because] = &told.degraded()[..] else { panic!("{told:?}") };
+            assert!(because.contains("can be lost"), "{because}");
+            job.remove_what_is_not_kept(false, &cx);
+
+            // Whoever asked knows, and says it in the plan.
+            let (cx, told) = Told::context();
+            let job = destination(&scratch.0);
+            assert_eq!(job.facts(&cx).unwrap().device.atomic_no_replace, JobDeviceAnswer::No);
+            job.begin(&cx).unwrap();
+            stage(&job, "h", "new", &cx);
+            job.commit(&name("h"), Destination, &name("h"), &cx).unwrap();
+            assert_eq!(told.degraded(), Vec::<String>::new());
+            job.remove_what_is_not_kept(false, &cx);
+        });
+        assert_eq!(names_in(&scratch.0), ["f", "folder", "g", "h", "new", "taken"]);
+        assert_eq!(read(&scratch.0.join("taken")), "the person's");
+        assert_eq!(read(&scratch.0.join("folder/file")), "the person's");
+    }
+
+    /// Another disk is mounted in a folder of the destination.
+    #[test]
+    fn a_file_is_copied_to_another_disk_and_it_is_said() {
+        use std::os::unix::fs::PermissionsExt as _;
+        let scratch = Scratch::new();
+        scratch.write("taken", "the person's");
+        let other_disk = [libc::SYS_renameat2, libc::SYS_renameat, #[cfg(target_arch = "x86_64")] libc::SYS_rename].map(|call| refused(call, libc::EXDEV));
+        while_refusing(&other_disk, || {
+            let (cx, told) = Told::context();
+            let job = begun(&scratch.0, &cx);
+            let long = "x".repeat(3_000_000);
+            stage(&job, "f", &long, &cx);
+            fs::set_permissions(job.path(Staging, &name("f")), fs::Permissions::from_mode(0o750)).unwrap();
+            assert!(matches!(job.commit(&name("f"), Destination, &name("taken"), &cx), Err(DestinationError::Taken { .. })));
+            job.commit(&name("f"), Destination, &name("f"), &cx).unwrap();
+            assert_eq!(fs::metadata(scratch.0.join("f")).unwrap().permissions().mode() & 0o777, 0o750);
+            assert_eq!(read(&scratch.0.join("f")), long);
+            job.create_link(Staging, &name("link"), Path::new("f"), &cx).unwrap();
+            job.commit(&name("link"), Destination, &name("link"), &cx).unwrap();
+            stage(&job, "g", "replaced", &cx);
+            job.replace(&name("g"), Destination, &name("taken"), &cx).unwrap();
+            assert_eq!(names_in(&scratch.0.join(STAGING)), Vec::<String>::new());
+            let [because] = &told.degraded()[..] else { panic!("{told:?}") };
+            assert!(because.contains("another disk"), "{because}");
+            job.remove_what_is_not_kept(false, &cx);
+
+            // An archive is not copied over the old one, which may be all there is of it.
+            let archive = scratch.write("a.zip", "old");
+            let job = JobArchivePlace::new(&wire(&archive), &staging_in(&scratch.0)).unwrap();
+            write_staged(&job.begin(&cx).unwrap(), "new");
+            assert!(matches!(job.commit(JobArchiveCommit::Replace, JobDurability::None, &cx), Err(JobArchiveCommitError::LeftToThePerson(_))));
+            assert_eq!(read(&archive), "old");
+        });
+        assert_eq!(read(&scratch.0.join("taken")), "replaced");
+        assert!(scratch.0.join("link").symlink_metadata().unwrap().is_symlink());
+    }
+}
