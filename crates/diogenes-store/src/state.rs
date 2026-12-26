@@ -621,12 +621,7 @@ impl Flow<'_> {
         let refusal = if open.is_empty() { gone.next() } else { None };
         gone.for_each(|diagnostic| self.store.diagnostics.write(diagnostic));
 
-        for document in open {
-            // It was, when this was asked for. The app may have closed it since, with another.
-            if self.store.documents.contains_key(&document) {
-                self.close(document);
-            }
-        }
+        open.into_iter().for_each(|document| self.close(document));
         refusal.map_or(Ok(()), Err)
     }
 
@@ -660,7 +655,12 @@ impl Flow<'_> {
         self.close(failed);
     }
 
+    /// Nothing for one that is not open. It was, when this was asked for, but the app may have closed
+    /// it since, when it heard of the closing of another.
     pub(crate) fn close(&mut self, document: DocumentId) {
+        if !self.store.documents.contains_key(&document) {
+            return;
+        }
         let said = self.notice(RequestAttendance::Attended, StoreNotice::DocumentClosing { document });
         self.hear_what_nobody_asked_for(said, Some(document));
         self.store.drop_document(document, self.effects);

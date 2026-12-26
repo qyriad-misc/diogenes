@@ -21,6 +21,9 @@ pub(crate) enum QuitProgress {
     Asking { prompt: PromptId, requests: u32 },
     /// It is decided. Everything has closed, and the jobs that were stopped are cleaning up.
     Stopping { requests: u32 },
+    /// Whoever asked has been told to end the process. It may be some time before that is gone, and
+    /// more inputs may lie in the same turn.
+    Decided,
 }
 
 /// What is said of anything that is to be begun now.
@@ -36,7 +39,7 @@ const NAMED: usize = 3;
 impl StoreState {
     /// From here on nothing is begun.
     pub(crate) fn is_ending(&self) -> bool {
-        matches!(self.quit, QuitProgress::Stopping { .. })
+        matches!(self.quit, QuitProgress::Stopping { .. } | QuitProgress::Decided)
     }
 
     pub(super) fn add_to_unfinished_jobs(&mut self, job: JobId) {
@@ -101,6 +104,8 @@ impl Flow<'_> {
         match &mut self.store.quit {
             // It is on its way, whoever asks.
             QuitProgress::Stopping { requests } => *requests += 1,
+            // Nothing has been begun since, or it was told to stop.
+            QuitProgress::Decided => self.decide_quit(1, true),
             _ if attendance == RequestAttendance::Unattended && !is_free_to_go => {
                 return IntentOutcome::Refused(self.store.refused_because_of_jobs());
             }
@@ -148,19 +153,21 @@ impl Flow<'_> {
     /// Only the jobs that outlive windows are waited for. The others make nothing that has to be
     /// cleaned up, and one of them may be a listing of a dead drive.
     pub(crate) fn quit_if_nothing_is_left(&mut self) {
-        if !self.store.jobs_for_the_person.is_empty() {
-            return;
-        }
-        if let QuitProgress::Asking { requests, .. } = self.store.quit {
+        if let QuitProgress::Asking { requests, .. } = self.store.quit
+            && self.store.jobs_for_the_person.is_empty()
+        {
             self.stop_everything(requests);
         }
-        if let QuitProgress::Stopping { requests } = self.store.quit {
+        // Looked at again: the application may have begun one when it heard that a document closes.
+        if let QuitProgress::Stopping { requests } = self.store.quit
+            && self.store.jobs_for_the_person.is_empty()
+        {
             self.decide_quit(requests, true);
         }
     }
 
     fn decide_quit(&mut self, requests: u32, ends: bool) {
-        self.store.quit = QuitProgress::NotAsked;
+        self.store.quit = if ends { QuitProgress::Decided } else { QuitProgress::NotAsked };
         let decided = (0..requests).map(|_| StorePlatformRequest::QuitDecided { ends });
         self.store.outbox.platform_requests.extend(decided);
     }
