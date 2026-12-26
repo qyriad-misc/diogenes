@@ -24,6 +24,7 @@ mod application;
 mod backends;
 mod composition;
 mod effects;
+mod job_preparation;
 mod wall_clock;
 
 pub use application::ArchiverApplication;
