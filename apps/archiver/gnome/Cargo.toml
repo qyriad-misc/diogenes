@@ -22,3 +22,10 @@ archiver-plans = { workspace = true }
 diogenes-job-host = { workspace = true }
 diogenes-ui-model = { workspace = true }
 diogenes-realise-gnome = { workspace = true }
+
+[dev-dependencies]
+diogenes-store = { workspace = true }
+
+# As in `diogenes-realise-gnome`, which has them for the app: the example wants GLib's timer.
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+gtk = { package = "gtk4", version = "0.11.5", features = ["gnome_50", "v4_24"] }

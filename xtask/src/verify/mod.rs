@@ -21,6 +21,7 @@
 //! | `gnome`, `kde` | where a plan's nodes are in what that toolkit shows |
 //! | `gnome_jobs` | runs with a job in them, with windows and without |
 //! | `doubt` | runs with archives that contradict themselves, or are called damaged |
+//! | `refusals` | runs in which something is refused to whoever asked for it |
 //! | `report` | what a comparison comes to |
 
 use std::path::{Path, PathBuf};
@@ -40,6 +41,7 @@ mod gnome_jobs;
 mod job_runs;
 mod kde;
 mod kde_jobs;
+mod refusals;
 mod report;
 mod screenshot;
 mod session;
@@ -47,6 +49,7 @@ mod session;
 use accessibility::AccessibleNode;
 use corpus::CorpusEntry;
 use doubt::DoubtWords;
+use refusals::{RefusalShown, RefusedThings};
 use report::{ComparisonOutcome, VerifyReport};
 use screenshot::{Screenshot, WindowFrameKind, compare_screenshot};
 use session::{ACCESSIBILITY_DUMP, AppSession, SCREENSHOT, SessionRequest};
@@ -84,7 +87,7 @@ struct Scenario {
 }
 
 /// What differs between the two desktops: where in what they show a plan's nodes are.
-trait DesktopChecks {
+trait DesktopChecks: std::fmt::Debug {
     /// As `tools/headless-run --desktop` has it.
     fn desktop(&self) -> &'static str;
 
@@ -109,6 +112,15 @@ trait DesktopChecks {
     /// What the plan has said over a document that is in doubt, or in place of one that could not be
     /// opened for the same reason.
     fn words_of_doubt(&self) -> Result<DoubtWords, String>;
+
+    /// The example that puts this desktop's app together so that it refuses things: its package, and its name.
+    fn example_that_refuses(&self) -> (&'static str, &'static str);
+
+    /// Selects everything in the list, and activates the plan's action that extracts it beside the archive.
+    fn extract_selection_here(&self, session: &AppSession) -> Result<(), String>;
+
+    /// What the plan has said of things that were not done.
+    fn refusal_shown(&self, refused: &RefusedThings) -> RefusalShown;
 
     /// Starts the app again, for each situation that a job can be in, and holds against the plan where
     /// the job shows, what it asks and when the app ends. Nothing, for a desktop that has no such
@@ -172,6 +184,7 @@ pub fn run(args: VerifyArgs) -> CommandResult {
             captures: directory,
             settle_seconds: args.settle_seconds,
             worker: None,
+            instead: None,
         });
         match started {
             Ok(mut session) => {
@@ -192,6 +205,11 @@ pub fn run(args: VerifyArgs) -> CommandResult {
     match build_example(&staged, &args.stage, "diogenes-job-host", "scripted_worker") {
         Ok(lenient) => doubt::compare_doubts(&*checks, &staged, &captures, args.settle_seconds, &lenient, &mut report),
         Err(failure) => report.compared("in-doubt", "everything", Err(failure.to_string())),
+    }
+    let (package, example) = checks.example_that_refuses();
+    match build_example(&staged, &args.stage, package, example) {
+        Ok(program) => refusals::compare_refusals(&*checks, &staged, &captures, args.settle_seconds, &program, &mut report),
+        Err(failure) => report.compared("refused", "everything", Err(failure.to_string())),
     }
     checks.compare_jobs(&staged, &captures, args.settle_seconds, &mut report);
 

@@ -23,6 +23,7 @@ use crate::stage::StagedProduct;
 
 use super::accessibility::{AccessibleNode, read_applications};
 use super::doubt::DoubtWords;
+use super::refusals::{RefusalShown, RefusedThings};
 use super::report::{ComparisonOutcome, PlannedItem, VerifyReport, differences_in_order, quoted_list};
 use super::screenshot::WindowFrameKind;
 use super::session::AppSession;
@@ -281,6 +282,36 @@ impl DesktopChecks for GnomeChecks {
             described_in_more_than_one_way: told(ContentsDoubt::DescribedInMoreThanOneWay),
             opened_though_damaged: told(ContentsDoubt::OpenedThoughDamaged),
         })
+    }
+
+    fn example_that_refuses(&self) -> (&'static str, &'static str) {
+        ("archiver-gnome", "refusing_gnome")
+    }
+
+    fn extract_selection_here(&self, session: &AppSession) -> Result<(), String> {
+        super::gnome_jobs::extract(self, session)
+    }
+
+    fn refusal_shown(&self, RefusedThings { operation, things }: &RefusedThings) -> RefusalShown {
+        let plan = &self.plan().refusals;
+        let activity = self.plan().jobs.iter().find(|job| job.operation == *operation).map(|job| label(&job.activity)).unwrap_or_default();
+        let (heading, body) = match &things[..] {
+            [(Some(archive), message)] => (label(&plan.one).replace("{archive}", archive), message.clone()),
+            [(None, message)] => (label(&plan.same_operation), message.clone()),
+            several => {
+                let line = |(archive, message): &(Option<String>, String)| match archive {
+                    Some(archive) => label(&plan.line).replace("{archive}", archive).replace("{message}", message),
+                    None => message.clone(),
+                };
+                let shown = several.len().min(plan.lines as usize);
+                let more = render_message(&plan.more, ARCHIVER.messages).replace("{count}", &(several.len() - shown).to_string());
+                (label(&plan.same_operation), several[..shown].iter().map(line).chain((several.len() > shown).then_some(more)).collect::<Vec<_>>().join("\n\n"))
+            }
+        };
+        let heading = heading.replace("{activity}", &activity);
+        // The dump writes a line break so.
+        let holds = vec![("label", heading.clone()), ("label", body.replace('\n', "⏎"))];
+        RefusalShown { role: "alert", name: heading, holds, button: label(&plan.close) }
     }
 
     fn compare_jobs(&self, staged: &StagedProduct, captures: &Path, settle_seconds: u32, report: &mut VerifyReport) {

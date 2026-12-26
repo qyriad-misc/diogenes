@@ -283,7 +283,7 @@ fn extract_and_hold(checks: &GnomeChecks, session: &AppSession, folder: &Path) -
     ask_helper(session, &["hold", &folder.to_string_lossy()])
 }
 
-fn extract(checks: &GnomeChecks, session: &AppSession) -> Result<(), String> {
+pub(super) fn extract(checks: &GnomeChecks, session: &AppSession) -> Result<(), String> {
     ask_helper(session, &["select-all"])?;
     checks.activate(session, GnomeActionName { group: GnomeActionGroup::Win, id: archiver_definition::ArchiverAction::ExtractHere.id() })
 }

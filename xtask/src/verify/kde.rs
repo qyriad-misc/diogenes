@@ -19,6 +19,7 @@ use diogenes_ui_model::ContentsDoubt;
 
 use super::accessibility::{AccessibleNode, read_applications};
 use super::doubt::DoubtWords;
+use super::refusals::{RefusalShown, RefusedThings};
 use super::report::{ComparisonOutcome, PlannedItem, VerifyReport, differences_in_order, quoted_list};
 use super::screenshot::WindowFrameKind;
 use super::session::{AppSession, DBUS_DUMP};
@@ -314,6 +315,7 @@ impl DesktopChecks for KdeChecks {
             SessionNoise { holds: "kf.kio.widgets: Failed to check which JobView API is supported", because: "KIO says it with the first job wherever Plasma's list of jobs is not there, and then shows a window of its own, which is compared" },
             SessionNoise { holds: "/KStatusBarJobTrackerPrivate::ProgressWidget) Negative sizes", because: "KStatusBarJobTracker asks for the size of a layout that it has not made yet (kstatusbarjobtracker.cpp, 6.33.0)" },
             SessionNoise { holds: "kf.jobwidgets: Failed to inhibit suspend", because: "KIO keeps the computer awake for a job by a service that a headless session does not have" },
+            SessionNoise { holds: "kf.notifications: Failed to play sound", because: "KMessageBox has a sound for an error, and a headless session has no sound card" },
             SessionNoise { holds: "Unknown protocol 'ark'", because: "the rename dialog looks for a picture of what is in the archive, by the address that Ark gives it too. There is none, and it shows the icon of the type" },
             SessionNoise { holds: "QLayout: Attempting to add QLayout", because: "KIO::RenameDialog makes two layouts for one widget (renamedialog.cpp, `createContainerWidget`, 6.33.0)" },
             SessionNoise { holds: "\"applications.menu\"  not found in", because: "the rename dialog asks KDE whether Kompare is installed, and in the shell with the oldest Qt nothing brings the menu that KDE finds apps by" },
@@ -418,6 +420,29 @@ impl DesktopChecks for KdeChecks {
             described_in_more_than_one_way: told(ContentsDoubt::DescribedInMoreThanOneWay),
             opened_though_damaged: told(ContentsDoubt::OpenedThoughDamaged),
         })
+    }
+
+    fn example_that_refuses(&self) -> (&'static str, &'static str) {
+        ("archiver-kde", "refusing_kde")
+    }
+
+    fn extract_selection_here(&self, session: &AppSession) -> Result<(), String> {
+        super::kde_jobs::extract(self, session)
+    }
+
+    fn refusal_shown(&self, RefusedThings { operation, things }: &RefusedThings) -> RefusalShown {
+        let plan = &self.plan().refusals;
+        let activity = self.plan().jobs.iter().find(|job| job.operation == *operation).map(|job| label(&job.activity)).unwrap_or_default();
+        let line = |(archive, message): &(Option<String>, String)| match archive {
+            Some(archive) => label(&plan.line).replace("{archive}", archive).replace("{message}", message),
+            None => message.clone(),
+        };
+        let holds = match &things[..] {
+            [only] => vec![("label", line(only))],
+            several => [("label", render_message(&plan.several, ARCHIVER.messages))].into_iter().chain(several.iter().map(|thing| ("list item", line(thing)))).collect(),
+        };
+        // The button is KDE's own.
+        RefusalShown { role: "dialog", name: format!("{activity} — {}", ARCHIVER.identity.display_name), holds, button: "OK".to_owned() }
     }
 
     fn compare_jobs(&self, staged: &StagedProduct, captures: &Path, settle_seconds: u32, report: &mut VerifyReport) {

@@ -53,7 +53,7 @@ pub(super) fn compare_doubts(checks: &dyn DesktopChecks, staged: &StagedProduct,
     let start = |scenario, archive: &Path, worker| {
         println!("run: {} {}", staged.program().display(), archive.display());
         let arguments = vec![archive.to_owned()];
-        AppSession::start(&SessionRequest { staged, desktop: checks.desktop(), scenario, arguments, captures: captures.join(scenario), settle_seconds, worker })
+        AppSession::start(&SessionRequest { staged, desktop: checks.desktop(), scenario, arguments, captures: captures.join(scenario), settle_seconds, worker, instead: None })
     };
     let end = |scenario, mut session: AppSession, report: &mut VerifyReport| {
         report.compared(scenario, "quitting", quit(&mut session, checks));

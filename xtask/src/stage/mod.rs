@@ -64,6 +64,11 @@ impl StagedProduct {
     pub fn program(&self) -> PathBuf {
         self.root.join("bin/diogenes")
     }
+
+    /// What its jobs run in, on the desktops, where the program looks for it.
+    pub fn worker(&self) -> PathBuf {
+        self.root.join("bin").join(from_app_to_worker(self.target.platform)).join("diogenes-job")
+    }
 }
 
 /// Builds an example of `cargo_package` beside the staged product's own executables, for a run

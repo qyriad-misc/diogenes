@@ -48,7 +48,7 @@ pub(super) fn with_session(
     };
     println!("run: {} {}, with a job", staged.program().display(), archive.display());
     let request =
-        SessionRequest { staged, desktop: checks.desktop(), scenario, arguments: vec![archive], captures: captures.join(scenario), settle_seconds, worker: None };
+        SessionRequest { staged, desktop: checks.desktop(), scenario, arguments: vec![archive], captures: captures.join(scenario), settle_seconds, worker: None, instead: None };
     match AppSession::start(&request) {
         Ok(mut session) => {
             compare(&mut session, report);

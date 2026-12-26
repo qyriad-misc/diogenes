@@ -97,7 +97,9 @@ dependencies = [
  "archiver-plans",
  "diogenes-job-host",
  "diogenes-realise-gnome",
+ "diogenes-store",
  "diogenes-ui-model",
+ "gtk4",
 ]
 
 [[package]]
@@ -120,7 +122,9 @@ dependencies = [
  "archiver-plans",
  "diogenes-archive-candidates",
  "diogenes-job-host",
+ "diogenes-kde-toolkit",
  "diogenes-realise-kde",
+ "diogenes-store",
  "diogenes-ui-model",
 ]
 

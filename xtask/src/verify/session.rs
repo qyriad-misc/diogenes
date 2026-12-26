@@ -32,6 +32,16 @@ pub struct SessionRequest<'a> {
     pub settle_seconds: u32,
     /// The program its jobs run in, if that is to be another than the staged one.
     pub worker: Option<PathBuf>,
+    /// What to start in place of the staged program.
+    pub instead: Option<ProgramInstead>,
+}
+
+/// The same app, put together otherwise.
+#[derive(Debug)]
+pub struct ProgramInstead {
+    pub program: PathBuf,
+    /// A variable that tells it how.
+    pub environment: (&'static str, &'static str),
 }
 
 impl SessionRequest<'_> {
@@ -39,7 +49,12 @@ impl SessionRequest<'_> {
     fn command_line(&self) -> String {
         let arguments: String = self.arguments.iter().map(|argument| format!(" {}", argument.display())).collect();
         let worker = self.worker.iter().map(|worker| format!("DIOGENES_JOB_WORKER={} ", worker.display())).collect::<String>();
-        format!("{worker}XDG_DATA_DIRS={}:$XDG_DATA_DIRS {}{arguments}", self.staged.root.join("share").display(), self.staged.program().display())
+        let environment = self.instead.iter().map(|instead| format!("{}={} ", instead.environment.0, instead.environment.1)).collect::<String>();
+        format!("{environment}{worker}XDG_DATA_DIRS={}:$XDG_DATA_DIRS {}{arguments}", self.staged.root.join("share").display(), self.program().display())
+    }
+
+    fn program(&self) -> PathBuf {
+        self.instead.as_ref().map_or_else(|| self.staged.program(), |instead| instead.program.clone())
     }
 }
 
@@ -95,10 +110,11 @@ impl AppSession {
             .arg("--dbus-dump")
             .arg(captures.join(DBUS_DUMP))
             .arg("--")
-            .arg(request.staged.program())
+            .arg(request.program())
             .args(&request.arguments)
             // What is installed is found through the prefix, as on a real system (0004 D1.3).
             .env("XDG_DATA_DIRS", with_staged_data(request.staged))
+            .envs(request.instead.as_ref().map(|instead| instead.environment))
             // `cargo run` adds its own library directories. The staged app has to start without.
             .env_remove("LD_LIBRARY_PATH")
             .stdin(Stdio::null())

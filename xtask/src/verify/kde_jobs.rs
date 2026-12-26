@@ -161,7 +161,7 @@ fn catalog_action(checks: &KdeChecks, effect: KdeActionEffect) -> Result<&KdeAct
     checks.plan().catalog_actions.iter().find(|action| action.effect == effect).map(|action| &action.name).ok_or_else(|| format!("the plan has no command with the effect {effect:?}"))
 }
 
-fn extract(checks: &KdeChecks, session: &AppSession) -> Result<(), String> {
+pub(super) fn extract(checks: &KdeChecks, session: &AppSession) -> Result<(), String> {
     ask_helper(session, &["select-all"])?;
     let id = archiver_definition::ArchiverAction::ExtractHere.id();
     let planned = checks.plan().actions.iter().find(|action| action.action == id).ok_or("the plan has no action that extracts here")?;
