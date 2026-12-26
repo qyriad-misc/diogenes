@@ -1,0 +1,328 @@
+# Decision 0027: A job outlives its window if somebody still wants what it makes; it always has a visible place; only a Quit that must end the process asks
+
+## Status
+
+Decided 2026-12-26; litigated (motion 16; briefs `briefs/16-for.md`, `briefs/16-against.md`). A synthesis,
+nearer to the brief against. It settles `0010` Deferred 5, `0008` amendment 27 and what `0021` item 6 left
+open, and amends `0006` D4 rows 6 and 7.
+
+| Point | Outcome | From |
+|---|---|---|
+| Does closing stop a job? | not one that serves the person; one that serves only the document is cancelled with it | both, declared as the opposition has it |
+| Does closing ever ask because of a job? | no, on no platform | against |
+| `<P>WithoutWindowsPlan`, `announced_by` | not added: `without_window` / `without_frame` say it already | both |
+| GNOME without a lasting notification | a small window, said in the plan | against |
+| Quit | asks on macOS. On GNOME and Windows it closes every window, as KDE's closes one | against, by a simpler mechanism |
+| "Quit when finished" | not offered | against |
+| A job's question outlives the document | yes | for |
+| D-Bus `quit` on KDE | intercepted; the job goes on | the judge's, by experiment |
+
+## Decision
+
+### 1. Whose a job is
+
+The operation says it, in the definition. It is intent, and only the author knows it.
+
+```rust
+// diogenes-ui-model/src/operation.rs
+pub enum OperationRuns {
+    InUpdate,
+    AsJob { activity: PhraseKey, serves: OperationJobServes },
+}
+/// Who still wants the job once its document is closed.
+pub enum OperationJobServes {
+    /// Only whoever is looking at the document. Closing the document cancels it.
+    TheDocument,
+    /// The person, wherever they look. It outlives every window, and ends by itself or by being cancelled.
+    ThePerson,
+}
+
+// diogenes-store
+impl<'a> StoreView<'a> {
+    /// Those that have not ended and that closing windows does not stop. The only
+    /// list for which a realiser may keep the process alive or hold up a logout.
+    pub fn jobs_that_outlive_windows(&self) -> impl Iterator<Item = (JobId, &'a StoreJobState)>;
+}
+```
+
+1. The store reads `serves` by `JobWork::operation`, which names what the job *does* (`0013` C12). A listing is
+   therefore always `open`'s, whatever caused it.
+2. The archiver: `open`, `open-anyway` and `open-entry` serve `TheDocument`; `extract`, and later add and
+   delete, serve `ThePerson`. M5.C may change `open-entry`.
+3. A job without a document, or whose operation is not declared `AsJob` (already a diagnostic), counts as
+   serving the person: the mistake that loses nothing.
+4. A job that **writes** the archive changes nothing here. It stages and replaces in one step (`0008` §5), so
+   closing the view loses nothing.
+
+### 2. Closing
+
+1. **`CloseRequested` never asks because of a job.** The store cancels the `TheDocument` jobs of each document it
+   closes; `stop_listing` leaves the archiver. `0021` item 3.5 ("at most once, all or none") stands for whatever
+   may one day really be lost by closing. Until something is, there is no question, and M2.G builds none.
+2. An unattended close is the same: it succeeds, and the job runs on.
+3. **A job's question outlives the document.** `drop_document` may not remove a `PromptQuestion::Job` whose job
+   goes on. A cancelled job's prompts go. A window that closes with such a question in it does **not**
+   answer it; the realiser puts it again as item 4 says.
+
+### 3. No window
+
+The process is kept while `jobs_that_outlive_windows()` is not empty, and then ends (macOS: stays regardless). Where
+the job shows is the plan's `without_window` / `without_frame`, as checked in, with one addition for GNOME.
+
+| | Kept alive by | Shown by |
+|---|---|---|
+| GNOME | `g_application_hold`, for that list and not for every job | `Notification`; `JobsWindow` where notifications do not last |
+| KDE | the `KJob`'s own `QEventLoopLocker`. We add none | `KIO::getJobTracker()`: Plasma's job view, else KDE's own progress window. We add no fallback |
+| macOS | nothing needed | `ProgressWindow` |
+| Windows | the `ProgressFrame` is a window | `ProgressFrame`, `AppNotification` |
+
+```rust
+// diogenes-plan/src/gnome.rs
+pub enum GnomeJobSurface {
+    JobsPopover, HeaderBarProgress, Notification,
+    /// The popover's list in a small window of its own.
+    JobsWindow { shown: GnomeJobsWindowShown },
+}
+/// A fact of the session that the plan waits for, as `GnomePlanCondition` waits for a width.
+pub enum GnomeJobsWindowShown { WhileNotificationsDoNotPersist }
+```
+
+1. GNOME's row becomes `[Notification, JobsWindow { shown: WhileNotificationsDoNotPersist }]`, rule
+   `gnome.job.popover-else-notification-else-window`. Its `Because` says that it departs from the
+   guidelines' advice against progress windows (`0019` D1), only where the alternative is a process nobody can see.
+2. **The condition** is true if `org.freedesktop.Notifications` has no owner, or its `GetCapabilities` lacks
+   `persistence`. Ask asynchronously, and again when the owner changes. If the question cannot be asked (a
+   sandbox), it is false, with a diagnostic.
+3. This keeps `0001`: the plan states the condition and both outcomes, and the realiser evaluates it.
+4. **Check C15**, on each platform: the `without_window` of an operation that serves `ThePerson` contains a
+   window, or a surface that the toolkit replaces with one (`KioJobTracker`), or a conditional window.
+5. **On KDE**, when a document closes, end the `KJob` of each of its `TheDocument` jobs at once, without waiting for
+   the worker, or its locker keeps the process for a listing on a dead mount.
+
+### 4. What a process without a window owes the person
+
+1. **That it is there.** The surface appears in the turn in which the last window goes. It names the
+   activity and the archive.
+2. **How to stop it.** Every surface leads to Cancel, which dispatches `JobControlRequested`. GNOME's
+   notification has the button "Show Details", which leads there; Plasma's, KDE's window and ours have it themselves.
+3. **A window again.** GNOME's notification opens an empty main window with the jobs popover open. Starting the
+   app again gives a window on every platform.
+4. **Closing the progress window:**
+   - *GNOME's `JobsWindow` and macOS' `ProgressWindow`* have **no close button**, so its
+     meaning cannot be unclear. A close request that comes anyway stops nothing and leaves the window.
+   - *Windows' `ProgressFrame`*: the title bar's Close does what Cancel does, by Microsoft's rule.
+   - *KDE's own window* cancels the job when closed. That is KDE's behaviour and stays.
+5. **A question** is put in a window of the job's document while there is one. Otherwise it is a window without a
+   parent, on all four platforms, shown at once and not asking for the focus
+   (`adw_dialog_present(dialog, None)` makes one). The surface's text becomes "Waiting for an answer". If nobody
+   answers, the rest of the job goes on until it must wait (`0008` §3), visible and cancellable.
+6. **When it ends** and no window is in front: GNOME withdraws the notification and sends one that says how it
+   ended. A failure says so. The others do what their surface does.
+
+### 5. Quit
+
+**GNOME and Windows.** Quit and Exit close every window, by plan, as `0019` D15 did it for KDE:
+
+```rust
+GnomeActionEffect::CloseEveryWindow   // rule gnome.action.quit-closes-every-window
+WindowsActionEffect::CloseEveryFrame  // rule windows.action.exit-closes-every-frame
+```
+
+The realiser dispatches one `CloseRequested` with all open documents (none if there is none), and closes the windows
+without a document. `GtkApplication::quit` is not called: it ignores the hold. Nothing asks; the job goes on as in
+item 3.
+
+**macOS.** Quit must end the process, so it is the one that asks. In the store:
+
+```rust
+Intent::QuitRequested { attendance: RequestAttendance }
+
+PromptQuestion::JobsUnfinished { jobs: Vec<JobId> }   // PromptAnswer::Proceed: stop them and quit. Dismissed: stay.
+
+StorePlatformRequest::QuitDecided { ends: bool }      // once for each QuitRequested that was not refused
+
+// each plan. macOS: required. The other three: Option, `None` by the standard rules.
+pub quit_with_jobs: MacosAlertPlan                    // that platform's own alert noun
+```
+
+1. No job that outlives windows: every document closes, `QuitDecided { ends: true }`.
+2. Otherwise, `Attended`: one `JobsUnfinished`. A second `QuitRequested` meanwhile raises no second one.
+3. `Proceed`: the jobs are cancelled and the documents close. `QuitDecided { ends: true }` comes when each job has
+   **ended**, so that cleaning up is not cut off. Until then opens are refused (`NotNow`).
+4. `Dismissed`: nothing changes, `QuitDecided { ends: false }`.
+5. If the jobs end while the question is open, it is withdrawn and the app quits: that was asked, and nothing
+   stands against it any more.
+6. `Unattended`: refused, with a message that names the jobs.
+7. AppKit gets `NSTerminateLater`, and `replyToApplicationShouldTerminate:` with `ends`. While it waits, the run
+   loop is in the modal-panel mode, so the store's waker must run in that mode too.
+8. Words: "Diogenes is still extracting “backup.zip”." Buttons: "Stop and Quit" in the destructive style, and
+   "Cancel". Neither is the default button.
+
+**Override.** `QuitApplication` / `Quit` stay in the vocabulary of the other three for a caller who wants Quit to
+end the process. C15 also requires `quit_with_jobs` to be `Some` where an action has that effect.
+
+**KDE.** No command sends `QuitRequested`. `org.qtproject.Qt.QCoreApplication.quit` arrives as a *spontaneous*
+`QEvent::Quit`; the quit that Qt posts itself after the last job is not spontaneous. An event filter on the
+application consumes the first, dispatches one `CloseRequested` for all documents without `before_closing_several`
+(nobody is there to ask), and closes the empty windows. The second passes. So a script's quit loses no work.
+
+### 6. The session ends
+
+Only for `jobs_that_outlive_windows()`. The reason is a sentence with the activity and the archive.
+
+| | What the realiser does |
+|---|---|
+| GNOME | one `gtk_application_inhibit` with `LOGOUT` (and `SUSPEND`, by `0008` §6) while the list is not empty |
+| macOS | nothing of its own: a logout asks the app to quit, and item 5 answers. *No* stops the logout |
+| Windows | `ShutdownBlockReasonCreate` on the visible frame, and `FALSE` to `WM_QUERYENDSESSION`. The person can go on anyway |
+| KDE | nothing promised. See Deferred 1 |
+
+If it ends all the same: abort and clean, and the journal sweep reports (`0008` G2).
+
+### 7. The table
+
+For a job that serves the person. Nothing asks unless it says so.
+
+| | GNOME | KDE | macOS | Windows |
+|---|---|---|---|---|
+| **Document closes** | goes on | goes on; `before_closing_several` stays the only question | goes on | goes on |
+| **Last window closes** | kept; notification, else `JobsWindow` | kept; Plasma's view, else KDE's window | app stays; `ProgressWindow` | `ProgressFrame`, then the app ends |
+| **Quit** | every window closes; as above | this window closes; as above | **asks**: stop and quit, or stay | every frame closes; as above |
+| **Unattended quit** | as Quit | D-Bus `quit`: every window closes, the job goes on | refused, naming the jobs | as Exit |
+| **Session ends** | inhibited | aborted and cleaned, until Deferred 1 | asks, as Quit | blocked, with a reason |
+| **Worker dies** | the job has ended: it leaves the list, and the process may end | same | same | same |
+| **App killed** | abort and clean; sweep | same | same | same |
+
+### 8. What is built when
+
+| Package | What |
+|---|---|
+| **M2.G** | `serves` in the model and its use in the store; cancelling on close; `jobs_that_outlive_windows`; item 2.3; `QuitRequested`, `JobsUnfinished`, `QuitDecided`. All plain `update` tests |
+| **M2.H** | the archiver's `serves`; `stop_listing` goes |
+| **M2.I, J, K** | the two effects; `JobsWindow`; `quit_with_jobs`; C15 |
+| **M2.L** | hold, notification, `JobsWindow`, the question without a parent, inhibit. Three runs under `headless-run`: no notification server (the window is screenshotted), a stand-in with `persistence`, one without |
+| **M2.M** | the question without a parent; the event filter; item 3.5. Runs: without a job-view server KDE's window must be in the screenshot, and the process ends after the job and not before; with the double M2.M already owes, the double receives it; D-Bus `quit` in both |
+| **M2.N** | nothing new |
+| **M8** | `ProgressFrame` and `ProgressWindow` are **required**; the shutdown reason; the macOS question; whether a script's quit can be told from a person's |
+
+Nothing on Plasma or in GNOME Shell itself can be shown here. Say so in the packages' reports.
+
+## Why
+
+**Declared, and not left to each app's `notice`.** Both sides agree that a listing dies with its document, and
+the archiver does that by hand. But the *store* needs the distinction as well: it must know which jobs Quit asks about
+and for which a realiser may stay. An app that forgot would keep a process alive for a listing on a dead
+network mount, which may never end. One field makes forgetting impossible.
+
+**A window and not a question, where GNOME cannot notify.** A question at the close is put once, about a surface that may
+also go away later, and makes the person choose between a window they want gone and work they want done. It also needs a
+fact about the session in an intent. The window tells the truth for as long as it is true, gives a job's question
+a neighbour, and is the one state that this sandbox can photograph. The guidelines' objection is that closing such a
+window is unclear, so it has no close button.
+
+**Quit asks only where it must end the process.** What justifies a question is a loss. On GNOME and Windows Quit
+need not lose anything, and Files, the app that sets the norm, closes its windows and finishes. With KDE already ruled the
+same way, three platforms need no question, no answer to remember and no new mechanism, only another effect in the plan. On
+macOS a Quit that leaves the app running would be false, so there it asks.
+
+**No "quit when finished".** On three platforms it is what happens. On macOS it would be a promise the app must
+remember while the person goes on using it, with rules for what cancels it. Cancel and Quit again later costs one gesture, and item 5.5
+covers whoever simply leaves the question open.
+
+## What was checked
+
+2026-12-26; upstream main branches, read unless it says **run**.
+
+- **KDE, run** here (Qt and KF6 of our dev shell, `headless-run --desktop kde`, no job-view server; a 12 s `KJob`
+  registered with `KIO::getJobTracker()`, its window closed after 2 s):
+  - KDE's own progress window appears, with Cancel (screenshotted), and the process ends when the job does.
+  - D-Bus `quit` without a filter **closes that window, which kills the job**, and ends the process at once.
+  - With a filter that consumes spontaneous `QEvent::Quit`, the job finishes; then Qt's own, non-spontaneous one ends
+    the process.
+- **KDE, read.** The locker in [kjob_p.h](https://github.com/KDE/kcoreaddons/blob/master/src/lib/jobs/kjob_p.h); the fallback
+  in [kdynamicjobtracker.cpp](https://github.com/KDE/kio/blob/master/src/widgets/kdynamicjobtracker.cpp). Dolphin's
+  `closeEvent` asks about tabs and its terminal, not about file operations
+  ([source](https://github.com/KDE/dolphin/blob/master/src/dolphinmainwindow.cpp)). Ark's asks nothing
+  ([source](https://github.com/KDE/ark/blob/master/app/mainwindow.cpp)); whether its job survives was not run.
+- **KDE's logout.** KWin closes the Wayland windows, after 10 s names those still open with "Cancel Logout", and logs out
+  after 2 min ([sm.cpp](https://github.com/KDE/kwin/blob/master/src/sm.cpp)). `isShuttingDown` is still true then: the
+  state is `Killing` until `resetLogout` ([logout.cpp](https://github.com/KDE/plasma-workspace/blob/master/ksmserver/logout.cpp),
+  [shutdown.cpp](https://github.com/KDE/plasma-workspace/blob/master/startkde/plasma-shutdown/shutdown.cpp)). Qt's
+  `appCommitData` is called by the X11 plugin only, and Plasma 6.8 has no X11 session
+  ([KDE](https://blogs.kde.org/2025/11/26/going-all-in-on-a-wayland-future/)), so `commitDataRequest` is not used.
+- **GNOME Files** holds the application, notifies on `last-window-closed`, and does so in silence without `persistence`
+  ([source](https://gitlab.gnome.org/GNOME/nautilus/-/raw/main/src/nautilus-progress-persistence-handler.c)); its Quit only closes
+  the windows ([source](https://gitlab.gnome.org/GNOME/nautilus/-/raw/main/src/nautilus-application.c)). File Roller ignores
+  its close button while busy ([source](https://gitlab.gnome.org/GNOME/file-roller/-/raw/master/src/fr-window.c)).
+  GNOME Shell claims `persistence`
+  ([source](https://gitlab.gnome.org/GNOME/gnome-shell/-/raw/main/js/ui/notificationDaemon.js)). `g_application_quit`: "The hold count is ignored"
+  ([source](https://gitlab.gnome.org/GNOME/glib/-/raw/main/gio/gapplication.c)). Progress windows "are not recommended"
+  ([HIG](https://developer.gnome.org/hig/patterns/feedback/progress-bars.html)). A dialog without a parent is a window
+  ([adw-dialog.c](https://gitlab.gnome.org/GNOME/libadwaita/-/raw/main/src/adw-dialog.c)).
+- **Windows.** "Implement modeless progress dialogs so that they continue to run even if the owner window is closed"; the title bar's
+  Close "should have the same effect as the Cancel or Close button"
+  ([Dialog Boxes](https://learn.microsoft.com/en-us/windows/win32/uxguide/win-dialog-box), old, not replaced as far as was found).
+  An app without a visible window cannot hold up a shutdown, and none can rely on it
+  ([Shutdown Changes](https://learn.microsoft.com/en-us/windows/win32/shutdown/shutdown-changes-for-windows-vista)).
+- **macOS.** `NSTerminateLater` runs the loop in the modal-panel mode
+  ([Apple](https://developer.apple.com/documentation/appkit/nsapplication/terminatereply/terminatelater)); a destructive action needs a
+  Cancel button, and no default button is advised where people should read
+  ([HIG](https://developer.apple.com/design/human-interface-guidelines/alerts)).
+- **Our code.** All four plans have `without_window` / `without_frame` as the briefs quote them. `drop_document` removes every prompt
+  whose `about` is the document. The GNOME shell holds for *every* job, listings included, and its Quit calls
+  `app.quit()`, which would drop the hold.
+
+**Statements found wrong.** The motion: that Windows has no surface outside a window, though its plan has `ProgressFrame`; that
+`commitDataRequest` is KDE's announcement; that the job-view service is `org.kde.JobViewServer` (the
+tracker asks `org.kde.kuiserver`). The brief against: that D-Bus `quit` can only abort (it can be intercepted). It
+also cites `0006`'s lifecycle rows as D1.3; they are D4. The brief for was candid about what it had not shown, and the
+experiment settled that point.
+
+## What the losing side got right
+
+- **The careless answer should be the safe one.** "Quit when finished" as macOS' default would never lose work, and
+  a person who really wants to leave has to come back under this ruling. This is its strongest point.
+- **Quitting without a word can surprise.** On Windows no first-party app shows what Exit does with a job running. We
+  reason from the dialog guidance and from Files.
+- **A dialog is one more thing to read; a small window is one more thing on the screen**, in a form that GNOME advises
+  against. A caller may prefer Files' silence, and can override the row.
+- **A job's prompt must be the job's**, or closing deletes a question the worker waits for. Adopted.
+- The strawman was right that the job is the app's and not the window's.
+
+## Consequences for other areas
+
+- **0006 D4 row 6**: strike "(running jobs raise a prompt)". **Row 7**: the reply follows `QuitDecided`, and
+  `QuitRequested` has an attendance.
+- **0010** Deferred 5 and **0008** amendment 27: settled. "Quit asks first" no longer holds on GNOME.
+- **0021** item 5, row "Quit, Exit": still every window on GNOME and Windows, now by `CloseRequested`. Item 6: settled.
+- **0002** D2: `AsJob` has `serves`. Every definition and toy changes; there is no default.
+- **0012** C7: `QuitRequested` joins the intents that say whether anybody is there.
+- **Nested archives (M5):** closing a nested document may not delete its temporary file while a job that outlives it
+  still reads it.
+- **Re-listing (M2.G, `0007` D4.6)** and every `JobEnded` notice must cope with a document that has closed.
+- **Motion 19** (refusals nobody waits for): a process without a window has the surfaces of item 3, and a question may open a
+  window of its own. A refusal without a job has neither.
+
+## Deferred / open
+
+1. **Holding up a logout on KDE.** *Settled by* a real Plasma session on Wayland: when a window is asked to close while such a job runs, ask
+   `org.kde.KSMServerInterface.isShuttingDown` (asynchronously, with a time limit). If true, keep that window, so that KWin names Diogenes
+   and lets the person choose. Try the portal's logout flag too: xdg-desktop-portal-kde answers `queryCanShutDown`
+   by it, and who calls that was not found. *Until then:* a recorded limitation.
+2. **Notifications from inside Flatpak.** *Settled by* the first Flatpak build: can persistence be learned there, and does the
+   notification last? *Until then:* item 3.2, assumed to last, with a diagnostic.
+3. **A script's quit against a person's on macOS**, and against a logout. *Settled by* M8 on the hosted runner, from the
+   current Apple event. *Until then:* every quit is `Attended`.
+4. **Exit on Windows.** *Settled by* the owner's word, or a first-party app seen to do otherwise. *Until then:* as ruled; asking instead is
+   one effect and one alert in the plan.
+
+## Revisit if
+
+- Somebody loses work to "Stop and Quit", or asks for "quit when finished": add it as a third answer on macOS, with the brief for's
+  rules (opening something clears it).
+- People report that Diogenes "will not quit" on GNOME or Windows, or find the process and not its surface.
+- KDE's tracker stops falling back to a window, or `KJob` loses its locker. M2.M's run without a server would show it.
+- An app has an operation whose job serves the document or the person depending on how it was started. Then `serves` belongs on
+  `JobWork`, with the declaration as its default.
+- Something appears that closing really would lose. Then `CloseRequested` gets its one question.
+- GNOME's guidelines, or Files, gain a surface for work without a window.
