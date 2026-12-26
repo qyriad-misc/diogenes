@@ -14,9 +14,9 @@
 use diogenes_archive_model::{
     ArchiveDispute, ArchiveEncryptionScheme, ArchiveFeature, ArchiveVerb, BackendCandidate, BackendExclusionOrigin, BackendRefusal, EntryCompressionMethod, EntryPath,
 };
-use diogenes_job_model::{JobFailure, JobFailureWayPast, JobItemLabel, JobStartError, JobSyscall, JobSyscallSite, JobWirePath};
+use diogenes_job_model::{JobFailure, JobFailureWayPast, JobItemLabel, JobRoomLacking, JobStartError, JobSyscall, JobSyscallSite, JobWirePath};
 
-use crate::{JobEnd, JobError, JobKillReason, JobOutcome, JobWorkerExit};
+use crate::{JobEnd, JobError, JobKillReason, JobMakes, JobOutcome, JobWorkerExit};
 
 impl JobEnd {
     /// What to tell a person. `None` for an end that is not a failure: the job
@@ -120,10 +120,16 @@ fn diagnosis_of_error(error: &JobError) -> Option<String> {
         ),
         JobError::DelegateResultDiffers { delegate, difference } => format!("what “{}” extracted is not what the archive lists: {difference}", delegate.0),
         JobError::ArchiveDamaged { what, .. } => format!("the archive is damaged: {what}"),
+        JobError::NotEnoughRoom { makes, free_files, free_bytes, .. } => {
+            let known = |number: &Option<u64>| number.map_or_else(|| "not known".to_owned(), |number| number.to_string());
+            let JobMakes { entries, files, folders, unlisted_folders, bytes } = makes;
+            format!("{entries} entries make {files} files and {folders} folders ({unlisted_folders} not listed) with {} bytes; free are {} files and {} bytes", known(bytes), known(free_files), known(free_bytes))
+        }
         JobError::Io { site, error } => format!("{:?} of “{}”: {error}", site.call, site.path.os.to_string_lossy()),
         JobError::ArchiveChangedSinceListed { .. }
         | JobError::ListingNoLongerMatches { .. }
         | JobError::PasswordRequired { .. }
+        | JobError::MakesTooManyFolders { .. }
         | JobError::ReplaceLeftOriginal { .. }
         | JobError::ReplaceLeftNameVacant { .. } => return None,
     })
@@ -219,6 +225,36 @@ fn of_error(error: &JobError) -> JobFailure {
             remedy: Some("If it was downloaded or copied, get it again.".to_owned()),
             way_past: None,
         },
+        JobError::MakesTooManyFolders { archive, entries, folders, is_all } => JobFailure {
+            what: if *is_all {
+                format!("This archive makes {} folders that it does not list, for {}. Nothing was extracted.", grouped(*folders), items(*entries))
+            } else {
+                format!("This archive makes more than {} folders that it does not list, for its first {}. It was stopped there.", grouped(*folders), items(*entries))
+            },
+            to: Some(label_of_path(archive)),
+            remedy: Some("If you trust it, allow it to make many folders.".to_owned()),
+            way_past: None,
+        },
+        JobError::NotEnoughRoom { destination, makes, free_files, free_bytes } => {
+            let path = destination.os.to_string_lossy();
+            // As a person calls it. A disk itself has no other name than its path.
+            let name = path.rsplit(['/', '\\']).find(|part| !part.is_empty()).unwrap_or(&path);
+            let JobMakes { files, folders, bytes, .. } = *makes;
+            JobFailure {
+                what: match JobRoomLacking::of(files, folders, bytes, *free_files, *free_bytes) {
+                    Some(JobRoomLacking::Bytes { needed, free }) => {
+                        format!("This archive unpacks to {}, and “{name}” has {} free. Nothing was extracted.", size_in_words(needed), size_in_words(free))
+                    }
+                    Some(JobRoomLacking::Files { needed, free }) => {
+                        format!("This archive makes {} files and folders, and “{name}” has room for {} more. Nothing was extracted.", grouped(needed), grouped(free))
+                    }
+                    None => format!("There is not enough space in “{name}”. Nothing was extracted."),
+                },
+                to: Some(label_of_path(destination)),
+                remedy: Some("Free some space, or choose another disk.".to_owned()),
+                way_past: None,
+            }
+        }
         JobError::Io { site, error } => JobFailure {
             what: closed(format!("{}: {}", what_failed(site.call), without_its_number(error))),
             to: Some(label_of_path(&site.path)),
@@ -298,7 +334,6 @@ fn of_dispute(dispute: &ArchiveDispute) -> (String, String, Option<JobFailureWay
     if let [first, others @ ..] = &dispute.readings[..]
         && !others.is_empty()
     {
-        let items = |count: u64| if count == 1 { "1 item".to_owned() } else { format!("{count} items") };
         let others: Vec<String> = others.iter().map(|reading| format!("another has {}", reading.entries)).collect();
         what += &format!(" One description has {}, {}.", items(first.entries), others.join(", "));
     }
@@ -309,6 +344,38 @@ fn of_dispute(dispute: &ArchiveDispute) -> (String, String, Option<JobFailureWay
         remedy += " If you know where it came from, you can open it anyway.";
     }
     (what, remedy, way_past)
+}
+
+fn items(count: u64) -> String {
+    if count == 1 { "1 item".to_owned() } else { format!("{} items", grouped(count)) }
+}
+
+/// "380,000". English, as the sentences are.
+fn grouped(number: u64) -> String {
+    let digits = number.to_string();
+    let mut grouped = String::with_capacity(digits.len() + digits.len() / 3);
+    for (at, digit) in digits.chars().enumerate() {
+        if at > 0 && (digits.len() - at).is_multiple_of(3) {
+            grouped.push(',');
+        }
+        grouped.push(digit);
+    }
+    grouped
+}
+
+/// "1.6 GB", in powers of ten, as disks are sold and as two of the four platforms write it.
+fn size_in_words(bytes: u64) -> String {
+    const UNITS: [&str; 6] = ["kB", "MB", "GB", "TB", "PB", "EB"];
+    // In tenths of a unit, so that what rounds up to a thousand of one is said as one of the next.
+    let mut unit = 1000u128;
+    for name in UNITS {
+        let tenths = (u128::from(bytes) * 10 + unit / 2) / unit;
+        if tenths < 10_000 && bytes >= 1000 {
+            return format!("{}.{} {name}", tenths / 10, tenths % 10);
+        }
+        unit *= 1000;
+    }
+    if bytes == 1 { "1 byte".to_owned() } else { format!("{bytes} bytes") }
 }
 
 /// A clause about an archive that needs `feature`. `None` for one that has only the

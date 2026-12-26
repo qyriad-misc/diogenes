@@ -346,7 +346,7 @@ fn a_seal_is_kept_from_a_listing_that_has_sent_everything_only() {
         bench.state.application.jobs_on_notice = [list_job(Some(document), JobPromptRoute::Interactive)].into();
         started(&bench.message(Message::DocumentFile { document, event: DocumentFileEvent::ContentsMayHaveChanged }))[0].0
     };
-    let planned = |job| Message::JobEvent { job, event: JobEvent::Planned { plan: plan(), resolution: resolution.clone() } };
+    let planned = |job| Message::JobEvent { job, event: JobEvent::Planned { plan: plan(), resolution: resolution.clone(), makes: None } };
 
     let job = list_again(&mut bench);
     bench.message(planned(job));

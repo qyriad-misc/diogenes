@@ -187,6 +187,8 @@ impl KdeShell {
                 };
                 self.asking(ui, view, *job, parent).refusal(refused, read).map(Some)
             }
+            // Until the plan says how (0036 section 4).
+            PromptQuestion::Job { question: JobPromptQuestion::GoAhead { .. }, .. } => Ok(None),
             PromptQuestion::Job { job, question, .. } => self.ask_for_a_job(ui, prompt, *job, question, view, parent).map(Some),
         };
         match asked {

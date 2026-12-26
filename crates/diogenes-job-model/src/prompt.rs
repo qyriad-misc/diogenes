@@ -35,6 +35,51 @@ pub enum JobPromptQuestion {
     Password { for_entry: Option<JobItemLabel>, attempt: u32 },
     /// One entry could not be done; the rest can.
     EntryFailed { entry: JobItemLabel, error: JobFailure },
+    /// Whether to do the job at all, asked before anything is written, or, of an archive without
+    /// an index, when what it makes becomes doubtful (0036 section 4). Each doubt is asked about
+    /// once in a job. Whoever does not want to go on stops the job, with
+    /// [`JobCommand::Cancel`](crate::JobCommand::Cancel); [`JobPromptAnswer::Dismissed`] ends it
+    /// as failed, since there is no entry that could be skipped.
+    GoAhead { doubt: JobDoubt },
+}
+
+/// What a job would make that somebody should have agreed to (0036 section 4). Which archive it is
+/// about, and where it writes to, whoever asks knows of the job.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum JobDoubt {
+    /// The folders that no entry stands for are more than
+    /// [`JobUnlistedFolderLimit`](crate::JobUnlistedFolderLimit) allows.
+    ManyUnlistedFolders {
+        /// That the job is about. If not `is_all`, the first so many, which have been looked at.
+        entries: u64,
+        /// If not `is_all`, there are more than these, and nobody knows how many.
+        folders: u64,
+        /// `false`: the archive has no index, so the rest of it is not known yet.
+        is_all: bool,
+    },
+    /// What is `None` is not known, and was not compared. At least one of the two does not fit:
+    /// `bytes` into `free_bytes`, or `files` and `folders` together into `free_files`.
+    NotEnoughRoom { files: u64, folders: u64, bytes: Option<u64>, free_files: Option<u64>, free_bytes: Option<u64> },
+}
+
+/// What does not fit, and so what a sentence about it is about (0036 section 3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum JobRoomLacking {
+    Bytes { needed: u64, free: u64 },
+    /// Files, links and folders together: a disk that has bytes to spare can be out of them.
+    Files { needed: u64, free: u64 },
+}
+
+impl JobRoomLacking {
+    /// `None`: it fits, or it is not known that it does not. **Nobody is stopped by a guess**: what is
+    /// unknown is not compared, no reserve is kept, and what a folder takes is not reckoned. Of the
+    /// two bytes come first.
+    pub fn of(files: u64, folders: u64, bytes: Option<u64>, free_files: Option<u64>, free_bytes: Option<u64>) -> Option<Self> {
+        let does_not_fit = |needed: Option<u64>, free: Option<u64>| needed.zip(free).filter(|(needed, free)| needed > free);
+        does_not_fit(bytes, free_bytes)
+            .map(|(needed, free)| Self::Bytes { needed, free })
+            .or_else(|| does_not_fit(Some(files.saturating_add(folders)), free_files).map(|(needed, free)| Self::Files { needed, free }))
+    }
 }
 
 /// The answer to a [`JobPromptQuestion`]: a choice and a scope (0008 §3). No
@@ -50,8 +95,11 @@ pub enum JobPromptAnswer {
     KeepBothAs { name: JobTypedName },
     Password { password: JobPassword, scope: JobPromptScope },
     EntryFailed { choice: JobEntryFailedChoice, scope: JobPromptScope },
+    /// To a [`JobPromptQuestion::GoAhead`]: yes. No is no answer, but the end of the job.
+    GoAhead,
     /// Nobody chose: said where nobody can answer, or by a button that means "I do not know
-    /// it". It skips: one entry, or for a password all locked ones. The least destructive
+    /// it". It skips: one entry, or for a password all locked ones. To a `GoAhead`, where there is
+    /// nothing to skip, it ends the job. The least destructive
     /// answer: nothing is written over **and** no finished work is thrown away (0008 §3 and
     /// 0002 D7.3, as 0028 item 7 has them). A person who only leaves the question has not said
     /// this, or anything: the job hears nothing, and the question stays open.
@@ -193,6 +241,24 @@ pub enum JobPromptRoute {
     Interactive,
     /// A script never hangs on a dialog nobody can see: a conflict that would
     /// be asked about is skipped, and an entry that needs a password fails
-    /// saying so. Both are reported.
+    /// saying so. Both are reported. A job that would have to ask whether to go ahead fails
+    /// before it writes anything (0036 section 4).
     Unattended,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_what_is_known_not_to_fit_does_not_fit() {
+        let of = JobRoomLacking::of;
+        assert_eq!(of(1, 2, Some(10), Some(3), Some(10)), None, "to the last of each");
+        assert_eq!(of(1, 2, Some(11), Some(3), Some(10)), Some(JobRoomLacking::Bytes { needed: 11, free: 10 }));
+        assert_eq!(of(1, 3, Some(10), Some(3), Some(10)), Some(JobRoomLacking::Files { needed: 4, free: 3 }));
+        assert_eq!(of(1, 3, Some(11), Some(3), Some(10)), Some(JobRoomLacking::Bytes { needed: 11, free: 10 }), "one sentence");
+        assert_eq!(of(u64::MAX, u64::MAX, None, None, Some(0)), None);
+        assert_eq!(of(0, 0, Some(u64::MAX), Some(0), None), None);
+        assert_eq!(of(u64::MAX, u64::MAX, None, Some(u64::MAX - 1), None), Some(JobRoomLacking::Files { needed: u64::MAX, free: u64::MAX - 1 }));
+    }
 }

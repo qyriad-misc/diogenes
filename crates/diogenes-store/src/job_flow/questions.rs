@@ -85,6 +85,7 @@ fn answers(answer: &JobPromptAnswer, question: &JobPromptQuestion) -> bool {
         JobPromptAnswer::Conflict { .. } | JobPromptAnswer::KeepBothAs { .. } => matches!(question, JobPromptQuestion::Conflict { .. }),
         JobPromptAnswer::Password { .. } => matches!(question, JobPromptQuestion::Password { .. }),
         JobPromptAnswer::EntryFailed { .. } => matches!(question, JobPromptQuestion::EntryFailed { .. }),
+        JobPromptAnswer::GoAhead => matches!(question, JobPromptQuestion::GoAhead { .. }),
         JobPromptAnswer::Dismissed => true,
     }
 }

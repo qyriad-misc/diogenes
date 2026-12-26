@@ -57,6 +57,8 @@ pub struct JobCommitReport {
     pub entries: u64,
     /// Their uncompressed size.
     pub bytes: u64,
+    /// Folders that this job made and that are there still, whether an entry stands for them or not.
+    pub folders: u64,
     /// See [`JobCommitReport::entries_left_out`].
     pub entries_left_out: u64,
     /// The archive as this job left it, if it changed or created it: its new

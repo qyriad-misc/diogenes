@@ -3,7 +3,7 @@
 use std::time::Duration;
 
 use diogenes_archive_model::{ArchiveCreateOptions, ArchiveFormat, ArchiveOpenOptions, BackendChoice, EntrySelection, JobArchiveFingerprint};
-use diogenes_job_model::{JobConflictPolicy, JobId, JobIsolation, JobPromptRoute, JobWireOsString, JobWirePath};
+use diogenes_job_model::{JobConflictPolicy, JobId, JobIsolation, JobPromptRoute, JobUnlistedFolderLimit, JobWireOsString, JobWirePath};
 use serde::{Deserialize, Serialize};
 
 use crate::JobPlanOverrides;
@@ -143,6 +143,22 @@ pub struct JobTuning {
     /// How much finished work may wait on an unanswered conflict before the
     /// job parks instead of extracting more.
     pub max_staged_uncommitted: JobStagedLimit,
+    /// How many folders that no entry stands for an `Extract` makes without asking, or, if it is
+    /// unattended, without failing (0036 section 2). A script that says it may make many folders
+    /// has [`JobUnlistedFolderLimit::Unlimited`].
+    pub unlisted_folders: JobUnlistedFolderLimit,
+    pub room: JobRoomPolicy,
+}
+
+/// What an `Extract` does about a disk that says it has not enough room (0036 section 3).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum JobRoomPolicy {
+    /// It asks before it writes anything, or, if it is unattended, fails.
+    #[default]
+    MustFit,
+    /// The caller knows better: a disk that compresses, a quota. A script that says it may fill the
+    /// disk has this. It is still said in a diagnostic.
+    TakeWhatThereIs,
 }
 
 /// Whichever is reached first (0008 §3 writes the two fields and not the
@@ -161,6 +177,8 @@ impl Default for JobTuning {
             stall_after: Duration::from_secs(5),
             cancel_grace: Duration::from_secs(3),
             max_staged_uncommitted: JobStagedLimit { bytes: 256 * 1024 * 1024, entries: 10_000 },
+            unlisted_folders: JobUnlistedFolderLimit::default(),
+            room: JobRoomPolicy::default(),
         }
     }
 }

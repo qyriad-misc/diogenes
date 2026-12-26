@@ -6,6 +6,8 @@ use diogenes_archive_model::{
 use diogenes_job_model::{JobSyscallSite, JobWirePath};
 use serde::{Deserialize, Serialize};
 
+use crate::JobMakes;
+
 /// What ended a job that ends in [`JobOutcome::Failed`](crate::JobOutcome::Failed).
 /// A failure of one entry is not one of these: the job goes on, and says so in
 /// a diagnostic.
@@ -43,6 +45,14 @@ pub enum JobError {
     PasswordRequired { archive: JobWirePath, for_entry: Option<EntryPath> },
     /// The archive opened, and turned out to be damaged further in.
     ArchiveDamaged { archive: JobWirePath, what: String },
+    /// It would make more folders that no entry stands for than
+    /// [`JobTuning::unlisted_folders`](crate::JobTuning::unlisted_folders) allows, and nobody agreed
+    /// (0036 section 4). `is_all: false`: the archive has no index, `entries` of it had been looked
+    /// at, and there are more than `folders`; what had been extracted by then is there.
+    MakesTooManyFolders { archive: JobWirePath, entries: u64, folders: u64, is_all: bool },
+    /// All of what it makes is new, the disk says that it has no room for it, and nobody agreed to
+    /// try all the same (0036 sections 3 and 4). Nothing was written. What is `None` was not compared.
+    NotEnoughRoom { destination: JobWirePath, makes: JobMakes, free_files: Option<u64>, free_bytes: Option<u64> },
     /// The operating system refused something. `error` is its own text.
     Io { site: JobSyscallSite, error: String },
     /// Committing a changed archive failed and nothing is lost: `archive` is

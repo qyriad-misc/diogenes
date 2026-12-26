@@ -235,7 +235,7 @@ impl ExtractionQuestions {
                     }
                 },
                 JobPromptAnswer::Dismissed => NameDecision::Choice(JobConflictChoice::Skip),
-                JobPromptAnswer::Password { .. } | JobPromptAnswer::EntryFailed { .. } => unreachable!("{NO_ANSWER_TO_ANOTHER}"),
+                JobPromptAnswer::Password { .. } | JobPromptAnswer::EntryFailed { .. } | JobPromptAnswer::GoAhead => unreachable!("{NO_ANSWER_TO_ANOTHER}"),
             }));
         }
     }
@@ -346,7 +346,7 @@ impl ExtractionQuestions {
                     JobPromptAnswer::Password { password, scope: JobPromptScope::ThisOne } => work.password = ArchiveSecrets::Password(password),
                     JobPromptAnswer::Password { password, scope: JobPromptScope::AllOfThisKind } => state.passwords.insert(0, password),
                     JobPromptAnswer::Dismissed => state.no_password_will_come = true,
-                    JobPromptAnswer::Conflict { .. } | JobPromptAnswer::KeepBothAs { .. } | JobPromptAnswer::EntryFailed { .. } => unreachable!("{NO_ANSWER_TO_ANOTHER}"),
+                    JobPromptAnswer::Conflict { .. } | JobPromptAnswer::KeepBothAs { .. } | JobPromptAnswer::EntryFailed { .. } | JobPromptAnswer::GoAhead => unreachable!("{NO_ANSWER_TO_ANOTHER}"),
                 }
                 list.put_back(work);
                 std::mem::take(&mut state.also_locked).into_iter().for_each(|(work, list)| list.put_back(work));
@@ -373,7 +373,7 @@ impl ExtractionQuestions {
                 self.change(|state| state.no_password_will_come = true);
                 ArchiveSecrets::Declined
             }
-            JobPromptAnswer::Conflict { .. } | JobPromptAnswer::KeepBothAs { .. } | JobPromptAnswer::EntryFailed { .. } => unreachable!("{NO_ANSWER_TO_ANOTHER}"),
+            JobPromptAnswer::Conflict { .. } | JobPromptAnswer::KeepBothAs { .. } | JobPromptAnswer::EntryFailed { .. } | JobPromptAnswer::GoAhead => unreachable!("{NO_ANSWER_TO_ANOTHER}"),
         })
     }
 
@@ -418,7 +418,7 @@ impl ExtractionQuestions {
                             choice
                         }
                         JobPromptAnswer::Dismissed => JobEntryFailedChoice::Skip,
-                        JobPromptAnswer::Conflict { .. } | JobPromptAnswer::KeepBothAs { .. } | JobPromptAnswer::Password { .. } => {
+                        JobPromptAnswer::Conflict { .. } | JobPromptAnswer::KeepBothAs { .. } | JobPromptAnswer::Password { .. } | JobPromptAnswer::GoAhead => {
                             unreachable!("{NO_ANSWER_TO_ANOTHER}")
                         }
                     }

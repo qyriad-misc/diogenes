@@ -375,6 +375,7 @@ Planned {
         ),
         hand_off: None,
     },
+    makes: None,
 }
 StateChanged(
     Running,
@@ -429,6 +430,7 @@ Finished(
         committed: JobCommitReport {
             entries: 0,
             bytes: 0,
+            folders: 0,
             entries_left_out: 0,
             archive: None,
             own_headers: NotCompared,

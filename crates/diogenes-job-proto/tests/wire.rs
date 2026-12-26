@@ -114,6 +114,10 @@ fn name_changes() -> Vec<DestinationNameChange> {
     ]
 }
 
+fn makes() -> JobMakes {
+    JobMakes { entries: 200, files: 200, folders: 380_000, unlisted_folders: 380_000, bytes: Some(u64::MAX) }
+}
+
 fn applied() -> Vec<DestinationApplied> {
     vec![
         DestinationApplied::Applied { what: "mode".to_owned() },
@@ -127,6 +131,7 @@ fn diagnostics() -> Vec<JobDiagnostic> {
     let mut diagnostics = vec![
         JobDiagnostic::RanInProcess { error: JobStartError::WorkerNotSpawned { program: archive(), error: "ENOENT".to_owned() } },
         JobDiagnostic::GuaranteeDegraded { because: "this file system cannot rename without replacing".to_owned() },
+        JobDiagnostic::MayNotFit { destination: archive(), makes: makes(), free_files: Some(0), free_bytes: None },
         JobDiagnostic::IncompleteFileLeft { entry: path(), left: archive(), error: "EACCES".to_owned() },
         JobDiagnostic::ConflictSkipped { entry: path(), existing: archive() },
         JobDiagnostic::EntryFailed { entry: path(), error: failure, diagnosis: Some("two checksums".to_owned()) },
@@ -178,6 +183,8 @@ fn errors() -> Vec<JobError> {
         },
         JobError::PasswordRequired { archive: archive(), for_entry: Some(samples::path()) },
         JobError::ArchiveDamaged { archive: archive(), what: "unexpected end of data".to_owned() },
+        JobError::MakesTooManyFolders { archive: archive(), entries: 6, folders: 10_000, is_all: false },
+        JobError::NotEnoughRoom { destination: archive(), makes: makes(), free_files: Some(1), free_bytes: None },
         JobError::Io { site: site(), error: "No space left on device".to_owned() },
         JobError::ReplaceLeftOriginal { archive: archive(), staged: staging(), error: "access denied".to_owned() },
         JobError::ReplaceLeftNameVacant { archive: archive(), original: Some(wire_path(b"b~")), staged: staging(), error: "1177".to_owned() },
@@ -188,6 +195,7 @@ fn report() -> JobCommitReport {
     JobCommitReport {
         entries: 9,
         bytes: u64::MAX,
+        folders: 3,
         entries_left_out: 1,
         archive: Some(samples::fingerprint()),
         own_headers: samples::own_headers(),
@@ -234,6 +242,7 @@ fn every_type_round_trips() {
     wire.samples(&[JobStagingPlan { directories: vec![staging(), archive()] }, JobStagingPlan { directories: Vec::new() }]);
     wire.samples(&[JobOnSupervisorLoss::AbortAndClean, JobOnSupervisorLoss::FinishHeadless]);
     wire.samples(&[JobTuning::default()]);
+    wire.samples(&[JobRoomPolicy::MustFit, JobRoomPolicy::TakeWhatThereIs]);
     wire.samples(&[JobStagedLimit { bytes: 0, entries: u64::MAX }]);
 
     // plan.rs
@@ -248,9 +257,10 @@ fn every_type_round_trips() {
     let amount = JobAmount { done: 1, total: JobTotal::AtLeast(2) };
     let mut events = vec![
         JobEvent::Hosted { isolation: JobIsolation::WorkerProcess, reason: JobIsolationReason::DefaultPolicy },
-        JobEvent::Planned { plan: plan(), resolution: samples::resolution() },
+        JobEvent::Planned { plan: plan(), resolution: samples::resolution(), makes: Some(makes()) },
+        JobEvent::Planned { plan: plan(), resolution: samples::resolution(), makes: None },
         JobEvent::StateChanged(JobState::Running),
-        JobEvent::Progress(JobProgressSnapshot { bytes: amount, entries: amount, current_entry: None, bytes_per_second: None, removed: 7 }),
+        JobEvent::Progress(JobProgressSnapshot { bytes: amount, entries: amount, current_entry: None, bytes_per_second: None, folders: amount, removed: 7 }),
         JobEvent::PromptRaised(JobPrompt { id: JobPromptId(1), question: JobPromptQuestion::Password { for_entry: None, attempt: 2 } }),
         JobEvent::PromptWithdrawn(JobPromptId(1)),
         JobEvent::Entries(vec![samples::record(); 3]),
@@ -264,6 +274,7 @@ fn every_type_round_trips() {
     events.extend(outcomes().into_iter().map(JobEvent::Finished));
     wire.samples(&events);
     wire.samples(&[own_header_remark()]);
+    wire.samples(&[makes()]);
 
     // diagnostic.rs
     wire.samples(&diagnostics());
@@ -309,6 +320,8 @@ fn the_default_tuning_is_the_ruling_s() {
     assert_eq!(tuning.stall_after, Duration::from_secs(5));
     assert_eq!(tuning.cancel_grace, Duration::from_secs(3));
     assert_eq!(tuning.max_staged_uncommitted, JobStagedLimit { bytes: 268_435_456, entries: 10_000 });
+    // 0036 sections 2 and 3.
+    assert_eq!((tuning.unlisted_folders, tuning.room), (JobUnlistedFolderLimit::AtMost { always: 10_000, for_each_entry: 4 }, JobRoomPolicy::MustFit));
 }
 
 /// 0008 A26 writes the name. The host and the engine both take it from here.

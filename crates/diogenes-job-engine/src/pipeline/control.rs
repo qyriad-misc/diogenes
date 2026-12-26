@@ -12,7 +12,7 @@
 
 use std::panic::resume_unwind;
 use std::sync::Arc;
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, sync_channel};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
@@ -24,6 +24,7 @@ use diogenes_job_model::{
 };
 use diogenes_job_proto::{JobCommitReport, JobDiagnostic, JobError, JobEvent, JobOutcome, JobTuning};
 
+use super::ledger::JobDone;
 use super::rate::JobRate;
 use super::stage::{EngineStageControl, JobStage, JobStageEnd, JobStageMessage, JobStop};
 use crate::JobLink;
@@ -112,6 +113,7 @@ pub(crate) fn nothing_done() -> JobProgressSnapshot {
         entries: JobAmount { done: 0, total: JobTotal::AtLeast(0) },
         current_entry: None,
         bytes_per_second: None,
+        folders: JobAmount { done: 0, total: JobTotal::Known(0) },
         removed: 0,
     }
 }
@@ -370,9 +372,10 @@ impl JobControlLoop<'_> {
     }
 
     fn progress(&self) -> JobProgressSnapshot {
-        let (entries, bytes) =
-            self.stage.ledger.amounts(self.counters.entries.load(Ordering::Relaxed), self.counters.bytes.load(Ordering::Relaxed));
-        JobProgressSnapshot { bytes, entries, current_entry: self.stage.ledger.sample_current_entry(), bytes_per_second: self.rate.per_second(), removed: self.counters.removed.load(Ordering::Relaxed) }
+        let now = |counter: &AtomicU64| counter.load(Ordering::Relaxed);
+        let JobStageCounters { bytes, entries, folders, removed } = &*self.counters;
+        let JobDone { entries, bytes, folders } = self.stage.ledger.amounts(now(entries), now(bytes), now(folders));
+        JobProgressSnapshot { bytes, entries, current_entry: self.stage.ledger.sample_current_entry(), bytes_per_second: self.rate.per_second(), folders, removed: now(removed) }
     }
 
     /// # Panics
@@ -388,7 +391,7 @@ impl JobControlLoop<'_> {
         let outcome = match end {
             Ok(committed) => {
                 // It has seen the end of the archive, so there is no more to come.
-                for amount in [&mut progress.entries, &mut progress.bytes] {
+                for amount in [&mut progress.entries, &mut progress.bytes, &mut progress.folders] {
                     amount.total = JobTotal::Known(amount.done);
                 }
                 JobOutcome::Completed { committed, account: self.stage.ledger.take_account(), diagnostics: std::mem::take(&mut self.diagnostics) }
@@ -426,6 +429,7 @@ fn answers(answer: &JobPromptAnswer, question: &JobPromptQuestion) -> bool {
         JobPromptAnswer::Conflict { .. } | JobPromptAnswer::KeepBothAs { .. } => matches!(question, JobPromptQuestion::Conflict { .. }),
         JobPromptAnswer::Password { .. } => matches!(question, JobPromptQuestion::Password { .. }),
         JobPromptAnswer::EntryFailed { .. } => matches!(question, JobPromptQuestion::EntryFailed { .. }),
+        JobPromptAnswer::GoAhead => matches!(question, JobPromptQuestion::GoAhead { .. }),
         JobPromptAnswer::Dismissed => true,
     }
 }

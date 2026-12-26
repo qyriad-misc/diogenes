@@ -38,6 +38,16 @@ pub(crate) struct JobExpected {
     pub(crate) entries: Option<u64>,
     /// Of payload.
     pub(crate) bytes: Option<u64>,
+    /// Of an `Extract`, if none of them is there yet.
+    pub(crate) folders: Option<u64>,
+}
+
+/// How far a job is by each of its measures.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct JobDone {
+    pub(crate) entries: JobAmount,
+    pub(crate) bytes: JobAmount,
+    pub(crate) folders: JobAmount,
 }
 
 impl JobLedger {
@@ -49,7 +59,7 @@ impl JobLedger {
             committed_bytes: AtomicU64::new(0),
             account: Mutex::default(),
             wants_a_label: AtomicBool::new(true),
-            rest: Mutex::new(JobLedgerRest { current_entry: None, expected: JobExpected { entries: None, bytes: Some(0) }, staging: Vec::new(), own_headers: ArchiveOwnHeaders::NotCompared }),
+            rest: Mutex::new(JobLedgerRest { current_entry: None, expected: JobExpected { entries: None, bytes: Some(0), folders: Some(0) }, staging: Vec::new(), own_headers: ArchiveOwnHeaders::NotCompared }),
         }
     }
 
@@ -150,12 +160,14 @@ impl JobLedger {
         self.adjust(|expected| expected.saturating_sub(bytes));
     }
 
-    /// Entries and bytes, of which `done` are.
-    pub(crate) fn amounts(&self, done_entries: u64, done_bytes: u64) -> (JobAmount, JobAmount) {
+    /// So many of each are done; how many there will be is known here.
+    pub(crate) fn amounts(&self, done_entries: u64, done_bytes: u64, done_folders: u64) -> JobDone {
         let expected = self.rest().expected;
         // Never more than all of it: the numbers are read one after the other.
         let amount = |done, total: Option<u64>| JobAmount { done, total: total.map_or(JobTotal::AtLeast(done), |total| JobTotal::Known(total.max(done))) };
-        (amount(done_entries, expected.entries), amount(done_bytes, expected.bytes))
+        // Of folders the number so far says nothing about how many will come.
+        let folders = JobAmount { done: done_folders, total: expected.folders.map_or(JobTotal::Unknown, |total| JobTotal::Known(total.max(done_folders))) };
+        JobDone { entries: amount(done_entries, expected.entries), bytes: amount(done_bytes, expected.bytes), folders }
     }
 
     pub(crate) fn staging_begins(&self, directories: Vec<JobWirePath>) {

@@ -13,7 +13,7 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 
 use diogenes_plan::gnome::{GnomeAlertAnswer, GnomeAlertDialogPlan, GnomeBeforeConsequence};
-use diogenes_store::job::JobControl;
+use diogenes_store::job::{JobControl, JobPromptQuestion};
 use diogenes_store::{Intent, PhraseArguments, PromptAnswer, PromptId, PromptQuestion, StoreView};
 use gtk::glib;
 
@@ -140,6 +140,8 @@ fn ask(shell: &GnomeShell, prompt: PromptId, question: &PromptQuestion, view: St
             Some(planned) => put(shell, prompt, &planned.dialog, &PhraseArguments::NONE, view),
             None => not_planned(shell, prompt, question),
         },
+        // Until the plan says how (0036 section 4).
+        PromptQuestion::Job { question: JobPromptQuestion::GoAhead { .. }, .. } => not_planned(shell, prompt, question),
         PromptQuestion::Job { job, prompt: _, question } => {
             let state = view.job(*job);
             // Only in a window of its own document. No other has to do with it, and it would block what is done there.

@@ -152,7 +152,7 @@ fn clean_up_for(time: Duration) {
 fn say_what_is_removed(removed: u64) {
     std::thread::sleep(Duration::from_millis(100));
     let nothing = JobAmount { done: 0, total: JobTotal::Known(0) };
-    say(&JobEvent::Progress(JobProgressSnapshot { bytes: nothing, entries: nothing, current_entry: None, bytes_per_second: None, removed }));
+    say(&JobEvent::Progress(JobProgressSnapshot { bytes: nothing, entries: nothing, current_entry: None, bytes_per_second: None, folders: nothing, removed }));
 }
 
 fn say(message: &impl Serialize) {

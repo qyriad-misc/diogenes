@@ -249,7 +249,7 @@ impl StoreState {
                 record.view.state = state;
             }
             JobEvent::Progress(progress) => record.view.progress = Some(progress),
-            JobEvent::Planned { plan: _, resolution } => {
+            JobEvent::Planned { plan: _, resolution, makes: _ } => {
                 if record.lists.is_some() {
                     if let Some((_, document)) = being_read_by(&mut self.documents, record, job) {
                         document.archive.is_opened(resolution);

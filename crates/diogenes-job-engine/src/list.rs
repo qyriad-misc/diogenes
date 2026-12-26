@@ -43,7 +43,7 @@ pub(crate) fn list_archive(request: ListingRequest, stage: &JobStage) -> Result<
     let format = sniff_format(&source).map_err(source_trouble)?;
     let wanted = ArchiveToOpen { archive: &archive, source: &source, format, options: &options, verb: ArchiveVerb::List, isolation };
     let (mut session, resolution) = open_archive(&wanted, &backend, &candidates, stage)?;
-    stage.emit(JobEvent::Planned { plan: plan_of_a_listing(session.facts().independence, plan_overrides), resolution: resolution.clone() })?;
+    stage.emit(JobEvent::Planned { plan: plan_of_a_listing(session.facts().independence, plan_overrides), resolution: resolution.clone(), makes: None })?;
 
     let mut outgoing = OutgoingEntries::new(stage);
     let listing = session

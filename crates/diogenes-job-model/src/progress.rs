@@ -24,11 +24,28 @@ pub struct JobProgressSnapshot {
     /// Smoothed by the engine. `None` until there is enough to go on. How
     /// (and whether) to say "time remaining" is each platform's idiom.
     pub bytes_per_second: Option<u64>,
+    /// Folders that the job has made where they are to stay, of all that it makes if none of them
+    /// is there yet (0036 section 1). Many can come before the first entry.
+    pub folders: JobAmount,
     /// Files, links and folders that the job has taken back so far: what it had staged, and
     /// folders that it made and nothing came of. It is what still moves in a job that is
     /// `CleaningUp`, for a person and for the host, which ends a cancelled worker that has
     /// gone silent and not one that is at work (0036 §5).
     pub removed: u64,
+}
+
+impl JobProgressSnapshot {
+    /// Whether making folders is all that there is to see of the job: some are made and more are
+    /// to come, and of its entries nothing is done yet. Then a row says how many (0036 section 1).
+    pub fn folders_being_made(&self) -> Option<JobAmount> {
+        let JobAmount { done, total } = self.folders;
+        let is_before_the_first_entry = self.entries.done == 0 && self.bytes.done == 0;
+        let more_will_come = match total {
+            JobTotal::Known(total) => done < total,
+            JobTotal::AtLeast(_) | JobTotal::Unknown => true,
+        };
+        (is_before_the_first_entry && done > 0 && more_will_come).then_some(self.folders)
+    }
 }
 
 /// So much, out of so much (0008 §3).
@@ -52,3 +69,25 @@ pub enum JobTotal {
 /// backend. For an archive entry it is `EntryPath.decoded` (0012 C5.2).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct JobItemLabel(pub String);
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn folders_are_told_of_only_until_there_is_something_else_to_tell() {
+        let amount = |done, total| JobAmount { done, total };
+        let nothing = amount(0, JobTotal::Known(9));
+        let of = |folders| JobProgressSnapshot { bytes: nothing, entries: nothing, current_entry: None, bytes_per_second: None, folders, removed: 0 };
+        let some = amount(12_000, JobTotal::Known(380_000));
+        assert_eq!(of(some).folders_being_made(), Some(some));
+        let of_unknown = amount(12_000, JobTotal::Unknown);
+        assert_eq!(of(of_unknown).folders_being_made(), Some(of_unknown));
+
+        assert_eq!(of(amount(0, JobTotal::Known(380_000))).folders_being_made(), None, "it has not begun with them");
+        assert_eq!(of(amount(5, JobTotal::Known(5))).folders_being_made(), None, "they are all there");
+        let one = amount(1, JobTotal::Known(9));
+        assert_eq!(JobProgressSnapshot { entries: one, ..of(some) }.folders_being_made(), None);
+        assert_eq!(JobProgressSnapshot { bytes: one, ..of(some) }.folders_being_made(), None);
+    }
+}

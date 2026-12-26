@@ -21,7 +21,11 @@ pub enum JobEvent {
     /// Why this backend, or this delegate, and why this shape. Who was chosen
     /// is `resolution.chosen` and is said nowhere else (0014 item 2). A
     /// `ProbeBackends` job chooses nobody and does not send this.
-    Planned { plan: JobExecutionPlan, resolution: BackendResolution },
+    ///
+    /// `makes` is `Some` for an `Extract` of an archive with an index, and is said before anything is
+    /// made (0036 section 1). A `Test` and a `List` make nothing, and what an archive without an index
+    /// has made is known at its end.
+    Planned { plan: JobExecutionPlan, resolution: BackendResolution, makes: Option<JobMakes> },
     StateChanged(JobState),
     /// The ONLY lossy variant: latest wins.
     Progress(JobProgressSnapshot),
@@ -51,6 +55,23 @@ pub enum JobEvent {
     /// Always last from the engine. A job can end without it: see
     /// [`JobEnd`](crate::JobEnd).
     Finished(JobOutcome),
+}
+
+/// What a job makes if nothing of it is there yet (0036 section 1). Without what is staged on the
+/// way: that is there twice for a time.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct JobMakes {
+    /// Entries the job is about, folders' entries among them.
+    pub entries: u64,
+    /// Files and links, each name once, unless the job was told to keep both of two that share one. A
+    /// hard link is no thing of its own, but another name of a file.
+    pub files: u64,
+    /// Every folder, listed or only on the way to something, as the destination tells names apart.
+    pub folders: u64,
+    /// Of those, the ones that no entry stands for.
+    pub unlisted_folders: u64,
+    /// Listed sizes. `None`: of some it is not known.
+    pub bytes: Option<u64>,
 }
 
 /// That the own header of the entry of this number says something else than the index (0037

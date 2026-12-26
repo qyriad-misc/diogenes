@@ -190,13 +190,14 @@ fn extract(request: ExtractionRequest, begun: &mut bool, stage: &JobStage) -> Re
         machine,
     };
     let plan = overridden(DefaultJobExecutionPlanner.plan(&plan_facts), plan_overrides, &plan_facts);
-    stage.emit(JobEvent::Planned { plan: plan.clone(), resolution: resolution.clone() })?;
+    stage.emit(JobEvent::Planned { plan: plan.clone(), resolution: resolution.clone(), makes: None })?;
     say_what_is_not_promised(&plan, output_facts, stage);
 
     let (left_out_already, expected) = (stage.ledger().entries_left_out(), gathered.as_ref());
     stage.ledger().expect(JobExpected {
         entries: expected.map(|gathered| gathered.entries + left_out_already),
         bytes: expected.and_then(|gathered| gathered.bytes),
+        folders: output_facts.is_none().then_some(0),
     });
 
     let asks = prompts == JobPromptRoute::Interactive;

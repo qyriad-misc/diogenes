@@ -4,6 +4,8 @@ use diogenes_archive_model::{ArchiveDelegateId, ArchiveDelegateTerms, BackendCan
 use diogenes_job_model::{JobFailure, JobStartError, JobWireOsString, JobWirePath};
 use serde::{Deserialize, Serialize};
 
+use crate::JobMakes;
+
 /// Fallbacks, degraded guarantees, skipped entries (0008 §3): each is a place
 /// where the job went on by doing something other than what was asked, and an
 /// error swallowed without one of these is a bug.
@@ -18,6 +20,10 @@ pub enum JobDiagnostic {
     RanInProcess { error: JobStartError },
     /// A promise of 0008 §5 does not hold for this job (G4).
     GuaranteeDegraded { because: String },
+    /// The disk says that it has no room for what the job makes, and the job went on without asking:
+    /// some of it may be there already, or whoever started it said that they know better (0036
+    /// section 3).
+    MayNotFit { destination: JobWirePath, makes: JobMakes, free_files: Option<u64>, free_bytes: Option<u64> },
     /// The unfinished file of an entry that failed lies in the destination under `left`, and could not
     /// be removed because of `error`. If the job runs to its end a person hears of it from the
     /// account; if not, this is all that says so.

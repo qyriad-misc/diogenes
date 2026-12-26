@@ -12,7 +12,7 @@ use diogenes_archive_model::{
     BackendExclusion, BackendExclusionOrigin, BackendRefusal, EntryCompressionMethod, JobArchiveCentralDirectory,
 };
 use diogenes_job_model::{JobFailure, JobFailureWayPast, JobId, JobItemLabel, JobStartError, JobSyscall, JobSyscallSite, JobWireOsString, JobWirePath};
-use diogenes_job_proto::{JobCommitReport, JobEnd, JobError, JobKillReason, JobOutcome, JobStagingDebt, JobWorkerExit};
+use diogenes_job_proto::{JobCommitReport, JobEnd, JobError, JobKillReason, JobMakes, JobOutcome, JobStagingDebt, JobWorkerExit};
 
 fn path(name: &str) -> JobWirePath {
     JobWirePath { os: JobWireOsString::Unix(name.as_bytes().to_vec()), access_grant: None }
@@ -320,6 +320,35 @@ fn other_errors_carry_the_text_they_were_given() {
     let failure = failure_of(&failed(JobError::Io { site, error: "No space left on device".to_owned() }));
     assert!(failure.what.contains("Writing") && failure.what.contains("No space left on device"), "{failure:?}");
     assert_eq!(failure.to, label("/x/b"));
+}
+
+/// 0036 section 4. The words of a page and of a script.
+#[test]
+fn a_job_that_would_make_too_much_says_the_numbers_and_what_to_do() {
+    let folders = |entries, folders, is_all| failure_of(&failed(JobError::MakesTooManyFolders { archive: path("/x/a.zip"), entries, folders, is_all }));
+    let whole = folders(200, 380_000, true);
+    assert_eq!(whole.what, "This archive makes 380,000 folders that it does not list, for 200 items. Nothing was extracted.");
+    assert_eq!((whole.to, whole.remedy.as_deref()), (label("/x/a.zip"), Some("If you trust it, allow it to make many folders.")));
+    assert!(folders(1, 1_000_000, true).what.contains("1,000,000 folders that it does not list, for 1 item."));
+    assert_eq!(folders(6, 10_000, false).what, "This archive makes more than 10,000 folders that it does not list, for its first 6 items. It was stopped there.");
+
+    let room = |destination, bytes, free_files, free_bytes| {
+        let makes = JobMakes { entries: 200, files: 200, folders: 380_000, unlisted_folders: 0, bytes };
+        failed(JobError::NotEnoughRoom { destination: path(destination), makes, free_files, free_bytes })
+    };
+    let bytes = failure_of(&room("/mnt/Backup", Some(1_600_000_000), Some(1), Some(900_000_000)));
+    assert_eq!(bytes.what, "This archive unpacks to 1.6 GB, and “Backup” has 900.0 MB free. Nothing was extracted.");
+    assert_eq!((bytes.to, bytes.remedy.as_deref()), (label("/mnt/Backup"), Some("Free some space, or choose another disk.")));
+    let end = room("/", Some(5), Some(262_000), Some(5));
+    assert_eq!(failure_of(&end).what, "This archive makes 380,200 files and folders, and “/” has room for 262,000 more. Nothing was extracted.");
+    let diagnosis = end.diagnosis().unwrap();
+    assert!(diagnosis.contains("380000 folders") && diagnosis.contains("262000 files"), "{diagnosis}");
+
+    let sizes = [(1, "1 byte"), (999, "999 bytes"), (1000, "1.0 kB"), (999_949, "999.9 kB"), (999_950, "1.0 MB"), (u64::MAX, "18.4 EB")];
+    for (bytes, words) in sizes {
+        let what = failure_of(&room("/x", Some(u64::MAX), None, Some(bytes.min(u64::MAX - 1)))).what;
+        assert!(what.contains(&format!("has {words} free")), "{bytes}: {what}");
+    }
 }
 
 #[test]

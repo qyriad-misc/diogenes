@@ -54,7 +54,7 @@ fn planned_with(job: JobId, backend: &str, anomalies: Vec<ArchiveAnomaly>) -> Me
         governed_by: None,
         hand_off: None,
     };
-    Message::JobEvent { job, event: JobEvent::Planned { plan: plan(), resolution } }
+    Message::JobEvent { job, event: JobEvent::Planned { plan: plan(), resolution, makes: None } }
 }
 
 fn entries(job: JobId, how_many: u64) -> Message {

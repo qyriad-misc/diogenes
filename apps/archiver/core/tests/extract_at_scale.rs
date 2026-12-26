@@ -74,6 +74,7 @@ fn planned() -> JobEvent {
             reasons: vec![],
         },
         resolution: BackendResolution { chosen, build, facts: Some(facts), passed_over: vec![], governed_by: None, hand_off: None },
+        makes: None,
     }
 }
 

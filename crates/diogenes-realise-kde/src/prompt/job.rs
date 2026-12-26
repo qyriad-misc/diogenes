@@ -100,6 +100,7 @@ impl KdeJobAsking<'_> {
                 let text = format!("{}\n{}", legible_text(&entry.0), failure_in_words(error));
                 new_skip_dialog(self.ui, self.parent, &text, move |_ui, result| replied(reply_to_entry_failed(result, cancel)))
             }
+            JobPromptQuestion::GoAhead { .. } => unreachable!("it is not put"),
         }
     }
 

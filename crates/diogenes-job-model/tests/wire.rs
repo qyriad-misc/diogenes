@@ -61,6 +61,14 @@ fn questions() -> Vec<JobPromptQuestion> {
         JobPromptQuestion::Conflict { existing: facts(), incoming: facts(), refused: Some(refused()) },
         JobPromptQuestion::Password { for_entry: None, attempt: 1 },
         JobPromptQuestion::EntryFailed { entry: label(), error: failure() },
+        JobPromptQuestion::GoAhead { doubt: doubts()[0] },
+    ]
+}
+
+fn doubts() -> [JobDoubt; 2] {
+    [
+        JobDoubt::ManyUnlistedFolders { entries: 200, folders: u64::MAX, is_all: false },
+        JobDoubt::NotEnoughRoom { files: 1, folders: 2, bytes: Some(3), free_files: None, free_bytes: Some(u64::MAX) },
     ]
 }
 
@@ -70,6 +78,7 @@ fn answers() -> Vec<JobPromptAnswer> {
         JobPromptAnswer::Password { password: JobPassword("hunter2 é".to_owned()), scope: JobPromptScope::ThisOne },
         JobPromptAnswer::EntryFailed { choice: JobEntryFailedChoice::Retry, scope: JobPromptScope::ThisOne },
         JobPromptAnswer::KeepBothAs { name: typed() },
+        JobPromptAnswer::GoAhead,
         JobPromptAnswer::Dismissed,
     ]
 }
@@ -129,10 +138,12 @@ fn every_type_round_trips() {
 
     let amount = JobAmount { done: 1, total: JobTotal::Known(2) };
     wire.samples(&[
-        JobProgressSnapshot { bytes: amount, entries: amount, current_entry: Some(label()), bytes_per_second: Some(9), removed: 0 },
-        JobProgressSnapshot { bytes: amount, entries: amount, current_entry: None, bytes_per_second: None, removed: 380_000 },
+        JobProgressSnapshot { bytes: amount, entries: amount, current_entry: Some(label()), bytes_per_second: Some(9), folders: amount, removed: 0 },
+        JobProgressSnapshot { bytes: amount, entries: amount, current_entry: None, bytes_per_second: None, folders: amount, removed: 380_000 },
     ]);
     wire.samples(&[amount]);
+    wire.samples(&doubts());
+    wire.samples(&[JobRoomLacking::Bytes { needed: 2, free: 1 }, JobRoomLacking::Files { needed: 2, free: 1 }]);
     wire.samples(&[JobTotal::Known(u64::MAX), JobTotal::AtLeast(1), JobTotal::Unknown]);
     wire.samples(&[label()]);
 

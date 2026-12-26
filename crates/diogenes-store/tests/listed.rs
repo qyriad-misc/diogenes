@@ -28,7 +28,7 @@ fn planned(job: JobId, facts: ArchiveSessionFacts) -> Message {
         governed_by: None,
         hand_off: None,
     };
-    Message::JobEvent { job, event: JobEvent::Planned { plan: plan(), resolution } }
+    Message::JobEvent { job, event: JobEvent::Planned { plan: plan(), resolution, makes: None } }
 }
 
 fn ended(job: JobId, own_headers: ArchiveOwnHeaders) -> Message {

@@ -48,8 +48,8 @@ pub use isolation::{JobIsolation, JobIsolationReason, JobStartError};
 pub use path::{JobAccessGrant, JobWireOsString, JobWirePath};
 pub use progress::{JobAmount, JobItemLabel, JobProgressSnapshot, JobTotal};
 pub use prompt::{
-    JobConflictChoice, JobConflictPolicy, JobEntryFailedChoice, JobFailure, JobFailureWayPast, JobFileFacts, JobPassword, JobPrompt, JobPromptAnswer,
-    JobPromptQuestion, JobPromptRoute, JobPromptScope, JobRefusedName, JobTimestamp, JobTypedName,
+    JobConflictChoice, JobConflictPolicy, JobDoubt, JobEntryFailedChoice, JobFailure, JobFailureWayPast, JobFileFacts, JobPassword, JobPrompt, JobPromptAnswer,
+    JobPromptQuestion, JobPromptRoute, JobPromptScope, JobRefusedName, JobRoomLacking, JobTimestamp, JobTypedName,
 };
 pub use state::{JobPauseOrigin, JobQueueReason, JobState, JobSyscall, JobSyscallSite};
 pub use sweep::JobSweepFinding;

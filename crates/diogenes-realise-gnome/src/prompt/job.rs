@@ -73,6 +73,7 @@ impl GnomeJobQuestion<'_> {
             JobPromptQuestion::Conflict { existing, incoming, refused } => self.name_taken(&self.plan.name_taken, [existing, incoming], refused.as_ref(), parent, replied),
             JobPromptQuestion::Password { for_entry, attempt } => self.password(&self.plan.password, for_entry.as_ref(), *attempt, parent, replied),
             JobPromptQuestion::EntryFailed { entry, error } => self.entry_failed(&self.plan.entry_failed, entry, error, parent, replied),
+            JobPromptQuestion::GoAhead { .. } => unreachable!("it is not put"),
         }
     }
 

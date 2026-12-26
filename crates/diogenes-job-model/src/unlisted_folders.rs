@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 ///
 /// The engine asks it about folders on a disk, and the store about rows for them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum JobUnlistedFolderLimit {
     /// Whichever of the two is more.
     AtMost {
