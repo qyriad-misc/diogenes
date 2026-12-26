@@ -72,9 +72,8 @@ fn main() {
             say(&JobEvent::StateChanged(JobState::CleaningUp));
             say(&JobEvent::StateChanged(JobState::Running));
             hear_the_cancel();
-            loop {
-                say_what_is_removed(0);
-            }
+            // Longer than its host is to wait, and not for ever, should that not end it.
+            (0..150).for_each(|_| say_what_is_removed(0));
         }
         // Well-behaved, but for what it has started and lets go on.
         "hears-that-its-app-is-gone" => {

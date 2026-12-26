@@ -298,6 +298,32 @@ fn a_folder_that_is_swapped_for_a_link_while_it_is_taken_back_leads_nobody_out()
     assert!(jobs > 0 && (swapped > 0 || cfg!(windows)), "or this shows nothing");
 }
 
+/// Of a job that is cleaning up it is known that it gets on because its calls come back. A tree
+/// that is removed in one marked call looks, after a while, like a disk that has died (0036 §5, 3).
+#[test]
+fn each_thing_that_is_taken_back_is_told_by_itself() {
+    let scratch = Scratch::new();
+    let (counters, told) = (std::sync::Arc::<diogenes_archive::JobStageCounters>::default(), std::sync::Arc::<Told>::default());
+    let cx = JobStageContext::new(counters.clone(), told.clone());
+    let job = begun(&scratch.0, &cx);
+    for number in 0..20 {
+        stage(&job, &format!("deep/er/{}/{number}", number % 4), "x", &cx);
+        job.create_folder(Destination, &name(&format!("deep/er/{number}")), &cx).unwrap();
+    }
+    told.marked();
+    assert_eq!(job.remove_what_is_not_kept(Stopped, &cx), []);
+    let marked = told.marked();
+    assert_eq!(marked.in_each_other, 1, "none is a part of another");
+
+    // Staged: itself, two folders, four in them, and twenty files. In the destination two and
+    // twenty.
+    assert_eq!(counters.removed.load(Ordering::Relaxed), 1 + 2 + 4 + 20 + 2 + 20);
+    let removals: std::collections::HashSet<_> = marked.sites.iter().filter(|site| site.call == diogenes_job_model::JobSyscall::Remove).map(|site| site.path.os.clone()).collect();
+    assert!(removals.len() >= 1 + 2 + 4 + 20 + 2 + 20, "each by its own name: {removals:?}");
+    assert!(removals.contains(&wire(&scratch.0.join("deep").join("er").join("7")).os));
+    assert_eq!(names_in(&scratch.0), Vec::<String>::new());
+}
+
 /// Three ways down that are much deeper than the 64 descriptors that the process may hold: most
 /// folders are let go of on the way, and gone into again on the way back. Each thing that is
 /// removed is counted.

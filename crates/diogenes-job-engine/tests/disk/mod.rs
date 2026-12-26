@@ -68,12 +68,26 @@ pub fn name(path: &str) -> DestinationName {
 
 /// A context that keeps what it is told.
 #[derive(Debug, Default)]
-pub struct Told(Mutex<Vec<JobDiagnostic>>);
+pub struct Told(Mutex<Vec<JobDiagnostic>>, Mutex<MarkedCalls>);
+
+/// The calls that may never return, as they were marked.
+#[derive(Debug, Default, Clone)]
+pub struct MarkedCalls {
+    pub sites: Vec<JobSyscallSite>,
+    inside: usize,
+    /// At the most, of one in another. Tests have one thread.
+    pub in_each_other: usize,
+}
 
 impl Told {
     pub fn context() -> (JobStageContext, Arc<Self>) {
         let told = Arc::new(Self::default());
         (JobStageContext::new(Arc::new(JobStageCounters::default()), told.clone()), told)
+    }
+
+    /// Those since the last time that this was asked.
+    pub fn marked(&self) -> MarkedCalls {
+        std::mem::take(&mut *self.1.lock().unwrap())
     }
 
     /// Why which guarantee does not hold, each time it was said.
@@ -90,10 +104,16 @@ impl JobStageControl for Told {
     fn checkpoint(&self) -> Result<(), JobCancelled> {
         Ok(())
     }
-    fn entering(&self, _site: JobSyscallSite) -> JobSyscallToken {
+    fn entering(&self, site: JobSyscallSite) -> JobSyscallToken {
+        let mut marked = self.1.lock().unwrap();
+        marked.sites.push(site);
+        marked.inside += 1;
+        marked.in_each_other = marked.in_each_other.max(marked.inside);
         JobSyscallToken(0)
     }
-    fn left(&self, _token: JobSyscallToken) {}
+    fn left(&self, _token: JobSyscallToken) {
+        self.1.lock().unwrap().inside -= 1;
+    }
     fn ask(&self, _question: JobPromptQuestion) -> Result<JobPromptAnswer, JobCancelled> {
         Ok(JobPromptAnswer::Dismissed)
     }
