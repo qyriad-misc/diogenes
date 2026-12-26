@@ -1,14 +1,14 @@
 //! The plan's actions in a window's own `KActionCollection` (0004 D1.2, D5.1).
 
 use std::cell::Cell;
-use std::rc::Rc;
 
 use diogenes_kde_toolkit::{KdeActionCollectionMethods, KdeActionMethods, KdeQtObjectGone, KdeQtParented, KdeUiThread, qt};
 use diogenes_plan::kde::{KdeActionEffect, KdeActionMaker, KdeActionName, KdeCatalogActionMaker, KdeStandardAction};
-use diogenes_store::{DocumentId, StoreView};
+use diogenes_store::{ChangeSet, DocumentId, StoreView};
 use diogenes_ui_model::{ActionAvailability, ActionId, Observable};
 
 use crate::shell::KdeShell;
+use crate::window::KdeWindowNumber;
 use crate::wording::{report, report_not_written};
 
 /// The actions of ours in one window, to be enabled and disabled: what the store says of each
@@ -39,13 +39,13 @@ pub(crate) struct KdeMenuBarActions {
 type Collection = KdeQtParented<qt::KActionCollection>;
 
 impl KdeWindowActions {
-    /// Makes every action that the plan has the realiser make. KDE makes the others in
-    /// `setupGUI`.
+    /// Makes every action that the plan has the realiser make, for a window that has no document
+    /// yet. KDE makes the others in `setupGUI`.
     pub(crate) fn make(
         ui: KdeUiThread,
         shell: &KdeShell,
         collection: &Collection,
-        document: &Rc<Cell<Option<DocumentId>>>,
+        window: KdeWindowNumber,
         view: StoreView<'_>,
     ) -> Result<Self, KdeQtObjectGone> {
         let mut conditional = Vec::new();
@@ -76,10 +76,10 @@ impl KdeWindowActions {
 
             // The store decides, and hands back what is the platform's to do (0017 item 4).
             if planned.effect != KdeActionEffect::FrameworkHandles {
-                let (shell, document, id) = (shell.weak(), Rc::clone(document), planned.action);
-                action.on_triggered(ui, move |_ui| {
+                let (shell, id) = (shell.weak(), planned.action);
+                action.on_triggered(ui, move |ui| {
                     if let Some(shell) = shell.upgrade() {
-                        shell.invoke(id, &document);
+                        shell.invoke(ui, id, window);
                     }
                 })?;
             }
@@ -88,24 +88,24 @@ impl KdeWindowActions {
                 Some(ActionAvailability::InADocument) => None,
                 Some(ActionAvailability::When(condition)) => Some(condition),
             };
-            action.set_enabled(ui, view.is_available(planned.action, document.get()))?;
+            action.set_enabled(ui, view.is_available(planned.action, None))?;
             conditional.push(KdeConditionalAction { action, id: planned.action, follows });
         }
-        Ok(Self { conditional, read_of: Cell::new(document.get()) })
+        Ok(Self { conditional, read_of: Cell::new(None) })
     }
 
     /// `shown` is the document they would act on. If that is another than it was, all are read
-    /// again, whatever has changed in the store.
+    /// again, whatever has `changed` in the store; `None`: nothing has since the last turn.
     pub(crate) fn apply(
         &self,
         ui: KdeUiThread,
         view: StoreView<'_>,
         shown: Option<DocumentId>,
-        changed: &diogenes_store::ChangeSet,
+        changed: Option<&ChangeSet>,
     ) -> Result<(), KdeQtObjectGone> {
         let is_another = self.read_of.replace(shown) != shown;
         for KdeConditionalAction { action, id, follows } in &self.conditional {
-            if is_another || follows.is_some_and(|condition| changed.contains(condition, shown)) {
+            if is_another || follows.zip(changed).is_some_and(|(condition, changed)| changed.contains(condition, shown)) {
                 action.set_enabled(ui, view.is_available(*id, shown))?;
             }
         }

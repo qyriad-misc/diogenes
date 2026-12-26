@@ -15,7 +15,8 @@ use diogenes_store::{
 use diogenes_ui_model::{ActionId, AppDefinition, SceneDeclaration, SceneId};
 
 use crate::gather::ask_for_file;
-use crate::window::KdeSceneWindow;
+use crate::page::KdePage;
+use crate::window::{KdeSceneWindow, KdeWindowNumber};
 use crate::wording::{KdeWording, report, report_not_written};
 
 /// Everything the realiser has. One per process, on the UI thread.
@@ -27,6 +28,8 @@ pub(crate) struct KdeShell {
     pub(crate) store: StoreHandle,
     pub(crate) wording: KdeWording,
     windows: RefCell<Vec<Rc<KdeSceneWindow>>>,
+    /// How many there have been.
+    windows_made: Cell<u64>,
     /// The prompts that have been shown.
     asked: RefCell<BTreeMap<PromptId, KdeAskedPrompt>>,
     /// The first turn is over, and so there is or has been a window.
@@ -51,13 +54,13 @@ struct KdeAskedPrompt {
 
 /// An action that was invoked in a window. The store hands it back with its document and
 /// knows of no window (0021 item 3.6), but what an action does may be about the window: one
-/// without a document can be closed too, and a document may have left its own meanwhile.
+/// without a document can be closed too, and a document may have closed or gone to another
+/// window meanwhile.
 #[derive(Debug)]
 struct KdeInvocation {
     action: ActionId,
     document: Option<DocumentId>,
-    /// Which window: see [`KdeSceneWindow::is_of`].
-    window: Rc<Cell<Option<DocumentId>>>,
+    window: KdeWindowNumber,
 }
 
 impl KdeShell {
@@ -69,6 +72,7 @@ impl KdeShell {
             store,
             wording: KdeWording::of(definition),
             windows: RefCell::default(),
+            windows_made: Cell::default(),
             asked: RefCell::default(),
             has_begun: Cell::new(false),
             invoked: RefCell::default(),
@@ -124,8 +128,14 @@ impl KdeShell {
         windows.iter().find(|window| window.widget.is_active_window(ui) == Ok(true)).or(windows.last()).cloned()
     }
 
+    /// `None`: it has closed.
+    pub(crate) fn window(&self, number: KdeWindowNumber) -> Option<Rc<KdeSceneWindow>> {
+        self.windows().into_iter().find(|window| window.number == number)
+    }
+
+    /// The window that has this document in one of its tabs, shown or not.
     pub(crate) fn window_of(&self, document: DocumentId) -> Option<Rc<KdeSceneWindow>> {
-        self.windows().into_iter().find(|window| window.document() == Some(document))
+        self.windows().into_iter().find(|window| window.page_of(document).is_some())
     }
 
     /// The window of `document`; else the one in front.
@@ -154,26 +164,24 @@ impl KdeShell {
     }
 
     fn add_window(&self, ui: KdeUiThread, plan: &'static KdeWindowPlan, view: StoreView<'_>) -> Result<Rc<KdeSceneWindow>, KdeQtObjectGone> {
-        let window = Rc::new(KdeSceneWindow::new(ui, self, plan, view)?);
+        let number = KdeWindowNumber(self.windows_made.get());
+        self.windows_made.set(number.0 + 1);
+        let window = Rc::new(KdeSceneWindow::new(ui, self, number, plan, view)?);
         self.windows.borrow_mut().push(Rc::clone(&window));
         Ok(window)
     }
 
-    /// The window that this is the document of is closing.
-    pub(crate) fn forget(&self, document: &Rc<Cell<Option<DocumentId>>>) {
-        let gone = {
-            let mut windows = self.windows.borrow_mut();
-            let at = windows.iter().position(|window| window.is_of(document));
-            at.map(|at| windows.remove(at))
-        };
-        // Dropped with the list released, for the model that goes with it.
-        drop(gone);
+    /// It is closing. Its caller holds it, so that nothing goes with it while the list is
+    /// borrowed.
+    pub(crate) fn forget(&self, closing: &Rc<KdeSceneWindow>) {
+        self.windows.borrow_mut().retain(|window| !Rc::ptr_eq(window, closing));
+        self.dismiss_what_is_asked_in(closing);
     }
 
-    /// Somebody chose an action in the window that this is the document of.
-    pub(crate) fn invoke(&self, action: ActionId, window: &Rc<Cell<Option<DocumentId>>>) {
-        let document = window.get();
-        self.invoked.borrow_mut().push(KdeInvocation { action, document, window: Rc::clone(window) });
+    /// Somebody chose an action in this window, and so for the document it shows.
+    pub(crate) fn invoke(&self, ui: KdeUiThread, action: ActionId, window: KdeWindowNumber) {
+        let document = self.window(window).and_then(|window| window.current_document(ui));
+        self.invoked.borrow_mut().push(KdeInvocation { action, document, window });
         self.store.dispatch(Intent::ActionInvoked { action, context: ActionContext { document, locations: Vec::new() } });
     }
 
@@ -187,6 +195,20 @@ impl KdeShell {
     /// Notes that this prompt has its answer. `false`: it has gone, and wants none.
     pub(crate) fn has_been_answered(&self, prompt: PromptId) -> bool {
         self.asked.borrow_mut().get_mut(&prompt).is_some_and(|asked| asked.dialog.take().is_some())
+    }
+
+    /// Its questions go with a window, unanswered; and who closes it wants none of what they
+    /// ask (0021 item 5, note 4). Those about its documents the store has withdrawn already.
+    fn dismiss_what_is_asked_in(&self, closing: &Rc<KdeSceneWindow>) {
+        let unanswered: Vec<PromptId> = {
+            let mut asked = self.asked.borrow_mut();
+            let asked_there = asked.iter_mut().filter(|(_, asked)| std::ptr::eq(asked.window.as_ptr(), Rc::as_ptr(closing)));
+            asked_there.filter_map(|(prompt, asked)| asked.dialog.take().map(|_| *prompt)).collect()
+        };
+        let still_open = |prompt: &PromptId| self.store.with(|store| store.view().prompts().any(|(open, _)| open == *prompt));
+        for prompt in unanswered.into_iter().filter(still_open) {
+            self.store.dispatch(Intent::PromptAnswered { prompt, answer: PromptAnswer::Dismissed });
+        }
     }
 
     fn show_prompts(self: &Rc<Self>, ui: KdeUiThread, view: StoreView<'_>) {
@@ -247,18 +269,14 @@ impl KdeShell {
         // applied is the next turn's.
         let mut invoked = self.invoked.take();
 
-        let mut took_documents = self.place_new_documents(ui, view);
+        let (mut took_documents, filled_pages) = self.place_new_documents(ui, view);
         for window in self.windows() {
-            if window.document().is_some_and(|document| view.location(document).is_none()) {
-                let _ = window.close_after_its_document(ui); // Gone: it was first.
-            }
+            let _ = window.let_go(ui, view); // Gone: it was first.
         }
         // From here on, that a window has gone means that the user closed it while Qt was
         // called: what was to be shown in it need not be.
         for window in self.windows() {
-            // What a list that was made just now shows is of now, and the turn is of before.
-            let lists_already = took_documents.iter().any(|other| Rc::ptr_eq(other, &window));
-            let _ = window.apply(ui, store, turn, lists_already);
+            let _ = window.apply(ui, store, turn, &filled_pages);
         }
 
         if !self.has_begun.replace(true)
@@ -285,8 +303,10 @@ impl KdeShell {
                 // Until then a job that must not be cut off keeps the app.
                 StorePlatformRequest::QuitDecided { ends } => self.quitting.set(ends),
                 StorePlatformRequest::BringForward { document } => {
-                    if let Some(window) = self.window_of(document) {
-                        let _ = window.widget.bring_to_front(ui);
+                    if let Some(window) = self.window_of(document)
+                        && let Some(page) = window.page_of(document)
+                    {
+                        let _ = window.show_page(ui, &page).and_then(|()| window.widget.bring_to_front(ui)); // Gone: closed just now.
                     }
                 }
             }
@@ -302,40 +322,42 @@ impl KdeShell {
     }
 
     /// Gives every document that has no window the one that [`place_document`] says, and
-    /// answers with the windows that took one. Before any window closes: a document may take
-    /// the place of one that has left the store.
-    fn place_new_documents(&self, ui: KdeUiThread, view: StoreView<'_>) -> Vec<Rc<KdeSceneWindow>> {
-        let mut took = Vec::new();
+    /// answers with the windows that took one, each once, and the pages. Before any window or
+    /// tab closes: a document may take the place of one that has left the store.
+    fn place_new_documents(&self, ui: KdeUiThread, view: StoreView<'_>) -> (Vec<Rc<KdeSceneWindow>>, Vec<Rc<KdePage>>) {
+        let (mut took, mut pages) = (Vec::<Rc<KdeSceneWindow>>::new(), Vec::new());
         for (document, opening) in view.documents().filter_map(|document| Some((document, view.opening(document)?))) {
             // Anew for each: the one before may have made a window, or filled an empty one.
             let windows = self.windows_from_the_front(ui);
-            let is_placed = |document: DocumentId| windows.iter().any(|window| window.document() == Some(document));
+            let is_placed = |document: DocumentId| windows.iter().any(|window| window.page_of(document).is_some());
             if is_placed(document) {
                 continue;
             }
             let Some(plan) = self.planned_document_window() else { continue };
 
-            let held: Vec<Option<DocumentId>> = windows.iter().map(|window| window.document()).collect();
-            let housed = windows.iter().zip(&held).map(|(window, held)| HousedWindow { documents: held.as_slice(), is_asking: self.is_asking(window, view) });
+            let held: Vec<Vec<DocumentId>> = windows.iter().map(|window| window.documents(ui)).collect();
+            let housed = windows.iter().zip(&held).map(|(window, held)| HousedWindow { documents: held, is_asking: self.is_asking(window, view) });
             let of_the_same_request = |other: DocumentId| view.opening(other).is_some_and(|other| other.request == opening.request);
             let asked_with: Vec<DocumentId> = view.documents().filter(|other| of_the_same_request(*other) && is_placed(*other)).collect();
             let new = DocumentToPlace { instead_of: opening.instead_of, asked_beside: opening.asked_beside, asked_with: &asked_with };
             let placement = plan.housing.as_ref().map_or(DocumentPlacementPlan::ONE_EACH, |housing| housing.housing.placement());
 
-            let window = match place_document(placement, &new, &housed.collect::<Vec<_>>()) {
-                PlacedIn::InsteadOf { window, document: _ } | PlacedIn::Empty { window } => Ok(Rc::clone(&windows[window])),
+            let place = place_document(placement, &new, &housed.collect::<Vec<_>>());
+            let window = match place {
+                PlacedIn::InsteadOf { window, .. } | PlacedIn::AddedTo { window } | PlacedIn::Empty { window } => Ok(Rc::clone(&windows[window])),
                 PlacedIn::NewWindow => self.add_window(ui, plan, view),
-                PlacedIn::AddedTo { .. } => {
-                    report_not_written(format_args!("a window with several documents, as the plan has for the scene `{}`", plan.scene.0));
-                    self.add_window(ui, plan, view)
-                }
             };
-            match window.and_then(|window| window.take_document(ui, self, document).map(|()| window)) {
-                Ok(window) => took.push(window),
+            match window.and_then(|window| Ok((window.take_document(ui, self, document, place)?, window))) {
+                Ok((page, window)) => {
+                    pages.push(page);
+                    if !took.iter().any(|other| Rc::ptr_eq(other, &window)) {
+                        took.push(window);
+                    }
+                }
                 Err(gone) => report(format_args!("{document:?} could not be shown: {gone}")),
             }
         }
-        took
+        (took, pages)
     }
 
     /// Whether a question that is still open was put in this window.
@@ -353,13 +375,12 @@ impl KdeShell {
         let window = match (invoked.iter().position(|gesture| (gesture.action, gesture.document) == (action, document)), document) {
             (Some(at), _) => {
                 let gesture = invoked.remove(at);
-                self.windows().into_iter().find(|window| window.is_of(&gesture.window))
+                self.window(gesture.window)
             }
             // By something that is in no window.
             (None, Some(document)) => self.window_of(document),
             (None, None) => self.front_window(ui),
         };
-        let window = window.map(|window| window.widget.clone());
         self.carry_out_effect(ui, planned.effect, window.as_ref(), document);
     }
 

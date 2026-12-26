@@ -1,49 +1,60 @@
-//! The window of a scene, with a document or without (0002 D5; 0004 D1).
+//! The window of a scene, and the pages in it, each with a document or without
+//! (0002 D5; 0004 D1; 0021 items 2, 4 and 5).
 
-use std::cell::{Cell, RefCell};
-use std::path::Path;
+use std::cell::RefCell;
 use std::rc::Rc;
 
 use diogenes_kde_toolkit::{
-    KdeActionCollectionMethods, KdeColumnMethods, KdeMainWindowMethods, KdeQtObjectGone, KdeQtParented, KdeRowFill, KdeStackedWidgetMethods,
-    KdeStandardWindowOptions, KdeTreeViewMethods, KdeUiThread, KdeWidgetMethods, KdeXmlGuiWindowMethods, lay_out_as_column, new_action_button,
-    new_centred_label, new_centred_title, new_picture, new_stacked_widget, new_widget, new_xml_gui_window, qt,
+    KdeActionCollectionMethods, KdeMainWindowMethods, KdeQtObjectGone, KdeQtParented, KdeStandardWindowOptions, KdeTabWidgetMethods, KdeUiThread,
+    KdeWidgetMethods, KdeXmlGuiWindowMethods, new_tab_widget, new_xml_gui_window, qt,
 };
-use diogenes_plan::kde::{KdeActionEffect, KdePartRealisation, KdeSetupGuiOptions, KdeWelcomePagePlan, KdeWindowFrame, KdeWindowPlan, KdeXmlGuiPlan};
-use diogenes_plan::PlanPlaceholderCondition;
-use diogenes_store::{DocumentId, DocumentLocation, Intent, Store, StoreTurn, StoreView, legible_text};
-use diogenes_ui_model::{CollectionId, Observable};
+use diogenes_plan::PlacedIn;
+use diogenes_plan::kde::{KdeActionEffect, KdeSetupGuiOptions, KdeWindowFrame, KdeWindowPlan, KdeXmlGuiPlan};
+use diogenes_store::{DocumentId, Intent, Store, StoreTurn, StoreView};
 
 use crate::actions::{KdeWindowActions, make_catalog_actions};
-use crate::collection::{KdeCollectionAdapter, KdeCollectionAdapterParts};
-use crate::failure::{KdeInDoubt, KdeUnreadable};
 use crate::menu_bar;
+use crate::page::{KdePage, KdePageTitle};
 use crate::shell::KdeShell;
 use crate::wording::{report, report_not_written};
 
-/// The picture on a page that stands in for content: `KIconLoader::SizeEnormous`, as Ark's
-/// welcome page has it (`app/welcomeview/welcomeview.cpp`, 26.12.0). `KdeWelcomePagePlan`
-/// says which picture, and "as Ark's" of the rest.
-const PICTURE_EXTENT: i32 = 128;
+/// Which window: for the handlers that Qt keeps, and for the shell. No two have the same,
+/// closed ones included.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct KdeWindowNumber(pub(crate) u64);
 
 /// A `KXmlGuiWindow`: its menus and toolbars are KXmlGui's, and its central widget holds
-/// the document's list or what stands in for it.
+/// its pages, each with a tab.
 ///
-/// It begins without a document, and never goes back to that: when its document leaves the store,
-/// it closes, unless another takes that one's place in the same turn.
+/// Its title and its actions are about the document of the page that is shown, the current one.
+/// Nothing else about a document is the window's: look it up through the page.
+///
+/// It has always one page, which is without a document in an empty window. It never goes back to
+/// that: when its last document leaves the store, it closes, unless another takes that one's
+/// place in the same turn.
 #[derive(Debug)]
 pub(crate) struct KdeSceneWindow {
+    pub(crate) number: KdeWindowNumber,
     pub(crate) widget: KdeQtParented<qt::KXmlGuiWindow>,
     plan: &'static KdeWindowPlan,
+    collection: KdeQtParented<qt::KActionCollection>,
     actions: KdeWindowActions,
-    pages: KdeQtParented<qt::QStackedWidget>,
-    /// What stands in for the content, and when, in the plan's order.
-    placeholders: Vec<(PlanPlaceholderCondition, KdeQtParented<qt::QWidget>)>,
-    unreadable: Option<KdeUnreadable>,
-    in_doubt: Option<KdeInDoubt>,
-    document: Rc<Cell<Option<DocumentId>>>,
-    /// The document's list. There is one as long as there is a document.
-    collection: RefCell<Option<Rc<KdeCollectionAdapter>>>,
+    pub(crate) tabs: KdeQtParented<qt::QTabWidget>,
+    /// In the order they came in. The user may have the tabs in another.
+    pages: RefCell<Vec<KdeTab>>,
+}
+
+/// A page, and what its tab says now.
+#[derive(Debug, Clone)]
+struct KdeTab {
+    page: Rc<KdePage>,
+    says: Rc<RefCell<KdePageTitle>>,
+}
+
+impl KdeTab {
+    fn new(page: Rc<KdePage>) -> Self {
+        Self { page, says: Rc::default() }
+    }
 }
 
 impl KdeSceneWindow {
@@ -52,56 +63,29 @@ impl KdeSceneWindow {
     /// # Errors
     ///
     /// If Qt has deleted it already, which nothing here makes it do.
-    pub(crate) fn new(ui: KdeUiThread, shell: &KdeShell, plan: &'static KdeWindowPlan, view: StoreView<'_>) -> Result<Self, KdeQtObjectGone> {
+    pub(crate) fn new(ui: KdeUiThread, shell: &KdeShell, number: KdeWindowNumber, plan: &'static KdeWindowPlan, view: StoreView<'_>) -> Result<Self, KdeQtObjectGone> {
         let widget = new_xml_gui_window(ui);
-        let document: Rc<Cell<Option<DocumentId>>> = Rc::default();
-        Self::ask_the_store_before_closing(ui, shell, &widget, &document)?;
+        Self::ask_the_store_before_closing(ui, shell, &widget, number)?;
 
         let collection = widget.action_collection(ui)?;
-        let actions = KdeWindowActions::make(ui, shell, &collection, &document, view)?;
-        let (weak, of_window, window) = (shell.weak(), Rc::clone(&document), widget.clone());
+        let actions = KdeWindowActions::make(ui, shell, &collection, number, view)?;
+        let weak = shell.weak();
         let for_the_menu_bar = make_catalog_actions(ui, shell, &collection, move |ui, effect| {
             if let Some(shell) = weak.upgrade() {
-                shell.carry_out_effect(ui, effect, Some(&window), of_window.get());
+                let window = shell.window(number);
+                let document = window.as_ref().and_then(|window| window.current_document(ui));
+                shell.carry_out_effect(ui, effect, window.as_ref(), document);
             }
         })?;
 
-        let content = widget.set_central_widget(ui, new_widget(ui))?;
-        let column = lay_out_as_column(ui, &content)?;
-        column.set_seamless(ui)?;
-        // Above the pages, wherever in the plan it is.
-        let (mut unreadable, mut in_doubt) = (None, None);
-        for part in &*plan.parts {
-            match &part.realised_as {
-                KdePartRealisation::Unreadable(planned) => {
-                    unreadable = Some(KdeUnreadable::new(ui, shell.wording, planned, &column, &collection)?);
-                }
-                KdePartRealisation::InDoubt(planned) => in_doubt = Some(KdeInDoubt::new(ui, shell.wording, planned, &column)?),
-                _ => {}
-            }
-        }
-        let pages = column.add_row(ui, new_stacked_widget(ui), 1, KdeRowFill::FullWidth)?;
-        let mut placeholders = Vec::new();
-        for part in &*plan.parts {
-            match &part.realised_as {
-                KdePartRealisation::WelcomePage(page) => {
-                    let built = pages.add_page(ui, new_widget(ui))?;
-                    fill_page(ui, shell, page, &built, &collection)?;
-                    placeholders.push((page.shown_when, built));
-                }
-                // Made when there is a document whose collection it shows.
-                KdePartRealisation::TreeView(_)
-                | KdePartRealisation::Unreadable(_)
-                | KdePartRealisation::InDoubt(_)
-                | KdePartRealisation::NotRealisedHere => {}
-                KdePartRealisation::Breadcrumb
-                | KdePartRealisation::FilterBar { .. }
-                | KdePartRealisation::InfoPanel { .. }
-                | KdePartRealisation::FormRows
-                | KdePartRealisation::MessageWidget(_)
-                | KdePartRealisation::HandWritten => report_not_written(format_args!("the part `{}` of the scene `{}`", part.part.0, plan.scene.0)),
-            }
-        }
+        let tabs = widget.set_central_widget(ui, new_tab_widget(ui))?;
+        // What `KdeHousing` says of every one.
+        tabs.set_document_mode(ui, true)?;
+        tabs.set_tab_bar_auto_hide(ui, true)?;
+        tabs.set_movable(ui, true)?;
+        tabs.set_tabs_closable(ui, true)?;
+        let empty = KdePage::new(ui, shell, plan, &collection, |page| tabs.add_tab(ui, page))?;
+        Self::listen_to_tabs(ui, shell, &tabs, number)?;
 
         match &plan.frame {
             KdeWindowFrame::XmlGuiWindow(gui) => {
@@ -112,32 +96,54 @@ impl KdeSceneWindow {
             }
             KdeWindowFrame::Dialog { .. } => report_not_written(format_args!("the scene `{}` as a dialog", plan.scene.0)),
         }
-        Ok(Self { widget, plan, actions, pages, placeholders, unreadable, in_doubt, document, collection: RefCell::default() })
+        Ok(Self { number, widget, plan, collection, actions, tabs, pages: RefCell::new(vec![KdeTab::new(Rc::new(empty))]) })
     }
 
-    /// However it is asked for (the button, Close, Quit, the compositor, the end of the
-    /// session), closing goes one way: the store is asked to close the document, and the
-    /// window goes when that has gone (0006 D4, row 6). That is mostly at once, and else in
-    /// the turn that finds it gone. A window without a document has nobody to ask.
+    /// However it is asked for (the button, Close with one tab, Quit, the compositor, the end of
+    /// the session), closing goes one way: the store is asked to close every document of the
+    /// window at once, and the window goes when they have gone (0006 D4, row 6). That is mostly
+    /// at once, and else in the turn that finds them gone. A window without a document has nobody
+    /// to ask.
     fn ask_the_store_before_closing(
         ui: KdeUiThread,
         shell: &KdeShell,
         widget: &KdeQtParented<qt::KXmlGuiWindow>,
-        document: &Rc<Cell<Option<DocumentId>>>,
+        number: KdeWindowNumber,
     ) -> Result<(), KdeQtObjectGone> {
-        let (weak, of_window) = (shell.weak(), Rc::clone(document));
-        widget.on_close_asked(ui, move |_ui| {
-            let Some(shell) = weak.upgrade() else { return true };
-            // One intent for all the window's documents, of which there is one until there are
-            // tabs. The question before several close goes before it (0021 item 5, note 3).
-            if let Some(document) = of_window.get() {
-                shell.store.dispatch(Intent::CloseRequested { documents: vec![document] });
-                if shell.store.with(|store| store.view().location(document).is_some()) {
+        let weak = shell.weak();
+        widget.on_close_asked(ui, move |ui| {
+            let Some((shell, window)) = weak.upgrade().and_then(|shell| shell.window(number).map(|window| (shell, window))) else { return true };
+            // One intent for all of them. The question before several close goes before it
+            // (0021 item 5, note 3).
+            let documents = window.documents(ui);
+            if !documents.is_empty() {
+                shell.store.dispatch(Intent::CloseRequested { documents: documents.clone() });
+                if shell.store.with(|store| documents.iter().any(|document| store.view().location(*document).is_some())) {
                     return false;
                 }
             }
-            shell.forget(&of_window);
+            shell.forget(&window);
             true
+        })
+    }
+
+    fn listen_to_tabs(ui: KdeUiThread, shell: &KdeShell, tabs: &KdeQtParented<qt::QTabWidget>, number: KdeWindowNumber) -> Result<(), KdeQtObjectGone> {
+        let weak = shell.weak();
+        tabs.on_current_tab_changed(ui, move |ui| {
+            // No turn need follow: which tab is shown is the window's to know.
+            if let Some(shell) = weak.upgrade()
+                && let Some(window) = shell.window(number)
+            {
+                let _ = shell.store.with(|store| window.be_about_the_current_page(ui, store.view())); // Gone: it is closing.
+            }
+        })?;
+        let weak = shell.weak();
+        tabs.on_tab_close_asked(ui, move |ui, tab| {
+            if let Some(shell) = weak.upgrade()
+                && let Some(document) = shell.window(number).and_then(|window| window.page_at(ui, tab)).and_then(|page| page.document())
+            {
+                shell.store.dispatch(Intent::CloseRequested { documents: vec![document] });
+            }
         })
     }
 
@@ -160,96 +166,131 @@ impl KdeSceneWindow {
         Ok(())
     }
 
-    pub(crate) fn document(&self) -> Option<DocumentId> {
-        self.document.get()
+    // ---- its pages --------------------------------------------------------
+
+    /// Cloned out, so that nothing is borrowed while Qt calls back.
+    fn tabs_in_order(&self, ui: KdeUiThread) -> Vec<KdeTab> {
+        let mut pages = self.pages.borrow().clone();
+        // Gone: then no order is right.
+        pages.sort_by_key(|tab| self.tabs.tab_of(ui, &tab.page.widget).ok().flatten());
+        pages
     }
 
-    pub(crate) fn is_of(&self, document: &Rc<Cell<Option<DocumentId>>>) -> bool {
-        Rc::ptr_eq(&self.document, document)
+    /// In the order of their tabs.
+    pub(crate) fn pages(&self, ui: KdeUiThread) -> Vec<Rc<KdePage>> {
+        self.tabs_in_order(ui).into_iter().map(|tab| tab.page).collect()
     }
 
-    /// Its document has left the store.
-    pub(crate) fn close_after_its_document(&self, ui: KdeUiThread) -> Result<(), KdeQtObjectGone> {
-        self.document.set(None);
-        self.widget.close(ui).map(drop)
+    /// In the order of their tabs. None: the window is empty.
+    pub(crate) fn documents(&self, ui: KdeUiThread) -> Vec<DocumentId> {
+        self.pages(ui).iter().filter_map(|page| page.document()).collect()
     }
 
-    /// Gives the window its document: an empty one, or one whose document is given up for this
-    /// one.
-    pub(crate) fn take_document(&self, ui: KdeUiThread, shell: &KdeShell, document: DocumentId) -> Result<(), KdeQtObjectGone> {
-        self.document.set(Some(document));
-        if let Some(before) = self.collection.take() {
-            // The view first: its model goes with the adapter.
-            self.pages.remove_page(ui, before.view())?;
+    pub(crate) fn page_of(&self, document: DocumentId) -> Option<Rc<KdePage>> {
+        self.pages.borrow().iter().find(|tab| tab.page.document() == Some(document)).map(|tab| Rc::clone(&tab.page))
+    }
+
+    fn page_at(&self, ui: KdeUiThread, tab: usize) -> Option<Rc<KdePage>> {
+        let is_there = |page: &KdePage| self.tabs.tab_of(ui, &page.widget) == Ok(Some(tab));
+        self.pages.borrow().iter().find(|tab| is_there(&tab.page)).map(|tab| Rc::clone(&tab.page))
+    }
+
+    /// The one that is shown, and that the window is about.
+    pub(crate) fn current_page(&self, ui: KdeUiThread) -> Option<Rc<KdePage>> {
+        self.page_at(ui, self.tabs.current_tab(ui).ok()??)
+    }
+
+    pub(crate) fn current_document(&self, ui: KdeUiThread) -> Option<DocumentId> {
+        self.current_page(ui)?.document()
+    }
+
+    pub(crate) fn show_page(&self, ui: KdeUiThread, page: &KdePage) -> Result<(), KdeQtObjectGone> {
+        match self.tabs.tab_of(ui, &page.widget)? {
+            Some(tab) => self.tabs.show_tab(ui, tab),
+            None => Ok(()),
         }
+    }
 
-        let planned = self.plan.parts.iter().find_map(|part| match &part.realised_as {
-            KdePartRealisation::TreeView(plan) => Some(plan),
-            _ => None,
-        });
-        let Some(plan) = planned else { return Ok(()) };
-        let Some(declaration) = shell.definition.collections.iter().find(|declared| declared.id == plan.collection) else {
-            report(format_args!("the plan lists the collection `{}`, which is not declared; nothing is listed. Regenerate the plan.", plan.collection.0));
-            return Ok(());
+    /// Gives the window a document where [`place_document`](diogenes_plan::place_document) says,
+    /// and shows it.
+    pub(crate) fn take_document(&self, ui: KdeUiThread, shell: &KdeShell, document: DocumentId, place: PlacedIn<DocumentId>) -> Result<Rc<KdePage>, KdeQtObjectGone> {
+        let there_already = match place {
+            PlacedIn::InsteadOf { document, .. } => self.page_of(document),
+            PlacedIn::Empty { .. } | PlacedIn::NewWindow => self.current_page(ui),
+            PlacedIn::AddedTo { .. } => None,
         };
-        let parts = KdeCollectionAdapterParts { store: shell.store.clone(), document, declaration, plan, phrases: shell.wording.phrases };
-        let adapter = KdeCollectionAdapter::new(ui, parts, |view| self.pages.add_page(ui, view))?;
-        *self.collection.borrow_mut() = Some(Rc::new(adapter));
+        let page = match there_already {
+            Some(page) => page,
+            None => {
+                let page = Rc::new(KdePage::new(ui, shell, self.plan, &self.collection, |page| self.tabs.add_tab(ui, page))?);
+                self.pages.borrow_mut().push(KdeTab::new(Rc::clone(&page)));
+                page
+            }
+        };
+        page.take_document(ui, shell, document)?;
+        self.show_page(ui, &page)?;
+        Ok(page)
+    }
+
+    /// Lets go of the documents that have left the store: their tabs, and with the last the
+    /// window.
+    pub(crate) fn let_go(&self, ui: KdeUiThread, view: StoreView<'_>) -> Result<(), KdeQtObjectGone> {
+        let has_left = |tab: &KdeTab| tab.page.document().is_some_and(|document| view.location(document).is_none());
+        let pages = self.pages.borrow().clone();
+        if !pages.iter().any(has_left) {
+            return Ok(());
+        }
+        if pages.iter().all(has_left) {
+            pages.iter().for_each(|tab| tab.page.give_document_up());
+            return self.widget.close(ui).map(drop);
+        }
+        self.pages.borrow_mut().retain(|tab| !has_left(tab));
+        for left in pages.iter().filter(|tab| has_left(tab)) {
+            self.tabs.remove_tab(ui, &left.page.widget)?;
+        }
         Ok(())
     }
 
-    /// Cloned out, so that nothing is borrowed while Qt calls back.
-    fn collection(&self) -> Option<Rc<KdeCollectionAdapter>> {
-        self.collection.borrow().clone()
-    }
+    // ---- a turn -----------------------------------------------------------
 
-    pub(crate) fn select_all(&self, ui: KdeUiThread, collection: CollectionId) -> Result<(), KdeQtObjectGone> {
-        let shown = self.plan.parts.iter().any(|part| matches!(&part.realised_as, KdePartRealisation::TreeView(plan) if plan.collection == collection));
-        match self.collection().filter(|_| shown) {
-            Some(adapter) => adapter.view().select_all(ui),
-            None => Ok(()),
-        }
-    }
-
-    /// The first half of a turn: the rows, unless the list has been made in this turn, and which
+    /// The first half of a turn: the rows, unless a page has got its list in this turn, and which
     /// actions can be used.
-    pub(crate) fn apply(&self, ui: KdeUiThread, store: &Store, turn: &StoreTurn, lists_already: bool) -> Result<(), KdeQtObjectGone> {
-        if let Some(collection) = self.collection().filter(|_| !lists_already) {
-            collection.apply(ui, store, turn)?;
+    pub(crate) fn apply(&self, ui: KdeUiThread, store: &Store, turn: &StoreTurn, list_already: &[Rc<KdePage>]) -> Result<(), KdeQtObjectGone> {
+        for page in self.pages(ui) {
+            // What a list that was made just now shows is of now, and the turn is of before.
+            if !list_already.iter().any(|other| Rc::ptr_eq(other, &page)) {
+                page.apply(ui, store, turn)?;
+            }
         }
-        self.actions.apply(ui, store.view(), self.document.get(), &turn.changed)
+        self.actions.apply(ui, store.view(), self.current_document(ui), Some(&turn.changed))
     }
 
-    /// The keyboard goes to the document's list, so that arrow keys and Ctrl+A work
-    /// without a click first. Once it is shown: Qt gives nothing hidden the focus.
-    pub(crate) fn focus_content(&self, ui: KdeUiThread) -> Result<(), KdeQtObjectGone> {
-        self.collection().map_or(Ok(()), |collection| collection.view().set_focus(ui))
-    }
-
-    /// Everything that is compared and not announced: title, content, failure.
+    /// Everything that is compared and not announced: the pages, their tabs, the title.
     pub(crate) fn show(&self, ui: KdeUiThread, view: StoreView<'_>) -> Result<(), KdeQtObjectGone> {
-        let shown = self.document.get();
-        let name = shown.and_then(|document| view.location(document)).and_then(name_of);
-        self.widget.set_caption(ui, &legible_text(&name.unwrap_or_default()))?;
+        for KdeTab { page, says } in self.tabs_in_order(ui) {
+            page.show(ui, view)?;
+            let title = page.title(view);
+            if *says.borrow() != title
+                && let Some(tab) = self.tabs.tab_of(ui, &page.widget)?
+            {
+                self.tabs.set_tab_text(ui, tab, &title.name)?;
+                self.tabs.set_tab_tool_tip(ui, tab, &title.location)?;
+                *says.borrow_mut() = title;
+            }
+        }
+        self.be_about_the_current_page(ui, view)
+    }
 
-        let holds = |condition: PlanPlaceholderCondition| match condition {
-            PlanPlaceholderCondition::NoDocument => shown.is_none(),
-            PlanPlaceholderCondition::While(observable) => view.get(Observable::new(observable), shown),
-        };
-        let placeholder = self.placeholders.iter().find(|(shown_when, _)| holds(*shown_when)).map(|(_, page)| page);
-        match (placeholder, self.collection()) {
-            (Some(page), _) => self.pages.show_page(ui, page)?,
-            (None, Some(collection)) => self.pages.show_page(ui, collection.view())?,
-            // The plan has nothing for a window without a document.
-            (None, None) => {}
-        }
-        if let Some(in_doubt) = &self.in_doubt {
-            in_doubt.show(ui, view, shown)?;
-        }
-        match &self.unreadable {
-            Some(unreadable) => unreadable.show(ui, view, shown),
-            None => Ok(()),
-        }
+    /// What of the window follows which page is shown.
+    fn be_about_the_current_page(&self, ui: KdeUiThread, view: StoreView<'_>) -> Result<(), KdeQtObjectGone> {
+        let page = self.current_page(ui);
+        self.widget.set_caption(ui, &page.as_ref().map(|page| page.title(view)).unwrap_or_default().name)?;
+        self.actions.apply(ui, view, page.and_then(|page| page.document()), None)
+    }
+
+    /// See [`KdePage::focus_content`].
+    pub(crate) fn focus_content(&self, ui: KdeUiThread) -> Result<(), KdeQtObjectGone> {
+        self.current_page(ui).map_or(Ok(()), |page| page.focus_content(ui))
     }
 }
 
@@ -263,63 +304,23 @@ const fn options(planned: KdeSetupGuiOptions) -> KdeStandardWindowOptions {
         .with(create, KdeStandardWindowOptions::CREATE)
 }
 
-/// Picture, heading, text and button, one below the other in the middle.
-fn fill_page(
-    ui: KdeUiThread,
-    shell: &KdeShell,
-    plan: &KdeWelcomePagePlan,
-    page: &KdeQtParented<qt::QWidget>,
-    actions: &KdeQtParented<qt::KActionCollection>,
-) -> Result<(), KdeQtObjectGone> {
-    let column = lay_out_as_column(ui, page)?;
-    column.add_empty(ui, 1)?;
-    column.add_row(ui, new_picture(ui, &plan.icon.0, PICTURE_EXTENT), 0, KdeRowFill::FullWidth)?;
-    column.add_row(ui, new_centred_title(ui, &shell.wording.plain(&plan.heading)), 0, KdeRowFill::FullWidth)?;
-    if let Some(explanation) = &plan.explanation {
-        column.add_row(ui, new_centred_label(ui, &shell.wording.message(explanation)), 0, KdeRowFill::FullWidth)?;
-    }
-    if let Some(name) = &plan.button {
-        match actions.action(ui, &name.0)? {
-            Some(action) => {
-                column.add_row(ui, new_action_button(ui, &action)?, 0, KdeRowFill::Centred)?;
-            }
-            None => report(format_args!("a page is to have a button for `{}`, and the window has no such action", name.0)),
-        }
-    }
-    column.add_empty(ui, 1)
-}
-
-/// What a person calls the document. `None` for one inside another archive, whose temporary
-/// file must not be shown (0006 D1.2) and whose name the store does not say.
-fn name_of(location: &DocumentLocation) -> Option<String> {
-    match location {
-        DocumentLocation::File(path) => Some(path.file_name().map_or_else(|| path.to_string_lossy(), |name| Path::new(name).to_string_lossy()).into_owned()),
-        DocumentLocation::Nested { .. } => None,
-    }
-}
-
 impl KdeShell {
     /// Does what a node of the plan says an action makes the toolkit do, in `window`.
-    pub(crate) fn carry_out_effect(
-        &self,
-        ui: KdeUiThread,
-        effect: KdeActionEffect,
-        window: Option<&KdeQtParented<qt::KXmlGuiWindow>>,
-        document: Option<DocumentId>,
-    ) {
+    pub(crate) fn carry_out_effect(&self, ui: KdeUiThread, effect: KdeActionEffect, window: Option<&Rc<KdeSceneWindow>>, document: Option<DocumentId>) {
         match effect {
             KdeActionEffect::StoreOnly | KdeActionEffect::FrameworkHandles | KdeActionEffect::OfferRecentDocuments => {}
             // The same `closeEvent` as from the title bar, and so the same `CloseRequested`
             // (`ask_the_store_before_closing`).
             KdeActionEffect::CloseWindow => {
                 if let Some(window) = window {
-                    let _ = window.close(ui); // Gone: then it has closed.
+                    let _ = window.widget.close(ui); // Gone: then it has closed.
                 }
             }
             KdeActionEffect::Quit => self.quit(),
             KdeActionEffect::SelectAll(collection) => {
-                if let Some(window) = document.and_then(|document| self.window_of(document)) {
-                    let _ = window.select_all(ui, collection); // Gone: as above.
+                let page = document.and_then(|document| self.window_of(document)?.page_of(document));
+                if let Some(page) = page {
+                    let _ = page.select_all(ui, collection); // Gone: as above.
                 }
             }
             KdeActionEffect::ShowConfigDialog => report_not_written("a settings dialog"),

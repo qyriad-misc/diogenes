@@ -14,8 +14,9 @@
 //! | Module | What it does |
 //! |---|---|
 //! | `started`, `arrivals` | the application object, its name on the bus, and what it was started with |
-//! | `shell` | what happens in a turn; which document is in which window |
-//! | `window`, `actions`, `menu_bar` | one window, from its `KdeWindowPlan`; KXmlGui builds its menus and toolbars |
+//! | `shell` | what happens in a turn; which windows there are, and which takes a document |
+//! | `window`, `actions`, `menu_bar` | one window, from its `KdeWindowPlan`, and its tabs; KXmlGui builds its menus and toolbars |
+//! | `page` | what is shown of one document, in a tab of some window |
 //! | `gather` | what asks |
 //! | `failure` | what is said of an archive that could not be read |
 //! | `rc_file` | whether the installed `.rc` is this program's |
@@ -34,6 +35,7 @@ pub mod collection;
 mod failure;
 mod gather;
 mod menu_bar;
+mod page;
 mod rc_file;
 mod shell;
 mod started;
