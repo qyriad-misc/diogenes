@@ -35,10 +35,32 @@ unicode-normalization = "0.1.26"
 rustix = { version = "1.1.7", features = ["fs", "process", "try_close"] }
 
 # Rung 2 of the cancel ladder, `CancelSynchronousIo`, and ending a child process.
+#
+# And making, moving and removing a file in a folder that is held (`src/commit/held/`),
+# which only the functions of `Wdk` do, and asking a volume about its disk (`src/device/`).
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_System_IO", "Win32_System_Threading"] }
+windows-sys = { version = "0.101.0", features = [
+    "Wdk_Foundation",
+    "Wdk_Storage_FileSystem",
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    "Win32_System_IO",
+    "Win32_System_Ioctl",
+    "Win32_System_SystemServices",
+    "Win32_System_Threading",
+    "Win32_System_WindowsProgramming",
+] }
+
+# `statfs`, whose answer rustix does not show the flags of (`src/device/macos.rs`).
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2.186"
 
 [dev-dependencies]
 # The encoding of a frame (0008 §2), to hold what the engine reckons a record
 # takes to what it does take.
 postcard = { version = "1.2.0", default-features = false, features = ["use-std"] }
+
+# A kernel that refuses some calls, for the tests of what is done then.
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+libc = "0.2.186"
