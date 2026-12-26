@@ -12,7 +12,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
-use diogenes_archive::{ArchiveBackend, ArchiveError, ArchiveSecrets, ArchiveSource, ArchiveSourceReader, BackendAttemptError, JobStageContext};
+use diogenes_archive::{ArchiveBackend, ArchiveError, ArchiveSecrets, ArchiveSource, ArchiveSourceReader, BackendAttemptError, JobStageContext, OwnHeaderComparison};
 use diogenes_archive_model::{ArchiveAnomaly, ArchiveOpenOptions, ArchiveReadingChoice, ArchiveReported, BackendRefusal, EntryKind, EntryRecord, EntryRef};
 use diogenes_backend_rust_zip::RustZipBackend;
 use diogenes_job_model::JobTimestamp;
@@ -236,6 +236,69 @@ fn many_small_entries_take_few_reads() {
     let cost = Cost::of(zip(data, headers.into_iter().map(|at| record(b"f", at, Numbers::default()))));
     assert_eq!(cost.ended, Ok(12_000));
     assert!(cost.reads < 100, "{cost:?}");
+}
+
+/// 0037 item 8, test 1: what a listing costs where the entries are large, and each header would
+/// be a read of its own, is the directory. And whoever wants one entry pays for that one.
+#[test]
+fn large_entries_are_listed_without_going_to_any_of_them() {
+    const LEN: usize = 64 * 1024;
+    let contents = vec![b'x'; LEN];
+    let numbers = Numbers { crc32: crc32fast::hash(&contents), size: LEN as u32, mode: 0o100_644, ..Numbers::default() };
+    let one = [local_header(b"f", b""), contents].concat();
+    let archive = zip(one.repeat(1000), (0..1000).map(|index| record(b"f", index * one.len(), numbers)));
+    let cost = Cost::of(archive.clone());
+    assert_eq!(cost.ended, Ok(1000));
+    assert!(cost.reads < 60, "{cost:?}");
+
+    let source = CountingSource { bytes: Arc::new(archive), read: Arc::default(), reads: Arc::default() };
+    let cx = JobStageContext::detached();
+    let mut session = RustZipBackend.open(&source, &ArchiveOpenOptions::default(), &cx).unwrap();
+    let mut last = None;
+    let mut keep_last = |record: EntryRecord| {
+        last = Some(EntryRef { ordinal: record.ordinal, check: record.check });
+        ControlFlow::Continue(())
+    };
+    session.list(&mut keep_last, &cx).unwrap();
+    let last = last.unwrap();
+    let costs = |of: &mut dyn FnMut()| {
+        let before = source.read.load(Ordering::Relaxed);
+        of();
+        source.read.load(Ordering::Relaxed) - before
+    };
+    // In bytes, because one piece of the file may take several calls. The record is the last thing
+    // in the file but the end.
+    let reader = session.indexed().unwrap();
+    assert_eq!(costs(&mut || drop(reader.record(&last).unwrap())), 47 + 22);
+    assert_eq!(costs(&mut || drop(reader.open_entry(&last, &ArchiveSecrets::NotAsked).unwrap())), 47 + 22 + 512, "and its own header");
+}
+
+/// 0037 item 8, test 3, the second half: headers that cannot all be true, in an archive that by
+/// its directory shares nothing. It costs no more than it has, and is no reason to refuse it.
+#[test]
+fn headers_that_claim_more_than_the_file_has_are_not_looked_through() {
+    // Each claims the 60 000 bytes after it, and they lie 40 apart.
+    let one = [local_header(b"f", b""), vec![0; 9]].concat();
+    let mut data = one.repeat(20_000);
+    (0..20_000).for_each(|index| data[index * one.len() + 28..][..2].copy_from_slice(&60_000u16.to_le_bytes()));
+    let archive = zip(data, (0..20_000).map(|index| record(b"f", index * one.len(), Numbers::default())));
+    let cost = Cost::of(archive.clone());
+    assert_eq!(cost.ended, Ok(20_000));
+    cost.is_in_proportion();
+
+    let source = CountingSource { bytes: Arc::new(archive), read: Arc::default(), reads: Arc::default() };
+    let cx = JobStageContext::detached();
+    let mut session = RustZipBackend.open(&source, &ArchiveOpenOptions::default(), &cx).unwrap();
+    let before = source.read.load(Ordering::Relaxed);
+    let mut compared = 0;
+    let mut count = |_, _| {
+        compared += 1;
+        ControlFlow::Continue(())
+    };
+    assert_eq!(session.compare_own_headers(&mut count, &cx), Ok(OwnHeaderComparison::LongerThanTheFile));
+    assert_eq!(compared, source.len() / 60_031 + 1, "the one with which it is too much is the last");
+    let read = source.read.load(Ordering::Relaxed) - before;
+    assert!(read <= 2 * source.len() + (2 << 20), "{read} bytes of {}", source.len());
 }
 
 /// The order of the directory decides where the next header is read. In this one

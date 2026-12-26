@@ -41,7 +41,7 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
-use diogenes_archive_model::{BackendChoice, EntryPredicate, EntryRecord, EntryRef, EntrySelection};
+use diogenes_archive_model::{ArchiveOwnHeaders, BackendChoice, EntryPredicate, EntryRecord, EntryRef, EntrySelection, OwnHeaderComparisonEnd};
 use diogenes_job_engine as the_real_engine;
 use diogenes_job_engine::JobLink;
 use diogenes_job_host::{InProcessJobHost, JobHandle, JobHost, JobHostConfig, WorkerProcessJobHost};
@@ -508,6 +508,26 @@ fn every_archive_of_the_corpus_is_the_same_job_under_both_hosts() {
     // Two hosts that both do nothing are the same, too.
     println!("{listed} archives listed; {whole} extractions of everything, {in_part} of a part, {refused} refused, {renamed} names changed");
     assert!(listed > 40 && whole > 20 && in_part > 20 && refused > 10 && renamed > 0);
+}
+
+/// 0037 item 3: entries, that they are all, and then what their own headers say. And a remark is
+/// told by its number.
+#[test]
+fn a_listing_is_complete_before_anything_is_said_of_own_headers() {
+    let hosts = BothHosts::new();
+    for (name, differ, end) in [
+        ("cdlh.zip", vec![0], OwnHeaderComparisonEnd::Finished),
+        ("header-outside.zip", vec![0, 1], OwnHeaderComparisonEnd::Finished),
+        ("headers-longer-than-file.zip", vec![], OwnHeaderComparisonEnd::LongerThanTheFile),
+    ] {
+        let ran = hosts.same(&Job::new(name, list(&corpus().join("zip").join(name))));
+        let events = &ran.said.events;
+        let [.., JobEvent::Entries(_), JobEvent::Listed(_), JobEvent::OwnHeaders { compared, differ: found }, JobEvent::Finished(JobOutcome::Completed { committed, .. })] = &events[..] else {
+            panic!("{name}: {events:#?}")
+        };
+        assert_eq!(found.iter().map(|remark| remark.ordinal).collect::<Vec<_>>(), differ, "{name}");
+        assert!(matches!(&committed.own_headers, ArchiveOwnHeaders::Compared { entries, end: found, .. } if entries == compared && *found == end), "{name}: {committed:?}");
+    }
 }
 
 #[test]

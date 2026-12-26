@@ -23,10 +23,16 @@
 //!
 //! - **The directory decides.** Entries, order, names, sizes and checksums are its;
 //!   an ordinal is a place in it. An entry's own header gives the place of its
-//!   data, and is compared with the directory by name, size, method and checksum
-//!   (`own_header_disagrees` of the entry, `OwnHeadersDisagree` of the archive). An
-//!   entry without one is listed, with no data offset; the others are not worse for
-//!   it.
+//!   data, and is compared with the directory by name, size, method and checksum. An
+//!   entry without one is listed; the others are not worse for it.
+//! - **It is opened and listed from the directory alone** (0037), and an entry is known by the
+//!   place the directory gives it (`EntryCheck::entry_offset`). Own headers lie all over the
+//!   file, and to read them all was most of what opening took: half a minute on a share. They
+//!   are read when they are needed: of links, for their targets; of all entries, where the
+//!   directory shows that some lie on top of each other (`sharing`); by `compare_own_headers`,
+//!   when nobody waits any more; and each before its data, where it is compared again.
+//! - **No session believes another.** What protects whoever reads is worked out by each, from
+//!   the archive's bytes, and a job that is pinned to a listing is told nothing of what that found.
 //! - **What comes out is what was listed, or an error.** An entry is decoded by the
 //!   directory's method and sizes and held to its size and checksum, whatever its own
 //!   header says. If that holds, it is what was promised. If not, the error has what both
@@ -51,12 +57,14 @@
 //! - **Data before the archive** is allowed and reported (`PrependedData`), whether
 //!   the archive knows about it or not. So is data after it (`TrailingData`).
 //! - **Nothing is allocated for a claim.** Memory grows with the records that were
-//!   found, by 32 bytes for each, and for a moment by 48 more if their data does not lie
-//!   in their order; and by no number that the archive states.
+//!   found, by 32 bytes for each, and for a moment by 56 more if some lie on top of each other;
+//!   and by no number that the archive states.
 //! - **Nothing is paid for twice.** Entries may share a header or a link's target,
 //!   as they do when a tool keeps one copy of equal files. Once what they claim for
 //!   themselves is together longer than the file, it is made to cost more than its
-//!   size, and the archive is `Malformed` (`ZipUnsharedBytes`, 0022 item 1).
+//!   size, and the archive is `Malformed` (`ZipUnsharedBytes`, 0022 item 1). If it is only the
+//!   headers that claim it, and by the directory nothing is shared, two descriptions
+//!   disagree: the archive opens, and the comparison stops there (0037 item 3.4).
 //! - **Entries may share their data** (`EntriesShareData`), and together unpack to no more
 //!   than a file of that length could without sharing: 1032 times its length. Those beyond
 //!   that, in the directory's order, are listed and cannot be read (`sharing`).

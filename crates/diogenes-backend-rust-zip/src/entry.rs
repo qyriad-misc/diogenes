@@ -61,12 +61,9 @@ impl ZipDirectoryRecord<'_> {
         let check = self.check(indexed);
         let path = self.path(options);
 
-        // What only the entry's own header has is there, and was not read.
-        let not_here = match indexed.local_header_says_more {
-            true => ArchiveReported::NotReportedByBackend,
-            false => ArchiveReported::NotStored,
-        };
-        let or_local = |time| if time == ArchiveReported::NotStored { not_here } else { time };
+        // The entry's own header may have what the directory lacks, and nobody has looked
+        // (0007 D6; 0037 item 2.6).
+        let or_local = |time| if time == ArchiveReported::NotStored { ArchiveReported::NotReportedByBackend } else { time };
         let times = ZipExtraTimes::of(self.extra);
         let modified = match times.modified {
             time @ ArchiveReported::Reported(_) => time,
@@ -81,11 +78,7 @@ impl ZipDirectoryRecord<'_> {
             modified: or_local(modified),
             created: or_local(times.created),
             accessed: or_local(times.accessed),
-            unix: match self.unix() {
-                Some(unix) => ArchiveReported::Reported(unix),
-                None if indexed.local_header_says_more => ArchiveReported::NotReportedByBackend,
-                None => ArchiveReported::NotStored,
-            },
+            unix: self.unix().map_or(ArchiveReported::NotReportedByBackend, ArchiveReported::Reported),
             dos_attributes: self.dos_attributes(),
             method: ArchiveReported::Reported(method_named(self.method_number())),
             encryption: ArchiveReported::Reported(self.encryption()),

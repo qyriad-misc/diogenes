@@ -12,7 +12,7 @@ use std::time::Duration;
 use archiver_core::{ArchiverBackendRules, LocalWallClock};
 use archiver_definition::ids::PARAM_ARCHIVE;
 use archiver_definition::{ArchiverAction, ArchiverOperation};
-use diogenes_archive_model::{BackendCandidate, BackendExclusion, BackendExclusionOrigin, BackendId, BackendRuleOrigin, BackendRuleScope};
+use diogenes_archive_model::{ArchiveOwnHeaders, BackendCandidate, BackendExclusion, BackendExclusionOrigin, BackendId, BackendRuleOrigin, BackendRuleScope, OwnHeaderComparisonEnd};
 use diogenes_ui_model::ContentsDoubt;
 use diogenes_store::job::{JobFailure, JobFailureWayPast, JobTimestamp};
 use diogenes_store::{
@@ -456,10 +456,24 @@ fn an_archive_with_nothing_whole_to_open_offers_no_way_past() {
 
 #[test]
 fn an_archive_with_a_false_statement_opens_at_once_and_is_in_doubt() {
-    for (name, is_in_doubt) in [("count-too-small.zip", true), ("cdlh.zip", true), ("plain.zip", false), ("dup.zip", false), ("prepended.zip", false)] {
+    for (name, is_in_doubt) in [("count-too-small.zip", true), ("plain.zip", false), ("dup.zip", false), ("prepended.zip", false)] {
         let mut session = in_utc();
         let document = session.open(&fixture(name));
         assert!(matches!(session.ending(document), StoreJobEnding::Completed { .. }), "{name}");
+        assert_eq!(session.store.with(|store| store.view().contents_doubt(document)), is_in_doubt.then_some(ContentsDoubt::DescribedInMoreThanOneWay), "{name}");
+    }
+}
+
+/// 0037 item 4.2: what is wrong with the entries' own headers is found out over a list that is
+/// there already, by the job that made it.
+#[test]
+fn an_archive_whose_headers_tell_another_story_comes_into_doubt_when_that_is_found_out() {
+    for (name, is_in_doubt) in [("cdlh.zip", true), ("headers-longer-than-file.zip", true), ("own-headers-disagree.zip", false), ("plain.zip", false)] {
+        let mut session = in_utc();
+        let document = session.open(&fixture(name));
+        assert!(matches!(session.ending(document), StoreJobEnding::Completed { .. }), "{name}");
+        let is_compared = |store: &diogenes_store::Store| !matches!(store.view().own_headers(document), Some(ArchiveOwnHeaders::Compared { end: OwnHeaderComparisonEnd::Underway, .. }));
+        assert!(session.run_until(PATIENCE, |store, _| is_compared(store)), "{name}");
         assert_eq!(session.store.with(|store| store.view().contents_doubt(document)), is_in_doubt.then_some(ContentsDoubt::DescribedInMoreThanOneWay), "{name}");
     }
 }

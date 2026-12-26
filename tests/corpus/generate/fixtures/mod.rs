@@ -198,6 +198,16 @@ pub fn all() -> Vec<Fixture> {
         Zip::of(own_headers()).bytes(),
     );
     add(
+        "zip/headers-longer-than-file.zip",
+        "The first of two entries has a header of its own that claims to reach to the end of the file, over its data,\nthe other entry and the directory. By the directory nothing lies on anything. Whoever opens it from there\nlists both, and cannot read the first.",
+        {
+            let mut bytes = Zip::of([Entry::file("claims-it-all.txt", "one\n"), Entry::file("sound.txt", "two\n")]).bytes();
+            let claimed = bytes.len() - 30 - "claims-it-all.txt".len();
+            bytes[28..30].copy_from_slice(&(claimed as u16).to_le_bytes());
+            bytes
+        },
+    );
+    add(
         "zip/apple-inline.zip",
         "macOS's metadata beside the files, as other tools leave it, and a file that hides under __MACOSX/\nwithout being metadata.",
         Zip::of([

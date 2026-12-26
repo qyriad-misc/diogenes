@@ -10,9 +10,9 @@ use std::sync::{Arc, Mutex};
 
 use diogenes_archive::{
     ArchiveBackend, ArchiveError, ArchiveSecrets, ArchiveSession, ArchiveSource, ArchiveSourceReader, BackendAttemptError, JobCancelled, JobChildToken, JobStageContext,
-    JobStageControl, JobSyscallToken,
+    JobStageControl, JobSyscallToken, OwnHeaderComparison,
 };
-use diogenes_archive_model::{ArchiveOpenOptions, ArchiveReadingChoice, EntryRecord, EntryRef};
+use diogenes_archive_model::{ArchiveOpenOptions, ArchiveReadingChoice, EntryDisagreementCounts, EntryOwnHeaderDisagreement, EntryRecord, EntryRef};
 use diogenes_backend_rust_zip::RustZipBackend;
 use diogenes_job_model::{JobPromptAnswer, JobPromptQuestion, JobSyscall, JobSyscallSite, JobTimestamp, JobWireOsString, JobWirePath};
 use diogenes_job_proto::JobDiagnostic;
@@ -265,6 +265,62 @@ fn a_listing_that_was_stopped_has_no_seal() {
     };
     assert_eq!(session.list(&mut two, &cx), Err(ArchiveError::ListingStopped));
     assert_eq!(seen, 2);
+}
+
+// ---- comparing own headers --------------------------------------------------------------
+
+/// Nobody takes it for the archive's fault, and whoever stops it is obeyed at each entry.
+#[test]
+fn a_comparison_ends_where_the_disk_fails_or_somebody_stops_it() {
+    let source = ShakySource::new(u32::MAX);
+    let mut session = RustZipBackend.open(&source, &ArchiveOpenOptions::default(), &JobStageContext::detached()).unwrap();
+    let mut compare = |reads, cx: &JobStageContext, most: u32| {
+        source.reads_left.store(reads, Ordering::Relaxed);
+        let mut seen = 0;
+        let mut count = |ordinal, disagrees: EntryOwnHeaderDisagreement| {
+            assert!(ordinal == u64::from(seen) && !disagrees.is_any());
+            seen += 1;
+            if seen == most { ControlFlow::Break(()) } else { ControlFlow::Continue(()) }
+        };
+        (session.compare_own_headers(&mut count, cx), seen)
+    };
+    let mut reads = 0;
+    let ended = loop {
+        match compare(reads, &JobStageContext::detached(), u32::MAX) {
+            (Err(error), _) => assert_eq!(error, ArchiveError::Io { site: site(), error: "host is down".to_owned() }, "after {reads} reads"),
+            ended => break ended,
+        }
+        reads += 1;
+    };
+    assert_eq!(ended, (Ok(OwnHeaderComparison::Finished), 3));
+    assert!(reads > 1, "it takes only {reads} reads");
+    for checkpoints in 0..3 {
+        assert_eq!(compare(u32::MAX, &cancels_after(checkpoints), u32::MAX), (Err(ArchiveError::Cancelled), checkpoints));
+        assert_eq!(compare(u32::MAX, &JobStageContext::detached(), checkpoints + 1), (Err(ArchiveError::ListingStopped), checkpoints + 1));
+    }
+}
+
+/// Between the listing and somebody's wanting an entry, with the archive open all the while. Its
+/// own header is read when it is wanted, so what that says then is what counts.
+#[test]
+fn a_header_that_changes_after_the_listing_is_met_when_its_entry_is_read() {
+    let source = ShakySource::new(u32::MAX);
+    let mut session = RustZipBackend.open(&source, &ArchiveOpenOptions::default(), &JobStageContext::detached()).unwrap();
+    let entries = listed(&mut *session);
+    // `folder/` is 30 + 7 bytes and what extra fields it has.
+    let header = PLAIN.windows(4).enumerate().filter(|(_, bytes)| bytes == b"PK\x03\x04").nth(1).unwrap().0;
+    source.bytes.lock().unwrap()[header + 30] ^= 1;
+    let mut read = |entry| {
+        let reader = session.indexed().unwrap();
+        let read = reader.open_entry(&entries[entry], &ArchiveSecrets::NotAsked).map(|mut data| io::copy(&mut data, &mut io::sink()).map_err(ArchiveError::from_read_error));
+        (read, reader.own_headers_met())
+    };
+    let other_name = EntryDisagreementCounts { name: 1, ..Default::default() };
+    assert_eq!(read(1), (Ok(Ok(7)), (1, other_name)));
+    source.bytes.lock().unwrap()[header] ^= 1;
+    let (read, met) = read(1);
+    assert!(matches!(read, Err(ArchiveError::Damaged { what }) if what.contains("there is no header")));
+    assert_eq!(met, (2, EntryDisagreementCounts { absent: 1, ..other_name }));
 }
 
 // ---- reading ----------------------------------------------------------------------------

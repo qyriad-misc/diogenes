@@ -15,8 +15,9 @@ use crate::window::ArchiveWindow;
 
 pub(crate) const SIGNATURE: &[u8] = b"PK\x01\x02";
 const FIXED_LEN: usize = 46;
-const LOCAL_SIGNATURE: &[u8] = b"PK\x03\x04";
-const LOCAL_FIXED_LEN: usize = 30;
+pub(crate) const LOCAL_SIGNATURE: &[u8] = b"PK\x03\x04";
+/// The part that every entry's own header has.
+pub(crate) const LOCAL_FIXED_LEN: usize = 30;
 /// Signs the directory, inside it and after the last entry (4.3.13): this, a
 /// length in two bytes, and that many more.
 const DIRECTORY_SIGNATURE: &[u8] = b"PK\x05\x05";
@@ -39,12 +40,10 @@ pub(crate) mod extra_id {
     pub(crate) const NTFS: u16 = 0x000a;
     /// Info-ZIP: Unix times, in seconds.
     pub(crate) const EXTENDED_TIMESTAMP: u16 = 0x5455;
-    /// Info-ZIP, before the one above: Unix times, and ids in the local header.
+    /// Info-ZIP, before the one above: Unix times.
     pub(crate) const UNIX_1: u16 = 0x5855;
     pub(crate) const UNICODE_COMMENT: u16 = 0x6375;
     pub(crate) const UNICODE_PATH: u16 = 0x7075;
-    /// Info-ZIP: ids, in the local header only.
-    pub(crate) const UNIX_2: u16 = 0x7855;
     /// Info-ZIP: ids of any length.
     pub(crate) const UNIX_3: u16 = 0x7875;
     pub(crate) const WINZIP_AES: u16 = 0x9901;
@@ -228,9 +227,6 @@ pub(crate) struct ZipLocalHeader {
     /// Where whoever goes by this header reads something else than the directory
     /// says (0024 item 2).
     pub(crate) disagrees: EntryOwnHeaderDisagreement,
-    /// It has times or owners that the directory lacks. They are not reported,
-    /// and must not be said not to be there (0007 D6).
-    pub(crate) says_more: bool,
 }
 
 /// What a header says of the data after it, as it stands there.
@@ -323,21 +319,9 @@ pub(crate) fn read_local_header(
         absent: false,
     };
 
-    let says_more = [extra_id::NTFS, extra_id::EXTENDED_TIMESTAMP, extra_id::UNIX_1, extra_id::UNIX_2, extra_id::UNIX_3]
-        .into_iter()
-        .any(|id| {
-            let (here, there) = (extra.get(id).unwrap_or_default(), record.extra.get(id).unwrap_or_default());
-            match id {
-                // Its first byte says what it has, and the directory's copy is
-                // shorter by design.
-                extra_id::EXTENDED_TIMESTAMP => here.first().unwrap_or(&0) & !there.first().unwrap_or(&0) != 0,
-                _ => here.len() > there.len(),
-            }
-        });
     Ok(Some(ZipLocalHeader {
         data_offset: NonZeroU64::new(at + len as u64).expect("a header is before it"),
         claims: ZipDataNumbers { method: method_number(method, extra), packed_size, size, crc32 },
         disagrees,
-        says_more,
     }))
 }

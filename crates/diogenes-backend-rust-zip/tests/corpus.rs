@@ -309,6 +309,18 @@ fn a_header_is_compared_with_the_directory_on_four_points() {
     assert_eq!(own_headers(&mut *session), (expected.to_vec(), OwnHeaderComparison::Finished));
 }
 
+/// 0037 items 2 and 3.4: what lies on top of nothing by the directory is listed, whatever the
+/// entries' own headers claim. The comparison stops where they claim more than there is.
+#[test]
+fn headers_that_cannot_all_be_true_are_no_reason_to_refuse_an_archive() {
+    let mut session = open("zip/headers-longer-than-file.zip");
+    let (found, ended) = own_headers(&mut *session);
+    assert_eq!((found.len(), ended), (2, OwnHeaderComparison::LongerThanTheFile));
+    let read = read_all("zip/headers-longer-than-file.zip");
+    assert!(matches!(&read[0].1, Err(ArchiveError::Damaged { .. })), "{read:?}");
+    assert_eq!(read[1], ("sound.txt".to_owned(), Ok("two\n".to_owned())));
+}
+
 /// 0007 "What was checked", the third row for this backend: the directory's
 /// order, nothing folded, the bytes as they are.
 #[test]

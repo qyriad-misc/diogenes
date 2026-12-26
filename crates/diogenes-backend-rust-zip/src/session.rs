@@ -4,7 +4,6 @@ use std::borrow::BorrowMut;
 use std::collections::{BTreeMap, HashMap};
 use std::hash::{BuildHasher as _, RandomState};
 use std::io::{self, Read};
-use std::num::NonZeroU64;
 use std::ops::ControlFlow;
 use std::sync::Arc;
 
@@ -23,8 +22,8 @@ use crate::contents::{ZipDecoder, ZipEntryContents, ZipPackedData, ZipReadableMe
 use crate::end::{ZipDirectoryPlace, ZipFoundDirectory, find_directory};
 use crate::entry::method_named;
 use crate::problem::ZipProblem;
-use crate::record::{ZipDirectoryRecord, ZipLocalHeader, extra_id, read_local_header, read_record};
-use crate::sharing::ZipDataOrder;
+use crate::record::{LOCAL_SIGNATURE, ZipDirectoryRecord, ZipLocalHeader, extra_id, read_local_header, read_record};
+use crate::sharing::{ZipDataOrder, ZipStretches};
 use crate::window::{ArchiveWindow, CHUNK};
 use crate::{RustZipBackend, zip_format, zip_surface};
 
@@ -54,7 +53,7 @@ struct ZipLearnt {
     facts: ArchiveSessionFacts,
 }
 
-/// All that is kept of an entry, 32 bytes: where to read the rest. The directory
+/// All that is kept of an entry, 24 bytes: where to read the rest. The directory
 /// itself is not kept, since a listing reads it again in one pass, and one record
 /// is one short read.
 #[derive(Debug, Clone, Copy)]
@@ -63,10 +62,6 @@ pub(crate) struct ZipIndexedEntry {
     /// Where the directory says that its own header is; `u64::MAX` if that is beyond any
     /// number.
     header_at: u64,
-    /// `None`: where its own header should be, there is none.
-    pub(crate) data_offset: Option<NonZeroU64>,
-    pub(crate) local_header_says_more: bool,
-    pub(crate) own_header_disagrees: EntryOwnHeaderDisagreement,
     /// It shares its data, and is one too many of those that do (`sharing`).
     pub(crate) is_beyond_the_shared_bound: bool,
 }
@@ -83,7 +78,7 @@ impl ZipIndexedEntry {
     }
 }
 
-const _: () = assert!(size_of::<ZipIndexedEntry>() == 32, "there is one for each of a million entries");
+const _: () = assert!(size_of::<ZipIndexedEntry>() == 24, "there is one for each of a million entries");
 
 /// Enough for one header or record, with an ordinary name and extra fields.
 const ONE_HEADER: usize = 512;
@@ -92,21 +87,20 @@ const ONE_HEADER: usize = 512;
 /// Windows' 32767 UTF-16 units.
 const LONGEST_LINK_TARGET: u64 = 64 * 1024;
 
-/// The data of a symlink, which says where it points; `None` if `record` is no link, or
-/// if that is not to be found out: it is encrypted or damaged, or no target.
+/// Whether `record` is a symlink whose data may say where it points. If not, that is not to be
+/// found out: it is encrypted or damaged, or no target.
 ///
-/// A listing reads this, and reports it. So what comes of compressed data is held to a
+/// A listing reads the data, and reports it. So what comes of compressed data is held to a
 /// few times what it took to write it down, or a megabyte of links could be listed with
 /// a gigabyte of targets. No path packs that well.
-fn link_target_data(record: &ZipDirectoryRecord<'_>, entry: &ZipIndexedEntry) -> Option<ZipPackedData> {
-    if !record.is_symlink() || record.size.max(record.packed_size) > LONGEST_LINK_TARGET {
-        return None;
-    }
-    let is_plausible = match ZipReadableMethod::numbered(record.method)? {
-        ZipReadableMethod::Stored => record.size == record.packed_size,
-        ZipReadableMethod::Deflate => record.size <= 4 * (record.packed_size + record.len as u64),
-    };
-    ZipPackedData::of(record, entry, "").ok().filter(|_| is_plausible)
+fn has_a_link_target(record: &ZipDirectoryRecord<'_>) -> bool {
+    record.is_symlink()
+        && record.size.max(record.packed_size) <= LONGEST_LINK_TARGET
+        && match ZipReadableMethod::numbered(record.method) {
+            None => false,
+            Some(ZipReadableMethod::Stored) => record.size == record.packed_size,
+            Some(ZipReadableMethod::Deflate) => record.size <= 4 * (record.packed_size + record.len as u64),
+        }
 }
 
 impl ZipSession {
@@ -139,12 +133,15 @@ pub(crate) struct ZipIndex {
     gathering: ZipFactsGathering,
 }
 
-/// Reads the whole directory, and the header of every entry: how many of them
-/// disagree with it is a fact about the archive, and facts are known when it is
-/// open (0016 Deferred 1).
+/// Reads the whole directory, and of the entries' own headers no more than it takes: those of
+/// links, whose records say where they point; and all of them only if entries lie on top of each
+/// other by what the directory says (0037 item 2). Whether what the others say agrees with it is
+/// found out when nobody waits any more, or when their data is wanted.
 ///
 /// To try whether a directory can be opened and to open it are this one thing, so that
-/// what was offered of a disputed archive is what opens (0031 item 1).
+/// what was offered of a disputed archive is what opens (0031 item 1). Every session does it for
+/// itself: which entries it refuses rests on the archive's bytes and on nothing that an earlier
+/// job has found.
 pub(crate) fn read_index(
     reader: &mut dyn ArchiveSourceReader,
     archive_len: u64,
@@ -155,37 +152,68 @@ pub(crate) fn read_index(
     let mut entries = Vec::new();
     let mut gathering = ZipFactsGathering::default();
     let mut window = ArchiveWindow::new(archive_len);
-    let mut local_headers = ZipLocalHeaders::new(archive_len);
-    let mut data_order = ZipDataOrder::new(archive_len);
+    let mut stretches = ZipStretches::new(archive_len);
+    let mut links = ZipLocalHeaders::new(archive_len);
     let mut unshared = ZipUnsharedBytes { left: archive_len };
     let mut at = directory.offset;
     let mut ordinal = 0;
     while let Some(record) = read_record(reader, &mut window, directory, at, ordinal, CHUNK)? {
         cx.checkpoint()?;
         let header_at = record.local_header.checked_add(directory.shift);
-        let header = header_at.map(|at| local_headers.read(reader, at, &record)).transpose()?.flatten();
-        let entry = ZipIndexedEntry {
-            record_at: at,
-            header_at: header_at.unwrap_or(u64::MAX),
-            data_offset: header.map(|header| header.data_offset),
-            local_header_says_more: header.is_some_and(|header| header.says_more),
-            own_header_disagrees: header.map_or(EntryOwnHeaderDisagreement { absent: true, ..Default::default() }, |header| header.disagrees),
-            is_beyond_the_shared_bound: false,
-        };
-        if let (Some(header), Some(header_at)) = (header, header_at) {
+        let entry = ZipIndexedEntry { record_at: at, header_at: header_at.unwrap_or(u64::MAX), is_beyond_the_shared_bound: false };
+        stretches.add(&record, &entry);
+        if has_a_link_target(&record)
+            && let Some(header_at) = entry.header_at()
+            && let Some(header) = links.read(reader, header_at, &record)?
+        {
             unshared.take(header.data_offset.get() - header_at, ordinal, header_at)?;
+            unshared.take(record.packed_size, ordinal, header.data_offset.get())?;
         }
-        if let Some(target) = link_target_data(&record, &entry) {
-            unshared.take(record.packed_size, ordinal, target.at())?;
-        }
-        data_order.add(&record, &entry);
         entries.push(entry);
-        gathering.add(&record, header.and(header_at), options);
+        gathering.add(&record, header_at, options);
         at += record.len as u64;
         ordinal += 1;
     }
-    gathering.sharing_data = data_order.find_shared(&mut entries, directory, reader, cx)?;
+    if stretches.overlap(&entries, directory, reader, cx)? {
+        gathering.sharing_data = look_at_every_header(reader, archive_len, directory, &mut entries, cx)?;
+    }
+    gathering.has_a_header_first = match gathering.first_header_at {
+        Some(first) => ArchiveWindow::new(archive_len).get(reader, first, LOCAL_SIGNATURE.len(), 0)?.is_some_and(|bytes| bytes == LOCAL_SIGNATURE),
+        None => false,
+    };
     Ok(ZipIndex { entries, gathering })
+}
+
+/// Of an archive whose entries lie on top of each other: reads the header of each, refuses the
+/// archive if they and the targets of links are more than the file, and marks the entries that are
+/// beyond the bound for data that is shared. How many share.
+fn look_at_every_header(
+    reader: &mut dyn ArchiveSourceReader,
+    archive_len: u64,
+    directory: &ZipDirectoryPlace,
+    entries: &mut [ZipIndexedEntry],
+    cx: &JobStageContext,
+) -> Result<u64, ZipProblem> {
+    let mut window = ArchiveWindow::new(archive_len);
+    let mut local_headers = ZipLocalHeaders::new(archive_len);
+    let mut data_order = ZipDataOrder::new(archive_len);
+    let mut unshared = ZipUnsharedBytes { left: archive_len };
+    for (ordinal, entry) in (0..).zip(entries.iter()) {
+        cx.checkpoint()?;
+        let Some(record) = read_record(reader, &mut window, directory, entry.record_at, ordinal, CHUNK)? else { break };
+        let header = match entry.header_at() {
+            Some(at) => local_headers.read(reader, at, &record)?.map(|header| (at, header)),
+            None => None,
+        };
+        if let Some((header_at, header)) = header {
+            unshared.take(header.data_offset.get() - header_at, ordinal, header_at)?;
+            if has_a_link_target(&record) {
+                unshared.take(record.packed_size, ordinal, header.data_offset.get())?;
+            }
+        }
+        data_order.add(&record, header.map(|(_, header)| header.data_offset));
+    }
+    data_order.find_shared(entries, directory, reader, cx)
 }
 
 /// How many more bytes of the file entries may have to themselves, as headers and
@@ -217,8 +245,8 @@ impl ZipUnsharedBytes {
     }
 }
 
-/// The headers in front of entries' data, one per entry and spread over the
-/// whole file.
+/// Those of the headers in front of entries' data that are wanted, spread over the whole
+/// file.
 #[derive(Debug)]
 struct ZipLocalHeaders {
     window: ArchiveWindow,
@@ -254,8 +282,10 @@ struct ZipFactsGathering {
     methods: BTreeMap<u16, u64>,
     any_encrypted: bool,
     sharing_data: u64,
+    /// Where the directory says that the entry begins that lies first.
     first_header_at: Option<u64>,
-    any_without_header: bool,
+    /// Whether one does.
+    has_a_header_first: bool,
     apple_double: Option<ArchiveAppleDoublePresence>,
 }
 
@@ -264,7 +294,6 @@ impl ZipFactsGathering {
         self.names.push(self.hasher.hash_one(record.name));
         *self.methods.entry(record.method_number()).or_default() += 1;
         self.any_encrypted |= record.is_encrypted();
-        self.any_without_header |= header_at.is_none();
         self.first_header_at = self.first_header_at.into_iter().chain(header_at).min();
 
         // Decoding a million names to find that none is one costs more than the
@@ -285,12 +314,12 @@ impl ZipFactsGathering {
         let directory = &found.place;
         self.names.sort_unstable();
         let duplicates: usize = self.names.chunk_by(|a, b| a == b).map(<[_]>::len).filter(|same| *same > 1).sum();
-        // Without entries the archive starts with its directory. If a header is
-        // not where it should be, there is no telling which is the first; that
-        // the offsets are off is still known.
+        // Without entries the archive starts with its directory. If no header is where the
+        // first should be, there is no telling where it starts; that the offsets are off is still
+        // known.
         let starts_at = match self.first_header_at {
-            _ if self.any_without_header => directory.shift,
-            Some(first) => first,
+            Some(first) if self.has_a_header_first => first,
+            Some(_) => directory.shift,
             None => directory.offset,
         };
 
@@ -362,40 +391,54 @@ impl ZipLearnt {
             .ok_or_else(|| ArchiveError::Damaged { what: format!("entry {ordinal} is gone from its directory: the file has changed since it was opened") })
     }
 
-    /// What is reported of it.
-    fn entry_of(&self, file: &mut ZipOpenFile, record: &ZipDirectoryRecord<'_>, ordinal: u64, entry: &ZipIndexedEntry) -> Result<EntryRecord, ArchiveError> {
-        let link_target = match link_target_data(record, entry) {
-            Some(data) => file.read_link_target(data)?.map(|target| record.path_in_data(&target, &self.options)),
+    /// What is reported of it. `links`: for the own headers of links, which say where their
+    /// targets are.
+    fn entry_of(&self, file: &mut ZipOpenFile, links: &mut ZipLocalHeaders, record: &ZipDirectoryRecord<'_>, ordinal: u64, entry: &ZipIndexedEntry) -> Result<EntryRecord, ArchiveError> {
+        let link_target = match entry.header_at().filter(|_| has_a_link_target(record)) {
+            Some(at) => match links.read(&mut *file.reader, at, record)?.map(|header| ZipPackedData::readable(record)?.at(Some(&header), entry, "")) {
+                Some(Ok(data)) => file.read_link_target(data)?.map(|target| record.path_in_data(&target, &self.options)),
+                Some(Err(_)) | None => None,
+            },
             None => None,
         };
         Ok(record.entry(ordinal, entry, link_target, &self.options))
     }
 
     /// Its data, from the start. `listed` is what [`entry_of`](Self::entry_of) says of it.
+    ///
+    /// Its own header says where that begins, and is compared with the directory here and now,
+    /// whatever a listing has found: nobody has told this session, and the file may be another.
     fn contents_of(&self, file: &mut ZipOpenFile, record: &ZipDirectoryRecord<'_>, entry: &ZipIndexedEntry, listed: &EntryRecord) -> Result<ZipEntryContents, ArchiveError> {
         let name = &listed.metadata.path.decoded;
-        match &listed.metadata.kind {
-            ArchiveReported::Reported(EntryKind::File) => {}
+        let is_link = match &listed.metadata.kind {
+            ArchiveReported::Reported(EntryKind::File) => false,
             ArchiveReported::Reported(_) => return Ok(ZipEntryContents::Nothing),
             // A link whose target could not be told. Its data is no file's: whoever took it
             // for one would make a file with a path in it.
-            ArchiveReported::NotStored | ArchiveReported::NotReportedByBackend => {
-                ZipPackedData::of(record, entry, name)?;
-                return Err(ArchiveError::Damaged { what: format!("“{name}” is a link, and its data does not say where to") });
-            }
-        }
-
-        let data = ZipPackedData::of(record, entry, name)?;
-        file.own_headers_met.0 += 1;
-        file.own_headers_met.1.add(entry.own_header_disagrees);
-        let EntryOwnHeaderDisagreement { name: _, size, method, checksum, absent: _ } = entry.own_header_disagrees;
-        let own_header = match record.local_header.checked_add(self.directory.shift) {
-            // Read once more, in case the data is not what was listed.
-            Some(at) if size || method || checksum => read_local_header(&mut *file.reader, &mut ArchiveWindow::new(self.archive.size), at, record, ONE_HEADER)?,
-            _ => None,
+            ArchiveReported::NotStored | ArchiveReported::NotReportedByBackend => true,
         };
-        file.decoder.begin(&mut *file.reader, data, name.clone(), own_header.map(|header| header.claims()))
+
+        let readable = ZipPackedData::readable(record)?;
+        let own_header = match entry.header_at() {
+            Some(at) => read_local_header(&mut *file.reader, &mut ArchiveWindow::new(self.archive.size), at, record, ONE_HEADER)?,
+            None => None,
+        };
+        let disagrees = disagreement(own_header.as_ref());
+        file.own_headers_met.0 += 1;
+        file.own_headers_met.1.add(disagrees);
+        let data = readable.at(own_header.as_ref(), entry, name)?;
+        if is_link {
+            return Err(ArchiveError::Damaged { what: format!("“{name}” is a link, and its data does not say where to") });
+        }
+        // In case the data is not what was listed.
+        let claims = own_header.filter(|_| disagrees.size || disagrees.method || disagrees.checksum).map(|header| header.claims());
+        file.decoder.begin(&mut *file.reader, data, name.clone(), claims)
     }
+}
+
+/// `None`: there is no header where the directory says.
+fn disagreement(own_header: Option<&ZipLocalHeader>) -> EntryOwnHeaderDisagreement {
+    own_header.map_or(EntryOwnHeaderDisagreement { absent: true, ..Default::default() }, |header| header.disagrees)
 }
 
 impl ZipOpenFile {
@@ -433,11 +476,12 @@ impl ArchiveSession for ZipSession {
     fn list(&mut self, sink: &mut dyn FnMut(EntryRecord) -> ControlFlow<()>, cx: &JobStageContext) -> Result<ArchiveListing, ArchiveError> {
         let Self { file, learnt } = self;
         let mut window = ArchiveWindow::new(learnt.archive.size);
+        let mut links = ZipLocalHeaders::new(learnt.archive.size);
         let mut digest = ArchiveListingDigest::new();
         for (ordinal, entry) in (0..).zip(&learnt.entries) {
             cx.checkpoint()?;
             let record = learnt.read_record(&mut *file.reader, &mut window, ordinal, entry, CHUNK)?;
-            let record = learnt.entry_of(file, &record, ordinal, entry)?;
+            let record = learnt.entry_of(file, &mut links, &record, ordinal, entry)?;
             digest.add(&record);
             if sink(record).is_break() {
                 return Err(ArchiveError::ListingStopped);
@@ -461,10 +505,24 @@ impl ArchiveSession for ZipSession {
         sink: &mut dyn FnMut(u64, EntryOwnHeaderDisagreement) -> ControlFlow<()>,
         cx: &JobStageContext,
     ) -> Result<OwnHeaderComparison, ArchiveError> {
-        for (ordinal, entry) in (0..).zip(&self.learnt.entries) {
+        let Self { file, learnt } = self;
+        let mut window = ArchiveWindow::new(learnt.archive.size);
+        let mut local_headers = ZipLocalHeaders::new(learnt.archive.size);
+        // What 0022 item 1 bounds, for whoever reads them all: no more than the file has, once.
+        let mut left = learnt.archive.size;
+        for (ordinal, entry) in (0..).zip(&learnt.entries) {
             cx.checkpoint()?;
-            if sink(ordinal, entry.own_header_disagrees).is_break() {
+            let record = learnt.read_record(&mut *file.reader, &mut window, ordinal, entry, CHUNK)?;
+            let own_header = match entry.header_at() {
+                Some(at) => local_headers.read(&mut *file.reader, at, &record)?.map(|header| (header.data_offset.get() - at, header)),
+                None => None,
+            };
+            if sink(ordinal, disagreement(own_header.as_ref().map(|(_, header)| header))).is_break() {
                 return Err(ArchiveError::ListingStopped);
+            }
+            match left.checked_sub(own_header.map_or(0, |(len, _)| len)) {
+                Some(rest) => left = rest,
+                None => return Ok(OwnHeaderComparison::LongerThanTheFile),
             }
         }
         Ok(OwnHeaderComparison::Finished)
@@ -483,8 +541,8 @@ impl ArchiveSession for ZipSession {
 
     fn into_sequential(self: Box<Self>) -> Result<Box<dyn ArchiveSequentialReader>, ArchiveError> {
         let Self { file, learnt } = *self;
-        let window = ArchiveWindow::new(learnt.archive.size);
-        Ok(Box::new(ZipSequentialReader { file, learnt, window, next: 0, contents: ZipEntryContents::Nothing }))
+        let (window, links) = (ArchiveWindow::new(learnt.archive.size), ZipLocalHeaders::new(learnt.archive.size));
+        Ok(Box::new(ZipSequentialReader { file, learnt, window, links, next: 0, contents: ZipEntryContents::Nothing }))
     }
 }
 
@@ -501,7 +559,7 @@ impl ZipSession {
         let entry = learnt.indexed(wanted.ordinal).ok_or_else(|| mismatch(None))?;
         let mut window = ArchiveWindow::new(learnt.archive.size);
         let record = learnt.read_record(&mut *file.reader, &mut window, wanted.ordinal, entry, ONE_HEADER)?;
-        let listed = learnt.entry_of(file, &record, wanted.ordinal, entry)?;
+        let listed = learnt.entry_of(file, &mut ZipLocalHeaders::new(learnt.archive.size), &record, wanted.ordinal, entry)?;
         if listed.check != wanted.check {
             return Err(mismatch(Some(listed.check)));
         }
@@ -534,6 +592,7 @@ struct ZipSequentialReader {
     learnt: Arc<ZipLearnt>,
     /// Of the directory.
     window: ArchiveWindow,
+    links: ZipLocalHeaders,
     next: u64,
     /// Of the entry before `next`.
     contents: ZipEntryContents,
@@ -543,11 +602,11 @@ impl ArchiveSequentialReader for ZipSequentialReader {
     /// Nothing is skipped by reading it: the next entry's place is known. An entry whose
     /// data cannot be read is given with a reader that says so.
     fn next_entry(&mut self, _secrets: &ArchiveSecrets) -> Result<Option<(EntryRecord, &mut dyn Read)>, ArchiveError> {
-        let Self { file, learnt, window, next, contents } = self;
+        let Self { file, learnt, window, links, next, contents } = self;
         *contents = ZipEntryContents::Nothing;
         let Some(entry) = learnt.indexed(*next) else { return Ok(None) };
         let record = learnt.read_record(&mut *file.reader, window, *next, entry, CHUNK)?;
-        let listed = learnt.entry_of(file, &record, *next, entry)?;
+        let listed = learnt.entry_of(file, links, &record, *next, entry)?;
         *contents = match learnt.contents_of(file, &record, entry, &listed) {
             Err(error @ (ArchiveError::Damaged { .. } | ArchiveError::Unsupported(_))) => ZipEntryContents::Failed(error),
             contents => contents?,
@@ -565,5 +624,139 @@ impl ArchiveSequentialReader for ZipSequentialReader {
 impl Read for ZipSequentialReader {
     fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
         ZipContentsReader { file: &mut self.file, contents: &mut self.contents }.read(buffer)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeSet;
+
+    use diogenes_archive::testing::ToyArchiveSource;
+
+    use super::*;
+
+    /// Numbers that are the same every time.
+    #[derive(Debug)]
+    struct Dice(u64);
+
+    impl Dice {
+        fn below(&mut self, limit: usize) -> usize {
+            self.0 = self.0.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+            ((self.0 >> 33) as usize) % limit
+        }
+
+        fn one_in(&mut self, sides: usize) -> bool {
+            self.below(sides) == 0
+        }
+    }
+
+    /// Headers strewn over a few hundred bytes, which lie about their lengths, and a directory
+    /// whose records point at them, at nothing, and at one of them several times.
+    fn strewn(dice: &mut Dice) -> (Vec<u8>, ZipDirectoryPlace) {
+        let mut bytes = vec![0; 40 + dice.below(400)];
+        let headers: Vec<usize> = (0..1 + dice.below(8)).map(|_| dice.below(bytes.len() - 30)).collect();
+        for at in &headers {
+            let header = &mut bytes[*at..*at + 30];
+            header[..4].copy_from_slice(LOCAL_SIGNATURE);
+            let len = if dice.one_in(3) { dice.below(200) } else { 0 };
+            header[28..30].copy_from_slice(&(len as u16).to_le_bytes());
+        }
+        let offset = bytes.len() as u64;
+        // In the order in which they lie, mostly. Then a stretch can only overlap the next.
+        let mut wanted: Vec<usize> = (0..1 + dice.below(8)).map(|_| headers[dice.below(headers.len())]).collect();
+        // Or made to be beyond the bound: long ones that hold each other, and pack as well as can be.
+        let is_a_trick = dice.one_in(6);
+        if is_a_trick {
+            wanted = (0..8).map(|_| wanted[0] % 40).collect();
+            wanted.iter().for_each(|at| bytes[*at..*at + 4].copy_from_slice(LOCAL_SIGNATURE));
+        } else if !dice.one_in(3) {
+            wanted.sort_unstable();
+            wanted.dedup();
+        }
+        for (number, at) in wanted.iter().enumerate() {
+            let room = wanted.get(number + 1).map_or(100, |next| next.saturating_sub(at + 30));
+            let packed = if is_a_trick || dice.one_in(6) { dice.below(1000) } else { dice.below(room + 1) } as u32;
+            let method = if is_a_trick || dice.one_in(2) { 8u16 } else { 0 };
+            // From nothing to all that the packed size could make, and lies beyond that.
+            let size = if dice.one_in(8) { u32::MAX - 1 } else { (packed * 1032) >> if is_a_trick { 0 } else { dice.below(12) } };
+            let mode = if dice.one_in(10) { 0o120_777u32 << 16 } else { 0 };
+            let at = if dice.one_in(20) { 0x00ff_ffff } else { *at as u32 };
+            bytes.extend(b"PK\x01\x02\x14\x03\x14\0\0\0");
+            bytes.extend(method.to_le_bytes());
+            bytes.extend([0; 8]);
+            bytes.extend([packed, size].map(u32::to_le_bytes).concat());
+            bytes.extend([0; 10]);
+            bytes.extend([mode, at].map(u32::to_le_bytes).concat());
+        }
+        let len = bytes.len() as u64 - offset;
+        (bytes, ZipDirectoryPlace { offset, len, shift: 0 })
+    }
+
+    /// How many archives, which a person can have more of: 400 000 take a few seconds in a release
+    /// build.
+    fn how_many() -> u32 {
+        std::env::var("DIOGENES_RANDOM_ARCHIVES").ok().and_then(|count| count.parse().ok()).unwrap_or(20_000)
+    }
+
+    /// 0037 item 2.2, beside what it stands in for: where the directory shows nothing on top of
+    /// anything, the entries' real extents, whatever their headers claim, put none beyond the
+    /// bound. And where it does show it, the archive opens or not, and refuses the entries, as if
+    /// every header had been read from the first.
+    #[test]
+    fn what_the_directory_decides_is_what_the_headers_would() {
+        let cx = JobStageContext::detached();
+        let options = ArchiveOpenOptions::default();
+        let mut dice = Dice(1);
+        let (mut apart, mut on_top, mut marked, mut refused, mut hidden) = (0, 0, 0, 0, 0);
+        for number in 0..how_many() {
+            let (bytes, directory) = strewn(&mut dice);
+            let len = bytes.len() as u64;
+            let mut reader = ToyArchiveSource::new(bytes).open_seekable().unwrap();
+
+            // By the extents alone, without what headers may cost.
+            let (mut entries, mut records) = (Vec::new(), ArchiveWindow::new(len));
+            let (mut stretches, mut extents) = (ZipStretches::new(len), ZipDataOrder::new(len));
+            let mut at = directory.offset;
+            while let Some(record) = read_record(&mut *reader, &mut records, &directory, at, entries.len() as u64, CHUNK).unwrap() {
+                let entry = ZipIndexedEntry { record_at: at, header_at: record.local_header, is_beyond_the_shared_bound: false };
+                let header = read_local_header(&mut *reader, &mut ArchiveWindow::new(len), record.local_header, &record, 0).unwrap();
+                stretches.add(&record, &entry);
+                extents.add(&record, header.map(|header| header.data_offset));
+                entries.push(entry);
+                at += record.len as u64;
+            }
+            let overlap = stretches.overlap(&entries, &directory, &mut *reader, &cx).unwrap();
+            let sharing = extents.find_shared(&mut entries, &directory, &mut *reader, &cx).unwrap();
+            let beyond = |entries: &[ZipIndexedEntry]| (0..).zip(entries).filter(|(_, entry)| entry.is_beyond_the_shared_bound).map(|(index, _): (usize, _)| index).collect::<BTreeSet<_>>();
+            let expected = beyond(&entries);
+
+            let opened = read_index(&mut *reader, len, &directory, &options, &cx);
+            if overlap {
+                on_top += 1;
+                marked += usize::from(!expected.is_empty());
+                let every = look_at_every_header(&mut *reader, len, &directory, &mut entries, &cx);
+                match (&opened, every) {
+                    (Ok(index), Ok(count)) => {
+                        assert_eq!((beyond(&index.entries), index.gathering.sharing_data), (expected, count), "archive {number}");
+                        assert_eq!(count, sharing, "archive {number}");
+                    }
+                    (Err(ZipProblem::Malformed { .. }), Err(ZipProblem::Malformed { .. })) => refused += 1,
+                    other => panic!("archive {number}: {other:?}"),
+                }
+            } else {
+                apart += 1;
+                hidden += usize::from(sharing > 0);
+                assert_eq!(expected, BTreeSet::new(), "archive {number}");
+                match opened {
+                    Ok(index) => assert_eq!((beyond(&index.entries), index.gathering.sharing_data), (expected, 0), "archive {number}"),
+                    // Links whose headers and targets are longer than the file.
+                    Err(ZipProblem::Malformed { .. }) => refused += 1,
+                    Err(other) => panic!("archive {number}: {other:?}"),
+                }
+            }
+        }
+        println!("{apart} without overlap, of which {hidden} share data all the same; {on_top} with, of which {marked} have entries beyond the bound; {refused} refused");
+        let few = how_many() as usize / 100;
+        assert!(apart > 10 * few && on_top > 10 * few && marked > few && hidden > few / 2 && refused > few / 2, "it says little");
     }
 }

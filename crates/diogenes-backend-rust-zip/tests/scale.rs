@@ -5,7 +5,9 @@ use std::fs::File;
 use std::io::{self, BufWriter, Read, Seek, SeekFrom, Write};
 use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
-use std::time::Instant;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{Duration, Instant};
 
 use diogenes_archive::{ArchiveBackend, ArchiveError, ArchiveSecrets, ArchiveSource, ArchiveSourceReader, JobStageContext};
 use diogenes_archive_model::{ArchiveOpenOptions, ArchiveReported, EntryRef};
@@ -86,11 +88,28 @@ impl Drop for TemporaryZip {
 struct FileSource {
     path: PathBuf,
     len: u64,
+    each_read: Arc<ReadsOfAFile>,
+}
+
+/// How often the file was read, and what each time costs beside what the disk takes: a share
+/// imitated by sleeping, which is no measurement of one.
+#[derive(Debug, Default)]
+struct ReadsOfAFile {
+    count: AtomicU64,
+    delay: Duration,
 }
 
 impl FileSource {
     fn new(path: &Path) -> Self {
-        Self { path: path.to_owned(), len: std::fs::metadata(path).unwrap().len() }
+        Self::with_a_delay(path, Duration::ZERO)
+    }
+
+    fn with_a_delay(path: &Path, delay: Duration) -> Self {
+        Self { path: path.to_owned(), len: std::fs::metadata(path).unwrap().len(), each_read: Arc::new(ReadsOfAFile { count: AtomicU64::new(0), delay }) }
+    }
+
+    fn reads(&self) -> u64 {
+        self.each_read.count.load(Ordering::Relaxed)
     }
 }
 
@@ -98,6 +117,7 @@ impl FileSource {
 struct FileReader {
     file: File,
     path: PathBuf,
+    each_read: Arc<ReadsOfAFile>,
 }
 
 fn located(path: &Path, call: JobSyscall) -> impl Fn(io::Error) -> io::Error {
@@ -105,14 +125,14 @@ fn located(path: &Path, call: JobSyscall) -> impl Fn(io::Error) -> io::Error {
     move |error| ArchiveError::io(JobSyscallSite { call, path: path.clone() }, &error).into()
 }
 
-fn open_reader(path: &Path) -> io::Result<Box<dyn ArchiveSourceReader>> {
+fn open_reader(path: &Path, each_read: &Arc<ReadsOfAFile>) -> io::Result<Box<dyn ArchiveSourceReader>> {
     let file = File::open(path).map_err(located(path, JobSyscall::Open))?;
-    Ok(Box::new(FileReader { file, path: path.to_owned() }))
+    Ok(Box::new(FileReader { file, path: path.to_owned(), each_read: each_read.clone() }))
 }
 
 impl ArchiveSource for FileSource {
     fn open_seekable(&self) -> io::Result<Box<dyn ArchiveSourceReader>> {
-        open_reader(&self.path)
+        open_reader(&self.path, &self.each_read)
     }
 
     fn local_path(&self) -> Option<&Path> {
@@ -130,6 +150,10 @@ impl ArchiveSource for FileSource {
 
 impl Read for FileReader {
     fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+        self.each_read.count.fetch_add(1, Ordering::Relaxed);
+        if !self.each_read.delay.is_zero() {
+            std::thread::sleep(self.each_read.delay);
+        }
         self.file.read(buffer).map_err(located(&self.path, JobSyscall::Read))
     }
 }
@@ -142,7 +166,7 @@ impl Seek for FileReader {
 
 impl ArchiveSourceReader for FileReader {
     fn reopen(&self) -> io::Result<Box<dyn ArchiveSourceReader>> {
-        open_reader(&self.path)
+        open_reader(&self.path, &self.each_read)
     }
 }
 
@@ -291,6 +315,68 @@ fn reading_speed() {
 
         let speed = |took: std::time::Duration| format!("{took:.2?}, {:.0} MB/s, {:.1?} each", expected as f64 / 1e6 / took.as_secs_f64(), took / count as u32);
         println!("{what}, {count} in {} MB, opened in {opened:.1?}: one by one {}; in one pass {}", source.len / 1_000_000, speed(one_by_one), speed(in_one_pass));
+    }
+}
+
+/// How long somebody waits who opens an archive, which is until its listing has its seal, and how
+/// long the disk is busy after that (0037). `TMPDIR` has to be on the disk that is meant.
+///
+/// ```text
+/// cargo test --release -p diogenes-backend-rust-zip --test scale until_the_seal -- --ignored --nocapture
+/// ```
+#[test]
+#[ignore = "writes 3.4 GB at a time and measures; run it by name, in a release build"]
+#[cfg(target_os = "linux")]
+fn until_the_seal_and_until_all_is_compared() {
+    let zip = TemporaryZip(std::env::temp_dir().join(format!("diogenes-{}-seal.zip", std::process::id())));
+    for (count, len) in [(100_000, 16), (1_000_000, 16), (20_000, 64 << 10), (100_000, 33 << 10)] {
+        if len == 16 {
+            write_zip(&zip.0, count, true);
+        } else {
+            write_zip_of(&zip.0, 0, (0..count).map(|_| &[b'x'; 64 << 10][..len]));
+        }
+        let ms = Duration::from_millis(1);
+        for (what, is_dropped, delay) in [("in memory", false, None), ("in memory", false, None), ("not in memory", true, None), ("not in memory", true, None), ("1 ms for each read", true, Some(ms))] {
+            if is_dropped {
+                drop_from_the_page_cache(&zip.0);
+            }
+            let source = FileSource::with_a_delay(&zip.0, delay.unwrap_or_default());
+            let cx = JobStageContext::detached();
+            let start = Instant::now();
+            let mut session = RustZipBackend.open(&source, &ArchiveOpenOptions::default(), &cx).unwrap();
+            let (opened, reads_to_open) = (start.elapsed(), source.reads());
+            let mut last = None;
+            let mut keep_last = |record: diogenes_archive_model::EntryRecord| {
+                last = Some(EntryRef { ordinal: record.ordinal, check: record.check });
+                ControlFlow::Continue(())
+            };
+            let seal = session.list(&mut keep_last, &cx).unwrap().seal;
+            assert_eq!(seal.entries, u64::from(count));
+            let (listed, reads_to_list) = (start.elapsed(), source.reads());
+
+            let start = Instant::now();
+            let read = io::copy(&mut *session.indexed().unwrap().open_entry(&last.unwrap(), &ArchiveSecrets::NotAsked).unwrap(), &mut io::sink()).unwrap();
+            assert_eq!(read, len as u64);
+            let (one, reads_of_one) = (start.elapsed(), source.reads());
+
+            let start = Instant::now();
+            let mut compared = 0;
+            let mut count_them = |_, disagrees: diogenes_archive_model::EntryOwnHeaderDisagreement| {
+                assert!(!disagrees.is_any());
+                compared += 1;
+                ControlFlow::Continue(())
+            };
+            session.compare_own_headers(&mut count_them, &cx).unwrap();
+            assert_eq!(compared, count);
+            println!(
+                "{count} entries of {len} bytes, {} MB, {what}: open {opened:.1?} ({reads_to_open} reads), to the seal {listed:.1?} ({reads_to_list}), \
+                 then one entry {one:.1?} ({}), then the comparison {:.1?} ({})",
+                source.len / 1_000_000,
+                reads_of_one - reads_to_list,
+                start.elapsed(),
+                source.reads() - reads_of_one,
+            );
+        }
     }
 }
 

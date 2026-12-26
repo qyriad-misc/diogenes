@@ -35,5 +35,5 @@ what their own `expected/` file should be compared with when they do.
 |---|---|---|---|
 | `tar/dup.tar` | 2 entries, at 0 and 1024 | 2 entries | 1 entry: `old` |
 | `zip/dup.zip` | 2 entries, `DuplicateNames` | 2 entries | refused |
-| `zip/cdlh.zip` | `safe.txt`, `OwnHeadersDisagree` | `evil.txt` | `safe.txt`, and its data is wrong |
+| `zip/cdlh.zip` | `safe.txt`, and its own header has another name | `evil.txt` | `safe.txt`, and its data is wrong |
 | `zip/rev.zip` | 4 entries, in the directory's order | 4 entries, in the order of their data (3 with `zip:mac-ext`) | 4 entries, the Shift-JIS name already decoded wrongly |

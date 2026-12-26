@@ -1,20 +1,26 @@
-//! An archive that a worker dies of, listed again without what it died of (0007 D4.6): the store
-//! decides it, and here is that the archiver's executor does as it is told.
+//! A worker that dies while it lists an archive, which is then listed again without what it died of
+//! (0007 D4.6); and one that dies when it has listed everything, which costs nothing (0037 item
+//! 4.3). The store decides it, and here is that the archiver's executor does as it is told.
 
 #[path = "../examples/headless/session.rs"]
 #[allow(dead_code, reason = "each test uses its own part of it")]
 mod session;
 
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use diogenes_archive_model::{BackendCandidate, BackendChoice, BackendId};
+use archiver_definition::ids::ENTRIES;
+use archiver_definition::{ArchiverAction, ArchiverOperation};
+use diogenes_archive_model::{ArchiveOwnHeaders, BackendCandidate, BackendChoice, BackendId, OwnHeaderComparisonEnd};
 use diogenes_job_host::{InProcessJobHost, JobHandle, JobHost};
-use diogenes_job_proto::{JobEnd, JobEvent, JobObserver, JobSpec, JobWorkerExit};
+use diogenes_job_proto::{JobEnd, JobEvent, JobKind, JobObserver, JobSpec, JobWorkerExit};
 use diogenes_store::job::JobProgressSnapshot;
-use diogenes_store::{DocumentLocation, Intent, RequestOrigin, StoreJobEnding};
-use session::{HeadlessSession, listing_of};
+use diogenes_store::{ActionContext, DocumentListing, DocumentLocation, Intent, RequestOrigin, SelectionEdit, SnapshotRow, StoreJobEnding};
+use session::{HeadlessSession, is_listed, listing_of};
+
+const PATIENCE: Duration = Duration::from_secs(60);
 
 /// Has the first worker die of `rust-zip`, and runs the others.
 #[derive(Debug, Default)]
@@ -44,6 +50,83 @@ impl JobHost for DeadlyJobHost {
         observer.ended(&JobEnd::WorkerDied { exit: JobWorkerExit::Signal(11), candidate, last_entry: None, stderr_tail: String::new() });
         self.survives.start(spec, Arc::new(Unheard))
     }
+}
+
+/// Has each worker that lists die when it has sent everything, and does the other jobs.
+#[derive(Debug, Default)]
+struct JobHostWhoseWorkersDieListed {
+    works: InProcessJobHost,
+    asked_for: Mutex<Vec<JobSpec>>,
+}
+
+/// Hears no more after `Listed`, and then that the worker is gone.
+#[derive(Debug)]
+struct HearsNoMore {
+    observer: Arc<dyn JobObserver>,
+    is_dead: AtomicBool,
+}
+
+impl JobObserver for HearsNoMore {
+    fn progress(&self, _: &JobProgressSnapshot) {}
+
+    fn event(&self, event: &JobEvent) {
+        if !self.is_dead.load(Ordering::Relaxed) {
+            self.observer.event(event);
+        }
+        if let JobEvent::Listed(_) = event {
+            self.is_dead.store(true, Ordering::Relaxed);
+        }
+    }
+
+    fn ended(&self, _: &JobEnd) {
+        let candidate = Some(BackendCandidate::Backend(BackendId("rust-zip".to_owned())));
+        self.observer.ended(&JobEnd::WorkerDied { exit: JobWorkerExit::Signal(9), candidate, last_entry: None, stderr_tail: String::new() });
+    }
+}
+
+impl JobHost for JobHostWhoseWorkersDieListed {
+    fn start(&self, spec: JobSpec, observer: Arc<dyn JobObserver>) -> JobHandle {
+        self.asked_for.lock().unwrap().push(spec.clone());
+        match spec.kind {
+            JobKind::List { .. } => self.works.start(spec, Arc::new(HearsNoMore { observer, is_dead: AtomicBool::new(false) })),
+            _ => self.works.start(spec, observer),
+        }
+    }
+}
+
+/// 0037 item 8, test 4.
+#[test]
+fn a_worker_that_dies_when_it_has_listed_everything_leaves_a_whole_document() {
+    let host = Arc::new(JobHostWhoseWorkersDieListed::default());
+    let mut session = HeadlessSession::start(|composition| composition.jobs = host.clone());
+    let folder = std::env::temp_dir().join(format!("diogenes-archiver-core-{}-listed-and-died", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let path = folder.join("plain.zip");
+    std::fs::copy(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../tests/corpus/zip/plain.zip"), &path).unwrap();
+    session.store.dispatch(Intent::OpenRequested { locations: vec![DocumentLocation::File(path)], origin: RequestOrigin::FileManager, beside: None });
+    let document = session.store.with(|store| store.view().documents().next()).unwrap();
+    let is_over = |store: &diogenes_store::Store| matches!(store.view().own_headers(document), Some(ArchiveOwnHeaders::Compared { end: OwnHeaderComparisonEnd::Stopped { .. }, .. }));
+    assert!(session.run_until(PATIENCE, |store, shown| is_over(store) && is_listed(store, shown, document)));
+
+    assert!(session.store.with(|store| store.view().listing(document) == Some(DocumentListing::Complete)));
+    assert_eq!(session.rows(document).len(), 3);
+    let generation = session.store.with(|store| store.view().snapshot(document, ENTRIES).unwrap().generation());
+    let last = SelectionEdit::ReplaceAll([(None, [SnapshotRow::new(2)..SnapshotRow::new(3)].into_iter().collect())].into());
+    session.store.dispatch(Intent::SelectionEdited { document, collection: ENTRIES, generation, edit: last });
+    session.store.dispatch(Intent::ActionInvoked { action: ArchiverAction::ExtractHere.id(), context: ActionContext::of_document(document) });
+    let extraction = |store: &diogenes_store::Store| store.view().jobs().find(|(_, job)| job.operation == ArchiverOperation::Extract.id()).and_then(|(_, job)| job.ending.clone());
+    assert!(session.run_until(PATIENCE, |store, _| extraction(store).is_some()));
+    assert_eq!(session.store.with(extraction), Some(StoreJobEnding::Completed { entries_left_out: 0 }));
+    let mut left: Vec<_> = std::fs::read_dir(&folder).unwrap().map(|entry| entry.unwrap().file_name()).collect();
+    left.sort();
+    std::fs::remove_dir_all(&folder).unwrap();
+    assert_eq!(left.len(), 2, "the archive and what was selected: {left:?}");
+
+    // One listing, and what follows is pinned to it: the backend is not left out.
+    let asked_for = host.asked_for.lock().unwrap();
+    let [listing, extraction] = &asked_for[..] else { panic!("{asked_for:?}") };
+    assert!(matches!(listing.kind, JobKind::List { .. }));
+    assert!(matches!(&extraction.backend, BackendChoice::Pinned { exclusions, .. } if exclusions.is_empty()), "{:?}", extraction.backend);
 }
 
 #[test]

@@ -1,8 +1,9 @@
 //! What an entry holds: found by the directory's word, decoded, and compared with it
 //! (0007 D5; 0024 item 4).
 //!
-//! The directory gives the place, the method, the sizes and the checksum. The entry's
-//! own header is not asked, also where it says something else; but if the contents then
+//! The directory gives the method, the sizes and the checksum, and the place of the entry's own
+//! header, whose length gives that of the data. What that header says of the data is not
+//! asked, also where it is something else; but if the contents then
 //! are not what was listed, both are in the error, since one of the two is wrong.
 //!
 //! Nothing here believes a size. No more is handed out than was listed, one byte beyond
@@ -15,7 +16,7 @@ use diogenes_archive_model::{ArchiveFeature, EntryCompressionMethod};
 use flate2::{Decompress, FlushDecompress, Status};
 
 use crate::entry::method_named;
-use crate::record::{ZipDirectoryRecord, ZipDataClaims};
+use crate::record::{ZipDataClaims, ZipDirectoryRecord, ZipLocalHeader};
 use crate::session::ZipIndexedEntry;
 use crate::window::CHUNK;
 
@@ -62,8 +63,8 @@ pub(crate) struct ZipPackedData {
 }
 
 impl ZipPackedData {
-    /// Or why there is no reading it: `name` is for the message.
-    pub(crate) fn of(record: &ZipDirectoryRecord<'_>, entry: &ZipIndexedEntry, name: &str) -> Result<Self, ArchiveError> {
+    /// Or why nobody here can read it, wherever it is.
+    pub(crate) fn readable(record: &ZipDirectoryRecord<'_>) -> Result<ZipReadableData, ArchiveError> {
         if let Some(scheme) = record.encryption_scheme() {
             // And not `PasswordRequired`, which would ask a person for something of no use.
             return Err(ArchiveError::Unsupported(ArchiveFeature::Encryption(scheme)));
@@ -71,7 +72,24 @@ impl ZipPackedData {
         let Some(method) = ZipReadableMethod::numbered(record.method) else {
             return Err(ArchiveError::Unsupported(ArchiveFeature::Method(method_named(record.method))));
         };
-        let Some(at) = entry.data_offset else {
+        Ok(ZipReadableData { method, packed_size: record.packed_size, size: record.size, crc32: record.crc32 })
+    }
+}
+
+/// An entry's data by the directory, before anybody knows where it begins.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct ZipReadableData {
+    method: ZipReadableMethod,
+    packed_size: u64,
+    size: u64,
+    crc32: u32,
+}
+
+impl ZipReadableData {
+    /// Where it is, by the entry's own header if there is one, or why there is no reading it:
+    /// `name` is for the message.
+    pub(crate) fn at(self, own_header: Option<&ZipLocalHeader>, entry: &ZipIndexedEntry, name: &str) -> Result<ZipPackedData, ArchiveError> {
+        let Some(own_header) = own_header else {
             return Err(ArchiveError::Damaged { what: format!("there is no header, and so no data, where the archive's directory says that “{name}” is") });
         };
         if entry.is_beyond_the_shared_bound {
@@ -81,13 +99,8 @@ impl ZipPackedData {
             );
             return Err(ArchiveError::Damaged { what });
         }
-        Ok(Self { method, at: at.get(), packed_size: record.packed_size, size: record.size, crc32: record.crc32 })
-    }
-}
-
-impl ZipPackedData {
-    pub(crate) fn at(&self) -> u64 {
-        self.at
+        let Self { method, packed_size, size, crc32 } = self;
+        Ok(ZipPackedData { method, at: own_header.data_offset.get(), packed_size, size, crc32 })
     }
 }
 

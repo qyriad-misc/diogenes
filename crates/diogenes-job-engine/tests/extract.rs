@@ -15,10 +15,10 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use diogenes_archive::testing::{ToyArchive, ToyArchiveBackend};
-use diogenes_archive_model::EntrySelection;
+use diogenes_archive_model::{ArchiveOwnHeaders, BackendChoice, EntryPredicate, EntryRef, EntrySelection, OwnHeaderComparisonEnd};
 use diogenes_job_engine::{run_job, run_job_among};
 use diogenes_job_model::{JobCommand, JobConflictChoice, JobPrompt, JobPromptAnswer, JobPromptQuestion, JobPromptRoute, JobPromptScope, JobState};
-use diogenes_job_proto::{JobCommitReport, JobCommitUnit, JobDiagnostic, JobEvent, JobExecutionPlan, JobKind, JobOutcome, JobSpec, JobStagingPlan};
+use diogenes_job_proto::{JobCommitReport, JobCommitUnit, JobDiagnostic, JobEvent, JobExecutionPlan, JobKind, JobOutcome, JobPipelineShape, JobSpec, JobStagingPlan};
 
 use disk::Scratch;
 use shared::{RecordingLink, backend, chain, corpus, list_spec, listed, wire};
@@ -238,4 +238,126 @@ fn an_archive_that_only_looks_like_the_one_that_was_listed_is_not_extracted() {
     assert!(!out.exists());
     put(20, 0);
     assert_eq!(committed(&extract_it()), 1);
+}
+
+/// 0037 "Identity never needed the header": each way to change an archive that keeps its size and
+/// its time, between its listing and an extraction from it. What the job is told of the archive, and
+/// what of each entry, catches all that the place of the data caught.
+#[test]
+fn an_archive_that_was_changed_behind_its_size_and_time_gives_nothing_that_was_not_listed() {
+    let scratch = Scratch::new();
+    let (archive, out) = (scratch.0.join("a.zip"), scratch.0.join("out"));
+    let put = |bytes: &[u8]| {
+        std::fs::write(&archive, bytes).unwrap();
+        let file = std::fs::File::options().write(true).open(&archive).unwrap();
+        file.set_modified(std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_700_000_000)).unwrap();
+    };
+    // Of one length each, so that everything stays where it is.
+    let three = |order: [&str; 3]| zip::Zip::of(order.map(|name| zip::Entry::file(name, format!("the text of {name}"))));
+    let as_listed = three(["a.txt", "b.txt", "c.txt"]).bytes();
+    put(&as_listed);
+    let mut link = RecordingLink::replying(|_: &JobEvent| vec![]);
+    run_job(list_spec(&archive, chain([backend("rust-zip")], vec![])), &mut link);
+    let seal = listed(&link.events).unwrap().seal.clone();
+    let records = link.events.iter().filter_map(|event| if let JobEvent::Entries(batch) = event { Some(batch) } else { None }).flatten();
+    let wanted: Vec<EntryRef> = records.map(|record| EntryRef { ordinal: record.ordinal, check: record.check.clone() }).take(2).collect();
+
+    let extract_them = |bytes: &[u8]| {
+        put(bytes);
+        let _ = std::fs::remove_dir_all(&out);
+        let spec = JobSpec {
+            kind: JobKind::Extract { archive: wire(&archive), fingerprint: Some(seal.archive.clone()), selection: EntrySelection::Refs(wanted.clone()), destination: wire(&out) },
+            staging: JobStagingPlan { directories: vec![wire(&out.join(STAGING))] },
+            ..list_spec(&archive, BackendChoice::Pinned { seal: seal.clone(), hand_off: None, exclusions: vec![] })
+        };
+        let outcome = run_job(spec, &mut RecordingLink::replying(|_: &JobEvent| vec![]));
+        (outcome, if out.exists() { files_in(&out) } else { BTreeMap::new() })
+    };
+    let text = |name: &str| (name.to_owned(), format!("the text of {name}"));
+    let (outcome, files) = extract_them(&as_listed);
+    assert_eq!((committed(&outcome), files), (2, [text("a.txt"), text("b.txt")].into()));
+
+    let changed = |change: &dyn Fn(&mut Vec<u8>)| {
+        let mut bytes = as_listed.clone();
+        change(&mut bytes);
+        assert_eq!(bytes.len(), as_listed.len());
+        bytes
+    };
+    let second = |signature: &[u8]| as_listed.windows(4).enumerate().filter(|(_, four)| *four == signature).nth(1).unwrap().0;
+    let (second_header, second_record) = (second(b"PK\x03\x04"), second(b"PK\x01\x02"));
+
+    // In the directory, or by where that says that an entry is. The job ends before it makes anything.
+    let mut in_other_places = three(["a.txt", "c.txt", "b.txt"]);
+    in_other_places.directory = vec![0, 2, 1];
+    for (what, bytes) in [
+        ("two entries have changed places, and the directory follows them", in_other_places.bytes()),
+        ("the directory leads to another entry's header", changed(&|bytes| bytes[second_record + 42] ^= 1)),
+        ("another name", changed(&|bytes| bytes[second_record + 46] = b'x')),
+        ("another size", changed(&|bytes| bytes[second_record + 24] ^= 1)),
+        ("another checksum", changed(&|bytes| bytes[second_record + 16] ^= 1)),
+        ("another order", three(["b.txt", "a.txt", "c.txt"]).bytes()),
+    ] {
+        let (outcome, files) = extract_them(&bytes);
+        assert!(matches!(&outcome, JobOutcome::Failed { error: diogenes_job_proto::JobError::ListingNoLongerMatches { .. }, .. }), "{what}: {outcome:?}");
+        assert_eq!(files, BTreeMap::new(), "{what}");
+    }
+
+    // The last entry is shorter, and so the directory is elsewhere. Those that are wanted are the
+    // same; whoever wants everything is told (`an_archive_that_only_looks_like_the_one_…`).
+    let mut shorter = three(["a.txt", "b.txt", "c.txt"]);
+    shorter.entries[2] = zip::Entry::file("c.txt", "the text of c.");
+    shorter.comment = b"123".to_vec();
+    let (outcome, files) = extract_them(&shorter.bytes());
+    assert_eq!((committed(&outcome), files), (2, [text("a.txt"), text("b.txt")].into()));
+
+    // Only the entry's own header, or its data. The directory says what it said, so the entry is the
+    // one that was wanted; what comes of it is what was listed, or nothing.
+    for (what, change) in [
+        ("the data lies one byte further on", (&|bytes: &mut Vec<u8>| bytes[second_header + 26] += 1) as &dyn Fn(&mut Vec<u8>)),
+        ("and further on by an extra field", &|bytes| bytes[second_header + 28] += 4),
+        ("there is no header", &|bytes| bytes[second_header] = 0),
+        ("other data", &|bytes| bytes[second_header + 30 + 5] ^= 1),
+    ] {
+        let (outcome, files) = extract_them(&changed(change));
+        let JobOutcome::Completed { committed, .. } = &outcome else { panic!("{what}: {outcome:?}") };
+        assert_eq!((committed.entries, committed.entries_left_out), (1, 1), "{what}");
+        assert_eq!(files, [text("a.txt")].into(), "{what}");
+    }
+}
+
+/// 0037 item 5: what a job says of the own headers is of those whose data it read, however many
+/// threads read them; and it says so whether or not anybody has listed the archive, or compared
+/// them before.
+#[test]
+fn a_job_compares_the_own_headers_of_what_it_reads() {
+    let scratch = Scratch::new();
+    let (archive, out) = (scratch.0.join("a.zip"), scratch.0.join("out"));
+    // Every third has another name in front of its data. One is a folder, which has none.
+    let entries: Vec<_> = (0..60)
+        .map(|number| {
+            let name = format!("{number:02}.txt");
+            let local_name = (number % 3 == 0).then(|| format!("{number:02}.exe").into_bytes());
+            zip::Entry { local_name, ..zip::Entry::file(name.as_str(), "x".repeat(number)) }
+        })
+        .chain([zip::Entry { local_name: Some(b"bolder/".to_vec()), ..zip::Entry::file("folder/", "") }])
+        .collect();
+    std::fs::write(&archive, zip::Zip::of(entries).bytes()).unwrap();
+    for shape in [JobPipelineShape::PerEntryFanOut { workers: 4, closers: 0 }, JobPipelineShape::SequentialDecode { writers: 2 }] {
+        for (selection, name) in [(EntrySelection::All, 20), (EntrySelection::Predicate(EntryPredicate { globs: vec!["0*".to_owned()] }), 4)] {
+            let _ = std::fs::remove_dir_all(&out);
+            let mut spec = JobSpec {
+                kind: JobKind::Extract { archive: wire(&archive), fingerprint: None, selection: selection.clone(), destination: wire(&out) },
+                staging: JobStagingPlan { directories: vec![wire(&out.join(STAGING))] },
+                ..list_spec(&archive, chain([backend("rust-zip")], vec![]))
+            };
+            spec.plan_overrides.shape = Some(shape);
+            let outcome = run_job(spec, &mut RecordingLink::replying(|_: &JobEvent| vec![]));
+            let JobOutcome::Completed { committed, .. } = &outcome else { panic!("{outcome:?}") };
+            let ArchiveOwnHeaders::Compared { entries, disagree, end: OwnHeaderComparisonEnd::Finished } = &committed.own_headers else { panic!("{committed:?}") };
+            // In one pass every entry comes by, wanted or not, up to the last that is.
+            let read = if selection == EntrySelection::All { 60 } else { 10 };
+            assert_eq!((*entries, disagree.name), (read, name), "{shape:?}, {selection:?}");
+            assert_eq!(committed.entries_left_out, 0, "an own header's word is not taken");
+        }
+    }
 }
