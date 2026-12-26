@@ -1,10 +1,13 @@
 //! Freeing document-sized values without the UI thread waiting for it.
 
+use std::sync::OnceLock;
+use std::sync::mpsc::{Sender, channel};
+
 use diogenes_job_proto::JobEntryBatch;
 
-/// From this many entries on it is worth a thread. Freeing a million takes about
+/// From this many entries on it is worth handing on. Freeing a million takes about
 /// 5 ms (release build, measured 2026-12-25), so this many take a tenth of
-/// `UPDATE_BUDGET`; starting a thread takes less.
+/// `UPDATE_BUDGET`; handing them on takes some microseconds.
 const WORTH_A_THREAD: usize = 40_000;
 
 /// Drops what a snapshot or a table of `entries` entries was made of, on another
@@ -21,15 +24,29 @@ const WORTH_A_THREAD: usize = 40_000;
 /// allocated them itself would wait that long in its next `malloc`, whoever frees
 /// (`docs/research/store-collections-at-scale.md`, "The 4 ms on the hosted runner").
 pub(super) fn free_elsewhere<T: Send + 'static>(entries: usize, parts: T) {
-    if entries >= WORTH_A_THREAD {
-        // If no thread can be had, the closure is dropped here with all that is
-        // in it: late, and nothing worse.
-        let _ = std::thread::Builder::new().name("diogenes-free".to_owned()).spawn(move || drop(parts));
+    if entries >= WORTH_A_THREAD
+        && let Some(thread) = THE_ONE_THAT_FREES.get_or_init(start_freeing)
+    {
+        // An error, or no thread at all: they are dropped here, late, and nothing worse.
+        let _ = thread.send(Box::new(move || drop(parts)));
     }
 }
 
+type Freeing = Box<dyn FnOnce() + Send>;
+
+/// One thread for all, and not one for each. To start one, whoever does needs the lock of the process's
+/// address space, for its stack, and the thread before may be holding that while it gives a snapshot
+/// back: the UI thread then waited up to 2 ms, where it was to be spared the wait
+/// (`docs/research/store-collections-at-scale.md`, "The thread that was to spare a wait").
+static THE_ONE_THAT_FREES: OnceLock<Option<Sender<Freeing>>> = OnceLock::new();
+
+fn start_freeing() -> Option<Sender<Freeing>> {
+    let (thread, to_free) = channel::<Freeing>();
+    std::thread::Builder::new().name("diogenes-free".to_owned()).spawn(move || to_free.into_iter().for_each(|free| free())).ok().map(|_| thread)
+}
+
 /// Drops a batch that nobody wants, on another thread if that takes longer than
-/// starting one. A record is several allocations and not a row of a column.
+/// handing it on. A record is several allocations and not a row of a column.
 pub(crate) fn free_records(batch: JobEntryBatch) {
     free_elsewhere(batch.len().saturating_mul(COLUMN_ROWS_A_RECORD_IS_WORTH), batch);
 }
@@ -64,7 +81,9 @@ mod tests {
             free_elsewhere(entries, Probe(freed));
             on.recv().unwrap()
         };
-        assert_ne!(freed_on(WORTH_A_THREAD), thread::current().id());
+        let elsewhere = freed_on(WORTH_A_THREAD);
+        assert_ne!(elsewhere, thread::current().id());
+        assert_eq!(freed_on(WORTH_A_THREAD), elsewhere, "to start another could wait for this one");
         assert_eq!(freed_on(WORTH_A_THREAD - 1), thread::current().id());
     }
 }
