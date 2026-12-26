@@ -16,7 +16,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{SyncSender, sync_channel};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread::JoinHandle;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use diogenes_archive::{JobCancelled, JobChildToken, JobStageContext, JobStageControl, JobStageCounters, JobSyscallToken};
 use diogenes_job_model::{JobId, JobPromptAnswer, JobPromptId, JobPromptQuestion, JobPromptRoute, JobState, JobSyscallSite};
@@ -141,8 +141,10 @@ impl JobStage {
     /// Starts a thread `job-<id>/<role>` of this job. If its work fails or panics, so
     /// does the job, and all the others are told to stop.
     pub(crate) fn spawn(&self, role: &str, work: impl FnOnce(&Self) -> Result<(), JobStop> + Send + 'static) -> io::Result<JobStageThread> {
-        let stage = self.clone();
+        let (stage, is_there) = (self.clone(), self.control.others.clone());
         let thread = std::thread::Builder::new().name(format!("{}/{role}", self.control.job_name)).spawn(move || {
+            // Dropped last, and by whoever drops this if there can be no thread.
+            let _is_there = is_there;
             let _at_work = stage.control.threads.at_work();
             match catch_unwind(AssertUnwindSafe(|| work(&stage))) {
                 Ok(Ok(()) | Err(JobStop::Cancelled)) => {}
@@ -151,6 +153,18 @@ impl JobStage {
             }
         })?;
         Ok(JobStageThread(thread))
+    }
+
+    /// For the first stage, if it ends early: tells the others to stop, and why, and
+    /// returns when each of them has ended, also those that nobody has joined. Until then
+    /// they may still make files, and what they use is not to be cleaned up under them.
+    pub(crate) fn end_the_others(&self, because: &JobStop) {
+        self.control.fail(JobStageEnd::Done(Box::new(Err(because.clone()))));
+        let _waiting = self.waiting();
+        // One is the first stage's own.
+        while Arc::strong_count(&self.control.others) > 1 {
+            std::thread::sleep(Duration::from_millis(2));
+        }
     }
 }
 
@@ -178,6 +192,8 @@ pub(crate) struct EngineStageControl {
     pub(crate) threads: JobThreads,
     pub(crate) ledger: JobLedger,
     children: JobChildren,
+    /// Each thread that was started has a share, from before it is started until it ends.
+    others: Arc<()>,
     /// Paused or ending: whether a checkpoint has to look any further. It is
     /// called for each of a million entries, and this is all that costs.
     interrupted: AtomicBool,
@@ -220,6 +236,7 @@ impl EngineStageControl {
             threads: JobThreads::new(),
             ledger: JobLedger::new(),
             children: JobChildren::default(),
+            others: Arc::default(),
             interrupted: AtomicBool::new(false),
             state: Mutex::default(),
             commanded: Condvar::new(),

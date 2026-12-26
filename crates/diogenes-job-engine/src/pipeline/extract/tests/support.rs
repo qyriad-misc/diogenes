@@ -281,11 +281,13 @@ pub struct AlteredBackend {
     pub read: Arc<AtomicU64>,
     /// Before each read of payload.
     pub on_read: Arc<dyn Fn() + Send + Sync>,
+    /// Read in order, the archive turns out to be damaged after that many entries.
+    pub damaged_after: Option<u64>,
 }
 
 impl AlteredBackend {
     pub fn new() -> Self {
-        Self { alter: Arc::new(|_| ()), independence: None, read: Arc::default(), on_read: Arc::new(|| ()) }
+        Self { alter: Arc::new(|_| ()), independence: None, read: Arc::default(), on_read: Arc::new(|| ()), damaged_after: None }
     }
 
     pub fn altering(alter: impl Fn(&mut EntryRecord) + Send + Sync + 'static) -> Self {
@@ -381,6 +383,9 @@ struct AlteredSequentialReader {
 impl ArchiveSequentialReader for AlteredSequentialReader {
     fn next_entry(&mut self, secrets: &ArchiveSecrets) -> Result<Option<(EntryRecord, &mut dyn Read)>, ArchiveError> {
         let Some((mut record, data)) = self.inside.next_entry(secrets)? else { return Ok(None) };
+        if self.by.damaged_after.is_some_and(|sound| record.ordinal >= sound) {
+            return Err(ArchiveError::Damaged { what: "the archive ends here".to_owned() });
+        }
         (self.by.alter)(&mut record);
         Ok(Some((record, data)))
     }

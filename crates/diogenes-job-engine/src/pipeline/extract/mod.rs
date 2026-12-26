@@ -100,6 +100,9 @@ pub(crate) struct ExtractionOutputRequest {
 pub(crate) fn extract_archive(request: ExtractionRequest, stage: &JobStage) -> Result<JobCommitReport, JobStop> {
     let (output, begun) = (request.output.clone(), &mut false);
     let ended = extract(request, begun, stage);
+    if let Err(because) = &ended {
+        stage.end_the_others(because);
+    }
 
     // Whatever became of it.
     if let Some(output) = output.filter(|_| *begun) {

@@ -86,6 +86,36 @@ fn a_cancelled_job_leaves_whole_files_and_nothing_else() {
     }
 }
 
+/// The first stage finds that the archive ends too early while its writers are at work. They
+/// come back before the staging is removed, and nobody of the job writes after its end: in
+/// the app's own process they would go on for as long as that does.
+#[test]
+fn a_job_that_fails_ends_when_its_threads_have() {
+    let archive = (0..40).fold(ToyArchive::sequential(), |archive, number| archive.file(format!("d/f{number}"), "some contents"));
+    let made = Arc::new(AtomicU32::new(0));
+    let setting = Setting::new(&archive).through(AlteredBackend { damaged_after: Some(30), ..AlteredBackend::new() }).places(|places| {
+        let made = made.clone();
+        places.interfering(move |what, _, _, _| {
+            if what == "create" {
+                std::thread::sleep(Duration::from_millis(50));
+                made.fetch_add(1, Ordering::Relaxed);
+            }
+            None
+        })
+    });
+    let ran = setting.run();
+    let made_then = made.load(Ordering::Relaxed);
+    let JobOutcome::Failed { error: JobError::ArchiveDamaged { .. }, committed, abandoned, debris } = &ran.outcome else { panic!("{:?}", ran.outcome) };
+    assert_eq!((abandoned.len(), debris.len()), (0, 0));
+    let tree = ran.tree();
+    assert!(!tree.keys().any(|name| name.starts_with(STAGING)), "{tree:?}");
+    assert_eq!(tree.len() as u64, committed.entries);
+
+    // Nobody else has these places: each thread of the job had a share in them.
+    std::thread::sleep(Duration::from_millis(200));
+    assert_eq!((made.load(Ordering::Relaxed), Arc::strong_count(&ran.places)), (made_then, 1), "its threads are gone");
+}
+
 /// A write that never ends, on every system: into a pipe that is full. Where the system can
 /// interrupt it (rung 2, Windows alone) the thread comes back, before it would be given up
 /// on, and everything is cleaned up. Elsewhere it is given up on.
