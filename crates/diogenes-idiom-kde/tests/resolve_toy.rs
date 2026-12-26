@@ -832,6 +832,125 @@ fn an_unlabelled_twin_and_a_lost_drop_down_are_found() {
     assert_eq!(properties(&dangling), ["C1", "C3"]);
 }
 
+// ---- the selection, or else everything -----------------------------------------------------------
+
+const EXPORT_ALL: ActionId = ActionId("export-all");
+
+/// The toy with "Export To" for everything as well, on Ctrl+E.
+fn with_export_all(change: impl Fn(&mut ActionDeclaration)) -> AppDefinition {
+    let mut everything = ActionDeclaration {
+        naming: ActionNaming::Named {
+            phrase: PhraseKey("export-to"),
+            icon: SemanticIcon::Extract,
+            shortcut: Some(ShortcutIntent { primary: true, shift: false, alternate: false, key: ShortcutKey::Character('e') }),
+        },
+        group: GROUP_HERBARIUM,
+        effect: ActionEffect::Performs {
+            operation: HerbariumOperation::Export.id(),
+            bindings: &[ParamBindingEntry { param: PARAM_SPECIMENS, binding: ParamBinding::Default }, ParamBindingEntry { param: PARAM_DESTINATION, binding: ParamBinding::Ask }],
+        },
+        enabled: ActionAvailability::InADocument,
+        ..ActionDeclaration::new(EXPORT_ALL)
+    };
+    change(&mut everything);
+    let mut scenes = HERBARIUM_APP.scenes.to_vec();
+    let SceneDeclaration::Browser(browser) = &mut scenes[0] else { panic!("the first scene is a browser") };
+    browser.actions = [&[ActionRelevance { action: EXPORT_ALL, prominence: ActionProminence::InView }], browser.actions].concat().leak();
+    // Everything, where nobody says which.
+    let mut operations = HERBARIUM_APP.operations.to_vec();
+    for operation in operations.iter_mut().filter(|operation| operation.id == HerbariumOperation::Export.id()) {
+        let mut params = operation.params.to_vec();
+        params.iter_mut().filter(|param| param.id == PARAM_SPECIMENS).for_each(|param| param.default = ParamDefault::Computed);
+        operation.params = params.leak();
+    }
+    AppDefinition { actions: [HERBARIUM_APP.actions, &[everything]].concat().leak(), operations: operations.leak(), scenes: scenes.leak(), ..HERBARIUM_APP }
+}
+
+fn keys(plan: &KdePlan, id: ActionId) -> Vec<&str> {
+    let planned = plan.actions.iter().find(|action| action.action == id).expect("the action is in the plan");
+    let KdeActionMaker::Custom(custom) = &planned.made_by else { panic!("{id:?} is not ours") };
+    custom.default_shortcuts.iter().map(|keys| &*keys.0).collect()
+}
+
+/// 0019 D16, as in Ark.
+#[test]
+fn the_keys_for_everything_do_it_to_the_selection_if_there_is_one() {
+    let plan = standard(&with_export_all(|_| {}));
+    let without = custom(&plan, HerbariumAction::ExportTo).without_a_selection.as_ref().expect("it does the other then");
+    assert_eq!((without.does, without.collection), (EXPORT_ALL, list(&plan).collection));
+    assert_eq!((keys(&plan, HerbariumAction::ExportTo.id()), keys(&plan, EXPORT_ALL)), (vec!["Ctrl+E"], vec!["Ctrl+Shift+E"]));
+    // Each is where it was.
+    assert!(menu(&plan, "specimen").contains(&"export-to") && menu(&plan, "herbarium").contains(&"export-all"));
+
+    // Whoever thought of Shift already has none left for everything.
+    let with_shift = standard(&with_export_all(|action| {
+        if let ActionNaming::Named { shortcut: Some(intent), .. } = &mut action.naming {
+            intent.shift = true;
+        }
+    }));
+    assert_eq!((keys(&with_shift, HerbariumAction::ExportTo.id()), keys(&with_shift, EXPORT_ALL)), (vec!["Ctrl+Shift+E"], vec![]));
+}
+
+#[test]
+fn two_commands_that_differ_in_more_than_the_selection_stay_two() {
+    let is_two = |definition: AppDefinition| {
+        let plan = standard(&definition);
+        custom(&plan, HerbariumAction::ExportTo).without_a_selection.is_none() && menu(&plan, "specimen").contains(&"export-to")
+    };
+    // Without asking where to.
+    assert!(is_two(with_export_all(|action| {
+        action.effect = ActionEffect::Performs {
+            operation: HerbariumOperation::Export.id(),
+            bindings: &[ParamBindingEntry { param: PARAM_SPECIMENS, binding: ParamBinding::Default }],
+        };
+    })));
+    // An author who thought of no keys, and one whose keys KDE has another use for.
+    for wanted in [None, Some('o')] {
+        assert!(is_two(with_export_all(|action| {
+            if let ActionNaming::Named { shortcut, .. } = &mut action.naming {
+                *shortcut = wanted.map(|letter| ShortcutIntent { primary: true, shift: false, alternate: false, key: ShortcutKey::Character(letter) });
+            }
+        })));
+    }
+    // A caller who knows better.
+    let mut rules = KdeIdiomRules::STANDARD;
+    rules.selection_else_everything = None;
+    let plan = resolve_kde(&with_export_all(|_| {}), &rules, &[]).plan;
+    assert_eq!((keys(&plan, HerbariumAction::ExportTo.id()), keys(&plan, EXPORT_ALL)), (vec![], vec!["Ctrl+E"]));
+}
+
+/// The check, held against plans with a mistake in them.
+#[test]
+fn an_item_that_follows_the_selection_into_nothing_is_found() {
+    let definition = with_export_all(|_| {});
+    let good = standard(&definition);
+    let problems = |plan: &KdePlan| kde_conformance(plan, &definition).into_iter().map(|failure| failure.problem).collect::<Vec<_>>();
+    let doing = |id: ActionId| {
+        let mut plan = good.clone();
+        for planned in plan.actions.to_mut() {
+            if let KdeActionMaker::Custom(KdeCustomAction { without_a_selection: Some(without), .. }) = &mut planned.made_by {
+                without.does = id;
+            }
+        }
+        problems(&plan)
+    };
+    let nothing = doing(ActionId("nothing-of-ours"));
+    assert!(nothing.iter().any(|problem| problem.contains("no action of the plan")), "{nothing:?}");
+    let wants_one = doing(HerbariumAction::ExportHere.id());
+    assert!(wants_one.iter().any(|problem| problem.contains("needs a selection itself")), "{wants_one:?}");
+}
+
+#[test]
+fn a_dialog_can_say_more_than_the_name_of_its_action() {
+    let says = change(of_action(HerbariumAction::ExportTo), "kde.gather.destination-named-after-action", KdeOverrideChange::RelabelDialog(PlanLabel::platform("Export Selection").with_access_key('s')));
+    let resolution = resolved(&[says]);
+    assert_eq!((resolution.diagnostics, kde_conformance(&resolution.plan, &HERBARIUM_APP)), (vec![], vec![]));
+    assert_eq!(said(&custom(&resolution.plan, HerbariumAction::ExportTo).label), "Export To…");
+    let gathering = resolution.plan.gathering.iter().find(|planned| planned.action == HerbariumAction::ExportTo.id()).expect("it asks where to");
+    let KdeGatheringDialog::FileDialog(file) = &gathering.dialog else { panic!("it asks for a folder: {:?}", gathering.dialog) };
+    assert_eq!((said(&file.title).as_str(), file.accept_label.as_ref().map(said).as_deref()), ("Export Selection", Some("Export Selection")));
+}
+
 // ---- jobs -------------------------------------------------------------------------------------
 
 /// 0027 items 3.5 and 4.5: KDE's tracker is all there is without a window, and enough.

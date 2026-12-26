@@ -1,4 +1,4 @@
-# application "diogenes" pid=26823 toolkit=Qt 6.12.1
+# application "diogenes" pid=24786 toolkit=Qt 6.12.1
 application "diogenes" {Application}
   frame "Diogenes" [active] @0,0 846x558
     filler @0,46 846x512
@@ -37,9 +37,9 @@ application "diogenes" {Application}
           menu item "Quit" [not-showing] (Press) @4,101 190x29
       menu item "Edit" [not-showing] (Show Menu) @41,0 44x30
         popup menu [not-showing] @0,0 0x0
-          menu item "Open" [not-showing,insensitive] (Press) @4,4 127x29
-          menu item "Extract Here" [not-showing,insensitive] (Press) @4,33 127x29
-          menu item "Extract To…" [not-showing,insensitive] (Press) @4,62 127x29
+          menu item "Open" [not-showing,insensitive] (Press) @4,4 163x29
+          menu item "Extract Here" [not-showing,insensitive] (Press) @4,33 163x29
+          menu item "Extract…" [not-showing,insensitive] (Press) @4,62 163x29
       menu item "View" [not-showing] (Show Menu) @85,0 50x30
         popup menu [not-showing] @0,0 0x0
           menu item "Detach Tab" [not-showing,insensitive] (Press) @4,4 262x29
@@ -48,7 +48,7 @@ application "diogenes" {Application}
           menu item "Go to Previous Tab" [not-showing,insensitive] (Press) @4,91 262x29
       menu item "Archive" [not-showing] (Show Menu) @135,0 65x30
         popup menu [not-showing] @0,0 0x0
-          menu item "Extract All…" [not-showing,insensitive] (Press) @4,4 175x29
+          menu item "Extract All…" [not-showing,insensitive] (Press) @4,4 210x29
       menu item "Settings" [not-showing] (Show Menu) @200,0 70x30
         popup menu [not-showing] @0,0 0x0
           menu item "Show Menubar" [not-showing] (Press) @4,4 340x29
@@ -76,7 +76,7 @@ application "diogenes" {Application}
       filler @197,6 8x34
       push button menu "Extract Here" desc='Extract Here' [focusable,insensitive] @205,6 139x34
         popup menu [not-showing] @0,0 0x0
-          menu item "Extract To…" [not-showing,insensitive] (Press) @4,62 127x29
+          menu item "Extract…" [not-showing,insensitive] (Press) @4,62 163x29
       filler @344,6 462x34
       push button menu "Open Menu" desc='Open Menu' [focusable] @806,6 34x34
     filler [not-showing] @0,0 0x0

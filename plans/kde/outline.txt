@@ -6,13 +6,15 @@
 
 actions:
   - action: open, name: file_open, made_by: KStandardAction Open, effect: StoreOnly, description: none  [kde.action.role-open]
-  - action: open-entry, name: open-entry, made_by: Custom { label: “Open” (access key o), icon: document-preview, default_shortcuts: none, tool_bar_menu: none }, effect: StoreOnly, description: none  [kde.action.named]
-  - action: open-anyway, name: open-anyway, made_by: Custom { label: “Open Anyway” (access key a), icon: document-preview, default_shortcuts: none, tool_bar_menu: none }, effect: StoreOnly, description: none  [kde.action.named]
-  - action: extract-all, name: extract-all, made_by: Custom { label: “Extract All…” (access key e), icon: archive-extract, default_shortcuts: [Ctrl+E], tool_bar_menu: none }, effect: StoreOnly, description: none  [kde.action.named]
+  - action: open-entry, name: open-entry, made_by: Custom { label: “Open” (access key o), icon: document-preview, default_shortcuts: none, without_a_selection: none, tool_bar_menu: none }, effect: StoreOnly, description: none  [kde.action.named]
+  - action: open-anyway, name: open-anyway, made_by: Custom { label: “Open Anyway” (access key a), icon: document-preview, default_shortcuts: none, without_a_selection: none, tool_bar_menu: none }, effect: StoreOnly, description: none  [kde.action.named]
+  - action: extract-all, name: extract-all, made_by: Custom { label: “Extract All…” (access key e), icon: archive-extract, default_shortcuts: [Ctrl+Shift+E], without_a_selection: none, tool_bar_menu: none }, effect: StoreOnly, description: none  [kde.action.selection-else-everything]
   - action: extract-here, name: extract-here, effect: StoreOnly, description: none  [kde.action.named]
-    made_by: Custom, label: “Extract Here” (access key h), icon: archive-extract, default_shortcuts: none
+    made_by: Custom, label: “Extract Here” (access key h), icon: archive-extract, default_shortcuts: none, without_a_selection: none
       tool_bar_menu: actions: [extract-to]  [kde.toolbar.one-icon-once]
-  - action: extract-to, name: extract-to, made_by: Custom { label: “Extract To…” (access key t), icon: archive-extract, default_shortcuts: none, tool_bar_menu: none }, effect: StoreOnly, description: none  [kde.action.named]
+  - action: extract-to, name: extract-to, effect: StoreOnly, description: none  [OVERRIDE of kde.action.selection-else-everything]
+    made_by: Custom, label: “Extract…” (access key e), icon: archive-extract, default_shortcuts: [Ctrl+E], tool_bar_menu: none
+      without_a_selection: collection: entries, does: extract-all  [kde.action.selection-else-everything]
   - action: about, name: help_about_app, made_by: HelpMenu, effect: FrameworkHandles, description: none  [kde.action.role-about]
   - action: quit, name: file_quit, made_by: KStandardAction Quit, effect: CloseWindow, description: “Close this window”  [kde.action.quit-closes-the-window]
 
@@ -111,7 +113,7 @@ empty_start: window: browser  [kde.start.browser-with-placeholder]
 gathering:
   - action: open, dialog: FileDialog { param: archive, mode: ExistingFiles, offers: Documents [archive], title: “Open Archive”, accept_label: none }  [kde.gather.file-dialog]
   - action: extract-all, dialog: FileDialog { param: destination, mode: Directory, offers: Anything, title: “Extract All”, accept_label: “Extract All” (access key e) }  [kde.gather.destination-named-after-action]
-  - action: extract-to, dialog: FileDialog { param: destination, mode: Directory, offers: Anything, title: “Extract To”, accept_label: “Extract To” (access key t) }  [kde.gather.destination-named-after-action]
+  - action: extract-to, dialog: FileDialog { param: destination, mode: Directory, offers: Anything, title: “Extract Selection”, accept_label: “Extract Selection” (access key e) }  [OVERRIDE of kde.gather.destination-named-after-action]
 
 consequences: none
 

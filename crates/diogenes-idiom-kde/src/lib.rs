@@ -49,6 +49,10 @@ pub use artifacts::{emit_kde_xmlgui_rc, emit_kde_introspection_xml, emit_kde_des
 pub use conformance::{KdeConformanceFailure, kde_conformance};
 pub use overrides::{KdeAuthoredFragment, KdeOverride, KdeOverrideChange, KdeSurface};
 pub use rules::KdeIdiomRules;
+/// What an override is written with, for the app's own idiom crate, which depends on nothing below
+/// this one (0001 D7).
+#[doc(no_inline)]
+pub use {diogenes_plan::{IdiomRuleId, PlanLabel}, diogenes_ui_model::DeclaredRef};
 
 use diogenes_plan::IdiomResolution;
 use diogenes_plan::kde::KdePlan;

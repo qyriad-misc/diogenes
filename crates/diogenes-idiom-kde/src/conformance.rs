@@ -4,7 +4,7 @@
 use std::fmt;
 
 use diogenes_plan::kde::{
-    KdeActionEffect, KdeActionMaker, KdeActionName, KdeBeforeConsequence, KdeCatalogActionMaker, KdeFormRow, KdeGatheringDialog, KdeHamburgerMenuItem, KdeHousing, KdeJobSurface, KdeMenuItem,
+    KdeActionEffect, KdeActionMaker, KdeActionName, KdeBeforeConsequence, KdeCatalogActionMaker, KdeCustomAction, KdeFormRow, KdeGatheringDialog, KdeHamburgerMenuItem, KdeHousing, KdeJobSurface, KdeMenuItem,
     KdeMenuPlan, KdeMessageBoxAnswer, KdeMessageBoxPlan, KdeMessageBoxPosition, KdePartRealisation, KdePlan, KdeRefusalsPlan, KdeStandardAction, KdeToolBarItem, KdeToolBarPriority,
     KdeWindowFrame, KdeXmlGuiPlan,
 };
@@ -61,6 +61,7 @@ pub fn kde_conformance(plan: &KdePlan, definition: &AppDefinition) -> Vec<KdeCon
     check.c15_a_job_that_serves_the_person_always_has_a_visible_place();
     check.c16_a_refusal_is_told_and_asks_nothing();
     check.kde_no_name_and_no_key_is_given_twice();
+    check.kde_what_follows_the_selection_always_has_a_command();
     check.kde_nothing_is_placed_twice();
     check.kde_no_icon_without_words_is_there_twice();
     check.kde_a_standard_action_has_its_standard_name();
@@ -529,6 +530,25 @@ impl<'a> Check<'a> {
                     self.fail("KDE", format!("the keys {} of `{}` are another action's already", shortcut.0, action.name.0));
                 }
                 keys.push(&shortcut.0);
+            }
+        }
+    }
+
+    /// What an action on the selection does while there is none has to be something that can be done
+    /// then, or its keys have no command to run.
+    fn kde_what_follows_the_selection_always_has_a_command(&mut self) {
+        let declarations: Vec<_> = self.offered_actions().collect();
+        let wants_a_selection = |id: ActionId| {
+            let declared = declarations.iter().find(|declared| declared.id == id);
+            declared.is_some_and(|declared| matches!(declared.effect, ActionEffect::Performs { bindings, .. } if bindings.iter().any(|entry| entry.binding == ParamBinding::CurrentSelection)))
+        };
+        for planned in self.plan.actions.iter() {
+            let KdeActionMaker::Custom(KdeCustomAction { without_a_selection: Some(without), .. }) = &planned.made_by else { continue };
+            let (this, other) = (&planned.name.0, without.does.0);
+            if !self.plan.actions.iter().any(|planned| planned.action == without.does) {
+                self.fail("KDE", format!("while nothing is selected `{this}` is to do `{other}`, which is no action of the plan"));
+            } else if wants_a_selection(without.does) {
+                self.fail("KDE", format!("while nothing is selected `{this}` is to do `{other}`, and that needs a selection itself"));
             }
         }
     }

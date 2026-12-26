@@ -1,11 +1,12 @@
 //! The plan's actions in a window's own `KActionCollection` (0004 D1.2, D5.1).
 
 use std::cell::Cell;
+use std::rc::Rc;
 
 use diogenes_kde_toolkit::{KdeActionCollectionMethods, KdeActionMethods, KdeMenuMethods, KdeQtObjectGone, KdeQtParented, KdeStandardKeys, KdeUiThread, qt};
-use diogenes_plan::kde::{KdeActionEffect, KdeActionMaker, KdeActionName, KdeCatalogActionMaker, KdeStandardAction, KdeStandardShortcut};
+use diogenes_plan::kde::{KdeActionEffect, KdeActionMaker, KdeActionName, KdeCatalogActionMaker, KdeCustomAction, KdeStandardAction, KdeStandardShortcut, KdeWithoutASelectionPlan};
 use diogenes_store::{ChangeSet, DocumentId, StoreView};
-use diogenes_ui_model::{ActionAvailability, ActionId, Observable};
+use diogenes_ui_model::{ActionAvailability, ActionId, CollectionId, Observable};
 
 use crate::shell::KdeShell;
 use crate::window::KdeWindowNumber;
@@ -16,6 +17,8 @@ use crate::wording::{report, report_not_written};
 #[derive(Debug)]
 pub(crate) struct KdeWindowActions {
     conditional: Vec<KdeConditionalAction>,
+    /// Which of them follow whether anything is selected.
+    on_the_selection: Vec<KdeSelectionAction>,
     /// Of which document they were last read.
     read_of: Cell<Option<DocumentId>>,
 }
@@ -27,6 +30,26 @@ struct KdeConditionalAction {
     id: ActionId,
     /// What it waits for beside a document; if that is all, `None`.
     follows: Option<Observable<bool>>,
+}
+
+/// An action on the selection that does another while nothing is selected
+/// (`KdeWithoutASelectionPlan`).
+#[derive(Debug)]
+struct KdeSelectionAction {
+    action: KdeQtParented<qt::QAction>,
+    id: ActionId,
+    without: &'static KdeWithoutASelectionPlan,
+    /// Which of the two it does now, and is enabled for.
+    does_now: Rc<Cell<ActionId>>,
+}
+
+impl KdeSelectionAction {
+    fn apply(&self, ui: KdeUiThread, view: StoreView<'_>, shown: Option<DocumentId>) -> Result<(), KdeQtObjectGone> {
+        let is_anything_selected = shown.is_some_and(|document| view.selection_summary(document, self.without.collection).rows > 0);
+        let does = if is_anything_selected { self.id } else { self.without.does };
+        self.does_now.set(does);
+        self.action.set_enabled(ui, view.is_available(does, shown))
+    }
 }
 
 /// The catalog's actions that can be used or not by what tabs and windows there are, with what
@@ -52,7 +75,7 @@ impl KdeWindowActions {
         window: KdeWindowNumber,
         view: StoreView<'_>,
     ) -> Result<Self, KdeQtObjectGone> {
-        let (mut conditional, mut menus) = (Vec::new(), Vec::new());
+        let (mut conditional, mut menus, mut on_the_selection) = (Vec::new(), Vec::new(), Vec::new());
         for planned in &*shell.plan.actions {
             let action = match &planned.made_by {
                 KdeActionMaker::HelpMenu => continue,
@@ -86,13 +109,20 @@ impl KdeWindowActions {
             }
 
             // The store decides, and hands back what is the platform's to do (0017 item 4).
+            let does_now = Rc::new(Cell::new(planned.action));
             if planned.effect != KdeActionEffect::FrameworkHandles {
-                let (shell, id) = (shell.weak(), planned.action);
+                let (shell, does_now) = (shell.weak(), Rc::clone(&does_now));
                 action.on_triggered(ui, move |ui| {
                     if let Some(shell) = shell.upgrade() {
-                        shell.invoke(ui, id, window);
+                        shell.invoke(ui, does_now.get(), window);
                     }
                 })?;
+            }
+            if let KdeActionMaker::Custom(KdeCustomAction { without_a_selection: Some(without), .. }) = &planned.made_by {
+                let follows = KdeSelectionAction { action, id: planned.action, without, does_now };
+                follows.apply(ui, view, None)?;
+                on_the_selection.push(follows);
+                continue;
             }
             let follows = match shell.availability(planned.action) {
                 Some(ActionAvailability::Always) | None => continue,
@@ -111,7 +141,7 @@ impl KdeWindowActions {
                 }
             }
         }
-        Ok(Self { conditional, read_of: Cell::new(None) })
+        Ok(Self { conditional, on_the_selection, read_of: Cell::new(None) })
     }
 
     /// `shown` is the document they would act on. If that is another than it was, all are read
@@ -129,7 +159,8 @@ impl KdeWindowActions {
                 action.set_enabled(ui, view.is_available(*id, shown))?;
             }
         }
-        Ok(())
+        // No observable says what is selected; it costs little to ask.
+        self.on_the_selection.iter().try_for_each(|action| action.apply(ui, view, shown))
     }
 }
 

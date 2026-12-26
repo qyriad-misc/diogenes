@@ -27,13 +27,13 @@ mod linux {
     };
     use diogenes_plan::kde::{
         KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeBeforeClosingSeveral, KdeCatalogActionMaker, KdeCatalogActionPlan, KdeCatalogCustomAction,
-        KdeCloseSeveralPlan, KdeCollectionExtent, KdeCustomAction, KdeFileDialogMode, KdeFileDialogPlan, KdeFileFilter, KdeGatheringDialog, KdeGatheringPlan, KdeGuiItem, KdeHousing,
-        KdePartPlan, KdePartRealisation, KdePlan, KdeStandardAction, KdeStandardShortcut, KdeTabsPlan, KdeWindowHousingPlan,
+        KdeCloseSeveralPlan, KdeCollectionExtent, KdeCustomAction, KdeFileDialogMode, KdeFileDialogPlan, KdeFileFilter, KdeGatheringDialog, KdeGatheringPlan, KdeGuiItem, KdeHousing, KdeKeySequence,
+        KdePartPlan, KdePartRealisation, KdePlan, KdeStandardAction, KdeStandardShortcut, KdeTabsPlan, KdeWindowHousingPlan, KdeWithoutASelectionPlan,
     };
     use diogenes_plan::{DocumentPlacement, DocumentPlacementPlan, PlanLabel, PlanMessage, PlanMessageText};
     use diogenes_realise_kde::collection::KdeCollectionAdapter;
     use diogenes_realise_kde::{KdeRealisedApp, KdeWindowAndTabs};
-    use diogenes_store::testing::{self, ACTION_OPEN, COLLECTION, PARAM_FILE, SYNTHETIC_APP, SyntheticCollection, SyntheticStep};
+    use diogenes_store::testing::{self, ACTION_OPEN, COLLECTION, PARAM_FILE, PROTECTED, SYNTHETIC_APP, SyntheticCollection, SyntheticStep};
     use diogenes_store::{DocumentId, SnapshotRow, Splice, StoreHandle};
     use diogenes_ui_model::{ActionAvailability, ActionDeclaration, ActionEffect, ActionId, AppDefinition, AppIdentityDeclaration, BrowserSceneDeclaration, PartId, SceneDeclaration};
 
@@ -42,6 +42,9 @@ mod linux {
 
     /// One that wants a document.
     const INSPECT: ActionId = ActionId("inspect");
+    /// What can be done to everything, and what does the same to the selection if there is one.
+    const PACK_ALL: ActionId = ActionId("pack-all");
+    const PACK_SELECTION: ActionId = ActionId("pack-selection");
     const REMEMBERED_AS: &str = "CloseWindowWithSeveralTabs";
 
     static DEFINITION: AppDefinition = AppDefinition {
@@ -50,6 +53,8 @@ mod linux {
         actions: &[
             ActionDeclaration { effect: ActionEffect::RoleDefined, ..ActionDeclaration::new(QUIT) },
             ActionDeclaration { effect: ActionEffect::RoleDefined, enabled: ActionAvailability::InADocument, ..ActionDeclaration::new(INSPECT) },
+            ActionDeclaration { effect: ActionEffect::RoleDefined, enabled: ActionAvailability::InADocument, ..ActionDeclaration::new(PACK_ALL) },
+            ActionDeclaration { effect: ActionEffect::RoleDefined, enabled: ActionAvailability::When(PROTECTED), ..ActionDeclaration::new(PACK_SELECTION) },
             open(),
         ],
         scenes: &[SceneDeclaration::Browser(BrowserSceneDeclaration::new(SCENE))],
@@ -78,6 +83,7 @@ mod linux {
         ("three files from outside are three tabs of one window", three_files_are_three_tabs),
         ("Close closes a tab, and with the last one the window and the app", close_closes_a_tab_and_then_the_window),
         ("the window is about the tab that is shown", the_window_is_about_the_tab_that_is_shown),
+        ("an item is about the selection of the tab that is shown, or else about everything", an_item_follows_the_selection),
         ("a detached tab keeps its rows, its selection and its place", a_detached_tab_keeps_what_it_shows),
         ("windows become tabs of one", windows_become_tabs_of_one),
         ("a window with several tabs asks before it closes", a_window_with_several_tabs_asks),
@@ -159,6 +165,33 @@ mod linux {
     }
 
     /// What 0021 is to be revisited for if it does not hold.
+    /// `KdeWithoutASelectionPlan`.
+    fn an_item_follows_the_selection(ui: KdeUiThread, app: KdeRealisedApp, store: StoreHandle) -> ExitCode {
+        let can_be_used = || {
+            let window = the_only_window(&app).widget;
+            let item = action(ui, &window, PACK_SELECTION.0);
+            assert!(action(ui, &window, PACK_ALL.0).is_enabled(ui).unwrap(), "that is for everything, whatever is selected");
+            item.is_enabled(ui).unwrap()
+        };
+        open_from_outside(ui, &store, &["/first.zip", "/second.zip"]);
+        let [first, second] = documents(&store)[..] else { panic!("two files are open") };
+        show_rows(ui, &store, first, 5);
+        show_rows(ui, &store, second, 5);
+        assert!(can_be_used(), "for everything");
+
+        // Nothing can be done to it yet, as while an archive is being read; it is no reason to do
+        // the same to everything.
+        the_only_window(&app).list.unwrap().view().select_all(ui).unwrap();
+        settle(ui);
+        assert!(!can_be_used());
+
+        choose(ui, &the_only_window(&app).widget, "activate_prev_tab");
+        assert_eq!((the_only_window(&app).current, can_be_used()), (Some(first), true));
+        choose(ui, &the_only_window(&app).widget, "activate_next_tab");
+        assert_eq!((the_only_window(&app).current, can_be_used()), (Some(second), false));
+        ExitCode::SUCCESS
+    }
+
     fn a_detached_tab_keeps_what_it_shows(ui: KdeUiThread, app: KdeRealisedApp, store: StoreHandle) -> ExitCode {
         open_from_outside(ui, &store, &["/first.zip", "/large.zip"]);
         let [first, large] = documents(&store)[..] else { panic!("two files are open") };
@@ -352,9 +385,17 @@ mod linux {
             KdeActionPlan { name: named("file_open"), ..own(ACTION_OPEN, KdeActionMaker::KStandardAction(KdeStandardAction::Open), KdeActionEffect::StoreOnly) },
             own(
                 INSPECT,
-                KdeActionMaker::Custom(KdeCustomAction { label: PlanLabel::platform("Inspect"), icon: None, default_shortcuts: Cow::Borrowed(&[]), tool_bar_menu: None }),
+                KdeActionMaker::Custom(KdeCustomAction { label: PlanLabel::platform("Inspect"), icon: None, default_shortcuts: Cow::Borrowed(&[]), without_a_selection: None, tool_bar_menu: None }),
                 KdeActionEffect::StoreOnly,
             ),
+        ]);
+        let pack = |text, keys, without_a_selection| {
+            KdeActionMaker::Custom(KdeCustomAction { label: PlanLabel::platform(text), icon: None, default_shortcuts: vec![KdeKeySequence(Cow::Borrowed(keys))].into(), without_a_selection, tool_bar_menu: None })
+        };
+        // Before the one it does, as nothing says in which order they are.
+        plan.actions.to_mut().extend([
+            own(PACK_SELECTION, pack("Pack", "Ctrl+E", Some(KdeWithoutASelectionPlan { collection: COLLECTION, does: PACK_ALL, because: BECAUSE })), KdeActionEffect::StoreOnly),
+            own(PACK_ALL, pack("Pack All", "Ctrl+Shift+E", None), KdeActionEffect::StoreOnly),
         ]);
         plan.catalog_actions = Cow::Owned(vec![
             supplied("file_close", KdeCatalogActionMaker::KStandardAction(KdeStandardAction::Close), KdeActionEffect::CloseTabElseWindow),

@@ -76,6 +76,14 @@ impl KdeIdiomRules {
             "No action of the app's own has a function key alone for a shortcut.",
             "https://develop.kde.org/hig/layout_and_nav/#common-layouts-and-responsiveness",
         ),
+        // Ark's "Extract" opens a dialog that begins with "Selected files only" if anything is selected,
+        // and else says "Extract All Files". Its "Extract All" clears the selection and opens the same.
+        selection_else_everything: Some(KdeRule::new(
+            "kde.action.selection-else-everything",
+            "Where the same can be done to everything and to what is selected, the keys do it to what is selected, if anything is; with Shift, to everything.",
+            "docs/decisions/0019-owner-directions-2026-12-25.md D16, as in Ark: \
+             https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/part.cpp#L388-400, #L1127-1169",
+        )),
         wording: KdeWordingRules {
             titles: (PlanCasing::Title, KdeRule::new(
                 "kde.wording.title-case",

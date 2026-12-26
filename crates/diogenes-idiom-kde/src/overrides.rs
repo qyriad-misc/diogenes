@@ -59,6 +59,9 @@ pub enum KdeOverrideChange {
     },
     /// Call the subject this. Not a standard action: KDE names it.
     Relabel(PlanLabel),
+    /// Call the dialog in which an action asks for a file or a folder this, and its button, if the
+    /// rules named that too. For an action whose name does not say enough of what will happen.
+    RelabelDialog(PlanLabel),
     /// Give an action these default shortcuts. Not a standard action: KDE binds it.
     DefaultShortcuts(Cow<'static, [KdeKeySequence]>),
     /// Let an action keep or lose its text on toolbars.

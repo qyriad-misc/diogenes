@@ -324,3 +324,36 @@ Ctrl+Shift+E**, as in Ark. The one changing item is withdrawn. What Ark tells
 inside its dialog, that only the selection is being extracted, we have no
 dialog for yet: until there is one, the folder dialog says it (its title or
 its button), so that nobody learns it from what landed on disk.
+
+#### Amendment to D16, 2026-12-26: what was built (M2.X)
+
+Everything under this heading is appended; the words above are as they were.
+What Ark does, with its lines, is in `docs/research/kde.md`, "Ctrl+E in Ark".
+
+1. **A rule of the KDE resolver**, `kde.action.selection-else-everything`:
+   where one action does something to everything, a second does the same to
+   what is selected, and the author gave the first some keys and the second
+   none, the second has these keys and does the first while nothing is
+   selected; the first has them with Shift. The plan says it
+   (`KdeWithoutASelectionPlan`), and a conformance check holds it to naming a
+   command that needs no selection. A caller can switch the rule off. The
+   definition and the other three plans are unchanged.
+2. **The names are Ark's, with "…"**, which the guidelines want of a command
+   that always asks: "Extract…" and "Extract All…". "Extract" is an override
+   of the archiver's for KDE, because the definition's phrase for that action,
+   "Extract To", is every platform's.
+3. **The folder dialog says which it is**, in its title and on its button:
+   "Extract Selection", or "Extract All". The first is an override too.
+4. **"Selected" means a selected row**, as in Ark, whether or not anything can
+   be done to it yet. While an archive is being read, the key does nothing if
+   rows are selected, and extracts everything if none is, as "Extract All…"
+   can then. In Ark it does nothing until the archive has been read.
+5. **Where it departs from Ark**, beside 4: Ark's dialog lets a person change
+   from "Selected files only" to "All files", and ours does not, since a
+   folder dialog has no place for it. Ark's "Extract All" clears the
+   selection; ours leaves it and does not look at it, because its parameter is
+   "everything". The toolbar is as it was, with "Extract All" and "Extract
+   Here", where Ark has one "Extract".
+6. **The one item that changes its name** was built, and taken out again with
+   the owner's answer. It had cost a label in the plan, an exception from two
+   conformance checks (C2 and C3) and a place in the menus of its own.

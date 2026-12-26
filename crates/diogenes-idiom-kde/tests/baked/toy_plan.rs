@@ -116,6 +116,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                             ),
                         ],
                     ),
+                    without_a_selection: None,
                     tool_bar_menu: Some(diogenes_plan::kde::KdeToolBarMenuPlan {
                         actions: alloc::borrow::Cow::Borrowed(
                             &[
@@ -159,6 +160,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                         ),
                     ),
                     default_shortcuts: alloc::borrow::Cow::Borrowed(&[]),
+                    without_a_selection: None,
                     tool_bar_menu: None,
                 }),
                 effect: diogenes_plan::kde::KdeActionEffect::StoreOnly,
@@ -188,6 +190,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                         ),
                     ),
                     default_shortcuts: alloc::borrow::Cow::Borrowed(&[]),
+                    without_a_selection: None,
                     tool_bar_menu: None,
                 }),
                 effect: diogenes_plan::kde::KdeActionEffect::StoreOnly,
@@ -217,6 +220,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                         ),
                     ),
                     default_shortcuts: alloc::borrow::Cow::Borrowed(&[]),
+                    without_a_selection: None,
                     tool_bar_menu: None,
                 }),
                 effect: diogenes_plan::kde::KdeActionEffect::StoreOnly,
@@ -261,6 +265,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                         ),
                     ),
                     default_shortcuts: alloc::borrow::Cow::Borrowed(&[]),
+                    without_a_selection: None,
                     tool_bar_menu: None,
                 }),
                 effect: diogenes_plan::kde::KdeActionEffect::StoreOnly,
@@ -295,6 +300,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                             ),
                         ],
                     ),
+                    without_a_selection: None,
                     tool_bar_menu: None,
                 }),
                 effect: diogenes_plan::kde::KdeActionEffect::ShowWindow(
@@ -343,6 +349,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                         ),
                     ),
                     default_shortcuts: alloc::borrow::Cow::Borrowed(&[]),
+                    without_a_selection: None,
                     tool_bar_menu: None,
                 }),
                 effect: diogenes_plan::kde::KdeActionEffect::StoreOnly,

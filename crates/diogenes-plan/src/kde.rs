@@ -140,11 +140,34 @@ pub struct KdeCustomAction {
     pub icon: Option<KdeIconName>,
     /// Its shortcuts until the user configures others: `setDefaultShortcuts`.
     pub default_shortcuts: Cow<'static, [KdeKeySequence]>,
+    /// What it does while nothing is selected that it could be done to. `None`: nothing; it
+    /// cannot be used then.
+    pub without_a_selection: Option<KdeWithoutASelectionPlan>,
     /// What drops down from it on a toolbar. With one it is a `KToolBarPopupAction` in the
     /// popup mode `MenuButtonPopup`: a button that does the action, and an arrow beside it
     /// that opens the menu. Everywhere else, and so in the menu bar, that class is an
     /// ordinary action without a menu.
     pub tool_bar_menu: Option<KdeToolBarMenuPlan>,
+}
+
+/// What an action on the selection does while there is none: another action.
+///
+/// It can be used then when that one could, and invokes that one in the store. It is called the
+/// same either way, and has the same keys.
+///
+/// It goes by the selection itself, and not by whether anything can be done to it yet: with
+/// something selected in a document that is still being read, it is about the selection and
+/// cannot be used. To do the other thing then would be to do it to more than was picked.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeWithoutASelectionPlan {
+    /// In what nothing is selected, in the document that the window shows. Without a document
+    /// nothing is.
+    pub collection: CollectionId,
+    /// Which action it does: one of ours.
+    pub does: ActionId,
+    /// Why.
+    pub because: Because,
 }
 
 /// The `popupMenu()` of a `KToolBarPopupAction`. It holds the window's own `QAction`s,

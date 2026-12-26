@@ -1329,6 +1329,42 @@ they show anything. The job's property `immediateProgressReporting` ends that wa
 `KMessageBox::error` (`slotExtractionDone`), beside what Plasma says; so does the plan. KDE has no way to say that a job was
 done but for some things, and nothing was found that does. The sentence and the box for that are ours.
 
+### Ctrl+E in Ark
+
+As of 2026-12-26, for 0019 D16. Ark 26.12.0, tag `v26.12.0` (commit `5ff6bfcc`), read; and run, headless as in `ui-side-looked-at.md`, on a zip of three files and a folder. "part" is `part/part.cpp`
+([source](https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/part.cpp)), "dialog" is `kerfuffle/extractiondialog.cpp`.
+
+**Two commands, and neither changes its name.**
+
+| | `extract` | `extract_all` |
+|---|---|---|
+| Called | "&Extract" (part 396) | "E&xtract All" (part 389) |
+| Keys | **Ctrl+E** (part 398) | **Ctrl+Shift+E** (part 392) |
+| Does | opens the extraction dialog (part 400, 1136) | clears the selection, then the same (part 1127–1134) |
+| Where (`ark_part.rc` 9, 22, 35, 52) | File, toolbar, context menu; and the hamburger menu (`app/mainwindow.cpp` 345) | Archive |
+
+- **What the dialog says of the selection.** With a selected row there is a group "Extract" with "Selected files only", which is checked, and "All files" (part 1146–1148; dialog 207–221). Without one there is neither, and it is headed "Extract All Files" (dialog 73–75). So Ctrl+E asks first, and
+  the selection is what it *offers*. **[ran]**: with nothing selected, "Extract All Files"; with one row and with two, "Selected files only" checked. Accepted with the folder and `a.txt` selected, those two came out, the folder with what is in it, and no others.
+  Ctrl+Shift+E with these two selected: "Extract All Files", and nothing is selected any more.
+- **It also asks** for the folder, beginning with the archive's (part 1154), for a subfolder, checked if the archive has several things at its top (part 1150; dialog 158–161), and three options. Its title and its button say "Extract" either way (dialog 40, 57).
+- **"The selection"** is `selectionModel()->selectedRows()`: rows that are selected, and not the row that only has the keyboard. A folder stands for what is in it (`addChildren`, part 1188). No files at all means everything (`kerfuffle/jobs.cpp` 550).
+- **While the archive is being read** both are disabled, so the keys do nothing (part 477–478, `m_busy` from part 929), the list is disabled too (part 935) and gets its rows at the end (`DoNotNotifyViews`, `part/archivemodel.cpp` 426). Nothing can be selected then.
+- **What drops down** from either, on the toolbar and as a submenu in the menus: "Extract To…", which opens the same dialog as its parent, and the folders used last, to which it extracts at once what is selected, or everything (part 618–696). None of these has keys.
+- A text that follows the state is no stranger to Ark: "Add Comment" is "Edit Comment" where there is one (part 505).
+
+**Ours, beside it** (rule `kde.action.selection-else-everything`): "Extract…" in Edit with Ctrl+E, "Extract All…" in Archive with Ctrl+Shift+E. Where it differs:
+
+| Ark | Ours | Why |
+|---|---|---|
+| The dialog offers "Selected files only" and "All files" | no choice: with a selection it is that. The folder dialog's title and button say "Extract Selection", or "Extract All" | the plan's file dialog has a title and a button and no options that change what is worked on. Everything is Ctrl+Shift+E |
+| "Extract All" clears the selection | it stays, and is not looked at | Ark's dialog reads the selection whoever opens it. Ours is a command whose parameter is "everything" |
+| Neither name has "…" | both do | the guidelines: whatever always needs an answer (`kde.wording.ellipsis`) |
+| Nothing while the archive is being read | with nothing selected, everything, as "Extract All…" does then. With rows selected nothing, as in Ark | our list fills while it is read, and a job for everything needs no list (0025 no. 10, for the selection) |
+| The toolbar's button is "Extract" | "Extract All" and "Extract Here", from which "Extract…" drops down | 0019 D16 is about the keys and the menus |
+| A subfolder is offered | none | roadmap package M5.B |
+
+To falsify: select a row in a newer Ark, press Ctrl+E, and look for "Selected files only".
+
 ### The questions of a job
 
 KIO has a dialog for two of the three, and they fit nearly:

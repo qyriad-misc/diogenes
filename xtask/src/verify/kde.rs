@@ -12,7 +12,7 @@ use archiver_idiom::KDE_OVERRIDES;
 use diogenes_idiom_kde::{KdeIdiomRules, resolve_kde};
 use diogenes_plan::kde::{
     KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeCatalogActionMaker, KdeFileDialogMode, KdeFileDialogPlan, KdeGatheringDialog, KdeMenuItem, KdeMenuPlan, KdePartRealisation, KdePlan, KdePlanCondition, KdeStandardAction, KdeToolBarItem, KdeToolBarPlan, KdeWelcomePagePlan,
-    KdeWindowFrame, KdeWindowPlan, KdeXmlGuiPlan,
+    KdeWindowFrame, KdeWindowPlan, KdeWithoutASelectionPlan, KdeXmlGuiPlan,
 };
 use diogenes_plan::{PlanLabel, render_label, render_message};
 use diogenes_ui_model::ContentsDoubt;
@@ -96,6 +96,14 @@ fn on_button(in_menu: &str) -> String {
     in_menu.trim_end_matches('…').to_owned()
 }
 
+/// What an action on the selection does while there is none.
+fn without_a_selection(action: &KdeActionPlan) -> Option<&KdeWithoutASelectionPlan> {
+    match &action.made_by {
+        KdeActionMaker::Custom(custom) => custom.without_a_selection.as_ref(),
+        KdeActionMaker::KStandardAction(_) | KdeActionMaker::HelpMenu => None,
+    }
+}
+
 impl KdeChecks {
     /// As [`GnomeChecks::new`](super::gnome::GnomeChecks::new): staging has just shown that
     /// this is what is checked in.
@@ -112,7 +120,11 @@ impl KdeChecks {
     }
 
     fn planned_actions(&self, has_document: bool) -> Vec<PlannedAction> {
-        let own = self.plan.actions.iter().map(|action| PlannedAction::declared(action.name.0.to_string(), action.action, has_document));
+        // Nothing is selected in a window that has just opened.
+        let own = self.plan.actions.iter().map(|action| {
+            let does = without_a_selection(action).map_or(action.action, |without| without.does);
+            PlannedAction::declared(action.name.0.to_string(), does, has_document)
+        });
         // Each run has one window with one tab, where these have nothing to do.
         let wants_several = |effect| matches!(effect, KdeActionEffect::DetachTab | KdeActionEffect::MergeAllWindows | KdeActionEffect::ShowNextTab | KdeActionEffect::ShowPreviousTab);
         let supplied = self.plan.catalog_actions.iter().map(|action| match PlannedAction::of_the_catalog(action.name.0.to_string()) {
@@ -289,7 +301,7 @@ impl DesktopChecks for KdeChecks {
             "the message for an archive that cannot be read: no run has one",
             "what Plasma makes of a job: its list of them is stood in for, and what that was sent is compared",
             "what a job asks when an entry fails, or for a password: a full disk and a locked archive have no place here",
-            "what each entry's time is, and which keys do what",
+            "what each entry's time is, and which keys do what, but for those that extract",
             "what the hamburger button opens: KHamburgerMenu fills its menu when it is shown, and Wayland shows no menu to an app that has had no click",
         ]
     }
@@ -446,6 +458,7 @@ impl DesktopChecks for KdeChecks {
     }
 
     fn compare_jobs(&self, staged: &StagedProduct, captures: &Path, settle_seconds: u32, report: &mut VerifyReport) {
+        super::kde_selection::compare_keys(self, staged, captures, settle_seconds, report);
         super::kde_jobs::compare_jobs(self, staged, captures, settle_seconds, report);
     }
 }
@@ -475,7 +488,7 @@ pub(super) fn compare_file_dialog(applications: &[AccessibleNode], planned: &Kde
     {
         differences.push(format!("it has no button “{}”", label(accept)));
     }
-    ComparisonOutcome::of(differences, || format!("activated over the bus, it shows KDE's file dialog titled “{title}”; its filters are KDE's words (file-dialog.png)"))
+    ComparisonOutcome::of(differences, || format!("it shows KDE's file dialog titled “{title}”; its filters are KDE's words (file-dialog.png)"))
 }
 
 /// As `KFormat::formatByteSize` writes it below a kibibyte. Above, it rounds, and this does not
@@ -484,7 +497,7 @@ fn size_words(bytes: u64) -> Option<String> {
     (bytes < 1024).then(|| format!("{bytes} B"))
 }
 
-fn label(label: &PlanLabel) -> String {
+pub(super) fn label(label: &PlanLabel) -> String {
     render_label(label, ARCHIVER.phrases)
 }
 

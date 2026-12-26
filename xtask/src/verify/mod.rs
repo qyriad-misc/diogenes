@@ -41,6 +41,7 @@ mod gnome_jobs;
 mod job_runs;
 mod kde;
 mod kde_jobs;
+mod kde_selection;
 mod refusals;
 mod report;
 mod screenshot;

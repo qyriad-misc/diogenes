@@ -355,3 +355,19 @@ its questions    KIO::RenameDialog, KPasswordDialog, KIO::SkipDialog
 
 What opens an item is still not in the context menu, because the archiver does not name it among the selection's actions; Ark's begins with Preview and Open. It
 can do nothing until M5, and a dead entry at the head of the menu would be no gain. **Whoever builds M5 should name it there**; the rule `kde.context-menu.activation-first` puts it first.
+
+## 2026-12-26, later: Ctrl+E (0019 D16)
+
+As of 2026-12-26. What was read and run for it is in `kde.md`, "Ctrl+E in Ark". It changes this of what stands above:
+
+```text
+Edit             ..., Extract Here, Extract…             Ctrl+E: the selection, or else everything
+Archive          Extract All…                            Ctrl+Shift+E
+mainToolBar      Open | Extract All… | Extract Here v    <- space ->  hamburger button
+                                       Extract…
+context menu     Extract Here, Extract…
+Extract…         QFileDialog, whose title and button say "Extract Selection"; with nothing selected, "Extract All"
+```
+
+The rule: where the same operation is done to everything and to what is selected, and the author gave the first some keys and the second none, the second has them and does the first while nothing is selected; the first has them with Shift. The names are
+the archiver's own, in `apps/archiver/idiom/src/kde.rs`: the definition's "Extract To" is every platform's.

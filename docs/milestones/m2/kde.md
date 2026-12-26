@@ -109,6 +109,24 @@ Without Plasma nothing says that an extraction is done, as with Ark: the row and
 | names that mean harm | by hand | shown, and not obeyed | `hostile-names.png` |
 | dark | by hand | everything can be read | `dark.png` |
 
+## Ctrl+E, as in Ark (0019 D16)
+
+2026-12-26, M2.X. In a folder with nothing but the archive; the folder that the dialog begins in was accepted by its button. What Ark does is in `docs/research/kde.md`, "Ctrl+E in Ark".
+
+| Selected | Keys | Run | The dialog | On the disk |
+|---|---|---|---|---|
+| nothing | Ctrl+E | in `verify` | "Extract All" | all three files |
+| one row | Ctrl+E | in `verify` | "Extract Selection" | that file |
+| two rows | Ctrl+E | in `verify` | "Extract Selection": `extract-selection-dialog.png`; Ark's, `ark-extract-with-a-selection.png` | these two |
+| one row | Ctrl+Shift+E | in `verify` | "Extract All" | all three |
+| one row in the second of two tabs | Ctrl+E, there | by hand | "Extract Selection" | that file, beside the second archive |
+| the same, with the first tab shown | Ctrl+E | by hand | "Extract All" | all of the first archive, beside it |
+| one row, and the keyboard on the bar of tabs | Ctrl+E | by hand | "Extract Selection" | (not accepted) |
+| nothing, in an archive of 600,000 that is being read | Ctrl+E | by hand | "Extract All" | (not accepted) |
+| two rows there | Ctrl+E | by hand | none, until it has been read; then "Extract Selection" | — |
+
+The menus: `extract-menu.png`, `extract-all-menu.png`, `context-menu.png`, `extract-here-menu.png`; Ark's, `ark-extract-menu.png`. In each a command has the keys that do it.
+
 ## Once more, for the closing
 
 2026-12-26, last. What was run is in `README.md`. New captures, of the code as it is then, stand under the names above: `name-*`, `refused-*`, `worker-killed`, `question-without-a-window`, `left-out-without-a-window`.

@@ -10,13 +10,13 @@ use std::borrow::Cow;
 
 use diogenes_plan::kde::{
     KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeAutomationPlan, KdeCatalogActionMaker, KdeCatalogActionPlan, KdeCustomAction, KdeDbusMethod,
-    KdeEmptyStartPlan, KdeIconName, KdeJobPlan, KdeKeySequence, KdePlan, KdeQuitFromOutsidePlan, KdeStandardAction,
+    KdeEmptyStartPlan, KdeIconName, KdeJobPlan, KdeKeySequence, KdePlan, KdeQuitFromOutsidePlan, KdeStandardAction, KdeWithoutASelectionPlan,
 };
 use diogenes_plan::{IdiomDiagnostic, IdiomResolution, IdiomRuleId, PlanCasing, PlanLabel};
 use diogenes_ui_hints::{OperationConsequence, OperationReversal, SemanticIcon, ShortcutIntent, ShortcutKey, StandardActionRole};
 use diogenes_ui_model::{
-    ActionDeclaration, ActionEffect, ActionId, ActionNaming, AppDefinition, BrowserSceneDeclaration, DeclaredRef, OperationDeclaration, OperationId,
-    OperationRuns, OperationScripting, OperationTarget, PartId, PhraseKey, Platform, PlatformSet, Presentable, SceneDeclaration, SceneId,
+    ActionDeclaration, ActionEffect, ActionId, ActionNaming, AppDefinition, BrowserSceneDeclaration, CollectionId, DeclaredRef, OperationDeclaration, OperationId,
+    OperationRuns, OperationScripting, OperationTarget, ParamBinding, ParamBindingEntry, ParamType, PartId, PhraseKey, Platform, PlatformSet, Presentable, SceneDeclaration, SceneId,
 };
 
 use crate::overrides::KdeOverride;
@@ -27,6 +27,17 @@ const HERE: Platform = Platform::Kde;
 
 pub(crate) fn is_offered(offered_on: PlatformSet) -> bool {
     offered_on.contains(HERE)
+}
+
+/// Two actions that do the same, one to what is selected and one to everything.
+#[derive(Debug, Clone, Copy)]
+struct KdeSelectionTwin<'a> {
+    on_selection: &'a ActionDeclaration,
+    everything: &'a ActionDeclaration,
+    /// The keys that the author had in mind for everything.
+    intent: ShortcutIntent,
+    /// In what is selected.
+    collection: CollectionId,
 }
 
 /// Everything known while a plan is being made.
@@ -63,6 +74,7 @@ pub(crate) fn collection_of(actions: &[KdeActionPlan], catalog: &[KdeCatalogActi
 impl<'a> KdeResolver<'a> {
     fn plan(&mut self) -> KdePlan {
         let mut actions = self.actions();
+        self.do_it_to_the_selection_else_to_everything(&mut actions);
         self.drop_twins_down(&mut actions);
         let catalog_actions = self.catalog_actions(&actions);
         let windows = self.windows(&actions, &catalog_actions);
@@ -255,6 +267,60 @@ impl<'a> KdeResolver<'a> {
         (vec![keys], self.rules.named_action)
     }
 
+    /// Has the action on the selection do its twin while nothing is selected, and gives it the
+    /// twin's keys.
+    fn do_it_to_the_selection_else_to_everything(&mut self, actions: &mut [KdeActionPlan]) {
+        let Some(rule) = self.rules.selection_else_everything else { return };
+        for KdeSelectionTwin { on_selection, everything, intent, collection } in self.selection_twins() {
+            let given: Vec<String> = actions.iter().filter_map(custom_of).flat_map(|custom| custom.default_shortcuts.iter()).map(|keys| keys.0.to_string()).collect();
+            // Where the author had Shift in mind already there are none left.
+            let with_shift = if intent.shift { Vec::new() } else { self.shortcuts_for(ShortcutIntent { shift: true, ..intent }, &given).0 };
+            let without_a_selection = KdeWithoutASelectionPlan { collection, does: everything.id, because: rule.because() };
+            let mut keys = Cow::Borrowed(&[][..]);
+            for (declared, does_another) in [(everything, None), (on_selection, Some(without_a_selection))] {
+                let Some(planned) = actions.iter_mut().find(|planned| planned.action == declared.id) else { continue };
+                let KdeActionMaker::Custom(custom) = &mut planned.made_by else { continue };
+                keys = std::mem::replace(&mut custom.default_shortcuts, if does_another.is_some() { keys } else { key_sequences(with_shift.clone()) });
+                custom.without_a_selection = does_another;
+                planned.because = rule.because();
+                self.record(DeclaredRef::Action(declared.id), &rule);
+            }
+        }
+    }
+
+    /// Each action that does something to everything, whose keys its author thought of and that are
+    /// free here, with the first that does the same to what is selected.
+    fn selection_twins(&self) -> Vec<KdeSelectionTwin<'a>> {
+        let twin_of = |everything: &'a ActionDeclaration| {
+            let ActionNaming::Named { shortcut: Some(intent), .. } = everything.naming else { return None };
+            if self.shortcuts_for(intent, &[]).0.is_empty() {
+                return None;
+            }
+            self.offered_actions().find_map(|on_selection| {
+                let collection = self.does_the_same_to_the_selection(on_selection, everything)?;
+                Some(KdeSelectionTwin { on_selection, everything, intent, collection })
+            })
+        };
+        self.offered_actions().filter_map(twin_of).collect()
+    }
+
+    /// The collection whose selection `this` is done to, if that is all that sets it apart from
+    /// `other`: the same operation, and every other parameter from the same place.
+    fn does_the_same_to_the_selection(&self, this: &ActionDeclaration, other: &ActionDeclaration) -> Option<CollectionId> {
+        // One with keys of its own has its author's word that it is a command by itself.
+        let ActionNaming::Named { shortcut: None, .. } = this.naming else { return None };
+        let (ActionEffect::Performs { operation, bindings }, ActionEffect::Performs { operation: others, bindings: other_bindings }) = (this.effect, other.effect) else { return None };
+        let operation = self.operation(operation).filter(|_| operation == others)?;
+        // Not to be bound is to have the default.
+        let binding_of = |bindings: &[ParamBindingEntry], param| bindings.iter().find(|entry| entry.param == param).map_or(ParamBinding::Default, |entry| entry.binding);
+        let mut differing = operation.params.iter().filter(|param| binding_of(bindings, param.id) != binding_of(other_bindings, param.id));
+        let (Some(param), None) = (differing.next(), differing.next()) else { return None };
+        match (param.value, binding_of(bindings, param.id), binding_of(other_bindings, param.id)) {
+            (ParamType::Entries { of }, ParamBinding::CurrentSelection, ParamBinding::Default) => Some(of),
+            _ => None,
+        }
+    }
+
     pub(crate) fn icon(&mut self, subject: DeclaredRef, intent: SemanticIcon) -> Option<&'static str> {
         let row = self.rules.icons.iter().find(|row| row.intent == intent).copied();
         match row {
@@ -411,11 +477,24 @@ impl<'a> KdeResolver<'a> {
     }
 }
 
+fn custom_of(planned: &KdeActionPlan) -> Option<&KdeCustomAction> {
+    match &planned.made_by {
+        KdeActionMaker::Custom(custom) => Some(custom),
+        KdeActionMaker::KStandardAction(_) | KdeActionMaker::HelpMenu => None,
+    }
+}
+
+fn key_sequences(keys: Vec<String>) -> Cow<'static, [KdeKeySequence]> {
+    keys.into_iter().map(|keys| KdeKeySequence(Cow::Owned(keys))).collect::<Vec<_>>().into()
+}
+
 fn custom(label: PlanLabel, icon: Option<&'static str>, shortcuts: Vec<String>) -> KdeActionMaker {
     KdeActionMaker::Custom(KdeCustomAction {
         label,
         icon: icon.map(|name| KdeIconName(Cow::Borrowed(name))),
-        default_shortcuts: shortcuts.into_iter().map(|keys| KdeKeySequence(Cow::Owned(keys))).collect::<Vec<_>>().into(),
+        default_shortcuts: key_sequences(shortcuts),
+        // Which depends on what other actions there are: `do_it_to_the_selection_else_to_everything`.
+        without_a_selection: None,
         // Which depends on what else is on the toolbar: `drop_twins_down`.
         tool_bar_menu: None,
     })

@@ -1,7 +1,7 @@
 //! Applying an app's overrides to the plan the rules made (0001 D5.2–D5.3).
 
 use diogenes_plan::kde::{
-    KdeActionMaker, KdeActionName, KdeActionPlan, KdeMenuEntry, KdeMenuItem, KdeMenuPlan, KdePartPlan, KdePartRealisation, KdePlan, KdeRcFile,
+    KdeActionMaker, KdeActionName, KdeActionPlan, KdeGatheringDialog, KdeMenuEntry, KdeMenuItem, KdeMenuPlan, KdePartPlan, KdePartRealisation, KdePlan, KdeRcFile,
     KdeToolBarEntry, KdeToolBarItem, KdeToolBarPriority, KdeWindowFrame, KdeWindowPlan, KdeXmlGuiPlan,
 };
 use diogenes_plan::{Because, IdiomDiagnostic, IdiomRuleId, PlanLabel};
@@ -90,6 +90,18 @@ impl KdeResolver<'_> {
                 self.on_our_surfaces(plan, |surfaces| surfaces.give_priority(&action.name, *wanted, because))
             }
             (KdeOverrideChange::Relabel(label), subject) => relabel(plan, subject, label, because),
+            (KdeOverrideChange::RelabelDialog(label), DeclaredRef::Action(id)) => {
+                let planned = plan.gathering.to_mut().iter_mut().find(|planned| planned.action == id).ok_or(Refused::NothingToChange)?;
+                let (KdeGatheringDialog::FileDialog(file) | KdeGatheringDialog::FileWidgetWithOptions { file, .. }) = &mut planned.dialog else {
+                    return Err(Refused::NothingToChange);
+                };
+                file.title = PlanLabel { access_key: None, ..label.clone() };
+                if let Some(accept_label) = &mut file.accept_label {
+                    *accept_label = label.clone();
+                }
+                set(&mut planned.because, because);
+                Ok(())
+            }
             (KdeOverrideChange::Authored(fragment), subject) => self.author(plan, subject, fragment, because),
             _ => Err(Refused::NothingToChange),
         }

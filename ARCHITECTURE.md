@@ -178,7 +178,7 @@ toolkit (0009 D8). Three of its nine are not written, and it fails and names the
 
 ## The life of one gesture
 
-"Extract To…" on the selected entries, on KDE.
+"Extract To…" on the selected entries, on KDE, where it is called "Extract…".
 
 1. **Definition.** `archiver-definition` declares an `OperationDeclaration`
    (`OperationId("extract")`, typed `params`, `OperationRuns::AsJob`) and an

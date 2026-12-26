@@ -79,6 +79,11 @@ pub struct KdeIdiomRules {
     pub taken_shortcuts: KdeTakenShortcutsRule,
     /// A function key alone is not a shortcut to give away.
     pub no_bare_function_keys: KdeRule,
+    /// Two actions do the same, one to everything and one to what is selected, and an author gave
+    /// the first some keys. Then the second has these, and does the first while nothing is
+    /// selected; the first has them with Shift, if those are free. `None`: the keys are the
+    /// first one's, whatever is selected.
+    pub selection_else_everything: Option<KdeRule>,
     /// How labels are written.
     pub wording: KdeWordingRules,
 
@@ -760,7 +765,7 @@ impl KdeIdiomRules {
     pub fn every_rule(&self) -> Vec<KdeRule> {
         // Without `..`, so that a new field cannot be left out.
         let Self {
-            roles, delete_to_trash, named_action, icons, taken_shortcuts, no_bare_function_keys, wording, catalog,
+            roles, delete_to_trash, named_action, icons, taken_shortcuts, no_bare_function_keys, selection_else_everything, wording, catalog,
             standards, groups, own_title_is_taken, groups_apart,
             tool_bar, tool_bar_twins, tool_bar_selection, tool_bar_hamburger, hamburger_menu,
             context_menu, context_activation_first, context_by_relevance,
@@ -782,6 +787,7 @@ impl KdeIdiomRules {
             *one_dialog, *open_lists_documents, *question, jobs.rule, job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule,
             job_endings.rule, refusals.rule, quit_with_jobs.rule, quit_from_outside.rule, *destination_named_after_action, *automation,
         ];
+        every.extend(selection_else_everything.iter().copied());
         every.extend(roles.iter().map(|row| row.rule));
         every.extend(icons.iter().map(|row| row.rule));
         every.extend(catalog.iter().map(|row| row.rule));

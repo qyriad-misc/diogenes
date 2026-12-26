@@ -25,7 +25,7 @@ use diogenes_plan::kde::{
     KdeTabCommand, KdeTabMenuItem, KdeTabsPlan, KdeToolBarEntry, KdeToolBarItem,
     KdeToolBarMenuPlan, KdeToolBarPlan, KdeToolBarPriority, KdeTreeViewPlan,
     KdeUnreadablePlan, KdeWelcomePagePlan, KdeWindowFrame, KdeWindowHousingPlan,
-    KdeWindowPlan, KdeXmlGuiPlan,
+    KdeWindowPlan, KdeWithoutASelectionPlan, KdeXmlGuiPlan,
 };
 use diogenes_ui_model::{
     ActionId, CollectionId, ColumnId, DocumentKindId, MessageKey, OperationId, ParamId,
@@ -61,6 +61,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                     },
                     icon: Some(KdeIconName(Cow::Borrowed("document-preview"))),
                     default_shortcuts: Cow::Borrowed(&[]),
+                    without_a_selection: None,
                     tool_bar_menu: None,
                 }),
                 effect: KdeActionEffect::StoreOnly,
@@ -84,6 +85,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                     },
                     icon: Some(KdeIconName(Cow::Borrowed("document-preview"))),
                     default_shortcuts: Cow::Borrowed(&[]),
+                    without_a_selection: None,
                     tool_bar_menu: None,
                 }),
                 effect: KdeActionEffect::StoreOnly,
@@ -107,15 +109,16 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                     },
                     icon: Some(KdeIconName(Cow::Borrowed("archive-extract"))),
                     default_shortcuts: Cow::Borrowed(
-                        &[KdeKeySequence(Cow::Borrowed("Ctrl+E"))],
+                        &[KdeKeySequence(Cow::Borrowed("Ctrl+Shift+E"))],
                     ),
+                    without_a_selection: None,
                     tool_bar_menu: None,
                 }),
                 effect: KdeActionEffect::StoreOnly,
                 description: None,
                 because: Because::Rule {
-                    rule: IdiomRuleId("kde.action.named"),
-                    cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/part.cpp",
+                    rule: IdiomRuleId("kde.action.selection-else-everything"),
+                    cites: "docs/decisions/0019-owner-directions-2026-12-25.md D16, as in Ark: https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/part.cpp#L388-400, #L1127-1169",
                 },
             },
             KdeActionPlan {
@@ -132,6 +135,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                     },
                     icon: Some(KdeIconName(Cow::Borrowed("archive-extract"))),
                     default_shortcuts: Cow::Borrowed(&[]),
+                    without_a_selection: None,
                     tool_bar_menu: Some(KdeToolBarMenuPlan {
                         actions: Cow::Borrowed(
                             &[KdeActionName(Cow::Borrowed("extract-to"))],
@@ -154,22 +158,32 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 name: KdeActionName(Cow::Borrowed("extract-to")),
                 made_by: KdeActionMaker::Custom(KdeCustomAction {
                     label: PlanLabel {
-                        text: PlanLabelText::Phrase {
-                            key: PhraseKey("extract-to"),
-                            casing: PlanCasing::Title,
+                        text: PlanLabelText::Platform {
+                            text: Cow::Borrowed("Extract"),
                         },
                         ellipsis: true,
-                        access_key: Some('t'),
+                        access_key: Some('e'),
                     },
                     icon: Some(KdeIconName(Cow::Borrowed("archive-extract"))),
-                    default_shortcuts: Cow::Borrowed(&[]),
+                    default_shortcuts: Cow::Borrowed(
+                        &[KdeKeySequence(Cow::Borrowed("Ctrl+E"))],
+                    ),
+                    without_a_selection: Some(KdeWithoutASelectionPlan {
+                        collection: CollectionId("entries"),
+                        does: ActionId("extract-all"),
+                        because: Because::Rule {
+                            rule: IdiomRuleId("kde.action.selection-else-everything"),
+                            cites: "docs/decisions/0019-owner-directions-2026-12-25.md D16, as in Ark: https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/part.cpp#L388-400, #L1127-1169",
+                        },
+                    }),
                     tool_bar_menu: None,
                 }),
                 effect: KdeActionEffect::StoreOnly,
                 description: None,
-                because: Because::Rule {
-                    rule: IdiomRuleId("kde.action.named"),
-                    cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/part.cpp",
+                because: Because::Override {
+                    supersedes: IdiomRuleId("kde.action.selection-else-everything"),
+                    reason: "It extracts the selection or else everything, as Ark's \"Extract\" does, and has that one's name.",
+                    cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/part.cpp#L395-400",
                 },
             },
             KdeActionPlan {
@@ -1240,25 +1254,24 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                     mode: KdeFileDialogMode::Directory,
                     offers: KdeFileFilter::Anything,
                     title: PlanLabel {
-                        text: PlanLabelText::Phrase {
-                            key: PhraseKey("extract-to"),
-                            casing: PlanCasing::Title,
+                        text: PlanLabelText::Platform {
+                            text: Cow::Borrowed("Extract Selection"),
                         },
                         ellipsis: false,
                         access_key: None,
                     },
                     accept_label: Some(PlanLabel {
-                        text: PlanLabelText::Phrase {
-                            key: PhraseKey("extract-to"),
-                            casing: PlanCasing::Title,
+                        text: PlanLabelText::Platform {
+                            text: Cow::Borrowed("Extract Selection"),
                         },
                         ellipsis: false,
-                        access_key: Some('t'),
+                        access_key: Some('e'),
                     }),
                 }),
-                because: Because::Rule {
-                    rule: IdiomRuleId("kde.gather.destination-named-after-action"),
-                    cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/kerfuffle/extractiondialog.cpp",
+                because: Because::Override {
+                    supersedes: IdiomRuleId("kde.gather.destination-named-after-action"),
+                    reason: "The command's name does not say whether the selection is extracted or everything, and here it is the selection. Ark's dialog says so beside the folders, where ours has nothing.",
+                    cites: "docs/decisions/0019-owner-directions-2026-12-25.md D16; https://invent.kde.org/utilities/ark/-/blob/v26.12.0/kerfuffle/extractiondialog.cpp#L207-221",
                 },
             },
         ],
