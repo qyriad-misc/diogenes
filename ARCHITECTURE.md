@@ -625,9 +625,8 @@ The deferred items that most threaten the design, with what settles each.
     6). Settled by the gallery's job view, which may gain no archive edge.
 15. **What a job boundary frame cannot hold.** Settled: a message goes on in the next frame
     (0008 amendment 40).
-16. **What KDE's `doKill` returns; whether a pid is enough to kill a child on
-    Windows** (0012 Deferred 3–4). Settled by M2.M; by the first subprocess
-    delegate.
+16. **Whether a pid is enough to kill a child on Windows** (0012 Deferred 4). Settled by the first subprocess
+    delegate. (What KDE's `doKill` returns is settled: `true`, 0012 amendment 15.)
 17. **Drag and paste out of GNOME windows** under Mutter, and from inside Flatpak
     (0010 Deferred 1–2). Offered until a run there fails; then the plan says
     `NotOffered`.

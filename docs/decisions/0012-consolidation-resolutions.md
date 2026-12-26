@@ -680,3 +680,9 @@ Appended after 0032 (gaps of the job side) was decided. Nothing above was change
 
 14. **C5.2 and "For other areas", `incoming`** is what the archive says of the entry, and not what the staged file has: its `modified` is the entry's, or `None`. `path` is the staged file as before
     (0032 item 27). No realiser converts a time zone, as ruled: the engine does, as the list does.
+
+### 2026-12-26: by M2.M
+
+Appended by the package that built KDE's job surface and dialogs. It settles a deferred item.
+
+15. **Deferred 3: `doKill` returns `true`.** Not for looks: with `false`, KDE's own window crashes the app when it is closed by its title bar. Both ways are in `docs/research/kde.md`, "Cancel".

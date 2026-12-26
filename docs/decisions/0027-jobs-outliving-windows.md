@@ -399,3 +399,12 @@ Appended by the package that built GNOME's surfaces. Each fills a gap; none chan
 26. **Item 2.3, the other questions.** One that is about no document and was put in a window that goes is dismissed, by Quit too, as 0021 item 5.4 has it of an empty window. Otherwise Quit would leave a file dialog without a window.
 27. **Item 3.2, in a sandbox** the bus answers that nobody has the name, so whether it can be asked is told by `/.flatpak-info`.
 28. **A notification of an earlier run** that did not end well is withdrawn when the app starts: what it says runs, does not.
+
+### 2026-12-26: by M2.M
+
+Appended by the package that built KDE's job surface and dialogs. Each fills a gap; none changes what was ruled.
+
+29. **Item 3, a job that was told to stop** keeps the process until its worker has cleaned up. For KDE its `KJob` is over at once (0012 amendment 15), so one that is shown nowhere takes its place. That is no
+    keeper of our own beside KDE's: it is the same one, and only for that while.
+30. **Item 5, KDE.** Besides Qt's `quit` over the bus nothing sends a spontaneous `QEvent::Quit` in the runs made. No window asks about its tabs then (0021).
+31. **Item 2.3.** A job's question goes along when its tab is detached or merged into another window, as the job's row does.

@@ -550,3 +550,10 @@ Built as ruled. What the text left open, the smallest way:
 ### 2026-12-26: by 0029, as built
 
 - **Amendment 7 and Deferred 3** are history: a call for several files is answered file by file, when the last of them is over (0029).
+
+### 2026-12-26: by M2.M
+
+Appended by the package that built KDE's job surface and dialogs. It settles an item.
+
+- **Amendment 36: a script is not asked.** The plan has it (`KdePlan::quit_from_outside`, rule `kde.quit.nobody-to-ask-over-dbus`): a `quit` over the bus closes every window, however many tabs it has.
+  Nobody may be there to answer, nothing is lost by closing, and jobs go on (0027 item 5).

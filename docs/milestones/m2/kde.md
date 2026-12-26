@@ -1,0 +1,56 @@
+# M2 on KDE, run and looked at
+
+Roadmap package M2.M, 2026-12-26. Qt 6.12.1, KDE Frameworks 6.33.0, KWin nested in sway, a debug build staged by `cargo xtask stage kde`, under
+`tools/headless-run --desktop kde`. Every picture named here was opened and looked at. "In `verify`" is done by `cargo xtask verify kde` every
+time, and was done with Qt 6.11 and KF 6.26 (`nix develop .#kde-floor`) as well; "by hand" was done once.
+
+**A slow job** is a real extraction whose worker process is stopped with `SIGSTOP` once it has begun to write, and let go on later
+(`xtask/src/verify/jobs.py hold`).
+
+**Not checked:** a Plasma session, and so what its list makes of a job; a Flatpak; a screen reader; the question for a password in the running app, since no
+backend asks for one yet (its dialog is in the unit tests); a logout.
+
+## The roadmap's script, clause by clause
+
+| Clause | Run | Seen | Capture `kde-…` |
+|---|---|---|---|
+| Select All, then Extract Here: progress where the plan puts it | in `verify` | a row below the list with Stop, and KDE's own window, as there is no Plasma | `job.png`, `job-a11y.txt` |
+| the files are on disk; no `.diogenes-staging-*` remains | in `verify` | both files, with their sizes; nothing else | — |
+| extracting again shows the conflict | in `verify` | KDE's dialog, whose source is the place in the archive | `name-taken.png`, `-a11y.txt` |
+| killing `diogenes-job` leaves the app running, and it says so | by hand | a message box says why, and what to do; the app stays | `worker-killed.png` |
+
+## The last window closed during a job
+
+| Plasma's list of jobs | How it closed | Seen | The app ended |
+|---|---|---|---|
+| not there | Close; and a `quit` over the bus with two tabs, which asked nothing | KDE's window alone: `job-without-its-window.png` | after the job, status 0 |
+| a stand-in | the same two | no window; what it was sent is in `job-with-plasma.jsonl`, and the app before it in `job-with-plasma.png` | after the job, status 0 |
+| not there, and the job is a listing that never answers | Close | — | at once |
+
+Cancelled then, in KDE's window or in the list: it is shown nowhere any more, the app stays until the worker has cleaned up, and nothing is left on the disk (in `verify`).
+A tab detached during the job takes the row along: `job-in-a-detached-tab.png` (by hand).
+
+## Each answer, and what was on the disk after it
+
+| Question | Answer | On the disk |
+|---|---|---|
+| a name is taken | Skip | the old file; at the end "Items left out" is said |
+| | Overwrite | the new file |
+| | Apply to All, with either | the same for all that are left; asked once |
+| | Cancel, or Escape | the job stops; what was done stays |
+| an entry failed (a full disk of 3 MB, by hand): `entry-failed.png` | Retry | asked again; with room made, the file |
+| | Skip, Skip All | the others |
+
+With its window closed, a question is put again by itself, `question-without-a-window.png`; answered there, what was left out is said by itself too, `left-out-without-a-window.png`,
+and the app ends with the OK.
+
+## The rest
+
+| | Capture |
+|---|---|
+| what drops down from "Extract Here" | `extract-here-menu.png` |
+| the context menu, and with menu bar and toolbar hidden, headed by the hamburger menu | `context-menu.png`, `context-menu-with-everything.png` |
+| an archive that contradicts itself: a first line that stands out, and one button | `refused-archive.png` |
+| the folder dialog says "Extract All" | `extract-all-dialog.png` |
+
+Without Plasma nothing says that an extraction is done, as with Ark: the row and the window go. Plasma's notification says it.

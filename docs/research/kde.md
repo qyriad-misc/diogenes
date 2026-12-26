@@ -1339,19 +1339,55 @@ KIO has a dialog for two of the three, and they fit nearly:
 | a password | `KPasswordDialog`, as Ark's `PasswordNeededQuery` | the prompt, and `showErrorMessage` after a wrong one | |
 | an entry failed | [`KIO::SkipDialog`](https://invent.kde.org/frameworks/kio/-/blob/v6.33.0/src/widgets/skipdialog.cpp) | Retry, Skip, Skip All | it is documented as `\internal`, though exported and with a header; no "Retry All" |
 
-So the plan has the first with `RenameDialog_NoRename`, and gives it no times. **On KDE nobody can keep both** until a job can be told a name.
+So the plan has the first with `RenameDialog_NoRename`, and gives it no times (nor just one: given only the source's, the dialog says "The source is **more recent**", whatever it
+is; seen 2026-12-26, KIO 6.33.0). **On KDE nobody can keep both** until a job can be told a name.
 
 *Cancel.* All three have it, and both of KIO's have it beside "Skip". There it stops the whole copy: `cancelPressed()` is `done(Result_Cancel)`, and 0 is also what
 `QDialog::reject()` returns, so Escape and Cancel cannot be told apart from outside. The plan has Cancel stop the job in those two, and in the password dialog skip
 what is locked, because there it is the only way to say "I do not know it" (0018 amendment 1).
 
 *What is shown as the source.* The dialog writes the path of `src` over the preview. For a file that is staged, that is its place in the staging folder and not in the
-archive. Ark passes a URL of the KIO worker `ark` for this reason, and then has no size and no date. The plan prefers the facts. M2.M should look at it.
+archive. Ark passes a URL of the KIO worker `ark` for this reason, and then has no size and no date. Looked at on 2026-12-26: a URL `ark:<archive>/<entry>` and a size
+can be given together, and so the plan has it. The dialog then prints "Unknown protocol 'ark'" where that worker is not installed, and shows the icon of the type for a preview.
+
+*Which entry failed* `SkipDialog` does not say by itself: it shows the text it is given, under the title "Information". So the text begins with the entry's name.
 
 *Trust.* `SkipDialog` and the paths of `RenameDialog` are `Qt::PlainText`. The prompt of `KPasswordDialog` is `Qt::RichText`
 ([kpassworddialog.ui](https://invent.kde.org/frameworks/kwidgetsaddons/-/blob/v6.33.0/src/kpassworddialog.ui)), and an archive names its entries as it likes: escape what goes in.
 
-**The context menu** of Ark begins with the hamburger menu (`Part::slotShowContextMenu`: `insertIntoMenuBefore`), "only … visible in the menu if both the menu bar and all of
+### What Plasma receives for a job
+
+As of 2026-12-26, KDE Frameworks 6.33.0 and 6.26.0, by experiment: the app under `tools/headless-run --desktop kde` with `tools/headless/job-view-server.py`, which owns
+`org.kde.kuiserver` and `org.kde.JobViewServer` and writes down what it is sent. `cargo xtask verify kde` repeats it (scenarios `job-in-plasma-s-list` and
+`job-cancelled-in-plasma-s-list`); one log is `docs/milestones/m2/kde-job-with-plasma.jsonl`. **What Plasma makes of it is read from its source and was not seen.**
+
+- `requestView("me.qyriad.Diogenes", 3, …)`, half a second after the job began: `title`, `descriptionLabel1`/`Value1` (the archive), `descriptionLabel2`/`Value2` (the folder),
+  `destUrl`, `immediate`. 3 is `Killable | Suspendable`.
+- `update` about ten times a second: `percent`, `processedBytes`, `totalBytes`, `processedItems`, `totalItems`, `elapsedTime`, each only when it has changed.
+- `terminate(0, "")` at the end of a job that is done, and `terminate(1, "")` (`KJob::KilledJobError`) of one that was cancelled, whoever did it.
+- The app closing its windows, or being asked to quit over the bus, changes none of this.
+- KIO's tracker also asks for the computer to stay awake: it prints `Failed to inhibit suspend` where `org.freedesktop.PowerManagement.Inhibit` is not there (seen; 0004 Deferred 2).
+
+Without that server `KDynamicJobTracker` shows a window of its own, also half a second in (seen). It has no parent, and can cover a question that was asked before it came.
+
+### Cancel
+
+What `KJob::doKill` should return for a job that needs a while to stop. Run with `crates/diogenes-kde-toolkit/examples/kde-job.rs` on 2026-12-26, KF 6.33.0:
+
+| Cancelled by | `true` | `false` |
+|---|---|---|
+| the server's `cancelRequested` | `terminate(1, "")` at once | nothing at all; updates go on, and `terminate(0, "")` at the end. Plasma itself drops the entry after 2 s with "failed to respond" ([job_p.cpp](https://invent.kde.org/plasma/plasma-workspace/-/blob/v6.6.0/libnotificationmanager/job_p.cpp)) |
+| Cancel in KDE's window | the window goes, the job is over for KDE | the window goes, the job runs on, and nothing shows it |
+| closing KDE's window by its title bar | the same as Cancel | **the app crashes** at the next word about the job (status 139): the tracker keeps a pointer to the widget |
+
+So it is `true`. As the `KJob` is over at once then, and its `QEventLoopLocker` with it, the process would end before the worker had cleaned up. A second `KJob`, registered with no
+tracker, takes its place until the real job has ended.
+
+To falsify: run the example with `false`, close the window by its title bar, and wait for the next update.
+
+### The context menu
+
+Ark's begins with the hamburger menu (`Part::slotShowContextMenu`: `insertIntoMenuBefore`), "only … visible in the menu if both the menu bar and all of
 this QWidgetAction's createdWidgets() are invisible"
 ([khamburgermenu.h](https://invent.kde.org/frameworks/kconfigwidgets/-/blob/v6.33.0/src/khamburgermenu.h)). It is the way back for somebody who has hidden both.
 

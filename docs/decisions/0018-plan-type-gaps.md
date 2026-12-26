@@ -246,3 +246,12 @@ Appended by the package that wrote the questions of those two. Each fills a gap.
 8. **Item 4, the buttons** are GNOME's (amendment 5), three at most on both by the guidelines, and Finder's "Stop" for a name that is taken is not among them. On Windows the button that ends the job
    after a failure is "Stop" and not "Cancel", as Microsoft has it, because Escape would then have to press it.
 9. **Item 4, Enter** does nothing in two of macOS' three, where the guidelines want no default if people should read. On Windows it is the safe choice, "Skip". For a password it is "Unlock" on both.
+
+### 2026-12-26: by M2.M
+
+Appended by the package that built KDE's job surface and dialogs. Each fills a gap.
+
+10. **Item 4, KDE, what is the source** of a name that is taken: the entry's place in the archive (`ark:<archive>/<entry>`) and its size, never what is staged. No time is shown, although 0032 item 27
+    makes the entry's own known: given one time KDE claims that the source is more recent, and given both it adds "Overwrite older files", for which a job has no answer.
+11. **Item 4, KDE, what failed.** KDE's dialog names nothing, so its text begins with the entry's name.
+12. **A folder dialog says what it will do.** `KdeFileDialogPlan::accept_label`, by the rule `kde.gather.destination-named-after-action`. KDE's word would be "Open".

@@ -754,3 +754,15 @@ Numbering continues. How it was run is in `docs/research/platform-floors.md`, "R
 
 30. **D2.3 and "Revisit if".** Tabs, message dialogs and KDE's keys for tabs took nine more generated units, 57 of the 150 now, and
     no line of the supplement. The toolkit has 4,900 of its 6,000 lines. M2.M and M3.H each need more of it, so that limit will be met.
+
+### 2026-12-26: by M2.M
+
+Appended by the package that built KDE's job surface and dialogs. Each fills a gap.
+
+31. **"Revisit if", the toolkit's size.** It has 5,631 of its 6,000 lines (`wc -l crates/diogenes-kde-toolkit/src/*.rs`), of which this package added some 770. What it wraps now: `KJob`, KIO's tracker, the
+    three dialogs of a job, a button with a menu, and one way in which every dialog finishes. M3.H (settings, `KFileWidget` with options) cannot fit in the 370 that are left, so the trigger will be
+    met there and should be argued before it, not after.
+32. **D2.3.** 11 more generated units, 68 now. **D4, the supplement has S5**, `dio_kde_job_describe`: `KJob::description` is a signal whose arguments are `QPair`s, which the
+    generator leaves out. 132 of 300 lines by `kde-check`'s count.
+33. **Deferred 2: settled, but for a real Plasma.** What is received, `destUrl` included, is in `docs/research/kde.md`, "What Plasma receives for a job". KIO's tracker does ask for the computer to
+    stay awake, so D5.4's "no second inhibitor" stands.

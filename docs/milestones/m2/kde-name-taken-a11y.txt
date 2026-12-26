@@ -1,0 +1,148 @@
+# application "diogenes" pid=4106 toolkit=Qt 6.12.1
+application "diogenes" {Application}
+  frame "backup.zip — Diogenes" @0,0 846x558
+    filler @0,46 846x512
+      filler [focusable] (Set Focus) @0,46 846x466
+        layered pane @0,46 846x466
+          filler @0,46 846x466
+            panel "Note" [not-showing] @0,0 0x0
+              label [not-showing] @0,0 0x0
+              label [focusable,not-showing] (Set Focus) @0,0 0x0
+              button "Close" desc='Close message' [focusable,not-showing] (Press,Set Focus) @0,0 0x0
+            panel "Warning" [not-showing] @0,0 0x0
+              label [not-showing] @0,0 0x0
+              label "This archive describes its contents in more than one way. Other apps may show different files." [focusable,not-showing] (Set Focus) @0,0 0x0
+              button "Close" desc='Close message' [focusable,not-showing] (Press,Set Focus) @0,0 0x0
+            layered pane @0,46 846x466
+              filler [not-showing] @0,0 0x0
+                image [not-showing] @0,0 0x0
+                filler [not-showing] @0,0 0x0
+                  label "No archive open" [focusable,not-showing] (Set Focus) @0,0 0x0
+                  label [not-showing] @0,0 0x0
+                  label [focusable,not-showing] (Set Focus) @0,0 0x0
+                label "Open an archive to see what is in it." [not-showing] @0,0 0x0
+                button "Open" desc='Open an existing document' [focusable,not-showing] (Press,Set Focus) @0,0 0x0
+              tree [focusable,manages-descendants] (Set Focus) {Selection,Table} @0,46 846x466
+                table column header "Name" @0,46 596x30
+                table column header "Size" @596,46 100x30
+                table column header "Modified" @696,46 150x30
+                table cell "five.bin" [focused,selected,focusable,selectable] (Toggle) {TableCell} @0,76 596x26
+                table cell "976.6 KiB" [selected,focusable,selectable] (Toggle) {TableCell} @596,76 100x26
+                table cell "1/1/80 12:00 AM" [selected,focusable,selectable] (Toggle) {TableCell} @696,76 150x26
+                table cell "four.bin" [selected,focusable,selectable] (Toggle) {TableCell} @0,102 596x26
+                table cell "976.6 KiB" [selected,focusable,selectable] (Toggle) {TableCell} @596,102 100x26
+                table cell "1/1/80 12:00 AM" [selected,focusable,selectable] (Toggle) {TableCell} @696,102 150x26
+                table cell "one.bin" [selected,focusable,selectable] (Toggle) {TableCell} @0,128 596x26
+                table cell "976.6 KiB" [selected,focusable,selectable] (Toggle) {TableCell} @596,128 100x26
+                table cell "1/1/80 12:00 AM" [selected,focusable,selectable] (Toggle) {TableCell} @696,128 150x26
+                table cell "three.bin" [selected,focusable,selectable] (Toggle) {TableCell} @0,154 596x26
+                table cell "976.6 KiB" [selected,focusable,selectable] (Toggle) {TableCell} @596,154 100x26
+                table cell "1/1/80 12:00 AM" [selected,focusable,selectable] (Toggle) {TableCell} @696,154 150x26
+                table cell "two.bin" [selected,focusable,selectable] (Toggle) {TableCell} @0,180 596x26
+                table cell "976.6 KiB" [selected,focusable,selectable] (Toggle) {TableCell} @596,180 100x26
+                table cell "1/1/80 12:00 AM" [selected,focusable,selectable] (Toggle) {TableCell} @696,180 150x26
+        page tab list "backup.zip" [focusable,not-showing] (Set Focus) {Selection} @0,0 0x0
+          page tab "backup.zip" desc='/tmp/claude-0/s/696068242576/scratchpad/m2.m/work/backup.zip' [focused,selected,focusable,selectable,not-showing] (Press) @0,46 102x30
+          button "Scroll Left" [focusable,not-showing,insensitive] @0,0 0x0
+          button "Scroll Right" [focusable,not-showing] (Press,Set Focus) @0,0 0x0
+      filler @0,512 846x46
+        label "Waiting for an answer" @10,512 136x46
+        label "backup.zip" @152,512 66x46
+        filler @224,512 622x46
+          filler @230,518 610x34
+            layered pane @230,518 526x34
+              progress bar (Increase,Decrease) {Value} @230,518 526x34
+              label " Stalled " [not-showing] @0,0 0x0
+            button "Stop" [focusable] (Press,Set Focus) @756,518 84x34
+    menu bar [not-showing] @0,0 0x0
+      menu item "File" [not-showing] (Show Menu) @0,0 41x30
+        popup menu [not-showing] @0,0 0x0
+          menu item "New Window" [not-showing] (Press) @4,4 190x29
+          menu item "Open…" [not-showing] (Press) @4,33 190x29
+          separator [not-showing,insensitive] @4,62 190x5
+          menu item "Close" [not-showing] (Press) @4,67 190x29
+          separator [not-showing,insensitive] @4,96 190x5
+          menu item "Quit" [not-showing] (Press) @4,101 190x29
+      menu item "Edit" [not-showing] (Show Menu) @41,0 44x30
+        popup menu [not-showing] @0,0 0x0
+          menu item "Open" [not-showing,insensitive] (Press) @4,4 127x29
+          menu item "Extract Here" [not-showing] (Press) @4,33 127x29
+          menu item "Extract To…" [not-showing] (Press) @4,62 127x29
+      menu item "View" [not-showing] (Show Menu) @85,0 50x30
+        popup menu [not-showing] @0,0 0x0
+          menu item "Detach Tab" [not-showing,insensitive] (Press) @4,4 262x29
+          menu item "Merge All Windows" [not-showing,insensitive] (Press) @4,33 262x29
+          menu item "Go to Next Tab" [not-showing,insensitive] (Press) @4,62 262x29
+          menu item "Go to Previous Tab" [not-showing,insensitive] (Press) @4,91 262x29
+      menu item "Archive" [not-showing] (Show Menu) @135,0 65x30
+        popup menu [not-showing] @0,0 0x0
+          menu item "Extract All…" [not-showing] (Press) @4,4 175x29
+      menu item "Settings" [not-showing] (Show Menu) @200,0 70x30
+        popup menu [not-showing] @0,0 0x0
+          menu item "Show Menubar" [not-showing] (Press) @4,4 340x29
+          menu item "Show Toolbar" [checked,not-showing] (Press) @4,33 340x29
+          separator [not-showing,insensitive] @4,62 340x5
+          menu item "Configure Language…" [not-showing] (Press) @4,67 340x29
+          menu item "Configure Keyboard Shortcuts…" [not-showing] (Press) @4,96 340x29
+          menu item "Configure Toolbars…" [not-showing] (Press) @4,125 340x29
+      separator [not-showing,insensitive]
+      menu item "Help" [not-showing] (Show Menu) @270,0 49x30
+        popup menu [not-showing] @0,0 0x0
+          menu item "Diogenes Handbook" [not-showing] (Press) @4,4 250x29
+          menu item "What's This?" [not-showing] (Press) @4,33 250x29
+          menu item "Find Action…" [not-showing] (Press) @4,62 250x29
+          separator [not-showing,insensitive] @4,91 250x5
+          menu item "Report Bug…" [not-showing] (Press) @4,96 250x29
+          separator [not-showing,insensitive] @4,125 250x5
+          menu item "About Diogenes" [not-showing] (Press) @4,130 250x29
+          menu item "About KDE" [not-showing] (Press) @4,159 250x29
+    tool bar "Main Toolbar" @0,0 846x46
+      check box [not-showing] (Toggle,Press) @0,0 0x0
+      button "Open" desc='Open an existing document' [focusable] @6,6 78x34
+      filler @84,6 8x34
+      button "Extract All" desc='Extract All' [focusable] (Press,Set Focus) @92,6 105x34
+      filler @197,6 8x34
+      push button menu "Extract Here" desc='Extract Here' [focusable] (Show Menu,Show Menu,Set Focus) @205,6 139x34
+        popup menu [not-showing] @0,0 0x0
+          menu item "Extract To…" [not-showing] (Press) @4,62 127x29
+      filler @344,6 462x34
+      push button menu "Open Menu" desc='Open Menu' [focusable] @806,6 34x34
+    filler [not-showing] @0,0 0x0
+  filler "Extracting (100% of 4.8 MiB) — Diogenes" @0,0 344x209
+    label "Archive:" @10,10 74x18
+    label "/tmp/claude-0/s/6…m/work/backup.zip" desc='/tmp/claude-0/s/696068242576/scratchpad/m2.m/work/backup.zip' [focusable] (Set Focus) @96,10 238x18
+    label "Destination:" @10,34 74x18
+    label "/tmp/claude-0/s/…tchpad/m2.m/work" desc='/tmp/claude-0/s/696068242576/scratchpad/m2.m/work' [focusable] (Set Focus) @96,34 238x18
+    progress bar (Increase,Decrease) {Value} @10,58 324x26
+    button desc='Click this to expand the dialog, to show details' [focusable] (Press,Set Focus) @10,94 31x25
+    panel @10,130 324x1
+    label "4.8 MiB of 4.8 MiB complete" @60,90 170x34
+    label @236,90 8x34
+    button "Pause" [focusable] (Press,Set Focus) @250,90 84x34
+    label "Stalled" [not-showing] @0,0 0x0
+    label "1 / 5 items" [not-showing] @0,0 0x0
+    check box "Keep this window open after transfer is complete" [focusable] (Toggle,Press,Set Focus) @10,137 324x22
+    button "Open File" [focusable,insensitive] @10,165 84x34
+    button "Open Destination" [focusable] (Press,Set Focus) @100,165 124x34
+    button "Cancel" [focusable] (Press,Set Focus) @250,165 84x34
+  dialog "File Already Exists — Diogenes" [active] @0,0 420x274
+    button "Cancel" [focusable] (Press,Set Focus) @326,230 84x34
+    check box "Apply to All" desc='When this is checked, the button pressed will be applied to all subsequent conflicts for the remainder of the current job.' [focused,focusable] (Toggle,Press,Set Focus) @28,236 93x22
+    button "Skip" desc='Do not copy or move this file, skip to the next item instead' [focusable] (Press,Set Focus) @127,230 84x34
+    button "Overwrite" [focusable] (Press,Set Focus) @217,230 103x34
+    label "Would you like to overwrite the destination?" @10,10 400x18
+    label "Source" @10,34 197x18
+    label "Destination" @213,34 197x18
+    label "ark:/tmp/claud….zip/three.bin" desc='ark:/tmp/claude-0/s/696068242576/scratchpad/m2.m/work/backup.zip/three.bin' @10,58 197x18
+    label "/tmp/claude-0/…work/three.bin" desc='/tmp/claude-0/s/696068242576/scratchpad/m2.m/work/three.bin' @213,58 197x18
+    filler @10,82 197x90
+      image @16,95 64x64
+      label "Size: 976.6 KiB" @86,106 115x18
+      label @86,130 118x18
+    filler @213,82 197x90
+      image @219,95 64x64
+      label "Size: 10 B" @289,88 115x18
+      label "Date: Saturday, December 26, 2026 6:21:35 AM" @289,112 118x54
+    label "The source is bigger by 976.6 KiB." @147,178 126x36
+    text [editable,focusable,not-showing] (Set Focus) {EditableText,Text} @0,0 0x0
+

@@ -1,0 +1,15 @@
+{"did": "owns-names"}
+{"did": "requestView", "job": 1, "app": "me.qyriad.Diogenes", "capabilities": 3, "hints": {"descriptionLabel1": "Archive", "descriptionLabel2": "Destination", "descriptionValue1": "/tmp/claude-0/s/696068242576/scratchpad/m2.m/work/backup.zip", "descriptionValue2": "/tmp/claude-0/s/696068242576/scratchpad/m2.m/work", "destUrl": "file:///tmp/claude-0/s/696068242576/scratchpad/m2.m/work", "immediate": true, "title": "Extracting"}}
+{"did": "update", "job": 1, "properties": {"descriptionLabel1": "Archive", "descriptionLabel2": "Destination", "descriptionValue1": "/tmp/claude-0/s/696068242576/scratchpad/m2.m/work/backup.zip", "descriptionValue2": "/tmp/claude-0/s/696068242576/scratchpad/m2.m/work", "destUrl": "file:///tmp/claude-0/s/696068242576/scratchpad/m2.m/work", "title": "Extracting"}}
+{"did": "update", "job": 1, "properties": {"elapsedTime": 3572, "percent": 3, "processedBytes": 11485760, "processedItems": 1, "totalBytes": 301000000, "totalItems": 2}}
+{"did": "update", "job": 1, "properties": {"elapsedTime": 3673, "percent": 13, "processedBytes": 41894464}}
+{"did": "update", "job": 1, "properties": {"elapsedTime": 3773, "percent": 25, "processedBytes": 75448896}}
+{"did": "update", "job": 1, "properties": {"elapsedTime": 3874, "percent": 34, "processedBytes": 102711872}}
+{"did": "update", "job": 1, "properties": {"elapsedTime": 3975, "percent": 45, "processedBytes": 136266304}}
+{"did": "update", "job": 1, "properties": {"elapsedTime": 4078, "percent": 56, "processedBytes": 168772160}}
+{"did": "update", "job": 1, "properties": {"elapsedTime": 4178, "percent": 67, "processedBytes": 202326592}}
+{"did": "update", "job": 1, "properties": {"elapsedTime": 4279, "percent": 78, "processedBytes": 234832448}}
+{"did": "update", "job": 1, "properties": {"elapsedTime": 4380, "percent": 89, "processedBytes": 268386880}}
+{"did": "update", "job": 1, "properties": {"elapsedTime": 4478, "percent": 100, "processedBytes": 301000000, "processedItems": 2}}
+{"did": "update", "job": 1, "properties": {"destUrl": "file:///tmp/claude-0/s/696068242576/scratchpad/m2.m/work"}}
+{"did": "terminate", "job": 1, "error": 0, "message": ""}

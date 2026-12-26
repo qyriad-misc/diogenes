@@ -246,6 +246,18 @@ QtWidgets.
    ranges selected and a current row, has all three after it has gone to a second window, after the
    first window was closed, and after going on to a third.
 
+19. **KIO's headers include each other without their folder** (2026-12-26). `kio/renamedialog.h` needs `<include>/KF6/KIOWidgets/kio` on the path as well. The build script adds
+   each `kio` folder behind all others, as its files have names that others have too.
+
+20. **KIO looks at a file in a thread of this process, and ending the process does not wait for it** (2026-12-26, KF 6.33.0 and 6.26.0). `KIO::RenameDialog` starts a `stat` of the
+   source and of the destination; the worker `file` runs as a thread, and asks `KNetworkMounts`, a static object. If the process ends within some tens of milliseconds of the
+   dialog, the thread can use what has been destroyed: SIGSEGV after `main`, in about one of eight runs of a test that quit at once. With 700 ms between them, none of 75. Whoever can answer a
+   dialog cannot be so quick, so only the tests wait.
+
+21. **`QCoreApplication::quit` looks the same from inside as over D-Bus, but for one thing.** Qt's own, when the last window has closed or the last
+   `QEventLoopLocker` has gone, is a posted `QEvent::Quit`, for which `QEvent::spontaneous()` is false; the slot called over D-Bus sends one for which it is true (Qt 6.12.1 and
+   6.11.3; `docs/decisions/0027`, "What was checked"). An event filter on the application tells them apart. The toolkit's own `quit` therefore calls `exit`.
+
 ## Discovery
 
 **The `cmake-package` crate finds Qt and KF6 in the dev shell** (0004
