@@ -17,11 +17,10 @@
 //! - **The order of what is said about single entries by a job with several threads**, which
 //!   differs between two runs under one host as well. Every extraction is done once more by
 //!   one thread, and then the order counts.
-//! - **How far a job had come** that is cancelled in the middle of an entry; and what one that is
-//!   paused from the start says before it comes to where it can be held, and what after. The engine
-//!   starts its thread before it looks for the first command, so that is a race under one host as well.
-//! - **The time of a file that the job itself has just made**, in a question about it and on
-//!   disk. The engine sets none. Of every other file the time counts.
+//! - **How far a job had come** that is cancelled in the middle of an entry; and whether one that is
+//!   resumed says that it is planning, which it may have done by the time it is asked.
+//! - **The time of a file that the job itself has just made**, on disk. The engine sets none. Of
+//!   every other file the time counts, and in a question it is the archive's.
 //!
 //! `Queued` may *not* differ: which jobs wait is decided in one place for both hosts (0008
 //! amendment 37). `Stalled` is a clock's, and no job here is given the time to stall.
@@ -100,7 +99,7 @@ impl BothHosts {
             };
             let looks = place.looks(begun);
             assert_eq!(self.folder.journals(), [""; 0], "{}, {isolation:?}: a journal is left", job.name);
-            Ran { said: WhatWasSaid::of(heard, isolation, begun, job), looks }
+            Ran { said: WhatWasSaid::of(heard, isolation, job), looks }
         });
 
         const HERE_AND_THERE: &str = "in the app (left) and in a worker (right)";
@@ -283,23 +282,15 @@ struct WhatWasSaid {
 }
 
 impl WhatWasSaid {
-    fn of(heard: WhatWasHeard, isolation: JobIsolation, begun: SystemTime, job: &Job<'_>) -> Self {
+    fn of(heard: WhatWasHeard, isolation: JobIsolation, job: &Job<'_>) -> Self {
         let WhatWasHeard { events, last_progress, mut end } = heard;
         let mut events = events.into_iter();
         let hosted = JobEvent::Hosted { isolation, reason: JobIsolationReason::DefaultPolicy };
         assert_eq!(events.next(), Some(hosted), "{}: first it is said where the job runs", job.name);
 
         let mut kept: Vec<JobEvent> = Vec::new();
-        for mut event in events {
+        for event in events {
             assert!(!matches!(event, JobEvent::Hosted { .. } | JobEvent::Progress(_)), "{}: {event:?}", job.name);
-            if let JobEvent::PromptRaised(prompt) = &mut event
-                && let JobPromptQuestion::Conflict { incoming, .. } = &mut prompt.question
-                && let Some(staged) = &mut incoming.modified
-            {
-                let since = begun.duration_since(SystemTime::UNIX_EPOCH).unwrap().as_secs() as i64;
-                assert!(staged.seconds >= since - 2, "{}: the job has just made it: {staged:?}", job.name);
-                *staged = diogenes_job_model::JobTimestamp { seconds: 0, nanos: 0 };
-            }
             match (event, kept.last_mut()) {
                 (JobEvent::StateChanged(JobState::Planning), _) if !job.is_resumed_in_order => {}
                 (JobEvent::Entries(more), Some(JobEvent::Entries(batch))) => batch.extend(more),
