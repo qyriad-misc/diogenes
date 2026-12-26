@@ -433,6 +433,9 @@ Finished(
             archive: None,
             own_headers: NotCompared,
         },
+        account: JobAccount {
+            parts: [],
+        },
         diagnostics: [
             BackendPassedOver {
                 candidate: Delegate(

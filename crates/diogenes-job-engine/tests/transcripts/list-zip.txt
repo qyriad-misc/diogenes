@@ -187,6 +187,9 @@ Finished(
                 end: Finished,
             },
         },
+        account: JobAccount {
+            parts: [],
+        },
         diagnostics: [
             BackendAttempting {
                 candidate: Backend(
