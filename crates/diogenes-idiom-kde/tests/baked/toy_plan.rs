@@ -1988,6 +1988,13 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
             },
             shows_final_full_stop: true,
         },
+        line: diogenes_plan::PlanLabel {
+            text: diogenes_plan::PlanLabelText::Platform {
+                text: alloc::borrow::Cow::Borrowed("“{archive}”: {message}"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
         because: diogenes_plan::Because::Rule {
             rule: diogenes_plan::IdiomRuleId("kde.job.says-how-it-ended"),
             cites: "https://invent.kde.org/utilities/ark/-/blob/master/part/ark_part.rc",

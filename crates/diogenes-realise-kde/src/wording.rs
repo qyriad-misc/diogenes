@@ -30,6 +30,18 @@ impl KdeWording {
         render_label_with_mnemonic(label, self.phrases, PlanMnemonicMarker::Ampersand)
     }
 
+    /// `line` with this archive and message in it; the message alone if the archive has no name that may be shown.
+    pub(crate) fn about_an_archive(self, line: &PlanLabel, archive: &str, message: String) -> String {
+        if archive.is_empty() {
+            return message;
+        }
+        fill(&self.plain(line), |name| match name {
+            "archive" => Some(archive.to_owned()),
+            "message" => Some(message.clone()),
+            _ => None,
+        })
+    }
+
     pub(crate) fn message(self, message: &PlanMessage) -> String {
         render_message(message, self.messages)
     }

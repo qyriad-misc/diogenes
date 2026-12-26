@@ -128,7 +128,7 @@ job_questions: while_unanswered: “Waiting for an answer”
   password: prompt_for_entry: ““{entry}” in “{archive}” is password protected. Please enter the password.”, prompt_for_archive: “The archive “{archive}” is password protected. Please enter the password.”, after_a_wrong_one: “Incorrect password, please try again.”, cancel: Dismiss  [kde.job.password]
   entry_failed: cancel: StopJob  [kde.job.entry-failed]
 
-job_endings: left_out: “Not everything was done. Items left out: {count}.”  [kde.job.says-how-it-ended]
+job_endings: left_out: “Not everything was done. Items left out: {count}.”, line: ““{archive}”: {message}”  [kde.job.says-how-it-ended]
 
 quit_with_jobs: none
 

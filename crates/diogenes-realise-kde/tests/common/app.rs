@@ -174,7 +174,7 @@ pub fn plan(quit: KdeActionEffect) -> KdePlan {
             entry_failed: KdeEntryFailedPlan { cancel, because: BECAUSE },
             while_unanswered: PlanLabel::platform(""),
         },
-        job_endings: KdeJobEndingsPlan { left_out: nothing(), because: BECAUSE },
+        job_endings: KdeJobEndingsPlan { left_out: nothing(), line: PlanLabel::platform("{archive}: {message}"), because: BECAUSE },
         refusals: KdeRefusalsPlan {
             line: PlanLabel::platform("{archive}: {message}"),
             several: PlanMessage { text: PlanMessageText::Platform { text: Cow::Borrowed("Not done:") }, shows_final_full_stop: true },

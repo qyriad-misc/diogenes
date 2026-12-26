@@ -1391,11 +1391,16 @@ pub enum KdeJobQuestionCancel {
 ///   shows; and a `KMessageBox::error` with `what` and `remedy`, because KDE's own window closes
 ///   without a word. Not if the window shows it: a listing's failure is
 ///   [`KdePartRealisation::Unreadable`]'s to say.
+///
+/// The text of each box is put into [`line`](Self::line), which names the archive: the box may be over a window that shows
+/// another by then, or over none.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
 pub struct KdeJobEndingsPlan {
     /// What is said of a job that left out `{count}` of what it was to do.
     pub left_out: PlanMessage,
+    /// Which `{archive}` it is about, and the `{message}`.
+    pub line: PlanLabel,
     /// Why it is said at all, and like this.
     pub because: Because,
 }

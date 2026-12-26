@@ -5,6 +5,7 @@ use diogenes_store::job::JobId;
 use diogenes_store::{DocumentListing, StoreJobEnding, StoreJobState, StoreView, legible_text};
 use diogenes_ui_model::{OperationJobServes, OperationRuns};
 
+use crate::page::KdePageTitle;
 use crate::shell::KdeShell;
 use crate::wording::{failure_in_words, fill, report};
 
@@ -24,6 +25,8 @@ pub(super) fn tell_ending(ui: KdeUiThread, shell: &KdeShell, view: StoreView<'_>
         // KDE's title for an error.
         StoreJobEnding::Failed(failure) => (KdeNoticeKind::Error, String::new(), failure_in_words(failure)),
     };
+    // Its window shows another archive by now, or there is none.
+    let text = shell.wording.about_an_archive(&shell.plan.job_endings.line, &KdePageTitle::of(&job.archive).name, text);
     let window = job.document.and_then(|document| shell.window_of(document));
     let parent = window.map(|window| window.widget.upcast());
     let told = new_notice_dialog(ui, parent.as_ref(), kind, &title, &text, &[], |_ui| {})

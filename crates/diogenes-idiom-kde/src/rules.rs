@@ -712,6 +712,8 @@ pub struct KdeEntryFailedRule {
 pub struct KdeJobEndingRule {
     /// If it left out `{count}` items.
     pub left_out: &'static str,
+    /// Which archive it is about, before each.
+    pub line: &'static str,
     /// Why.
     pub rule: KdeRule,
 }

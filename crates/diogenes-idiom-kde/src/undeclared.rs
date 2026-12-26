@@ -44,6 +44,7 @@ impl<'a> Said<'a> {
         let KdeJobQuestionsPlan { name_taken, password, entry_failed: _, while_unanswered } = &plan.job_questions;
         self.labels.extend([&name_taken.title, &name_taken.refused_title, while_unanswered]);
         self.messages.extend([&password.prompt_for_entry, &password.prompt_for_archive, &password.after_a_wrong_one, &plan.job_endings.left_out]);
+        self.labels.push(&plan.job_endings.line);
         let KdeRefusalsPlan { line, several, mistake, because: _ } = &plan.refusals;
         self.labels.push(line);
         self.messages.extend([several, mistake]);

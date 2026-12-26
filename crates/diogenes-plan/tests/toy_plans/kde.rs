@@ -543,6 +543,7 @@
         },
         job_endings: KdeJobEndingsPlan {
             left_out: platform_says("Not everything was done. Items left out: {count}."),
+            line: words("“{archive}”: {message}"),
             because: rule("kde.job.says-how-it-ended", ARK_PART),
         },
         refusals: KdeRefusalsPlan {

@@ -14,7 +14,7 @@ use diogenes_store::{OperationRefusalReason, StoreRefusalReport, StoreRefusedThi
 use crate::page::KdePageTitle;
 use crate::shell::KdeShell;
 use crate::window::KdeSceneWindow;
-use crate::wording::{KdeWording, fill, report};
+use crate::wording::{KdeWording, report};
 
 /// The boxes that nobody has read yet.
 #[derive(Debug, Default)]
@@ -113,13 +113,8 @@ fn line_of(plan: &'static KdePlan, wording: KdeWording, StoreRefusedThing { abou
         OperationRefusalReason::Undeclared | OperationRefusalReason::BadArgument { .. } => wording.message(&plan.refusals.mistake),
         OperationRefusalReason::NotNow | OperationRefusalReason::NoComputedValue { .. } | OperationRefusalReason::AnswerLost => legible_text(&refusal.message).into_owned(),
     };
-    let archive = about.as_ref().map(|location| KdePageTitle::of(location).name).filter(|name| !name.is_empty());
-    let Some(archive) = archive else { return message };
-    fill(&wording.plain(&plan.refusals.line), |name| match name {
-        "archive" => Some(archive.clone()),
-        "message" => Some(message.clone()),
-        _ => None,
-    })
+    let archive = about.as_ref().map(|location| KdePageTitle::of(location).name).unwrap_or_default();
+    wording.about_an_archive(&plan.refusals.line, &archive, message)
 }
 
 #[cfg(test)]

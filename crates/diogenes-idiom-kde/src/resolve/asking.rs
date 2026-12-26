@@ -303,7 +303,7 @@ impl<'a> KdeResolver<'a> {
 
     pub(super) fn job_endings(&self) -> KdeJobEndingsPlan {
         let rule = self.rules.job_endings;
-        KdeJobEndingsPlan { left_out: wording::platform_tells(rule.left_out), because: rule.rule.because() }
+        KdeJobEndingsPlan { left_out: wording::platform_tells(rule.left_out), line: words(rule.line), because: rule.rule.because() }
     }
 
     pub(super) fn refusals(&self) -> KdeRefusalsPlan {

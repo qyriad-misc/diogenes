@@ -474,6 +474,7 @@ impl KdeIdiomRules {
         // it says what was left out is 0013 C11's, not Ark's.
         job_endings: KdeJobEndingRule {
             left_out: "Not everything was done. Items left out: {count}.",
+            line: "“{archive}”: {message}",
             rule: KdeRule::new(
                 "kde.job.says-how-it-ended",
                 "A job that failed or left something out says so in a message box, and one that did all it should just goes.",

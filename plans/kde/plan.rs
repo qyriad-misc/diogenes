@@ -1482,6 +1482,13 @@ pub static KDE_PLAN: KdePlan = KdePlan {
             },
             shows_final_full_stop: true,
         },
+        line: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("“{archive}”: {message}"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
         because: Because::Rule {
             rule: IdiomRuleId("kde.job.says-how-it-ended"),
             cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/part.cpp",
