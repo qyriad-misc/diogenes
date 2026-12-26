@@ -259,7 +259,8 @@ fn a_turn_has_one_transition_for_a_collection() {
     let mut shown = listed.to.generation();
     for (first, second, expected) in [
         (SyntheticStep::Reverse, SyntheticStep::Reverse, ("permuted", 0)),
-        (cells(1), cells(5), ("cells", 2)),
+        // One that covers both, as a splice does.
+        (cells(1), cells(5), ("cells", 1)),
         (append(100), append(101), ("rebuilt", 0)),
         (SyntheticStep::Reverse, cells(1), ("rebuilt", 0)),
     ] {

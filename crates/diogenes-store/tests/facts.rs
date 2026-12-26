@@ -403,6 +403,25 @@ fn the_latest_wins_and_the_old_stay_until_it_has_come() {
     assert_eq!(pane.sink.turns.iter().map(|turn| turn.facts_changed.len()).sum::<usize>(), 1);
 }
 
+/// The answer had been posted when the next question was asked: it was in the inbox, and nothing could
+/// take it back.
+#[test]
+fn an_answer_to_an_older_question_is_dropped_wherever_it_was() {
+    let mut pane = Pane::new(records(PATHS));
+    pane.watch(PANE, true);
+    pane.select(0..2);
+    pane.until_about(PANE, "2 rows");
+    let (document, shown) = (pane.document, pane.facts(PANE));
+    let older = pane.store.inbox().publication(document).unwrap().revision - 1;
+    pane.sink.turns.clear();
+    for (part, revision) in [(PANE, older), (PROPERTIES, older + 1)] {
+        pane.store.inbox().post(Message::FactsDerived { document, part, revision, values: vec![(ENTRIES, StoredCellValue::Count(99))] });
+    }
+    pane.store.run_turn(&mut pane.sink);
+    assert_eq!((pane.facts(PANE), pane.facts(PROPERTIES)), (shown, None), "nor one for a part that nobody looks at");
+    assert!(pane.sink.turns.iter().all(|turn| turn.facts_changed.is_empty()));
+}
+
 #[test]
 fn an_answer_that_is_not_as_declared_is_left_out_and_said() {
     let mut pane = Pane::new(records(PATHS));

@@ -133,11 +133,45 @@ impl CollectionChange {
     pub(crate) fn then(self, next: Self) -> Self {
         match (self, next) {
             (Self::Permuted, Self::Permuted) => Self::Permuted,
-            (Self::CellsChanged(mut spans), Self::CellsChanged(more)) => {
-                spans.extend(more.into_iter().filter(|span| !spans.contains(span)).collect::<Vec<_>>());
-                Self::CellsChanged(spans)
-            }
+            (Self::CellsChanged(spans), Self::CellsChanged(more)) => Self::CellsChanged(covering(spans, more)),
             _ => Self::Rebuilt,
         }
+    }
+}
+
+/// Both, as one span for each parent and its columns. The interface waits for this, and an archive can have an entry in doubt
+/// in each of its folders: so it goes once through what are two lists in order, and never through one for
+/// each of the other.
+fn covering(mut spans: Vec<CellSpan>, more: Vec<CellSpan>) -> Vec<CellSpan> {
+    spans.extend(more);
+    spans.sort_by_key(|span| span.parent);
+    spans.dedup_by(|next, kept| {
+        let is_one = next.parent == kept.parent && next.columns == kept.columns;
+        if is_one {
+            kept.rows = kept.rows.start.min(next.rows.start)..kept.rows.end.max(next.rows.end);
+        }
+        is_one
+    });
+    spans
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Two steps that came in one turn, from an archive with a doubt in every folder.
+    #[test]
+    fn changed_cells_of_two_steps_are_one_span_for_each_folder() {
+        const FOLDERS: u32 = 100_000;
+        let span = |parent: u32, row: u32| CellSpan {
+            parent: Some(EntryId::new(parent)),
+            rows: SnapshotRow::new(row)..SnapshotRow::new(row + 1),
+            columns: ColumnSet(vec![ColumnId("name")]),
+        };
+        let step = |row| CollectionChange::CellsChanged((0..FOLDERS).map(|folder| span(folder, row)).collect());
+        let CollectionChange::CellsChanged(both) = step(7).then(step(2)) else { panic!("cells and cells are cells") };
+        // Were each compared with each, this test would not end.
+        assert_eq!(both.len(), FOLDERS as usize);
+        assert!(both.iter().zip(0..).all(|(span, folder)| span.parent == Some(EntryId::new(folder)) && span.rows == (SnapshotRow::new(2)..SnapshotRow::new(8))));
     }
 }
