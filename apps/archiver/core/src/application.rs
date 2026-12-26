@@ -238,8 +238,8 @@ fn extract_from_document(call: OperationCall<'_>, scope: &mut StoreUpdateScope<'
         // on without it would be to guess.
         if scope.view().archive_state(document).is_none() {
             let message = match scope.view().listing(document) {
-                Some(DocumentListing::Underway { .. }) => format!("{} is still being read. Wait until all of its files are listed, or extract everything.", name_of(&archive)),
-                _ => format!("{} was not read to its end, so its files cannot be extracted one by one. Extract everything, or open it again.", name_of(&archive)),
+                Some(DocumentListing::Underway { .. }) => format!("{} is still being read. Wait until all of its files are listed, or extract everything.", name_to_begin_with(&archive)),
+                _ => format!("{} was not read to its end, so its files cannot be extracted one by one. Extract everything, or open it again.", name_to_begin_with(&archive)),
             };
             return Err(not_now(ArchiverOperation::Extract, message));
         }
@@ -306,11 +306,53 @@ fn not_now(operation: ArchiverOperation, message: String) -> OperationRefusal {
     OperationRefusal { operation: operation.id(), reason: OperationRefusalReason::NotNow, message }
 }
 
-/// For a sentence.
+/// For the middle of a sentence that a person reads. The file's name alone: the heading over it says which archive it
+/// is about, the log has the whole path, and in a sandbox that is one which nobody has ever seen.
 fn name_of(location: &DocumentLocation) -> String {
     match location {
-        DocumentLocation::File(path) => format!("“{}”", path.display()),
+        // Only a path that names no file has none.
+        DocumentLocation::File(path) => format!("“{}”", path.file_name().unwrap_or(path.as_os_str()).display()),
         // Its temporary file is never to be shown as a place (0006 D1.2).
         DocumentLocation::Nested { .. } => "an archive inside another archive".to_owned(),
+    }
+}
+
+/// The same for its beginning.
+fn name_to_begin_with(location: &DocumentLocation) -> String {
+    match location {
+        DocumentLocation::File(_) => name_of(location),
+        DocumentLocation::Nested { .. } => "This archive".to_owned(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use archiver_definition::ARCHIVER;
+    use diogenes_store::StoreRefusedThing;
+    use diogenes_store::testing::{SyntheticCollection, document_id};
+
+    use super::*;
+
+    /// No archive inside another stays open yet, so no test through `update` reaches a sentence that
+    /// begins with one.
+    #[test]
+    fn a_sentence_begins_with_a_capital_or_a_name() {
+        let entry = SyntheticCollection::new(&ARCHIVER.collections[0]).entries(1).snapshot().child_at(None, diogenes_store::SnapshotRow::new(0));
+        let nested = DocumentLocation::Nested { outer: document_id(1), entry };
+        assert_eq!(name_to_begin_with(&nested), "This archive");
+        assert_eq!(name_of(&nested), "an archive inside another archive");
+        for file in ["/tmp/photos.zip", "photos.zip"] {
+            let file = DocumentLocation::File(file.into());
+            assert_eq!((name_to_begin_with(&file), name_of(&file)), ("“photos.zip”".to_owned(), "“photos.zip”".to_owned()));
+        }
+    }
+
+    /// The whole path is in the log, by the library.
+    #[test]
+    fn the_log_says_which_file_it_was() {
+        let location = DocumentLocation::File("/tmp/photos.zip".into());
+        let message = beside(&location, Some(DocumentReach::SingleFileGrant)).unwrap_err();
+        let thing = StoreRefusedThing { about: Some(location), refusal: not_now(ArchiverOperation::Extract, message) };
+        assert!(thing.to_string().starts_with("“/tmp/photos.zip”: Only “photos.zip” itself was shared"), "{thing}");
     }
 }

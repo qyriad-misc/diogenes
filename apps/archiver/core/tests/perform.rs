@@ -100,10 +100,11 @@ impl Bench {
     }
 }
 
-/// 0030 item 5.2: whoever reads it made a gesture, and knows of no package, id or parameter of ours.
+/// 0030 item 5.2: whoever reads it made a gesture, and knows of no package, id or parameter of ours. Nor
+/// of the folder, in a sandbox: the file's name is enough.
 #[track_caller]
 fn assert_is_for_a_person(refusal: &OperationRefusal) {
-    for ours in ["roadmap", "package", "M5", "`", "parameter", "DocumentId", "operation"] {
+    for ours in ["roadmap", "package", "M5", "`", "parameter", "DocumentId", "operation", "/"] {
         assert!(!refusal.message.contains(ours), "{ours:?} means nothing to a person: {}", refusal.message);
     }
 }
@@ -305,7 +306,7 @@ fn an_operation_that_is_not_there_yet_says_so_and_what_to_do() {
                 bench.intent(Intent::OperationRequested { operation: operation.id(), document: Some(document), arguments, origin });
                 let (reason, message) = bench.refusal();
                 assert_eq!(reason, OperationRefusalReason::NotNow);
-                for part in ["/holiday.zip", "not possible yet", "Extract it"] {
+                for part in ["“holiday.zip”", "not possible yet", "Extract it"] {
                     assert!(message.contains(part), "{part:?} is missing from: {message}");
                 }
             }

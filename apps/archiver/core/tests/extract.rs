@@ -381,7 +381,8 @@ fn beside_an_archive_that_was_shared_alone_nothing_is_extracted() {
     bench.select(document, 1);
     bench.invoke(ArchiverAction::ExtractHere, document);
     assert_eq!(bench.extractions(), []);
-    assert!(bench.refusal().1.contains("Choose where to extract to"));
+    // By its name alone: the folder is one that nobody has chosen, as `/run/user/1000/doc/1a2b3c` is.
+    assert_eq!(bench.refusal().1, "Only “plain.zip” itself was shared with this app, and not the folder it is in. Choose where to extract to.");
 
     bench.invoke(ArchiverAction::ExtractTo, document);
     let (_, question) = bench.question().unwrap();
@@ -477,7 +478,7 @@ fn nothing_is_extracted_by_a_list_that_has_not_ended() {
     bench.request(again, vec![(PARAM_ENTRIES, selected)], RequestOrigin::Automation);
     let (reason, message) = bench.refusal();
     assert_eq!(reason, OperationRefusalReason::NotNow);
-    assert!(message.contains("still being read"), "{message}");
+    assert_eq!(message, "“plain.zip” is still being read. Wait until all of its files are listed, or extract everything.");
     assert_eq!(bench.extractions(), []);
 }
 
