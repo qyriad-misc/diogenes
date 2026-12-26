@@ -173,3 +173,9 @@ On 2026-12-26 with GTK 4.24.1 and libadwaita 1.10.0, a throwaway program (`litig
 - Somebody reports that they did not find a column that was off the edge.
 - An app on this library needs more than about four columns by default on GNOME: then the brief for's computed condition on the list is the first thing to try.
 - GTK changes how a column measures its cells, so that a request in a cell no longer sets the width.
+
+## Amendments
+
+### 2026-12-26: by M3.C
+
+1. **"Consequences", M3.C.** "Type", the column of `Kind`, is declared `ShownByDefault`. On GNOME it is not offered until `gnome.column.kind-said-by-icon` is there (M3.D): it would take 150 pixels from the names. Whoever builds that rule offers it there (`WHERE_THE_KIND_HAS_A_COLUMN`).

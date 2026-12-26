@@ -981,3 +981,16 @@ Appended after 0028 (answers to a job's question) was decided. Nothing above was
 41. **D2, `ParamConstant`** (amendment G3's) gains `Everything`, for `Entries`. It is the one exception to "files, folders, items and secrets cannot".
 42. **D2, `OperationDeclaration`** gains `verb`, for the accepting button of a dialog that gathers for an action with a name of its own.
 43. **D10.5** gains `VerbMissing`, `EverythingByDefaultDestroys`, `AbsentDoesNotFit`, `AskedMayBeAbsent` and `DescriptionHasArguments`. Built by M3.T.
+
+### 2026-12-26: by M3.C, the archiver's whole window
+
+What the archiver's definition made of D5 to D7. Each fills a gap; none changes what was ruled.
+
+44. **D5.3.** The collection is `Hierarchical` and has its `LocationPart`, on every platform. Whether entries *are* in folders is also asked of whoever puts the app together (`EntryPresentation::arrangement`), and on GNOME the archiver says no until its realiser leads out of a folder.
+45. **D5, parts that a realiser lacks.** `offered_on` holds them back there, one constant for each reason in `content.rs`, as `UnreadablePart` was before: a planned command would be on the screen and do nothing. The plans of GNOME and KDE so lack the filter, the facts, the settings and the notice, and
+    `xtask/tests/nothing_held_back.rs` resolves all four with nothing held back.
+46. **D5.1, "the same declaration".** The part beside the list and the one in Properties are of one type and show two sheets. The first is about one thing in an archive as often as about the archive, and is short; the second has everything there is to say of an archive. Facts that both have are one `FactId`.
+    Deferred 1, whether each realiser has one function for both, is not touched by that.
+47. **D5, `NoticePart`.** That an archive is read-only, the example there, is not declared: this app can change no archive before M5.A, so it would stand over every one and tell nothing. The first notice is that some files cannot be extracted, being encrypted or packed by a method that is not known.
+48. **D6.2.** Preferences presents the settings. It is held back likewise.
+49. **D10.5** has `FactOutsideDocument` (0025 item 1).

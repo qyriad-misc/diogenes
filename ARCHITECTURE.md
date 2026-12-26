@@ -333,7 +333,7 @@ An observable is small state that enables, shows or is read by a script. What on
 - **The definition** gives each a scope, `OfTheApp` or `OfADocument`. A toggle is always the app's. That there *is* a
   document is no observable. It is a word: `ActionAvailability::InADocument`, `PlaceholderCondition::NoDocument`.
   Three well-formedness checks (`ObservableOfAnotherScope`, `WayOutNeedsADocument`, `OfferedWithoutItsDocument`) and conformance
-  property C14 keep the scopes apart (0025 item 1, amendments 1, 3). A fourth, for facts, comes with M3.C (amendment 4).
+  property C14 keep the scopes apart (0025 item 1, amendments 1, 3). A fourth, `FactOutsideDocument`, is for facts.
 - **The store** keeps a document's values with the document. After every input the app restates its own, and in
   `ObservableWriter::each_document` those of *every* open document, because a value left alone would be a
   second copy to keep in step (0011 D2). `crates/diogenes-store/tests/many_documents.rs` holds the cost.
@@ -343,7 +343,7 @@ An observable is small state that enables, shows or is read by a script. What on
 - **A realiser** passes the document its window shows, never the front one's, and reads everything again when that
   becomes another one. A store that has no window cannot tell it to (0025 item 3).
 - **Not observables:** whether a pane is shown, which is the window's (0025 item 4.4); and facts, which are computed on
-  a worker when a pane or a script asks (0025 item 5). Facts are ruled and not built: roadmap M3.A, M3.C, M3.G–H.
+  a worker when a pane or a script asks (0025 item 5). The store works them out and the archiver's `ArchiverFactSource` says what they are; no window shows any before M3.G and M3.H.
 
 ## Settings
 
@@ -427,7 +427,8 @@ Each is a package of the roadmap. Until it is done the code does the older thing
 
 | Decision | What it will change | Package |
 |---|---|---|
-| 0037 items 4.5, 4.7 | Properties say how far own headers were compared; the rows in doubt are marked | M3.C, M3.A |
+| 0037 items 4.5, 4.7 | a window shows how far own headers were compared, and marks the rows in doubt. Both are known | M3.G, M3.H |
+| 0002 D5, on GNOME and KDE | the filter, the pane of details, Properties, the settings and the notice are declared, and held back there until a realiser shows them; GNOME's list has no folders before it has a way out of one | M3.G, M3.H |
 | 0033, sections 4 and 5 | the end of a job says how many did not come out as asked, by class, and a report says which; an ended row, and what an earlier run left behind, has a close button | M3.D–H |
 | 0036, sections 1 to 4 | a job asks before it makes folders in bulk that nobody listed, or more than there is room for | M3.R |
 | 0035 | a script's selection: names in one list, patterns in another | M4.I |

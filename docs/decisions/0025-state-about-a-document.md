@@ -428,3 +428,15 @@ Nothing above was changed. Where the text was silent, or could not be built as w
 10. **Section 7, `ENTRIES_ARE_SELECTED`** is false while the archive is being read and if it was not read to its end, also if rows are selected. A job
     cannot address an entry then (0014 item 5), the application would refuse, and nobody is shown a refusal (0011 Deferred 1): the button would do nothing.
 11. **Section 7, "Extract All"** is the third action over `extract`. It asks where to, unlike "Extract Here", because nobody has looked at what would land beside the archive.
+
+### 2026-12-26: by M3.C, the archiver's facts
+
+Each fills a gap.
+
+12. **Item 1, check 3** is built as ruled: `FactOutsideDocument`, for a class that represents the application. One for an item may read a fact, by item 6.
+13. **Item 5.1, what a fact is of several entries.** Files, folders, size, packed size and their ratio are added up, with what is in the selected folders, since that is what would be extracted. A name, a type, a date, a comment and whether it is encrypted are left out. One selected folder has the sums of what is in it, and its
+    own name and date.
+14. **Item 5, no sum of a part.** Counts and sizes of an archive are absent until its listing is complete *and* its rows are in the list. The first is true a moment before the second, and in that moment the sheet said "Files: 0" on a hosted runner. The archiver compares the two numbers; it cannot see
+    a gap that as many unlisted folders fill. **For whoever next works on `publication_of`:** `PublishedListing::Complete` says "Everything there is, is there", and should wait for the rows.
+15. **Item 5.5.** How large the archive file is, and when it was changed, are on no sheet. Only the job could say, and `ArchiveSessionFacts` has neither.
+16. **A fact in words** ("Compared 7,000 of 20,000 items so far") is a message of the definition, filled in by the source and given as `Text`. So its numbers are written as in English on every platform. Whoever brings a second language needs a value that holds a message and its arguments (0002 Deferred 3).

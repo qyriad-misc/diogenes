@@ -303,3 +303,10 @@ All of it is built, with the six tests of item 8. Each of these fills a gap, alo
 
 **"Deferred", 3, the banner that comes late.** Looked at on GNOME and KDE, with a comparison of 23 s (a share imitated by sleeping) in which the last of 20 000 headers has another name. The list was scrolled, an entry was selected and extracted while the comparison ran, and a killed worker changed nothing that
 was shown. When the notice comes, what is selected and how far the list is scrolled stay as they are, and all rows go down by its height, 42 px on GNOME and 40 on KDE, once. A click that is on its way in that moment meets the row above the one that was meant. In `cdlh.zip` the notice is there with the first picture of the window.
+
+### 2026-12-26: by M3.C, item 4.5
+
+12. **The words. This changes two that were ruled, and somebody else should confirm it.** "Entries" are "items": 0026 item 6.1 has it that a person knows of no entry, and "items" is what 0024 and 0033 call files and folders together. "Still reading…" is "Still being read", because a message ends in `.`, `!` or `?` (0015 D2). The label is "Contradictions".
+13. **What is said besides.** Differences that were found while the comparison runs or after it stopped are told with it: "3 found. Compared 7,000 of 20,000 items so far". The counts are for each point on which two descriptions differ, so where more than one point is concerned it is "At least 3 found". For `LongerThanTheFile`: "Found. What is said of
+    the items cannot all be true".
+14. **What waits for the end of the listing** is said once, by a fact "Contents" that is there only until everything is known, and not in the place of each fact that is missing.

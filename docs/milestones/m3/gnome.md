@@ -38,3 +38,17 @@ Nobody can pause a job on GNOME, so the four beside which an archive opens are a
 | "Extract Here" where only the file itself was shared with the app | in `verify` (`refusing_gnome`) | "Only “photos-01.zip” itself was shared with this app, and not the folder it is in. Choose where to extract to." | `no-folder-beside.png` |
 
 `cargo xtask verify gnome`: 97 pass.
+
+## Still one list, and what else is new (M3.C)
+
+2026-12-26, by hand with the staged app. The definition has folders, and the plan shows one at a time. The realiser goes into a folder by a double click and by Return, **and nothing leads out of it or says where one is**: the path bar is M3.G's. This was
+tried, and is worse than a list of paths. So on GNOME the archiver has every entry in one list as before (`arrangement_on` in `archiver-core`), and the app says as it starts that the part `location` is not written.
+
+| What | Run | Seen | Capture `gnome-…` |
+|---|---|---|---|
+| an archive with folders | in `verify`, by hand | one list of whole paths, as in M2 | `column-on-request.png` |
+| a right click on a column's title | by hand | a menu with "Packed Size", "Packed To", "Created", "Encrypted" and "Comment", none of them checked | – |
+| "Packed Size" in it | by hand | the column is there, at the end | `column-on-request.png` |
+| a file that is no archive | by hand | the page as before; "Extract All" is gone from the header bar, which is what the plan has for it while it is disabled, and Ctrl+E asks for nothing | `refused-nothing-to-extract.png` |
+
+`cargo xtask verify gnome`: 97 pass. New in it is only that it knows the line about the location.

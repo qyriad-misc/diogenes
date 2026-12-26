@@ -38,3 +38,28 @@ Qt 6.12.1, KDE Frameworks 6.33.0, KWin nested in sway, a debug build staged by `
 `cargo xtask verify kde`: 132 pass on Qt 6.12, and 132 in `nix develop .#kde-floor` (Qt 6.11).
 
 **Not checked:** a password dialog that is left empty. No action of the archiver asks for a password that may be absent, so what KDE's dialog answers then is tested without a window (`ParamValue::of_field`).
+
+## An archive in its folders (M3.C; 0002 D5.3)
+
+2026-12-26. By hand with the staged app, driven with `tools/headless/keyboard.py` and `pointer.py`, but where it says otherwise. `tree.zip` has folders three deep, one of them (`src/`) not listed by the archive.
+
+| What | Run | Seen | Capture `kde-…` |
+|---|---|---|---|
+| an archive is opened | in `verify` | what is in no folder, and each folder closed. A fourth column, "Type" | – |
+| Right and Down, to `docs/images/icons/one.png` | by hand | each folder opens in its place, with Qt's lines and arrows; Left closes it. A double click opens one too | `tree.png` |
+| "Extract Here" with that file selected | by hand | `docs/images/icons/one.png` beside the archive: that file alone, in its folders | – |
+| Ctrl+E with it selected | by hand | the dialog "Extract Selection", and after Return the same | – |
+| Ctrl+E with the closed folder `docs/images` selected | by hand | the three files in it, two of them a folder deeper, and nothing else of `docs` | – |
+| Ctrl+A with `docs` open and `src` closed, then Ctrl+E | by hand | all eleven files, those in the closed folders too | – |
+| a click on "Size" with a row selected in an open folder | by hand | each folder is sorted by itself, all stay open, and the row stays selected | – |
+| 60 files, each 300 folders deep (0036 section 6) | by hand | 34 folders to go into, then files whose names are paths; the log says why. `*` opens the ten thousand folders, Ctrl+A selects them, and the next key is answered at once | `folder-limit.png` |
+| `name-hazards.zip` | by hand | a folder called `..` and one called `/`, each a row like any other. Nothing leaves the list by them | – |
+| a file that is no archive | by hand | "Extract All" is grey on the toolbar and in every menu, and neither Ctrl+E nor Ctrl+Shift+E asks for anything | `refused-nothing-to-extract.png` |
+
+**What is missing**, and said by the app as it starts: the store does not hear which folders are open. So they are all closed after a list was made anew, as when an archive is read again. M3.H.
+
+**Found, and not of this package:** a long name is cut at its end, so that the file's own cannot be read (the last rows of the limited archive).
+
+`cargo xtask verify kde`: 132 pass on Qt 6.12. What has changed in it: the rows are compared with what is in no folder, and it knows the line about folders. `xtask/src/verify/seen/` is as it was, since the two files of KDE's there are of the empty window.
+
+**Not checked:** `nix develop .#kde-floor` by hand (CI runs `verify kde` there); a screen reader in the tree.

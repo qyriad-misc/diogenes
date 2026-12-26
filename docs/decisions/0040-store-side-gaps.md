@@ -192,3 +192,7 @@ The unoptimised build was the larger half. The gate that failed measured 1.0 to 
    that it let go of, and that can wait for the one before (`docs/research/store-collections-at-scale.md`, "The thread that was to spare a wait"). There is one thread now. The rule stands.
 
 The message of the commit that built item 1 calls this record 0038, which was taken meanwhile.
+
+### 2026-12-26: by M3.C
+
+2. **Item 8** is built, as ruled: the observable is `archive-can-be-extracted`. An archive that was refused and then opened anyway can be extracted again.
