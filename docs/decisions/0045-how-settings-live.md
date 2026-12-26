@@ -1,0 +1,250 @@
+# Decision 0045: The store decides what a setting is, the platform's storage remembers it, and a change by somebody else wins
+
+## Status
+
+Decided 2026-12-27; litigated (motion 34; briefs `34-for.md`, `34-against.md`). A synthesis, on the frame of the brief against. From the brief for:
+the lock and the missing schema told apart, reading again when a settings surface opens, and the refusal that names its setting.
+Three things are the judge's: a storage thread on GNOME too, reading back as the proof of a write, and what lies *beneath* a person's value.
+Settles what `0010` D6.3, `0015` D3.5, `0017` item 7 and `0025` item 4.2 left open. Amends `0003` D8.2 and one half of `0004` D5.6 (section 4). Not built.
+
+| Point of the motion | Ruling |
+|---|---|
+| 1. Who owns the value | the store owns what is in force, the platform owns what is remembered. The same on all four |
+| 2. A change from outside | `Message::SettingsObserved`. It wins. Where a platform says nothing, we read again when a settings surface opens, and on KDE also when the app is activated |
+| 3. When a change holds | at once, in the `update` that takes it. Rows follow in a later turn. A job keeps what it began with |
+| 4. A stored value that does not fit | what lies beneath it is used; logged once; not written over by us. On GNOME nobody can know, and the record says so |
+| 5. Between versions | ids are for keeps; a new meaning, type or narrower bound is a new id. No migration code |
+| 6. An action may flip a setting | yes: `ActionEffect::TogglesSetting`. In the store it is the same change as a page's |
+| 7. A script | refused at once by name, or answered when the storage has answered |
+| 8. What is generated | the GNOME schema alone. Windows: `HKCU\Software\me.qyriad.Diogenes\Settings`, policy read over it |
+| 9. Back to the default | a change of its own: `SettingTarget::Default` |
+
+## Decision
+
+### 1. The types
+
+```rust
+// diogenes-store/src/setting/
+pub enum SettingValue { Flag(bool), Choice(ChoiceId), Number(i64), Directory(Option<PathBuf>), Text(String) }
+
+pub enum SettingTarget { Value(SettingValue), Default }        // `Default` removes what the person stored
+pub struct SettingChange { pub setting: SettingId, pub to: SettingTarget }
+
+/// What the storage holds of one setting, judged against its declaration by shared code.
+pub struct ObservedSetting {
+    /// The person's own value.
+    pub stored: StoredSetting,
+    /// What would be read without it: an administrator's value, forced or as a default. `Nothing`: the declared default.
+    pub beneath: StoredSetting,
+    pub changeable: SettingChangeable,
+}
+pub enum StoredSetting { Nothing, Value(SettingValue), DoesNotFit { stored: String } }
+pub enum SettingChangeable { Yes, LockedByAdministrator, NoStorage { because: String } }   // the last: 0010 D6.1
+
+pub struct SettingState { in_force: SettingValue, seen: ObservedSetting, keeping: SettingKeeping }   // read through methods
+pub enum SettingKeeping {
+    Kept,
+    Underway { write: SettingsWriteNumber, to: SettingTarget },
+    /// In force until the process ends, and gone after that.
+    NotKept { to: SettingTarget, because: String },
+}
+
+// in
+Intent::SettingsChangeRequested { changes: Vec<SettingChange>, by: SettingChanger }        // one Apply is one intent
+pub enum SettingChanger { SettingsPage, Script }
+Message::SettingsKept { write: SettingsWriteNumber, outcomes: Vec<(SettingId, Result<ObservedSetting, SettingNotKept>)> }
+Message::SettingsObserved { observed: Vec<(SettingId, ObservedSetting)> }
+pub enum SettingNotKept { LockedMeanwhile(ObservedSetting), Failed { because: String } }
+
+// out: not an `Effect`, whose executor is the app's. The running store hands it over right after the `update`.
+pub struct SettingsWrite { pub write: SettingsWriteNumber, pub changes: Vec<SettingChange> }
+
+/// What a realiser supplies when it makes the store. Called on the UI thread; no method but the first and the last may wait.
+pub trait SettingStorage: Debug {
+    /// Once, before the first input (0017 item 7).
+    fn start(&mut self, declared: &'static AppDefinition, inbox: StoreInbox) -> Vec<(SettingId, ObservedSetting)>;
+    fn keep(&self, write: SettingsWrite);          // answered by one `SettingsKept`, always
+    fn read_again(&self);                          // answered by a `SettingsObserved`
+    /// After the loop has ended: waits for what is underway, 10 s at the most. Returns what was not answered or not kept.
+    fn finish(self: Box<Self>) -> Vec<SettingNotSaved>;
+}
+
+// diogenes-store/src/application.rs
+impl StoreView<'_> { pub fn setting<T>(&self, key: Setting<T>) -> T; pub fn setting_state(&self, id: SettingId) -> Option<&SettingState>; }
+StoreTurn { .. pub settings_changed: Vec<SettingId> }              // the value, the lock or `keeping`
+
+OperationRefusalReason::Setting { setting: SettingId, because: SettingRefusalReason }      // `operation` is empty, as for a closing
+pub enum SettingRefusalReason { Undeclared, DoesNotFit, LockedByAdministrator, NoStorage, NotKept }
+
+// diogenes-ui-model/src/action.rs
+ActionEffect::TogglesSetting(Setting<bool>)
+```
+
+### 2. The rule, a pure function in `update`
+
+*What an observation comes to:* `stored`, if it fits and the setting is not locked; else `beneath`, if that fits; else the declared default.
+
+1. **A change is asked for.** Every one in the list is checked first: declared and offered here, fits, not locked, has a storage, the app is not quitting (`NotNow`). One refusal refuses all, and names its
+   setting. If they pass, each is in force *now*, `Underway`, in `settings_changed`, and one `SettingsWrite` goes out.
+   - A synchronous read after `dispatch` sees it (`0003` D4.2). Two flips in one inbox give what one began with.
+   - `Default` is in force as what `seen` comes to without `stored`.
+   - Every setting that is `NotKept` goes along in the next write, whatever that is about.
+   - If the setting is `Kept` and `seen` holds that target already, nothing is written and it is done.
+2. **`SettingsKept`.** `Ok`: `seen` becomes what was read back. If the write is that setting's latest, it is `Kept` and what was read back is in force. `Failed`, if it is the latest: `NotKept`, and
+   it **stays in force until the process ends**. `LockedMeanwhile`: the administrator's value is adopted.
+3. **`SettingsObserved`.** `seen` is always replaced. If the new one differs from the old one *and* the setting is not `Underway`, what it comes to is adopted, over a `NotKept` too.
+   Else it is no news. So our own echo does nothing, and an unrelated notice cannot undo a value that could not be kept.
+4. **`NotKept` is said.** A script gets the refusal `NotKept`. A person gets a `StoreRefusalReport` (`0030`), once for a write, over the settings surface if one is open: *"“Group folders first” is on until you close this app. It
+   could not be saved: the disk is full."* `NotKept` is the second exception, after `AnswerLost`, to "nothing was done"; its documentation says so. All of it goes in the log.
+5. **`DoesNotFit`** goes in the log once for each stored text, with the setting, the text and what it takes. It is not overwritten until somebody changes that setting.
+
+### 3. What every storage promises
+
+1. **`keep` never waits for a disk.** Writes and reads happen in one place, in order: the storage thread. On macOS that place may be the main thread, because `UserDefaults` writes later by itself.
+2. **What was written is read back, and only that is an answer.** `Ok` means: the call succeeded, the storage was waited for, and it then holds the target, or something that is neither the target nor what it held before (somebody else was quicker). `Failed` is everything else.
+   A `true` from the platform is not enough: `g_settings_set` returned `TRUE` for a write that dconf then failed.
+3. **A notice that arrives inside our own write is dropped.** The reading back covers it. Every other notice makes the storage read and post `SettingsObserved`; the notice's own content is not used.
+4. **After `Failed`, the storage posts nothing about that setting of its own accord.** What it still remembers of the failed write is discarded first.
+5. **The storage hands over raw text or a raw value, and shared code judges it** (`setting/judge.rs`): bounds, choices, flags. Nothing is clamped.
+6. A folder whose name is not Unicode is refused as `DoesNotFit`, saying so. Three of the four storages hold text only.
+
+### 4. Each platform
+
+| | Where, and how a write is known to be kept | From outside | `beneath`, and the lock |
+|---|---|---|---|
+| GNOME | a thread with its own `GMainContext`, on which `gio::Settings` is made. `set_value` or `reset`, then `g_settings_sync`, then `user_value` | `changed`, `writable-changed` | `default_value`, or `value` if not writable; `is_writable` |
+| KDE | a thread with a Qt event loop and its own `KConfig`. `KConfigGroup::writeEntry` or `revertToDefault`, with `Notify`; then `syncNow`; then `markAsClean`, `reparseConfiguration` and the entry as text | `KConfigWatcher` on that thread | `setReadDefaults(true)`, or the entry if immutable; `isEntryImmutable` |
+| macOS | `set(_:forKey:)` or `removeObject`, then read. A disk that fails is never reported, and `Kept` cannot know it | key-value observing, not `didChangeNotification` | the value, if forced; `objectIsForced(forKey:)` |
+| Windows | a thread that waits for its queue and the keys' events. The `LSTATUS`, then read | `RegNotifyChangeKeyValue` on the settings key and both policy keys, armed again *before* reading | the policy value: `Software\Policies\me.qyriad.Diogenes` in `HKLM`, then `HKCU`; locked if there is one |
+
+- **GNOME without its schema:** every setting is `NoStorage`, with the sentence of `0010` D6.1. Not "locked": that would blame an administrator for a broken installation.
+- **Windows values:** a flag is a `REG_DWORD`, a number a `REG_QWORD` (a `REG_DWORD` is accepted), the rest `REG_SZ`. Policy is never copied into the person's key. The identity package must declare `RuntimeBehavior="win32App"`,
+  `TrustLevel="mediumIL"` and `unvirtualizedResources`, or an installation with identity keeps its settings in another place than one without.
+- **KDE, an amendment to `0004` D5.6**, which this motion forces. It says that settings are stored "through a `KConfigSkeleton`". The *storage* uses `KConfigGroup` instead. A skeleton does not write an item that equals what it loaded, and it loads a
+  clamped value: with 99 stored and 9 the most, a person who chooses 9 is told that it was saved, and the file still says 99 (ran). The other half stands: the dialog is a `KConfigDialog` over a `KConfigSkeleton`, and the file is the component's `rc`, with
+  a choice by its wire id.
+
+### 5. The pages
+
+A page sends an intent, as every other control does. No `g_settings_bind`, no Cocoa bindings. On GNOME, macOS and Windows each control sends a list of one, at once. Controls follow `settings_changed`; one whose setting is not
+changeable is disabled and, where the idiom has a place for it, says why.
+
+**The KDE dialog is a form.** Its skeleton is over `KConfig(QString(), SimpleConfig)`, which is in memory and writes no file. It keeps Apply, Defaults, OK and Cancel.
+
+1. It is made anew each time it opens, after `read_again()`. Each item's default is what the setting would be without the person's value. **For a setting that cannot be changed, the item's default is what is in force**: else "Defaults"
+   moves a greyed control too (ran), and the Apply after it would be refused as a whole.
+2. We grey what is not changeable. `updateWidgets` only ever disables, so it does not undo that.
+3. On `settingsChanged`, the changes are the rows that differ from **what the form was last filled with**, not from the store: a row that somebody changed outside meanwhile is not ours to put back. A changed row that holds its default becomes `SettingTarget::Default`.
+4. If a setting changes while the dialog is open, it is filled again if `hasChanged()` is false. If there are open edits, they stay, and Apply wins for the rows that were edited.
+
+### 6. What a change does
+
+- **Parameters.** `declared_default` reads `StoreView::setting` for `FromSetting`. A question that is open, a pending invocation and a running job keep what they were given.
+- **How a file manager's open is taken.** The archiver reads `when-a-file-manager-opens` (`Choice`) for `OpenDispositionPolicy::from_file_manager`.
+- **How rows are arranged.** `StoreApplication` gains a pure method, which the library calls when a document opens and after a setting changed:
+
+  ```rust
+  fn arrangement(&self, document: DocumentId, collection: CollectionId, view: StoreView<'_>) -> CollectionArrangement;
+  pub struct CollectionArrangement { pub folders_first: bool, pub names: NameOrder }   // NameOrder: M3.A's, `Portable` first
+  ```
+
+  Where the answer differs, that `update` asks for a derivation, and the old rows stay until it comes (`0003` D7.2). It applies to **every open document**: it says how rows compare. `SortRequested` says by which column, is one document's, and writes no setting.
+- **An action** with `TogglesSetting` flips what is in force, shows it as its tick, and is disabled while the setting is not changeable. Well-formedness: the setting is declared, is a `Flag`, and is offered wherever the action is.
+  `Toggles` stays for what lasts as long as the process.
+- **A script** is answered at `SettingsKept`, or at once if there is nothing to write. An endpoint that is delivered on the UI thread uses its platform's deferred reply (`0003` D8.3). It needs a way to say "back to the default", which a property cannot.
+
+### 7. What is generated, and what a plan says
+
+- **`.gschema.xml`**, checked in with its digest: keys are the setting ids; `b`, `x` with `<range>`, `s` with `<choices>`, and `s` for folders and text. The bounds stay in, so `gsettings set` refuses nonsense where it is typed. The price is that
+  GLib then hides an old misfit from us, and a setting whose value was dropped looks like one never set.
+- **Nothing** for the other three.
+- **A plan** says for each surface whether a change is taken `AtOnce` or `OnApply`, and lists its pages, groups and rows; for each row the setting, the control, the words and `because`. It never names a binding.
+
+### 8. The end of the process
+
+`QuitDecided` does not wait for settings. When the loop has ended, and the windows are gone, the realiser calls `finish()` and logs what it returns, by setting and value. All ways out go through it.
+
+## Why
+
+**A notice is no answer.** The strawman waited for one, and the brief for repaired that with numbered writes that are read back. With that repair the two designs have the same parts. What is left is when a change holds, who writes from a page, and what a failure looks like.
+
+**At once, because settings would else be the one kind of state that `dispatch` does not change.** A script that sets a value and then calls an operation whose default comes from it would run on the old one. The brief for moved the flip into the storage to save two clicks;
+the general case stayed.
+
+**From a page as from anywhere**, because then there is one place to refuse and one that hears of a failure, and it can be tested on Linux for all four. The dialog that a Plasma user knows is kept whole: it is the *form* that is native, and who
+writes the file cannot be seen. On Windows there is nothing to bind to anyway.
+
+**The storage still wins over us**, as the brief for insists. An administrator and `gsettings set` do not ask. What the store owns is its own answer until it hears of another.
+
+**A value that was not saved stays**, because the person asked for it and it works. Flipping a switch back under their finger tells them that it does not. But it has to be said, and to say it one has to know. The `usrSave` trick returns at once and then
+nobody hears of the failure; the brief for counts that among its costs.
+
+**A thread on GNOME too.** The brief against left the small file of a Flatpak on the UI thread. The reason for a thread is the same there as on KDE, and it buys more: only a thread that may wait can call `g_settings_sync`, and only after that is dconf's answer true.
+
+**`beneath`**, because neither brief could say what is in force after "back to the default". It is not the declared default if an administrator has set another without locking it.
+
+## What was checked
+
+By me on 2026-12-26 (UTC), in the project's Nix shell: KF 6.33.0, Qt 6 offscreen, GLib 2.90.1, dconf 51.0. Sources: `/tmp/claude-0/s/696068242576/scratchpad/litigation/judge34/` (`run.sh`, `k/k.cpp`, `g/g.c`, `g/d.c`).
+
+| Claim | What I saw |
+|---|---|
+| KDE: a `KConfig` and its watcher work on a `std::thread` with a `QEventLoop` | yes. While another held the lock for 3 s, the longest gap between ticks of the UI thread was 9 ms; the write was done at 3.07 s |
+| … and hear another program | `kwriteconfig6 --notify` in 25 ms |
+| KDE says "changed" after a write that failed (against) | true. `sync` returned `false`, the notice came, and the object in memory said the new value until `markAsClean` and `reparseConfiguration`; then the file's |
+| A skeleton does not repair a clamped value | 99 and `gone` stored; 9 and the first choice set; `save()` returned `true`; the file was as before. The cause is `mReference != mLoadedValue` in [kcoreconfigskeleton.cpp](https://github.com/KDE/kconfig/blob/v6.33.0/src/core/kcoreconfigskeleton.cpp) |
+| "Defaults" in the in-memory form | moves a control that we had disabled; Apply then takes it. Section 5, rule 1 is my remedy, not run |
+| GNOME: `GSettings` on a thread with its own context, file backend | works; signals arrive there. The rename that ends a write was held for 3 s: it was on that thread, `set` returned after 3 s, and the longest gap on the UI thread was 7 ms. (The file must exist already; a first write renames nothing) |
+| … its write fails (against) | true: `changed` with the new value, then `FALSE`, then `changed` with the old one. Read straight after the `FALSE`, it still says the new value |
+| dconf, which neither brief ran | a write that is in effect already: no notice (both briefs, by its source). A write that fails: `changed`, **`g_settings_set` returned `TRUE`**, and after `g_settings_sync` the person's value was gone. So the against brief's "the `bool` is the answer" is wrong on dconf |
+
+Read:
+
+- `updateSettings` ignores what `save()` returns; the lock is tried for 45 s ([kconfigdialogmanager.cpp](https://github.com/KDE/kconfigwidgets/blob/v6.33.0/src/kconfigdialogmanager.cpp), [kconfigini.cpp](https://github.com/KDE/kconfig/blob/v6.33.0/src/core/kconfigini.cpp)). `KConfigWatcher` calls
+  `reparseConfiguration()` on its own thread at each notice ([kconfigwatcher.cpp](https://github.com/KDE/kconfig/blob/v6.33.0/src/core/kconfigwatcher.cpp)), so left on the UI thread it would read the file there.
+- `g_settings_get_default_value` is "the value that would be read if `reset` were to be called" and heeds an administrator's default ([gsettings.c](https://gitlab.gnome.org/GNOME/glib/-/blob/main/gio/gsettings.c)). `KConfig::setReadDefaults`: "all readEntry calls return the system-wide (default) values" (`kconfig.h`, 6.33).
+- Apple: another process's change posts no `didChangeNotification`; key-value observing reports it; managed keys "can't" be changed ([didChangeNotification](https://developer.apple.com/documentation/foundation/userdefaults/didchangenotification), [objectIsForced](https://developer.apple.com/documentation/foundation/userdefaults/objectisforced(forkey:))).
+- Microsoft: an app packaged with external location is the `win32App` type, and writes to `HKCU` are redirected for *virtualized* apps only ([types of app](https://learn.microsoft.com/windows/msix/desktop/desktop-to-uwp-behind-the-scenes)); the
+  [template](https://learn.microsoft.com/windows/apps/desktop/modernize/grant-identity-to-nonpackaged-apps) for such a package has all three declarations of section 4. Both briefs read this rightly; the one against says what to declare. One notice is one change ([RegNotifyChangeKeyValue](https://learn.microsoft.com/windows/win32/api/winreg/nf-winreg-regnotifychangekeyvalue)).
+- The vendored KConfig units hold `KConfigGroup` only. Upstream's binding has `libkconfig`, `libkcoreconfigskeleton` and `libkconfigwatcher` in the same directory.
+
+**Not verified:** anything on macOS or Windows beyond documentation; the storage thread through our Rust binding; `beneath` with an administrator's file on any platform.
+
+## What the losing side got right
+
+The brief for, in the order in which I would come back to it:
+
+- **"The platforms' own writes can be taken back", and a store that follows the storage handles that with no code.** Here it takes `NotKept`, `seen` and a rule for each. If that rule turns out to have holes, following the storage is the way back.
+- **A tick that is false for a moment is false.** We show a change before it is kept, and correct it by a sentence and not by the tick.
+- **The platform's means carry behaviour we do not think of.** `g_settings_bind` greys a row and follows a lock by itself; `KConfigDialog` on the real file greys a control and its label. We write that by hand now.
+- **`syncLater` with `usrSave`** is one line, and removes the freeze without a thread. It is the fallback if a second Qt thread proves unsound in our binding; its price is that failures are silent.
+- **"Locked" and "no storage" are two things, and "cannot fit" is a third.** Adopted.
+
+## Consequences for other areas
+
+- **`0003` D8.2:** a change of a setting is answered when the storage has answered, not "at once for a state change". `StoreHandle` is made with a `SettingStorage`.
+- **`0004` D5.6:** the storage is a `KConfigGroup`; see section 4. **`0038` item 6:** `new_config_skeleton` takes where it lies, and the dialog's lies in memory. The `KConfig` and `KConfigWatcher` units are to be vendored. The toolkit's functions ask for a `KdeUiThread`; what the storage needs gets a token of its own thread, and a waker for it.
+- **`0030`:** `RefusalHearer::of` learns `Setting { .. }`: the person, or the caller.
+- **M3.B** builds sections 1, 2, 5 (its shared part) and 6 with a `RecordingSettingStorage`, whose tests decide: a write that fails; a notice before, during and after a write; a lock that arrives meanwhile; two flips in one inbox; the same value again. Then it declares `group-folders-first` and `when-a-file-manager-opens`.
+- **M3.D, E, F** give each plan a settings surface as in section 7.
+- **M3.G and M3.H** each write their `SettingStorage`, and run the failures of the table above against it, with a held lock and with a file that cannot grow. "Nothing blocks the UI thread" is measured there.
+- **M4.A and the interface ruling** need a verb for "back to the default". `C14` is untouched.
+- **M8:** the Windows manifest's three declarations; a value written with identity and read without.
+- **`ARCHITECTURE.md`** says that a misfit cannot be known on GNOME, nor a failed write on macOS: two exceptions to "never swallow an error", made by the platforms.
+- **Research:** `gnome.md` and `kde.md` get the table above.
+
+## Deferred / open
+
+| Point | Settled by | Meanwhile |
+|---|---|---|
+| **1. Whether KConfig on a second thread is sound through the generated binding** | M3.H's first commit: the run of `k.cpp` cases 1 to 3, in Rust, under AddressSanitizer | build it so. If it fails: `syncLater` on the UI thread, with `isDirty()` looked at in `finish()` |
+| **2. Which orders of names a person can choose**, besides folders first | M3.A, with each platform's collation | `Portable` alone, and no setting for it |
+| **3. A choice that is renamed** | the first one. The schema language has `<aliases>`; the other three need the same table in `judge.rs` | it is not renamed |
+| **4. A rule between two settings** | the first pair that needs one; `SettingsChangeRequested` already sees all changes of one Apply together | cannot be declared |
+
+## Revisit if
+
+- A setting is found in force that no storage holds and nobody was told, or a change from outside is found lost. Then the rule for two copies is not as simple as it looks, and the brief for has the simpler one.
+- People change something on a page, are told that it was not kept, and do not understand what that means.
+- A platform's settings page cannot be made to behave as its own do without binding to the storage, in a way that somebody can point at.
+- Two processes of ours run at once and disagree for longer than a notice takes.
