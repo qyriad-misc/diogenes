@@ -81,6 +81,7 @@ fn start_errors() -> Vec<JobStartError> {
         JobStartError::WorkerSaidNoHello { program: path(), error: "end of file".to_owned() },
         JobStartError::JournalNotWritten { journal: path(), error: "EROFS".to_owned() },
         JobStartError::DestinationDeviceStuck { stuck: JobId(7), site: site() },
+        JobStartError::NotPrepared { error: "no thread".to_owned() },
     ]
 }
 

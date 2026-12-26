@@ -57,4 +57,7 @@ pub enum JobStartError {
     /// app to risk another in-process (0008 §3: four). Names one job that is
     /// stuck there, and in what.
     DestinationDeviceStuck { stuck: JobId, site: JobSyscallSite },
+    /// The app that wanted it could not make its specification, so no host was ever asked. It is
+    /// nobody's strike: no backend had anything to do with it (0032 item 23).
+    NotPrepared { error: String },
 }

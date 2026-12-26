@@ -451,7 +451,9 @@ fn a_job_that_could_not_be_prepared_ends_all_the_same() {
     bench.request(document, vec![], RequestOrigin::Automation);
     // By the thread of its own, and by the one that prepares the rest.
     for job in bench.extractions() {
-        assert!(matches!(bench.wait_for_end(job), StoreJobEnding::Failed(_)));
+        let StoreJobEnding::Failed(failure) = bench.wait_for_end(job) else { panic!("it was never started") };
+        // It accuses no helper program and no backend, which were never reached (0032 item 23).
+        assert_eq!(failure.what, "The job could not be prepared: something went wrong in the app while it did so.");
     }
     assert_eq!(bench.extractions().len(), 2);
     // And that thread goes on.

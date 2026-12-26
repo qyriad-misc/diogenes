@@ -161,6 +161,12 @@ fn of_start_error(error: &JobStartError) -> JobFailure {
             remedy: Some("Reconnect the device, or choose a destination on another one.".to_owned()),
             way_past: None,
         },
+        JobStartError::NotPrepared { error } => JobFailure {
+            what: closed(format!("The job could not be prepared: {}", without_its_number(error))),
+            to: None,
+            remedy: Some("Try again. If it keeps happening, quit the app and open it again.".to_owned()),
+            way_past: None,
+        },
     }
 }
 

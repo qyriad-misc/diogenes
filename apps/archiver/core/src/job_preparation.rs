@@ -14,9 +14,9 @@ use diogenes_archive_model::{
 };
 use diogenes_job_host::{JobHandle, JobHost};
 use diogenes_job_proto::{
-    JobCommitReport, JobEnd, JobKind, JobObserver, JobOnSupervisorLoss, JobOutcome, JobPlanOverrides, JobSpec, JobStagingPlan, JobTuning, JobWorkerExit,
+    JobCommitReport, JobEnd, JobKind, JobObserver, JobOnSupervisorLoss, JobOutcome, JobPlanOverrides, JobSpec, JobStagingPlan, JobTuning,
 };
-use diogenes_store::job::{JobCommand, JobConflictPolicy, JobWirePath, JobWireOsString};
+use diogenes_store::job::{JobCommand, JobConflictPolicy, JobStartError, JobWirePath, JobWireOsString};
 use diogenes_store::{DocumentLocation, JobRequest, JobWorkEntries, JobWorkKind, StoreJobObserver};
 
 use crate::ArchiverBackendRules;
@@ -123,13 +123,9 @@ impl JobPreparation {
 impl Drop for JobPreparation {
     fn drop(&mut self) {
         if !self.is_handed_on {
-            self.observer.ended(&JobEnd::WorkerDied {
-                // What a panic in a worker ends it with. No `JobStartError` is about this side of the host.
-                exit: JobWorkerExit::Code(101),
-                candidate: None,
-                last_entry: None,
-                stderr_tail: "The job could not be prepared: no thread could be started for it, or what prepares it panicked.".to_owned(),
-            });
+            // The hook has reported the panic itself.
+            let error = if std::thread::panicking() { "something went wrong in the app while it did so" } else { "the system started no thread for it" };
+            self.observer.ended(&JobEnd::NotStarted { error: JobStartError::NotPrepared { error: error.to_owned() } });
         }
     }
 }

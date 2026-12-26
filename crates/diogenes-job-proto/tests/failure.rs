@@ -84,6 +84,9 @@ fn not_starting_says_why() {
     let site = JobSyscallSite { call: JobSyscall::Write, path: path("/mnt/nas/big") };
     let failure = not_started(JobStartError::DestinationDeviceStuck { stuck: JobId(1), site });
     assert_eq!(failure.to, label("/mnt/nas/big"));
+
+    let failure = not_started(JobStartError::NotPrepared { error: "no thread for it (os error 11)".to_owned() });
+    assert_eq!(failure.what, "The job could not be prepared: no thread for it.");
 }
 
 #[test]
