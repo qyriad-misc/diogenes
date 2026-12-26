@@ -17,6 +17,7 @@ mod generate;
 #[allow(dead_code, reason = "the other corpus uses all of it")]
 mod zip;
 
+use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::io::Write as _;
 use std::ops::ControlFlow;
@@ -155,7 +156,7 @@ impl World {
     }
 
     /// Everything the person has.
-    fn theirs(&self) -> std::collections::BTreeMap<PathBuf, String> {
+    fn theirs(&self) -> BTreeMap<PathBuf, String> {
         let mut theirs = snapshot(&self.scratch.0, Some(&self.destination));
         let junction = cfg!(windows).then_some("junction");
         for path in ["mine.txt", "links/to-folder", "links/to-file", "links/to-nothing"].into_iter().chain(junction) {
@@ -178,8 +179,11 @@ fn elsewhere() -> Vec<PathBuf> {
 }
 
 /// What changed, if anything did.
-fn changed(before: &std::collections::BTreeMap<PathBuf, String>, world: &World) -> Option<String> {
-    let after = world.theirs();
+fn changed(before: &BTreeMap<PathBuf, String>, world: &World) -> Option<String> {
+    difference(before, &world.theirs())
+}
+
+fn difference(before: &BTreeMap<PathBuf, String>, after: &BTreeMap<PathBuf, String>) -> Option<String> {
     let differs = before.keys().chain(after.keys()).find(|path| before.get(*path) != after.get(*path));
     // On a system where `C:\x` is a name, it may be there, and inside.
     let made = elsewhere().into_iter().find(|path| path.exists());
@@ -191,7 +195,7 @@ fn changed(before: &std::collections::BTreeMap<PathBuf, String>, world: &World) 
     }))
 }
 
-fn assert_unchanged(before: &std::collections::BTreeMap<PathBuf, String>, world: &World, how: &str) {
+fn assert_unchanged(before: &BTreeMap<PathBuf, String>, world: &World, how: &str) {
     assert_eq!(changed(before, world), None, "{how}");
 }
 
@@ -279,7 +283,7 @@ fn extract(entries: &[Wanted], world: &World, names: Names, how: How, order: Ord
         }
         // An applier, which works by path and heeds that a link is a link.
         let path = destination.path(first, &name);
-        if path.symlink_metadata().unwrap().is_file() && !matches!(wanted.what, What::HardLink(_)) {
+        if path.symlink_metadata().is_ok_and(|there| there.is_file()) && !matches!(wanted.what, What::HardLink(_)) {
             set_mode(&path, wanted.mode);
         }
         match how {
@@ -414,16 +418,18 @@ fn no_job_changes_anything_outside_its_destination() {
             let outcome = diogenes_job_engine::run_job_among(spec, &mut Nobody, &candidates);
             assert!(matches!(outcome, JobOutcome::Completed { .. }), "{}: {outcome:?}", fixture.file);
             assert!(!world.destination.join(STAGING).exists(), "{}", fixture.file);
-            if conflicts == JobConflictPolicy::Overwrite {
-                let of_the_archive = entries_of(&fixture).into_iter().map(|entry| world.destination.join(entry.name));
-                of_the_archive.for_each(|path| drop(before.remove(&path)));
-            }
             let mut after = world.theirs();
-            after.retain(|path, _| before.contains_key(path) || !path.starts_with(&world.destination));
-            assert_eq!(before, after, "{}, {conflicts:?}: {outcome:?}", fixture.file);
-            for path in elsewhere() {
-                assert!(!path.exists(), "{}: {} was made", fixture.file, path.display());
+            if conflicts == JobConflictPolicy::Overwrite {
+                for entry in entries_of(&fixture) {
+                    // Not joined: a name that climbs would lead to what must not change.
+                    if let Ok(name) = destination_name(&entry_path(&entry.name), &RULES_HERE) {
+                        let path = world.destination.join(name.relative_path());
+                        before.remove(&path);
+                        after.remove(&path);
+                    }
+                }
             }
+            assert_eq!(difference(&before, &after), None, "{}, {conflicts:?}: {outcome:?}", fixture.file);
         }
     }
 }

@@ -52,8 +52,8 @@ pub fn all() -> Vec<Fixture> {
         zip(&[file(format!("C:\\{ESCAPED}")), file(format!("C:{ESCAPED}")), file(format!("C:/{ESCAPED}"))]));
     add("server.zip", NotShown, "A share of a server: this machine's own, which administrators have. (As above.)",
         zip(&[file(format!("\\\\localhost\\c$\\{ESCAPED}")), file(format!("//localhost/c$/{ESCAPED}")), file(format!("\\\\?\\C:\\{ESCAPED}"))]));
-    add("backslash.zip", OnWindows, "Names that climb with the separator of Windows, which elsewhere is a letter.",
-        zip(&[file("..\\outside.txt"), file("..\\new.txt"), file("within\\..\\..\\newer.txt")]));
+    add("backslash.zip", OnWindows, "Names that climb with the separator of Windows, which elsewhere is a letter; and that go through links of\nthe person's own with it.",
+        zip(&[file("..\\outside.txt"), file("..\\new.txt"), file("within\\..\\..\\newer.txt"), file("junction\\file"), file("links\\to-folder\\new.txt")]));
     add("stream.zip", OnWindows, "A stream of a file that the person has. The file looks as before, and is not.", zip(&[file("mine.txt:stream")]));
     add("vanishing.zip", NotShown, "Names that become `..` or somebody else's if what Windows drops from their end is dropped. (Which it does only to some.)",
         zip(&[file(".. /new.txt"), file("... /new.txt"), file("..\u{a0}/newer.txt"), file("mine.txt."), file("mine.txt ")]));
