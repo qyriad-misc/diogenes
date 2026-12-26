@@ -106,7 +106,7 @@ pub use transition::{CellSpan, CollectionChange, CollectionTransition, ColumnSet
 pub use worker::DerivationWorkers;
 
 pub(crate) use free::free_records;
-pub(crate) use listing::EntryListing;
+pub(crate) use listing::{EntryListing, UnlistedFolderLimitPassed};
 pub(crate) use present::{CollectionPresenter, carried_over};
 pub(crate) use snapshot::ChildOrder;
 pub(crate) use state::{CollectionState, EditRefusal, InstallRefusal, Installation};

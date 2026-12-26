@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 
 use diogenes_ui_model::{ActionId, CollectionId, Observable, SettingId};
 
-use crate::job::JobId;
+use crate::job::{JobId, JobUnlistedFolderLimit};
 use crate::{
     AppState, ApplicationMethod, ApplicationShare, ChangeSet, CollectionArrangement, CollectionTransition, ComputedParamRequest, DocumentId, EffectExecutor, Intent, Message, NoticeAnswer,
     ObservableValue, ObservableWriter, OperationCall, OperationOutcome, OperationRefusal, ParamValue, SettingNotSaved, SettingStorage, StoreApplication, StoreDiagnostic,
@@ -31,6 +31,10 @@ pub struct StoreTuning {
     /// A streamed listing arrives as at most one transition in this time. For
     /// the derivation workers. 250 ms (0003 D7.4).
     pub listing_cadence: Duration,
+    /// How many folders that an archive does not list get a row of their own, where entries are
+    /// shown in folders. For the derivation workers. What is beyond has no less to show, and is
+    /// not as deep. 10,000, or four for each entry (0036 section 6).
+    pub unlisted_folder_rows: JobUnlistedFolderLimit,
     /// Up to how many selected rows the store projects itself, where the user
     /// has overtaken a worker. 4096 (0003 D6.4).
     pub sync_projection_limit: u32,
@@ -49,6 +53,7 @@ impl Default for StoreTuning {
             update_budget: Duration::from_millis(2),
             turn_budget: Duration::from_millis(4),
             listing_cadence: Duration::from_millis(250),
+            unlisted_folder_rows: JobUnlistedFolderLimit::default(),
             sync_projection_limit: 4096,
             ended_jobs_kept: 64,
             diagnostics_kept: 256,

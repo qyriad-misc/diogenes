@@ -169,6 +169,19 @@ pub enum StoreDiagnostic {
         /// What happened, and what it means for the rows.
         because: String,
     },
+    /// An archive names more folders that it does not list than get a row of their own. Nothing of
+    /// it is missing: see [`StoreTuning::unlisted_folder_rows`](crate::StoreTuning::unlisted_folder_rows).
+    /// Once for each listing, and nobody else is told (0036 section 6).
+    UnlistedFoldersWithoutRows {
+        /// The document.
+        document: DocumentId,
+        /// The collection.
+        collection: CollectionId,
+        /// How many have a row.
+        folders: u64,
+        /// The entries there were when that was enough.
+        entries: u64,
+    },
     /// The definition declares observables of a document, a document is open, and the
     /// application's `derive_observables` did not go through the documents (0025 item 2.3).
     /// Written once.
@@ -496,6 +509,13 @@ impl fmt::Display for StoreDiagnostic {
                 write!(f, "a derived snapshot of `{}` of {document:?} ({generation:?}) was dropped: {because}", collection.0)
             }
             Self::DerivationFailed { document, collection, because } => write!(f, "`{}` of {document:?}: {because}", collection.0),
+            Self::UnlistedFoldersWithoutRows { document, collection, folders, entries } => write!(
+                f,
+                "`{}` of {document:?}: the archive names more folders that it does not list than get a row ({folders} have one, after {entries} \
+                 entries). Whatever is in one of the others is under the deepest folder that has a row, with the rest of its path as its name; \
+                 nothing is left out. For more rows raise `StoreTuning::unlisted_folder_rows`",
+                collection.0
+            ),
             Self::DocumentObservablesNotDerived => f.write_str(
                 "a document is open and none of its observables was derived, so each stays as it began; call \
                  `ObservableWriter::each_document` in `derive_observables`",

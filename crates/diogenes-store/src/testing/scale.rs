@@ -534,6 +534,7 @@ impl Session {
         presentation.assert_covers(collection);
 
         let effects = RecordingExecutor::default();
+        let unlisted_folder_rows = tuning.unlisted_folder_rows;
         let store = store_that_is_measured(definition, application, tuning, effects.clone(), clock);
 
         // Once, so that the first of what is measured is not alone of its kind, with what only
@@ -548,7 +549,7 @@ impl Session {
         store.dispatch(Intent::OpenRequested { locations: vec![location.clone()], origin: RequestOrigin::FileManager, beside: None });
         let document = store.with(|store| store.view().document_at(&location)).expect("the application's policy shows what is opened");
         let presenter = CollectionPresenter::new(Arc::clone(&presentation.collation));
-        let elsewhere = Elsewhere::new(Derivations { listing: EntryListing::new(collection, presentation), presenter });
+        let elsewhere = Elsewhere::new(Derivations { listing: EntryListing::new(collection, presentation, unlisted_folder_rows), presenter });
         Self { definition, collection, store, effects, document, elsewhere }
     }
 

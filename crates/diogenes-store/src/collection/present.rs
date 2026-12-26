@@ -299,7 +299,7 @@ mod tests {
     fn a_new_order_says_whether_more_has_come_and_a_new_listing_leaves_nothing_behind() {
         let declaration = &SYNTHETIC_APP.collections[0];
         let presentation = EntryPresentation { arrangement: EntryArrangement::SideBySide, ..EntryPresentation::new([(COLUMN_NAME, EntryFact::Name)]) };
-        let mut listing = EntryListing::new(declaration, presentation);
+        let mut listing = EntryListing::new(declaration, presentation, Default::default());
         let mut presenter = CollectionPresenter::new(Arc::new(PortableNaturalOrder));
         let mut epoch = 1;
         let mut ask = |direction, from: &Arc<CollectionSnapshot>| {

@@ -45,6 +45,7 @@ impl StoreInput {
                 Message::JobEnded { .. } => "Message::JobEnded",
                 Message::SnapshotDerived { .. } => "Message::SnapshotDerived",
                 Message::DerivationFailed { .. } => "Message::DerivationFailed",
+                Message::UnlistedFoldersWithoutRows { .. } => "Message::UnlistedFoldersWithoutRows",
                 Message::DocumentFile { .. } => "Message::DocumentFile",
                 Message::DocumentReach { .. } => "Message::DocumentReach",
                 Message::SettingsKept { .. } => "Message::SettingsKept",
@@ -321,6 +322,19 @@ pub enum Message {
         /// What happened, and what it means for the rows.
         because: String,
     },
+    /// A listing names more folders that the archive does not list than get a row of their own
+    /// ([`StoreTuning::unlisted_folder_rows`](crate::StoreTuning::unlisted_folder_rows)). Once for
+    /// a listing, and recorded as a diagnostic (0036 section 6).
+    UnlistedFoldersWithoutRows {
+        /// Of which document.
+        document: DocumentId,
+        /// The declared collection.
+        collection: CollectionId,
+        /// How many have a row.
+        folders: u64,
+        /// The entries there were when that was enough.
+        entries: u64,
+    },
     /// The platform noticed something about a document's file (0006 D1.3).
     DocumentFile {
         /// Which document.
@@ -381,6 +395,13 @@ impl fmt::Debug for Message {
                 .field("document", document)
                 .field("collection", collection)
                 .field("because", because)
+                .finish(),
+            Self::UnlistedFoldersWithoutRows { document, collection, folders, entries } => f
+                .debug_struct("UnlistedFoldersWithoutRows")
+                .field("document", document)
+                .field("collection", collection)
+                .field("folders", folders)
+                .field("entries", entries)
                 .finish(),
             Self::DocumentFile { document, event } => {
                 f.debug_struct("DocumentFile").field("document", document).field("event", event).finish()

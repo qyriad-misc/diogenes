@@ -21,9 +21,10 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use diogenes_archive_model::EntryRef;
-use diogenes_ui_model::{AppDefinition, CollectionDeclaration, CollectionId};
+use diogenes_ui_model::{AppDefinition, CollectionId};
 
-use super::{CollectionPresenter, DerivationBasis, DerivationEpoch, DerivationRequest, EntryId, EntryListing, EntryPresentation, EntryTable, SelectionRef, carried_over};
+use super::{CollectionPresenter, DerivationBasis, DerivationEpoch, DerivationRequest, EntryId, EntryListing, EntryPresentation, EntryTable, SelectionRef, TextCollation, UnlistedFolderLimitPassed, carried_over};
+use crate::job::JobUnlistedFolderLimit;
 use crate::{DocumentId, Message, StoreInbox, StoreTuning};
 
 /// Does the store's [`Effect::Derive`](crate::Effect::Derive): turns the records of
@@ -44,6 +45,7 @@ pub struct DerivationWorkers {
     definition: &'static AppDefinition,
     presentation: EntryPresentation,
     cadence: Duration,
+    unlisted_folder_rows: JobUnlistedFolderLimit,
     inbox: StoreInbox,
     running: BTreeMap<(DocumentId, CollectionId), Sender<DerivationRequest>>,
 }
@@ -60,11 +62,19 @@ impl DerivationWorkers {
         if let Some(listed) = definition.collections.first() {
             presentation.assert_covers(listed);
         }
-        Self { definition, presentation, cadence: tuning.listing_cadence, inbox, running: BTreeMap::new() }
+        Self {
+            definition,
+            presentation,
+            cadence: tuning.listing_cadence,
+            unlisted_folder_rows: tuning.unlisted_folder_rows,
+            inbox,
+            running: BTreeMap::new(),
+        }
     }
 
     /// Passes a request on to the threads of its collection. They answer with
-    /// [`Message::SnapshotDerived`], or [`Message::DerivationFailed`].
+    /// [`Message::SnapshotDerived`], or [`Message::DerivationFailed`], and say with
+    /// [`Message::UnlistedFoldersWithoutRows`] if an archive names more folders than get a row.
     pub fn submit(&mut self, request: DerivationRequest) {
         let basis = match &request {
             DerivationRequest::Ingest { basis, .. } | DerivationRequest::Present(basis) | DerivationRequest::ProjectSelection { basis, .. } => basis,
@@ -83,7 +93,8 @@ impl DerivationWorkers {
                     let because = "the definition its workers were given does not declare it, so it stays empty; give them the store's".to_owned();
                     return self.inbox.post(failed(because));
                 };
-                match start(declaration, self.presentation.clone(), self.cadence, self.inbox.clone(), key) {
+                let listing = EntryListing::new(declaration, self.presentation.clone(), self.unlisted_folder_rows);
+                match start(listing, Arc::clone(&self.presentation.collation), self.cadence, self.inbox.clone(), key) {
                     Ok(worker) => self.running.entry(key).or_insert(worker),
                     Err(error) => {
                         let because = format!("no thread could be started to work on it ({error}); it stays as it is. Open the archive again");
@@ -232,8 +243,8 @@ impl Drop for Correspondent {
 }
 
 fn start(
-    declaration: &'static CollectionDeclaration,
-    presentation: EntryPresentation,
+    listing: EntryListing,
+    collation: Arc<dyn TextCollation>,
     cadence: Duration,
     inbox: StoreInbox,
     (document, collection): (DocumentId, CollectionId),
@@ -242,11 +253,10 @@ fn start(
     let exchange = Arc::new(Exchange { wanted: Mutex::new(Wanted { latest: None, is_new: false, at_once: false, over: false }), changed: Condvar::new() });
     let (requests, received) = mpsc::channel();
 
-    let presenter = CollectionPresenter::new(Arc::clone(&presentation.collation));
+    let presenter = CollectionPresenter::new(collation);
     let (its_store, its_exchange) = (store.clone(), Arc::clone(&exchange));
     thread::Builder::new().name("diogenes-present".to_owned()).spawn(move || present(presenter, &its_store, &its_exchange, cadence))?;
 
-    let listing = EntryListing::new(declaration, presentation);
     // It ends the other when it ends, by whatever way. If it is never started, the
     // closure is dropped, and that ends it too.
     let ends_the_other = EndsTheOther(exchange);
@@ -266,6 +276,8 @@ impl Drop for EndsTheOther {
 fn ingest(mut listing: EntryListing, store: &Correspondent, exchange: &Exchange, requests: &Receiver<DerivationRequest>) {
     // The listing that has more than there is room for. The next one begins the table anew.
     let mut too_long = None;
+    // The listing of which the store has heard that it names more folders than get a row.
+    let mut said_limit_passed = None;
     while let Ok(request) = requests.recv() {
         match request {
             DerivationRequest::Ingest { basis, listing: job, batch } => {
@@ -279,6 +291,13 @@ fn ingest(mut listing: EntryListing, store: &Correspondent, exchange: &Exchange,
                         u32::MAX - 1,
                         listing.table().entry_count(),
                     ));
+                }
+                if let Some(UnlistedFolderLimitPassed { folders, entries }) = listing.unlisted_folder_limit_passed()
+                    && said_limit_passed != Some(job)
+                {
+                    said_limit_passed = Some(job);
+                    let (document, collection) = (store.document, store.collection);
+                    store.inbox.post(Message::UnlistedFoldersWithoutRows { document, collection, folders, entries });
                 }
                 exchange.change(|wanted| {
                     wanted.latest = Some((listing.table().clone(), basis));
@@ -336,7 +355,7 @@ mod tests {
 
     fn listing() -> EntryListing {
         let presentation = EntryPresentation { arrangement: EntryArrangement::SideBySide, ..EntryPresentation::new([(COLUMN_NAME, EntryFact::Name)]) };
-        EntryListing::new(&SYNTHETIC_APP.collections[0], presentation)
+        EntryListing::new(&SYNTHETIC_APP.collections[0], presentation, JobUnlistedFolderLimit::default())
     }
 
     /// Of a collection that shows nothing yet.

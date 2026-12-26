@@ -14,7 +14,7 @@ use diogenes_archive_model::{
     ArchiveReported, EntryChecksum, EntryKind, EntryRecord, EntryRef, EntryTimestamp, EntryTimestampPrecision, EntryTimestampZone,
 };
 use diogenes_job_proto::{JobEnd, JobEvent, JobOutcome};
-use diogenes_store::job::{JobId, JobPromptRoute, JobTimestamp};
+use diogenes_store::job::{JobId, JobPromptRoute, JobTimestamp, JobUnlistedFolderLimit};
 use diogenes_store::testing::{
     job_has_listed,
     ACTION_FOLDERS_FIRST, ACTION_RESET_NAME, COLLECTION, COLUMN_MODIFIED, COLUMN_NAME, COLUMN_RATIO, COLUMN_SIZE, CountingWaker, OPERATION_OPEN, RecordingApplication, RecordingSink, SETTING_FOLDERS_FIRST, SYNTHETIC_APP,
@@ -67,7 +67,10 @@ struct Window {
 
 impl Window {
     fn new(presentation: EntryPresentation, cadence: Duration) -> Self {
-        let tuning = StoreTuning { listing_cadence: cadence, ..Default::default() };
+        Self::tuned(presentation, StoreTuning { listing_cadence: cadence, ..Default::default() })
+    }
+
+    fn tuned(presentation: EntryPresentation, tuning: StoreTuning) -> Self {
         let inbox = StoreInbox::new(std::sync::Arc::new(CountingWaker::default()));
         let workers = DerivationWorkers::new(&SYNTHETIC_APP, presentation, inbox.clone(), &tuning);
         let executor = WorkingExecutor { workers: Rc::new(RefCell::new(workers)), lists: Rc::default() };
@@ -249,6 +252,110 @@ fn a_path_of_ten_thousand_folders_is_ten_thousand_folders() {
     assert_eq!(window.resolved().len(), 2, "the folder, which is listed, and the file; the others are only implied");
 }
 
+/// The archives of 0036: names of 1900 folders each, no two of which have one in common.
+fn below_1900_folders(entries: std::ops::Range<u64>) -> Vec<EntryRecord> {
+    let inner = "d/".repeat(1_899);
+    entries.map(|n| entry_record(n, &format!("{n:05}/{inner}f"))).collect()
+}
+
+/// 0036, test 7.
+#[test]
+fn twenty_thousand_names_of_1900_folders_each_have_no_row_for_every_folder_and_none_is_lost() {
+    const ENTRIES: u64 = 20_000;
+    let mut window = Window::new(in_folders(), Duration::from_millis(250));
+    for begin in (0..ENTRIES).step_by(1_000) {
+        window.send(below_1900_folders(begin..begin + 1_000));
+    }
+    window.store.inbox().post(job_has_listed(window.job(), ENTRIES));
+    // The first five have all of their folders, and the sixth some.
+    window.until("the listing", |_, shown| shown.child_count(None) as u64 == ENTRIES);
+
+    let shown = window.shown();
+    let mut paths = Vec::new();
+    let mut folders = 0;
+    let mut rows: Vec<_> = children(&shown, None).into_iter().map(|entry| (name(&shown, entry), entry)).collect();
+    while let Some((path, entry)) = rows.pop() {
+        if shown.is_expandable(entry) {
+            folders += 1;
+            rows.extend(children(&shown, Some(entry)).into_iter().map(|inside| (format!("{path}/{}", name(&shown, inside)), inside)));
+        } else {
+            paths.push(path);
+        }
+    }
+    paths.sort();
+    assert_eq!(folders, 10_000);
+    assert!(paths == below_1900_folders(0..ENTRIES).into_iter().map(|record| record.metadata.path.decoded).collect::<Vec<_>>());
+    let said = StoreDiagnostic::UnlistedFoldersWithoutRows { document: window.document, collection: COLLECTION, folders: 10_000, entries: 6 };
+    assert_eq!(window.diagnostics(), [said], "once, and nobody is asked or told");
+    assert_eq!(window.store.with(|store| store.view().prompts().count()), 0);
+
+    // Everything in a folder is what can be read of it: all that is listed, and in the archive's order.
+    window.select(None, 0..ENTRIES as u32);
+    assert!(window.resolved().iter().map(|entry| entry.ordinal).eq(0..ENTRIES));
+}
+
+/// Whoever knows better: a script that wants every folder, and one that wants none.
+#[test]
+fn the_limit_on_rows_for_unlisted_folders_is_the_callers_to_set() {
+    let paths = records(&["a/b/x", "c/y"]);
+    for (limit, expected) in [
+        (JobUnlistedFolderLimit::AtMost { always: 0, for_each_entry: 0 }, "a/b/x c/y"),
+        (JobUnlistedFolderLimit::AtMost { always: 1, for_each_entry: 0 }, "a[b/x] c/y"),
+        (JobUnlistedFolderLimit::Unlimited, "a[b[x]] c[y]"),
+    ] {
+        let mut window = Window::tuned(in_folders(), StoreTuning { listing_cadence: Duration::ZERO, unlisted_folder_rows: limit, ..Default::default() });
+        // In pieces: it is said once.
+        for record in &paths {
+            window.list(vec![record.clone()]);
+        }
+        assert_eq!(tree(&window.shown(), None), expected);
+        let said = window.diagnostics().iter().filter(|said| matches!(said, StoreDiagnostic::UnlistedFoldersWithoutRows { .. })).count();
+        assert_eq!((said, window.diagnostics().len()), (usize::from(limit != JobUnlistedFolderLimit::Unlimited), said), "{limit:?}");
+    }
+    // Side by side there are no such rows, and nothing to limit.
+    let none = StoreTuning { unlisted_folder_rows: JobUnlistedFolderLimit::AtMost { always: 0, for_each_entry: 0 }, ..Default::default() };
+    let mut window = Window::tuned(EntryPresentation::new(FACTS), none);
+    window.list(paths);
+    assert_eq!((tree(&window.shown(), None), window.diagnostics()), ("a/b/x c/y".to_owned(), vec![]));
+}
+
+/// What the limit is worth: rows, time and `update`s with it and without, for the zip of 0036 and for
+/// its test 7. Not a test, and takes gigabytes: `cargo test --release -p diogenes-store --test derivation
+/// -- --ignored --nocapture what_the_limit`. `docs/research/store-collections-at-scale.md` has what it said.
+#[test]
+#[ignore = "measures, and asserts nothing"]
+fn what_the_limit_on_rows_for_unlisted_folders_is_worth() {
+    // A million, no two neighbours in one folder.
+    let ordinary = |entries: std::ops::Range<u64>| entries.map(|n| entry_record(n, &format!("project/part {}/{n}", n * 7 % 1_000))).collect();
+    let (limited, unlimited) = (JobUnlistedFolderLimit::default(), JobUnlistedFolderLimit::Unlimited);
+    for (what, entries, limit, records) in [
+        ("0036's zip", 200, limited, &below_1900_folders as &dyn Fn(_) -> Vec<EntryRecord>),
+        ("0036's zip", 200, unlimited, &below_1900_folders),
+        ("test 7", 20_000, limited, &below_1900_folders),
+        ("a tenth of test 7", 2_000, unlimited, &below_1900_folders),
+        ("honest", 1_000_000, limited, &ordinary),
+        ("honest", 1_000_000, unlimited, &ordinary),
+    ] {
+        let tuning = StoreTuning { unlisted_folder_rows: limit, update_budget: Duration::ZERO, diagnostics_kept: usize::MAX, ..Default::default() };
+        let mut window = Window::tuned(in_folders(), tuning);
+        let batches: Vec<_> = (0..entries).step_by(1_000).map(|begin| records(begin..entries.min(begin + 1_000))).collect();
+        let began = Instant::now();
+        batches.into_iter().for_each(|batch| window.send(batch));
+        // Either each is below a folder at the top of its own, or all are two folders down in one.
+        let in_parts = |shown: &CollectionSnapshot, top| children(shown, Some(top)).iter().map(|part| u64::from(shown.child_count(Some(*part)))).sum::<u64>();
+        window.until("the listing", |_, shown| match shown.child_count(None) {
+            1 => in_parts(shown, shown.child_at(None, SnapshotRow::new(0))) == entries,
+            top => u64::from(top) == entries,
+        });
+        let took = began.elapsed();
+        let slowest = window.store.with(|store| {
+            let took = store.diagnostics().filter_map(|said| if let StoreDiagnostic::UpdateOverBudget { took, input, .. } = said { Some((*took, *input)) } else { None });
+            took.max()
+        });
+        println!("{what}, {entries} entries, {limit:?}: {} rows in {took:?}; the slowest `update`: {slowest:?}", every_entry(&window.shown()).len());
+    }
+}
+
 // ---- values ---------------------------------------------------------------------------
 
 #[test]
@@ -392,6 +499,18 @@ fn assert_claim_holds(from: &CollectionSnapshot, transition: &CollectionTransiti
 /// one another, and the end is the same as of one batch.
 #[test]
 fn a_listing_in_pieces_ends_as_it_would_in_one() {
+    ends_as_it_would_in_one(JobUnlistedFolderLimit::default());
+}
+
+/// The same where most folders get no row of their own unless they are listed, and what is in them
+/// has come before that.
+#[test]
+fn a_listing_in_pieces_ends_as_it_would_in_one_past_the_limit_on_folders() {
+    ends_as_it_would_in_one(JobUnlistedFolderLimit::AtMost { always: 5, for_each_entry: 0 });
+}
+
+fn ends_as_it_would_in_one(unlisted_folder_rows: JobUnlistedFolderLimit) {
+    let tuning = StoreTuning { listing_cadence: Duration::ZERO, unlisted_folder_rows, ..Default::default() };
     let mut paths = Vec::new();
     for n in 0..3_000_u32 {
         let scattered = n.wrapping_mul(2_654_435_761) >> 12;
@@ -404,10 +523,10 @@ fn a_listing_in_pieces_ends_as_it_would_in_one() {
     }
     let all: Vec<_> = paths.iter().enumerate().map(|(ordinal, path)| entry_record(ordinal as u64, path)).collect();
 
-    let mut in_one = Window::new(in_folders(), Duration::ZERO);
+    let mut in_one = Window::tuned(in_folders(), tuning.clone());
     in_one.list(all.clone());
 
-    let mut in_pieces = Window::new(in_folders(), Duration::ZERO);
+    let mut in_pieces = Window::tuned(in_folders(), tuning);
     let mut shown = in_pieces.shown();
     let mut rest = &all[..];
     let sorts = [(COLUMN_SIZE, SortDirection::Descending), (COLUMN_NAME, SortDirection::Descending), (COLUMN_NAME, SortDirection::Ascending)];
@@ -441,7 +560,7 @@ fn a_listing_in_pieces_ends_as_it_would_in_one() {
     }
     assert!(transitions.iter().any(|transition| transition.change == CollectionChange::Permuted));
     assert_eq!(tree(&shown, None), tree(&in_one.shown(), None));
-    assert_eq!(in_pieces.diagnostics(), []);
+    assert_eq!(in_pieces.diagnostics().len(), usize::from(unlisted_folder_rows != Default::default()), "{:?}", in_pieces.diagnostics());
 }
 
 #[test]

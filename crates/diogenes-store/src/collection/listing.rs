@@ -3,7 +3,9 @@
 //! clock; a derivation worker drives it.
 
 use std::collections::HashMap;
+use std::collections::hash_map::{DefaultHasher, RandomState};
 use std::fmt;
+use std::hash::{BuildHasher, Hash, Hasher};
 use std::sync::Arc;
 
 use diogenes_archive_model::{ArchiveReported, EntryEncryption, EntryKind, EntryMetadata, EntryRecord, EntryTimestamp, EntryTimestampZone};
@@ -13,7 +15,7 @@ use diogenes_ui_model::{CellValueType, CollectionDeclaration, ColumnId};
 use super::table::TableFull;
 use super::{EntryId, EntryRow, EntryRowKind, EntryTable, PortableNaturalOrder, TextCollation};
 use crate::StoredCellValue;
-use crate::job::{JobId, JobTimestamp};
+use crate::job::{JobId, JobTimestamp, JobUnlistedFolderLimit};
 
 /// What a column shows of an archive's entry.
 ///
@@ -72,6 +74,11 @@ pub enum EntryArrangement {
     AsDeclared,
     /// Each entry in the folder its path names. A folder the archive does not
     /// list, because it is only part of some name, gets a row all the same.
+    ///
+    /// Not so many as an archive likes: past
+    /// [`StoreTuning::unlisted_folder_rows`](crate::StoreTuning::unlisted_folder_rows) none
+    /// gets one, until the archive is listed anew. What is in such a folder is then under the
+    /// deepest one that has a row, with the rest of its path as its name (0036 section 6).
     InFolders,
     /// Every entry at the root, under its whole path, and no row that is not an
     /// entry.
@@ -176,15 +183,36 @@ pub(crate) struct EntryListing {
     /// Whose entries are in it.
     listing: Option<JobId>,
     folders: Option<FolderIndex>,
+    unlisted_folder_rows: JobUnlistedFolderLimit,
 }
 
-/// Which row is which folder. Of folders only, and so much smaller than the
-/// table, but for an archive of nothing else.
-#[derive(Debug, Default)]
+/// Which row is which folder, and how many of them the archive does not list.
+#[derive(Debug)]
 struct FolderIndex {
-    inside: HashMap<Option<EntryId>, HashMap<Box<str>, KnownFolder>>,
-    /// Where the last entry was, because the next one is mostly there too.
-    last: Option<(String, Option<EntryId>)>,
+    /// Of folders only, and of a path no more than its hash: a path may go through as many folders
+    /// as it has letters, and each of those has a path of its own.
+    known: HashMap<FolderPathHash, KnownFolder>,
+    root: FolderPathHasher,
+    /// Where the last entry was, because the next one is mostly there too. It stays right: the only
+    /// row for a folder that is made without asking for another way is that entry's own, and that is
+    /// inside.
+    last: Option<WayToFolder>,
+    limit: JobUnlistedFolderLimit,
+    /// How many have been read, this one among them.
+    entries: u64,
+    /// Rows for folders that no entry stands for, so far.
+    unlisted: u64,
+    /// There is no row for such a folder from here on, whatever comes (0036 section 6).
+    limit_passed: Option<UnlistedFolderLimitPassed>,
+}
+
+/// How far a listing had got when it named more unlisted folders than get a row.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct UnlistedFolderLimitPassed {
+    /// Those that have one.
+    pub folders: u64,
+    /// The entries there were, the one that went too far among them.
+    pub entries: u64,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -194,13 +222,58 @@ struct KnownFolder {
     archived: bool,
 }
 
+/// The rows on the way to a folder, as far as there are any.
+#[derive(Debug)]
+struct WayToFolder {
+    path: String,
+    /// The deepest folder of the path that has a row; it is the path's own if `rest` is `None`.
+    /// `None`: the root.
+    deepest: Option<EntryId>,
+    /// Where in the path the first part begins that has no row.
+    rest: Option<usize>,
+    hasher: FolderPathHasher,
+}
+
+/// Stands for a folder's path in the index. 128 bits under keys that nobody outside knows, so an
+/// archive cannot be made to have two folders with the same.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+struct FolderPathHash(u64, u64);
+
+/// Goes down a path by its parts, and knows at each what it has come through.
+#[derive(Debug, Clone)]
+struct FolderPathHasher(DefaultHasher, DefaultHasher);
+
+impl FolderPathHasher {
+    fn at_root() -> Self {
+        // Each has keys of its own.
+        Self(RandomState::new().build_hasher(), RandomState::new().build_hasher())
+    }
+
+    fn enter(&mut self, part: &str) {
+        // A `str` marks its end, so "a", "b" is not "ab".
+        part.hash(&mut self.0);
+        part.hash(&mut self.1);
+    }
+
+    fn hash(&self) -> FolderPathHash {
+        FolderPathHash(self.0.finish(), self.1.finish())
+    }
+
+    fn hash_inside(&self, part: &str) -> FolderPathHash {
+        let mut inside = self.clone();
+        inside.enter(part);
+        inside.hash()
+    }
+}
+
 impl EntryListing {
-    pub fn new(declaration: &CollectionDeclaration, presentation: EntryPresentation) -> Self {
+    pub fn new(declaration: &CollectionDeclaration, presentation: EntryPresentation, unlisted_folder_rows: JobUnlistedFolderLimit) -> Self {
         Self {
             columns: declaration.columns.iter().map(|column| column.id).collect(),
             table: presentation.empty_table(declaration),
             listing: None,
-            folders: presentation.uses_folders(declaration).then(FolderIndex::default),
+            folders: presentation.uses_folders(declaration).then(|| FolderIndex::new(unlisted_folder_rows)),
+            unlisted_folder_rows,
             presentation,
         }
     }
@@ -216,7 +289,7 @@ impl EntryListing {
         if self.listing != Some(listing) {
             if self.listing.is_some() {
                 self.table = self.table.begun_anew();
-                self.folders = self.folders.is_some().then(FolderIndex::default);
+                self.folders = self.folders.is_some().then(|| FolderIndex::new(self.unlisted_folder_rows));
             }
             self.listing = Some(listing);
         }
@@ -225,6 +298,12 @@ impl EntryListing {
             self.add(record, &mut cells)?;
         }
         Ok(())
+    }
+
+    /// Where the listing that is in the table went past the limit on rows for unlisted folders, if
+    /// it did.
+    pub fn unlisted_folder_limit_passed(&self) -> Option<UnlistedFolderLimitPassed> {
+        self.folders.as_ref().and_then(|folders| folders.limit_passed)
     }
 
     /// As if the archive had been listed again and again: three numbers are left.
@@ -248,6 +327,7 @@ impl EntryListing {
             self.table.push(&row(None, whole))?;
             return Ok(());
         };
+        folders.entries += 1;
 
         // The archive's own root, "/" or "./", has a row like any other, because it
         // can be extracted. It contains nothing.
@@ -255,25 +335,32 @@ impl EntryListing {
             self.table.push(&row(None, path))?;
             return Ok(());
         };
-        let parent = folders.at(inside, &mut self.table, self.columns.len())?;
+        let way = folders.way_to(inside, &mut self.table, self.columns.len())?;
+        let parent = way.deepest;
+        let shown_name = match way.rest {
+            None => name,
+            Some(rest) => &whole[rest..offset_in(whole, name) + name.len()],
+        };
         if kind != EntryRowKind::Directory {
-            self.table.push(&row(parent, name))?;
+            self.table.push(&row(parent, shown_name))?;
             return Ok(());
         }
-        match folders.inside.get_mut(&parent).and_then(|known| known.get_mut(name)) {
+        let hash = way.hasher.hash_inside(name);
+        match folders.known.get_mut(&hash) {
             // Its contents came before it. It has a row, which now gets its values.
             Some(known) if !known.archived => {
-                self.table.revise(known.entry, &row(parent, name))?;
+                self.table.revise(known.entry, &row(parent, shown_name))?;
                 known.archived = true;
+                folders.unlisted -= 1;
             }
             // The archive lists it twice. Both are entries, and both have a row;
             // what is in it is in the first.
             Some(_) => {
-                self.table.push(&row(parent, name))?;
+                self.table.push(&row(parent, shown_name))?;
             }
             None => {
-                let entry = self.table.push(&row(parent, name))?;
-                folders.inside.entry(parent).or_default().insert(name.into(), KnownFolder { entry, archived: true });
+                let entry = self.table.push(&row(parent, shown_name))?;
+                folders.known.insert(hash, KnownFolder { entry, archived: true });
             }
         }
         Ok(())
@@ -285,7 +372,7 @@ fn folder_and_name(path: &str) -> Option<(&str, &str)> {
     match path.rsplit_once('/').unwrap_or(("", path)) {
         (_, "" | ".") => {
             let last = components(path).last()?;
-            Some((&path[..last.as_ptr() as usize - path.as_ptr() as usize], last))
+            Some((&path[..offset_in(path, last)], last))
         }
         ordinary => Some(ordinary),
     }
@@ -297,36 +384,60 @@ fn components(path: &str) -> impl Iterator<Item = &str> {
     path.split('/').filter(|component| !matches!(*component, "" | "."))
 }
 
-impl FolderIndex {
-    /// The folder of this path, with a row for every part of it that has none yet.
-    fn at(&mut self, path: &str, table: &mut EntryTable, columns: usize) -> Result<Option<EntryId>, TableFull> {
-        if path.is_empty() {
-            return Ok(None);
-        }
-        if let Some((last, folder)) = &self.last
-            && last == path
-        {
-            return Ok(*folder);
-        }
+/// Where `part`, which was taken out of `path`, begins in it.
+fn offset_in(path: &str, part: &str) -> usize {
+    part.as_ptr() as usize - path.as_ptr() as usize
+}
 
-        // A loop and not a recursion: a path may have as many parts as it has
-        // letters.
-        let mut folder = None;
-        for name in components(path) {
-            let known = self.inside.get(&folder).and_then(|inside| inside.get(name));
-            folder = Some(match known {
-                Some(known) => known.entry,
-                None => {
-                    let nothing_known = vec![StoredCellValue::Absent; columns];
-                    let row = EntryRow { parent: folder, kind: EntryRowKind::Directory, name, cells: &nothing_known, archived: None };
-                    let entry = table.push(&row)?;
-                    self.inside.entry(folder).or_default().insert(name.into(), KnownFolder { entry, archived: false });
-                    entry
-                }
-            });
+impl FolderIndex {
+    fn new(limit: JobUnlistedFolderLimit) -> Self {
+        Self { known: HashMap::new(), root: FolderPathHasher::at_root(), last: None, limit, entries: 0, unlisted: 0, limit_passed: None }
+    }
+
+    /// The way to the folder of this path, after a row was made for every part of it that had
+    /// none, or for as many as may be.
+    fn way_to(&mut self, path: &str, table: &mut EntryTable, columns: usize) -> Result<&WayToFolder, TableFull> {
+        let way = match self.last.take().filter(|last| last.path == path) {
+            Some(last) => last,
+            None => self.find_way_to(path, table, columns)?,
+        };
+        Ok(self.last.insert(way))
+    }
+
+    fn find_way_to(&mut self, path: &str, table: &mut EntryTable, columns: usize) -> Result<WayToFolder, TableFull> {
+        let mut hasher = self.root.clone();
+        let parts: Vec<_> = components(path)
+            .map(|name| {
+                hasher.enter(name);
+                (hasher.hash(), name)
+            })
+            .collect();
+
+        // From the deepest up. Mostly that has a row; and past the limit one may have a row although
+        // the one above it has none.
+        let known = parts.iter().enumerate().rev().find_map(|(at, (hash, _))| self.known.get(hash).map(|known| (at, known.entry)));
+        let (mut deepest, mut next) = known.map_or((None, 0), |(at, entry)| (Some(entry), at + 1));
+        // A loop and not a recursion: a path may have as many parts as it has letters.
+        while let Some((hash, name)) = parts.get(next)
+            && self.may_have_one_more()
+        {
+            let nothing_known = vec![StoredCellValue::Absent; columns];
+            let entry = table.push(&EntryRow { parent: deepest, kind: EntryRowKind::Directory, name, cells: &nothing_known, archived: None })?;
+            self.known.insert(*hash, KnownFolder { entry, archived: false });
+            self.unlisted += 1;
+            deepest = Some(entry);
+            next += 1;
         }
-        self.last = Some((path.to_owned(), folder));
-        Ok(folder)
+        let rest = parts.get(next).map(|(_, name)| offset_in(path, name));
+        Ok(WayToFolder { path: path.to_owned(), deepest, rest, hasher })
+    }
+
+    /// One more row for a folder that the archive does not list. The first "no" is the last answer.
+    fn may_have_one_more(&mut self) -> bool {
+        if self.limit_passed.is_none() && !self.limit.allows(self.unlisted + 1, self.entries) {
+            self.limit_passed = Some(UnlistedFolderLimitPassed { folders: self.unlisted, entries: self.entries });
+        }
+        self.limit_passed.is_none()
     }
 }
 
@@ -391,7 +502,7 @@ mod tests {
     fn listing(arrangement: EntryArrangement) -> EntryListing {
         assert_eq!(SYNTHETIC_APP.collections[0].id, COLLECTION);
         let presentation = EntryPresentation { arrangement, ..EntryPresentation::new([(crate::testing::COLUMN_NAME, EntryFact::Name)]) };
-        EntryListing::new(&SYNTHETIC_APP.collections[0], presentation)
+        EntryListing::new(&SYNTHETIC_APP.collections[0], presentation, JobUnlistedFolderLimit::default())
     }
 
     fn take(listing: &mut EntryListing, job: u128, paths: &[&str]) -> Result<(), TableFull> {
@@ -441,6 +552,141 @@ mod tests {
         assert_eq!(after.revised_since(&before), [folder]);
         assert_eq!(after.totals().directories, 1);
         assert_eq!(after.totals().rows, 9002);
+    }
+
+    // ---- more unlisted folders than get a row ------------------------------------------------
+
+    fn at_most(folders: u64) -> EntryListing {
+        let presentation = EntryPresentation { arrangement: EntryArrangement::InFolders, ..EntryPresentation::new([(crate::testing::COLUMN_NAME, EntryFact::Name)]) };
+        let limit = JobUnlistedFolderLimit::AtMost { always: folders, for_each_entry: 0 };
+        EntryListing::new(&SYNTHETIC_APP.collections[0], presentation, limit)
+    }
+
+    /// The names of a row and of those above it.
+    fn read_off(table: &EntryTable, entry: EntryId) -> Vec<&str> {
+        let mut names: Vec<_> = std::iter::successors(Some(entry), |entry| table.parent(*entry)).map(|entry| table.name(entry)).collect();
+        names.reverse();
+        names
+    }
+
+    /// Every row, as `folder > folder > name`, with a `?` where the archive has no such entry.
+    fn rows(listing: &EntryListing) -> Vec<String> {
+        let table = listing.table();
+        let row = |entry| read_off(table, entry).join(" > ") + if table.entry_ref(entry).is_none() { " ?" } else { "" };
+        table.ids().map(row).collect()
+    }
+
+    #[test]
+    fn past_the_limit_an_entry_is_under_the_deepest_folder_that_has_a_row() {
+        for (folders, paths, expected) in [
+            // The limit is passed in the middle of a path.
+            (2, &["a/b/c/d/x"][..], &["a ?", "a > b ?", "a > b > c/d/x"][..]),
+            // None gets a row afterwards, though its path is short; what has one goes on having it.
+            (2, &["a/b/c/x", "e/y", "a/z", "a/b/w"], &["a ?", "a > b ?", "a > b > c/x", "e/y", "a > z", "a > b > w"]),
+            // None at all, and the root's own entries.
+            (0, &["x", "a/y", "./", "/b//c/./z"], &["x", "a/y", "./", "b//c/./z"]),
+            // A folder that is listed after what is in it, and what comes then.
+            (0, &["a/x", "a/", "a/y"], &["a/x", "a", "a > y"]),
+            // The entry before it was in a folder below, which had to do without.
+            (0, &["a/b/x", "a/", "a/b/y"], &["a/b/x", "a", "a > b/y"]),
+            // One in the middle that is listed is under its name's rest too, and contains.
+            (0, &["a/b/c/", "a/b/c/x", "a/b/c/d/y"], &["a/b/c", "a/b/c > x", "a/b/c > d/y"]),
+            // And stays the deepest, when one above it is listed as well.
+            (0, &["a/b/c/", "a/", "a/b/c/x", "a/b/y"], &["a/b/c", "a", "a/b/c > x", "a > b/y"]),
+            // Twice, with other parts that say nothing. What is in it is in the first.
+            (0, &["a/b/", "a//b/./", "a/b/x"], &["a/b", "a//b", "a/b > x"]),
+            // Names that a disk may take for the same are not.
+            (1, &["a/x", "A/x", "\u{e9}/x", "e\u{301}/x", "a/y"], &["a ?", "a > x", "A/x", "\u{e9}/x", "e\u{301}/x", "a > y"]),
+            // Nor are two paths whose parts end elsewhere.
+            (0, &["ab/", "a/b/", "ab/x", "a/b/x"], &["ab", "a/b", "ab > x", "a/b > x"]),
+            // A file is no folder, and `..` is a name.
+            (0, &["a", "a/x", "a/../y"], &["a", "a/x", "a/../y"]),
+        ] {
+            let mut listing = at_most(folders);
+            take(&mut listing, 1, paths).unwrap();
+            assert_eq!(rows(&listing), expected, "at most {folders}: {paths:?}");
+        }
+    }
+
+    /// One that is listed after all no longer counts, until the limit was passed: then it is too late.
+    #[test]
+    fn a_folder_that_is_listed_later_makes_room_for_another() {
+        let mut listing = at_most(1);
+        take(&mut listing, 1, &["a/x", "a/", "b/x", "b/", "c/d/x"]).unwrap();
+        assert_eq!(rows(&listing), ["a", "a > x", "b", "b > x", "c ?", "c > d/x"]);
+        assert_eq!(listing.unlisted_folder_limit_passed(), Some(UnlistedFolderLimitPassed { folders: 1, entries: 5 }));
+        take(&mut listing, 1, &["c/", "e/x"]).unwrap();
+        assert_eq!(rows(&listing)[4..], ["c", "c > d/x", "e/x"]);
+    }
+
+    /// Four for each entry, of those that have been read.
+    #[test]
+    fn the_limit_grows_with_the_entries_and_is_not_passed_by_an_honest_tree() {
+        let mut listing = listing(EntryArrangement::InFolders);
+        for n in 0..5_000 {
+            take(&mut listing, 1, &[&format!("{n}/a/b/c/x")]).unwrap();
+        }
+        assert_eq!((listing.unlisted_folder_limit_passed(), listing.table().entry_count()), (None, 25_000));
+        take(&mut listing, 1, &["y/a/b/c/d/e/f"]).unwrap();
+        assert_eq!(listing.unlisted_folder_limit_passed(), Some(UnlistedFolderLimitPassed { folders: 20_004, entries: 5_001 }));
+        assert_eq!(rows(&listing).last().unwrap(), "y > a > b > c > d/e/f");
+    }
+
+    /// The next listing of the same document has all of its rows again, and its own limit.
+    #[test]
+    fn listed_again_the_limit_begins_anew() {
+        let mut listing = at_most(2);
+        take(&mut listing, 1, &["a/b/c/x", "d/"]).unwrap();
+        assert!(listing.unlisted_folder_limit_passed().is_some());
+        take(&mut listing, 2, &["d/b/x"]).unwrap();
+        assert_eq!(rows(&listing), ["d ?", "d > b ?", "d > b > x"]);
+        assert_eq!(listing.unlisted_folder_limit_passed(), None);
+        take(&mut listing, 2, &["a/x"]).unwrap();
+        assert_eq!(rows(&listing)[3..], ["a/x"]);
+        assert_eq!(listing.unlisted_folder_limit_passed(), Some(UnlistedFolderLimitPassed { folders: 2, entries: 2 }));
+    }
+
+    /// Paths of few names, so that all of it happens: against a reading of the rule that keeps every
+    /// path and looks through all of them.
+    #[test]
+    fn whatever_the_order_each_entry_is_where_the_rule_says() {
+        let mut random = 1_u64;
+        let mut below = move |limit: u64| {
+            random = random.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+            (random >> 33) % limit
+        };
+        for round in 0..3_000 {
+            let limit = below(6);
+            let mut listing = at_most(limit);
+            let mut folders: Vec<(String, Option<EntryId>)> = vec![(String::new(), None)];
+            for _ in 0..12 {
+                let parts: Vec<_> = (0..=below(5)).map(|_| ["a", "b", "c"][below(3) as usize]).collect();
+                let (whole, is_folder) = (parts.join("/"), below(3) == 0);
+                let path = if is_folder { format!("{whole}/") } else { whole.clone() };
+                let had = listing.table().clone();
+                take(&mut listing, 1, &[&path]).unwrap();
+                let table = listing.table();
+                let new: Vec<_> = table.ids().skip(had.entry_count() as usize).collect();
+
+                for entry in new.iter().filter(|entry| table.entry_ref(**entry).is_none()) {
+                    folders.push((read_off(table, *entry).join("/"), Some(*entry)));
+                }
+                // If there is none, this was a folder that had a row.
+                let Some(entry) = new.last().filter(|entry| table.entry_ref(**entry).is_some()) else {
+                    assert!(is_folder && folders.iter().any(|(folder, _)| *folder == whole), "{round}: {path}");
+                    continue;
+                };
+                assert_eq!(read_off(table, *entry).join("/"), whole, "{round}: its path can be read off");
+                let around = folders.iter().filter(|(folder, _)| folder.is_empty() || whole.strip_prefix(&**folder).is_some_and(|rest| rest.starts_with('/')));
+                let deepest = around.max_by_key(|(folder, _)| folder.len()).unwrap();
+                assert_eq!(table.parent(*entry), deepest.1, "{round}: {path} is under {:?}", deepest.0);
+                if is_folder && !folders.iter().any(|(folder, _)| *folder == whole) {
+                    folders.push((whole, Some(*entry)));
+                }
+            }
+            let unlisted = listing.table().ids().filter(|entry| listing.table().entry_ref(*entry).is_none()).count();
+            assert!(unlisted as u64 <= limit, "{round}: {unlisted} of {limit}");
+        }
     }
 
     #[test]

@@ -626,6 +626,11 @@ impl Flow<'_> {
                     return Err(StoreDiagnostic::DerivationFailed { document, collection, because });
                 }
             }
+            Message::UnlistedFoldersWithoutRows { document, collection, folders, entries } => {
+                if self.store.documents.contains_key(&document) {
+                    return Err(StoreDiagnostic::UnlistedFoldersWithoutRows { document, collection, folders, entries });
+                }
+            }
             Message::DocumentFile { document, event } => {
                 self.expect_open("Message::DocumentFile", document)?;
                 if let (DocumentFileEvent::MovedTo(path), Some(state)) = (&event, self.store.documents.get_mut(&document)) {
