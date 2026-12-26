@@ -815,6 +815,54 @@ fn a_parameter_supplied_with_something_else() {
     );
 }
 
+/// 0029 item 1: a caller is told of each file by itself, so there must be several to be told of.
+#[test]
+fn an_answer_for_each_of_what_is_no_list_of_files() {
+    let answers_for = |param| with_operation(HerbariumOperation::AddSpecimens, |add| add.answers = OperationAnswers::ForEach { param });
+    assert_eq!(answers_for(PARAM_SOURCES).problems().next(), None);
+    assert_only_problem(
+        answers_for(PARAM_LABEL),
+        "operation `add-specimens` answers for each value of parameter `label` of operation `add-specimens`, which does not take several \
+         files. Name a parameter of type `ExistingFiles` with `many: true`, or say `OperationAnswers::AsOne`.",
+    );
+    // One file is a list of none.
+    assert_only_problem(
+        with_operation(HerbariumOperation::Open, |open| open.answers = OperationAnswers::ForEach { param: PARAM_FILE }),
+        "operation `open` answers for each value of parameter `file` of operation `open`, which does not take several files. Name a \
+         parameter of type `ExistingFiles` with `many: true`, or say `OperationAnswers::AsOne`.",
+    );
+    assert_dangles(answers_for(PARAM_CONTENT), "`answers.param` of operation `add-specimens`", "parameter `content` of operation `add-specimens`");
+}
+
+/// The form of an answer is the same wherever the operation is.
+#[test]
+fn an_answer_for_each_of_files_that_are_not_taken_everywhere() {
+    let definition = with_operation(HerbariumOperation::AddSpecimens, |add| {
+        add.answers = OperationAnswers::ForEach { param: PARAM_SOURCES };
+        add.params = changed(add.params, |params| params[0].offered_on = PlatformSet::ALL.without(Platform::Kde));
+    });
+    // What else needs the parameter there says so too.
+    let problems: Vec<_> = definition.problems().map(|problem| problem.to_string()).collect();
+    assert_eq!(problems.iter().filter(|problem| problem.contains("`answers.param` of operation `add-specimens`")).count(), 1, "{problems:#?}");
+}
+
+/// 0029 item 1, the second check: "Open" of several files makes a document of each.
+#[test]
+fn an_open_of_several_files_that_answers_as_one() {
+    let opens_several = |answers| {
+        with_operation(HerbariumOperation::Open, |open| {
+            open.answers = answers;
+            open.params = changed(open.params, |params| params[0].value = ParamType::ExistingFiles { many: true });
+        })
+    };
+    assert_only_problem(
+        opens_several(OperationAnswers::AsOne),
+        "action `open` has the role Open, and each file given for parameter `file` of operation `open` becomes a document of its own; the \
+         operation does not say what became of each. Say `OperationAnswers::ForEach` of that parameter.",
+    );
+    assert_eq!(opens_several(OperationAnswers::ForEach { param: PARAM_FILE }).problems().next(), None);
+}
+
 /// A setting fits if each of its values does, not only if the types have the
 /// same name.
 #[test]

@@ -4,7 +4,7 @@ use std::fmt;
 
 use diogenes_ui_hints::StandardActionRole;
 
-use crate::{ActionId, AutomationSubject, CollectionId, MessageKey, ObservableId, ObservableScope, ParamConstant, PartId, PhraseKey, Platform, PlatformSet, QuestionId, SceneId, SettingId, WireIdFamily};
+use crate::{ActionId, AutomationSubject, CollectionId, MessageKey, ObservableId, ObservableScope, OperationId, ParamConstant, PartId, PhraseKey, Platform, PlatformSet, QuestionId, SceneId, SettingId, WireIdFamily};
 
 /// Something that makes a definition ill-formed: what is wrong, with which
 /// declared thing, and what to do about it.
@@ -140,6 +140,23 @@ pub enum DefinitionProblem {
         param: DeclaredName,
         /// What is supplied there.
         supplied: SuppliedValue,
+    },
+    /// An operation says that it answers for each value of a parameter that takes no list of
+    /// files (0029 item 1).
+    AnswersForEachOfOne {
+        /// The operation.
+        operation: OperationId,
+        /// The parameter.
+        param: DeclaredName,
+    },
+    /// An action of the role Open performs an operation that takes several files, and that does not
+    /// answer for each of them. Whoever asked would not learn which could not be opened
+    /// (0029 item 1).
+    OpensSeveralAndAnswersAsOne {
+        /// The action.
+        action: ActionId,
+        /// The parameter that takes the files.
+        param: DeclaredName,
     },
     /// A fact sheet scene is about one document and nothing else (0002 D5), so
     /// its detail part has no selection to describe.
@@ -670,6 +687,24 @@ impl DefinitionProblem {
                         ", which cannot take every value the setting can have. Give both the same type, with the same choices or bounds."
                     }
                 });
+            }
+            Self::AnswersForEachOfOne { operation, param } => {
+                text.say_id("operation", operation.0);
+                text.say(" answers for each value of ");
+                text.say_name(param);
+                text.say(
+                    ", which does not take several files. Name a parameter of type `ExistingFiles` with `many: true`, or say \
+                     `OperationAnswers::AsOne`.",
+                );
+            }
+            Self::OpensSeveralAndAnswersAsOne { action, param } => {
+                text.say_id("action", action.0);
+                text.say(" has the role Open, and each file given for ");
+                text.say_name(param);
+                text.say(
+                    " becomes a document of its own; the operation does not say what became of each. Say `OperationAnswers::ForEach` \
+                     of that parameter.",
+                );
             }
             Self::DetailWithoutSelection { scene, part } => {
                 text.say_id("scene part", part.0);

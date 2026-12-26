@@ -14,7 +14,7 @@
 use diogenes_ui_hints::{CollectionShape, ColumnStanding, DetailSubject, QuestionChoiceRole, StandardActionRole};
 
 use crate::{
-    ActionAvailability, ActionDeclaration, ActionEffect, ActionGroupDeclaration, ActionGroupId, ActionId, ActionNaming, ActionRelevance, AppDefinition, AutomationClassDeclaration, AutomationPropertySource, AutomationSubject, BrowserSceneDeclaration, CellValueType, ChoiceDeclaration, CollectionDeclaration, CollectionId, CollectionPart, ColumnClaim, ColumnId, ColumnSort, ConstantTaken, DeclaredName, DeclaredWithin, DefinitionHolder, DefinitionProblem, DefinitionSite, DetailPart, DocumentKindDeclaration, DocumentKindId, DragOutDeclaration, DropInDeclaration, FactId, FactSheetDeclaration, FactSheetId, MessageBreach, MessageDeclaration, MessageKey, NounPhrase, Observable, ObservableDeclaration, ObservableId, ObservableScope, ObservableSource, OperationDeclaration, OperationId, OperationRuns, OperationScripting, OperationTarget, ParamBinding, ParamBindingEntry, ParamConstant, ParamDeclaration, ParamDefault, ParamId, ParamType, PartId, PhraseBreach, PhraseDeclaration, PhraseKey, PhraseStyle, PlaceholderCondition, PlatformSet, Presentable, QuestionDeclaration, SceneDeclaration, SceneId, SettingDeclaration, SettingId, SettingType, SettingsDeclaration, SettingsPageDeclaration, SuppliedValue, TextRule, WireIdFamily,
+    ActionAvailability, ActionDeclaration, ActionEffect, ActionGroupDeclaration, ActionGroupId, ActionId, ActionNaming, ActionRelevance, AppDefinition, AutomationClassDeclaration, AutomationPropertySource, AutomationSubject, BrowserSceneDeclaration, CellValueType, ChoiceDeclaration, CollectionDeclaration, CollectionId, CollectionPart, ColumnClaim, ColumnId, ColumnSort, ConstantTaken, DeclaredName, DeclaredWithin, DefinitionHolder, DefinitionProblem, DefinitionSite, DetailPart, DocumentKindDeclaration, DocumentKindId, DragOutDeclaration, DropInDeclaration, FactId, FactSheetDeclaration, FactSheetId, MessageBreach, MessageDeclaration, MessageKey, NounPhrase, Observable, ObservableDeclaration, ObservableId, ObservableScope, ObservableSource, OperationAnswers, OperationDeclaration, OperationId, OperationRuns, OperationScripting, OperationTarget, ParamBinding, ParamBindingEntry, ParamConstant, ParamDeclaration, ParamDefault, ParamId, ParamType, PartId, PhraseBreach, PhraseDeclaration, PhraseKey, PhraseStyle, PlaceholderCondition, PlatformSet, Presentable, QuestionDeclaration, SceneDeclaration, SceneId, SettingDeclaration, SettingId, SettingType, SettingsDeclaration, SettingsPageDeclaration, SuppliedValue, TextRule, WireIdFamily,
 };
 
 impl AppDefinition {
@@ -584,6 +584,13 @@ impl ProblemSearch<'_> {
             self.phrase_resolves(activity, at(name, "runs.activity"));
         }
         self.apple_event_is_distinct(operation, at(name, "scripting.apple_event"));
+        if let OperationAnswers::ForEach { param } = operation.answers
+            && let Some(param) = self.param_resolves(param, operation, at(name, "answers.param"))
+            && !matches!(param.value, ParamType::ExistingFiles { many: true })
+        {
+            let param = owned(WireIdFamily::Param, param.id.0, WireIdFamily::Operation, operation.id.0);
+            self.report(DefinitionProblem::AnswersForEachOfOne { operation: operation.id, param });
+        }
 
         for_each!(param in operation.params => {
             offered!(self on param.offered_on => { self.check_param(param, operation); });
@@ -732,6 +739,9 @@ impl ProblemSearch<'_> {
         match action.effect {
             ActionEffect::Performs { operation, bindings } => {
                 if let Some(operation) = self.operation_resolves(operation, at(name, "effect.operation")) {
+                    if matches!(action.naming, ActionNaming::Standard(StandardActionRole::Open)) {
+                        self.each_opened_file_is_answered_for(action, operation);
+                    }
                     let from = at(name, "effect.bindings");
                     for_each!(entry, index in bindings => {
                         if let Some(param) = offered!(self on LAPSES => { self.param_resolves(entry.param, operation, from) }) {
@@ -772,6 +782,19 @@ impl ProblemSearch<'_> {
                 }
             }
         }
+    }
+
+    /// Of several files each is opened as a document of its own (0021 item 1.3), so whoever asked is
+    /// told of each what became of it (0029 item 1).
+    const fn each_opened_file_is_answered_for(&mut self, action: &ActionDeclaration, operation: &OperationDeclaration) {
+        for_each!(param in operation.params => {
+            if matches!(param.value, ParamType::ExistingFiles { many: true })
+                && !matches!(operation.answers, OperationAnswers::ForEach { param: answered } if same(answered.0, param.id.0))
+            {
+                let param = owned(WireIdFamily::Param, param.id.0, WireIdFamily::Operation, operation.id.0);
+                self.report(DefinitionProblem::OpensSeveralAndAnswersAsOne { action: action.id, param });
+            }
+        });
     }
 
     /// Is what it does done to a document, or about one? One whose operation or

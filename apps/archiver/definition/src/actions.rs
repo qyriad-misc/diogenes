@@ -3,7 +3,7 @@
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, OperationConsequence, SemanticIcon, ShortcutIntent, ShortcutKey, StandardActionRole};
 use diogenes_ui_model::{
     ActionAvailability, ActionDeclaration, ActionEffect, ActionGroupDeclaration, ActionId, ActionNaming, ActionRelevance, AppleEventCode, FourCharCode,
-    OperationDeclaration, OperationId, OperationJobServes, OperationRuns, OperationScripting, OperationTarget, ParamBinding, ParamBindingEntry, ParamDeclaration, ParamDefault,
+    OperationAnswers, OperationDeclaration, OperationId, OperationJobServes, OperationRuns, OperationScripting, OperationTarget, ParamBinding, ParamBindingEntry, ParamDeclaration, ParamDefault,
     ParamType, Presentable,
 };
 
@@ -23,6 +23,7 @@ impl ArchiverOperation {
                 }] },
                 consequence: OperationConsequence::Benign,
                 runs: OperationRuns::AsJob { activity: PHRASE_OPENING, serves: OperationJobServes::TheDocument },
+                answers: OperationAnswers::ForEach { param: PARAM_ARCHIVE },
                 scripting: OperationScripting::Scripted {
                     apple_event: AppleEventCode { class: FourCharCode(*b"DgAr"), event: FourCharCode(*b"Open") },
                     in_shortcuts: false,

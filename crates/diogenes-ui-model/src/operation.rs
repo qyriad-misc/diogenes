@@ -28,6 +28,8 @@ pub struct OperationDeclaration {
     pub consequence: OperationConsequence,
     /// Whether it is over at once or is a job.
     pub runs: OperationRuns,
+    /// Whether a caller is answered about the call as a whole, or about each file by itself.
+    pub answers: OperationAnswers,
     /// Whether scripts may call it, or why not.
     pub scripting: OperationScripting,
     /// Where it exists at all (0001 D1.3).
@@ -49,6 +51,7 @@ impl OperationDeclaration {
             params: &[],
             consequence: OperationConsequence::Destructive { reversal: OperationReversal::Irreversible },
             runs: OperationRuns::InUpdate,
+            answers: OperationAnswers::AsOne,
             scripting: OperationScripting::NotScripted { reason: "" },
             offered_on: PlatformSet::ALL,
         }
@@ -103,6 +106,23 @@ pub enum OperationJobServes {
     /// The person, wherever they look. It outlives every window, and ends by itself or by being
     /// cancelled.
     ThePerson,
+}
+
+/// What a caller is answered about (0029 item 1). It is static, because a D-Bus signature, a type
+/// library and an sdef state the form of an answer once.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OperationAnswers {
+    /// The call as a whole: it has one result.
+    AsOne,
+    /// Each value of this parameter by itself, in the order given. Also if one is given.
+    ///
+    /// The parameter is [`ExistingFiles`](ParamType::ExistingFiles) with `many: true`, and exists
+    /// wherever the operation does. An operation that an action of the role Open performs, and that
+    /// takes several files, must be this.
+    ForEach {
+        /// Which parameter.
+        param: ParamId,
+    },
 }
 
 /// Whether scripts may call an operation (0002 D2, D10.4 C9).

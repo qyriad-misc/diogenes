@@ -91,7 +91,7 @@ pub use ids::{
     ObservableId, OperationId, ParamId, PartId, PhraseKey, QuestionId, SceneId, Setting, SettingId, SettingsPageId, WireIdFamily,
 };
 pub use operation::{
-    AppleEventCode, ChoiceDeclaration, OperationDeclaration, OperationJobServes, OperationRuns, OperationScripting, OperationTarget,
+    AppleEventCode, ChoiceDeclaration, OperationAnswers, OperationDeclaration, OperationJobServes, OperationRuns, OperationScripting, OperationTarget,
     ParamConstant, ParamDeclaration, ParamDefault, ParamType, TextRule,
 };
 pub use phrase::{MessageDeclaration, NounPhrase, PhraseDeclaration};
