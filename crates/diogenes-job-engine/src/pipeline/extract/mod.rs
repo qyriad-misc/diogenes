@@ -72,7 +72,7 @@ use crate::plan::{
 };
 use crate::resolve::{ArchiveToOpen, open_archive};
 use crate::sniff::sniff_format;
-use crate::{DestinationAccess, DestinationError, DestinationName, destination_link_target, destination_name, device_report};
+use crate::{DestinationAccess, DestinationError, DestinationName, JobDestinationEnding, destination_link_target, destination_name, device_report};
 
 /// An `Extract` or `Test` job's own part of its specification.
 #[derive(Debug)]
@@ -112,7 +112,12 @@ pub(crate) fn extract_archive(request: ExtractionRequest, stage: &JobStage) -> R
         let undisturbed = stage.undisturbed();
         // Nobody listens to a stage that was given up on, and it cleans up all the same.
         let _ = stage.enter_phase(JobState::CleaningUp);
-        stage.ledger().staging_ends(output.places.remove_what_is_not_kept(ended.is_err(), &undisturbed.cx));
+        let ending = match &ended {
+            Err(_) => JobDestinationEnding::Stopped,
+            Ok(()) if stage.ledger().report().entries_left_out > 0 => JobDestinationEnding::SomethingLeftOut,
+            Ok(()) => JobDestinationEnding::Complete,
+        };
+        stage.ledger().staging_ends(output.places.remove_what_is_not_kept(ending, &undisturbed.cx));
     }
     ended.map(|()| stage.ledger().report())
 }
@@ -491,7 +496,10 @@ fn make_folder(job: &Extraction, path: &EntryPath, name: &DestinationName, acces
     // The destination itself (`./`), which is there.
     let made = if name.components.is_empty() { Ok(()) } else { job.places().create_folder(job.final_place(), name, access, &stage.cx) };
     match made {
-        Ok(()) => job.is_there(0, stage),
+        Ok(()) => {
+            job.places().keep_folder(job.final_place(), name);
+            job.is_there(0, stage);
+        }
         Err(error) => leave_out(job, EntryTrouble::of_destination(error, path, &job.archive), path, stage)?,
     }
     Ok(())
@@ -769,6 +777,10 @@ fn commit_the_root(job: &Extraction, top: OsString, first: &EntryPath, stage: &J
     }
     stage.enter_phase(JobState::Committing)?;
     let (places, top) = (job.places(), named(top));
+    if stage.ledger().report().entries_left_out > 0 {
+        places.drop_unlisted_folders_from_staging(&stage.cx).map_err(|error| stop_for_destination(error, &wire(&places.path(ExtractionPlace::Staging, &top))))?;
+        stage.cx.checkpoint()?;
+    }
     let commit = |name: &DestinationName| places.commit(&top, ExtractionPlace::Destination, name, &stage.cx);
     let committed = match commit(&top) {
         Err(DestinationError::Taken { .. }) => job.under_a_free_name(ExtractionPlace::Destination, &top, commit).map(|((), name)| job.note_new_name(first, &name, None, stage)),

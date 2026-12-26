@@ -18,10 +18,11 @@
 mod archive_place;
 pub(crate) mod held;
 mod job_destination;
+mod made_folders;
 pub(crate) mod moved;
 mod probe;
 mod remove;
 
 pub use archive_place::{JobArchiveCommit, JobArchiveCommitError, JobArchivePlace};
-pub use job_destination::{JobDestination, JobDestinationFacts, JobDestinationTree};
+pub use job_destination::{JobDestination, JobDestinationEnding, JobDestinationFacts, JobDestinationTree};
 pub use remove::remove_staged;

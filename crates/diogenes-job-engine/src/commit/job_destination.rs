@@ -1,6 +1,5 @@
 //! The destination of one extraction, and its staging.
 
-use std::collections::BTreeSet;
 use std::ffi::OsString;
 use std::fs::File;
 use std::io;
@@ -9,10 +8,11 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use diogenes_archive::{ArchiveError, JobStageContext};
 use diogenes_job_model::{JobSyscall, JobSyscallSite, JobWirePath};
-use diogenes_job_proto::{JobError, JobStagingPlan};
+use diogenes_job_proto::{JobDiagnostic, JobError, JobStagingPlan};
 
+use super::made_folders::MadeFolders;
 use super::probe::{NAMING_HERE, probe};
-use super::remove::remove_tree;
+use super::remove::{Removing, remove_tree};
 use crate::destination_root::{failed, marked, wire};
 use crate::device::device_report;
 use crate::{DestinationAccess, DestinationError, DestinationName, DestinationNamingRules, DestinationRoot, DestinationSlot, JobDeviceAnswer, JobDeviceFacts};
@@ -24,6 +24,18 @@ pub enum JobDestinationTree {
     Staging,
     /// Where the person wanted it.
     Destination,
+}
+
+/// How the job came to its end, which decides what becomes of the folders it made.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum JobDestinationEnding {
+    /// Everything it was asked for is there.
+    Complete,
+    /// It went through all entries, and some were left out: folders that were only made on
+    /// the way to one of those are of no use to anybody.
+    SomethingLeftOut,
+    /// It was cancelled, or failed.
+    Stopped,
 }
 
 /// What a plan and the names depend on, as far as the destination can say.
@@ -50,7 +62,12 @@ pub struct JobDestination {
     /// What a caller who knows better said instead of having them found out.
     given_facts: Option<JobDestinationFacts>,
     trees: Mutex<OpenTrees>,
-    made: Mutex<BTreeSet<PathBuf>>,
+    /// In the destination.
+    made: Mutex<MadeFolders>,
+    /// Of the staging directory only the folders that somebody asked for by name, which is
+    /// done where the whole tree gets its name at once. Otherwise it mirrors the destination
+    /// and goes as a whole.
+    made_in_staging: Mutex<MadeFolders>,
 }
 
 /// What is held for as long as the job runs.
@@ -74,7 +91,7 @@ impl JobDestination {
     pub fn new(destination: &JobWirePath, staging: &JobStagingPlan) -> Result<Self, Box<JobError>> {
         let staging = staging.directories.first().ok_or_else(|| no_staging_named(destination))?;
         let (destination, staging) = (path_here(destination)?, path_here(staging)?);
-        Ok(Self { destination, staging, given_facts: None, trees: Mutex::default(), made: Mutex::default() })
+        Ok(Self { destination, staging, given_facts: None, trees: Mutex::default(), made: Mutex::new(MadeFolders::new(NAMING_HERE)), made_in_staging: Mutex::new(MadeFolders::new(NAMING_HERE)) })
     }
 
     /// For a caller who knows better: [`facts`](Self::facts) then answers this and tries
@@ -94,14 +111,25 @@ impl JobDestination {
     /// no commit says it again.
     pub fn facts(&self, cx: &JobStageContext) -> Result<JobDestinationFacts, DestinationError> {
         if let Some(facts) = self.given_facts {
+            self.names_are_by(facts.naming);
             return Ok(facts);
         }
         let found = self.find_facts(cx);
+        if let Ok(facts) = &found {
+            self.names_are_by(facts.naming);
+        }
         self.close_and_unmake(cx);
         if let Ok(JobDestinationFacts { device: JobDeviceFacts { atomic_no_replace: JobDeviceAnswer::No, .. }, .. }) = found {
             self.trees().it_is_known_what_is_weaker = true;
         }
         found
+    }
+
+    /// Which names are one here. Asked before anything is made.
+    fn names_are_by(&self, rules: DestinationNamingRules) {
+        for tree in [JobDestinationTree::Staging, JobDestinationTree::Destination] {
+            self.made_in(tree).go_by(rules);
+        }
     }
 
     fn find_facts(&self, cx: &JobStageContext) -> Result<JobDestinationFacts, DestinationError> {
@@ -128,7 +156,7 @@ impl JobDestination {
         let probed = {
             let _inside = cx.entering(JobSyscallSite { call: JobSyscall::Open, path: wire(&path) });
             let probed = staging.open_folder(cx).map(|root| probe(root.held()));
-            let _ = remove_tree(folder, name);
+            let _ = remove_tree(folder, &path, name, Removing::UNHEARD);
             probed?
         };
         if !is_on_the_same_volume {
@@ -162,7 +190,9 @@ impl JobDestination {
 
     /// The same, open to nobody else than `access` says from the start.
     pub fn create_file_for(&self, tree: JobDestinationTree, name: &DestinationName, access: DestinationAccess, cx: &JobStageContext) -> Result<File, DestinationError> {
-        self.enter(tree, name, cx)?.create_file_for(access, cx)
+        let file = self.enter(tree, name, cx)?.create_file_for(access, cx)?;
+        self.note_filled(tree, name);
+        Ok(file)
     }
 
     /// `Ok` also if a folder, and not a link to one, is there.
@@ -174,16 +204,20 @@ impl JobDestination {
     /// way to something in it, it is closed to the others now; one that was there keeps the
     /// access it has.
     pub fn create_folder_for(&self, tree: JobDestinationTree, name: &DestinationName, access: DestinationAccess, cx: &JobStageContext) -> Result<(), DestinationError> {
-        let slot = self.enter(tree, name, cx)?;
+        let slot = self.enter_noting(tree, name, true, cx)?;
         let is_new = slot.create_folder_telling(access, cx)?;
         if is_new {
-            if tree == JobDestinationTree::Destination {
-                self.made().insert(name.relative_path());
-            }
-        } else if access != DestinationAccess::AS_USUAL && (tree == JobDestinationTree::Staging || self.made().contains(&name.relative_path())) {
+            self.made_in(tree).note_made(&name.components, &[name.components.len()]);
+        } else if access != DestinationAccess::AS_USUAL && (tree == JobDestinationTree::Staging || self.made_in(tree).is_made(&name.components)) {
             slot.limit_folder(access, cx)?;
         }
         Ok(())
+    }
+
+    /// An entry stands for this folder: it belongs there also if nothing is in it, unless the
+    /// job is stopped.
+    pub fn keep_folder(&self, tree: JobDestinationTree, name: &DestinationName) {
+        self.made_in(tree).note_listed(&name.components);
     }
 
     /// `target` from [`destination_link_target`](crate::destination_link_target), for the
@@ -195,7 +229,9 @@ impl JobDestination {
             let folder = name.relative_path().parent().map(Path::to_owned).unwrap_or_default();
             [JobDestinationTree::Staging, JobDestinationTree::Destination].iter().any(|tree| self.path_of(*tree).join(&folder).join(target).is_dir())
         };
-        self.enter(tree, name, cx)?.create_link_to(target, is_a_folder, cx)
+        self.enter(tree, name, cx)?.create_link_to(target, is_a_folder, cx)?;
+        self.note_filled(tree, name);
+        Ok(())
     }
 
     /// A second name for the file `existing`, which this job made.
@@ -208,20 +244,26 @@ impl JobDestination {
         cx: &JobStageContext,
     ) -> Result<(), DestinationError> {
         let existing = self.is_there(existing_tree, existing, cx)?;
-        self.enter(tree, name, cx)?.create_hard_link(&existing, cx)
+        self.enter(tree, name, cx)?.create_hard_link(&existing, cx)?;
+        self.note_filled(tree, name);
+        Ok(())
     }
 
     /// Moves what is staged as `staged` to `name` in one step, and only if that is free: a
     /// file, a link, or a folder with all that is in it.
     pub fn commit(&self, staged: &DestinationName, tree: JobDestinationTree, name: &DestinationName, cx: &JobStageContext) -> Result<(), DestinationError> {
         let staged = self.is_there(JobDestinationTree::Staging, staged, cx)?;
-        self.enter(tree, name, cx)?.commit(&staged, cx)
+        self.enter(tree, name, cx)?.commit(&staged, cx)?;
+        self.note_filled(tree, name);
+        Ok(())
     }
 
     /// The same over a file or a link that is there, because somebody decided so.
     pub fn replace(&self, staged: &DestinationName, tree: JobDestinationTree, name: &DestinationName, cx: &JobStageContext) -> Result<(), DestinationError> {
         let staged = self.is_there(JobDestinationTree::Staging, staged, cx)?;
-        self.enter(tree, name, cx)?.replace(&staged, cx)
+        self.enter(tree, name, cx)?.replace(&staged, cx)?;
+        self.note_filled(tree, name);
+        Ok(())
     }
 
     /// The same for a new file that was written into the destination itself, under a name of its
@@ -244,10 +286,26 @@ impl JobDestination {
         self.root(JobDestinationTree::Staging, cx)?.vet(cx)
     }
 
+    /// Removes the empty folders of the staging directory that no entry stands for, before all
+    /// of it gets its name at once: what they were made for was left out (0036 §5). Stops if
+    /// the job is told to.
+    pub fn drop_unlisted_folders_from_staging(&self, cx: &JobStageContext) -> Result<(), DestinationError> {
+        let made = self.made_in(JobDestinationTree::Staging).taken();
+        let staging = self.root(JobDestinationTree::Staging, cx)?;
+        // Nobody else puts anything there. What stays is in the way of nobody.
+        let _ = made.take_back(staging.held(), staging.path(), false, &Removing::of(cx));
+        Ok(())
+    }
+
     /// The end of every job, whatever became of it: removes the staging directory and all
-    /// that is in it, and if the job was stopped, the folders it made in the destination
-    /// that are empty (0008 §4). Returns what is still there and should not be.
-    pub fn remove_what_is_not_kept(&self, job_was_stopped: bool, cx: &JobStageContext) -> Vec<JobWirePath> {
+    /// that is in it, and of the folders that the job made in the destination those that are
+    /// empty and of no use now (0008 §4, 0036 §5): all of them if it was stopped, and
+    /// otherwise, if entries were left out, those that no entry stands for. One in which
+    /// something is that the job did not put there stays, and a diagnostic says so.
+    ///
+    /// Takes as long as there is something to remove, and reports each thing. Returns what
+    /// is still there of the staging.
+    pub fn remove_what_is_not_kept(&self, ending: JobDestinationEnding, cx: &JobStageContext) -> Vec<JobWirePath> {
         // Let go of first: Windows removes nothing that is held.
         let had_staging = {
             let mut trees = self.trees();
@@ -256,23 +314,27 @@ impl JobDestination {
         };
         let mut left = Vec::new();
         if had_staging {
-            let removed = self.staging_slot(cx).and_then(|staging| {
+            let removed = self.staging_slot(cx).map(|staging| {
                 let (folder, name) = staging.held();
-                marked(cx, JobSyscall::Remove, &staging.path(), || remove_tree(folder, name))
+                remove_tree(folder, self.staging.parent().unwrap_or(&self.staging), name, Removing::of(cx))
             });
-            if removed.is_err() {
+            if !matches!(removed, Ok(Ok(()))) {
                 left = self.staging();
             }
         }
-        if job_was_stopped {
-            // The deepest first; one with something in it stays.
-            for folder in std::mem::take(&mut *self.made()).into_iter().rev() {
-                let name = DestinationName { components: folder.iter().map(OsString::from).collect(), changes: Vec::new() };
-                if let Ok(Some(slot)) = self.destination(cx).and_then(|root| root.find(&name, cx)) {
-                    let (parent, name) = slot.held();
-                    let _ = marked(cx, JobSyscall::Remove, &slot.path(), || parent.remove_folder(name));
-                }
+
+        let made = self.made_in(JobDestinationTree::Destination).taken();
+        let is_stopped = ending == JobDestinationEnding::Stopped;
+        if ending != JobDestinationEnding::Complete
+            && !made.is_empty()
+            && let Ok(destination) = self.destination(cx)
+        {
+            let stayed = made.take_back(destination.held(), destination.path(), is_stopped, &Removing::of(cx));
+            if let Some(because) = stayed.what_to_say() {
+                cx.note(JobDiagnostic::GuaranteeDegraded { because });
             }
+        }
+        if is_stopped {
             self.close_and_unmake(cx);
         } else {
             *self.trees() = OpenTrees::default();
@@ -294,12 +356,27 @@ impl JobDestination {
     }
 
     fn enter(&self, tree: JobDestinationTree, name: &DestinationName, cx: &JobStageContext) -> Result<DestinationSlot, DestinationError> {
-        let root = self.root(tree, cx)?;
-        match tree {
-            JobDestinationTree::Staging => root.enter(name, cx),
-            JobDestinationTree::Destination => root.enter_telling(name, cx, &mut |folder| {
-                self.made().insert(folder.to_owned());
-            }),
+        self.enter_noting(tree, name, tree == JobDestinationTree::Destination, cx)
+    }
+
+    /// `is_noted`: the folders that are made on the way are remembered, also if it is not
+    /// come to the end of it.
+    fn enter_noting(&self, tree: JobDestinationTree, name: &DestinationName, is_noted: bool, cx: &JobStageContext) -> Result<DestinationSlot, DestinationError> {
+        let mut made = Vec::new();
+        let slot = self.root(tree, cx)?.enter_telling(name, cx, &mut |depth| made.push(depth));
+        if is_noted && !made.is_empty() {
+            self.made_in(tree).note_made(&name.components, &made);
+        }
+        slot
+    }
+
+    /// Something that the job made has the name `name` for good, if that is in the
+    /// destination.
+    fn note_filled(&self, tree: JobDestinationTree, name: &DestinationName) {
+        if tree == JobDestinationTree::Destination
+            && let Some((_, folder)) = name.components.split_last()
+        {
+            self.made_in(tree).note_filled(folder);
         }
     }
 
@@ -369,7 +446,7 @@ impl JobDestination {
     fn close_and_unmake(&self, cx: &JobStageContext) {
         let OpenTrees { made_on_the_way, .. } = std::mem::take(&mut *self.trees());
         for folder in made_on_the_way.iter().rev() {
-            let _ = marked(cx, JobSyscall::Remove, folder, || std::fs::remove_dir(folder));
+            let _ = Removing::of(cx).remove(folder, || std::fs::remove_dir(folder));
         }
     }
 
@@ -377,8 +454,12 @@ impl JobDestination {
         self.trees.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    fn made(&self) -> MutexGuard<'_, BTreeSet<PathBuf>> {
-        self.made.lock().unwrap_or_else(PoisonError::into_inner)
+    fn made_in(&self, tree: JobDestinationTree) -> MutexGuard<'_, MadeFolders> {
+        let made = match tree {
+            JobDestinationTree::Staging => &self.made_in_staging,
+            JobDestinationTree::Destination => &self.made,
+        };
+        made.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
 

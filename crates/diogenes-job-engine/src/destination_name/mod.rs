@@ -20,6 +20,7 @@ mod tests;
 mod windows;
 
 pub use claims::{DestinationNameClaims, DestinationNameCollision};
+pub(crate) use same_name::NameDifferencesIgnored;
 
 use std::ffi::OsString;
 use std::path::{Component, PathBuf};

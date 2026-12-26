@@ -14,7 +14,7 @@ use diogenes_job_proto::{JobDiagnostic, JobDurability, JobError, JobStagingPlan}
 
 use super::held::NamedKind;
 use super::job_destination::{no_staging_named, path_here};
-use super::remove::remove_tree;
+use super::remove::{Removing, remove_tree};
 use crate::destination_root::{failed, marked, wire};
 use crate::local_archive::timestamp;
 use crate::{DestinationAccess, DestinationError, DestinationName, DestinationRoot, DestinationSlot};
@@ -253,7 +253,7 @@ impl JobArchivePlace {
         };
         let removed = slot_of(path, cx).and_then(|slot| {
             let (folder, name) = slot.held();
-            marked(cx, JobSyscall::Remove, path, || remove_tree(folder, name))
+            remove_tree(folder, path.parent().unwrap_or(path), name, Removing::of(cx)).map_err(|error| failed(JobSyscall::Remove, path, &error))
         });
         if removed.is_err() { vec![wire(path)] } else { Vec::new() }
     }

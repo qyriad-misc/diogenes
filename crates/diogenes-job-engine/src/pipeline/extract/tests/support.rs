@@ -228,10 +228,18 @@ impl ExtractionPlaces for PlacesDouble {
         }
     }
 
-    fn remove_what_is_not_kept(&self, job_was_stopped: bool, _cx: &JobStageContext) -> Vec<JobWirePath> {
+    /// Which folders an entry stands for is for `JobDestination` to know.
+    fn keep_folder(&self, _place: ExtractionPlace, _name: &DestinationName) {}
+
+    fn drop_unlisted_folders_from_staging(&self, _cx: &JobStageContext) -> Result<(), DestinationError> {
+        Ok(())
+    }
+
+    fn remove_what_is_not_kept(&self, ending: JobDestinationEnding, cx: &JobStageContext) -> Vec<JobWirePath> {
         let staging = self.root.join(STAGING);
+        let _ = (self.interfere)("remove", ExtractionPlace::Staging, &staging, cx);
         let removed = std::fs::remove_dir_all(&staging);
-        if job_was_stopped {
+        if ending == JobDestinationEnding::Stopped {
             let mut made = std::mem::take(&mut *self.folders_made.lock().unwrap());
             made.sort_by_key(|folder| std::cmp::Reverse(folder.components().count()));
             made.iter().for_each(|folder| drop(std::fs::remove_dir(folder)));

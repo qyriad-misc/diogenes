@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 use diogenes_archive::JobStageContext;
 use diogenes_job_model::JobWirePath;
 
-use crate::{DestinationAccess, DestinationError, DestinationName, DestinationNamingRules, JobDestination, JobDestinationFacts, JobDestinationTree, JobDeviceFacts};
+use crate::{DestinationAccess, DestinationError, DestinationName, DestinationNamingRules, JobDestination, JobDestinationEnding, JobDestinationFacts, JobDestinationTree, JobDeviceFacts};
 
 /// The two trees an extraction writes in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -55,6 +55,10 @@ pub(crate) trait ExtractionPlaces: Debug + Send + Sync {
     /// if the job made it earlier with a wider one.
     fn create_folder(&self, place: ExtractionPlace, name: &DestinationName, access: DestinationAccess, cx: &JobStageContext) -> Result<(), DestinationError>;
 
+    /// An entry stands for this folder, so it stays if the job is not stopped, whatever
+    /// comes of the entries in it.
+    fn keep_folder(&self, place: ExtractionPlace, name: &DestinationName);
+
     /// `target` from [`destination_link_target`](crate::destination_link_target).
     fn create_link(&self, place: ExtractionPlace, name: &DestinationName, target: &Path, cx: &JobStageContext) -> Result<(), DestinationError>;
 
@@ -86,11 +90,17 @@ pub(crate) trait ExtractionPlaces: Debug + Send + Sync {
     /// Removes one file or link. `Ok` if there is none.
     fn discard(&self, place: ExtractionPlace, name: &DestinationName, cx: &JobStageContext) -> Result<(), DestinationError>;
 
+    /// Removes from the staging the empty folders that no entry stands for, before the top
+    /// folder is committed with all that is in it (0036 §5). An error is only of having
+    /// been told to stop, or of there being no staging.
+    fn drop_unlisted_folders_from_staging(&self, cx: &JobStageContext) -> Result<(), DestinationError>;
+
     /// The end of every job, whatever became of it: removes the staging directory
-    /// with all that is in it. If `job_was_stopped`, also those folders it made in the
-    /// destination that are empty (0008 §4, "Directories"). Returns what is still
-    /// there and should not be. Its context never cancels.
-    fn remove_what_is_not_kept(&self, job_was_stopped: bool, cx: &JobStageContext) -> Vec<JobWirePath>;
+    /// with all that is in it; and in the destination those folders it made that are empty,
+    /// all of them if the job was stopped, and those that no entry stands for if something
+    /// was left out (0008 §4, "Directories"; 0036 §5). Marks and counts each thing it
+    /// removes. Returns what is still there and should not be. Its context never cancels.
+    fn remove_what_is_not_kept(&self, ending: JobDestinationEnding, cx: &JobStageContext) -> Vec<JobWirePath>;
 
     /// For messages, and for looking at a file that is there.
     fn path(&self, place: ExtractionPlace, name: &DestinationName) -> PathBuf;
@@ -135,6 +145,10 @@ impl ExtractionPlaces for JobDestination {
         self.create_folder_for(place.into(), name, access, cx)
     }
 
+    fn keep_folder(&self, place: ExtractionPlace, name: &DestinationName) {
+        self.keep_folder(place.into(), name);
+    }
+
     fn create_link(&self, place: ExtractionPlace, name: &DestinationName, target: &Path, cx: &JobStageContext) -> Result<(), DestinationError> {
         self.create_link(place.into(), name, target, cx)
     }
@@ -166,8 +180,12 @@ impl ExtractionPlaces for JobDestination {
         self.discard(place.into(), name, cx)
     }
 
-    fn remove_what_is_not_kept(&self, job_was_stopped: bool, cx: &JobStageContext) -> Vec<JobWirePath> {
-        self.remove_what_is_not_kept(job_was_stopped, cx)
+    fn drop_unlisted_folders_from_staging(&self, cx: &JobStageContext) -> Result<(), DestinationError> {
+        self.drop_unlisted_folders_from_staging(cx)
+    }
+
+    fn remove_what_is_not_kept(&self, ending: JobDestinationEnding, cx: &JobStageContext) -> Vec<JobWirePath> {
+        self.remove_what_is_not_kept(ending, cx)
     }
 
     fn path(&self, place: ExtractionPlace, name: &DestinationName) -> PathBuf {

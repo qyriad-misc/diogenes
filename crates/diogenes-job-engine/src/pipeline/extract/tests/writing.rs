@@ -146,8 +146,9 @@ fn one_new_folder_appears_all_at_once() {
     let mut setting = Setting::new(&archive);
     let (top, seen) = (setting.out().join("top"), seen_early.clone());
     setting = setting.places(|places| {
-        places.interfering(move |_, _, _, _| {
-            seen.fetch_or(top.exists(), Ordering::Relaxed);
+        places.interfering(move |what, _, _, _| {
+            // By the time that the job cleans up it has its name.
+            seen.fetch_or(what != "remove" && top.exists(), Ordering::Relaxed);
             None
         })
     });

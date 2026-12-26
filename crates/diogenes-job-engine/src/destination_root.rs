@@ -145,9 +145,9 @@ impl DestinationRoot {
         self.enter_telling(name, cx, &mut |_| ())
     }
 
-    /// `made` is called for each folder this had to make, with its path below the root,
-    /// from the top down.
-    pub(crate) fn enter_telling(&self, name: &DestinationName, cx: &JobStageContext, made: &mut dyn FnMut(&Path)) -> Result<DestinationSlot, DestinationError> {
+    /// `made` is called for each folder this had to make, from the top down, with how deep it
+    /// lies: 1 for one in the root itself. Its name is the one before that in `name`.
+    pub(crate) fn enter_telling(&self, name: &DestinationName, cx: &JobStageContext, made: &mut dyn FnMut(usize)) -> Result<DestinationSlot, DestinationError> {
         self.go_to(name, cx, Some(made)).map(|slot| slot.expect("folders that are missing are made"))
     }
 
@@ -156,7 +156,7 @@ impl DestinationRoot {
         self.go_to(name, cx, None)
     }
 
-    fn go_to(&self, name: &DestinationName, cx: &JobStageContext, mut made: Option<&mut dyn FnMut(&Path)>) -> Result<Option<DestinationSlot>, DestinationError> {
+    fn go_to(&self, name: &DestinationName, cx: &JobStageContext, mut made: Option<&mut dyn FnMut(usize)>) -> Result<Option<DestinationSlot>, DestinationError> {
         cx.checkpoint().map_err(|cancelled| DestinationError::Failed(cancelled.into()))?;
         let full_path = || self.path.join(name.relative_path());
         if let Some(refusal) = name.components.iter().find_map(|component| refusal_of(component)) {
@@ -183,10 +183,9 @@ impl DestinationRoot {
             }
         }
 
-        let (mut at, mut path, mut below) = (self.held.clone(), self.path.clone(), PathBuf::new());
-        for folder in folders {
+        let (mut at, mut path) = (self.held.clone(), self.path.clone());
+        for (above, folder) in folders.iter().enumerate() {
             path.push(folder);
-            below.push(folder);
             let mut tries = 0;
             at = loop {
                 match marked(cx, JobSyscall::Open, &path, || at.step(folder))? {
@@ -199,7 +198,7 @@ impl DestinationRoot {
                 }
                 tries += 1;
                 match marked(cx, JobSyscall::CreateDirectory, &path, || at.make_folder(folder, DestinationAccess::AS_USUAL)) {
-                    Ok(()) => made.iter_mut().for_each(|made| made(&below)),
+                    Ok(()) => made.iter_mut().for_each(|made| made(above + 1)),
                     // Another thread's, or anybody's. What it is, the next look says.
                     Err(DestinationError::Taken { .. }) => {}
                     Err(error) => return Err(error),

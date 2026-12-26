@@ -5,10 +5,55 @@ use std::ffi::{OsStr, OsString};
 use std::io;
 use std::path::Path;
 
+use diogenes_archive::JobStageContext;
+use diogenes_job_model::{JobSyscall, JobSyscallSite};
+
 use super::held::{FolderStep, HeldFolder, NamedKind};
+use crate::destination_root::wire;
 
 /// Names read at a time: what waits here does not grow with the tree.
 const AT_ONCE: usize = 4096;
+
+/// Who hears of each thing that is removed.
+///
+/// Whether a device has stopped answering is told by how long nothing was heard, and a tree
+/// can take minutes. So each call is marked by itself, and never a whole tree as one (0036
+/// §5).
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Removing<'j> {
+    /// `None`: nobody.
+    job: Option<&'j JobStageContext>,
+}
+
+impl<'j> Removing<'j> {
+    /// Outside a job, or as a part of something that is marked already and is small.
+    pub(super) const UNHEARD: Self = Self { job: None };
+
+    pub(super) fn of(job: &'j JobStageContext) -> Self {
+        Self { job: Some(job) }
+    }
+
+    /// One call that may never return.
+    pub(super) fn call<T>(&self, call: JobSyscall, path: &Path, act: impl FnOnce() -> T) -> T {
+        let _inside = self.job.map(|cx| cx.entering(JobSyscallSite { call, path: wire(path) }));
+        act()
+    }
+
+    /// One that takes something away, which is counted if it does.
+    pub(super) fn remove(&self, path: &Path, act: impl FnOnce() -> io::Result<()>) -> io::Result<()> {
+        let removed = self.call(JobSyscall::Remove, path, act);
+        if let (Ok(()), Some(cx)) = (&removed, self.job) {
+            cx.add_removed();
+        }
+        removed
+    }
+
+    /// Whether the job was told to stop. One that is cleaning up because of that is not told
+    /// again.
+    pub(super) fn is_to_stop(&self) -> bool {
+        self.job.is_some_and(|cx| cx.checkpoint().is_err())
+    }
+}
 
 /// Removes what a job staged at `path`, a directory or a single file, and goes through no
 /// link. `Ok(false)`: there was nothing.
@@ -20,9 +65,9 @@ const AT_ONCE: usize = 4096;
 pub fn remove_staged(path: &Path) -> io::Result<bool> {
     let (Some(folder), Some(name)) = (path.parent(), path.file_name()) else { return Err(io::ErrorKind::InvalidInput.into()) };
     // Of a path with one part, which is in the current folder.
-    let folder = if folder.as_os_str().is_empty() { Path::new(".") } else { folder };
+    let folder_path = if folder.as_os_str().is_empty() { Path::new(".") } else { folder };
     let is_absence = |error: &io::Error| matches!(error.kind(), io::ErrorKind::NotFound | io::ErrorKind::NotADirectory);
-    let folder = match HeldFolder::open(folder) {
+    let folder = match HeldFolder::open(folder_path) {
         // Also if it is a file by now.
         Err(error) if is_absence(&error) => return Ok(false),
         folder => folder?,
@@ -30,46 +75,49 @@ pub fn remove_staged(path: &Path) -> io::Result<bool> {
     if folder.look_at(name)?.is_none() {
         return Ok(false);
     }
-    remove_tree(&folder, name)?;
+    remove_tree(&folder, folder_path, name, Removing::UNHEARD)?;
     Ok(true)
 }
 
 /// Removes `name` in `parent` with all that is in it, as far as it can, and goes through
-/// no link. The first thing that went wrong, if anything is left.
+/// no link. The first thing that went wrong, if anything is left. `parent_path` is for
+/// whoever hears of it.
 ///
 /// An archive decides how deep the tree is, so this neither calls itself nor holds a
 /// folder for each level: a folder that is not empty is first moved up, beside its
 /// parent, and is then the next in the row.
-pub(super) fn remove_tree(parent: &HeldFolder, name: &OsStr) -> io::Result<()> {
-    let removed = match step_into(parent, name)? {
+pub(super) fn remove_tree(parent: &HeldFolder, parent_path: &Path, name: &OsStr, removing: Removing<'_>) -> io::Result<()> {
+    let path = &parent_path.join(name);
+    let removed = match step_into(parent, name, path, removing)? {
         FolderStep::Missing => return Ok(()),
-        FolderStep::Link | FolderStep::NotAFolder => return heed(parent.remove_file(name)),
-        FolderStep::Folder(top) => empty(&top),
+        FolderStep::Link | FolderStep::NotAFolder => return heed(removing.remove(path, || parent.remove_file(name))),
+        FolderStep::Folder(top) => empty(&top, path, removing),
     };
     // The folder is let go of by now, as Windows wants it.
-    match heed(parent.remove_folder(name)) {
+    match heed(removing.remove(path, || parent.remove_folder(name))) {
         Ok(()) => Ok(()),
         Err(error) => Err(removed.err().unwrap_or(error)),
     }
 }
 
 /// Everything in `top`.
-fn empty(top: &HeldFolder) -> io::Result<()> {
+fn empty(top: &HeldFolder, path: &Path, removing: Removing<'_>) -> io::Result<()> {
     let mut stuck: HashSet<OsString> = HashSet::new();
     let mut first_error = None;
     let mut moved_up = 0u64;
     loop {
         // What is stuck is found again each time.
-        let names = top.names(AT_ONCE + stuck.len())?;
+        let names = removing.call(JobSyscall::ReadMetadata, path, || top.names(AT_ONCE + stuck.len()))?;
         let mut is_done = true;
         for (name, kind) in names {
             if stuck.contains(&name) {
                 continue;
             }
             is_done = false;
+            let inner_path = path.join(&name);
             let removed = match kind {
-                NamedKind::Folder => remove_level(top, &name, &mut moved_up),
-                NamedKind::File | NamedKind::Link | NamedKind::Other => heed(top.remove_file(&name)),
+                NamedKind::Folder => remove_level(top, &name, &inner_path, &mut moved_up, removing),
+                NamedKind::File | NamedKind::Link | NamedKind::Other => heed(removing.remove(&inner_path, || top.remove_file(&name))),
             };
             if let Err(error) = removed {
                 first_error.get_or_insert(error);
@@ -84,26 +132,27 @@ fn empty(top: &HeldFolder) -> io::Result<()> {
 
 /// The folder `name` in `top`. What it holds that is no empty folder or file is in `top`
 /// afterwards.
-fn remove_level(top: &HeldFolder, name: &OsStr, moved_up: &mut u64) -> io::Result<()> {
-    if top.remove_folder(name).is_ok() {
+fn remove_level(top: &HeldFolder, name: &OsStr, path: &Path, moved_up: &mut u64, removing: Removing<'_>) -> io::Result<()> {
+    if removing.remove(path, || top.remove_folder(name)).is_ok() {
         return Ok(());
     }
-    if let FolderStep::Folder(folder) = step_into(top, name)? {
+    if let FolderStep::Folder(folder) = step_into(top, name, path, removing)? {
         loop {
-            let names = folder.names(AT_ONCE)?;
+            let names = removing.call(JobSyscall::ReadMetadata, path, || folder.names(AT_ONCE))?;
             if names.is_empty() {
                 break;
             }
             for (inner, kind) in names {
+                let inner_path = path.join(&inner);
                 if kind != NamedKind::Folder {
-                    heed(folder.remove_file(&inner))?;
-                } else if folder.remove_folder(&inner).is_err() {
-                    move_up(top, &folder, &inner, moved_up)?;
+                    heed(removing.remove(&inner_path, || folder.remove_file(&inner)))?;
+                } else if removing.remove(&inner_path, || folder.remove_folder(&inner)).is_err() {
+                    removing.call(JobSyscall::Rename, &inner_path, || move_up(top, &folder, &inner, moved_up))?;
                 }
             }
         }
     }
-    heed(top.remove_folder(name))
+    heed(removing.remove(path, || top.remove_folder(name)))
 }
 
 fn move_up(top: &HeldFolder, folder: &HeldFolder, inner: &OsStr, moved_up: &mut u64) -> io::Result<()> {
@@ -125,12 +174,14 @@ fn move_up(top: &HeldFolder, folder: &HeldFolder, inner: &OsStr, moved_up: &mut 
 }
 
 /// Lets the owner in first if that is what it takes.
-fn step_into(parent: &HeldFolder, name: &OsStr) -> io::Result<FolderStep> {
-    // A folder that can be held may still not be read or changed, and it is a call each.
-    if parent.look_at(name)?.is_some_and(|thing| thing.kind == NamedKind::Folder) {
-        let _ = parent.let_the_owner_into(name);
-    }
-    parent.step(name)
+fn step_into(parent: &HeldFolder, name: &OsStr, path: &Path, removing: Removing<'_>) -> io::Result<FolderStep> {
+    removing.call(JobSyscall::Open, path, || {
+        // A folder that can be held may still not be read or changed, and it is a call each.
+        if parent.look_at(name)?.is_some_and(|thing| thing.kind == NamedKind::Folder) {
+            let _ = parent.let_the_owner_into(name);
+        }
+        parent.step(name)
+    })
 }
 
 /// Somebody else was quicker: that is no failure.
@@ -181,11 +232,11 @@ mod tests {
         }
         drop((at, tree));
 
-        remove_tree(&parent, "tree".as_ref()).unwrap();
+        remove_tree(&parent, &scratch, "tree".as_ref(), Removing::UNHEARD).unwrap();
         assert!(!scratch.join("tree").exists());
         assert_eq!(std::fs::read(scratch.join("outside/file")).unwrap(), b"kept");
         // Twice is once.
-        remove_tree(&parent, "tree".as_ref()).unwrap();
+        remove_tree(&parent, &scratch, "tree".as_ref(), Removing::UNHEARD).unwrap();
         std::fs::remove_dir_all(&scratch).unwrap();
     }
 }

@@ -11,7 +11,7 @@ use super::{DestinationCharacterRules, DestinationNamingRules};
 
 /// Which differences between names to look past.
 #[derive(Debug, Clone, Copy)]
-pub(super) struct NameDifferencesIgnored {
+pub(crate) struct NameDifferencesIgnored {
     normalisation: bool,
     case: Option<CaseMapping>,
 }
@@ -27,7 +27,7 @@ enum CaseMapping {
 
 impl NameDifferencesIgnored {
     /// All that a destination with these rules looks past.
-    pub(super) fn by(rules: &DestinationNamingRules) -> Self {
+    pub(crate) fn by(rules: &DestinationNamingRules) -> Self {
         let mapping = match rules.characters {
             DestinationCharacterRules::Windows => CaseMapping::OneForOne,
             DestinationCharacterRules::Unix | DestinationCharacterRules::Macos => CaseMapping::Full,
@@ -43,7 +43,7 @@ impl NameDifferencesIgnored {
     /// Adds to `form` what is left of `name`: equal for two names if, and only if,
     /// they differ in nothing else. `name` is as `OsStr::as_encoded_bytes` gives
     /// it, and what is not text in it is kept.
-    pub(super) fn append_form(self, name: &[u8], form: &mut Vec<u8>) {
+    pub(crate) fn append_form(self, name: &[u8], form: &mut Vec<u8>) {
         for chunk in name.utf8_chunks() {
             self.append_text_form(chunk.valid(), form);
             form.extend_from_slice(chunk.invalid());

@@ -273,9 +273,14 @@ impl HeldFolder {
         remove_what_is_open(&thing)
     }
 
-    /// If it is empty.
+    /// If it is empty. `NotADirectory` for a link to one, as on Unix: to the system that is
+    /// a folder, and an empty one.
     pub(crate) fn remove_folder(&self, name: &OsStr) -> io::Result<()> {
-        remove_what_is_open(&patiently(|| self.at(name, DELETE | FILE_READ_ATTRIBUTES | SYNCHRONIZE, WITH_ANYBODY, FILE_OPEN, FILE_ATTRIBUTE_NORMAL, FILE_DIRECTORY_FILE))?)
+        let folder = patiently(|| self.at(name, DELETE | FILE_READ_ATTRIBUTES | SYNCHRONIZE, WITH_ANYBODY, FILE_OPEN, FILE_ATTRIBUTE_NORMAL, FILE_DIRECTORY_FILE))?;
+        if kind_of(&folder)? != NamedKind::Folder {
+            return Err(io::ErrorKind::NotADirectory.into());
+        }
+        remove_what_is_open(&folder)
     }
 
     /// At most `most` of the things in it, in no order.

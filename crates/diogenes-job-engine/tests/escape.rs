@@ -32,7 +32,7 @@ use diogenes_archive_model::{
     ArchiveReported, BackendCandidate, BackendId, EntryKind, EntryNameDecoding, EntryNameDecodingBasis, EntryNameEncoding, EntryPath, EntryStoredName,
 };
 use diogenes_job_engine::{
-    DestinationCharacterRules, DestinationError, DestinationName, DestinationNameRefusal, DestinationNamingRules, DestinationRoot, JobDestination, JobDestinationTree,
+    DestinationCharacterRules, DestinationError, DestinationName, DestinationNameRefusal, DestinationNamingRules, DestinationRoot, JobDestination, JobDestinationEnding, JobDestinationTree,
     destination_link_target, destination_name,
 };
 use diogenes_job_proto::JobStagingPlan;
@@ -299,7 +299,7 @@ fn extract(entries: &[Wanted], world: &World, names: Names, how: How, order: Ord
         Order::LinksFirst => entries.sort_by_key(|entry| entry.what == What::File),
     }
     let came = entries.iter().map(|entry| (entry.name.clone(), extract_one(entry))).collect();
-    let left = destination.remove_what_is_not_kept(false, &cx);
+    let left = destination.remove_what_is_not_kept(JobDestinationEnding::Complete, &cx);
     assert_eq!(left, [], "{:?} of {entries:?}", snapshot(&world.destination, None));
     assert!(!staging.exists());
     came
@@ -667,7 +667,7 @@ fn a_staging_directory_that_is_swapped_for_a_link_is_not_written_to() {
                 Err(_) => refused += 1,
             }
             drop(facts);
-            let _ = destination.remove_what_is_not_kept(true, &cx);
+            let _ = destination.remove_what_is_not_kept(JobDestinationEnding::Stopped, &cx);
             // For the next one, whatever is there now: the link, and not what it leads to.
             let _ = fs::remove_file(&staging);
             let _ = fs::remove_dir(&staging);
