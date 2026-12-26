@@ -60,6 +60,7 @@ pub struct PlacesDouble {
     /// It takes names that differ by ASCII case for one, whatever the disk below does, and keeps the
     /// first.
     pub folds_case: bool,
+    spelled: Mutex<BTreeMap<(PathBuf, OsString), OsString>>,
     /// As if somebody had every file of the destination open.
     pub keeps_what_is_discarded: bool,
     /// A look and a rename are one step to everybody else here, where the system has no
@@ -88,6 +89,7 @@ impl PlacesDouble {
             root: root.to_owned(),
             facts: ExtractionPlacesFacts { device, can_stage: true, naming: DestinationNamingRules::UNIX },
             folds_case: false,
+            spelled: Mutex::default(),
             keeps_what_is_discarded: false,
             #[cfg(not(target_os = "linux"))]
             commit: Mutex::default(),
@@ -109,10 +111,13 @@ impl PlacesDouble {
         if !self.folds_case {
             return tree.join(name.relative_path());
         }
+        // Whoever asks first says how it is spelled, or two threads would each make their own.
+        let mut spelled = self.spelled.lock().unwrap();
         name.components.iter().fold(tree, |folder, name| {
             let there = std::fs::read_dir(&folder).into_iter().flatten().map(|entry| entry.unwrap().file_name());
             let same = there.into_iter().find(|there| there.eq_ignore_ascii_case(name));
-            folder.join(same.as_ref().unwrap_or(name))
+            let first = spelled.entry((folder.clone(), name.to_ascii_lowercase())).or_insert_with(|| name.clone());
+            folder.join(same.as_ref().unwrap_or(first))
         })
     }
 

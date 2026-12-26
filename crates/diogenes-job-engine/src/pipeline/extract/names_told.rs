@@ -43,9 +43,6 @@ pub(crate) struct NamesTold {
     ignored: NameDifferencesIgnored,
     /// Names that differ can be one name here.
     can_merge: bool,
-    /// Every folder was made before the first entry got its place, so that which spelling was the
-    /// first is known.
-    folders_are_made: AtomicBool,
     /// Some folder is spelled in more than one way.
     some_merge: AtomicBool,
     /// Something is told to be at a place, where something else can come to be.
@@ -57,7 +54,7 @@ pub(crate) struct NamesTold {
 /// Hashes, keyed anew for each job, so that a million names are some megabytes.
 #[derive(Debug, Default)]
 struct NamesToldState {
-    /// How a folder was spelled when it was made, by its place with all differences left out that do
+    /// How a folder is spelled when it is made, by its place with all differences left out that do
     /// not count here. Empty where no two names are one.
     spelled: HashMap<u64, Box<OsStr>>,
     /// The folders told of, by what the archive calls them.
@@ -80,7 +77,6 @@ impl NamesTold {
             rules,
             ignored: NameDifferencesIgnored::by(&rules),
             can_merge: !rules.case_sensitive || !rules.normalisation_sensitive,
-            folders_are_made: AtomicBool::new(false),
             some_merge: AtomicBool::new(false),
             some_have_places: AtomicBool::new(false),
             keys: RandomState::new(),
@@ -88,13 +84,17 @@ impl NamesTold {
         }
     }
 
-    /// These folders are about to be made, in this order, and there will be no others.
-    pub(crate) fn folders_will_be<'f>(&self, folders: impl Iterator<Item = &'f [OsString]>) {
-        if self.can_merge {
-            let mut state = self.state();
-            folders.for_each(|folder| drop(self.way_into(folder, &mut state)));
+    /// `folder` is what comes next. `true`: it, or one on the way to it, is new and could be spelled in
+    /// another way later, so the caller makes it now, before anybody else can: the disk calls a
+    /// folder by the first of its spellings, and then that is this one. To be called by one thread.
+    pub(crate) fn comes_to(&self, folder: &[OsString]) -> bool {
+        if !self.can_merge {
+            return false;
         }
-        self.folders_are_made.store(true, Ordering::Relaxed);
+        let mut state = self.state();
+        let before = state.spelled.len();
+        self.way_into(folder, &mut state);
+        state.spelled.len() > before
     }
 
     /// `path`'s folder is there, as `name`.
@@ -158,7 +158,7 @@ impl NamesTold {
     /// Whether a rule changed anything of `name`, or a folder on its way may be called otherwise.
     fn may_be_told(&self, name: &DestinationName) -> bool {
         let is_a_change = |change: &DestinationNameChange| !matches!(change, DestinationNameChange::LongPathPrefixed | DestinationNameChange::StoredBytesUsedVerbatim);
-        name.changes.iter().any(is_a_change) || (self.can_merge && (!self.folders_are_made.load(Ordering::Relaxed) || self.some_merge.load(Ordering::Relaxed)))
+        name.changes.iter().any(is_a_change) || self.some_merge.load(Ordering::Relaxed)
     }
 
     /// Tells of each of `folders`, which something of the archive is in or which is an entry itself,

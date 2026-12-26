@@ -297,21 +297,38 @@ fn folders_that_are_one_here_are_told_once_each() {
             assert_eq!(ran.counts(), (5, 0), "{route}");
             let one_folder = ran.tree().keys().map(|name| name.split('/').next().unwrap().to_owned()).collect::<std::collections::BTreeSet<_>>();
             assert_eq!(one_folder.len(), 1, "{route}: {:?}", ran.tree());
-            // Read in order, whichever file is the first to its place gives the folder its name.
             let here = one_folder.first().unwrap().as_str();
             let folders = |ran: &Ran| ran.told().iter().find(|told| told.0 == FoldersMerged).unwrap().1;
             let changes = ran.diagnostics().into_iter().filter(|said| matches!(said, JobDiagnostic::DestinationNameChanged { changes, .. } if changes[..] == [diogenes_job_proto::DestinationNameChange::CaseFoldCollision]));
             assert_eq!(changes.count() as u64, folders(&ran), "{route}: 0032 item 2");
-            if route.starts_with("indexed") {
-                assert_eq!(here, "DOCS", "the first in the order in which folders are made");
-                let merged = [("Docs", "DOCS"), ("Docs/Sub", "DOCS/sub"), ("docs", "DOCS"), ("docs/Sub", "DOCS/sub")];
-                assert_eq!(ran.told(), [told(RenamedByRule, [("DOCS/sub/d:", "DOCS/sub/d_")]), told(FoldersMerged, merged)], "{route}");
-            }
+            // With an index they are made in the order of names, and else as they come by.
+            let (first, merged): (&str, &[(&str, &str)]) = if route.starts_with("indexed") {
+                ("DOCS", &[("Docs", "DOCS"), ("Docs/Sub", "DOCS/sub"), ("docs", "DOCS"), ("docs/Sub", "DOCS/sub")])
+            } else {
+                ("Docs", &[("DOCS", "Docs"), ("DOCS/sub", "Docs/Sub"), ("docs", "Docs")])
+            };
+            let merged: Vec<_> = merged.iter().map(|(folder, place)| ((*folder).to_owned(), (*place).to_owned())).collect();
+            let sub = &merged.iter().find(|(folder, _)| folder.ends_with("ub")).unwrap().1;
+            assert_eq!(here, first, "{route}");
+            assert_eq!(ran.told(), [told(RenamedByRule, [("DOCS/sub/d:", &format!("{sub}/d_"))]), (FoldersMerged, merged.len() as u64, merged)], "{route}");
         },
     );
     // Where case counts they are two, and there is nothing to tell.
     let ran = Setting::new(&ToyArchive::independent().file("Docs/a", "1").file("docs/b", "2")).run();
     assert_eq!(ran.told(), []);
+}
+
+/// macOS' rules take a letter with an accent for the letter and the accent.
+#[test]
+fn folders_that_differ_by_normalisation_are_one_too() {
+    let archive = ToyArchive::independent().file("caf\u{e9}/a", "1").file("cafe\u{301}/b", "2");
+    let ran = Setting::new(&archive).places(|mut places| {
+        places.facts.naming = crate::DestinationNamingRules::MACOS;
+        places
+    }).run();
+    assert_eq!(ran.told(), [told(FoldersMerged, [("caf\u{e9}", "cafe\u{301}")])]);
+    let said = ran.diagnostics().into_iter().filter(|said| matches!(said, JobDiagnostic::DestinationNameChanged { changes, .. } if changes[..] == [diogenes_job_proto::DestinationNameChange::NormalisationCollision]));
+    assert_eq!(said.count(), 1);
 }
 
 /// The rules are a table, and the disk has its own. Where both take two folders for one, it is

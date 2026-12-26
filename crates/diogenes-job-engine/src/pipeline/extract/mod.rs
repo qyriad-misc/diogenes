@@ -485,10 +485,9 @@ fn extract_gathered(job: &Arc<Extraction>, gathered: GatheredEntries, mut sessio
 
 /// "Skeleton created once, up front, sorted, by one thread" (0008 §4).
 fn make_folders(job: &Extraction, entries: Vec<(EntryPath, DestinationName)>, folders: BTreeMap<Vec<OsString>, DestinationAccess>, stage: &JobStage) -> Result<(), JobStop> {
-    // Before any is made, since by the first of two spellings the disk calls the folder.
-    job.names_told.folders_will_be(folders.keys().map(|components| &components[..]));
     for (components, access) in folders {
         stage.cx.checkpoint()?;
+        job.names_told.comes_to(&components);
         // If it cannot be made, whatever belongs in it will say so, each by its name, and
         // so will its own entry below.
         let _ = job.places().create_folder(job.final_place(), &DestinationName { components, changes: Vec::new() }, access, &stage.cx);
@@ -500,9 +499,23 @@ fn make_folders(job: &Extraction, entries: Vec<(EntryPath, DestinationName)>, fo
     Ok(())
 }
 
+/// Makes the folder that an entry will be in, if its name could be another's as well: which of two
+/// spellings it gets must not depend on which of the writers is faster. If it cannot be made, the entry
+/// will say so.
+fn make_way(job: &Extraction, name: &DestinationName, stage: &JobStage) {
+    if job.output.is_some()
+        && let Some((_, folder @ [_, ..])) = name.components.split_last()
+        && job.names_told.comes_to(folder)
+    {
+        let folder = DestinationName { components: folder.to_vec(), changes: Vec::new() };
+        let _ = job.places().create_folder(job.final_place(), &folder, DestinationAccess::AS_USUAL, &stage.cx);
+    }
+}
+
 fn make_folder(job: &Extraction, path: &EntryPath, name: &DestinationName, access: DestinationAccess, stage: &JobStage) -> Result<(), JobStop> {
     stage.cx.checkpoint()?;
     // The destination itself (`./`), which is there.
+    job.names_told.comes_to(&name.components);
     let made = if name.components.is_empty() { Ok(()) } else { job.places().create_folder(job.final_place(), name, access, &stage.cx) };
     match made {
         Ok(()) => {
@@ -559,9 +572,15 @@ impl EntriesInOrder {
             EntryTask::NotAsked => {}
             EntryTask::LeftOut(failure) => job.give_up(path, failure, None, stage),
             EntryTask::Folder(name, access) if job.output.is_some() => make_folder(job, path, &name, access, stage)?,
-            EntryTask::Link(link) if job.output.is_some() => links.push(*link),
+            EntryTask::Link(link) if job.output.is_some() => {
+                make_way(job, &link.name, stage);
+                links.push(*link);
+            }
             EntryTask::Folder(..) | EntryTask::Link(_) => stage.cx.add_entry(),
-            EntryTask::File { name: _, repeated } => return Ok(job.entry_to_write(record, repeated).ok()),
+            EntryTask::File { name, repeated } => {
+                make_way(job, &name, stage);
+                return Ok(job.entry_to_write(record, repeated).ok());
+            }
         }
         Ok(None)
     }
