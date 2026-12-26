@@ -332,7 +332,7 @@ fn a_caller_who_knows_better_is_believed() {
     assert_eq!(destination(&scratch.0.join("not there")).with_facts(known).facts(&JobStageContext::detached()), Ok(known));
 }
 
-/// Names on a stick from a Windows machine, if there is one: `DIOGENES_TEST_FAT=/mnt/stick`.
+/// For a disk that is at hand: `DIOGENES_TEST_FOLDER=/mnt/stick`.
 #[test]
 fn what_a_folder_that_was_named_says_of_itself() {
     let Some(folder) = std::env::var_os("DIOGENES_TEST_FOLDER") else { return };
@@ -386,6 +386,25 @@ fn an_archive_takes_the_old_ones_place_whole() {
     job.commit(JobArchiveCommit::New, JobDurability::None, &cx).unwrap();
     job.remove_what_is_not_kept(&cx);
     assert_eq!(names_in(&scratch.0), ["a.zip", "b.zip"]);
+}
+
+/// For a place that is at hand, and an archive that may be lost, such as one that a document
+/// portal lets us have: `DIOGENES_TEST_ARCHIVE=/run/user/1000/doc/1a2b3c/a.zip`.
+#[test]
+fn an_archive_that_was_named_is_replaced() {
+    let Some(archive) = std::env::var_os("DIOGENES_TEST_ARCHIVE") else { return };
+    let (cx, told) = Told::context();
+    let archive = Path::new(&archive);
+    let folder = archive.parent().unwrap();
+    let before = names_in(folder);
+    let job = JobArchivePlace::new(&wire(archive), &staging_in(folder)).unwrap();
+    let staged = job.begin(&cx).unwrap();
+    write_staged(&staged, "new");
+    observed(&format!("staged as {}; {:?}", staged.os.to_string_lossy(), told.degraded()));
+    observed(&format!("{:?}", job.commit(JobArchiveCommit::Replace, JobDurability::SyncOnCommit, &cx)));
+    assert_eq!(read(archive), "new");
+    assert_eq!(job.remove_what_is_not_kept(&cx), []);
+    assert_eq!(names_in(folder), before);
 }
 
 /// What the person sees of an archive that they reach by a link, or that others may not
