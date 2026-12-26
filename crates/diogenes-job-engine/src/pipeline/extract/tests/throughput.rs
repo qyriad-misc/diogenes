@@ -7,7 +7,6 @@
 //! ```
 
 use diogenes_archive::testing::ToyArchive;
-use diogenes_job_proto::JobStagedLimit;
 
 use super::super::*;
 use super::support::*;
