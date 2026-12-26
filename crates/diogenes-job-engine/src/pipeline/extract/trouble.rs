@@ -26,6 +26,8 @@ pub(crate) struct EntryFailure {
     /// emptied, the drive plugged back in. What is wrong with the archive stays wrong,
     /// and nobody is asked whether to try that again.
     pub(crate) worth_retrying: bool,
+    /// What whoever found it said, where a person is told less.
+    pub(crate) diagnosis: Option<String>,
 }
 
 impl From<JobCancelled> for EntryTrouble {
@@ -43,7 +45,7 @@ impl From<JobStop> for EntryTrouble {
 impl EntryFailure {
     fn of(entry: &EntryPath, what: impl Into<String>, remedy: Option<&str>) -> Self {
         let failure = JobFailure { what: what.into(), to: Some(label(entry)), remedy: remedy.map(str::to_owned), way_past: None };
-        Self { failure, worth_retrying: false }
+        Self { failure, worth_retrying: false, diagnosis: None }
     }
 
     /// Nothing is made under that name: it is not a mistake to be put right (0007 D6).
@@ -77,7 +79,7 @@ impl EntryFailure {
     fn worded(entry: &EntryPath, error: JobError) -> Self {
         let outcome = JobOutcome::Failed { error, committed: Default::default(), abandoned: Vec::new(), debris: Vec::new() };
         let failure = JobEnd::Reported(outcome).failure().expect("a failed job has a failure");
-        Self { failure: JobFailure { to: Some(label(entry)), ..failure }, worth_retrying: false }
+        Self { failure: JobFailure { to: Some(label(entry)), ..failure }, worth_retrying: false, diagnosis: None }
     }
 
     pub(crate) fn needs_a_password(entry: &EntryPath, archive: &JobWirePath) -> Self {
@@ -87,7 +89,11 @@ impl EntryFailure {
 
 impl EntryTrouble {
     pub(crate) fn of_archive(error: ArchiveError, entry: &EntryPath, archive: &JobWirePath) -> Self {
-        Self::Failed(match error {
+        let diagnosis = match &error {
+            ArchiveError::Damaged { .. } | ArchiveError::Unsupported(_) | ArchiveError::FacilityFailed { .. } | ArchiveError::Io { .. } => Some(error.to_string()),
+            _ => None,
+        };
+        let failure = match error {
             ArchiveError::Cancelled | ArchiveError::ListingStopped => return Self::Stop(JobStop::Cancelled),
             ArchiveError::EntryDoesNotMatch(mismatch) => {
                 let error = JobError::ListingNoLongerMatches { archive: archive.clone(), wanted: mismatch.wanted, found: mismatch.found };
@@ -109,7 +115,8 @@ impl EntryTrouble {
             ),
             ArchiveError::Unsupported(_) => EntryFailure::of(entry, "This entry needs something that this app cannot do.", Some("Another app may be able to extract it.")),
             ArchiveError::FacilityFailed { .. } => EntryFailure::of(entry, "Reading this entry failed for a reason that has nothing to do with the archive.", Some("Try again.")),
-        })
+        };
+        Self::Failed(EntryFailure { diagnosis, ..failure })
     }
 
     /// [`DestinationError::Taken`] is what a conflict is made of, and only comes here

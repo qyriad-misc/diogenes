@@ -312,7 +312,7 @@ fn gather(
 
 /// Before there is anything to be undone.
 fn leave_out_at_once(path: &EntryPath, failure: EntryFailure, notes: &ExtractionNotes, stage: &JobStage) {
-    notes.note(path, || JobDiagnostic::EntryFailed { entry: path.clone(), error: failure.failure }, stage);
+    notes.note(path, || JobDiagnostic::EntryFailed { entry: path.clone(), error: failure.failure, diagnosis: failure.diagnosis }, stage);
     stage.ledger().left_out(1);
     stage.cx.add_entry();
 }

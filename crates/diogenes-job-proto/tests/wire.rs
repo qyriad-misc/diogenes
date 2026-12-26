@@ -128,7 +128,7 @@ fn diagnostics() -> Vec<JobDiagnostic> {
         JobDiagnostic::RanInProcess { error: JobStartError::WorkerNotSpawned { program: archive(), error: "ENOENT".to_owned() } },
         JobDiagnostic::GuaranteeDegraded { because: "this file system cannot rename without replacing".to_owned() },
         JobDiagnostic::ConflictSkipped { entry: path(), existing: archive() },
-        JobDiagnostic::EntryFailed { entry: path(), error: failure },
+        JobDiagnostic::EntryFailed { entry: path(), error: failure, diagnosis: Some("two checksums".to_owned()) },
         JobDiagnostic::MoreEntriesNotNamed { count: 999_000 },
         JobDiagnostic::BackendAttempting { candidate: samples::backend() },
         JobDiagnostic::BackendHandedOff(samples::hand_off()),

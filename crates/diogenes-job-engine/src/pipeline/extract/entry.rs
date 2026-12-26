@@ -641,7 +641,7 @@ impl Extraction {
     }
 
     pub(crate) fn give_up(&self, path: &EntryPath, failure: EntryFailure, size: Option<u64>, stage: &JobStage) {
-        self.notes.note(path, || JobDiagnostic::EntryFailed { entry: path.clone(), error: failure.failure }, stage);
+        self.notes.note(path, || JobDiagnostic::EntryFailed { entry: path.clone(), error: failure.failure, diagnosis: failure.diagnosis }, stage);
         self.leave_out(size.unwrap_or(0), stage);
     }
 

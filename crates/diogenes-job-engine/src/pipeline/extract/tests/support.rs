@@ -583,7 +583,7 @@ impl Ran {
     /// Of entries that failed: their names and what was said.
     pub fn failures(&self) -> BTreeMap<String, String> {
         let failure = |diagnostic: &JobDiagnostic| match diagnostic {
-            JobDiagnostic::EntryFailed { entry, error } => Some((entry.decoded.clone(), error.what.clone())),
+            JobDiagnostic::EntryFailed { entry, error, diagnosis: _ } => Some((entry.decoded.clone(), error.what.clone())),
             _ => None,
         };
         self.diagnostics().into_iter().filter_map(failure).collect()

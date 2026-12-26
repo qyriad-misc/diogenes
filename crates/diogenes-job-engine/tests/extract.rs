@@ -7,6 +7,9 @@ mod disk;
 mod shared;
 #[allow(dead_code, unused_imports, reason = "a part of it is used here")]
 mod support;
+#[path = "../../../tests/corpus/generate/fixtures/zip.rs"]
+#[allow(dead_code, reason = "the corpus uses all of it")]
+mod zip;
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -15,7 +18,7 @@ use diogenes_archive::testing::{ToyArchive, ToyArchiveBackend};
 use diogenes_archive_model::EntrySelection;
 use diogenes_job_engine::{run_job, run_job_among};
 use diogenes_job_model::{JobCommand, JobConflictChoice, JobPrompt, JobPromptAnswer, JobPromptQuestion, JobPromptRoute, JobPromptScope, JobState};
-use diogenes_job_proto::{JobCommitReport, JobCommitUnit, JobEvent, JobExecutionPlan, JobKind, JobOutcome, JobSpec, JobStagingPlan};
+use diogenes_job_proto::{JobCommitReport, JobCommitUnit, JobDiagnostic, JobEvent, JobExecutionPlan, JobKind, JobOutcome, JobSpec, JobStagingPlan};
 
 use disk::Scratch;
 use shared::{RecordingLink, backend, chain, corpus, list_spec, wire};
@@ -161,4 +164,28 @@ fn a_real_zip_is_extracted() {
     assert!(committed(&run_job(spec, &mut link)) > 0);
     assert!(files_in(&out).values().any(|contents| !contents.is_empty()));
     assert!(!out.join(STAGING).exists());
+}
+
+/// 0024 item 4: "that entry fails, and the message has both claims". A person is told that the
+/// entry is damaged; both claims are for whoever looks into it.
+#[test]
+fn what_is_wrong_with_a_damaged_entry_is_in_the_log() {
+    let scratch = Scratch::new();
+    let (archive, out) = (scratch.0.join("a.zip"), scratch.0.join("out"));
+    let truth = zip::Entry::file("a.txt", "contents");
+    let entry = zip::Entry { crc32: 0x0123_4567, local_numbers: Some([truth.crc32, 8, 8]), ..truth.clone() };
+    std::fs::write(&archive, zip::Zip::of([entry]).bytes()).unwrap();
+    let spec = JobSpec {
+        kind: JobKind::Extract { archive: wire(&archive), fingerprint: None, selection: EntrySelection::All, destination: wire(&out) },
+        staging: JobStagingPlan { directories: vec![wire(&out.join(STAGING))] },
+        ..list_spec(&archive, chain([backend("rust-zip")], vec![]))
+    };
+    let outcome = run_job(spec, &mut RecordingLink::replying(|_: &JobEvent| vec![]));
+    let JobOutcome::Completed { committed, diagnostics } = &outcome else { panic!("{outcome:?}") };
+    assert_eq!((committed.entries, committed.entries_left_out), (0, 1));
+    let failed = diagnostics.iter().find_map(|note| if let JobDiagnostic::EntryFailed { error, diagnosis, .. } = note { Some((error, diagnosis)) } else { None });
+    let (error, diagnosis) = failed.unwrap();
+    let (listed, own) = ("01234567".to_owned(), format!("{:08x}", truth.crc32));
+    assert!([&listed, &own].iter().all(|claim| diagnosis.as_ref().unwrap().contains(*claim)), "{diagnosis:?}");
+    assert!(!error.what.contains(&listed), "{error:?}");
 }

@@ -21,8 +21,10 @@ pub enum JobDiagnostic {
     /// An unattended job met a taken name under `JobConflictPolicy::Ask`, and
     /// skipped, there being nobody to ask (0008 §3).
     ConflictSkipped { entry: EntryPath, existing: JobWirePath },
-    /// The entry was given up on and the job went on.
-    EntryFailed { entry: EntryPath, error: JobFailure },
+    /// The entry was given up on and the job went on. `error` is for a person, who is told
+    /// no backend's words (0024 item 3); `diagnosis` has those, for the log: for a damaged
+    /// entry what the archive says of it in both places and what was found (0024 item 4).
+    EntryFailed { entry: EntryPath, error: JobFailure, diagnosis: Option<String> },
     /// That many more of the diagnostics about one entry (`ConflictSkipped`,
     /// `EntryFailed`, `DestinationNameChanged`, `ApplierResult`) were not sent, the
     /// job having sent as many as anybody reads. An archive can be made in which
