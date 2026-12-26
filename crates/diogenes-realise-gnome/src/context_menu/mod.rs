@@ -26,6 +26,15 @@ impl GnomeContextMenu {
         popover.set_position(gtk::PositionType::Bottom);
         popover.set_parent(list.widget());
 
+        // GTK gives the keyboard to what the menu hangs on and not to what had it, so the list takes it back, as Files' does
+        // (`nautilus-files-view.c`, 50.5, "Let's force it"). Else no key would do anything after the menu, not even one that opens it again.
+        let list_view = view.downgrade();
+        popover.connect_closed(move |_| {
+            if let Some(view) = list_view.upgrade() {
+                view.grab_focus();
+            }
+        });
+
         // The secondary button, and whatever else the platform takes for it.
         let click = gtk::GestureClick::builder().button(0).build();
         let (weak, menu) = (Rc::downgrade(list), popover.downgrade());

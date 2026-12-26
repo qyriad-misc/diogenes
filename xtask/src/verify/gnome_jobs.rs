@@ -96,7 +96,33 @@ pub(super) fn compare_jobs(checks: &GnomeChecks, staged: &StagedProduct, capture
         compare_question_left(checks, scenario, &folder, session, report);
         report.compared(scenario, "quitting", quit(session, checks));
     });
+
+    let scenario = "job-by-keyboard";
+    let folder = scratch.join(scenario);
+    with_session(checks, staged, captures, settle_seconds, report, scenario, &folder, &taken[..1], |session, report| {
+        report.compared(scenario, "extracting twice with keys alone", compare_by_keyboard(checks, &folder, taken[0].0, session));
+        report.compared(scenario, "quitting", quit(session, checks));
+    });
     let _ = fs::remove_dir_all(&scratch);
+}
+
+/// Selects everything and extracts it from the list's menu; and once more, which needs the list to have the
+/// keyboard again after the menu.
+fn compare_by_keyboard(checks: &GnomeChecks, folder: &Path, file: &str, session: &AppSession) -> Result<ComparisonOutcome, String> {
+    let extract_here = checks.plan().actions.iter().find(|action| action.name.id == archiver_definition::ArchiverAction::ExtractHere.id()).ok_or("the plan does not have Extract Here")?;
+    let key = extract_here.label.access_key.ok_or("the plan gives Extract Here no access key")?.to_string();
+    let through_the_menu = ["Menu", "wait:500", &key, "wait:500"];
+    session.press_keys(&["Ctrl+a", "wait:200"])?;
+    session.press_keys(&through_the_menu)?;
+    if !wait_until(|| folder.join(file).exists()) {
+        return Ok(ComparisonOutcome::Differs(vec![format!("the menu's “{}” put no {file} beside the archive", words(&extract_here.label))]));
+    }
+    session.press_keys(&through_the_menu)?;
+    std::thread::sleep(Duration::from_secs(2));
+    let heading = words(&checks.plan().job_questions.name_taken.dialog.heading).replace("{name}", file);
+    let differences = if is_shown(&windows(session, "again")?, &heading) { Vec::new() } else { vec![format!("the second time nothing asks “{heading}”: after the menu the list did not have the keyboard")] };
+    session.press_keys(&["Escape"])?;
+    Ok(ComparisonOutcome::of(differences, || format!("{file} was extracted from the menu, and then asked about")))
 }
 
 /// A job that serves only the document keeps nothing (0027 items 1, 3): its window closes, and the app ends.
@@ -422,7 +448,8 @@ impl NameTakenRun<'_> {
                     return Ok(Some(format!("there can be no file “a/b”, and {name}.bin should be asked about again with the reason for that and a place to type another")));
                 }
                 // What was typed has the focus. It is not in the dump.
-                self.session.press_keys(&["Ctrl+a", &format!("type:{TYPED}"), "wait:200", &answers])?;
+                // Return keeps both while there is a name to type, as in Files (0028 item 5).
+                self.session.press_keys(&["Ctrl+a", &format!("type:{TYPED}"), "wait:200", "Return"])?;
                 wait_until(|| self.is_old(name) && self.is_new(TYPED))
             }
             NameTakenStep::Escape => {

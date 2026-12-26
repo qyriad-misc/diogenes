@@ -429,6 +429,22 @@ fn a_point_is_of_the_row_that_is_there() {
     assert_eq!(stage.adapter.row_with_focus().map(|(row, _)| row), Some(4));
 }
 
+/// The app gives an empty list the keyboard. The list has it then, and no row of it, also once there are some. The
+/// menu of the Menu key has to be at a row all the same, and not below everything.
+#[gtk::test]
+fn a_list_that_had_the_keyboard_before_its_rows_has_it_at_the_first() {
+    let stage = stage();
+    let shown = Shown::new(&stage);
+    stage.adapter.column_view().grab_focus();
+    stage.step(&SyntheticStep::Splice(splice(None, 0, 0, 8)));
+    shown.settle();
+
+    let (row, place) = stage.adapter.row_with_focus().expect("the list has the keyboard");
+    assert_eq!(row, 0);
+    assert_eq!(stage.adapter.row_at(30.0, f64::from(place.y() + place.height() / 2)), Some(0), "{place:?}");
+    assert_eq!(stage.adapter.row_at(30.0, f64::from(place.y() + place.height() + 5)), Some(1), "{place:?}");
+}
+
 #[gtk::test]
 fn it_shows_the_folder_the_store_is_in() {
     let stage = stage_with(400, 4);

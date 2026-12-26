@@ -5,7 +5,7 @@
 //! The app is started twice: with nothing to open, and with an archive of the corpus. What
 //! it shows is compared; then, where nothing is open, Open is activated over the free D-Bus
 //! surface of its actions and its dialog looked at; and at last it is asked to quit.
-//! On GNOME it is started five times more: to extract something, with its windows closed meanwhile or a
+//! On GNOME it is started six times more: to extract something, with its windows closed meanwhile or a
 //! name taken, and to list what never answers. Each run leaves a screenshot, an accessibility dump, a D-Bus dump and a log under
 //! `target/verify/<target>/<empty|archive|job-…>/`. What is compared is read from those files,
 //! so whoever doubts a result has the same evidence.

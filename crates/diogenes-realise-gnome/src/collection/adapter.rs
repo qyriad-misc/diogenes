@@ -146,7 +146,8 @@ impl GnomeCollectionAdapter {
             });
         }
 
-        let widget = gtk::ScrolledWindow::builder().child(&state.view).hexpand(true).vexpand(true).build();
+        // The list has the keyboard, and never what scrolls it: there no key does anything. GTK would give it that after a menu.
+        let widget = gtk::ScrolledWindow::builder().child(&state.view).hexpand(true).vexpand(true).focusable(false).build();
         Self { state, widget, _desktop: desktop }
     }
 
@@ -194,12 +195,14 @@ impl GnomeCollectionAdapter {
         None
     }
 
-    /// The row that the keyboard acts on, and where it is in the [view](Self::column_view), if it is in
-    /// sight.
+    /// The row that the keyboard acts on, and where it is in the [view](Self::column_view), if the list
+    /// has the keyboard.
     pub fn row_with_focus(&self) -> Option<(u32, gtk::gdk::Rectangle)> {
         let entry = self.state.focused_entry()?;
         let focus = self.state.view.root().and_then(|root| root.focus()).filter(|focus| focus.is_ancestor(&self.state.view))?;
-        let bounds = focus.compute_bounds(&self.state.view)?;
+        // As long as nobody has moved it, the list as a whole has the focus and none of its rows: it had it before it had rows.
+        let row = cell_in(&focus).and_then(|cell| row_around(&cell)).unwrap_or(focus);
+        let bounds = row.compute_bounds(&self.state.view)?;
         let place = gtk::gdk::Rectangle::new(bounds.x() as i32, bounds.y() as i32, 1, bounds.height() as i32);
         Some((self.state.position_of(entry)?, place))
     }
@@ -396,6 +399,18 @@ impl GnomeAdapterState {
         }
         cell_in(&at).or_else(|| at.ancestor(GnomeCollectionCell::static_type()).and_downcast()).and_then(|cell| cell.entry()).or(self.place.get())
     }
+}
+
+/// The widget of the whole row that this cell is in.
+fn row_around(cell: &GnomeCollectionCell) -> Option<gtk::Widget> {
+    let mut at = cell.parent();
+    while let Some(widget) = at.filter(|widget| widget.css_name() != "listview") {
+        if widget.css_name() == "row" {
+            return Some(widget);
+        }
+        at = widget.parent();
+    }
+    None
 }
 
 fn cell_in(widget: &gtk::Widget) -> Option<GnomeCollectionCell> {
