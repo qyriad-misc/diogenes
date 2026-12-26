@@ -264,3 +264,29 @@ What follows from it, to be built with the rule:
 - Nothing on KDE now means "end every window". Whether a script or a session
   manager needs that is for M4 and for session handling to say; the store's
   `QuitRequested` remains for the platforms that use it.
+
+## Ctrl+E on KDE (2026-12-26, after decision 0041)
+
+Appended; nothing above was changed. The definition gives "Extract All" the
+shortcut intent primary+E. The macOS and Windows plans drop it, because the
+key means something else there ("Use Selection for Find", and Finder's Eject;
+File Explorer's search box). GNOME and KDE keep it. The review of what M2
+shows (0041) ran Ark 26.12 beside our app and reported that in Ark Ctrl+E
+extracts the selection if there is one, where ours always extracts everything,
+and left the choice to the owner. Asked "On KDE, should Ctrl+E extract the
+selection when there is one, as Ark does?", and after asking what the key
+does on macOS and Windows, the owner answered:
+
+> Let's match Ark here, then
+
+### D16. On KDE, Ctrl+E does what Ark's does
+
+On KDE, Ctrl+E extracts the selection where there is one, and everything
+where there is none, as Ark's does. It is a rule of the KDE resolver alone:
+the definition's intent and the other three plans do not change.
+
+What Ark's Ctrl+E does in full (which of its commands it is bound to, what it
+asks, what "the selection" is while a listing has not ended) is read from
+Ark's source by whoever builds this, cited in `docs/research/kde.md`, and
+followed where our vocabulary can say it. Where it cannot, the difference is
+recorded and not papered over.
