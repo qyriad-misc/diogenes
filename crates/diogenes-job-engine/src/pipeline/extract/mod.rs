@@ -403,9 +403,9 @@ fn extract_gathered(job: &Arc<Extraction>, gathered: GatheredEntries, mut sessio
         }
     };
 
-    // In the order the data lies in the archive: one worker then reads straight on, and
+    // In the order the entries lie in the archive: one worker then reads straight on, and
     // several stay close to each other (0008 §4, "in archive-offset order").
-    files.sort_unstable_by_key(|entry| (entry::reported(entry.check.data_offset), entry.ordinal));
+    files.sort_unstable_by_key(|entry| (entry::reported(entry.check.entry_offset), entry.ordinal));
     let is_large = |entry: &EntryRef| entry::reported(entry.check.size).is_some_and(|size| size >= job.plan.stream_threshold);
     // Taken out where they are: there may be a million others, and no need for them twice.
     let large: Vec<EntryRef> = files.extract_if(.., |entry| is_large(entry)).collect();

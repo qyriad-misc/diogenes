@@ -114,7 +114,7 @@ struct EntryChunk {
     name_hashes: Vec<u64>,
     sizes: Vec<u64>,
     crcs: Vec<u32>,
-    data_offsets: Vec<u64>,
+    entry_offsets: Vec<u64>,
     /// Checksums that are no CRC-32, by index.
     other_checksums: BTreeMap<u32, EntryChecksum>,
     columns: Vec<StoredColumn>,
@@ -129,7 +129,7 @@ struct EntryMarks(u8);
 enum MarkedFact {
     Size = 2,
     Checksum = 4,
-    DataOffset = 6,
+    EntryOffset = 6,
 }
 
 impl EntryMarks {
@@ -150,7 +150,7 @@ impl EntryMarks {
         if let Some(check) = check {
             marks |= state(&check.size) << MarkedFact::Size as u8;
             marks |= state(&check.checksum) << MarkedFact::Checksum as u8;
-            marks |= state(&check.data_offset) << MarkedFact::DataOffset as u8;
+            marks |= state(&check.entry_offset) << MarkedFact::EntryOffset as u8;
         }
         Self(marks)
     }
@@ -405,7 +405,7 @@ impl EntryTable {
                 Some(other) => other.clone(),
                 None => EntryChecksum::Crc32(chunk.crcs[index]),
             }),
-            data_offset: marks.reported(MarkedFact::DataOffset, || chunk.data_offsets[index]),
+            entry_offset: marks.reported(MarkedFact::EntryOffset, || chunk.entry_offsets[index]),
         };
         Some(EntryRef { ordinal: u64::from(ordinal), check })
     }
@@ -501,7 +501,7 @@ impl EntryChunk {
         self.name_hashes.push(0);
         self.sizes.push(0);
         self.crcs.push(0);
-        self.data_offsets.push(0);
+        self.entry_offsets.push(0);
         for column in &mut self.columns {
             column.push_absent();
         }
@@ -517,7 +517,7 @@ impl EntryChunk {
             let or_0 = |reported: &ArchiveReported<u64>| if let ArchiveReported::Reported(value) = reported { *value } else { 0 };
             self.name_hashes[index] = check.stored_name_hash;
             self.sizes[index] = or_0(&check.size);
-            self.data_offsets[index] = or_0(&check.data_offset);
+            self.entry_offsets[index] = or_0(&check.entry_offset);
             match &check.checksum {
                 ArchiveReported::Reported(EntryChecksum::Crc32(crc)) => self.crcs[index] = *crc,
                 ArchiveReported::Reported(other) => {
@@ -538,7 +538,7 @@ impl EntryChunk {
             values.capacity() * size_of::<T>()
         }
         let texts = |texts: &TextColumn| texts.text.capacity() + of(&texts.ends);
-        let address = of(&self.ordinals) + of(&self.name_hashes) + of(&self.sizes) + of(&self.crcs) + of(&self.data_offsets);
+        let address = of(&self.ordinals) + of(&self.name_hashes) + of(&self.sizes) + of(&self.crcs) + of(&self.entry_offsets);
         let stored = self.columns.iter().map(|column| match column {
             StoredColumn::Text { texts: column, present } => texts(column) + of(present),
             StoredColumn::Number { values, present } => of(values) + of(present),

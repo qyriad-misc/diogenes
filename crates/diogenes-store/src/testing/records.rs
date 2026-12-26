@@ -55,7 +55,7 @@ pub fn entry_record(ordinal: u64, path: &str) -> EntryRecord {
             stored_name_hash: stored_name_hash(EntryNameUnits::Bytes(path.as_bytes())),
             size,
             checksum,
-            data_offset: ArchiveReported::Reported(ordinal * 100),
+            entry_offset: ArchiveReported::Reported(ordinal * 100),
         },
         own_header_disagrees: Default::default(),
     }

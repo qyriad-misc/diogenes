@@ -52,12 +52,15 @@ struct ZipLearnt {
     facts: ArchiveSessionFacts,
 }
 
-/// All that is kept of an entry, 24 bytes: where to read the rest. The directory
+/// All that is kept of an entry, 32 bytes: where to read the rest. The directory
 /// itself is not kept, since a listing reads it again in one pass, and one record
 /// is one short read.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct ZipIndexedEntry {
     record_at: u64,
+    /// Where the directory says that its own header is; `u64::MAX` if that is beyond any
+    /// number.
+    header_at: u64,
     /// `None`: where its own header should be, there is none.
     pub(crate) data_offset: Option<NonZeroU64>,
     pub(crate) local_header_says_more: bool,
@@ -70,9 +73,15 @@ impl ZipIndexedEntry {
     pub(crate) fn record_at(&self) -> u64 {
         self.record_at
     }
+
+    /// Where the directory says that its own header is, any shift applied. `None` if there can
+    /// be no such place.
+    pub(crate) fn header_at(&self) -> Option<u64> {
+        (self.header_at != u64::MAX).then_some(self.header_at)
+    }
 }
 
-const _: () = assert!(size_of::<ZipIndexedEntry>() == 24, "there is one for each of a million entries");
+const _: () = assert!(size_of::<ZipIndexedEntry>() == 32, "there is one for each of a million entries");
 
 /// Enough for one header or record, with an ordinary name and extra fields.
 const ONE_HEADER: usize = 512;
@@ -155,6 +164,7 @@ pub(crate) fn read_index(
         let header = header_at.map(|at| local_headers.read(reader, at, &record)).transpose()?.flatten();
         let entry = ZipIndexedEntry {
             record_at: at,
+            header_at: header_at.unwrap_or(u64::MAX),
             data_offset: header.map(|header| header.data_offset),
             local_header_says_more: header.is_some_and(|header| header.says_more),
             own_header_disagrees: header.map(|header| header.disagrees).unwrap_or_default(),

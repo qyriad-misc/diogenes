@@ -2,19 +2,20 @@
 #     DIOGENES_WRITE_EXPECTED=1 cargo test -p diogenes-backend-rust-zip --test corpus
 # For each entry: its number, name, and what the name rests on; then what is
 # reported. `-` is "the archive does not say"; `?` is "it may, and this backend
-# does not". `contents` is what comes of reading a file, or why nothing does.
+# does not". `at` is where the directory says that the entry begins. `contents` is what
+# comes of reading a file, or why nothing does.
 
 zip/dup.zip
   directory at 86, 110 bytes; 2 entries
   anomaly: DuplicateNames { count: 2 }
   methods: 2 Stored; encryption: NoEntries
   0 "notes.txt" (CP437 FormatMandates)
-      File; size 4 packed 4 at 39; Stored; CRC e2884db0; Unencrypted
+      File; size 4 packed 4 at 0; Stored; CRC e2884db0; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 4 bytes, as listed
   1 "notes.txt" (CP437 FormatMandates)
-      File; size 4 packed 4 at 82; Stored; CRC 340a50c8; Unencrypted
+      File; size 4 packed 4 at 43; Stored; CRC 340a50c8; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 4 bytes, as listed
@@ -24,7 +25,7 @@ zip/cdlh.zip
   anomaly: OwnHeadersDisagree { name: 1, size: 0, method: 0, checksum: 0 }
   methods: 1 Stored; encryption: NoEntries
   0 "safe.txt" (CP437 FormatMandates)
-      File; size 8 packed 8 at 38; Stored; CRC 5f48ce12; Unencrypted
+      File; size 8 packed 8 at 0; Stored; CRC 5f48ce12; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       its own header has another name
@@ -35,22 +36,22 @@ zip/rev.zip
   methods: 4 Stored; encryption: NoEntries
   AppleDouble: Sequestered
   0 "ò\\.txt" (CP437 Guessed { confidence: 0 }) stored as “\x95\\.txt” [Backslash]
-      File; size 6 packed 6 at 182; Stored; CRC ad9ecbb9; Unencrypted
+      File; size 6 packed 6 at 146; Stored; CRC ad9ecbb9; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 6 bytes, as listed
   1 "b.txt" (CP437 FormatMandates)
-      File; size 2 packed 2 at 144; Stored; CRC f6c7f2c4; Unencrypted
+      File; size 2 packed 2 at 109; Stored; CRC f6c7f2c4; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 2 bytes, as listed
   2 "__MACOSX/._a.txt" (CP437 FormatMandates)
-      File; size 26 packed 26 at 83; Stored; CRC 558c1220; Unencrypted
+      File; size 26 packed 26 at 37; Stored; CRC 558c1220; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 26 bytes, as listed
   3 "a.txt" (CP437 FormatMandates)
-      File; size 2 packed 2 at 35; Stored; CRC ddeaa107; Unencrypted
+      File; size 2 packed 2 at 0; Stored; CRC ddeaa107; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 2 bytes, as listed
@@ -59,16 +60,16 @@ zip/plain.zip
   directory at 219, 252 bytes; 3 entries
   methods: 2 Stored, 1 Deflate; encryption: NoEntries
   0 "folder/" (CP437 FormatMandates)
-      Directory; size 0 packed 0 at 61; Stored; CRC 00000000; Unencrypted
+      Directory; size 0 packed 0 at 0; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
       unix mode 040755 uid 1000 gid 1000
   1 "folder/stored.txt" (CP437 FormatMandates)
-      File; size 7 packed 7 at 132; Stored; CRC a5539ce2; Unencrypted
+      File; size 7 packed 7 at 61; Stored; CRC a5539ce2; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment "stored"
       unix mode 100644 uid 1000 gid 1000
       contents: 7 bytes, as listed
   2 "deflated.txt" (CP437 FormatMandates)
-      File; size 9 packed 14 at 205; Deflate; CRC 078afb67; Unencrypted
+      File; size 9 packed 14 at 139; Deflate; CRC 078afb67; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
       unix mode 100600 uid 1000 gid 1000
       contents: 9 bytes, as listed
@@ -81,12 +82,12 @@ zip/zip64.zip
   directory at 74, 158 bytes; 2 entries
   methods: 2 Stored; encryption: NoEntries
   0 "a.txt" (CP437 FormatMandates)
-      File; size 2 packed 2 at 35; Stored; CRC ddeaa107; Unencrypted
+      File; size 2 packed 2 at 0; Stored; CRC ddeaa107; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 2 bytes, as listed
   1 "b.txt" (CP437 FormatMandates)
-      File; size 2 packed 2 at 72; Stored; CRC f6c7f2c4; Unencrypted
+      File; size 2 packed 2 at 37; Stored; CRC f6c7f2c4; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 2 bytes, as listed
@@ -95,63 +96,63 @@ zip/links.zip
   directory at 734, 835 bytes; 14 entries
   methods: 13 Stored, 1 Deflate; encryption: SomeEntries
   0 "link" (CP437 FormatMandates)
-      Symlink to "folder/target.txt" (CP437 FormatMandates); size 17 packed 17 at 34; Stored; CRC 15c8c83b; Unencrypted
+      Symlink to "folder/target.txt" (CP437 FormatMandates); size 17 packed 17 at 0; Stored; CRC 15c8c83b; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos -; comment -
       unix mode 120777 uid - gid -
   1 "deflated-link" (CP437 FormatMandates)
-      Symlink to "folder/target.txt" (CP437 FormatMandates); size 17 packed 22 at 94; Deflate; CRC 15c8c83b; Unencrypted
+      Symlink to "folder/target.txt" (CP437 FormatMandates); size 17 packed 22 at 51; Deflate; CRC 15c8c83b; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos -; comment -
       unix mode 120777 uid - gid -
   2 "link-outside" (CP437 FormatMandates)
-      Symlink to "../../etc/passwd" (CP437 FormatMandates) [ParentRef]; size 16 packed 16 at 158; Stored; CRC df406b03; Unencrypted
+      Symlink to "../../etc/passwd" (CP437 FormatMandates) [ParentRef]; size 16 packed 16 at 116; Stored; CRC df406b03; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos -; comment -
       unix mode 120777 uid - gid -
   3 "pipe" (CP437 FormatMandates)
-      Special(Fifo); size 0 packed 0 at 208; Stored; CRC 00000000; Unencrypted
+      Special(Fifo); size 0 packed 0 at 174; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos -; comment -
       unix mode 010644 uid - gid -
   4 "folder-by-mode" (CP437 FormatMandates)
-      Directory; size 0 packed 0 at 252; Stored; CRC 00000000; Unencrypted
+      Directory; size 0 packed 0 at 208; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos -; comment -
       unix mode 040755 uid - gid -
   5 "block-device" (CP437 FormatMandates)
-      Special(BlockDevice); size 0 packed 0 at 294; Stored; CRC 00000000; Unencrypted
+      Special(BlockDevice); size 0 packed 0 at 252; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos -; comment -
       unix mode 060644 uid - gid -
   6 "character-device" (CP437 FormatMandates)
-      Special(CharacterDevice); size 0 packed 0 at 340; Stored; CRC 00000000; Unencrypted
+      Special(CharacterDevice); size 0 packed 0 at 294; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos -; comment -
       unix mode 020644 uid - gid -
   7 "socket" (CP437 FormatMandates)
-      Special(Socket); size 0 packed 0 at 376; Stored; CRC 00000000; Unencrypted
+      Special(Socket); size 0 packed 0 at 340; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos -; comment -
       unix mode 140644 uid - gid -
   8 "locked-link" (CP437 FormatMandates)
-      ?; size 17 packed 17 at 417; Stored; CRC 15c8c83b; Encrypted { scheme: Reported(ZipCrypto) }
+      ?; size 17 packed 17 at 376; Stored; CRC 15c8c83b; Encrypted { scheme: Reported(ZipCrypto) }
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos -; comment -
       unix mode 120777 uid - gid -
       contents: this backend cannot read data encrypted with ZipCrypto
   9 "link-with-two-lengths" (CP437 FormatMandates)
-      ?; size 5 packed 17 at 485; Stored; CRC 15c8c83b; Unencrypted
+      ?; size 5 packed 17 at 434; Stored; CRC 15c8c83b; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos -; comment -
       unix mode 120777 uid - gid -
       contents: the archive is damaged: “link-with-two-lengths” is a link, and its data does not say where to
   10 "link-with-a-wrong-checksum" (CP437 FormatMandates)
-      ?; size 17 packed 17 at 558; Stored; CRC 00000001; Unencrypted
+      ?; size 17 packed 17 at 502; Stored; CRC 00000001; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos -; comment -
       unix mode 120777 uid - gid -
       contents: the archive is damaged: “link-with-a-wrong-checksum” is a link, and its data does not say where to
   11 "no-link-on-fat" (CP437 FormatMandates)
-      File; size 17 packed 17 at 619; Stored; CRC 15c8c83b; Unencrypted
+      File; size 17 packed 17 at 575; Stored; CRC 15c8c83b; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 17 bytes, as listed
   12 "folder-by-attribute" (CP437 FormatMandates)
-      Directory; size 0 packed 0 at 685; Stored; CRC 00000000; Unencrypted
+      Directory; size 0 packed 0 at 636; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 16; comment -
       unix -
   13 "read-only-from-unix" (CP437 FormatMandates)
-      File; size 0 packed 0 at 734; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 685; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 1; comment -
       unix mode 100644 uid - gid -
       contents: 0 bytes, as listed
@@ -160,42 +161,42 @@ zip/times.zip
   directory at 494, 601 bytes; 8 entries
   methods: 8 Stored; encryption: NoEntries
   0 "dos-time.txt" (CP437 FormatMandates)
-      File; size 0 packed 0 at 42; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 0; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
   1 "unix-time.txt" (CP437 FormatMandates)
-      File; size 0 packed 0 at 102; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 42; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 Second Utc; created ?; accessed ?; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
   2 "before-1970.txt" (CP437 FormatMandates)
-      File; size 0 packed 0 at 156; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 102; Stored; CRC 00000000; Unencrypted
       modified -1.000000000 Second Utc; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
   3 "ntfs-time.txt" (CP437 FormatMandates)
-      File; size 0 packed 0 at 235; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 156; Stored; CRC 00000000; Unencrypted
       modified 1798202096.123456700 HundredNanos Utc; created 1798202096.123456900 HundredNanos Utc; accessed 1798202096.123456800 HundredNanos Utc; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
   4 "no-time.txt" (CP437 FormatMandates)
-      File; size 0 packed 0 at 276; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 235; Stored; CRC 00000000; Unencrypted
       modified -; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
   5 "unix-time-only-in-its-own-header.txt" (CP437 FormatMandates)
-      File; size 0 packed 0 at 351; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 276; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created ?; accessed ?; dos 0; comment -
       unix ?
       contents: 0 bytes, as listed
   6 "owner-only-in-its-own-header.txt" (CP437 FormatMandates)
-      File; size 0 packed 0 at 421; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 351; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created ?; accessed ?; dos 0; comment -
       unix ?
       contents: 0 bytes, as listed
   7 "ntfs-time-cut-short.txt" (CP437 FormatMandates)
-      File; size 0 packed 0 at 494; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 421; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
@@ -204,117 +205,117 @@ zip/methods.zip
   directory at 966, 1334 bytes; 23 entries
   methods: 4 Stored, 1 Other("Shrink (zip method 1)") (not readable here), 1 Other("Reduce (zip method 2)") (not readable here), 1 Other("Implode (zip method 6)") (not readable here), 4 Deflate, 1 Deflate64 (not readable here), 1 Bzip2 (not readable here), 1 Lzma (not readable here), 2 Zstd (not readable here), 1 Other("MP3 (zip method 94)") (not readable here), 1 Xz (not readable here), 1 Other("JPEG (zip method 96)") (not readable here), 1 Other("WavPack (zip method 97)") (not readable here), 1 Ppmd (not readable here), 1 Other("zip method 99") (not readable here), 1 Other("zip method 1234") (not readable here); encryption: SomeEntries
   0 "store" (CP437 FormatMandates)
-      File; size 0 packed 0 at 35; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 0; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
   1 "shrink" (CP437 FormatMandates)
-      File; size 0 packed 0 at 71; Other("Shrink (zip method 1)"); CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 35; Other("Shrink (zip method 1)"); CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: this backend cannot read data compressed with Other("Shrink (zip method 1)")
   2 "reduce" (CP437 FormatMandates)
-      File; size 0 packed 0 at 107; Other("Reduce (zip method 2)"); CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 71; Other("Reduce (zip method 2)"); CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: this backend cannot read data compressed with Other("Reduce (zip method 2)")
   3 "implode" (CP437 FormatMandates)
-      File; size 0 packed 0 at 144; Other("Implode (zip method 6)"); CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 107; Other("Implode (zip method 6)"); CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: this backend cannot read data compressed with Other("Implode (zip method 6)")
   4 "deflate" (CP437 FormatMandates)
-      File; size 0 packed 0 at 181; Deflate; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 144; Deflate; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
   5 "deflate64" (CP437 FormatMandates)
-      File; size 0 packed 0 at 220; Deflate64; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 181; Deflate64; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: this backend cannot read data compressed with Deflate64
   6 "bzip2" (CP437 FormatMandates)
-      File; size 0 packed 0 at 255; Bzip2; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 220; Bzip2; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: this backend cannot read data compressed with Bzip2
   7 "lzma" (CP437 FormatMandates)
-      File; size 0 packed 0 at 289; Lzma; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 255; Lzma; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: this backend cannot read data compressed with Lzma
   8 "zstd-once" (CP437 FormatMandates)
-      File; size 0 packed 0 at 328; Zstd; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 289; Zstd; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: this backend cannot read data compressed with Zstd
   9 "zstd" (CP437 FormatMandates)
-      File; size 0 packed 0 at 362; Zstd; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 328; Zstd; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: this backend cannot read data compressed with Zstd
   10 "mp3" (CP437 FormatMandates)
-      File; size 0 packed 0 at 395; Other("MP3 (zip method 94)"); CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 362; Other("MP3 (zip method 94)"); CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: this backend cannot read data compressed with Other("MP3 (zip method 94)")
   11 "xz" (CP437 FormatMandates)
-      File; size 0 packed 0 at 427; Xz; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 395; Xz; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: this backend cannot read data compressed with Xz
   12 "jpeg" (CP437 FormatMandates)
-      File; size 0 packed 0 at 461; Other("JPEG (zip method 96)"); CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 427; Other("JPEG (zip method 96)"); CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: this backend cannot read data compressed with Other("JPEG (zip method 96)")
   13 "wavpack" (CP437 FormatMandates)
-      File; size 0 packed 0 at 498; Other("WavPack (zip method 97)"); CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 461; Other("WavPack (zip method 97)"); CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: this backend cannot read data compressed with Other("WavPack (zip method 97)")
   14 "ppmd" (CP437 FormatMandates)
-      File; size 0 packed 0 at 532; Ppmd; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 498; Ppmd; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: this backend cannot read data compressed with Ppmd
   15 "unknown" (CP437 FormatMandates)
-      File; size 0 packed 0 at 569; Other("zip method 1234"); CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 532; Other("zip method 1234"); CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: this backend cannot read data compressed with Other("zip method 1234")
   16 "locked-zipcrypto" (CP437 FormatMandates)
-      File; size 0 packed 0 at 615; Stored; CRC 00000000; Encrypted { scheme: Reported(ZipCrypto) }
+      File; size 0 packed 0 at 569; Stored; CRC 00000000; Encrypted { scheme: Reported(ZipCrypto) }
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: this backend cannot read data encrypted with ZipCrypto
   17 "locked-aes-1" (CP437 FormatMandates)
-      File; size 0 packed 0 at 668; Deflate; CRC 12345678; Encrypted { scheme: Reported(WinZipAes) }
+      File; size 0 packed 0 at 615; Deflate; CRC 12345678; Encrypted { scheme: Reported(WinZipAes) }
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: this backend cannot read data encrypted with WinZipAes
   18 "locked-aes-2" (CP437 FormatMandates)
-      File; size 0 packed 0 at 721; Deflate; -; Encrypted { scheme: Reported(WinZipAes) }
+      File; size 0 packed 0 at 668; Deflate; -; Encrypted { scheme: Reported(WinZipAes) }
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: this backend cannot read data encrypted with WinZipAes
   19 "locked-aes-2-with-checksum" (CP437 FormatMandates)
-      File; size 0 packed 0 at 788; Deflate; CRC 12345678; Encrypted { scheme: Reported(WinZipAes) }
+      File; size 0 packed 0 at 721; Deflate; CRC 12345678; Encrypted { scheme: Reported(WinZipAes) }
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: this backend cannot read data encrypted with WinZipAes
   20 "locked-aes-field-cut-short" (CP437 FormatMandates)
-      File; size 0 packed 0 at 853; Other("zip method 99"); CRC 00000000; Encrypted { scheme: Reported(WinZipAes) }
+      File; size 0 packed 0 at 788; Other("zip method 99"); CRC 00000000; Encrypted { scheme: Reported(WinZipAes) }
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: this backend cannot read data encrypted with WinZipAes
   21 "stored-with-a-stray-aes-field" (CP437 FormatMandates)
-      File; size 0 packed 0 at 923; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 853; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
   22 "locked-pkware" (CP437 FormatMandates)
-      File; size 0 packed 0 at 966; Stored; CRC 00000000; Encrypted { scheme: Reported(Other("PKWARE strong encryption")) }
+      File; size 0 packed 0 at 923; Stored; CRC 00000000; Encrypted { scheme: Reported(Other("PKWARE strong encryption")) }
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: this backend cannot read data encrypted with Other("PKWARE strong encryption")
@@ -323,37 +324,37 @@ zip/deflate.zip
   directory at 1177, 438 bytes; 7 entries
   methods: 7 Deflate; encryption: NoEntries
   0 "fixed-codes.txt" (CP437 FormatMandates)
-      File; size 21 packed 12 at 45; Deflate; CRC f3d75623; Unencrypted
+      File; size 21 packed 12 at 0; Deflate; CRC f3d75623; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 21 bytes, as listed
   1 "two-blocks.txt" (CP437 FormatMandates)
-      File; size 1984 packed 396 at 101; Deflate; CRC 18191362; Unencrypted
+      File; size 1984 packed 396 at 57; Deflate; CRC 18191362; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 1984 bytes, as listed
   2 "stored-block.txt" (CP437 FormatMandates)
-      File; size 21 packed 26 at 543; Deflate; CRC f3d75623; Unencrypted
+      File; size 21 packed 26 at 497; Deflate; CRC f3d75623; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 21 bytes, as listed
   3 "empty.txt" (CP437 FormatMandates)
-      File; size 0 packed 2 at 608; Deflate; CRC 00000000; Unencrypted
+      File; size 0 packed 2 at 569; Deflate; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
   4 "empty-of-no-bytes.txt" (CP437 FormatMandates)
-      File; size 0 packed 0 at 661; Deflate; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 610; Deflate; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
   5 "with-more-after-it.txt" (CP437 FormatMandates)
-      File; size 21 packed 20 at 713; Deflate; CRC f3d75623; Unencrypted
+      File; size 21 packed 20 at 661; Deflate; CRC f3d75623; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 21 bytes, as listed
   6 "without-its-end.txt" (CP437 FormatMandates)
-      File; size 1984 packed 395 at 782; Deflate; CRC 18191362; Unencrypted
+      File; size 1984 packed 395 at 733; Deflate; CRC 18191362; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 1984 bytes, as listed
@@ -364,59 +365,59 @@ zip/contents-not-as-listed.zip
   anomaly: EntriesShareData { entries: 4 }
   methods: 5 Stored, 6 Deflate; encryption: NoEntries
   0 "stored-too-short.txt" (CP437 FormatMandates)
-      File; size 22 packed 21 at 50; Stored; CRC f3d75623; Unencrypted
+      File; size 22 packed 21 at 0; Stored; CRC f3d75623; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: the archive is damaged: “stored-too-short.txt” is not what the archive's directory says it is, which is 22 bytes with the checksum f3d75623, in 21 bytes of Stored: its data ends after 21 bytes
   1 "stored-too-long.txt" (CP437 FormatMandates)
-      File; size 20 packed 21 at 120; Stored; CRC f3d75623; Unencrypted
+      File; size 20 packed 21 at 71; Stored; CRC f3d75623; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: the archive is damaged: “stored-too-long.txt” is not what the archive's directory says it is, which is 20 bytes with the checksum f3d75623, in 21 bytes of Stored: its data goes on after that many bytes
   2 "deflated-too-short.txt" (CP437 FormatMandates)
-      File; size 22 packed 12 at 193; Deflate; CRC f3d75623; Unencrypted
+      File; size 22 packed 12 at 141; Deflate; CRC f3d75623; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: the archive is damaged: “deflated-too-short.txt” is not what the archive's directory says it is, which is 22 bytes with the checksum f3d75623, in 12 bytes of Deflate: its data ends after 21 bytes
   3 "deflated-too-long.txt" (CP437 FormatMandates)
-      File; size 20 packed 12 at 256; Deflate; CRC f3d75623; Unencrypted
+      File; size 20 packed 12 at 205; Deflate; CRC f3d75623; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: the archive is damaged: “deflated-too-long.txt” is not what the archive's directory says it is, which is 20 bytes with the checksum f3d75623, in 12 bytes of Deflate: its data goes on after that many bytes
   4 "cut-in-the-middle.txt" (CP437 FormatMandates)
-      File; size 21 packed 5 at 319; Deflate; CRC f3d75623; Unencrypted
+      File; size 21 packed 5 at 268; Deflate; CRC f3d75623; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: the archive is damaged: “cut-in-the-middle.txt” is not what the archive's directory says it is, which is 21 bytes with the checksum f3d75623, in 5 bytes of Deflate: its data ends after 4 bytes
   5 "nonsense.txt" (CP437 FormatMandates)
-      File; size 21 packed 9 at 366; Deflate; CRC f3d75623; Unencrypted
+      File; size 21 packed 9 at 324; Deflate; CRC f3d75623; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: the archive is damaged: “nonsense.txt” is not what the archive's directory says it is, which is 21 bytes with the checksum f3d75623, in 9 bytes of Deflate: its compressed data makes no sense
   6 "wrong-checksum.txt" (CP437 FormatMandates)
-      File; size 21 packed 12 at 423; Deflate; CRC 0c28a9dc; Unencrypted
+      File; size 21 packed 12 at 375; Deflate; CRC 0c28a9dc; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: the archive is damaged: “wrong-checksum.txt” is not what the archive's directory says it is, which is 21 bytes with the checksum 0c28a9dc, in 12 bytes of Deflate: its data has the checksum f3d75623
   7 "beyond-the-end.txt" (CP437 FormatMandates)
-      File; size 1879048192 packed 1879048192 at 483; Stored; CRC f3d75623; Unencrypted
+      File; size 1879048192 packed 1879048192 at 435; Stored; CRC f3d75623; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: the archive is damaged: “beyond-the-end.txt” is not what the archive's directory says it is, which is 1879048192 bytes with the checksum f3d75623, in 1879048192 bytes of Stored: the file ends 1879047171 bytes before its data does
   8 "own-header-knows-the-size.txt" (CP437 FormatMandates)
-      File; size 20 packed 12 at 563; Deflate; CRC f3d75623; Unencrypted
+      File; size 20 packed 12 at 504; Deflate; CRC f3d75623; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       its own header has another size
       contents: the archive is damaged: “own-header-knows-the-size.txt” is not what the archive's directory says it is, which is 20 bytes with the checksum f3d75623, in 12 bytes of Deflate: its data goes on after that many bytes; the entry's own header says something else: 21 bytes with the checksum f3d75623, in 12 bytes of Deflate
   9 "own-header-knows-the-method.txt" (CP437 FormatMandates)
-      File; size 12 packed 12 at 636; Stored; CRC f3d75623; Unencrypted
+      File; size 12 packed 12 at 575; Stored; CRC f3d75623; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       its own header has another method
       contents: the archive is damaged: “own-header-knows-the-method.txt” is not what the archive's directory says it is, which is 12 bytes with the checksum f3d75623, in 12 bytes of Stored: its data has the checksum aeded76f; the entry's own header says something else: 12 bytes with the checksum f3d75623, in 12 bytes of Deflate
   10 "own-header-knows-the-checksum.txt" (CP437 FormatMandates)
-      File; size 21 packed 21 at 711; Stored; CRC 0c28a9dc; Unencrypted
+      File; size 21 packed 21 at 648; Stored; CRC 0c28a9dc; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       its own header has another checksum
@@ -426,47 +427,47 @@ zip/name-encodings.zip
   directory at 448, 596 bytes; 9 entries
   methods: 9 Stored; encryption: NoEntries
   0 "plain.txt" (CP437 FormatMandates)
-      File; size 0 packed 0 at 39; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 0; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
   1 "cp437-über.txt" (CP437 Guessed { confidence: 0 }) stored as “cp437-\x81ber.txt”
-      File; size 0 packed 0 at 83; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 39; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
   2 "undeclared-utf-8-über.txt" (UTF-8 ValidUtf8)
-      File; size 0 packed 0 at 139; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 83; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
   3 "declared-utf-8-über.txt" (UTF-8 FlagSaysUtf8)
-      File; size 0 packed 0 at 193; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 139; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
   4 "ò\\.txt" (CP437 Guessed { confidence: 0 }) stored as “\x95\\.txt” [Backslash]
-      File; size 0 packed 0 at 229; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 193; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
   5 "flag-lies-�ber.txt" (UTF-8 FlagSaysUtf8 LOSSY) stored as “flag-lies-\x81ber.txt”
-      File; size 0 packed 0 at 277; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 229; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
   6 "field-表.txt" (UTF-8 ExtraField) stored as “field-\x95\\.txt” also ZipUnicodePath Utf8SameAsDecoded used: true
-      File; size 0 packed 0 at 341; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 277; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
   7 "renamed.txt" (CP437 FormatMandates) also ZipUnicodePath “before-\xe8\xa1\xa8.txt” used: false
-      File; size 0 packed 0 at 405; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 341; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
   8 "commented.txt" (CP437 FormatMandates)
-      File; size 0 packed 0 at 448; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 405; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment "über"
       unix -
       contents: 0 bytes, as listed
@@ -475,101 +476,101 @@ zip/name-hazards.zip
   directory at 882, 1202 bytes; 20 entries
   methods: 20 Stored; encryption: NoEntries
   0 "/absolute.txt" (UTF-8 FlagSaysUtf8) [Absolute]
-      File; size 0 packed 0 at 43; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 0; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
   1 "../parent.txt" (UTF-8 FlagSaysUtf8) [ParentRef]
-      File; size 0 packed 0 at 86; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 43; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
   2 "in/../../parent.txt" (UTF-8 FlagSaysUtf8) [ParentRef]
-      File; size 0 packed 0 at 135; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 86; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
   3 "C:\\drive.txt" (UTF-8 FlagSaysUtf8) [Backslash, DriveLetter]
-      File; size 0 packed 0 at 177; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 135; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
   4 "C:relative-to-drive.txt" (UTF-8 FlagSaysUtf8) [DriveLetter]
-      File; size 0 packed 0 at 230; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 177; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
   5 "\\\\server\\share\\unc.txt" (UTF-8 FlagSaysUtf8) [Absolute, Backslash, EmptyComponent]
-      File; size 0 packed 0 at 282; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 230; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
   6 "folder\\by-windows-tool.txt" (UTF-8 FlagSaysUtf8) [Backslash]
-      File; size 0 packed 0 at 338; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 282; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
   7 "..\\parent-on-windows.txt" (UTF-8 FlagSaysUtf8) [ParentRef, Backslash]
-      File; size 0 packed 0 at 392; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 338; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
   8 "nul\0hidden.exe" (UTF-8 FlagSaysUtf8) [Nul]
-      File; size 0 packed 0 at 436; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 392; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
   9 "double//slash.txt" (UTF-8 FlagSaysUtf8) [EmptyComponent]
-      File; size 0 packed 0 at 483; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 436; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
   10 "./dot.txt" (UTF-8 FlagSaysUtf8)
-      File; size 0 packed 0 at 522; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 483; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
   11 "" (UTF-8 FlagSaysUtf8) [EmptyComponent]
-      File; size 0 packed 0 at 552; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 522; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
   12 "/" (UTF-8 FlagSaysUtf8) [Absolute, EmptyComponent]
-      Directory; size 0 packed 0 at 583; Stored; CRC 00000000; Unencrypted
+      Directory; size 0 packed 0 at 552; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
   13 "CON" (UTF-8 FlagSaysUtf8)
-      File; size 0 packed 0 at 616; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 583; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
   14 "aux.txt" (UTF-8 FlagSaysUtf8)
-      File; size 0 packed 0 at 653; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 616; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
   15 "trailing-dot." (UTF-8 FlagSaysUtf8)
-      File; size 0 packed 0 at 696; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 653; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
   16 "trailing-space " (UTF-8 FlagSaysUtf8)
-      File; size 0 packed 0 at 741; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 696; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
   17 "stream.txt:hidden" (UTF-8 FlagSaysUtf8)
-      File; size 0 packed 0 at 788; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 741; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
   18 "line\nbreak" (UTF-8 FlagSaysUtf8)
-      File; size 0 packed 0 at 828; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 788; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
   19 "right-to-left-\u{202e}txt.exe" (UTF-8 FlagSaysUtf8)
-      File; size 0 packed 0 at 882; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 828; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
@@ -578,42 +579,42 @@ zip/names-alike.zip
   directory at 296, 424 bytes; 8 entries
   methods: 8 Stored; encryption: NoEntries
   0 "Readme.txt" (UTF-8 FlagSaysUtf8)
-      File; size 0 packed 0 at 40; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 0; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
   1 "README.TXT" (UTF-8 FlagSaysUtf8)
-      File; size 0 packed 0 at 80; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 40; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
   2 "café" (UTF-8 FlagSaysUtf8)
-      File; size 0 packed 0 at 115; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 80; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
   3 "cafe\u{301}" (UTF-8 FlagSaysUtf8)
-      File; size 0 packed 0 at 151; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 115; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
   4 "straße" (UTF-8 FlagSaysUtf8)
-      File; size 0 packed 0 at 188; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 151; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
   5 "STRASSE" (UTF-8 FlagSaysUtf8)
-      File; size 0 packed 0 at 225; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 188; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
   6 "thing" (UTF-8 FlagSaysUtf8)
-      File; size 0 packed 0 at 260; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 225; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
   7 "thing/" (UTF-8 FlagSaysUtf8)
-      Directory; size 0 packed 0 at 296; Stored; CRC 00000000; Unencrypted
+      Directory; size 0 packed 0 at 260; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
 
@@ -622,7 +623,7 @@ zip/flag-disagrees.zip
   anomaly: OwnHeadersDisagree { name: 1, size: 0, method: 0, checksum: 0 }
   methods: 1 Stored; encryption: NoEntries
   0 "über.txt" (UTF-8 ValidUtf8)
-      File; size 0 packed 0 at 39; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 0; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       its own header has another name
@@ -633,7 +634,7 @@ zip/field-disagrees.zip
   anomaly: OwnHeadersDisagree { name: 1, size: 0, method: 0, checksum: 0 }
   methods: 1 Stored; encryption: NoEntries
   0 "safe.txt" (CP437 FormatMandates)
-      File; size 0 packed 0 at 55; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 0; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       its own header has another name
@@ -644,7 +645,7 @@ zip/masked-name.zip
   anomaly: OwnHeadersDisagree { name: 1, size: 0, method: 0, checksum: 0 }
   methods: 1 Stored; encryption: NoEntries
   0 "safe.txt" (CP437 FormatMandates)
-      File; size 0 packed 0 at 38; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 0; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       its own header has another name
@@ -655,52 +656,52 @@ zip/own-headers-disagree.zip
   anomaly: OwnHeadersDisagree { name: 0, size: 2, method: 2, checksum: 2 }
   methods: 8 Stored, 1 Deflate; encryption: SomeEntries
   0 "size.txt" (CP437 FormatMandates)
-      File; size 10 packed 10 at 38; Stored; CRC c37b377f; Unencrypted
+      File; size 10 packed 10 at 0; Stored; CRC c37b377f; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       its own header has another size
       contents: 10 bytes, as listed
   1 "packed-size.txt" (CP437 FormatMandates)
-      File; size 10 packed 10 at 93; Stored; CRC c37b377f; Unencrypted
+      File; size 10 packed 10 at 48; Stored; CRC c37b377f; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       its own header has another size
       contents: 10 bytes, as listed
   2 "method.txt" (CP437 FormatMandates)
-      File; size 10 packed 10 at 143; Stored; CRC c37b377f; Unencrypted
+      File; size 10 packed 10 at 103; Stored; CRC c37b377f; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       its own header has another method
       contents: 10 bytes, as listed
   3 "checksum.txt" (CP437 FormatMandates)
-      File; size 10 packed 10 at 195; Stored; CRC c37b377f; Unencrypted
+      File; size 10 packed 10 at 153; Stored; CRC c37b377f; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       its own header has another checksum
       contents: 10 bytes, as listed
   4 "said-later.txt" (CP437 FormatMandates)
-      File; size 10 packed 10 at 249; Stored; CRC c37b377f; Unencrypted
+      File; size 10 packed 10 at 205; Stored; CRC c37b377f; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 10 bytes, as listed
   5 "said-later-and-wrongly-before.txt" (CP437 FormatMandates)
-      File; size 10 packed 10 at 322; Stored; CRC c37b377f; Unencrypted
+      File; size 10 packed 10 at 259; Stored; CRC c37b377f; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       its own header has another checksum
       contents: 10 bytes, as listed
   6 "said-later-in-zip64.txt" (CP437 FormatMandates)
-      File; size 10 packed 10 at 405; Stored; CRC c37b377f; Unencrypted
+      File; size 10 packed 10 at 332; Stored; CRC c37b377f; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 10 bytes, as listed
   7 "in-zip64.txt" (CP437 FormatMandates)
-      File; size 10 packed 10 at 477; Stored; CRC c37b377f; Unencrypted
+      File; size 10 packed 10 at 415; Stored; CRC c37b377f; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 10 bytes, as listed
   8 "method-inside-aes.txt" (CP437 FormatMandates)
-      File; size 10 packed 10 at 549; Deflate; CRC c37b377f; Encrypted { scheme: Reported(WinZipAes) }
+      File; size 10 packed 10 at 487; Deflate; CRC c37b377f; Encrypted { scheme: Reported(WinZipAes) }
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       its own header has another method
@@ -711,22 +712,22 @@ zip/apple-inline.zip
   methods: 4 Stored; encryption: NoEntries
   AppleDouble: Inline
   0 "album/photo.jpg" (CP437 FormatMandates)
-      File; size 3 packed 3 at 45; Stored; CRC 46e81ae9; Unencrypted
+      File; size 3 packed 3 at 0; Stored; CRC 46e81ae9; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 3 bytes, as listed
   1 "album/._photo.jpg" (CP437 FormatMandates)
-      File; size 4 packed 4 at 95; Stored; CRC a5733d83; Unencrypted
+      File; size 4 packed 4 at 48; Stored; CRC a5733d83; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 4 bytes, as listed
   2 "album/.DS_Store" (CP437 FormatMandates)
-      File; size 8 packed 8 at 144; Stored; CRC 6b2a624d; Unencrypted
+      File; size 8 packed 8 at 99; Stored; CRC 6b2a624d; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 8 bytes, as listed
   3 "__MACOSX/setup.exe" (CP437 FormatMandates)
-      File; size 2 packed 2 at 200; Stored; CRC 8fb09b5d; Unencrypted
+      File; size 2 packed 2 at 152; Stored; CRC 8fb09b5d; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 2 bytes, as listed
@@ -736,16 +737,16 @@ zip/prepended.zip
   anomaly: PrependedData { bytes: 50 }
   methods: 2 Stored, 1 Deflate; encryption: NoEntries
   0 "folder/" (CP437 FormatMandates)
-      Directory; size 0 packed 0 at 111; Stored; CRC 00000000; Unencrypted
+      Directory; size 0 packed 0 at 50; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
       unix mode 040755 uid 1000 gid 1000
   1 "folder/stored.txt" (CP437 FormatMandates)
-      File; size 7 packed 7 at 182; Stored; CRC a5539ce2; Unencrypted
+      File; size 7 packed 7 at 111; Stored; CRC a5539ce2; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment "stored"
       unix mode 100644 uid 1000 gid 1000
       contents: 7 bytes, as listed
   2 "deflated.txt" (CP437 FormatMandates)
-      File; size 9 packed 14 at 255; Deflate; CRC 078afb67; Unencrypted
+      File; size 9 packed 14 at 189; Deflate; CRC 078afb67; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
       unix mode 100600 uid 1000 gid 1000
       contents: 9 bytes, as listed
@@ -755,16 +756,16 @@ zip/prepended-zip64.zip
   anomaly: PrependedData { bytes: 50 }
   methods: 2 Stored, 1 Deflate; encryption: NoEntries
   0 "folder/" (CP437 FormatMandates)
-      Directory; size 0 packed 0 at 111; Stored; CRC 00000000; Unencrypted
+      Directory; size 0 packed 0 at 50; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
       unix mode 040755 uid 1000 gid 1000
   1 "folder/stored.txt" (CP437 FormatMandates)
-      File; size 7 packed 7 at 182; Stored; CRC a5539ce2; Unencrypted
+      File; size 7 packed 7 at 111; Stored; CRC a5539ce2; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment "stored"
       unix mode 100644 uid 1000 gid 1000
       contents: 7 bytes, as listed
   2 "deflated.txt" (CP437 FormatMandates)
-      File; size 9 packed 14 at 255; Deflate; CRC 078afb67; Unencrypted
+      File; size 9 packed 14 at 189; Deflate; CRC 078afb67; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
       unix mode 100600 uid 1000 gid 1000
       contents: 9 bytes, as listed
@@ -774,16 +775,16 @@ zip/prepended-known.zip
   anomaly: PrependedData { bytes: 100 }
   methods: 2 Stored, 1 Deflate; encryption: NoEntries
   0 "folder/" (CP437 FormatMandates)
-      Directory; size 0 packed 0 at 161; Stored; CRC 00000000; Unencrypted
+      Directory; size 0 packed 0 at 100; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
       unix mode 040755 uid 1000 gid 1000
   1 "folder/stored.txt" (CP437 FormatMandates)
-      File; size 7 packed 7 at 232; Stored; CRC a5539ce2; Unencrypted
+      File; size 7 packed 7 at 161; Stored; CRC a5539ce2; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment "stored"
       unix mode 100644 uid 1000 gid 1000
       contents: 7 bytes, as listed
   2 "deflated.txt" (CP437 FormatMandates)
-      File; size 9 packed 14 at 305; Deflate; CRC 078afb67; Unencrypted
+      File; size 9 packed 14 at 239; Deflate; CRC 078afb67; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
       unix mode 100600 uid 1000 gid 1000
       contents: 9 bytes, as listed
@@ -793,16 +794,16 @@ zip/appended.zip
   anomaly: TrailingData { bytes: 22 }
   methods: 2 Stored, 1 Deflate; encryption: NoEntries
   0 "folder/" (CP437 FormatMandates)
-      Directory; size 0 packed 0 at 61; Stored; CRC 00000000; Unencrypted
+      Directory; size 0 packed 0 at 0; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
       unix mode 040755 uid 1000 gid 1000
   1 "folder/stored.txt" (CP437 FormatMandates)
-      File; size 7 packed 7 at 132; Stored; CRC a5539ce2; Unencrypted
+      File; size 7 packed 7 at 61; Stored; CRC a5539ce2; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment "stored"
       unix mode 100644 uid 1000 gid 1000
       contents: 7 bytes, as listed
   2 "deflated.txt" (CP437 FormatMandates)
-      File; size 9 packed 14 at 205; Deflate; CRC 078afb67; Unencrypted
+      File; size 9 packed 14 at 139; Deflate; CRC 078afb67; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
       unix mode 100600 uid 1000 gid 1000
       contents: 9 bytes, as listed
@@ -811,16 +812,16 @@ zip/end-in-comment.zip
   directory at 219, 252 bytes; 3 entries
   methods: 2 Stored, 1 Deflate; encryption: NoEntries
   0 "folder/" (CP437 FormatMandates)
-      Directory; size 0 packed 0 at 61; Stored; CRC 00000000; Unencrypted
+      Directory; size 0 packed 0 at 0; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
       unix mode 040755 uid 1000 gid 1000
   1 "folder/stored.txt" (CP437 FormatMandates)
-      File; size 7 packed 7 at 132; Stored; CRC a5539ce2; Unencrypted
+      File; size 7 packed 7 at 61; Stored; CRC a5539ce2; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment "stored"
       unix mode 100644 uid 1000 gid 1000
       contents: 7 bytes, as listed
   2 "deflated.txt" (CP437 FormatMandates)
-      File; size 9 packed 14 at 205; Deflate; CRC 078afb67; Unencrypted
+      File; size 9 packed 14 at 139; Deflate; CRC 078afb67; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
       unix mode 100600 uid 1000 gid 1000
       contents: 9 bytes, as listed
@@ -854,12 +855,12 @@ zip/zip64-two-ends.zip
   anomaly: EndRecordWrong { about: Zip64, what: "it has two zip64 end records, at 228 and at 284" }
   methods: 2 Stored; encryption: NoEntries
   0 "a.txt" (CP437 FormatMandates)
-      File; size 0 packed 0 at 35; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 0; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
   1 "b.txt" (CP437 FormatMandates)
-      File; size 0 packed 0 at 70; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 35; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
@@ -868,12 +869,12 @@ zip/zip-inside.zip
   directory at 199, 113 bytes; 2 entries
   methods: 2 Stored; encryption: NoEntries
   0 "outside.txt" (CP437 FormatMandates)
-      File; size 0 packed 0 at 41; Stored; CRC 00000000; Unencrypted
+      File; size 0 packed 0 at 0; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 0 bytes, as listed
   1 "inside.zip" (CP437 FormatMandates)
-      File; size 118 packed 118 at 81; Stored; CRC c3700aa5; Unencrypted
+      File; size 118 packed 118 at 41; Stored; CRC c3700aa5; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 118 bytes, as listed
@@ -886,16 +887,16 @@ zip/cut-comment.zip
   anomaly: EndRecordWrong { about: CommentLength, what: "the end record at 471 says that a comment of 20 bytes follows, and the file ends after 19" }
   methods: 2 Stored, 1 Deflate; encryption: NoEntries
   0 "folder/" (CP437 FormatMandates)
-      Directory; size 0 packed 0 at 61; Stored; CRC 00000000; Unencrypted
+      Directory; size 0 packed 0 at 0; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
       unix mode 040755 uid 1000 gid 1000
   1 "folder/stored.txt" (CP437 FormatMandates)
-      File; size 7 packed 7 at 132; Stored; CRC a5539ce2; Unencrypted
+      File; size 7 packed 7 at 61; Stored; CRC a5539ce2; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment "stored"
       unix mode 100644 uid 1000 gid 1000
       contents: 7 bytes, as listed
   2 "deflated.txt" (CP437 FormatMandates)
-      File; size 9 packed 14 at 205; Deflate; CRC 078afb67; Unencrypted
+      File; size 9 packed 14 at 139; Deflate; CRC 078afb67; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
       unix mode 100600 uid 1000 gid 1000
       contents: 9 bytes, as listed
@@ -908,16 +909,16 @@ zip/count-too-large.zip
   anomaly: EndRecordWrong { about: EntryCount, what: "the end record at 471 says that the number of entries is 60000, and it is 3" }
   methods: 2 Stored, 1 Deflate; encryption: NoEntries
   0 "folder/" (CP437 FormatMandates)
-      Directory; size 0 packed 0 at 61; Stored; CRC 00000000; Unencrypted
+      Directory; size 0 packed 0 at 0; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
       unix mode 040755 uid 1000 gid 1000
   1 "folder/stored.txt" (CP437 FormatMandates)
-      File; size 7 packed 7 at 132; Stored; CRC a5539ce2; Unencrypted
+      File; size 7 packed 7 at 61; Stored; CRC a5539ce2; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment "stored"
       unix mode 100644 uid 1000 gid 1000
       contents: 7 bytes, as listed
   2 "deflated.txt" (CP437 FormatMandates)
-      File; size 9 packed 14 at 205; Deflate; CRC 078afb67; Unencrypted
+      File; size 9 packed 14 at 139; Deflate; CRC 078afb67; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
       unix mode 100600 uid 1000 gid 1000
       contents: 9 bytes, as listed
@@ -927,16 +928,16 @@ zip/count-too-small.zip
   anomaly: EndRecordWrong { about: EntryCount, what: "the end record at 471 says that the number of entries is 1, and it is 3" }
   methods: 2 Stored, 1 Deflate; encryption: NoEntries
   0 "folder/" (CP437 FormatMandates)
-      Directory; size 0 packed 0 at 61; Stored; CRC 00000000; Unencrypted
+      Directory; size 0 packed 0 at 0; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
       unix mode 040755 uid 1000 gid 1000
   1 "folder/stored.txt" (CP437 FormatMandates)
-      File; size 7 packed 7 at 132; Stored; CRC a5539ce2; Unencrypted
+      File; size 7 packed 7 at 61; Stored; CRC a5539ce2; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment "stored"
       unix mode 100644 uid 1000 gid 1000
       contents: 7 bytes, as listed
   2 "deflated.txt" (CP437 FormatMandates)
-      File; size 9 packed 14 at 205; Deflate; CRC 078afb67; Unencrypted
+      File; size 9 packed 14 at 139; Deflate; CRC 078afb67; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
       unix mode 100600 uid 1000 gid 1000
       contents: 9 bytes, as listed
@@ -945,16 +946,16 @@ zip/signed.zip
   directory at 219, 262 bytes; 3 entries
   methods: 2 Stored, 1 Deflate; encryption: NoEntries
   0 "folder/" (CP437 FormatMandates)
-      Directory; size 0 packed 0 at 61; Stored; CRC 00000000; Unencrypted
+      Directory; size 0 packed 0 at 0; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
       unix mode 040755 uid 1000 gid 1000
   1 "folder/stored.txt" (CP437 FormatMandates)
-      File; size 7 packed 7 at 132; Stored; CRC a5539ce2; Unencrypted
+      File; size 7 packed 7 at 61; Stored; CRC a5539ce2; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment "stored"
       unix mode 100644 uid 1000 gid 1000
       contents: 7 bytes, as listed
   2 "deflated.txt" (CP437 FormatMandates)
-      File; size 9 packed 14 at 205; Deflate; CRC 078afb67; Unencrypted
+      File; size 9 packed 14 at 139; Deflate; CRC 078afb67; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
       unix mode 100600 uid 1000 gid 1000
       contents: 9 bytes, as listed
@@ -970,16 +971,16 @@ zip/directory-a-little-short.zip
   anomaly: EndRecordWrong { about: DirectoryLength, what: "the end record at 471 says that the directory is 236 bytes long, and it is 252" }
   methods: 2 Stored, 1 Deflate; encryption: NoEntries
   0 "folder/" (CP437 FormatMandates)
-      Directory; size 0 packed 0 at 61; Stored; CRC 00000000; Unencrypted
+      Directory; size 0 packed 0 at 0; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
       unix mode 040755 uid 1000 gid 1000
   1 "folder/stored.txt" (CP437 FormatMandates)
-      File; size 7 packed 7 at 132; Stored; CRC a5539ce2; Unencrypted
+      File; size 7 packed 7 at 61; Stored; CRC a5539ce2; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment "stored"
       unix mode 100644 uid 1000 gid 1000
       contents: 7 bytes, as listed
   2 "deflated.txt" (CP437 FormatMandates)
-      File; size 9 packed 14 at 205; Deflate; CRC 078afb67; Unencrypted
+      File; size 9 packed 14 at 139; Deflate; CRC 078afb67; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
       unix mode 100600 uid 1000 gid 1000
       contents: 9 bytes, as listed
@@ -990,16 +991,16 @@ zip/zip64-lies.zip
   anomaly: EndRecordWrong { about: DirectoryLength, what: "the zip64 end record at 555 says that the directory is 18446744073709551614 bytes long, and it is 336" }
   methods: 2 Stored, 1 Deflate; encryption: NoEntries
   0 "folder/" (CP437 FormatMandates)
-      Directory; size 0 packed 0 at 61; Stored; CRC 00000000; Unencrypted
+      Directory; size 0 packed 0 at 0; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
       unix mode 040755 uid 1000 gid 1000
   1 "folder/stored.txt" (CP437 FormatMandates)
-      File; size 7 packed 7 at 132; Stored; CRC a5539ce2; Unencrypted
+      File; size 7 packed 7 at 61; Stored; CRC a5539ce2; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment "stored"
       unix mode 100644 uid 1000 gid 1000
       contents: 7 bytes, as listed
   2 "deflated.txt" (CP437 FormatMandates)
-      File; size 9 packed 14 at 205; Deflate; CRC 078afb67; Unencrypted
+      File; size 9 packed 14 at 139; Deflate; CRC 078afb67; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
       unix mode 100600 uid 1000 gid 1000
       contents: 9 bytes, as listed
@@ -1009,16 +1010,16 @@ zip/zip64-disagrees.zip
   anomaly: EndRecordWrong { about: EntryCount, what: "the zip64 end record at 555 says that the number of entries is 2, and it is 3" }
   methods: 2 Stored, 1 Deflate; encryption: NoEntries
   0 "folder/" (CP437 FormatMandates)
-      Directory; size 0 packed 0 at 61; Stored; CRC 00000000; Unencrypted
+      Directory; size 0 packed 0 at 0; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
       unix mode 040755 uid 1000 gid 1000
   1 "folder/stored.txt" (CP437 FormatMandates)
-      File; size 7 packed 7 at 132; Stored; CRC a5539ce2; Unencrypted
+      File; size 7 packed 7 at 61; Stored; CRC a5539ce2; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment "stored"
       unix mode 100644 uid 1000 gid 1000
       contents: 7 bytes, as listed
   2 "deflated.txt" (CP437 FormatMandates)
-      File; size 9 packed 14 at 205; Deflate; CRC 078afb67; Unencrypted
+      File; size 9 packed 14 at 139; Deflate; CRC 078afb67; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
       unix mode 100600 uid 1000 gid 1000
       contents: 9 bytes, as listed
@@ -1028,16 +1029,16 @@ zip/directory-outside.zip
   anomaly: EndRecordWrong { about: DirectoryPlace, what: "the end record at 471 says that the directory starts at 1879048192, and it starts at 219" }
   methods: 2 Stored, 1 Deflate; encryption: NoEntries
   0 "folder/" (CP437 FormatMandates)
-      Directory; size 0 packed 0 at 61; Stored; CRC 00000000; Unencrypted
+      Directory; size 0 packed 0 at 0; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
       unix mode 040755 uid 1000 gid 1000
   1 "folder/stored.txt" (CP437 FormatMandates)
-      File; size 7 packed 7 at 132; Stored; CRC a5539ce2; Unencrypted
+      File; size 7 packed 7 at 61; Stored; CRC a5539ce2; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment "stored"
       unix mode 100644 uid 1000 gid 1000
       contents: 7 bytes, as listed
   2 "deflated.txt" (CP437 FormatMandates)
-      File; size 9 packed 14 at 205; Deflate; CRC 078afb67; Unencrypted
+      File; size 9 packed 14 at 139; Deflate; CRC 078afb67; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
       unix mode 100600 uid 1000 gid 1000
       contents: 9 bytes, as listed
@@ -1047,16 +1048,16 @@ zip/directory-too-long.zip
   anomaly: EndRecordWrong { about: DirectoryLength, what: "the end record at 471 says that the directory is 4294967280 bytes long, and it is 252" }
   methods: 2 Stored, 1 Deflate; encryption: NoEntries
   0 "folder/" (CP437 FormatMandates)
-      Directory; size 0 packed 0 at 61; Stored; CRC 00000000; Unencrypted
+      Directory; size 0 packed 0 at 0; Stored; CRC 00000000; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
       unix mode 040755 uid 1000 gid 1000
   1 "folder/stored.txt" (CP437 FormatMandates)
-      File; size 7 packed 7 at 132; Stored; CRC a5539ce2; Unencrypted
+      File; size 7 packed 7 at 61; Stored; CRC a5539ce2; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment "stored"
       unix mode 100644 uid 1000 gid 1000
       contents: 7 bytes, as listed
   2 "deflated.txt" (CP437 FormatMandates)
-      File; size 9 packed 14 at 205; Deflate; CRC 078afb67; Unencrypted
+      File; size 9 packed 14 at 139; Deflate; CRC 078afb67; Unencrypted
       modified 1798202096.000000000 Second Utc; created -; accessed -; dos -; comment -
       unix mode 100600 uid 1000 gid 1000
       contents: 9 bytes, as listed
@@ -1065,17 +1066,17 @@ zip/header-outside.zip
   directory at 145, 182 bytes; 3 entries
   methods: 3 Stored; encryption: NoEntries
   0 "beyond-the-end.txt" (CP437 FormatMandates)
-      File; size 3 packed 3 at -; Stored; CRC 7a6c86f1; Unencrypted
+      File; size 3 packed 3 at 1879048192; Stored; CRC 7a6c86f1; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: the archive is damaged: there is no header, and so no data, where the archive's directory says that “beyond-the-end.txt” is
   1 "in-the-middle.txt" (CP437 FormatMandates)
-      File; size 3 packed 3 at -; Stored; CRC 11ca8a66; Unencrypted
+      File; size 3 packed 3 at 7; Stored; CRC 11ca8a66; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: the archive is damaged: there is no header, and so no data, where the archive's directory says that “in-the-middle.txt” is
   2 "sound.txt" (CP437 FormatMandates)
-      File; size 5 packed 5 at 140; Stored; CRC 46c5d8f5; Unencrypted
+      File; size 5 packed 5 at 101; Stored; CRC 46c5d8f5; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 5 bytes, as listed
@@ -1086,12 +1087,12 @@ zip/overlap.zip
   anomaly: EntriesShareData { entries: 2 }
   methods: 2 Stored; encryption: NoEntries
   0 "first.txt" (CP437 FormatMandates)
-      File; size 6 packed 6 at 39; Stored; CRC 138cf4bb; Unencrypted
+      File; size 6 packed 6 at 0; Stored; CRC 138cf4bb; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       contents: 6 bytes, as listed
   1 "second.txt" (CP437 FormatMandates)
-      File; size 6 packed 6 at 39; Stored; CRC 138cf4bb; Unencrypted
+      File; size 6 packed 6 at 0; Stored; CRC 138cf4bb; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
       its own header has another name

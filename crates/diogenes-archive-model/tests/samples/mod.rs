@@ -50,7 +50,7 @@ pub fn check() -> EntryCheck {
         stored_name_hash: u64::MAX,
         size: ArchiveReported::Reported(0),
         checksum: ArchiveReported::Reported(EntryChecksum::Crc32(0xdead_beef)),
-        data_offset: ArchiveReported::NotReportedByBackend,
+        entry_offset: ArchiveReported::NotReportedByBackend,
     }
 }
 

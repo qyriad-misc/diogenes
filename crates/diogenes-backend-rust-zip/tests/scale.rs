@@ -162,7 +162,7 @@ fn go_through(zip: &TemporaryZip, count: u32) {
     let (mut seen, mut wanted) = (0, None);
     let mut look = |record: diogenes_archive_model::EntryRecord| {
         assert_eq!(record.ordinal, seen);
-        assert!(matches!(record.check.data_offset, ArchiveReported::Reported(_)));
+        assert!(matches!(record.check.entry_offset, ArchiveReported::Reported(_)));
         if seen == u64::from(count) / 2 {
             wanted = Some(record);
         }

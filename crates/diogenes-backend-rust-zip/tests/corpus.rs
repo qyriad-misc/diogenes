@@ -104,7 +104,8 @@ fn every_fixture_is_read_as_written_down() {
 #     DIOGENES_WRITE_EXPECTED=1 cargo test -p diogenes-backend-rust-zip --test corpus
 # For each entry: its number, name, and what the name rests on; then what is
 # reported. `-` is \"the archive does not say\"; `?` is \"it may, and this backend
-# does not\". `contents` is what comes of reading a file, or why nothing does.
+# does not\". `at` is where the directory says that the entry begins. `contents` is what
+# comes of reading a file, or why nothing does.
 "
     .to_owned();
     for fixture in fixtures::all().into_iter().filter(|fixture| fixture.path.starts_with("zip/")) {
@@ -166,7 +167,7 @@ fn describe(session: &mut dyn ArchiveSession, out: &mut String) {
             "      {kind}; size {} packed {} at {}; {}; {}; {}",
             reported(&metadata.size),
             reported(&metadata.packed_size),
-            reported(&check.data_offset),
+            reported(&check.entry_offset),
             reported(&metadata.method),
             match &metadata.checksum {
                 ArchiveReported::Reported(EntryChecksum::Crc32(crc)) => format!("CRC {crc:08x}"),
@@ -250,8 +251,8 @@ fn both_entries_of_one_name_are_listed_and_flagged() {
     let (records, _) = list(&mut *session);
     assert_eq!(names(&records), ["notes.txt", "notes.txt"]);
     assert_ne!(records[0].check, records[1].check, "one name, two entries");
-    let offsets: Vec<_> = records.iter().map(|record| record.check.data_offset).collect();
-    assert_eq!(offsets, [39, 82].map(ArchiveReported::Reported));
+    let offsets: Vec<_> = records.iter().map(|record| record.check.entry_offset).collect();
+    assert_eq!(offsets, [0, 43].map(ArchiveReported::Reported));
 }
 
 /// 0007 D3, acceptance.
@@ -690,11 +691,10 @@ fn a_part_of_a_split_archive_is_known_by_any_of_its_numbers() {
 
 /// A damaged entry does not cost the others.
 #[test]
-fn an_entry_without_a_header_of_its_own_is_listed_without_an_offset() {
+fn an_entry_without_a_header_of_its_own_is_listed_with_the_place_where_it_should_be() {
     let (records, _) = list(&mut *open("zip/header-outside.zip"));
     assert_eq!(names(&records), ["beyond-the-end.txt", "in-the-middle.txt", "sound.txt"]);
-    let has_data: Vec<bool> = records.iter().map(|record| matches!(record.check.data_offset, ArchiveReported::Reported(_))).collect();
-    assert_eq!(has_data, [false, false, true]);
+    assert!(records.iter().all(|record| matches!(record.check.entry_offset, ArchiveReported::Reported(_))), "{records:?}");
 }
 
 // ---- what an end says, and where it leads (0024 item 1) -------------------------
@@ -828,7 +828,7 @@ fn a_disputed_archive_is_opened_by_whoever_says_which_reading() {
             // Its data is where that directory says, moved by what is in front. Where a
             // place and a length are of two directories, what they differ by is not
             // that, and nothing tells the two cases apart.
-            let is_found = records.iter().all(|record| matches!(record.check.data_offset, ArchiveReported::Reported(_)));
+            let is_found = records.iter().all(|record| record.metadata.kind == ArchiveReported::Reported(EntryKind::Directory) || contents(&mut *session, record).is_ok());
             let is_of_two = name == "two-directories" || (name == "length-of-the-last-record" && expected == ["b.txt"]);
             assert_eq!(is_found, !is_of_two, "{name}, {choice:?}");
             // As a job that is pinned by the seal opens it.

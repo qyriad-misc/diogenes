@@ -337,7 +337,7 @@ fn check_of(entry: &ToyEntry) -> EntryCheck {
             algorithm: "FNV-1a 64".to_owned(),
             value: entry.data_hash.to_le_bytes().to_vec(),
         }),
-        data_offset: ArchiveReported::Reported(entry.data_offset),
+        entry_offset: ArchiveReported::Reported(entry.offset),
     }
 }
 

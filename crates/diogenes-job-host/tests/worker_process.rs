@@ -81,7 +81,7 @@ fn a_selection_that_fills_more_than_a_frame_arrives() {
     let number = |ordinal| ArchiveReported::Reported(u64::MAX - ordinal);
     let entry = |ordinal| EntryRef {
         ordinal: u64::MAX - ordinal,
-        check: EntryCheck { stored_name_hash: u64::MAX, size: number(ordinal), checksum: ArchiveReported::NotStored, data_offset: number(ordinal) },
+        check: EntryCheck { stored_name_hash: u64::MAX, size: number(ordinal), checksum: ArchiveReported::NotStored, entry_offset: number(ordinal) },
     };
     let archive = wire(&folder.join("no such.zip"));
     let kind = JobKind::Extract {

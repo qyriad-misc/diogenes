@@ -51,9 +51,8 @@ impl ZipDirectoryRecord<'_> {
             stored_name_hash: stored_name_hash(EntryNameUnits::Bytes(self.name)),
             size: ArchiveReported::Reported(self.size),
             checksum: self.checksum(),
-            // Without a header of its own the entry has no data to have an
-            // offset. That is damage, and concerns this entry alone.
-            data_offset: indexed.data_offset.map_or(ArchiveReported::NotStored, |offset| ArchiveReported::Reported(offset.get())),
+            // Also if there is nothing there. That is damage, and concerns this entry alone.
+            entry_offset: indexed.header_at().map_or(ArchiveReported::NotStored, ArchiveReported::Reported),
         }
     }
 

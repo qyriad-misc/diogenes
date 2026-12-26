@@ -11,7 +11,7 @@ use diogenes_archive_model::{ArchiveReported, EntryCheck, EntryChecksum, EntryRe
 /// by, so that nobody keeps them (0007 D5; 0014 item 5).
 ///
 /// The bytes, for each record: the ordinal and the name's hash, 8 each; then
-/// size, checksum and data offset, each a byte saying `Reported` (0),
+/// size, checksum and entry offset, each a byte saying `Reported` (0),
 /// `NotStored` (1) or `NotReportedByBackend` (2), followed if reported by the
 /// value. A checksum's value is a 0 and the CRC's 4 bytes, or a 1 and the
 /// algorithm's name and the value, each after its length in 8. All integers are
@@ -35,7 +35,7 @@ impl ArchiveListingDigest {
 
     /// All of a record that goes in.
     fn add_check(&mut self, ordinal: u64, check: &EntryCheck) {
-        let EntryCheck { stored_name_hash, size, checksum, data_offset } = check;
+        let EntryCheck { stored_name_hash, size, checksum, entry_offset } = check;
 
         self.entries += 1;
         self.hash.write(&ordinal.to_le_bytes());
@@ -54,7 +54,7 @@ impl ArchiveListingDigest {
                 }
             }
         });
-        self.reported(data_offset, |hash, offset| hash.write(&offset.to_le_bytes()));
+        self.reported(entry_offset, |hash, offset| hash.write(&offset.to_le_bytes()));
     }
 
     /// How many records were added.
@@ -116,7 +116,7 @@ mod tests {
     /// written above.
     #[test]
     fn the_digest_is_of_the_documented_bytes() {
-        let check = |size, checksum, data_offset| EntryCheck { stored_name_hash: 0x0102_0304_0506_0708, size, checksum, data_offset };
+        let check = |size, checksum, entry_offset| EntryCheck { stored_name_hash: 0x0102_0304_0506_0708, size, checksum, entry_offset };
         let mut digest = ArchiveListingDigest::new();
         digest.add_check(0, &check(ArchiveReported::Reported(5), ArchiveReported::Reported(EntryChecksum::Crc32(0xdead_beef)), ArchiveReported::NotStored));
         let other = EntryChecksum::Other { algorithm: "ab".to_owned(), value: vec![9, 8, 7] };

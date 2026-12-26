@@ -69,7 +69,7 @@ pub struct EntryRecord {
 /// item 2). `Default` is "on none".
 ///
 /// For an entry without a header of its own it is on none as well: that there is
-/// none is said by the missing [`EntryCheck::data_offset`].
+/// none is not said here.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct EntryOwnHeaderDisagreement {
     pub name: bool,
@@ -100,7 +100,11 @@ pub struct EntryCheck {
     pub stored_name_hash: u64,
     pub size: ArchiveReported<u64>,
     pub checksum: ArchiveReported<EntryChecksum>,
-    pub data_offset: ArchiveReported<u64>,
+    /// Where the archive's index says that this entry begins, any shift applied: for a zip its
+    /// own header, whether or not one is there; for a tar the header in front of it. In an
+    /// unchanged file the place of the data is a function of this one, which costs nothing to
+    /// know (0037 "Why").
+    pub entry_offset: ArchiveReported<u64>,
 }
 
 /// [`EntryCheck::stored_name_hash`] (0007 D5): FNV-1a 64 over the stored name's

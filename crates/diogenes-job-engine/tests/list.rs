@@ -629,7 +629,7 @@ fn the_corpus_is_listed_as_written_down() {
             let path = &record.metadata.path;
             let first = format!("  {} {:?} ({} {:?}", record.ordinal, path.decoded, path.decoding.encoding.0, path.decoding.basis);
             assert!(pair[0].starts_with(&first), "{name}: {first} is not {}", pair[0]);
-            for (word, fact) in [("size", &record.metadata.size), ("packed", &record.metadata.packed_size), ("at", &record.check.data_offset)] {
+            for (word, fact) in [("size", &record.metadata.size), ("packed", &record.metadata.packed_size), ("at", &record.check.entry_offset)] {
                 if let diogenes_archive_model::ArchiveReported::Reported(number) = fact {
                     assert!(pair[1].contains(&format!("{word} {number}")), "{name}: {word} {number} is not in {}", pair[1]);
                 }

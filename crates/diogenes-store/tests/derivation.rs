@@ -508,9 +508,9 @@ fn a_selection_is_resolved_to_what_the_archive_was_listed_with() {
     odd[0].check.checksum = ArchiveReported::Reported(EntryChecksum::Other { algorithm: "BLAKE2sp".into(), value: vec![1, 2, 3] });
     odd[1].check.checksum = ArchiveReported::NotReportedByBackend;
     odd[2].check.size = ArchiveReported::NotStored;
-    odd[3].check.data_offset = ArchiveReported::NotStored;
+    odd[3].check.entry_offset = ArchiveReported::NotStored;
     odd[4].check.size = ArchiveReported::NotReportedByBackend;
-    odd[5].check.data_offset = ArchiveReported::NotReportedByBackend;
+    odd[5].check.entry_offset = ArchiveReported::NotReportedByBackend;
     let refs = |ordinals: &[usize]| -> Vec<_> {
         ordinals.iter().map(|n| EntryRef { ordinal: *n as u64, check: odd[*n].check.clone() }).collect()
     };

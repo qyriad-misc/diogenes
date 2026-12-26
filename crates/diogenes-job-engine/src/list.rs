@@ -197,7 +197,7 @@ fn encoded_size(record: &EntryRecord) -> usize {
         ntfs_stream_names,
         comment,
     } = metadata;
-    let EntryCheck { stored_name_hash: _, size: _, checksum: check_checksum, data_offset: _ } = check;
+    let EntryCheck { stored_name_hash: _, size: _, checksum: check_checksum, entry_offset: _ } = check;
 
     let target = match kind {
         ArchiveReported::Reported(EntryKind::Symlink { target } | EntryKind::Hardlink { target }) => path_size(target),
@@ -297,7 +297,7 @@ mod tests {
                 ntfs_stream_names: ArchiveReported::NotStored,
                 comment: ArchiveReported::NotStored,
             },
-            check: EntryCheck { stored_name_hash: u64::MAX, size: number, checksum: ArchiveReported::NotStored, data_offset: number },
+            check: EntryCheck { stored_name_hash: u64::MAX, size: number, checksum: ArchiveReported::NotStored, entry_offset: number },
             own_header_disagrees: Default::default(),
         }
     }
