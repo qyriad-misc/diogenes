@@ -382,8 +382,9 @@ fn sorted_by_number(by_name: &[EntryId], table: &EntryTable, sort: SortSpec, is_
     Ok(Some(numbered.into_iter().map(|(_, entry)| entry).chain(absent).collect()))
 }
 
-/// How many are sorted at once, without a look at whether it is still wanted: some milliseconds.
-const RUN: usize = 1 << 15;
+/// How many are sorted at once, without a look at whether it is still wanted: some milliseconds. In this crate's own
+/// tests so few that a handful of rows are several runs.
+const RUN: usize = if cfg!(test) { 4 } else { 1 << 15 };
 
 /// Stable, as `sort_by` is, which cannot be given up half way: a million names take it most of a second,
 /// and somebody who types or clicks again waits for that. So runs of them are sorted, and then merged.
@@ -447,6 +448,74 @@ mod tests {
     fn names(derived: &DerivedSnapshot) -> Vec<String> {
         let shown = &derived.snapshot;
         shown.children_of(None).iter().map(|entry| shown.table().name(*entry).to_owned()).collect()
+    }
+
+    /// As the standard library's sort, whatever the number of runs, equals in their order included; and
+    /// not at all once nobody wants it.
+    #[test]
+    fn runs_come_to_one_sorted_whole() {
+        let mut chance = 11_u32;
+        for length in (0..70).chain([1_000]) {
+            let items: Vec<(u32, usize)> = (0..length)
+                .map(|place| {
+                    chance = chance.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                    // Now and then in order already.
+                    (if length % 3 == 0 { place as u32 } else { (chance >> 16) % 10 }, place)
+                })
+                .collect();
+            let (mut ours, mut theirs) = (items.clone(), items.clone());
+            sort_in_runs(&mut ours, |a, b| a.0.cmp(&b.0), NEVER).unwrap();
+            theirs.sort_by_key(|item| item.0);
+            assert_eq!(ours, theirs);
+        }
+        assert_eq!(sort_in_runs(&mut vec![3, 2, 1], Ord::cmp, &|| true), Err(Overtaken));
+    }
+
+    /// Another order and another filter at once, which the threads make in one step only if both are asked
+    /// for in time. No smaller claim is true of it: rows have come and gone, and the others are elsewhere.
+    #[test]
+    fn a_new_order_with_a_new_filter_claims_nothing() {
+        let declaration = &SYNTHETIC_APP.collections[0];
+        let presentation = EntryPresentation { arrangement: EntryArrangement::SideBySide, ..EntryPresentation::new([(COLUMN_NAME, EntryFact::Name)]) };
+        let mut listing = EntryListing::new(declaration, presentation, Default::default());
+        listing_of(1, &["ab", "b", "c", "a"], &mut listing);
+        let mut presenter = CollectionPresenter::new(Arc::new(PortableNaturalOrder));
+        let mut ask = |epoch, direction, text: &str, from: &Arc<CollectionSnapshot>| {
+            let basis = DerivationBasis {
+                document: DocumentId(1),
+                collection: COLLECTION,
+                epoch: DerivationEpoch(epoch),
+                sort: SortSpec { column: COLUMN_NAME, direction },
+                filter: FilterSpec { text: text.to_owned(), ignoring_case: false },
+                arrangement: CollectionArrangement::default(),
+                selection: CollectionSelection::none_of(from),
+                from: Arc::clone(from),
+            };
+            presenter.present(listing.table(), &basis, NEVER).unwrap().derived
+        };
+        let (up, down) = (SortDirection::Ascending, SortDirection::Descending);
+        let nothing = CollectionSnapshot::build(
+            SnapshotGeneration::next_derived(),
+            Arc::new(listing.table().beginning_at(0)),
+            SortSpec { column: COLUMN_NAME, direction: up },
+            FilterSpec::default(),
+            CollectionArrangement::default(),
+            &ChildOrder::new(),
+        );
+        let all = ask(1, up, "", &Arc::new(nothing));
+        assert_eq!(names(&all), ["a", "ab", "b", "c"]);
+        // Each from what is shown, which is everything, upwards. `None`: rows have come and gone.
+        for (epoch, direction, text, expected, claimed) in [
+            (2, down, "b", &["b", "ab"][..], Some(CollectionChange::Rebuilt)),
+            (3, down, "", &["c", "b", "ab", "a"], Some(CollectionChange::Permuted)),
+            (4, up, "b", &["ab", "b"], None),
+            (5, up, "", &["a", "ab", "b", "c"], Some(CollectionChange::CellsChanged(vec![]))),
+        ] {
+            let next = ask(epoch, direction, text, &all.snapshot);
+            assert_eq!(names(&next), expected);
+            let claims = Some(next.change).filter(|change| !matches!(change, CollectionChange::Spliced(_)));
+            assert_eq!(claims, claimed, "{text:?}, {direction:?}");
+        }
     }
 
     /// What the threads that drive this cannot be made to show every time, because it depends on

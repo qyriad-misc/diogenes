@@ -701,6 +701,18 @@ mod tests {
         }
     }
 
+    /// The store hears no remark of a listing that another has taken the place of. If one is on its way to the
+    /// worker by then, the entry with the same number is another one.
+    #[test]
+    fn a_remark_on_an_entry_of_an_earlier_listing_marks_none_of_this_one() {
+        let mut listing = listing(EntryArrangement::InFolders);
+        take(&mut listing, 1, &["a", "b"]).unwrap();
+        take(&mut listing, 2, &["c", "d"]).unwrap();
+        assert!(!listing.mark_in_doubt(JobId(1), [0, 1]) && listing.table().ids().all(|entry| !listing.table().is_in_doubt(entry)));
+        assert!(listing.mark_in_doubt(JobId(2), [1]) && !listing.mark_in_doubt(JobId(2), [1, 9]));
+        assert!(listing.table().ids().map(|entry| listing.table().is_in_doubt(entry)).eq([false, true]));
+    }
+
     #[test]
     fn a_listing_longer_than_there_are_numbers_is_refused_and_keeps_what_it_has() {
         for arrangement in [EntryArrangement::InFolders, EntryArrangement::SideBySide] {

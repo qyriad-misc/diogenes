@@ -98,6 +98,21 @@ fn what_a_filter_hides_leaves_the_selection_and_no_job_is_given_it() {
     assert_eq!(window.selected(), [""; 0], "and does not come back with the rows: nobody has selected them");
 }
 
+/// The file was replaced, and is read once more while the list is narrowed: what was found in the last
+/// one says nothing about this one, though its entries have the same places.
+#[test]
+fn a_filter_looks_at_every_entry_of_another_listing() {
+    let mut window = Window::new(in_folders(), Duration::ZERO);
+    window.list(records(&["a", "b", "f/a"]));
+    window.filter("a");
+    assert_eq!(tree(&window.shown(), None), "a f[a]");
+    for (paths, expected) in [(&["b", "xa", "g/b", "h/a"][..], "h[a] xa"), (&["a/b"], "a[b]")] {
+        window.read_again();
+        window.send(records(paths));
+        window.until("the other listing", |_, shown| tree(shown, None) == expected);
+    }
+}
+
 /// Whoever types while they are in a folder stays there, also at a letter that nothing in it has.
 #[test]
 fn a_folder_that_a_filter_hides_is_empty_and_is_not_left() {

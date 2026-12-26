@@ -396,6 +396,32 @@ fn names_are_in_natural_order_and_equals_by_name_and_the_unknown_last() {
     assert_eq!(tree(&window.shown(), None), "a 9 10 B é C b");
 }
 
+/// An archive says of a time and of a size whatever fits in the field.
+#[test]
+fn numbers_are_in_order_as_far_as_they_go_in_either_direction() {
+    let times = [(i64::MIN, 0), (-1, 0), (-1, 999_999_999), (0, 0), (0, 1), (1, 0), (i64::MAX, 999_999_999)];
+    let sizes = [0, 1, 255, 256, u64::from(u32::MAX) + 1, u64::MAX - 1, u64::MAX];
+    // Listed in another order than any of the two.
+    let mut batch: Vec<_> = [3, 0, 5, 6, 1, 4, 2].into_iter().enumerate().map(|(ordinal, nth)| {
+        let mut record = entry_record(ordinal as u64, &format!("{nth}"));
+        let (seconds, nanos) = times[nth];
+        record.metadata.modified = ArchiveReported::Reported(EntryTimestamp { seconds, nanos, precision: EntryTimestampPrecision::Nanos, zone: EntryTimestampZone::Utc });
+        (record.metadata.size, record.check.size) = (ArchiveReported::Reported(sizes[nth]), ArchiveReported::Reported(sizes[nth]));
+        record
+    }).collect();
+    let mut unknown = entry_record(7, "unknown");
+    (unknown.metadata.size, unknown.check.size, unknown.metadata.modified) = (ArchiveReported::NotStored, ArchiveReported::NotStored, ArchiveReported::NotStored);
+    batch.push(unknown);
+    let mut window = Window::new(in_folders(), Duration::ZERO);
+    window.list(batch);
+    for column in [COLUMN_MODIFIED, COLUMN_SIZE] {
+        window.sort(column, SortDirection::Ascending);
+        assert_eq!(tree(&window.shown(), None), "0 1 2 3 4 5 6 unknown", "{column:?}");
+        window.sort(column, SortDirection::Descending);
+        assert_eq!(tree(&window.shown(), None), "6 5 4 3 2 1 0 unknown", "{column:?}");
+    }
+}
+
 #[test]
 fn a_platforms_own_order_replaces_ours() {
     #[derive(Debug)]

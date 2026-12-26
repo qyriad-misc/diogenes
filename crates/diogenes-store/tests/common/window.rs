@@ -73,7 +73,7 @@ impl Window {
         // store that has opened one document.
         let first = super::Bench::new(RecordingApplication::default()).open("/a.zip");
         let again = super::list_job(Some(first), JobPromptRoute::Interactive);
-        let application = RecordingApplication { lists_for: Some(OPERATION_OPEN), jobs_on_perform: [again].into(), folders_first: Some(SETTING_FOLDERS_FIRST), ..Default::default() };
+        let application = RecordingApplication { lists_for: Some(OPERATION_OPEN), jobs_on_perform: std::iter::repeat_n(again, 3).collect(), folders_first: Some(SETTING_FOLDERS_FIRST), ..Default::default() };
         let state = AppState { store: StoreState::new(&SYNTHETIC_APP, super::PLATFORM, super::NONCE), application };
         let store = StoreHandle::new(Store::new(state, Box::new(executor.clone()), Box::new(diogenes_store::testing::RecordingSettingStorage::default()), inbox, tuning));
         store.dispatch(super::open("/a.zip", RequestOrigin::FileManager));
