@@ -3,11 +3,12 @@
 
 mod common;
 
-use common::{Bench, extract_job, file, list_job, open, rename};
-use diogenes_job_proto::{JobEnd, JobOutcome};
+use common::{Bench, extract_job, file, list_job, open, rename, started};
+use diogenes_archive_model::{BackendCandidate, BackendId};
+use diogenes_job_proto::{JobEnd, JobOutcome, JobWorkerExit};
 use diogenes_store::job::{JobId, JobPromptRoute};
 use diogenes_store::testing::{
-    ACTION_RESET_NAME, OPERATION_EXTRACT, OPERATION_RENAME, PARAM_DESTINATION, QUESTION_KEEP, RecordingApplication, RecordingSink, SYNTHETIC_APP, answer_callers, document_id, refusals, remote,
+    ACTION_RESET_NAME, OPERATION_EXTRACT, OPERATION_OPEN, OPERATION_RENAME, PARAM_DESTINATION, QUESTION_KEEP, RecordingApplication, RecordingSink, SYNTHETIC_APP, answer_callers, document_id, refusals, remote,
 };
 use diogenes_store::{
     ActionContext, AppState, ChangeSet, ComputedParamRequest, DocumentFileEvent, DocumentId, Intent, Message, NoticeAnswer, ObservableWriter, OpenedDocument, OperationCall,
@@ -280,6 +281,92 @@ fn a_quit_that_is_refused_is_told_to_whoever_waits_and_to_nobody_else() {
     let pending = ask(&mut bench, quit);
     assert!(pending.outcome().unwrap().is_err());
     assert_eq!((told(&bench), logged(&bench)), (&[][..], 1));
+}
+
+// ---- after a job, whose it was ---------------------------------------------------------------
+
+/// How many people were told when the app refused to go on after `job`.
+fn told_after(bench: &mut Bench, job: JobId) -> usize {
+    let before = told(bench).len();
+    bench.state.application.answers_on_notice = [refused_item()].into();
+    bench.message(Message::JobEnded { job, end: completed() });
+    told(bench).len() - before
+}
+
+fn begin(bench: &mut Bench, origin: RequestOrigin) -> JobId {
+    bench.state.application.jobs_on_perform.push_back(extract_job(None, JobPromptRoute::Interactive));
+    started(&bench.intent(rename(origin)))[0].0
+}
+
+fn died(job: JobId, candidate: Option<BackendCandidate>) -> Message {
+    Message::JobEnded { job, end: JobEnd::WorkerDied { exit: JobWorkerExit::Signal(11), candidate, last_entry: None, stderr_tail: String::new() } }
+}
+
+/// Somebody opens an archive, and a script happens to ask for the same one meanwhile. The script is told
+/// how the job ended, and of the refusal nothing (0030 "Deferred" 3): the person must be.
+#[test]
+fn a_script_that_waits_for_a_persons_job_does_not_keep_a_refusal_from_the_person() {
+    let lister = || Bench::new(RecordingApplication { lists_for: Some(OPERATION_OPEN), ..Default::default() });
+    let mut bench = lister();
+    let persons = started(&bench.intent(open("/a.zip", RequestOrigin::FileManager)))[0].0;
+    let script = ask(&mut bench, open("/a.zip", RequestOrigin::Automation));
+    assert!(!script.jobs()[0].begun_by_this_request);
+    assert_eq!(told_after(&mut bench, persons), 1);
+
+    // The other way round it is the caller's, who said that somebody will be told.
+    let mut bench = lister();
+    let caller = ask(&mut bench, open("/a.zip", RequestOrigin::FileManager));
+    let job = caller.jobs()[0].job;
+    bench.intent(open("/a.zip", RequestOrigin::FileManager));
+    assert_eq!(told_after(&mut bench, job), 0);
+
+    // Also if it was done again, and if the caller has lost interest.
+    let mut bench = lister();
+    let caller = ask(&mut bench, open("/a.zip", RequestOrigin::FileManager));
+    let effects = bench.message(died(caller.jobs()[0].job, Some(BackendCandidate::Backend(BackendId("x".to_owned())))));
+    drop(caller);
+    let again = started(&effects)[0].0;
+    assert_eq!(told_after(&mut bench, again), 0);
+}
+
+/// Somebody may be there to be asked when a session is put back, or when a file is seen to change, and has not
+/// just done anything (0030 "Why not `attendance()`").
+#[test]
+fn what_is_refused_after_a_job_that_no_gesture_began_is_told_to_nobody() {
+    for (origin, told) in [(RequestOrigin::FileManager, 1), (RequestOrigin::Restoration, 0), (RequestOrigin::Automation, 0)] {
+        let mut bench = Bench::new(RecordingApplication::default());
+        let job = begin(&mut bench, origin);
+        assert_eq!(told_after(&mut bench, job), told, "{origin:?}");
+    }
+
+    let mut bench = Bench::new(RecordingApplication::default());
+    let document = bench.open("/a.zip");
+    bench.state.application.jobs_on_notice = [extract_job(None, JobPromptRoute::Interactive), extract_job(None, JobPromptRoute::Interactive)].into();
+    let after_a_change = started(&bench.message(Message::DocumentFile { document, event: DocumentFileEvent::ContentsMayHaveChanged }))[0].0;
+    // What follows from a job is as little a gesture as that was, and as much.
+    let next = started(&bench.message(Message::JobEnded { job: after_a_change, end: completed() }))[0].0;
+    assert_eq!(told_after(&mut bench, next), 0);
+
+    let gesture = begin(&mut bench, RequestOrigin::FileManager);
+    bench.state.application.jobs_on_notice = [extract_job(None, JobPromptRoute::Interactive)].into();
+    let next = started(&bench.message(Message::JobEnded { job: gesture, end: completed() }))[0].0;
+    assert_eq!(told_after(&mut bench, next), 1);
+}
+
+/// The window is still there, and shows the document that took the other's place.
+#[test]
+fn what_is_refused_is_told_in_the_window_whose_document_was_given_up() {
+    let mut bench = Bench::new(RecordingApplication { lists_for: Some(OPERATION_OPEN), ..Default::default() });
+    let failed = bench.open("/bad.zip");
+    let listing = bench.view().jobs().next().unwrap().0;
+    bench.message(died(listing, None));
+
+    bench.state.application.answers_on_notice = [item(OperationItemStep::Done), refused_item()].into();
+    let locations = vec![file("/good.zip"), file("/refused.zip")];
+    bench.intent(Intent::OpenRequested { locations, origin: RequestOrigin::DragAndDrop, beside: Some(failed) });
+    let good = bench.view().document_at(&file("/good.zip")).unwrap();
+    assert_eq!(bench.view().opening(good).unwrap().instead_of, Some(failed));
+    assert_eq!(told(&bench)[0].beside, Some(good));
 }
 
 // ---- what is told --------------------------------------------------------------------------

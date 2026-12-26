@@ -33,17 +33,28 @@ use crate::{
 #[derive(Debug)]
 pub(crate) struct JobRecord {
     pub view: StoreJobState,
-    /// Of the scope that started it; whatever is started when it ends inherits
-    /// it (0013 C9.3).
-    attendance: RequestAttendance,
-    /// In whose window a person did what began it, if it was in one.
-    pub begun_in: Option<DocumentId>,
+    /// Whatever is started when it ends inherits this, and so does a listing that takes its place.
+    pub begun: JobBegun,
     /// What it reads, if it is a listing.
     lists: Option<JobListing>,
     serves: OperationJobServes,
     prompts: JobPromptRoute,
     /// Its questions that are open, set aside or not, by its own number for each.
     pub asks: BTreeMap<JobPromptId, PromptId>,
+}
+
+/// How a job came to be started: what decides whom its questions and its refusals reach.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct JobBegun {
+    /// Of the scope that started it (0013 C9.3).
+    pub attendance: RequestAttendance,
+    /// In whose window a person did what began it, if it was in one.
+    pub made_in: Option<DocumentId>,
+    /// A person did something, and it comes of that (0030 item 3).
+    pub follows_from_a_gesture: bool,
+    /// By a request whose caller waits for its end, or has. One who waits for a job that somebody
+    /// else began is none: they never said that they would tell that person anything.
+    pub for_a_caller: bool,
 }
 
 /// The entries of which document, and how: to be able to do it again.
@@ -76,10 +87,10 @@ impl JobRecord {
 
 impl StoreState {
     /// The one place where a job begins.
-    pub(crate) fn start_job(&mut self, mut work: JobWork, attendance: RequestAttendance, begun_in: Option<DocumentId>, effects: &mut Vec<Effect>) -> JobId {
+    pub(crate) fn start_job(&mut self, mut work: JobWork, begun: JobBegun, effects: &mut Vec<Effect>) -> JobId {
         let job = self.next_job_id();
 
-        if attendance == RequestAttendance::Unattended && work.prompts == JobPromptRoute::Interactive {
+        if begun.attendance == RequestAttendance::Unattended && work.prompts == JobPromptRoute::Interactive {
             work.prompts = JobPromptRoute::Unattended;
             self.diagnostics.write(StoreDiagnostic::PromptRouteCorrected { job, operation: work.operation });
         }
@@ -95,7 +106,7 @@ impl StoreState {
             }
         };
 
-        self.record_job(job, &work, attendance, begun_in, serves);
+        self.record_job(job, &work, begun, serves);
         let document = work.document;
         effects.push(Effect::StartJob(JobRequest { id: job, work }));
 
@@ -118,7 +129,7 @@ impl StoreState {
         job
     }
 
-    fn record_job(&mut self, job: JobId, work: &JobWork, attendance: RequestAttendance, begun_in: Option<DocumentId>, serves: OperationJobServes) {
+    fn record_job(&mut self, job: JobId, work: &JobWork, begun: JobBegun, serves: OperationJobServes) {
         let (lists, destination) = match &work.kind {
             JobWorkKind::List { reading } => (work.document.map(|document| JobListing { document, reading: *reading }), None),
             JobWorkKind::Extract { destination, .. } => (None, Some(destination.clone())),
@@ -146,7 +157,7 @@ impl StoreState {
             control_pending: None,
             ending: None,
         };
-        self.jobs.insert(job, JobRecord { view, attendance, begun_in, lists, serves, prompts: work.prompts, asks: BTreeMap::new() });
+        self.jobs.insert(job, JobRecord { view, begun, lists, serves, prompts: work.prompts, asks: BTreeMap::new() });
         if let Some(overtaken) = overtaken {
             self.may_be_forgotten(overtaken);
         }
@@ -256,7 +267,7 @@ impl StoreState {
         };
         record.view.control_pending = None;
         record.view.ending = Some(ending.clone());
-        let attendance = record.attendance;
+        let attendance = record.begun.attendance;
         let serves_document = record.view.document.filter(|_| record.serves == OperationJobServes::TheDocument);
 
         match end {

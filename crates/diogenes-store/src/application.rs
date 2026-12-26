@@ -18,6 +18,7 @@ use diogenes_ui_model::{
 
 use crate::collection::CollectionState;
 use crate::job::{JobCommand, JobConflictPolicy, JobId, JobPromptRoute, JobWirePath};
+use crate::job_flow::JobBegun;
 use crate::observable::{ObservableBits, position_of};
 use crate::prompt::OpenPrompt;
 use crate::{
@@ -821,6 +822,9 @@ pub(crate) struct OpenAsked {
     /// In whose window the person did what is being served, or did what led to it. What is refused
     /// is said there (0030 item 2.3).
     pub made_in: Option<DocumentId>,
+    /// Whether a person will wonder if nothing comes of it (0030 item 3). A job that is started for it
+    /// keeps this, for what is refused when it ends.
+    pub follows_from_a_gesture: bool,
 }
 
 impl<'a> StoreUpdateScope<'a> {
@@ -846,7 +850,10 @@ impl StoreUpdateScope<'_> {
     /// and `work.document` has closed, nobody wants what it makes: it is cancelled at once, with a
     /// diagnostic, and ends as any other does.
     pub fn start_job(&mut self, work: JobWork) -> JobId {
-        self.state.start_job(work, self.attendance, self.asked.made_in, self.effects)
+        let OpenAsked { made_in, follows_from_a_gesture, .. } = self.asked;
+        // Whether somebody waits for it is known when the application has answered.
+        let begun = JobBegun { attendance: self.attendance, made_in, follows_from_a_gesture, for_a_caller: false };
+        self.state.start_job(work, begun, self.effects)
     }
 
     /// Tells a job something. Pause, resume and cancel follow the same rules as

@@ -212,12 +212,22 @@ impl StoreState {
         }
     }
 
+    /// Whether a person has just done this, or did what led to it (0030 item 3): the end of a job
+    /// carries on what began the job, and a file watcher carries on nothing.
+    fn follows_from_a_gesture(&self, input: &StoreInput) -> bool {
+        match input {
+            StoreInput::Intent(intent) | StoreInput::Remote { intent, .. } => is_a_gesture(intent),
+            StoreInput::Message(Message::JobEnded { job, .. }) => self.jobs.get(job).is_some_and(|record| record.begun.follows_from_a_gesture),
+            StoreInput::Message(_) => false,
+        }
+    }
+
     /// The document in whose window a person did this, or did what has led to it: over which they are
     /// told what is refused (0030 item 2.3). Not where a verb from outside is about a document that
     /// happens to be open.
     fn made_in(&self, input: &StoreInput) -> Option<DocumentId> {
         match input {
-            StoreInput::Message(Message::JobEnded { job, .. }) => self.jobs.get(job)?.begun_in,
+            StoreInput::Message(Message::JobEnded { job, .. }) => self.jobs.get(job)?.begun.made_in,
             StoreInput::Intent(Intent::OperationRequested { document, .. }) | StoreInput::Remote { intent: Intent::OperationRequested { document, .. }, .. } => *document,
             // A question of the app's own, which no invocation waits for.
             StoreInput::Intent(Intent::PromptAnswered { prompt, .. }) | StoreInput::Remote { intent: Intent::PromptAnswered { prompt, .. }, .. } => {
@@ -397,7 +407,8 @@ pub fn update(state: &mut AppState, input: StoreInput, changed: &mut ChangeSet) 
     let mut effects = Vec::new();
     let beside = state.store.asked_beside(&input);
     let made_in = state.store.made_in(&input);
-    let asked = OpenAsked { request: OpenRequestNumber(count(&mut state.store.counters.open_request)), beside, made_in };
+    let follows_from_a_gesture = state.store.follows_from_a_gesture(&input);
+    let asked = OpenAsked { request: OpenRequestNumber(count(&mut state.store.counters.open_request)), beside, made_in, follows_from_a_gesture };
     let last_job_before = state.store.jobs_started().last;
     let mut flow = Flow {
         store: &mut state.store, application: &mut state.application, effects: &mut effects, changed, asked, last_job_before, refused: Vec::new(),
@@ -417,12 +428,14 @@ pub fn update(state: &mut AppState, input: StoreInput, changed: &mut ChangeSet) 
     }
 
     flow.dismiss_what_was_asked_of_nobody();
-    flow.give_up_a_failed_document();
+    let took_the_place = flow.give_up_a_failed_document();
     flow.quit_if_nothing_is_left();
     // One gesture is one `update`, so whatever it asked for is told together.
     let refused = std::mem::take(&mut flow.refused);
     if !refused.is_empty() {
-        flow.store.outbox.refusals.push(StoreRefusalReport { beside: made_in, refused });
+        // The window is still there, and shows another document now.
+        let beside = took_the_place.filter(|_| made_in == beside).or(made_in);
+        flow.store.outbox.refusals.push(StoreRefusalReport { beside, refused });
     }
 
     changed.keep_only(|document| state.store.documents.contains_key(&document));
@@ -471,7 +484,7 @@ impl Flow<'_> {
             Intent::OperationRequested { .. } | Intent::ActionInvoked { .. } | Intent::PromptAnswered { .. } => self.store.location_of(self.asked.made_in),
             _ => None,
         };
-        let audience = Audience { reply, is_a_gesture: is_a_gesture(&intent), about };
+        let audience = Audience { reply, is_a_gesture: self.asked.follows_from_a_gesture, about };
         let outcome = match &intent {
             // A script is never asked, so it has nothing to leave or to come back to (0028 item 3.6).
             Intent::JobQuestionSetAside { .. } | Intent::JobQuestionsBroughtBack { .. } if audience.reply.is_some() => {
@@ -559,11 +572,11 @@ impl Flow<'_> {
             Message::JobProgressed { job, progress } => self.store.job_progressed(job, progress)?,
             Message::JobEnded { job, end } => {
                 let JobHasEnded { attendance, ending, listing_died_of } = self.store.job_ended(job, &end, self.effects)?;
-                let has_caller = self.store.parked.is_anybody_waiting_for(job);
+                let has_caller = self.store.jobs.get(&job).is_some_and(|record| record.begun.for_a_caller);
                 let said = self.notice(attendance, StoreNotice::JobEnded { job, end: &end });
                 let archive = self.store.view().job(job).map(|job| job.archive.clone());
                 if let Some((refusal, about)) = self.refusal_in(said, archive) {
-                    self.hear(&refusal, about, has_caller, attendance == RequestAttendance::Attended);
+                    self.hear(&refusal, about, has_caller, self.asked.follows_from_a_gesture);
                 }
                 let instead = listing_died_of.and_then(|candidate| self.store.list_again_without(job, candidate, self.effects));
                 // After the notice, so that whoever is answered finds the app's
@@ -642,17 +655,17 @@ impl Flow<'_> {
     /// 0021 item 3.4: a document of which nothing could be read is given up for the first
     /// one that this input opened in its window. Where nothing was opened (the file is open
     /// already, the open was refused, the question dismissed), or the same file is being
-    /// listed again, it stays.
-    fn give_up_a_failed_document(&mut self) {
-        let Some(failed) = self.asked.beside else { return };
+    /// listed again, it stays. The answer is the one that has its place.
+    fn give_up_a_failed_document(&mut self) -> Option<DocumentId> {
+        let failed = self.asked.beside?;
         if !matches!(self.store.view().listing(failed), Some(DocumentListing::Failed { nothing_listed: true, .. })) {
-            return;
+            return None;
         }
         // In the order of creation, because an id is a number that is counted up.
-        let opened = self.store.documents.values_mut().find(|document| document.opening.request == self.asked.request);
-        let Some(opened) = opened else { return };
-        opened.opening.instead_of = Some(failed);
+        let (&opened, document) = self.store.documents.iter_mut().find(|(_, document)| document.opening.request == self.asked.request)?;
+        document.opening.instead_of = Some(failed);
         self.close(failed);
+        Some(opened)
     }
 
     /// Nothing for one that is not open. It was, when this was asked for, but the app may have closed

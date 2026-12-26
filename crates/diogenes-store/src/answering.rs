@@ -118,10 +118,6 @@ impl ParkedReplies {
         self.replies.insert(reply, ParkedReply { slot, answer, open });
     }
 
-    pub(crate) fn is_anybody_waiting_for(&self, job: JobId) -> bool {
-        self.waiting_for.contains_key(&job)
-    }
-
     /// `job` has ended, and what was asked for is still being done, by `instead`.
     pub(crate) fn wait_instead(&mut self, job: JobId, instead: JobId) {
         let Some(waiting) = self.waiting_for.remove(&job) else { return };
@@ -221,7 +217,7 @@ impl Flow<'_> {
                 Ok(Some(ending)) => Ok(OperationCompletion::JobEnded(ending)),
                 Ok(None) => {
                     if let Some(reply) = reply {
-                        let awaited = vec![Some(self.awaited(job))];
+                        let awaited = vec![Some(self.awaited(job, true))];
                         self.store.parked.park(reply, AnswerSoFar::AsOne, awaited);
                     }
                     return;
@@ -240,7 +236,7 @@ impl Flow<'_> {
                         OperationItemStep::AwaitsJob(job) => match self.ending_of(job, "OperationItemStep::AwaitsJob") {
                             Ok(Some(ending)) => Ok(Some(OperationItemEnd::JobEnded(ending))),
                             Ok(None) => {
-                                awaited.push(Some(self.awaited(job)));
+                                awaited.push(Some(self.awaited(job, has_caller)));
                                 so_far.push(ItemSoFar { asked_for, document, end: None });
                                 continue;
                             }
@@ -291,8 +287,15 @@ impl Flow<'_> {
         }
     }
 
-    fn awaited(&self, job: JobId) -> AwaitedJob {
-        AwaitedJob { job, begun_by_this_request: job > self.last_job_before }
+    fn awaited(&mut self, job: JobId, has_caller: bool) -> AwaitedJob {
+        let begun_by_this_request = job > self.last_job_before;
+        if has_caller
+            && begun_by_this_request
+            && let Some(record) = self.store.jobs.get_mut(&job)
+        {
+            record.begun.for_a_caller = true;
+        }
+        AwaitedJob { job, begun_by_this_request }
     }
 
     /// The one place that hears of refusals, from wherever they come (0030 item 2.1).
