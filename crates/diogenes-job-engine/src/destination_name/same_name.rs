@@ -68,13 +68,13 @@ impl NameDifferencesIgnored {
             form.extend_from_slice(text.as_bytes());
             return;
         };
+        // Unicode's definition D145, "canonical caseless match", which is what APFS's
+        // kernel function says it computes. It decomposes once more after folding,
+        // which changes nothing (`folding_leaves_a_name_decomposed`).
         let mapped: String = match mapping {
             CaseMapping::OneForOne => text.chars().map(capital_one_for_one).collect(),
             CaseMapping::Full => text.chars().flat_map(case_folded).collect(),
         };
-        // Again, since folding can undo it: Unicode's definition D145, "canonical
-        // caseless match", which is what APFS's kernel function says it computes.
-        let mapped = if self.normalisation { mapped.nfd().collect() } else { mapped };
         form.extend_from_slice(mapped.as_bytes());
     }
 }
@@ -82,7 +82,7 @@ impl NameDifferencesIgnored {
 /// Unicode's full case folding, out of the mappings the standard library has.
 /// Small, capital, small again reaches it for every character but one: `ı` has
 /// the capital `I`, and is not folded to `i`.
-fn case_folded(character: char) -> impl Iterator<Item = char> {
+pub(super) fn case_folded(character: char) -> impl Iterator<Item = char> {
     let through_capitals = (character != 'ı').then(|| character.to_lowercase().flat_map(char::to_uppercase).flat_map(char::to_lowercase));
     let as_it_is = (character == 'ı').then_some(character);
     through_capitals.into_iter().flatten().chain(as_it_is)

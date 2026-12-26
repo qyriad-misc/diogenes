@@ -499,6 +499,30 @@ fn names_are_one_where_the_file_system_says_so() {
     }
 }
 
+/// Folding is followed by a second decomposition in Unicode's definition, and not
+/// here. It would have something to do if a character folded to one that can be
+/// decomposed, or to a mark that sorts elsewhere. Only the iota below (U+0345)
+/// changes its class, and no mark sorts after it.
+#[test]
+fn folding_leaves_a_name_decomposed() {
+    use unicode_normalization::char::canonical_combining_class;
+    use unicode_normalization::{UnicodeNormalization as _, is_nfd};
+
+    let class_of = canonical_combining_class;
+    let mut folded_ones = 0;
+    for character in (char::MIN..=char::MAX).filter(|c| [*c].into_iter().nfd().eq([*c])) {
+        assert!(class_of(character) <= class_of('\u{345}'), "{character:?}");
+        let folded: String = same_name::case_folded(character).collect();
+        if folded.chars().eq([character]) {
+            continue;
+        }
+        folded_ones += 1;
+        assert!(is_nfd(&folded), "{character:?} folds to {folded:?}");
+        assert!(folded.chars().all(|c| class_of(c) == class_of(character)) || character == '\u{345}', "{character:?} folds to {folded:?}");
+    }
+    assert!(folded_ones > 1_000, "{folded_ones}");
+}
+
 /// Disks formatted otherwise than is usual, which the device probe can find.
 #[test]
 fn case_and_normalisation_count_apart() {
