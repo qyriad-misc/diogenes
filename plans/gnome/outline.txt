@@ -65,7 +65,7 @@ windows:
         realised_as: Unreadable, icon: dialog-error-symbolic, title: “Could Not Open Archive”, incomplete: “Some Files Are Not Listed”
           button: action: app.open, suggested: true  [gnome.placeholder.way-out-suggested]
           way_past: action: win.open-anyway, suggested: false  [gnome.placeholder.way-past-plain]
-      - part: in-doubt, realised_as: InDoubt { message: “This archive describes its contents in more than one way. Other apps may show different files.” }  [gnome.part.in-doubt]
+      - part: in-doubt, realised_as: InDoubt { described_in_more_than_one_way: “This archive describes its contents in more than one way. Other apps may show different files.”, opened_though_damaged: “This archive appears to be damaged. Some files may be missing, and other apps may show different ones.” }  [gnome.part.in-doubt]
     housing: housing: OneDocument  [gnome.window.one-document]
 
 empty_start: window: browser  [gnome.start.browser-with-placeholder]

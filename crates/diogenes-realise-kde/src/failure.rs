@@ -116,7 +116,7 @@ impl KdeInDoubt {
             KdeMessageType::Error => KdeMessageKind::Error,
         };
         let message = column.add_row(ui, new_message_widget(ui, KdeMessagePosition::Header), 0, KdeRowFill::FullWidth)?;
-        message.set_message(ui, kind, None, &wording.message(&plan.text))?;
+        message.set_message(ui, kind, None, &wording.message(&plan.described_in_more_than_one_way))?;
         Ok(Self(message))
     }
 

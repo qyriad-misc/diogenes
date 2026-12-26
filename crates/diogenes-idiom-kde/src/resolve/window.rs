@@ -459,7 +459,12 @@ impl<'a> KdeResolver<'a> {
         }
         if let Some(in_doubt) = scene.in_doubt.filter(|part| is_offered(part.offered_on)) {
             let rule = self.rules.in_doubt;
-            let widget = KdeInDoubtPlan { message_type: rule.message_type, text: wording::told(in_doubt.message), closable: rule.closable };
+            let widget = KdeInDoubtPlan {
+                message_type: rule.message_type,
+                described_in_more_than_one_way: wording::told(in_doubt.described_in_more_than_one_way),
+                opened_though_damaged: wording::told(in_doubt.opened_though_damaged),
+                closable: rule.closable,
+            };
             parts.push(self.part(in_doubt.id, KdePartRealisation::InDoubt(widget), rule.rule));
         }
         for notice in scene.notices.iter().filter(|part| is_offered(part.offered_on)) {

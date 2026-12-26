@@ -701,9 +701,15 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                         GnomePartPlan {
                             part: PartId("in-doubt"),
                             realised_as: GnomePartRealisation::InDoubt(GnomeInDoubtPlan {
-                                message: PlanMessage {
+                                described_in_more_than_one_way: PlanMessage {
                                     text: PlanMessageText::Declared(
-                                        MessageKey("archive-in-doubt"),
+                                        MessageKey("archive-described-in-more-than-one-way"),
+                                    ),
+                                    shows_final_full_stop: true,
+                                },
+                                opened_though_damaged: PlanMessage {
+                                    text: PlanMessageText::Declared(
+                                        MessageKey("archive-opened-though-damaged"),
                                     ),
                                     shows_final_full_stop: true,
                                 },

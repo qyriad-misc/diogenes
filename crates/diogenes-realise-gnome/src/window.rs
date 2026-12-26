@@ -124,7 +124,7 @@ impl GnomeSceneWindow {
             content.add_top_bar(&unreadable.banner);
         }
         let in_doubt = plan.parts.iter().find_map(|part| match &part.realised_as {
-            GnomePartRealisation::InDoubt(planned) => Some(shell.wording.message(&planned.message)),
+            GnomePartRealisation::InDoubt(planned) => Some(shell.wording.message(&planned.described_in_more_than_one_way)),
             _ => None,
         });
         let in_doubt = in_doubt.map(|message| hidden_banner(&message));

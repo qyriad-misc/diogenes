@@ -890,7 +890,9 @@ impl ProblemSearch<'_> {
         }
         if let Some(in_doubt) = &browser.in_doubt {
             offered!(self on in_doubt.offered_on => {
-                self.message_resolves(in_doubt.message, at(declared(WireIdFamily::Part, in_doubt.id.0), "message"));
+                let part = declared(WireIdFamily::Part, in_doubt.id.0);
+                self.message_resolves(in_doubt.described_in_more_than_one_way, at(part, "described_in_more_than_one_way"));
+                self.message_resolves(in_doubt.opened_though_damaged, at(part, "opened_though_damaged"));
             });
         }
         for_each!(notice in browser.notices => {

@@ -75,7 +75,8 @@ pub(crate) const SCENES: &[SceneDeclaration] = &[SceneDeclaration::Browser(Brows
         ..UnreadablePart::new(PART_UNREADABLE)
     }),
     in_doubt: Some(ContentsInDoubtPart {
-        message: MESSAGE_ARCHIVE_IN_DOUBT,
+        described_in_more_than_one_way: MESSAGE_ARCHIVE_DESCRIBED_IN_MORE_THAN_ONE_WAY,
+        opened_though_damaged: MESSAGE_ARCHIVE_OPENED_THOUGH_DAMAGED,
         offered_on: WHERE_A_REFUSAL_HAS_A_PLACE,
         ..ContentsInDoubtPart::new(PART_IN_DOUBT)
     }),

@@ -120,7 +120,7 @@ impl<'a> Said<'a> {
                 self.messages.extend(&page.explanation);
             }
             KdePartRealisation::Unreadable(widget) => self.labels.extend([&widget.heading, &widget.incomplete]),
-            KdePartRealisation::InDoubt(widget) => self.messages.push(&widget.text),
+            KdePartRealisation::InDoubt(widget) => self.messages.extend([&widget.described_in_more_than_one_way, &widget.opened_though_damaged]),
             KdePartRealisation::MessageWidget(widget) => self.messages.push(&widget.text),
             KdePartRealisation::Breadcrumb | KdePartRealisation::FormRows | KdePartRealisation::HandWritten | KdePartRealisation::NotRealisedHere => {}
         }

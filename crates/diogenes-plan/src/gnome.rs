@@ -8,7 +8,7 @@
 
 use std::borrow::Cow;
 
-use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId};
+use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ColumnId, ContentsDoubt, DocumentKindId, ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId};
 
 use crate::{Because, DocumentPlacementPlan, PlanLabel, PlanMessage, PlanPlaceholderCondition};
 
@@ -725,12 +725,25 @@ pub struct GnomeUnreadablePlan {
 /// What is said over contents that other programs may show differently: an `AdwBanner`
 /// without a button, under the header bar (0024 item 3).
 ///
-/// When, is the store's to say, of each document by itself: `StoreView::is_in_doubt`.
+/// When, and which of the two it says, is the store's to say, of each document by itself:
+/// `StoreView::contents_doubt`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
 pub struct GnomeInDoubtPlan {
-    /// The banner's title.
-    pub message: PlanMessage,
+    /// The banner's title, if the document says two things about what is in it.
+    pub described_in_more_than_one_way: PlanMessage,
+    /// The banner's title, if it was opened though it had been called damaged.
+    pub opened_though_damaged: PlanMessage,
+}
+
+impl GnomeInDoubtPlan {
+    /// What it says for that reason.
+    pub fn message(&self, doubt: ContentsDoubt) -> &PlanMessage {
+        match doubt {
+            ContentsDoubt::DescribedInMoreThanOneWay => &self.described_in_more_than_one_way,
+            ContentsDoubt::OpenedThoughDamaged => &self.opened_though_damaged,
+        }
+    }
 }
 
 /// The button of a status page: centred under the text, in the style class

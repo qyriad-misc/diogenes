@@ -332,7 +332,11 @@ impl<'a> GnomeResolver<'a> {
             parts.push(self.part(unreadable.id, GnomePartRealisation::Unreadable(page), self.rules.unreadable.rule));
         }
         if let Some(in_doubt) = scene.in_doubt.filter(|part| is_offered(part.offered_on)) {
-            let banner = GnomeInDoubtPlan { message: wording::told(in_doubt.message, self.definition.messages) };
+            let told = |message| wording::told(message, self.definition.messages);
+            let banner = GnomeInDoubtPlan {
+                described_in_more_than_one_way: told(in_doubt.described_in_more_than_one_way),
+                opened_though_damaged: told(in_doubt.opened_though_damaged),
+            };
             parts.push(self.part(in_doubt.id, GnomePartRealisation::InDoubt(banner), self.rules.in_doubt));
         }
         for notice in scene.notices.iter().filter(|part| is_offered(part.offered_on)) {

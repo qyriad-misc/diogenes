@@ -430,7 +430,10 @@
                     },
                     GnomePartPlan {
                         part: PART_IN_DOUBT,
-                        realised_as: GnomePartRealisation::InDoubt(GnomeInDoubtPlan { message: told("herbarium-in-doubt", false) }),
+                        realised_as: GnomePartRealisation::InDoubt(GnomeInDoubtPlan {
+                            described_in_more_than_one_way: told("herbarium-in-doubt", false),
+                            opened_though_damaged: told("herbarium-though-damaged", false),
+                        }),
                         because: rule("gnome.part.in-doubt", "https://developer.gnome.org/hig/patterns/feedback/banners.html"),
                     },
                     GnomePartPlan {

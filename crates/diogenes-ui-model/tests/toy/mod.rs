@@ -500,7 +500,8 @@ const BROWSER: BrowserSceneDeclaration = BrowserSceneDeclaration {
         ..UnreadablePart::new(PART_UNREADABLE)
     }),
     in_doubt: Some(ContentsInDoubtPart {
-        message: MessageKey("herbarium-in-doubt"),
+        described_in_more_than_one_way: MessageKey("herbarium-in-doubt"),
+        opened_though_damaged: MessageKey("herbarium-though-damaged"),
         // As above.
         offered_on: PlatformSet::of(&[Platform::Kde, Platform::Gnome]),
         ..ContentsInDoubtPart::new(PART_IN_DOUBT)
@@ -716,6 +717,7 @@ const MESSAGES: &[MessageDeclaration] = &[
     message("nothing-open", "Open a herbarium to see its specimens."),
     MessageDeclaration { note: "{herbarium}: the document's name", ..message("herbarium-is-locked", "{herbarium} is locked.") },
     message("herbarium-in-doubt", "Other apps may show other specimens."),
+    message("herbarium-though-damaged", "This herbarium appears to be damaged."),
     message("unknown-species", "{count} specimens match no known species. You can name them later."),
     message("resolution", "In dots per inch."),
 ];

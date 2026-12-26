@@ -1338,9 +1338,15 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                             part: diogenes_ui_model::PartId("in-doubt"),
                             realised_as: diogenes_plan::kde::KdePartRealisation::InDoubt(diogenes_plan::kde::KdeInDoubtPlan {
                                 message_type: diogenes_plan::kde::KdeMessageType::Warning,
-                                text: diogenes_plan::PlanMessage {
+                                described_in_more_than_one_way: diogenes_plan::PlanMessage {
                                     text: diogenes_plan::PlanMessageText::Declared(
                                         diogenes_ui_model::MessageKey("herbarium-in-doubt"),
+                                    ),
+                                    shows_final_full_stop: true,
+                                },
+                                opened_though_damaged: diogenes_plan::PlanMessage {
+                                    text: diogenes_plan::PlanMessageText::Declared(
+                                        diogenes_ui_model::MessageKey("herbarium-though-damaged"),
                                     ),
                                     shows_final_full_stop: true,
                                 },

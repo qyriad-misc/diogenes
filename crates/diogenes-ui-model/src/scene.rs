@@ -352,26 +352,46 @@ impl UnreadablePart {
     }
 }
 
+/// Why the contents shown may not be what other programs show (0031 item 3.2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ContentsDoubt {
+    /// The document says two things about what is in it, and a program that believes the
+    /// other one shows that.
+    DescribedInMoreThanOneWay,
+    /// It was called damaged by one that reads such documents, and opened by another.
+    OpenedThoughDamaged,
+}
+
 /// Above contents that other programs may show differently (0024 item 3), for as long as the
-/// document is open. When, is the store's to say (`StoreView::is_in_doubt`): it is a fact
-/// about how the document was read, and the app has no part in it. That is why this is no
-/// [`NoticePart`].
+/// document is open. When, and which of its messages, is the store's to say
+/// (`StoreView::contents_doubt`): it is a fact about how the document was read, and the app has
+/// no part in it. That is why this is no [`NoticePart`].
 ///
 /// It has no action. Nothing can be done about it here; it is there to be known.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ContentsInDoubtPart {
     /// Which part this is.
     pub id: PartId,
-    /// That there may be other contents, in the app's word for a document.
-    pub message: MessageKey,
+    /// For [`ContentsDoubt::DescribedInMoreThanOneWay`], in the app's word for a document.
+    pub described_in_more_than_one_way: MessageKey,
+    /// For [`ContentsDoubt::OpenedThoughDamaged`]. That it is damaged is one reader's judgement.
+    pub opened_though_damaged: MessageKey,
     /// Where the part exists at all (0001 D1.3).
     pub offered_on: PlatformSet,
 }
 
 impl ContentsInDoubtPart {
-    /// Its message must be stated.
+    /// Its messages must be stated.
     pub const fn new(id: PartId) -> Self {
-        Self { id, message: MessageKey::UNSTATED, offered_on: PlatformSet::ALL }
+        Self { id, described_in_more_than_one_way: MessageKey::UNSTATED, opened_though_damaged: MessageKey::UNSTATED, offered_on: PlatformSet::ALL }
+    }
+
+    /// What it says for that reason.
+    pub const fn message(&self, doubt: ContentsDoubt) -> MessageKey {
+        match doubt {
+            ContentsDoubt::DescribedInMoreThanOneWay => self.described_in_more_than_one_way,
+            ContentsDoubt::OpenedThoughDamaged => self.opened_though_damaged,
+        }
     }
 }
 

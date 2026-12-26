@@ -367,7 +367,8 @@
                         part: PART_IN_DOUBT,
                         realised_as: KdePartRealisation::InDoubt(KdeInDoubtPlan {
                             message_type: KdeMessageType::Warning,
-                            text: told("herbarium-in-doubt", true),
+                            described_in_more_than_one_way: told("herbarium-in-doubt", true),
+                            opened_though_damaged: told("herbarium-though-damaged", true),
                             closable: false,
                         }),
                         because: rule("kde.part.in-doubt", "https://api.kde.org/kmessagewidget.html"),

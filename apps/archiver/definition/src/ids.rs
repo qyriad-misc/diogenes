@@ -103,4 +103,5 @@ pub const PHRASE_ARCHIVE_UNREADABLE: PhraseKey = PhraseKey("archive-unreadable")
 pub const PHRASE_ARCHIVE_INCOMPLETE: PhraseKey = PhraseKey("archive-incomplete");
 
 pub const MESSAGE_NO_ARCHIVE_OPEN: MessageKey = MessageKey("no-archive-open");
-pub const MESSAGE_ARCHIVE_IN_DOUBT: MessageKey = MessageKey("archive-in-doubt");
+pub const MESSAGE_ARCHIVE_DESCRIBED_IN_MORE_THAN_ONE_WAY: MessageKey = MessageKey("archive-described-in-more-than-one-way");
+pub const MESSAGE_ARCHIVE_OPENED_THOUGH_DAMAGED: MessageKey = MessageKey("archive-opened-though-damaged");

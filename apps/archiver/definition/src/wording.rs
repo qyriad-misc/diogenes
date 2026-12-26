@@ -51,6 +51,11 @@ pub(crate) const MESSAGES: &[MessageDeclaration] = &[
     MessageDeclaration {
         text: "This archive describes its contents in more than one way. Other apps may show different files.",
         note: "Above the list of files, for as long as the archive is open. Nothing can be done about it here",
-        ..MessageDeclaration::new(MESSAGE_ARCHIVE_IN_DOUBT)
+        ..MessageDeclaration::new(MESSAGE_ARCHIVE_DESCRIBED_IN_MORE_THAN_ONE_WAY)
+    },
+    MessageDeclaration {
+        text: "This archive appears to be damaged. Some files may be missing, and other apps may show different ones.",
+        note: "Above the list of files, for as long as the archive is open. \"Appears\", because another part of the app could open it",
+        ..MessageDeclaration::new(MESSAGE_ARCHIVE_OPENED_THOUGH_DAMAGED)
     },
 ];

@@ -11,7 +11,7 @@
 
 use std::borrow::Cow;
 
-use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId};
+use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ColumnId, ContentsDoubt, DocumentKindId, ObservableId, OperationId, ParamId, PartId, QuestionId, SceneId};
 
 use crate::{Because, DocumentPlacementPlan, PlanLabel, PlanMessage, PlanPlaceholderCondition};
 
@@ -909,16 +909,29 @@ pub struct KdeUnreadablePlan {
 /// A `KMessageWidget` above the view, over contents that other programs may show differently
 /// (0024 item 3). It has no action, and is there for as long as the document is open.
 ///
-/// When, is the store's to say, of each document by itself: `StoreView::is_in_doubt`.
+/// When, and which of the two it says, is the store's to say, of each document by itself:
+/// `StoreView::contents_doubt`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
 pub struct KdeInDoubtPlan {
     /// Its `MessageType`.
     pub message_type: KdeMessageType,
-    /// Its text.
-    pub text: PlanMessage,
+    /// Its text, if the document says two things about what is in it.
+    pub described_in_more_than_one_way: PlanMessage,
+    /// Its text, if it was opened though it had been called damaged.
+    pub opened_though_damaged: PlanMessage,
     /// Whether the user can close it.
     pub closable: bool,
+}
+
+impl KdeInDoubtPlan {
+    /// What it says for that reason.
+    pub fn message(&self, doubt: ContentsDoubt) -> &PlanMessage {
+        match doubt {
+            ContentsDoubt::DescribedInMoreThanOneWay => &self.described_in_more_than_one_way,
+            ContentsDoubt::OpenedThoughDamaged => &self.opened_though_damaged,
+        }
+    }
 }
 
 /// `KMessageWidget::MessageType`.

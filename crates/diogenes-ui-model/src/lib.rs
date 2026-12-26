@@ -102,7 +102,7 @@ pub use problem::{
 };
 pub use question::{QuestionChoiceDeclaration, QuestionDeclaration};
 pub use scene::{
-    BrowserSceneDeclaration, CollectionPart, ContentsInDoubtPart, DetailPart, DragOutDeclaration, DropInDeclaration, FactSheetSceneDeclaration, FilterPart,
+    BrowserSceneDeclaration, CollectionPart, ContentsDoubt, ContentsInDoubtPart, DetailPart, DragOutDeclaration, DropInDeclaration, FactSheetSceneDeclaration, FilterPart,
     HandWrittenPart, LocationPart, NoticePart, PlaceholderCondition, PlaceholderPart, SceneDeclaration, UnreadablePart,
 };
 pub use settings::{SettingDeclaration, SettingType, SettingsDeclaration, SettingsGroupDeclaration, SettingsPageDeclaration};

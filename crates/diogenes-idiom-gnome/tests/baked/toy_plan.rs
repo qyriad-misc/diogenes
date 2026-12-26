@@ -1074,9 +1074,15 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                         diogenes_plan::gnome::GnomePartPlan {
                             part: diogenes_ui_model::PartId("in-doubt"),
                             realised_as: diogenes_plan::gnome::GnomePartRealisation::InDoubt(diogenes_plan::gnome::GnomeInDoubtPlan {
-                                message: diogenes_plan::PlanMessage {
+                                described_in_more_than_one_way: diogenes_plan::PlanMessage {
                                     text: diogenes_plan::PlanMessageText::Declared(
                                         diogenes_ui_model::MessageKey("herbarium-in-doubt"),
+                                    ),
+                                    shows_final_full_stop: false,
+                                },
+                                opened_though_damaged: diogenes_plan::PlanMessage {
+                                    text: diogenes_plan::PlanMessageText::Declared(
+                                        diogenes_ui_model::MessageKey("herbarium-though-damaged"),
                                     ),
                                     shows_final_full_stop: false,
                                 },
