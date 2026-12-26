@@ -1,0 +1,290 @@
+# Decision 0033: The engine keeps an account of what did not come out as asked; the end says how many, and one gesture says which and why
+
+## Status
+
+Decided 2026-12-26; litigated (motion 24; briefs `briefs/24-for.md`, `briefs/24-against.md`). A synthesis: the *source* of what is
+told is the opposing brief's (a typed account, not the diagnostics), the *surface* is the proposing brief's (a report). It settles `0032` "Referred" 4 and
+gives its items 2 and 7 their place. It amends `0013` C11 and `0029` (one more field of `StoreJobEnding::Completed`; no number changes), `0027` amendment 11
+(an ended row can be put away), and the plans' "or another job of the document takes its place".
+
+| Point | Outcome | From |
+|---|---|---|
+| 1. What a person hears | an account made by the ledger, by cause; no diagnostic is ever put into words | against |
+| 2. A skip by choice | is told as one, never as missing; a script's number stays | both |
+| 3. Surface | the ended job says how many; "Details" opens a report with names and reasons | for |
+| 3. "Show Items" in the archive's own list | deferred, with what would settle it | against, not now |
+| 4. Going away | a close button everywhere; else with its window; never because of another job | both |
+| 5. Plain success in front | GNOME: a toast. Elsewhere: nothing | both |
+| 5. KDE without Plasma | nothing yet | against |
+| 5. KDE, something to tell | a message in the window, not a box over it | against |
+| 6. Words | sentences with numbers: the plan. Why one entry is missing: the engine, as when it asks | both |
+| 7. The sweep | a row of its own, not a remark | against |
+| 8. Who | new package **M3.L**, then M3.D to M3.H | both |
+
+## Decision
+
+### 1. The account
+
+```rust
+// diogenes-job-model/src/account.rs. No proto and no archive type, so 0012 E5 holds.
+
+/// What became of the entries that did not simply end up under their own names.
+/// The counts are exact, however many there are. The names are the first of each cause.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct JobAccount { parts: Vec<JobAccountPart> }        // one for each cause that occurred, in the causes' order
+impl JobAccount { pub fn parts(&self) -> &[JobAccountPart]; pub fn counts(&self) -> JobAccountCounts; }
+
+pub struct JobAccountPart { pub cause: JobAccountCause, pub count: u64, pub named: Vec<JobAccountItem> }
+pub struct JobAccountItem { pub item: JobItemLabel, pub fate: JobAccountFate }
+pub enum JobAccountFate {
+    /// Why, in the words in which a question would have said it. Its `to` is `None`: `item` says that.
+    NotThere(JobFailure),
+    /// Where it is, relative to the destination.
+    NowAt(JobWireOsString),
+}
+
+pub enum JobAccountCause {
+    Damaged, NeedsPassword, NotSupported, NoPlaceForIt, NothingToLinkTo, SystemRefused, TakenAndNobodyAsked,
+    IncompleteFileLeft,
+    RenamedByRule, RenamedBecauseTaken, FoldersMerged,
+    KeptExistingAsChosen,
+}
+/// What the causes amount to for a person. The sentences with numbers are made of these.
+pub enum JobAccountClass { LeftOut, LeftIncomplete, CalledOtherwise, KeptAsChosen }
+impl JobAccountCause { pub const fn class(self) -> JobAccountClass; }   // exhaustive; the lines above, in order
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct JobAccountCounts { pub left_out: u64, pub left_incomplete: u64, pub called_otherwise: u64, pub kept_as_chosen: u64 }
+/// The only place that decides how loud an end is.
+pub enum JobEndStanding { Plain, AsChosen, NeedsAttention }
+impl JobAccountCounts { pub const fn standing(self) -> JobEndStanding; }
+// NeedsAttention if any of the first three is not 0; else AsChosen if the last is not; else Plain
+
+// diogenes-job-proto
+JobOutcome::Completed { committed: JobCommitReport, account: JobAccount, diagnostics: Vec<JobDiagnostic> }
+```
+
+All derive as the first does. The ledger makes the account, at the place where each thing is decided:
+
+| Where, in `pipeline/extract` | Cause |
+|---|---|
+| `give_up`, `leave_out_at_once` | from the constructor of the `EntryFailure`, which gains `cause`: `Damaged`; `needs_a_password`; `Unsupported` and `special_file` → `NotSupported`; `refused_name`, `no_such_name`, `name_taken_for_good` → `NoPlaceForIt`; `link_to_nothing` → `NothingToLinkTo`; `Io` and `FacilityFailed` → `SystemRefused` |
+| `skip`, if `nobody_was_asked()` | `TakenAndNobodyAsked` |
+| `skip`, otherwise | `KeptExistingAsChosen`: by an answer, by "for all", by a dismissed question, or by the caller's policy. **Counted, never named** |
+| `discard` that fails in the destination | `IncompleteFileLeft`. This is no `GuaranteeDegraded` any more |
+| an entry **has its place** (`has_its_place`, the links' `is_called`, `make_folder`) | see the next rule |
+
+**When a name is told.** Only once the thing is there, and with the name it has then. Never at `intake.take`, which notes the change before anything is extracted.
+
+- An entry that is then left out has no other name, and is told only as left out.
+- One item for each file or folder whose *own* last component differs. What lies in a renamed or merged folder is not told again.
+- `RenamedByRule`: `destination_name` changed that component, other than by `LongPathPrefixed` or `StoredBytesUsedVerbatim`.
+- `RenamedBecauseTaken`: the job chose another name by itself (`settle_or_number`, `commit_the_root`).
+- `FoldersMerged`: `0032` item 2, once for each folder. The diagnostic that item asks for goes to the log as well.
+- A name that a person or the caller's policy chose ("Keep Both", or typed) is not told. If a rule had changed it before that, it is `RenamedByRule`, with the final name.
+
+**Names kept:** for each cause at most 500 items and 256 KiB of text, all strings of an item counted. No cause can use up another's.
+
+**Invariant, asserted in the ledger's tests:** `entries_left_out == left_out + kept_as_chosen`. `entries_left_out` keeps its meaning and number, and `all_done()`,
+`shortfall()` and `status_word()` do not change. Only `Completed` carries an account; of a job that failed or was cancelled the log has the rest.
+
+### 2. What a person hears, and what the log keeps
+
+| | A person | Log |
+|---|---|---|
+| the account | all of it | – |
+| every `JobDiagnostic`, `EntryFailed` and `DestinationNameChanged` included | – | all, capped as today |
+| `CouldNotRemove`, `GivenUp` of the sweep | section 6 | too |
+| `Cleaned`, `InUse`, `NotUnderstood` | – | all |
+
+`JobDiagnostic::in_words` is not written.
+
+**Weaker guarantees.** The rule: a person hears of one if it is about *what lies there now*, and not about what might have happened while the job ran. None that an extraction sends today passes, but for the incomplete file above.
+Two will, and whoever builds them adds a cause of a new class `LessProtected` (needs attention): **M5.A**, "its old owner and permissions could not be kept"; **M6.G**, a security marker or attribute that
+could not be applied, unless its entry fails for it.
+
+**The log must exist.** KDE writes `StoreDiagnostic::Job` nowhere today. M3.H writes it behind a switch that is off by default, as GNOME's `G_MESSAGES_DEBUG=diogenes` does.
+
+### 3. The store
+
+```rust
+// job_view.rs
+StoreJobEnding::Completed { entries_left_out: u64, account: JobAccountCounts }
+pub struct StoreJobState { /* … */ pub put_away: bool }      // no view shows such a job; a script can still ask about it
+
+impl StoreView<'_> {
+    /// `None` if there is nothing to name, or the names had to go. Then there is no "Details".
+    pub fn job_account(&self, job: JobId) -> Option<&JobAccount>;
+    pub fn leftovers(&self) -> &[StoreLeftover];
+}
+Intent::EndedJobPutAway { job: JobId }          // of any ended job, also one that failed; a job that runs: a diagnostic
+Intent::LeftoverPutAway { leftover: StoreLeftoverId }
+
+StoreTuning::job_accounts_kept_bytes: usize     // 8 MiB for the whole store; the oldest accounts go first, their counts stay
+```
+
+"Has something to tell", by which ended jobs are kept, is for `Completed` now `standing() == NeedsAttention`.
+
+### 4. The words
+
+- **In each plan**, a message for each of the four classes, singular and plural, each a whole sentence, so that they can stand one after the other:
+
+  | Class | English |
+  |---|---|
+  | `LeftOut` | "One item was left out." / "{count} items were left out." (as today) |
+  | `LeftIncomplete` | "One unfinished file could not be removed." / "{count} unfinished files could not be removed." |
+  | `CalledOtherwise` | "One item has another name here." / "{count} items have another name here." |
+  | `KeptAsChosen` | "One item that was there already was kept, as you chose." / "{count} items that were there already were kept, as you chose." |
+
+  Also: "Details", "Close", the report's title, "It is now “{name}”.", and "{count} more are not named here." The realiser matches on `JobAccountClass` without a wildcard, so a class without words does not compile.
+- **In the engine**, why one entry is not there: the `JobFailure` that `trouble.rs` makes, the same as in the question about it. It gains one for `TakenAndNobodyAsked`: "Something has this name already, and
+  nobody was there to ask, so it was left as it is." / "Extract it again, and choose what to do."
+
+### 5. The surfaces
+
+**The report.** One list, sections in the order of the classes with the class' sentence as heading, `KeptAsChosen` as a heading alone. A row is the item's name, and under it why it is not there and what can be done, or where it is now. A section
+of which not all is named ends with "{count} more are not named here." Read-only, and its text can be copied where the platform's list allows it.
+
+| | `Plain` | `AsChosen` | `NeedsAttention` | The report |
+|---|---|---|---|---|
+| **GNOME**, a window active | toast: the plan's `completed` sentence, button "Open Folder" | toast: the class' sentence | toast: the sentences, button "Details"; **and** the row stays, with "Details" and a close button | `AdwDialog` with a `GtkListView` |
+| **GNOME**, none active | notification, as now | the same, with the sentence as body | the same; the row waits for the next window (`0027` amendment 23), or is in the `JobsWindow` | over that window |
+| **KDE**, the document has a window | nothing | a `KMessageWidget`, `Information`, with a close button | a `KMessageWidget` in the header position, `Warning` (`Information` if only names differ), with "Details…" and a close button | `KMessageDialog` with `setListWidgetItems`, shown and not `exec`ed |
+| **KDE**, it has none | Plasma's own | Plasma's own, with the sentence as the job's `infoMessage` before it ends | the report itself, whose text **names the archive**: "Not everything in “letters.zip” is as you asked." | the same |
+| **macOS** | nothing; notification if not in front | the row says it | the row stays, with "Details…" and a close button. No alert | a sheet with an `NSTableView`; on the `ProgressWindow` if that has the row |
+| **Windows** | nothing; as `0027` amendment 19 | the row says it | the row stays, likewise; in the `ProgressFrame` Cancel becomes Close | an owned dialog with a list |
+
+- The toast comes in the window of the job's document if that is active, else in the active one. It comes for quick jobs too: our window never shows the destination. "Open Folder" opens `StoreJobState::destination`; without one there is no button.
+- KDE has one `KMessageWidget` in a page for this, beside that of a failed listing. It shows the newest ended job; closing it shows the next.
+- A job that failed or was cancelled is told as today, and its row has the close button too.
+
+**Going away.** `NeedsAttention`: by its close button, or with its window. Not when another job of the document begins. `AsChosen`, on the three platforms where it stays: likewise, *and* when another job of the document begins. `Plain`: by itself.
+
+### 6. What a sweep found
+
+```rust
+pub struct StoreLeftover { pub id: StoreLeftoverId, pub places: Vec<JobWirePath>, pub standing: StoreLeftoverStanding }
+pub enum StoreLeftoverStanding { WillTryAgain, GivenUp }     // of CouldNotRemove, GivenUp
+```
+
+The composition root posts every `JobSweepFinding` to the store, which logs it and makes a `StoreLeftover` of these two. It is a row (KDE: a `KMessageWidget`, `Information`) in the place for jobs of the first window there is, with the places,
+"The app will try again when it next starts." or "If these folders come back, remove what is in them yourself.", "Open Folder", and a close button. It never opens a window, is never an alert, and does not keep the process.
+
+### 7. Who builds what
+
+| Package | What |
+|---|---|
+| **M3.L "The account of a job"** (new, M; needs M2; before M3.D–F) | sections 1, 3, 6 without surfaces: `account.rs`, the ledger, `JobOutcome`, the store, the sweep into the store, merged folders. Done when the tests of the next paragraph pass |
+| **M3.D, E, F** | section 4 and the nodes of section 5 in the four plans, each with its `Because` |
+| **M3.G**, **M3.H** | GNOME: toast, row, report, close button. KDE: message widget, report, box, `infoMessage`, the log's switch. Looked at under `headless-run`, with a window and without |
+| **M3.I** | the gallery shows an end of each standing and one report, with no edge to `diogenes-archive-model` |
+| **M8.Win-f, M8.Mac-d** | the same on Windows and macOS |
+
+M3.L's tests: Windows' rules and 1400 names with a `:` beside two damaged entries give `LeftOut: 2`, both named; twenty files in `aux/` give one `RenamedByRule`; `ab:c` that is skipped because `ab_c` is there gives no rename; the same with "Keep Both" gives one, `ab_c (2)`;
+a table over every cause; the invariant; a million entries left out with exact counts.
+
+If M3 must shrink: M3.L, the sentences, the close buttons and KDE's list stay; GNOME's report follows.
+
+## Why
+
+**Why not from the diagnostics.** They are a log: capped across all kinds, sent when something is *planned*, silent about choices. Tried, they are wrong in the cases that a report is for. The two missing files among 1400 renamed ones are not
+named at all, not even if they come first in the archive, since all renames are noted before the first file is read. And a file that was *skipped* is reported as having a new name, under which the person's own old file lies. No `in_words` can mend that: what it needs is not
+in the value. The proposing brief saw half of it and added counters to the ledger; then two sources have to agree. One that is right is less.
+
+**Why a report and not the archive's own list.** "Show Items" is the better *next step*, and the only one that lets a person try forty locked entries again. As the only answer to "which?" it has holes:
+
+- A number stands for an entry only under its listing's seal. The usual job without a window, a file manager's "Extract Here", is on an archive that nobody listed: it has no seal to compare. `gather` keeps only the fingerprint of what `list` returned, and an archive that is read in order makes no listing at all.
+- An archive that was deleted, replaced or on a stick that is gone has no list. The names in the account are still there.
+- It says which, and not why, nor what a renamed file is called now. For names that is the whole question.
+- For somebody who only used the file manager it opens an application window in answer to "Details".
+
+A read-only list needs none of that, and each platform has the part ready. The report does not stand in the way of the other: see Deferred 1.
+
+**Why both cause and class.** The cause is for budgets, order and later for scripts. Four sentences are what a row can hold and four plans can translate; twelve in two numbers on four platforms are not worth it when the reason is one gesture away.
+
+**Why KDE's box goes, where there is a window.** The page that the proposing brief quotes for silence after success goes on: "For messages that should get the user's attention but not interrupt their current task, add a Kirigami.InlineMessage", in the header position if it is about
+the whole page. `KMessageWidget` is that in Qt Widgets, says so of itself, and our toolkit crate has it already. Without a window there is no such place, and Ark's box with a list is KDE's form.
+
+**Why GNOME gets a toast and a row.** Toasts are "always transient", so a missing file cannot be left to one; a row in a popover is not seen. Files does the same with its toast and its button.
+
+**Why a rename needs attention.** A file that is missing is at least counted today. A renamed one looks like a loss, and only we know that it is none.
+
+**Why warnings stay in the log.** They speak of a danger that is over when they are read. Told after each extraction to a disk where nothing can be staged, they teach people to close the row unread.
+
+## What was checked
+
+2026-12-26.
+
+**By experiment:** a copy of the tree with a test added to `diogenes-job-engine` (its toy archive and destination, the rules for Windows' names, rustc 1.97.0, Linux):
+
+| Case | Result today |
+|---|---|
+| 1400 names with `:`, two damaged entries last | left out: 2. Named: 1000 renames, **0 failures**, `MoreEntriesNotNamed { count: 402 }` |
+| the same, the damaged ones **first** | the same |
+| 20 files in a folder `aux` | 20 × `DestinationNameChanged` |
+| `ab:c`, where `ab_c` exists; Skip | left out, and `DestinationNameChanged` says it is called `ab_c` |
+| the same; Keep Both | two notes for one file, `ab_c` and `ab_c (2)`; the first is false |
+
+The types of section 1 were compiled as a sketch. No surface was built.
+
+**Read in the tree:** `skip` notes only if nobody was asked; one budget for all kinds (`notes.rs`); the texts of `GuaranteeDegraded`; `KdeShell::report_diagnostics` leaves out `StoreDiagnostic::Job`, and GNOME's goes to `g_info`; `diagnostics_kept` is 256; `gather` drops the seal; the toolkit crate has `KMessageWidget`, and the bindings
+`KMessageDialog_SetListWidgetItems`. A message longer than 16 MiB goes on in the next frame, so the frame is no hard limit.
+
+**Read at the source, main branches:**
+
+- Files' toast: only if the window is active, "Open Folder" unless that folder is on view, nothing for a quick operation into it
+  ([nautilus-window.c](https://gitlab.gnome.org/GNOME/nautilus/-/raw/main/src/nautilus-window.c), [nautilus-progress-indicator.c](https://gitlab.gnome.org/GNOME/nautilus/-/raw/main/src/nautilus-progress-indicator.c)). GNOME on [toasts](https://gitlab.gnome.org/Teams/Design/hig-www/-/raw/main/source/patterns/feedback/toasts.rst).
+- KDE on [status changes](https://develop.kde.org/hig/status_changes/): both quotations, the one exception for forgotten tasks, and "Silent failure: Never ever ever". [Ark's box](https://invent.kde.org/utilities/ark/-/raw/master/app/batchextract.cpp), which lists archives and not entries.
+  [kmessagewidget.h](https://invent.kde.org/frameworks/kwidgetsaddons/-/raw/master/src/kmessagewidget.h), [kmessagedialog.h](https://invent.kde.org/frameworks/kwidgetsaddons/-/raw/master/src/kmessagedialog.h).
+- Plasma takes a job's `infoMessage` as its text ([job_p.cpp](https://invent.kde.org/plasma/plasma-workspace/-/raw/master/libnotificationmanager/job_p.cpp)), and KDE's tracker sends it ([kuiserverv2jobtracker.cpp](https://invent.kde.org/frameworks/kjobwidgets/-/raw/master/src/kuiserverv2jobtracker.cpp)). That it is still shown after the end was not seen.
+- Apple: no alert "merely to provide information", none "when your app starts" ([alerts](https://developer.apple.com/design/human-interface-guidelines/alerts)); people "only need to know when it doesn't" succeed ([feedback](https://developer.apple.com/design/human-interface-guidelines/feedback)).
+- Microsoft: "use feedback only to report problems"; simple feedback in the progress dialog with Cancel changed to Close, detailed in "an informational dialog" ([dialog boxes](https://learn.microsoft.com/en-us/windows/win32/uxguide/win-dialog-box), written for Windows 7, as the page says).
+
+**Corrections to the briefs.**
+
+- *For* takes KDE's page as support for a message box, and leaves out its sentence on messages in the window.
+- *For* takes its `Renamed` remarks from `DestinationNameChanged`, and would tell of names that no file got.
+- *Against* says that its set can be compared by seal for a job without a window. Such a job has none.
+- *Against* puts the lost failures down to their coming after the renames. The order in the archive does not matter.
+- *Against*'s example "“a:b” is “a_b”" cannot happen: on Windows one letter and a colon is a drive, and is refused.
+
+**Not established:** what Finder and Explorer say after a copy in which files were skipped. Nothing rests on it.
+
+## What the losing side got right
+
+*Of the brief against, not adopted:*
+
+- **A list that leads nowhere is half an answer.** After "which?" comes "again, with the password". If people are seen to look up names from the report one by one, "Show Items" was the right design.
+- **A set of entries has no worst case.** Ours names 500 of each cause. A bitmap of a million is 125 KB.
+- **The row could say the cause**: "1 needs a password" tells somebody what to do without a gesture.
+
+*Of the brief for, not adopted:*
+
+- **KDE without Plasma stays silent after a long job**, though KDE's page allows just that message. It is a silence and not a falsehood.
+- **One function that puts typed facts into words**, in one crate, is less work than four plans. If the plans' sentences drift apart, it was right.
+
+## Consequences for other areas
+
+- **Roadmap:** M3.L is new; the row "What a person is told of a job that was done with remarks" is closed; M3.D to M3.I and M8.Win-f, M8.Mac-d gain what section 7 says.
+- **`0029`.** `StoreJobEnding::Completed` has a second field. What a script is told is the same until M4.
+- **M4.** The query "which entries were left out" (`0029` Deferred 3) starts from `job_account`. If it must be complete, the ledger gains the ordinals, and the job must say under which seal.
+- **M5.A, M6.G.** The class `LessProtected`, by the rule of section 2. New ways to leave something out need a cause; `EntryFailure` cannot be made without one.
+- **`0030`.** GNOME's toast overlay is built in M3.G for this. A refusal is still not a toast.
+- **`0020`'s table** ("GNOME's answer will be a toast"): it is, for ends of jobs.
+- **Plans:** the documentation of `KdeJobEndingsPlan` (a box for what was left out), of GNOME's row ("neither bar nor button") and of macOS' and Windows' rows ("or another job … takes its place") changes with M3.D–F.
+
+## Deferred / open
+
+1. **"Show Items": the document's list narrowed to what was left out.** *Settled by* a prototype in M3.G or M3.H once M3.A's filter works, for a job of an open document alone, whose seal is known: forty locked entries among 100 000, extracted again. It needs ordinals in `JobAccountPart`, `FilterSpec::among`, and a notice with "Show All".
+   If it takes fewer steps than the report and a search, it becomes a second button in the report. Until then: the report.
+2. **KDE without Plasma's job view, after a long job.** *Settled by* whether `KNotification` can be bound at low cost and is shown by the desktops where people run KDE apps without Plasma; to be looked at in M9. Until then nothing is said of a plain success.
+3. **Whether Plasma still shows `infoMessage` after the end.** *Settled by* looking, in M3.H. If not, nothing is said there of what was kept by choice: no surface of ours calls it a plain success.
+4. **500 names and 256 KiB.** Not measured. *Settled by* the first real report that ends in "more are not named" and whose missing names mattered.
+
+## Revisit if
+
+- Somebody reports a missing file that our app had left out, and had not noticed that it said so.
+- The toast on GNOME after every extraction is felt as noise: then Files' rule for quick jobs.
+- A leftover that cannot be removed is told at every launch for weeks. Then it is told once, and the journal remembers that.
+- Most ends turn out to need attention, on any platform: then something is told that is not news.
+- `CalledOtherwise` is found to be closed unread, as for a mail folder on Windows where every name changes by one rule: then one sentence for the rule in place of the list.
