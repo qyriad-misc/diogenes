@@ -532,6 +532,11 @@ impl KdeShell {
         let changed = self.store.with(|store| {
             let front = change(store.view())?;
             self.show_windows(ui, store.view());
+            // Which are in the window of their document, wherever that is now.
+            if let Some(shell) = self.weak().upgrade() {
+                shell.show_jobs(ui, store.view());
+                shell.show_prompts(ui, store.view(), &[]);
+            }
             front.widget.bring_to_front(ui)?;
             front.focus_content(ui)
         });

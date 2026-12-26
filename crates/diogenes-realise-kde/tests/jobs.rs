@@ -25,7 +25,7 @@ mod linux {
 
     use diogenes_kde_toolkit::{KdeApplication, KdeDialogMethods, KdeRenameDialogResult, KdeSkipDialogResult, KdeUiThread, KdeUiThreadWaker, KdeWidgetMethods};
     use diogenes_plan::kde::{
-        KdeActionEffect, KdeBeforeClosingSeveral, KdeCloseSeveralPlan, KdeGuiItem, KdeHousing, KdeJobPlan, KdeJobQuestionCancel, KdeJobSurface, KdePlan, KdeTabsPlan, KdeWindowHousingPlan,
+        KdeActionEffect, KdeBeforeClosingSeveral, KdeCatalogActionMaker, KdeCatalogActionPlan, KdeCatalogCustomAction, KdeCloseSeveralPlan, KdeGuiItem, KdeHousing, KdeJobPlan, KdeJobQuestionCancel, KdeJobSurface, KdePlan, KdeTabsPlan, KdeWindowHousingPlan,
         KdeActionName,
     };
     use diogenes_plan::{DocumentPlacement, DocumentPlacementPlan, PlanLabel, PlanMessage, PlanMessageText};
@@ -41,7 +41,7 @@ mod linux {
     };
     use diogenes_ui_model::{ActionDeclaration, ActionEffect, AppDefinition, AppIdentityDeclaration, BrowserSceneDeclaration, Platform, SceneDeclaration};
 
-    use crate::app::{BECAUSE, QUIT, SCENE, documents, open_from_outside, plan, settle, start_with};
+    use crate::app::{BECAUSE, QUIT, SCENE, choose, documents, open_from_outside, plan, settle, start_with};
 
     static DEFINITION: AppDefinition = AppDefinition {
         component: "jobs",
@@ -57,6 +57,7 @@ mod linux {
         ("each result of KDE's dialogs reaches the job as the plan says", each_result_reaches_the_job),
         ("a job's question outlives its window, and is put again in none", a_question_outlives_its_window),
         ("a window that closes with a job's question in it does not answer it", a_window_closes_with_a_question),
+        ("a job's question goes along with a tab that is detached", a_question_goes_along_with_its_tab),
         ("a quit from outside closes every tab unasked, and the job keeps the app", a_quit_from_outside_loses_no_job),
         ("a job that was told to stop keeps the app until it has", a_job_that_stops_keeps_the_app),
         ("a listing that never ends keeps nothing", a_listing_keeps_nothing),
@@ -239,6 +240,21 @@ mod linux {
         rig.quit()
     }
 
+    fn a_question_goes_along_with_its_tab(rig: Rig) -> ExitCode {
+        let job = rig.extract(&["/shore/first.zip", "/shore/second.zip"]);
+        rig.told(job);
+        rig.ask(job, 1, conflict());
+        // Shows the tab it is about, which is what is detached.
+        open_from_outside(rig.ui, &rig.store, &["/shore/first.zip"]);
+        choose(rig.ui, &rig.app.windows()[0], "detach_tab");
+        let [_, detached] = &rig.app.windows()[..] else { panic!("the tab has a window of its own") };
+        let [(asked, Some(asked_in))] = &rig.app.questions()[..] else { panic!("it is asked in a window") };
+        assert!(asked_in.is_same_object(detached), "the question stayed where its document is no more");
+        assert!(asked.is_wanted_visible(rig.ui).unwrap());
+        assert!(rig.told(job).is_empty(), "detaching told the job something");
+        rig.quit()
+    }
+
     /// Runs `then` in the event loop after a while. Returns what time it was then.
     fn later(ui: KdeUiThread, wait: Duration, then: impl FnOnce(KdeUiThread) + 'static) -> Rc<Cell<Option<Instant>>> {
         let done = Rc::new(Cell::new(None));
@@ -318,6 +334,12 @@ mod linux {
             because: BECAUSE,
         };
         let mut plan = plan(KdeActionEffect::CloseWindow);
+        plan.catalog_actions = Cow::Owned(vec![KdeCatalogActionPlan {
+            name: KdeActionName(Cow::Borrowed("detach_tab")),
+            made_by: KdeCatalogActionMaker::Custom(KdeCatalogCustomAction { label: PlanLabel::platform("Detach Tab"), icon: None, keys_of: None, default_shortcuts: Cow::Borrowed(&[]) }),
+            effect: KdeActionEffect::DetachTab,
+            because: BECAUSE,
+        }]);
         plan.jobs = Cow::Owned(vec![job(OPERATION_OPEN), job(OPERATION_EXTRACT)]);
         plan.job_questions.name_taken.cancel = KdeJobQuestionCancel::StopJob;
         plan.windows.to_mut()[0].housing = Some(KdeWindowHousingPlan {
