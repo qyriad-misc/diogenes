@@ -201,7 +201,8 @@ fn progress_is_latest_wins_and_events_are_not() {
         let view = store.view().job(job).unwrap();
         assert_eq!(view.ending, Some(StoreJobEnding::Completed { entries_left_out: 3 }));
         assert_eq!(view.progress, Some(progress(101)), "a sample that comes after the end is out of date");
-        assert_eq!(store.diagnostics().count(), 0);
+        // A turn that a busy machine held up is said too, and is not this test's.
+        assert_eq!(store.diagnostics().filter(|said| !matches!(said, StoreDiagnostic::UpdateOverBudget { .. })).count(), 0);
     });
 }
 

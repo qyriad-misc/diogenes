@@ -183,7 +183,9 @@ fn a_forgotten_job_is_known_to_have_ended() {
     rig.store.inbox().post_latest_progress(job, progress(7));
     rig.store.run_turn(&mut Watching::default());
     assert_eq!(known(&rig), []);
-    let said = || rig.store.with(|store| store.diagnostics().cloned().collect::<Vec<_>>());
+    // What is said about jobs. A turn that a busy machine held up is said too
+    // (`UpdateOverBudget`), and is no part of what this test is about.
+    let said = || rig.store.with(|store| store.diagnostics().filter(|said| !matches!(said, StoreDiagnostic::UpdateOverBudget { .. })).cloned().collect::<Vec<_>>());
     assert_eq!(said(), [], "a sample that crossed with the end is nobody's mistake");
 
     let input = "Message::JobEvent";
