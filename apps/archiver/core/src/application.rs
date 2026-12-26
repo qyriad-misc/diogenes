@@ -312,7 +312,7 @@ fn can_be_opened_anyway(view: StoreView<'_>, document: DocumentId) -> bool {
     }
 }
 
-/// Encrypted files are among them until roadmap package M6.B asks for a password, and takes that half away.
+/// Encrypted files are among them until roadmap package M6.O asks for a password, and takes that half away.
 fn holds_what_cannot_be_unpacked(archive: &ArchiveSessionFacts) -> bool {
     let is_encrypted = matches!(archive.encryption, ArchiveReported::Reported(ArchiveEncryptionExtent::SomeEntries | ArchiveEncryptionExtent::Headers));
     // An archive can name thousands of methods, and this is asked in every input. The few that can be read
@@ -379,6 +379,38 @@ mod tests {
         let entry = SyntheticCollection::new(&ARCHIVER.collections[0]).entries(1).snapshot().child_at(None, diogenes_store::SnapshotRow::new(0));
         let nested = DocumentLocation::Nested { outer: document_id(1), entry };
         assert_eq!(said(&nested, None), "This archive is inside another one, so there is no folder beside it. Choose where to extract to.");
+    }
+
+    /// Either is enough for the notice, and so is neither for none.
+    #[test]
+    fn what_cannot_be_unpacked_is_encrypted_or_of_a_method_that_is_not_known() {
+        use diogenes_archive_model::{
+            ArchiveAppleDoublePresence, ArchiveContainer, ArchiveContentsFacts, ArchiveContentsFindings, ArchiveFormat, ArchiveMethodUse, ArchiveModifiability, EntryCompressionMethod,
+            EntryIndependence, EntryMetadataSurface,
+        };
+        let archive = |encryption, readable_here| ArchiveSessionFacts {
+            format: ArchiveFormat { container: ArchiveContainer::Zip, filters: vec![] },
+            independence: EntryIndependence::Independent,
+            modifiability: ArchiveModifiability::CarryOverRewrite,
+            encryption: ArchiveReported::Reported(encryption),
+            reports: EntryMetadataSurface::default(),
+            compares_descriptions: true,
+            anomalies: vec![],
+            contents: ArchiveContentsFacts::Known(ArchiveContentsFindings {
+                methods: vec![ArchiveMethodUse { method: EntryCompressionMethod::Lzma, entries: 1, readable_here }],
+                apple_double: ArchiveAppleDoublePresence::None,
+                anomalies: vec![],
+            }),
+        };
+        for (encryption, readable, expected) in [
+            (ArchiveEncryptionExtent::NoEntries, true, false),
+            (ArchiveEncryptionExtent::NoEntries, false, true),
+            (ArchiveEncryptionExtent::SomeEntries, true, true),
+        ] {
+            assert_eq!(holds_what_cannot_be_unpacked(&archive(encryption, readable)), expected, "{encryption:?}, {readable}");
+        }
+        // Nobody has been through it yet: not known, and not said.
+        assert!(!holds_what_cannot_be_unpacked(&ArchiveSessionFacts { contents: ArchiveContentsFacts::AfterAllEntries, ..archive(ArchiveEncryptionExtent::NoEntries, false) }));
     }
 
     /// The whole path is in the log, by the library.
