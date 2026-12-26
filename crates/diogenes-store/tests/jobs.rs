@@ -4,17 +4,17 @@
 mod common;
 
 use common::{Bench, extract_job, file, list_job, started};
-use diogenes_archive_model::{BackendCandidate, BackendExclusionOrigin, BackendId};
-use diogenes_job_proto::{JobCommitReport, JobEnd, JobEvent, JobOutcome, JobWorkerExit};
+use diogenes_archive_model::{ArchiveDispute, ArchiveReading, ArchiveReadingChoice, BackendCandidate, BackendExclusionOrigin, BackendId, JobArchiveCentralDirectory};
+use diogenes_job_proto::{JobCommitReport, JobEnd, JobError, JobEvent, JobOutcome, JobWorkerExit};
 use diogenes_store::job::{
     JobCommand, JobConflictChoice, JobControl, JobEntryFailedChoice, JobFailure, JobFileFacts, JobId, JobItemLabel, JobPassword, JobPrompt, JobPromptAnswer, JobPromptId,
-    JobPromptQuestion, JobPromptRoute, JobPromptScope, JobStartError, JobState, JobTypedName,
+    JobPromptQuestion, JobPromptRoute, JobPromptScope, JobStartError, JobState, JobTypedName, JobWireOsString, JobWirePath,
 };
 use diogenes_store::testing::{
     ACTION_OPEN, OPERATION_OPEN, OPERATION_RENAME, QUESTION_KEEP, RecordedApplicationCall, RecordingApplication, SYNTHETIC_APP, platform_requests,
 };
 use diogenes_store::{
-    ActionContext, DocumentFileEvent, DocumentId, DocumentListing, Effect, Intent, JobWork, Message, OperationRefusalReason, ParamValue, PromptAnswer, PromptId,
+    ActionContext, DocumentFileEvent, DocumentId, DocumentListing, Effect, Intent, JobWork, JobWorkKind, Message, OperationRefusalReason, ParamValue, PromptAnswer, PromptId,
     PromptQuestion, RequestAttendance, RequestOrigin, StoreDiagnostic, StoreJobEnding, StorePlatformRequest, StoreState,
 };
 use RequestAttendance::{Attended, Unattended};
@@ -590,6 +590,28 @@ fn an_archive_whose_listing_killed_its_worker_is_listed_without_what_it_died_of(
     let once_more = start(&mut bench, list_job(Some(document), JobPromptRoute::Interactive), RequestOrigin::FileManager);
     assert_eq!(deadly(&bench, document), [""; 0]);
     assert_eq!(started(&bench.message(died(once_more, "x"))).len(), 1);
+}
+
+/// 0031 item 2.2: what was agreed to is a reading of the backend that found the dispute, and
+/// the next one would open another without a word.
+#[test]
+fn a_listing_of_a_chosen_reading_that_killed_its_worker_is_not_done_by_another_backend() {
+    let place = JobArchiveCentralDirectory { offset: 219, len: 252 };
+    for reading in [ArchiveReadingChoice::Preferred, ArchiveReadingChoice::At(place)] {
+        let mut bench = lister();
+        let (document, disputed) = open_and_list(&mut bench, "/a.zip");
+        let dispute = Box::new(ArchiveDispute { what: String::new(), readings: vec![ArchiveReading { directory: place, entries: 3 }] });
+        let by = BackendCandidate::Backend(BackendId("careful".to_owned()));
+        let error = JobError::ArchiveDisputed { archive: JobWirePath { os: JobWireOsString::Unix(b"/a.zip".to_vec()), access_grant: None }, by, asked: ArchiveReadingChoice::Undisputed, dispute };
+        bench.message(Message::JobEnded { job: disputed, end: JobEnd::Reported(JobOutcome::Failed { error, committed: JobCommitReport::default(), abandoned: vec![], debris: vec![] }) });
+        let anyway = JobWork { kind: JobWorkKind::List { reading }, ..list_job(Some(document), JobPromptRoute::Interactive) };
+        let job = start(&mut bench, anyway, RequestOrigin::FileManager);
+
+        assert!(bench.message(died(job, "careful")).is_empty(), "{reading:?}");
+        assert!(matches!(bench.view().listing(document), Some(DocumentListing::Failed { job: failed, .. }) if failed == job), "it is told as any other");
+        assert_eq!(deadly(&bench, document), [""; 0], "the next job asks it again, and hears of the dispute");
+        assert!(!bench.diagnostics().iter().any(|said| matches!(said, StoreDiagnostic::ListedAgainWithout { .. })));
+    }
 }
 
 #[test]
