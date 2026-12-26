@@ -40,9 +40,9 @@ const fn gui(name: &'static str, comes_through: &'static str) -> ForbiddenLibrar
     ForbiddenLibrary { name, because: NO_GUI, comes_through }
 }
 
-/// Both toolkits, as in `ARCHIVER_PRODUCT`, and what a window on Linux is made with by whatever
-/// else makes one.
-const LINUX_GUI_LIBRARIES: &[ForbiddenLibrary] = &[
+/// Both toolkits, and what a window on Linux is made with by whatever else makes one. The rows
+/// for the worker in `ARCHIVER_PRODUCT` have this list too.
+pub(crate) const LINUX_GUI_LIBRARIES: &[ForbiddenLibrary] = &[
     gui("libQt6Gui.so", "diogenes-kde-qt6c-sys"),
     gui("libQt6Widgets.so", "diogenes-kde-qt6c-sys"),
     gui("libgtk-", "gtk4-sys"),

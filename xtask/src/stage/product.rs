@@ -7,6 +7,8 @@ use archiver_definition::ARCHIVER;
 use diogenes_buildkit::closure::{ForbiddenLibrary, LinkedLibraryRule};
 use diogenes_ui_model::Platform;
 
+use crate::closure::LINUX_GUI_LIBRARIES;
+
 /// The whole product, on every platform that has rows.
 #[derive(Debug)]
 pub struct Product {
@@ -130,7 +132,6 @@ const LINUX: &[Platform] = &[Platform::Kde, Platform::Gnome];
 
 const NO_OTHER_PLATFORM: &str = "KDE and GNOME are separate products with separate closures (0009 D1.3)";
 const ONLY_OPENED: &str = "it is opened at run time where it exists, and may not be needed to start (0007 D7)";
-const NO_GUI_IN_THE_WORKER: &str = "the worker links no GUI library (0008; 0009 D7.4)";
 const NO_QT_QUICK: &str = "there is no QML and no Qt Quick in the KDE closure (0004 D1.1)";
 
 const OPENED_BACKENDS: &[ForbiddenLibrary] = &[
@@ -177,7 +178,7 @@ pub static ARCHIVER_PRODUCT: Product = Product {
             cargo_package: "diogenes-job",
             cargo_features: &[],
             installed_as: InstalledPath::Libexec("diogenes-job"),
-            may_load: LinkedLibraryRule { links: &[], never_loads: GUI_LIBRARIES, never_links: OPENED_BACKENDS },
+            may_load: LinkedLibraryRule { links: &[], never_loads: LINUX_GUI_LIBRARIES, never_links: OPENED_BACKENDS },
             not_written_yet: None,
         },
         ProductBinary {
@@ -187,7 +188,7 @@ pub static ARCHIVER_PRODUCT: Product = Product {
             installed_as: InstalledPath::Libexec("diogenes-job"),
             // Roadmap package M6.F, which writes the backend that needs it, adds
             // `libQt6Core.so` to what it `links`.
-            may_load: LinkedLibraryRule { links: &[], never_loads: GUI_LIBRARIES, never_links: OPENED_BACKENDS },
+            may_load: LinkedLibraryRule { links: &[], never_loads: LINUX_GUI_LIBRARIES, never_links: OPENED_BACKENDS },
             not_written_yet: None,
         },
     ],
@@ -204,13 +205,6 @@ pub static ARCHIVER_PRODUCT: Product = Product {
         app_icon(LINUX, "gnome/app-symbolic.svg", AppIconStyle::Symbolic),
     ],
 };
-
-const GUI_LIBRARIES: &[ForbiddenLibrary] = &[
-    ForbiddenLibrary { name: "libQt6Gui.so", because: NO_GUI_IN_THE_WORKER, comes_through: "diogenes-kde-qt6c-sys" },
-    ForbiddenLibrary { name: "libQt6Widgets.so", because: NO_GUI_IN_THE_WORKER, comes_through: "diogenes-kde-qt6c-sys" },
-    ForbiddenLibrary { name: "libgtk-", because: NO_GUI_IN_THE_WORKER, comes_through: "gtk4-sys" },
-    ForbiddenLibrary { name: "libadwaita-", because: NO_GUI_IN_THE_WORKER, comes_through: "libadwaita-sys" },
-];
 
 const fn app_icon(platforms: &'static [Platform], picture: &'static str, style: AppIconStyle) -> ProductDataFile {
     let installed_in = match style {
