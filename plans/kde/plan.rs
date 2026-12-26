@@ -1412,10 +1412,17 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 ellipsis: false,
                 access_key: None,
             },
+            refused_title: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Name Cannot Be Used"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
             cancel: KdeJobQuestionCancel::StopJob,
             because: Because::Rule {
                 rule: IdiomRuleId("kde.job.name-taken"),
-                cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/kerfuffle/queries.cpp",
+                cites: "https://invent.kde.org/frameworks/kio/-/blob/v6.33.0/src/widgets/renamedialog.cpp, as Ark has it: https://invent.kde.org/utilities/ark/-/blob/v26.12.0/kerfuffle/queries.cpp",
             },
         },
         password: KdeJobPasswordPlan {

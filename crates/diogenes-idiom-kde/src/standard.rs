@@ -38,6 +38,10 @@ const ARK_VIEW: &str = "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/par
 const ARK_WINDOW: &str = "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/app/mainwindow.cpp";
 /// How Ark asks: `OverwriteQuery`, `PasswordNeededQuery`.
 const ARK_QUERIES: &str = "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/kerfuffle/queries.cpp";
+/// Its Escape is its "Cancel": `cancelPressed()` is `done(Result_Cancel)`, which is also what
+/// `QDialog::reject` gives. So what stops the job there is a button that says so (0028 item 9.3).
+const KIO_RENAMES: &str = "https://invent.kde.org/frameworks/kio/-/blob/v6.33.0/src/widgets/renamedialog.cpp, as Ark has it: \
+     https://invent.kde.org/utilities/ark/-/blob/v26.12.0/kerfuffle/queries.cpp";
 const DOLPHIN_RC: &str = "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinui.rc";
 const DOLPHIN_WINDOW: &str = "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinmainwindow.cpp";
 
@@ -433,13 +437,14 @@ impl KdeIdiomRules {
         job_questions: KdeJobQuestionRules {
             name_taken: KdeNameTakenRule {
                 title: "File Already Exists",
+                refused_title: "Name Cannot Be Used",
                 // Beside a button that skips, one that says Cancel and skips as well would be a
                 // trap: whoever wants to stop would be asked about the next file.
                 cancel: KdeJobQuestionCancel::StopJob,
                 rule: KdeRule::new(
                     "kde.job.name-taken",
-                    "If a file has the name already, KDE's own dialog compares the two and offers to skip, overwrite or stop, for this one or for all.",
-                    ARK_QUERIES,
+                    "If a file has the name already, KDE's own dialog compares the two and offers to rename, skip, overwrite or stop, for this one or for all.",
+                    KIO_RENAMES,
                 ),
             },
             password: KdeJobPasswordRule {

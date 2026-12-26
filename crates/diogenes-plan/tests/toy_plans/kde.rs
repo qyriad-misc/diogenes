@@ -526,6 +526,7 @@
         job_questions: KdeJobQuestionsPlan {
             name_taken: KdeNameTakenPlan {
                 title: words("File Already Exists"),
+                refused_title: words("Name Cannot Be Used"),
                 cancel: KdeJobQuestionCancel::StopJob,
                 because: rule("kde.job.name-taken", IDIOMS),
             },

@@ -1914,6 +1914,13 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                 ellipsis: false,
                 access_key: None,
             },
+            refused_title: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Name Cannot Be Used"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
             cancel: diogenes_plan::kde::KdeJobQuestionCancel::StopJob,
             because: diogenes_plan::Because::Rule {
                 rule: diogenes_plan::IdiomRuleId("kde.job.name-taken"),

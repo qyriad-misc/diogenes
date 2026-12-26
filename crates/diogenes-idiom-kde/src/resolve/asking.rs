@@ -283,7 +283,12 @@ impl<'a> KdeResolver<'a> {
     pub(super) fn job_questions(&self) -> KdeJobQuestionsPlan {
         let KdeJobQuestionRules { name_taken, password, entry_failed, while_unanswered } = self.rules.job_questions;
         KdeJobQuestionsPlan {
-            name_taken: KdeNameTakenPlan { title: words(name_taken.title), cancel: name_taken.cancel, because: name_taken.rule.because() },
+            name_taken: KdeNameTakenPlan {
+                title: words(name_taken.title),
+                refused_title: words(name_taken.refused_title),
+                cancel: name_taken.cancel,
+                because: name_taken.rule.because(),
+            },
             password: KdeJobPasswordPlan {
                 prompt_for_entry: wording::platform_tells(password.for_entry),
                 prompt_for_archive: wording::platform_tells(password.for_archive),

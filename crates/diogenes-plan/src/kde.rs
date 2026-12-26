@@ -1276,8 +1276,8 @@ pub struct KdeJobQuestionsPlan {
 
 /// Something already has the name of an entry: a `KIO::RenameDialog`.
 ///
-/// Its options are `RenameDialog_Overwrite`, `RenameDialog_MultipleItems`,
-/// `RenameDialog_Skip` and `RenameDialog_NoRename`. Its `dest` is `existing.path`, of which KDE
+/// Its options are `RenameDialog_Overwrite`, `RenameDialog_MultipleItems` and
+/// `RenameDialog_Skip`, so it has a field for another name too. Its `dest` is `existing.path`, of which KDE
 /// finds a preview, the size and the date. Its `src` is the archive's path with the entry's
 /// after it, under the scheme `ark`, as Ark has it, with `sizeSrc` from `incoming`. It is never
 /// `incoming.path`: the dialog writes the path of `src` above everything else, and that one is
@@ -1287,20 +1287,25 @@ pub struct KdeJobQuestionsPlan {
 /// No modification time is given. With one KDE says that this file is the more recent, whatever
 /// the other is, and with both it offers "Overwrite older files", which is no answer a job takes.
 ///
-/// | `result()` | `JobPromptAnswer::Conflict` |
+/// | `result()` | `JobPromptAnswer` |
 /// |---|---|
-/// | `Result_Skip`, `Result_AutoSkip` | `Skip`, for `ThisOne`, for `AllOfThisKind` |
-/// | `Result_Overwrite`, `Result_OverwriteAll` | `Overwrite`, likewise |
+/// | `Result_Skip`, `Result_AutoSkip` | `Conflict` with `Skip`, for `ThisOne`, for `AllOfThisKind` |
+/// | `Result_Overwrite`, `Result_OverwriteAll` | `Conflict` with `Overwrite`, likewise |
+/// | `Result_Rename` | `KeepBothAs` with the file name of `newDestUrl()` |
+/// | `Result_AutoRename`, which is "Rename" with "Apply to All" | `Conflict` with `KeepBoth`, for `AllOfThisKind` |
 /// | `Result_Cancel`, which is Escape too | [`cancel`](Self::cancel) |
 ///
-/// `NoRename` because "Rename" there asks for a name, and a job can be told only to find one
-/// itself: a name that somebody typed would be dropped
-/// (`docs/research/kde.md`, "The questions of a job").
+/// Whether there can be such a name is the engine's to say. If the question has `refused`, the last
+/// answer was a name that cannot be, and this dialog has no place to say why. So a
+/// `KMessageBox::error` comes first, titled [`refused_title`](Self::refused_title), with that failure's
+/// `what` and `remedy`; and once it has been read, this dialog (0028 item 6).
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
 pub struct KdeNameTakenPlan {
     /// The dialog's title.
     pub title: PlanLabel,
+    /// The title of the box that says why a name was refused.
+    pub refused_title: PlanLabel,
     /// What its "Cancel" does.
     pub cancel: KdeJobQuestionCancel,
     /// Why this dialog.

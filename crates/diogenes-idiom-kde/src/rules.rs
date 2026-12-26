@@ -673,6 +673,8 @@ pub struct KdeJobQuestionRules {
 pub struct KdeNameTakenRule {
     /// The dialog's title.
     pub title: &'static str,
+    /// That of the box before it, if the last name would not do.
+    pub refused_title: &'static str,
     /// What "Cancel" does.
     pub cancel: KdeJobQuestionCancel,
     /// Why.

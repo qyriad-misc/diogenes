@@ -169,7 +169,7 @@ pub fn plan(quit: KdeActionEffect) -> KdePlan {
         questions: Cow::Borrowed(&[]),
         jobs: Cow::Borrowed(&[]),
         job_questions: KdeJobQuestionsPlan {
-            name_taken: KdeNameTakenPlan { title: PlanLabel::platform(""), cancel, because: BECAUSE },
+            name_taken: KdeNameTakenPlan { title: PlanLabel::platform(""), refused_title: PlanLabel::platform(""), cancel, because: BECAUSE },
             password: KdeJobPasswordPlan { prompt_for_entry: nothing(), prompt_for_archive: nothing(), after_a_wrong_one: nothing(), cancel, because: BECAUSE },
             entry_failed: KdeEntryFailedPlan { cancel, because: BECAUSE },
             while_unanswered: PlanLabel::platform(""),

@@ -124,7 +124,7 @@ jobs:
   - operation: extract, activity: “Extracting”, about_label: “Archive”, destination_label: “Destination”, with_window: [KioJobTracker, WindowJobTracker], without_window: [KioJobTracker], reports_progress_immediately: false  [kde.job.both-trackers]
 
 job_questions: while_unanswered: “Waiting for an answer”
-  name_taken: title: “File Already Exists”, cancel: StopJob  [kde.job.name-taken]
+  name_taken: title: “File Already Exists”, refused_title: “Name Cannot Be Used”, cancel: StopJob  [kde.job.name-taken]
   password: prompt_for_entry: ““{entry}” in “{archive}” is password protected. Please enter the password.”, prompt_for_archive: “The archive “{archive}” is password protected. Please enter the password.”, after_a_wrong_one: “Incorrect password, please try again.”, cancel: Dismiss  [kde.job.password]
   entry_failed: cancel: StopJob  [kde.job.entry-failed]
 

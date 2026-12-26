@@ -1335,12 +1335,13 @@ KIO has a dialog for two of the three, and they fit nearly:
 
 | | The dialog | What fits | What does not |
 |---|---|---|---|
-| a name is taken | [`KIO::RenameDialog`](https://invent.kde.org/frameworks/kio/-/blob/v6.33.0/src/widgets/renamedialog.cpp), as Ark's `OverwriteQuery` | Skip, Overwrite, and "Apply to All" for either | **Rename** asks for a name, and `JobConflictChoice` has none to put it in; it has `KeepBoth`, which finds one itself. With "Apply to All" Rename means exactly that (`Result_AutoRename`), and without it not. **"Overwrite older files"** (`Result_OverwriteWhenOlder`) is there whenever two modification times are given |
+| a name is taken | [`KIO::RenameDialog`](https://invent.kde.org/frameworks/kio/-/blob/v6.33.0/src/widgets/renamedialog.cpp), as Ark's `OverwriteQuery` | Skip, Overwrite, and "Apply to All" for either; Rename, which gives the name typed (`newDestUrl()`), and with "Apply to All" lets one be found (`Result_AutoRename`) | it has no place to say why a name would not do. **"Overwrite older files"** (`Result_OverwriteWhenOlder`) is there whenever two modification times are given |
 | a password | `KPasswordDialog`, as Ark's `PasswordNeededQuery` | the prompt, and `showErrorMessage` after a wrong one | |
 | an entry failed | [`KIO::SkipDialog`](https://invent.kde.org/frameworks/kio/-/blob/v6.33.0/src/widgets/skipdialog.cpp) | Retry, Skip, Skip All | it is documented as `\internal`, though exported and with a header; no "Retry All" |
 
-So the plan has the first with `RenameDialog_NoRename`, and gives it no times (nor just one: given only the source's, the dialog says "The source is **more recent**", whatever it
-is; seen 2026-12-26, KIO 6.33.0). **On KDE nobody can keep both** until a job can be told a name.
+So the plan gives the first no times (nor just one: given only the source's, the dialog says "The source is **more recent**", whatever it
+is; seen 2026-12-26, KIO 6.33.0). Until 2026-12-26 it also had `RenameDialog_NoRename`, since a job could not be told a name; now it can (0028 item 6). A name that is refused is explained in a message box
+before the dialog comes again. `newDestUrl()` turns a typed `/` into U+2044 (`KIO::encodeFileName`), so on KDE `a/b` is one name with a look-alike in it, and is not refused.
 
 *Cancel.* All three have it, and both of KIO's have it beside "Skip". There it stops the whole copy: `cancelPressed()` is `done(Result_Cancel)`, and 0 is also what
 `QDialog::reject()` returns, so Escape and Cancel cannot be told apart from outside. The plan has Cancel stop the job in those two, and in the password dialog skip
