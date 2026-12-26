@@ -46,7 +46,7 @@ use diogenes_job_engine::JobLink;
 use diogenes_job_host::{InProcessJobHost, JobHandle, JobHost, JobHostConfig, WorkerProcessJobHost};
 use diogenes_job_model::{
     JobAmount, JobConflictChoice, JobConflictPolicy, JobIsolation, JobIsolationReason, JobPassword, JobProgressSnapshot, JobPromptAnswer, JobPromptId, JobPromptQuestion,
-    JobPromptRoute, JobPromptScope, JobQueueReason, JobState, JobWireOsString,
+    JobPromptRoute, JobPromptScope, JobQueueReason, JobState, JobTypedName, JobWireOsString,
 };
 use diogenes_job_proto::{
     JobDiagnostic, JobEnd, JobError, JobEvent, JobKind, JobObserver, JobOutcome, JobPipelineShape, JobSpec, JobTuning, JobWorkerExit,
@@ -572,20 +572,43 @@ fn a_name_that_is_taken_is_asked_about_alike() {
     let hosts = BothHosts::new();
     let [old_one, old_two] = [TAKEN[0].1, TAKEN[1].1];
     let [new_one, new_two] = NEW;
-    // The stored one comes first in the archive.
-    for (answer, questions, left) in [
-        (overwrites(JobPromptScope::ThisOne), 2, [Some(new_one), None, Some(new_two), None]),
-        (overwrites(JobPromptScope::AllOfThisKind), 1, [Some(new_one), None, Some(new_two), None]),
-        (JobPromptAnswer::Dismissed, 2, [Some(old_one), None, Some(old_two), None]),
+    let (old, new) = ([Some(old_one), None, Some(old_two), None], [Some(new_one), None, Some(new_two), None]);
+    let typed = |name: &str| JobPromptAnswer::KeepBothAs { name: JobTypedName(name.to_owned()) };
+    let (replace, dismissed) = (overwrites(JobPromptScope::ThisOne), JobPromptAnswer::Dismissed);
+    let nothing_typed: [(&str, Option<&str>); 3] = [("typed.txt", None), ("folder/typed.txt", None), ("mine.txt", Some("mine"))];
+    let too_long = "x".repeat(300);
+    // The stored one comes first in the archive. An answer for each question; and what is left
+    // under the two names, and under those that were typed.
+    for (answers, left, left_as_typed) in [
+        (vec![replace.clone(); 2], new, nothing_typed),
+        (vec![overwrites(JobPromptScope::AllOfThisKind)], new, nothing_typed),
+        (vec![dismissed.clone(); 2], old, nothing_typed),
+        // Used as it was typed.
+        (vec![typed("typed.txt"); 2], old, [("typed.txt", Some(new_one)), ("folder/typed.txt", Some(new_two)), ("mine.txt", Some("mine"))]),
+        // Refused, by the rules and by the disk, and the question put again.
+        (
+            vec![typed(""), typed("../typed.txt"), typed("a\0b"), typed(&too_long), typed("typed.txt"), dismissed.clone()],
+            old,
+            [("typed.txt", None), ("folder/typed.txt", Some(new_two)), ("mine.txt", Some("mine"))],
+        ),
+        // Taken, and that file replaced.
+        (vec![dismissed.clone(), typed("mine.txt"), replace.clone()], old, [("typed.txt", None), ("folder/typed.txt", None), ("mine.txt", Some(new_one))]),
     ] {
         let person = |heard: &Heard, job: &JobHandle| {
-            if let Some(prompt) = is_parked(heard) {
-                job.answer(prompt, answer.clone());
+            if let Some(JobPromptId(number)) = is_parked(heard) {
+                job.answer(JobPromptId(number), answers[number as usize - 1].clone());
             }
         };
         let spec = by_one_thread(asking(hosts.extract(&corpus().join("zip/plain.zip"))));
-        let ran = hosts.same(&Job { with: TAKEN, person: &person, ..Job::new(format!("{answer:?}"), spec) });
-        assert_eq!((ran.questions().len(), texts(&ran)), (questions, left), "{answer:?}");
+        let ran = hosts.same(&Job { with: TAKEN, person: &person, ..Job::new(format!("{answers:?}"), spec) });
+        assert_eq!((ran.questions().len(), texts(&ran)), (answers.len(), left), "{answers:?}");
+        assert_eq!(left_as_typed.map(|(name, _)| ran.text(name)), left_as_typed.map(|(_, text)| text), "{answers:?}");
+
+        // What was refused comes back as it was typed, and with the reason, over both ways to the app.
+        let is_refused = |name: &JobTypedName| !["typed.txt", "mine.txt"].contains(&&*name.0);
+        let typed_in_vain: Vec<_> = answers.iter().filter_map(|answer| if let JobPromptAnswer::KeepBothAs { name } = answer { Some(name) } else { None }).filter(|name| is_refused(name)).collect();
+        let refused = ran.questions().into_iter().filter_map(|question| if let JobPromptQuestion::Conflict { refused, .. } = question { refused.as_ref() } else { None });
+        assert_eq!(refused.map(|refused| &refused.typed).collect::<Vec<_>>(), typed_in_vain, "{answers:?}");
     }
 }
 
