@@ -1,5 +1,5 @@
 //! What the shipped backends cannot be brought to do yet, done by a script under both
-//! hosts: ask for a password, and die.
+//! hosts: ask for a password, die, and open what another called damaged.
 //!
 //! No backend that a worker links reads what is encrypted (roadmap package M6.B brings one),
 //! and a backend made for tests cannot be linked into one here: `diogenes-job-host` may not depend
@@ -8,17 +8,23 @@
 //! (`diogenes-job-engine/src/pipeline/extract/tests/asking.rs`). What is left for this is
 //! that the question and the answer pass through either host unchanged.
 //!
+//! The third is there to be seen in the app, which `cargo xtask verify` starts with this
+//! worker for it: until M6.B only one backend opens anything, so nothing that one calls malformed
+//! is ever opened (0031 "Deferred", 3). There the real engine lists the archive, and
+//! what is told of it is that somebody had called it damaged.
+//!
 //! Included by `tests/equivalence.rs`, which runs it in its own process, and by
 //! `tests/scripted/worker.rs`, which runs it with the real worker's code.
 
+use std::fmt;
 use std::path::Path;
 use std::time::Duration;
 
-use diogenes_archive_model::{BackendCandidate, BackendId};
+use diogenes_archive_model::{ArchiveAnomaly, BackendCandidate, BackendId};
 use diogenes_job_model::{JobCommand, JobItemLabel, JobPassword, JobPrompt, JobPromptAnswer, JobPromptId, JobPromptQuestion, JobState};
 use diogenes_job_proto::{JobCommitReport, JobDiagnostic, JobEvent, JobKind, JobOutcome, JobSpec};
 
-use super::JobLink;
+use super::{JobLink, the_real_engine};
 
 /// With what an encoding is likeliest to lose.
 pub const PASSWORD: &str = "sésame\0 öffne \u{1f980}\r\n";
@@ -26,11 +32,15 @@ pub const PASSWORD: &str = "sésame\0 öffne \u{1f980}\r\n";
 /// The script is the archive's name.
 pub const ASKS: &str = "asks for a password";
 pub const DIES: &str = "dies";
+pub const OPENS_LENIENTLY: &str = "opened-leniently.zip";
 
 pub fn run(spec: JobSpec, link: &mut dyn JobLink) -> JobOutcome {
     let JobKind::List { archive, .. } = &spec.kind else { panic!("{spec:?}") };
     let archive = archive.os.to_string_lossy();
     let script = Path::new(&archive).file_name().unwrap().to_str().unwrap();
+    if script == OPENS_LENIENTLY {
+        return the_real_engine::run_job(spec.clone(), &mut LenientLink(link));
+    }
 
     link.emit(JobEvent::Diagnostic(JobDiagnostic::BackendAttempting { candidate: BackendCandidate::Backend(BackendId(script.to_owned())) }));
     link.emit(JobEvent::StateChanged(JobState::Running));
@@ -74,4 +84,29 @@ fn ask(link: &mut dyn JobLink) -> JobOutcome {
         }
     }
     unreachable!("somebody answers")
+}
+
+/// Passes everything on, and says besides that an earlier candidate had called the archive
+/// malformed, as the engine does when one has.
+struct LenientLink<'l>(&'l mut dyn JobLink);
+
+impl fmt::Debug for LenientLink<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("LenientLink")
+    }
+}
+
+impl JobLink for LenientLink<'_> {
+    fn emit(&mut self, mut event: JobEvent) {
+        if let JobEvent::Planned { resolution, .. } = &mut event {
+            let refused_by = BackendCandidate::Backend(BackendId("stricter".to_owned()));
+            let text = "its directory is cut off".to_owned();
+            resolution.facts.as_mut().expect("it lists").anomalies.push(ArchiveAnomaly::OpenedLeniently { refused_by, text });
+        }
+        self.0.emit(event);
+    }
+
+    fn poll(&mut self) -> Option<JobCommand> {
+        self.0.poll()
+    }
 }

@@ -20,6 +20,7 @@
 //! | `accessibility`, `corpus` | how to read a dump, and what an archive is known to hold |
 //! | `gnome`, `kde` | where a plan's nodes are in what that toolkit shows |
 //! | `gnome_jobs` | runs with a job in them, with windows and without |
+//! | `doubt` | runs with archives that contradict themselves, or are called damaged |
 //! | `report` | what a comparison comes to |
 
 use std::path::{Path, PathBuf};
@@ -29,10 +30,11 @@ use archiver_definition::ARCHIVER;
 use diogenes_ui_model::{ActionAvailability, ActionId, Platform};
 
 use crate::failure::{CommandFailure, CommandResult, UnwrittenCommand, UnwrittenCommandArgs};
-use crate::stage::{StageArgs, StagedProduct, repository_root, stage};
+use crate::stage::{StageArgs, StagedProduct, build_example, repository_root, stage};
 
 mod accessibility;
 mod corpus;
+mod doubt;
 mod gnome;
 mod gnome_jobs;
 mod job_runs;
@@ -44,6 +46,7 @@ mod session;
 
 use accessibility::AccessibleNode;
 use corpus::CorpusEntry;
+use doubt::DoubtWords;
 use report::{ComparisonOutcome, VerifyReport};
 use screenshot::{Screenshot, WindowFrameKind, compare_screenshot};
 use session::{ACCESSIBILITY_DUMP, AppSession, SCREENSHOT, SessionRequest};
@@ -103,6 +106,10 @@ trait DesktopChecks {
     /// Activates the plan's action that quits.
     fn ask_to_quit(&self, session: &AppSession) -> Result<(), String>;
 
+    /// What the plan has said over a document that is in doubt, or in place of one that could not be
+    /// opened for the same reason.
+    fn words_of_doubt(&self) -> Result<DoubtWords, String>;
+
     /// Starts the app again, for each situation that a job can be in, and holds against the plan where
     /// the job shows, what it asks and when the app ends. Nothing, for a desktop that has no such
     /// runs yet.
@@ -110,7 +117,7 @@ trait DesktopChecks {
 }
 
 /// A line that is printed in `tools/headless-run` whether or not the app does all it should.
-#[derive(Debug)]
+#[derive(Debug, Clone, Copy)]
 struct SessionNoise {
     /// What the line has in it.
     holds: &'static str,
@@ -164,6 +171,7 @@ pub fn run(args: VerifyArgs) -> CommandResult {
             arguments: scenario.document.iter().map(|_| fixture.clone()).collect(),
             captures: directory,
             settle_seconds: args.settle_seconds,
+            worker: None,
         });
         match started {
             Ok(mut session) => {
@@ -181,6 +189,10 @@ pub fn run(args: VerifyArgs) -> CommandResult {
         }
     }
 
+    match build_example(&staged, &args.stage, "diogenes-job-host", "scripted_worker") {
+        Ok(lenient) => doubt::compare_doubts(&*checks, &staged, &captures, args.settle_seconds, &lenient, &mut report),
+        Err(failure) => report.compared("in-doubt", "everything", Err(failure.to_string())),
+    }
     checks.compare_jobs(&staged, &captures, args.settle_seconds, &mut report);
 
     let said = report.to_string();

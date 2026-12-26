@@ -1,4 +1,4 @@
-# application "diogenes" pid=2349 toolkit=Qt 6.12.1
+# application "diogenes" pid=26823 toolkit=Qt 6.12.1
 application "diogenes" {Application}
   frame "Diogenes" [active] @0,0 846x558
     filler @0,46 846x512
@@ -9,9 +9,9 @@ application "diogenes" {Application}
               label [not-showing] @0,0 0x0
               label [focusable,not-showing] (Set Focus) @0,0 0x0
               button "Close" desc='Close message' [focusable,not-showing] (Press,Set Focus) @0,0 0x0
-            panel "Warning" [not-showing] @0,0 0x0
+            panel "Note" [not-showing] @0,0 0x0
               label [not-showing] @0,0 0x0
-              label "This archive describes its contents in more than one way. Other apps may show different files." [focusable,not-showing] (Set Focus) @0,0 0x0
+              label [focusable,not-showing] (Set Focus) @0,0 0x0
               button "Close" desc='Close message' [focusable,not-showing] (Press,Set Focus) @0,0 0x0
             layered pane @0,46 846x512
               filler @0,46 846x512
@@ -80,4 +80,3 @@ application "diogenes" {Application}
       filler @344,6 462x34
       push button menu "Open Menu" desc='Open Menu' [focusable] @806,6 34x34
     filler [not-showing] @0,0 0x0
-

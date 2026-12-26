@@ -42,6 +42,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
 use diogenes_archive_model::{BackendChoice, EntryPredicate, EntryRecord, EntryRef, EntrySelection};
+use diogenes_job_engine as the_real_engine;
 use diogenes_job_engine::JobLink;
 use diogenes_job_host::{InProcessJobHost, JobHandle, JobHost, JobHostConfig, WorkerProcessJobHost};
 use diogenes_job_model::{
@@ -669,6 +670,19 @@ fn a_backend_that_dies_is_told_alike() {
     });
     assert_eq!(ends[0], ends[1]);
     assert_eq!((ends[0].1, &ends[0].2), (JobWorkerExit::Code(101), &Some(backend(scripted::DIES))));
+}
+
+/// What the app is shown with by `cargo xtask verify`, since no two shipped backends disagree
+/// on what is malformed yet.
+#[test]
+fn an_archive_that_one_backend_called_damaged_says_so_alike() {
+    let folder = Folder::new();
+    let archive = folder.0.join(scripted::OPENS_LENIENTLY);
+    fs::copy(corpus().join("zip/plain.zip"), &archive).unwrap();
+    let ran = BothHosts::scripted().same(&Job::new("lenient", list(&archive)));
+    assert!(matches!(ran.outcome(), JobOutcome::Completed { .. }));
+    let said = format!("{:?}", ran.said.events);
+    assert_eq!(said.matches("OpenedLeniently").count(), 1, "{said}");
 }
 
 #[test]

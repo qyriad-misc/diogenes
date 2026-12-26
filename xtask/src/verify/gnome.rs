@@ -16,11 +16,13 @@ use diogenes_plan::gnome::{
     GnomeStatusPagePlan, GnomeWhenDisabled, GnomeWindowPlan, GnomeWindowTitle,
 };
 use diogenes_plan::{PlanLabel, render_label, render_message};
+use diogenes_ui_model::ContentsDoubt;
 use serde::Deserialize;
 
 use crate::stage::StagedProduct;
 
 use super::accessibility::{AccessibleNode, read_applications};
+use super::doubt::DoubtWords;
 use super::report::{ComparisonOutcome, PlannedItem, VerifyReport, differences_in_order, quoted_list};
 use super::screenshot::WindowFrameKind;
 use super::session::AppSession;
@@ -264,6 +266,21 @@ impl DesktopChecks for GnomeChecks {
             SessionNoise { holds: "Widget reports min ", because: MEASURED_ALERT },
             SessionNoise { holds: "Trying to measure GtkLabel", because: MEASURED_ALERT },
         ]
+    }
+
+    fn words_of_doubt(&self) -> Result<DoubtWords, String> {
+        let parts = || self.window().parts.iter().map(|part| &part.realised_as);
+        let unreadable = parts().find_map(|part| if let GnomePartRealisation::Unreadable(planned) = part { Some(planned) } else { None });
+        let in_doubt = parts().find_map(|part| if let GnomePartRealisation::InDoubt(planned) = part { Some(planned) } else { None });
+        let (unreadable, in_doubt) = unreadable.zip(in_doubt).ok_or("the plan has no part for an archive that cannot be read, or none for one in doubt")?;
+        let way_past = unreadable.way_past.as_ref().ok_or("the plan has no way past a refusal")?;
+        let told = |doubt| render_message(in_doubt.message(doubt), ARCHIVER.messages);
+        Ok(DoubtWords {
+            refused: label(&unreadable.title),
+            way_past: label(self.command(GnomeCommand::Action(way_past.action)).label),
+            described_in_more_than_one_way: told(ContentsDoubt::DescribedInMoreThanOneWay),
+            opened_though_damaged: told(ContentsDoubt::OpenedThoughDamaged),
+        })
     }
 
     fn compare_jobs(&self, staged: &StagedProduct, captures: &Path, settle_seconds: u32, report: &mut VerifyReport) {

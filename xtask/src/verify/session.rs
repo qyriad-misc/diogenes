@@ -30,13 +30,16 @@ pub struct SessionRequest<'a> {
     /// The directory for this scenario's captures.
     pub captures: PathBuf,
     pub settle_seconds: u32,
+    /// The program its jobs run in, if that is to be another than the staged one.
+    pub worker: Option<PathBuf>,
 }
 
 impl SessionRequest<'_> {
     /// How a person starts the same by hand.
     fn command_line(&self) -> String {
         let arguments: String = self.arguments.iter().map(|argument| format!(" {}", argument.display())).collect();
-        format!("XDG_DATA_DIRS={}:$XDG_DATA_DIRS {}{arguments}", self.staged.root.join("share").display(), self.staged.program().display())
+        let worker = self.worker.iter().map(|worker| format!("DIOGENES_JOB_WORKER={} ", worker.display())).collect::<String>();
+        format!("{worker}XDG_DATA_DIRS={}:$XDG_DATA_DIRS {}{arguments}", self.staged.root.join("share").display(), self.staged.program().display())
     }
 }
 
@@ -101,6 +104,11 @@ impl AppSession {
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(log.try_clone().map_err(not_writable)?);
+        match &request.worker {
+            Some(worker) => command.env("DIOGENES_JOB_WORKER", worker),
+            // What is verified is what was staged.
+            None => command.env_remove("DIOGENES_JOB_WORKER"),
+        };
 
         let mut wrapper = command.spawn().map_err(|error| {
             could_not(format!("{} did not start: {error}", wrapper_path.display()), "it is a bash script; see that bash is on PATH and the file is executable".to_owned())

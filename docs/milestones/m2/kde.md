@@ -47,6 +47,21 @@ A tab detached during the job takes the row along: `job-in-a-detached-tab.png` (
 With its window closed, a question is put again by itself, `question-without-a-window.png`; answered there, what was left out is said by itself too, `left-out-without-a-window.png`,
 and the app ends with the OK.
 
+## An archive that contradicts itself, or is called damaged (0031)
+
+`cargo xtask verify kde` does this every time for `two-ends`, `two-ends-last-piled-up`, `two-ends-both-piled-up` and a last one; by hand its same steps were run on 2026-12-26 for the
+other five disputed archives of the corpus. In all seven that have a reading that opens, "Open Anyway" ended in the files of the preferred one.
+
+| Archive | Seen | Capture `kde-…` |
+|---|---|---|
+| two descriptions, of which the preferred one is a trick and the other sound (`two-ends-last-piled-up`) | "Could not open archive", with "Open Anyway"; until 0031 that ended in "This archive is damaged" | `disputed-with-one-sound-reading.png` |
+| then a click on "Open Anyway", by `tools/headless/pointer.py` | the three files of the sound one, under "This archive describes its contents in more than one way. …" | `disputed-opened-anyway.png` |
+| two descriptions, both that trick (`two-ends-both-piled-up`) | the same page with "Open" in the place of "Open Anyway", and its text does not speak of it | `disputed-with-no-way-past.png` |
+| one that a backend had called damaged and another opened | the files, under "This archive appears to be damaged. …" | `opened-though-damaged.png` |
+
+No two backends of today do the last, so there the app's jobs run in a worker for tests (`crates/diogenes-job-host/tests/scripted/`), which lists `plain.zip` and says that another had
+called it damaged. What a real one makes of a real malformed zip is M6.B's to see.
+
 ## The rest
 
 | | Capture |

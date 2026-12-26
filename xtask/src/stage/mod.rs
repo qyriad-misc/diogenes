@@ -66,6 +66,30 @@ impl StagedProduct {
     }
 }
 
+/// Builds an example of `cargo_package` beside the staged product's own executables, for a run
+/// that needs a program which is not shipped. After [`stage`], which finds out whether this host
+/// can build at all.
+pub fn build_example(staged: &StagedProduct, args: &StageArgs, cargo_package: &str, example: &str) -> Result<PathBuf, CommandFailure> {
+    let could_not = |problem: String| CommandFailure::CouldNotRun {
+        doing: format!("building the example {example} of {cargo_package}"),
+        problem,
+        remedy: format!("see it alone with: cargo build -p {cargo_package} --example {example}"),
+    };
+    let repository = repository_root();
+    let mut cargo = Command::new(cargo());
+    cargo
+        .current_dir(repository)
+        .args(["build", "--message-format", "json-render-diagnostics", "--locked", "--package", cargo_package, "--example", example, "--profile", &args.profile, "--target-dir"])
+        .arg(repository.join("target/build").join(&staged.target.name.0))
+        .stderr(Stdio::inherit());
+    println!("cargo: the example {example} of {cargo_package}");
+    let output = cargo.output().map_err(|error| could_not(format!("Cargo did not start: {error}")))?;
+    if !output.status.success() {
+        return Err(could_not(format!("Cargo ended with {}; what it says is above", output.status)));
+    }
+    String::from_utf8_lossy(&output.stdout).lines().filter_map(|line| executable_in(line, example)).next_back().ok_or_else(|| could_not("Cargo succeeded and names no executable of that name".to_owned()))
+}
+
 pub fn repository_root() -> &'static Path {
     // `xtask/` sits directly under the workspace root (0009 D4).
     Path::new(env!("CARGO_MANIFEST_DIR")).parent().expect("xtask's manifest directory has a parent: the workspace root")
