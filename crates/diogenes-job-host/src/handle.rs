@@ -96,7 +96,7 @@ struct JobLineState {
 impl JobLine {
     pub(crate) fn new() -> Self {
         let nothing = JobAmount { done: 0, total: JobTotal::Unknown };
-        let progress = JobProgressSnapshot { bytes: nothing, entries: nothing, current_entry: None, bytes_per_second: None };
+        let progress = JobProgressSnapshot { bytes: nothing, entries: nothing, current_entry: None, bytes_per_second: None, removed: 0 };
         Self { state: Mutex::new(JobLineState { commands: VecDeque::new(), progress, end: None }), ended: Condvar::new() }
     }
 

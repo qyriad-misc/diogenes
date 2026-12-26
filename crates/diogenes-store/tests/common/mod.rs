@@ -130,7 +130,7 @@ pub fn plan() -> JobExecutionPlan {
 /// So far, of everything it counts.
 pub fn progress(done: u64) -> JobProgressSnapshot {
     let amount = JobAmount { done, total: JobTotal::Unknown };
-    JobProgressSnapshot { bytes: amount, entries: amount, current_entry: None, bytes_per_second: None }
+    JobProgressSnapshot { bytes: amount, entries: amount, current_entry: None, bytes_per_second: None, removed: 0 }
 }
 
 /// A store with a fake waker and a recording executor.

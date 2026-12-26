@@ -24,6 +24,11 @@ pub struct JobProgressSnapshot {
     /// Smoothed by the engine. `None` until there is enough to go on. How
     /// (and whether) to say "time remaining" is each platform's idiom.
     pub bytes_per_second: Option<u64>,
+    /// Files, links and folders that the job has taken back so far: what it had staged, and
+    /// folders that it made and nothing came of. It is what still moves in a job that is
+    /// `CleaningUp`, for a person and for the host, which ends a cancelled worker that has
+    /// gone silent and not one that is at work (0036 §5).
+    pub removed: u64,
 }
 
 /// So much, out of so much (0008 §3).

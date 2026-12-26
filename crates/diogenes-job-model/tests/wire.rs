@@ -129,8 +129,8 @@ fn every_type_round_trips() {
 
     let amount = JobAmount { done: 1, total: JobTotal::Known(2) };
     wire.samples(&[
-        JobProgressSnapshot { bytes: amount, entries: amount, current_entry: Some(label()), bytes_per_second: Some(9) },
-        JobProgressSnapshot { bytes: amount, entries: amount, current_entry: None, bytes_per_second: None },
+        JobProgressSnapshot { bytes: amount, entries: amount, current_entry: Some(label()), bytes_per_second: Some(9), removed: 0 },
+        JobProgressSnapshot { bytes: amount, entries: amount, current_entry: None, bytes_per_second: None, removed: 380_000 },
     ]);
     wire.samples(&[amount]);
     wire.samples(&[JobTotal::Known(u64::MAX), JobTotal::AtLeast(1), JobTotal::Unknown]);

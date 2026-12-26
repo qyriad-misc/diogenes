@@ -239,7 +239,7 @@ fn every_type_round_trips() {
         JobEvent::Hosted { isolation: JobIsolation::WorkerProcess, reason: JobIsolationReason::DefaultPolicy },
         JobEvent::Planned { plan: plan(), resolution: samples::resolution() },
         JobEvent::StateChanged(JobState::Running),
-        JobEvent::Progress(JobProgressSnapshot { bytes: amount, entries: amount, current_entry: None, bytes_per_second: None }),
+        JobEvent::Progress(JobProgressSnapshot { bytes: amount, entries: amount, current_entry: None, bytes_per_second: None, removed: 7 }),
         JobEvent::PromptRaised(JobPrompt { id: JobPromptId(1), question: JobPromptQuestion::Password { for_entry: None, attempt: 2 } }),
         JobEvent::PromptWithdrawn(JobPromptId(1)),
         JobEvent::Entries(vec![samples::record(); 3]),

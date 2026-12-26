@@ -110,6 +110,7 @@ pub(crate) fn nothing_done() -> JobProgressSnapshot {
         entries: JobAmount { done: 0, total: JobTotal::AtLeast(0) },
         current_entry: None,
         bytes_per_second: None,
+        removed: 0,
     }
 }
 
@@ -330,7 +331,7 @@ impl JobControlLoop<'_> {
     fn progress(&self) -> JobProgressSnapshot {
         let (entries, bytes) =
             self.stage.ledger.amounts(self.counters.entries.load(Ordering::Relaxed), self.counters.bytes.load(Ordering::Relaxed));
-        JobProgressSnapshot { bytes, entries, current_entry: self.stage.ledger.sample_current_entry(), bytes_per_second: self.rate.per_second() }
+        JobProgressSnapshot { bytes, entries, current_entry: self.stage.ledger.sample_current_entry(), bytes_per_second: self.rate.per_second(), removed: 0 }
     }
 
     /// # Panics
