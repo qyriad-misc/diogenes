@@ -368,3 +368,22 @@ Appended by the package that wrote GNOME's plan. Each fills a gap; none changes 
     `quit_with_jobs` is `None` by the standard rules, and C15 fails if an action has the effect `QuitApplication` without it.
 15. **C15** is in each platform's `conformance.rs`, where the others are. On macOS and Windows it has the half about a visible place; the half about
     `quit_with_jobs` comes with that field, in M2.K.
+
+### 2026-12-26: by M2.K, for macOS and Windows
+
+Appended by the package that wrote those two plans. 16 to 21 fill gaps; 22 is a question. None changes what was ruled.
+
+16. **Item 3, a job whose window has closed while others are open.** On these two it goes to the `ProgressWindow` or `ProgressFrame` in that turn, whatever else is open: "without a window"
+    there means without one of the *job's document*. GNOME differs (amendment 10) because its popover lists every job in every window, and these windows show only their own.
+17. **Item 4.4, an end that has something to tell** stays in the progress window, as in GNOME's (amendment 11), and on Windows with a button "Close" in place of the bar. Once no job runs, macOS'
+    window can be closed too. The same row stays in a document's window until that closes.
+18. **Item 4.4, several jobs on Windows** are in one frame, as in Explorer's. So its title bar's Close cancels all of them, as if each row's Cancel had been pressed.
+19. **Item 3, the `AppNotification`** comes when a job is done and its frame has gone without a word, and not while it runs, as the plan's documentation had it. Microsoft wants the end told by the
+    progress dialog or by a notification, "but not both", and the frame shows the progress. On macOS the notification says every end while the app is not in front.
+20. **Item 5, Exit** is one field of one row: `WindowsRoleRule::effect` of the role Quit, rule `windows.action.exit-closes-every-frame` in place of `windows.action.role-exit`. The question for the
+    other answer to Deferred 4 is written, and is in the plan as soon as an action has the effect `Quit`, and only then.
+21. **Item 5, `quit_with_jobs`** has its alert or prompt and, beside it, the reason and the words for several jobs. On macOS it is no option, so C15's second half asks there whether it can be
+    answered both ways. The words of item 5.8 are as ruled; an informative text says what the buttons do not: "What is not finished is lost if it quits now."
+22. **Item 4.5 on macOS, a question without a parent.** `NSAlert` is a sheet or stops the whole app, and Apple documents no third way (`docs/research/macos.md` §9.3). The plan says what was ruled.
+    A sheet on the `ProgressWindow`, which is there whenever the job has no other window, would be the platform's own form. *Settled by* a ruling, or by M8 on the hosted runner showing that an
+    alert's window can be shown by itself.

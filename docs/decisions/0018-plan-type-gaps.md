@@ -235,3 +235,14 @@ Appended by the package that wrote GNOME's questions. Each fills a gap.
 5. **Item 4, stopping the job from its question.** The guidelines allow three buttons. After a failure they are "Stop", "Skip" and "Try Again". For a name that is taken they are "Skip", "Keep Both"
    and "Replace", so there one has to skip and then cancel in the list of jobs. "Apply to everything" makes that two steps and not one for each file.
 6. **Item 4, a password's reach is not asked.** It is `AllOfThisKind`: the engine finds out by trying which entries it opens.
+
+### 2026-12-26: by M2.K, on macOS and Windows
+
+Appended by the package that wrote the questions of those two. Each fills a gap.
+
+7. **Item 4, Escape** presses a button on both: "Skip", or "Keep Locked" for a password. It is not `Dismissed` as on GNOME (amendment 4), because an `NSAlert` cannot be left without one of its
+   buttons, and closing a prompt frame presses its cancelling one (0005 D6.2). What it costs is the same, one file. The one difference: with "Apply to All" checked it is for all, which whoever
+   pressed it could see.
+8. **Item 4, the buttons** are GNOME's (amendment 5), three at most on both by the guidelines, and Finder's "Stop" for a name that is taken is not among them. On Windows the button that ends the job
+   after a failure is "Stop" and not "Cancel", as Microsoft has it, because Escape would then have to press it.
+9. **Item 4, Enter** does nothing in two of macOS' three, where the guidelines want no default if people should read. On Windows it is the safe choice, "Skip". For a password it is "Unlock" on both.

@@ -11,6 +11,8 @@ macOS 11.3 and of AppKit in 10.8, and Apple's list of keyboard shortcuts
 (<https://support.apple.com/en-us/102650>), all as served that day; and
 `macos-spikes.md`. (The pages are drawn by JavaScript; their text is at
 `https://developer.apple.com/tutorials/data/<path>.json`.)
+**Since then** (2026-12-26, M2.K): there is a toolbar with one button, a context menu begins with "Open" whether or not the definition
+lists it, and the rules about jobs, their questions and Quit were added. What was read for those is in `macos.md` §9. The window below is that of M1.
 **Not run:** anything, and no Mac app was looked at. What is said below of Finder,
 Preview, Mail or TextEdit is from memory unless it has a source.
 

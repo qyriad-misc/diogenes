@@ -416,3 +416,73 @@ No winners are picked here. Each option lists what the evidence above says for a
 - Whether Command Line Tools alone include `appintentsmetadataprocessor`.
 - The Xcode SLA wording on non-Apple hardware (not read).
 - Whether `cargo-packager` signs or bundles on a Linux host.
+
+## 9. What an archive manager's jobs are like on the Mac
+
+As of 2026-12-26. **Read, not run:** nobody has looked at a Mac for this. Apple's pages were read as served that day (the text is at
+`https://developer.apple.com/tutorials/data/<path>.json`). What Diogenes makes of it is in `plans/macos/outline.txt`.
+
+### 9.1 Asking for a folder
+
+- "In a macOS open panel, you can customize the title of the Open button to reflect the task", for example "Insert"
+  ([file management](https://developer.apple.com/design/human-interface-guidelines/file-management)). AppKit: "short words or phrases …
+  The button is not resized to accommodate long prompts"
+  ([`prompt`](https://developer.apple.com/documentation/appkit/nssavepanel/prompt)).
+- BetterZip has "Extract All…" and "Extract Selected…" in its File menu, and its panel's button says "Extract Here", not "Choose" or "Open"
+  ([its manual](https://macitbetter.com/library/betterzip/docs/extract)).
+- A sheet is for "attaching a file or choosing a location to save it"
+  ([sheets](https://developer.apple.com/design/human-interface-guidelines/sheets)). It is about one archive, so it is on that window.
+- "You could also provide a way to add new subdirectories" (file management): `canCreateDirectories`. That an open panel has it off by default is from memory.
+- Archive Utility asks nothing: where it expands to is a setting (§1.4). So there is no first-party panel for this to copy.
+
+So the button is "Extract All" or "Extract To", the action's own words. "Extract" would be better, and is the operation's name, for which a definition has
+no phrase (`gnome.md` §9.1 found the same).
+
+### 9.2 ⌘E, and one symbol for three actions
+
+- ⌘E is "Use the selection for a find operation" in Apple's table of standard shortcuts
+  ([keyboards](https://developer.apple.com/design/human-interface-guidelines/keyboards#Standard-keyboard-shortcuts)), and "Eject" in Finder
+  (<https://support.apple.com/en-us/102650>). "In general, don't repurpose standard keyboard shortcuts for custom actions." The exception, for a shortcut
+  whose "action doesn't make sense in your experience", does not hold: there is a search field to come (M3).
+- ⇧⌘E or ⌥⌘E instead? "Avoid creating a new shortcut by adding a modifier to an existing shortcut for an unrelated command", same page. BetterZip lists no
+  shortcut for extracting all ([its list](https://macitbetter.com/library/betterzip/docs/keyboard-shortcuts/)). So Extract All has none. A person can give it one:
+  System Settings, Keyboard, Keyboard Shortcuts, App Shortcuts, by the menu command's title
+  ([Mac User Guide](https://support.apple.com/guide/mac-help/create-keyboard-shortcuts-for-apps-mchlp2271/mac)).
+- Toolbars: "Don't make people guess or experiment to figure out what a toolbar item does. Prefer simple, recognizable symbols for items instead of text"
+  ([toolbars](https://developer.apple.com/design/human-interface-guidelines/toolbars)). Three equal symbols are a guess. An `NSMenuToolbarItem` could hold
+  the other two under an arrow, but "if you need to list only one or two items, consider using alternative components"
+  ([pull-down buttons](https://developer.apple.com/design/human-interface-guidelines/pull-down-buttons)). So there is one button. That the system's default display mode
+  shows no labels in the unified style is **from memory**; if it does show them, `macos.toolbar.one-symbol-once` loses its reason.
+
+### 9.3 What is asked meanwhile
+
+| | Finder, copying | Diogenes |
+|---|---|---|
+| A name is taken | "Keep Both", "Stop", "Replace"; with several items "Skip" in place of "Keep Both", or while Option is held; "Apply to All" | Skip, Keep Both, Replace (marked); "Apply to All" |
+| Escape | not found; "Stop", from memory | Skip |
+
+Finder's words are from reports of its users, not from Apple
+([1](https://discussions.apple.com/thread/255040709), [2](https://discussions.apple.com/thread/4500304), [3](https://discussions.apple.com/thread/6337486), as a search
+engine quoted them; the third is gone). Not seen.
+
+- "Up to three buttons"; "always use 'Cancel' to title a button that cancels the alert's action"; Escape or ⌘. are ways "to cancel an onscreen alert"
+  ([alerts](https://developer.apple.com/design/human-interface-guidelines/alerts)). None of the three alerts of a job has a "Cancel", because none of their buttons
+  cancels the action. Escape presses "Skip" or "Keep Locked".
+- `NSAlert` offers a sheet or an app-modal dialog and nothing else
+  ([`NSAlert`](https://developer.apple.com/documentation/appkit/nsalert)). **A question without a window that does not stop the rest of the app** (0027 item 4.5) is
+  therefore something it does not offer. Not tried. Candidates: a sheet on the progress window, which is there exactly then; or a window of ours that looks like an alert.
+- Quitting: "if there's a destructive action, include a Cancel button"; "if you want to encourage people to read an alert …, avoid making any button the default
+  button" (alerts). `NSTerminateLater` runs the loop in the modal-panel mode
+  ([Apple](https://developer.apple.com/documentation/appkit/nsapplication/terminatereply/terminatelater)).
+
+### 9.4 Where a job shows, and its end
+
+- "When it's feasible, let people halt processing … include a Cancel button"
+  ([progress indicators](https://developer.apple.com/design/human-interface-guidelines/progress-indicators)). The same page wants an alert before a cancelling that loses
+  progress. The plan has none: 0027 rules that every surface leads to Cancel, and says nothing of a question.
+- "Your app's notifications don't appear when your app is in the front"
+  ([notifications](https://developer.apple.com/design/human-interface-guidelines/notifications)).
+- "Hide unavailable menu items, don't dim them", of context menus
+  ([context menus](https://developer.apple.com/design/human-interface-guidelines/context-menus)): "Open" heads the menu of an entry and is not seen before M5.
+- **From memory, to be looked at:** the symbol `xmark.circle.fill` for the round button beside a bar, as Finder has it, and that Mail calls its window for running
+  tasks "Activity", which is where that title is from.

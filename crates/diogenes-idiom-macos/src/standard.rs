@@ -1375,7 +1375,7 @@ const JOB_NOTIFICATION: MacosRule = MacosRule::new(
     "https://developer.apple.com/design/human-interface-guidelines/notifications",
 );
 /// Finder's own has "Keep Both", "Stop" and "Replace", or "Skip" in place of the first, and
-/// "Apply to All" (`docs/research/macos.md` §7.3). An alert has three buttons at most, and of
+/// "Apply to All" (`docs/research/macos.md` §9.3). An alert has three buttons at most, and of
 /// many files one is more often skipped than the whole given up.
 const NAME_TAKEN: MacosRule = MacosRule::new(
     "macos.job.asks-before-replacing",

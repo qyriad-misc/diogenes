@@ -16,6 +16,9 @@ file is about what no single row can say.
   rules rest on them;
 - <https://support.microsoft.com/windows/keyboard-shortcuts-in-windows-dcc61a57-8ff0-cffe-9796-cb9706c75eec>.
 
+**Since then** (2026-12-26, M2.K): Exit closes every frame, "Extract to" has its words, and the rules about jobs and their questions were
+added. What was read for those is in `windows.md` §7. The frame below is that of M1.
+
 **Not run:** anything, and no Windows app was looked at. What is said below of File
 Explorer, Photos, Edge and 7-Zip is from memory.
 

@@ -1126,7 +1126,7 @@ const FILE_DIALOG: WindowsRule = WindowsRule::new(
 /// "Use specific commit button labels that make sense on their own"; "start commit button
 /// labels with a verb". The folder mode, `FOS_PICKFOLDERS`, is what `win-common-dlg` wants of new
 /// programs. File Explorer asks for the folder in a wizard of its own, which no API offers
-/// (`docs/research/windows.md` §9.1).
+/// (`docs/research/windows.md` §7.1).
 const DESTINATION: WindowsRule = WindowsRule::new(
     "windows.gather.destination-named-after-action",
     "A folder is asked for with the file dialog in its folder mode, and its button says what is then done there.",

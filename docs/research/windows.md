@@ -627,3 +627,76 @@ styles.
    third-party callers? **[unknown]**
 6. Minimum OS: Windows 11 only (simplest bootstrap, matches "modern Windows")
    or Windows 10 too? Affects A/B bootstrap and D's value. **Owner's call.**
+
+## 7. What an archive manager's jobs are like on Windows
+
+As of 2026-12-26. **Read, not run:** nobody has looked at Windows for this. Two kinds of page are cited, and they are not equals: the current ones under
+`/windows/apps/`, and the "Windows User Experience Guidelines" under `/windows/win32/uxguide/`, which say of themselves that they were "created for Windows 7 and
+ha[ve] not been updated". What Diogenes makes of it is in `plans/windows/outline.txt`.
+
+### 7.1 Extract all, and asking for a folder
+
+- **File Explorer's own**, Windows 11: "right-click … the folder, select **Extract All...**, and then follow the instructions"
+  ([Microsoft Support](https://support.microsoft.com/en-us/windows/zip-and-unzip-files-8d28fa72-f2f9-712f-67df-f80cf89fd4e5)). The instructions are a wizard,
+  "Extract Compressed (Zipped) Folders": a path that begins as the place of the archive, "Browse", a checkbox "Show extracted files when complete", and "Extract"
+  ([How-To Geek](https://www.howtogeek.com/749206/how-to-zip-and-unzip-files-on-windows-11/), a third party). It does "not support operations on encrypted archive
+  files" (Microsoft Support). That its button on the command bar has a label is from memory.
+- No API opens that wizard for another app; none was found. "For new programs, use the Open Files dialog in the 'pick folders' mode", by `FOS_PICKFOLDERS`
+  ([common dialogs](https://learn.microsoft.com/windows/win32/uxguide/win-common-dlg)).
+- "Start commit button labels with a verb"; "use specific commit button labels that make sense on their own"
+  ([dialog boxes](https://learn.microsoft.com/windows/win32/uxguide/win-dialog-box)). The dialog's own word is "Select Folder" (from memory). So
+  `SetOkButtonLabel` gets "Extract all" or "Extract to".
+- **Which API.** 0005 D6.5 ruled `IFileOpenDialog`. Since 1.8 the Windows App SDK has `Microsoft.Windows.Storage.Pickers.FolderPicker`, which could do the same:
+  `CommitButtonText`, a `SuggestedFolder` that the last choice does not override, which is what the plan calls `Imposed`
+  ([reference](https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.windows.storage.pickers.folderpicker.suggestedfolder?view=windows-app-sdk-2.0)), and
+  use in an elevated process, by the [release notes](https://learn.microsoft.com/windows/apps/windows-app-sdk/release-notes/windows-app-sdk-1-8) and against
+  [another page](https://learn.microsoft.com/windows/uwp/files/quickstart-using-file-and-folder-pickers), which says it "cannot be used" there. What speaks for the older one is that
+  classic chrome needs it: under Wine the Windows App Runtime does not start (0005 "Spike results", 12). Not tried, either of them.
+- `SetFolder` "is not a good or expected user experience" unless there is "a very specific reason"
+  ([common item dialog](https://learn.microsoft.com/windows/win32/shell/common-file-dialog)). Here it is that the folder is the archive's, as Explorer's wizard has it.
+
+### 7.2 Ctrl+E, and one glyph for three actions
+
+- Ctrl+E is "Select the search box" in File Explorer, together with Ctrl+F
+  ([all of Windows' shortcuts](https://support.microsoft.com/windows/keyboard-shortcuts-in-windows-dcc61a57-8ff0-cffe-9796-cb9706c75eec)), and "Begin editing mode" in the
+  table of common accelerators ([keyboard accelerators](https://learn.microsoft.com/windows/apps/develop/input/keyboard-accelerators)). Ctrl+Shift+E expands Explorer's folder tree.
+  "Don't assign different meanings to well-known shortcut keys" ([keyboard](https://learn.microsoft.com/windows/win32/uxguide/inter-keyboard)).
+- That page recommends keys that clash with nothing: Ctrl+G, J, K, L, M, Q, R, T, Ctrl and a digit, F7, F8, F9, F12, and more. None of them says "extract", and no
+  first-party app has one for it that was found, so Extract all has none. It has its access key: **Alt, E**. Explorer's wizard has no shortcut either, from memory.
+- The rows of the table of taken keys were checked against the three pages on this day, and each now cites the one that has it. **Ctrl+L was in none** and says so.
+- A command bar's labels: "consider moving labels to the right of app bar button icons to improve legibility"
+  ([command bar](https://learn.microsoft.com/windows/apps/develop/ui/controls/command-bar)). "Extract to" was a bare glyph beside "Extract here" with the same one. A split button
+  is possible there (`SplitButtonCommandBarStyle`, same page), as KDE's toolbar has it, and needs a noun in the plan. Words need none.
+
+### 7.3 The progress window
+
+All from [dialog boxes](https://learn.microsoft.com/windows/win32/uxguide/win-dialog-box) but where it says otherwise.
+
+- "Implement modeless progress dialogs so that they continue to run even if the owner window is closed." Its title: "a gerund phrase …, ending with an ellipsis", and on the taskbar
+  "concisely placing the distinguishing information first. Examples: '66% Complete'".
+- "The Close button on the title bar should have the same effect as the Cancel or Close button."
+- **One for all jobs.** Explorer since Windows 8: "review and control all the Explorer copy jobs currently executing in one combined UI … saving you from having to navigate through
+  multiple floating dialogs"
+  ([Building Windows 8](https://learn.microsoft.com/archive/blogs/b8/improving-our-file-management-basics-copy-move-rename-and-delete), 2011). So Close cancels all of them. That
+  Explorer's does was not found written, and is from memory.
+- "Label the button Cancel if canceling returns the environment to its previous state …; otherwise, label the button Stop." An extraction that is cancelled may leave files that were
+  already in place, so by that rule ours would be "Stop". The plan has "Cancel", which is 0027's word and Explorer's as remembered.
+- "Close the progress dialog automatically on successful completion. Otherwise … display the feedback in the progress dialog, and change the Cancel button to Close." And "**Don't use a
+  notification for completion feedback.** Use either a progress dialog or an action success notification, but not both." So the notification comes only when the window has gone
+  without a word. The current page on [notifications](https://learn.microsoft.com/windows/apps/develop/notifications/app-notifications/app-notifications-ux-guidance) allows a
+  progress bar in one, so that "the user doesn't have to check back in your app"; with a window that shows it already, that would be a third bar beside the taskbar's.
+- "Program initiated dialog boxes shouldn't take input focus": `SW_SHOWNOACTIVATE`, for that window and for a question without an owner.
+
+### 7.4 What is asked meanwhile
+
+- Explorer's first dialog offers all at once ("Replace all" or "Skip all"), and the second each pair of files with a checkbox. Usability tests took the words "newer" and "larger" out
+  again; "the newer and larger metadata values are **bold**" instead
+  ([Building Windows 8](https://learn.microsoft.com/archive/blogs/b8/designing-the-windows-8-file-name-collision-experience), 2011). The plan has the bold values, and one dialog with a
+  checkbox, since a job asks as it goes and does not know all collisions beforehand.
+- "Risky action confirmations: don't proceed (or the safe choice)" is the default ([confirmations](https://learn.microsoft.com/windows/win32/uxguide/mess-confirm)): Enter skips.
+- "If users just need to cancel the dialog but not the task, use a button with a specific, negative response …, and don't have a Cancel button": "Skip", "Keep locked". "Label the button that
+  cancels the entire task with Cancel": ours says "Stop", because Escape would have to press a "Cancel", and leaving a question may not end the job (0002 D7.3).
+
+### 7.5 Exit
+
+No page says what Exit does while a job runs, and no first-party app was found that shows it. 0027 item 5 reasons from the first line of 7.3.

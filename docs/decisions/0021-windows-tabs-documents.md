@@ -517,3 +517,7 @@ Appended after 0027 (jobs that outlive their windows) was decided. Nothing above
 
 25. **Item 5, New Window on GNOME** is the catalog action `app.new-window`, first in the primary menu together with Open, as in Image Viewer. Its window is that of an empty
     start. The plan has it; until M2.L the shell says in the log that it cannot do it yet.
+
+### 2026-12-26: by M2.K
+
+26. **Item 5, New Window on macOS and Windows** is as ruled, and so neither plan has it: macOS has no window without a document, and Windows' is M3.F's to add.
