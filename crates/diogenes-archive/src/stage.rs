@@ -30,6 +30,8 @@ pub struct JobStageCounters {
     pub bytes: AtomicU64,
     /// Entries whose processing has ended: committed, skipped or failed.
     pub entries: AtomicU64,
+    /// Files, links and folders of the job's own that it has taken back (0036 §5).
+    pub removed: AtomicU64,
 }
 
 /// Which [`JobStageControl::entering`] a [`JobStageControl::left`] ends. The
@@ -119,6 +121,13 @@ impl JobStageContext {
     /// a delegate calls it if its terms say it reports entries.
     pub fn add_entry(&self) {
         self.counters.entries.fetch_add(1, Ordering::Relaxed);
+    }
+
+    /// One more file, link or folder that the job made is gone again, because nothing came
+    /// of it or it was only staged (0036 §5). The engine's to call: nobody else removes what
+    /// a job made.
+    pub fn add_removed(&self) {
+        self.counters.removed.fetch_add(1, Ordering::Relaxed);
     }
 
     /// Marks a call that may never return, for as long as the guard lives
