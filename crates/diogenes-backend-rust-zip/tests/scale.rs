@@ -108,6 +108,8 @@ impl FileSource {
         Self { path: path.to_owned(), len: std::fs::metadata(path).unwrap().len(), each_read: Arc::new(ReadsOfAFile { count: AtomicU64::new(0), delay }) }
     }
 
+    // What measures runs on Linux alone, as `dd` with `oflag=nocache` does.
+    #[cfg(target_os = "linux")]
     fn reads(&self) -> u64 {
         self.each_read.count.load(Ordering::Relaxed)
     }
