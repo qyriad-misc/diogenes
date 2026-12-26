@@ -566,8 +566,16 @@ name = "diogenes-job"
 version = "0.0.0"
 dependencies = [
  "diogenes-archive-candidates",
+ "diogenes-archive-model",
  "diogenes-job-engine",
+ "diogenes-job-model",
  "diogenes-job-proto",
+ "libc",
+ "postcard",
+ "rustix",
+ "serde",
+ "serde_json",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]

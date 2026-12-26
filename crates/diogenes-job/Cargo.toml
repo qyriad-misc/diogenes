@@ -16,11 +16,35 @@ platform = "all"
 workspace = true
 
 [dependencies]
+diogenes-job-model = { workspace = true }
 diogenes-job-proto = { workspace = true }
 diogenes-job-engine = { workspace = true }
 # Only to forward the feature below: the worker names nothing of this crate
 # (0012 C3).
 diogenes-archive-candidates = { workspace = true }
+# The two encodings of what crosses the boundary (0008 §2): frames for a host, JSON for
+# people, scripts and machines that nobody here can see.
+serde = { workspace = true }
+serde_json = { workspace = true }
+postcard = { version = "1.2.0", default-features = false, features = ["use-std"] }
+
+# `libc` for the one thing of the two that `rustix` does not do: saying what happens on a
+# signal.
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+rustix = { version = "1.1.7", features = ["process", "stdio"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.101.0", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_Console",
+    "Win32_System_JobObjects",
+    "Win32_System_Threading",
+] }
+
+[dev-dependencies]
+diogenes-archive-model = { workspace = true }
 
 [features]
 # The worker's one Cargo feature (0009 D4.3). It forwards to the crate that
