@@ -224,12 +224,13 @@ fn starting_a_thousand_jobs_costs_the_calling_thread_next_to_nothing() {
     let observer = Arc::new(ThreadNotingObserver(Mutex::new(noted)));
     let mut specs: Vec<JobSpec> = (0..1000).map(|id| extraction(id, &folder.0)).collect();
     let mut costs = Vec::new();
-    let mut last: Option<JobHandle> = None;
+    let mut jobs = Vec::new();
     let whole = Instant::now();
     for spec in specs.drain(..) {
         let before = Instant::now();
-        last = Some(host.start(spec, observer.clone()));
+        let job = host.start(spec, observer.clone());
         costs.push(before.elapsed());
+        jobs.push(job);
     }
     let whole = whole.elapsed();
     costs.sort();
@@ -237,7 +238,9 @@ fn starting_a_thousand_jobs_costs_the_calling_thread_next_to_nothing() {
     assert!(costs[500] < Duration::from_millis(1), "{:?}", costs[500]);
 
     gate.open();
-    last.unwrap().cancel();
+    // Nobody is to be at work in the folder any more when it goes.
+    jobs.iter().for_each(JobHandle::cancel);
+    jobs.iter().for_each(|job| drop(job.wait()));
     let here = std::thread::current().name().map(str::to_owned);
     assert_ne!(threads.recv_timeout(LONG).unwrap(), here);
     assert!(gate.jobs.lock().unwrap().most_at_once <= 4);
