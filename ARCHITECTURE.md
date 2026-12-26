@@ -209,7 +209,9 @@ toolkit (0009 D8). Three of its nine are not written, and it fails and names the
    match on `ArchiverOperation` reaches the arm that calls
    `StoreUpdateScope::start_job(JobWork)`, which assigns the `JobId` and
    pushes `Effect::StartJob(JobRequest)` holding a `SelectionRef`; the arm
-   returns `OperationOutcome::AwaitsJob` (0002 D7.2; 0011 D2–D5; 0001 A4).
+   answers `AwaitsJob` for each file, by `OperationCall::for_each`, since `open` is
+   declared to answer file by file (0002 D7.2; 0011 D2–D5; 0029; 0001 A4). What it
+   refuses instead reaches whoever waits, or the person, in the turn's `refusals` (0030).
    An action that shows something (About) or has a role's own effect (Quit)
    comes back in the turn instead, as a `StorePlatformRequest`, and the realiser
    does what its plan says (0017 item 4).
@@ -530,9 +532,10 @@ which window a new document takes, which 0020 had left open. 0024 settles the fi
 questions that 0022 had referred ("An archive that contradicts itself", above). 0025 settles whose
 an observable, a toggle or a fact is, which 0017 had referred. What the second reader of the store and
 the application core found is settled by 0026. 0027 settles what becomes of a job when its window closes or the app is quit. The
-records they change have amendments. Three questions are motions and not yet ruled, all from 0026: what a caller
-gets back of an operation that did some of several things (motion 17), whether "Open Anyway" may end in another backend's
-listing (18), and how an application says that it refused what nobody waits for (19). Two more want a motion: how foreign code
+records they change have amendments. 0028 settles what a person can answer to a job's question. 0029 settles what a caller gets back of an operation
+that was to be done to several things: one answer, thing by thing, when all are over. 0030 settles who hears a refusal that nobody waits for: the
+person who made the gesture, in an alert, which no realiser shows yet. One question of 0026 is a motion and not yet ruled: whether "Open Anyway" may
+end in another backend's listing (18). Two more want a motion: how foreign code
 is known before it is loaded (0022 "Referred", 4), and what a build host is (0023).
 
 ## Unresolved conflicts
@@ -615,9 +618,9 @@ The deferred items that most threaten the design, with what settles each.
 12. **What "open this" should do from a file manager.** Ruled: `Browse` unless the
     request asked otherwise, with that one case adjustable (0013). Whether it is
     the right default on macOS and GNOME is settled by using it there.
-13. **How a refused operation tells a person; whether an effect only one app
-    means needs its own channel** (0011 Deferred 1, 3). Settled by the first
-    operations that need them.
+13. **Whether an effect only one app means needs its own channel** (0011
+    Deferred 3). Settled by the first operation that needs it. (How a refused
+    operation tells a person is ruled: 0030.)
 14. **Whether the job vocabulary was cut in the right place** (0012 Deferred 1,
     6). Settled by the gallery's job view, which may gain no archive edge.
 15. **What a job boundary frame cannot hold.** Settled: a message goes on in the next frame

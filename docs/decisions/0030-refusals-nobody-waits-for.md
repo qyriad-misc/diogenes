@@ -280,3 +280,21 @@ which it concedes in passing, and its table does not say that GNOME's row is beh
 - An alert blocks a question of a running job on macOS in practice.
 - Refusals from our own actions become frequent. That means actions are enabled which should not be, and the remedy is there and not in a quieter alert.
 - An entry point is found that states a person's origin, waits, and shows nothing. Then a caller must say that it will tell the person, and the default must be that the store does.
+
+## Amendments
+
+Nothing above this heading was changed.
+
+### 2026-12-26: as built (section 7, first row)
+
+Each fills a gap, alone and without advocates.
+
+1. **Item 2.3, `beside`, where the text names none.** Of a declared question that was answered: the document it is about, in whose window it was asked. Of a `JobEnded`: the document in whose window the
+   gesture was made that began the job, which the store keeps with the job as it keeps the attendance, and which a listing that takes another's place inherits. Not `StoreJobState::document`: that is
+   also set where a file manager's verb was about an archive that happens to be open.
+2. **Item 2.2, `about`.** Of an `Item` that answers another notice: where its `document` is; else what the job worked on, or what the question was about. Of an open that is refused as a whole: `None`.
+3. **Section 3, `QuestionChosen`, "–" for a caller.** `StoreInbox::request` can carry a `PromptAnswered`. The refusal is then its answer, by the rule for every caller, and no person hears it twice.
+4. **Item 5.3, a ninth text.** A value that `compute_param` got wrong was told with its parameter's id and its `Debug` form, as `NoComputedValue`, which a person reads. What was wrong is now a diagnostic of its own
+   (`ComputedValueDoesNotFit`), and so is an answer of another form (`AnswerOfAnotherForm`) and an open that the app said nothing of (`OpenNotAnswered`). The archiver's own `NoComputedValue` for a parameter it
+   does not know named that too, and does not any more.
+5. **Section 7, until the plans have their node.** GNOME's sink writes each to the log as a warning, with its words. So does KDE's to standard error.

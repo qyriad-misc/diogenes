@@ -320,3 +320,18 @@ found it, and nothing here rests on it. No COM or AppleScript endpoint was run.
   the next design.
 - An operation needs an answer for each value of a parameter that is not files, or for very many values: the list is held whole in memory and sent in one reply.
 - An operation is found that really can do all or nothing, such as one that commits a single `StagedRoot`. It declares a parameter with that meaning, and is `AsOne`.
+
+## Amendments
+
+Nothing above this heading was changed.
+
+### 2026-12-26: as built ("Now", and "With motion 19")
+
+Each fills a gap, alone and without advocates.
+
+1. **Item 2, `OperationItemOutcomes`** can still be of another call, if an app keeps one. The store compares the length with the call's, and answers `AnswerLost` as for another form.
+2. **Item 4.5, an unknown job.** Said of an item there; an `AsOne` answer that names one is `AnswerLost` too. It was `NotNow`, which denies what `perform` may have done.
+3. **Item 4.5, "dropped after its operation was performed".** From the moment the store begins with the request: whether the application was reached when something went wrong in between is not known either.
+4. **Item 4.4, `begun_by_this_request`** stays as it is when another listing takes the place of one whose worker died. If one call names a file twice, it is `true` for the one job.
+5. **Item 5, "an empty list".** An `OpenRequested` without locations asks for nothing: its answer is an empty `ForEach`, which is `all_done`. No parameter could be named as the bad one, and it was never refused.
+6. **Item 3, the words.** "One item was left out.", "{n} items were left out.", as the plans have it; "This was cancelled.", followed by what was left behind, if anything.

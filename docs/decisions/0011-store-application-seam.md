@@ -651,3 +651,15 @@ Appended after 0017 (gaps in the store's contract) was decided. Numbering contin
 21. **D2** stands at four methods. **D5:** `StoreView::get` and `StoreHandle::read` take the document, `StoreView::is_available` says
     whether an action can be used there, and `ObservableWriter::each_document` goes through every open document on every input.
     An app that has observables of a document and does not call it is told, once. **Item 19 is history:** `only_document` is gone.
+
+### 2026-12-26: by 0029 and 0030, as built
+
+Written by the package that built both. All of it carries out what they rule. Numbering continues.
+
+22. **D2, `notice`** returns a `NoticeAnswer`: `Nothing`, or `Item` with what came of what the app asked for. Still four methods (0030 item 1).
+23. **D3, `OperationOutcome`** gains `ForEach`, which only `OperationCall::for_each` makes. An operation says in its declaration in which form it answers
+    (`OperationDeclaration::answers`), and an answer in another is `AnswerLost`, a new `OperationRefusalReason` (0029 items 1, 2, 4.5).
+24. **D3, `OperationCompletion`** gains `ForEach`, and `all_done`. **`PendingOutcome::job()`** (amendment 14) is `jobs()`, each with whether this request began it
+    (0029 items 3, 4.4). **D4.3, `AwaitsJob`, "park it under `job`":** a reply waits for as many jobs as its items name, and a job is waited for by as many replies as there are.
+25. **D4.3, "The library shows a person nothing for a refusal",** is no longer so, and **Deferred 1's interim** ("asks a declared question, or sets state … before returning
+    `Refused`") is withdrawn: whoever made the gesture is told, by `StoreTurn::refusals` (0030). What the realisers do with it until the plans have a node for it is to write it to the log.

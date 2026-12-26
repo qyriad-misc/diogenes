@@ -188,3 +188,13 @@ A gap filled alone, without advocates.
 - **What it costs:** nothing where the first session passes. One that fails for a rare input takes up to five times as long to say so.
 
 "Revisit if" stands, for five sessions in a row.
+
+### 2026-12-26: by 0029 and 0030, as built
+
+Carries out what they rule.
+
+- **"Referred to litigation", 1 and 3** are settled, by 0029 and 0030. `ArchiverApplication::refused_open` is gone.
+- **Item 1.1** holds for a call that is answered file by file. The end of a job touches the replies that wait for it and no others. A test holds it, as item 1.2 has it, for a script's `open` through
+  `StoreInbox::request` (`apps/archiver/core/tests/many_documents.rs`). Measured on 2026-12-26 in a release build (Linux, 4 cores, other work going on): 2.4 µs for each of 500 files, so 1.2 ms for the
+  call, and 3.6 µs for each of 8000. About 800 are within the 2 ms. By `OpenRequested`, with nobody waiting: 2.2 and 3.5 µs, about 900.
+- **Items 6.1 and 6.2** hold for a refusal's `message` too (0030 item 5.2). A test looks for ids, parameters and roadmap packages in those of the archiver.

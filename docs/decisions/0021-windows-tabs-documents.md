@@ -546,3 +546,7 @@ Built as ruled. What the text left open, the smallest way:
     until it is answered. M2.M intercepts it, and should decide whether a script is asked.
 37. **Not settled: the tab of an archive inside another** has no text, for the store does not say its name (`DocumentLocation::Nested`).
     A window without a title could pass; a tab without one cannot. The first package that opens such an archive has to have it.
+
+### 2026-12-26: by 0029, as built
+
+- **Amendment 7 and Deferred 3** are history: a call for several files is answered file by file, when the last of them is over (0029).

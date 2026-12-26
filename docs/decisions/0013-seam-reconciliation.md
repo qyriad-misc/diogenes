@@ -478,3 +478,16 @@ Appended by the package that wrote `extract`. **Item 10 changes what Deferred 3 
     leaves nothing to a heuristic; and 0024 item 2.6 rules how an archive is read that nobody listed, which nothing else could reach. `ExtractSmart`
     and `Ask` are refused as before, until M5.B. No declared choice offers any of them: only `ArchiverComposition::open_policy` does, which stays `STANDARD`.
 11. **C12, a listing's `prompts`** follow from who asked for it, since a job's questions reach a person now (M2.G).
+
+### 2026-12-26: by 0029 and 0030, as built
+
+**Item 14 changes what Deferred 1 has for the time being**, and somebody else should confirm it. The others carry out what 0029 and 0030 rule.
+
+12. **C10.3, the one function** returns an `OperationItemOutcome`, whose `document` is what `open_document` answered, or `NotOpen` if it was closed again.
+13. **C10.3, `Browse` with `AlreadyOpen`, "nothing; `Completed`",** holds only for an archive that was read to its end. While it is being read, for whomever, the answer is
+    `AwaitsJob` of that listing: it may yet fail (0029 item 2). **C11, `OperationCompletion`** gains `ForEach`.
+14. **Deferred 1, `Browse` with `NotOpen`, "the app treats it as nothing to do".** The archiver now refuses it, with `NotNow`, saying that the outer archive has been closed. There was no way to
+    say so when that was written. With an answer for each thing, "nothing to do" would be `Done` of something that is not open, and somebody who dropped it on a window would see nothing happen.
+    The store's diagnostic stays. Who builds M5.C may still find a better answer.
+15. **Deferred 3, "(from a notice: a diagnostic)".** From a notice as from `perform` it is a refusal, and is heard as any other. That of `ExtractSmart` names the operation `extract`, as 0030 wants of
+    a verb that extracts.
