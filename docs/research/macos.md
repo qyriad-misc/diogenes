@@ -457,6 +457,8 @@ whether a name serves where Apple may expect a sentence (0042 Deferred 3).
 
 ### 9.3 What is asked meanwhile
 
+Since 0036 there is a fourth alert, whether to go ahead, and it *has* a "Cancel", which Escape presses: that button does cancel what the alert is about. What is said below of the three others stands.
+
 | | Finder, copying | Diogenes |
 |---|---|---|
 | A name is taken | "Keep Both", "Stop", "Replace"; with several items "Skip" in place of "Keep Both", or while Option is held; "Apply to All" | Skip, Keep Both, Replace (marked); "Apply to All" |

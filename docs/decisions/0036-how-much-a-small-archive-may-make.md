@@ -304,3 +304,26 @@ Each fills a gap; none changes what was ruled. Numbers: `docs/research/store-col
 
 18. `d/x`, whose row came before the late `d/`, is still found by whatever finds `d`, since a filter looks at paths, and then stands beside it: Select All in a filtered list has both. Sorted by name `d/x` comes right after `d`. By any other column, and with folders first, the two are far apart and nothing shows that they belong together. The
     projection of a selection changes nothing about it. So the derivations make it no worse, and only a filter makes it better; whoever selects `d` alone still leaves `d/x` out. The question stands.
+
+### 2026-12-26: as built by M3.R (sections 1 to 4)
+
+19 to 26 fill gaps. **27 and 28 change words that were ruled.** What was seen is in `docs/milestones/m3/gnome.md` and `kde.md`; what the count costs is in `docs/research/commit-and-containment.md`, "Asking before it is too much".
+
+19. **§1, by which names.** By those that the files will have, and as the destination tells names apart: `Docs/a` and `docs/b` are in one folder where they are one for the disk. For such a destination the names are folded and sorted once more, which takes
+    0.19 s for a million folders; elsewhere the sum over neighbours does, as ruled.
+20. **§1, `files`.** Of several entries of one name one counts, unless `KeepBoth` was said beforehand; and that is the first, which is written whatever is decided about the second. A hard link is none: it takes no room of its own.
+    **`entries`** has those that were refused by their names as well, as the row's total has.
+21. **§1, `JobCommitReport::folders`** is 0 of a job whose threads were given up on: nobody knows then.
+22. **§2.3, "says more than".** `is_all: false` means that there are *more than* `folders`, and that is the last number that was allowed: "More Than 10,000". `entries` are those that have gone by, the one that is come to among them. Once somebody has agreed
+    nothing is counted any more.
+23. **§3, free of something that is not counted.** Not only `f_files`: a file system can say that it has no blocks at all, and none free. A tmpfs without a limit does (run), and one that a program serves and that does not say. That is not known, and not full. macOS is
+    asked by `statfs`, since `statvfs` has the number of files in 32 bits there.
+24. **§3.2, "one of them is in the destination".** Looked for only if it does not fit. A name that nobody can look at may be there. The diagnostic is a variant of its own, `JobDiagnostic::MayNotFit`, and is written under `TakeWhatThereIs` too.
+25. **§4, which of the two numbers a sentence is about** is said by `JobRoomLacking::of`, which the engine decides by as well. If both do not fit it is about bytes.
+26. **§4, conformance.** C12 wants the numbers in each of the four texts, "Cancel" under Escape, and never `SetsAside`: nothing of the job goes on meanwhile. C4 does not want "Extract Anyway" under Return; and on Windows "Cancel" may be the default here, as
+    ruled, though it stops the job, because there is nothing yet that this would cost. Each plan's row has a second line, for when nobody knows how many it will be; KDE says both where it says that a job waits.
+27. **§4, the texts, are about what is extracted and not about the archive.** "“photos.zip” has 200 items" and "“photos.zip” unpacks to 1.6 GB" are false of a selection, and the question is asked about one too (§1). So: "Extracting 200 items from “photos.zip” makes 380,000
+    folders that it does not list. …", "Extracting from “photos.zip” takes 1.6 GB, and “Backup” has 900 MB free", "Extracting from “photos.zip” makes 380,200 files and folders, and “Backup” has room for 262,000 more"; and in the errors "Extracting this takes …". A third text says
+    what is known without an index: "The first 6 items of “photos.tar.gz” alone make more than 10,000 folders that it does not list. …"
+28. **§4, the headings on macOS and Windows** are written as sentences are, as every other of theirs: "Make 380,000 folders?"
+29. **§2.4, a delegate,** has nothing built for it: none can be chosen yet (M6.L, M6.M). When one can, it is not to be started before `asks_whether_to_go_ahead` has returned.

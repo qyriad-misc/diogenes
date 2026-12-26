@@ -82,6 +82,22 @@ To falsify: `diogenes-job --spec-json` with that zip, `SIGINT` after so many sec
 - **A folder cannot be known again by its number.** `mkdir`, `rmdir`, `mkdir` of one name gave the same number 49 times of 50 on ext4, and never on tmpfs (run). FAT gives a folder a new one each time that it is read in (read: Linux `master`, `fs/fat/inode.c`, `iunique` in `fat_build_inode`).
   So an empty folder that somebody made in the place of one of the job's is taken for that.
 
+## Asking before it is too much
+
+As of 2026-12-26 (0036 §1 to 4). `diogenes-job --spec-json`, release build, Linux 6.18, 4 cores with another build on them, archives and destination in `/dev/shm`. Time from the start of the program until `Planned` is read, and the most memory (`VmHWM`) until then. "Counting" is
+`what_it_makes` alone, timed inside; "folded" is the same by macOS' rules for names, on the same archive. To falsify: make the zips with Python's `zipfile`, and read the program's events.
+
+| Archive | Until `Planned` | Memory | Counting | Folded |
+|---|---|---|---|---|
+| 200 files, 380,000 folders not listed (1.5 MB) | 0.16 s | 42 MB | 1.6 ms | 6 ms |
+| a million files in 1000 folders (172 MB) | 1.5 s | 227 MB | 0.08 ms | 0.14 ms |
+| a million folders, listed (106 MB) | 1.7 s | 593 MB | 65 ms | 189 ms, 9 MB more |
+| a million files, each in a folder of its own that is not listed (116 MB) | 2.3 s | 481 MB | 38 ms | 168 ms |
+
+- **The count costs next to nothing**, and nothing in memory where names count as they are. What a million entries cost is that they are sorted before any is extracted, as before.
+- **The 380,000 folders, allowed:** 8.3 s to the end, at most 60 MB; 63 MB in a debug build, and 26 s with a refusal and one of its files alone before it (`a_small_archive_makes_many_folders_only_if_it_may_and_not_from_memory`).
+- **A million listed folders are not asked about for their number.** They are if the disk has fewer files left. On btrfs, which says nothing of files, nothing stops them.
+
 ## Giving a name only if it is free
 
 | System | Call | Where it is missing |

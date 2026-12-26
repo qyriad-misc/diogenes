@@ -63,3 +63,25 @@ Qt 6.12.1, KDE Frameworks 6.33.0, KWin nested in sway, a debug build staged by `
 `cargo xtask verify kde`: 132 pass on Qt 6.12. What has changed in it: the rows are compared with what is in no folder, and it knows the line about folders. `xtask/src/verify/seen/` is as it was, since the two files of KDE's there are of the empty window.
 
 **Not checked:** `nix develop .#kde-floor` by hand (CI runs `verify kde` there); a screen reader in the tree.
+
+## Whether to go ahead, and folders as they are made (M3.R; 0036 sections 1 to 4)
+
+2026-12-26. The archives and the disks are those of `gnome.md`, driven in the same way. `tools/headless/job-view-server.py` stands in for Plasma's list of jobs.
+
+| What | Run | Seen | Capture `kde-…` |
+|---|---|---|---|
+| "Extract Here" of the archive with 150,000 folders | in `verify` | a warning, "Make 150,000 Folders?", with "Cancel" as what Return presses; the row says "Waiting for an answer"; nothing is made | `asks-about-folders.png` |
+| Escape, and once more "Cancel" | in `verify` | the question goes, the job too, and nothing is there | – |
+| "Extract Anyway", and its worker stopped in the middle | in `verify` | "Making folders: 28,034 of 150,000" in the row; then all 500 files are there | `making-folders.png` |
+| "Extract Here" of 8 TB, Escape | in `verify` | "Extract Without Enough Space?", 7.8 TiB against 15.7 GiB; nothing is made | – |
+| the same, and then Quit | in `verify` | the question stands by itself; "Cancel" ends the job, and with it the app, with status 0 | `asks-without-a-window.png` |
+| three files of 2 MB onto a disk of 4 MB, Escape | by hand | "Extracting from “photos.zip” takes 5.7 MiB, and “Backup” has 4.0 MiB free."; as before to the byte | `asks-about-bytes.png` |
+| 300 files onto a disk that takes 198, "Extract Anyway" | by hand | 0 files free, then KDE's dialog, "album/196.txt", "No space left on device"; "Cancel" gives everything back | `asks-about-files.png` |
+
+`cargo xtask verify kde`: 140 pass on Qt 6.12, 8 of them new.
+
+**Without Plasma** KDE's own window for the job opens half a second after the question, over it, and has the keyboard, so Escape does not reach the question (seen; known of the others, `../m2/kde.md`). This question comes at the very beginning of a job, so there it is always so.
+
+**Found, and mended:** each message box printed that KDE was asked for a check box it does not have. The toolkit asks that now only of a box that has one.
+
+**Left as it is:** the bar beside "Making folders" stays at 0%, since it shows bytes. GNOME's shows the folders.

@@ -978,3 +978,7 @@ What amendments 89 to 92 did not have, because it is not built: roadmap M3.R.
 ### 2026-12-26: by 0033, as built by M3.M
 
 98. **§3, `JobOutcome::Completed`** has an `account`, and `JobCommitReport::entries_left_out` is what that comes to (0033 section 1). **`JobDiagnostic::IncompleteFileLeft`** is new, and such a file is no `GuaranteeDegraded` any more.
+
+### 2026-12-26: by 0036, as built by M3.R
+
+99. **Amendments 95 and 96 are built.** `JobTuning` has `unlisted_folders` and `room`, by which a caller who knows better lifts the two limits; for a script they are `allow_many_folders` and `allow_full_disk` (M4.B).

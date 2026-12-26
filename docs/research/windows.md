@@ -689,6 +689,8 @@ All from [dialog boxes](https://learn.microsoft.com/windows/win32/uxguide/win-di
 
 ### 7.4 What is asked meanwhile
 
+Since 0036 there is a fourth question, whether to go ahead, and it has a "Cancel", which Enter and Escape both press: by the same page, for at that moment stopping costs nothing. What is said below is of the three others.
+
 - Explorer's first dialog offers all at once ("Replace all" or "Skip all"), and the second each pair of files with a checkbox. Usability tests took the words "newer" and "larger" out
   again; "the newer and larger metadata values are **bold**" instead
   ([Building Windows 8](https://learn.microsoft.com/archive/blogs/b8/designing-the-windows-8-file-name-collision-experience), 2011). The plan has the bold values, and one dialog with a

@@ -1378,6 +1378,7 @@ KIO has a dialog for two of the three, and they fit nearly:
 | a name is taken | [`KIO::RenameDialog`](https://invent.kde.org/frameworks/kio/-/blob/v6.33.0/src/widgets/renamedialog.cpp), as Ark's `OverwriteQuery` | Skip, Overwrite, and "Apply to All" for either; Rename, which gives the name typed (`newDestUrl()`), and with "Apply to All" lets one be found (`Result_AutoRename`) | it has no place to say why a name would not do. **"Overwrite older files"** (`Result_OverwriteWhenOlder`) is there whenever two modification times are given |
 | a password | `KPasswordDialog`, as Ark's `PasswordNeededQuery` | the prompt, and `showErrorMessage` after a wrong one | |
 | an entry failed | [`KIO::SkipDialog`](https://invent.kde.org/frameworks/kio/-/blob/v6.33.0/src/widgets/skipdialog.cpp) | Retry, Skip, Skip All | it is documented as `\internal`, though exported and with a header; no "Retry All" |
+| whether to go ahead (0036) | `KMessageDialog`, a warning, as before something is destroyed | Return and Escape both on "Cancel"; the text is plain | KDE has nothing for it: Ark refuses |
 
 So the plan gives the first no times (nor just one: given only the source's, the dialog says "The source is **more recent**", whatever it
 is; seen 2026-12-26, KIO 6.33.0). Until 2026-12-26 it also had `RenameDialog_NoRename`, since a job could not be told a name; now it can (0028 item 6). A name that is refused is explained in a message box

@@ -1354,6 +1354,7 @@ Its Quit (`action_quit`, `nautilus-application.c`) closes each window and does n
   expander with a name. In Files that is "Select a new name for the destination", with a "Reset" and Return for "Rename"; the checkbox makes it insensitive, and it the checkbox
   ([layout](https://gitlab.gnome.org/GNOME/nautilus/-/blob/50.5/src/resources/ui/nautilus-file-conflict-dialog.blp)). Ours is "Keep Both", needs no name, and works with the checkbox.
   In the question about a failure Escape leaves the question for later, against Files.
+- For want of space Files says "Not Enough Free Space to Extract" and gives up. Ours asks, with "Cancel" and "Extract Anyway" (0036 section 4). In the default width of the dialog the two stand below each other, the last on top (seen, libadwaita 1.10.0).
 
 ### 9.4 A new window
 

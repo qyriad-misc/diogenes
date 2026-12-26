@@ -340,3 +340,7 @@ Appended after both were decided. Not built: roadmap M3.R; M8.Mac-g and M8.Mac-d
 21. **Item 4, macOS, "Escape does nothing in those two alerts",** is no longer the fallback, and **Deferred 1** has a method: a local event monitor while the sheet is up. If that does not work, a window of ours is the sheet in place of
     the `NSAlert` (0039 item 4).
 22. **Item 1, "a title bar's close button",** is on macOS that of the question's own window, too (0039 item 4).
+
+### 2026-12-26: by M3.R
+
+23. **Amendment 20 is built**: the question is in all four plans, and in both realisers. As with a taken name (17), closing the window on GNOME that has it closes the question first, and so stops the job. Quitting the app is no such thing: the question is put again in a window of its own.

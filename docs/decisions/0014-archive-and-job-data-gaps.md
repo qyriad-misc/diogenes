@@ -298,3 +298,7 @@ Appended after both were decided. Neither is built: roadmap M3.R and M3.N.
 ### 2026-12-26: by M3.N
 
 - **Item 5** as 0037 has it is built. A listing that was told to stop as it sent `Listed` is complete, and its job may still end as cancelled.
+
+### 2026-12-26: by M3.R
+
+- **`JobEvent::Planned`** has `makes`, as said above.

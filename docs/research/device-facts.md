@@ -11,6 +11,7 @@ better overrides the plan (`JobPlanOverrides`) or the facts (`JobDestination::wi
 | Removable | `removable`, or `usb` on the way to the disk | `Removable`, `Ejectable` | `GetDriveTypeW`; bus USB, SD or MMC |
 | File system | `mountinfo` | `statfs` | `GetVolumeInformationW` |
 | Free space | `statvfs`, for this person | `statfs` | `GetDiskFreeSpaceExW`, for this person |
+| Files that may still be made | `statvfs`, `f_favail` | `statfs`, `f_ffree` | not asked: no call says it |
 | Same volume | `st_dev` | `st_dev` | serial number |
 | Rename only if free; case; normalisation; `?` in names | tried, in the staging directory | tried | tried; characters are Windows' always |
 
@@ -28,6 +29,18 @@ Read: `Documentation/ABI/stable/sysfs-block`; proc_pid_mountinfo(5); `IOStorageD
 - **macOS:** disk images and network volumes have no `Device Characteristics`, so unknown.
 - **Windows:** the volume must have a name of its own (`GetVolumeNameForVolumeMountPointW`); a `subst` drive has none, so unknown. A virtual machine's disk says what its host makes it say.
 - A volume's serial number can be another's too, if one was copied from the other bit by bit.
+
+**Free of what is not counted** (2026-12-26). A file system that has no number for something says 0, for all of it and for what is free alike, so 0 of 0 is "not known" and not "full" (`device/linux.rs`, `free_of`). Run on Linux 6.18, `os.statvfs`:
+
+| File system | blocks, free | files, free |
+|---|---|---|
+| ext4, 400 MB | 91,743, 84,569 | 102,400, 102,389 |
+| tmpfs | what it was mounted with, or half of the memory | the same |
+| tmpfs with `size=0,nr_inodes=0`, which is without limits | 0, 0 | 0, 0 |
+| btrfs, 400 MB (made with btrfs-progs 7.3) | 102,400, 81,664 | 0, 0 |
+
+Read, not run: FAT and exFAT on Linux do not fill in the files either. Not known: what APFS and HFS+ say of files, and whether some network file system says that it has files and that none are free, which would have every extraction there asked about.
+On macOS `statvfs` has these numbers in 32 bits (`fsfilcnt_t`), so `statfs` is asked.
 
 "Unknown" for the seek penalty means two workers (0008 §4), and that nothing else runs on that disk at once.
 

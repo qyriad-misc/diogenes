@@ -391,6 +391,9 @@ Ruled by 0027, and built in the store and on GNOME and KDE. macOS and Windows ha
 - **How a job ended** is a row, a notification or a box, by the plan. That an extraction left something out is told by a number. Which, and why, the engine keeps an account of, by cause, and the store holds it (`StoreView::job_account`, `JobAccountCounts::standing`); no surface shows it yet (0033).
 - **A job that stops** cleans up first, for as long as that takes, and says so where there are rows (0036 section 5; 0041 item 13). What it made it takes back, unless each file goes to its place by itself: those stay.
 
+- **A job says how much it will make** before it makes anything (`JobEvent::Planned { makes }`), and asks whether to go ahead in two cases: if folders that no entry stands for are more than `max(10,000, 4 × entries)`, and if all of it is new at the
+  destination and the disk says that it does not fit, in bytes or in number of files. Unattended it fails with a typed error, and nothing is written. An archive without an index is counted as it is read (0036 sections 1 to 4; the engine's `pipeline/extract/makes.rs`).
+
 ## The GNOME realiser
 
 It fills the same roles as the KDE realiser in the walk above, and differs so:
@@ -430,7 +433,6 @@ Each is a package of the roadmap. Until it is done the code does the older thing
 | 0037 items 4.5, 4.7 | a window shows how far own headers were compared, and marks the rows in doubt. Both are known | M3.G, M3.H |
 | 0002 D5, on GNOME and KDE | the filter, the pane of details, Properties, the settings and the notice are declared, and held back there until a realiser shows them; GNOME's list has no folders before it has a way out of one | M3.G, M3.H |
 | 0033, sections 4 and 5 | the end of a job says how many did not come out as asked, by class, and a report says which; an ended row, and what an earlier run left behind, has a close button | M3.D–H |
-| 0036, sections 1 to 4 | a job asks before it makes folders in bulk that nobody listed, or more than there is room for | M3.R |
 | 0035 | a script's selection: names in one list, patterns in another | M4.I |
 | 0019 D16, the owner's | on KDE, Ctrl+E extracts the selection where there is one, as in Ark; a rule of the KDE resolver alone | M2.X |
 | 0045, sections 3 to 5 and 7 | a storage of settings and a page of them on each platform | M3.D–F, M3.G, M3.H, M8 |

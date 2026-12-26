@@ -52,3 +52,26 @@ tried, and is worse than a list of paths. So on GNOME the archiver has every ent
 | a file that is no archive | by hand | the page as before; "Extract All" is gone from the header bar, which is what the plan has for it while it is disabled, and Ctrl+E asks for nothing | `refused-nothing-to-extract.png` |
 
 `cargo xtask verify gnome`: 97 pass. New in it is only that it knows the line about the location.
+
+## Whether to go ahead, and folders as they are made (M3.R; 0036 sections 1 to 4)
+
+2026-12-26. `many` is 500 empty files, each below 300 folders of its own that the archive does not list; `claims` says of 2000 files that each is of 4 GB. Both are made by `verify`, in `/dev/shm`. By hand the staged app was on a disk made for it: a tmpfs called `Backup`,
+once with `size=4m` and three files of 2 MB, once with `nr_inodes=200` and 300 small files; the app was driven through D-Bus, AT-SPI and `keyboard.py`, and the disk was looked at with `os.statvfs` before and after. The session's locale groups no digits.
+
+| What | Run | Seen | Capture `gnome-…` |
+|---|---|---|---|
+| "Extract Here" of `many` | in `verify` | "Make 150000 Folders?", with the numbers and the archive's name; "Cancel", which has the focus, and "Extract Anyway"; beside the archive there is nothing yet, not even a staging folder | `asks-about-folders.png` |
+| Escape, and once more "Cancel" | in `verify` | the question goes, the job too, and nothing is there | – |
+| "Extract Anyway", and its worker stopped in the middle | in `verify` | the row: "Making folders: 35939 of 150000", with a bar that shows the same; then all 500 files are there | `making-folders.png` |
+| "Extract Here" of `claims`, Escape | in `verify` | "Extract Without Enough Space?", 8.6 TB against 16.9 GB; nothing is made | – |
+| the same, and then Quit | in `verify` | the window goes, the question stands by itself over "Operations"; "Cancel" there ends the job, and with it the app, with status 0 | `asks-without-a-window.png` |
+| three files of 2 MB onto the disk of 4 MB | by hand | "Extracting from “photos.zip” takes 6.0 MB, and “Backup” has 4.2 MB free". Escape: as before to the byte | `asks-about-bytes.png` |
+| the same, "Extract Anyway" | by hand | two files fit, then "Problem With “album/…”", "No space left on device"; "Stop" gives everything back | – |
+| 300 files onto the disk that takes 198 | by hand | "… makes 301 files and folders, and “Backup” has room for 198 more", with 67 MB free. "Cancel": as before | `asks-about-files.png` |
+| the same, "Extract Anyway" | by hand | 0 files free, then "Problem With “album/198.txt”"; "Stop" gives everything back | – |
+
+`cargo xtask verify gnome`: 105 pass, 8 of them new.
+
+**Found:** the window's own close command, while the question lies over it, closes the question and so stops the job, as with a taken name (0028 amendments 17, 23). That is libadwaita's.
+
+**Not checked:** "Make More Than 10,000 Folders?" in the app, since no backend that is shipped reads an archive without an index: tested with a dialog of its own (`whether_to_go_ahead_is_asked_with_the_numbers`), and in the engine.
