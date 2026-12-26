@@ -40,6 +40,18 @@ pub struct KdePlan {
     pub questions: Cow<'static, [KdeQuestionPlan]>,
     /// Where each operation that runs as a job shows (0002 D10.4, C11).
     pub jobs: Cow<'static, [KdeJobPlan]>,
+    /// How each question is put that a running job can have (0018 item 4).
+    pub job_questions: KdeJobQuestionsPlan,
+    /// What is said when a job has ended, whichever it was.
+    pub job_endings: KdeJobEndingsPlan,
+    /// What is asked if [`Quit`](KdeActionEffect::Quit) is invoked while a job runs that would
+    /// outlive the windows: `PromptQuestion::JobsUnfinished`. `{app}` in its text is the app's
+    /// name, and `{jobs}` what each of them is doing to what, with commas between:
+    /// "Extracting “backup.zip”". Its primary button answers `Proceed`: stop them and quit.
+    ///
+    /// `None` where no action ends the process, and by the standard rules none does (0027
+    /// item 5; C15).
+    pub quit_with_jobs: Option<KdeMessageBoxPlan>,
     /// What scripts call things (0002 D10.4, C9).
     pub automation: KdeAutomationPlan,
 }
@@ -393,6 +405,10 @@ pub struct KdeXmlGuiPlan {
 /// (<https://develop.kde.org/hig/layout_and_nav/#menus>). `KHamburgerMenu` adds the
 /// Help menu, and one that holds everything that is in the menu bar and not here,
 /// and leaves out what is on the toolbar already; so nothing has to be complete.
+///
+/// It is put at the head of each context menu as well (`insertIntoMenuBefore`), as in Ark. KDE
+/// shows it there only while neither the menu bar nor the button can be seen, when it is the
+/// one way to everything else.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
 pub struct KdeHamburgerMenuPlan {
@@ -820,7 +836,10 @@ pub enum KdeGatheringDialog {
     },
 }
 
-/// Choosing a file or folder.
+/// Choosing a file or folder, on this machine: its `setSupportedSchemes` is `file` alone,
+/// because a job writes through the file system and reaches no `sftp:` or `smb:`.
+///
+/// Its accepting button has KDE's own word.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
 pub struct KdeFileDialogPlan {
@@ -996,7 +1015,7 @@ pub enum KdeMessageBoxPosition {
 pub enum KdeMessageBoxAnswer {
     /// `PromptAnswer::Dismissed`.
     Dismiss,
-    /// `PromptAnswer::Proceed`, to a consequence.
+    /// `PromptAnswer::Proceed`, to a consequence or to `PromptQuestion::JobsUnfinished`.
     Proceed,
     /// `PromptAnswer::Chose`, to a declared question.
     Choose(ChoiceId),
@@ -1022,6 +1041,21 @@ pub enum KdeGuiItem {
 // ---- jobs and automation ------------------------------------------------------
 
 /// Where the job of one operation shows (0002 D6.3; 0004 D5.4).
+///
+/// A job is one `KJob`, made when the store first has it and registered with every surface
+/// named here. It is a view of `StoreJobState` and holds nothing of its own (0012 C8):
+///
+/// - Its `description` is the [`activity`](Self::activity), then `about_label` with
+///   `StoreJobState::archive`, then `destination_label` with the folder it writes to, if it
+///   writes. The property `destUrl` is that folder, with which Plasma offers to open it.
+/// - Its capabilities are `Killable | Suspendable`. `doKill`, `doSuspend` and `doResume`
+///   dispatch `Intent::JobControlRequested`.
+/// - It ends when the job has. One whose operation serves `TheDocument` ends when that
+///   document closes, without waiting for the worker: its event loop locker would keep the
+///   process (0027 item 3.5).
+///
+/// When the last window closes nothing is done about a job. It is registered already, and its
+/// `KJob` keeps the process until it has ended. No other hold is added (0027 item 3).
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
 pub struct KdeJobPlan {
@@ -1029,9 +1063,14 @@ pub struct KdeJobPlan {
     pub operation: OperationId,
     /// What it is called while it runs: `KJob::description`'s title.
     pub activity: PlanLabel,
+    /// The label before what it works on: "Archive".
+    pub about_label: PlanLabel,
+    /// The label before the folder it writes to: "Destination".
+    pub destination_label: PlanLabel,
     /// Where it shows while a window of its document is open.
     pub with_window: Cow<'static, [KdeJobSurface]>,
-    /// Where it shows when none is, as when the file manager started it.
+    /// Where it shows when none is, as when the file manager started it, or when that window
+    /// has closed since. What is only among the others goes with the window.
     pub without_window: Cow<'static, [KdeJobSurface]>,
     /// The job's property `immediateProgressReporting`: skip the tracker's delay
     /// before it shows anything (0004 D5.4).
@@ -1044,12 +1083,140 @@ pub struct KdeJobPlan {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
 pub enum KdeJobSurface {
-    /// `KIO::getJobTracker()`: Plasma's notifications, or KDE's own window where
-    /// there is no Plasma.
+    /// `KIO::getJobTracker()`: Plasma's notifications, or where no job-view server says that
+    /// it is there, KDE's own progress window. KDE finds out which, for each job as it is
+    /// registered. The realiser neither asks nor adds a window of its own (0027 item 3).
+    ///
+    /// Closing KDE's window cancels the job. That is KDE's, and stays (0027 item 4.4).
     KioJobTracker,
     /// A `KStatusBarJobTracker` at the bottom of the window, as Ark has beside
     /// the other.
     WindowJobTracker,
+}
+
+/// How the questions of a running job are put: a field for each kind there is, so that none
+/// can be left out (0018 item 4).
+///
+/// Each is shown with `open()` or `show()` and never `exec()`. Its parent is the window of the
+/// job's document while there is one. Otherwise it has none, is shown at once, and has
+/// `WA_ShowWithoutActivating`, since nobody may be expecting it. If its window closes it is
+/// not answered, but put again without a parent (0027 items 2.3, 4.5). If the store withdraws
+/// the question, it is taken down and answers nothing.
+///
+/// What a question shows of an archive is never trusted: it goes through `legible_text`, and
+/// where KDE's class reads its text as HTML, `<` and `&` are escaped.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeJobQuestionsPlan {
+    /// `JobPromptQuestion::Conflict`.
+    pub name_taken: KdeNameTakenPlan,
+    /// `JobPromptQuestion::Password`.
+    pub password: KdeJobPasswordPlan,
+    /// `JobPromptQuestion::EntryFailed`.
+    pub entry_failed: KdeEntryFailedPlan,
+    /// What every surface says of a job while a question of its is open:
+    /// `KJob::infoMessage`.
+    pub while_unanswered: PlanLabel,
+}
+
+/// Something already has the name of an entry: a `KIO::RenameDialog`.
+///
+/// Its options are `RenameDialog_Overwrite`, `RenameDialog_MultipleItems`,
+/// `RenameDialog_Skip` and `RenameDialog_NoRename`. Its `dest` is `existing.path`, and its
+/// `src` is `incoming.path`: from two local files KDE shows a preview, the size and the date
+/// of each, and whether they are the same. If `incoming` is on no disk, its `src` is the
+/// archive's path with the entry's after it, under the scheme `ark`, and its `sizeSrc` the
+/// size that is known. No modification time is ever given: with two of them KDE offers
+/// "Overwrite older files", which is no answer a job takes.
+///
+/// | `result()` | `JobPromptAnswer::Conflict` |
+/// |---|---|
+/// | `Result_Skip`, `Result_AutoSkip` | `Skip`, for `ThisOne`, for `AllOfThisKind` |
+/// | `Result_Overwrite`, `Result_OverwriteAll` | `Overwrite`, likewise |
+/// | `Result_Cancel`, which is Escape too | [`cancel`](Self::cancel) |
+///
+/// `NoRename` because "Rename" there asks for a name, and a job can be told only to find one
+/// itself: a name that somebody typed would be dropped
+/// (`docs/research/kde.md`, "The questions of a job").
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeNameTakenPlan {
+    /// The dialog's title.
+    pub title: PlanLabel,
+    /// What its "Cancel" does.
+    pub cancel: KdeJobQuestionCancel,
+    /// Why this dialog.
+    pub because: Because,
+}
+
+/// An entry, or the archive as a whole, is locked: a `KPasswordDialog` without flags, whose
+/// "OK" is disabled while nothing is typed.
+///
+/// The answer is `JobPromptScope::AllOfThisKind`: which entries a password opens is found by
+/// trying, so there is nothing to ask about its reach.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeJobPasswordPlan {
+    /// `setPrompt`, which reads it as HTML, if `for_entry` names one. Its arguments are `{entry}` and `{archive}`.
+    pub prompt_for_entry: PlanMessage,
+    /// The same if the archive as a whole is locked: `{archive}`.
+    pub prompt_for_archive: PlanMessage,
+    /// `showErrorMessage`, from the second `attempt` on.
+    pub after_a_wrong_one: PlanMessage,
+    /// What its "Cancel" does.
+    pub cancel: KdeJobQuestionCancel,
+    /// Why this dialog.
+    pub because: Because,
+}
+
+/// One entry could not be done, and the others can: a `KIO::SkipDialog` with
+/// `SkipDialog_MultipleItems`. Its text is the failure's `what`, and its `remedy` in a line of
+/// its own.
+///
+/// | Its result | `JobPromptAnswer::EntryFailed` |
+/// |---|---|
+/// | `Result_Retry` | `Retry`, for `ThisOne` |
+/// | `Result_Skip`, `Result_AutoSkip` | `Skip`, for `ThisOne`, for `AllOfThisKind` |
+/// | `Result_Cancel`, which is Escape too | [`cancel`](Self::cancel) |
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeEntryFailedPlan {
+    /// What its "Cancel" does.
+    pub cancel: KdeJobQuestionCancel,
+    /// Why this dialog.
+    pub because: Because,
+}
+
+/// What the "Cancel" of a job's question does. KDE's dialogs cannot tell it from Escape.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub enum KdeJobQuestionCancel {
+    /// `Intent::JobControlRequested` with `JobControl::Cancel`, which takes the question away.
+    /// What is done stays done.
+    StopJob,
+    /// `JobPromptAnswer::Dismissed`: the least that can be done, and the job goes on.
+    Dismiss,
+}
+
+/// What is said when a job has ended. A box here is shown as a question of the job would be:
+/// over the window of its document, or by itself, and never waited for.
+///
+/// - *Completed*, with nothing left out: nothing but what its surfaces do.
+/// - *Completed*, with something left out: a `KMessageBox::information` with
+///   [`left_out`](Self::left_out), titled with the job's activity.
+/// - *Cancelled*: nothing; or if it left something behind, a `KMessageBox::information` with
+///   those words.
+/// - *Failed*: the `KJob` ends with the failure's `what` as its `errorText`, which is what Plasma
+///   shows; and a `KMessageBox::error` with `what` and `remedy`, because KDE's own window closes
+///   without a word. Not if the window shows it: a listing's failure is
+///   [`KdePartRealisation::Unreadable`]'s to say.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeJobEndingsPlan {
+    /// What is said of a job that left out `{count}` of what it was to do.
+    pub left_out: PlanMessage,
+    /// Why it is said at all, and like this.
+    pub because: Because,
 }
 
 /// The designed D-Bus interface (0004 D5.5).

@@ -284,6 +284,11 @@ fn a_caller_can_have_quit_end_every_window() {
     let plan = resolve_kde(&HERBARIUM_APP, &rules, &[]).plan;
     let quit = action(&plan, HerbariumAction::Quit);
     assert_eq!((quit.effect, &quit.description), (KdeActionEffect::Quit, &None));
+
+    // Then it can stop what somebody still wants, and has to ask (0027 item 5).
+    let asked = plan.quit_with_jobs.as_ref().expect("the plan says how");
+    assert_eq!(asked.buttons.iter().map(|button| button.answer).collect::<Vec<_>>(), [KdeMessageBoxAnswer::Proceed, KdeMessageBoxAnswer::Dismiss]);
+    assert_eq!(kde_conformance(&plan, &HERBARIUM_APP), []);
 }
 
 /// "Delete" is for good and asks first. "Move to Trash" is not, and does not.
@@ -771,4 +776,29 @@ fn an_unlabelled_twin_and_a_lost_drop_down_are_found() {
         }
     }
     assert_eq!(properties(&dangling), ["C1", "C3"]);
+}
+
+// ---- jobs -------------------------------------------------------------------------------------
+
+/// 0027 items 3.5 and 4.5: KDE's tracker is all there is without a window, and enough.
+#[test]
+fn a_job_is_kdes_to_show_and_names_what_it_works_on() {
+    let plan = plan();
+    for job in plan.jobs.iter() {
+        assert_eq!(*job.without_window, [KdeJobSurface::KioJobTracker]);
+        assert_eq!((said(&job.about_label).as_str(), said(&job.destination_label).as_str()), ("Herbarium", "Destination"));
+    }
+    assert_eq!(plan.quit_with_jobs, None, "nothing on KDE ends the process");
+}
+
+/// "Cancel" beside "Skip" means stop. By itself it means that one does not know the password.
+#[test]
+fn a_question_of_a_job_can_be_answered_without_guessing_what_cancel_does() {
+    let KdeJobQuestionsPlan { name_taken, password, entry_failed, .. } = plan().job_questions;
+    let cancels = [name_taken.cancel, entry_failed.cancel, password.cancel];
+    assert_eq!(cancels, [KdeJobQuestionCancel::StopJob, KdeJobQuestionCancel::StopJob, KdeJobQuestionCancel::Dismiss]);
+
+    let mut rules = KdeIdiomRules::STANDARD;
+    rules.job_questions.name_taken.cancel = KdeJobQuestionCancel::Dismiss;
+    assert_eq!(resolve_kde(&HERBARIUM_APP, &rules, &[]).plan.job_questions.name_taken.cancel, KdeJobQuestionCancel::Dismiss);
 }

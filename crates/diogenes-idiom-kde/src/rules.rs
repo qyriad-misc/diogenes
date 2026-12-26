@@ -3,7 +3,7 @@
 use std::borrow::Cow;
 
 use diogenes_plan::kde::{
-    KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeFileDialogMode, KdeHousing, KdeFormControl, KdeJobSurface, KdeMessageType,
+    KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeFileDialogMode, KdeHousing, KdeFormControl, KdeJobQuestionCancel, KdeJobSurface, KdeMessageType,
     KdePanelHost, KdeSetupGuiOptions, KdeStandardAction, KdeToolBarPriority,
 };
 use diogenes_plan::{Because, IdiomRuleId, PlanCasing};
@@ -176,6 +176,12 @@ pub struct KdeIdiomRules {
 
     /// Where a job shows.
     pub jobs: KdeJobRule,
+    /// How a job's own questions are put.
+    pub job_questions: KdeJobQuestionRules,
+    /// What is said when one has ended.
+    pub job_endings: KdeJobEndingRule,
+    /// What is asked before the app ends with jobs undone, if some action ends it.
+    pub quit_with_jobs: KdeQuitWithJobsRule,
     /// What scripts call things.
     pub automation: KdeRule,
 }
@@ -584,8 +590,84 @@ pub struct KdeJobRule {
     pub with_window: KdeRuleTable<KdeJobSurface>,
     /// While none is.
     pub without_window: KdeRuleTable<KdeJobSurface>,
+    /// What is written before the thing it works on, if the definition has no one noun for it.
+    pub about: &'static str,
+    /// What is written before the folder it writes to.
+    pub destination: &'static str,
     /// Whether the tracker shows it at once.
     pub reports_progress_immediately: bool,
+    /// Why.
+    pub rule: KdeRule,
+}
+
+/// How the questions of a running job are put.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KdeJobQuestionRules {
+    /// A name is taken.
+    pub name_taken: KdeNameTakenRule,
+    /// Something is locked.
+    pub password: KdeJobPasswordRule,
+    /// An entry could not be done.
+    pub entry_failed: KdeEntryFailedRule,
+    /// What the job says of itself meanwhile.
+    pub while_unanswered: &'static str,
+}
+
+/// A name is taken.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KdeNameTakenRule {
+    /// The dialog's title.
+    pub title: &'static str,
+    /// What "Cancel" does.
+    pub cancel: KdeJobQuestionCancel,
+    /// Why.
+    pub rule: KdeRule,
+}
+
+/// A password is wanted.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KdeJobPasswordRule {
+    /// What the dialog says if an entry is locked: `{entry}`, `{archive}`.
+    pub for_entry: &'static str,
+    /// The same of a whole archive: `{archive}`.
+    pub for_archive: &'static str,
+    /// What it says once a password was wrong.
+    pub after_a_wrong_one: &'static str,
+    /// What "Cancel" does.
+    pub cancel: KdeJobQuestionCancel,
+    /// Why.
+    pub rule: KdeRule,
+}
+
+/// An entry could not be done.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KdeEntryFailedRule {
+    /// What "Cancel" does.
+    pub cancel: KdeJobQuestionCancel,
+    /// Why.
+    pub rule: KdeRule,
+}
+
+/// What is said of a job's end.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KdeJobEndingRule {
+    /// If it left out `{count}` items.
+    pub left_out: &'static str,
+    /// Why.
+    pub rule: KdeRule,
+}
+
+/// The message box before the app ends with jobs undone.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KdeQuitWithJobsRule {
+    /// Its title.
+    pub title: &'static str,
+    /// Its text: `{app}`, `{jobs}`.
+    pub text: &'static str,
+    /// The button that stops them and quits.
+    pub proceed: &'static str,
+    /// Its icon.
+    pub icon: &'static str,
     /// Why.
     pub rule: KdeRule,
 }
@@ -602,7 +684,7 @@ impl KdeIdiomRules {
             setup_gui, menu_bar_at_first, browser_window, fact_sheet_window, housing, dialog_title, empty_start,
             collection, hierarchy, activation, columns, column_widths: _, column_width,
             location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, unreadable, way_past, in_doubt, notice,
-            gathering, one_dialog, open_lists_documents, consequences, choices: _, question, jobs, automation,
+            gathering, one_dialog, open_lists_documents, consequences, choices: _, question, jobs, job_questions, job_endings, quit_with_jobs, automation,
         } = self;
 
         let mut every = vec![
@@ -614,7 +696,8 @@ impl KdeIdiomRules {
             setup_gui.rule, menu_bar_at_first.rule, browser_window.rule, fact_sheet_window.rule, *dialog_title, *empty_start,
             *collection, hierarchy.rule, activation.rule, *column_width,
             *location, filter.rule, detail_in_browser.rule, *detail_in_fact_sheet, placeholder.page, placeholder.way_out, *unreadable, *way_past, in_doubt.rule, notice.rule,
-            *one_dialog, *open_lists_documents, *question, jobs.rule, *automation,
+            *one_dialog, *open_lists_documents, *question, jobs.rule, job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule,
+            job_endings.rule, quit_with_jobs.rule, *automation,
         ];
         every.extend(roles.iter().map(|row| row.rule));
         every.extend(icons.iter().map(|row| row.rule));

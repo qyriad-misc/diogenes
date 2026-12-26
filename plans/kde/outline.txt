@@ -104,9 +104,18 @@ consequences: none
 questions: none
 
 jobs:
-  - operation: open, activity: “Opening”, with_window: [KioJobTracker, WindowJobTracker], without_window: [KioJobTracker], reports_progress_immediately: false  [kde.job.both-trackers]
-  - operation: open-entry, activity: “Opening”, with_window: [KioJobTracker, WindowJobTracker], without_window: [KioJobTracker], reports_progress_immediately: false  [kde.job.both-trackers]
-  - operation: open-anyway, activity: “Opening”, with_window: [KioJobTracker, WindowJobTracker], without_window: [KioJobTracker], reports_progress_immediately: false  [kde.job.both-trackers]
-  - operation: extract, activity: “Extracting”, with_window: [KioJobTracker, WindowJobTracker], without_window: [KioJobTracker], reports_progress_immediately: false  [kde.job.both-trackers]
+  - operation: open, activity: “Opening”, about_label: “Archive”, destination_label: “Destination”, with_window: [KioJobTracker, WindowJobTracker], without_window: [KioJobTracker], reports_progress_immediately: false  [kde.job.both-trackers]
+  - operation: open-entry, activity: “Opening”, about_label: “Archive”, destination_label: “Destination”, with_window: [KioJobTracker, WindowJobTracker], without_window: [KioJobTracker], reports_progress_immediately: false  [kde.job.both-trackers]
+  - operation: open-anyway, activity: “Opening”, about_label: “Archive”, destination_label: “Destination”, with_window: [KioJobTracker, WindowJobTracker], without_window: [KioJobTracker], reports_progress_immediately: false  [kde.job.both-trackers]
+  - operation: extract, activity: “Extracting”, about_label: “Archive”, destination_label: “Destination”, with_window: [KioJobTracker, WindowJobTracker], without_window: [KioJobTracker], reports_progress_immediately: false  [kde.job.both-trackers]
+
+job_questions: while_unanswered: “Waiting for an answer”
+  name_taken: title: “File Already Exists”, cancel: StopJob  [kde.job.name-taken]
+  password: prompt_for_entry: ““{entry}” in “{archive}” is password protected. Please enter the password.”, prompt_for_archive: “The archive “{archive}” is password protected. Please enter the password.”, after_a_wrong_one: “Incorrect password, please try again.”, cancel: Dismiss  [kde.job.password]
+  entry_failed: cancel: StopJob  [kde.job.entry-failed]
+
+job_endings: left_out: “Not everything was done. Items left out: {count}.”  [kde.job.says-how-it-ended]
+
+quit_with_jobs: none
 
 automation: interface: "me.qyriad.Diogenes", object_path: "/Diogenes", methods: [{ operation: open, member: "open" }, { operation: extract, member: "extract" }]  [kde.automation.dbus-names]

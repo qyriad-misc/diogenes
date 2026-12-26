@@ -16,7 +16,7 @@ use diogenes_plan::{IdiomDiagnostic, IdiomResolution, IdiomRuleId, PlanCasing, P
 use diogenes_ui_hints::{OperationConsequence, OperationReversal, SemanticIcon, ShortcutIntent, ShortcutKey, StandardActionRole};
 use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionId, ActionNaming, AppDefinition, BrowserSceneDeclaration, DeclaredRef, OperationDeclaration, OperationId,
-    OperationRuns, OperationScripting, PartId, PhraseKey, Platform, PlatformSet, Presentable, SceneDeclaration, SceneId,
+    OperationRuns, OperationScripting, OperationTarget, PartId, PhraseKey, Platform, PlatformSet, Presentable, SceneDeclaration, SceneId,
 };
 
 use crate::overrides::KdeOverride;
@@ -73,6 +73,9 @@ impl<'a> KdeResolver<'a> {
             consequences: self.consequences().into(),
             questions: self.questions().into(),
             jobs: self.jobs().into(),
+            job_questions: self.job_questions(),
+            job_endings: self.job_endings(),
+            quit_with_jobs: self.quit_with_jobs(&actions, &catalog_actions),
             automation: self.automation(),
             actions: actions.into(),
             catalog_actions: catalog_actions.into(),
@@ -355,6 +358,8 @@ impl<'a> KdeResolver<'a> {
             jobs.push(KdeJobPlan {
                 operation: operation.id,
                 activity: self.plain_title(activity),
+                about_label: self.worked_on(operation),
+                destination_label: wording::words(rules.destination),
                 with_window: rules.with_window.clone(),
                 without_window: rules.without_window.clone(),
                 reports_progress_immediately: rules.reports_progress_immediately,
@@ -362,6 +367,17 @@ impl<'a> KdeResolver<'a> {
             });
         }
         jobs
+    }
+
+    /// What the thing an operation works on is called: its kind's noun, or the only kind's
+    /// there is.
+    fn worked_on(&self, operation: &OperationDeclaration) -> PlanLabel {
+        let mut kinds = self.definition.documents.iter().filter(|kind| is_offered(kind.offered_on));
+        let kind = match operation.target {
+            OperationTarget::Document(id) => kinds.find(|kind| kind.id == id),
+            OperationTarget::Application => kinds.next().filter(|_| kinds.next().is_none()),
+        };
+        kind.map_or_else(|| wording::words(self.rules.jobs.about), |kind| self.plain_title(kind.noun.one))
     }
 
     fn automation(&mut self) -> KdeAutomationPlan {

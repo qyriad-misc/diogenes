@@ -37,7 +37,7 @@ fn every_row_cites_something_that_can_be_looked_up() {
 
     // Not a budget: a number that is written down is one that somebody sees rise.
     let unsourced = rules.iter().filter(|rule| !rule.is_sourced()).count();
-    assert_eq!((rules.len(), unsourced), (80, 5), "rules, and rules without a source");
+    assert_eq!((rules.len(), unsourced), (85, 5), "rules, and rules without a source");
 }
 
 /// A research file or ruling that is cited is there.

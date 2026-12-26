@@ -284,6 +284,9 @@ impl<'a> Check<'a> {
                 self.fail("C4", format!("Return destroys something in the message box for `{}`", consequence.action.0));
             }
         }
+        if self.plan.quit_with_jobs.as_ref().is_some_and(|message_box| !message_box.dangerous) {
+            self.fail("C4", "Return stops the jobs in the message box before the app quits".to_owned());
+        }
         for planned in self.plan.questions.iter() {
             let Some(question) = self.definition.questions.iter().find(|question| question.id == planned.question) else { continue };
             let destroys = |answer: KdeMessageBoxAnswer| {
@@ -303,7 +306,7 @@ impl<'a> Check<'a> {
             KdeBeforeConsequence::Ask(message_box) => Some((consequence.action.0, message_box)),
             KdeBeforeConsequence::ProceedWithoutAsking => None,
         });
-        questions.chain(consequences).collect()
+        questions.chain(consequences).chain(self.plan.quit_with_jobs.iter().map(|message_box| ("quitting with jobs", message_box))).collect()
     }
 
     fn c6_every_action_is_relevant_somewhere(&mut self) {

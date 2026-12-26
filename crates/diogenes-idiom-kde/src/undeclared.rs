@@ -1,7 +1,7 @@
 //! Every label and message of a plan, to find the ones whose words nobody wrote.
 
 use diogenes_plan::kde::{
-    KdeActionMaker, KdeBeforeConsequence, KdeFormRow, KdeGatheringDialog, KdeGuiItem, KdeMenuItem, KdeMenuPlan, KdeMessageBoxPlan, KdeMessageBoxText,
+    KdeActionMaker, KdeBeforeConsequence, KdeFormRow, KdeGatheringDialog, KdeGuiItem, KdeJobQuestionsPlan, KdeMenuItem, KdeMenuPlan, KdeMessageBoxPlan, KdeMessageBoxText,
     KdePartRealisation, KdePlan, KdeWindowFrame,
 };
 use diogenes_plan::{IdiomDiagnostic, PlanLabel, PlanMessage};
@@ -36,7 +36,11 @@ impl<'a> Said<'a> {
             KdeActionMaker::Custom(custom) => Some(&custom.label),
             KdeActionMaker::KStandardAction(_) | KdeActionMaker::HelpMenu => None,
         }));
-        self.labels.extend(plan.jobs.iter().map(|job| &job.activity));
+        self.labels.extend(plan.jobs.iter().flat_map(|job| [&job.activity, &job.about_label, &job.destination_label]));
+        let KdeJobQuestionsPlan { name_taken, password, entry_failed: _, while_unanswered } = &plan.job_questions;
+        self.labels.extend([&name_taken.title, while_unanswered]);
+        self.messages.extend([&password.prompt_for_entry, &password.prompt_for_archive, &password.after_a_wrong_one, &plan.job_endings.left_out]);
+        plan.quit_with_jobs.iter().for_each(|message_box| self.message_box(message_box));
 
         for window in plan.windows.iter() {
             match &window.frame {

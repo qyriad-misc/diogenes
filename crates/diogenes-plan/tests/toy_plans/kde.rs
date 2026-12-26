@@ -94,6 +94,8 @@
             KdeJobPlan {
                 operation: operation.id(),
                 activity: title(activity),
+                about_label: title("herbarium"),
+                destination_label: words("Destination"),
                 with_window: list![KdeJobSurface::KioJobTracker, KdeJobSurface::WindowJobTracker],
                 without_window: list![KdeJobSurface::KioJobTracker],
                 reports_progress_immediately: false,
@@ -498,6 +500,28 @@
             job(HerbariumOperation::Export, "exporting"),
             job(HerbariumOperation::Discard, "discarding"),
         ],
+        job_questions: KdeJobQuestionsPlan {
+            name_taken: KdeNameTakenPlan {
+                title: words("File Already Exists"),
+                cancel: KdeJobQuestionCancel::StopJob,
+                because: rule("kde.job.name-taken", IDIOMS),
+            },
+            password: KdeJobPasswordPlan {
+                prompt_for_entry: platform_says("“{entry}” in “{archive}” is password protected."),
+                prompt_for_archive: platform_says("“{archive}” is password protected."),
+                after_a_wrong_one: platform_says("Incorrect password, please try again."),
+                cancel: KdeJobQuestionCancel::Dismiss,
+                because: rule("kde.job.password", IDIOMS),
+            },
+            entry_failed: KdeEntryFailedPlan { cancel: KdeJobQuestionCancel::StopJob, because: rule("kde.job.entry-failed", IDIOMS) },
+            while_unanswered: words("Waiting for an answer"),
+        },
+        job_endings: KdeJobEndingsPlan {
+            left_out: platform_says("Not everything was done. Items left out: {count}."),
+            because: rule("kde.job.says-how-it-ended", ARK_PART),
+        },
+        // Its Quit closes one window.
+        quit_with_jobs: None,
         automation: KdeAutomationPlan {
             interface: text!("org.example.Herbarium"),
             object_path: text!("/Herbarium"),

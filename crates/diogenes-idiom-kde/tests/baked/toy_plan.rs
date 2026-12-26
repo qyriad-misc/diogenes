@@ -1654,6 +1654,21 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                     ellipsis: false,
                     access_key: None,
                 },
+                about_label: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Phrase {
+                        key: diogenes_ui_model::PhraseKey("herbarium"),
+                        casing: diogenes_plan::PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                destination_label: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed("Destination"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
                 with_window: alloc::borrow::Cow::Borrowed(
                     &[
                         diogenes_plan::kde::KdeJobSurface::KioJobTracker,
@@ -1675,6 +1690,21 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                     text: diogenes_plan::PlanLabelText::Phrase {
                         key: diogenes_ui_model::PhraseKey("adding"),
                         casing: diogenes_plan::PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                about_label: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Phrase {
+                        key: diogenes_ui_model::PhraseKey("herbarium"),
+                        casing: diogenes_plan::PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                destination_label: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed("Destination"),
                     },
                     ellipsis: false,
                     access_key: None,
@@ -1704,6 +1734,21 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                     ellipsis: false,
                     access_key: None,
                 },
+                about_label: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Phrase {
+                        key: diogenes_ui_model::PhraseKey("herbarium"),
+                        casing: diogenes_plan::PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                destination_label: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed("Destination"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
                 with_window: alloc::borrow::Cow::Borrowed(
                     &[
                         diogenes_plan::kde::KdeJobSurface::KioJobTracker,
@@ -1729,6 +1774,21 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                     ellipsis: false,
                     access_key: None,
                 },
+                about_label: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Phrase {
+                        key: diogenes_ui_model::PhraseKey("herbarium"),
+                        casing: diogenes_plan::PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                destination_label: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed("Destination"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
                 with_window: alloc::borrow::Cow::Borrowed(
                     &[
                         diogenes_plan::kde::KdeJobSurface::KioJobTracker,
@@ -1746,6 +1806,82 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
             },
         ],
     ),
+    job_questions: diogenes_plan::kde::KdeJobQuestionsPlan {
+        name_taken: diogenes_plan::kde::KdeNameTakenPlan {
+            title: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("File Already Exists"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            cancel: diogenes_plan::kde::KdeJobQuestionCancel::StopJob,
+            because: diogenes_plan::Because::Rule {
+                rule: diogenes_plan::IdiomRuleId("kde.job.name-taken"),
+                cites: "docs/research/kde.md §1.1",
+            },
+        },
+        password: diogenes_plan::kde::KdeJobPasswordPlan {
+            prompt_for_entry: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "“{entry}” in “{archive}” is password protected.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            prompt_for_archive: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "“{archive}” is password protected.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            after_a_wrong_one: diogenes_plan::PlanMessage {
+                text: diogenes_plan::PlanMessageText::Platform {
+                    text: alloc::borrow::Cow::Borrowed(
+                        "Incorrect password, please try again.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            cancel: diogenes_plan::kde::KdeJobQuestionCancel::Dismiss,
+            because: diogenes_plan::Because::Rule {
+                rule: diogenes_plan::IdiomRuleId("kde.job.password"),
+                cites: "docs/research/kde.md §1.1",
+            },
+        },
+        entry_failed: diogenes_plan::kde::KdeEntryFailedPlan {
+            cancel: diogenes_plan::kde::KdeJobQuestionCancel::StopJob,
+            because: diogenes_plan::Because::Rule {
+                rule: diogenes_plan::IdiomRuleId("kde.job.entry-failed"),
+                cites: "docs/research/kde.md §1.1",
+            },
+        },
+        while_unanswered: diogenes_plan::PlanLabel {
+            text: diogenes_plan::PlanLabelText::Platform {
+                text: alloc::borrow::Cow::Borrowed("Waiting for an answer"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+    },
+    job_endings: diogenes_plan::kde::KdeJobEndingsPlan {
+        left_out: diogenes_plan::PlanMessage {
+            text: diogenes_plan::PlanMessageText::Platform {
+                text: alloc::borrow::Cow::Borrowed(
+                    "Not everything was done. Items left out: {count}.",
+                ),
+            },
+            shows_final_full_stop: true,
+        },
+        because: diogenes_plan::Because::Rule {
+            rule: diogenes_plan::IdiomRuleId("kde.job.says-how-it-ended"),
+            cites: "https://invent.kde.org/utilities/ark/-/blob/master/part/ark_part.rc",
+        },
+    },
+    quit_with_jobs: None,
     automation: diogenes_plan::kde::KdeAutomationPlan {
         interface: alloc::borrow::Cow::Borrowed("org.example.Herbarium"),
         object_path: alloc::borrow::Cow::Borrowed("/Herbarium"),

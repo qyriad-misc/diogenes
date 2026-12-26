@@ -12,14 +12,16 @@ use diogenes_plan::kde::{
     KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeActivationGesture,
     KdeAutomationPlan, KdeCatalogActionMaker, KdeCatalogActionPlan, KdeCollectionExtent,
     KdeColumnPlan, KdeColumnWidth, KdeCustomAction, KdeDbusMethod, KdeEmptyStartPlan,
-    KdeFileDialogMode, KdeFileDialogPlan, KdeFileFilter, KdeGatheringDialog,
-    KdeGatheringPlan, KdeHamburgerMenuItem, KdeHamburgerMenuPlan, KdeHousing,
-    KdeIconName, KdeInDoubtPlan, KdeJobPlan, KdeJobSurface, KdeKeySequence, KdeMenuEntry,
-    KdeMenuItem, KdeMenuPlan, KdeMessageType, KdePartPlan, KdePartRealisation, KdePlan,
-    KdePlanCondition, KdeRcFile, KdeSetupGuiOptions, KdeStandardAction, KdeToolBarEntry,
-    KdeToolBarItem, KdeToolBarMenuPlan, KdeToolBarPlan, KdeToolBarPriority,
-    KdeTreeViewPlan, KdeUnreadablePlan, KdeWelcomePagePlan, KdeWindowFrame,
-    KdeWindowHousingPlan, KdeWindowPlan, KdeXmlGuiPlan,
+    KdeEntryFailedPlan, KdeFileDialogMode, KdeFileDialogPlan, KdeFileFilter,
+    KdeGatheringDialog, KdeGatheringPlan, KdeHamburgerMenuItem, KdeHamburgerMenuPlan,
+    KdeHousing, KdeIconName, KdeInDoubtPlan, KdeJobEndingsPlan, KdeJobPasswordPlan,
+    KdeJobPlan, KdeJobQuestionCancel, KdeJobQuestionsPlan, KdeJobSurface, KdeKeySequence,
+    KdeMenuEntry, KdeMenuItem, KdeMenuPlan, KdeMessageType, KdeNameTakenPlan,
+    KdePartPlan, KdePartRealisation, KdePlan, KdePlanCondition, KdeRcFile,
+    KdeSetupGuiOptions, KdeStandardAction, KdeToolBarEntry, KdeToolBarItem,
+    KdeToolBarMenuPlan, KdeToolBarPlan, KdeToolBarPriority, KdeTreeViewPlan,
+    KdeUnreadablePlan, KdeWelcomePagePlan, KdeWindowFrame, KdeWindowHousingPlan,
+    KdeWindowPlan, KdeXmlGuiPlan,
 };
 use diogenes_ui_model::{
     ActionId, CollectionId, ColumnId, DocumentKindId, MessageKey, OperationId, ParamId,
@@ -998,6 +1000,21 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                     ellipsis: false,
                     access_key: None,
                 },
+                about_label: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("archive"),
+                        casing: PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                destination_label: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Destination"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
                 with_window: Cow::Borrowed(
                     &[KdeJobSurface::KioJobTracker, KdeJobSurface::WindowJobTracker],
                 ),
@@ -1014,6 +1031,21 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                     text: PlanLabelText::Phrase {
                         key: PhraseKey("opening"),
                         casing: PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                about_label: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("archive"),
+                        casing: PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                destination_label: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Destination"),
                     },
                     ellipsis: false,
                     access_key: None,
@@ -1038,6 +1070,21 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                     ellipsis: false,
                     access_key: None,
                 },
+                about_label: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("archive"),
+                        casing: PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                destination_label: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Destination"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
                 with_window: Cow::Borrowed(
                     &[KdeJobSurface::KioJobTracker, KdeJobSurface::WindowJobTracker],
                 ),
@@ -1058,6 +1105,21 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                     ellipsis: false,
                     access_key: None,
                 },
+                about_label: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("archive"),
+                        casing: PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                destination_label: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Destination"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
                 with_window: Cow::Borrowed(
                     &[KdeJobSurface::KioJobTracker, KdeJobSurface::WindowJobTracker],
                 ),
@@ -1070,6 +1132,78 @@ pub static KDE_PLAN: KdePlan = KdePlan {
             },
         ],
     ),
+    job_questions: KdeJobQuestionsPlan {
+        name_taken: KdeNameTakenPlan {
+            title: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("File Already Exists"),
+                },
+                ellipsis: false,
+                access_key: None,
+            },
+            cancel: KdeJobQuestionCancel::StopJob,
+            because: Because::Rule {
+                rule: IdiomRuleId("kde.job.name-taken"),
+                cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/kerfuffle/queries.cpp",
+            },
+        },
+        password: KdeJobPasswordPlan {
+            prompt_for_entry: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed(
+                        "“{entry}” in “{archive}” is password protected. Please enter the password.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            prompt_for_archive: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed(
+                        "The archive “{archive}” is password protected. Please enter the password.",
+                    ),
+                },
+                shows_final_full_stop: true,
+            },
+            after_a_wrong_one: PlanMessage {
+                text: PlanMessageText::Platform {
+                    text: Cow::Borrowed("Incorrect password, please try again."),
+                },
+                shows_final_full_stop: true,
+            },
+            cancel: KdeJobQuestionCancel::Dismiss,
+            because: Because::Rule {
+                rule: IdiomRuleId("kde.job.password"),
+                cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/kerfuffle/queries.cpp",
+            },
+        },
+        entry_failed: KdeEntryFailedPlan {
+            cancel: KdeJobQuestionCancel::StopJob,
+            because: Because::Rule {
+                rule: IdiomRuleId("kde.job.entry-failed"),
+                cites: "https://invent.kde.org/frameworks/kio/-/blob/v6.33.0/src/widgets/skipdialog.cpp",
+            },
+        },
+        while_unanswered: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("Waiting for an answer"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+    },
+    job_endings: KdeJobEndingsPlan {
+        left_out: PlanMessage {
+            text: PlanMessageText::Platform {
+                text: Cow::Borrowed("Not everything was done. Items left out: {count}."),
+            },
+            shows_final_full_stop: true,
+        },
+        because: Because::Rule {
+            rule: IdiomRuleId("kde.job.says-how-it-ended"),
+            cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/part.cpp",
+        },
+    },
+    quit_with_jobs: None,
     automation: KdeAutomationPlan {
         interface: Cow::Borrowed("me.qyriad.Diogenes"),
         object_path: Cow::Borrowed("/Diogenes"),

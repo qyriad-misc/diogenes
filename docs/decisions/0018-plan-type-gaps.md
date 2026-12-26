@@ -210,3 +210,17 @@ All on 2026-12-25 in the Linux sandbox; Nix dev shell, KF 6.33.0, Qt 6.12.1.
 - A third artifact is loaded by a realiser and is not XML: `found_in_xml` is then one of two.
 - The plans' answer enums for jobs repeat job-model's in full on all four platforms: the edge
   would be cheaper than the copies.
+
+## Amendments
+
+### 2026-12-26: by M2.J, on KDE
+
+1. **Item 4, what "Cancel" answers.** `KIO::RenameDialog` and `KIO::SkipDialog` have "Cancel" beside "Skip", and in KDE it stops the whole job. 0008 §3 and 0002 D7.3 say what a
+   question that is *dismissed* means, which is to skip, and not what a button named Cancel does. The plan says it for each dialog (`KdeJobQuestionCancel`): in those two it
+   stops the job, with what is done staying done, and in the password dialog, which has no Skip, it is `Dismissed`. **Escape goes with it**, because those dialogs return the same for
+   both. So on KDE Escape in those two does more than 0002 D7.3 allows a dismissal to do. The other way round, a button "Cancel" would skip one file and ask about
+   the next. It is one field of one rule each.
+2. **Item 4, "Keep both" is not offered on KDE.** KDE's dialog asks for a name, and `JobConflictChoice` cannot carry one. Settled by whoever gives it a
+   variant for that; until then `RenameDialog_NoRename`.
+3. **Beside the questions**, `KdePlan` says what is said when a job has ended (`job_endings`). 0013 C11 forbids showing a job that left something out as a plain success, and no ruling
+   says how else.

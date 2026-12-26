@@ -10,7 +10,7 @@ use std::borrow::Cow;
 
 use diogenes_plan::PlanCasing;
 use diogenes_plan::kde::{
-    KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeFileDialogMode, KdeHousing, KdeFormControl, KdeJobSurface, KdeMessageType,
+    KdeActionEffect, KdeActivationGesture, KdeCatalogActionMaker, KdeCollectionExtent, KdeColumnWidth, KdeFileDialogMode, KdeHousing, KdeFormControl, KdeJobQuestionCancel, KdeJobSurface, KdeMessageType,
     KdePanelHost, KdeSetupGuiOptions, KdeStandardAction, KdeToolBarPriority,
 };
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, ColumnStanding, OperationReversal, QuestionChoiceRole, SemanticIcon, StandardActionRole};
@@ -36,6 +36,8 @@ const ARK_RC: &str = "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/
 const ARK_PART: &str = "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/part.cpp";
 const ARK_VIEW: &str = "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/archiveview.cpp";
 const ARK_WINDOW: &str = "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/app/mainwindow.cpp";
+/// How Ark asks: `OverwriteQuery`, `PasswordNeededQuery`.
+const ARK_QUERIES: &str = "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/kerfuffle/queries.cpp";
 const DOLPHIN_RC: &str = "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinui.rc";
 const DOLPHIN_WINDOW: &str = "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinmainwindow.cpp";
 
@@ -430,12 +432,72 @@ impl KdeIdiomRules {
 
         jobs: KdeJobRule {
             with_window: Cow::Borrowed(&[KdeJobSurface::KioJobTracker, KdeJobSurface::WindowJobTracker]),
+            // KDE's own window stands in for Plasma where there is none, so this is never nowhere
+            // (0027 item 3, which ran it).
             without_window: Cow::Borrowed(&[KdeJobSurface::KioJobTracker]),
+            about: "Source",
+            destination: "Destination",
             reports_progress_immediately: false,
             rule: KdeRule::new(
                 "kde.job.both-trackers",
                 "A running job shows among Plasma's notifications, and at the bottom of its window if there is one.",
                 ARK_PART,
+            ),
+        },
+        job_questions: KdeJobQuestionRules {
+            name_taken: KdeNameTakenRule {
+                title: "File Already Exists",
+                // Beside a button that skips, one that says Cancel and skips as well would be a
+                // trap: whoever wants to stop would be asked about the next file.
+                cancel: KdeJobQuestionCancel::StopJob,
+                rule: KdeRule::new(
+                    "kde.job.name-taken",
+                    "If a file has the name already, KDE's own dialog compares the two and offers to skip, overwrite or stop, for this one or for all.",
+                    ARK_QUERIES,
+                ),
+            },
+            password: KdeJobPasswordRule {
+                for_entry: "“{entry}” in “{archive}” is password protected. Please enter the password.",
+                for_archive: "The archive “{archive}” is password protected. Please enter the password.",
+                after_a_wrong_one: "Incorrect password, please try again.",
+                // The dialog has no other way to say "I do not know it", and what is not locked
+                // can still be had (0008 §3).
+                cancel: KdeJobQuestionCancel::Dismiss,
+                rule: KdeRule::new(
+                    "kde.job.password",
+                    "A job asks for a password with KDE's password dialog, which says so itself if the last one was wrong.",
+                    ARK_QUERIES,
+                ),
+            },
+            entry_failed: KdeEntryFailedRule {
+                cancel: KdeJobQuestionCancel::StopJob,
+                rule: KdeRule::new(
+                    "kde.job.entry-failed",
+                    "If one file of many fails, KDE's own dialog offers to retry it, skip it, skip all such, or stop.",
+                    "https://invent.kde.org/frameworks/kio/-/blob/v6.33.0/src/widgets/skipdialog.cpp",
+                ),
+            },
+            while_unanswered: "Waiting for an answer",
+        },
+        // `slotExtractionDone` and `slotTestingDone`: an error box, and an information box. That
+        // it says what was left out is 0013 C11's, not Ark's.
+        job_endings: KdeJobEndingRule {
+            left_out: "Not everything was done. Items left out: {count}.",
+            rule: KdeRule::new(
+                "kde.job.says-how-it-ended",
+                "A job that failed or left something out says so in a message box, and one that did all it should just goes.",
+                ARK_PART,
+            ),
+        },
+        quit_with_jobs: KdeQuitWithJobsRule {
+            title: "Still at Work",
+            text: "{app} is still at work: {jobs}. What is not finished is lost if it quits now.",
+            proceed: "Stop and Quit",
+            icon: "application-exit",
+            rule: KdeRule::new(
+                "kde.question.quit-with-jobs",
+                "An action that ends the whole app asks first if a job is still running, which no standard action does.",
+                "docs/decisions/0027-jobs-outliving-windows.md item 5",
             ),
         },
         automation: KdeRule::new(

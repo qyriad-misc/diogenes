@@ -5,8 +5,9 @@ use std::borrow::Cow;
 
 use diogenes_plan::PlanLabel;
 use diogenes_plan::kde::{
-    KdeActionMaker, KdeActionPlan, KdeBeforeConsequence, KdeConsequencePlan, KdeFileDialogPlan, KdeFileFilter, KdeFormRow,
-    KdeGatheringDialog, KdeGatheringPlan, KdeGuiItem, KdeIconName, KdeMessageBoxAnswer, KdeMessageBoxButton, KdeMessageBoxKind, KdeMessageBoxPlan,
+    KdeActionEffect, KdeActionMaker, KdeActionPlan, KdeBeforeConsequence, KdeCatalogActionPlan, KdeConsequencePlan, KdeEntryFailedPlan, KdeFileDialogPlan,
+    KdeFileFilter, KdeFormRow, KdeGatheringDialog, KdeGatheringPlan, KdeGuiItem, KdeIconName, KdeJobEndingsPlan, KdeJobPasswordPlan, KdeJobQuestionsPlan,
+    KdeNameTakenPlan, KdeMessageBoxAnswer, KdeMessageBoxButton, KdeMessageBoxKind, KdeMessageBoxPlan,
     KdeMessageBoxPosition, KdeMessageBoxText, KdeQuestionPlan,
 };
 use diogenes_ui_hints::{OperationConsequence, QuestionChoiceRole, StandardActionRole};
@@ -16,7 +17,7 @@ use diogenes_ui_model::{
 };
 
 use super::{KdeResolver, is_offered, role_of};
-use crate::rules::{KdeAskedValue, KdeGatheringMeans, KdeRule};
+use crate::rules::{KdeAskedValue, KdeGatheringMeans, KdeJobQuestionRules, KdeRule};
 use crate::wording::{self, words};
 
 /// The most buttons a `KMessageBox` has for going on, beside "Cancel".
@@ -272,6 +273,52 @@ impl<'a> KdeResolver<'a> {
             },
             because: rule.because(),
         }
+    }
+
+    // ---- the questions of a job, and its end ----------------------------------------------------
+
+    pub(super) fn job_questions(&self) -> KdeJobQuestionsPlan {
+        let KdeJobQuestionRules { name_taken, password, entry_failed, while_unanswered } = self.rules.job_questions;
+        KdeJobQuestionsPlan {
+            name_taken: KdeNameTakenPlan { title: words(name_taken.title), cancel: name_taken.cancel, because: name_taken.rule.because() },
+            password: KdeJobPasswordPlan {
+                prompt_for_entry: wording::platform_tells(password.for_entry),
+                prompt_for_archive: wording::platform_tells(password.for_archive),
+                after_a_wrong_one: wording::platform_tells(password.after_a_wrong_one),
+                cancel: password.cancel,
+                because: password.rule.because(),
+            },
+            entry_failed: KdeEntryFailedPlan { cancel: entry_failed.cancel, because: entry_failed.rule.because() },
+            while_unanswered: words(while_unanswered),
+        }
+    }
+
+    pub(super) fn job_endings(&self) -> KdeJobEndingsPlan {
+        let rule = self.rules.job_endings;
+        KdeJobEndingsPlan { left_out: wording::platform_tells(rule.left_out), because: rule.rule.because() }
+    }
+
+    /// Only for a caller whose rules let something end the process.
+    pub(super) fn quit_with_jobs(&self, actions: &[KdeActionPlan], catalog: &[KdeCatalogActionPlan]) -> Option<KdeMessageBoxPlan> {
+        let mut effects = actions.iter().map(|action| action.effect).chain(catalog.iter().map(|action| action.effect));
+        if !effects.any(|effect| effect == KdeActionEffect::Quit) {
+            return None;
+        }
+        let rule = self.rules.quit_with_jobs;
+        let button = |position, answer, gui_item| KdeMessageBoxButton { position, answer, gui_item };
+        let proceed = KdeGuiItem::Custom { label: words(rule.proceed), icon: Some(KdeIconName(rule.icon.into())) };
+        Some(KdeMessageBoxPlan {
+            kind: KdeMessageBoxKind::Warning,
+            title: words(rule.title),
+            text: KdeMessageBoxText::Message(wording::platform_tells(rule.text)),
+            // Neither button is one to press by mistake (0027 item 5.8).
+            dangerous: true,
+            buttons: vec![
+                button(KdeMessageBoxPosition::Primary, KdeMessageBoxAnswer::Proceed, proceed),
+                button(KdeMessageBoxPosition::Cancel, KdeMessageBoxAnswer::Dismiss, KdeGuiItem::StandardCancel),
+            ]
+            .into(),
+        })
     }
 
     fn question_button(&self, choice: &QuestionChoiceDeclaration, position: KdeMessageBoxPosition) -> KdeMessageBoxButton {
