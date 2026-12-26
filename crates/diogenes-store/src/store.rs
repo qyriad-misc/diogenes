@@ -34,6 +34,10 @@ pub struct StoreTuning {
     /// Up to how many selected rows the store projects itself, where the user
     /// has overtaken a worker. 4096 (0003 D6.4).
     pub sync_projection_limit: u32,
+    /// Up to how many ended jobs are kept that no document holds on to, and as many again
+    /// of those that failed or have something else to tell; the oldest go first. A sink goes
+    /// through all of them in every turn. 64, a number no ruling gives.
+    pub ended_jobs_kept: usize,
     /// How many diagnostics are kept; the oldest go first. 256, a number no
     /// ruling gives.
     pub diagnostics_kept: usize,
@@ -46,6 +50,7 @@ impl Default for StoreTuning {
             turn_budget: Duration::from_millis(4),
             listing_cadence: Duration::from_millis(250),
             sync_projection_limit: 4096,
+            ended_jobs_kept: 64,
             diagnostics_kept: 256,
         }
     }
@@ -197,6 +202,7 @@ impl Store {
     /// `true`: there is more. At least one input is handled, however slow.
     fn drain(&mut self) -> bool {
         let began = Instant::now();
+        self.state.store.forget_ended_jobs(self.tuning.ended_jobs_kept);
         // First, so that a flood of messages cannot keep progress from showing. Of a hundred
         // jobs it could fill the turn, and a message is taken all the same.
         let mut samples: Vec<_> = self.inbox.take_progress().into_iter().collect();
@@ -205,7 +211,7 @@ impl Store {
         let mut samples = samples.into_iter();
         while let Some((job, progress)) = samples.next() {
             // A job that has ended while its last sample lay here needs none.
-            if self.view().job(job).is_none_or(|known| known.ending.is_none()) {
+            if !self.state.store.is_over(job) {
                 self.handle(StoreInput::Message(Message::JobProgressed { job, progress }));
             }
             self.progress_taken_last = Some(job);

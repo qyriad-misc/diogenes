@@ -45,7 +45,8 @@ pub enum StoreDiagnostic {
         /// The document.
         document: DocumentId,
     },
-    /// A message is about a job this store never started.
+    /// Something is about a job this store does not know: it never started it, or, where the
+    /// app names it, has forgotten it since it ended.
     UnknownJob {
         /// The input.
         input: &'static str,
@@ -341,7 +342,8 @@ impl fmt::Display for StoreDiagnostic {
             Self::UnknownDocument { input, document } => write!(f, "{input} is about {document:?}, which is not open; it was dropped"),
             Self::UnknownJob { input, job } => write!(
                 f,
-                "{input} is about {job:?}, which this store did not start; it was dropped. A job starts with `StoreUpdateScope::start_job`"
+                "{input} is about {job:?}, which this store did not start, or has forgotten since it ended; it was dropped. A job starts with \
+                 `StoreUpdateScope::start_job`, and the app hears once how it ended"
             ),
             Self::JobAlreadyEnded { input, job } => {
                 write!(f, "{input} arrived after the end of {job:?}, which is the last thing a job host may report; it was dropped")

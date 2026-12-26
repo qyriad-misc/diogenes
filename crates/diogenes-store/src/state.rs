@@ -15,7 +15,7 @@ use crate::collection::{CollectionState, EditRefusal, InstallRefusal, Installati
 use crate::diagnostic::DiagnosticLog;
 use crate::document::{DocumentState, OpenLocations};
 use crate::job::{JobControl, JobId};
-use crate::job_flow::{JobHasEnded, JobRecord, QuitProgress, refused_while_quitting};
+use crate::job_flow::{EndedJobs, JobHasEnded, JobRecord, JobsStarted, QuitProgress, refused_while_quitting};
 use crate::observable::{initial_values, position_of};
 use crate::prompt::OpenPrompts;
 use crate::{
@@ -53,6 +53,8 @@ pub struct StoreState {
     /// Where each of `documents` is; the same as their `location`s.
     pub(crate) locations: OpenLocations,
     pub(crate) jobs: BTreeMap<JobId, JobRecord>,
+    /// Of `jobs`, those that can be forgotten, and when.
+    pub(crate) ended_jobs: EndedJobs,
     /// Of `jobs`, those that run and that closing a document does not stop (0027 item 1).
     pub(crate) jobs_for_the_person: BTreeSet<JobId>,
     pub(crate) prompts: OpenPrompts,
@@ -131,6 +133,7 @@ impl StoreState {
             documents: BTreeMap::new(),
             locations: OpenLocations::default(),
             jobs: BTreeMap::new(),
+            ended_jobs: EndedJobs::default(),
             jobs_for_the_person: BTreeSet::new(),
             prompts: OpenPrompts::default(),
             asked_of_nobody: Vec::new(),
@@ -163,7 +166,13 @@ impl StoreState {
     }
 
     pub(crate) fn next_job_id(&mut self) -> JobId {
-        JobId((u128::from(self.instance.0) << 64) | u128::from(count(&mut self.counters.job)))
+        count(&mut self.counters.job);
+        self.jobs_started().last
+    }
+
+    pub(crate) fn jobs_started(&self) -> JobsStarted {
+        let numbered = |number: u64| JobId((u128::from(self.instance.0) << 64) | u128::from(number));
+        JobsStarted { first: numbered(1), last: numbered(self.counters.job) }
     }
 
     pub(crate) fn next_prompt_id(&mut self) -> PromptId {
@@ -209,6 +218,9 @@ impl StoreState {
             self.locations.remove(&closed.location, document);
             for job in closed.jobs {
                 effects.extend(self.control_job(job, JobControl::Cancel));
+            }
+            if let Some(listing) = closed.archive.listing {
+                self.may_be_forgotten(listing);
             }
         }
         self.prompts.document_has_closed(document);

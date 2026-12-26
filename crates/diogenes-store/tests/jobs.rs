@@ -11,7 +11,7 @@ use diogenes_store::job::{
     JobPromptQuestion, JobPromptRoute, JobPromptScope, JobStartError, JobState,
 };
 use diogenes_store::testing::{
-    ACTION_OPEN, OPERATION_OPEN, OPERATION_RENAME, PARAM_NAME, QUESTION_KEEP, RecordedApplicationCall, RecordingApplication, SYNTHETIC_APP, platform_requests,
+    ACTION_OPEN, OPERATION_OPEN, OPERATION_RENAME, QUESTION_KEEP, RecordedApplicationCall, RecordingApplication, SYNTHETIC_APP, platform_requests,
 };
 use diogenes_store::{
     ActionContext, DocumentFileEvent, DocumentId, DocumentListing, Effect, Intent, JobWork, Message, OperationRefusalReason, ParamValue, PromptAnswer, PromptId,
@@ -48,8 +48,7 @@ fn start(bench: &mut Bench, work: JobWork, origin: RequestOrigin) -> JobId {
 
 fn start_with_effects(bench: &mut Bench, work: JobWork, origin: RequestOrigin) -> Vec<Effect> {
     bench.state.application.jobs_on_perform.push_back(work);
-    let arguments = vec![(PARAM_NAME, ParamValue::Text("x".to_owned()))];
-    bench.intent(Intent::OperationRequested { operation: OPERATION_RENAME, document: None, arguments, origin })
+    bench.intent(common::rename(origin))
 }
 
 /// A job for the person, that may ask.
@@ -525,10 +524,9 @@ fn nothing_is_begun_while_the_app_waits_for_its_jobs_to_stop() {
     assert_eq!(open_prompts(&bench), [], "the file dialog, too");
 
     let calls = bench.state.application.calls.to_vec().len();
-    let arguments = vec![(PARAM_NAME, ParamValue::Text("x".to_owned()))];
     for intent in [
         common::open("/c.zip", RequestOrigin::FileManager),
-        Intent::OperationRequested { operation: OPERATION_RENAME, document: None, arguments, origin: RequestOrigin::Automation },
+        common::rename(RequestOrigin::Automation),
         Intent::ActionInvoked { action: ACTION_OPEN, context: ActionContext::default() },
     ] {
         let said = bench.diagnostics().len();

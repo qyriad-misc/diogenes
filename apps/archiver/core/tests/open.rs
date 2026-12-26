@@ -302,10 +302,11 @@ fn an_archive_that_was_put_right_opens_when_it_is_opened_again() {
     std::fs::copy(fixture("plain.zip"), &file.0).unwrap();
     assert_eq!(session.open(&file.0), document);
     assert_eq!(session.rows(document).len(), 3);
-    let jobs = |session: &HeadlessSession| session.store.with(|store| store.view().jobs().count());
-    assert_eq!(jobs(&session), 3);
+    // The attempts that came to nothing are forgotten.
+    let jobs = |session: &HeadlessSession| session.store.with(|store| store.view().jobs().map(|(job, _)| job).collect::<Vec<_>>());
+    let [listing] = jobs(&session)[..] else { panic!("{:?}", jobs(&session)) };
     assert_eq!(session.open(&file.0), document);
-    assert_eq!(jobs(&session), 3, "it was read");
+    assert_eq!(jobs(&session), [listing], "it was read");
 }
 
 // ---- an archive that leads to several contents (0024 item 3) -----------------------
@@ -335,7 +336,7 @@ fn an_archive_with_two_contents_opens_when_somebody_says_so_and_asks_again_the_n
     session.wait_for(disputed);
     assert!(matches!(session.ending(disputed), StoreJobEnding::Completed { .. }));
     let overtaken = |store: &diogenes_store::Store| store.view().jobs().map(|(job, _)| store.view().is_overtaken_listing(job)).collect::<Vec<_>>();
-    assert_eq!(session.store.with(overtaken), [false, true, false], "why it was refused is no longer to be told");
+    assert_eq!(session.store.with(overtaken), [false, false], "why it was refused is no longer to be told");
     assert!(!session.rows(disputed).is_empty());
     assert_eq!((is_offered(&session), in_doubt(&session)), ([false; 3], [false, true]));
 

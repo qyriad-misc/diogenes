@@ -8,19 +8,19 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
-use common::{NONCE, Rig, list_job, open, progress};
+use common::{NONCE, Rig, list_job, open, progress, rename};
 use diogenes_archive_model::{BackendCandidate, BackendId};
 use diogenes_job_proto::{JobEnd, JobEvent, JobObserver as _, JobOutcome, JobWorkerExit};
 use diogenes_store::job::{
     JobCommand, JobControl, JobId, JobPassword, JobPauseOrigin, JobPrompt, JobPromptAnswer, JobPromptId, JobPromptQuestion, JobPromptRoute, JobPromptScope, JobState,
 };
 use diogenes_store::testing::{
-    ACTION_ABOUT, ACTION_SHOW_DETAILS, COLLECTION, CountingWaker, DETAILS_SHOWN, OPERATION_EXTRACT, OPERATION_RENAME, PARAM_NAME, PROTECTED,
+    ACTION_ABOUT, ACTION_SHOW_DETAILS, COLLECTION, CountingWaker, DETAILS_SHOWN, OPERATION_EXTRACT, OPERATION_RENAME, PROTECTED,
     RecordingApplication, RecordingExecutor, RecordingSink, SYNTHETIC_APP, SyntheticCollection, SyntheticStep, derived, rebuilt,
 };
 use diogenes_store::{
     ActionContext, AppState, ChangeSink, CollectionChange, CollectionSelection, DerivedSnapshot, DocumentFileEvent, Effect, EffectExecutor, Intent, Message, OperationCompletion,
-    OperationRefusalReason, ParamValue, PendingOutcome, PromptAnswer, RequestOrigin, SelectionEdit, SnapshotRow, Splice, Store, StoreHandle, StoreInbox, StoreJobEnding, StoreJobState, StorePlatformRequest, StoreState,
+    OperationRefusalReason, PendingOutcome, PromptAnswer, RequestOrigin, SelectionEdit, SnapshotRow, Splice, Store, StoreHandle, StoreInbox, StoreJobEnding, StoreJobState, StorePlatformRequest, StoreState,
     StoreTuning, StoreTurn, StoreView, StoredCellValue, UiThreadWaker,
 };
 
@@ -31,15 +31,6 @@ fn toggle() -> Intent {
 fn completed(entries_left_out: u64) -> JobEnd {
     let committed = diogenes_job_proto::JobCommitReport { entries_left_out, ..Default::default() };
     JobEnd::Reported(JobOutcome::Completed { committed, diagnostics: vec![] })
-}
-
-fn rename(origin: RequestOrigin) -> Intent {
-    Intent::OperationRequested {
-        operation: OPERATION_RENAME,
-        document: None,
-        arguments: vec![(PARAM_NAME, ParamValue::Text("b".into()))],
-        origin,
-    }
 }
 
 #[test]

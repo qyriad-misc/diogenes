@@ -41,7 +41,8 @@ pub struct StoreJobState {
     /// What someone has asked of it and it has not yet confirmed. Show it at
     /// once and in every facility: a cancel can take seconds.
     pub control_pending: Option<JobControl>,
-    /// How it ended. `None` while it runs. Never cleared.
+    /// How it ended. `None` while it runs. Once set it stays, until the store forgets the
+    /// job as a whole ([`StoreTuning::ended_jobs_kept`](crate::StoreTuning::ended_jobs_kept)).
     pub ending: Option<StoreJobEnding>,
 }
 

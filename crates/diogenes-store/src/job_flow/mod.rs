@@ -2,15 +2,17 @@
 //!
 //! Here: the job's start, state, progress, controls and end, and the seal of a
 //! listing. Beside it: what a job asks (`questions`), and listing again after a
-//! worker has died (`relisting`), and the end of the app, which may have to wait for
+//! worker has died (`relisting`), when an ended job is forgotten (`forgetting`), and the end of the app, which may have to wait for
 //! jobs (`quitting`).
 //!
 //! Every input is about one job, and nothing here goes through the others (0026 item 1).
 
+mod forgetting;
 mod questions;
 mod quitting;
 mod relisting;
 
+pub(crate) use forgetting::EndedJobs;
 pub(crate) use quitting::{QuitProgress, WHILE_QUITTING, refused_while_quitting};
 
 use std::collections::BTreeMap;
@@ -121,11 +123,12 @@ impl StoreState {
         };
         // Until the archive is listed to its end again, nothing says what its
         // entries' numbers mean.
+        let mut overtaken = None;
         if let Some(document) = lists.and_then(|lists| self.documents.get_mut(&lists.document)) {
             let archive = &mut document.archive;
             archive.deadly.clear();
             archive.seal = None;
-            archive.listing = Some(job);
+            overtaken = archive.listing.replace(job);
             // What was observed is about entries. Where none are shown, it is about nothing.
             if archive.entries_of.is_none() {
                 archive.facts = None;
@@ -142,6 +145,9 @@ impl StoreState {
             ending: None,
         };
         self.jobs.insert(job, JobRecord { view, attendance, lists, serves, prompts: work.prompts, asks: BTreeMap::new() });
+        if let Some(overtaken) = overtaken {
+            self.may_be_forgotten(overtaken);
+        }
     }
 
     /// The three rules of 0012 C8. Nothing for a job that has ended or was never
@@ -175,7 +181,8 @@ impl StoreState {
     }
 
     pub(crate) fn job_event(&mut self, job: JobId, event: JobEvent) -> Result<Option<Effect>, StoreDiagnostic> {
-        let record = running(&mut self.jobs, "Message::JobEvent", job)?;
+        let started = self.jobs_started();
+        let record = running(&mut self.jobs, started, "Message::JobEvent", job)?;
         match event {
             JobEvent::StateChanged(state) => {
                 if record.view.control_pending.is_some_and(|control| confirms(&state, control)) {
@@ -224,13 +231,15 @@ impl StoreState {
     }
 
     pub(crate) fn job_progressed(&mut self, job: JobId, progress: JobProgressSnapshot) -> Result<(), StoreDiagnostic> {
-        running(&mut self.jobs, "Message::JobProgressed", job)?.view.progress = Some(progress);
+        let started = self.jobs_started();
+        running(&mut self.jobs, started, "Message::JobProgressed", job)?.view.progress = Some(progress);
         Ok(())
     }
 
     /// Records the end.
     pub(crate) fn job_ended(&mut self, job: JobId, end: &JobEnd, effects: &mut Vec<Effect>) -> Result<JobHasEnded, StoreDiagnostic> {
-        let record = running(&mut self.jobs, "Message::JobEnded", job)?;
+        let started = self.jobs_started();
+        let record = running(&mut self.jobs, started, "Message::JobEnded", job)?;
         let ending = match (end, end.failure()) {
             (_, Some(failure)) => StoreJobEnding::Failed(failure),
             (JobEnd::Reported(JobOutcome::Completed { committed, .. }), None) => {
@@ -276,6 +285,7 @@ impl StoreState {
         }
         // A worker that died has withdrawn nothing.
         self.withdraw_questions_of(job);
+        self.may_be_forgotten(job);
         Ok(JobHasEnded { attendance, ending, listing_died_of })
     }
 }
@@ -283,8 +293,25 @@ impl StoreState {
 type Jobs = std::collections::BTreeMap<JobId, JobRecord>;
 type Documents = std::collections::BTreeMap<DocumentId, Box<DocumentState>>;
 
-fn running<'a>(jobs: &'a mut Jobs, input: &'static str, job: JobId) -> Result<&'a mut JobRecord, StoreDiagnostic> {
-    let record = jobs.get_mut(&job).ok_or(StoreDiagnostic::UnknownJob { input, job })?;
+/// The ids that this store has given out.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct JobsStarted {
+    pub first: JobId,
+    /// None has been given out yet if this is less than `first`.
+    pub last: JobId,
+}
+
+impl JobsStarted {
+    fn include(self, job: JobId) -> bool {
+        (self.first..=self.last).contains(&job)
+    }
+}
+
+fn running<'a>(jobs: &'a mut Jobs, started: JobsStarted, input: &'static str, job: JobId) -> Result<&'a mut JobRecord, StoreDiagnostic> {
+    let Some(record) = jobs.get_mut(&job) else {
+        // One that was forgotten had ended.
+        return Err(if started.include(job) { StoreDiagnostic::JobAlreadyEnded { input, job } } else { StoreDiagnostic::UnknownJob { input, job } });
+    };
     if record.view.ending.is_some() { Err(StoreDiagnostic::JobAlreadyEnded { input, job }) } else { Ok(record) }
 }
 

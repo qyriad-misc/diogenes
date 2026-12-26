@@ -7,7 +7,7 @@ mod common;
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use common::{Bench, facts, file, list_job, open, plan, started};
+use common::{Bench, facts, file, list_job, open, plan, started, rename};
 use diogenes_archive_model::{ArchiveListingSeal, BackendBuildIdentity, BackendCandidate, BackendId, BackendResolution, JobArchiveFingerprint};
 use diogenes_job_proto::{JobCommitReport, JobEnd, JobEvent, JobOutcome};
 use diogenes_store::job::{
@@ -730,10 +730,6 @@ fn a_collection_nobody_has_is_named() {
 }
 
 // ---- operations a script asks for (0011 D4.2) ----------------------------------------
-
-fn rename(origin: RequestOrigin) -> Intent {
-    requested(OPERATION_RENAME, vec![(PARAM_NAME, ParamValue::Text("b".into()))], origin)
-}
 
 fn requested(operation: diogenes_ui_model::OperationId, arguments: Vec<(diogenes_ui_model::ParamId, ParamValue)>, origin: RequestOrigin) -> Intent {
     Intent::OperationRequested { operation, document: None, arguments, origin }

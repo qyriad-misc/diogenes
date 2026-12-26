@@ -71,8 +71,8 @@ pub trait StoreApplication: Any + Debug + Send {
     /// keep in step.
     ///
     /// Called after every input, so it must be cheap. Do work over
-    /// [`jobs`](StoreView::jobs) once and before the documents, not once for each: the
-    /// ended ones are among them, too (0025 item 2.6).
+    /// [`jobs`](StoreView::jobs) once and before the documents, not once for each: there is
+    /// one for every document that is open, at the least (0025 item 2.6).
     fn derive_observables(&self, out: &mut ObservableWriter<'_>);
 }
 
@@ -622,12 +622,14 @@ impl<'a> StoreView<'a> {
         })
     }
 
-    /// A job, running or ended.
+    /// A job, running or ended. `None` too for one that ended a while ago, and has been forgotten.
     pub fn job(&self, job: JobId) -> Option<&'a StoreJobState> {
         self.state.jobs.get(&job).map(|record| &record.view)
     }
 
-    /// Every job this store has started, oldest first, the ended ones too.
+    /// The jobs, oldest first: all that run, and of the ended ones the latest listing of each open
+    /// document and the last [`ended_jobs_kept`](crate::StoreTuning::ended_jobs_kept). How a job
+    /// ended is here for at least one turn.
     pub fn jobs(&self) -> impl Iterator<Item = (JobId, &'a StoreJobState)> + use<'a> {
         self.state.jobs.iter().map(|(id, record)| (*id, &record.view))
     }

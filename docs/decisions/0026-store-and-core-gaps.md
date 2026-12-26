@@ -154,3 +154,18 @@ fill in what the text left open, or say what could not be built as written.
 
 - **Deferred, "Starting hundreds of jobs"** is settled. `start` puts the job into a channel, for both hosts: no thread, no process, no
   disk and no observer on the UI thread. Four run at once, and the rest are `Queued`. Numbers: `docs/research/worker-process.md`.
+
+### 2026-12-26: by M2.G, on ended jobs
+
+A gap filled alone, without advocates.
+
+- **Deferred, "Jobs are never forgotten"** is settled, in the store and not in the sinks: each would have had to decide it again. An ended job is kept
+  - as long as it is the latest listing of an open document, since it says whether what is shown is all there is;
+  - no longer, if nobody wants to know: a listing that was overtaken, a job that served a document that has closed;
+  - otherwise with the last 64 that ended, and those that failed or have something else to tell are counted by themselves, 64 as well
+    (`StoreTuning::ended_jobs_kept`). So the one failure among hundreds of files is not pushed out by the successes after it. 64 is more than a list of jobs
+    is read for, and few enough to be compared in every turn. It is a default.
+- **No end goes unseen.** Jobs are forgotten as a turn begins, and only those whose end the sink was shown in an earlier one, also if hundreds end
+  in one turn. What still arrives about a forgotten job is treated as about one that has ended, by its number.
+- A sink still goes through the jobs that run and one listing for each open document. Both are what a person has caused and not yet let go of.
+- **Item 1.1** has a test for what one job says, among 500 others and among 8000 (`crates/diogenes-store/tests/many_jobs.rs`).
