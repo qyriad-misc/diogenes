@@ -368,6 +368,19 @@ because = "a KMessageBox that answers later, for no event loop may be begun in a
 enums   = ["KMessageDialog__ButtonType", "KMessageDialog__Type"]
 
 [[wrapper]]
+unit    = "libqdialogbuttonbox"
+links   = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "the buttons of a KMessageDialog, which leaves open which of them Return presses"
+enums   = ["QDialogButtonBox__StandardButton"]
+
+[[wrapper]]
+unit    = "libqpushbutton"
+links   = ["Qt6Widgets", "Qt6Gui", "Qt6Core"]
+feature = "gui"
+because = "that a button is the one Return presses"
+
+[[wrapper]]
 unit    = "extras-kwidgetsaddons/libkmessagebox"
 links   = ["KF6WidgetsAddons", "Qt6Widgets", "Qt6Gui", "Qt6Core"]
 feature = "gui"

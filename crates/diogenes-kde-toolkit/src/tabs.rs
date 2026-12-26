@@ -1,5 +1,6 @@
 //! `QTabWidget`: several pages in one window, each with a tab (0021 item 2).
 
+use std::borrow::Cow;
 use std::ffi::c_int;
 use std::fmt;
 
@@ -161,9 +162,8 @@ pub trait KdeTabWidgetMethods: KdeQtHandle<Class = sys::QTabWidget> {
     /// `setTabToolTip(tab, tip)`, as it is: `QToolTip` reads markup where it finds any, and
     /// is given none but what keeps this text from being taken for it.
     fn set_tab_tool_tip(&self, ui: KdeUiThread, tab: usize, tip: &str) -> Result<(), KdeQtObjectGone> {
-        let escaped = if tip.is_empty() { String::new() } else { shown_as_it_is(tip) };
         // SAFETY: as for `set_tab_text`.
-        unsafe { sys::QTabWidget_SetTabToolTip(self.raw(ui)?.as_ptr(), number(tab), lent(&escaped)) };
+        unsafe { sys::QTabWidget_SetTabToolTip(self.raw(ui)?.as_ptr(), number(tab), lent(&shown_as_it_is(tip))) };
         Ok(())
     }
 
@@ -241,8 +241,13 @@ fn number(tab: usize) -> c_int {
     c_int::try_from(tab).unwrap_or(c_int::MAX)
 }
 
-/// Rich text that shows `text` and nothing else.
-fn shown_as_it_is(text: &str) -> String {
+/// `text`, or if Qt could take that for markup, markup that shows it and nothing else. No more
+/// often than needed: a tab's tool tip is what a screen reader is told of it, markup and all.
+fn shown_as_it_is(text: &str) -> Cow<'_, str> {
+    // What `Qt::mightBeRichText` looks for (qtextdocument.cpp, v6.12.1).
+    if !text.contains('<') && !text.contains("&lt;") {
+        return Cow::Borrowed(text);
+    }
     let mut markup = String::from("<p style=\"white-space:pre-wrap\">");
     for character in text.chars() {
         match character {
@@ -253,7 +258,7 @@ fn shown_as_it_is(text: &str) -> String {
         }
     }
     markup.push_str("</p>");
-    markup
+    Cow::Owned(markup)
 }
 
 struct OnCurrentChanged(Box<dyn Fn(KdeUiThread)>);
@@ -328,5 +333,7 @@ mod tests {
     #[test]
     fn a_file_named_like_markup_is_no_markup() {
         assert_eq!(shown_as_it_is("/a<b>&amp;.zip"), "<p style=\"white-space:pre-wrap\">/a&lt;b&gt;&amp;amp;.zip</p>");
+        assert_eq!(shown_as_it_is("/&lt;b.zip"), "<p style=\"white-space:pre-wrap\">/&amp;lt;b.zip</p>");
+        assert_eq!(shown_as_it_is("/a & b.zip"), "/a & b.zip");
     }
 }

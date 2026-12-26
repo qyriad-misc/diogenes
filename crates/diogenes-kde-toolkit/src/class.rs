@@ -127,6 +127,8 @@ qt_classes! {
     QDialog;
     QFileDialog;
     KMessageDialog;
+    QDialogButtonBox;
+    QPushButton;
     KGuiItem, delete_value KGuiItem_Delete;
     QPixmap, delete_value QPixmap_Delete;
     QSize, delete_value QSize_Delete;

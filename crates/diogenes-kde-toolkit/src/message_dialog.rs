@@ -12,6 +12,7 @@ use diogenes_kde_qt6c_sys as sys;
 
 use crate::callback::{self, KdeCallbackState};
 use crate::class::KdeUpcastsTo;
+use crate::list::KdeReturnedList;
 use crate::ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtOwned, KdeQtParented};
 use crate::string::lent;
 use crate::thread::KdeUiThread;
@@ -19,7 +20,8 @@ use crate::thread::KdeUiThread;
 /// Which icon it has, and which button Return presses at first.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KdeMessageDialogKind {
-    /// `QuestionTwoActionsCancel`: the first action.
+    /// `QuestionTwoActionsCancel`: the first action, also after the check box was used. KDE
+    /// leaves that to the order of the widgets, by which it is the second.
     Question,
     /// `WarningTwoActionsCancel`: Cancel.
     Warning,
@@ -58,12 +60,13 @@ pub fn new_message_dialog<W>(
 where
     W: KdeQtHandle<Class: KdeUpcastsTo<sys::QWidget>>,
 {
+    let is_question = kind == KdeMessageDialogKind::Question;
     let kind = match kind {
         KdeMessageDialogKind::Question => sys::KMESSAGEDIALOG_TYPE_QUESTIONTWOACTIONSCANCEL,
         KdeMessageDialogKind::Warning => sys::KMESSAGEDIALOG_TYPE_WARNINGTWOACTIONSCANCEL,
     };
     // SAFETY: the parent is alive, on its thread, and a QWidget at this address; it owns the
-    // dialog. The items and the icon are values for us to delete, and are copied.
+    // dialog, which has its button box from birth and that its buttons from `setButtons`. The items and the icon are values for us to delete, and are copied.
     unsafe {
         // KMessageDialog(Type, const QString& text, QWidget* parent)
         let raw = sys::KMessageDialog_New3(c_int::try_from(kind).expect("Type's values are small"), lent(text), parent.raw(ui)?.as_ptr().cast());
@@ -79,6 +82,18 @@ where
         // One that is null stands for the kind's own.
         let icon: KdeQtOwned<sys::QIcon> = KdeQtOwned::from_raw(sys::QIcon_New());
         sys::KMessageDialog_SetIcon(raw, icon.as_ptr());
+        if is_question {
+            const YES: c_int = sys::QDIALOGBUTTONBOX_STANDARDBUTTON_YES as c_int;
+            let children: KdeReturnedList<sys::QObject> = KdeReturnedList::from_raw(sys::QObject_Children(raw.cast()));
+            for child in children.pointers() {
+                if let Some(buttons) = KdeQtParented::<sys::QObject>::from_raw(ui, *child).downcast::<sys::QDialogButtonBox>(ui)? {
+                    let first = sys::QDialogButtonBox_Button(buttons.as_ptr_now(ui)?, YES);
+                    if !first.is_null() {
+                        sys::QPushButton_SetDefault(first, true);
+                    }
+                }
+            }
+        }
         Ok(dialog)
     }
 }

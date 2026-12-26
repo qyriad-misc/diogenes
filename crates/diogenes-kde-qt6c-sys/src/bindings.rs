@@ -6541,6 +6541,11 @@ pub struct QStyleHints {
 }
 #[repr(C)]
 #[derive(Debug)]
+pub struct QStyleOptionButton {
+    _unused: [u8; 0],
+}
+#[repr(C)]
+#[derive(Debug)]
 pub struct QStyleOptionFrame {
     _unused: [u8; 0],
 }
@@ -6794,6 +6799,28 @@ pub const KMESSAGEDIALOG_TYPE_WARNINGCONTINUECANCEL: KMessageDialog__Type = 5;
 pub const KMESSAGEDIALOG_TYPE_INFORMATION: KMessageDialog__Type = 6;
 pub const KMESSAGEDIALOG_TYPE_ERROR: KMessageDialog__Type = 8;
 pub type KMessageDialog__Type = ::std::os::raw::c_uint;
+pub const QDIALOGBUTTONBOX_STANDARDBUTTON_NOBUTTON: QDialogButtonBox__StandardButton = 0;
+pub const QDIALOGBUTTONBOX_STANDARDBUTTON_OK: QDialogButtonBox__StandardButton = 1024;
+pub const QDIALOGBUTTONBOX_STANDARDBUTTON_SAVE: QDialogButtonBox__StandardButton = 2048;
+pub const QDIALOGBUTTONBOX_STANDARDBUTTON_SAVEALL: QDialogButtonBox__StandardButton = 4096;
+pub const QDIALOGBUTTONBOX_STANDARDBUTTON_OPEN: QDialogButtonBox__StandardButton = 8192;
+pub const QDIALOGBUTTONBOX_STANDARDBUTTON_YES: QDialogButtonBox__StandardButton = 16384;
+pub const QDIALOGBUTTONBOX_STANDARDBUTTON_YESTOALL: QDialogButtonBox__StandardButton = 32768;
+pub const QDIALOGBUTTONBOX_STANDARDBUTTON_NO: QDialogButtonBox__StandardButton = 65536;
+pub const QDIALOGBUTTONBOX_STANDARDBUTTON_NOTOALL: QDialogButtonBox__StandardButton = 131072;
+pub const QDIALOGBUTTONBOX_STANDARDBUTTON_ABORT: QDialogButtonBox__StandardButton = 262144;
+pub const QDIALOGBUTTONBOX_STANDARDBUTTON_RETRY: QDialogButtonBox__StandardButton = 524288;
+pub const QDIALOGBUTTONBOX_STANDARDBUTTON_IGNORE: QDialogButtonBox__StandardButton = 1048576;
+pub const QDIALOGBUTTONBOX_STANDARDBUTTON_CLOSE: QDialogButtonBox__StandardButton = 2097152;
+pub const QDIALOGBUTTONBOX_STANDARDBUTTON_CANCEL: QDialogButtonBox__StandardButton = 4194304;
+pub const QDIALOGBUTTONBOX_STANDARDBUTTON_DISCARD: QDialogButtonBox__StandardButton = 8388608;
+pub const QDIALOGBUTTONBOX_STANDARDBUTTON_HELP: QDialogButtonBox__StandardButton = 16777216;
+pub const QDIALOGBUTTONBOX_STANDARDBUTTON_APPLY: QDialogButtonBox__StandardButton = 33554432;
+pub const QDIALOGBUTTONBOX_STANDARDBUTTON_RESET: QDialogButtonBox__StandardButton = 67108864;
+pub const QDIALOGBUTTONBOX_STANDARDBUTTON_RESTOREDEFAULTS: QDialogButtonBox__StandardButton = 134217728;
+pub const QDIALOGBUTTONBOX_STANDARDBUTTON_FIRSTBUTTON: QDialogButtonBox__StandardButton = 1024;
+pub const QDIALOGBUTTONBOX_STANDARDBUTTON_LASTBUTTON: QDialogButtonBox__StandardButton = 134217728;
+pub type QDialogButtonBox__StandardButton = ::std::os::raw::c_uint;
 pub const KMESSAGEBOX_BUTTONCODE_OK: KMessageBox__ButtonCode = 1;
 pub const KMESSAGEBOX_BUTTONCODE_CANCEL: KMessageBox__ButtonCode = 2;
 pub const KMESSAGEBOX_BUTTONCODE_PRIMARYACTION: KMessageBox__ButtonCode = 3;
@@ -19859,6 +19886,794 @@ unsafe extern "C" {
         metricB: ::std::os::raw::c_int,
     ) -> f64;
     pub fn KMessageDialog_Delete(self_: *mut KMessageDialog);
+    pub fn QDialogButtonBox_New(parent: *mut QWidget) -> *mut QDialogButtonBox;
+    pub fn QDialogButtonBox_New2() -> *mut QDialogButtonBox;
+    pub fn QDialogButtonBox_New3(
+        orientation: ::std::os::raw::c_int,
+    ) -> *mut QDialogButtonBox;
+    pub fn QDialogButtonBox_New4(
+        buttons: ::std::os::raw::c_int,
+    ) -> *mut QDialogButtonBox;
+    pub fn QDialogButtonBox_New5(
+        buttons: ::std::os::raw::c_int,
+        orientation: ::std::os::raw::c_int,
+    ) -> *mut QDialogButtonBox;
+    pub fn QDialogButtonBox_New6(
+        orientation: ::std::os::raw::c_int,
+        parent: *mut QWidget,
+    ) -> *mut QDialogButtonBox;
+    pub fn QDialogButtonBox_New7(
+        buttons: ::std::os::raw::c_int,
+        parent: *mut QWidget,
+    ) -> *mut QDialogButtonBox;
+    pub fn QDialogButtonBox_New8(
+        buttons: ::std::os::raw::c_int,
+        orientation: ::std::os::raw::c_int,
+        parent: *mut QWidget,
+    ) -> *mut QDialogButtonBox;
+    pub fn QDialogButtonBox_MetaObject(
+        self_: *const QDialogButtonBox,
+    ) -> *mut QMetaObject;
+    pub fn QDialogButtonBox_Metacast(
+        self_: *mut QDialogButtonBox,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QDialogButtonBox_Metacall(
+        self_: *mut QDialogButtonBox,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QDialogButtonBox_SetOrientation(
+        self_: *mut QDialogButtonBox,
+        orientation: ::std::os::raw::c_int,
+    );
+    pub fn QDialogButtonBox_Orientation(
+        self_: *const QDialogButtonBox,
+    ) -> ::std::os::raw::c_int;
+    pub fn QDialogButtonBox_AddButton(
+        self_: *mut QDialogButtonBox,
+        button: *mut QAbstractButton,
+        role: ::std::os::raw::c_int,
+    );
+    pub fn QDialogButtonBox_AddButton2(
+        self_: *mut QDialogButtonBox,
+        text: libqt_string,
+        role: ::std::os::raw::c_int,
+    ) -> *mut QPushButton;
+    pub fn QDialogButtonBox_AddButton3(
+        self_: *mut QDialogButtonBox,
+        button: ::std::os::raw::c_int,
+    ) -> *mut QPushButton;
+    pub fn QDialogButtonBox_RemoveButton(
+        self_: *mut QDialogButtonBox,
+        button: *mut QAbstractButton,
+    );
+    pub fn QDialogButtonBox_Clear(self_: *mut QDialogButtonBox);
+    pub fn QDialogButtonBox_Buttons(self_: *const QDialogButtonBox) -> libqt_list;
+    pub fn QDialogButtonBox_ButtonRole(
+        self_: *const QDialogButtonBox,
+        button: *mut QAbstractButton,
+    ) -> ::std::os::raw::c_int;
+    pub fn QDialogButtonBox_SetStandardButtons(
+        self_: *mut QDialogButtonBox,
+        buttons: ::std::os::raw::c_int,
+    );
+    pub fn QDialogButtonBox_StandardButtons(
+        self_: *const QDialogButtonBox,
+    ) -> ::std::os::raw::c_int;
+    pub fn QDialogButtonBox_StandardButton(
+        self_: *const QDialogButtonBox,
+        button: *mut QAbstractButton,
+    ) -> ::std::os::raw::c_int;
+    pub fn QDialogButtonBox_Button(
+        self_: *const QDialogButtonBox,
+        which: ::std::os::raw::c_int,
+    ) -> *mut QPushButton;
+    pub fn QDialogButtonBox_SetCenterButtons(self_: *mut QDialogButtonBox, center: bool);
+    pub fn QDialogButtonBox_CenterButtons(self_: *const QDialogButtonBox) -> bool;
+    pub fn QDialogButtonBox_Clicked(
+        self_: *mut QDialogButtonBox,
+        button: *mut QAbstractButton,
+    );
+    pub fn QDialogButtonBox_Accepted(self_: *mut QDialogButtonBox);
+    pub fn QDialogButtonBox_HelpRequested(self_: *mut QDialogButtonBox);
+    pub fn QDialogButtonBox_Rejected(self_: *mut QDialogButtonBox);
+    pub fn QDialogButtonBox_ChangeEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QEvent,
+    );
+    pub fn QDialogButtonBox_Event(
+        self_: *mut QDialogButtonBox,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QDialogButtonBox_SuperMetaObject(
+        self_: *const QDialogButtonBox,
+    ) -> *mut QMetaObject;
+    pub fn QDialogButtonBox_SuperMetacast(
+        self_: *mut QDialogButtonBox,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QDialogButtonBox_SuperMetacall(
+        self_: *mut QDialogButtonBox,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QDialogButtonBox_SuperChangeEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QEvent,
+    );
+    pub fn QDialogButtonBox_SuperEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QDialogButtonBox_DevType(
+        self_: *const QDialogButtonBox,
+    ) -> ::std::os::raw::c_int;
+    pub fn QDialogButtonBox_SuperDevType(
+        self_: *const QDialogButtonBox,
+    ) -> ::std::os::raw::c_int;
+    pub fn QDialogButtonBox_SetVisible(self_: *mut QDialogButtonBox, visible: bool);
+    pub fn QDialogButtonBox_SuperSetVisible(self_: *mut QDialogButtonBox, visible: bool);
+    pub fn QDialogButtonBox_SizeHint(self_: *const QDialogButtonBox) -> *mut QSize;
+    pub fn QDialogButtonBox_SuperSizeHint(self_: *const QDialogButtonBox) -> *mut QSize;
+    pub fn QDialogButtonBox_MinimumSizeHint(
+        self_: *const QDialogButtonBox,
+    ) -> *mut QSize;
+    pub fn QDialogButtonBox_SuperMinimumSizeHint(
+        self_: *const QDialogButtonBox,
+    ) -> *mut QSize;
+    pub fn QDialogButtonBox_HeightForWidth(
+        self_: *const QDialogButtonBox,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QDialogButtonBox_SuperHeightForWidth(
+        self_: *const QDialogButtonBox,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QDialogButtonBox_HasHeightForWidth(self_: *const QDialogButtonBox) -> bool;
+    pub fn QDialogButtonBox_SuperHasHeightForWidth(
+        self_: *const QDialogButtonBox,
+    ) -> bool;
+    pub fn QDialogButtonBox_PaintEngine(
+        self_: *const QDialogButtonBox,
+    ) -> *mut QPaintEngine;
+    pub fn QDialogButtonBox_SuperPaintEngine(
+        self_: *const QDialogButtonBox,
+    ) -> *mut QPaintEngine;
+    pub fn QDialogButtonBox_MousePressEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QMouseEvent,
+    );
+    pub fn QDialogButtonBox_SuperMousePressEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QMouseEvent,
+    );
+    pub fn QDialogButtonBox_MouseReleaseEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QMouseEvent,
+    );
+    pub fn QDialogButtonBox_SuperMouseReleaseEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QMouseEvent,
+    );
+    pub fn QDialogButtonBox_MouseDoubleClickEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QMouseEvent,
+    );
+    pub fn QDialogButtonBox_SuperMouseDoubleClickEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QMouseEvent,
+    );
+    pub fn QDialogButtonBox_MouseMoveEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QMouseEvent,
+    );
+    pub fn QDialogButtonBox_SuperMouseMoveEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QMouseEvent,
+    );
+    pub fn QDialogButtonBox_WheelEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QWheelEvent,
+    );
+    pub fn QDialogButtonBox_SuperWheelEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QWheelEvent,
+    );
+    pub fn QDialogButtonBox_KeyPressEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QKeyEvent,
+    );
+    pub fn QDialogButtonBox_SuperKeyPressEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QKeyEvent,
+    );
+    pub fn QDialogButtonBox_KeyReleaseEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QKeyEvent,
+    );
+    pub fn QDialogButtonBox_SuperKeyReleaseEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QKeyEvent,
+    );
+    pub fn QDialogButtonBox_FocusInEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QFocusEvent,
+    );
+    pub fn QDialogButtonBox_SuperFocusInEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QFocusEvent,
+    );
+    pub fn QDialogButtonBox_FocusOutEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QFocusEvent,
+    );
+    pub fn QDialogButtonBox_SuperFocusOutEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QFocusEvent,
+    );
+    pub fn QDialogButtonBox_EnterEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QEnterEvent,
+    );
+    pub fn QDialogButtonBox_SuperEnterEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QEnterEvent,
+    );
+    pub fn QDialogButtonBox_LeaveEvent(self_: *mut QDialogButtonBox, event: *mut QEvent);
+    pub fn QDialogButtonBox_SuperLeaveEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QEvent,
+    );
+    pub fn QDialogButtonBox_PaintEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QPaintEvent,
+    );
+    pub fn QDialogButtonBox_SuperPaintEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QPaintEvent,
+    );
+    pub fn QDialogButtonBox_MoveEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QMoveEvent,
+    );
+    pub fn QDialogButtonBox_SuperMoveEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QMoveEvent,
+    );
+    pub fn QDialogButtonBox_ResizeEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QResizeEvent,
+    );
+    pub fn QDialogButtonBox_SuperResizeEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QResizeEvent,
+    );
+    pub fn QDialogButtonBox_CloseEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QCloseEvent,
+    );
+    pub fn QDialogButtonBox_SuperCloseEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QCloseEvent,
+    );
+    pub fn QDialogButtonBox_ContextMenuEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QContextMenuEvent,
+    );
+    pub fn QDialogButtonBox_SuperContextMenuEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QContextMenuEvent,
+    );
+    pub fn QDialogButtonBox_TabletEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QTabletEvent,
+    );
+    pub fn QDialogButtonBox_SuperTabletEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QTabletEvent,
+    );
+    pub fn QDialogButtonBox_ActionEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QActionEvent,
+    );
+    pub fn QDialogButtonBox_SuperActionEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QActionEvent,
+    );
+    pub fn QDialogButtonBox_DragEnterEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QDragEnterEvent,
+    );
+    pub fn QDialogButtonBox_SuperDragEnterEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QDragEnterEvent,
+    );
+    pub fn QDialogButtonBox_DragMoveEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QDragMoveEvent,
+    );
+    pub fn QDialogButtonBox_SuperDragMoveEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QDragMoveEvent,
+    );
+    pub fn QDialogButtonBox_DragLeaveEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QDragLeaveEvent,
+    );
+    pub fn QDialogButtonBox_SuperDragLeaveEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QDragLeaveEvent,
+    );
+    pub fn QDialogButtonBox_DropEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QDropEvent,
+    );
+    pub fn QDialogButtonBox_SuperDropEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QDropEvent,
+    );
+    pub fn QDialogButtonBox_ShowEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QShowEvent,
+    );
+    pub fn QDialogButtonBox_SuperShowEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QShowEvent,
+    );
+    pub fn QDialogButtonBox_HideEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QHideEvent,
+    );
+    pub fn QDialogButtonBox_SuperHideEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QHideEvent,
+    );
+    pub fn QDialogButtonBox_NativeEvent(
+        self_: *mut QDialogButtonBox,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn QDialogButtonBox_SuperNativeEvent(
+        self_: *mut QDialogButtonBox,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn QDialogButtonBox_Metric(
+        self_: *const QDialogButtonBox,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QDialogButtonBox_SuperMetric(
+        self_: *const QDialogButtonBox,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QDialogButtonBox_InitPainter(
+        self_: *const QDialogButtonBox,
+        painter: *mut QPainter,
+    );
+    pub fn QDialogButtonBox_SuperInitPainter(
+        self_: *const QDialogButtonBox,
+        painter: *mut QPainter,
+    );
+    pub fn QDialogButtonBox_Redirected(
+        self_: *const QDialogButtonBox,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn QDialogButtonBox_SuperRedirected(
+        self_: *const QDialogButtonBox,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn QDialogButtonBox_SharedPainter(
+        self_: *const QDialogButtonBox,
+    ) -> *mut QPainter;
+    pub fn QDialogButtonBox_SuperSharedPainter(
+        self_: *const QDialogButtonBox,
+    ) -> *mut QPainter;
+    pub fn QDialogButtonBox_InputMethodEvent(
+        self_: *mut QDialogButtonBox,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn QDialogButtonBox_SuperInputMethodEvent(
+        self_: *mut QDialogButtonBox,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn QDialogButtonBox_InputMethodQuery(
+        self_: *const QDialogButtonBox,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QDialogButtonBox_SuperInputMethodQuery(
+        self_: *const QDialogButtonBox,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QDialogButtonBox_FocusNextPrevChild(
+        self_: *mut QDialogButtonBox,
+        next: bool,
+    ) -> bool;
+    pub fn QDialogButtonBox_SuperFocusNextPrevChild(
+        self_: *mut QDialogButtonBox,
+        next: bool,
+    ) -> bool;
+    pub fn QDialogButtonBox_EventFilter(
+        self_: *mut QDialogButtonBox,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QDialogButtonBox_SuperEventFilter(
+        self_: *mut QDialogButtonBox,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QDialogButtonBox_TimerEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QTimerEvent,
+    );
+    pub fn QDialogButtonBox_SuperTimerEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QTimerEvent,
+    );
+    pub fn QDialogButtonBox_ChildEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QChildEvent,
+    );
+    pub fn QDialogButtonBox_SuperChildEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QChildEvent,
+    );
+    pub fn QDialogButtonBox_CustomEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QEvent,
+    );
+    pub fn QDialogButtonBox_SuperCustomEvent(
+        self_: *mut QDialogButtonBox,
+        event: *mut QEvent,
+    );
+    pub fn QDialogButtonBox_ConnectNotify(
+        self_: *mut QDialogButtonBox,
+        signal: *const QMetaMethod,
+    );
+    pub fn QDialogButtonBox_SuperConnectNotify(
+        self_: *mut QDialogButtonBox,
+        signal: *const QMetaMethod,
+    );
+    pub fn QDialogButtonBox_DisconnectNotify(
+        self_: *mut QDialogButtonBox,
+        signal: *const QMetaMethod,
+    );
+    pub fn QDialogButtonBox_SuperDisconnectNotify(
+        self_: *mut QDialogButtonBox,
+        signal: *const QMetaMethod,
+    );
+    pub fn QDialogButtonBox_UpdateMicroFocus(self_: *mut QDialogButtonBox);
+    pub fn QDialogButtonBox_Create(self_: *mut QDialogButtonBox);
+    pub fn QDialogButtonBox_Destroy(self_: *mut QDialogButtonBox);
+    pub fn QDialogButtonBox_FocusNextChild(self_: *mut QDialogButtonBox) -> bool;
+    pub fn QDialogButtonBox_FocusPreviousChild(self_: *mut QDialogButtonBox) -> bool;
+    pub fn QDialogButtonBox_Sender(self_: *const QDialogButtonBox) -> *mut QObject;
+    pub fn QDialogButtonBox_SenderSignalIndex(
+        self_: *const QDialogButtonBox,
+    ) -> ::std::os::raw::c_int;
+    pub fn QDialogButtonBox_Receivers(
+        self_: *const QDialogButtonBox,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn QDialogButtonBox_IsSignalConnected(
+        self_: *const QDialogButtonBox,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn QDialogButtonBox_GetDecodedMetricF(
+        self_: *const QDialogButtonBox,
+        metricA: ::std::os::raw::c_int,
+        metricB: ::std::os::raw::c_int,
+    ) -> f64;
+    pub fn QDialogButtonBox_Delete(self_: *mut QDialogButtonBox);
+    pub fn QPushButton_New(parent: *mut QWidget) -> *mut QPushButton;
+    pub fn QPushButton_New2() -> *mut QPushButton;
+    pub fn QPushButton_New3(text: libqt_string) -> *mut QPushButton;
+    pub fn QPushButton_New4(icon: *const QIcon, text: libqt_string) -> *mut QPushButton;
+    pub fn QPushButton_New5(
+        text: libqt_string,
+        parent: *mut QWidget,
+    ) -> *mut QPushButton;
+    pub fn QPushButton_New6(
+        icon: *const QIcon,
+        text: libqt_string,
+        parent: *mut QWidget,
+    ) -> *mut QPushButton;
+    pub fn QPushButton_MetaObject(self_: *const QPushButton) -> *mut QMetaObject;
+    pub fn QPushButton_Metacast(
+        self_: *mut QPushButton,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QPushButton_Metacall(
+        self_: *mut QPushButton,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QPushButton_SizeHint(self_: *const QPushButton) -> *mut QSize;
+    pub fn QPushButton_MinimumSizeHint(self_: *const QPushButton) -> *mut QSize;
+    pub fn QPushButton_AutoDefault(self_: *const QPushButton) -> bool;
+    pub fn QPushButton_SetAutoDefault(self_: *mut QPushButton, autoDefault: bool);
+    pub fn QPushButton_IsDefault(self_: *const QPushButton) -> bool;
+    pub fn QPushButton_SetDefault(self_: *mut QPushButton, defaultVal: bool);
+    pub fn QPushButton_SetMenu(self_: *mut QPushButton, menu: *mut QMenu);
+    pub fn QPushButton_Menu(self_: *const QPushButton) -> *mut QMenu;
+    pub fn QPushButton_SetFlat(self_: *mut QPushButton, flat: bool);
+    pub fn QPushButton_IsFlat(self_: *const QPushButton) -> bool;
+    pub fn QPushButton_ShowMenu(self_: *mut QPushButton);
+    pub fn QPushButton_Event(self_: *mut QPushButton, e: *mut QEvent) -> bool;
+    pub fn QPushButton_PaintEvent(self_: *mut QPushButton, param1: *mut QPaintEvent);
+    pub fn QPushButton_KeyPressEvent(self_: *mut QPushButton, param1: *mut QKeyEvent);
+    pub fn QPushButton_FocusInEvent(self_: *mut QPushButton, param1: *mut QFocusEvent);
+    pub fn QPushButton_FocusOutEvent(self_: *mut QPushButton, param1: *mut QFocusEvent);
+    pub fn QPushButton_MouseMoveEvent(self_: *mut QPushButton, param1: *mut QMouseEvent);
+    pub fn QPushButton_InitStyleOption(
+        self_: *const QPushButton,
+        option: *mut QStyleOptionButton,
+    );
+    pub fn QPushButton_HitButton(self_: *const QPushButton, pos: *const QPoint) -> bool;
+    pub fn QPushButton_SuperMetaObject(self_: *const QPushButton) -> *mut QMetaObject;
+    pub fn QPushButton_SuperMetacast(
+        self_: *mut QPushButton,
+        param1: *const ::std::os::raw::c_char,
+    ) -> *mut ::std::os::raw::c_void;
+    pub fn QPushButton_SuperMetacall(
+        self_: *mut QPushButton,
+        param1: ::std::os::raw::c_int,
+        param2: ::std::os::raw::c_int,
+        param3: *mut *mut ::std::os::raw::c_void,
+    ) -> ::std::os::raw::c_int;
+    pub fn QPushButton_SuperSizeHint(self_: *const QPushButton) -> *mut QSize;
+    pub fn QPushButton_SuperMinimumSizeHint(self_: *const QPushButton) -> *mut QSize;
+    pub fn QPushButton_SuperEvent(self_: *mut QPushButton, e: *mut QEvent) -> bool;
+    pub fn QPushButton_SuperPaintEvent(
+        self_: *mut QPushButton,
+        param1: *mut QPaintEvent,
+    );
+    pub fn QPushButton_SuperKeyPressEvent(
+        self_: *mut QPushButton,
+        param1: *mut QKeyEvent,
+    );
+    pub fn QPushButton_SuperFocusInEvent(
+        self_: *mut QPushButton,
+        param1: *mut QFocusEvent,
+    );
+    pub fn QPushButton_SuperFocusOutEvent(
+        self_: *mut QPushButton,
+        param1: *mut QFocusEvent,
+    );
+    pub fn QPushButton_SuperMouseMoveEvent(
+        self_: *mut QPushButton,
+        param1: *mut QMouseEvent,
+    );
+    pub fn QPushButton_SuperInitStyleOption(
+        self_: *const QPushButton,
+        option: *mut QStyleOptionButton,
+    );
+    pub fn QPushButton_SuperHitButton(
+        self_: *const QPushButton,
+        pos: *const QPoint,
+    ) -> bool;
+    pub fn QPushButton_CheckStateSet(self_: *mut QPushButton);
+    pub fn QPushButton_SuperCheckStateSet(self_: *mut QPushButton);
+    pub fn QPushButton_NextCheckState(self_: *mut QPushButton);
+    pub fn QPushButton_SuperNextCheckState(self_: *mut QPushButton);
+    pub fn QPushButton_KeyReleaseEvent(self_: *mut QPushButton, e: *mut QKeyEvent);
+    pub fn QPushButton_SuperKeyReleaseEvent(self_: *mut QPushButton, e: *mut QKeyEvent);
+    pub fn QPushButton_MousePressEvent(self_: *mut QPushButton, e: *mut QMouseEvent);
+    pub fn QPushButton_SuperMousePressEvent(
+        self_: *mut QPushButton,
+        e: *mut QMouseEvent,
+    );
+    pub fn QPushButton_MouseReleaseEvent(self_: *mut QPushButton, e: *mut QMouseEvent);
+    pub fn QPushButton_SuperMouseReleaseEvent(
+        self_: *mut QPushButton,
+        e: *mut QMouseEvent,
+    );
+    pub fn QPushButton_ChangeEvent(self_: *mut QPushButton, e: *mut QEvent);
+    pub fn QPushButton_SuperChangeEvent(self_: *mut QPushButton, e: *mut QEvent);
+    pub fn QPushButton_TimerEvent(self_: *mut QPushButton, e: *mut QTimerEvent);
+    pub fn QPushButton_SuperTimerEvent(self_: *mut QPushButton, e: *mut QTimerEvent);
+    pub fn QPushButton_DevType(self_: *const QPushButton) -> ::std::os::raw::c_int;
+    pub fn QPushButton_SuperDevType(self_: *const QPushButton) -> ::std::os::raw::c_int;
+    pub fn QPushButton_SetVisible(self_: *mut QPushButton, visible: bool);
+    pub fn QPushButton_SuperSetVisible(self_: *mut QPushButton, visible: bool);
+    pub fn QPushButton_HeightForWidth(
+        self_: *const QPushButton,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QPushButton_SuperHeightForWidth(
+        self_: *const QPushButton,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QPushButton_HasHeightForWidth(self_: *const QPushButton) -> bool;
+    pub fn QPushButton_SuperHasHeightForWidth(self_: *const QPushButton) -> bool;
+    pub fn QPushButton_PaintEngine(self_: *const QPushButton) -> *mut QPaintEngine;
+    pub fn QPushButton_SuperPaintEngine(self_: *const QPushButton) -> *mut QPaintEngine;
+    pub fn QPushButton_MouseDoubleClickEvent(
+        self_: *mut QPushButton,
+        event: *mut QMouseEvent,
+    );
+    pub fn QPushButton_SuperMouseDoubleClickEvent(
+        self_: *mut QPushButton,
+        event: *mut QMouseEvent,
+    );
+    pub fn QPushButton_WheelEvent(self_: *mut QPushButton, event: *mut QWheelEvent);
+    pub fn QPushButton_SuperWheelEvent(self_: *mut QPushButton, event: *mut QWheelEvent);
+    pub fn QPushButton_EnterEvent(self_: *mut QPushButton, event: *mut QEnterEvent);
+    pub fn QPushButton_SuperEnterEvent(self_: *mut QPushButton, event: *mut QEnterEvent);
+    pub fn QPushButton_LeaveEvent(self_: *mut QPushButton, event: *mut QEvent);
+    pub fn QPushButton_SuperLeaveEvent(self_: *mut QPushButton, event: *mut QEvent);
+    pub fn QPushButton_MoveEvent(self_: *mut QPushButton, event: *mut QMoveEvent);
+    pub fn QPushButton_SuperMoveEvent(self_: *mut QPushButton, event: *mut QMoveEvent);
+    pub fn QPushButton_ResizeEvent(self_: *mut QPushButton, event: *mut QResizeEvent);
+    pub fn QPushButton_SuperResizeEvent(
+        self_: *mut QPushButton,
+        event: *mut QResizeEvent,
+    );
+    pub fn QPushButton_CloseEvent(self_: *mut QPushButton, event: *mut QCloseEvent);
+    pub fn QPushButton_SuperCloseEvent(self_: *mut QPushButton, event: *mut QCloseEvent);
+    pub fn QPushButton_ContextMenuEvent(
+        self_: *mut QPushButton,
+        event: *mut QContextMenuEvent,
+    );
+    pub fn QPushButton_SuperContextMenuEvent(
+        self_: *mut QPushButton,
+        event: *mut QContextMenuEvent,
+    );
+    pub fn QPushButton_TabletEvent(self_: *mut QPushButton, event: *mut QTabletEvent);
+    pub fn QPushButton_SuperTabletEvent(
+        self_: *mut QPushButton,
+        event: *mut QTabletEvent,
+    );
+    pub fn QPushButton_ActionEvent(self_: *mut QPushButton, event: *mut QActionEvent);
+    pub fn QPushButton_SuperActionEvent(
+        self_: *mut QPushButton,
+        event: *mut QActionEvent,
+    );
+    pub fn QPushButton_DragEnterEvent(
+        self_: *mut QPushButton,
+        event: *mut QDragEnterEvent,
+    );
+    pub fn QPushButton_SuperDragEnterEvent(
+        self_: *mut QPushButton,
+        event: *mut QDragEnterEvent,
+    );
+    pub fn QPushButton_DragMoveEvent(
+        self_: *mut QPushButton,
+        event: *mut QDragMoveEvent,
+    );
+    pub fn QPushButton_SuperDragMoveEvent(
+        self_: *mut QPushButton,
+        event: *mut QDragMoveEvent,
+    );
+    pub fn QPushButton_DragLeaveEvent(
+        self_: *mut QPushButton,
+        event: *mut QDragLeaveEvent,
+    );
+    pub fn QPushButton_SuperDragLeaveEvent(
+        self_: *mut QPushButton,
+        event: *mut QDragLeaveEvent,
+    );
+    pub fn QPushButton_DropEvent(self_: *mut QPushButton, event: *mut QDropEvent);
+    pub fn QPushButton_SuperDropEvent(self_: *mut QPushButton, event: *mut QDropEvent);
+    pub fn QPushButton_ShowEvent(self_: *mut QPushButton, event: *mut QShowEvent);
+    pub fn QPushButton_SuperShowEvent(self_: *mut QPushButton, event: *mut QShowEvent);
+    pub fn QPushButton_HideEvent(self_: *mut QPushButton, event: *mut QHideEvent);
+    pub fn QPushButton_SuperHideEvent(self_: *mut QPushButton, event: *mut QHideEvent);
+    pub fn QPushButton_NativeEvent(
+        self_: *mut QPushButton,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn QPushButton_SuperNativeEvent(
+        self_: *mut QPushButton,
+        eventType: libqt_string,
+        message: *mut ::std::os::raw::c_void,
+        result: *mut isize,
+    ) -> bool;
+    pub fn QPushButton_Metric(
+        self_: *const QPushButton,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QPushButton_SuperMetric(
+        self_: *const QPushButton,
+        param1: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+    pub fn QPushButton_InitPainter(self_: *const QPushButton, painter: *mut QPainter);
+    pub fn QPushButton_SuperInitPainter(
+        self_: *const QPushButton,
+        painter: *mut QPainter,
+    );
+    pub fn QPushButton_Redirected(
+        self_: *const QPushButton,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn QPushButton_SuperRedirected(
+        self_: *const QPushButton,
+        offset: *mut QPoint,
+    ) -> *mut QPaintDevice;
+    pub fn QPushButton_SharedPainter(self_: *const QPushButton) -> *mut QPainter;
+    pub fn QPushButton_SuperSharedPainter(self_: *const QPushButton) -> *mut QPainter;
+    pub fn QPushButton_InputMethodEvent(
+        self_: *mut QPushButton,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn QPushButton_SuperInputMethodEvent(
+        self_: *mut QPushButton,
+        param1: *mut QInputMethodEvent,
+    );
+    pub fn QPushButton_InputMethodQuery(
+        self_: *const QPushButton,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QPushButton_SuperInputMethodQuery(
+        self_: *const QPushButton,
+        param1: ::std::os::raw::c_int,
+    ) -> *mut QVariant;
+    pub fn QPushButton_FocusNextPrevChild(self_: *mut QPushButton, next: bool) -> bool;
+    pub fn QPushButton_SuperFocusNextPrevChild(
+        self_: *mut QPushButton,
+        next: bool,
+    ) -> bool;
+    pub fn QPushButton_EventFilter(
+        self_: *mut QPushButton,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QPushButton_SuperEventFilter(
+        self_: *mut QPushButton,
+        watched: *mut QObject,
+        event: *mut QEvent,
+    ) -> bool;
+    pub fn QPushButton_ChildEvent(self_: *mut QPushButton, event: *mut QChildEvent);
+    pub fn QPushButton_SuperChildEvent(self_: *mut QPushButton, event: *mut QChildEvent);
+    pub fn QPushButton_CustomEvent(self_: *mut QPushButton, event: *mut QEvent);
+    pub fn QPushButton_SuperCustomEvent(self_: *mut QPushButton, event: *mut QEvent);
+    pub fn QPushButton_ConnectNotify(
+        self_: *mut QPushButton,
+        signal: *const QMetaMethod,
+    );
+    pub fn QPushButton_SuperConnectNotify(
+        self_: *mut QPushButton,
+        signal: *const QMetaMethod,
+    );
+    pub fn QPushButton_DisconnectNotify(
+        self_: *mut QPushButton,
+        signal: *const QMetaMethod,
+    );
+    pub fn QPushButton_SuperDisconnectNotify(
+        self_: *mut QPushButton,
+        signal: *const QMetaMethod,
+    );
+    pub fn QPushButton_UpdateMicroFocus(self_: *mut QPushButton);
+    pub fn QPushButton_Create(self_: *mut QPushButton);
+    pub fn QPushButton_Destroy(self_: *mut QPushButton);
+    pub fn QPushButton_FocusNextChild(self_: *mut QPushButton) -> bool;
+    pub fn QPushButton_FocusPreviousChild(self_: *mut QPushButton) -> bool;
+    pub fn QPushButton_Sender(self_: *const QPushButton) -> *mut QObject;
+    pub fn QPushButton_SenderSignalIndex(
+        self_: *const QPushButton,
+    ) -> ::std::os::raw::c_int;
+    pub fn QPushButton_Receivers(
+        self_: *const QPushButton,
+        signal: *const ::std::os::raw::c_char,
+    ) -> ::std::os::raw::c_int;
+    pub fn QPushButton_IsSignalConnected(
+        self_: *const QPushButton,
+        signal: *const QMetaMethod,
+    ) -> bool;
+    pub fn QPushButton_GetDecodedMetricF(
+        self_: *const QPushButton,
+        metricA: ::std::os::raw::c_int,
+        metricB: ::std::os::raw::c_int,
+    ) -> f64;
+    pub fn QPushButton_Delete(self_: *mut QPushButton);
     pub fn KMessageBox_QuestionTwoActions(
         parent: *mut QWidget,
         text: libqt_string,

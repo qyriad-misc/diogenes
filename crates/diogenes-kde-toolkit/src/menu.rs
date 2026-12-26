@@ -72,6 +72,22 @@ pub trait KdeMenuMethods: KdeQtHandle<Class = sys::QMenu> {
         Ok(())
     }
 
+    /// `addAction(QIcon::fromTheme(icon), text)`: an item of the menu's own, which
+    /// [`clear`](Self::clear) deletes. `&` stands before its access key.
+    fn add_item(&self, ui: KdeUiThread, text: &str, icon: Option<&str>) -> Result<KdeQtParented<sys::QAction>, KdeQtObjectGone> {
+        let menu: *mut sys::QWidget = self.raw(ui)?.as_ptr().cast();
+        // SAFETY: alive, on its thread, and a QMenu starts with its QWidget (upcasts.rs), which is
+        // the new action's parent. The icon is a value for us to delete, and is copied.
+        unsafe {
+            let icon: KdeQtOwned<sys::QIcon> = KdeQtOwned::from_raw(match icon {
+                Some(name) => sys::QIcon_FromTheme(lent(name)),
+                None => sys::QIcon_New(),
+            });
+            // addAction(const QIcon& icon, const QString& text)
+            Ok(KdeQtParented::from_raw(ui, sys::QWidget_AddAction3(menu, icon.as_ptr(), lent(text))))
+        }
+    }
+
     /// `popup(place)`: shows it there and returns; what is chosen in it is triggered later.
     fn popup(&self, ui: KdeUiThread, KdeScreenPlace { x, y }: KdeScreenPlace) -> Result<(), KdeQtObjectGone> {
         let menu = self.raw(ui)?.as_ptr();

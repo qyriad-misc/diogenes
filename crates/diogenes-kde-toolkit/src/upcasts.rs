@@ -64,6 +64,8 @@ primary_base_chains! {
     QTabWidget => QWidget => QObject;
     QTabBar => QWidget => QObject;
     QDialog => QWidget => QObject;
+    QDialogButtonBox => QWidget => QObject;
+    QPushButton => QAbstractButton => QWidget => QObject;
     KMessageDialog => QDialog => QWidget => QObject;
     QFileDialog => QDialog => QWidget => QObject;
 

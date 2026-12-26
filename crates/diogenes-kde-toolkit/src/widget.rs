@@ -4,7 +4,7 @@ use diogenes_kde_qt6c_sys as sys;
 
 use crate::class::KdeUpcastsTo;
 use crate::ownership::{KdeQtHandle, KdeQtObjectGone};
-use crate::string::lent;
+use crate::string::{KdeReturnedString, lent};
 use crate::thread::KdeUiThread;
 
 /// `QWidget`'s methods, on a handle to any widget.
@@ -81,6 +81,13 @@ pub trait KdeWidgetMethods: KdeQtHandle<Class: KdeUpcastsTo<sys::QWidget>> {
         // SAFETY: as for `show`; the title is copied.
         unsafe { sys::QWidget_SetWindowTitle(self.raw(ui)?.as_ptr().cast(), lent(title)) };
         Ok(())
+    }
+
+    /// `QWidget::windowTitle()`: without what the platform adds.
+    fn window_title(&self, ui: KdeUiThread) -> Result<String, KdeQtObjectGone> {
+        // SAFETY: as for `show`; returns a string for us to free.
+        let title = unsafe { KdeReturnedString::from_raw(sys::QWidget_WindowTitle(self.raw(ui)?.as_ptr().cast())) };
+        Ok(title.as_str().into_owned())
     }
 }
 
