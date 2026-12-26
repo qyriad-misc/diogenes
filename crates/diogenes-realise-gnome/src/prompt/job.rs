@@ -524,6 +524,11 @@ mod tests {
         asked.button("Unlock").emit_clicked();
         assert_eq!(asked.replies.take(), [GnomeJobReply::Answer(JobPromptAnswer::Password { password: JobPassword("sesame".to_owned()), scope: JobPromptScope::AllOfThisKind })]);
 
+        // As Escape does: it presses "Keep Locked", and the job goes on without.
+        let left = Asked::new(&JobPromptQuestion::Password { for_entry: None, attempt: 1 });
+        assert!(left.dialog().unwrap().close());
+        assert_eq!(left.replies.take(), [GnomeJobReply::Answer(JobPromptAnswer::Dismissed)]);
+
         let locked = |attempt| Asked::new(&JobPromptQuestion::Password { for_entry: Some(JobItemLabel("b.txt".to_owned())), attempt }).texts();
         let (first, second) = (locked(1), locked(2));
         assert!(first.iter().any(|text| text.contains("b.txt")) && second.iter().any(|text| text.contains("b.txt")));
