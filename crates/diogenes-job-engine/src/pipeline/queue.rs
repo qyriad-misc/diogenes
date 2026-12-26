@@ -21,7 +21,9 @@ pub(crate) const LOOK_AGAIN: Duration = Duration::from_millis(20);
 pub(crate) struct JobQueue<T> {
     capacity: usize,
     state: Mutex<JobQueueState<T>>,
-    changed: Condvar,
+    /// Two, so that one more item wakes one thread and not every writer there is.
+    came: Condvar,
+    went: Condvar,
 }
 
 struct JobQueueState<T> {
@@ -40,7 +42,7 @@ pub(crate) enum JobQueueRefusal<T> {
 impl<T> JobQueue<T> {
     pub(crate) fn holding(capacity: usize) -> Self {
         let state = JobQueueState { items: VecDeque::new(), closed: false };
-        Self { capacity: capacity.max(1), state: Mutex::new(state), changed: Condvar::new() }
+        Self { capacity: capacity.max(1), state: Mutex::new(state), came: Condvar::new(), went: Condvar::new() }
     }
 
     /// Waits for room.
@@ -53,11 +55,11 @@ impl<T> JobQueue<T> {
             }
             if state.items.len() < self.capacity {
                 state.items.push_back(item);
-                self.changed.notify_all();
+                self.came.notify_one();
                 return Ok(());
             }
             waiting.get_or_insert_with(|| stage.waiting());
-            state = self.wait(state, stage).map_err(|JobCancelled| JobQueueRefusal::Cancelled)?;
+            state = self.wait(&self.went, state, stage).map_err(|JobCancelled| JobQueueRefusal::Cancelled)?;
         }
     }
 
@@ -67,32 +69,33 @@ impl<T> JobQueue<T> {
         let mut waiting = None;
         loop {
             if let Some(item) = state.items.pop_front() {
-                self.changed.notify_all();
+                self.went.notify_one();
                 return Ok(Some(item));
             }
             if state.closed {
                 return Ok(None);
             }
             waiting.get_or_insert_with(|| stage.waiting());
-            state = self.wait(state, stage)?;
+            state = self.wait(&self.came, state, stage)?;
         }
     }
 
     /// Without waiting.
     pub(crate) fn try_pop(&self) -> Option<T> {
         let item = self.state().items.pop_front();
-        self.changed.notify_all();
+        self.went.notify_one();
         item
     }
 
     /// Nothing more goes in. From either end.
     pub(crate) fn close(&self) {
         self.state().closed = true;
-        self.changed.notify_all();
+        self.came.notify_all();
+        self.went.notify_all();
     }
 
-    fn wait<'q>(&'q self, state: MutexGuard<'q, JobQueueState<T>>, stage: &JobStage) -> Result<MutexGuard<'q, JobQueueState<T>>, JobCancelled> {
-        let (state, _) = self.changed.wait_timeout(state, LOOK_AGAIN).unwrap_or_else(PoisonError::into_inner);
+    fn wait<'q>(&'q self, for_it: &Condvar, state: MutexGuard<'q, JobQueueState<T>>, stage: &JobStage) -> Result<MutexGuard<'q, JobQueueState<T>>, JobCancelled> {
+        let (state, _) = for_it.wait_timeout(state, LOOK_AGAIN).unwrap_or_else(PoisonError::into_inner);
         // A paused job stands still in there, and the other end wants the lock.
         drop(state);
         stage.cx.checkpoint()?;

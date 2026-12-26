@@ -129,14 +129,22 @@ impl<R: Read + ?Sized> EntryData for DataDecodedHere<'_, R> {
 struct DataFromLane<'l> {
     pieces: &'l JobQueue<LanePiece>,
     current: Option<super::lane::PooledChunk>,
+    has_ended: bool,
 }
 
 impl EntryData for DataFromLane<'_> {
     fn next(&mut self, stage: &JobStage) -> Result<Option<&[u8]>, ArchiveError> {
         // Back to the pool first, or a lane of one chunk would wait for itself.
         self.current = None;
+        if self.has_ended {
+            return Ok(None);
+        }
         match self.pieces.pop(stage)? {
             Some(LanePiece::Chunk(chunk)) => Ok(Some(self.current.insert(chunk).data())),
+            Some(LanePiece::LastChunk(chunk)) => {
+                self.has_ended = true;
+                Ok(Some(self.current.insert(chunk).data()))
+            }
             Some(LanePiece::End) => Ok(None),
             Some(LanePiece::Failed(error)) => Err(error),
             None => Err(ArchiveError::Cancelled),
@@ -145,7 +153,7 @@ impl EntryData for DataFromLane<'_> {
 }
 
 /// Reads until `buffer` is full or the data ends, so that small reads of a decoder's do
-/// not become small writes.
+/// not become small writes. If it is not full, the data has ended, and was found sound.
 pub(crate) fn fill<R: Read + ?Sized>(data: &mut R, buffer: &mut [u8], stage: &JobStage) -> Result<usize, ArchiveError> {
     let mut len = 0;
     while len < buffer.len() {
@@ -309,7 +317,7 @@ impl Extraction {
     pub(crate) fn write_from(&self, lane: &super::lane::ExtractionLane, closers: &Closers, stage: &JobStage) -> Result<(), JobStop> {
         while let Some(LaneEntry { entry, ticket, data }) = lane.next(stage)? {
             stage.ledger().working_on(|| label(&entry.path));
-            let received = self.receive(entry, ticket, &mut DataFromLane { pieces: &data, current: None }, closers, stage);
+            let received = self.receive(entry, ticket, &mut DataFromLane { pieces: &data, current: None, has_ended: false }, closers, stage);
             // If it was given up, the decoder need not go on with it.
             data.close();
             while data.try_pop().is_some() {}

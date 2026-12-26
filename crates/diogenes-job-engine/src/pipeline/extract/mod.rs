@@ -395,9 +395,11 @@ fn extract_gathered(job: &Arc<Extraction>, gathered: GatheredEntries, mut sessio
 
     // In the order the data lies in the archive: one worker then reads straight on, and
     // several stay close to each other (0008 §4, "in archive-offset order").
-    files.sort_by_key(|entry| (entry::reported(entry.check.data_offset), entry.ordinal));
+    files.sort_unstable_by_key(|entry| (entry::reported(entry.check.data_offset), entry.ordinal));
     let is_large = |entry: &EntryRef| entry::reported(entry.check.size).is_some_and(|size| size >= job.plan.stream_threshold);
-    let (large, small): (Vec<EntryRef>, Vec<EntryRef>) = files.into_iter().partition(is_large);
+    // Taken out where they are: there may be a million others, and no need for them twice.
+    let large: Vec<EntryRef> = files.extract_if(.., |entry| is_large(entry)).collect();
+    let small = files;
 
     let queue: Closers = (closers > 0 && job.output.is_some()).then(|| Arc::new(JobQueue::holding(closers as usize)));
     let closing = match &queue {
@@ -432,7 +434,7 @@ fn extract_gathered(job: &Arc<Extraction>, gathered: GatheredEntries, mut sessio
             at_work.drain(..).for_each(|thread| thread.join(stage));
             stage.cx.checkpoint()?;
         }
-        let lane = Arc::new(ExtractionLane::new(job.plan.chunk, job.plan.depth, 1));
+        let lane = Arc::new(ExtractionLane::new(job.plan.chunk, job.plan.depth));
         let list = Arc::new(ExtractionWorkList::new(large));
         let mut session = session.try_clone().map_err(|error| stop_for(error, &job.archive, None))?;
         at_work.push({
@@ -569,7 +571,7 @@ impl EntriesInOrder {
 fn pass_through(job: &Arc<Extraction>, mut entries: EntriesInOrder, session: Box<dyn ArchiveSession>, writers: u32, stage: &JobStage) -> Result<Vec<LinkToMake>, JobStop> {
     let trouble = |error| stop_for(error, &job.archive, None);
     let mut reader = session.into_sequential().map_err(trouble)?;
-    let lane = job.output.is_some().then(|| Arc::new(ExtractionLane::new(job.plan.chunk, job.plan.depth, writers)));
+    let lane = job.output.is_some().then(|| Arc::new(ExtractionLane::new(job.plan.chunk, job.plan.depth)));
     let writing = match &lane {
         Some(lane) => {
             let (job, lane) = (job.clone(), lane.clone());

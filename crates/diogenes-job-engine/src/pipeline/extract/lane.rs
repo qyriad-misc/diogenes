@@ -30,20 +30,26 @@ pub(crate) struct LaneEntry {
     pub(crate) data: Arc<JobQueue<LanePiece>>,
 }
 
-/// Of an entry's data. If the queue ends without either of the last two, the decoder
-/// was cancelled.
+/// Of an entry's data. If the queue ends without any of the last three, the decoder was
+/// cancelled.
 #[derive(Debug)]
 pub(crate) enum LanePiece {
     Chunk(PooledChunk),
+    /// And the end. Most entries are one of these and nothing else: handing over each
+    /// piece can cost two threads a turn, which is as much as making a small file.
+    LastChunk(PooledChunk),
     End,
     /// It cannot be read any further.
     Failed(ArchiveError),
 }
 
 impl ExtractionLane {
-    pub(crate) fn new(chunk: u32, depth: u32, writers: u32) -> Self {
+    pub(crate) fn new(chunk: u32, depth: u32) -> Self {
         let depth = depth as usize;
-        Self { chunks: Arc::new(ChunkPool::new(chunk as usize, depth)), entries: JobQueue::holding(writers as usize), depth }
+        // As many entries ahead as there are chunks: small ones have one each, and a
+        // decoder that waited for a writer after every entry would hand its processor over
+        // twice for each.
+        Self { chunks: Arc::new(ChunkPool::new(chunk as usize, depth)), entries: JobQueue::holding(depth), depth }
     }
 
     /// For a writer: the next entry, or `None` if there are no more.
@@ -69,7 +75,7 @@ impl ExtractionLane {
                     Ok(0) => LanePiece::End,
                     Ok(len) => {
                         chunk.len = len;
-                        LanePiece::Chunk(chunk)
+                        if len < chunk.bytes.len() { LanePiece::LastChunk(chunk) } else { LanePiece::Chunk(chunk) }
                     }
                     Err(ArchiveError::Cancelled) => return Err(JobCancelled),
                     Err(error) => LanePiece::Failed(error),

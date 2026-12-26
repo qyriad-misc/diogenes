@@ -57,7 +57,9 @@ type Interfere = dyn Fn(&str, ExtractionPlace, &Path, &JobStageContext) -> Optio
 pub struct PlacesDouble {
     root: PathBuf,
     pub facts: ExtractionPlacesFacts,
-    /// A look and a rename are one step to everybody else here.
+    /// A look and a rename are one step to everybody else here, where the system has no
+    /// such step or this does not know it.
+    #[cfg(not(target_os = "linux"))]
     commit: Mutex<()>,
     folders_made: Mutex<Vec<PathBuf>>,
     /// Which threads made files, by path.
@@ -80,6 +82,7 @@ impl PlacesDouble {
         Self {
             root: root.to_owned(),
             facts: ExtractionPlacesFacts { device, can_stage: true, naming: DestinationNamingRules::UNIX },
+            #[cfg(not(target_os = "linux"))]
             commit: Mutex::default(),
             folders_made: Mutex::default(),
             made_by: Mutex::default(),
@@ -98,7 +101,26 @@ impl PlacesDouble {
         }
     }
 
+    #[cfg(target_os = "linux")]
+    fn rename_if_free(&self, from: &Path, to: &Path) -> io::Result<()> {
+        use rustix::fs::{CWD, RenameFlags, renameat_with};
+        Ok(renameat_with(CWD, from, CWD, to, RenameFlags::NOREPLACE)?)
+    }
+
+    #[cfg(not(target_os = "linux"))]
+    fn rename_if_free(&self, from: &Path, to: &Path) -> io::Result<()> {
+        let _one_step = self.commit.lock().unwrap();
+        if to.symlink_metadata().is_ok() {
+            return Err(io::ErrorKind::AlreadyExists.into());
+        }
+        std::fs::rename(from, to)
+    }
+
     fn make_parents(&self, path: &Path) -> io::Result<()> {
+        // As a rule, and then this is one call.
+        if path.parent().unwrap().is_dir() {
+            return Ok(());
+        }
         // Windows calls it a path that is not found.
         if path.ancestors().skip(1).any(Path::is_file) {
             return Err(io::ErrorKind::NotADirectory.into());
@@ -180,12 +202,8 @@ impl ExtractionPlaces for PlacesDouble {
         if let Some(instead) = (self.interfere)("commit", place, &to, cx) {
             return instead.map(drop);
         }
-        let _one_step = self.commit.lock().unwrap();
         result(JobSyscall::Rename, &to, self.make_parents(&to))?;
-        if to.symlink_metadata().is_ok() {
-            return Err(DestinationError::Taken { path: wire(&to) });
-        }
-        result(JobSyscall::Rename, &to, std::fs::rename(from, &to))
+        result(JobSyscall::Rename, &to, self.rename_if_free(&from, &to))
     }
 
     fn replace(&self, staged: &DestinationName, place: ExtractionPlace, name: &DestinationName, _cx: &JobStageContext) -> Result<(), DestinationError> {
