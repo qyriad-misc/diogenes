@@ -286,3 +286,16 @@ Section 5 was built before the rest, as section 7 allows. Each fills a gap; none
 
 11. **Section 7, "Bounded making".** Part b, the limit on the store's listing, is roadmap package **M3.O**, and brings the type `JobUnlistedFolderLimit`, which both parts use. What is left of part a is **M3.R**. It is in M3 and not just before M6.A, because it
     writes in the four plans and in both realisers, where M3.D to M3.H work.
+
+### 2026-12-26: as built by M3.O (section 6, and the type of section 2)
+
+Each fills a gap; none changes what was ruled. Numbers: `docs/research/store-collections-at-scale.md`, "Folders that nobody listed".
+
+12. **Who is counted when `allows` is asked.** The folder that is about to be made is among `unlisted_folders`, and the entry that needs it among `entries`. `allows` says yes at the limit itself. So there are at most 10,000 rows, and not 10,001. Whoever counts as it
+    goes (section 2 item 3) asks in the same way.
+13. **A folder that is listed after all stops counting**, as in section 2 item 3, until the first "no". That one is final: a folder listed later makes no room any more.
+14. **"The deepest folder that has one"** need not have a row above it for each part of its path. A listed folder past the limit has a row called `d/d`, and what comes after it in `d/d` is under that row, by its last name alone; also if `d` is listed later.
+15. **A folder that is listed past the limit does not gather what came before it.** `d/x` has its row above it by then, and rows do not move. It stands beside `d`, under its whole path. So who selects `d` there and extracts it does not get `d/x`. The archive has to have passed the limit and to list its folders
+    after what is in them.
+16. **The name is the rest of the path as the archive has it**, with a `//` or `./` that may be in it.
+17. **How it is said.** The worker posts `Message::UnlistedFoldersWithoutRows` once in a listing, and it becomes a `StoreDiagnostic` of that name. `DerivationFailed` would have said that rows are missing.

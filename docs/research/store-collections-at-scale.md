@@ -325,3 +325,27 @@ snapshot, and `collection/free.rs` started a thread for each. By experiment, a p
 
 So since then there is one thread. What I take for the reason: a new thread's stack is an `mmap`, which waits for the lock that a `munmap` holds ("A wait for the address space", above). Not shown: that it was this wait in CI. It did not come here in 36 sessions
 with a limit of 0.4 ms, nor beside six busy loops. To falsify: the same failure with one thread.
+
+## Folders that nobody listed
+
+As of 2026-12-26 (0036 section 6), after roadmap package M3.O. Linux 6.18, 4 cores, release build, other work on the machine; one run, and a second within 5 % for all but the last two rows. *Run:*
+`cargo test --release -p diogenes-store --test derivation -- --ignored --nocapture what_the_limit`: records through the derivation threads to a snapshot in the store, in folders, no archive and no toolkit. "Without" is
+`JobUnlistedFolderLimit::Unlimited`. The time is until all rows are shown; the last column is the slowest `update` of the store.
+
+| | rows | time | slowest `update` |
+|---|---|---|---|
+| 0036's zip: 200 entries, each 1900 folders deep | 10,200 | 0.03 s | 0.04 ms |
+| the same without | 380,200 | 0.50 s | 0.02 ms |
+| 0036's test 7: 20,000 such entries | 30,000 | 2.1 s | 0.02 ms |
+| a tenth of that without | 3,802,000 | 8.1 s | 0.02 ms |
+| 10⁶ entries in 1000 folders, no two neighbours in one | 1,001,001 | 0.72 s | 0.02 ms |
+| the same without | 1,001,001 | 0.72 s | 0.02 ms |
+
+- All of test 7 without the limit would be 38 million rows, and was not run. By the 112 bytes above for the table that is over 4 GB (reckoned).
+- The 2.1 s are not rows but paths: 20,000 names of 3.8 KB, each hashed part by part and looked for from its deepest folder up. It grows with the letters in the archive's names and not with the folders it makes up.
+- `update` never sees how many rows there are, with the limit or without. The limit is there for memory, for sorting, and for whoever looks at the list.
+
+**On the desktops**, headless, with the archiver put together to show entries in folders (the shipped one shows them side by side until M3.C, and there the limit does nothing). A zip of 60 files, each 300 folders deep, with `040/d/` and `040/d/late.txt` listed after them; the limit is passed at the 34th.
+The first 34 are folders to look at, the others files called `034/d/d/…/file-34.txt`; the list scrolls to its end. On both, one such file was extracted (alone, in its 300 folders), and the folder `040/d`, which brought `late.txt` and not `file-40.txt` (0036 amendment 15); on GNOME also everything, 62 files
+in 18,000 folders. 0036's zip opens and shows its first screen on both. GNOME's list shortens such a name in its middle; **KDE's shortens it at its end, so that the file's own name cannot be read there**, as with any long path in the list as it is shipped. Neither realiser goes into a folder yet, so what is in the first
+34 was not seen.

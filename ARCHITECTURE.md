@@ -270,6 +270,8 @@ A document may be read more than once: opened again after a failure, or when som
 anyway. Only the latest listing is heard, its rows replace the ones before it, and one that
 finds nothing empties the list (0026 item 2). What comes late for a document that has closed is dropped, since
 no id is used twice.
+Where entries are shown in folders, folders that the archive does not list have rows only up to `StoreTuning::unlisted_folder_rows`;
+what is in one of the others is under the deepest folder that has a row, with the rest of its path as its name (0036 section 6).
 
 ## Which window a document is in
 
@@ -427,7 +429,7 @@ Each is a package of the roadmap. Until it is done the code does the older thing
 |---|---|---|
 | 0037 items 4.5, 4.7 | Properties say how far own headers were compared; the rows in doubt are marked | M3.C, M3.A |
 | 0033 | the engine keeps an account of what did not come out as asked; the end says how many, a report says which | M3.M, M3.D–H |
-| 0036, sections 1 to 4 and 6 | a job asks before it makes folders in bulk that nobody listed, or more than there is room for | M3.O, M3.R |
+| 0036, sections 1 to 4 | a job asks before it makes folders in bulk that nobody listed, or more than there is room for | M3.R |
 | 0035 | a script's selection: names in one list, patterns in another | M4.I |
 | 0019 D16, the owner's | on KDE, Ctrl+E extracts the selection where there is one, as in Ark; a rule of the KDE resolver alone | M2.X |
 | 0045, sections 3 to 5 and 7 | a storage of settings and a page of them on each platform | M3.D–F, M3.G, M3.H, M8 |
