@@ -17,13 +17,15 @@ fn conflict(choice: JobConflictChoice, scope: JobPromptScope) -> JobPromptAnswer
 }
 
 /// **A conflict gates the commit and not the extraction.** Nobody answers until every
-/// other entry has been committed and the taken ones have been extracted: were anything
-/// waiting for the answer, this job would never end.
+/// other entry has been committed and the taken ones have been extracted. There are more
+/// of those than threads, so if a conflict held up the thread that met it, none would be
+/// left for the others, and this job would never end.
 #[test]
 fn everything_else_goes_on_while_a_question_is_open_and_nothing_is_replaced() {
     for fill in [ToyArchive::independent, ToyArchive::sequential] {
         let archive = (0..100).fold(fill(), |archive, number| archive.file(format!("f{number}"), "new"));
-        let setting = Setting::new(&archive).put("f0", "old").put("f50", "old").put("f99", "old");
+        let is_taken = |number: usize| number.is_multiple_of(10);
+        let setting = (0..100).filter(|number| is_taken(*number)).fold(Setting::new(&archive), |setting, number| setting.put(&format!("f{number}"), "old"));
         let out = setting.out();
         let mut open = None;
         let mut looked = false;
@@ -38,11 +40,11 @@ fn everything_else_goes_on_while_a_question_is_open_and_nothing_is_replaced() {
                 assert_eq!(prompts, &[open.unwrap()]);
                 let there = tree(&out);
                 for number in 0..100 {
-                    let expected = if [0, 50, 99].contains(&number) { "old" } else { "new" };
+                    let expected = if is_taken(number) { "old" } else { "new" };
                     assert_eq!(there[&format!("f{number}")], expected);
                 }
                 let staged: Vec<&String> = there.iter().filter(|(name, _)| name.starts_with(STAGING)).map(|(_, contents)| contents).collect();
-                assert_eq!(staged, ["new"; 3], "they are extracted, and wait");
+                assert_eq!(staged, ["new"; 10], "they are extracted, and wait");
                 vec![answered(open.unwrap(), conflict(JobConflictChoice::Overwrite, AllOfThisKind))]
             }
             _ => vec![],
@@ -196,12 +198,12 @@ fn password(password: &str, scope: JobPromptScope) -> JobPromptAnswer {
     JobPromptAnswer::Password { password: JobPassword(password.to_owned()), scope }
 }
 
-/// "Independent-entry formats defer the affected entries."
+/// "Independent-entry formats defer the affected entries." There are more of them than
+/// threads, as above.
 #[test]
 fn locked_entries_wait_and_the_others_do_not() {
-    let archive = (0..50).fold(ToyArchive::independent().locked_file("locked1", "one", "sesame").locked_file("locked2", "two", "sesame"), |archive, number| {
-        archive.file(format!("f{number}"), "open")
-    });
+    let locked = (0..10).fold(ToyArchive::independent(), |archive, number| archive.locked_file(format!("locked{number}"), "found", "sesame"));
+    let archive = (0..50).fold(locked, |archive, number| archive.file(format!("f{number}"), "open"));
     let setting = Setting::new(&archive);
     let out = setting.out();
     let mut open = None;
@@ -225,8 +227,8 @@ fn locked_entries_wait_and_the_others_do_not() {
         },
         _ => vec![],
     });
-    assert_eq!((ran.counts(), ran.prompts().len()), ((52, 0), 2));
-    assert_eq!((ran.tree()["locked1"].as_str(), ran.tree()["locked2"].as_str()), ("one", "two"));
+    assert_eq!((ran.counts(), ran.prompts().len()), ((60, 0), 2));
+    assert_eq!(ran.tree().values().filter(|contents| *contents == "found").count(), 10);
 }
 
 #[test]
