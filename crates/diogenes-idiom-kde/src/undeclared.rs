@@ -72,9 +72,9 @@ impl<'a> Said<'a> {
 
         for gathering in plan.gathering.iter() {
             match &gathering.dialog {
-                KdeGatheringDialog::FileDialog(file) => self.labels.push(&file.title),
+                KdeGatheringDialog::FileDialog(file) => self.labels.extend([Some(&file.title), file.accept_label.as_ref()].into_iter().flatten()),
                 KdeGatheringDialog::FileWidgetWithOptions { file, options } => {
-                    self.labels.push(&file.title);
+                    self.labels.extend([Some(&file.title), file.accept_label.as_ref()].into_iter().flatten());
                     self.rows(options);
                 }
                 KdeGatheringDialog::PasswordDialog { prompt, .. } => self.labels.push(prompt),

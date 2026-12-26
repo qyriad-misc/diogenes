@@ -371,6 +371,7 @@ mod linux {
                 mode: KdeFileDialogMode::ExistingFile,
                 offers: KdeFileFilter::Anything,
                 title: PlanLabel::platform("Open"),
+                accept_label: None,
             }),
             because: BECAUSE,
         }]);

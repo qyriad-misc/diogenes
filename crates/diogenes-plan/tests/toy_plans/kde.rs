@@ -430,6 +430,7 @@
                     mode: KdeFileDialogMode::ExistingFile,
                     offers: KdeFileFilter::Documents(list![HERBARIUM]),
                     title: words("Open Herbarium"),
+                    accept_label: None,
                 }),
                 because: rule("kde.gather.file", ARK_WINDOW),
             },
@@ -441,6 +442,7 @@
                         mode: KdeFileDialogMode::ExistingFiles,
                         offers: KdeFileFilter::Anything,
                         title: title("add-specimens"),
+                        accept_label: None,
                     },
                     options: list![],
                 },
@@ -453,6 +455,7 @@
                     mode: KdeFileDialogMode::Directory,
                     offers: KdeFileFilter::Anything,
                     title: title("export-to"),
+                    accept_label: Some(title("export-to")),
                 }),
                 because: rule("kde.gather.file", ARK_WINDOW),
             },
@@ -542,6 +545,10 @@
         },
         // Its Quit closes one window.
         quit_with_jobs: None,
+        quit_from_outside: KdeQuitFromOutsidePlan {
+            asks_before_closing_several: false,
+            because: rule("kde.quit.nobody-to-ask-over-dbus", "docs/decisions/0027-jobs-outliving-windows.md item 5"),
+        },
         automation: KdeAutomationPlan {
             interface: text!("org.example.Herbarium"),
             object_path: text!("/Herbarium"),

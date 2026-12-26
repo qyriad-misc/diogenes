@@ -1540,6 +1540,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                         ellipsis: false,
                         access_key: None,
                     },
+                    accept_label: None,
                 }),
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("kde.gather.file"),
@@ -1561,6 +1562,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                             ellipsis: false,
                             access_key: None,
                         },
+                        accept_label: None,
                     },
                     options: alloc::borrow::Cow::Borrowed(&[]),
                 },
@@ -1583,6 +1585,14 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                         ellipsis: false,
                         access_key: None,
                     },
+                    accept_label: Some(diogenes_plan::PlanLabel {
+                        text: diogenes_plan::PlanLabelText::Phrase {
+                            key: diogenes_ui_model::PhraseKey("export-to"),
+                            casing: diogenes_plan::PlanCasing::Title,
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    }),
                 }),
                 because: diogenes_plan::Because::Rule {
                     rule: diogenes_plan::IdiomRuleId("kde.gather.file"),
@@ -1971,6 +1981,13 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
         },
     },
     quit_with_jobs: None,
+    quit_from_outside: diogenes_plan::kde::KdeQuitFromOutsidePlan {
+        asks_before_closing_several: false,
+        because: diogenes_plan::Because::Rule {
+            rule: diogenes_plan::IdiomRuleId("kde.quit.nobody-to-ask-over-dbus"),
+            cites: "docs/decisions/0027-jobs-outliving-windows.md item 5",
+        },
+    },
     automation: diogenes_plan::kde::KdeAutomationPlan {
         interface: alloc::borrow::Cow::Borrowed("org.example.Herbarium"),
         object_path: alloc::borrow::Cow::Borrowed("/Herbarium"),

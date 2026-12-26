@@ -5,7 +5,7 @@ use std::borrow::Cow;
 
 use diogenes_plan::PlanLabel;
 use diogenes_plan::kde::{
-    KdeActionEffect, KdeActionMaker, KdeActionPlan, KdeBeforeConsequence, KdeCatalogActionPlan, KdeConsequencePlan, KdeEntryFailedPlan, KdeFileDialogPlan,
+    KdeActionEffect, KdeActionMaker, KdeActionPlan, KdeBeforeConsequence, KdeCatalogActionPlan, KdeConsequencePlan, KdeEntryFailedPlan, KdeFileDialogMode, KdeFileDialogPlan,
     KdeFileFilter, KdeFormRow, KdeGatheringDialog, KdeGatheringPlan, KdeGuiItem, KdeIconName, KdeJobEndingsPlan, KdeJobPasswordPlan, KdeJobQuestionsPlan,
     KdeNameTakenPlan, KdeMessageBoxAnswer, KdeMessageBoxButton, KdeMessageBoxKind, KdeMessageBoxPlan,
     KdeMessageBoxPosition, KdeMessageBoxText, KdeQuestionPlan,
@@ -165,7 +165,10 @@ impl<'a> KdeResolver<'a> {
 
         let (dialog, rule) = match (file, asked.as_slice()) {
             (Some((param, mode, rule)), _) => {
-                let file = KdeFileDialogPlan { param: param.id, mode, offers: self.file_filter(action, param), title: self.dialog_title(action, planned) };
+                let accept_label = destination_label(mode, planned);
+                let rule = if accept_label.is_some() { self.rules.destination_named_after_action } else { rule };
+                let (offers, title) = (self.file_filter(action, param), self.dialog_title(action, planned));
+                let file = KdeFileDialogPlan { param: param.id, mode, offers, title, accept_label };
                 if rows.is_empty() {
                     (KdeGatheringDialog::FileDialog(file), rule)
                 } else {
@@ -331,6 +334,15 @@ impl<'a> KdeResolver<'a> {
             },
         };
         KdeMessageBoxButton { position, answer: KdeMessageBoxAnswer::Choose(choice.id), gui_item }
+    }
+}
+
+/// What the button says that chooses a folder. The words of KDE's own action are for KDE to
+/// choose, and so its dialogs keep KDE's.
+fn destination_label(mode: KdeFileDialogMode, planned: &KdeActionPlan) -> Option<PlanLabel> {
+    match (&planned.made_by, mode) {
+        (KdeActionMaker::Custom(custom), KdeFileDialogMode::Directory) => Some(PlanLabel { ellipsis: false, ..custom.label.clone() }),
+        _ => None,
     }
 }
 

@@ -109,9 +109,9 @@ windows:
 empty_start: window: browser  [kde.start.browser-with-placeholder]
 
 gathering:
-  - action: open, dialog: FileDialog { param: archive, mode: ExistingFiles, offers: Documents [archive], title: “Open Archive” }  [kde.gather.file-dialog]
-  - action: extract-all, dialog: FileDialog { param: destination, mode: Directory, offers: Anything, title: “Extract All” }  [kde.gather.file-dialog]
-  - action: extract-to, dialog: FileDialog { param: destination, mode: Directory, offers: Anything, title: “Extract To” }  [kde.gather.file-dialog]
+  - action: open, dialog: FileDialog { param: archive, mode: ExistingFiles, offers: Documents [archive], title: “Open Archive”, accept_label: none }  [kde.gather.file-dialog]
+  - action: extract-all, dialog: FileDialog { param: destination, mode: Directory, offers: Anything, title: “Extract All”, accept_label: “Extract All” (access key e) }  [kde.gather.destination-named-after-action]
+  - action: extract-to, dialog: FileDialog { param: destination, mode: Directory, offers: Anything, title: “Extract To”, accept_label: “Extract To” (access key t) }  [kde.gather.destination-named-after-action]
 
 consequences: none
 
@@ -131,5 +131,7 @@ job_questions: while_unanswered: “Waiting for an answer”
 job_endings: left_out: “Not everything was done. Items left out: {count}.”  [kde.job.says-how-it-ended]
 
 quit_with_jobs: none
+
+quit_from_outside: asks_before_closing_several: false  [kde.quit.nobody-to-ask-over-dbus]
 
 automation: interface: "me.qyriad.Diogenes", object_path: "/Diogenes", methods: [{ operation: open, member: "open" }, { operation: extract, member: "extract" }]  [kde.automation.dbus-names]

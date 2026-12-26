@@ -167,6 +167,8 @@ pub struct KdeIdiomRules {
     /// A file dialog for "Open" lists the app's documents, and any other lists
     /// everything.
     pub open_lists_documents: KdeRule,
+    /// A folder dialog says on its button what will be done there.
+    pub destination_named_after_action: KdeRule,
     /// Whether somebody is asked before something is destroyed.
     pub consequences: KdeRuleTable<KdeConsequenceRule>,
     /// The order in which the choices of a question take its buttons.
@@ -182,6 +184,8 @@ pub struct KdeIdiomRules {
     pub job_endings: KdeJobEndingRule,
     /// What is asked before the app ends with jobs undone, if some action ends it.
     pub quit_with_jobs: KdeQuitWithJobsRule,
+    /// What is asked of whoever quits the app over D-Bus.
+    pub quit_from_outside: KdeQuitFromOutsideRule,
     /// What scripts call things.
     pub automation: KdeRule,
 }
@@ -723,6 +727,15 @@ pub struct KdeQuitWithJobsRule {
     pub rule: KdeRule,
 }
 
+/// What a request to quit does that comes over D-Bus.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KdeQuitFromOutsideRule {
+    /// Whether a window with several tabs asks first.
+    pub asks_before_closing_several: bool,
+    /// Why.
+    pub rule: KdeRule,
+}
+
 impl KdeIdiomRules {
     /// Every row, whatever its table: what a check of the citations goes through.
     pub fn every_rule(&self) -> Vec<KdeRule> {
@@ -735,7 +748,7 @@ impl KdeIdiomRules {
             setup_gui, menu_bar_at_first, browser_window, fact_sheet_window, housing, dialog_title, empty_start,
             collection, hierarchy, activation, columns, column_widths: _, column_width,
             location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, unreadable, way_past, in_doubt, notice,
-            gathering, one_dialog, open_lists_documents, consequences, choices: _, question, jobs, job_questions, job_endings, quit_with_jobs, automation,
+            gathering, one_dialog, open_lists_documents, destination_named_after_action, consequences, choices: _, question, jobs, job_questions, job_endings, quit_with_jobs, quit_from_outside, automation,
         } = self;
 
         let mut every = vec![
@@ -748,7 +761,7 @@ impl KdeIdiomRules {
             *collection, hierarchy.rule, activation.rule, *column_width,
             *location, filter.rule, detail_in_browser.rule, *detail_in_fact_sheet, placeholder.page, placeholder.way_out, *unreadable, *way_past, in_doubt.rule, notice.rule,
             *one_dialog, *open_lists_documents, *question, jobs.rule, job_questions.name_taken.rule, job_questions.password.rule, job_questions.entry_failed.rule,
-            job_endings.rule, quit_with_jobs.rule, *automation,
+            job_endings.rule, quit_with_jobs.rule, quit_from_outside.rule, *destination_named_after_action, *automation,
         ];
         every.extend(roles.iter().map(|row| row.rule));
         every.extend(icons.iter().map(|row| row.rule));

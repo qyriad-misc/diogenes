@@ -10,7 +10,7 @@ use std::borrow::Cow;
 
 use diogenes_plan::kde::{
     KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeAutomationPlan, KdeCatalogActionMaker, KdeCatalogActionPlan, KdeCustomAction, KdeDbusMethod,
-    KdeEmptyStartPlan, KdeIconName, KdeJobPlan, KdeKeySequence, KdePlan, KdeStandardAction,
+    KdeEmptyStartPlan, KdeIconName, KdeJobPlan, KdeKeySequence, KdePlan, KdeQuitFromOutsidePlan, KdeStandardAction,
 };
 use diogenes_plan::{IdiomDiagnostic, IdiomResolution, IdiomRuleId, PlanCasing, PlanLabel};
 use diogenes_ui_hints::{OperationConsequence, OperationReversal, SemanticIcon, ShortcutIntent, ShortcutKey, StandardActionRole};
@@ -76,6 +76,10 @@ impl<'a> KdeResolver<'a> {
             job_questions: self.job_questions(),
             job_endings: self.job_endings(),
             quit_with_jobs: self.quit_with_jobs(&actions, &catalog_actions),
+            quit_from_outside: KdeQuitFromOutsidePlan {
+                asks_before_closing_several: self.rules.quit_from_outside.asks_before_closing_several,
+                because: self.rules.quit_from_outside.rule.because(),
+            },
             automation: self.automation(),
             actions: actions.into(),
             catalog_actions: catalog_actions.into(),

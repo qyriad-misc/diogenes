@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 use diogenes_kde_toolkit::{KdeActionCollectionMethods, KdeActionMethods, KdeApplication, KdeQtParented, KdeUiThread, KdeXmlGuiWindowMethods, qt};
 use diogenes_plan::kde::{
     KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeAutomationPlan, KdeEmptyStartPlan, KdeEntryFailedPlan, KdeHamburgerMenuPlan, KdeJobEndingsPlan, KdeJobPasswordPlan,
-    KdeJobQuestionCancel, KdeJobQuestionsPlan, KdeNameTakenPlan, KdePlan, KdeSetupGuiOptions, KdeStandardAction, KdeWindowFrame, KdeWindowPlan, KdeXmlGuiPlan,
+    KdeJobQuestionCancel, KdeJobQuestionsPlan, KdeNameTakenPlan, KdePlan, KdeQuitFromOutsidePlan, KdeSetupGuiOptions, KdeStandardAction, KdeWindowFrame, KdeWindowPlan, KdeXmlGuiPlan,
 };
 use diogenes_plan::{Because, PlanDigest, PlanLabel, PlanMessage, PlanMessageText};
 use diogenes_realise_kde::{KdeRealisedApp, realise_kde, start_kde};
@@ -172,6 +172,7 @@ pub fn plan(quit: KdeActionEffect) -> KdePlan {
         },
         job_endings: KdeJobEndingsPlan { left_out: nothing(), because: BECAUSE },
         quit_with_jobs: None,
+        quit_from_outside: KdeQuitFromOutsidePlan { asks_before_closing_several: false, because: BECAUSE },
         automation: KdeAutomationPlan {
             interface: Cow::Borrowed("org.example.Test"),
             object_path: Cow::Borrowed("/Test"),

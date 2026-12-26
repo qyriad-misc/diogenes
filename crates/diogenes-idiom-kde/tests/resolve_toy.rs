@@ -361,10 +361,12 @@ fn everything_an_action_asks_is_in_one_dialog() {
     // Ark's Extract dialog: a file widget, and options beside it.
     let KdeGatheringDialog::FileWidgetWithOptions { file, options } = asks_all(HerbariumAction::ExportTo) else { panic!("it asks for a folder and more") };
     assert_eq!(file.mode, KdeFileDialogMode::Directory);
+    // KDE's own word on that button is "Open", and nothing is opened.
+    assert_eq!(file.accept_label.as_ref().map(said), Some(said(&file.title)));
     let controls: Vec<_> = options.iter().map(|row| row.control).collect();
     assert_eq!(controls, [KdeFormControl::ComboBox, KdeFormControl::SpinBox, KdeFormControl::CheckBox]);
 
-    assert!(matches!(asks_all(HerbariumAction::Open), KdeGatheringDialog::FileDialog(file) if said(&file.title) == "Open Herbarium"));
+    assert!(matches!(asks_all(HerbariumAction::Open), KdeGatheringDialog::FileDialog(file) if said(&file.title) == "Open Herbarium" && file.accept_label.is_none()));
     assert!(matches!(asks_all(HerbariumAction::Unlock), KdeGatheringDialog::PasswordDialog { .. }));
 }
 

@@ -380,6 +380,13 @@ impl KdeIdiomRules {
             "The dialog of \"Open\" lists the documents the app opens, and any other lists every file.",
             ARK_WINDOW,
         ),
+        // `okButton()->setText(i18n("Extract"))`. We have no bare "Extract": the definition names
+        // each action whole, and so does the button.
+        destination_named_after_action: KdeRule::new(
+            "kde.gather.destination-named-after-action",
+            "A dialog that asks where something should go says on its button what will be done there, and not \"Open\".",
+            "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/kerfuffle/extractiondialog.cpp",
+        ),
         consequences: Cow::Borrowed(&[
             KdeConsequenceRule {
                 reversal: OperationReversal::RecoverableFromTrash,
@@ -476,6 +483,14 @@ impl KdeIdiomRules {
             rule: KdeRule::new(
                 "kde.question.quit-with-jobs",
                 "An action that ends the whole app asks first if a job is still running, which no standard action does.",
+                "docs/decisions/0027-jobs-outliving-windows.md item 5",
+            ),
+        },
+        quit_from_outside: KdeQuitFromOutsideRule {
+            asks_before_closing_several: false,
+            rule: KdeRule::new(
+                "kde.quit.nobody-to-ask-over-dbus",
+                "A script that quits the app is not asked whether to close several tabs, and a running job goes on.",
                 "docs/decisions/0027-jobs-outliving-windows.md item 5",
             ),
         },

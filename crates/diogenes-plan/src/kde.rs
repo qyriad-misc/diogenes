@@ -52,6 +52,8 @@ pub struct KdePlan {
     /// `None` where no action ends the process, and by the standard rules none does (0027
     /// item 5; C15).
     pub quit_with_jobs: Option<KdeMessageBoxPlan>,
+    /// What a request to quit does that nobody in front of the app has made.
+    pub quit_from_outside: KdeQuitFromOutsidePlan,
     /// What scripts call things (0002 D10.4, C9).
     pub automation: KdeAutomationPlan,
 }
@@ -891,7 +893,8 @@ pub struct KdeMessageWidgetPlan {
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
 pub struct KdeUnreadablePlan {
-    /// Its first line if nothing was read.
+    /// Its first line if nothing was read. Either first line is bold: `KMessageWidget` has no
+    /// heading, and the lines below it are as long as it is.
     pub heading: PlanLabel,
     /// Its first line if something was.
     pub incomplete: PlanLabel,
@@ -980,8 +983,6 @@ pub enum KdeGatheringDialog {
 
 /// Choosing a file or folder, on this machine: its `setSupportedSchemes` is `file` alone,
 /// because a job writes through the file system and reaches no `sftp:` or `smb:`.
-///
-/// Its accepting button has KDE's own word.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
 pub struct KdeFileDialogPlan {
@@ -993,6 +994,9 @@ pub struct KdeFileDialogPlan {
     pub offers: KdeFileFilter,
     /// The dialog's title.
     pub title: PlanLabel,
+    /// What its accepting button says: `setLabelText(Accept, …)`. `None`: KDE's own word, which
+    /// is "Open" for a folder too, or "Save".
+    pub accept_label: Option<PlanLabel>,
 }
 
 /// Which files a file dialog lists: its `setMimeTypeFilters`.
@@ -1191,10 +1195,14 @@ pub enum KdeGuiItem {
 ///   `StoreJobState::archive`, then `destination_label` with the folder it writes to, if it
 ///   writes. The property `destUrl` is that folder, with which Plasma offers to open it.
 /// - Its capabilities are `Killable | Suspendable`. `doKill`, `doSuspend` and `doResume`
-///   dispatch `Intent::JobControlRequested`.
-/// - It ends when the job has. One whose operation serves `TheDocument` ends when that
+///   dispatch `Intent::JobControlRequested` and answer `true`. So a job that was told to stop,
+///   wherever that was done, is shown no more from then on (0012 Deferred 3, settled by
+///   `docs/research/kde.md`, "Cancel": `false` lets KDE's own window crash the app).
+/// - Otherwise it ends when the job has. One whose operation serves `TheDocument` ends when that
 ///   document closes, without waiting for the worker: its event loop locker would keep the
 ///   process (0027 item 3.5).
+/// - If the job outlives windows, a second `KJob`, which is shown nowhere, keeps the process
+///   until a job that was told to stop has cleaned up and ended.
 ///
 /// When the last window closes nothing is done about a job. It is registered already, and its
 /// `KJob` keeps the process until it has ended. No other hold is added (0027 item 3).
@@ -1231,8 +1239,13 @@ pub enum KdeJobSurface {
     ///
     /// Closing KDE's window cancels the job. That is KDE's, and stays (0027 item 4.4).
     KioJobTracker,
-    /// A `KStatusBarJobTracker` at the bottom of the window, as Ark has beside
-    /// the other.
+    /// A row at the bottom of the window, below the tabs, as Ark has beside the other: the
+    /// `activity`, the archive's name, and the job's widget of a `KStatusBarJobTracker` with its
+    /// "Stop" and in the mode `ProgressOnly`. It says of a job what the class does not:
+    /// that it waits for an answer, in the place of the activity.
+    ///
+    /// It waits half a second before it shows, as KDE's trackers do, unless the job
+    /// [`reports_progress_immediately`](KdeJobPlan::reports_progress_immediately).
     WindowJobTracker,
 }
 
@@ -1264,12 +1277,15 @@ pub struct KdeJobQuestionsPlan {
 /// Something already has the name of an entry: a `KIO::RenameDialog`.
 ///
 /// Its options are `RenameDialog_Overwrite`, `RenameDialog_MultipleItems`,
-/// `RenameDialog_Skip` and `RenameDialog_NoRename`. Its `dest` is `existing.path`, and its
-/// `src` is `incoming.path`: from two local files KDE shows a preview, the size and the date
-/// of each, and whether they are the same. If `incoming` is on no disk, its `src` is the
-/// archive's path with the entry's after it, under the scheme `ark`, and its `sizeSrc` the
-/// size that is known. No modification time is ever given: with two of them KDE offers
-/// "Overwrite older files", which is no answer a job takes.
+/// `RenameDialog_Skip` and `RenameDialog_NoRename`. Its `dest` is `existing.path`, of which KDE
+/// finds a preview, the size and the date. Its `src` is the archive's path with the entry's
+/// after it, under the scheme `ark`, as Ark has it, with `sizeSrc` and `mtimeSrc` from
+/// `incoming`. It is never `incoming.path`: the dialog writes the path of `src` above everything
+/// else, and that one is in the staging folder, of which nobody knows. What is lost is a preview
+/// of the incoming file, and that KDE says of two files that they are identical.
+///
+/// `mtimeDest` is not given: with both times KDE offers "Overwrite older files", which is no
+/// answer a job takes.
 ///
 /// | `result()` | `JobPromptAnswer::Conflict` |
 /// |---|---|
@@ -1358,6 +1374,22 @@ pub struct KdeJobEndingsPlan {
     /// What is said of a job that left out `{count}` of what it was to do.
     pub left_out: PlanMessage,
     /// Why it is said at all, and like this.
+    pub because: Because,
+}
+
+/// What the method `quit` of `/MainApplication` does, which Qt puts on the session bus in every
+/// program. By itself it would close every window there is, KDE's of a running job included,
+/// which cancels that, and end the process (0027 item 5).
+///
+/// Instead every window of the app closes, by one `Intent::CloseRequested` for all documents, and
+/// a job that serves the person goes on. The process ends when there is nothing left of either.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeQuitFromOutsidePlan {
+    /// Whether a window with several tabs asks first ([`KdeTabsPlan::before_closing_several`]),
+    /// and so stays until somebody answers.
+    pub asks_before_closing_several: bool,
+    /// Why.
     pub because: Because,
 }
 

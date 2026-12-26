@@ -20,11 +20,12 @@ use diogenes_plan::kde::{
     KdeJobEndingsPlan, KdeJobPasswordPlan, KdeJobPlan, KdeJobQuestionCancel,
     KdeJobQuestionsPlan, KdeJobSurface, KdeKeySequence, KdeMenuEntry, KdeMenuItem,
     KdeMenuPlan, KdeMergePoint, KdeMessageType, KdeNameTakenPlan, KdePartPlan,
-    KdePartRealisation, KdePlan, KdePlanCondition, KdeRcFile, KdeSetupGuiOptions,
-    KdeStandardAction, KdeStandardShortcut, KdeTabCommand, KdeTabMenuItem, KdeTabsPlan,
-    KdeToolBarEntry, KdeToolBarItem, KdeToolBarMenuPlan, KdeToolBarPlan,
-    KdeToolBarPriority, KdeTreeViewPlan, KdeUnreadablePlan, KdeWelcomePagePlan,
-    KdeWindowFrame, KdeWindowHousingPlan, KdeWindowPlan, KdeXmlGuiPlan,
+    KdePartRealisation, KdePlan, KdePlanCondition, KdeQuitFromOutsidePlan, KdeRcFile,
+    KdeSetupGuiOptions, KdeStandardAction, KdeStandardShortcut, KdeTabCommand,
+    KdeTabMenuItem, KdeTabsPlan, KdeToolBarEntry, KdeToolBarItem, KdeToolBarMenuPlan,
+    KdeToolBarPlan, KdeToolBarPriority, KdeTreeViewPlan, KdeUnreadablePlan,
+    KdeWelcomePagePlan, KdeWindowFrame, KdeWindowHousingPlan, KdeWindowPlan,
+    KdeXmlGuiPlan,
 };
 use diogenes_ui_model::{
     ActionId, CollectionId, ColumnId, DocumentKindId, MessageKey, OperationId, ParamId,
@@ -1191,6 +1192,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                         ellipsis: false,
                         access_key: None,
                     },
+                    accept_label: None,
                 }),
                 because: Because::Rule {
                     rule: IdiomRuleId("kde.gather.file-dialog"),
@@ -1211,10 +1213,18 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                         ellipsis: false,
                         access_key: None,
                     },
+                    accept_label: Some(PlanLabel {
+                        text: PlanLabelText::Phrase {
+                            key: PhraseKey("extract-all"),
+                            casing: PlanCasing::Title,
+                        },
+                        ellipsis: false,
+                        access_key: Some('e'),
+                    }),
                 }),
                 because: Because::Rule {
-                    rule: IdiomRuleId("kde.gather.file-dialog"),
-                    cites: "https://develop.kde.org/hig/getting_input/",
+                    rule: IdiomRuleId("kde.gather.destination-named-after-action"),
+                    cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/kerfuffle/extractiondialog.cpp",
                 },
             },
             KdeGatheringPlan {
@@ -1231,10 +1241,18 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                         ellipsis: false,
                         access_key: None,
                     },
+                    accept_label: Some(PlanLabel {
+                        text: PlanLabelText::Phrase {
+                            key: PhraseKey("extract-to"),
+                            casing: PlanCasing::Title,
+                        },
+                        ellipsis: false,
+                        access_key: Some('t'),
+                    }),
                 }),
                 because: Because::Rule {
-                    rule: IdiomRuleId("kde.gather.file-dialog"),
-                    cites: "https://develop.kde.org/hig/getting_input/",
+                    rule: IdiomRuleId("kde.gather.destination-named-after-action"),
+                    cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/kerfuffle/extractiondialog.cpp",
                 },
             },
         ],
@@ -1457,6 +1475,13 @@ pub static KDE_PLAN: KdePlan = KdePlan {
         },
     },
     quit_with_jobs: None,
+    quit_from_outside: KdeQuitFromOutsidePlan {
+        asks_before_closing_several: false,
+        because: Because::Rule {
+            rule: IdiomRuleId("kde.quit.nobody-to-ask-over-dbus"),
+            cites: "docs/decisions/0027-jobs-outliving-windows.md item 5",
+        },
+    },
     automation: KdeAutomationPlan {
         interface: Cow::Borrowed("me.qyriad.Diogenes"),
         object_path: Cow::Borrowed("/Diogenes"),
