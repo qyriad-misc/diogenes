@@ -331,7 +331,7 @@ fn callers_who_have_given_up_are_let_go_of() {
     let held = format!("{:?}", bench.state.store).matches("ParkedReply {").count();
     assert!(held < 200, "{held} of 10002 are still held");
     end(&mut bench, job, done());
-    assert!([stays, late].iter().all(|pending| pending.outcome().is_some()), "those that wait are answered");
+    assert_eq!([stays, late].map(|pending| words(&pending)), [["done"], ["done"]], "those that wait are told what came of it");
 }
 
 /// It is kept with 255 others, and is made in `update`.

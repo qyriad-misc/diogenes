@@ -8,7 +8,7 @@ use diogenes_archive_model::{BackendCandidate, BackendId};
 use diogenes_job_proto::{JobEnd, JobOutcome, JobWorkerExit};
 use diogenes_store::job::{JobId, JobPromptRoute};
 use diogenes_store::testing::{
-    ACTION_RESET_NAME, OPERATION_EXTRACT, OPERATION_OPEN, OPERATION_RENAME, PARAM_DESTINATION, QUESTION_KEEP, RecordingApplication, RecordingSink, SYNTHETIC_APP, answer_callers, document_id, refusals, remote,
+    ACTION_RESET_NAME, OPERATION_EXTRACT, OPERATION_OPEN, OPERATION_RENAME, PARAM_DESTINATION, QUESTION_KEEP, RecordingApplication, RecordingSink, SYNTHETIC_APP, SyntheticCollection, answer_callers, document_id, refusals, remote,
 };
 use diogenes_store::{
     ActionContext, AppState, ChangeSet, ComputedParamRequest, DocumentFileEvent, DocumentId, Intent, Message, NoticeAnswer, ObservableWriter, OpenedDocument, OperationCall,
@@ -429,6 +429,19 @@ fn what_is_not_refused_when_a_job_ends_changes_nothing() {
     bench.state.application.answers_on_notice = [item(OperationItemStep::AwaitsJob(JobId(1)))].into();
     bench.message(Message::JobEnded { job, end: completed() });
     assert_eq!((told(&bench), bench.diagnostics().len()), (&[][..], before));
+}
+
+/// As a sink writes it to its log: what it was to be done to, and why not.
+#[test]
+fn a_refused_thing_can_be_read_in_a_log() {
+    let mut bench = Bench::new(RecordingApplication::default());
+    let outer = bench.open("/a.zip");
+    let rows = SyntheticCollection::new(&SYNTHETIC_APP.collections[0]).entries(1).snapshot();
+    let nested = diogenes_store::DocumentLocation::Nested { outer, entry: rows.child_at(None, diogenes_store::SnapshotRow::new(0)) };
+    let line = |about| StoreRefusedThing { about, refusal: not_now() }.to_string();
+    assert_eq!(line(Some(file("/a.zip"))), "“/a.zip”: Not now. Try tomorrow.");
+    assert_eq!(line(Some(nested)), "an archive inside another archive: Not now. Try tomorrow.");
+    assert_eq!(line(None), "Not now. Try tomorrow.");
 }
 
 /// 0030 item 2.5: a click that was in flight is not refused.
