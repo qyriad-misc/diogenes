@@ -95,15 +95,20 @@ fn worker_rule(format: ExecutableFormat) -> LinkedLibraryRule {
     LinkedLibraryRule { links, never_loads, never_links: &[] }
 }
 
-/// For `cargo xtask check`. Looks at the worker that `DIOGENES_JOB_WORKER` names, of whichever
-/// system it is, or else builds this one's.
+/// For `cargo xtask check`.
 pub fn check() -> CommandResult {
+    println!("closure: {}", look_at_the_worker()?);
+    Ok(())
+}
+
+/// Looks at the worker that `DIOGENES_JOB_WORKER` names, of whichever system it is, or else
+/// builds this one's.
+fn look_at_the_worker() -> Result<String, CommandFailure> {
     let worker = match std::env::var_os("DIOGENES_JOB_WORKER").filter(|named| !named.is_empty()) {
         Some(named) => PathBuf::from(named),
         None => built_worker()?,
     };
-    println!("closure: {}", check_worker(&worker)?);
-    Ok(())
+    check_worker(&worker)
 }
 
 /// What was found, if nothing is wrong with it.
@@ -150,12 +155,18 @@ fn built_worker() -> Result<PathBuf, CommandFailure> {
 
 #[cfg(test)]
 mod tests {
+    use std::io::Write as _;
+
     use super::*;
 
-    /// The check itself, on every system that the bare-host suite runs on.
+    /// The check itself, on every system that the bare-host suite runs on. What it found is
+    /// printed past the harness, which keeps what a passing test prints: nobody here has the
+    /// other two systems to look on.
     #[test]
+    #[expect(clippy::explicit_write, reason = "`eprintln!` is what the harness keeps")]
     fn the_worker_loads_no_gui_library() {
-        check().unwrap_or_else(|failure| panic!("{failure}"));
+        let found = look_at_the_worker().unwrap_or_else(|failure| panic!("{failure}"));
+        writeln!(std::io::stderr(), "observed: {found}").unwrap();
     }
 
     fn refused(name: &str, bytes: &[u8]) -> String {
