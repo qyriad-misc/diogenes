@@ -267,6 +267,25 @@ fn a_file_that_cannot_be_opened_says_what_to_look_at() {
 }
 
 #[test]
+fn an_errors_number_is_for_the_log_and_not_for_a_person() {
+    let failure = |error: &str| {
+        let site = JobSyscallSite { call: JobSyscall::Open, path: path("/mnt/nas/a.zip") };
+        failed(JobError::Io { site, error: error.to_owned() })
+    };
+    let missing = failure("No such file or directory (os error 2)");
+    assert_eq!(failure_of(&missing).what, "A file could not be opened: No such file or directory.");
+    let diagnosis = missing.diagnosis().unwrap();
+    assert!(diagnosis.contains("(os error 2)") && diagnosis.contains("/mnt/nas/a.zip"), "{diagnosis}");
+    // Windows ends a sentence before the number, and some errors have only one.
+    assert_eq!(failure_of(&failure("Access is denied. (os error 5)")).what, "A file could not be opened: Access is denied.");
+    for whole in ["it is a folder (and no archive)", " (os error 5)"] {
+        assert!(failure_of(&failure(whole)).what.contains(whole), "{whole}");
+    }
+    let not_written = not_started(JobStartError::JournalNotWritten { journal: path("/state/1.journal"), error: "Read-only file system (os error 30)".to_owned() });
+    assert!(!not_written.what.contains("os error"), "{not_written:?}");
+}
+
+#[test]
 fn a_hand_off_that_failed_shows_both_views_in_the_log() {
     let end = failed(JobError::HandOffNotVerified {
         from: Box::new(samples::seal()),

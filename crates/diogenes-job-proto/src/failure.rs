@@ -3,7 +3,7 @@
 //! Four platforms, the command line and automation all show what this says, so
 //! it says what happened, to what, and what can be done, and it never offers
 //! advice that would not help. Text from the operating system is passed on as it
-//! came. English until the translation design (0012 Deferred 2).
+//! came, without its number. English until the translation design (0012 Deferred 2).
 //!
 //! No sentence of [`JobEnd::failure`] names a backend or an offset (0024 item 3).
 //! Neither is anything a person can act on, and a backend's own text may hold
@@ -120,10 +120,10 @@ fn diagnosis_of_error(error: &JobError) -> Option<String> {
         ),
         JobError::DelegateResultDiffers { delegate, difference } => format!("what “{}” extracted is not what the archive lists: {difference}", delegate.0),
         JobError::ArchiveDamaged { what, .. } => format!("the archive is damaged: {what}"),
+        JobError::Io { site, error } => format!("{:?} of “{}”: {error}", site.call, site.path.os.to_string_lossy()),
         JobError::ArchiveChangedSinceListed { .. }
         | JobError::ListingNoLongerMatches { .. }
         | JobError::PasswordRequired { .. }
-        | JobError::Io { .. }
         | JobError::ReplaceLeftOriginal { .. }
         | JobError::ReplaceLeftNameVacant { .. } => return None,
     })
@@ -138,19 +138,19 @@ fn of_start_error(error: &JobStartError) -> JobFailure {
             way_past: None,
         },
         JobStartError::WorkerNotSpawned { program, error } => JobFailure {
-            what: closed(format!("The app's helper program could not be started: {error}")),
+            what: closed(format!("The app's helper program could not be started: {}", without_its_number(error))),
             to: Some(label_of_path(program)),
             remedy: Some("If the file is missing, reinstall the app.".to_owned()),
             way_past: None,
         },
         JobStartError::WorkerSaidNoHello { program, error } => JobFailure {
-            what: closed(format!("The app's helper program started but did not answer: {error}")),
+            what: closed(format!("The app's helper program started but did not answer: {}", without_its_number(error))),
             to: Some(label_of_path(program)),
             remedy: Some("Try again. If it keeps happening, reinstall the app.".to_owned()),
             way_past: None,
         },
         JobStartError::JournalNotWritten { journal, error } => JobFailure {
-            what: closed(format!("The job was not started, because the record needed to clean up after it could not be written: {error}")),
+            what: closed(format!("The job was not started, because the record needed to clean up after it could not be written: {}", without_its_number(error))),
             to: Some(label_of_path(journal)),
             remedy: Some("Check that this location can be written to and is not full.".to_owned()),
             way_past: None,
@@ -214,7 +214,7 @@ fn of_error(error: &JobError) -> JobFailure {
             way_past: None,
         },
         JobError::Io { site, error } => JobFailure {
-            what: closed(format!("{}: {error}", what_failed(site.call))),
+            what: closed(format!("{}: {}", what_failed(site.call), without_its_number(error))),
             to: Some(label_of_path(&site.path)),
             // For opening alone, where one of three things is nearly always wrong,
             // whether the file was to be read or made. A disk that is full, or
@@ -224,13 +224,13 @@ fn of_error(error: &JobError) -> JobFailure {
             way_past: None,
         },
         JobError::ReplaceLeftOriginal { archive, staged, error } => JobFailure {
-            what: closed(format!("The changed archive could not be put in place of the original, which is untouched: {error}")),
+            what: closed(format!("The changed archive could not be put in place of the original, which is untouched: {}", without_its_number(error))),
             to: Some(label_of_path(archive)),
             remedy: Some(format!("The changed archive is “{}”. Move it yourself, or try again.", staged.os.to_string_lossy())),
             way_past: None,
         },
         JobError::ReplaceLeftNameVacant { archive, original, staged, error } => JobFailure {
-            what: closed(format!("Replacing the archive failed half way, and there is now no file of its name: {error}")),
+            what: closed(format!("Replacing the archive failed half way, and there is now no file of its name: {}", without_its_number(error))),
             to: Some(label_of_path(archive)),
             remedy: Some(match original {
                 Some(original) => format!(
@@ -360,6 +360,18 @@ fn what_failed(call: JobSyscall) -> &'static str {
         JobSyscall::Remove => "A file could not be removed",
         JobSyscall::CreateDirectory => "A folder could not be created",
         JobSyscall::ReadMetadata => "A file could not be looked at",
+    }
+}
+
+/// The system's words without the "(os error 2)" that the standard library puts after them:
+/// the number says nothing to a person that the words do not, and whoever looks it up has it in
+/// [`JobEnd::diagnosis`] and in the typed error.
+fn without_its_number(error: &str) -> &str {
+    let numbered = error.strip_suffix(')').and_then(|error| error.rsplit_once(" (os error "));
+    match numbered {
+        // Unless the number is all there is.
+        Some((words, number)) if !words.is_empty() && number.trim_start_matches('-').bytes().all(|digit| digit.is_ascii_digit()) => words,
+        _ => error,
     }
 }
 
