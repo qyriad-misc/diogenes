@@ -76,7 +76,6 @@ impl GnomeJobQuestion<'_> {
         extra.append(&files);
         extra.append(&for_all);
         alert.dialog.set_extra_child(Some(&extra));
-        alert.focus_first_response();
         self.present(alert, GnomeJobQuestionKind::NameTaken, parent, replied, move || GnomeJobEntered { for_all: for_all.is_active(), ..Default::default() })
     }
 
@@ -116,7 +115,6 @@ impl GnomeJobQuestion<'_> {
         let alert = GnomeAlert::new(&plan.dialog, self.wording, &[("entry", &legible_text(&entry.0))], Some(&failure_in_words(error)));
         let for_all = gtk::CheckButton::with_mnemonic(&self.wording.with_mnemonic(&plan.for_all));
         alert.dialog.set_extra_child(Some(&for_all));
-        alert.focus_first_response();
         self.present(alert, GnomeJobQuestionKind::EntryFailed, parent, replied, move || GnomeJobEntered { for_all: for_all.is_active(), ..Default::default() })
     }
 
@@ -284,6 +282,25 @@ mod tests {
         asked.all::<gtk::CheckButton>()[0].set_active(true);
         asked.button("Replace").emit_clicked();
         assert_eq!(asked.replies.take(), [conflict(JobConflictChoice::Overwrite, JobPromptScope::AllOfThisKind)]);
+    }
+
+    /// As a window of its own it has the focus on the same button.
+    #[gtk::test]
+    fn without_a_window_the_first_response_has_the_focus_too() {
+        adw::init().unwrap();
+        let question = JobPromptQuestion::Conflict { existing: facts("a", Some(1)), incoming: facts("a", Some(1)) };
+        let wording = GnomeWording { phrases: &[], messages: &[] };
+        let known: Vec<_> = gtk::Window::list_toplevels();
+        let _alert = GnomeJobQuestion { question: &question, called: "Extracting “a.zip”".to_owned(), archive: None, plan: PLAN, wording }.put(None, |_| {});
+        let until = Instant::now() + Duration::from_millis(300);
+        while Instant::now() < until {
+            glib::MainContext::default().iteration(false);
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        let window = gtk::Window::list_toplevels().into_iter().find(|window| !known.contains(window)).and_downcast::<gtk::Window>().expect("a window of its own");
+        assert_eq!(window.title().as_deref(), Some("Extracting “a.zip”"));
+        let focused = GtkWindowExt::focus(&window).and_downcast::<gtk::Button>().expect("a button has the focus");
+        assert_eq!(focused.label().map(|label| label.replace('_', "")).as_deref(), Some("Skip"));
     }
 
     #[gtk::test]

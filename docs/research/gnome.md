@@ -1368,9 +1368,9 @@ named, it was read too.
 - **A popover opened before its window has been drawn hangs the app for good.** `gtk_menu_button_popup` in the turn that presented the window, or in its first frame clock tick: GTK waits in
   `gdk_wayland_surface_present_popup` for the compositor to configure the popup (`wl_display_dispatch_queue`, seen in a debugger), and sway does so only once the parent has a buffer. What works is an idle callback queued from the first tick,
   which runs after that frame is drawn. Not tried on Mutter.
-- **An `AdwAlertDialog` can be put with no response for Escape.** `close-response` is "close" by default and need not exist; `response` is then emitted with it. The focus goes to the default response, else into the extra
-  child, else to the first response (`adw_alert_dialog_grab_focus`). So with a check button above and no default response, the focus is on the check button unless `adw_dialog_set_focus` says otherwise. The buttons are found below `adw_dialog_get_child`; before the dialog
-  is presented they are not among its own children.
+- **An `AdwAlertDialog` can be put with no response for Escape.** `close-response` is "close" by default and need not exist; `response` is then emitted with it. Without a default response the focus was on the first response,
+  in a window and as a window of its own, though a check button and two rows stand above it. The source reads as if they came first (`adw_alert_dialog_grab_focus`); why they do not was not found out, and a
+  test holds what was seen.
 - **Closing a window that has a dialog closes the dialog**, and not the window (`adw-dialog-host.c`, `close_request_cb`, connected before any handler of ours). For a job's question it is what Escape is. And while a dialog is open the
   application's keys do nothing: Ctrl+W and Ctrl+Q were pressed. Destroying the window takes the dialog with it; a handler still connected might take that for a response, so ours is disconnected first.
 - **An `AdwWindow` asks for 360×200** unless `width-request` and `height-request` are set, resizable or not. With a height request of 1 one that is not resizable is as tall as its content. `deletable` off takes the close button out of the header bar.
