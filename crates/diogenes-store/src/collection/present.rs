@@ -3,13 +3,16 @@
 //! and no clock; a derivation worker drives it.
 
 use std::cmp::Ordering;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
+use std::ops::Range;
 use std::sync::Arc;
 
 use diogenes_ui_model::SortDirection;
 
+use super::filter::FilterMatches;
+use super::order::PortableDigitByDigitOrder;
 use super::{
-    ChildOrder, CollectionArrangement, CollectionChange, CollectionSnapshot, DerivationBasis, DerivationEpoch, DerivedSnapshot, EntryId, EntryRowKind, EntryTable, FilterSpec,
+    CellSpan, ChildOrder, CollectionArrangement, CollectionChange, CollectionSnapshot, ColumnSet, DerivationBasis, DerivationEpoch, DerivedSnapshot, EntryId, EntryRowKind, EntryTable, FilterSpec,
     NameOrder, SnapshotGeneration, SnapshotRow, SortSpec, Splice, TextCollation,
 };
 use crate::CellValue;
@@ -24,7 +27,13 @@ pub(crate) type IsOvertaken<'a> = &'a dyn Fn() -> bool;
 /// Makes the snapshots of one collection, each from the one before.
 #[derive(Debug)]
 pub(crate) struct CollectionPresenter {
+    /// For `NameOrder::Portable`.
+    given: Arc<dyn TextCollation>,
     names: ChildrenByName,
+    /// What `names` are in.
+    names_are: NameOrder,
+    /// What the last filter leaves, if there is one.
+    matches: Option<(FilterSpec, FilterMatches)>,
     /// The last one made, and what it was an answer to. The store may not have it
     /// yet.
     last: Option<(DerivationEpoch, Arc<CollectionSnapshot>)>,
@@ -42,13 +51,13 @@ pub(crate) struct Presented {
 
 impl CollectionPresenter {
     pub fn new(collation: Arc<dyn TextCollation>) -> Self {
-        Self { names: ChildrenByName::new(collation), last: None }
+        Self { names: ChildrenByName::new(Arc::clone(&collation)), given: collation, names_are: NameOrder::Portable, matches: None, last: None }
     }
 
     /// The table as `basis` wants it. O(n), on a worker.
     ///
-    /// The filter is not applied, and the snapshot says so: how text is matched is
-    /// roadmap package M3.A's.
+    /// What it claims is the least that is true: that some cells differ, that rows came and went, that
+    /// they are in another order, or, if both the order and the filter are new, nothing.
     pub fn present(&mut self, table: &EntryTable, basis: &DerivationBasis, is_overtaken: IsOvertaken<'_>) -> Result<Presented, Overtaken> {
         // The store installs an epoch's snapshots in the order they are made. Of
         // an older epoch it installs none that it had not when it made this
@@ -57,30 +66,70 @@ impl CollectionPresenter {
             Some((epoch, last)) if *epoch == basis.epoch => Arc::clone(last),
             _ => Arc::clone(&basis.from),
         };
-        self.names.extend(table, is_overtaken)?;
-
         let continues = table.continues(from.table());
-        let is_new_order = basis.sort != *from.sort() || basis.arrangement != from.arrangement();
-        let shown_first = is_new_order && continues && from.table().entry_count() > 0;
-        let table = if shown_first { Arc::clone(from.table()) } else { Arc::new(table.clone()) };
+        let has_rows = !from.order().is_empty();
+        let is_new_order = has_rows && (basis.sort != *from.sort() || basis.arrangement != from.arrangement());
+        let is_new_filter = basis.filter != *from.filter();
+        let is_same_presentation = basis.sort == *from.sort() && basis.arrangement == from.arrangement() && !is_new_filter;
 
-        let children = self.names.sorted(&table, basis.sort, basis.arrangement, is_overtaken)?;
-        let to = CollectionSnapshot::build(SnapshotGeneration::next_derived(), table, basis.sort, FilterSpec::default(), basis.arrangement, &children);
+        // More is known of the entries, and there are no others: a comparison of a million headers
+        // says so four times in a second, and nothing need be sorted for it.
+        if continues && is_same_presentation && table.entry_count() == from.table().entry_count() && table.revised_since(from.table()).is_empty() {
+            let to = from.of_the_same_rows(SnapshotGeneration::next_derived(), Arc::new(table.clone()));
+            return Ok(self.made(basis, Arc::new(to), &from, continues, false));
+        }
+
+        if self.names_are != basis.arrangement.names {
+            self.names_are = basis.arrangement.names;
+            self.names = ChildrenByName::new(match self.names_are {
+                NameOrder::Portable => Arc::clone(&self.given),
+                NameOrder::DigitByDigit => Arc::new(PortableDigitByDigitOrder),
+            });
+        }
+        self.names.extend(table, is_overtaken)?;
+        let shown_first = is_new_order && !is_new_filter && continues;
+        let table = if shown_first { Arc::clone(from.table()) } else { Arc::new(table.clone()) };
+        let is_shown: &dyn Fn(EntryId) -> bool = if shown_first {
+            // The same members, whatever has been listed since.
+            &|entry| from.locate(entry).is_some()
+        } else {
+            self.narrow(&table, &basis.filter, is_overtaken)?;
+            match &self.matches {
+                Some((_, matches)) => &|entry| matches.is_shown(entry),
+                None => &|entry| table.index_of(entry).is_some(),
+            }
+        };
+
+        let children = self.names.sorted(&table, basis.sort, basis.arrangement, is_shown, is_overtaken)?;
+        let to = CollectionSnapshot::build(SnapshotGeneration::next_derived(), Arc::clone(&table), basis.sort, basis.filter.clone(), basis.arrangement, &children);
         drop(children);
         if is_overtaken() {
             return Err(Overtaken);
         }
+        Ok(self.made(basis, Arc::new(to), &from, continues, is_new_order))
+    }
 
-        let change = if shown_first {
-            CollectionChange::Permuted
-        } else if continues {
-            CollectionChange::Spliced(splices(&from, &to))
-        } else {
-            CollectionChange::Rebuilt
+    fn made(&mut self, basis: &DerivationBasis, to: Arc<CollectionSnapshot>, from: &CollectionSnapshot, continues: bool, is_new_order: bool) -> Presented {
+        let is_new_filter = to.filter() != from.filter();
+        let change = match (continues, is_new_order, is_new_filter) {
+            (true, false, _) => difference(from, &to),
+            (true, true, false) => CollectionChange::Permuted,
+            (true, true, true) | (false, _, _) => CollectionChange::Rebuilt,
         };
-        let to = Arc::new(to);
         self.last = Some((basis.epoch, Arc::clone(&to)));
-        Ok(Presented { is_behind: shown_first && self.names.has_more_than(to.table()), derived: carried_over(basis, to, change) })
+        let is_behind = change == CollectionChange::Permuted && self.names.has_more_than(to.table());
+        Presented { is_behind, derived: carried_over(basis, to, change) }
+    }
+
+    /// Finds what `filter` leaves of `table`. Of a filter that is there already, of what is new.
+    fn narrow(&mut self, table: &EntryTable, filter: &FilterSpec, is_overtaken: IsOvertaken<'_>) -> Result<(), Overtaken> {
+        if self.matches.as_ref().is_none_or(|(of, _)| of != filter) {
+            self.matches = FilterMatches::new(filter, table).map(|matches| (filter.clone(), matches));
+        }
+        match &mut self.matches {
+            Some((_, matches)) => matches.extend(table, is_overtaken),
+            None => Ok(()),
+        }
     }
 }
 
@@ -91,12 +140,35 @@ pub(crate) fn carried_over(basis: &DerivationBasis, snapshot: Arc<CollectionSnap
     DerivedSnapshot { snapshot, change, selection, from_revision: basis.selection.revision }
 }
 
+/// Between two snapshots in one order: the same rows, of which more is known, or others.
+fn difference(from: &CollectionSnapshot, to: &CollectionSnapshot) -> CollectionChange {
+    let mut differ = to.table().in_doubt_since(from.table());
+    differ.extend(to.table().revised_since(from.table()));
+    if from.order() == to.order() {
+        CollectionChange::CellsChanged(spans(to, &differ))
+    } else {
+        differ.sort_unstable();
+        CollectionChange::Spliced(splices(from, to, &differ))
+    }
+}
+
+/// One covering span for each parent under which one of these is.
+fn spans(to: &CollectionSnapshot, differ: &[EntryId]) -> Vec<CellSpan> {
+    let mut rows: BTreeMap<Option<EntryId>, Range<u32>> = BTreeMap::new();
+    for (parent, row) in differ.iter().filter_map(|entry| to.locate(*entry)) {
+        let row = row.get();
+        rows.entry(parent).and_modify(|rows| *rows = rows.start.min(row)..rows.end.max(row + 1)).or_insert(row..row + 1);
+    }
+    let columns: ColumnSet = to.table().column_ids().collect();
+    let span = |(parent, rows): (_, Range<u32>)| CellSpan { parent, rows: SnapshotRow::new(rows.start)..SnapshotRow::new(rows.end), columns: columns.clone() };
+    rows.into_iter().map(span).collect()
+}
+
 /// One covering splice for each parent whose rows differ, but for what is inside a
-/// folder that such a splice takes away and brings back (0003 D5).
-fn splices(from: &CollectionSnapshot, to: &CollectionSnapshot) -> Vec<Splice> {
-    let mut revised = to.table().revised_since(from.table()).to_vec();
-    revised.sort_unstable();
-    let is_kept = |old: &EntryId, new: &EntryId| old == new && revised.binary_search(old).is_err();
+/// folder that such a splice takes away and brings back (0003 D5). `differ` are, in order, the
+/// entries that are not what they were, though they are in both.
+fn splices(from: &CollectionSnapshot, to: &CollectionSnapshot, differ: &[EntryId]) -> Vec<Splice> {
+    let is_kept = |old: &EntryId, new: &EntryId| old == new && differ.binary_search(old).is_err();
 
     let mut splices = Vec::new();
     let mut parents = vec![None];
@@ -129,7 +201,7 @@ struct ChildrenByName {
 }
 
 /// How many steps go by between two looks at whether it is still wanted.
-const STEPS_BETWEEN_LOOKS: usize = 8192;
+pub(super) const STEPS_BETWEEN_LOOKS: usize = 8192;
 
 impl ChildrenByName {
     fn new(collation: Arc<dyn TextCollation>) -> Self {
@@ -167,15 +239,22 @@ impl ChildrenByName {
         Ok(())
     }
 
-    /// The children of every parent of `table`, which this covers, in this order.
-    fn sorted(&self, table: &EntryTable, sort: SortSpec, arrangement: CollectionArrangement, is_overtaken: IsOvertaken<'_>) -> Result<ChildOrder, Overtaken> {
-        let CollectionArrangement { folders_first, names: NameOrder::Portable } = arrangement;
+    /// Of every parent of `table`, which this covers, the children that are to be shown, in this order.
+    fn sorted(
+        &self,
+        table: &EntryTable,
+        sort: SortSpec,
+        arrangement: CollectionArrangement,
+        is_shown: &dyn Fn(EntryId) -> bool,
+        is_overtaken: IsOvertaken<'_>,
+    ) -> Result<ChildOrder, Overtaken> {
+        let CollectionArrangement { folders_first, names: _ } = arrangement;
         let mut sorted = ChildOrder::new();
         for (parent, by_name) in &self.children {
             if is_overtaken() {
                 return Err(Overtaken);
             }
-            let mut children: Vec<_> = by_name.iter().copied().filter(|entry| table.index_of(*entry).is_some()).collect();
+            let mut children: Vec<_> = by_name.iter().copied().filter(|entry| is_shown(*entry)).collect();
             if children.is_empty() {
                 continue;
             }
@@ -219,10 +298,10 @@ fn sort_by_text<'t>(
         collation.sort_key(text_of(*entry), &mut keys);
         keyed.push((begins, keys.len(), *entry));
     }
-    keyed.sort_by(|(a_begins, a_ends, a), (b_begins, b_ends, b)| {
+    sort_in_runs(&mut keyed, |(a_begins, a_ends, a), (b_begins, b_ends, b)| {
         let by_key = keys[*a_begins..*a_ends].cmp(&keys[*b_begins..*b_ends]);
         by_key.then_with(|| text_of(*a).cmp(text_of(*b))).then(a.cmp(b))
-    });
+    }, is_overtaken)?;
     for (place, (_, _, entry)) in entries.iter_mut().zip(keyed) {
         *place = entry;
     }
@@ -250,12 +329,13 @@ fn sort_by_value(
         if let CellValue::Text(text) = cell {
             collation.sort_key(text, &mut keys);
         }
-        decorated.push((cell, begins..keys.len(), *entry));
+        decorated.push((cell, (begins, keys.len()), *entry));
     }
-    decorated.sort_by(|(a, a_key, _), (b, b_key, _)| {
+    let key_of = |(begins, ends): (usize, usize)| &keys[begins..ends];
+    sort_in_runs(&mut decorated, |(a, a_key, _), (b, b_key, _)| {
         let ascending = match (a.is_absent(), b.is_absent()) {
             (false, false) => match (a, b) {
-                (CellValue::Text(a), CellValue::Text(b)) => keys[a_key.clone()].cmp(&keys[b_key.clone()]).then_with(|| a.cmp(b)),
+                (CellValue::Text(a), CellValue::Text(b)) => key_of(*a_key).cmp(key_of(*b_key)).then_with(|| a.cmp(b)),
                 // Values of one column are of one type. Kinds have no order.
                 _ => a.partial_cmp(b).unwrap_or(Ordering::Equal),
             },
@@ -265,10 +345,57 @@ fn sort_by_value(
             SortDirection::Ascending => ascending,
             SortDirection::Descending => ascending.reverse(),
         }
-    });
+    }, is_overtaken)?;
     for (place, (_, _, entry)) in by_name.iter_mut().zip(decorated) {
         *place = entry;
     }
+    Ok(())
+}
+
+/// How many are sorted at once, without a look at whether it is still wanted: some milliseconds.
+const RUN: usize = 1 << 15;
+
+/// Stable, as `sort_by` is, which cannot be given up half way: a million names take it most of a second,
+/// and somebody who types or clicks again waits for that. So runs of them are sorted, and then merged.
+fn sort_in_runs<T: Copy>(items: &mut Vec<T>, compare: impl Fn(&T, &T) -> Ordering, is_overtaken: IsOvertaken<'_>) -> Result<(), Overtaken> {
+    for run in items.chunks_mut(RUN) {
+        if is_overtaken() {
+            return Err(Overtaken);
+        }
+        run.sort_by(&compare);
+    }
+    let mut merged = Vec::new();
+    let mut run = RUN;
+    while run < items.len() {
+        merged.clear();
+        merged.reserve_exact(items.len());
+        for pair in items.chunks(2 * run) {
+            let (one, other) = pair.split_at(run.min(pair.len()));
+            merge(one, other, &mut merged, &compare, is_overtaken)?;
+        }
+        std::mem::swap(items, &mut merged);
+        run *= 2;
+    }
+    Ok(())
+}
+
+fn merge<T: Copy>(mut one: &[T], mut other: &[T], merged: &mut Vec<T>, compare: &impl Fn(&T, &T) -> Ordering, is_overtaken: IsOvertaken<'_>) -> Result<(), Overtaken> {
+    // In order already, as most are of a list that has more at its end.
+    let is_in_order = one.last().zip(other.first()).is_none_or(|(last, first)| compare(last, first) != Ordering::Greater);
+    while !is_in_order && let (Some(first), Some(second)) = (one.first(), other.first()) {
+        if merged.len().is_multiple_of(STEPS_BETWEEN_LOOKS) && is_overtaken() {
+            return Err(Overtaken);
+        }
+        if compare(first, second) == Ordering::Greater {
+            merged.push(*second);
+            other = &other[1..];
+        } else {
+            merged.push(*first);
+            one = &one[1..];
+        }
+    }
+    merged.extend_from_slice(one);
+    merged.extend_from_slice(other);
     Ok(())
 }
 

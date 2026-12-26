@@ -17,7 +17,8 @@ use crate::DocumentId;
 /// already that of the new snapshot.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CollectionChange {
-    /// Same structure; positions are valid in both snapshots; these cells differ.
+    /// Same structure; positions are valid in both snapshots; these cells differ. With no span at
+    /// all, nothing that can be seen does: another filter that leaves the same rows.
     CellsChanged(Vec<CellSpan>),
     /// At most ONE splice per parent. Outside the splices, identity and order
     /// are unchanged. A folder that a splice takes away takes everything inside
@@ -42,6 +43,11 @@ pub enum CollectionChange {
 
 /// Cells whose values differ: `columns` of `rows` of `parent`. Positions are
 /// the same in both snapshots.
+///
+/// The derivation workers make at most one for each parent, a *covering* one as a [`Splice`] is: from the
+/// first row that differs to the last, and some between may be as they were. It names every column, since
+/// what differs may be the mark of a row [in doubt](CollectionSnapshot::is_in_doubt), and in which column
+/// that is shown is the platform's.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CellSpan {
     /// Under which parent.

@@ -546,7 +546,7 @@ impl Flow<'_> {
             }
             Intent::LocationRequested { document, collection, parent } => {
                 let state = self.store.collection_of("Intent::LocationRequested", document, collection)?;
-                if let Some(entry) = parent.filter(|entry| !state.snapshot.is_expandable(*entry)) {
+                if let Some(entry) = parent.filter(|entry| !state.snapshot.can_be_in(*entry)) {
                     return Err(StoreDiagnostic::NotAFolderHere { input: "Intent::LocationRequested", entry });
                 }
                 if state.go_to(parent) {

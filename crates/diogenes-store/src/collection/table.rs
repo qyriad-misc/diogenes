@@ -41,6 +41,9 @@ pub struct EntryTable {
     /// Entries whose values have changed since they were added, in the order that
     /// happened. What a later table has more of is what differs.
     revised: Arc<Vec<EntryId>>,
+    /// Of which the archive says two things, one bit for each entry up to the last such. Apart from the chunks,
+    /// because it comes after the entries, and would otherwise have every chunk copied for a bit.
+    in_doubt: Arc<Vec<u64>>,
     /// Of every entry, shown or not.
     totals: SelectionSummary,
 }
@@ -250,7 +253,7 @@ impl EntryTable {
                 .map(|column| column.id),
             folders_contain,
         };
-        Self { schema: Arc::new(schema), chunks: Vec::new(), entries: 0, first: 0, revised: Arc::default(), totals: SelectionSummary::default() }
+        Self { schema: Arc::new(schema), chunks: Vec::new(), entries: 0, first: 0, revised: Arc::default(), in_doubt: Arc::default(), totals: SelectionSummary::default() }
     }
 
     /// The same columns and no entries. Those to come get other ids than any in
@@ -266,6 +269,7 @@ impl EntryTable {
             entries: 0,
             first,
             revised: Arc::default(),
+            in_doubt: Arc::default(),
             totals: SelectionSummary::default(),
         }
     }
@@ -284,6 +288,11 @@ impl EntryTable {
     /// of the document, and in this one there is no such entry.
     pub(crate) fn index_of(&self, entry: EntryId) -> Option<usize> {
         entry.get().checked_sub(self.first).filter(|index| *index < self.entries).map(|index| index as usize)
+    }
+
+    /// The id of the entry at an index that [`index_of`](Self::index_of) gave.
+    pub(crate) fn id_at(&self, index: usize) -> EntryId {
+        EntryId::new(self.first + index as u32)
     }
 
     /// Adds an entry. Its parent must be in the table already.
@@ -348,6 +357,56 @@ impl EntryTable {
         self.revised.get(earlier.revised.len()..).unwrap_or_default()
     }
 
+    /// Notes that the archive says two things of each of these, which are named by where the listing has
+    /// them. O(n). `false`: none that is here, or it was known.
+    pub(crate) fn mark_in_doubt(&mut self, ordinals: impl IntoIterator<Item = u64>) -> bool {
+        let mut ordinals: Vec<u32> = ordinals.into_iter().filter_map(|ordinal| u32::try_from(ordinal).ok()).filter(|ordinal| *ordinal != NONE).collect();
+        ordinals.sort_unstable();
+        // They come in the listing's order, so that nearly every entry is outside.
+        let (Some(first), Some(last)) = (ordinals.first().copied(), ordinals.last().copied()) else { return false };
+
+        let mut is_news = false;
+        for (number, chunk) in self.chunks.iter().enumerate() {
+            for (at, ordinal) in chunk.ordinals.iter().enumerate() {
+                if !(first..=last).contains(ordinal) || ordinals.binary_search(ordinal).is_err() {
+                    continue;
+                }
+                let index = (number << CHUNK_BITS) + at;
+                let (word, bit) = (index / 64, 1 << (index % 64));
+                if self.in_doubt.get(word).is_none_or(|word| word & bit == 0) {
+                    let in_doubt = Arc::make_mut(&mut self.in_doubt);
+                    if in_doubt.len() <= word {
+                        in_doubt.resize(word + 1, 0);
+                    }
+                    in_doubt[word] |= bit;
+                    is_news = true;
+                }
+            }
+        }
+        is_news
+    }
+
+    /// `false` too for an entry of an earlier listing.
+    pub(crate) fn is_in_doubt(&self, entry: EntryId) -> bool {
+        self.index_of(entry).is_some_and(|index| self.in_doubt.get(index / 64).is_some_and(|word| word >> (index % 64) & 1 == 1))
+    }
+
+    /// The entries that are in doubt here and were not in `earlier`, a table this one was made from.
+    pub(crate) fn in_doubt_since(&self, earlier: &Self) -> Vec<EntryId> {
+        if Arc::ptr_eq(&self.in_doubt, &earlier.in_doubt) {
+            return Vec::new();
+        }
+        let mut new = Vec::new();
+        for (at, word) in self.in_doubt.iter().enumerate() {
+            let mut bits = word & !earlier.in_doubt.get(at).copied().unwrap_or(0);
+            while bits != 0 {
+                new.push(self.id_at(at * 64 + bits.trailing_zeros() as usize));
+                bits &= bits - 1;
+            }
+        }
+        new
+    }
+
     /// Was this one made from `earlier` by adding to it?
     pub(crate) fn continues(&self, earlier: &Self) -> bool {
         self.first == earlier.first && self.entries >= earlier.entries
@@ -385,6 +444,11 @@ impl EntryTable {
     pub(crate) fn kind(&self, entry: EntryId) -> EntryRowKind {
         let (chunk, index) = self.place(entry);
         chunk.marks[index].kind()
+    }
+
+    /// Are entries inside one another at all?
+    pub(crate) fn folders_contain(&self) -> bool {
+        self.schema.folders_contain
     }
 
     /// Is it a folder with things in it, or that could have?

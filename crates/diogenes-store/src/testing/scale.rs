@@ -579,6 +579,10 @@ impl Session {
                         self.elsewhere.run(move |derivations| derivations.listing.take(listing, batch).expect("a million entries fit"));
                         latest = Some(basis);
                     }
+                    Effect::Derive(DerivationRequest::MarkInDoubt { basis, listing, remarks }) => {
+                        self.elsewhere.run(move |derivations| derivations.listing.mark_in_doubt(listing, remarks.iter().map(|remark| remark.ordinal)));
+                        latest = Some(basis);
+                    }
                     Effect::Derive(DerivationRequest::Present(basis)) => latest = Some(basis),
                     Effect::Derive(DerivationRequest::ProjectSelection { basis, derived }) => {
                         let (document, collection, epoch) = (basis.document, basis.collection, basis.epoch);

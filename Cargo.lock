@@ -726,6 +726,7 @@ dependencies = [
  "diogenes-job-proto",
  "diogenes-ui-model",
  "trybuild",
+ "unicode-normalization",
 ]
 
 [[package]]

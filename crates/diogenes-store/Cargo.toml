@@ -22,6 +22,9 @@ diogenes-ui-model = { workspace = true }
 diogenes-job-model = { workspace = true }
 diogenes-job-proto = { workspace = true }
 diogenes-archive-model = { workspace = true }
+# Normal form C, in which a filter compares names as the engine does (0035 section 4), and the accents that
+# the order of names looks past. The engine's own version of it.
+unicode-normalization = "0.1.26"
 
 [dev-dependencies]
 # Compile-fail tests, as in `diogenes-ui-model`.

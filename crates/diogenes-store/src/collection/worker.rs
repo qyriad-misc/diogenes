@@ -77,7 +77,7 @@ impl DerivationWorkers {
     /// [`Message::UnlistedFoldersWithoutRows`] if an archive names more folders than get a row.
     pub fn submit(&mut self, request: DerivationRequest) {
         let basis = match &request {
-            DerivationRequest::Ingest { basis, .. } | DerivationRequest::Present(basis) | DerivationRequest::ProjectSelection { basis, .. } => basis,
+            DerivationRequest::Ingest { basis, .. } | DerivationRequest::MarkInDoubt { basis, .. } | DerivationRequest::Present(basis) | DerivationRequest::ProjectSelection { basis, .. } => basis,
             DerivationRequest::Forget { document } => {
                 self.running.retain(|(of, _), _| of != document);
                 return;
@@ -304,10 +304,15 @@ fn ingest(mut listing: EntryListing, store: &Correspondent, exchange: &Exchange,
                     wanted.is_new = true;
                 });
             }
-            DerivationRequest::Present(basis) => {
-                if !basis.filter.text.is_empty() {
-                    store.failed("narrowing it by text is not written yet (roadmap package M3.A); all of its rows are shown");
+            DerivationRequest::MarkInDoubt { basis, listing: job, remarks } => {
+                if listing.mark_in_doubt(job, remarks.iter().map(|remark| remark.ordinal)) {
+                    exchange.change(|wanted| {
+                        wanted.latest = Some((listing.table().clone(), basis));
+                        wanted.is_new = true;
+                    });
                 }
+            }
+            DerivationRequest::Present(basis) => {
                 exchange.change(|wanted| {
                     wanted.latest = Some((listing.table().clone(), basis));
                     (wanted.is_new, wanted.at_once) = (true, true);

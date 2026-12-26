@@ -4,7 +4,7 @@
 use std::fmt;
 use std::sync::Arc;
 
-use diogenes_job_proto::JobEntryBatch;
+use diogenes_job_proto::{EntryOwnHeaderRemark, JobEntryBatch};
 use diogenes_ui_model::CollectionId;
 
 use super::{CollectionArrangement, CollectionChange, CollectionSelection, CollectionSnapshot, FilterSpec, SelectionRevision, SortSpec};
@@ -41,6 +41,16 @@ pub enum DerivationRequest {
         /// The records, in listing order. To be turned into columns and
         /// dropped.
         batch: JobEntryBatch,
+    },
+    /// The archive says two things of these entries of the last listing (0037 item 4.7): their rows are in
+    /// doubt, and are shown so without being moved.
+    MarkInDoubt {
+        /// The collection, and how it is presented.
+        basis: DerivationBasis,
+        /// The job that listed them. Nothing is marked if another listing has begun since.
+        listing: JobId,
+        /// Which, and what differs: any of it is a doubt.
+        remarks: Vec<EntryOwnHeaderRemark>,
     },
     /// Present the collection by this sort, filter and arrangement from now on.
     Present(DerivationBasis),
@@ -102,7 +112,7 @@ impl fmt::Debug for DerivationBasis {
     }
 }
 
-/// `Ingest` shows how many records and not the records.
+/// Shows how many records or remarks there are, and not which.
 impl fmt::Debug for DerivationRequest {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -111,6 +121,12 @@ impl fmt::Debug for DerivationRequest {
                 .field("basis", basis)
                 .field("listing", listing)
                 .field("batch", &format_args!("{} records", batch.len()))
+                .finish(),
+            Self::MarkInDoubt { basis, listing, remarks } => f
+                .debug_struct("MarkInDoubt")
+                .field("basis", basis)
+                .field("listing", listing)
+                .field("remarks", &format_args!("{} entries", remarks.len()))
                 .finish(),
             Self::Present(basis) => f.debug_tuple("Present").field(basis).finish(),
             Self::ProjectSelection { basis, derived } => {

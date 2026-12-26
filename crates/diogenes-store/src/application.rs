@@ -730,7 +730,9 @@ impl<'a> StoreView<'a> {
     }
 
     /// The folder that a view showing one at a time is in; `None` is the root
-    /// (0002 D5.6).
+    /// (0002 D5.6). A filter does not move it: if it hides the folder, nothing is in it here
+    /// ([`child_count`](CollectionSnapshot::child_count) is 0), and what is in it comes back with the next
+    /// letter. [`folder_of`](CollectionSnapshot::folder_of) leads from it to the root, hidden or not.
     pub fn current_folder(&self, document: DocumentId, collection: CollectionId) -> Option<EntryId> {
         self.collection(document, collection)?.folder
     }

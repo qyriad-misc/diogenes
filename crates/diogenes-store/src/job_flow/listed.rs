@@ -68,14 +68,16 @@ impl StoreState {
         let too_late = |input| Err(StoreDiagnostic::JobAlreadyEnded { input, job });
         match event {
             JobEvent::OwnHeaders { compared, differ } => {
-                if let Some((_, document)) = being_read_by(&mut self.documents, record, job) {
+                if let Some((id, document)) = being_read_by(&mut self.documents, record, job) {
                     let mut disagree = match document.archive.own_headers {
                         Some(ArchiveOwnHeaders::Compared { disagree, .. }) => disagree,
                         _ => EntryDisagreementCounts::default(),
                     };
-                    // Which they are is for whoever marks rows: roadmap package M3.A.
                     differ.iter().for_each(|remark| disagree.add(remark.disagrees));
                     document.archive.own_headers_are(ArchiveOwnHeaders::Compared { entries: compared, disagree, end: OwnHeaderComparisonEnd::Underway });
+                    // Which they are is not the store's to know: a worker marks their rows (0037 item 4.7).
+                    let basis = if differ.is_empty() { None } else { self.listing_basis(id) };
+                    return Ok(basis.map(|basis| Effect::Derive(DerivationRequest::MarkInDoubt { basis, listing: job, remarks: differ })));
                 }
             }
             JobEvent::StateChanged(state) => record.is_stopping |= state == JobState::Cancelling,

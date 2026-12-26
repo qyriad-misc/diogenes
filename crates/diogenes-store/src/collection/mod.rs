@@ -61,13 +61,14 @@
 //! the control is a [`SnapshotRow`] of that parent. The adapter remembers which
 //! folder it shows. In every turn, with a transition or without, it compares:
 //! another folder replaces all its rows, whatever the transition claims (the
-//! folder may have gone, and the store is then at the root). The same folder:
+//! folder may have gone, and the store is then at the root; one that a filter hides has not gone, and is
+//! empty for now). The same folder:
 //! splices and cells of other parents are none of its business.
 //!
 //! Sorting and filtering are requested (`SortRequested`, `FilterEdited`) and come
 //! back as transitions; the control sorts nothing itself.
 //!
-//! Not written yet: filtering (roadmap M3.A), prefix search (M7.D). To write an
+//! Not written yet: prefix search (M7.D). To write an
 //! adapter without an archive, make snapshots with [`testing`](crate::testing).
 //!
 //! # Where snapshots come from
@@ -80,6 +81,7 @@
 //! [`SelectionRef`] into the `EntryRef`s a job is given.
 
 mod derivation;
+mod filter;
 mod free;
 mod listing;
 mod order;

@@ -88,12 +88,22 @@ pub struct SortSpec {
 }
 
 /// What narrows a collection (0003 D3; "a text narrowing", 0002 D5). The
-/// default narrows nothing. No ruling fixes this shape, nor how `text` is
-/// matched, which is roadmap package M3.A's.
+/// default narrows nothing. No ruling fixes this shape.
+///
+/// **An entry is found if its path contains the text**: `docs/a` finds `docs/a.txt`, and `docs` finds
+/// everything in that folder. A folder on the way to what is found is shown as well, and holds nothing
+/// else, so whoever selects it selects what they see. The same entries are found whether
+/// they are shown in folders or side by side.
+///
+/// It is a language of its own, with no special characters. Letters are compared as a selection by
+/// name compares them (0035 section 4), so that what one finds the other finds.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct FilterSpec {
-    /// What the user typed. Empty: everything is shown.
+    /// What the user typed, as they typed it: spaces count. Empty: everything is shown.
     pub text: String,
+    /// Take a capital and its small letter for one. Exactly as written, unless this is asked for:
+    /// a surface where people expect otherwise asks for it.
+    pub ignoring_case: bool,
 }
 
 /// What a run of rows amounts to (0003 D5). Counts the rows themselves and not
@@ -156,6 +166,12 @@ pub struct CollectionSnapshot {
     sort: SortSpec,
     filter: FilterSpec,
     arrangement: CollectionArrangement,
+    /// Shared by snapshots that differ only in what is known of their entries.
+    rows: Arc<SnapshotRows>,
+}
+
+/// Which entries, and where each is.
+struct SnapshotRows {
     /// Every entry that is in this snapshot; siblings adjacent, in order.
     order: Vec<EntryId>,
     root: ChildSpan,
@@ -230,7 +246,15 @@ impl CollectionSnapshot {
             bytes_before.push(bytes);
         }
 
-        Self { generation, table, sort, filter, arrangement, order, root, children: spans, places, directories_before, bytes_before }
+        let rows = SnapshotRows { order, root, children: spans, places, directories_before, bytes_before };
+        Self { generation, table, sort, filter, arrangement, rows: Arc::new(rows) }
+    }
+
+    /// The same rows of a table that has the same entries and knows more of them, though nothing that
+    /// they are sorted, narrowed or added up by. O(1).
+    pub(crate) fn of_the_same_rows(&self, generation: SnapshotGeneration, table: Arc<EntryTable>) -> Self {
+        debug_assert!(table.continues(&self.table) && table.entry_count() == self.table.entry_count());
+        Self { generation, table, sort: self.sort, filter: self.filter.clone(), arrangement: self.arrangement, rows: Arc::clone(&self.rows) }
     }
 
     /// Which snapshot this is.
@@ -277,13 +301,13 @@ impl CollectionSnapshot {
             self.generation,
             span.len,
         );
-        self.order[(span.start + row.get()) as usize]
+        self.rows.order[(span.start + row.get()) as usize]
     }
 
     /// Where an entry is: its parent, and its row there. `None`: the entry is
     /// not in this snapshot (filtered out, or removed).
     pub fn locate(&self, entry: EntryId) -> Option<(Option<EntryId>, SnapshotRow)> {
-        let place = self.places.get(self.table.index_of(entry)?).copied().filter(|place| *place != NOWHERE)?;
+        let place = self.rows.places.get(self.table.index_of(entry)?).copied().filter(|place| *place != NOWHERE)?;
         let parent = self.table.parent(entry);
         Some((parent, SnapshotRow::new(place - self.span(parent).start)))
     }
@@ -322,8 +346,8 @@ impl CollectionSnapshot {
         let (first, last) = ((span.start + start) as usize, (span.start + end) as usize);
         RangeSummary {
             rows: u64::from(end - start),
-            directories: u64::from(self.directories_before[last] - self.directories_before[first]),
-            bytes: self.bytes_before[last] - self.bytes_before[first],
+            directories: u64::from(self.rows.directories_before[last] - self.rows.directories_before[first]),
+            bytes: self.rows.bytes_before[last] - self.rows.bytes_before[first],
         }
     }
 
@@ -337,6 +361,38 @@ impl CollectionSnapshot {
         Err(PrefixSearchUnavailable)
     }
 
+    /// Whether the archive says two things of this entry, so that another program may show or extract
+    /// it as something else (0024 item 3): its own header differs from the list of contents in its
+    /// name, its size, its method or its checksum, or is not there. **Say it beside the row's icon, with an
+    /// accessible description, and never by colour alone.**
+    ///
+    /// It becomes true while the rows are shown, some time after the listing is complete, since the
+    /// headers are compared only then (0037 item 4.7). The row stays where it is: the
+    /// change is a [`CellsChanged`](super::CollectionChange::CellsChanged) unless something else is new too.
+    pub fn is_in_doubt(&self, entry: EntryId) -> bool {
+        self.table.is_in_doubt(entry)
+    }
+
+    /// The folder that an entry is in, whether or not a filter leaves either of them; `None` for one
+    /// at the root, and for an entry of an earlier listing. With it a view that shows a folder at a
+    /// time can name the way to where it is, and offer the way up, while a filter hides both.
+    pub fn folder_of(&self, entry: EntryId) -> Option<EntryId> {
+        self.table.index_of(entry)?;
+        self.table.parent(entry)
+    }
+
+    /// Is it a folder that a view of one at a time can be in? Also one that the filter hides: whoever types in
+    /// it is not thrown out by a letter that nothing in it has, and can go up from it all the same.
+    pub(crate) fn can_be_in(&self, folder: EntryId) -> bool {
+        self.is_expandable(folder) || (self.filter != FilterSpec::default() && self.table.index_of(folder).is_some() && self.table.can_contain(folder))
+    }
+
+    /// Every entry that is in this snapshot, siblings side by side. For workers. Equal for two
+    /// snapshots of one listing: the same rows in the same places.
+    pub(crate) fn order(&self) -> &[EntryId] {
+        &self.rows.order
+    }
+
     pub(crate) fn table(&self) -> &Arc<EntryTable> {
         &self.table
     }
@@ -345,7 +401,7 @@ impl CollectionSnapshot {
     /// document.
     pub(crate) fn children_of(&self, parent: Option<EntryId>) -> &[EntryId] {
         let span = self.span(parent);
-        &self.order[span.start as usize..(span.start + span.len) as usize]
+        &self.rows.order[span.start as usize..(span.start + span.len) as usize]
     }
 
     /// The bytes it occupies, as far as they grow with its entries and without its
@@ -354,13 +410,14 @@ impl CollectionSnapshot {
         fn of<T>(values: &Vec<T>) -> usize {
             values.capacity() * size_of::<T>()
         }
-        of(&self.order) + of(&self.children) + of(&self.places) + of(&self.directories_before) + of(&self.bytes_before)
+        let rows = &self.rows;
+        of(&rows.order) + of(&rows.children) + of(&rows.places) + of(&rows.directories_before) + of(&rows.bytes_before)
     }
 
     /// The children of every parent, as `build` takes them. O(n): workers only.
     pub(crate) fn child_order(&self) -> ChildOrder {
         let mut children = ChildOrder::from([(None, self.children_of(None).to_vec())]);
-        for entry in &self.order {
+        for entry in &self.rows.order {
             let inside = self.children_of(Some(*entry));
             if !inside.is_empty() {
                 children.insert(Some(*entry), inside.to_vec());
@@ -371,21 +428,27 @@ impl CollectionSnapshot {
 
     fn span(&self, parent: Option<EntryId>) -> ChildSpan {
         match parent {
-            None => self.root,
+            None => self.rows.root,
             Some(parent) => {
                 let index = self.table.index_of(parent);
-                index.and_then(|index| self.children.get(index)).copied().unwrap_or_default()
+                index.and_then(|index| self.rows.children.get(index)).copied().unwrap_or_default()
             }
         }
     }
 }
 
 /// Costs the thread that lets go last nothing to speak of, whatever the size.
-impl Drop for CollectionSnapshot {
+impl Drop for SnapshotRows {
     fn drop(&mut self) {
         use std::mem::take;
         let columns = (take(&mut self.directories_before), take(&mut self.bytes_before));
         free_elsewhere(self.places.len(), (take(&mut self.order), take(&mut self.children), take(&mut self.places), columns));
+    }
+}
+
+impl fmt::Debug for SnapshotRows {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "SnapshotRows({})", self.order.len())
     }
 }
 
@@ -395,7 +458,7 @@ impl fmt::Debug for CollectionSnapshot {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("CollectionSnapshot")
             .field("generation", &self.generation.0)
-            .field("shown", &self.order.len())
+            .field("shown", &self.rows.order.len())
             .field("sort", &self.sort)
             .field("filter", &self.filter)
             .finish_non_exhaustive()

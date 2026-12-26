@@ -300,6 +300,13 @@ impl EntryListing {
         Ok(())
     }
 
+    /// What the archive says otherwise in these entries' own headers, by where the listing has them
+    /// (0037 item 4.7). `false`: nothing that is in the table has changed by it.
+    pub fn mark_in_doubt(&mut self, listing: JobId, ordinals: impl IntoIterator<Item = u64>) -> bool {
+        // Of a listing that another has taken the place of nothing is shown.
+        self.listing == Some(listing) && self.table.mark_in_doubt(ordinals)
+    }
+
     /// Where the listing that is in the table went past the limit on rows for unlisted folders, if
     /// it did.
     pub fn unlisted_folder_limit_passed(&self) -> Option<UnlistedFolderLimitPassed> {

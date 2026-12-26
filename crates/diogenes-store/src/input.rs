@@ -132,7 +132,7 @@ pub enum Intent {
         document: DocumentId,
         /// The declared collection.
         collection: CollectionId,
-        /// The folder; `None` is the root.
+        /// The folder; `None` is the root. Under a filter also one that it hides, for the way up.
         parent: Option<EntryId>,
     },
     /// A designed verb was called: by a script, a command line, a file

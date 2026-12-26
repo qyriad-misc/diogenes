@@ -140,8 +140,8 @@ impl CollectionState {
 
         self.selection = selection;
         self.snapshot = snapshot;
-        // The folder that was shown may have gone, or be filtered out.
-        self.folder = self.folder.filter(|folder| self.snapshot.locate(*folder).is_some());
+        // The folder that was shown may have gone. One that the filter hides has not: nothing is in it for now.
+        self.folder = self.folder.filter(|folder| self.snapshot.can_be_in(*folder));
         Ok(Installation::Shown { from, change })
     }
 

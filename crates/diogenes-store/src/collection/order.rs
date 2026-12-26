@@ -1,6 +1,11 @@
 //! The order of names: a platform's own where it has one, and one of ours.
 
+use std::borrow::Cow;
 use std::fmt;
+
+use diogenes_archive_model::case_folded;
+use unicode_normalization::char::{canonical_combining_class, decompose_canonical};
+use unicode_normalization::{IsNormalized, UnicodeNormalization as _, is_nfc_quick};
 
 /// How the rows of a collection compare, whatever column they are sorted by (0045 section 6).
 ///
@@ -15,8 +20,9 @@ pub struct CollectionArrangement {
     pub names: NameOrder,
 }
 
-/// Which order of names. Which others there are to choose from is roadmap package M3.A's
-/// (0045 Deferred 2).
+/// Which order of names. These two are what a person may choose between (0045 Deferred 2): whether `2` comes
+/// before `10` or after it is what people disagree about, and Dolphin asks them that too. Letters go one way in
+/// both.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum NameOrder {
     /// The one that the derivation workers were given
@@ -24,6 +30,9 @@ pub enum NameOrder {
     /// [`PortableNaturalOrder`] unless the program says otherwise.
     #[default]
     Portable,
+    /// Digit by digit, so that `10` comes before `2`: for names that are no numbers but have digits in
+    /// them, such as checksums. Otherwise as [`PortableNaturalOrder`], whatever the workers were given.
+    DigitByDigit,
 }
 
 /// A platform's own order of names, as a sort key (0003 Deferred 1).
@@ -41,8 +50,8 @@ pub trait TextCollation: Send + Sync + fmt::Debug {
     fn sort_key(&self, text: &str, key: &mut Vec<u8>);
 }
 
-/// The core's own order (0003 Deferred 1: "until then a portable natural-order
-/// key"). The same on every platform, in every locale, and nobody's exact habit.
+/// The core's own order (0003 Deferred 1). The same on every platform, in every locale, and nobody's
+/// exact habit.
 ///
 /// Read from left to right, the first difference decides:
 ///
@@ -52,54 +61,115 @@ pub trait TextCollation: Send + Sync + fmt::Debug {
 ///   most punctuation and before letters. Digits of other scripts are characters
 ///   like any other; a sign, a decimal point or a thousands separator is not part
 ///   of a number.
-/// - **Case** does not count, by Unicode's lower case without any language's
-///   exceptions: `É` is `é`, and a Turkish `I` is `i`.
+/// - **Case** does not count, by Unicode's case folding without any language's
+///   exceptions: `É` is `é`, `ß` is `ss`, and a Turkish `I` is `i`.
 /// - **`/`** comes before everything, so that where whole paths are shown what is
 ///   in `a/` stays together, ahead of `a-b`.
+/// - **Accents**, and other marks on a letter, count only if nothing else differs: `é` stands with
+///   `e`, however the archive writes it, and `cafe`, `café`, `cafes` is the order. In Cyrillic
+///   a letter with a mark is a letter of its own (`й` after `и`), but for `ё`, which stands with `е`.
 /// - **Everything else** goes by code point: ASCII punctuation as in ASCII, and
-///   all of it, and all ASCII letters, before any other character. So `é` comes
-///   after `z`, not beside `e`; an `é` written as `e` and an accent is another
-///   text than an `é` written as one, and does stand beside `e`; and Chinese and
-///   Japanese names are in no order a reader would call one.
+///   all of it, and all Latin letters that are one of ASCII's with a mark, before any other character. So `ø` comes
+///   after `z`; what a language does otherwise (Swedish has `ä` after `z`) it does not do; and Chinese
+///   names are in the order of Unicode's table, by radical, and in no order of their sound.
 ///
 /// Names that this does not tell apart (`a` and `A`, `1` and `01`) follow the rule
 /// of [`TextCollation`].
+///
+/// How far that is from what file managers do is in `docs/research/order-of-names.md`.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct PortableNaturalOrder;
 
-/// `/`, below anything a character becomes.
-const SEPARATOR: u8 = 1;
-
 impl TextCollation for PortableNaturalOrder {
     fn sort_key(&self, text: &str, key: &mut Vec<u8>) {
-        let bytes = text.as_bytes();
-        let mut at = 0;
-        while let Some(&byte) = bytes.get(at) {
-            match byte {
-                b'0'..=b'9' => {
-                    let run = bytes[at..].iter().take_while(|byte| byte.is_ascii_digit()).count();
-                    push_number(&bytes[at..at + run], key);
-                    at += run;
-                }
-                b'/' => {
-                    key.push(SEPARATOR);
-                    at += 1;
-                }
-                // The control characters below 2 make way for the separator.
-                0..=0x7f => {
-                    key.push(byte.to_ascii_lowercase().max(SEPARATOR + 1));
-                    at += 1;
-                }
-                _ => {
-                    let Some(character) = text[at..].chars().next() else { return };
-                    for lower in character.to_lowercase() {
-                        // UTF-8 compares as the code points do.
-                        key.extend_from_slice(lower.encode_utf8(&mut [0; 4]).as_bytes());
+        push_key(text, true, key);
+    }
+}
+
+/// [`NameOrder::DigitByDigit`].
+#[derive(Debug)]
+pub(super) struct PortableDigitByDigitOrder;
+
+impl TextCollation for PortableDigitByDigitOrder {
+    fn sort_key(&self, text: &str, key: &mut Vec<u8>) {
+        push_key(text, false, key);
+    }
+}
+
+/// `/`, below anything a character becomes.
+const SEPARATOR: u8 = 1;
+/// Between the letters and the marks on them: a name that ends here is before one that goes on.
+const MARKS_FOLLOW: u8 = 0;
+/// In place of a character without a mark, among the marks. Below any of them.
+const NO_MARK: u8 = 1;
+
+/// The letters without their marks, and then, if there are any, the marks and where they are.
+fn push_key(text: &str, numbers_count: bool, key: &mut Vec<u8>) {
+    let text = match is_nfc_quick(text.chars()) {
+        _ if text.is_ascii() => Cow::Borrowed(text),
+        IsNormalized::Yes => Cow::Borrowed(text),
+        IsNormalized::No | IsNormalized::Maybe => Cow::Owned(text.nfc().collect::<String>()),
+    };
+    let mut marks = Vec::new();
+    // Characters since the last mark.
+    let mut without_mark = 0;
+
+    let bytes = text.as_bytes();
+    let mut at = 0;
+    while let Some(&byte) = bytes.get(at) {
+        match byte {
+            b'0'..=b'9' if numbers_count => {
+                let run = bytes[at..].iter().take_while(|byte| byte.is_ascii_digit()).count();
+                push_number(&bytes[at..at + run], key);
+                at += run;
+                without_mark += 1;
+            }
+            b'/' => {
+                key.push(SEPARATOR);
+                at += 1;
+                without_mark += 1;
+            }
+            0..=0x7f => {
+                push_letter(char::from(byte), key);
+                at += 1;
+                without_mark += 1;
+            }
+            _ => {
+                let Some(character) = text[at..].chars().next() else { return };
+                at += character.len_utf8();
+                parts_of(character, |part| {
+                    if canonical_combining_class(part) == 0 {
+                        case_folded(part).for_each(|letter| push_letter(letter, key));
+                        without_mark += 1;
+                    } else {
+                        marks.extend(std::iter::repeat_n(NO_MARK, std::mem::take(&mut without_mark)));
+                        marks.extend_from_slice(part.encode_utf8(&mut [0; 4]).as_bytes());
                     }
-                    at += character.len_utf8();
-                }
+                });
             }
         }
+    }
+    if !marks.is_empty() {
+        key.push(MARKS_FOLLOW);
+        key.append(&mut marks);
+    }
+}
+
+/// A letter and the marks on it, or the character whole where it is a letter of its own.
+fn parts_of(character: char, part: impl FnMut(char)) {
+    match character {
+        // All of Cyrillic but `Ё` and `ё`; and Hangul, which goes by syllables as it is.
+        '\u{400}' | '\u{402}'..='\u{450}' | '\u{452}'..='\u{52f}' | '\u{ac00}'..='\u{d7a3}' => [character].into_iter().for_each(part),
+        _ => decompose_canonical(character, part),
+    }
+}
+
+/// UTF-8 compares as the code points do. The control characters below 2 make way for the separator.
+fn push_letter(letter: char, key: &mut Vec<u8>) {
+    if letter.is_ascii() {
+        key.push((letter as u8).to_ascii_lowercase().max(SEPARATOR + 1));
+    } else {
+        key.extend_from_slice(letter.encode_utf8(&mut [0; 4]).as_bytes());
     }
 }
 
@@ -132,16 +202,31 @@ mod tests {
     fn names_are_in_the_order_the_documentation_says() {
         let in_order = [
             "", " x", "-x", "0", "1", "2.txt", "010 b", "10.txt", "99999999999999999999999", "100000000000000000000000", "_", "a", "a/", "a/z", "a b",
-            "a-b", "a1", "a1b", "a2", "a10", "ab", "ß", "É", "éa", "д", "中",
+            "a-b", "a1", "a1b", "a2", "a10", "ab", "cafe", "café", "cafe 2", "cafes", "cafés", "e", "É", "éa", "eb", "élan", "f", "strasse 1", "straße 2", "straßen",
+            "z", "ø", "е", "ё", "ж", "и", "иб", "й", "йа", "か", "が", "かき", "中", "가", "가漢", "각",
         ];
         for pair in in_order.windows(2) {
             assert!(key(pair[0]) < key(pair[1]), "{pair:?}");
         }
-        for same in [["README", "readme"], ["É", "é"], ["01", "1"], ["a007b", "A7B"], ["0", "000"]] {
+        for same in [["README", "readme"], ["É", "é"], ["01", "1"], ["a007b", "A7B"], ["0", "000"], ["é", "e\u{301}"], ["ß", "SS"], ["Й", "и\u{306}"]] {
             assert_eq!(key(same[0]), key(same[1]), "{same:?}");
         }
-        // One character, and a letter with an accent after it.
-        assert!(key("e\u{301}") < key("f") && key("f") < key("\u{e9}"));
+        // Of two that differ only in their accents, the one whose accent comes later is first.
+        assert!(key("cote") < key("coté") && key("coté") < key("côte") && key("côte") < key("côté"));
+        // Nothing for a mark to be on, and more of them than anybody writes.
+        assert!(key("\u{301}") < key("a") && key(&format!("a{}", "\u{301}".repeat(10_000))) < key("b"));
+    }
+
+    #[test]
+    fn digit_by_digit_nothing_but_numbers_is_otherwise() {
+        let key = |text: &str| {
+            let mut key = Vec::new();
+            PortableDigitByDigitOrder.sort_key(text, &mut key);
+            key
+        };
+        for pair in ["", "/", " ", "0", "007", "1", "10", "10a", "2", "a", "a/2", "a10", "a2", "b", "é", "f"].windows(2) {
+            assert!(key(pair[0]) < key(pair[1]), "{pair:?}");
+        }
     }
 
     #[test]

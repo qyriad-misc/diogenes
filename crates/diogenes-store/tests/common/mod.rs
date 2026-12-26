@@ -2,6 +2,8 @@
 
 #![allow(dead_code, reason = "each test crate uses its own part of it")]
 
+pub mod window;
+
 use std::sync::Arc;
 
 use diogenes_archive_model::{
