@@ -71,7 +71,12 @@ pub(crate) struct ParkedReplies {
     /// Of each job that is awaited, by whom. In the order in which they began to wait.
     waiting_for: BTreeMap<JobId, Vec<Waiting>>,
     last_number: u64,
+    /// With this many it is time to look who has given up: twice what was left the last time,
+    /// because looking goes through all of them.
+    sweep_at: usize,
 }
+
+const FEWEST_TO_SWEEP: usize = 64;
 
 /// An item of a parked reply. One that answers for the call as a whole has one, the first.
 #[derive(Debug, Clone, Copy)]
@@ -105,6 +110,9 @@ struct ItemSoFar {
 impl ParkedReplies {
     /// `awaited`: by item, those that wait. Not empty.
     fn park(&mut self, slot: ReplySlot, answer: AnswerSoFar, awaited: Vec<Option<AwaitedJob>>) {
+        if self.replies.len() >= self.sweep_at.max(FEWEST_TO_SWEEP) {
+            self.let_go_of_those_who_gave_up();
+        }
         self.last_number += 1;
         let reply = self.last_number;
         let mut open = 0;
@@ -116,6 +124,18 @@ impl ParkedReplies {
         }
         slot.awaits(awaited);
         self.replies.insert(reply, ParkedReply { slot, answer, open });
+    }
+
+    /// A script that asks every second for an archive on a drive that never answers, and does not
+    /// wait for long, would otherwise leave a reply here each time.
+    fn let_go_of_those_who_gave_up(&mut self) {
+        let Self { replies, waiting_for, sweep_at, .. } = self;
+        replies.retain(|_, reply| !reply.slot.is_abandoned());
+        waiting_for.retain(|_, waiting| {
+            waiting.retain(|waiting| replies.contains_key(&waiting.reply));
+            !waiting.is_empty()
+        });
+        *sweep_at = 2 * replies.len();
     }
 
     /// `job` has ended, and what was asked for is still being done, by `instead`.

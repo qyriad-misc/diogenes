@@ -137,6 +137,12 @@ impl ReplySlot {
         self.performed = true;
     }
 
+    /// Nobody holds the other end any more, so nobody will ever read an answer. (Whoever asked still
+    /// counts as having asked: 0030 item 3.)
+    pub(crate) fn is_abandoned(&self) -> bool {
+        Arc::strong_count(&self.reply) == 1
+    }
+
     /// The answer waits for these jobs, by item of the call. Says so to the caller now.
     pub(crate) fn awaits(&self, awaited: Vec<Option<AwaitedJob>>) {
         self.reply.progress().awaited = awaited;

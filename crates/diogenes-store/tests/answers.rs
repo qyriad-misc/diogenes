@@ -8,7 +8,7 @@ use diogenes_archive_model::{BackendCandidate, BackendId};
 use diogenes_job_proto::{JobCommitReport, JobEnd, JobOutcome, JobWorkerExit};
 use diogenes_store::job::{JobCommand, JobFailure, JobId, JobStartError};
 use diogenes_store::testing::{
-    OPERATION_EXTRACT, OPERATION_OPEN, OPERATION_RENAME, PARAM_ENTRIES, PARAM_FILE, RecordingApplication, SYNTHETIC_APP, answer_callers, answer_of_nothing_more, refusals, remote,
+    OPERATION_EXTRACT, OPERATION_OPEN, OPERATION_RENAME, PARAM_ENTRIES, PARAM_FILE, PARAM_NAME, RecordingApplication, SYNTHETIC_APP, answer_callers, answer_of_nothing_more, refusals, remote,
 };
 use diogenes_store::{
     AppState, AwaitedJob, ChangeSet, ComputedParamRequest, Effect, Intent, Message, NoticeAnswer, ObservableWriter, OpenedDocument, OperationCall, OperationCompletion,
@@ -315,6 +315,38 @@ fn an_answer_that_goes_away_after_something_was_done_does_not_deny_it() {
     let refusal = pending.outcome().unwrap().unwrap_err();
     assert_eq!(refusal.reason, OperationRefusalReason::AnswerLost);
     assert!(refusal.message.ends_with("Look at what is open before you ask again."), "{refusal}");
+}
+
+/// A script that asks again and again for an archive on a drive that does not answer, and gives up
+/// each time, leaves nothing that grows.
+#[test]
+fn callers_who_have_given_up_are_let_go_of() {
+    let mut bench = lists_what_it_opens();
+    let stays = call(&mut bench, &["/a.zip"]);
+    let job = stays.jobs()[0].job;
+    for _ in 0..10_000 {
+        drop(call(&mut bench, &["/a.zip"]));
+    }
+    let late = call(&mut bench, &["/a.zip"]);
+    let held = format!("{:?}", bench.state.store).matches("ParkedReply {").count();
+    assert!(held < 200, "{held} of 10002 are still held");
+    end(&mut bench, job, done());
+    assert!([stays, late].iter().all(|pending| pending.outcome().is_some()), "those that wait are answered");
+}
+
+/// It is kept with 255 others, and is made in `update`.
+#[test]
+fn what_a_script_gives_that_does_not_fit_is_not_kept_whole() {
+    let mut bench = Bench::new(RecordingApplication::default());
+    let files = (0..100_000).map(|nth| format!("/home/somebody/Downloads/{nth}.zip").into()).collect();
+    let arguments = vec![(PARAM_NAME, ParamValue::Files(files))];
+    let (input, pending) = remote(Intent::OperationRequested { operation: OPERATION_RENAME, document: None, arguments, origin: RequestOrigin::Automation });
+    bench.feed(input);
+    answer_callers(&mut bench.state.store);
+    let refusal = pending.outcome().unwrap().unwrap_err();
+    assert!(refusal.message.contains("/home/somebody/Downloads/0.zip") && refusal.message.contains("…"), "{}", &refusal.message[..500]);
+    assert!(refusal.message.len() < 1000, "{} bytes", refusal.message.len());
+    assert_eq!(bench.diagnostics(), [StoreDiagnostic::OperationRefused(refusal)]);
 }
 
 // ---- in words ------------------------------------------------------------------------------

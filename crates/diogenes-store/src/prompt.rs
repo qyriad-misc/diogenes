@@ -219,6 +219,36 @@ impl ParamValue {
     }
 }
 
+/// The beginning of a value's `Debug`, for a sentence. A script can give a hundred thousand paths, or a
+/// text of any length, and what is said of them is made in `update` and kept in the log.
+#[derive(Debug)]
+pub(crate) struct ParamValueInShort<'a>(pub &'a ParamValue);
+
+impl fmt::Display for ParamValueInShort<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        /// Takes so many characters, and then stops whoever writes.
+        #[derive(Debug)]
+        struct Beginning {
+            text: String,
+            left: usize,
+        }
+        impl fmt::Write for Beginning {
+            fn write_str(&mut self, text: &str) -> fmt::Result {
+                let more = text.char_indices().nth(self.left);
+                let fits = &text[..more.map_or(text.len(), |(end, _)| end)];
+                self.text.push_str(fits);
+                self.left -= fits.chars().count();
+                if more.is_some() { Err(fmt::Error) } else { Ok(()) }
+            }
+        }
+
+        let mut beginning = Beginning { text: String::new(), left: 200 };
+        let is_whole = fmt::Write::write_fmt(&mut beginning, format_args!("{:?}", self.0)).is_ok();
+        f.write_str(&beginning.text)?;
+        if is_whole { Ok(()) } else { f.write_str("…") }
+    }
+}
+
 /// Text that must not be shown, logged or remembered. Its `Debug` says only
 /// that it is there. No ruling names this type; 0002 D2 asks for the behaviour.
 #[derive(Clone, PartialEq, Eq)]

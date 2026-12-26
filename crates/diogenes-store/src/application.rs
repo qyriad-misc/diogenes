@@ -20,7 +20,7 @@ use crate::collection::CollectionState;
 use crate::job::{JobCommand, JobConflictPolicy, JobId, JobPromptRoute, JobWirePath};
 use crate::job_flow::JobBegun;
 use crate::observable::{ObservableBits, position_of};
-use crate::prompt::OpenPrompt;
+use crate::prompt::{OpenPrompt, ParamValueInShort};
 use crate::{
     ChangeSet, CollectionSelection, CollectionSnapshot, DocumentFileEvent, DocumentId, DocumentListing, DocumentLocation, DocumentOpening, DocumentReach, Effect, EntryId,
     FilterSpec, ObservableValue, OpenRequestNumber, OpenDisposition, OpenDispositionBecause, OpenDispositionCase, OpenResolution, OpenedDocument, ParamSecret,
@@ -227,7 +227,7 @@ impl OperationArguments {
     fn wrong_type(&self, param: ParamId, wanted: &str, found: Option<&ParamValue>) -> OperationRefusal {
         let message = match found {
             // The value's `Debug` never shows a secret.
-            Some(value) => format!("The parameter `{}` of `{}` is {value:?}, and {wanted} is needed.", param.0, self.operation.0),
+            Some(value) => format!("The parameter `{}` of `{}` is {}, and {wanted} is needed.", param.0, self.operation.0, ParamValueInShort(value)),
             None => format!("`{}` was not given its parameter `{}`; {wanted} is needed.", self.operation.0, param.0),
         };
         OperationRefusal { operation: self.operation, reason: OperationRefusalReason::BadArgument { param }, message }

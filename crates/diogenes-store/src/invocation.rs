@@ -14,7 +14,7 @@ use diogenes_ui_model::{
 
 use crate::answering::IntentOutcome;
 use crate::job_flow::WHILE_QUITTING;
-use crate::prompt::OpenPrompt;
+use crate::prompt::{OpenPrompt, ParamValueInShort};
 use crate::state::Flow;
 use crate::{
     ActionContext, ComputedParamRequest, DocumentId, JobWorkEntries, OperationArguments, OperationCall, OperationOrigin, OperationOutcome,
@@ -216,7 +216,7 @@ impl Flow<'_> {
                 return Err(bad(format!("The parameter `{}` was given twice.", id.0)));
             }
             if !value.fits(param.value) {
-                return Err(bad(format!("The parameter `{}` was given {value:?}, and takes {:?}.", id.0, param.value)));
+                return Err(bad(format!("The parameter `{}` was given {}, and takes {:?}.", id.0, ParamValueInShort(&value), param.value)));
             }
             arguments.push(id, value);
         }
@@ -310,7 +310,7 @@ impl Flow<'_> {
         if value.fits(param.value) {
             return Ok(value);
         }
-        let value = format!("{value:?}");
+        let value = ParamValueInShort(&value).to_string();
         self.store.diagnostics.write(StoreDiagnostic::ComputedValueDoesNotFit { operation, param: param.id, value, takes: param.value });
         let message = "This app could not work out everything that it needs for this, which is a mistake in the app. Do it in a way that asks you first.".to_owned();
         Err(OperationRefusal { operation, reason: OperationRefusalReason::NoComputedValue { param: param.id }, message })
@@ -364,7 +364,7 @@ fn fits_what_was_asked(operation: &OperationDeclaration, asking: &[ParamId], val
             return Err(format!("the parameter `{}` was given twice", id.0));
         }
         if !value.fits(param.value) {
-            return Err(format!("the parameter `{}` was given {value:?}, and takes {:?}", id.0, param.value));
+            return Err(format!("the parameter `{}` was given {}, and takes {:?}", id.0, ParamValueInShort(value), param.value));
         }
     }
     match asking.iter().find(|asked| !values.iter().any(|(id, _)| id == *asked)) {
