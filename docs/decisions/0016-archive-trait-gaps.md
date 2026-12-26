@@ -352,3 +352,8 @@ Appended after 0032 (gaps of the job side) was decided. Nothing above was change
 - **Item 3.1.** The staging directory is opened by its name in the folder that is held, too. It had been opened by its path, and could be swapped for a link before that.
 - **Item 3.2.** A disk that is mounted in a folder of the destination is refused on Windows and written to on Unix: right as it is (0032 item 11).
 - **Deferred 1** is referred to litigation with numbers (0032 "Referred", 2).
+
+### 2026-12-26: by 0037
+
+- **Deferred 1, which facts are known when an archive opens,** is settled: `ArchiveSessionFacts::contents` is `Known`, or `AfterAllEntries`, and then `list` says it at its end. A zip is opened from its directory, and entries' own headers are
+  compared afterwards. Not built: roadmap M3.N.

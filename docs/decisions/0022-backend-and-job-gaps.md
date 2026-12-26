@@ -168,3 +168,8 @@ Appended after 0024 (contradictory archives) was decided. Nothing above was chan
 
 - **"M2.E. Reading data must bound what entries that share it unpack to."** Done: 0024 amendment 32. Item 1 counts what is read of a link's target, which for a
   deflated one is its packed size; what may come of that is 0024 amendment 31.
+
+### 2026-12-26: by 0037
+
+- **Item 1, what is read of the entries' own headers.** The refusal stands where two entries' stretches overlap, or where links' headers and targets exceed the file. Elsewhere no own header is read to open an archive; they are compared afterwards, and when
+  they come to more than the file's length the comparison stops and says so (0037 items 2.2 and 3.4). Not built: roadmap M3.N.

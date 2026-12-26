@@ -203,3 +203,7 @@ Carries out what they rule.
 
 - **Item 5.3, and the amendment "on what the scale session makes of an input that is rare",** are replaced by 0040 item 1: optimised code, and the same place in each of five sessions, on every system. "Revisit if", third point, is settled.
 - **The amendment "on ended jobs"** is confirmed.
+
+### 2026-12-26: by 0031
+
+- **"Referred to litigation", 2, and "Deferred", row 5,** are settled: "Open Anyway" opens a reading of the backend that found the dispute, or is not offered (0031 items 1 and 2).

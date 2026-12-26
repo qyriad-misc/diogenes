@@ -146,3 +146,12 @@ what is said of an app that can be run is to be run.
 - KDE's worker for archives and `rust-zip` are seen to differ on an archive that is not in doubt.
 - Somebody presses Return in the field and did not mean it.
 - "Cleaning up…" stands for minutes and people take the app for stuck: then the row can count what is gone (`JobProgressSnapshot::removed`).
+
+## Amendments
+
+Nothing above this heading was changed.
+
+### 2026-12-26: whose item 7 is
+
+1. **Item 7, "M3.A, which changes the vocabulary anyway".** In the roadmap M3.A is the store's derivations and changes no vocabulary. The phrase goes with **M3.C**, the definition. 0040 "Referred" 2 has put the same thing to litigation, as a part of
+   what a definition may say without the app's code: motion 29. If that is ruled first, M3.C does what it says.

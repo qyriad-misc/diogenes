@@ -427,3 +427,11 @@ Confirms amendment 5, which changes what was ruled and is right.
 ### 2026-12-26: by 0041
 
 37. **Item 4, the row** of a job that is `CleaningUp` says so, "Cleaning up…", and its Cancel cannot be pressed (`cleaning_up`, on GNOME, macOS and Windows; 0041 item 13). KDE shows a cancelled job nowhere, as amendment 29 has it.
+
+### 2026-12-26: by 0033 and 0039
+
+Appended after both were decided. Not built: roadmap M3.M and M3.D to M3.H; M8.Mac-g and M8.Mac-d.
+
+38. **Amendment 11, how long a row of an ended job stays.** One that needs attention has a close button, and goes by it or with its window. One of which only choices are to be told goes when another job of the document begins, too (0033 section 5).
+39. **Amendment 22** is closed, and **item 4.5** stands for all four platforms: on macOS the question is an `NSWindow` of ours, titled, not modal, without a parent, which does not take the keyboard (0039 items 1 to 3).
+40. **Items 5 and 6 on macOS.** The window of every sheet of a job's question, and of a refusal, has `preventsApplicationTerminationWhenModal = false`. Else a Quit ends there and nobody is asked (0039 item 5).

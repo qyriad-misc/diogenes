@@ -218,3 +218,11 @@ By me on 2026-12-26, Qt 6.12.1 and KF 6.33.0. Scratch: `/tmp/claude-0/s/69606824
 - Lines of code for each crossing pass 15 (9 today) without a reason in `0004`'s amendments: the toolkit is doing something other than wrapping.
 - A reviewer finds wrappers that nothing uses and that the search by name missed, for the third time: make the check resolve names properly.
 - KDE or Qt ships maintained bindings for KXmlGui and QtWidgets (`0004` says the same).
+
+## Amendments
+
+Nothing above this heading was changed.
+
+### 2026-12-26: in the roadmap
+
+1. **Item 6, "First",** the three commits, is a package of its own, **M3.S**, so that it can be done while the plans of M3.H are not there yet. M3.H begins when it is done.

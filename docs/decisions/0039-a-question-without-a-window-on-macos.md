@@ -217,3 +217,11 @@ departure in spirit all the same, and is among the triggers below.
 - The window looks foreign beside a real alert on some release and needs repair more than once.
 - Apple documents a non-modal way to show an `NSAlert`. Then take it: the plan stays as it is and the layout goes.
 - Spike rows 2 or 4 fail.
+
+## Amendments
+
+Nothing above this heading was changed.
+
+### 2026-12-26: the roadmap's letter
+
+1. **"One small package before M8.Mac-d"** is roadmap package **M8.Mac-g**. What is about refusals (`MacosRefusalsPlan::without_window`, its rule and the flag of item 5) is in the plan already, by commit ec8b6aa (0030 amendment 15). Item 7 stays the first step of M8.Mac-d.

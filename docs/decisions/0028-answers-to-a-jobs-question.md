@@ -331,3 +331,12 @@ Appended after the second reader of what M2 shows had used both apps. 18 changes
 
 18. **Item 5.1, "No default response".** While the expander is open "Keep Both" is the default, and the field activates it, as "Rename" is in Files. While it is closed there is none, as ruled (0041 item 3).
 19. **Amendment 9, the focus,** goes to the list again when the dialog has gone, as before it. That was so already; after the list's *menu* it was not (0041 item 14).
+
+### 2026-12-26: by 0036 and 0039
+
+Appended after both were decided. Not built: roadmap M3.R; M8.Mac-g and M8.Mac-d.
+
+20. **Item 1's table** gains a fourth question, "go ahead" (0036 section 4): Escape presses "Cancel" and stops the job, on all four platforms.
+21. **Item 4, macOS, "Escape does nothing in those two alerts",** is no longer the fallback, and **Deferred 1** has a method: a local event monitor while the sheet is up. If that does not work, a window of ours is the sheet in place of
+    the `NSAlert` (0039 item 4).
+22. **Item 1, "a title bar's close button",** is on macOS that of the question's own window, too (0039 item 4).

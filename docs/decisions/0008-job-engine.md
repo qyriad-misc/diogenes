@@ -954,3 +954,19 @@ Appended after 0036 (how much a small archive may make) was decided and its sect
 90. **§3, rung 4.** The host counts `cancel_grace + kill_after` from the last thing it heard of the job while that was `CleaningUp`, and else from the cancel. `JobEnd::Killed::waited` is still the time since the cancel.
 91. **§3, states.** A job that was cancelled says `Cancelling` until its threads have stopped, and then `CleaningUp`, which it never said before. Neither a pause nor an open question hides `CleaningUp`.
 92. **§4, "Directories",** gains: "After a job that ran to its end and left entries out, the empty folders that it made and that no entry stands for go too." `JobProgressSnapshot::removed` counts whatever is taken back.
+
+### 2026-12-26: by 0034
+
+Appended after 0034 (listings, and jobs that stand still) was decided, with the text that it gives. Not built: roadmap M3.L.
+
+93. **§3, "Host scheduling",** now reads: "At most 4 listings and 4 other jobs are at work at once, and at most 1 that writes to a device whose seek penalty is `Yes` or `Unknown`; at most 32 and 8 have begun and not ended. This is asked when a job begins and
+    never again. A paused job is not at work, nor one that stalls, nor one that has waited 30 s for an answer. The rest are `Queued { reason }`." A job that has stalled still counts on its device (0034 item 3). By 0037 item 6 a listing that has
+    sent `Listed` counts as unfinished and not as at work.
+94. **Amendment 81** is settled by it.
+
+### 2026-12-26: by 0036, sections 1 to 4
+
+What amendments 89 to 92 did not have, because it is not built: roadmap M3.R.
+
+95. **§3, `Dismissed`,** in answer to `GoAhead` ends the job with the error that an unattended one gets, since there is no entry that it could skip (0036 section 4). Amendment 82 holds for every other question.
+96. **§3, the events and the report.** `Planned` has `makes`, a snapshot has `folders`, `JobCommitReport` has `folders` (0036 section 1).

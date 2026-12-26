@@ -204,3 +204,12 @@ A prototype of this ruling was built in a scratch copy of the workspace, about 1
 - "Waiting for tasks that are paused or need attention" is seen in ordinary use. Then 8 is too few.
 - Many jobs come to be resumed by one gesture ("Resume All"). That is not one person choosing one job, and the reason for item 5 falls.
 - A platform's job surface gains a state for "will go on when there is room".
+
+## Amendments
+
+Nothing above this heading was changed.
+
+### 2026-12-26: the roadmap's letter, and by 0037
+
+1. **M3.L** is this record's package in the roadmap, too. (0033 calls another one so, which is M3.M there.)
+2. **Item 3, the table.** A listing that has sent `Listed` and is comparing headers counts as unfinished, and not as at work. `JobActivity` gains `ComparingHeaders`, set when the host passes `Listed` on (0037 item 6). So M3.L comes after M3.N, which brings that event.

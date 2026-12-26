@@ -287,3 +287,10 @@ Appended after 0017 (gaps in the store's contract) was decided.
 
 - **Deferred 3** is settled: `StoreJobEnding::Cancelled { left_behind: Option<String> }`, a sentence made by `JobEnd::left_behind` where a
   failure's are (0026 item 6.4). The diagnostic stays, with the paths. It fills the gap and changes nothing that was ruled.
+
+### 2026-12-26: by 0036 and 0037
+
+Appended after both were decided. Neither is built: roadmap M3.R and M3.N.
+
+- **Item 5, the seal in `JobCommitReport.listing`.** It travels in the event `Listed`, after the last `Entries`, and `listing` goes. What the listing job does after that cannot make the listing fail (0037 items 1 and 3).
+- **`JobEvent::Planned`** has a field `makes: Option<JobMakes>` (0036 section 1).

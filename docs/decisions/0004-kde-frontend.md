@@ -780,3 +780,13 @@ Appended by the package that built KDE's job surface and dialogs. Each fills a g
 ### 2026-12-26: by 0041
 
 36. **D4, the supplement has S6**, `dio_kde_archive_scheme`: libqt6c has no `KProtocolManager`. 137 of 300 lines by `kde-check`'s count; `KF6KIOCore` is linked for it, which the units had already.
+
+### 2026-12-26: by 0038
+
+Appended after 0038 (the size of the KDE binding) was decided. None of it is built: roadmap M3.S.
+
+37. **"Revisit if", "passes 6,000 lines or `wrappers.toml` passes 150 units",** is replaced. The 6,000 lines are withdrawn, and amendments 30, 31, 34 and 35 on them are history. In their place: "`wrappers.toml` passes 150 units. `kde-check` fails
+    there. Compare for the class that passed it, and record the result with a new number or a new route." And: "The generated ABI has no sound way to do what a class needs: every function that would do it is refused by `0038` item 3 and no true
+    reason can be written for an exception. Compare for that class." Everything else in that list stays (0038 item 1).
+38. **D3 gains rule 8:** the toolkit may not name a generated function that takes a `libqt_string`, `libqt_list` or `libqt_map` without `const`, unless `wrappers.toml` says under `not_kept` why that is sound (0038 item 3).
+39. **"More than two memory-safety defects"** is counted in `docs/research/kde-binding.md`, "Faults of the generated ABI's conventions". Only those that reached `main` count: none so far (0038 item 4).

@@ -288,3 +288,11 @@ The types of section 1 were compiled as a sketch. No surface was built.
 - A leftover that cannot be removed is told at every launch for weeks. Then it is told once, and the journal remembers that.
 - Most ends turn out to need attention, on any platform: then something is told that is not news.
 - `CalledOtherwise` is found to be closed unread, as for a mail folder on Windows where every name changes by one rule: then one sentence for the rule in place of the list.
+
+## Amendments
+
+Nothing above this heading was changed.
+
+### 2026-12-26: the roadmap's letter
+
+1. **"M3.L" in this record is roadmap package M3.M**, "The account of a job". 0034 took the same letter for another package on the same day, and 0037 uses it in 0034's sense, so that one kept it. In section 7's "M3.D to M3.I" nothing changes.

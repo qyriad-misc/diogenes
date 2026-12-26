@@ -274,3 +274,11 @@ in two places withhold from a zip what it has already read.
 - An honest archive without overlap ends as `LongerThanTheFile`.
 - An unchanged file is found in which two entries have one `entry_offset` and had two `data_offset`s.
 - A fault is traced to a document that is complete while its job runs, for the second time.
+
+## Amendments
+
+Nothing above this heading was changed.
+
+### 2026-12-26: the roadmap's letters
+
+1. **Item 8's new package** is roadmap package **M3.N**. "M3.L" in this record is "Host places", as in 0034, and has that letter in the roadmap.

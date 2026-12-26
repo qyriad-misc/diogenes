@@ -914,3 +914,12 @@ Appended after 0032 (gaps of the job side) was decided. Nothing above was change
 ### 2026-12-26: by 0031
 
 58. **D4.6 and amendment 49** hold for a listing that is `Undisputed`. One that was to open a certain reading, or the preferred one, is not started again when its worker dies, and what it died of is not added to `deadly` (0031 item 2.2).
+
+### 2026-12-26: by 0035 and 0037
+
+Appended after both were decided. Neither is built: roadmap M4.I and M3.N.
+
+59. **Amendment 47, what a glob may say,** is replaced by 0035 sections 2 to 4: a list of items, which are names with nothing special in them, and a list of patterns with `*`, `?` and `**`. **D5, `EntrySelection::Predicate`,** has the shape of 0035 section 1.
+    What an item or a pattern does not find fails the job (0035 section 5).
+60. **D5, `EntryCheck::data_offset`** becomes `entry_offset`, the place that the archive's index gives (0037 item 1). **D4.4**, a hand-off, compares that.
+61. **D5, the seal** is known when the listing has sent `Listed`, before its job ends. From then on a selection can be acted on, so amendment 52's "whose listing has not ended" means "has no seal yet" (0037 item 4.1).

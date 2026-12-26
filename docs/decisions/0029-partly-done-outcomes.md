@@ -335,3 +335,8 @@ Each fills a gap, alone and without advocates.
 4. **Item 4.4, `begun_by_this_request`** stays as it is when another listing takes the place of one whose worker died. If one call names a file twice, it is `true` for the one job.
 5. **Item 5, "an empty list".** An `OpenRequested` without locations asks for nothing: its answer is an empty `ForEach`, which is `all_done`. No parameter could be named as the bad one, and it was never refused.
 6. **Item 3, the words.** "One item was left out.", "{n} items were left out.", as the plans have it; "This was cancelled.", followed by what was left behind, if anything.
+
+### 2026-12-26: by 0033
+
+7. **Item 3, `StoreJobEnding::Completed`** has a second field, the counts of the job's account. `all_done`, `shortfall` and `status_word` do not change, and a script is told the same as before until M4. **Deferred 3** starts from
+   `StoreView::job_account` (0033 section 3 and "Consequences"). Not built: roadmap M3.M.

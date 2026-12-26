@@ -494,3 +494,12 @@ Appended by the package that wrote item 4, in `rust-zip`. 27 and 32 fill in what
 36. **Amendment 9** is replaced, and **amendment 24** settled: a reading is offered only if it was tried and opens, and after a dispute there is no refusal (0031 items 1 and 2). In **item 2.1**, "the first *complete* one" is the
     first that opens.
 37. **Item 3**, `ContentsInDoubtPart` has two messages, and `StoreView::is_in_doubt(document)` is `contents_doubt(document)`, which gives the reason (0031 item 3.2).
+
+### 2026-12-26: by 0037 and 0041
+
+Appended after both were decided. Items 38 and 39 are not built: roadmap M3.N, and M3.A for the rows.
+
+38. **Items 2 and 4, and amendments 27 and 34.** `OwnHeadersDisagree` is no anomaly any more, nor are the flags in the record. A listing says which entries disagree in `OwnHeaders` events after `Listed`, and every job says in `JobCommitReport::own_headers` what
+    it compared and how that came out (0037 items 1, 3 and 5).
+39. **Item 3, the notice** can come over rows that are there already, once, and stays (0037 item 4.2).
+40. **Amendment 26**, on KDE "Open Anyway" in the place of "Open…", is confirmed (0041).

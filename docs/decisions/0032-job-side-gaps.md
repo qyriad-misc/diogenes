@@ -237,3 +237,20 @@ the moment of the extraction is newer than everything. The shown date can now di
 - Two extractions to a disk that says it is fast are slower together than one after the other.
 - An applier needs more than its owner's access to finish a file.
 - Item 27's date and the date of the file it became still differ after M6.G.
+
+## Amendments
+
+Nothing above this heading was changed.
+
+### 2026-12-26: what became of what was referred
+
+| "Referred" | Settled by | Built by |
+|---|---|---|
+| 1. Listings and paused jobs | 0034 | roadmap M3.L |
+| 2. Which facts are known when an archive opens | 0037 | M3.N |
+| 3. How many folders a small archive may make | 0036 | its section 5 on the same day; the rest M3.O and M3.R |
+| 4. What a person is told of a job that was done with remarks | 0033 | M3.M, then M3.D to M3.H |
+| 5. What an `EntryPredicate` may say | 0035 | M4.I |
+
+- **Item 2, folders that merge by case,** has its words and its place by 0033 section 1, `FoldersMerged`. **Item 7**, what a sweep finds, by 0033 section 6.
+- **"Deferred", the last row,** a hard link to an entry that was kept as `x (2)`: it is found now (0008 amendment 86, confirmed by 0040).

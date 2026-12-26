@@ -281,3 +281,8 @@ Section 5 was built before the rest, as section 7 allows. Each fills a gap; none
    And on Windows an empty folder's removal took a junction to be one; it is refused now.
 9. **"Deferred", 4, is answered:** taking back 99,939 folders took 18.8 s on the hosted macOS runner, and 7,708 took 8.7 s on the Windows one, so 100,000 would be some two minutes there (reckoned). Debug builds.
 10. **Not built:** `JobProgressSnapshot::folders`, `JobCommitReport::folders`, `JobMakes`, and all of sections 2 to 4 and 6. Test 6 (memory) runs without `Unlimited`, since there is no limit yet, and with a quarter of the folders; the whole of it was run by hand (`docs/research/commit-and-containment.md`, "Taking folders back").
+
+### 2026-12-26: the roadmap's letters
+
+11. **Section 7, "Bounded making".** Part b, the limit on the store's listing, is roadmap package **M3.O**, and brings the type `JobUnlistedFolderLimit`, which both parts use. What is left of part a is **M3.R**. It is in M3 and not just before M6.A, because it
+    writes in the four plans and in both realisers, where M3.D to M3.H work.
