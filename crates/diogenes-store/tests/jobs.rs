@@ -446,11 +446,18 @@ fn a_job_that_is_stopping_is_told_nothing_more() {
     let mut bench = lister();
     let job = extracting(&mut bench, None);
     assert_eq!(bench.intent(Intent::JobControlRequested { job, control: JobControl::Cancel }).len(), 1);
-    bench.message(is_now(job, JobState::Cancelling));
-    for control in [JobControl::Pause, JobControl::Resume, JobControl::Cancel] {
-        assert!(bench.intent(Intent::JobControlRequested { job, control }).is_empty(), "{control:?}");
-        assert_eq!(bench.view().job(job).unwrap().control_pending, None);
+    for state in [JobState::Cancelling, JobState::CleaningUp] {
+        bench.message(is_now(job, state));
+        for control in [JobControl::Pause, JobControl::Resume, JobControl::Cancel] {
+            assert!(bench.intent(Intent::JobControlRequested { job, control }).is_empty(), "{control:?}");
+            assert_eq!(bench.view().job(job).unwrap().control_pending, None);
+        }
     }
+
+    // One that ran to its end cleans up as well, and was told nothing yet.
+    let job = extracting(&mut bench, None);
+    bench.message(is_now(job, JobState::CleaningUp));
+    assert_eq!(commands(bench.intent(Intent::JobControlRequested { job, control: JobControl::Cancel })), [cancel(job)]);
 }
 
 /// One that stops without having been told to has nobody to answer to either.

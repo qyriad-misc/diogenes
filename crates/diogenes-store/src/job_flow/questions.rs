@@ -9,7 +9,7 @@ impl StoreState {
     pub(super) fn job_asks(&mut self, job: JobId, JobPrompt { id, question }: JobPrompt) -> Option<Effect> {
         let record = self.jobs.get(&job)?;
         // Its question crossed with the cancel, which was its answer.
-        if record.was_told_to_stop() {
+        if record.is_stopping {
             return None;
         }
         // The engine sees to this by itself. Whatever does not would wait for ever for somebody

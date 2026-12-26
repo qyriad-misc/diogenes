@@ -39,6 +39,9 @@ pub(crate) struct JobRecord {
     lists: Option<JobListing>,
     serves: OperationJobServes,
     prompts: JobPromptRoute,
+    /// Somebody has cancelled it, or it has said that it is stopping. For good, whatever it says after
+    /// that: `CleaningUp` alone does not tell, since a job that ran to its end cleans up as well.
+    is_stopping: bool,
     /// Its questions that are open, set aside or not, by its own number for each.
     pub asks: BTreeMap<JobPromptId, PromptId>,
 }
@@ -80,9 +83,6 @@ impl JobRecord {
         self.lists.map(|lists| lists.document)
     }
 
-    fn was_told_to_stop(&self) -> bool {
-        self.view.control_pending == Some(JobControl::Cancel) || confirms(&self.view.state, JobControl::Cancel)
-    }
 }
 
 impl StoreState {
@@ -157,7 +157,7 @@ impl StoreState {
             control_pending: None,
             ending: None,
         };
-        self.jobs.insert(job, JobRecord { view, begun, lists, serves, prompts: work.prompts, asks: BTreeMap::new() });
+        self.jobs.insert(job, JobRecord { view, begun, lists, serves, prompts: work.prompts, is_stopping: false, asks: BTreeMap::new() });
         if let Some(overtaken) = overtaken {
             self.may_be_forgotten(overtaken);
         }
@@ -169,18 +169,19 @@ impl StoreState {
     ///
     /// What a cancelled job has asked goes at once: no answer makes a difference any more.
     pub(crate) fn control_job(&mut self, job: JobId, control: JobControl) -> Option<Effect> {
-        let view = &mut self.jobs.get_mut(&job)?.view;
-        if view.ending.is_some() || view.control_pending == Some(control) {
+        let record = self.jobs.get_mut(&job)?;
+        if record.view.ending.is_some() || record.view.control_pending == Some(control) {
             return None;
         }
-        let is_stopping = view.control_pending == Some(JobControl::Cancel) || view.state == JobState::Cancelling;
-        if !is_stopping {
-            view.control_pending = Some(control);
+        let was_stopping = record.is_stopping;
+        if !was_stopping {
+            record.view.control_pending = Some(control);
         }
         if control == JobControl::Cancel {
+            record.is_stopping = true;
             self.withdraw_questions_of(job);
         }
-        if is_stopping {
+        if was_stopping {
             return None;
         }
         Some(Effect::CommandJob { job, command: control.into() })
@@ -207,6 +208,7 @@ impl StoreState {
                 if record.view.control_pending.is_some_and(|control| confirms(&state, control)) {
                     record.view.control_pending = None;
                 }
+                record.is_stopping |= state == JobState::Cancelling;
                 record.view.state = state;
             }
             JobEvent::Progress(progress) => record.view.progress = Some(progress),
@@ -269,7 +271,7 @@ impl StoreState {
             (_, None) => StoreJobEnding::Cancelled { left_behind: end.left_behind() },
         };
         let listing_died_of = match end {
-            JobEnd::WorkerDied { candidate, .. } if record.lists.is_some() && !record.was_told_to_stop() => candidate.clone(),
+            JobEnd::WorkerDied { candidate, .. } if record.lists.is_some() && !record.is_stopping => candidate.clone(),
             _ => None,
         };
         record.view.control_pending = None;
