@@ -468,3 +468,13 @@ Appended by the package that wrote what jobs ask. Both fill gaps.
    `Attended` one that the table has for an answer a person gave; and a diagnostic says so. If it asks again because of that, it gets no answer, or it could go on for ever.
 9. **C9.3, a job that asks although it was started `Unattended`.** The engine sees to it that none does. If one does all the same, the store
    answers `Dismissed` at once, with a diagnostic: it would wait for ever.
+
+### 2026-12-26: by M2.H
+
+Appended by the package that wrote `extract`. **Item 10 changes what Deferred 3 has for the time being**, and somebody else should confirm it.
+
+10. **C10.3 and Deferred 3, `ExtractBeside`.** The archiver does it, and no longer refuses it: everything, into the folder that the archive is in, by a
+    job of the operation `extract` that has a document only if the archive happens to be open. That is what its name says and
+    leaves nothing to a heuristic; and 0024 item 2.6 rules how an archive is read that nobody listed, which nothing else could reach. `ExtractSmart`
+    and `Ask` are refused as before, until M5.B. No declared choice offers any of them: only `ArchiverComposition::open_policy` does, which stays `STANDARD`.
+11. **C12, a listing's `prompts`** follow from who asked for it, since a job's questions reach a person now (M2.G).

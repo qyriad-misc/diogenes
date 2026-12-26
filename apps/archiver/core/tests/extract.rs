@@ -185,11 +185,11 @@ impl Bench {
 
     #[track_caller]
     fn refusal(&self) -> (OperationRefusalReason, String) {
-        let refused = self.diagnostics().into_iter().filter_map(|said| match said {
+        let refused = self.diagnostics().into_iter().rev().find_map(|said| match said {
             StoreDiagnostic::OperationRefused(refusal) => Some((refusal.reason, refusal.message)),
             _ => None,
         });
-        refused.last().unwrap_or_else(|| panic!("nothing was refused: {:#?}", self.diagnostics()))
+        refused.unwrap_or_else(|| panic!("nothing was refused: {:#?}", self.diagnostics()))
     }
 }
 

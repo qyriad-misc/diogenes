@@ -884,3 +884,13 @@ Appended by the package that wrote the store's share of item 6. Both fill gaps.
     (`StoreView::deadly_backends`). A listing that the *application* starts forgets it: somebody asked, and is told what is so now. The ledger over all archives stays M6.C's.
 50. **D4.6, what is said when nothing is left to try:** that the part of the app that could do this is not used for this archive, because it stopped
     unexpectedly. "Turned off" is said only of what somebody forbade.
+
+### 2026-12-26: by M2.H
+
+Both fill gaps.
+
+51. **D5, which form of `EntrySelection` the app sends.** `All`, if everything was asked for or as many entries were selected as the seal counts: said as one word it
+    costs nothing on its way, and only a whole archive can go to a delegate (D4.5). Otherwise `Refs`, however long, because each is checked. The app sends no
+    `OrdinalRanges`: only their ends are checked, only `Refs` may be handed off (D4.4), and a message has had no limit that matters since M2.A.
+52. **D4.3, a job on a document whose listing has not ended**, or was stopped or failed. Nothing pins it (0014 item 5). A selection is
+    refused, and what acts on one is disabled. "Everything" is not refused: the archive is opened as one that nobody listed.

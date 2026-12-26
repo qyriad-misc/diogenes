@@ -422,3 +422,9 @@ Nothing above was changed. Where the text was silent, or could not be built as w
 9. **The archiver's first observable that differs between two archives** is 0024's `ARCHIVE_CAN_BE_OPENED_ANYWAY`: with
    `ENTRY_CAN_BE_OPENED` alone, which is false until M5, no window could have shown that its commands follow its own
    document. Seen on both desktops (`docs/research/gnome-first-window.md`, `kde-first-window.md`).
+
+### 2026-12-26: by M2.H
+
+10. **Section 7, `ENTRIES_ARE_SELECTED`** is false while the archive is being read and if it was not read to its end, also if rows are selected. A job
+    cannot address an entry then (0014 item 5), the application would refuse, and nobody is shown a refusal (0011 Deferred 1): the button would do nothing.
+11. **Section 7, "Extract All"** is the third action over `extract`. It asks where to, unlike "Extract Here", because nobody has looked at what would land beside the archive.
