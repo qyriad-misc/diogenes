@@ -756,8 +756,9 @@ pub struct KdeUnreadablePlan {
     pub incomplete: PlanLabel,
     /// The action it offers if nothing was read: `addAction`.
     pub button: Option<KdeActionName>,
-    /// The action it offers after that one, only while the failure says that there is a way
-    /// past it (`JobFailure::way_past`).
+    /// The action it offers *instead* of that one, while the failure says that there is a way
+    /// past it (`JobFailure::way_past`). So the message has one button, about this document,
+    /// and the one that opens another is on the toolbar.
     pub way_past: Option<KdeActionName>,
 }
 

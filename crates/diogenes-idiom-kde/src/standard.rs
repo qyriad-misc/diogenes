@@ -364,10 +364,12 @@ impl KdeIdiomRules {
             "Why a document could not be read is in a message at the top of the view, with a button for what to do next.",
             ARK_PART,
         ),
+        // Three things called "Open" would be in sight: the toolbar's, and two in the message.
+        // Windows gives its second one up for the same reason (0024 item 3).
         way_past: KdeRule::new(
             "kde.part.way-past",
-            "The way past a refusal is a second button of the same message, after the one that leads out.",
-            "https://api.kde.org/kmessagewidget.html",
+            "Where there is a way past a refusal, it is the one button of the message, and what opens another document is left to the toolbar.",
+            "docs/decisions/0024-contradictory-archives.md amendment 26",
         ),
         in_doubt: KdeNoticeRule {
             message_type: KdeMessageType::Warning,

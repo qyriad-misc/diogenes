@@ -449,3 +449,11 @@ Nothing above was changed; "What is left" above is done, on GNOME and KDE. Where
     has the chain stop at a dispute (0026 "Referred", 2). Before M6.B.
 25. **Amendment 14.** The sentences of all failures were read once more, as whoever opened the file: 0026 item 6. The words of
     item 3 for a disputed archive are unchanged.
+
+### 2026-12-26: by M2.J, on KDE
+
+26. **Item 3, the table's KDE row, changes.** "Open Anyway" is not a second action of the `KMessageWidget` but takes the place of the one that opens another archive,
+    as on Windows, and for the same reason: KDE's toolbar has "Open", with its words, right above the message. With both there were three
+    things called "Open" in sight, of which two meant another archive. Now the toolbar's is about another one and the message's about this one. Without a way past, the
+    message has its "Open…" as before (0020 item 1). The words are the definition's and stay. Built in the plan (`KdeUnreadablePlan::way_past`); the realiser shows
+    both until M2.M.
