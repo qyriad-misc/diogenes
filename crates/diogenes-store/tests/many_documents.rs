@@ -36,8 +36,26 @@ struct ManyDocumentsApplication {
     derivations: AtomicU64,
     /// What it wastes in every input: a lock, a disk, a thread it waits for.
     waits: Duration,
-    /// And what it wastes at work.
-    works: Duration,
+    /// And what it wastes at work: so many steps, and not so much time. Until a time has gone by on the clock, a
+    /// thread that was not let run may have done next to nothing, and the session is right to say so.
+    works: u64,
+}
+
+fn work(steps: u64) {
+    for step in 0..steps {
+        std::hint::black_box(step);
+    }
+}
+
+/// How many steps take this long where nothing gets in the way.
+fn steps_in(time: Duration) -> u64 {
+    const SOME: u64 = 100_000;
+    let quickest = (0..50).map(|_| {
+        let began = std::time::Instant::now();
+        work(SOME);
+        began.elapsed()
+    });
+    (time.as_nanos() * u128::from(SOME) / quickest.min().unwrap_or_default().as_nanos().max(1)) as u64
 }
 
 impl StoreApplication for ManyDocumentsApplication {
@@ -64,8 +82,7 @@ impl StoreApplication for ManyDocumentsApplication {
         if !self.waits.is_zero() {
             std::thread::sleep(self.waits);
         }
-        let began = std::time::Instant::now();
-        while began.elapsed() < self.works {}
+        work(self.works);
         out.each_document(|out| {
             let is_open = out.view().location(out.document()).is_some();
             FLAGS.iter().for_each(|flag| out.set(*flag, is_open && value));
@@ -78,7 +95,7 @@ impl StoreApplication for ManyDocumentsApplication {
 fn a_hundred_documents_cost_no_update_its_budget() {
     a_session_that_should_fail_does();
     for all_change in [true, false] {
-        let application = || ManyDocumentsApplication { all_change, derivations: AtomicU64::new(0), waits: Duration::ZERO, works: Duration::ZERO };
+        let application = || ManyDocumentsApplication { all_change, derivations: AtomicU64::new(0), waits: Duration::ZERO, works: 0 };
         let report = run_many_documents_session(&DEFINITION, application, StoreTuning::default(), DOCUMENTS, INPUTS);
         println!("every value changes: {all_change}. {report:#?}");
         assert_eq!(report.updates, (DOCUMENTS + INPUTS) as u64);
@@ -95,10 +112,10 @@ fn a_session_that_should_fail_does() {
         let failed = std::panic::catch_unwind(|| run_many_documents_session(&DEFINITION, application, StoreTuning::default(), 3, 3));
         *failed.expect_err("it took too long, and was not found out").downcast::<String>().expect("a failed session says why")
     };
-    let said = session(Duration::ZERO, Duration::from_millis(6));
-    assert!(said.contains("in each of 5 sessions") && said.contains("it stopped 0 times"), "{said}");
+    let said = session(Duration::ZERO, steps_in(Duration::from_millis(6)));
+    assert!(said.contains("in each of 5 sessions"), "{said}");
 
-    let said = session(Duration::from_millis(3), Duration::ZERO);
+    let said = session(Duration::from_millis(3), 0);
     // Not that all six are named: of one that a busy machine held up as well, too much may be excused.
     for part in ["over the budget of 2ms with 3 documents", "Intent::OpenRequested", "Message::DocumentReach", "`derive_observables`"] {
         assert!(said.contains(part), "{part:?} is missing from: {said}");

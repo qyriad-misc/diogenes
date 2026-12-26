@@ -18,7 +18,7 @@ use crate::collection::{CollectionPresenter, EntryArrangement, EntryFact, EntryL
 use crate::job::JobId;
 use crate::store::{MeasuredUpdate, MeasuredUpdates, StoreThreadClock, StoreThreadShare, StoreThreadTimes};
 use crate::{
-    ActionContext, AppState, ApplicationShare, DerivationBasis, DerivationRequest, DocumentId, DocumentLocation, DocumentReach, Effect, FilterSpec, Intent, JobWorkEntries,
+    ActionContext, AppState, ApplicationShare, DerivationBasis, DerivationRequest, DocumentId, DocumentLocation, DocumentReach, Effect, EntryId, FilterSpec, Intent, JobWorkEntries,
     JobWorkKind, Message, ParamValue, PromptAnswer, PromptQuestion, RequestOrigin, RowRanges, SelectionEdit, SettingChange, SettingChanger, SettingTarget, SettingValue, SnapshotGeneration,
     SnapshotRow, SortSpec, Store, StoreApplication, StoreDiagnostic, StoreHandle, StoreInbox, StoreInstanceNonce, StoreState, StoreTuning,
 };
@@ -100,9 +100,11 @@ pub struct ScaleSessionReport {
 /// tried again, with the whole session before it, and **it is slow if it was over, at the same place, in each of
 /// five sessions**. For this, `application` makes a new one for each session.
 ///
-/// Trying again does not find what comes and goes. A wait is known where the system counts them: **an `update` that
-/// stopped to wait and is over its budget fails the session at once**, on Linux. The one named above
-/// came and went with the timing, and trying again would have hidden it. Elsewhere it is found only if it is
+/// Trying again does not find what comes and goes. A wait is known where the system counts them: **an `update` that is
+/// over its budget because it stopped to wait fails the session at once**, on Linux. The one named above
+/// came and went with the timing, and trying again would have hidden it. What is asked is how *long* it had stopped,
+/// and not whether: beside other programs a thread that works too long stops for some microseconds as well, and
+/// that proves nothing. Elsewhere a wait is found only if it is
 /// there each time (`knows_what_is_taken_away` in the report).
 ///
 /// The budget is that of optimised code (0003 D2.5), so what runs inside `update` is optimised in tests too:
@@ -185,14 +187,13 @@ fn none_over_budget(budget: Duration, with: &str, mut run: impl FnMut() -> Measu
     let mut always_over: Option<BTreeSet<(u64, &'static str)>> = None;
     for sessions in 1.. {
         let measured = run();
-        let over: Vec<_> = measured.over_budget.iter().filter(|update| update.its_own() > budget).collect();
-
-        let waited: Vec<_> = over.iter().copied().filter(|update| update.waits > 0).collect();
+        let over = measured.over_budget.iter().filter(|update| update.its_own() > budget);
+        let (worked, waited): (Vec<_>, Vec<_>) = over.copied().partition(|update| update.worked() > budget);
         if !waited.is_empty() {
             fail(&waited, budget, with);
         }
-        let still = |update: &&MeasuredUpdate| always_over.as_ref().is_none_or(|always| always.contains(&(update.place, update.input)));
-        let over: Vec<_> = over.into_iter().filter(still).collect();
+        let still = |update: &MeasuredUpdate| always_over.as_ref().is_none_or(|always| always.contains(&(update.place, update.input)));
+        let over: Vec<_> = worked.into_iter().filter(still).collect();
         if over.is_empty() {
             return measured;
         }
@@ -204,14 +205,13 @@ fn none_over_budget(budget: Duration, with: &str, mut run: impl FnMut() -> Measu
     unreachable!("a session has an end")
 }
 
-fn fail(over: &[&MeasuredUpdate], budget: Duration, with: &str) -> ! {
-    let over: Vec<_> = over
-        .iter()
-        .map(|&&MeasuredUpdate { input, place: _, took, taken_away, waits, application }| {
-            let said = StoreDiagnostic::UpdateOverBudget { input, took, application, budget };
-            format!("{said} (for {taken_away:?} of it the machine ran something else, which is not counted; it stopped {waits} times to wait for something, such as a lock)")
-        })
-        .collect();
+fn described(&MeasuredUpdate { input, place: _, took, taken_away, waited, waits, application }: &MeasuredUpdate, budget: Duration) -> String {
+    let said = StoreDiagnostic::UpdateOverBudget { input, took, application, budget };
+    format!("{said} (for {taken_away:?} of it the machine ran something else, which is not counted; it stopped {waits} times to wait for something, such as a lock, for {waited:?})")
+}
+
+fn fail(over: &[MeasuredUpdate], budget: Duration, with: &str) -> ! {
+    let over: Vec<_> = over.iter().map(|update| described(update, budget)).collect();
     panic!("over the budget of {budget:?} with {with}:\n{}", over.join("\n"))
 }
 
@@ -475,7 +475,7 @@ fn store_that_is_measured<A: StoreApplication>(
     let inbox = StoreInbox::new(Arc::new(CountingWaker::default()));
     let mut store = Store::new(state, Box::new(effects), Box::new(RecordingSettingStorage::default()), inbox, tuning);
     let says_nothing = StoreThreadClock { start: no_thread_times, share: |_, _| StoreThreadShare::default() };
-    store.measure_what_is_taken_away(clock.unwrap_or(says_nothing));
+    store.measure_what_is_taken_away(Some(clock.unwrap_or(says_nothing)));
     StoreHandle::new(store)
 }
 
@@ -551,8 +551,12 @@ fn thread_share(before: StoreThreadTimes, took: Duration) -> StoreThreadShare {
     // Before the yield, which may well have to stand in line or count as a wait.
     let Some(StoreThreadTimes { queued, waits, .. }) = read_thread_times() else { return StoreThreadShare::default() };
     let waits = waits.saturating_sub(before.waits);
-    let taken_away = if waits == 0 { took.saturating_sub(thread_times().ran.saturating_sub(before.ran)) } else { queued.saturating_sub(before.queued) };
-    StoreThreadShare { taken_away, waits }
+    let queued = queued.saturating_sub(before.queued);
+    let did_not_run = took.saturating_sub(thread_times().ran.saturating_sub(before.ran));
+    if waits == 0 {
+        return StoreThreadShare { taken_away: did_not_run, waited: Duration::ZERO, waits };
+    }
+    StoreThreadShare { taken_away: queued.min(did_not_run), waited: did_not_run.saturating_sub(queued), waits }
 }
 
 /// Does a thread that works for a fifth of a millisecond see that it has? A clock that is
@@ -699,7 +703,9 @@ impl Session {
         }
     }
 
-    /// The first rows of each folder, one folder after the other: an outline tells of one at a time.
+    /// The first rows of each folder, one folder after the other: an outline tells of one at a time. What is
+    /// measured is the last hundred, when something is selected in all the others: to look at the clock of
+    /// each would take longer than all the rest of the session.
     fn select_in_every_folder(&self) {
         let (generation, folders) = self.store.with(|store| {
             let shown = store.view().snapshot(self.document, self.collection.id).expect("the document is open");
@@ -708,9 +714,12 @@ impl Session {
         });
         assert_eq!(folders.len(), FOLDERS as usize);
         let first = SnapshotRow::new(0)..SnapshotRow::new(5);
-        for folder in &folders {
-            self.edit(generation, SelectionEdit::Add { parent: Some(*folder), rows: first.clone() });
-        }
+        let select = |folders: &[EntryId]| folders.iter().for_each(|folder| self.edit(generation, SelectionEdit::Add { parent: Some(*folder), rows: first.clone() }));
+        let (most, last) = folders.split_at(folders.len() - 100);
+        let clock = self.store.measure_what_is_taken_away(None);
+        select(most);
+        self.store.measure_what_is_taken_away(clock);
+        select(last);
         for folder in folders.iter().step_by(100) {
             self.edit(generation, SelectionEdit::Remove { parent: Some(*folder), rows: first.clone() });
         }
@@ -936,13 +945,18 @@ mod tests {
 
     /// A wait comes and goes with the timing, and would not be there the next time.
     #[test]
-    fn one_that_stopped_to_wait_is_not_tried_again_where_that_is_known() {
-        let knows = |waits| StoreThreadClock { start: no_thread_times, share: waits };
-        let waited = knows(|_, _| StoreThreadShare { taken_away: Duration::ZERO, waits: 1 });
-        let (sessions, said) = judged(4, Some(waited), |session, input| session == 1 && input == 3);
+    fn one_that_waited_too_long_is_not_tried_again_where_that_is_known() {
+        let knows = |share| Some(StoreThreadClock { start: no_thread_times, share });
+        let waited = knows(|_, took| StoreThreadShare { taken_away: Duration::ZERO, waited: took, waits: 1 });
+        let (sessions, said) = judged(4, waited, |session, input| session == 1 && input == 3);
         assert_eq!((sessions, said.expect("it waited").matches("`update` took").count()), (1, 1));
 
-        let taken_away = knows(|_, took| StoreThreadShare { taken_away: took, waits: 1 });
-        assert_eq!(judged(4, Some(taken_away), |_, _| true), (1, None), "that was not its own doing");
+        // It stopped for next to nothing, and would have been over without: slow only if it is so each time.
+        let worked = knows(|_, _| StoreThreadShare { taken_away: Duration::ZERO, waited: Duration::from_micros(3), waits: 1 });
+        assert_eq!(judged(4, worked, |session, input| session < 3 && input == 3), (3, None));
+        assert!(judged(4, worked, |_, input| input == 3).1.is_some_and(|said| said.contains("in each of 5 sessions")));
+
+        let taken_away = knows(|_, took| StoreThreadShare { taken_away: took, waited: Duration::ZERO, waits: 1 });
+        assert_eq!(judged(4, taken_away, |_, _| true), (1, None), "that was not its own doing");
     }
 }

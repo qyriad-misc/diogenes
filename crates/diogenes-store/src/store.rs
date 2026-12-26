@@ -164,10 +164,11 @@ impl Store {
         &self.measured
     }
 
-    /// From now on [`MeasuredUpdate::taken_away`] is known: for the scale session. The
+    /// From now on [`MeasuredUpdate::taken_away`] is known: for the scale session, which can also leave out what
+    /// it does thousands of times to get somewhere. The
     /// running app has no such clock, and its diagnostics go by the one on the wall.
-    pub(crate) fn measure_what_is_taken_away(&mut self, clock: StoreThreadClock) {
-        self.thread_clock = Some(clock);
+    pub(crate) fn measure_what_is_taken_away(&mut self, clock: Option<StoreThreadClock>) -> Option<StoreThreadClock> {
+        std::mem::replace(&mut self.thread_clock, clock)
     }
 
     fn handle(&mut self, input: StoreInput) {
@@ -210,12 +211,12 @@ impl Store {
         let began = Instant::now();
         let result = work(self);
         let took = began.elapsed();
-        let StoreThreadShare { taken_away, waits } =
+        let StoreThreadShare { taken_away, waited, waits } =
             self.thread_clock.zip(thread_before).map(|(clock, before)| (clock.share)(before, took)).unwrap_or_default();
         self.measured.places += 1;
-        let measured = MeasuredUpdate { input: name, place: self.measured.places, took, taken_away, waits, application: self.meter.share() };
+        let measured = MeasuredUpdate { input: name, place: self.measured.places, took, taken_away, waited, waits, application: self.meter.share() };
 
-        if self.measured.slowest.is_none_or(|slowest| measured.its_own() > slowest.its_own()) {
+        if self.thread_clock.is_some() && self.measured.slowest.is_none_or(|slowest| measured.its_own() > slowest.its_own()) {
             self.measured.slowest = Some(measured);
         }
         if self.thread_clock.is_some() && took > self.tuning.update_budget {
@@ -329,6 +330,8 @@ pub(crate) struct StoreThreadClock {
 #[derive(Debug, Clone, Copy, Default)]
 pub(crate) struct StoreThreadShare {
     pub taken_away: Duration,
+    /// It neither ran nor stood ready: it had stopped to wait for something.
+    pub waited: Duration,
     pub waits: u64,
 }
 
@@ -353,7 +356,8 @@ pub(crate) struct MeasuredUpdate {
     /// How much of that the thread could have run and was not let. Zero where nobody
     /// measures it.
     pub taken_away: Duration,
-    /// How often it stopped to wait for something. Zero where nobody measures it.
+    /// How long it had stopped, to wait for something, and how often. Zero where nobody measures it.
+    pub waited: Duration,
     pub waits: u64,
     pub application: ApplicationShare,
 }
@@ -363,6 +367,11 @@ impl MeasuredUpdate {
     /// anything but a processor, such as a lock.
     pub fn its_own(&self) -> Duration {
         self.took.saturating_sub(self.taken_away)
+    }
+
+    /// Of that, what it worked. Where nobody measures waiting, all of it.
+    pub fn worked(&self) -> Duration {
+        self.its_own().saturating_sub(self.waited)
     }
 }
 
@@ -607,6 +616,11 @@ impl StoreHandle {
         self.apply_deferred();
         self.make_up_for_missed_turn();
         result
+    }
+
+    /// As [`Store::measure_what_is_taken_away`], in the middle of a session.
+    pub(crate) fn measure_what_is_taken_away(&self, clock: Option<StoreThreadClock>) -> Option<StoreThreadClock> {
+        self.store.borrow_mut().measure_what_is_taken_away(clock)
     }
 
     /// Where other threads post. Clone it.
