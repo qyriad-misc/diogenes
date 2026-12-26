@@ -841,7 +841,8 @@ pub enum MacosAlertKey {
     Return,
     /// Escape.
     Escape,
-    /// None.
+    /// None, which has to be said to AppKit: `NSAlert` gives its first button Return by itself, whatever it does, and
+    /// one that is titled "Cancel" Escape. So `keyEquivalent` is set to nothing.
     None,
 }
 
