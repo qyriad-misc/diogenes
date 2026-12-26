@@ -1,6 +1,7 @@
 //! What the store keeps for one open document.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::sync::Arc;
 
 use diogenes_archive_model::{
     ArchiveListingSeal, ArchiveOwnHeaders, ArchiveSessionFacts, BackendCandidate, BackendResolution, EntryDisagreementCounts, OwnHeaderComparisonEnd,
@@ -8,6 +9,7 @@ use diogenes_archive_model::{
 use diogenes_ui_model::CollectionId;
 
 use crate::collection::CollectionState;
+use crate::fact::WatchedParts;
 use crate::job::{JobFailure, JobId};
 use crate::{DocumentLocation, DocumentReach, StoredCellValue};
 
@@ -86,6 +88,8 @@ pub(crate) struct DocumentState {
     pub archive: DocumentArchiveState,
     /// Those that run and serve only whoever looks at this document: they are cancelled with it.
     pub jobs: BTreeSet<JobId>,
+    /// The parts of it that are in view and show facts.
+    pub facts: WatchedParts,
     /// One for each declared observable, in the order declared; the app's, which are not
     /// kept here, stay as they began.
     pub observables: Vec<StoredCellValue>,
@@ -105,7 +109,7 @@ pub(crate) struct DocumentArchiveState {
     pub seal: Option<ArchiveListingSeal>,
     /// As the listing's backend observed them. Of no listing whose entries are neither shown
     /// nor to come.
-    pub facts: Option<ArchiveSessionFacts>,
+    pub facts: Option<Arc<ArchiveSessionFacts>>,
     /// How far that listing has come with comparing the entries' own headers. `None` until its
     /// backend is known.
     pub own_headers: Option<ArchiveOwnHeaders>,
@@ -123,7 +127,7 @@ pub(crate) struct DocumentArchiveState {
 impl DocumentArchiveState {
     /// Its listing has found a backend. Nothing is known of the entries' own headers yet.
     pub fn is_opened(&mut self, resolution: BackendResolution) {
-        self.facts.clone_from(&resolution.facts);
+        self.facts = resolution.facts.clone().map(Arc::new);
         let compares = resolution.facts.as_ref().map(|facts| facts.compares_descriptions);
         self.own_headers = compares.map(|compares| match compares {
             true => ArchiveOwnHeaders::Compared { entries: 0, disagree: EntryDisagreementCounts::default(), end: OwnHeaderComparisonEnd::Underway },

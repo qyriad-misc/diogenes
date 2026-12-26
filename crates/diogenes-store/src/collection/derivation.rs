@@ -5,7 +5,7 @@ use std::fmt;
 use std::sync::Arc;
 
 use diogenes_job_proto::{EntryOwnHeaderRemark, JobEntryBatch};
-use diogenes_ui_model::CollectionId;
+use diogenes_ui_model::{CollectionId, PartId};
 
 use super::{CollectionArrangement, CollectionChange, CollectionSelection, CollectionSnapshot, FilterSpec, SelectionRevision, SortSpec};
 use crate::DocumentId;
@@ -62,6 +62,13 @@ pub enum DerivationRequest {
         basis: DerivationBasis,
         /// What is waiting to be shown.
         derived: DerivedSnapshot,
+    },
+    /// A part of the document has gone out of view. Let go of what works its facts out.
+    ForgetFacts {
+        /// The document.
+        document: DocumentId,
+        /// The part.
+        part: PartId,
     },
     /// The document has closed. Let go of what is kept of it; there is no answer.
     /// (Not in 0017 item 6: a worker keeps a listing's table between batches, and
@@ -132,6 +139,7 @@ impl fmt::Debug for DerivationRequest {
             Self::ProjectSelection { basis, derived } => {
                 f.debug_struct("ProjectSelection").field("basis", basis).field("to", &derived.snapshot.generation()).finish()
             }
+            Self::ForgetFacts { document, part } => f.debug_struct("ForgetFacts").field("document", document).field("part", part).finish(),
             Self::Forget { document } => f.debug_struct("Forget").field("document", document).finish(),
         }
     }

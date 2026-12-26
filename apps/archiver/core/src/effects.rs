@@ -101,6 +101,7 @@ impl EffectExecutor for ArchiverEffectExecutor {
             Effect::StartJob(request) => self.start(request, view),
             Effect::CommandJob { job, command } => self.command(job, command),
             Effect::Derive(request) => self.derivations.submit(request),
+            Effect::DeriveFacts(request) => self.derivations.derive_facts(request),
         }
     }
 }

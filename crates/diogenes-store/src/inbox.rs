@@ -222,8 +222,8 @@ impl StoreInbox {
         !contents.queue.is_empty() || !contents.progress.is_empty()
     }
 
-    pub(crate) fn publish(&self, publication: DocumentPublication) {
-        locked(&self.shared.publications).insert(publication.document, Arc::new(publication));
+    pub(crate) fn publish(&self, publication: Arc<DocumentPublication>) {
+        locked(&self.shared.publications).insert(publication.document, publication);
     }
 
     pub(crate) fn withdraw_publication(&self, document: DocumentId) {

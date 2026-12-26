@@ -6,7 +6,7 @@
 mod publication;
 mod reply;
 
-pub use publication::DocumentPublication;
+pub use publication::{DocumentPublication, PublishedListing};
 pub use reply::{AwaitedJob, PendingOutcome, ReplySlot};
 
 pub(crate) use reply::reply_pair;

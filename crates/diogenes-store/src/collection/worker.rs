@@ -23,9 +23,10 @@ use std::time::{Duration, Instant};
 use diogenes_archive_model::EntryRef;
 use diogenes_ui_model::{AppDefinition, CollectionId};
 
-use super::{CollectionPresenter, DerivationBasis, DerivationEpoch, DerivationRequest, EntryId, EntryListing, EntryPresentation, EntryTable, SelectionRef, TextCollation, UnlistedFolderLimitPassed, carried_over};
+use super::{CollectionPresenter, CollectionSnapshot, DerivationBasis, DerivationEpoch, DerivationRequest, EntryId, EntryListing, EntryPresentation, EntryTable, SelectedRows, SelectionRef, TextCollation, UnlistedFolderLimitPassed, carried_over};
 use crate::job::JobUnlistedFolderLimit;
-use crate::{DocumentId, Message, StoreInbox, StoreTuning};
+use crate::fact::FactThreads;
+use crate::{DocumentId, FactRequest, Message, StoreFactSource, StoreInbox, StoreTuning};
 
 /// Does the store's [`Effect::Derive`](crate::Effect::Derive): turns the records of
 /// a listing into snapshots, sorts them, carries the selection over, and posts the
@@ -48,17 +49,25 @@ pub struct DerivationWorkers {
     unlisted_folder_rows: JobUnlistedFolderLimit,
     inbox: StoreInbox,
     running: BTreeMap<(DocumentId, CollectionId), Sender<DerivationRequest>>,
+    facts: FactThreads,
 }
 
 impl DerivationWorkers {
-    /// None are running until a document asks for something.
+    /// None are running until a document asks for something. `facts` says what a definition's fact sheets
+    /// show; [`NoFactSource`](crate::NoFactSource) if it has none.
     ///
     /// # Panics
     ///
     /// If `presentation` does not say what a column of the listed collection, the
     /// first declared, shows, or says something of another type than it is declared
     /// with. Both are mistakes in the application's own code.
-    pub fn new(definition: &'static AppDefinition, presentation: EntryPresentation, inbox: StoreInbox, tuning: &StoreTuning) -> Self {
+    pub fn new(
+        definition: &'static AppDefinition,
+        presentation: EntryPresentation,
+        facts: Arc<dyn StoreFactSource>,
+        inbox: StoreInbox,
+        tuning: &StoreTuning,
+    ) -> Self {
         if let Some(listed) = definition.collections.first() {
             presentation.assert_covers(listed);
         }
@@ -67,6 +76,7 @@ impl DerivationWorkers {
             presentation,
             cadence: tuning.listing_cadence,
             unlisted_folder_rows: tuning.unlisted_folder_rows,
+            facts: FactThreads::new(facts, inbox.clone()),
             inbox,
             running: BTreeMap::new(),
         }
@@ -80,8 +90,10 @@ impl DerivationWorkers {
             DerivationRequest::Ingest { basis, .. } | DerivationRequest::MarkInDoubt { basis, .. } | DerivationRequest::Present(basis) | DerivationRequest::ProjectSelection { basis, .. } => basis,
             DerivationRequest::Forget { document } => {
                 self.running.retain(|(of, _), _| of != document);
+                self.facts.forget_all_of(*document);
                 return;
             }
+            DerivationRequest::ForgetFacts { document, part } => return self.facts.forget(*document, *part),
         };
         let key @ (document, collection) = (basis.document, basis.collection);
         let failed = |because: String| Message::DerivationFailed { document, collection, because };
@@ -107,6 +119,13 @@ impl DerivationWorkers {
         let _ = worker.send(request);
     }
 
+    /// Has facts worked out, for [`Effect::DeriveFacts`](crate::Effect::DeriveFacts), on a thread that each
+    /// part in view has. Answered with [`Message::FactsDerived`], or [`Message::FactsNotDerived`] if the source
+    /// panics; not at all if the part is asked for something newer meanwhile.
+    pub fn derive_facts(&mut self, request: FactRequest) {
+        self.facts.submit(request);
+    }
+
     /// Turns a selection into the entries a job is given, in the archive's order, on
     /// a thread of its own, and calls `then` with them there (0003 D1.3; 0007 D5).
     ///
@@ -129,7 +148,16 @@ impl DerivationWorkers {
 
 /// See [`DerivationWorkers::resolve`].
 fn entries_of(selection: &SelectionRef) -> Vec<EntryRef> {
-    let (snapshot, table) = (&selection.snapshot, selection.snapshot.table());
+    let table = selection.snapshot.table();
+    let entries = everything_selected(&selection.snapshot, &selection.by_parent);
+    let mut refs: Vec<_> = entries.into_iter().filter_map(|entry| table.entry_ref(entry)).collect();
+    refs.sort_by_key(|entry| entry.ordinal);
+    refs
+}
+
+/// These rows, and whatever of the snapshot is in them if they are folders. Each once. O(selected).
+pub(crate) fn everything_selected(snapshot: &CollectionSnapshot, rows: &SelectedRows) -> Vec<EntryId> {
+    let table = snapshot.table();
     let mut entries = Vec::new();
     // A folder and something in it may both have been selected.
     let mut is_taken = vec![false; table.entry_count() as usize];
@@ -140,7 +168,7 @@ fn entries_of(selection: &SelectionRef) -> Vec<EntryRef> {
             entries.push(entry);
         }
     };
-    for (parent, rows) in selection.by_parent.iter() {
+    for (parent, rows) in rows.iter() {
         let siblings = snapshot.children_of(*parent);
         for range in rows.iter() {
             siblings[range.start.get() as usize..range.end.get() as usize].iter().for_each(|entry| take(*entry, &mut entries));
@@ -153,9 +181,7 @@ fn entries_of(selection: &SelectionRef) -> Vec<EntryRef> {
         }
         next += 1;
     }
-    let mut refs: Vec<_> = entries.into_iter().filter_map(|entry| table.entry_ref(entry)).collect();
-    refs.sort_by_key(|entry| entry.ordinal);
-    refs
+    entries
 }
 
 /// What the first thread has got to, for the second.
@@ -330,7 +356,7 @@ fn ingest(mut listing: EntryListing, store: &Correspondent, exchange: &Exchange,
                 store.inbox.post(Message::SnapshotDerived { document, collection, epoch, derived });
             }
             // For the thread and not for its work: `submit` lets go of the sender.
-            DerivationRequest::Forget { .. } => return,
+            DerivationRequest::Forget { .. } | DerivationRequest::ForgetFacts { .. } => return,
         }
     }
 }

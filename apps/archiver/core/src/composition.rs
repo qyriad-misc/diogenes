@@ -8,7 +8,7 @@ use archiver_definition::ARCHIVER;
 use archiver_definition::ids::{CHOICE_EXTRACT_HERE, CHOICE_SHOW, COLUMN_MODIFIED, COLUMN_NAME, COLUMN_SIZE, WHEN_A_FILE_MANAGER_OPENS};
 use diogenes_job_host::JobHost;
 use diogenes_store::{
-    AppState, DerivationWorkers, EntryFact, EntryPresentation, OpenDisposition, OpenDispositionPolicy, OpenDispositionSetting, SettingStorage, Store, StoreHandle, StoreInbox, StoreInstanceNonce, StoreState, StoreTuning,
+    AppState, DerivationWorkers, EntryFact, EntryPresentation, NoFactSource, OpenDisposition, OpenDispositionPolicy, OpenDispositionSetting, SettingStorage, Store, StoreHandle, StoreInbox, StoreInstanceNonce, StoreState, StoreTuning,
     UiThreadWaker,
 };
 use diogenes_ui_model::Platform;
@@ -99,7 +99,8 @@ impl ArchiverComposition {
     pub fn start(self) -> StoreHandle {
         let Self { platform, waker, jobs, settings, backends, open_policy, presentation, tuning, instance } = self;
         let inbox = StoreInbox::new(waker);
-        let derivations = DerivationWorkers::new(&ARCHIVER, presentation, inbox.clone(), &tuning);
+        // No fact sheet is declared yet: roadmap package M3.C, with the source for it.
+        let derivations = DerivationWorkers::new(&ARCHIVER, presentation, Arc::new(NoFactSource), inbox.clone(), &tuning);
         let executor = ArchiverEffectExecutor::new(jobs, derivations, inbox.clone(), backends);
         let state = AppState {
             store: match open_policy {

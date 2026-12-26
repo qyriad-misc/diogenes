@@ -12,7 +12,7 @@ use diogenes_archive_model::{
 };
 use diogenes_job_proto::JobEnd;
 use diogenes_ui_model::{
-    ActionAvailability, ActionEffect, ActionId, AppDefinition, CellValueType, ChoiceId, CollectionId, ContentsDoubt, Observable, ObservableId, ObservableScope, ObservableSource, OperationId, ParamDeclaration, ParamId, Platform,
+    ActionAvailability, ActionEffect, ActionId, AppDefinition, CellValueType, ChoiceId, CollectionId, ContentsDoubt, FactId, Observable, ObservableId, ObservableScope, ObservableSource, OperationId, ParamDeclaration, ParamId, PartId, Platform,
     QuestionId, Setting, SettingId,
 };
 
@@ -762,7 +762,17 @@ impl<'a> StoreView<'a> {
     /// its backend is known. What is true of all entries may be missing until the listing is
     /// [`Complete`](DocumentListing::Complete), and is there from then on (0037 item 7).
     pub fn session_facts(&self, document: DocumentId) -> Option<&'a ArchiveSessionFacts> {
-        self.state.documents.get(&document)?.archive.facts.as_ref()
+        self.state.documents.get(&document)?.archive.facts.as_deref()
+    }
+
+    /// The facts that a part shows, in no particular order, as they were worked out last (0025 item 5). `None`:
+    /// nobody [watches](crate::Intent::FactsWatched) it, nothing has been answered yet, or it is about the
+    /// selection and nothing is selected. A fact that is not among them is absent: do not show it.
+    ///
+    /// While others are being worked out these stay. How many entries are selected needs no fact:
+    /// [`selection_summary`](Self::selection_summary) has it at once.
+    pub fn facts(&self, document: DocumentId, part: PartId) -> Option<&'a [(FactId, StoredCellValue)]> {
+        self.state.documents.get(&document)?.facts.facts(part)
     }
 
     /// How far the entries' own headers have been compared with the archive's index, and what
@@ -816,7 +826,7 @@ impl<'a> StoreView<'a> {
         let archive = &self.state.documents.get(&document)?.archive;
         Some(ArchiveDocumentBackendState {
             seal: archive.seal.clone()?,
-            facts: archive.facts.clone()?,
+            facts: archive.facts.as_deref()?.clone(),
             resolution: archive.resolution.clone()?,
         })
     }

@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use diogenes_archive_model::{ArchiveOwnHeaders, BackendCandidate};
 use diogenes_job_proto::{JobDiagnostic, JobEnd};
-use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ObservableId, OperationAnswers, OperationId, ParamId, ParamType, Platform, QuestionId, SettingId};
+use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ObservableId, OperationAnswers, OperationId, ParamId, ParamType, PartId, Platform, QuestionId, SettingId};
 
 use crate::job::{JobId, JobSweepFinding, JobWirePath};
 use crate::{DocumentId, DocumentLocation, EntryId, OperationRefusal, PromptId, SettingTarget, SettingsWriteNumber, SnapshotGeneration, StoreLeftoverId};
@@ -189,6 +189,21 @@ pub enum StoreDiagnostic {
         collection: CollectionId,
         /// What happened, and what it means for the rows.
         because: String,
+    },
+    /// Facts could not be worked out, or not all of an answer was used. What is shown stays.
+    FactsNotDerived {
+        /// The document.
+        document: DocumentId,
+        /// The part that shows them.
+        part: PartId,
+        /// What happened, and what it means for the part.
+        because: String,
+    },
+    /// A part was said to be in view that the definition does not declare, or declares as no
+    /// [`DetailPart`](diogenes_ui_model::DetailPart).
+    NoSuchDetailPart {
+        /// The part.
+        part: PartId,
     },
     /// An archive names more folders that it does not list than get a row of their own. Nothing of
     /// it is missing: see [`StoreTuning::unlisted_folder_rows`](crate::StoreTuning::unlisted_folder_rows).
@@ -539,6 +554,12 @@ impl fmt::Display for StoreDiagnostic {
                 write!(f, "a derived snapshot of `{}` of {document:?} ({generation:?}) was dropped: {because}", collection.0)
             }
             Self::DerivationFailed { document, collection, because } => write!(f, "`{}` of {document:?}: {because}", collection.0),
+            Self::FactsNotDerived { document, part, because } => write!(f, "the facts of `{}` about {document:?}: {because}", part.0),
+            Self::NoSuchDetailPart { part } => write!(
+                f,
+                "a part `{}` was said to show facts, and the definition declares no such `DetailPart` on this platform; pass the id of one that a scene has",
+                part.0
+            ),
             Self::UnlistedFoldersWithoutRows { document, collection, folders, entries } => write!(
                 f,
                 "`{}` of {document:?}: the archive names more folders that it does not list than get a row ({folders} have one, after {entries} \

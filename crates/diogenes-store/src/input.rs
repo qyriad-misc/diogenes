@@ -5,13 +5,13 @@ use std::fmt;
 use std::path::PathBuf;
 
 use diogenes_job_proto::{JobEnd, JobEvent};
-use diogenes_ui_model::{ActionId, CollectionId, OperationId, ParamId, SettingId};
+use diogenes_ui_model::{ActionId, CollectionId, FactId, OperationId, ParamId, PartId, SettingId};
 
 use crate::job::{JobControl, JobId, JobProgressSnapshot, JobSweepFinding};
 use crate::{
     DerivationEpoch, DerivedSnapshot, DocumentFileEvent, DocumentId, DocumentLocation, DocumentReach, EntryId, FilterSpec, ObservedSetting, ParamValue,
     PromptAnswer, PromptId, ReplySlot, RequestAttendance, RequestOrigin, SelectionEdit, SettingChange, SettingChanger, SettingNotKept, SettingsWriteNumber,
-    SnapshotGeneration, SortSpec, StoreLeftoverId,
+    SnapshotGeneration, SortSpec, StoreLeftoverId, StoredCellValue,
 };
 
 /// Anything [`update`](crate::update) can be given (0003 D1.2).
@@ -46,6 +46,8 @@ impl StoreInput {
                 Message::SnapshotDerived { .. } => "Message::SnapshotDerived",
                 Message::DerivationFailed { .. } => "Message::DerivationFailed",
                 Message::UnlistedFoldersWithoutRows { .. } => "Message::UnlistedFoldersWithoutRows",
+                Message::FactsDerived { .. } => "Message::FactsDerived",
+                Message::FactsNotDerived { .. } => "Message::FactsNotDerived",
                 Message::DocumentFile { .. } => "Message::DocumentFile",
                 Message::DocumentReach { .. } => "Message::DocumentReach",
                 Message::EarlierRunSwept { .. } => "Message::EarlierRunSwept",
@@ -135,6 +137,18 @@ pub enum Intent {
         collection: CollectionId,
         /// The folder; `None` is the root. Under a filter also one that it hides, for the way up.
         parent: Option<EntryId>,
+    },
+    /// A part that shows facts has come into view for a document, or has gone: a pane that is opened, a tab
+    /// that comes to the front, the window of properties (0025 item 5.2). While it is in view its facts are
+    /// worked out whenever they could have changed. To say the same twice is to say it once, so a part is
+    /// one that the definition declares, and not one of a window's.
+    FactsWatched {
+        /// The document it shows.
+        document: DocumentId,
+        /// A declared [`DetailPart`](diogenes_ui_model::DetailPart).
+        part: PartId,
+        /// Is it in view now?
+        watched: bool,
     },
     /// A designed verb was called: by a script, a command line, a file
     /// manager's menu (0002 D7.5; 0012 C7). Nothing is gathered and nothing
@@ -254,6 +268,7 @@ impl Intent {
             Self::SelectionEdited { .. } => "Intent::SelectionEdited",
             Self::ExpansionChanged { .. } => "Intent::ExpansionChanged",
             Self::LocationRequested { .. } => "Intent::LocationRequested",
+            Self::FactsWatched { .. } => "Intent::FactsWatched",
             Self::OperationRequested { .. } => "Intent::OperationRequested",
             Self::OpenRequested { .. } => "Intent::OpenRequested",
             Self::CloseRequested { .. } => "Intent::CloseRequested",
@@ -352,6 +367,28 @@ pub enum Message {
         /// The entries there were when that was enough.
         entries: u64,
     },
+    /// The facts of a part have been worked out. Dropped if the part has gone out of view, or has
+    /// been asked about something newer.
+    FactsDerived {
+        /// Of which document.
+        document: DocumentId,
+        /// Which part of it shows them.
+        part: PartId,
+        /// Of the [publication](crate::DocumentPublication::revision) that they were made of.
+        revision: u64,
+        /// The facts there are. One that is missing is absent.
+        values: Vec<(FactId, StoredCellValue)>,
+    },
+    /// They could not be. Recorded as a diagnostic; what is shown stays. No ruling names this
+    /// variant, as with [`DerivationFailed`](Self::DerivationFailed).
+    FactsNotDerived {
+        /// Of which document.
+        document: DocumentId,
+        /// Which part of it.
+        part: PartId,
+        /// What happened, and what it means for the part.
+        because: String,
+    },
     /// The platform noticed something about a document's file (0006 D1.3).
     DocumentFile {
         /// Which document.
@@ -426,6 +463,16 @@ impl fmt::Debug for Message {
                 .field("folders", folders)
                 .field("entries", entries)
                 .finish(),
+            Self::FactsDerived { document, part, revision, values } => f
+                .debug_struct("FactsDerived")
+                .field("document", document)
+                .field("part", part)
+                .field("revision", revision)
+                .field("values", values)
+                .finish(),
+            Self::FactsNotDerived { document, part, because } => {
+                f.debug_struct("FactsNotDerived").field("document", document).field("part", part).field("because", because).finish()
+            }
             Self::DocumentFile { document, event } => {
                 f.debug_struct("DocumentFile").field("document", document).field("event", event).finish()
             }

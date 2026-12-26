@@ -5,7 +5,7 @@ use std::ops::Index;
 use std::sync::Arc;
 
 use super::free::free_elsewhere;
-use super::{EntryId, RowRanges};
+use super::{EntryId, RowRanges, SnapshotRow};
 
 /// The selected rows under each parent, in the order of the parents. One without any is not in it.
 ///
@@ -48,6 +48,11 @@ impl SelectedRows {
     /// Is nothing selected?
     pub fn is_empty(&self) -> bool {
         self.blocks.is_empty()
+    }
+
+    /// One row.
+    pub(crate) fn one(parent: Option<EntryId>, row: SnapshotRow) -> Self {
+        [(parent, RowRanges::from_ranges([row..SnapshotRow::new(row.get() + 1)]))].into_iter().collect()
     }
 
     /// Changes the rows under one parent.

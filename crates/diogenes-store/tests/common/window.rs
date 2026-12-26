@@ -15,7 +15,7 @@ use diogenes_store::testing::{
 };
 use diogenes_store::{
     ActionContext, AppState, CellValue, CollectionChange, CollectionSnapshot, CollectionTransition, DerivationWorkers, DocumentId, Effect, EffectExecutor, EntryArrangement, EntryFact, EntryId,
-    EntryPresentation, FilterSpec, Intent, Message, PromptAnswer, RequestOrigin, SelectionEdit, SnapshotRow, SortSpec, Store, StoreDiagnostic, StoreHandle, StoreInbox, StoreState, StoreTuning, StoreView,
+    EntryPresentation, FilterSpec, Intent, Message, NoFactSource, PromptAnswer, RequestOrigin, SelectionEdit, SnapshotRow, SortSpec, Store, StoreDiagnostic, StoreHandle, StoreInbox, StoreState, StoreTuning, StoreView,
 };
 use diogenes_ui_model::{ColumnId, SortDirection};
 
@@ -44,6 +44,7 @@ impl EffectExecutor for WorkingExecutor {
     fn execute(&mut self, effect: Effect, _view: StoreView<'_>) {
         match effect {
             Effect::Derive(request) => self.workers.borrow_mut().submit(request),
+            Effect::DeriveFacts(request) => self.workers.borrow_mut().derive_facts(request),
             Effect::StartJob(request) => self.lists.borrow_mut().push(request.id),
             Effect::CommandJob { .. } => {}
         }
@@ -66,7 +67,7 @@ impl Window {
 
     pub fn tuned(presentation: EntryPresentation, tuning: StoreTuning) -> Self {
         let inbox = StoreInbox::new(std::sync::Arc::new(CountingWaker::default()));
-        let workers = DerivationWorkers::new(&SYNTHETIC_APP, presentation, inbox.clone(), &tuning);
+        let workers = DerivationWorkers::new(&SYNTHETIC_APP, presentation, std::sync::Arc::new(NoFactSource), inbox.clone(), &tuning);
         let executor = WorkingExecutor { workers: Rc::new(RefCell::new(workers)), lists: Rc::default() };
         // Read it once more, whenever an operation is performed. Its id is what it is in any
         // store that has opened one document.

@@ -6,6 +6,8 @@
 //! for it is answered. Only its document still holds on to it, to stop it when nobody wants to
 //! know any more.
 
+use std::sync::Arc;
+
 use diogenes_archive_model::{ArchiveContentsFacts, ArchiveListing, ArchiveOwnHeaders, EntryDisagreementCounts, OwnHeaderComparisonEnd};
 use diogenes_job_proto::{JobEnd, JobEvent, JobOutcome};
 
@@ -34,7 +36,7 @@ impl StoreState {
             let ArchiveListing { seal, findings } = listing;
             document.archive.seal = Some(seal);
             if let Some(facts) = &mut document.archive.facts {
-                facts.contents = ArchiveContentsFacts::Known(findings);
+                Arc::make_mut(facts).contents = ArchiveContentsFacts::Known(findings);
             }
         }
         self.withdraw_questions_of(job);

@@ -290,6 +290,26 @@ impl EntryTable {
         entry.get().checked_sub(self.first).filter(|index| *index < self.entries).map(|index| index as usize)
     }
 
+    /// An entry and all that is in it, at any depth. O(n): workers only.
+    pub(crate) fn everything_in(&self, entry: EntryId) -> Vec<EntryId> {
+        let Some(first) = self.index_of(entry) else { return Vec::new() };
+        if !self.can_contain(entry) {
+            return vec![entry];
+        }
+        // What is in a folder comes after it.
+        let mut is_in_it = vec![false; self.entries as usize - first];
+        is_in_it[0] = true;
+        let mut inside = vec![entry];
+        for index in first + 1..self.entries as usize {
+            let next = self.id_at(index);
+            if self.parent(next).and_then(|parent| self.index_of(parent)?.checked_sub(first)).is_some_and(|parent| is_in_it[parent]) {
+                is_in_it[index - first] = true;
+                inside.push(next);
+            }
+        }
+        inside
+    }
+
     /// The id of the entry at an index that [`index_of`](Self::index_of) gave.
     pub(crate) fn id_at(&self, index: usize) -> EntryId {
         EntryId::new(self.first + index as u32)
@@ -412,8 +432,9 @@ impl EntryTable {
         self.first == earlier.first && self.entries >= earlier.entries
     }
 
-    /// What all entries amount to, those a filter hides included. O(1).
-    pub(crate) fn totals(&self) -> SelectionSummary {
+    /// What all entries amount to: those a filter hides included, and the folders that only the name of
+    /// something in them implies. O(1).
+    pub fn totals(&self) -> SelectionSummary {
         self.totals
     }
 
@@ -449,6 +470,12 @@ impl EntryTable {
     /// Are entries inside one another at all?
     pub(crate) fn folders_contain(&self) -> bool {
         self.schema.folders_contain
+    }
+
+    /// Does the archive itself have this entry? `false` for a folder that only the name of something in it
+    /// implies, and for an entry of an earlier listing.
+    pub fn is_listed(&self, entry: EntryId) -> bool {
+        self.index_of(entry).is_some_and(|index| self.chunks[index >> CHUNK_BITS].ordinals[index % CHUNK] != NONE)
     }
 
     /// Is it a folder with things in it, or that could have?

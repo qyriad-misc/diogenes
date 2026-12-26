@@ -3,7 +3,7 @@
 use std::fmt::Debug;
 
 use crate::job::{JobCommand, JobId};
-use crate::{DerivationRequest, JobRequest, StoreView};
+use crate::{DerivationRequest, FactRequest, JobRequest, StoreView};
 
 /// Something the store wants done and may not do itself, as data (0003 D1.3).
 #[derive(Debug, Clone)]
@@ -24,6 +24,11 @@ pub enum Effect {
     },
     /// Work for the derivation workers.
     Derive(DerivationRequest),
+    /// Facts that a part in view shows are to be worked out: for
+    /// [`DerivationWorkers::derive_facts`](crate::DerivationWorkers::derive_facts). It comes after the
+    /// `update` that caused it, when the store has published what the facts are about, and so
+    /// not from [`update`](crate::update) itself.
+    DeriveFacts(FactRequest),
 }
 
 /// Does what effects ask. The app supplies one; tests use

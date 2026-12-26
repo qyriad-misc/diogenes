@@ -1,14 +1,17 @@
 use std::sync::Arc;
+use std::thread::ThreadId;
 
-use crate::{CollectionSnapshot, DocumentId, EntryTable, SelectionRef};
+use diogenes_archive_model::{ArchiveOwnHeaders, ArchiveSessionFacts};
+
+use crate::{CollectionSnapshot, DocumentId, DocumentLocation, EntryTable, SelectionRef};
 
 /// A document as other threads may read it: whole, consistent, and as old as
 /// the `Arc` that holds it (0003 D8.1).
 ///
 /// Get it with [`StoreInbox::publication`](crate::StoreInbox::publication). Bulk
 /// reads by a D-Bus, COM or scripting thread use this and never reach the UI
-/// thread. A new one is published whenever a snapshot is installed or the
-/// selection changes.
+/// thread. A new one is published whenever a snapshot is installed, the
+/// selection changes, or something else is known of the archive.
 #[derive(Debug)]
 pub struct DocumentPublication {
     /// Which document.
@@ -16,6 +19,16 @@ pub struct DocumentPublication {
     /// Counts up with each publication of the document. That it is a plain
     /// number is fixed by no ruling.
     pub revision: u64,
+    /// Where it lives.
+    pub location: DocumentLocation,
+    /// How far the reading of it has come. `None`: nothing has asked for it yet.
+    pub listing: Option<PublishedListing>,
+    /// What the last listing observed about the archive, as
+    /// [`StoreView::session_facts`](crate::StoreView::session_facts).
+    pub session: Option<Arc<ArchiveSessionFacts>>,
+    /// How far the entries' own headers have been compared, as
+    /// [`StoreView::own_headers`](crate::StoreView::own_headers).
+    pub own_headers: Option<ArchiveOwnHeaders>,
     /// The whole listing, whatever is being shown of it.
     pub entries: Arc<EntryTable>,
     /// What the browser shows. Of a definition with several collections, the
@@ -23,4 +36,18 @@ pub struct DocumentPublication {
     pub browser: Arc<CollectionSnapshot>,
     /// What is selected in it.
     pub selection: SelectionRef,
+    /// The UI thread: whoever goes through a publication is on another.
+    pub(crate) published_on: ThreadId,
+}
+
+/// A [`DocumentListing`](crate::DocumentListing) without the words for a person: whether what is published is all
+/// there is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PublishedListing {
+    /// It is being read. What is there so far is right and not all.
+    Underway,
+    /// Everything there is, is there.
+    Complete,
+    /// It failed or was stopped, and nothing more will come.
+    NotToItsEnd,
 }

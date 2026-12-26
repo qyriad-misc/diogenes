@@ -50,6 +50,8 @@ pub(crate) fn is_a_gesture(intent: &Intent) -> bool {
         Intent::OpenRequested { origin, .. } | Intent::OperationRequested { origin, .. } => origin.is_a_gesture(),
         // Only one that nobody attends is ever refused.
         Intent::QuitRequested { .. } => false,
+        // It follows from one, a realiser says it, and nobody knows of it.
+        Intent::FactsWatched { .. } => false,
         Intent::SettingsChangeRequested { by, .. } => by.is_a_gesture(),
         Intent::ActionInvoked { .. }
         | Intent::PromptAnswered { .. }

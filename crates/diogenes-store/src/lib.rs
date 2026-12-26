@@ -22,7 +22,7 @@
 //! | You are writing | Begin at |
 //! |---|---|
 //! | a realiser | [`UiThreadWaker`], [`StoreHandle`], [`ChangeSink`]; for a list, the module [`collection`] |
-//! | an application | [`StoreApplication`], [`StoreUpdateScope`], [`EffectExecutor`]; to test it, [`update`] |
+//! | an application | [`StoreApplication`], [`StoreUpdateScope`], [`EffectExecutor`]; for fact sheets [`StoreFactSource`]; to test it, [`update`] |
 //! | an automation endpoint on another thread | [`StoreInbox`], [`PendingOutcome`], [`DocumentPublication`] |
 //! | what remembers settings on a platform, or a page of them | [`SettingStorage`]; [`SettingsForm`] |
 //! | any of these, before the others exist | [`testing`] |
@@ -41,7 +41,7 @@
 //! by name, job state and controls, declared questions, and collections from a
 //! listing's records to a sorted snapshot work. The rest fails by name: a panic, an error or a
 //! `# Panics` section that says which roadmap package writes it (`docs/roadmap.md`:
-//! M2.G, M3.A, M4.A, M6.C, M7.D).
+//! M2.G, M4.A, M6.C, M7.D).
 //!
 //! **"No ruling fixes this shape"** in a doc comment marks a type that a ruling
 //! names without saying what is in it. It has the smallest shape its description
@@ -61,6 +61,7 @@ pub mod collection;
 mod diagnostic;
 mod document;
 mod effect;
+mod fact;
 mod inbox;
 mod input;
 mod invocation;
@@ -92,6 +93,7 @@ pub use collection::{
 pub use diagnostic::{ApplicationMethod, ApplicationShare, StoreDiagnostic};
 pub use document::{DocumentId, DocumentListing, DocumentOpening, OpenRequestNumber};
 pub use effect::{Effect, EffectExecutor};
+pub use fact::{FactBasis, FactRequest, FactSubject, FactsCancelled, NoFactSource, StoreFactSource};
 pub use inbox::{StoreInbox, StoreJobObserver, UiThreadWaker};
 pub use input::{ActionContext, Intent, Message, StoreInput};
 pub use job_view::{OperationCompletion, OperationItemCompletion, OperationItemEnd, StoreJobEnding, StoreJobState, StoreLeftover, StoreLeftoverId, StoreLeftoverStanding};
@@ -103,7 +105,7 @@ pub use open::{
 };
 pub use prompt::{ParamSecret, ParamValue, PromptAnswer, PromptId, PromptQuestion};
 pub use refusal::{RefusalHearer, StoreRefusalReport, StoreRefusedThing};
-pub use remote::{AwaitedJob, DocumentPublication, PendingOutcome, ReplySlot};
+pub use remote::{AwaitedJob, DocumentPublication, PendingOutcome, PublishedListing, ReplySlot};
 pub use setting::{
     NoSettingStorage, ObservedSetting, RawSetting, SettingChange, SettingChangeable, SettingChanger, SettingFormRow, SettingHandleValue, SettingKeeping, SettingNotKept,
     SettingNotSaved, SettingRefusalReason, SettingState, SettingStorage, SettingTarget, SettingValue, SettingsForm, SettingsWrite, SettingsWriteNumber, StoredSetting,

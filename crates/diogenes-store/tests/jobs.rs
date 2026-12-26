@@ -92,7 +92,7 @@ fn open_prompts(bench: &Bench) -> Vec<(PromptId, PromptQuestion)> {
 fn commands(effects: Vec<Effect>) -> Vec<(JobId, JobCommand)> {
     let command = |effect| match effect {
         Effect::CommandJob { job, command } => Some((job, command)),
-        Effect::Derive(_) => None,
+        Effect::Derive(_) | Effect::DeriveFacts(_) => None,
         effect @ Effect::StartJob(_) => panic!("{effect:?}"),
     };
     effects.into_iter().filter_map(command).collect()

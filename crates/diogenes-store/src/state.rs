@@ -5,9 +5,11 @@
 //! leaves in the state's outbox, from which the running store takes it.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
+use diogenes_job_proto::JobEvent;
 use diogenes_ui_model::{
-    ActionEffect, ActionId, AppDefinition, CollectionId, ObservableScope, ObservableSource, OperationId, Platform, QuestionId,
+    ActionEffect, ActionId, AppDefinition, CollectionId, ObservableScope, ObservableSource, OperationId, PartId, Platform, QuestionId,
 };
 
 use crate::answering::{AskedItem, Audience, IntentOutcome, ParkedReplies, answer_lost, is_a_gesture};
@@ -22,9 +24,9 @@ use crate::prompt::OpenPrompts;
 use crate::setting::SettingStates;
 use crate::{
     ActionContext, ChangeSet, CollectionTransition, DocumentListing, DocumentOpening, OpenRequestNumber, DerivationBasis, DerivationEpoch, DerivationRequest, DerivedSnapshot,
-    DocumentFileEvent, DocumentId, DocumentLocation, DocumentPublication, Effect, Intent, Message, ObservableWriter,
+    DocumentFileEvent, DocumentId, DocumentLocation, DocumentPublication, Effect, FactRequest, Intent, JobWorkKind, Message, ObservableWriter,
     NoticeAnswer, OpenDispositionPolicy, OperationCompletion, OperationItemOutcome, OperationItemStep, OperationOrigin, OperationRefusal,
-    OpenDispositionSetting, PromptAnswer, PromptId, PromptQuestion, ReplySlot, RequestAttendance, SettingChange, SettingTarget, SettingValue, SettingsWrite,
+    OpenDispositionSetting, PromptAnswer, PromptId, PromptQuestion, PublishedListing, ReplySlot, RequestAttendance, SettingChange, SettingTarget, SettingValue, SettingsWrite,
     SnapshotGeneration, StoreApplication, StoreDiagnostic, StoreInput, StoreJobEnding, StoreLeftover, StoreLeftoverId, StoreNotice, StorePlatformRequest, StoreRefusalReport, StoreRefusedThing, StoreTuning, StoreUpdateScope, StoreView,
     StoredCellValue,
 };
@@ -98,6 +100,9 @@ pub(crate) struct TurnOutbox {
     pub selections_set_by_store: BTreeSet<(DocumentId, CollectionId)>,
     pub platform_requests: Vec<StorePlatformRequest>,
     pub publish: BTreeSet<DocumentId>,
+    /// For the executor, once `publish` has been seen to: what the facts are about is what was published.
+    pub facts_wanted: Vec<FactRequest>,
+    pub facts_changed: BTreeSet<(DocumentId, PartId)>,
     /// What people are to be told of, one for each gesture.
     pub refusals: Vec<StoreRefusalReport>,
     /// For the storage, which is handed them right after the `update`.
@@ -237,7 +242,7 @@ impl StoreState {
         let opening = DocumentOpening { request: asked.request, asked_beside: asked.beside, instead_of: None };
         let observables = initial_values(self.definition);
         self.locations.add(location.clone(), id);
-        let state = DocumentState { location, opening, reach: None, collections, archive: Default::default(), observables, jobs: BTreeSet::new() };
+        let state = DocumentState { location, opening, reach: None, collections, archive: Default::default(), facts: Default::default(), observables, jobs: BTreeSet::new() };
         self.documents.insert(id, Box::new(state));
         self.not_arranged.push(id);
         self.outbox.publish.insert(id);
@@ -300,6 +305,7 @@ impl StoreState {
         self.prompts.document_has_closed(document);
         self.outbox.transitions.retain(|(of, _), _| *of != document);
         self.outbox.selections_set_by_store.retain(|(of, _)| *of != document);
+        self.outbox.facts_changed.retain(|(of, _)| *of != document);
         self.outbox.platform_requests.retain(|request| *request != StorePlatformRequest::BringForward { document });
         if was_open {
             self.outbox.publish.insert(document);
@@ -333,10 +339,32 @@ impl StoreState {
     /// What to publish of a document. `None`: it has closed, or there is no
     /// collection to publish.
     pub(crate) fn publication_of(&mut self, document: DocumentId) -> Option<DocumentPublication> {
-        let shown = self.documents.get(&document)?.collections.get(&self.listed_collection()?)?;
-        let (browser, selection) = (std::sync::Arc::clone(&shown.snapshot), shown.selected());
-        let revision = count(&mut self.counters.publication);
-        Some(DocumentPublication { document, revision, entries: std::sync::Arc::clone(browser.table()), browser, selection })
+        let listing = self.view().listing(document).map(|listing| match listing {
+            DocumentListing::Underway { .. } => PublishedListing::Underway,
+            DocumentListing::Complete => PublishedListing::Complete,
+            DocumentListing::Stopped | DocumentListing::Failed { .. } => PublishedListing::NotToItsEnd,
+        });
+        let state = self.documents.get(&document)?;
+        let shown = state.collections.get(&self.listed_collection()?)?;
+        let (browser, selection) = (Arc::clone(&shown.snapshot), shown.selected());
+        Some(DocumentPublication {
+            document,
+            revision: count(&mut self.counters.publication),
+            location: state.location.clone(),
+            listing,
+            session: state.archive.facts.clone(),
+            own_headers: state.archive.own_headers.clone(),
+            entries: Arc::clone(browser.table()),
+            browser,
+            selection,
+            published_on: std::thread::current().id(),
+        })
+    }
+
+    /// The document that this job lists, if it is one that lists: something else is known of it.
+    fn publish_what_it_lists(&mut self, job: JobId) {
+        let document = self.jobs.get(&job).and_then(|record| record.lists_for());
+        self.outbox.publish.extend(document.filter(|document| self.documents.contains_key(document)));
     }
 
     /// The collection an input is about.
@@ -360,7 +388,7 @@ impl StoreState {
             sort: state.sort,
             arrangement: state.arrangement,
             filter: state.filter.clone(),
-            from: std::sync::Arc::clone(&state.snapshot),
+            from: Arc::clone(&state.snapshot),
             selection: state.selection.clone(),
         })
     }
@@ -399,7 +427,7 @@ impl StoreState {
         let state = self.documents.get_mut(&document).and_then(|document| document.collections.get_mut(&collection));
         let Some(state) = state.filter(|state| state.epoch == epoch) else { return Ok(()) };
 
-        let to = std::sync::Arc::clone(&derived.snapshot);
+        let to = Arc::clone(&derived.snapshot);
         let installed = state.install(derived, self.sync_projection_limit).map_err(|refusal| StoreDiagnostic::SnapshotRefused {
             document,
             collection,
@@ -474,6 +502,14 @@ pub fn update(state: &mut AppState, input: StoreInput, changed: &mut ChangeSet) 
         let beside = took_the_place.filter(|_| made_in == beside).or(made_in);
         flow.store.outbox.refusals.push(StoreRefusalReport { beside, refused });
     }
+
+    // A listing that begins says something of its document: that it is being read.
+    let read = effects.iter().filter_map(|effect| match effect {
+        Effect::StartJob(request) => request.work.document.filter(|_| matches!(request.work.kind, JobWorkKind::List { .. })),
+        _ => None,
+    });
+    let read: Vec<_> = read.filter(|document| state.store.documents.contains_key(document)).collect();
+    state.store.outbox.publish.extend(read);
 
     changed.keep_only(|document| state.store.documents.contains_key(&document));
     // Last, on every input without exception (0011 D4.7).
@@ -568,6 +604,10 @@ impl Flow<'_> {
                     self.store.outbox.publish.insert(document);
                 }
             }
+            Intent::FactsWatched { document, part, watched } => {
+                let effect = self.store.watch_facts(document, part, watched)?;
+                self.effects.extend(effect);
+            }
             Intent::OperationRequested { operation, document, arguments, origin } => {
                 return Ok(self.operation_requested(operation, document, arguments, origin).unwrap_or_else(IntentOutcome::Refused));
             }
@@ -606,11 +646,16 @@ impl Flow<'_> {
     fn message(&mut self, message: Message) -> Result<(), StoreDiagnostic> {
         match message {
             Message::JobEvent { job, event } => {
+                // What is known of the archive is published with its entries (0025 item 5.6).
+                if matches!(event, JobEvent::Planned { .. } | JobEvent::Listed(_) | JobEvent::OwnHeaders { .. }) {
+                    self.store.publish_what_it_lists(job);
+                }
                 let effect = self.store.job_event(job, event)?;
                 self.effects.extend(effect);
             }
             Message::JobProgressed { job, progress } => self.store.job_progressed(job, progress)?,
             Message::JobEnded { job, end } => {
+                self.store.publish_what_it_lists(job);
                 let JobHasEnded { attendance, ending, listing_died_of } = self.store.job_ended(job, &end, self.effects)?;
                 let has_caller = self.store.jobs.get(&job).is_some_and(|record| record.begun.for_a_caller);
                 let said = self.notice(attendance, StoreNotice::JobEnded { job, end: &end });
@@ -649,12 +694,19 @@ impl Flow<'_> {
                     return Err(StoreDiagnostic::UnlistedFoldersWithoutRows { document, collection, folders, entries });
                 }
             }
+            Message::FactsDerived { document, part, revision, values } => self.store.facts_derived(document, part, revision, values)?,
+            Message::FactsNotDerived { document, part, because } => {
+                if self.store.documents.contains_key(&document) {
+                    return Err(StoreDiagnostic::FactsNotDerived { document, part, because });
+                }
+            }
             Message::DocumentFile { document, event } => {
                 self.expect_open("Message::DocumentFile", document)?;
                 if let (DocumentFileEvent::MovedTo(path), Some(state)) = (&event, self.store.documents.get_mut(&document)) {
                     let from = std::mem::replace(&mut state.location, DocumentLocation::File(path.clone()));
                     self.store.locations.remove(&from, document);
                     self.store.locations.add(state.location.clone(), document);
+                    self.store.outbox.publish.insert(document);
                 }
                 let said = self.notice(RequestAttendance::Attended, StoreNotice::DocumentFile { document, event: &event });
                 self.hear_what_nobody_asked_for(said, Some(document));

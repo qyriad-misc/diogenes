@@ -642,7 +642,7 @@ impl Session {
                         let derived = self.elsewhere.run(move |_| carried_over(&basis, derived.snapshot, derived.change));
                         self.post(Message::SnapshotDerived { document, collection, epoch, derived });
                     }
-                    Effect::Derive(DerivationRequest::Forget { .. }) | Effect::StartJob(_) | Effect::CommandJob { .. } => {}
+                    Effect::Derive(DerivationRequest::Forget { .. } | DerivationRequest::ForgetFacts { .. }) | Effect::DeriveFacts(_) | Effect::StartJob(_) | Effect::CommandJob { .. } => {}
                 }
             }
             if let Some(basis) = latest {

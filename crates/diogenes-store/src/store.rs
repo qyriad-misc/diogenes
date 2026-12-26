@@ -10,11 +10,11 @@ use std::rc::Rc;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use diogenes_ui_model::{ActionId, CollectionId, Observable, SettingId};
+use diogenes_ui_model::{ActionId, CollectionId, Observable, PartId, SettingId};
 
 use crate::job::{JobId, JobUnlistedFolderLimit};
 use crate::{
-    AppState, ApplicationMethod, ApplicationShare, ChangeSet, CollectionArrangement, CollectionTransition, ComputedParamRequest, DocumentId, EffectExecutor, Intent, Message, NoticeAnswer,
+    AppState, ApplicationMethod, ApplicationShare, ChangeSet, CollectionArrangement, CollectionTransition, ComputedParamRequest, DocumentId, Effect, EffectExecutor, Intent, Message, NoticeAnswer,
     ObservableValue, ObservableWriter, OperationCall, OperationOutcome, OperationRefusal, ParamValue, SettingNotSaved, SettingStorage, StoreApplication, StoreDiagnostic,
     StoreInbox, StoreInput, StoreNotice, StoreRefusalReport, StoreUpdateScope, StoreView, update,
 };
@@ -195,6 +195,9 @@ impl Store {
         } else {
             self.publish();
         }
+        for request in std::mem::take(&mut self.state.store.outbox.facts_wanted) {
+            self.executor.execute(Effect::DeriveFacts(request), self.state.store.view());
+        }
         for (reply, outcome) in std::mem::take(&mut self.state.store.outbox.answers) {
             reply.complete(outcome);
         }
@@ -255,7 +258,11 @@ impl Store {
     fn publish(&mut self) {
         for document in std::mem::take(&mut self.state.store.outbox.publish) {
             match self.state.store.publication_of(document) {
-                Some(publication) => self.inbox.publish(publication),
+                Some(publication) => {
+                    let publication = Arc::new(publication);
+                    self.state.store.facts_of(&publication);
+                    self.inbox.publish(publication);
+                }
                 None => self.inbox.withdraw_publication(document),
             }
         }
@@ -275,6 +282,7 @@ impl Store {
             platform_requests: outbox.platform_requests,
             refusals: outbox.refusals,
             settings_changed: self.state.store.settings.take_changed(),
+            facts_changed: outbox.facts_changed.into_iter().collect(),
         })
     }
 }
@@ -461,6 +469,8 @@ pub struct StoreTurn {
     /// declared: what the controls of a page follow, and the ticks and the availability of actions
     /// that flip one (0045). Read each with [`StoreView::setting_state`].
     pub settings_changed: Vec<SettingId>,
+    /// The parts whose facts are others, each of a document: read them with [`StoreView::facts`].
+    pub facts_changed: Vec<(DocumentId, PartId)>,
 }
 
 /// Something the store has agreed to and cannot do, because it is about windows or
