@@ -196,3 +196,10 @@ The message of the commit that built item 1 calls this record 0038, which was ta
 ### 2026-12-26: by M3.C
 
 2. **Item 8** is built, as ruled: the observable is `archive-can-be-extracted`. An archive that was refused and then opened anyway can be extracted again.
+
+### 2026-12-26: by M3.A, on item 1.3
+
+3. **"That it once stopped to wait"** is asked by how *long* it had stopped. An `update` that is over its budget by its own work also stops for some microseconds beside other programs, and any stop at all was taken for the cause; the gate of a hundred documents failed so under load. One that is over *because* it waited still fails at once. One that
+   would be over without the wait is tried again, as any slow one.
+4. **An application that is slow on purpose** does a number of steps and not a time. What takes 6 ms on the clock may have been given one of them, and the gate rightly says nothing.
+5. **What the gates assert, then.** Linux: that no `update` works longer than 2 ms at the same place in five sessions, and that none waits its way over 2 ms even once. Windows and macOS: the first alone, by the clock on the wall, so that a wait is found only if it is always there.

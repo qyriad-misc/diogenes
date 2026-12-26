@@ -207,3 +207,7 @@ Carries out what they rule.
 ### 2026-12-26: by 0031
 
 - **"Referred to litigation", 2, and "Deferred", row 5,** are settled: "Open Anyway" opens a reading of the backend that found the dispute, or is not offered (0031 items 1 and 2).
+
+### 2026-12-26: by M3.A
+
+- **"Deferred", an edit of a selection under many folders,** is settled in the store (0003 amendment 66), and held by the scale session.

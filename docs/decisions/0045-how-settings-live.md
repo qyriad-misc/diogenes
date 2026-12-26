@@ -279,3 +279,10 @@ preference to override the sort order or to group folders first". Folders first 
 11. **Until M3.G and M3.H** each desktop has a `NoSettingStorage`: defaults, every change refused, one line in the log. `xtask verify` knows that line; it goes with the later of the two packages.
 12. **Open, for M3.D: the heading over `NotKept`.** 0030 section 4 has GNOME's alert say "This Was Not Done" over whatever names no archive. Over a setting that is in force and was not saved, that is false. The plan needs a heading for it before
     M3.G shows a page; nothing can bring it about before that. KDE says "Error" and is not affected.
+
+### 2026-12-26: by M3.A, on "Deferred" 2
+
+13. **A person can choose between two orders of names:** `NameOrder::Portable`, numbers by their value (`2` before `10`), which stays the default; and `NameOrder::DigitByDigit` (`10` before `2`), for names with digits in them that are no numbers. That is what people disagree about, and what Dolphin asks them. Everything else is the same in both.
+    - **Not "as the file manager has it".** The two Linux file managers differ from each other more than ours does from either, and Qt gives nobody its key (`docs/research/order-of-names.md`), so the choice would mean something on one desktop of two. A composition root can still replace `Portable` by its platform's own.
+    - **Not "case counts".** Dolphin has it as a third. Nobody has asked for it, and it can be added without a new meaning for the two.
+    - The store has both. **The setting is not declared yet:** a `Choice`, on the page of `group-folders-first`, read in `ArchiverApplication::arrangement`. It belongs to whoever next changes the archiver's definition and its plans (M3.D is the first).

@@ -310,3 +310,9 @@ was shown. When the notice comes, what is selected and how far the list is scrol
 13. **What is said besides.** Differences that were found while the comparison runs or after it stopped are told with it: "3 found. Compared 7,000 of 20,000 items so far". The counts are for each point on which two descriptions differ, so where more than one point is concerned it is "At least 3 found". For `LongerThanTheFile`: "Found. What is said of
     the items cannot all be true".
 14. **What waits for the end of the listing** is said once, by a fact "Contents" that is there only until everything is known, and not in the place of each fact that is missing.
+
+### 2026-12-26: by M3.A
+
+15. **Item 4.7 is built** (0024 amendment 43). The remarks go to the derivation worker as they come, and the rows are marked in its cadence. One about an earlier listing marks nothing.
+16. **"Deferred", 3, what the store can offer about the notice that moves the rows.** From the moment a backend has opened the archive, the store knows whether a notice can still come: `StoreView::own_headers` is `Compared { end: Underway, .. }` until it no longer can, and `contents_doubt` says when it has. A realiser can therefore keep its place from the
+    start, or hold it back while a pointer is over the list, or say it somewhere that moves nothing. The marks on rows never move anything. Which of these, if any, is the realisers', and is not decided here.

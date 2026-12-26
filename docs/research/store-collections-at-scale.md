@@ -367,3 +367,46 @@ As of 2026-12-26, Linux 6.18, 4 cores with other builds on them, rustc 1.97.0; t
 - What an `update` still pays for is to go through 6000 names once, to know what they take.
 - A recording application, which copies every end it hears of, took 2.2 ms for that alone. An app that keeps a `JobEnd` keeps all of this.
 - Not measured: names of 60 KB, of which there are at most four or so for each cause; Windows and macOS.
+
+## What somebody waits for
+
+As of 2026-12-26, after roadmap package M3.A. rustc 1.97.0, Linux 6.18, 4 cores with other builds on them (load 3 to 4). *Run:* `cargo test --release -p diogenes-store --test derivation_times -- --ignored --nocapture`, one run; two before it were within
+half as much again where the machine was busier. Records through the derivation threads to a snapshot in the store. No archive, no toolkit, nothing selected. Milliseconds from the gesture until the store has the new rows.
+
+| 10⁶ entries | in order, side by side | shuffled, side by side | shuffled, in 1000 folders | names of 110 letters that differ in the last | names with accents, in folders |
+|---|---|---|---|---|---|
+| first rows of a listing | 8 | 10 | 14 | 12 | 17 |
+| all rows | 900 | 1480 | 1640 | 2890 | 1580 |
+| a filter that finds a handful | 102 | 111 | 66 | 286 | 103 |
+| one that finds nothing | 67 | 75 | 36 | 226 | 88 |
+| one that finds everything | 46 | 102 | 95 | 180 | 141 |
+| no filter again | 21 | 59 | 66 | 123 | 63 |
+| by name, turned round | 26 | 96 | 83 | 73 | 104 |
+| by size | 160 | 238 | 123 | 188 | 135 |
+| by time | 151 | 381 | 143 | 219 | 144 |
+| folders first | 27 | 187 | 81 | 76 | 76 |
+| a filter, 5 ms after a sort by size | 92 | 102 | 95 | 229 | 135 |
+| the slowest `update` of all, publishing not included | 0.27 | 0.47 | 0.07 | 0.09 | 0.31 |
+
+With 10⁵ entries every one of these takes 2 to 33 ms, but for all rows of a listing (0.3 s, of which 0.25 are the cadence).
+
+- **What moved.** A sort by size took 328 to 384 ms here before numbers were sorted as numbers and not as cells. "From a file to rows" above has 34 to 82 and 90 to 190 ms for a sort: there every size was 0 and every time the same. The listing is as fast as it was.
+- **The last row** is a sort that nobody wants any more. It costs the filter after it some milliseconds; the standard library's sort cannot be interrupted.
+- **Rows in doubt** come within the cadence of 250 ms, and nothing is sorted for them.
+- **Memory:** the process held 200 to 280 MB after the first two columns, 560 at the most in all five, one after the other. A filter adds 5 bytes for each entry for as long as it is there (reckoned: 4 for how far the text has been read, 1 for whether it is shown).
+- *The 0.27 to 0.47 ms* are `Message::JobEvent`, one of some 250 in a listing, by the clock on the wall alone; not looked into. In the session of a million entries, where the clock is looked at, the slowest `update` was 0.18 to 0.59 ms, of 2.
+
+**A selection in many folders.** The table in "A selection under many folders" is history: an edit with something selected in each of 20,000 folders is not among the slow ones. Broken on purpose, with the rows of all folders in one block, it takes 2.4 to 2.6 ms and the session fails.
+
+**On the desktops**, headless, debug builds, a zip of 10⁶ files at the root in no order, among them 100 folders. KDE: each of its four columns clicked twice; the list was at its beginning each time (`folder 000`, or the smallest, the largest, the oldest, the newest).
+**GNOME: it was not.** Three columns, twice each, and the first row shown was `some file 0000023.txt` every time. While the listing arrives, GTK puts the focus on the row that is first then; others come in before it; and by the rule of 0010 amendment 7 a focused row that is not the first is one that somebody has chosen. So the list follows it, first while the rest arrives and then
+through every sort. An archive that lists its files in order does not show it. It is the adapter's to mend (`is_chosen` in `crates/diogenes-realise-gnome/src/collection/adapter.rs`): the store says nothing about focus.
+
+**Not measured:** what a toolkit makes of a filter that changes the rows of many thousand folders (one splice for each); the filter in any window, since both desktops hold it back until M3.G and M3.H; Windows and macOS.
+
+## What a wait proves
+
+As of 2026-12-26, the same machine. The gate of a hundred documents failed beside other builds with "it stopped 3 times to wait", for an `update` that had been told to work for 6 ms and did. Since then the session asks how long the thread neither ran nor stood in line. Beside six busy loops and a program that takes and gives back 400 MB, 40 runs of that gate
+passed (60 with an earlier form of the rule), and 8 of the session of a million entries; none had an `update` that was over because it waited. An application that sleeps for 3 ms is found at once, with 3.0 ms of waiting.
+
+The other failure under load was the test's. Its slow application worked *until* 6 ms had gone by, and in one run of 25 the machine had given it less than 2 of them.

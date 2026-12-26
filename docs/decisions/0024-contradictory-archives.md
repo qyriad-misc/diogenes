@@ -512,3 +512,8 @@ Appended after both were decided. Items 38 and 39 are not built: roadmap M3.N, a
 
 42. **Item 3, "They belong among the archive's properties".** Names that are there twice, data that files share, and data before and after the archive are facts of its sheet, each there only if it is so. Own headers are the fact "Contradictions", by 0037 item 4.5. A false end record and a dispute are not repeated there:
     the notice stands over the list for as long as the archive is open. Scripts have them, in the session facts.
+
+### 2026-12-26: by M3.A
+
+43. **Item 3, "A row", is built in the store.** `CollectionSnapshot::is_in_doubt(entry)`: any of the four, or no header at all (0037's `absent`). The rows are where they were and arrive as `CellsChanged`, which names every column, because in which one the emblem stands is the platform's. A folder is in doubt for its own header and not
+    for what is in it. The emblem is M3.G's and M3.H's.

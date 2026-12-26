@@ -889,3 +889,21 @@ Appended after 0040 (the store side of M2, reviewed) was decided.
 
 60. **D8.2, "answered … at once for a state change".** Not of a setting: whoever asks for one to be changed is answered when the storage has said that it has it, or at once if it had it already (0045 section 2). In force it is at once, as D4.2 has it.
 61. **D3 and D4.** `Intent::SettingsChangeRequested`, `Message::SettingsKept` and `SettingsObserved`; `StoreTurn::settings_changed`. A store is made with a `SettingStorage`, which is asked what it holds before the first input.
+
+### 2026-12-26: by M3.A, the derivations
+
+Each fills a gap, but for 64, which changes the default order for names that are not ASCII. Numbers: `docs/research/store-collections-at-scale.md`, "What somebody waits for".
+
+62. **D7.2, "a filter as `Spliced` or `Rebuilt`".** What the worker claims is the least that is true. Same order: covering splices. Another order over the same filter: `Permuted`. **Both new at once: `Rebuilt`,** since neither is true then; a splice after a sort in two steps would
+    keep the toolkit's own state and take twice as long, and the adapter restores what a `Rebuilt` loses. The same rows as before: `CellsChanged` with no span, so that a list has nothing to do for a letter that changes nothing.
+63. **D3, what a filter finds.** An entry is found if its *path* contains the text, with `/` as one of its letters, and what is on the way to it is shown too. So the same entries are found in folders and side by side; a folder that is found has everything that is in it; one on the way holds nothing else,
+    and whoever selects it selects what they see (D6.3). No character is special, and nothing is trimmed. `FilterSpec::ignoring_case` is `false` by default (0035 section 4). **A surface where people expect that case does not count, which is all four, has to ask for it:** M3.D, E and F say so in their plans.
+64. **Deferred 1, the portable order.** Accents, and other marks, count only if nothing else differs, so `é` stands with `e` and not after `z`, however the archive writes it; in Cyrillic a letter with a mark is a letter of its own, but for `ё`. Case goes by full folding (`ß` with `ss`). The owner confirmed the
+    order as "digit runs by value, case-insensitive, no folders-first" (0019 D12), and that is as it was. The experiment that Deferred 1 asks for was run for the two Linux desktops (`docs/research/order-of-names.md`): GLib has a key, Qt lets nobody see its, and the two file managers differ from each other in more
+    pairs than ours from either. So ours stays the default on both. Whoever puts an app together can still supply a platform's own. macOS and Windows are open.
+65. **D6, the folder that is shown.** A filter that hides it does not leave it. It is empty until something in it is found again; else a letter that nothing there has would throw a person out, and taking the letter back would not bring them back. `LocationRequested` goes to a folder that is hidden, for the way up, and `CollectionSnapshot::folder_of` names it.
+66. **D6, `CollectionSelection::by_parent`** is a `SelectedRows`, which reads as the map did and shares its blocks: an edit costs the block it changes and not the folders there are. This settles what item 56 left.
+67. **D7.3, "a flag the worker polls".** Also in the middle of a sort, which is done in runs of 32,768.
+68. **D5, a comparison of a million headers** (0037 item 4.7) makes a snapshot four times in a second in which nothing but some rows' marks differ. It shares the rows of the last one, and nothing is sorted.
+    There is at most one covering span for each parent, also where D5.3 composes two steps: an archive with a doubt in each of 100,000 folders had the interface compare every span of the one with every span of the other.
+69. **D2.5, the scale session** filters, letter by letter and with everything selected, as the ruling lists; and it runs a second time with the entries in 20,000 folders, something selected in each.

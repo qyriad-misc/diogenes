@@ -299,3 +299,8 @@ Each fills a gap; none changes what was ruled. Numbers: `docs/research/store-col
     after what is in them.
 16. **The name is the rest of the path as the archive has it**, with a `//` or `./` that may be in it.
 17. **How it is said.** The worker posts `Message::UnlistedFoldersWithoutRows` once in a listing, and it becomes a `StoreDiagnostic` of that name. `DerivationFailed` would have said that rows are missing.
+
+### 2026-12-26: by M3.A, what the derivations make of amendment 15
+
+18. `d/x`, whose row came before the late `d/`, is still found by whatever finds `d`, since a filter looks at paths, and then stands beside it: Select All in a filtered list has both. Sorted by name `d/x` comes right after `d`. By any other column, and with folders first, the two are far apart and nothing shows that they belong together. The
+    projection of a selection changes nothing about it. So the derivations make it no worse, and only a filter makes it better; whoever selects `d` alone still leaves `d/x` out. The question stands.

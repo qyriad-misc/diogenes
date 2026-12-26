@@ -267,3 +267,10 @@ From the *proposing* brief:
 - An archive that can be read only in order becomes a usual case, and "failed" after most of it was extracted misleads people.
 - Matching takes more than about a second for each million entries in the Rust matcher.
 - `*` leaving folders out is reported as lost files more than once.
+
+## Amendments
+
+### 2026-12-26: by M3.A
+
+1. **Section 4, where the folding is.** `letter_ignoring_case` in `diogenes-archive-model` is item 2, with `case_folded` beside it, which the engine's `destination_name` uses for its other question. Normal form C stays with whoever compares: the data crates have serde and std only (0012 E2), so the engine and the store each name `unicode-normalization`. A test in the store's filter has
+   the cases of item 2 (`λογος` finds `ΛΟΓΟΣ`, `ß` is not `ss`); M4.I uses the same function for its matcher.

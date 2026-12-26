@@ -440,3 +440,13 @@ Each fills a gap.
     a gap that as many unlisted folders fill. **For whoever next works on `publication_of`:** `PublishedListing::Complete` says "Everything there is, is there", and should wait for the rows.
 15. **Item 5.5.** How large the archive file is, and when it was changed, are on no sheet. Only the job could say, and `ArchiveSessionFacts` has neither.
 16. **A fact in words** ("Compared 7,000 of 20,000 items so far") is a message of the definition, filled in by the source and given as `Text`. So its numbers are written as in English on every platform. Whoever brings a second language needs a value that holds a message and its arguments (0002 Deferred 3).
+
+### 2026-12-26: by M3.A, item 5 as built
+
+17. **The publication** has two fields more than were ruled: `listing`, how far the reading has come, and `own_headers`. Without them neither a source nor a script can tell "none" from "not known yet", which 0037 items 4.5 and 4.6 want. It is published when either changes, and when the file has moved.
+18. **Amendment 14 is settled at the source.** `PublishedListing::Complete` waits until as many entries of *that* listing are in the table as its seal has; folders that only a name implies do not count. A listing with more entries than there can be rows for is `NotToItsEnd`. `StoreView::has_every_row` is the same on the UI thread, and
+    **whoever shows a page for an empty archive has to ask it**: `DocumentListing::Complete` comes at the seal, as 0037 item 4.1 rules, a moment before the last rows. The archiver's own counting is gone.
+19. **`Effect::DeriveFacts` comes from the running store and not from `update`**: what the facts are about is the publication, which is made after the `update`. It goes to `DerivationWorkers::derive_facts`; `new` takes the source, and `NoFactSource` is for a definition without sheets.
+20. **Item 5.2, "whenever the document is published while watched".** Not if nothing that the facts could follow from has changed: a selection says nothing about the archive, nor the comparison of headers about a selection. Else an archive's sizes were added up once more for every arrow key.
+21. **Item 5.3.** Each part in view has a thread, and what is declared is a part and not a window's. A source that panics is heard of (`Message::FactsNotDerived`), and asked again at the next change.
+22. **Item 5.4, how a source goes through entries:** `FactBasis::visit`, each entry once. The document: all, hidden ones too. A folder that is selected: with what the snapshot has in it, as an extraction takes it. It panics on the UI thread, by 0003 D2.3.
