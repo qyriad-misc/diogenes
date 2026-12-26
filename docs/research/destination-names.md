@@ -50,7 +50,7 @@ the folder is empty.
   - It equates more than either in scripts and letters that came to Unicode later (Georgian capitals, small
     Cherokee, U+A7xx and others). There a conflict can be reported that the disk would not have had.
   - A plain "capital of the character" is wrong: it makes `ı` and `I` one name, and `µ` and `μ`.
-- **Not known:** the table of a volume formatted by Windows 8 or later. ntfs-3g gives its checksum, not its contents.
+- The table of a volume formatted by Windows 8 or later was not read. What one does is below, under "What real disks said".
 
 ### Short names
 
@@ -90,7 +90,22 @@ the same reason. Not tried here.
 Run by CI on each push (`tests/destination_names_on_disk.rs`: about 6,400 names, every character that has a case or a decomposition, created in one
 folder). See the runs' "observed:" lines.
 
-Not run yet on Windows or macOS as this is written. Under Wine 11.0, whose table is its own, disk and rules agree on all of them.
+Read on 2026-12-26 from run 51877361179 (commit 1b38714), and run by hand under Wine:
+
+| | Windows Server 2025 runner | macOS 26 runner | Wine 11.0 on Linux |
+|---|---|---|---|
+| Names the disk took for one it had | 1,364, all of them so by the rules too | 3,653, likewise | 1,562, likewise |
+| Taken by the rules only | 198 | 0 | 0 |
+| Every name the rules make is what the file is called | yes | yes | yes |
+
+- **Windows, the 198:** Cherokee, Georgian capitals, U+A7xx, some Coptic and Cyrillic: what came to Unicode after Windows 7. So
+  the table on that volume is no newer in this than Windows 7's.
+- **Windows, names left as they are**, created in a folder by their full path: `CON`, `COM1`, `COM¹`, `CONIN$`, `nul.txt`, `NUL .txt`, `Aux.c` all
+  became ordinary files. Only `NUL` still was the device: creating it succeeded and the folder stayed empty. `ends.` and
+  `ends ` became `ends`; `file:stream` became `file`. This is the build of Windows 11 24H2 (10.0.26100), and agrees with what is said of
+  Windows 11 above. Windows 10 was not tried; Wine behaves like it.
+- **macOS:** a name that is not UTF-8, and one with U+0378 (unassigned), fail with `EILSEQ`, "Illegal byte sequence". Letters that are new in
+  Unicode 17 (U+A7CE) were accepted, so that kernel's tables are newer than the 16.0 of the xnu sources read.
 
 ## What this costs
 
