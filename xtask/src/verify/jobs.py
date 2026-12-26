@@ -18,6 +18,8 @@ import time
 import zipfile
 
 PATIENCE = 30
+# GTK's, and what Qt calls a QTreeView.
+LISTS = {"list", "tree", "tree table", "table"}
 
 
 def archive(path, *files):
@@ -49,7 +51,7 @@ def select_all():
 			continue
 		for node in walk(app):
 			selection = node.get_selection_iface()
-			if node.get_role_name() == "list" and selection is not None and selection.select_all():
+			if node.get_role_name() in LISTS and selection is not None and selection.select_all():
 				return
 		sys.exit("the app has no list that can be selected")
 	sys.exit(f"process {pid} is not on the accessibility bus")

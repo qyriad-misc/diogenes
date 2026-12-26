@@ -4,6 +4,7 @@
 //! `docs/research/plan-against-accessibility.md`.
 
 use std::collections::BTreeMap;
+use std::path::Path;
 
 use archiver_definition::ARCHIVER;
 use archiver_definition::ids::COLUMN_SIZE;
@@ -23,6 +24,7 @@ use super::{
     BusObject, DesktopChecks, ExportedAction, PlannedAction, Scenario, SessionNoise, ShownRow, call, can_be_invoked_in, compare_exported_actions, compare_gone, compare_picture, compare_rows,
     dumped_tree, keep, results_in,
 };
+use crate::stage::StagedProduct;
 
 /// What stands for a line in a menu where names are listed.
 const LINE: &str = "(line)";
@@ -154,8 +156,17 @@ impl KdeChecks {
         Ok(compare_exported_actions(&self.planned_actions(scenario.document.is_some()), &exported, &format!("{} {}", window.bus_name, window.path)))
     }
 
+    pub(super) fn plan(&self) -> &KdePlan {
+        &self.plan
+    }
+
+    /// The app's name on the session bus.
+    pub(super) fn window_on_the_bus(&self, session: &AppSession) -> Result<String, String> {
+        Ok(find_window(&session.read_capture(DBUS_DUMP)?)?.bus_name)
+    }
+
     /// As a click would. KDE answers whether there is such an action and it is enabled.
-    fn activate(&self, session: &AppSession, action: &KdeActionName) -> Result<(), String> {
+    pub(super) fn activate(&self, session: &AppSession, action: &KdeActionName) -> Result<(), String> {
         let window = find_window(&session.read_capture(DBUS_DUMP)?)?;
         let (was_activated,): (bool,) = results_in(&call(session, window.main_window(), "activateAction", &["s", &action.0])?)?;
         if was_activated { Ok(()) } else { Err(format!("org.kde.KMainWindow.activateAction says that `{}` cannot be activated", action.0)) }
@@ -272,8 +283,9 @@ impl DesktopChecks for KdeChecks {
     fn out_of_reach(&self) -> &'static [&'static str] {
         &[
             "the About and shortcuts dialogs: verify does not open them",
-            "the dialog of an action that needs a document: they are opened in the window without one",
-            "the message for an archive that cannot be read, and progress: neither run has one",
+            "the message for an archive that cannot be read: no run has one",
+            "what Plasma makes of a job: its list of them is stood in for, and what that was sent is compared",
+            "what a job asks when an entry fails, or for a password: a full disk and a locked archive have no place here",
             "what each entry's time is, and which keys do what",
             "what the hamburger button opens: KHamburgerMenu fills its menu when it is shown, and Wayland shows no menu to an app that has had no click",
         ]
@@ -297,6 +309,12 @@ impl DesktopChecks for KdeChecks {
                 holds: "Warning: fallback to QtQuick software backend.",
                 because: "the same, of Plasma's platform theme, which links Qt Quick and is loaded into every KDE app. Ours does not (the closure check)",
             },
+            SessionNoise { holds: "kf.kio.widgets: Failed to check which JobView API is supported", because: "KIO says it with the first job wherever Plasma's list of jobs is not there, and then shows a window of its own, which is compared" },
+            SessionNoise { holds: "/KStatusBarJobTrackerPrivate::ProgressWidget) Negative sizes", because: "KStatusBarJobTracker asks for the size of a layout that it has not made yet (kstatusbarjobtracker.cpp, 6.33.0)" },
+            SessionNoise { holds: "kf.jobwidgets: Failed to inhibit suspend", because: "KIO keeps the computer awake for a job by a service that a headless session does not have" },
+            SessionNoise { holds: "Unknown protocol 'ark'", because: "the rename dialog looks for a picture of what is in the archive, by the address that Ark gives it too. There is none, and it shows the icon of the type" },
+            SessionNoise { holds: "QLayout: Attempting to add QLayout", because: "KIO::RenameDialog makes two layouts for one widget (renamedialog.cpp, `createContainerWidget`, 6.33.0)" },
+            SessionNoise { holds: "kf.notifications: Failed to play sound", because: "a message box has a sound, and a headless session no sound server" },
             SessionNoise { holds: "kf.kio.core: KFileFilter::fromMimeType() called with empty input", because: "KDE's file dialog says it with a filter selected too (docs/research/kde-first-window.md)" },
         ]
     }
@@ -383,11 +401,15 @@ impl DesktopChecks for KdeChecks {
         let quits = self.plan.actions.iter().find(is_quit).ok_or("the plan has no Quit of KDE's")?;
         self.activate(session, &quits.name)
     }
+
+    fn compare_jobs(&self, staged: &StagedProduct, captures: &Path, settle_seconds: u32, report: &mut VerifyReport) {
+        super::kde_jobs::compare_jobs(self, staged, captures, settle_seconds, report);
+    }
 }
 
 /// KDE's own dialog, in our process. Qt has one too, which shows where the platform theme is
 /// not found; it words its fields otherwise ("File name:", "Files of type:").
-fn compare_file_dialog(applications: &[AccessibleNode], planned: &KdeFileDialogPlan) -> ComparisonOutcome {
+pub(super) fn compare_file_dialog(applications: &[AccessibleNode], planned: &KdeFileDialogPlan) -> ComparisonOutcome {
     const FIELD_OF_KDE_S: &str = "File type:";
     let title = format!("{} — {}", label(&planned.title), ARCHIVER.identity.display_name);
     let dialogs: Vec<&AccessibleNode> =
@@ -401,6 +423,11 @@ fn compare_file_dialog(applications: &[AccessibleNode], planned: &KdeFileDialogP
     }
     if dialog.find(|node| node.role == "label" && node.is_showing() && node.name == FIELD_OF_KDE_S).is_none() {
         differences.push(format!("it has no field “{FIELD_OF_KDE_S}”, so it is not KDE's file dialog, or it has no filter"));
+    }
+    if let Some(accept) = &planned.accept_label
+        && dialog.find(|node| node.role == "button" && node.is_showing() && node.name == label(accept)).is_none()
+    {
+        differences.push(format!("it has no button “{}”", label(accept)));
     }
     ComparisonOutcome::of(differences, || format!("activated over the bus, it shows KDE's file dialog titled “{title}”; its filters are KDE's words (file-dialog.png)"))
 }

@@ -1,6 +1,8 @@
 """Do what a click does to one control, through AT-SPI. For `cargo xtask verify`.
 
-Usage: press.py ROLE NAME        (inside a tools/headless-run session)
+Usage: press.py ROLE NAME [WINDOW]        (inside a tools/headless-run session)
+
+WINDOW is the title of the window to look in, where two have a control of one name.
 
 The headless session has no pointer, and a menu that is only opened by one is in no
 D-Bus interface of the application's own. An accessible has actions, which is how a
@@ -28,16 +30,18 @@ def find(node, role, name):
 
 
 def main():
-	role, name = sys.argv[1:]
+	role, name, *window = sys.argv[1:]
 	pid = int(os.environ["DIOGENES_HEADLESS_COMMAND_PID"])
 	desktop = Atspi.get_desktop(0)
 	for index in range(desktop.get_child_count()):
 		app = desktop.get_child_at_index(index)
 		if app is None or app.get_process_id() != pid:
 			continue
-		control = find(app, role, name)
+		windows = [app.get_child_at_index(at) for at in range(app.get_child_count())]
+		places = [place for place in windows if place is not None and place.get_name() == window[0]] if window else [app]
+		control = next((found for found in (find(place, role, name) for place in places) if found is not None), None)
 		if control is None:
-			sys.exit(f"process {pid} has no {role} named {name!r}")
+			sys.exit(f"process {pid} has no {role} named {name!r}" + (f" in a window titled {window[0]!r}" if window else ""))
 		action = control.get_action_iface()
 		if action is None or action.get_n_actions() == 0:
 			sys.exit(f"the {role} named {name!r} has no action")

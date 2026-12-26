@@ -1,30 +1,31 @@
-# application "diogenes" pid=25736 toolkit=Qt 6.12.1
+# application "diogenes" pid=2349 toolkit=Qt 6.12.1
 application "diogenes" {Application}
   frame "Diogenes" [active] @0,0 846x558
-    filler [focusable] (Set Focus) @0,46 846x512
-      layered pane @0,46 846x512
-        filler @0,46 846x512
-          panel "Note" [not-showing] @0,0 0x0
-            label [not-showing] @0,0 0x0
-            label [focusable,not-showing] (Set Focus) @0,0 0x0
-            button "Close" desc='Close message' [focusable,not-showing] (Press,Set Focus) @0,0 0x0
-          panel "Warning" [not-showing] @0,0 0x0
-            label [not-showing] @0,0 0x0
-            label "This archive describes its contents in more than one way. Other apps may show different files." [focusable,not-showing] (Set Focus) @0,0 0x0
-            button "Close" desc='Close message' [focusable,not-showing] (Press,Set Focus) @0,0 0x0
-          layered pane @0,46 846x512
-            filler @0,46 846x512
-              image @6,190 834x128
-              filler @6,324 834x26
-                label "No archive open" [focusable] (Set Focus) @6,325 834x25
-                label [not-showing] @0,0 0x0
-                label [focusable,not-showing] (Set Focus) @0,0 0x0
-              label "Open an archive to see what is in it." @6,356 834x18
-              button "Open" desc='Open an existing document' [focusable] (Press,Set Focus) @385,380 76x34
-      page tab list [focusable,not-showing] (Set Focus) {Selection} @0,0 0x0
-        page tab [focused,selected,focusable,selectable,not-showing] (Press) @0,46 80x30
-        button "Scroll Left" [focusable,not-showing] (Press,Set Focus) @0,0 0x0
-        button "Scroll Right" [focusable,not-showing] (Press,Set Focus) @0,0 0x0
+    filler @0,46 846x512
+      filler [focusable] (Set Focus) @0,46 846x512
+        layered pane @0,46 846x512
+          filler @0,46 846x512
+            panel "Note" [not-showing] @0,0 0x0
+              label [not-showing] @0,0 0x0
+              label [focusable,not-showing] (Set Focus) @0,0 0x0
+              button "Close" desc='Close message' [focusable,not-showing] (Press,Set Focus) @0,0 0x0
+            panel "Warning" [not-showing] @0,0 0x0
+              label [not-showing] @0,0 0x0
+              label "This archive describes its contents in more than one way. Other apps may show different files." [focusable,not-showing] (Set Focus) @0,0 0x0
+              button "Close" desc='Close message' [focusable,not-showing] (Press,Set Focus) @0,0 0x0
+            layered pane @0,46 846x512
+              filler @0,46 846x512
+                image @6,190 834x128
+                filler @6,324 834x26
+                  label "No archive open" [focusable] (Set Focus) @6,325 834x25
+                  label [not-showing] @0,0 0x0
+                  label [focusable,not-showing] (Set Focus) @0,0 0x0
+                label "Open an archive to see what is in it." @6,356 834x18
+                button "Open" desc='Open an existing document' [focusable] (Press,Set Focus) @385,380 76x34
+        page tab list [focusable,not-showing] (Set Focus) {Selection} @0,0 0x0
+          page tab [focused,selected,focusable,selectable,not-showing] (Press) @0,46 80x30
+          button "Scroll Left" [focusable,not-showing] (Press,Set Focus) @0,0 0x0
+          button "Scroll Right" [focusable,not-showing] (Press,Set Focus) @0,0 0x0
     menu bar [not-showing] @0,0 0x0
       menu item "File" [not-showing] (Show Menu) @0,0 41x30
         popup menu [not-showing] @0,0 0x0
@@ -73,8 +74,10 @@ application "diogenes" {Application}
       filler @84,6 8x34
       button "Extract All" desc='Extract All' [focusable,insensitive] @92,6 105x34
       filler @197,6 8x34
-      button "Extract Here" desc='Extract Here' [focusable,insensitive] @205,6 119x34
-      filler @324,6 482x34
+      push button menu "Extract Here" desc='Extract Here' [focusable,insensitive] @205,6 139x34
+        popup menu [not-showing] @0,0 0x0
+          menu item "Extract To…" [not-showing,insensitive] (Press) @4,62 127x29
+      filler @344,6 462x34
       push button menu "Open Menu" desc='Open Menu' [focusable] @806,6 34x34
     filler [not-showing] @0,0 0x0
 

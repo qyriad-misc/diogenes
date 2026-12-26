@@ -9,8 +9,7 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use archiver_definition::ARCHIVER;
 use archiver_definition::ids::ArchiverOperation;
@@ -18,20 +17,13 @@ use diogenes_plan::gnome::{GnomeActionGroup, GnomeActionName, GnomeAlertAnswer, 
 use diogenes_plan::{PlanLabel, render_label};
 use serde::Deserialize;
 
-use super::accessibility::{AccessibleNode, read_applications};
+use super::accessibility::AccessibleNode;
 use super::gnome::GnomeChecks;
 use super::report::{ComparisonOutcome, VerifyReport, quoted_list};
-use super::session::{AppSession, SessionRequest};
-use super::{BusObject, DesktopChecks, call, compare_printed, quit};
+use super::job_runs::{ARCHIVE, LARGE, PATIENCE, SMALL, ask_helper, left_over, listed, wait_until, windows, with_session};
+use super::session::AppSession;
+use super::{BusObject, DesktopChecks, call, quit};
 use crate::stage::{StagedProduct, repository_root};
-
-/// The archive of these runs, and what is in it.
-const ARCHIVE: &str = "backup.zip";
-const LARGE: (&str, u64) = ("large.bin", 200);
-const SMALL: (&str, u64) = ("small.bin", 1);
-
-/// How long anything may take that a person would wait for.
-const PATIENCE: Duration = Duration::from_secs(30);
 
 /// Who shows notifications in a session.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -97,63 +89,6 @@ pub(super) fn compare_jobs(checks: &GnomeChecks, staged: &StagedProduct, capture
     let _ = fs::remove_dir_all(&scratch);
 }
 
-/// Starts the app on an archive of `files`, or on one that never answers if there are none, and lets `compare` look. What the app printed is compared
-/// last.
-#[expect(clippy::too_many_arguments, reason = "one call for each kind of run, and all of it is needed")]
-fn with_session(
-    checks: &GnomeChecks,
-    staged: &StagedProduct,
-    captures: &Path,
-    settle_seconds: u32,
-    report: &mut VerifyReport,
-    scenario: &'static str,
-    folder: &Path,
-    files: &[(&str, u64)],
-    compare: impl FnOnce(&mut AppSession, &mut VerifyReport),
-) {
-    let made = if files.is_empty() { make_dead_drive(folder) } else { make_archive(folder, files) };
-    let archive = match made {
-        Ok(archive) => archive,
-        Err(problem) => return report.compared(scenario, "everything", Err(problem)),
-    };
-    println!("run: {} {}, with a job", staged.program().display(), archive.display());
-    let request =
-        SessionRequest { staged, desktop: checks.desktop(), scenario, arguments: vec![archive], captures: captures.join(scenario), settle_seconds };
-    match AppSession::start(&request) {
-        Ok(mut session) => {
-            compare(&mut session, report);
-            report.compared(scenario, "what the app printed", compare_printed(&session, checks.session_noise()));
-            session.stop();
-        }
-        Err(failure) => report.compared(scenario, "everything", Err(failure.to_string())),
-    }
-    // They are large, and what they were was compared.
-    let _ = fs::remove_dir_all(folder);
-}
-
-fn make_archive(folder: &Path, files: &[(&str, u64)]) -> Result<PathBuf, String> {
-    fs::create_dir_all(folder).map_err(|error| format!("{}: {error}", folder.display()))?;
-    let archive = folder.join(ARCHIVE);
-    let made = Command::new("python3")
-        .arg(helper())
-        .arg("archive")
-        .arg(&archive)
-        .args(files.iter().map(|(name, megabytes)| format!("{name}:{megabytes}")))
-        .stdin(Stdio::null())
-        .output()
-        .map_err(|error| format!("python3 did not start: {error}"))?;
-    if made.status.success() { Ok(archive) } else { Err(format!("the archive was not written: {}", String::from_utf8_lossy(&made.stderr).trim())) }
-}
-
-/// An archive as it is on a network drive that has gone: whoever reads it waits for ever. A pipe that
-/// nobody writes to.
-fn make_dead_drive(folder: &Path) -> Result<PathBuf, String> {
-    fs::create_dir_all(folder).map_err(|error| format!("{}: {error}", folder.display()))?;
-    let archive = folder.join(ARCHIVE);
-    let made = Command::new("mkfifo").arg(&archive).status().map_err(|error| format!("mkfifo did not start: {error}"))?;
-    if made.success() { Ok(archive) } else { Err(format!("mkfifo ended with {made}")) }
-}
-
 /// A job that serves only the document keeps nothing (0027 items 1, 3): its window closes, and the app ends.
 fn compare_listing_without_end(checks: &GnomeChecks, session: &mut AppSession) -> Result<ComparisonOutcome, String> {
     if let Some(ended) = session.app_has_ended() {
@@ -172,14 +107,6 @@ fn compare_listing_without_end(checks: &GnomeChecks, session: &mut AppSession) -
 fn close_window(checks: &GnomeChecks, session: &AppSession) -> Result<(), String> {
     let close = checks.plan().catalog_actions.iter().find(|action| action.action == GnomeCatalogAction::CloseWindow).ok_or("the plan has no command that closes a window")?;
     checks.activate_named(session, close.group, &close.name)
-}
-
-fn helper() -> PathBuf {
-    repository_root().join("xtask/src/verify/jobs.py")
-}
-
-fn ask_helper(session: &AppSession, arguments: &[&str]) -> Result<String, String> {
-    session.ask(&[&["python3", &helper().to_string_lossy()], arguments].concat())
 }
 
 impl JobRun<'_> {
@@ -413,43 +340,13 @@ fn compare_name_taken(checks: &GnomeChecks, scenario: &'static str, folder: &Pat
     report.compared(scenario, "after the last answer", end());
 }
 
-/// Each window of the app that is there now, from a new capture.
-fn windows(session: &AppSession, capture: &str) -> Result<Vec<AccessibleNode>, String> {
-    let dump = format!("{capture}.txt");
-    session.capture_again(&format!("{capture}.png"), &dump)?;
-    let applications = read_applications(&session.read_capture(&dump)?)?;
-    Ok(applications.into_iter().flat_map(|application| application.children).filter(|child| child.role == "frame" || child.role == "dialog").collect())
-}
-
 fn has_close_button(window: &AccessibleNode) -> bool {
     window.find(|node| node.role == "button" && node.name == super::gnome::CLOSE_BUTTON.0 && node.is_showing()).is_some()
-}
-
-/// What of an extraction must not be there once it is over.
-fn left_over(folder: &Path) -> Vec<String> {
-    listed(folder).into_iter().filter(|name| name.starts_with(".diogenes-staging")).map(|name| format!("{name} was left behind")).collect()
-}
-
-fn listed(folder: &Path) -> Vec<String> {
-    let mut names: Vec<String> = fs::read_dir(folder).into_iter().flatten().flatten().map(|entry| entry.file_name().to_string_lossy().into_owned()).collect();
-    names.sort();
-    names
 }
 
 fn events(log: &Path) -> Result<Vec<NotificationEvent>, String> {
     let text = fs::read_to_string(log).map_err(|error| format!("{}: {error}", log.display()))?;
     text.lines().map(|line| serde_json::from_str(line).map_err(|error| format!("the notification server wrote something else than it should ({error}): {line}"))).collect()
-}
-
-fn wait_until(holds: impl Fn() -> bool) -> bool {
-    let deadline = Instant::now() + PATIENCE;
-    while Instant::now() < deadline {
-        if holds() {
-            return true;
-        }
-        std::thread::sleep(Duration::from_millis(50));
-    }
-    false
 }
 
 fn words(label: &PlanLabel) -> String {

@@ -241,6 +241,11 @@ impl AppSession {
         self.ask(&["python3", "-c", include_str!("press.py"), role, name]).map(drop)
     }
 
+    /// The same in the window of this title, where another has one of that name too.
+    pub fn press_in(&self, window: &str, role: &str, name: &str) -> Result<(), String> {
+        self.ask(&["python3", "-c", include_str!("press.py"), role, name, window]).map(drop)
+    }
+
     fn attach(&self, options: &[&str], command: &[&str]) -> Result<String, String> {
         let mut attach = Command::new(headless_run());
         attach.arg("--attach").arg(&self.directory).args(options);
