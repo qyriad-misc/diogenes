@@ -335,7 +335,7 @@ An observable is small state that enables, shows or is read by a script. What on
 ## Jobs that outlive their windows
 
 Ruled by 0027. The store's share is built (`crates/diogenes-store/src/job_flow/`), and the shells' is not: roadmap M2.I–M and M8. Until
-then both Linux shells do as they did, and cannot put a job's question: they dismiss it.
+then KDE's shell does as it did, and cannot put a job's question: it dismisses it. GNOME's puts it.
 
 - **Whom a job serves** is declared with its operation (`OperationJobServes`). `TheDocument`: closing the document cancels
   the job, as with a listing. `ThePerson`: it outlives every window, and ends by itself or by being cancelled (0027 item 1).

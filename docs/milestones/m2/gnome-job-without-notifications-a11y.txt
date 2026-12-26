@@ -1,0 +1,29 @@
+# application "diogenes" pid=9791 toolkit=GTK 4.24.1
+application "diogenes" desc='Diogenes' [not-showing,insensitive] {Application}
+  frame "Operations" (default.activate) @0,0 400x104
+    panel @0,0 400x104
+      panel @0,0 400x104
+        panel @0,0 400x104
+          grouping @0,0 400x104
+            scroll pane [focusable] @0,46 400x58
+              panel @0,46 400x58
+                panel @12,58 376x34
+                  panel @12,58 376x34
+                    panel @12,58 330x34
+                      label "Extracting “backup.zip”" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @12,58 330x18
+                      progress bar "Extracting “backup.zip”" {Value} @12,82 330x8
+                    button "Cancel" desc='Extracting “backup.zip”' [focusable] (click) @354,58 34x34
+            grouping @0,0 400x46
+              panel @0,0 400x46
+                panel @0,0 400x46
+                  grouping @-1,0 402x46
+                    panel @-1,0 402x46
+                      panel @-1,0 402x46
+                        panel @-1,0 0x34
+                        panel @141,0 104x34
+                          label "Operations" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @141,8 104x18
+                        panel @387,0 0x34
+            grouping @0,104 400x0
+              panel @0,104 400x0
+                panel @0,104 400x0
+

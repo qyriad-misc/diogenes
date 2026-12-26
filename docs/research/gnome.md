@@ -1358,5 +1358,26 @@ do not mention such an item.
 ### Seen
 
 `cargo xtask verify gnome` on 2026-12-26 (GTK 4.24.1, libadwaita 1.10.0, sway): the menu reads New Window, Open…, Extract All…, Keyboard Shortcuts, About
-Diogenes. `extract-all` over the bus shows GTK's folder dialog titled "Extract All", with "Extract All" as its blue button (screenshot). **Not seen, because no realiser
-builds them yet:** the notification, the small window, the three questions, the context menu.
+Diogenes. `extract-all` over the bus shows GTK's folder dialog titled "Extract All", with "Extract All" as its blue button (screenshot). The rest has been seen since: §10 and `docs/milestones/m2/gnome.md`.
+
+## 10. What GTK and libadwaita do with a job's surfaces
+
+As of 2026-12-26: GTK 4.24.1, libadwaita 1.10.0, GLib 2.90.1, sway 1.12. Verified by experiment under `tools/headless-run --desktop gnome`, in the product; where source is
+named, it was read too.
+
+- **A popover opened before its window has been drawn hangs the app for good.** `gtk_menu_button_popup` in the turn that presented the window, or in its first frame clock tick: GTK waits in
+  `gdk_wayland_surface_present_popup` for the compositor to configure the popup (`wl_display_dispatch_queue`, seen in a debugger), and sway does so only once the parent has a buffer. What works is an idle callback queued from the first tick,
+  which runs after that frame is drawn. Not tried on Mutter.
+- **An `AdwAlertDialog` can be put with no response for Escape.** `close-response` is "close" by default and need not exist; `response` is then emitted with it. The focus goes to the default response, else into the extra
+  child, else to the first response (`adw_alert_dialog_grab_focus`). So with a check button above and no default response, the focus is on the check button unless `adw_dialog_set_focus` says otherwise. The buttons are found below `adw_dialog_get_child`; before the dialog
+  is presented they are not among its own children.
+- **Closing a window that has a dialog closes the dialog**, and not the window (`adw-dialog-host.c`, `close_request_cb`, connected before any handler of ours). For a job's question it is what Escape is. And while a dialog is open the
+  application's keys do nothing: Ctrl+W and Ctrl+Q were pressed. Destroying the window takes the dialog with it; a handler still connected might take that for a response, so ours is disconnected first.
+- **An `AdwWindow` asks for 360×200** unless `width-request` and `height-request` are set, resizable or not. With a height request of 1 one that is not resizable is as tall as its content. `deletable` off takes the close button out of the header bar.
+- **GTK complains of libadwaita's own alert dialogs**: "Widget reports min height of 21 for width of 372, but overall min height of 25", or "Trying to measure GtkLabel…". It does so of one with a heading, a body and three responses, made in ten lines of Python. Nothing
+  is wrong to see. `xtask verify` passes over it.
+- **`GNotification` without a server**: GLib prints "unable to send notifications through org.freedesktop.Notifications", once, and that is all. With one, it asks for no capability itself, and sends the body as it is although a server with `body-markup` would read markup
+  in it (`gfdonotificationbackend.c`, read in 2.86.0). An archive called `<b>x</b>.zip` may be shown as **x**.zip by such a server; GNOME Shell is reached by another backend, which takes plain text. Read, not run.
+- **`gtk_application_inhibit` goes through the desktop portal** outside a sandbox too: `org.freedesktop.portal.Inhibit` was called with flags 5 and the reason, and the request closed by `uninhibit`. It returns a number even if the portal's backend then fails.
+- **In a Flatpak** the bus proxy says of a name that the app may not talk to that nobody has it, so "no notification server" and "may not ask" look alike. The realiser goes by `/.flatpak-info`, as GLib does. Not run.
+- **No window is active in a headless session without a keyboard**, so an extraction that ends there is always notified of, with a window or without.

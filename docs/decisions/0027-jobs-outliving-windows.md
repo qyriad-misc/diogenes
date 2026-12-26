@@ -387,3 +387,15 @@ Appended by the package that wrote those two plans. 16 to 21 fill gaps; 22 is a 
 22. **Item 4.5 on macOS, a question without a parent.** `NSAlert` is a sheet or stops the whole app, and Apple documents no third way (`docs/research/macos.md` §9.3). The plan says what was ruled.
     A sheet on the `ProgressWindow`, which is there whenever the job has no other window, would be the platform's own form. *Settled by* a ruling, or by M8 on the hosted runner showing that an
     alert's window can be shown by itself.
+
+### 2026-12-26: by M2.L, for GNOME
+
+Appended by the package that built GNOME's surfaces. Each fills a gap; none changes what was ruled. Amendments 10 to 13 were built as they stand.
+
+23. **Item 4.6 and amendment 11, an end that no window has shown.** If a job ended with something to tell while there was no window, the next window has the row in its popover, whether it takes the place of the
+    `JobsWindow` or comes after a notification. Else opening a window would make the failure disappear. Once a window has shown it, no later one does.
+24. **Item 4.6, whose end is notified of:** that of a job that serves the person, as the rest of item 4. A listing that is done while another app is in front says nothing.
+25. **Item 2.3, "a window that closes".** Where the platform closes the dialog and leaves the window, as libadwaita does for a close request, no window has closed: it is Escape, and answers what Escape does. Quit closes the documents and leaves the question unanswered.
+26. **Item 2.3, the other questions.** One that is about no document and was put in a window that goes is dismissed, by Quit too, as 0021 item 5.4 has it of an empty window. Otherwise Quit would leave a file dialog without a window.
+27. **Item 3.2, in a sandbox** the bus answers that nobody has the name, so whether it can be asked is told by `/.flatpak-info`.
+28. **A notification of an earlier run** that did not end well is withdrawn when the app starts: what it says runs, does not.
