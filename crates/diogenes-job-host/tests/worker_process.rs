@@ -16,7 +16,7 @@ use diogenes_job_host::{InProcessJobHost, JobHost, JobHostConfig, JobWorkerLocat
 use diogenes_job_model::{JobIsolation, JobIsolationReason, JobStartError, JobState};
 use diogenes_job_proto::{JobDiagnostic, JobEnd, JobEvent, JobKillReason, JobKind, JobOnSupervisorLoss, JobOutcome, JobSpec, JobStagingPlan, JobWorkerExit};
 
-use processes::{Folder, Heard, LONG, Listener, events, example, names_in, until, worker};
+use processes::{Folder, Heard, Listener, events, example, names_in, until, worker};
 use shared::{backend, chain, check_transcript, comparable, corpus, list_spec, wire};
 
 fn zip_spec(archive: &Path) -> JobSpec {
