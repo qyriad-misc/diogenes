@@ -1,8 +1,8 @@
-# application "kwin" pid=4761 toolkit=Qt 6.11.3
+# application "kwin" pid=5107 toolkit=Qt 6.11.3
 application "kwin" desc='/nix/store/27nbq031dvl4qwvkfapj80586kq0q9sq-kwin-6.6.6/bin/.kwin_wayland-wrapped' {Application}
 
-# application "diogenes" pid=4812 toolkit=Qt 6.12.1
-application "diogenes" desc='/home/user/diogenes/target/stage/kde-nix-x86_64/bin/diogenes' {Application}
+# application "diogenes" pid=5167 toolkit=Qt 6.12.1
+application "diogenes" desc='/tmp/claude-0/s/696068242576/scratchpad/m1q/stage-current/kde-nix-x86_64/bin/diogenes' {Application}
   frame "not-a-zip.zip — Diogenes" [active] @0,0 846x558
     filler @0,46 846x512
       panel "Error" @0,46 846x108

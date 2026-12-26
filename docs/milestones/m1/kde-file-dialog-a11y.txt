@@ -1,10 +1,18 @@
-# application "kwin" pid=9253 toolkit=Qt 6.11.3
+# application "kwin" pid=30866 toolkit=Qt 6.11.3
 application "kwin" desc='/nix/store/27nbq031dvl4qwvkfapj80586kq0q9sq-kwin-6.6.6/bin/.kwin_wayland-wrapped' {Application}
 
-# application "diogenes" pid=9359 toolkit=Qt 6.12.1
-application "diogenes" desc='/tmp/claude-0/s/696068242576/scratchpad/kde-realiser/target-nix/debug/archiver-kde' {Application}
+# application "diogenes" pid=30980 toolkit=Qt 6.12.1
+application "diogenes" desc='/tmp/claude-0/s/696068242576/scratchpad/m1q/clone/target/stage/kde-nix-x86_64/bin/diogenes' {Application}
   frame "Diogenes" @0,0 846x558
     filler @0,46 846x512
+      panel "Note" [not-showing] @0,0 0x0
+        label [not-showing] @0,0 0x0
+        label [focusable,not-showing] (Set Focus) @0,0 0x0
+        button "Close" desc='Close message' [focusable,not-showing] (Press,Set Focus) @0,0 0x0
+      panel "Warning" [not-showing] @0,0 0x0
+        label [not-showing] @0,0 0x0
+        label "This archive describes its contents in more than one way. Other apps may show different files." [focusable,not-showing] (Set Focus) @0,0 0x0
+        button "Close" desc='Close message' [focusable,not-showing] (Press,Set Focus) @0,0 0x0
       layered pane @0,46 846x512
         filler @0,46 846x512
           image @6,190 834x128
@@ -14,10 +22,6 @@ application "diogenes" desc='/tmp/claude-0/s/696068242576/scratchpad/kde-realise
             label [focusable,not-showing] (Set Focus) @0,0 0x0
           label "Open an archive to see what is in it." @6,356 834x18
           button "Open" desc='Open an existing document' [focusable] (Press,Set Focus) @385,380 76x34
-      panel "Error" [not-showing] @0,0 0x0
-        label [not-showing] @0,0 0x0
-        label [focusable,not-showing] (Set Focus) @0,0 0x0
-        button "Close" desc='Close message' [focusable,not-showing] (Press,Set Focus) @0,0 0x0
     menu bar [not-showing] @0,0 0x0
       menu item "File" [not-showing] (Show Menu) @0,0 41x30
         popup menu [not-showing] @0,0 0x0
@@ -67,62 +71,62 @@ application "diogenes" desc='/tmp/claude-0/s/696068242576/scratchpad/kde-realise
             filler @161,46 697x32
               push button menu "Places" [focusable,not-showing] (Show Menu,Set Focus) @0,0 0x0
               push button menu [focusable,not-showing] (Show Menu,Set Focus) @0,0 0x0
-              button "Go to Location on Path" desc='<html>Go to any location on the path ‘<tt>/home/user/diogenes</tt>’</html>' [focusable,not-showing] (Press,Set Focus) @0,0 0x0
-              combo box "/home/user/diogenes/" [editable,focusable,not-showing] (Show Menu,Press) @0,0 0x0
+              button "Go to Location on Path" desc='<html>Go to any location on the path ‘<tt>/tmp/nix-shell.G2YO2M/diogenes-verify-15942-empty</tt>’</html>' [focusable,not-showing] (Press,Set Focus) @0,0 0x0
+              combo box "/tmp/nix-shell.G2YO2M/diogenes-verify-15942-empty/" [editable,focusable,not-showing] (Show Menu,Press) @0,0 0x0
                 list [focusable,manages-descendants,not-showing] (Set Focus) {Selection,Table} @0,0 0x0
-                  list item "/home/user/diogenes/" [focused,selected,focusable,selectable] (Toggle) {TableCell} @0,0 640x33
+                  list item "/tmp/nix-shell.G2YO2M/diogenes-verify-15942-empty/" [focused,selected,focusable,selectable] (Toggle) {TableCell} @0,0 640x33
                 text [editable,focusable,not-showing] (Set Focus) {EditableText,Text} @0,0 0x0
                   button [not-showing] (Press) @0,0 0x0
-              filler @377,46 6x32
-              check box "Edit mode" desc='Click to Edit Location' [focusable] (Toggle,Press,Set Focus) @389,46 463x32
+              filler @575,46 6x32
+              check box "Edit mode" desc='Click to Edit Location' [focusable] (Toggle,Press,Set Focus) @587,46 265x32
               button "/" [focusable] (Press,Set Focus) @161,46 31x32
-              button "home" [focusable] (Press,Set Focus) @192,46 62x32
-              button "user" [focusable] (Press,Set Focus) @254,46 54x32
-              button "diogenes" [focusable] (Press,Set Focus) @308,46 69x32
+              button "tmp" [focusable] (Press,Set Focus) @192,46 51x32
+              button "nix-shell.G2YO2M" [focusable] (Press,Set Focus) @243,46 133x32
+              button "diogenes-verify-15942-empty" [focusable] (Press,Set Focus) @376,46 199x32
           filler [focusable] (Set Focus) @155,87 709x328
             split pane @155,87 709x328
               tree [focusable,manages-descendants] (Set Focus) {Selection,Table} @155,87 709x328
-                table column header "Name" @155,87 521x30
-                table column header "Size" @676,87 64x30
-                table column header "Date" @740,87 124x30
+                table column header "Name" @155,87 583x30
+                table column header "Size" @738,87 61x30
+                table column header "Date" @799,87 65x30
                 table column header "Permissions"
                 table column header "Owner"
                 table column header "Group"
                 table column header "Type"
-                table cell "apps" [focusable,selectable] (Toggle) {TableCell} @175,117 501x26
-                table cell "4.0 KiB" [focusable,selectable] (Toggle) {TableCell} @676,117 64x26
-                table cell "Today at 09:17" [focusable,selectable] (Toggle) {TableCell} @740,117 124x26
+                table cell "cache" [focusable,selectable] (Toggle) {TableCell} @175,117 563x26
+                table cell "4.0 KiB" [focusable,selectable] (Toggle) {TableCell} @738,117 61x26
+                table cell "Just now" [focusable,selectable] (Toggle) {TableCell} @799,117 65x26
                 table cell "drwxr-xr-x" [focusable,selectable,not-showing] (Toggle) {TableCell} @0,0 0x0
                 table cell "root" [focusable,selectable,not-showing] (Toggle) {TableCell} @0,0 0x0
                 table cell "root" [focusable,selectable,not-showing] (Toggle) {TableCell} @0,0 0x0
                 table cell "Folder" [focusable,selectable,not-showing] (Toggle) {TableCell} @0,0 0x0
-                table cell "crates" [focusable,selectable] (Toggle) {TableCell} @175,143 501x26
-                table cell "4.0 KiB" [focusable,selectable] (Toggle) {TableCell} @676,143 64x26
-                table cell "Today at 09:50" [focusable,selectable] (Toggle) {TableCell} @740,143 124x26
+                table cell "config" [focusable,selectable] (Toggle) {TableCell} @175,143 563x26
+                table cell "4.0 KiB" [focusable,selectable] (Toggle) {TableCell} @738,143 61x26
+                table cell "Just now" [focusable,selectable] (Toggle) {TableCell} @799,143 65x26
                 table cell "drwxr-xr-x" [focusable,selectable,not-showing] (Toggle) {TableCell} @0,0 0x0
                 table cell "root" [focusable,selectable,not-showing] (Toggle) {TableCell} @0,0 0x0
                 table cell "root" [focusable,selectable,not-showing] (Toggle) {TableCell} @0,0 0x0
                 table cell "Folder" [focusable,selectable,not-showing] (Toggle) {TableCell} @0,0 0x0
-                table cell "docs" [focusable,selectable] (Toggle) {TableCell} @175,169 501x26
-                table cell "4.0 KiB" [focusable,selectable] (Toggle) {TableCell} @676,169 64x26
-                table cell "Today at 13:05" [focusable,selectable] (Toggle) {TableCell} @740,169 124x26
+                table cell "data" [focusable,selectable] (Toggle) {TableCell} @175,169 563x26
+                table cell "4.0 KiB" [focusable,selectable] (Toggle) {TableCell} @738,169 61x26
+                table cell "Just now" [focusable,selectable] (Toggle) {TableCell} @799,169 65x26
                 table cell "drwxr-xr-x" [focusable,selectable,not-showing] (Toggle) {TableCell} @0,0 0x0
                 table cell "root" [focusable,selectable,not-showing] (Toggle) {TableCell} @0,0 0x0
                 table cell "root" [focusable,selectable,not-showing] (Toggle) {TableCell} @0,0 0x0
                 table cell "Folder" [focusable,selectable,not-showing] (Toggle) {TableCell} @0,0 0x0
-                table cell "nix" [focusable,selectable] (Toggle) {TableCell} @175,195 501x26
-                table cell "4.0 KiB" [focusable,selectable] (Toggle) {TableCell} @676,195 64x26
-                table cell "Yesterday at 19:53" [focusable,selectable] (Toggle) {TableCell} @740,195 124x26
+                table cell "kwin" [focusable,selectable] (Toggle) {TableCell} @175,195 563x26
+                table cell "4.0 KiB" [focusable,selectable] (Toggle) {TableCell} @738,195 61x26
+                table cell "Just now" [focusable,selectable] (Toggle) {TableCell} @799,195 65x26
                 table cell "drwxr-xr-x" [focusable,selectable,not-showing] (Toggle) {TableCell} @0,0 0x0
                 table cell "root" [focusable,selectable,not-showing] (Toggle) {TableCell} @0,0 0x0
                 table cell "root" [focusable,selectable,not-showing] (Toggle) {TableCell} @0,0 0x0
                 table cell "Folder" [focusable,selectable,not-showing] (Toggle) {TableCell} @0,0 0x0
-                table cell "plans" [focusable,selectable] (Toggle) {TableCell} @175,221 501x26
-                table cell "4.0 KiB" [focusable,selectable] (Toggle) {TableCell} @676,221 64x26
-                table cell "40 minutes ago" [focusable,selectable] (Toggle) {TableCell} @740,221 124x26
+                table cell "logs" [focusable,selectable] (Toggle) {TableCell} @175,221 563x26
+                table cell "4.0 KiB" [focusable,selectable] (Toggle) {TableCell} @738,221 61x26
+                table cell "Just now" [focusable,selectable] (Toggle) {TableCell} @799,221 65x26
                 table cell "drwxr-xr-x" [focusable,selectable,not-showing] (Toggle) {TableCell} @0,0 0x0
                 table cell "root" [focusable,selectable,not-showing] (Toggle) {TableCell} @0,0 0x0
-                <44 more children not shown; raise --max-children>
+                <16 more children not shown; raise --max-children>
               unknown [not-showing] @0,0 0x0
             progress bar [not-showing] (Increase,Decrease) {Value} @0,0 0x0
           tool bar @155,0 709x46

@@ -1,4 +1,4 @@
-me.qyriad.Diogenes  [connection :1.16, pid 8318, diogenes]
+me.qyriad.Diogenes  [connection :1.12, pid 30980, diogenes]
   /MainApplication
     interface org.qtproject.Qt.QApplication
       method   setStyleSheet(s) -> ()

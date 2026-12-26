@@ -1,13 +1,17 @@
-# application "kwin" pid=8265 toolkit=Qt 6.11.3
+# application "kwin" pid=30866 toolkit=Qt 6.11.3
 application "kwin" desc='/nix/store/27nbq031dvl4qwvkfapj80586kq0q9sq-kwin-6.6.6/bin/.kwin_wayland-wrapped' {Application}
 
-# application "diogenes" pid=8318 toolkit=Qt 6.12.1
-application "diogenes" desc='/tmp/claude-0/s/696068242576/scratchpad/kde-review/repo/target/stage/kde-nix-x86_64/bin/diogenes' {Application}
+# application "diogenes" pid=30980 toolkit=Qt 6.12.1
+application "diogenes" desc='/tmp/claude-0/s/696068242576/scratchpad/m1q/clone/target/stage/kde-nix-x86_64/bin/diogenes' {Application}
   frame "Diogenes" [active] @0,0 846x558
     filler @0,46 846x512
       panel "Note" [not-showing] @0,0 0x0
         label [not-showing] @0,0 0x0
         label [focusable,not-showing] (Set Focus) @0,0 0x0
+        button "Close" desc='Close message' [focusable,not-showing] (Press,Set Focus) @0,0 0x0
+      panel "Warning" [not-showing] @0,0 0x0
+        label [not-showing] @0,0 0x0
+        label "This archive describes its contents in more than one way. Other apps may show different files." [focusable,not-showing] (Set Focus) @0,0 0x0
         button "Close" desc='Close message' [focusable,not-showing] (Press,Set Focus) @0,0 0x0
       layered pane @0,46 846x512
         filler @0,46 846x512

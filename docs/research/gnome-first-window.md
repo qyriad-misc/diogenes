@@ -58,7 +58,7 @@ The three doubts of `gnome-idiom-rules.md`:
 
 > **Not any more** (the same day, 0020 item 1): it has a page of its own in the list's place, folders
 > and links have their icons, and the list has the keyboard focus when it appears. What follows is what
-> was found first.
+> was found first; its pictures are in the history of this repository.
 >
 > ![Could not open](../milestones/m1/gnome-unreadable.png)
 >
@@ -66,10 +66,8 @@ The three doubts of `gnome-idiom-rules.md`:
 > as whoever opened the file (0026 item 6). A file that is not there says "A file could not be opened: No such file or
 > directory (os error 2)." and what to check: seen on both desktops, 2026-12-26.
 
-![Not an archive](../milestones/m1/gnome-failed-open.png)
-
 This is the most important thing learnt. The plan has one place for a job: the popover. So the
-words of a failure are there ([capture](../milestones/m1/gnome-failed-open-popover.png)), good words
+words of a failure are there, good words
 with a remedy, behind three dots that nobody will press, above a list that says "nothing in
 here". **The realiser cannot put it right without deciding something.** What is missing:
 

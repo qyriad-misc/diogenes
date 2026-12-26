@@ -1271,3 +1271,18 @@ Files 51.1 does nothing about any of it: the display name of GIO is bound to a l
 overridden name the wrong way round. **Read, not run**: Files refuses to start as root, and it was
 not tried as another user. We follow it for the line break and depart from it for
 the rest (decision 0020 item 6).
+
+### 8.5 A sort from an untouched list goes to its end
+
+As of 2026-12-26; GTK 4.24.1, libadwaita 1.10.0, sway. Verified by experiment: the staged app with a zip of 10⁵ entries, and two
+clicks on "Size" with `tools/headless/pointer.py`; again with 10⁶.
+
+After the first click the smallest are shown, from the top. After the second, for the largest first, the list is at its very
+end and shows the smallest again ([capture](../milestones/m1/gnome-large-sorted-by-size.png)). Nothing had been selected and no key pressed.
+
+The parts are each as ruled or as GTK has it. The window gives the list the focus when it appears; GTK then has the focus on the first row;
+and after a sort the adapter goes to the row that had the focus (0010 D4.5). Together they follow a row that nobody
+chose. With a row clicked first, following it is what D4.5 is for, and looked right.
+
+The KDE adapter does not do this: a list at its top stays there (`KdeListPlace::top`,
+`crates/diogenes-realise-kde/src/collection/adapter.rs`). That is its author's and in no decision. What Files does was not looked up.
