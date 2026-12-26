@@ -23,7 +23,7 @@ impl StoreState {
         let about = record.view.document.filter(|document| self.documents.contains_key(document));
         self.withdraw_job_question(job, id);
         let prompt = self.next_prompt_id();
-        self.prompts.insert(prompt, OpenPrompt { question: PromptQuestion::Job { job, prompt: id, question }, about, invocation: None });
+        self.prompts.insert(prompt, OpenPrompt { question: PromptQuestion::Job { job, prompt: id, question }, about, invocation: None, is_set_aside: false });
         self.jobs.get_mut(&job)?.asks.insert(id, prompt);
         None
     }
@@ -39,6 +39,27 @@ impl StoreState {
             _ => return Err(StoreDiagnostic::JobAnswerDoesNotFit { prompt }),
         };
         Ok(self.command_job(job, JobCommand::Answer { prompt: id, answer }))
+    }
+
+    /// Somebody leaves it for later. The worker never hears of it (0028 item 3).
+    pub(crate) fn set_job_question_aside(&mut self, prompt: PromptId) -> Result<(), StoreDiagnostic> {
+        let open = self.prompts.get_mut(prompt).ok_or(StoreDiagnostic::UnknownPrompt { prompt })?;
+        if !matches!(open.question, PromptQuestion::Job { .. }) {
+            return Err(StoreDiagnostic::OnlyJobQuestionsCanBeSetAside { prompt });
+        }
+        open.is_set_aside = true;
+        Ok(())
+    }
+
+    /// Only somebody who asks for them brings them back, and no timer: in a small extraction that
+    /// would be at once, and Escape would seem broken (0028 item 3.2).
+    pub(crate) fn bring_job_questions_back(&mut self, job: JobId) {
+        let Some(record) = self.jobs.get(&job) else { return };
+        for prompt in record.asks.values() {
+            if let Some(open) = self.prompts.get_mut(*prompt) {
+                open.is_set_aside = false;
+            }
+        }
     }
 
     /// Nobody needs to answer it any more. Nothing for one that is not open: its answer and its

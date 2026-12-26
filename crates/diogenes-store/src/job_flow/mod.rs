@@ -42,8 +42,8 @@ pub(crate) struct JobRecord {
     lists: Option<JobListing>,
     serves: OperationJobServes,
     prompts: JobPromptRoute,
-    /// Its questions that are open, by its own number for each.
-    asks: BTreeMap<JobPromptId, PromptId>,
+    /// Its questions that are open, set aside or not, by its own number for each.
+    pub asks: BTreeMap<JobPromptId, PromptId>,
 }
 
 /// The entries of which document, and how: to be able to do it again.

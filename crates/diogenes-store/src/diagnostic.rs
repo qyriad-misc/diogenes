@@ -60,7 +60,7 @@ pub enum StoreDiagnostic {
         /// The job.
         job: JobId,
     },
-    /// An answer to a prompt that is no longer open.
+    /// An answer to a prompt that is no longer open, or it was to be set aside.
     UnknownPrompt {
         /// The prompt.
         prompt: PromptId,
@@ -208,6 +208,18 @@ pub enum StoreDiagnostic {
     JobAnswerDoesNotFit {
         /// The prompt.
         prompt: PromptId,
+    },
+    /// Something other than a job's question was to be set aside. Only a job can wait for its
+    /// answer and go on. The question stays where it is (0028 item 3).
+    OnlyJobQuestionsCanBeSetAside {
+        /// The prompt.
+        prompt: PromptId,
+    },
+    /// A caller who waits for an answer asked for what only the person can who was asked a
+    /// question. It was not done (0028 item 3.6).
+    OnlyForThePersonAsked {
+        /// Which input.
+        input: &'static str,
     },
     /// The app asked a question for a request nobody attends. Nobody was asked, and the app was
     /// told that it was dismissed.
@@ -373,7 +385,7 @@ impl fmt::Display for StoreDiagnostic {
             Self::JobAlreadyEnded { input, job } => {
                 write!(f, "{input} arrived after the end of {job:?}, which is the last thing a job host may report; it was dropped")
             }
-            Self::UnknownPrompt { prompt } => write!(f, "{prompt:?} was answered and is no longer open; the answer was dropped"),
+            Self::UnknownPrompt { prompt } => write!(f, "{prompt:?} was answered or set aside and is no longer open; nothing came of it"),
             Self::AnswerDoesNotFit { prompt, question, chosen: Some(choice) } => write!(
                 f,
                 "{prompt:?} was answered `{}`, which the question `{}` does not offer; it stays open",
@@ -448,6 +460,16 @@ impl fmt::Display for StoreDiagnostic {
             Self::JobAnswerDoesNotFit { prompt } => {
                 write!(f, "{prompt:?} is a question of a job or about jobs, and was given the answer to another kind of question; it stays open")
             }
+            Self::OnlyJobQuestionsCanBeSetAside { prompt } => write!(
+                f,
+                "{prompt:?} was to be set aside and is no question of a job, so nothing goes on without its answer; it stays open. \
+                 Answer it `Dismissed` where a person closes it"
+            ),
+            Self::OnlyForThePersonAsked { input } => write!(
+                f,
+                "{input} came through `StoreInbox::request`, as from a script, which is never asked and so has no question to leave; \
+                 nothing was done. A realiser dispatches it"
+            ),
             Self::QuestionNobodyAttends { question } => write!(
                 f,
                 "the application asked `{}` for a request nobody attends; nobody was asked, and it was told that the question was dismissed",

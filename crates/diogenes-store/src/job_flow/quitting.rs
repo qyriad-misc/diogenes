@@ -109,7 +109,7 @@ impl Flow<'_> {
             QuitProgress::NotAsked => {
                 let prompt = self.store.next_prompt_id();
                 let question = PromptQuestion::JobsUnfinished { jobs: self.store.jobs_for_the_person.iter().copied().collect() };
-                self.store.prompts.insert(prompt, OpenPrompt { question, about: None, invocation: None });
+                self.store.prompts.insert(prompt, OpenPrompt { question, about: None, invocation: None, is_set_aside: false });
                 self.store.quit = QuitProgress::Asking { prompt, requests: 1 };
             }
         }

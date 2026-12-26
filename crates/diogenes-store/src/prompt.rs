@@ -23,7 +23,8 @@ pub struct PromptId(pub(crate) u64);
 /// every [`ChangeSink::apply`](crate::ChangeSink::apply): show what is new, take
 /// down what has gone. Answer once with
 /// [`Intent::PromptAnswered`](crate::Intent::PromptAnswered); closing the
-/// question is [`PromptAnswer::Dismissed`].
+/// question is [`PromptAnswer::Dismissed`], unless it is a job's that a person only leaves:
+/// that is [`Intent::JobQuestionSetAside`](crate::Intent::JobQuestionSetAside) (0028).
 #[derive(Debug, Clone, PartialEq)]
 pub enum PromptQuestion {
     /// Parameters an invoked action bound `Ask`. Derived from the action.
@@ -85,6 +86,9 @@ pub(crate) struct OpenPrompt {
     /// What goes on when it is answered: with `Gather` and `Consequence`, and with
     /// no other.
     pub invocation: Option<PendingInvocation>,
+    /// A person has left it, and it waits until they want it back (0028 item 3). Only ever a
+    /// job's.
+    pub is_set_aside: bool,
 }
 
 /// Every question that waits, and which are about which document: closing one of hundreds of
@@ -127,14 +131,18 @@ impl OpenPrompts {
 
     /// Its questions go with it, but for those of the jobs that go on: somebody has to answer
     /// them, or the job waits for ever (0027 item 2.3). Those of the jobs that do not were
-    /// removed when the jobs were cancelled.
+    /// removed when the jobs were cancelled. One that was set aside is put again, or nothing in
+    /// any window would say that there is one (0028 item 3.3).
     pub fn document_has_closed(&mut self, document: DocumentId) {
         let about_it: Vec<_> = self.of_documents.range((document, PromptId(0))..=(document, PromptId(u64::MAX))).copied().collect();
         for of_document in about_it {
             self.of_documents.remove(&of_document);
             let (_, prompt) = of_document;
             match self.open.get_mut(&prompt) {
-                Some(open) if matches!(open.question, PromptQuestion::Job { .. }) => open.about = None,
+                Some(open) if matches!(open.question, PromptQuestion::Job { .. }) => {
+                    open.about = None;
+                    open.is_set_aside = false;
+                }
                 _ => drop(self.open.remove(&prompt)),
             }
         }

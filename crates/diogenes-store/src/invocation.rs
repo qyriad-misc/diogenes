@@ -136,7 +136,7 @@ impl Flow<'_> {
                 return Ok(self.perform_pending(pending));
             }
             (
-                OpenPrompt { question: PromptQuestion::Gather { action, asking, initial }, about, invocation: Some(mut pending) },
+                OpenPrompt { question: PromptQuestion::Gather { action, asking, initial }, about, invocation: Some(mut pending), is_set_aside },
                 PromptAnswer::Gathered(values),
             ) => match fits_what_was_asked(pending.operation, &asking, &values) {
                 Ok(()) => {
@@ -149,7 +149,7 @@ impl Flow<'_> {
                     return Ok(self.confirm(pending));
                 }
                 Err(because) => {
-                    (OpenPrompt { question: PromptQuestion::Gather { action, asking, initial }, about, invocation: Some(pending) }, because)
+                    (OpenPrompt { question: PromptQuestion::Gather { action, asking, initial }, about, invocation: Some(pending), is_set_aside }, because)
                 }
             },
             (open, PromptAnswer::Gathered(_)) => (open, "it asks for a yes and was given parameters".to_owned()),
@@ -175,7 +175,7 @@ impl Flow<'_> {
 
     fn ask_for(&mut self, question: PromptQuestion, pending: PendingInvocation) {
         let prompt = self.store.next_prompt_id();
-        self.store.prompts.insert(prompt, OpenPrompt { question, about: pending.document, invocation: Some(pending) });
+        self.store.prompts.insert(prompt, OpenPrompt { question, about: pending.document, invocation: Some(pending), is_set_aside: false });
     }
 
     fn perform_pending(&mut self, pending: PendingInvocation) -> IntentOutcome {

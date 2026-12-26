@@ -472,7 +472,13 @@ impl Flow<'_> {
             _ => None,
         };
         let audience = Audience { reply, is_a_gesture: is_a_gesture(&intent), about };
-        let outcome = self.intent(intent);
+        let outcome = match &intent {
+            // A script is never asked, so it has nothing to leave or to come back to (0028 item 3.6).
+            Intent::JobQuestionSetAside { .. } | Intent::JobQuestionsBroughtBack { .. } if audience.reply.is_some() => {
+                Err(StoreDiagnostic::OnlyForThePersonAsked { input: intent.name() })
+            }
+            _ => self.intent(intent),
+        };
         self.tell(outcome, audience);
     }
 
@@ -538,6 +544,8 @@ impl Flow<'_> {
             Intent::JobControlRequested { job, control } => {
                 self.effects.extend(self.store.control_job(job, control));
             }
+            Intent::JobQuestionSetAside { prompt } => self.store.set_job_question_aside(prompt)?,
+            Intent::JobQuestionsBroughtBack { job } => self.store.bring_job_questions_back(job),
         }
         Ok(IntentOutcome::Completed)
     }

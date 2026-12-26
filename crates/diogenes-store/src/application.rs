@@ -743,9 +743,26 @@ impl<'a> StoreView<'a> {
         self.state.jobs_for_the_person.iter().filter_map(|job| Some((*job, &self.state.jobs.get(job)?.view)))
     }
 
-    /// The questions waiting for a person, oldest first.
+    /// The questions to put to a person, oldest first. Not those that were
+    /// [set aside](crate::Intent::JobQuestionSetAside): a realiser takes the dialog down as it does
+    /// for any that has gone, and puts it again when it is back, under the same `PromptId`. So
+    /// whether a job waits is [`is_waiting_for_an_answer`](Self::is_waiting_for_an_answer), and not
+    /// whether it has one here.
     pub fn prompts(&self) -> impl Iterator<Item = (PromptId, &'a PromptQuestion)> + use<'a> {
-        self.state.prompts.iter().map(|(id, open)| (id, &open.question))
+        self.state.prompts.iter().filter(|(_, open)| !open.is_set_aside).map(|(id, open)| (id, &open.question))
+    }
+
+    /// A question of this job is open, set aside or not. What "Waiting for an answer" goes by. The
+    /// job may well be at work meanwhile.
+    pub fn is_waiting_for_an_answer(&self, job: JobId) -> bool {
+        self.state.jobs.get(&job).is_some_and(|record| !record.asks.is_empty())
+    }
+
+    /// What the button "Answer…" in the job's row goes by, which dispatches
+    /// [`Intent::JobQuestionsBroughtBack`](crate::Intent::JobQuestionsBroughtBack).
+    pub fn has_questions_set_aside(&self, job: JobId) -> bool {
+        let asks = self.state.jobs.get(&job).into_iter().flat_map(|record| record.asks.values());
+        asks.filter_map(|prompt| self.state.prompts.get(*prompt)).any(|open| open.is_set_aside)
     }
 
     /// Which open document a prompt is about, and so whose window asks it. `None` for a job's
@@ -888,7 +905,7 @@ impl StoreUpdateScope<'_> {
             self.state.asked_of_nobody.push((prompt, question));
         } else if is_declared {
             let question = PromptQuestion::Declared { question, arguments };
-            self.state.prompts.insert(prompt, OpenPrompt { question, about, invocation: None });
+            self.state.prompts.insert(prompt, OpenPrompt { question, about, invocation: None, is_set_aside: false });
         } else {
             self.state.diagnostics.write(StoreDiagnostic::UndeclaredQuestion { question });
         }

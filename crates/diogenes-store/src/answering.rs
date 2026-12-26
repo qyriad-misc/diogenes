@@ -56,7 +56,9 @@ pub(crate) fn is_a_gesture(intent: &Intent) -> bool {
         | Intent::ExpansionChanged { .. }
         | Intent::LocationRequested { .. }
         | Intent::CloseRequested { .. }
-        | Intent::JobControlRequested { .. } => true,
+        | Intent::JobControlRequested { .. }
+        | Intent::JobQuestionSetAside { .. }
+        | Intent::JobQuestionsBroughtBack { .. } => true,
     }
 }
 

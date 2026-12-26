@@ -37,20 +37,7 @@ impl StoreInput {
     /// because it is wanted before every `update`, most of which need none.
     pub(crate) fn name(&self) -> &'static str {
         match self {
-            Self::Intent(intent) | Self::Remote { intent, .. } => match intent {
-                Intent::ActionInvoked { .. } => "Intent::ActionInvoked",
-                Intent::PromptAnswered { .. } => "Intent::PromptAnswered",
-                Intent::SortRequested { .. } => "Intent::SortRequested",
-                Intent::FilterEdited { .. } => "Intent::FilterEdited",
-                Intent::SelectionEdited { .. } => "Intent::SelectionEdited",
-                Intent::ExpansionChanged { .. } => "Intent::ExpansionChanged",
-                Intent::LocationRequested { .. } => "Intent::LocationRequested",
-                Intent::OperationRequested { .. } => "Intent::OperationRequested",
-                Intent::OpenRequested { .. } => "Intent::OpenRequested",
-                Intent::CloseRequested { .. } => "Intent::CloseRequested",
-                Intent::QuitRequested { .. } => "Intent::QuitRequested",
-                Intent::JobControlRequested { .. } => "Intent::JobControlRequested",
-            },
+            Self::Intent(intent) | Self::Remote { intent, .. } => intent.name(),
             Self::Message(message) => match message {
                 Message::JobEvent { .. } => "Message::JobEvent",
                 Message::JobProgressed { .. } => "Message::JobProgressed",
@@ -203,6 +190,47 @@ pub enum Intent {
         /// What to do with it.
         control: JobControl,
     },
+    /// A person left a job's question without answering (0028 item 3), as Escape does where the
+    /// dialog has no button called "Cancel". It stays open and the job goes on; it only leaves
+    /// [`StoreView::prompts`](crate::StoreView::prompts), until it is
+    /// [brought back](Self::JobQuestionsBroughtBack). Not for a dialog that the program takes down.
+    ///
+    /// For [`PromptQuestion::Job`](crate::PromptQuestion::Job) alone; any other is refused with a
+    /// diagnostic, and so is a script, which is never asked.
+    JobQuestionSetAside {
+        /// Which question.
+        prompt: PromptId,
+    },
+    /// "Answer…". Every question of this job that was set aside is put again, under the same
+    /// [`PromptId`]. Offer it while
+    /// [`StoreView::has_questions_set_aside`](crate::StoreView::has_questions_set_aside). For a job
+    /// that has none it does nothing, and that is no error: the click was in flight. Not for scripts.
+    JobQuestionsBroughtBack {
+        /// Which job.
+        job: JobId,
+    },
+}
+
+impl Intent {
+    /// As [`StoreInput::name`].
+    pub(crate) fn name(&self) -> &'static str {
+        match self {
+            Self::ActionInvoked { .. } => "Intent::ActionInvoked",
+            Self::PromptAnswered { .. } => "Intent::PromptAnswered",
+            Self::SortRequested { .. } => "Intent::SortRequested",
+            Self::FilterEdited { .. } => "Intent::FilterEdited",
+            Self::SelectionEdited { .. } => "Intent::SelectionEdited",
+            Self::ExpansionChanged { .. } => "Intent::ExpansionChanged",
+            Self::LocationRequested { .. } => "Intent::LocationRequested",
+            Self::OperationRequested { .. } => "Intent::OperationRequested",
+            Self::OpenRequested { .. } => "Intent::OpenRequested",
+            Self::CloseRequested { .. } => "Intent::CloseRequested",
+            Self::QuitRequested { .. } => "Intent::QuitRequested",
+            Self::JobControlRequested { .. } => "Intent::JobControlRequested",
+            Self::JobQuestionSetAside { .. } => "Intent::JobQuestionSetAside",
+            Self::JobQuestionsBroughtBack { .. } => "Intent::JobQuestionsBroughtBack",
+        }
+    }
 }
 
 /// What an action was invoked on. No ruling fixes this shape; it holds what an
