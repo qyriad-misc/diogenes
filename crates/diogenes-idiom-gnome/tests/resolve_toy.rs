@@ -348,7 +348,7 @@ fn each_property_notices_its_own_violation() {
         ("C11", |plan| plan.jobs.to_mut()[0].without_window = Cow::Borrowed(&[])),
         ("C12", |plan| plan.questions = Cow::Borrowed(&[])),
         ("C12", |plan| drop(plan.job_questions.name_taken.dialog.responses.to_mut().remove(1))),
-        ("C12", |plan| plan.job_questions.password.dialog.responses.to_mut()[0].is_close = true),
+        ("C12", |plan| plan.job_questions.password.dialog.responses.to_mut()[1].is_close = true),
         ("C15", |plan| {
             for job in plan.jobs.to_mut() {
                 job.without_window = Cow::Borrowed(&[GnomeJobSurface::Notification]);
@@ -578,15 +578,87 @@ fn a_folder_is_asked_for_by_what_is_then_done_there() {
     assert_eq!((dialog.mode, said(&dialog.title), said(&dialog.accept_label)), (GnomeFileDialogMode::SelectFolder, "Export To".to_owned(), "Export To".to_owned()));
 }
 
-/// The guidelines give an alert dialog one to three buttons, and Return must not replace a file.
+/// The guidelines give an alert dialog one to three buttons, and Return must not replace a file. Escape
+/// is 0028's table.
 #[test]
 fn a_running_job_asks_with_few_buttons_and_nothing_red_by_default() {
     let GnomeJobQuestionsPlan { name_taken, password, entry_failed } = plan().job_questions;
-    for dialog in [&name_taken.dialog, &password.dialog, &entry_failed.dialog] {
+    for (dialog, left, closing) in [
+        (&name_taken.dialog, name_taken.left, Some((GnomeJobAnswer::StopJob, "Cancel"))),
+        (&password.dialog, password.left, Some((GnomeJobAnswer::KeepLocked, "Keep Locked"))),
+        (&entry_failed.dialog, entry_failed.left, None),
+    ] {
         assert!((1..=3).contains(&dialog.responses.len()));
-        assert!(dialog.responses.iter().all(|response| !response.is_close));
+        let pressed: Vec<_> = dialog.responses.iter().filter(|response| response.is_close).map(|response| (response.answer, said(&response.label))).collect();
+        assert_eq!(pressed, closing.map(|(answer, says)| (GnomeAlertAnswer::AnswerJob(answer), says.to_owned())).into_iter().collect::<Vec<_>>());
+        assert_eq!(left == GnomeJobQuestionLeft::SetsAside, closing.is_none());
     }
+    assert_eq!(said(&plan().job_presentation.row.answer), "Answer…", "what was left is brought back with it");
+    // 0028 item 5: Files' order, and the focus not on what stops the job.
+    let says: Vec<_> = name_taken.dialog.responses.iter().map(|response| response.answer).collect();
+    assert_eq!(says, [GnomeJobAnswer::StopJob, GnomeJobAnswer::Skip, GnomeJobAnswer::Replace].map(GnomeAlertAnswer::AnswerJob));
+    assert_eq!((name_taken.focus, name_taken.unanswerable_for_ms), (GnomeJobAnswer::Skip, 1000));
     let of_role = |appearance| name_taken.dialog.responses.iter().filter(move |response| response.appearance == appearance).map(|response| response.answer);
     assert!(of_role(GnomeResponseAppearance::Destructive).eq([GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::Replace)]));
     assert!(name_taken.dialog.responses.iter().all(|response| !response.is_default));
+}
+
+/// 0028 item 9, each part broken once.
+#[test]
+fn a_question_of_a_job_that_cannot_be_answered_or_left_does_not_conform() {
+    type Questions = GnomeJobQuestionsPlan;
+    let failures = |change: &dyn Fn(&mut GnomePlan)| {
+        let mut plan = plan();
+        change(&mut plan);
+        gnome_conformance(&plan, &HERBARIUM_APP).iter().map(|failure| failure.property).collect::<Vec<_>>()
+    };
+    let dialogs: [fn(&mut Questions) -> &mut GnomeAlertDialogPlan; 3] = [|asks| &mut asks.name_taken.dialog, |asks| &mut asks.password.dialog, |asks| &mut asks.entry_failed.dialog];
+    fn response(dialog: &mut GnomeAlertDialogPlan, answer: GnomeJobAnswer) -> &mut GnomeAlertResponse {
+        dialog.responses.to_mut().iter_mut().find(|response| response.answer == GnomeAlertAnswer::AnswerJob(answer)).unwrap()
+    }
+    assert_eq!(failures(&|_| {}), [""; 0]);
+
+    // An answer without a button. That of stopping after a failure can be had in the job's row.
+    for (dialog, answer) in [
+        (dialogs[0], GnomeJobAnswer::StopJob),
+        (dialogs[0], GnomeJobAnswer::Skip),
+        (dialogs[0], GnomeJobAnswer::Replace),
+        (dialogs[1], GnomeJobAnswer::KeepLocked),
+        (dialogs[1], GnomeJobAnswer::Unlock),
+        (dialogs[2], GnomeJobAnswer::Skip),
+        (dialogs[2], GnomeJobAnswer::TryAgain),
+    ] {
+        let mut plan = plan();
+        dialog(&mut plan.job_questions).responses.to_mut().retain(|response| response.answer != GnomeAlertAnswer::AnswerJob(answer));
+        let failed = gnome_conformance(&plan, &HERBARIUM_APP);
+        let says = format!("no button answers {answer:?}");
+        assert!(failed.iter().any(|failure| failure.property == "C12" && failure.problem.contains(&says)), "{answer:?}: {failed:?}");
+    }
+
+    // Escape on what decides about a file, in place of its own button.
+    for (dialog, answer) in [(dialogs[0], GnomeJobAnswer::Skip), (dialogs[0], GnomeJobAnswer::Replace), (dialogs[2], GnomeJobAnswer::Skip), (dialogs[2], GnomeJobAnswer::TryAgain)] {
+        let failed = failures(&|plan| {
+            (plan.job_questions.name_taken.left, plan.job_questions.entry_failed.left) = (GnomeJobQuestionLeft::PressesItsButton, GnomeJobQuestionLeft::PressesItsButton);
+            let dialog = dialog(&mut plan.job_questions);
+            dialog.responses.to_mut().iter_mut().for_each(|response| response.is_close = false);
+            response(dialog, answer).is_close = true;
+        });
+        assert!(failed.contains(&"C12"), "{answer:?}");
+    }
+
+    // The field and the buttons say different things, either way.
+    assert_eq!(failures(&|plan| plan.job_questions.name_taken.left = GnomeJobQuestionLeft::SetsAside), ["C12"]);
+    assert_eq!(failures(&|plan| plan.job_questions.entry_failed.left = GnomeJobQuestionLeft::PressesItsButton), ["C12"]);
+    // Escape stops, and the button says something else; or one says so, and Escape does something else.
+    assert_eq!(failures(&|plan| response(&mut plan.job_questions.name_taken.dialog, GnomeJobAnswer::StopJob).label = PlanLabel::platform("Stop")), ["C12"]);
+    assert_eq!(failures(&|plan| response(&mut plan.job_questions.entry_failed.dialog, GnomeJobAnswer::StopJob).label = PlanLabel::platform("Cancel")), ["C12"]);
+    // Left, and never seen again.
+    assert_eq!(failures(&|plan| plan.job_presentation.row.answer = PlanLabel::platform("")), ["C12"]);
+    // Keeping both, and the focus.
+    assert_eq!(failures(&|plan| plan.job_questions.name_taken.keep_both.response = PlanLabel::platform("")), ["C12"]);
+    for focus in [GnomeJobAnswer::StopJob, GnomeJobAnswer::Replace, GnomeJobAnswer::Unlock] {
+        assert_eq!(failures(&|plan| plan.job_questions.name_taken.focus = focus), ["C12"], "{focus:?}");
+    }
+    // The letter of "Skip".
+    assert_eq!(failures(&|plan| plan.job_questions.name_taken.keep_both.expander.access_key = Some('s')), ["GNOME"]);
 }

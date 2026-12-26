@@ -2,7 +2,7 @@
 
 use diogenes_plan::gnome::{
     GnomeAlertDialogPlan, GnomeBeforeConsequence, GnomeFileFilter, GnomeGatheringStep, GnomeJobPresentationPlan, GnomeJobQuestionsPlan,
-    GnomePartRealisation, GnomePlan, GnomeWindowTitle,
+    GnomeKeepBothPlan, GnomePartRealisation, GnomePlan, GnomeWindowTitle,
 };
 use diogenes_plan::{IdiomDiagnostic, PlanLabel, PlanMessage};
 use diogenes_ui_model::AppDefinition;
@@ -89,12 +89,13 @@ fn everything_said(plan: &GnomePlan) -> (Vec<&PlanLabel>, Vec<&PlanMessage>) {
     }
 
     labels.extend([&name_taken.existing, &name_taken.incoming, &name_taken.size, &name_taken.modified, &name_taken.for_all]);
-    labels.extend([&password.entry, &entry_failed.for_all]);
+    let GnomeKeepBothPlan { expander, name, placeholder, response } = &name_taken.keep_both;
+    labels.extend([expander, name, placeholder, response, &password.entry, &entry_failed.for_all]);
     messages.push(&password.body_after_a_wrong_one);
 
     let GnomeJobPresentationPlan { one, several, waiting, ended, row, notification, window, inhibit: _, because: _ } = &plan.job_presentation;
     labels.extend([one, several, waiting, &window.title]);
-    labels.extend([&row.of_a_known_total, &row.of_an_unknown_total, &row.cancelling, &row.cancel]);
+    labels.extend([&row.of_a_known_total, &row.of_an_unknown_total, &row.cancelling, &row.cancel, &row.answer]);
     labels.extend([&notification.waiting_line, &notification.button, &ended.completed, &ended.cancelled, &ended.failed]);
     messages.extend([&ended.left_out_one, &ended.left_out_many]);
 

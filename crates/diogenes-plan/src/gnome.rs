@@ -941,8 +941,8 @@ pub struct GnomeAlertResponse {
     /// Whether Return chooses it: `default-response`. At most one, and never a
     /// destructive one (0001 D3.6).
     pub is_default: bool,
-    /// Whether Escape chooses it: `close-response`. Exactly one, but in a question of a job
-    /// ([`GnomeJobQuestionsPlan`]), which has none.
+    /// Whether Escape chooses it: `close-response`. Exactly one, but in a question of a job whose
+    /// [`GnomeJobQuestionLeft`] is `SetsAside`, which has none.
     pub is_close: bool,
 }
 
@@ -1034,7 +1034,8 @@ pub struct GnomeJobPresentationPlan {
     pub one: PlanLabel,
     /// What several are called together.
     pub several: PlanLabel,
-    /// What is said of a job while a question of its is open.
+    /// What is said of a job while a question of its is open, set aside or not:
+    /// `StoreView::is_waiting_for_an_answer`.
     pub waiting: PlanLabel,
     /// How it is said that one has ended.
     pub ended: GnomeJobEndingWords,
@@ -1070,7 +1071,8 @@ pub struct GnomeJobEndingWords {
 }
 
 /// The row of one job, in the popover and in the window alike: its name, a `GtkProgressBar`, a
-/// dimmed line under that, and at the end a button that cancels it.
+/// dimmed line under that, and at the end a button that cancels it. Before that button there is
+/// one with the words [`answer`](Self::answer) while a question of the job is set aside.
 ///
 /// Once it has ended with something to tell, the sentence of [`GnomeJobEndingWords`] stands in place
 /// of the name and the rest in the line, and there is neither bar nor button.
@@ -1089,6 +1091,9 @@ pub struct GnomeJobRowPlan {
     pub cancel_icon: GnomeIconName,
     /// Its tooltip and accessible name.
     pub cancel: PlanLabel,
+    /// The words of the button that is there while `StoreView::has_questions_set_aside`. It
+    /// dispatches `Intent::JobQuestionsBroughtBack`, and each such question is put again.
+    pub answer: PlanLabel,
     /// Why such a row.
     pub because: Because,
 }
@@ -1168,9 +1173,9 @@ pub enum GnomeInhibitFlag {
 /// has no parent, is shown at once and does not ask for the focus. If its window closes, it is not
 /// answered but put again without one (0027 items 2, 4).
 ///
-/// Its first response has the keyboard focus, unless there is an entry, which has it then: the
-/// question may come while somebody types. Escape is `JobPromptAnswer::Dismissed`, whatever is
-/// checked: `close-response` names none of the responses.
+/// Its first response has the keyboard focus, unless there is an entry, which has it then, or the plan
+/// names another: the question may come while somebody types. What Escape does is
+/// [`GnomeJobQuestionLeft`]'s to say, and is the same whatever is checked (0028).
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
 pub struct GnomeJobQuestionsPlan {
@@ -1182,16 +1187,43 @@ pub struct GnomeJobQuestionsPlan {
     pub entry_failed: GnomeEntryFailedPlan,
 }
 
+/// What Escape does to a job's question, and with it every other way in which a *person* closes the
+/// dialog without choosing. One that the program takes down says nothing to the store (0028 items
+/// 1, 4).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub enum GnomeJobQuestionLeft {
+    /// The response that has the key: [`is_close`](GnomeAlertResponse::is_close).
+    PressesItsButton,
+    /// `Intent::JobQuestionSetAside`: the question stays open, and the job goes on. No response
+    /// has the key: `close-response` names none.
+    SetsAside,
+}
+
 /// Something already has the name of an entry.
 ///
 /// The dialog's extra child is an `AdwPreferencesGroup` with one `AdwActionRow` for each of the two
-/// files, the one that is there first, and under it a `GtkCheckButton`. A row's subtitle has a line
-/// for each fact that is known.
+/// files, the one that is there first; under it the expander of [`GnomeKeepBothPlan`]; and under that
+/// a `GtkCheckButton`. A row's subtitle has a line for each fact that is known.
+///
+/// If the question has `refused`, the last answer was a name that cannot be. Then the body is that
+/// failure's `what` and, in a paragraph of its own, its `remedy`; and the expander is open, with what
+/// was typed in its entry, which has the focus in place of [`focus`](Self::focus).
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
 pub struct GnomeNameTakenPlan {
     /// The dialog. `{name}` in its heading is the name that is taken.
     pub dialog: GnomeAlertDialogPlan,
+    /// What Escape does.
+    pub left: GnomeJobQuestionLeft,
+    /// The response that has the keyboard focus at first: Return and Space press it.
+    pub focus: GnomeJobAnswer,
+    /// For so long from when it is shown the dialog takes no answer. Its responses are disabled, and
+    /// it does not close either (`can-close`), which disabling them alone would leave. What is above
+    /// them is insensitive as well, or a Space would check the button for all. The question may come
+    /// under the hands of somebody who types. Nothing insensitive can have the focus, so it is given
+    /// once that is over.
+    pub unanswerable_for_ms: u32,
     /// The title of the row of the file that is there.
     pub existing: PlanLabel,
     /// That of the one that would take its place.
@@ -1200,10 +1232,37 @@ pub struct GnomeNameTakenPlan {
     pub size: PlanLabel,
     /// The line with when it was last `{modified}`.
     pub modified: PlanLabel,
+    /// The way to keep both.
+    pub keep_both: GnomeKeepBothPlan,
     /// The check button, off at first: with it the answer is `JobPromptScope::AllOfThisKind`.
     pub for_all: PlanLabel,
     /// Why like this.
     pub because: Because,
+}
+
+/// How both files are kept if a name is taken: a `GtkExpander`, closed at first, with a `GtkEntry`.
+///
+/// While it is open, the dialog's response [`Replace`](GnomeJobAnswer::Replace) has the words
+/// [`response`](Self::response), is not destructive, and answers so:
+///
+/// | The entry | The check button | `JobPromptAnswer` |
+/// |---|---|---|
+/// | empty | off | `Conflict` with `KeepBoth`, for `ThisOne` |
+/// | a name | off | `KeepBothAs` with that name, as it was typed |
+/// | (insensitive) | on | `Conflict` with `KeepBoth`, for `AllOfThisKind` |
+///
+/// Whether there can be such a name is the engine's to say, and nothing here checks it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::gnome))]
+pub struct GnomeKeepBothPlan {
+    /// The expander's label.
+    pub expander: PlanLabel,
+    /// The entry's accessible name.
+    pub name: PlanLabel,
+    /// Its placeholder text: what happens if it is left empty.
+    pub placeholder: PlanLabel,
+    /// What the response says meanwhile.
+    pub response: PlanLabel,
 }
 
 /// An entry, or the archive as a whole, is locked.
@@ -1217,6 +1276,8 @@ pub struct GnomeJobPasswordPlan {
     /// The dialog, whose body names the `{locked}` entry, or else the archive. Its response
     /// [`Unlock`](GnomeJobAnswer::Unlock) is disabled while the entry is empty.
     pub dialog: GnomeAlertDialogPlan,
+    /// What Escape does.
+    pub left: GnomeJobQuestionLeft,
     /// The body in place of that from the second attempt on, with the same argument.
     pub body_after_a_wrong_one: PlanMessage,
     /// The entry's placeholder text and accessible name.
@@ -1234,6 +1295,8 @@ pub struct GnomeEntryFailedPlan {
     /// The dialog. `{entry}` in its heading is the entry. It has no body of its own: that is the
     /// failure's `what` and, in a paragraph of its own, its `remedy`.
     pub dialog: GnomeAlertDialogPlan,
+    /// What Escape does.
+    pub left: GnomeJobQuestionLeft,
     /// The check button, off at first: with it the answer is `JobPromptScope::AllOfThisKind`. It
     /// says nothing about [`StopJob`](GnomeJobAnswer::StopJob).
     pub for_all: PlanLabel,
@@ -1247,9 +1310,9 @@ pub struct GnomeEntryFailedPlan {
 pub enum GnomeJobAnswer {
     /// `JobConflictChoice::Skip` or `JobEntryFailedChoice::Skip`.
     Skip,
-    /// `JobConflictChoice::KeepBoth`.
+    /// `JobConflictChoice::KeepBoth`. By no standard rule: [`GnomeKeepBothPlan`] is that answer.
     KeepBoth,
-    /// `JobConflictChoice::Overwrite`.
+    /// `JobConflictChoice::Overwrite`; but what [`GnomeKeepBothPlan`] says while its expander is open.
     Replace,
     /// `JobPromptAnswer::Dismissed`, to a password: no more are asked for in this job.
     KeepLocked,

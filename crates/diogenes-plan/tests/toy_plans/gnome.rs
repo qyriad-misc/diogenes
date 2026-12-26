@@ -44,6 +44,11 @@
             GnomeAlertResponse { answer: GnomeAlertAnswer::AnswerJob(answer), label, appearance, is_default: false, is_close: false }
         }
     }
+    helper! {
+        fn has_escape(answer: GnomeJobAnswer, label: PlanLabel) -> GnomeAlertResponse {
+            GnomeAlertResponse { answer: GnomeAlertAnswer::AnswerJob(answer), label, appearance: GnomeResponseAppearance::Default, is_default: false, is_close: true }
+        }
+    }
 
     GnomePlan {
         actions: list![
@@ -629,6 +634,7 @@
                 cancelling: words("Cancelling…"),
                 cancel_icon: GnomeIconName(text!("process-stop-symbolic")),
                 cancel: words("Cancel"),
+                answer: words("Answer").with_ellipsis(),
                 because: rule("gnome.job.row", JOBS),
             },
             notification: GnomeJobNotificationPlan {
@@ -654,15 +660,24 @@
                     heading: words("Replace “{name}”?"),
                     body: None,
                     responses: list![
+                        has_escape(GnomeJobAnswer::StopJob, words("Cancel")),
                         answer(GnomeJobAnswer::Skip, words("Skip"), GnomeResponseAppearance::Default),
-                        answer(GnomeJobAnswer::KeepBoth, words("Keep Both"), GnomeResponseAppearance::Default),
                         answer(GnomeJobAnswer::Replace, words("Replace"), GnomeResponseAppearance::Destructive),
                     ],
                 },
+                left: GnomeJobQuestionLeft::PressesItsButton,
+                focus: GnomeJobAnswer::Skip,
+                unanswerable_for_ms: 1000,
                 existing: words("Already There"),
                 incoming: words("New"),
                 size: words("Size: {size}"),
                 modified: words("Last modified: {modified}"),
+                keep_both: GnomeKeepBothPlan {
+                    expander: words("Keep Both"),
+                    name: words("New name"),
+                    placeholder: words("Chosen automatically"),
+                    response: words("Keep Both"),
+                },
                 for_all: words("Apply to everything whose name is taken"),
                 because: rule("gnome.job.asks-before-replacing", DIALOGS),
             },
@@ -671,10 +686,11 @@
                     heading: words("Password Required"),
                     body: Some(platform_says("“{locked}” is password-protected.")),
                     responses: list![
-                        answer(GnomeJobAnswer::KeepLocked, words("Keep Locked"), GnomeResponseAppearance::Default),
+                        has_escape(GnomeJobAnswer::KeepLocked, words("Keep Locked")),
                         answer(GnomeJobAnswer::Unlock, words("Unlock"), GnomeResponseAppearance::Suggested),
                     ],
                 },
+                left: GnomeJobQuestionLeft::PressesItsButton,
                 body_after_a_wrong_one: platform_says("That password does not open “{locked}”."),
                 entry: words("Password"),
                 because: rule("gnome.job.asks-for-password", DIALOGS),
@@ -689,6 +705,7 @@
                         answer(GnomeJobAnswer::TryAgain, words("Try Again"), GnomeResponseAppearance::Default),
                     ],
                 },
+                left: GnomeJobQuestionLeft::SetsAside,
                 for_all: words("Apply to every later problem"),
                 because: rule("gnome.job.asks-after-a-failure", DIALOGS),
             },

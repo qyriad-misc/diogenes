@@ -1774,6 +1774,13 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                 ellipsis: false,
                 access_key: None,
             },
+            answer: diogenes_plan::PlanLabel {
+                text: diogenes_plan::PlanLabelText::Platform {
+                    text: alloc::borrow::Cow::Borrowed("Answer"),
+                },
+                ellipsis: true,
+                access_key: None,
+            },
             because: diogenes_plan::Because::Rule {
                 rule: diogenes_plan::IdiomRuleId("gnome.job.row"),
                 cites: "docs/research/gnome.md §1.3",
@@ -1848,26 +1855,26 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                     &[
                         diogenes_plan::gnome::GnomeAlertResponse {
                             answer: diogenes_plan::gnome::GnomeAlertAnswer::AnswerJob(
-                                diogenes_plan::gnome::GnomeJobAnswer::Skip,
+                                diogenes_plan::gnome::GnomeJobAnswer::StopJob,
                             ),
                             label: diogenes_plan::PlanLabel {
                                 text: diogenes_plan::PlanLabelText::Platform {
-                                    text: alloc::borrow::Cow::Borrowed("Skip"),
+                                    text: alloc::borrow::Cow::Borrowed("Cancel"),
                                 },
                                 ellipsis: false,
                                 access_key: None,
                             },
                             appearance: diogenes_plan::gnome::GnomeResponseAppearance::Default,
                             is_default: false,
-                            is_close: false,
+                            is_close: true,
                         },
                         diogenes_plan::gnome::GnomeAlertResponse {
                             answer: diogenes_plan::gnome::GnomeAlertAnswer::AnswerJob(
-                                diogenes_plan::gnome::GnomeJobAnswer::KeepBoth,
+                                diogenes_plan::gnome::GnomeJobAnswer::Skip,
                             ),
                             label: diogenes_plan::PlanLabel {
                                 text: diogenes_plan::PlanLabelText::Platform {
-                                    text: alloc::borrow::Cow::Borrowed("Keep Both"),
+                                    text: alloc::borrow::Cow::Borrowed("Skip"),
                                 },
                                 ellipsis: false,
                                 access_key: None,
@@ -1894,6 +1901,9 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                     ],
                 ),
             },
+            left: diogenes_plan::gnome::GnomeJobQuestionLeft::PressesItsButton,
+            focus: diogenes_plan::gnome::GnomeJobAnswer::Skip,
+            unanswerable_for_ms: 1000u32,
             existing: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {
                     text: alloc::borrow::Cow::Borrowed("Already There"),
@@ -1921,6 +1931,36 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                 },
                 ellipsis: false,
                 access_key: None,
+            },
+            keep_both: diogenes_plan::gnome::GnomeKeepBothPlan {
+                expander: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed("Keep Both"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                name: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed("New name"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                placeholder: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed("Chosen automatically"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                response: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed("Keep Both"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
             },
             for_all: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {
@@ -1968,7 +2008,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                             },
                             appearance: diogenes_plan::gnome::GnomeResponseAppearance::Default,
                             is_default: false,
-                            is_close: false,
+                            is_close: true,
                         },
                         diogenes_plan::gnome::GnomeAlertResponse {
                             answer: diogenes_plan::gnome::GnomeAlertAnswer::AnswerJob(
@@ -1988,6 +2028,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                     ],
                 ),
             },
+            left: diogenes_plan::gnome::GnomeJobQuestionLeft::PressesItsButton,
             body_after_a_wrong_one: diogenes_plan::PlanMessage {
                 text: diogenes_plan::PlanMessageText::Platform {
                     text: alloc::borrow::Cow::Borrowed(
@@ -2068,6 +2109,7 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
                     ],
                 ),
             },
+            left: diogenes_plan::gnome::GnomeJobQuestionLeft::SetsAside,
             for_all: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {
                     text: alloc::borrow::Cow::Borrowed("Apply to every later problem"),

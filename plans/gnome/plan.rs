@@ -18,13 +18,14 @@ use diogenes_plan::gnome::{
     GnomeGatheringStep, GnomeHeaderBarPlan, GnomeHeaderControl, GnomeHeaderFace,
     GnomeHeaderItem, GnomeHousing, GnomeIconName, GnomeInDoubtPlan, GnomeInhibitFlag,
     GnomeJobAnswer, GnomeJobEndingWords, GnomeJobInhibitPlan, GnomeJobNotificationPlan,
-    GnomeJobPasswordPlan, GnomeJobPlan, GnomeJobPresentationPlan, GnomeJobQuestionsPlan,
-    GnomeJobRowPlan, GnomeJobSurface, GnomeJobsWindowPlan, GnomeJobsWindowShown,
-    GnomeMenuItem, GnomeMenuPlan, GnomeMenuSection, GnomeNameTakenPlan, GnomePartPlan,
-    GnomePartRealisation, GnomePlan, GnomePlanCondition, GnomeResponseAppearance,
-    GnomeSelectionIdiom, GnomeShortcutsDialogPlan, GnomeShortcutsSection,
-    GnomeStatusPageButton, GnomeStatusPagePlan, GnomeUnreadablePlan, GnomeWhenDisabled,
-    GnomeWindowHousingPlan, GnomeWindowPlan, GnomeWindowShape, GnomeWindowTitle,
+    GnomeJobPasswordPlan, GnomeJobPlan, GnomeJobPresentationPlan, GnomeJobQuestionLeft,
+    GnomeJobQuestionsPlan, GnomeJobRowPlan, GnomeJobSurface, GnomeJobsWindowPlan,
+    GnomeJobsWindowShown, GnomeKeepBothPlan, GnomeMenuItem, GnomeMenuPlan,
+    GnomeMenuSection, GnomeNameTakenPlan, GnomePartPlan, GnomePartRealisation, GnomePlan,
+    GnomePlanCondition, GnomeResponseAppearance, GnomeSelectionIdiom,
+    GnomeShortcutsDialogPlan, GnomeShortcutsSection, GnomeStatusPageButton,
+    GnomeStatusPagePlan, GnomeUnreadablePlan, GnomeWhenDisabled, GnomeWindowHousingPlan,
+    GnomeWindowPlan, GnomeWindowShape, GnomeWindowTitle,
 };
 use diogenes_ui_model::{
     ActionId, CollectionId, ColumnId, DocumentKindId, MessageKey, OperationId, ParamId,
@@ -1091,9 +1092,16 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                 ellipsis: false,
                 access_key: None,
             },
+            answer: PlanLabel {
+                text: PlanLabelText::Platform {
+                    text: Cow::Borrowed("Answer"),
+                },
+                ellipsis: true,
+                access_key: None,
+            },
             because: Because::Rule {
                 rule: IdiomRuleId("gnome.job.row"),
-                cites: "https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/resources/ui/nautilus-progress-info-widget.blp",
+                cites: "https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/resources/ui/nautilus-progress-info-widget.blp; what brings a question back is docs/decisions/0028-answers-to-a-jobs-question.md item 3",
             },
         },
         notification: GnomeJobNotificationPlan {
@@ -1164,6 +1172,19 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                 responses: Cow::Borrowed(
                     &[
                         GnomeAlertResponse {
+                            answer: GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::StopJob),
+                            label: PlanLabel {
+                                text: PlanLabelText::Platform {
+                                    text: Cow::Borrowed("Cancel"),
+                                },
+                                ellipsis: false,
+                                access_key: Some('c'),
+                            },
+                            appearance: GnomeResponseAppearance::Default,
+                            is_default: false,
+                            is_close: true,
+                        },
+                        GnomeAlertResponse {
                             answer: GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::Skip),
                             label: PlanLabel {
                                 text: PlanLabelText::Platform {
@@ -1171,21 +1192,6 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                 },
                                 ellipsis: false,
                                 access_key: Some('s'),
-                            },
-                            appearance: GnomeResponseAppearance::Default,
-                            is_default: false,
-                            is_close: false,
-                        },
-                        GnomeAlertResponse {
-                            answer: GnomeAlertAnswer::AnswerJob(
-                                GnomeJobAnswer::KeepBoth,
-                            ),
-                            label: PlanLabel {
-                                text: PlanLabelText::Platform {
-                                    text: Cow::Borrowed("Keep Both"),
-                                },
-                                ellipsis: false,
-                                access_key: Some('k'),
                             },
                             appearance: GnomeResponseAppearance::Default,
                             is_default: false,
@@ -1207,6 +1213,9 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                     ],
                 ),
             },
+            left: GnomeJobQuestionLeft::PressesItsButton,
+            focus: GnomeJobAnswer::Skip,
+            unanswerable_for_ms: 1000u32,
             existing: PlanLabel {
                 text: PlanLabelText::Platform {
                     text: Cow::Borrowed("Already There"),
@@ -1235,6 +1244,36 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                 ellipsis: false,
                 access_key: None,
             },
+            keep_both: GnomeKeepBothPlan {
+                expander: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Keep Both"),
+                    },
+                    ellipsis: false,
+                    access_key: Some('k'),
+                },
+                name: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("New name"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                placeholder: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Chosen automatically"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                response: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Keep Both"),
+                    },
+                    ellipsis: false,
+                    access_key: Some('b'),
+                },
+            },
             for_all: PlanLabel {
                 text: PlanLabelText::Platform {
                     text: Cow::Borrowed("Apply to everything whose name is taken"),
@@ -1244,7 +1283,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
             },
             because: Because::Rule {
                 rule: IdiomRuleId("gnome.job.asks-before-replacing"),
-                cites: "https://gnome.pages.gitlab.gnome.org/libadwaita/doc/1-latest/class.AlertDialog.html (\"Replace File?\"); what it shows and that one answer can be for all is from Files, https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/resources/ui/nautilus-file-conflict-dialog.blp",
+                cites: "docs/decisions/0028-answers-to-a-jobs-question.md item 5: the shape is Files', https://gitlab.gnome.org/GNOME/nautilus/-/blob/50.5/src/resources/ui/nautilus-file-conflict-dialog.blp, whose expander is called \"Rename\" and is disabled under \"apply to all\"; ours is not, because it can keep both without being given a name. That replacing is red is libadwaita's own \"Replace File?\", https://gnome.pages.gitlab.gnome.org/libadwaita/doc/1-latest/class.AlertDialog.html",
             },
         },
         password: GnomeJobPasswordPlan {
@@ -1277,7 +1316,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                             },
                             appearance: GnomeResponseAppearance::Default,
                             is_default: false,
-                            is_close: false,
+                            is_close: true,
                         },
                         GnomeAlertResponse {
                             answer: GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::Unlock),
@@ -1295,6 +1334,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                     ],
                 ),
             },
+            left: GnomeJobQuestionLeft::PressesItsButton,
             body_after_a_wrong_one: PlanMessage {
                 text: PlanMessageText::Platform {
                     text: Cow::Borrowed(
@@ -1371,6 +1411,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                     ],
                 ),
             },
+            left: GnomeJobQuestionLeft::SetsAside,
             for_all: PlanLabel {
                 text: PlanLabelText::Platform {
                     text: Cow::Borrowed("Apply to every later problem"),
@@ -1380,7 +1421,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
             },
             because: Because::Rule {
                 rule: IdiomRuleId("gnome.job.asks-after-a-failure"),
-                cites: "https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/nautilus-file-operations.c",
+                cites: "docs/decisions/0028-answers-to-a-jobs-question.md item 1, against Files, where Escape stops (https://gitlab.gnome.org/GNOME/nautilus/-/blob/50.5/src/nautilus-file-operations.c): its finished files stay, and ours may not",
             },
         },
     },

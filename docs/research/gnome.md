@@ -1347,8 +1347,12 @@ Its Quit (`action_quit`, `nautilus-application.c`) closes each window and does n
 - libadwaita's own example of an alert dialog is "Replace File?", with Replace *destructive* and Cancel the default. Files has it suggested and
   focused. We follow the example: what is replaced is gone.
 - `AdwAlertDialog:close-response` "doesn't have to correspond to any of the responses in the dialog" (`adw-alert-dialog.c`). So Escape can be told from every button.
-- Files makes the buttons of its window for a taken name insensitive for a moment when it comes up while somebody may be typing. Our plan only puts the focus on the
-  least costly button.
+- Files makes the buttons of its window for a taken name insensitive for two seconds when it comes up in an operation older than that, since somebody may be typing. Escape works
+  meanwhile (read, not tried). Ours takes no answer for one second, always, and Escape neither.
+- Since 2026-12-26 our dialog for a taken name has the shape of Files' (0028 item 5): Cancel, which Escape presses and which ends the job; Skip, with the focus; Replace; and an
+  expander with a name. In Files that is "Select a new name for the destination", with a "Reset" and Return for "Rename"; the checkbox makes it insensitive, and it the checkbox
+  ([layout](https://gitlab.gnome.org/GNOME/nautilus/-/blob/50.5/src/resources/ui/nautilus-file-conflict-dialog.blp)). Ours is "Keep Both", needs no name, and works with the checkbox.
+  In the question about a failure Escape leaves the question for later, against Files.
 
 ### 9.4 A new window
 

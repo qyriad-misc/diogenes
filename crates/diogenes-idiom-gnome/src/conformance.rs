@@ -5,8 +5,9 @@ use std::fmt;
 
 use diogenes_plan::gnome::{
     GnomeActionEffect, GnomeActionGroup, GnomeAlertAnswer, GnomeAlertDialogPlan, GnomeBeforeConsequence, GnomeCommand, GnomeFormRow, GnomeGatheringStep,
-    GnomeHeaderControl, GnomeJobAnswer, GnomeJobQuestionsPlan, GnomeJobSurface, GnomePartRealisation, GnomePlan, GnomeResponseAppearance,
+    GnomeHeaderControl, GnomeJobAnswer, GnomeJobQuestionLeft, GnomeJobQuestionsPlan, GnomeJobSurface, GnomeKeepBothPlan, GnomePartRealisation, GnomePlan, GnomeResponseAppearance,
 };
+use diogenes_plan::{PlanLabel, render_label};
 use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionId, ActionRelevance, AppDefinition, OperationDeclaration, OperationRuns, OperationScripting, ParamBinding,
     ParamDefault, ParamId, PartId, SceneDeclaration,
@@ -56,6 +57,16 @@ pub fn gnome_conformance(plan: &GnomePlan, definition: &AppDefinition) -> Vec<Gn
     check.c15_a_job_that_serves_the_person_always_has_a_visible_place();
     check.gnome_no_name_and_no_key_is_given_twice();
     check.failures
+}
+
+/// A question of a running job.
+#[derive(Debug)]
+struct JobQuestion<'a> {
+    whose: &'static str,
+    dialog: &'a GnomeAlertDialogPlan,
+    left: GnomeJobQuestionLeft,
+    /// Every answer that it must take.
+    answers: &'static [GnomeJobAnswer],
 }
 
 #[derive(Debug)]
@@ -239,18 +250,37 @@ impl<'a> Check<'a> {
             GnomeBeforeConsequence::ProceedWithoutAsking => None,
         });
         let quitting = self.plan.quit_with_jobs.iter().map(|asks| ("quitting", &asks.dialog));
-        questions.chain(consequences).chain(quitting).chain(self.job_questions().map(|(whose, dialog, _)| (whose, dialog))).collect()
+        questions.chain(consequences).chain(quitting).chain(self.job_questions().map(|asks| (asks.whose, asks.dialog))).collect()
     }
 
-    /// The questions of a running job, with every answer that each must take.
-    fn job_questions(&self) -> impl Iterator<Item = (&'static str, &'a GnomeAlertDialogPlan, &'static [GnomeJobAnswer])> + use<'a> {
+    fn job_questions(&self) -> impl Iterator<Item = JobQuestion<'a>> + use<'a> {
         let GnomeJobQuestionsPlan { name_taken, password, entry_failed } = &self.plan.job_questions;
         [
-            ("a name that is taken", &name_taken.dialog, &[GnomeJobAnswer::Skip, GnomeJobAnswer::KeepBoth, GnomeJobAnswer::Replace][..]),
-            ("a password", &password.dialog, &[GnomeJobAnswer::KeepLocked, GnomeJobAnswer::Unlock]),
-            ("an entry that failed", &entry_failed.dialog, &[GnomeJobAnswer::Skip, GnomeJobAnswer::TryAgain]),
+            JobQuestion {
+                whose: "a name that is taken",
+                dialog: &name_taken.dialog,
+                left: name_taken.left,
+                // Keeping both is no button of its own: `GnomeKeepBothPlan` makes one of Replace.
+                answers: &[GnomeJobAnswer::StopJob, GnomeJobAnswer::Skip, GnomeJobAnswer::Replace],
+            },
+            JobQuestion {
+                whose: "a password",
+                dialog: &password.dialog,
+                left: password.left,
+                answers: &[GnomeJobAnswer::KeepLocked, GnomeJobAnswer::Unlock],
+            },
+            JobQuestion {
+                whose: "an entry that failed",
+                dialog: &entry_failed.dialog,
+                left: entry_failed.left,
+                answers: &[GnomeJobAnswer::Skip, GnomeJobAnswer::TryAgain],
+            },
         ]
         .into_iter()
+    }
+
+    fn says(&self, label: &PlanLabel) -> String {
+        render_label(label, self.definition.phrases)
     }
 
     fn c6_every_action_is_relevant_somewhere(&mut self) {
@@ -409,22 +439,61 @@ impl<'a> Check<'a> {
                 }
             }
         }
-        for (whose, dialog, answers) in self.job_questions() {
+        for JobQuestion { whose, dialog, answers, .. } in self.job_questions() {
             for answer in answers {
                 if !dialog.responses.iter().any(|response| response.answer == GnomeAlertAnswer::AnswerJob(*answer)) {
                     self.fail("C12", format!("a running job asks about {whose}, and no button answers {answer:?}"));
                 }
             }
         }
-        let of_jobs: Vec<&GnomeAlertDialogPlan> = self.job_questions().map(|(_, dialog, _)| dialog).collect();
+        for asks in self.job_questions() {
+            self.c12_escape_is_what_the_dialog_says(&asks);
+        }
+        self.c12_both_can_be_kept();
+        let set_aside: Vec<&GnomeAlertDialogPlan> = self.job_questions().filter(|asks| asks.left == GnomeJobQuestionLeft::SetsAside).map(|asks| asks.dialog).collect();
         for (whose, dialog) in self.alerts() {
-            // Escape says that nobody chose, which is no button of such a dialog.
-            let wanted = if of_jobs.iter().any(|other| std::ptr::eq(*other, dialog)) { 0 } else { 1 };
+            let wanted = if set_aside.iter().any(|other| std::ptr::eq(*other, dialog)) { 0 } else { 1 };
             let closing = dialog.responses.iter().filter(|response| response.is_close).count();
             let default = dialog.responses.iter().filter(|response| response.is_default).count();
             if closing != wanted || default > 1 {
                 self.fail("C12", format!("in the dialog for `{whose}`, Escape chooses {closing} buttons and Return {default}"));
             }
+        }
+    }
+
+    /// 0028 items 1 and 9: Escape presses the button called "Cancel" if there is one, and else leaves the
+    /// question, or goes on without a password. It never decides about a file.
+    fn c12_escape_is_what_the_dialog_says(&mut self, &JobQuestion { whose, dialog, left, .. }: &JobQuestion<'_>) {
+        const CANCEL: &str = "Cancel";
+        for response in dialog.responses.iter() {
+            let says = self.says(&response.label);
+            if response.is_close {
+                match response.answer {
+                    GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::StopJob) if says != CANCEL => {
+                        self.fail("C12", format!("Escape stops the job that asks about {whose}, by a button that says “{says}” and not “{CANCEL}”"));
+                    }
+                    GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::StopJob | GnomeJobAnswer::KeepLocked) => {}
+                    other => self.fail("C12", format!("Escape answers {other:?} to a job that asks about {whose}, and may only stop it or go on without a password")),
+                }
+            } else if says == CANCEL {
+                self.fail("C12", format!("a job asks about {whose} with a button “{CANCEL}”, which Escape does not press"));
+            }
+        }
+        if left == GnomeJobQuestionLeft::SetsAside && self.says(&self.plan.job_presentation.row.answer).is_empty() {
+            self.fail("C12", format!("Escape leaves the question about {whose}, and no button in the job's row brings it back"));
+        }
+    }
+
+    /// 0028 item 5: with a way to it that says what it is, and with the focus where a key costs little.
+    fn c12_both_can_be_kept(&mut self) {
+        let asks = &self.plan.job_questions.name_taken;
+        let GnomeKeepBothPlan { expander, name, placeholder, response } = &asks.keep_both;
+        if [expander, name, placeholder, response].into_iter().any(|label| self.says(label).is_empty()) {
+            self.fail("C12", "a running job asks about a name that is taken, and what keeps both says nothing".to_owned());
+        }
+        let is_there = asks.dialog.responses.iter().any(|other| other.answer == GnomeAlertAnswer::AnswerJob(asks.focus));
+        if !is_there || matches!(asks.focus, GnomeJobAnswer::StopJob | GnomeJobAnswer::Replace) {
+            self.fail("C12", format!("the question about a name that is taken has its focus on {:?}, which has no button or costs something", asks.focus));
         }
     }
 
@@ -446,11 +515,18 @@ impl<'a> Check<'a> {
             }
         }
 
+        let GnomeJobQuestionsPlan { name_taken, password: _, entry_failed } = &self.plan.job_questions;
         for (whose, dialog) in self.alerts() {
-            let access_keys: Vec<char> = dialog.responses.iter().filter_map(|response| response.label.access_key).collect();
+            let mut access_keys: Vec<char> = dialog.responses.iter().filter_map(|response| response.label.access_key).collect();
+            // What is above the buttons has some too.
+            if std::ptr::eq(dialog, &name_taken.dialog) {
+                access_keys.extend([&name_taken.keep_both.expander, &name_taken.keep_both.response, &name_taken.for_all].into_iter().filter_map(|label| label.access_key));
+            } else if std::ptr::eq(dialog, &entry_failed.dialog) {
+                access_keys.extend(entry_failed.for_all.access_key);
+            }
             for (index, key) in access_keys.iter().enumerate() {
                 if access_keys[..index].contains(key) {
-                    self.fail("GNOME", format!("two buttons of the dialog for `{whose}` have the access key `{key}`"));
+                    self.fail("GNOME", format!("two controls of the dialog for `{whose}` have the access key `{key}`"));
                 }
             }
         }

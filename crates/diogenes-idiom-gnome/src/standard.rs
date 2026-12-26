@@ -11,7 +11,7 @@ use std::borrow::Cow;
 use diogenes_plan::gnome::{
     GnomeActionEffect, GnomeActionGroup, GnomeActivationGesture, GnomeAlertAnswer, GnomeAlertDialogPlan, GnomeAlertResponse, GnomeCatalogAction, GnomeCollectionExtent,
     GnomeColumnWidth, GnomeCopyOutPolicy, GnomeDragOutPolicy, GnomeEntryFailedPlan, GnomeFileDialogMode, GnomeFormControl, GnomeHousing, GnomeIconName, GnomeInhibitFlag,
-    GnomeJobAnswer, GnomeJobEndingWords, GnomeJobInhibitPlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobRowPlan, GnomeJobSurface, GnomeJobsWindowPlan, GnomeJobsWindowShown,
+    GnomeJobAnswer, GnomeJobEndingWords, GnomeJobInhibitPlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobQuestionLeft, GnomeJobRowPlan, GnomeJobSurface, GnomeJobsWindowPlan, GnomeJobsWindowShown, GnomeKeepBothPlan,
     GnomeNameTakenPlan, GnomePlanCondition, GnomeResponseAppearance, GnomeSelectionIdiom, GnomeWhenDisabled,
 };
 use diogenes_plan::{PlanCasing, PlanLabel, PlanMessage, PlanMessageText};
@@ -434,6 +434,7 @@ impl GnomeIdiomRules {
                 // Files brings a cross of its own. This is the theme's.
                 cancel_icon: GnomeIconName(Cow::Borrowed("process-stop-symbolic")),
                 cancel: PlanLabel::platform("Cancel"),
+                answer: PlanLabel::platform("Answer").with_ellipsis(),
                 because: JOB_ROW.because(),
             } },
             notification: GnomeNodeRule { rule: JOB_NOTIFICATION, node: GnomeJobNotificationPlan {
@@ -458,15 +459,28 @@ impl GnomeIdiomRules {
                     heading: PlanLabel::platform("Replace “{name}”?"),
                     body: Some(sentences("Something with this name is there already. Replacing it deletes what is there now.")),
                     responses: Cow::Borrowed(&[
+                        // It stops the job, and is called what Escape is said to press.
+                        has_escape(answers_job(GnomeJobAnswer::StopJob, "Cancel", 'c', GnomeResponseAppearance::Default)),
                         answers_job(GnomeJobAnswer::Skip, "Skip", 's', GnomeResponseAppearance::Default),
-                        answers_job(GnomeJobAnswer::KeepBoth, "Keep Both", 'k', GnomeResponseAppearance::Default),
                         answers_job(GnomeJobAnswer::Replace, "Replace", 'r', GnomeResponseAppearance::Destructive),
                     ]),
                 },
+                left: GnomeJobQuestionLeft::PressesItsButton,
+                // Not the first, or Return and Space would stop the job.
+                focus: GnomeJobAnswer::Skip,
+                // Files' is two seconds, in a job that has run for more than two. A question of
+                // ours always comes while something else goes on.
+                unanswerable_for_ms: 1000,
                 existing: PlanLabel::platform("Already There"),
                 incoming: PlanLabel::platform("New"),
                 size: PlanLabel::platform("Size: {size}"),
                 modified: PlanLabel::platform("Last modified: {modified}"),
+                keep_both: GnomeKeepBothPlan {
+                    expander: PlanLabel::platform("Keep Both").with_access_key('k'),
+                    name: PlanLabel::platform("New name"),
+                    placeholder: PlanLabel::platform("Chosen automatically"),
+                    response: PlanLabel::platform("Keep Both").with_access_key('b'),
+                },
                 for_all: PlanLabel::platform("Apply to everything whose name is taken").with_access_key('a'),
                 because: NAME_TAKEN.because(),
             } },
@@ -475,7 +489,8 @@ impl GnomeIdiomRules {
                     heading: PlanLabel::platform("Password Required"),
                     body: Some(one_sentence("“{locked}” is password-protected.")),
                     responses: Cow::Borrowed(&[
-                        answers_job(GnomeJobAnswer::KeepLocked, "Keep Locked", 'k', GnomeResponseAppearance::Default),
+                        // Not "Cancel": the job goes on with what is not locked.
+                        has_escape(answers_job(GnomeJobAnswer::KeepLocked, "Keep Locked", 'k', GnomeResponseAppearance::Default)),
                         GnomeAlertResponse {
                             answer: GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::Unlock),
                             label: PlanLabel::platform("Unlock").with_access_key('u'),
@@ -485,6 +500,7 @@ impl GnomeIdiomRules {
                         },
                     ]),
                 },
+                left: GnomeJobQuestionLeft::PressesItsButton,
                 body_after_a_wrong_one: sentences("That password does not open “{locked}”. Try another one."),
                 entry: PlanLabel::platform("Password"),
                 because: PASSWORD.because(),
@@ -494,12 +510,13 @@ impl GnomeIdiomRules {
                     heading: PlanLabel::platform("Problem With “{entry}”"),
                     body: None,
                     responses: Cow::Borrowed(&[
-                        // Not "Cancel", which Escape would have to choose: this may cost what is done.
+                        // Not "Cancel", which Escape would have to press: this may cost what is done.
                         answers_job(GnomeJobAnswer::StopJob, "Stop", 's', GnomeResponseAppearance::Default),
                         answers_job(GnomeJobAnswer::Skip, "Skip", 'k', GnomeResponseAppearance::Default),
                         answers_job(GnomeJobAnswer::TryAgain, "Try Again", 't', GnomeResponseAppearance::Default),
                     ]),
                 },
+                left: GnomeJobQuestionLeft::SetsAside,
                 for_all: PlanLabel::platform("Apply to every later problem").with_access_key('a'),
                 because: ENTRY_FAILED.because(),
             } },
@@ -518,8 +535,9 @@ const FILES_JOBS: &str = "https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/sr
 
 const JOB_ROW: GnomeRule = GnomeRule::new(
     "gnome.job.row",
-    "A running job has a row with its name, a bar, how much is done, and a round button that cancels it.",
-    "https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/resources/ui/nautilus-progress-info-widget.blp",
+    "A running job has a row with its name, a bar, how much is done, a round button that cancels it, and one that brings back what it asked.",
+    "https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/resources/ui/nautilus-progress-info-widget.blp; what brings a question back is \
+     docs/decisions/0028-answers-to-a-jobs-question.md item 3",
 );
 const JOB_NOTIFICATION: GnomeRule = GnomeRule::new(
     "gnome.job.notification",
@@ -539,19 +557,22 @@ const JOB_INHIBIT: GnomeRule = GnomeRule::new(
 );
 const NAME_TAKEN: GnomeRule = GnomeRule::new(
     "gnome.job.asks-before-replacing",
-    "Before a file is replaced, a dialog shows both and offers to skip it, to keep both, or to replace it, which is red.",
-    "https://gnome.pages.gitlab.gnome.org/libadwaita/doc/1-latest/class.AlertDialog.html (\"Replace File?\"); what it shows and that one answer \
-     can be for all is from Files, https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/resources/ui/nautilus-file-conflict-dialog.blp",
+    "Before a file is replaced, a dialog shows both and offers to stop, which Escape does, to skip it, to keep both, or to replace it, which is red.",
+    "docs/decisions/0028-answers-to-a-jobs-question.md item 5: the shape is Files', \
+     https://gitlab.gnome.org/GNOME/nautilus/-/blob/50.5/src/resources/ui/nautilus-file-conflict-dialog.blp, whose expander is called \"Rename\" \
+     and is disabled under \"apply to all\"; ours is not, because it can keep both without being given a name. That replacing is red is libadwaita's own \
+     \"Replace File?\", https://gnome.pages.gitlab.gnome.org/libadwaita/doc/1-latest/class.AlertDialog.html",
 );
 const PASSWORD: GnomeRule = GnomeRule::new(
     "gnome.job.asks-for-password",
-    "A password is asked for in an alert dialog with one entry, and Return unlocks.",
+    "A password is asked for in an alert dialog with one entry; Return unlocks, and Escape goes on without it.",
     "https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/resources/ui/nautilus-operations-ui-manager-request-passphrase.blp",
 );
 const ENTRY_FAILED: GnomeRule = GnomeRule::new(
     "gnome.job.asks-after-a-failure",
-    "When one file fails, a dialog says why and offers to stop, to skip it, or to try again.",
-    "https://gitlab.gnome.org/GNOME/nautilus/-/blob/main/src/nautilus-file-operations.c",
+    "When one file fails, a dialog says why and offers to stop, to skip it, or to try again; Escape leaves the question for later.",
+    "docs/decisions/0028-answers-to-a-jobs-question.md item 1, against Files, where Escape stops \
+     (https://gitlab.gnome.org/GNOME/nautilus/-/blob/50.5/src/nautilus-file-operations.c): its finished files stay, and ours may not",
 );
 
 /// A message that the guidelines leave without its full stop.
@@ -571,6 +592,12 @@ const fn answers_job(answer: GnomeJobAnswer, label: &'static str, access_key: ch
         is_default: false,
         is_close: false,
     }
+}
+
+/// That response, chosen by Escape too.
+const fn has_escape(mut response: GnomeAlertResponse) -> GnomeAlertResponse {
+    response.is_close = true;
+    response
 }
 
 /// The place of each role's row. Exhaustive: a new role stops this from compiling
