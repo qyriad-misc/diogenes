@@ -141,7 +141,7 @@ impl GnomeJobRow {
     fn show(&self, job: &StoreJobState, activity: &str) {
         let failure = match &job.ending {
             Some(StoreJobEnding::Failed(failure)) => Some(failure),
-            Some(StoreJobEnding::Completed { .. } | StoreJobEnding::Cancelled) | None => None,
+            Some(StoreJobEnding::Completed { .. } | StoreJobEnding::Cancelled { .. }) | None => None,
         };
         self.what.set_label(&legible_text(failure.map_or(activity, |JobFailure { what, .. }| what)));
         self.progress.set_visible(failure.is_none());

@@ -66,6 +66,16 @@ impl JobEnd {
         }
     }
 
+    /// What to tell a person of a job that stopped because it was asked to, and could not remove
+    /// all it had begun (0014 Deferred 3). `None` for one that left nothing, and for every other
+    /// end: a failure says it in its own words.
+    pub fn left_behind(&self) -> Option<String> {
+        match self {
+            Self::Reported(JobOutcome::Cancelled { debris, .. }) if !debris.is_empty() => Some(of_left_behind(debris)),
+            _ => None,
+        }
+    }
+
     /// The same end for whoever looks into it: who said what, in their own words,
     /// with names and offsets. For the log and never for a page. `None` where
     /// [`failure`](Self::failure) is.

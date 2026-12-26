@@ -409,7 +409,7 @@ fn a_question_and_a_control_go_to_the_job_and_what_it_does_comes_back() {
     }
     observer.ended(&JobEnd::Reported(JobOutcome::Cancelled { committed: Default::default(), abandoned: vec![], debris: vec![] }));
     turn(&rig);
-    assert_eq!(state(&rig).2, Some(StoreJobEnding::Cancelled));
+    assert_eq!(state(&rig).2, Some(StoreJobEnding::Cancelled { left_behind: None }));
 }
 
 /// 0007 D4.6: what a script waits for is that the archive is listed, not that the first worker

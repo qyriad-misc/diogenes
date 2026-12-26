@@ -117,7 +117,7 @@ impl HeadlessSession {
 pub fn is_listed(store: &Store, shown: &ShownLists, document: DocumentId) -> bool {
     match listing_of(store, document).and_then(|listing| listing.ending) {
         None => false,
-        Some(StoreJobEnding::Cancelled | StoreJobEnding::Failed(_)) => true,
+        Some(StoreJobEnding::Cancelled { .. } | StoreJobEnding::Failed(_)) => true,
         Some(StoreJobEnding::Completed { .. }) => {
             let sealed = store.view().archive_state(document).map(|archive| archive.seal.entries);
             let rows = shown.lists.get(&document).map(|list| u64::from(list.child_count(None)));

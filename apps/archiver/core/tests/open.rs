@@ -390,7 +390,7 @@ fn closing_an_archive_reaches_a_job_that_is_stuck() {
     assert_eq!(session.store.with(|store| store.view().documents().count()), 0, "at once");
 
     assert!(session.run_until(PATIENCE, |store, _| listing_of(store, document).unwrap().ending.is_some()));
-    assert_eq!(session.ending(document), StoreJobEnding::Cancelled);
+    assert_eq!(session.ending(document), StoreJobEnding::Cancelled { left_behind: None });
     // Lets the job's thread go.
     drop(std::fs::OpenOptions::new().read(true).write(true).open(&fifo.0).unwrap());
 }

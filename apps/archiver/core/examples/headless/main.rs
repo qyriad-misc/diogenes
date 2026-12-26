@@ -72,7 +72,7 @@ fn main() -> ExitCode {
             failure.remedy.iter().for_each(|remedy| println!("{remedy}"));
             ExitCode::FAILURE
         }
-        Some(StoreJobEnding::Cancelled) | None => unreachable!("nobody cancelled it, and it was waited for"),
+        Some(StoreJobEnding::Cancelled { .. }) | None => unreachable!("nobody cancelled it, and it was waited for"),
     }
 }
 

@@ -126,6 +126,7 @@ impl StoreState {
         let view = StoreJobState {
             operation: work.operation,
             document: work.document,
+            archive: work.archive.clone(),
             destination,
             state: JobState::Planning,
             progress: None,
@@ -228,7 +229,7 @@ impl StoreState {
                 StoreJobEnding::Completed { entries_left_out: committed.entries_left_out() }
             }
             // `failure` is `None` for these two outcomes only.
-            (_, None) => StoreJobEnding::Cancelled,
+            (_, None) => StoreJobEnding::Cancelled { left_behind: end.left_behind() },
         };
         let listing_died_of = match end {
             JobEnd::WorkerDied { candidate, .. } if record.lists.is_some() && !record.was_told_to_stop() => candidate.clone(),

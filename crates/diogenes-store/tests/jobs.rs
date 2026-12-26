@@ -247,6 +247,8 @@ fn closing_a_document_cancels_what_serves_it_and_nothing_else() {
     assert_eq!(commands(bench.intent(Intent::CloseRequested { documents: vec![closing] })), [cancel(listing)]);
     assert_eq!(bench.view().documents().collect::<Vec<_>>(), [other], "closed at once, and nobody was asked");
     assert_eq!(open_prompts(&bench), []);
+    let archive = |job| bench.view().job(job).unwrap().archive.clone();
+    assert_eq!([listing, other_listing, extraction].map(archive), ["/a.zip", "/b.zip", "/a.zip"].map(file), "and it can still be named");
     let pending = |job| bench.view().job(job).unwrap().control_pending;
     assert_eq!([listing, other_listing, extraction].map(pending), [Some(JobControl::Cancel), None, None]);
     assert_eq!(outliving(&bench), [extraction]);

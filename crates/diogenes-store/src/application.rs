@@ -566,7 +566,7 @@ impl<'a> StoreView<'a> {
         Some(match &self.job(job)?.ending {
             None => DocumentListing::Underway { job },
             Some(StoreJobEnding::Completed { .. }) => DocumentListing::Complete,
-            Some(StoreJobEnding::Cancelled) => DocumentListing::Stopped,
+            Some(StoreJobEnding::Cancelled { .. }) => DocumentListing::Stopped,
             Some(StoreJobEnding::Failed(failure)) => DocumentListing::Failed { job, failure, nothing_listed: archive.entries_of.is_none() },
         })
     }

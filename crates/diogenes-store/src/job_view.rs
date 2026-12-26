@@ -7,7 +7,7 @@
 
 use diogenes_ui_model::OperationId;
 
-use crate::DocumentId;
+use crate::{DocumentId, DocumentLocation};
 use crate::job::{JobControl, JobFailure, JobProgressSnapshot, JobState, JobWirePath};
 
 /// One job, as the store knows it (0012 C8). Every facility that shows a job
@@ -28,6 +28,10 @@ pub struct StoreJobState {
     /// The document it belongs to. That document may have been closed since.
     /// `None`: it never had one (extracting without opening a window).
     pub document: Option<DocumentId>,
+    /// What it works on, as it was called when the job began. For a sentence that has to name
+    /// it when there is no document any more, as where a job is shown that has outlived its
+    /// window (0027 item 4.1).
+    pub archive: DocumentLocation,
     /// The folder it writes to, for "show in folder" affordances (0008 A6).
     pub destination: Option<JobWirePath>,
     /// What it is doing now. `Planning` until the job first says otherwise.
@@ -52,7 +56,12 @@ pub enum StoreJobEnding {
         entries_left_out: u64,
     },
     /// It stopped because it was asked to.
-    Cancelled,
+    Cancelled {
+        /// What it could not remove of what it had begun, and what becomes of that: ready to show,
+        /// through [`legible_text`](crate::legible_text). `None` if it left nothing, as a
+        /// rule. Say it where the end is said; it is not a failure.
+        left_behind: Option<String>,
+    },
     /// It could not go on. The words are ready to show.
     Failed(JobFailure),
 }

@@ -282,3 +282,8 @@ Appended after 0017 (gaps in the store's contract) was decided.
 - **Deferred 1** is settled: a message that does not fit a frame goes on in the next one (0008 amendment 40).
 - **Deferred 4**, in part: after `ReplaceLeftOriginal` and `ReplaceLeftNameVacant` neither the host nor the worker removes what is
   staged, and the journal is forgotten, so no sweep will. That this leaves nothing else behind is M5.A's.
+
+### 2026-12-26: by M2.G
+
+- **Deferred 3** is settled: `StoreJobEnding::Cancelled { left_behind: Option<String> }`, a sentence made by `JobEnd::left_behind` where a
+  failure's are (0026 item 6.4). The diagnostic stays, with the paths. It fills the gap and changes nothing that was ruled.

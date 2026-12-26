@@ -352,16 +352,19 @@ fn a_seal_is_kept_from_a_completed_listing_only() {
     let cancelled = JobEnd::Reported(JobOutcome::Cancelled { committed: report, abandoned: vec![], debris: vec![] });
     bench.message(Message::JobEnded { job, end: cancelled });
     assert!(bench.view().archive_state(document).is_none());
-    assert_eq!(bench.view().job(job).unwrap().ending, Some(StoreJobEnding::Cancelled));
+    assert_eq!(bench.view().job(job).unwrap().ending, Some(StoreJobEnding::Cancelled { left_behind: None }));
 }
 
-/// 0014 Deferred 3: nobody is shown them yet, so the log is where they are said.
+/// 0014 Deferred 3: whoever is told how the job ended is told, and the log says it as well.
 #[test]
-fn what_a_cancelled_job_left_behind_is_recorded() {
+fn what_a_cancelled_job_left_behind_is_said_with_its_end() {
     for left in [vec![], vec![JobWirePath { os: JobWireOsString::Unix(b"/out/.staging-1".to_vec()), access_grant: None }]] {
         let (mut bench, job) = bench_with_job();
         let cancelled = JobOutcome::Cancelled { committed: Default::default(), abandoned: vec![], debris: left.clone() };
         bench.message(Message::JobEnded { job, end: JobEnd::Reported(cancelled) });
+        let Some(StoreJobEnding::Cancelled { left_behind }) = &bench.view().job(job).unwrap().ending else { panic!() };
+        assert_eq!(left_behind.as_ref().is_some_and(|words| words.contains("“/out/.staging-1”")), !left.is_empty(), "{left_behind:?}");
+        assert!(left_behind.is_some() || left.is_empty());
         let said: Vec<String> = bench.diagnostics().iter().map(ToString::to_string).collect();
         assert_eq!(said.len(), left.len(), "{said:?}");
         assert!(said.iter().all(|said| said.contains("/out/.staging-1")), "{said:?}");
