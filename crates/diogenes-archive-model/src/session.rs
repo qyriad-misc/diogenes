@@ -32,14 +32,17 @@ impl ArchiveSessionFacts {
     /// Whether another program may show other files than this session lists (0024
     /// item 3): what the notice above a listing is about.
     ///
-    /// Not so with duplicates, data around the archive, or own headers that differ
-    /// in something other than the name: every reader found shows the same files for
+    /// Not so with duplicates, data around the archive, data that entries share, or own
+    /// headers that differ in something other than the name: every reader found shows the same files for
     /// those. `false` says little if `compares_descriptions` is `false`.
     pub fn others_may_show_different_files(&self) -> bool {
         self.anomalies.iter().any(|anomaly| match anomaly {
             ArchiveAnomaly::Disputed(_) | ArchiveAnomaly::EndRecordWrong { .. } | ArchiveAnomaly::OpenedLeniently { .. } => true,
             ArchiveAnomaly::OwnHeadersDisagree { name, .. } => *name > 0,
-            ArchiveAnomaly::DuplicateNames { .. } | ArchiveAnomaly::PrependedData { .. } | ArchiveAnomaly::TrailingData { .. } => false,
+            ArchiveAnomaly::DuplicateNames { .. }
+            | ArchiveAnomaly::PrependedData { .. }
+            | ArchiveAnomaly::TrailingData { .. }
+            | ArchiveAnomaly::EntriesShareData { .. } => false,
         })
     }
 }
@@ -129,6 +132,11 @@ pub enum ArchiveAnomaly {
     OwnHeadersDisagree { name: u64, size: u64, method: u64, checksum: u64 },
     /// Data after the archive's end that its comment does not account for.
     TrailingData { bytes: u64 },
+    /// The compressed data of so many entries is, in whole or in part, another
+    /// entry's too: a tool that keeps one copy of equal files, or a small file made to
+    /// unpack into a huge one. What a backend lets them unpack to together is bounded
+    /// (0022 item 1; 0024 item 5).
+    EntriesShareData { entries: u64 },
 }
 
 /// What an archive's end says about its directory (0024 item 2).

@@ -144,6 +144,7 @@ fn every_type_round_trips() {
         ArchiveAnomaly::EndRecordWrong { about: ArchiveEndStatement::EntryCount, what: other() },
         ArchiveAnomaly::OwnHeadersDisagree { name: u64::MAX, size: 0, method: 1, checksum: 2 },
         ArchiveAnomaly::TrailingData { bytes: 7 },
+        ArchiveAnomaly::EntriesShareData { entries: 2 },
     ]);
     wire.samples(&[dispute(), ArchiveDispute { what: String::new(), readings: Vec::new() }]);
     wire.samples(&dispute().readings);
@@ -311,6 +312,7 @@ fn only_some_anomalies_mean_that_others_may_show_other_files() {
         (ArchiveAnomaly::DuplicateNames { count: 2 }, false),
         (ArchiveAnomaly::PrependedData { bytes: 1 }, false),
         (ArchiveAnomaly::TrailingData { bytes: 1 }, false),
+        (ArchiveAnomaly::EntriesShareData { entries: 2 }, false),
     ];
     let with = |anomalies| ArchiveSessionFacts { anomalies, ..facts() }.others_may_show_different_files();
     for (anomaly, expected) in table {
