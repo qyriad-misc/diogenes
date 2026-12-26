@@ -829,3 +829,14 @@ Appended after 0023 (gaps in the tooling; a single judge) was decided. Numbering
     (0023 item 5).
 16. **D6 against D10.** `resolve_build` cannot give the row "Linux x86_64 → Linux aarch64", since a
     `BuildHostOs` has no processor. Referred to litigation by 0023, before M9.A.
+
+### 2026-12-26: by M2.F
+
+Appended by the package that wrote the worker's closure check. "(gap)": the text left it open.
+
+17. **D7.4 and D8, where the worker is held to it** (gap). `stage` does it for what it stages, which is Linux alone until M9. The worker needs no
+    toolkit to be built, so `cargo xtask check` has a ninth constituent that builds it for the machine it runs on and reads it. It has no name of its own among the
+    commands. CI runs it through `cargo test` of `xtask`, on Linux, Windows and macOS, until `check` as a whole can pass.
+18. **D7.4, "the worker may not load a GUI library"** (gap), how far that is followed. On Linux through every library, on Windows through the program and the DLLs beside
+    it, on macOS through the program alone: what the system's own libraries load there is in no file that can be read on any host. On Windows `shell32.dll` and `ole32.dll` are
+    allowed, although each loads `user32.dll` for itself, since they are also the way to services that are no window.

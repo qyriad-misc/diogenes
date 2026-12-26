@@ -28,6 +28,7 @@ mod failure;
 mod build;
 mod check;
 mod check_platform_sources;
+mod closure;
 mod doctor;
 mod explain;
 mod kde;

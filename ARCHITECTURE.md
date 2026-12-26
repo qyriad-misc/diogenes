@@ -174,8 +174,8 @@ crate's metadata for whatever in rules 1–8 is a fact about crates
 (0009 D4.4), 0012's E1–E5 and 0011 D8.5's comparison among them; clippy
 deny-lists plus a source scan in `xtask plan --check` for rules 1 and 7
 (0001 D1.4; 0003 D2.6); the linked closure is read from the built artefact
-for rule 6 (0009 D7.4). `cargo xtask check` is to run every check that needs no
-toolkit (0009 D8). Three of its eight are not written, and it fails and names them until they are; CI runs the others by name.
+for rule 6 (0009 D7.4), by `stage`, and of the worker on Linux, Windows and macOS (`xtask/src/closure/`). `cargo xtask check` is to run every check that needs no
+toolkit (0009 D8). Three of its nine are not written, and it fails and names them until they are; CI runs the others by name.
 
 ## The life of one gesture
 

@@ -1956,6 +1956,7 @@ dependencies = [
  "diogenes-idiom-windows",
  "diogenes-plan",
  "diogenes-ui-model",
+ "object",
  "png",
  "prettyplease",
  "proc-macro2",

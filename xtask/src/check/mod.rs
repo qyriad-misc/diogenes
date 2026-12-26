@@ -11,7 +11,7 @@
 //! that writes a check fills that function and edits nothing here.
 
 use crate::failure::{CommandFailure, CommandResult, UnwrittenCommand};
-use crate::{check_platform_sources, kde, layout, matrix, plan};
+use crate::{check_platform_sources, closure, kde, layout, matrix, plan};
 
 #[derive(Debug, clap::Args)]
 pub struct CheckArgs {}
@@ -33,6 +33,8 @@ const CONSTITUENT_CHECKS: &[ConstituentCheck] = &[
     ConstituentCheck { spelling: "kde-bindings --check", check: kde::bindings::check },
     ConstituentCheck { spelling: "kde-check", check: kde::check::check },
     ConstituentCheck { spelling: "check (targets against backends, 0009 D5.4)", check: targets_account_for_backends },
+    // Not in D8's list: 0009, amendment 17.
+    ConstituentCheck { spelling: "check (the worker's linked closure, 0009 D7.4)", check: closure::check },
 ];
 
 /// 0009 D5.4: a backend candidate declared for a platform must name a
