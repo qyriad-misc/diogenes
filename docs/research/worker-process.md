@@ -77,6 +77,32 @@ that notes who called it and becomes the worker.
 - The GNOME app started `bin/../libexec/diogenes-job`, the KDE one `bin/../lib/libexec/diogenes-job`, and each listed `plain.zip`.
 - The KDE app was given a journal of a job that nobody owns. It removed the staging that the journal named, and the journal, and said so on standard error.
 
+## The same job under both hosts
+
+*Run:* `cargo test -p diogenes-job-host --test equivalence`, on Linux, under Wine 11.0 and on the hosted runners (run 51897108012): each archive of both corpora listed, tested and
+extracted whole and in part, and the odd cases, 0.3 to 1.3 minutes in all. No difference was found but those of 0008, amendment 73. Twenty more runs on Linux, four at a time,
+found two that a test has to know of:
+
+- A job that is started right after another has ended may be told that it is queued, if that one had the last place: its end is told a moment before the place is free.
+- A job that was paused before it began says `BackendAttempting` or not before it stops. The engine starts its thread and looks for commands afterwards.
+
+An app that is killed takes a job in its own process with it. Half a file and the journal stay, and the next start of an app removes both (`tests/host_death.rs`, same runs).
+
+**Under Wine.** The tests ask Cargo for the worker, and there is no Cargo for Windows here. A stand-in for it, named by `CARGO`, that prints
+`{"executable": "Z:\\…"}` for a worker that was built before does. `WINEPATH` has to name llvm-mingw's `x86_64-w64-mingw32/bin`, for `libunwind.dll`, and `LC_ALL` a UTF-8 locale, or no folder with an `ä` in its name can be made.
+
+## What the worker loads
+
+*Run:* the test `the_worker_loads_no_gui_library` of `xtask`, which prints it (`observed:`).
+
+| | |
+|---|---|
+| Linux (Debian's kin) | `libc.so.6`, `libm.so.6`, `libgcc_s.so.1`, the loader |
+| Windows, cross-built for `gnullvm` | `kernel32`, `ntdll`, `advapi32`, `bcryptprimitives`, API sets for synchronisation and the C runtime, `libunwind.dll` |
+
+Neither is a GUI library. A worker with `gtk4` linked in for the purpose was refused with `libgtk-4.so.1`, `libX11.so.6` (through GTK), `libxcb.so.1` and `libwayland-client.so.0`; one for Windows that calls
+`GetForegroundWindow`, with `user32.dll`.
+
 ## Not checked
 
 A worker on a real dead mount, or one that no signal ends. Windows 11 with a virus scanner. macOS notarised or sandboxed. A document portal.

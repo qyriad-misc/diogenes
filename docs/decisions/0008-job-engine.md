@@ -906,3 +906,12 @@ the systems promise, and what was run, is in `docs/research/commit-and-containme
     `ReplaceLeftNameVacant`. Whatever has the archive's name and is no file is not replaced: the function would move a folder aside too.
 71. **§5, the staging directory** (gap) can be entered by its owner alone, on Unix. What is in it has the modes it will have.
 72. **§4, "seek penalty"** (gap): a virtual disk that says it is slow to seek is `Unknown`. That is what one says that was not told otherwise.
+
+### 2026-12-26: by M2.F
+
+Appended by the package that holds the two hosts to being the same (`crates/diogenes-job-host/tests/equivalence.rs`). "(gap)" fills one.
+
+73. **§1.3, "same `JobSpec` and fixture ⇒ same discrete-event sequence"** (gap), what is not promised. `Hosted` says which host it was, and progress keeps only its last
+    amounts. Where one batch of entries ends is a matter of 50 ms. A job with several threads says what it has to say about single entries in the order in which they
+    are done, and how much a job says before it notices that it was paused from the start is a race: both differ between two runs under one host, too. A job of one
+    thread says everything in one order. All else is the same, `Queued` and every state among it, and so are the files that are left, with their modes.
