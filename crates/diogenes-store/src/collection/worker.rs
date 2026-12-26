@@ -334,28 +334,56 @@ mod tests {
     use crate::{CollectionSelection, CollectionSnapshot, EntryArrangement, EntryFact, FilterSpec, SnapshotGeneration, SortSpec, StoreInput};
     use diogenes_ui_model::SortDirection;
 
-    /// A listing that is too long is told of once, and says nothing about the next one: the
-    /// document would otherwise stay as it is, whatever is read into it.
-    #[test]
-    fn a_listing_that_was_too_long_does_not_keep_the_next_one_out() {
-        let declaration = &SYNTHETIC_APP.collections[0];
+    fn listing() -> EntryListing {
         let presentation = EntryPresentation { arrangement: EntryArrangement::SideBySide, ..EntryPresentation::new([(COLUMN_NAME, EntryFact::Name)]) };
-        let mut listing = EntryListing::new(declaration, presentation);
-        listing.leave_room_for_three();
+        EntryListing::new(&SYNTHETIC_APP.collections[0], presentation)
+    }
+
+    /// Of a collection that shows nothing yet.
+    fn basis_of(listing: &EntryListing, epoch: u64) -> DerivationBasis {
         let sort = SortSpec { column: COLUMN_NAME, direction: SortDirection::Ascending };
-        let from = Arc::new(CollectionSnapshot::build(SnapshotGeneration::next_derived(), Arc::new(listing.table().clone()), sort, FilterSpec::default(), &Default::default()));
-        let basis = DerivationBasis {
+        let table = Arc::new(listing.table().clone());
+        let from = Arc::new(CollectionSnapshot::build(SnapshotGeneration::next_derived(), table, sort, FilterSpec::default(), &Default::default()));
+        DerivationBasis {
             document: DocumentId(1),
             collection: COLLECTION,
-            epoch: DerivationEpoch(1),
+            epoch: DerivationEpoch(epoch),
             sort,
             filter: FilterSpec::default(),
             selection: CollectionSelection::none_of(&from),
             from,
-        };
+        }
+    }
+
+    fn nothing_wanted() -> Exchange {
+        Exchange { wanted: Mutex::new(Wanted { latest: None, is_new: false, at_once: false, over: false }), changed: Condvar::new() }
+    }
+
+    /// A sort of a million rows is not finished for somebody who has asked for another since, or
+    /// has closed the window. More rows for the same order are no reason to give it up.
+    #[test]
+    fn what_is_being_made_is_given_up_for_a_newer_order_and_for_the_end() {
+        let (exchange, listing) = (nothing_wanted(), listing());
+        let is_overtaken = || exchange.is_overtaken(DerivationEpoch(5));
+        assert!(!is_overtaken(), "nothing has been asked for");
+        for (epoch, overtaken) in [(4, false), (5, false), (6, true)] {
+            exchange.change(|wanted| wanted.latest = Some((listing.table().clone(), basis_of(&listing, epoch))));
+            assert_eq!(is_overtaken(), overtaken, "by {epoch}");
+        }
+        exchange.change(|wanted| (wanted.latest, wanted.over) = (None, true));
+        assert!(is_overtaken());
+    }
+
+    /// A listing that is too long is told of once, and says nothing about the next one: the
+    /// document would otherwise stay as it is, whatever is read into it.
+    #[test]
+    fn a_listing_that_was_too_long_does_not_keep_the_next_one_out() {
+        let mut listing = listing();
+        listing.leave_room_for_three();
+        let basis = basis_of(&listing, 1);
         let inbox = StoreInbox::new(Arc::new(CountingWaker::default()));
         let store = Correspondent { inbox: inbox.clone(), document: DocumentId(1), collection: COLLECTION };
-        let exchange = Exchange { wanted: Mutex::new(Wanted { latest: None, is_new: false, at_once: false, over: false }), changed: Condvar::new() };
+        let exchange = nothing_wanted();
         let (requests, received) = mpsc::channel();
         for job in [1, 1, 2, 2] {
             requests.send(DerivationRequest::Ingest { basis: basis.clone(), listing: JobId(job), batch: entry_records(0..5) }).unwrap();
