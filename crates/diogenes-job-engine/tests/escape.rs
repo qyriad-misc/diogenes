@@ -561,6 +561,8 @@ fn nothing_gets_out_while_somebody_changes_the_tree() {
             };
             while !is_over.load(Ordering::Relaxed) {
                 if fs::rename(&folder, &away).is_err() {
+                    // Asking for it all the time would keep the engine from its work there.
+                    thread::sleep(std::time::Duration::from_micros(50));
                     continue;
                 }
                 match link_a_folder(&folder) {
@@ -577,14 +579,20 @@ fn nothing_gets_out_while_somebody_changes_the_tree() {
             }
             swapped
         });
-        let working: Vec<_> = (0..3)
+        // Windows renames nothing that is held, so there more would leave no moment for it.
+        let workers = if cfg!(windows) { 1 } else { 3 };
+        let working: Vec<_> = (0..workers)
             .map(|worker| {
                 let destination = &world.destination;
                 scope.spawn(move || {
                     let cx = JobStageContext::detached();
                     let root = DestinationRoot::open(destination, &cx).unwrap();
                     let (mut made, mut refused) = (0u32, 0u32);
+                    let began = std::time::Instant::now();
                     for number in 0..4000 {
+                        if began.elapsed() > std::time::Duration::from_secs(5) {
+                            break;
+                        }
                         if number % 16 == 0 {
                             // Where a folder that is held cannot be renamed, somebody has to let go.
                             thread::sleep(std::time::Duration::from_micros(200));

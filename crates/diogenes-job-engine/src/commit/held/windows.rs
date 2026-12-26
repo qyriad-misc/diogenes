@@ -69,6 +69,9 @@ const NO_ORDINARY_FILES: [u32; 4] = [0x8000_0023, 0x8000_0024, 0x8000_0025, 0x80
 /// each time: a second and a quarter in all. Virus scanners and indexers open each new
 /// file, and let go of it soon.
 const TRIES: u32 = 9;
+/// The same for a folder that somebody opens to rename or remove it: 31 ms in all, since
+/// that is not the work of a scanner.
+const TRIES_TO_HOLD: u32 = 5;
 
 #[derive(Debug)]
 pub(crate) struct HeldFolder(OwnedHandle);
@@ -93,7 +96,17 @@ impl HeldFolder {
     }
 
     pub(crate) fn step(&self, name: &OsStr) -> io::Result<FolderStep> {
-        let folder = match self.at(name, HOLD, WHILE_HELD, FILE_OPEN, FILE_ATTRIBUTE_NORMAL, FILE_DIRECTORY_FILE) {
+        let open = || self.at(name, HOLD, WHILE_HELD, FILE_OPEN, FILE_ATTRIBUTE_NORMAL, FILE_DIRECTORY_FILE);
+        let mut opened = open();
+        for tried in 0..TRIES_TO_HOLD {
+            // Somebody is about to rename or remove it, and has done so in a moment, or not.
+            if !matches!(opened, Err(STATUS_SHARING_VIOLATION | STATUS_DELETE_PENDING)) {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(1 << tried));
+            opened = open();
+        }
+        let folder = match opened {
             Ok(folder) => folder,
             Err(STATUS_OBJECT_NAME_NOT_FOUND) => return Ok(FolderStep::Missing),
             Err(STATUS_NOT_A_DIRECTORY) => {
