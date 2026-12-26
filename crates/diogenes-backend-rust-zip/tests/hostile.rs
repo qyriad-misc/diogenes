@@ -251,6 +251,11 @@ fn large_entries_are_listed_without_going_to_any_of_them() {
     assert_eq!(cost.ended, Ok(1000));
     assert!(cost.reads < 60, "{cost:?}");
 
+    // Also if the directory has them in another order than the file: that is not on top of each other.
+    let backwards = Cost::of(zip(one.repeat(1000), (0..1000).rev().map(|index| record(b"f", index * one.len(), numbers))));
+    assert_eq!(backwards.ended, Ok(1000));
+    assert!(backwards.reads < 60, "{backwards:?}");
+
     let source = CountingSource { bytes: Arc::new(archive), read: Arc::default(), reads: Arc::default() };
     let cx = JobStageContext::detached();
     let mut session = RustZipBackend.open(&source, &ArchiveOpenOptions::default(), &cx).unwrap();
@@ -271,6 +276,28 @@ fn large_entries_are_listed_without_going_to_any_of_them() {
     let reader = session.indexed().unwrap();
     assert_eq!(costs(&mut || drop(reader.record(&last).unwrap())), 47 + 22);
     assert_eq!(costs(&mut || drop(reader.open_entry(&last, &ArchiveSecrets::NotAsked).unwrap())), 47 + 22 + 512, "and its own header");
+}
+
+/// Those of links are read to open an archive, and so are their targets. They pay for both, also
+/// where nothing lies on anything: a header can claim what it does not have (0037 item 2.4).
+#[test]
+fn links_whose_headers_claim_what_is_not_theirs_are_not_followed_for_more_than_the_file_has() {
+    let target = b"a/target/of/forty/bytes/or/so/not/less.txt";
+    let link = Numbers { crc32: crc32fast::hash(target), size: target.len() as u32, mode: 0o120_777, ..Numbers::default() };
+    let one = [local_header(b"l", b""), target.to_vec()].concat();
+    let archive = |claimed: usize| {
+        let mut data = one.repeat(2);
+        data[28..30].copy_from_slice(&(claimed as u16).to_le_bytes());
+        zip(data, [0, one.len()].into_iter().map(|at| record(b"l", at, link)))
+    };
+    assert_eq!(Cost::of(archive(0)).ended, Ok(2));
+    let len = archive(0).len();
+    // The headers alone, 31 bytes and what the first claims, are the whole file or a little less, and
+    // it is with the targets that they are more.
+    for claimed in [len - 62, len - 62 - target.len()] {
+        Cost::of(archive(claimed)).is_refused_for_overlapping();
+    }
+    assert_eq!(Cost::of(archive(len - 62 - 2 * target.len())).ended, Ok(2));
 }
 
 /// 0037 item 8, test 3, the second half: headers that cannot all be true, in an archive that by

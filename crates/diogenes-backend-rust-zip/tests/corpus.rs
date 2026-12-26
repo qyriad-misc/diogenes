@@ -20,7 +20,7 @@ use diogenes_archive_model::{
     ArchiveAnomaly, ArchiveAppleDoublePresence, ArchiveContentsFacts, ArchiveContentsFindings, ArchiveDispute, ArchiveEncryptionScheme, ArchiveEndStatement,
     ArchiveFeature, ArchiveListing, ArchiveListingSeal, ArchiveMethodUse,
     ArchiveOpenOptions,
-    ArchiveReading, ArchiveReadingChoice, ArchiveReported, JobArchiveCentralDirectory, BackendReadOffer, BackendRefusal, EntryChecksum,
+    ArchiveReading, ArchiveReadingChoice, ArchiveReported, JobArchiveCentralDirectory, BackendReadOffer, BackendRefusal, EntryCheck, EntryChecksum,
     EntryCompressionMethod, EntryDisagreementCounts, EntryKind,
     EntryMetadataFacet,
     EntryNameDecodingBasis, EntryNameEncoding, EntryOwnHeaderDisagreement, EntryPath, EntryPathHazard, EntryRecord, EntryRef, EntryStoredName,
@@ -374,6 +374,11 @@ fn a_reference_to_another_entry_is_an_error_and_never_a_guess() {
     let crossed = EntryRef { ordinal: 0, check: records[1].check.clone() };
     let Err(ArchiveError::EntryDoesNotMatch(mismatch)) = reader.record(&crossed) else { panic!("found an entry") };
     assert_eq!((mismatch.wanted, mismatch.found.as_ref()), (crossed.clone(), Some(&records[0].check)));
+    // The same in everything but where the directory has it: another entry (0037 item 1).
+    let elsewhere = EntryCheck { entry_offset: records[1].check.entry_offset, ..records[0].check.clone() };
+    let moved = EntryRef { ordinal: 0, check: elsewhere };
+    assert!(matches!(reader.record(&moved), Err(ArchiveError::EntryDoesNotMatch(_))));
+    assert!(matches!(reader.open_entry(&moved, &ArchiveSecrets::NotAsked), Err(ArchiveError::EntryDoesNotMatch(_))));
     for ordinal in [2, u64::MAX] {
         let missing = EntryRef { ordinal, ..crossed.clone() };
         let Err(ArchiveError::EntryDoesNotMatch(mismatch)) = reader.record(&missing) else { panic!("found an entry") };

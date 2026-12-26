@@ -4,8 +4,8 @@
 use std::ops::ControlFlow;
 
 use diogenes_archive::testing::{ToyArchiveSource, assert_a_dispute_is_answered_by_whoever_found_it};
-use diogenes_archive::{ArchiveBackend as _, ArchiveError, ArchiveSecrets, BackendAttemptError, JobStageContext};
-use diogenes_archive_model::{ArchiveOpenOptions, ArchiveReadingChoice, ArchiveReported, EntryKind, EntryRecord, EntryRef};
+use diogenes_archive::{ArchiveBackend as _, ArchiveError, ArchiveSecrets, BackendAttemptError, JobStageContext, OwnHeaderComparison};
+use diogenes_archive_model::{ArchiveListing, ArchiveOpenOptions, ArchiveReadingChoice, ArchiveReported, EntryKind, EntryRecord, EntryRef};
 use diogenes_backend_rust_zip::RustZipBackend;
 use libfuzzer_sys::fuzz_target;
 
@@ -54,7 +54,7 @@ fuzz_target!(|bytes: &[u8]| {
             Err(other) => panic!("{reading:?}: {other:?}"),
         };
         let mut listed = Vec::new();
-        let seal = session
+        let ArchiveListing { seal, findings } = session
             .list(
                 &mut |record| {
                     listed.push(record);
@@ -64,6 +64,25 @@ fuzz_target!(|bytes: &[u8]| {
             )
             .unwrap();
         assert_eq!(seal.entries, listed.len() as u64);
+        assert_eq!(session.facts().contents.known(), Some(&findings));
+
+        // What the headers say of each, up to the end or until they are longer than the file.
+        let mut own_headers = Vec::new();
+        let compared = session
+            .compare_own_headers(
+                &mut |ordinal, disagrees| {
+                    assert_eq!(ordinal, own_headers.len() as u64);
+                    own_headers.push(disagrees);
+                    ControlFlow::Continue(())
+                },
+                &cx,
+            )
+            .unwrap();
+        match compared {
+            OwnHeaderComparison::Finished => assert_eq!(own_headers.len(), listed.len()),
+            OwnHeaderComparison::LongerThanTheFile => assert!(!own_headers.is_empty() && own_headers.len() <= listed.len()),
+            OwnHeaderComparison::NotCompared => panic!("it says that it compares"),
+        }
 
         let mut clone = session.try_clone().unwrap();
         let indexed = clone.indexed().unwrap();
@@ -72,13 +91,27 @@ fuzz_target!(|bytes: &[u8]| {
         for record in &listed {
             let entry = EntryRef { ordinal: record.ordinal, check: record.check.clone() };
             assert_eq!(&indexed.record(&entry).unwrap(), record);
+            let met_before = indexed.own_headers_met();
             let came = match indexed.open_entry(&entry, &ArchiveSecrets::NotAsked) {
                 Ok(mut data) => read(&mut *data, record, 700),
                 Err(error) => (Vec::new(), Err(format!("{error:?}"))),
             };
             unpacked += came.0.len() as u64;
+            // Whoever wants an entry hears of its header what the comparison said, or was not asked
+            // for one.
+            let met = indexed.own_headers_met();
+            if met.0 > met_before.0 {
+                let mut expected = met_before.1;
+                if let Some(disagrees) = own_headers.get(record.ordinal as usize) {
+                    expected.add(*disagrees);
+                    assert_eq!(met, (met_before.0 + 1, expected), "{record:?}");
+                }
+            } else {
+                assert_eq!(met, met_before);
+            }
             one_by_one.push(came);
         }
+        let met_one_by_one = indexed.own_headers_met();
         // What shares nothing, and what shares: each at most what deflate can make of the file.
         assert!(unpacked <= 2 * 1032 * bytes.len() as u64, "{unpacked} bytes of {}", bytes.len());
 
@@ -92,5 +125,6 @@ fuzz_target!(|bytes: &[u8]| {
             assert!(ended.is_err() || contents == came.0, "{record:?}");
         }
         assert!(in_order.next_entry(&ArchiveSecrets::NotAsked).unwrap().is_none());
+        assert_eq!(in_order.own_headers_met(), met_one_by_one);
     }
 });
