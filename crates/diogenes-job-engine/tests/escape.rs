@@ -535,8 +535,8 @@ fn nothing_is_made_that_no_path_leads_to() {
     let cx = JobStageContext::detached();
     let root = DestinationRoot::open(&scratch.0, &cx).unwrap();
     let deep = |folders: usize| DestinationName { components: vec!["d".repeat(200).into(); folders], changes: Vec::new() };
-    let Err(DestinationError::Failed(error)) = root.enter(&deep(400), &cx) else { panic!() };
-    assert!(error.to_string().contains("characters"), "{error}");
+    let Err(DestinationError::NoSuchName { error, .. }) = root.enter(&deep(400), &cx) else { panic!() };
+    assert!(error.contains("characters"), "{error}");
     assert_eq!(fs::read_dir(&scratch.0).unwrap().count(), 0);
 
     // Longer than Windows' 260 is no trouble.

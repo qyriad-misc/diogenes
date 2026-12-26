@@ -74,6 +74,12 @@ impl EntryFailure {
         Self::of(entry, "Something of another kind has this name already, such as a folder where a file should be. It was left as it is.", Some("Move it away and try again, or extract to another folder."))
     }
 
+    /// Whatever the disk is like the next time, it cannot have this name.
+    fn no_such_name(entry: &EntryPath, error: String) -> Self {
+        let what = "There can be no file of this name in the folder it is being extracted to: the name or the path to it is too long, or has a character that this disk does not take.";
+        Self { diagnosis: Some(error), ..Self::of(entry, what, Some("Extract it to a folder with a shorter path, or to another disk.")) }
+    }
+
     /// As the error is worded for a whole job (0012 C5.2: composed once), about the
     /// entry.
     fn worded(entry: &EntryPath, error: JobError) -> Self {
@@ -125,6 +131,7 @@ impl EntryTrouble {
         match error {
             DestinationError::Escapes { path: _, refusal } => Self::Failed(EntryFailure::refused_name(entry, refusal)),
             DestinationError::Taken { path: _ } => Self::Failed(EntryFailure::name_taken_for_good(entry)),
+            DestinationError::NoSuchName { path: _, error } => Self::Failed(EntryFailure::no_such_name(entry, error)),
             DestinationError::Failed(error) => Self::of_archive(error, entry, archive),
         }
     }
@@ -138,6 +145,7 @@ pub(crate) fn stop_for_destination(error: DestinationError, destination: &JobWir
         DestinationError::Failed(ArchiveError::Io { site, error }) => return JobError::Io { site, error }.into(),
         DestinationError::Escapes { path, .. } => (path, "a link is in the way".to_owned()),
         DestinationError::Taken { path } => (path, "something has that name already".to_owned()),
+        DestinationError::NoSuchName { path, error } => (path, error),
         DestinationError::Failed(other) => (destination.clone(), other.to_string()),
     };
     JobError::Io { site: JobSyscallSite { call: JobSyscall::CreateDirectory, path }, error }.into()

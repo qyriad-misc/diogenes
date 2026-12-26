@@ -92,6 +92,10 @@ pub enum DestinationError {
     /// Something has the name. For a commit that is a conflict to be decided, and
     /// `path` one side of it.
     Taken { path: JobWirePath },
+    /// There can be no such file here, now or later: a name or the whole path is longer than
+    /// the system takes, or a character is one that the file system does not know. The rules
+    /// for names cannot mend that (0007 amendment 44), and trying again does not help.
+    NoSuchName { path: JobWirePath, error: String },
     /// Anything else, a cancel among it.
     Failed(ArchiveError),
 }
@@ -164,7 +168,7 @@ impl DestinationRoot {
         let length = length_of(&self.path) + name.components.iter().map(|component| 1 + length_of(component.as_ref())).sum::<usize>();
         if length >= HeldFolder::LONGEST_PATH {
             let too_long = io::Error::new(io::ErrorKind::InvalidFilename, format!("its path would have {length} characters, and none longer than {} can be opened", HeldFolder::LONGEST_PATH - 1));
-            return Err(failed(JobSyscall::Open, &full_path(), &too_long));
+            return Err(error_at(JobSyscall::Open, &full_path(), &too_long));
         }
 
         let slot = |parent, parent_path| Some(DestinationSlot { parent, parent_path, name: last.clone(), said_what_is_weaker: self.said_what_is_weaker.clone() });
@@ -492,6 +496,9 @@ fn error_at(call: JobSyscall, path: &Path, error: &io::Error) -> DestinationErro
     match error.kind() {
         // The last two of a rename onto a folder.
         io::ErrorKind::AlreadyExists | io::ErrorKind::DirectoryNotEmpty | io::ErrorKind::IsADirectory => DestinationError::Taken { path: wire(path) },
+        io::ErrorKind::InvalidFilename => DestinationError::NoSuchName { path: wire(path), error: error.to_string() },
+        // `EILSEQ`: APFS takes no name with a character that its Unicode lacks.
+        _ if cfg!(target_os = "macos") && error.raw_os_error() == Some(92) => DestinationError::NoSuchName { path: wire(path), error: error.to_string() },
         _ => failed(call, path, error),
     }
 }
