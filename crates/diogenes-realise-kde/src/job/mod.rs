@@ -160,7 +160,7 @@ impl KdeShell {
         if let Some(shown) = self.jobs.take_view(id) {
             // By way of `control`, as if it had been cancelled where it is shown. Gone: it was.
             let _ = shown.kjob.kill(ui);
-            shown.take_row(ui);
+            shown.take_row(ui, self);
         }
     }
 
@@ -172,7 +172,7 @@ impl KdeShell {
                 StoreJobEnding::Failed(failure) => shown.kjob.finish(ui, Some(&diogenes_store::legible_text(&failure.what))),
                 StoreJobEnding::Cancelled { .. } => shown.kjob.kill(ui).map(drop),
             }; // Gone: as in `show_no_more`.
-            shown.take_row(ui);
+            shown.take_row(ui, self);
         }
         if let Some(stopping) = stopping {
             let _ = stopping.finish(ui, None); // Nothing deletes it but this.
@@ -256,7 +256,7 @@ impl KdeShell {
             return Ok(());
         }
         if let Some(row) = self.jobs.with_view(id, |shown| shown.row.take()).flatten() {
-            row.take_down(ui);
+            row.take_down(ui, self);
         }
         let Some(window) = window else { return Ok(()) };
         let wait = if plan.reports_progress_immediately { std::time::Duration::ZERO } else { row::BEFORE_IT_SHOWS.saturating_sub(since.elapsed()) };
@@ -267,9 +267,9 @@ impl KdeShell {
 }
 
 impl KdeJobView {
-    fn take_row(self, ui: KdeUiThread) {
+    fn take_row(self, ui: KdeUiThread, shell: &KdeShell) {
         if let Some(row) = self.row {
-            row.take_down(ui);
+            row.take_down(ui, shell);
         }
     }
 }

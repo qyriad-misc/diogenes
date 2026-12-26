@@ -6,6 +6,7 @@ use diogenes_kde_toolkit::{
     KdeApplication, KdeColumnMethods, KdeLabelMethods, KdeQtObjectGone, KdeQtParented, KdeRowFill, KdeUiThread, KdeWidgetMethods, new_job_row, new_window_job_tracker, qt,
 };
 
+use crate::shell::KdeShell;
 use crate::window::KdeWindowNumber;
 
 /// As long as KDE's own trackers wait, so that what is done at once does not flash up.
@@ -61,7 +62,17 @@ impl KdeJobRow {
         self.activity.set_label_text(ui, words)
     }
 
-    pub(super) fn take_down(self, ui: KdeUiThread) {
+    /// If somebody has just pressed "Stop", that button had the keyboard, and it would be nowhere.
+    pub(super) fn take_down(self, ui: KdeUiThread, shell: &KdeShell) {
         let _ = self.widget.discard(ui); // Gone: with its window.
+        let shell = shell.weak();
+        // Once Qt has deleted it.
+        KdeApplication::run_after(ui, Duration::ZERO, move |ui| {
+            if let Some(window) = shell.upgrade().and_then(|shell| shell.window(self.window))
+                && window.widget.has_a_place_for_the_keyboard(ui) == Ok(false)
+            {
+                let _ = window.focus_content(ui); // Gone: closed just now.
+            }
+        });
     }
 }

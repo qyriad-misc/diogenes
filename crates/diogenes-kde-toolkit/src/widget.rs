@@ -57,6 +57,12 @@ pub trait KdeWidgetMethods: KdeQtHandle<Class: KdeUpcastsTo<sys::QWidget>> {
         Ok(())
     }
 
+    /// `QWidget::focusWidget()`: whether anything in it had the keyboard last and is still there.
+    fn has_a_place_for_the_keyboard(&self, ui: KdeUiThread) -> Result<bool, KdeQtObjectGone> {
+        // SAFETY: as for `show`.
+        Ok(!unsafe { sys::QWidget_FocusWidget(self.raw(ui)?.as_ptr().cast()) }.is_null())
+    }
+
     /// `QWidget::close()`: asks, and returns whether it closed.
     fn close(&self, ui: KdeUiThread) -> Result<bool, KdeQtObjectGone> {
         // SAFETY: as for `show`.

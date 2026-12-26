@@ -114,6 +114,13 @@ pub(super) fn compare_jobs(checks: &KdeChecks, staged: &StagedProduct, captures:
         report.compared(scenario, "the last window closes", compare_listing_without_end(checks, session));
     });
 
+    let scenario = "job-stopped-by-keyboard";
+    let folder = scratch.join(scenario);
+    with_session(checks, staged, captures, settle_seconds, report, scenario, &folder, &[LARGE, SMALL], |session, report| {
+        report.compared(scenario, "Stop in the window, by its key alone", compare_stop_by_keyboard(checks, &folder, session));
+        report.compared(scenario, "quitting", quit(session, checks));
+    });
+
     let taken = [("one.bin", 1), ("two.bin", 1), ("three.bin", 1), ("four.bin", 1)];
     let each = [KdePress { apply_to_all: false, button: kde_says::SKIP }, KdePress { apply_to_all: false, button: kde_says::OVERWRITE }, KdePress { apply_to_all: false, button: kde_says::CANCEL }];
     let for_all = [KdePress { apply_to_all: true, button: kde_says::OVERWRITE }];
@@ -151,6 +158,44 @@ fn compare_listing_without_end(checks: &KdeChecks, session: &mut AppSession) -> 
         Some(ended) => ComparisonOutcome::Differs(vec![format!("the app ended with {ended}")]),
         None => ComparisonOutcome::Differs(vec!["the last window has closed, and a second and a half later the app still runs, for a listing that never ends".to_owned()]),
     })
+}
+
+/// The button that stops a job goes when it is pressed, and has the keyboard then. The list has to have it after that, or no key
+/// would do anything.
+fn compare_stop_by_keyboard(checks: &KdeChecks, folder: &Path, session: &AppSession) -> Result<ComparisonOutcome, String> {
+    // Without Plasma, KDE's window for the job would have the keyboard.
+    start_job_view_server(session, &session.capture("job-views.jsonl"))?;
+    extract(checks, session)?;
+    let held = ask_helper(session, &["hold", &folder.to_string_lossy()])?;
+    std::thread::sleep(Duration::from_secs(1));
+
+    let has_keyboard = |windows: &[AccessibleNode], role: &str, name: &str| {
+        windows.iter().any(|window| window.find(|node| node.role == role && (name.is_empty() || node.name == name) && node.is_showing() && node.has_state("focused")).is_some())
+    };
+    let mut is_reached = false;
+    for _ in 0..12 {
+        session.press_keys(&["Tab", "wait:100"])?;
+        is_reached = has_keyboard(&windows(session, "on-the-way")?, "button", kde_says::STOP_IN_THE_WINDOW);
+        if is_reached {
+            break;
+        }
+    }
+    let mut differences = Vec::new();
+    if is_reached {
+        session.press_keys(&["Space"])?;
+        std::thread::sleep(Duration::from_secs(1));
+        let after = windows(session, "stopped")?;
+        if after.iter().any(|window| window.find(|node| node.role == "button" && node.name == kde_says::STOP_IN_THE_WINDOW && node.is_showing()).is_some()) {
+            differences.push("the job's row is still there".to_owned());
+        }
+        if !has_keyboard(&after, "tree", "") {
+            differences.push("the job's row has gone, and the list does not have the keyboard".to_owned());
+        }
+    } else {
+        differences.push(format!("Tab does not come to “{}”", kde_says::STOP_IN_THE_WINDOW));
+    }
+    ask_helper(session, &[&["go"], &held.split_whitespace().collect::<Vec<_>>()[..]].concat())?;
+    Ok(ComparisonOutcome::of(differences, || format!("Tab came to “{}”, Space pressed it, and the list has the keyboard again", kde_says::STOP_IN_THE_WINDOW)))
 }
 
 fn close_window(checks: &KdeChecks, session: &AppSession) -> Result<(), String> {
@@ -419,7 +464,7 @@ fn compare_name_taken(checks: &KdeChecks, scenario: &'static str, folder: &Path,
             };
             let name = left.remove(place);
             let mut differences = missing(dialog, &[("button", kde_says::SKIP.to_owned()), ("button", kde_says::OVERWRITE.to_owned()), ("button", kde_says::RENAME.to_owned()), ("button", kde_says::CANCEL.to_owned()), ("check box", kde_says::APPLY_TO_ALL.to_owned())], "the question has");
-            let source = format!("ark:{}/{name}", folder.join(ARCHIVE).display());
+            let source = format!("archive:{}/{name}", folder.join(ARCHIVE).display());
             if !texts.contains(&source.as_str()) || texts.iter().any(|text| text.contains(".diogenes-staging")) {
                 differences.push(format!("its source should be “{source}”, and never what is staged; it says {texts:?}"));
             }
@@ -494,7 +539,8 @@ fn compare_after_the_questions(checks: &KdeChecks, session: &AppSession, folder:
     };
     let windows = windows(session, "after-the-questions")?;
     let dialogs: Vec<&AccessibleNode> = windows.iter().filter(|window| window.role != "frame").collect();
-    let told = render_message(&checks.plan().job_endings.left_out, ARCHIVER.messages).replace("{count}", &skipped.to_string());
+    let left_out = render_message(&checks.plan().job_endings.left_out, ARCHIVER.messages).replace("{count}", &skipped.to_string());
+    let told = label(&checks.plan().job_endings.line).replace("{archive}", ARCHIVE).replace("{message}", &left_out);
     match (skipped, &dialogs[..]) {
         (0, []) => {}
         (1.., [notice]) if notice.find(|node| node.name == told).is_some() => session.press("button", kde_says::OK)?,
