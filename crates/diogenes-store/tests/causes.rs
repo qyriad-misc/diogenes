@@ -68,6 +68,28 @@ fn a_job_is_told_what_the_application_says() {
     assert_eq!(known.control_pending, Some(JobControl::Pause), "shown at once, as when a person asks");
 }
 
+/// 0027 item 5.3. A request is refused before the app hears of it; this is for what the app thinks of
+/// by itself.
+#[test]
+fn the_app_opens_nothing_while_it_is_quitting() {
+    let (mut state, _) = after(&[|scope| {
+        scope.start_job(list_job(None, JobPromptRoute::Interactive));
+    }]);
+    let closing: Script = |scope| {
+        let by = diogenes_store::OperationOrigin::Requested { origin: RequestOrigin::FileManager };
+        let resolution = scope.open_document(file("/late.zip"), by, None);
+        assert_eq!(resolution.document, diogenes_store::OpenedDocument::NotOpen);
+    };
+    state.application.script = vec![closing];
+    let mut feed = |state: &mut AppState<ScriptedApplication>, intent| update(state, StoreInput::Intent(intent), &mut ChangeSet::new(&SYNTHETIC_APP));
+    feed(&mut state, Intent::QuitRequested { attendance: RequestAttendance::Attended });
+    let (prompt, _) = state.store.view().prompts().next().unwrap();
+    feed(&mut state, Intent::PromptAnswered { prompt, answer: PromptAnswer::Proceed });
+    assert!(state.application.script.is_empty(), "it was told that its document closes");
+    assert_eq!(state.store.view().documents().count(), 0);
+    assert_eq!(state.store.diagnostics().cloned().collect::<Vec<_>>(), [StoreDiagnostic::NotOpenedWhileQuitting { location: file("/late.zip") }]);
+}
+
 #[test]
 fn a_job_that_nothing_says_a_word_for_is_started_and_told_of() {
     let (state, effects) = after(&[|scope| {
