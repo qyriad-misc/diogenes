@@ -7,7 +7,7 @@ use common::{Bench, extract_job, file, list_job, started};
 use diogenes_archive_model::{ArchiveDispute, ArchiveReading, ArchiveReadingChoice, BackendCandidate, BackendExclusionOrigin, BackendId, BackendProbe, BackendRefusal, JobArchiveCentralDirectory};
 use diogenes_job_proto::{JobCommitReport, JobEnd, JobError, JobEvent, JobOutcome, JobWorkerExit};
 use diogenes_store::job::{
-    JobAccountCounts, JobCommand, JobConflictChoice, JobControl, JobEntryFailedChoice, JobFailure, JobFileFacts, JobId, JobItemLabel, JobPassword, JobPrompt, JobPromptAnswer, JobPromptId,
+    JobAccountCounts, JobCommand, JobConflictChoice, JobControl, JobDoubt, JobEntryFailedChoice, JobFailure, JobFileFacts, JobId, JobItemLabel, JobPassword, JobPrompt, JobPromptAnswer, JobPromptId,
     JobPromptQuestion, JobPromptRoute, JobPromptScope, JobStartError, JobState, JobTypedName, JobWireOsString, JobWirePath,
 };
 use diogenes_store::testing::{
@@ -123,6 +123,7 @@ fn a_jobs_question_is_put_and_its_answer_goes_back_to_it() {
         (conflict(), overwrite()),
         (password(), JobPromptAnswer::Password { password: JobPassword("open sesame".to_owned()), scope: SCOPE }),
         (entry_failed(), JobPromptAnswer::EntryFailed { choice: JobEntryFailedChoice::Retry, scope: SCOPE }),
+        (JobPromptQuestion::GoAhead { doubt: JobDoubt::ManyUnlistedFolders { entries: 1, folders: 10_001, is_all: true } }, JobPromptAnswer::GoAhead),
     ];
     for (id, (question, given)) in (1..).zip(answers) {
         assert!(bench.message(asks(one, id, question.clone())).is_empty());
@@ -146,7 +147,7 @@ fn an_answer_to_another_question_leaves_a_jobs_question_open() {
     let job = extracting(&mut bench, None);
     bench.message(asks(job, 1, password()));
     let [(prompt, _)] = open_prompts(&bench)[..] else { panic!() };
-    let misfits = [PromptAnswer::Job(overwrite()), PromptAnswer::Proceed, PromptAnswer::Chose(ChoiceId("keep")), PromptAnswer::Gathered(vec![])];
+    let misfits = [PromptAnswer::Job(overwrite()), PromptAnswer::Job(JobPromptAnswer::GoAhead), PromptAnswer::Proceed, PromptAnswer::Chose(ChoiceId("keep")), PromptAnswer::Gathered(vec![])];
     let count = misfits.len();
     for misfit in misfits {
         assert_eq!(answer(&mut bench, prompt, misfit), [], "the engine would take it for `Dismissed`");

@@ -78,7 +78,7 @@ Qt 6.12.1, KDE Frameworks 6.33.0, KWin nested in sway, a debug build staged by `
 | three files of 2 MB onto a disk of 4 MB, Escape | by hand | "Extracting from “photos.zip” takes 5.7 MiB, and “Backup” has 4.0 MiB free."; as before to the byte | `asks-about-bytes.png` |
 | 300 files onto a disk that takes 198, "Extract Anyway" | by hand | 0 files free, then KDE's dialog, "album/196.txt", "No space left on device"; "Cancel" gives everything back | `asks-about-files.png` |
 
-`cargo xtask verify kde`: 140 pass on Qt 6.12, 8 of them new.
+`cargo xtask verify kde`: 140 pass on Qt 6.12, 8 of them new, and 140 in `nix develop .#kde-floor` (Qt 6.11).
 
 **Without Plasma** KDE's own window for the job opens half a second after the question, over it, and has the keyboard, so Escape does not reach the question (seen; known of the others, `../m2/kde.md`). This question comes at the very beginning of a job, so there it is always so.
 
