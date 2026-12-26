@@ -842,3 +842,23 @@ Appended after 0024 (contradictory archives) was decided. Nothing above was chan
     `ArchiveSessionFacts::compares_descriptions` (0024 item 2).
 39. **D4.2, "If none opens, the error *is* the list".** It is, in the typed error and in the log. A person is
     told what the refusals come to, without the names (0024 item 3).
+
+### 2026-12-26: by M2.D
+
+Appended by the package that wrote `destination_name`. Items 40 and 41 add to a list the ruling gives; the others
+fill gaps. What the platforms do is in `docs/research/destination-names.md`.
+
+40. **D6, Windows' device names** also are `CONIN$` and `CONOUT$`: Microsoft's list lacks them, but opening them opens the console.
+41. **D6, "bare or before any extension"** includes spaces between: `NUL .txt` is `NUL` to Windows 10 and before. The rules
+    are those of Windows 10 also where Windows 11 is laxer, because folders are copied to other machines.
+42. **D6, order.** Characters are replaced first, then the end is mended, then a device's name is looked for in what came of it:
+    `NUL:` becomes `NUL_` and `NUL ` becomes `NUL _`, with one change each. A name with several faults is refused for the first of `Absolute`, `DriveLetter`,
+    `ParentTraversal`, `Nul`. `./C:/x` is a `DriveLetter`. Each kind of change is reported once for a name.
+43. **D6, a lossy name without stored bytes** (stored as UTF-16, or not reported) keeps the U+FFFD of decoding on Unix too, and at Windows' destinations
+    always. It is reported as `InvalidUtf8Replaced`, there being no other word for it.
+44. **D6, what no rule changes:** a name longer than the file system takes, and on macOS one with a character its Unicode does not know. No change is
+    named for either, so the system refuses, and the entry fails with its error.
+45. **D6, collisions.** Two names that differ in case *and* normalisation are a `CaseFoldCollision`. Folders never collide with each other, so `Docs/a` and
+    `docs/b` end in one folder, and nothing reports that one of them is spelt otherwise.
+46. **0016 item 3.4, a link's target** that stays inside but has a NUL is `Nul`. An empty one stays empty, and the system refuses it. The changes made to a target's parts are not reported: the function
+    returns a path alone. They are the ones reported for the entry it names, if there is one.
