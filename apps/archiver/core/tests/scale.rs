@@ -7,7 +7,7 @@
 //! documentation of `run_scale_session`.
 //!
 //! Alone in its binary, because `cargo test` runs one of those at a time, and another test
-//! would compete with it. It takes some twenty seconds in a debug build, nearly all of
+//! would compete with it. It takes some four seconds, nearly all of
 //! it making and sorting a million entries. It is not `#[ignore]`d, by ruling (0013
 //! Deferred 5). While working on something else, `cargo test -p archiver-core --test
 //! open --test perform` leaves it out.

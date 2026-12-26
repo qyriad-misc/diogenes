@@ -48,8 +48,8 @@ pub struct ScaleSessionReport {
     /// How many of them went over the budget by the clock on the wall and not by their
     /// own doing.
     pub excused: usize,
-    /// Whether this system could say what the machine took away. If not, all of the time
-    /// counted, and an input only if it mostly took too long.
+    /// Whether this system could say what the machine took away, and whether an `update` stopped to wait. If
+    /// not, all of the time counted, and what is slow only now and then was not found.
     pub knows_what_is_taken_away: bool,
     /// What the listing's table occupies, in bytes for each entry.
     pub table_bytes_per_entry: usize,
@@ -84,20 +84,24 @@ pub struct ScaleSessionReport {
 /// Time spent *waiting* counts in full: for a lock, a disk, another thread. So do not
 /// simplify this to processor time, which leaves that out. The first overrun this test
 /// found on a hosted runner was 4 ms of waiting for a lock and 0.08 ms of processor time.
-/// Nor try again until it passes: that wait came and went with the timing.
 ///
-/// Where the system does not say these things, or says them late (`knows_what_is_taken_away` in
-/// the report: off Linux), all of the time counts, and an `update` is over budget only if **more
-/// than half of those with the same input** are. That finds what is slow because of what it
-/// does, which is slow every time, and not a wait that comes and goes: hosted macOS runners
-/// take a thread's processor away for up to 50 ms, and nothing tells that from a lock.
+/// # Slow, or held up
 ///
-/// More than half of two is both, which such a runner has held up. So of an input that comes
-/// less than ten times in a session, one session decides nothing: there **the whole session is
-/// run again, up to five times, and it fails if the same input was over in each**. The script is
-/// the same, so what is slow by nature is slow each time, at the same size of document. For this, `application`
-/// makes a new one for each session. Where the system says what it takes away, none of this
-/// applies, and one session decides.
+/// The rest cannot be told by looking at one `update`. A hypervisor can take a processor away
+/// without Linux knowing, another program can have the other half of a core or its cache, and
+/// Windows and macOS say nothing at all. But **`update` is pure**, so the same script does the same work
+/// at the same place each time, and a machine only ever adds to it. So an `update` that is over budget is
+/// tried again, with the whole session before it, and **it is slow if it was over, at the same place, in each of
+/// five sessions**. For this, `application` makes a new one for each session.
+///
+/// Trying again does not find what comes and goes. A wait is known where the system counts them: **an `update` that
+/// stopped to wait and is over its budget fails the session at once**, on Linux. The one named above
+/// came and went with the timing, and trying again would have hidden it. Elsewhere it is found only if it is
+/// there each time (`knows_what_is_taken_away` in the report).
+///
+/// The budget is that of optimised code (0003 D2.5), so what runs inside `update` is optimised in tests too:
+/// see `[profile.dev.package]` in the workspace's `Cargo.toml`. An application of your own wants the same there, or
+/// the session measures the compiler's debug build and leaves no room for a slow machine.
 ///
 /// # Who allocates
 ///
@@ -133,7 +137,7 @@ pub fn run_scale_session<A: StoreApplication>(definition: &'static AppDefinition
         session.settle();
         session.store.with(|store| store.measured().clone())
     };
-    let measured = none_over_budget(tuning.update_budget, &format!("{ENTRIES} entries"), clock.is_some(), run);
+    let measured = none_over_budget(tuning.update_budget, &format!("{ENTRIES} entries"), run);
 
     let slowest = measured.slowest();
     ScaleSessionReport {
@@ -149,41 +153,35 @@ pub fn run_scale_session<A: StoreApplication>(definition: &'static AppDefinition
     }
 }
 
-/// Of an input that comes fewer times in a session, that most of them were slow may be chance.
-const FEWEST_TO_JUDGE_BY: usize = 10;
-/// How often it has to be so, then, to be believed.
+/// How often an `update` has to be over its budget, each time that it is done, to be believed slow.
 const SESSIONS_TO_JUDGE_BY: usize = 5;
 
 /// Runs a session, and again where [`run_scale_session`] says so. The last one, in which
-/// whatever went over the budget did so by the clock on the wall alone.
+/// whatever went over the budget had been held up.
 ///
 /// # Panics
 ///
-/// If any went over by its own doing, with every one that did.
-fn none_over_budget(budget: Duration, with: &str, knows_what_is_taken_away: bool, mut run: impl FnMut() -> MeasuredUpdates) -> MeasuredUpdates {
-    // Inputs that were over in every session so far.
-    let mut always_over: Option<BTreeSet<&'static str>> = None;
+/// If any was slow, with every one that was.
+fn none_over_budget(budget: Duration, with: &str, mut run: impl FnMut() -> MeasuredUpdates) -> MeasuredUpdates {
+    // Those that were over in every session so far.
+    let mut always_over: Option<BTreeSet<(u64, &'static str)>> = None;
     for sessions in 1.. {
         let measured = run();
-        let how_many = |input| measured.of_each.get(input).copied().unwrap_or_default();
-        let is_mostly_over = |input| 2 * measured.over_budget.iter().filter(|update| update.input == input).count() > how_many(input);
-        let is_over = |update: &&MeasuredUpdate| update.its_own() > budget && (knows_what_is_taken_away || is_mostly_over(update.input));
-        let over: Vec<_> = measured.over_budget.iter().filter(is_over).collect();
+        let over: Vec<_> = measured.over_budget.iter().filter(|update| update.its_own() > budget).collect();
 
-        let is_beyond_doubt = |update: &&MeasuredUpdate| knows_what_is_taken_away || how_many(update.input) >= FEWEST_TO_JUDGE_BY;
-        if over.iter().any(is_beyond_doubt) {
-            fail(&over, budget, with);
+        let waited: Vec<_> = over.iter().copied().filter(|update| update.waits > 0).collect();
+        if !waited.is_empty() {
+            fail(&waited, budget, with);
         }
-        let inputs = over.iter().map(|update| update.input).filter(|input| always_over.as_ref().is_none_or(|always| always.contains(input)));
-        let inputs: BTreeSet<_> = inputs.collect();
-        if inputs.is_empty() {
+        let still = |update: &&MeasuredUpdate| always_over.as_ref().is_none_or(|always| always.contains(&(update.place, update.input)));
+        let over: Vec<_> = over.into_iter().filter(still).collect();
+        if over.is_empty() {
             return measured;
         }
         if sessions == SESSIONS_TO_JUDGE_BY {
-            let over: Vec<_> = over.into_iter().filter(|update| inputs.contains(update.input)).collect();
             fail(&over, budget, &format!("{with}, in each of {sessions} sessions"));
         }
-        always_over = Some(inputs);
+        always_over = Some(over.iter().map(|update| (update.place, update.input)).collect());
     }
     unreachable!("a session has an end")
 }
@@ -191,7 +189,7 @@ fn none_over_budget(budget: Duration, with: &str, knows_what_is_taken_away: bool
 fn fail(over: &[&MeasuredUpdate], budget: Duration, with: &str) -> ! {
     let over: Vec<_> = over
         .iter()
-        .map(|&&MeasuredUpdate { input, took, taken_away, waits, application }| {
+        .map(|&&MeasuredUpdate { input, place: _, took, taken_away, waits, application }| {
             let said = StoreDiagnostic::UpdateOverBudget { input, took, application, budget };
             format!("{said} (for {taken_away:?} of it the machine ran something else, which is not counted; it stopped {waits} times to wait for something, such as a lock)")
         })
@@ -247,7 +245,7 @@ fn many_documents_session<A: StoreApplication>(
         open_many_documents(&store, documents, inputs);
         store.with(|store| store.measured().clone())
     };
-    many_documents_report(&none_over_budget(tuning.update_budget, &format!("{documents} documents"), clock.is_some(), run), clock)
+    many_documents_report(&none_over_budget(tuning.update_budget, &format!("{documents} documents"), run), clock)
 }
 
 fn open_many_documents(store: &StoreHandle, documents: usize, inputs: usize) {
@@ -291,7 +289,7 @@ pub fn run_one_gesture_session<A: StoreApplication>(definition: &'static AppDefi
         store.dispatch(Intent::CloseRequested { documents });
         store.with(|store| store.measured().clone())
     };
-    many_documents_report(&none_over_budget(tuning.update_budget, &format!("{files} files in one gesture"), clock.is_some(), run), clock)
+    many_documents_report(&none_over_budget(tuning.update_budget, &format!("{files} files in one gesture"), run), clock)
 }
 
 /// Has a script ask for one operation to be done to `files` files in one call, and wait for the answer
@@ -319,7 +317,7 @@ pub fn run_one_call_session<A: StoreApplication>(
         assert_eq!((answer.jobs().len(), answer.outcome()), (files, None), "each file is being read");
         store.with(|store| store.measured().clone())
     };
-    many_documents_report(&none_over_budget(tuning.update_budget, &format!("{files} files in one call"), clock.is_some(), run), clock)
+    many_documents_report(&none_over_budget(tuning.update_budget, &format!("{files} files in one call"), run), clock)
 }
 
 /// As [`assert_one_gesture_costs_the_same_for_each_file`], for a script's call that is answered file by
@@ -385,7 +383,8 @@ fn store_that_is_measured<A: StoreApplication>(
     effects: RecordingExecutor,
     clock: Option<StoreThreadClock>,
 ) -> StoreHandle {
-    let tuning = StoreTuning { diagnostics_kept: 100_000, ..tuning };
+    // Everything that has arrived is in one turn, however slow the machine, so that each session is the same.
+    let tuning = StoreTuning { diagnostics_kept: 100_000, turn_budget: Duration::MAX, ..tuning };
     let state = AppState { store: StoreState::new(definition, Platform::Gnome, StoreInstanceNonce(0)), application };
     let inbox = StoreInbox::new(Arc::new(CountingWaker::default()));
     let mut store = Store::new(state, Box::new(effects), inbox, tuning);
@@ -707,8 +706,7 @@ fn some_value(param: ParamType) -> ParamValue {
     }
 }
 
-/// The rule for a system that says nothing of what it takes away, on any: what fails there must be
-/// seen to fail by whoever has no such system.
+/// The rule, on a machine that is made to say what the test wants.
 #[cfg(test)]
 mod tests {
     use std::cell::Cell;
@@ -752,44 +750,48 @@ mod tests {
 
     /// Two documents, and so two opens, with `inputs` of another kind after them. How many sessions it took, and
     /// what was said if the last of them failed.
-    fn judged(inputs: usize, waits: fn(usize, usize) -> bool) -> (usize, Option<String>) {
+    fn judged(inputs: usize, clock: Option<StoreThreadClock>, waits: fn(usize, usize) -> bool) -> (usize, Option<String>) {
         let sessions = Cell::new(0);
         let application = || {
             sessions.set(sessions.get() + 1);
             Waiting { session: sessions.get(), waits, inputs: Default::default() }
         };
         let tuning = StoreTuning { update_budget: PATIENCE, ..Default::default() };
-        let run = std::panic::AssertUnwindSafe(|| many_documents_session(&SYNTHETIC_APP, application, &tuning, 2, inputs, None));
+        let run = std::panic::AssertUnwindSafe(|| many_documents_session(&SYNTHETIC_APP, application, &tuning, 2, inputs, clock));
         let failed = std::panic::catch_unwind(run).err();
         (sessions.get(), failed.map(|said| *said.downcast::<String>().expect("a failed session says why")))
     }
 
-    /// As it was on the hosted macOS runner: both opens of a session, and nothing was wrong.
+    /// As it was on the hosted runners: one of two hundred like inputs on Linux, which did not say why, and on
+    /// macOS both opens of a session.
     #[test]
-    fn a_rare_input_that_was_held_up_is_tried_again() {
-        assert_eq!(judged(4, |session, input| session == 1 && input < 2), (2, None));
-        // Another one each time: no input is slow by nature.
-        assert_eq!(judged(4, |session, input| if session % 2 == 1 { input < 2 } else { input >= 2 }), (2, None));
-        assert_eq!(judged(4, |_, input| input == 0 || input >= 4), (1, None), "half of each is not most of any");
+    fn an_update_that_was_held_up_is_tried_again() {
+        assert_eq!(judged(20, None, |session, input| session == 1 && input == 7), (2, None));
+        assert_eq!(judged(4, None, |session, input| session == 1 && input < 2), (2, None));
+        // Another one each time: none is slow by nature, however many there are.
+        assert_eq!(judged(20, None, |session, input| if session % 2 == 1 { input < 11 } else { input >= 11 }), (2, None));
+        assert_eq!(judged(4, None, |session, input| session < SESSIONS_TO_JUDGE_BY && input == 3), (SESSIONS_TO_JUDGE_BY, None));
     }
 
+    /// Also if it is the only slow one among many that are like it.
     #[test]
-    fn a_rare_input_that_is_slow_by_nature_is_found() {
-        let (sessions, said) = judged(4, |session, input| input < 2 || (session == SESSIONS_TO_JUDGE_BY && input >= 2));
+    fn an_update_that_is_slow_by_nature_is_found_and_named_alone() {
+        let (sessions, said) = judged(20, None, |session, input| input == 7 || (session > 1 && input == 9));
         let said = said.expect("it was slow in every session");
         assert_eq!(sessions, SESSIONS_TO_JUDGE_BY);
-        assert_eq!(said.matches("for Intent::OpenRequested").count(), 2, "{said}");
-        assert!(!said.contains("Message::DocumentReach"), "that was slow once: {said}");
+        assert_eq!(said.matches("for Message::DocumentReach").count(), 1, "{said}");
         assert!(said.contains("in each of 5 sessions"), "{said}");
     }
 
-    /// More of them would say the same.
+    /// A wait comes and goes with the timing, and would not be there the next time.
     #[test]
-    fn an_input_that_comes_often_is_judged_by_one_session() {
-        const OFTEN: usize = FEWEST_TO_JUDGE_BY;
-        let (sessions, said) = judged(OFTEN, |_, input| input >= 2 + OFTEN / 2 - 1);
-        assert_eq!(sessions, 1);
-        assert_eq!(said.expect("six of ten were slow").matches("for Message::DocumentReach").count(), 6);
-        assert_eq!(judged(OFTEN, |_, input| input >= 2 + OFTEN / 2), (1, None));
+    fn one_that_stopped_to_wait_is_not_tried_again_where_that_is_known() {
+        let knows = |waits| StoreThreadClock { start: no_thread_times, share: waits };
+        let waited = knows(|_, _| StoreThreadShare { taken_away: Duration::ZERO, waits: 1 });
+        let (sessions, said) = judged(4, Some(waited), |session, input| session == 1 && input == 3);
+        assert_eq!((sessions, said.expect("it waited").matches("`update` took").count()), (1, 1));
+
+        let taken_away = knows(|_, took| StoreThreadShare { taken_away: took, waits: 1 });
+        assert_eq!(judged(4, Some(taken_away), |_, _| true), (1, None), "that was not its own doing");
     }
 }

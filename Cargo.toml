@@ -185,3 +185,16 @@ syn = { version = "2.0.119", features = ["full"] }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 toml = "1.2"
+
+# What runs inside `update` is optimised in every build. Its budget of 2 ms is stated for optimised code
+# (0003 D2.5), and the tests that hold it run with every `cargo test`: unoptimised, the store used half of
+# the budget for nothing, and a busy machine used the rest (0038 item 1). Checks and debug information stay as
+# they are. To step through one of these, build with `--config profile.dev.package.diogenes-store.opt-level=0`.
+[profile.dev.package.diogenes-store]
+opt-level = 2
+
+[profile.dev.package.diogenes-ui-model]
+opt-level = 2
+
+[profile.dev.package.archiver-core]
+opt-level = 2

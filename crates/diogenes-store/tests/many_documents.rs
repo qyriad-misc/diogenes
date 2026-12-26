@@ -36,6 +36,8 @@ struct ManyDocumentsApplication {
     derivations: AtomicU64,
     /// What it wastes in every input: a lock, a disk, a thread it waits for.
     waits: Duration,
+    /// And what it wastes at work.
+    works: Duration,
 }
 
 impl StoreApplication for ManyDocumentsApplication {
@@ -58,6 +60,8 @@ impl StoreApplication for ManyDocumentsApplication {
         if !self.waits.is_zero() {
             std::thread::sleep(self.waits);
         }
+        let began = std::time::Instant::now();
+        while began.elapsed() < self.works {}
         out.each_document(|out| {
             let is_open = out.view().location(out.document()).is_some();
             FLAGS.iter().for_each(|flag| out.set(*flag, is_open && value));
@@ -70,7 +74,7 @@ impl StoreApplication for ManyDocumentsApplication {
 fn a_hundred_documents_cost_no_update_its_budget() {
     a_session_that_should_fail_does();
     for all_change in [true, false] {
-        let application = || ManyDocumentsApplication { all_change, derivations: AtomicU64::new(0), waits: Duration::ZERO };
+        let application = || ManyDocumentsApplication { all_change, derivations: AtomicU64::new(0), waits: Duration::ZERO, works: Duration::ZERO };
         let report = run_many_documents_session(&DEFINITION, application, StoreTuning::default(), DOCUMENTS, INPUTS);
         println!("every value changes: {all_change}. {report:#?}");
         assert_eq!(report.updates, (DOCUMENTS + INPUTS) as u64);
@@ -79,16 +83,19 @@ fn a_hundred_documents_cost_no_update_its_budget() {
 }
 
 /// What every session rests on, and could not do on Windows and macOS until 0026: an application
-/// that waits is found out, by name and with how long. On Linux in every input that waited; elsewhere
-/// because more than half did, in each of five sessions, since either input is rare here.
+/// that waits is found out, by name and with how long. On Linux at once; elsewhere because it waited
+/// in each of five sessions, which is also how one is found that only works too long, on any system.
 fn a_session_that_should_fail_does() {
-    let session = |waits| {
-        let application = || ManyDocumentsApplication { all_change: false, derivations: AtomicU64::new(0), waits };
-        run_many_documents_session(&DEFINITION, application, StoreTuning::default(), 3, 3)
+    let session = |waits, works| {
+        let application = || ManyDocumentsApplication { all_change: false, derivations: AtomicU64::new(0), waits, works };
+        let failed = std::panic::catch_unwind(|| run_many_documents_session(&DEFINITION, application, StoreTuning::default(), 3, 3));
+        *failed.expect_err("it took too long, and was not found out").downcast::<String>().expect("a failed session says why")
     };
-    let failed = std::panic::catch_unwind(|| session(Duration::from_millis(3))).expect_err("it waited, and was not found out");
-    let said = failed.downcast_ref::<String>().expect("a failed session says why");
-    assert_eq!(said.matches("`update` took").count(), 6, "{said}");
+    let said = session(Duration::ZERO, Duration::from_millis(6));
+    assert!(said.contains("in each of 5 sessions") && said.contains("it stopped 0 times"), "{said}");
+
+    let said = session(Duration::from_millis(3), Duration::ZERO);
+    // Not that all six are named: of one that a busy machine held up as well, too much may be excused.
     for part in ["over the budget of 2ms with 3 documents", "Intent::OpenRequested", "Message::DocumentReach", "`derive_observables`"] {
         assert!(said.contains(part), "{part:?} is missing from: {said}");
     }

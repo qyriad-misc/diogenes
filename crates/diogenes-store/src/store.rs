@@ -3,7 +3,7 @@
 
 use std::any::Any;
 use std::cell::{Cell, RefCell};
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::VecDeque;
 use std::fmt::Debug;
 use std::marker::PhantomData;
 use std::rc::Rc;
@@ -184,16 +184,14 @@ impl Store {
         let took = began.elapsed();
         let StoreThreadShare { taken_away, waits } =
             self.thread_clock.zip(thread_before).map(|(clock, before)| (clock.share)(before, took)).unwrap_or_default();
-        let measured = MeasuredUpdate { input: name, took, taken_away, waits, application: self.meter.share() };
+        self.measured.places += 1;
+        let measured = MeasuredUpdate { input: name, place: self.measured.places, took, taken_away, waits, application: self.meter.share() };
 
         if self.measured.slowest.is_none_or(|slowest| measured.its_own() > slowest.its_own()) {
             self.measured.slowest = Some(measured);
         }
-        if self.thread_clock.is_some() {
-            *self.measured.of_each.entry(name).or_default() += 1;
-            if took > self.tuning.update_budget {
-                self.measured.over_budget.push(measured);
-            }
+        if self.thread_clock.is_some() && took > self.tuning.update_budget {
+            self.measured.over_budget.push(measured);
         }
         (result, measured)
     }
@@ -274,8 +272,8 @@ pub(crate) struct MeasuredUpdates {
     pub slowest: Option<MeasuredUpdate>,
     /// By the clock on the wall. Kept only for a scale session, which ends.
     pub over_budget: Vec<MeasuredUpdate>,
-    /// How many there were of each name. Kept as that is.
-    pub of_each: BTreeMap<&'static str, usize>,
+    /// How many stretches were measured: the updates, and in a scale session the publishing after each.
+    pub places: u64,
 }
 
 impl MeasuredUpdates {
@@ -314,6 +312,9 @@ pub(crate) struct StoreThreadTimes {
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct MeasuredUpdate {
     pub input: &'static str,
+    /// The how manieth it was. In a session that is run again the same one does the same, since
+    /// `update` is pure.
+    pub place: u64,
     pub took: Duration,
     /// How much of that the thread could have run and was not let. Zero where nobody
     /// measures it.
