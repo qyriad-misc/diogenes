@@ -30,8 +30,8 @@ What others do:
 | Dolphin | on by default | `SortFoldersFirst`, [dolphin_directoryviewpropertysettings.kcfg](https://raw.githubusercontent.com/KDE/dolphin/master/src/settings/dolphin_directoryviewpropertysettings.kcfg) |
 | Ark | always, and nobody can change it | `lessThan`, [archivesortfiltermodel.cpp](https://raw.githubusercontent.com/KDE/ark/master/part/archivesortfiltermodel.cpp) |
 | Files | on by default: it reads GTK's key `sort-directories-first` | [nautilus-list-view.c](https://gitlab.gnome.org/GNOME/nautilus/-/raw/main/src/nautilus-list-view.c), [the schema, 4.22.0](https://gitlab.gnome.org/GNOME/gtk/-/raw/4.22.0/gtk/org.gtk.gtk4.Settings.FileChooser.gschema.xml) |
-| File Explorer | first when sorted by name, by its users' accounts; Microsoft's own page was not found | [Tech Community](https://techcommunity.microsoft.com/discussions/windows11/sorting-folders-and-files-but-not-separating-folders-from-files/4232853) |
-| Finder | an option, "Keep folders on top … In windows when sorting by name". What it is by default was **not established** | [Apple](https://support.apple.com/guide/mac-help/mchlp1745/mac) |
+| File Explorer | always: folders stand before the files, or after them all when the order is turned round, whichever column sorts; there is no setting, by its users' accounts and by a third party that patches it. Microsoft's own page was not found | [Tech Community](https://techcommunity.microsoft.com/discussions/windows11/sorting-folders-and-files-but-not-separating-folders-from-files/4232853), [Microsoft Q&A](https://learn.microsoft.com/en-us/answers/questions/3841621/file-folder-sort-order), [Windhawk](https://windhawk.net/mods/mix-files-and-folders-sorting) |
+| Finder | an option since macOS 10.12, "Keep folders on top … In windows when sorting by name", **off** by default by two accounts of it; Apple's page names the option and not its default | [Apple](https://support.apple.com/guide/mac-help/mchlp1745/mac), [OSXDaily](https://osxdaily.com/2018/02/26/keep-folders-on-top-sorting-name-mac-finder/), [The Mac Observer](https://www.macobserver.com/tips/quick-tip/macos-sierra-finder-folders-on-top/) |
 
 The Linux sources were read and not run. Order of names, from `docs/research/order-of-names.md`: of 3003 pairs of awkward names Files orders 382 otherwise than ours, and Dolphin 105. GLib gives a key for Files' order, at 1.0 µs a name where ours takes 0.13. Qt gives none for Dolphin's. macOS and Windows were not looked at.
 
@@ -45,7 +45,7 @@ pub struct SettingDeclaration { /* … */ pub default: ParamConstant, /// Where 
     pub default_elsewhere: &'static [(PlatformSet, ParamConstant)] }
 ```
 
-1. Folders stand first on KDE, GNOME and Windows. On macOS as Finder has it, once somebody has looked.
+1. Folders stand first on KDE, GNOME and Windows, and not on macOS.
 2. On GNOME `NameOrder::Portable` is GLib's key. The others keep ours until somebody shows a key that agrees with their file manager.
 
 ## The two positions
