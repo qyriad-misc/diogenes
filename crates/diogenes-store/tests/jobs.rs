@@ -8,7 +8,7 @@ use diogenes_archive_model::{BackendCandidate, BackendExclusionOrigin, BackendId
 use diogenes_job_proto::{JobCommitReport, JobEnd, JobEvent, JobOutcome, JobWorkerExit};
 use diogenes_store::job::{
     JobCommand, JobConflictChoice, JobControl, JobEntryFailedChoice, JobFailure, JobFileFacts, JobId, JobItemLabel, JobPassword, JobPrompt, JobPromptAnswer, JobPromptId,
-    JobPromptQuestion, JobPromptRoute, JobPromptScope, JobStartError, JobState,
+    JobPromptQuestion, JobPromptRoute, JobPromptScope, JobStartError, JobState, JobTypedName,
 };
 use diogenes_store::testing::{
     ACTION_OPEN, OPERATION_OPEN, OPERATION_RENAME, QUESTION_KEEP, RecordedApplicationCall, RecordingApplication, SYNTHETIC_APP, platform_requests,
@@ -245,6 +245,196 @@ fn a_question_of_the_apps_is_not_put_to_a_script_either() {
 
     let [(asked, None)] = open(&mut state, "/b.zip", RequestOrigin::FileManager)[..] else { panic!("{state:?}") };
     assert_eq!(state.store.view().prompts().map(|(prompt, _)| prompt).collect::<Vec<_>>(), [asked]);
+}
+
+// ---- questions that are left for later (0028 item 3) ---------------------------------------
+
+fn set_aside(bench: &mut Bench, prompt: PromptId) {
+    assert_eq!(commands(bench.intent(Intent::JobQuestionSetAside { prompt })), [], "the worker never hears of it");
+}
+
+/// Whether it waits, whether "Answer…" is offered, and which of its questions are put.
+fn waiting(bench: &Bench, job: JobId) -> (bool, bool, Vec<PromptId>) {
+    let put = open_prompts(bench).into_iter().filter(|(_, question)| matches!(question, PromptQuestion::Job { job: of, .. } if *of == job));
+    (bench.view().is_waiting_for_an_answer(job), bench.view().has_questions_set_aside(job), put.map(|(prompt, _)| prompt).collect())
+}
+
+fn is_now(job: JobId, state: JobState) -> Message {
+    Message::JobEvent { job, event: JobEvent::StateChanged(state) }
+}
+
+#[test]
+fn a_question_that_is_left_stays_open_and_can_be_asked_for() {
+    let mut bench = lister();
+    let (job, other) = (extracting(&mut bench, None), extracting(&mut bench, None));
+    assert_eq!(waiting(&bench, job), (false, false, vec![]));
+    for asked in [asks(job, 1, conflict()), asks(job, 2, entry_failed()), asks(other, 1, conflict())] {
+        bench.message(asked);
+    }
+    let [(first, _), (second, _), (of_other, _)] = open_prompts(&bench)[..] else { panic!() };
+    let before = open_prompts(&bench);
+
+    set_aside(&mut bench, first);
+    assert_eq!(waiting(&bench, job), (true, true, vec![second]));
+    assert_eq!(bench.view().job(job).unwrap().control_pending, None, "the job goes on");
+    // The click may come twice.
+    set_aside(&mut bench, first);
+    set_aside(&mut bench, second);
+    set_aside(&mut bench, of_other);
+    assert_eq!(waiting(&bench, job), (true, true, vec![]));
+
+    // All of this job's, under the ids they had, and of no other's.
+    assert_eq!(commands(bench.intent(Intent::JobQuestionsBroughtBack { job })), []);
+    assert_eq!(waiting(&bench, job), (true, false, vec![first, second]));
+    assert_eq!(waiting(&bench, other), (true, true, vec![]));
+    assert_eq!(open_prompts(&bench), before[..2]);
+
+    let told = JobCommand::Answer { prompt: JobPromptId(1), answer: overwrite() };
+    assert_eq!(answer(&mut bench, first, PromptAnswer::Job(overwrite())), [(job, told)]);
+    // An answer that was on its way is one, whatever came between.
+    set_aside(&mut bench, second);
+    let told = JobCommand::Answer { prompt: JobPromptId(2), answer: JobPromptAnswer::Dismissed };
+    assert_eq!(answer(&mut bench, second, PromptAnswer::Dismissed), [(job, told)]);
+    assert_eq!(waiting(&bench, job), (false, false, vec![]));
+    bench.intent(Intent::JobQuestionsBroughtBack { job });
+    assert_eq!(waiting(&bench, job), (false, false, vec![]));
+    assert_eq!(bench.diagnostics(), []);
+}
+
+/// In a small extraction that would be at once, and Escape would seem broken.
+#[test]
+fn a_question_that_is_left_is_not_put_again_because_nothing_else_is_left_to_do() {
+    let mut bench = lister();
+    let job = extracting(&mut bench, None);
+    bench.message(asks(job, 1, conflict()));
+    let [(left, _)] = open_prompts(&bench)[..] else { panic!() };
+    set_aside(&mut bench, left);
+
+    for state in [JobState::Running, JobState::AwaitingDecision { prompts: vec![JobPromptId(1)] }] {
+        bench.message(is_now(job, state));
+        bench.message(Message::JobProgressed { job, progress: common::progress(1) });
+        assert_eq!(waiting(&bench, job), (true, true, vec![]));
+    }
+    // Another kind of question is put, and brings nothing back.
+    bench.message(asks(job, 2, password()));
+    let (_, true, put) = waiting(&bench, job) else { panic!("{:?}", waiting(&bench, job)) };
+    assert_eq!(put.len(), 1);
+    assert_ne!(put, [left]);
+    answer(&mut bench, put[0], PromptAnswer::Dismissed);
+    assert_eq!(waiting(&bench, job), (true, true, vec![]));
+}
+
+#[test]
+fn a_question_that_is_left_goes_with_its_job() {
+    type End = fn(&mut Bench, JobId);
+    let ends: [End; 4] = [
+        |bench, job| drop(bench.message(completed(job))),
+        |bench, job| drop(bench.message(died(job, "x"))),
+        |bench, job| assert_eq!(commands(bench.intent(Intent::JobControlRequested { job, control: JobControl::Cancel })), [cancel(job)]),
+        |bench, job| drop(bench.message(Message::JobEvent { job, event: JobEvent::PromptWithdrawn(JobPromptId(1)) })),
+    ];
+    for end in ends {
+        let mut bench = lister();
+        let job = extracting(&mut bench, None);
+        bench.message(asks(job, 1, conflict()));
+        let [(left, _)] = open_prompts(&bench)[..] else { panic!() };
+        set_aside(&mut bench, left);
+        end(&mut bench, job);
+        assert_eq!(waiting(&bench, job), (false, false, vec![]));
+        bench.intent(Intent::JobQuestionsBroughtBack { job });
+        assert_eq!(waiting(&bench, job), (false, false, vec![]));
+
+        // A dialog that is closed as its question goes.
+        set_aside(&mut bench, left);
+        assert_eq!(bench.diagnostics().last(), Some(&StoreDiagnostic::UnknownPrompt { prompt: left }));
+    }
+}
+
+/// 0028 item 3.3 with 0027 item 4.5: it is put in a window without a parent.
+#[test]
+fn a_question_that_is_left_is_put_again_when_its_document_closes() {
+    let mut bench = lister();
+    let (document, _) = open_and_list(&mut bench, "/a.zip");
+    let (other, _) = open_and_list(&mut bench, "/b.zip");
+    let (job, of_other) = (extracting(&mut bench, Some(document)), extracting(&mut bench, Some(other)));
+    bench.message(asks(job, 1, conflict()));
+    bench.message(asks(of_other, 1, conflict()));
+    let [(left, _), (left_of_other, _)] = open_prompts(&bench)[..] else { panic!() };
+    set_aside(&mut bench, left);
+    set_aside(&mut bench, left_of_other);
+
+    bench.intent(Intent::CloseRequested { documents: vec![document] });
+    assert_eq!(waiting(&bench, job), (true, false, vec![left]));
+    assert_eq!(bench.view().prompt_document(left), None);
+    assert_eq!(waiting(&bench, of_other), (true, true, vec![]));
+    assert_eq!(bench.view().prompt_document(left_of_other), Some(other));
+
+    // There, too, it can be left. The job's row is in the list of all jobs then.
+    set_aside(&mut bench, left);
+    assert_eq!(waiting(&bench, job), (true, true, vec![]));
+    assert_eq!(bench.diagnostics(), []);
+}
+
+/// Nothing goes on while these wait, so to leave one would be to lose it.
+#[test]
+fn only_a_jobs_question_can_be_left() {
+    let mut bench = lister();
+    let job = extracting(&mut bench, None);
+    bench.intent(Intent::QuitRequested { attendance: Attended });
+    let [(unfinished, PromptQuestion::JobsUnfinished { .. })] = open_prompts(&bench)[..] else { panic!("{:?}", open_prompts(&bench)) };
+    set_aside(&mut bench, unfinished);
+    assert_eq!(open_prompts(&bench).len(), 1);
+    assert!(!bench.view().is_waiting_for_an_answer(job), "it is about the job and not of it");
+
+    bench.intent(Intent::ActionInvoked { action: ACTION_OPEN, context: ActionContext::default() });
+    let [_, (gathering, PromptQuestion::Gather { .. })] = open_prompts(&bench)[..] else { panic!("{:?}", open_prompts(&bench)) };
+    set_aside(&mut bench, gathering);
+    assert_eq!(open_prompts(&bench).len(), 2);
+    assert_eq!(bench.diagnostics(), [unfinished, gathering].map(|prompt| StoreDiagnostic::OnlyJobQuestionsCanBeSetAside { prompt }));
+}
+
+#[test]
+fn a_script_can_neither_leave_a_question_nor_ask_for_one() {
+    let mut bench = lister();
+    let job = extracting(&mut bench, None);
+    bench.message(asks(job, 1, conflict()));
+    bench.message(asks(job, 2, password()));
+    let [(first, _), (second, _)] = open_prompts(&bench)[..] else { panic!() };
+    set_aside(&mut bench, first);
+
+    for (intent, input) in [
+        (Intent::JobQuestionSetAside { prompt: second }, "Intent::JobQuestionSetAside"),
+        (Intent::JobQuestionsBroughtBack { job }, "Intent::JobQuestionsBroughtBack"),
+    ] {
+        let (request, pending) = diogenes_store::testing::remote(intent);
+        assert_eq!(commands(bench.feed(request)), []);
+        assert_eq!(waiting(&bench, job), (true, true, vec![second]));
+        assert_eq!(bench.diagnostics().last(), Some(&StoreDiagnostic::OnlyForThePersonAsked { input }));
+        diogenes_store::testing::answer_callers(&mut bench.state.store);
+        assert!(matches!(pending.outcome(), Some(Err(_))), "{pending:?}");
+    }
+}
+
+/// A name that somebody typed is an answer to a taken one and to nothing else (0028 item 6.7), and
+/// goes on as it was typed: the engine alone knows what can be a name there.
+#[test]
+fn a_typed_name_answers_a_taken_one_alone_and_is_not_looked_into() {
+    for typed in ["b.txt", "", "..", "a/b"] {
+        let mut bench = lister();
+        let job = extracting(&mut bench, None);
+        let given = JobPromptAnswer::KeepBothAs { name: JobTypedName(typed.to_owned()) };
+        for (id, question) in [(1, password()), (2, entry_failed()), (3, conflict())] {
+            bench.message(asks(job, id, question));
+        }
+        let [(locked, _), (failed, _), (taken, _)] = open_prompts(&bench)[..] else { panic!() };
+        for other in [locked, failed] {
+            assert_eq!(answer(&mut bench, other, PromptAnswer::Job(given.clone())), []);
+        }
+        assert_eq!(open_prompts(&bench).len(), 3);
+        assert_eq!(bench.diagnostics(), [locked, failed].map(|prompt| StoreDiagnostic::JobAnswerDoesNotFit { prompt }));
+        let told = JobCommand::Answer { prompt: JobPromptId(3), answer: given.clone() };
+        assert_eq!(answer(&mut bench, taken, PromptAnswer::Job(given)), [(job, told)]);
+    }
 }
 
 // ---- whose a job is (0027 items 1 and 2) ------------------------------------------------------
