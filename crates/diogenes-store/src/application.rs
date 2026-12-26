@@ -917,7 +917,8 @@ impl StoreUpdateScope<'_> {
 
     /// Asks a declared question, in the window of the document it is about. The
     /// answer arrives as [`StoreNotice::QuestionChosen`]. If the definition does
-    /// not declare it nobody is asked, and a diagnostic says so.
+    /// not declare it nobody is asked, and a diagnostic says so. About a document that has closed it
+    /// is asked in no document's window, as a job's question is then.
     ///
     /// If nobody attends the request being served, nobody is asked either: the answer is the
     /// question's `if_dismissed`, and arrives in this same `update` (0002 D2.3).
@@ -929,6 +930,8 @@ impl StoreUpdateScope<'_> {
             self.state.asked_of_nobody.push((prompt, question));
         } else if is_declared {
             let question = PromptQuestion::Declared { question, arguments };
+            // One that has closed has no window, and could take no question with it any more.
+            let about = about.filter(|document| self.state.documents.contains_key(document));
             self.state.prompts.insert(prompt, OpenPrompt { question, about, invocation: None, is_set_aside: false });
         } else {
             self.state.diagnostics.write(StoreDiagnostic::UndeclaredQuestion { question });

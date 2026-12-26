@@ -125,6 +125,31 @@ fn a_document_the_application_closes_goes_with_all_that_is_about_it() {
     let [StoreDiagnostic::UnknownDocument { input: "StoreUpdateScope::close_document", .. }] = said[..] else { panic!("only of the second time: {said:?}") };
 }
 
+/// Asked after the closing, when a job has ended, say: no window is that document's any more, as with a
+/// job's question (0027 item 2.3).
+#[test]
+fn a_question_about_a_closed_document_names_none() {
+    let asked_about = |closes: bool| {
+        let step: Script = if closes {
+            |scope| {
+                let document = scope.view().documents().next().unwrap();
+                scope.close_document(document);
+                scope.ask(QUESTION_KEEP, PhraseArguments::NONE, Some(document));
+            }
+        } else {
+            |scope| {
+                let document = scope.view().documents().next();
+                scope.ask(QUESTION_KEEP, PhraseArguments::NONE, document);
+            }
+        };
+        let (state, _) = after(&[step]);
+        let (prompt, _) = state.store.view().prompts().next().expect("it is asked all the same");
+        state.store.view().prompt_document(prompt).is_some()
+    };
+    assert!(asked_about(false));
+    assert!(!asked_about(true));
+}
+
 #[test]
 fn a_question_that_needs_no_answer_any_more_is_taken_back() {
     let (state, _) = after(&[|scope| {
