@@ -4,13 +4,13 @@ use std::ops::ControlFlow;
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
 
-use diogenes_archive::testing::ToyArchiveBackend;
+use diogenes_archive::testing::{ToyArchive, ToyArchiveBackend, ToyArchiveSource, toy_format};
 use diogenes_archive::{
     ArchiveBackend, ArchiveError, ArchiveIndexedReader, ArchiveListingDigest, ArchiveSequentialReader, ArchiveSession, ArchiveSource,
     BackendAttemptError, JobStageContext,
 };
 use diogenes_archive_model::{
-    ArchiveDispute, ArchiveListingSeal, ArchiveOpenOptions, ArchiveSessionFacts, BackendId, BackendPresence, BackendRefusal, BackendSelfTestReport, EntryRecord,
+    ArchiveContainer, ArchiveDispute, ArchiveFormat, ArchiveListingSeal, ArchiveOpenOptions, ArchiveSessionFacts, BackendId, BackendPresence, BackendRefusal, BackendSelfTestReport, EntryRecord,
 };
 use diogenes_job_model::{JobSyscall, JobSyscallSite};
 
@@ -96,6 +96,40 @@ impl ArchiveBackend for MisbehavingBackend {
         }
         let inside = ToyArchiveBackend::new(&self.id).open(source, options, cx)?;
         Ok(Box::new(OddSession { inside, copies: 1, pause: Duration::ZERO, seals_something_else: matches!(self.how, Misbehaviour::SealsSomethingElse) }))
+    }
+
+    fn self_test(&self, _cx: &JobStageContext) -> BackendSelfTestReport {
+        BackendSelfTestReport::default()
+    }
+}
+
+/// Opens anything that is called a zip and says nothing about it, as a library does that
+/// does not compare what an archive says twice: what stands behind `rust-zip` in a chain
+/// until libarchive does (0031 item 5.4). It shows one entry that is in no archive, so
+/// that whoever sees it knows who was asked. As the contract has it, it declines `At`.
+#[derive(Debug, Clone, Copy)]
+pub struct CarelessZipBackend;
+
+impl CarelessZipBackend {
+    pub const NAME: &str = "careless";
+    pub const ENTRY: &str = "in-no-reading-of-it.txt";
+}
+
+impl ArchiveBackend for CarelessZipBackend {
+    fn id(&self) -> BackendId {
+        BackendId(Self::NAME.to_owned())
+    }
+
+    fn presence(&self) -> Result<BackendPresence, BackendRefusal> {
+        let mut presence = ToyArchiveBackend::new(Self::NAME).presence()?;
+        let zip = ArchiveFormat { container: ArchiveContainer::Zip, filters: Vec::new() };
+        presence.offers.iter_mut().filter(|offer| offer.format == toy_format()).for_each(|offer| offer.format = zip.clone());
+        Ok(presence)
+    }
+
+    fn open(&self, _: &dyn ArchiveSource, options: &ArchiveOpenOptions, cx: &JobStageContext) -> Result<Box<dyn ArchiveSession>, BackendAttemptError> {
+        let its_own_idea = ToyArchiveSource::new(ToyArchive::independent().file(Self::ENTRY, "").to_bytes());
+        ToyArchiveBackend::new(Self::NAME).open(&its_own_idea, options, cx)
     }
 
     fn self_test(&self, _cx: &JobStageContext) -> BackendSelfTestReport {

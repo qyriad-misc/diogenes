@@ -10,6 +10,7 @@ use std::time::{Duration, Instant};
 
 use diogenes_archive::testing::{ToyArchive, ToyArchiveBackend, ToyArchiveDelegate};
 use diogenes_archive::{ArchiveCandidateLinkage, ArchiveCandidateRow, ArchiveCandidateSet, ArchiveOperationDelegate as _};
+use diogenes_archive_candidates::linked_archive_candidates;
 use diogenes_archive_model::{
     ArchiveAnomaly, ArchiveDispute, ArchiveFeature, ArchiveReading, ArchiveReadingChoice, ArchiveVerb, BackendCandidate, BackendChoice, BackendExclusion, BackendExclusionOrigin, BackendRefusal,
     BackendResolution, BackendRuleOrigin, BackendRuleScope, EntryRecord, EntrySelection, JobArchiveCentralDirectory, JobArchiveFingerprint,
@@ -22,7 +23,7 @@ use diogenes_job_model::{
 use diogenes_job_proto::{JobDiagnostic, JobError, JobEvent, JobKind, JobOutcome, JobSpec};
 
 use shared::{RecordingLink, TemporaryFile, attempted, backend, chain, check_transcript, comparable, corpus, list_spec, wire};
-use support::{EndlessBackend, Gate, MisbehavingBackend, Misbehaviour, linked, set};
+use support::{CarelessZipBackend, EndlessBackend, Gate, MisbehavingBackend, Misbehaviour, linked, set};
 
 fn toy_archive() -> TemporaryFile {
     TemporaryFile::holding(&ToyArchive::independent().folder("photos").file("photos/one.jpg", "1").file("notes.txt", "old").file("notes.txt", "new").to_bytes())
@@ -216,6 +217,102 @@ fn a_backend_that_does_not_compare_declines_a_certain_reading_and_no_other() {
     let (outcome, _) = with(ArchiveReadingChoice::At(JobArchiveCentralDirectory { offset: 0, len: 0 }));
     let JobError::NoBackendAccepted { passed_over, .. } = error(outcome) else { panic!("another error") };
     assert!(matches!(&passed_over[..], [(_, BackendRefusal::Unsupported(ArchiveFeature::Other(_)))]), "{passed_over:?}");
+}
+
+/// The real `rust-zip`, and behind it one that would open anything.
+fn careful_then_careless() -> ArchiveCandidateSet {
+    let careful = linked_archive_candidates().rows().iter().find(|row| row.candidate == backend("rust-zip")).unwrap().clone();
+    set([careful, linked(CarelessZipBackend)])
+}
+
+fn list_fixture(name: &str, reading: ArchiveReadingChoice, order: [&str; 2], origin: BackendRuleOrigin) -> (JobOutcome, Vec<JobEvent>) {
+    let mut choice = chain(order.map(backend), vec![]);
+    let BackendChoice::Chain { rules, .. } = &mut choice else { unreachable!() };
+    rules[0].origin = origin;
+    let mut spec = list_spec(&corpus().join("zip").join(name), choice);
+    let JobKind::List { options, .. } = &mut spec.kind else { unreachable!() };
+    options.reading = reading;
+    run(spec, &careful_then_careless())
+}
+
+const CAREFUL_FIRST: [&str; 2] = ["rust-zip", CarelessZipBackend::NAME];
+
+/// 0031 item 2, for every disputed zip of the corpus: whatever is asked for, the answer is
+/// that of whoever found the dispute. What was agreed to is a reading of theirs, and the
+/// other one would show a file that is in none.
+#[test]
+fn after_a_dispute_nobody_else_is_asked_whatever_the_reading() {
+    let fixtures = [
+        ("two-ends.zip", 2),
+        ("two-ends-one-split.zip", 2),
+        ("two-ends-last-piled-up.zip", 1),
+        ("two-ends-both-piled-up.zip", 0),
+        ("two-directories.zip", 1),
+        ("length-of-the-last-record.zip", 2),
+        ("zip64-and-old-directory.zip", 2),
+        ("cut-comment-after-another-end.zip", 2),
+    ];
+    for (name, count) in fixtures {
+        let list = |reading| {
+            let (outcome, events) = list_fixture(name, reading, CAREFUL_FIRST, BackendRuleOrigin::ShippedDefault);
+            assert_eq!(attempted(&events), [backend("rust-zip")], "{name}, {reading:?}");
+            (outcome, events)
+        };
+        let JobError::ArchiveDisputed { dispute, .. } = error(list(ArchiveReadingChoice::Undisputed).0) else { panic!("{name} is disputed") };
+        assert_eq!(dispute.readings.len(), count, "{name}: {dispute:?}");
+
+        let nowhere = ArchiveReadingChoice::At(JobArchiveCentralDirectory { offset: 1, len: 1 });
+        let not_to_be_had = [Some(nowhere), dispute.readings.is_empty().then_some(ArchiveReadingChoice::Preferred)];
+        for reading in not_to_be_had.into_iter().flatten() {
+            let JobError::ArchiveDisputed { dispute: again, asked, .. } = error(list(reading).0) else { panic!("{name}, {reading:?}") };
+            assert_eq!((again, asked), (dispute.clone(), reading), "{name}");
+        }
+
+        let first = dispute.readings.first().map(|reading| (ArchiveReadingChoice::Preferred, reading));
+        for (choice, reading) in first.into_iter().chain(dispute.readings.iter().map(|reading| (ArchiveReadingChoice::At(reading.directory), reading))) {
+            let (outcome, events) = list(choice);
+            assert!(matches!(outcome, JobOutcome::Completed { .. }), "{name}, {choice:?}: {outcome:?}");
+            assert_eq!(records(&events).len() as u64, reading.entries, "{name}, {choice:?}");
+            let resolution = resolution(&events).unwrap();
+            let anomalies = &resolution.facts.as_ref().unwrap().anomalies;
+            assert!(anomalies.contains(&ArchiveAnomaly::Disputed((*dispute).clone())), "{name}, {choice:?}: {anomalies:?}");
+            assert!(!anomalies.iter().any(|anomaly| matches!(anomaly, ArchiveAnomaly::OpenedLeniently { .. })), "{name}, {choice:?}: {anomalies:?}");
+        }
+    }
+}
+
+/// 0031 item 4: what is only broken still goes on to the next, `Preferred` or not, and that
+/// is what `OpenedLeniently` means.
+#[test]
+fn a_malformed_zip_that_nobody_disputes_goes_on_to_the_next() {
+    for reading in [ArchiveReadingChoice::Undisputed, ArchiveReadingChoice::Preferred] {
+        let (outcome, events) = list_fixture("cut-directory.zip", reading, CAREFUL_FIRST, BackendRuleOrigin::ShippedDefault);
+        assert!(matches!(outcome, JobOutcome::Completed { .. }), "{outcome:?}");
+        assert_eq!(attempted(&events), CAREFUL_FIRST.map(backend));
+        let anomalies = &resolution(&events).unwrap().facts.as_ref().unwrap().anomalies;
+        assert!(matches!(&anomalies[..], [ArchiveAnomaly::OpenedLeniently { refused_by, .. }] if *refused_by == backend("rust-zip")), "{anomalies:?}");
+    }
+}
+
+/// 0031 item 4: to see what another *program* makes of the file, name it first. The answer
+/// says by whose wish it was, and that nobody looked for contradictions.
+#[test]
+fn who_wants_another_program_s_view_of_a_disputed_archive_names_it_first() {
+    for name in ["two-ends-last-piled-up.zip", "two-ends-both-piled-up.zip"] {
+        let (outcome, events) = list_fixture(name, ArchiveReadingChoice::Undisputed, [CarelessZipBackend::NAME, "rust-zip"], BackendRuleOrigin::JobOverride);
+        assert!(matches!(outcome, JobOutcome::Completed { .. }), "{outcome:?}");
+        assert_eq!(attempted(&events), [backend(CarelessZipBackend::NAME)]);
+        let names: Vec<&str> = records(&events).iter().map(|record| record.metadata.path.decoded.as_str()).collect();
+        assert_eq!(names, [CarelessZipBackend::ENTRY]);
+        let resolution = resolution(&events).unwrap();
+        assert_eq!(resolution.governed_by.as_ref().unwrap().origin, BackendRuleOrigin::JobOverride);
+        assert!(!resolution.facts.as_ref().unwrap().compares_descriptions);
+
+        // One that puts it behind stops at the dispute all the same.
+        let (outcome, events) = list_fixture(name, ArchiveReadingChoice::Undisputed, CAREFUL_FIRST, BackendRuleOrigin::JobOverride);
+        assert!(matches!(error(outcome), JobError::ArchiveDisputed { .. }));
+        assert_eq!(attempted(&events), [backend("rust-zip")]);
+    }
 }
 
 #[test]
