@@ -26,7 +26,7 @@ impl SurfaceKind {
     /// Whether it holds as many commands as there are, so that one not being there is
     /// worth a word. A placeholder has the one button it was declared with.
     pub fn is_a_list(&self) -> bool {
-        !matches!(self.field, "activation" | "button" | "way_past" | "empty_start")
+        !matches!(self.field, "activation" | "button" | "way_past" | "empty_start" | "tool_bar_menu")
     }
 }
 
@@ -48,6 +48,7 @@ const SURFACES: &[SurfaceKind] = &[
 
     surface(Platform::Kde, "KdeXmlGuiPlan", "menu_bar", "the menu bar", "menu"),
     surface(Platform::Kde, "KdeXmlGuiPlan", "tool_bars", "the toolbar", "toolbar"),
+    surface(Platform::Kde, "KdeCustomAction", "tool_bar_menu", "what drops down from a button of the toolbar", "toolbar"),
     surface(Platform::Kde, "KdeXmlGuiPlan", "hamburger_menu", "the hamburger menu", "hamburger"),
     surface(Platform::Kde, "KdeTreeViewPlan", "context_menu", "the context menu", "context-menu"),
     surface(Platform::Kde, "KdeTreeViewPlan", "activation", "what opening an item of the list does", "collection"),
@@ -183,6 +184,14 @@ mod tests {
             });
             assert!(has_it, "{}::{} is not in the plan types any more: correct its row in `SURFACES`", kind.of, kind.field);
         }
+    }
+
+    /// It has no button of its own on KDE's toolbar, and is one click away from it all the same.
+    #[test]
+    fn what_drops_down_from_a_button_is_somewhere() {
+        let dropped = PlacedCommand::Declared("extract-to".to_owned());
+        let places: Vec<_> = surfaces_of(&ResolvedPlatform::of(Platform::Kde)).into_iter().filter(|surface| surface.commands.contains(&dropped)).map(|surface| surface.kind.field).collect();
+        assert_eq!(places, ["menu_bar", "tool_bar_menu", "context_menu"]);
     }
 
     /// The question the whole project turns on, asked of the plans.
