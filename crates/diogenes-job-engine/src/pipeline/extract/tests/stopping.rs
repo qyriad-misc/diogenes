@@ -93,7 +93,7 @@ fn a_cancelled_job_leaves_whole_files_and_nothing_else() {
 fn a_job_that_fails_ends_when_its_threads_have() {
     let archive = (0..40).fold(ToyArchive::sequential(), |archive, number| archive.file(format!("d/f{number}"), "some contents"));
     let made = Arc::new(AtomicU32::new(0));
-    let setting = Setting::new(&archive).through(AlteredBackend { damaged_after: Some(30), ..AlteredBackend::new() }).places(|places| {
+    let mut setting = Setting::new(&archive).through(AlteredBackend { damaged_after: Some(30), ..AlteredBackend::new() }).places(|places| {
         let made = made.clone();
         places.interfering(move |what, _, _, _| {
             if what == "create" {
@@ -103,6 +103,9 @@ fn a_job_that_fails_ends_when_its_threads_have() {
             None
         })
     });
+    // This is about threads that come back, however long the machine keeps them from it: nobody is to be
+    // given up on. Two hosted runners took longer than the 300 ms that a setting begins with.
+    setting.tuning.cancel_grace = Duration::from_secs(20);
     let ran = setting.run();
     let made_then = made.load(Ordering::Relaxed);
     let JobOutcome::Failed { error: JobError::ArchiveDamaged { .. }, committed, abandoned, debris } = &ran.outcome else { panic!("{:?}", ran.outcome) };
