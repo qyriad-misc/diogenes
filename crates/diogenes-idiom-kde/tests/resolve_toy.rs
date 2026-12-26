@@ -13,7 +13,7 @@ use diogenes_idiom_kde::{
 use diogenes_idiom_kde::rules::KdeCatalogOccasion;
 use diogenes_plan::kde::*;
 use diogenes_plan::{Because, IdiomDiagnostic, IdiomRuleId, PlanLabel, PlanMessageText, render_label};
-use diogenes_ui_hints::{OperationConsequence, OperationReversal, QuestionChoiceRole, ShortcutIntent, ShortcutKey, StandardActionRole};
+use diogenes_ui_hints::{ActionProminence, OperationConsequence, OperationReversal, QuestionChoiceRole, SemanticIcon, ShortcutIntent, ShortcutKey, StandardActionRole};
 use diogenes_ui_model::*;
 use toy::HERBARIUM_APP;
 use toy::ids::*;
@@ -482,7 +482,9 @@ fn an_override_moves_what_a_rule_placed() {
 #[test]
 fn an_override_reorders_the_tool_bar_and_leaves_the_hamburger_last() {
     let first = KdeOverrideChange::Place { on: KdeSurface::MainToolBar, before: Some(HerbariumAction::AddSpecimens.id()) };
-    let plan = conformant(&[change(of_action(HerbariumAction::ExportHere), "kde.toolbar.rest-is-in-menus", first)]);
+    // Beside it there is another with its icon, which needs its words now.
+    let with_words = change(of_action(HerbariumAction::ExportTo), "kde.toolbar.if-room-is-icon-only", KdeOverrideChange::ToolBarPriority(KdeToolBarPriority::Normal));
+    let plan = conformant(&[change(of_action(HerbariumAction::ExportHere), "kde.toolbar.rest-is-in-menus", first), with_words]);
     assert_eq!(tool_bar(&plan)[4..7], ["(file_open_recent)", "export-here", "add-specimens"]);
 
     let last = KdeOverrideChange::Place { on: KdeSurface::MainToolBar, before: None };
@@ -690,4 +692,83 @@ fn what_is_only_a_way_past_is_in_its_message_alone() {
         without
     };
     assert!(kde_conformance(&without_its_button(&plan), &definition).iter().any(|failure| failure.property == "C2"));
+}
+
+// ---- one icon, once ----------------------------------------------------------------------
+
+/// The toy with one icon for both of its exports: "Export To", which is on the toolbar as an
+/// icon alone, and "Export Here", which matters this much.
+fn with_one_icon_for_exports(export_here: ActionProminence) -> AppDefinition {
+    let mut actions = HERBARIUM_APP.actions.to_vec();
+    for action in actions.iter_mut().filter(|action| [HerbariumAction::ExportTo.id(), HerbariumAction::ExportHere.id()].contains(&action.id)) {
+        let ActionNaming::Named { icon, .. } = &mut action.naming else { panic!("both have names of their own") };
+        *icon = SemanticIcon::Extract;
+    }
+    let mut scenes = HERBARIUM_APP.scenes.to_vec();
+    let SceneDeclaration::Browser(browser) = &mut scenes[0] else { panic!("the first scene is a browser") };
+    let mut relevant = browser.collection.selection_actions.to_vec();
+    relevant.iter_mut().filter(|relevance| relevance.action == HerbariumAction::ExportHere.id()).for_each(|relevance| relevance.prominence = export_here);
+    browser.collection.selection_actions = relevant.leak();
+    AppDefinition { actions: actions.leak(), scenes: scenes.leak(), ..HERBARIUM_APP }
+}
+
+fn drops_from(plan: &KdePlan, id: HerbariumAction) -> Vec<&str> {
+    custom(plan, id).tool_bar_menu.iter().flat_map(|menu| menu.actions.iter()).map(|name| &*name.0).collect()
+}
+
+/// Ark's Extract has a menu of where to.
+#[test]
+fn an_icon_that_is_there_already_drops_down_from_its_button() {
+    let definition = with_one_icon_for_exports(ActionProminence::InView);
+    let plan = standard(&definition);
+    assert_eq!(drops_from(&plan, HerbariumAction::ExportHere), ["export-to"]);
+    assert_eq!(tool_bar(&plan)[7..], ["view-specimen", "export-here", "<->", "(hamburger_menu)"]);
+    // The menu bar has everything all the same.
+    assert_eq!(menu(&plan, "specimen")[..2], ["export-to", "export-here"]);
+
+    let changed = |wanted: KdeOverrideChange| {
+        let wanted = change(of_action(HerbariumAction::ExportTo), "kde.toolbar.one-icon-once", wanted);
+        let resolution = resolve_kde(&definition, &KdeIdiomRules::STANDARD, &[wanted]);
+        assert_eq!((resolution.diagnostics, kde_conformance(&resolution.plan, &definition)), (vec![], vec![]));
+        assert_eq!(custom(&resolution.plan, HerbariumAction::ExportHere).tool_bar_menu, None);
+        tool_bar(&resolution.plan).iter().any(|name| name == "export-to")
+    };
+    assert!(changed(KdeOverrideChange::Place { on: KdeSurface::MainToolBar, before: None }));
+    assert!(!changed(KdeOverrideChange::WithholdFrom(KdeSurface::MainToolBar)));
+}
+
+/// There is no button with words that it could drop from.
+#[test]
+fn an_icon_that_is_there_twice_and_never_with_words_gets_them() {
+    let plan = standard(&with_one_icon_for_exports(ActionProminence::InViewIfRoom));
+    assert_eq!(tool_bar(&plan)[7..], ["view-specimen", "export-to", "export-here", "<->", "(hamburger_menu)"]);
+    // With another icon each, as the toy has them, neither needs any.
+    assert!(tool_bar(&self::plan()).contains(&"(export-to)".to_owned()));
+}
+
+/// The check, held against a plan with the mistake in it.
+#[test]
+fn an_unlabelled_twin_and_a_lost_drop_down_are_found() {
+    let definition = with_one_icon_for_exports(ActionProminence::InView);
+    let good = standard(&definition);
+    let properties = |plan: &KdePlan| kde_conformance(plan, &definition).iter().map(|failure| failure.property).collect::<Vec<_>>();
+    let tool_bar_of = |plan: &mut KdePlan, change: &dyn Fn(&mut Vec<KdeToolBarEntry>)| {
+        let KdeWindowFrame::XmlGuiWindow(gui) = &mut plan.windows.to_mut()[0].frame else { panic!("it has menus") };
+        change(gui.tool_bars.to_mut()[0].entries.to_mut());
+    };
+
+    let mut twin = good.clone();
+    tool_bar_of(&mut twin, &|entries| {
+        let same = entries.iter().find(|entry| matches!(&entry.item, KdeToolBarItem::Action { name, .. } if name.0 == "export-here")).unwrap().clone();
+        entries.push(KdeToolBarEntry { item: KdeToolBarItem::Action { name: KdeActionName("export-to".into()), priority: KdeToolBarPriority::Low }, ..same });
+    });
+    assert_eq!(properties(&twin), ["KDE"]);
+
+    let mut dangling = good.clone();
+    for planned in dangling.actions.to_mut() {
+        if let KdeActionMaker::Custom(KdeCustomAction { tool_bar_menu: Some(menu), .. }) = &mut planned.made_by {
+            menu.actions = vec![KdeActionName("nothing-of-ours".into())].into();
+        }
+    }
+    assert_eq!(properties(&dangling), ["C1", "C3"]);
 }

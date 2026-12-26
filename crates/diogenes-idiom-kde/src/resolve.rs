@@ -62,7 +62,8 @@ pub(crate) fn collection_of(actions: &[KdeActionPlan], catalog: &[KdeCatalogActi
 
 impl<'a> KdeResolver<'a> {
     fn plan(&mut self) -> KdePlan {
-        let actions = self.actions();
+        let mut actions = self.actions();
+        self.drop_twins_down(&mut actions);
         let catalog_actions = self.catalog_actions(&actions);
         let windows = self.windows(&actions, &catalog_actions);
 
@@ -385,6 +386,8 @@ fn custom(label: PlanLabel, icon: Option<&'static str>, shortcuts: Vec<String>) 
         label,
         icon: icon.map(|name| KdeIconName(Cow::Borrowed(name))),
         default_shortcuts: shortcuts.into_iter().map(|keys| KdeKeySequence(Cow::Owned(keys))).collect::<Vec<_>>().into(),
+        // Which depends on what else is on the toolbar: `drop_twins_down`.
+        tool_bar_menu: None,
     })
 }
 

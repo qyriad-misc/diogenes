@@ -97,6 +97,9 @@ pub struct KdeIdiomRules {
 
     /// What a prominence is worth on the main toolbar.
     pub tool_bar: KdeRuleTable<KdeProminenceRule>,
+    /// An action that would be there as an icon alone, and whose icon another has: it
+    /// drops down from that one, or has its text if there is none to drop from.
+    pub tool_bar_twins: KdeRule,
     /// What is done to the selection comes after the rest, set off.
     pub tool_bar_selection: KdeRule,
     /// The hamburger button is the last thing on the toolbar, at the far end.
@@ -594,7 +597,7 @@ impl KdeIdiomRules {
         let Self {
             roles, delete_to_trash, named_action, icons, taken_shortcuts, no_bare_function_keys, wording, catalog,
             standards, groups, own_title_is_taken, groups_apart,
-            tool_bar, tool_bar_selection, tool_bar_hamburger, hamburger_menu,
+            tool_bar, tool_bar_twins, tool_bar_selection, tool_bar_hamburger, hamburger_menu,
             context_menu, context_activation_first, context_by_relevance,
             setup_gui, menu_bar_at_first, browser_window, fact_sheet_window, housing, dialog_title, empty_start,
             collection, hierarchy, activation, columns, column_widths: _, column_width,
@@ -606,7 +609,7 @@ impl KdeIdiomRules {
             *delete_to_trash, *named_action, taken_shortcuts.rule, *no_bare_function_keys,
             wording.titles.1, wording.labels.1, wording.ellipsis, wording.access_keys,
             standards.placed, *own_title_is_taken, *groups_apart,
-            *tool_bar_selection, *tool_bar_hamburger, hamburger_menu.rule,
+            *tool_bar_twins, *tool_bar_selection, *tool_bar_hamburger, hamburger_menu.rule,
             *context_menu, *context_activation_first, *context_by_relevance,
             setup_gui.rule, menu_bar_at_first.rule, browser_window.rule, fact_sheet_window.rule, *dialog_title, *empty_start,
             *collection, hierarchy.rule, activation.rule, *column_width,

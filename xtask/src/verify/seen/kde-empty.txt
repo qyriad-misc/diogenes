@@ -61,8 +61,7 @@ application "diogenes" {Application}
       button "Extract All" desc='Extract All' [focusable,insensitive] @92,6 105x34
       filler @197,6 8x34
       button "Extract Here" desc='Extract Here' [focusable,insensitive] @205,6 119x34
-      button "Extract To" desc='Extract To' [focusable,insensitive] @324,6 34x34
-      filler @358,6 448x34
+      filler @324,6 482x34
       push button menu "Open Menu" desc='Open Menu' [focusable] @806,6 34x34
     filler [not-showing] @0,0 0x0
 

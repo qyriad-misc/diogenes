@@ -6,11 +6,13 @@
 
 actions:
   - action: open, name: file_open, made_by: KStandardAction Open, effect: StoreOnly, description: none  [kde.action.role-open]
-  - action: open-entry, name: open-entry, made_by: Custom { label: “Open” (access key o), icon: document-preview, default_shortcuts: none }, effect: StoreOnly, description: none  [kde.action.named]
-  - action: open-anyway, name: open-anyway, made_by: Custom { label: “Open Anyway” (access key a), icon: document-preview, default_shortcuts: none }, effect: StoreOnly, description: none  [kde.action.named]
-  - action: extract-all, name: extract-all, made_by: Custom { label: “Extract All…” (access key e), icon: archive-extract, default_shortcuts: [Ctrl+E] }, effect: StoreOnly, description: none  [kde.action.named]
-  - action: extract-here, name: extract-here, made_by: Custom { label: “Extract Here” (access key h), icon: archive-extract, default_shortcuts: none }, effect: StoreOnly, description: none  [kde.action.named]
-  - action: extract-to, name: extract-to, made_by: Custom { label: “Extract To…” (access key t), icon: archive-extract, default_shortcuts: none }, effect: StoreOnly, description: none  [kde.action.named]
+  - action: open-entry, name: open-entry, made_by: Custom { label: “Open” (access key o), icon: document-preview, default_shortcuts: none, tool_bar_menu: none }, effect: StoreOnly, description: none  [kde.action.named]
+  - action: open-anyway, name: open-anyway, made_by: Custom { label: “Open Anyway” (access key a), icon: document-preview, default_shortcuts: none, tool_bar_menu: none }, effect: StoreOnly, description: none  [kde.action.named]
+  - action: extract-all, name: extract-all, made_by: Custom { label: “Extract All…” (access key e), icon: archive-extract, default_shortcuts: [Ctrl+E], tool_bar_menu: none }, effect: StoreOnly, description: none  [kde.action.named]
+  - action: extract-here, name: extract-here, effect: StoreOnly, description: none  [kde.action.named]
+    made_by: Custom, label: “Extract Here” (access key h), icon: archive-extract, default_shortcuts: none
+      tool_bar_menu: actions: [extract-to]  [kde.toolbar.one-icon-once]
+  - action: extract-to, name: extract-to, made_by: Custom { label: “Extract To…” (access key t), icon: archive-extract, default_shortcuts: none, tool_bar_menu: none }, effect: StoreOnly, description: none  [kde.action.named]
   - action: about, name: help_about_app, made_by: HelpMenu, effect: FrameworkHandles, description: none  [kde.action.role-about]
   - action: quit, name: file_quit, made_by: KStandardAction Quit, effect: CloseWindow, description: “Close this window”  [kde.action.quit-closes-the-window]
 
@@ -72,7 +74,6 @@ windows:
             - item: Action { name: extract-all, priority: Normal }, placed_by: Ours, shown_when: Always  [kde.toolbar.in-view]
             - item: Separator, placed_by: Ours, shown_when: Always  [kde.toolbar.selection-set-off]
             - item: Action { name: extract-here, priority: Normal }, placed_by: Ours, shown_when: Always  [kde.toolbar.in-view]
-            - item: Action { name: extract-to, priority: Low }, placed_by: Ours, shown_when: Always  [kde.toolbar.if-room-is-icon-only]
             - item: Spacer, placed_by: Ours, shown_when: Always  [kde.toolbar.hamburger-last]
             - item: Action { name: hamburger_menu, priority: Low }, placed_by: Ours, shown_when: MenuBarHidden  [kde.toolbar.hamburger-last]
     parts:

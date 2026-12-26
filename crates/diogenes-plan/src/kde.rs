@@ -124,6 +124,25 @@ pub struct KdeCustomAction {
     pub icon: Option<KdeIconName>,
     /// Its shortcuts until the user configures others: `setDefaultShortcuts`.
     pub default_shortcuts: Cow<'static, [KdeKeySequence]>,
+    /// What drops down from it on a toolbar. With one it is a `KToolBarPopupAction` in the
+    /// popup mode `MenuButtonPopup`: a button that does the action, and an arrow beside it
+    /// that opens the menu. Everywhere else, and so in the menu bar, that class is an
+    /// ordinary action without a menu.
+    pub tool_bar_menu: Option<KdeToolBarMenuPlan>,
+}
+
+/// The `popupMenu()` of a `KToolBarPopupAction`. It holds the window's own `QAction`s,
+/// which are greyed there while they cannot be done, as in any menu.
+///
+/// It belongs to the action and not to the toolbar, because no `.rc` can write it; so it
+/// goes along when the user puts the action on another toolbar.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeToolBarMenuPlan {
+    /// Its actions, in order.
+    pub actions: Cow<'static, [KdeActionName]>,
+    /// Why they are there, and have no button of their own.
+    pub because: Because,
 }
 
 /// `KStandardAction::StandardAction`: the commands every KDE app names, draws

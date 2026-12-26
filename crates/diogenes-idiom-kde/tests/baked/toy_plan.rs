@@ -116,6 +116,21 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                             ),
                         ],
                     ),
+                    tool_bar_menu: Some(diogenes_plan::kde::KdeToolBarMenuPlan {
+                        actions: alloc::borrow::Cow::Borrowed(
+                            &[
+                                diogenes_plan::kde::KdeActionName(
+                                    alloc::borrow::Cow::Borrowed("unlock"),
+                                ),
+                            ],
+                        ),
+                        because: diogenes_plan::Because::Rule {
+                            rule: diogenes_plan::IdiomRuleId(
+                                "kde.toolbar.one-icon-once",
+                            ),
+                            cites: "https://invent.kde.org/utilities/ark/-/blob/master/part/ark_part.rc",
+                        },
+                    }),
                 }),
                 effect: diogenes_plan::kde::KdeActionEffect::StoreOnly,
                 description: None,
@@ -144,6 +159,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                         ),
                     ),
                     default_shortcuts: alloc::borrow::Cow::Borrowed(&[]),
+                    tool_bar_menu: None,
                 }),
                 effect: diogenes_plan::kde::KdeActionEffect::StoreOnly,
                 description: None,
@@ -172,6 +188,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                         ),
                     ),
                     default_shortcuts: alloc::borrow::Cow::Borrowed(&[]),
+                    tool_bar_menu: None,
                 }),
                 effect: diogenes_plan::kde::KdeActionEffect::StoreOnly,
                 description: None,
@@ -200,6 +217,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                         ),
                     ),
                     default_shortcuts: alloc::borrow::Cow::Borrowed(&[]),
+                    tool_bar_menu: None,
                 }),
                 effect: diogenes_plan::kde::KdeActionEffect::StoreOnly,
                 description: None,
@@ -243,6 +261,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                         ),
                     ),
                     default_shortcuts: alloc::borrow::Cow::Borrowed(&[]),
+                    tool_bar_menu: None,
                 }),
                 effect: diogenes_plan::kde::KdeActionEffect::StoreOnly,
                 description: None,
@@ -276,6 +295,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                             ),
                         ],
                     ),
+                    tool_bar_menu: None,
                 }),
                 effect: diogenes_plan::kde::KdeActionEffect::ShowWindow(
                     diogenes_ui_model::SceneId("properties"),
@@ -323,6 +343,7 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
                         ),
                     ),
                     default_shortcuts: alloc::borrow::Cow::Borrowed(&[]),
+                    tool_bar_menu: None,
                 }),
                 effect: diogenes_plan::kde::KdeActionEffect::StoreOnly,
                 description: None,

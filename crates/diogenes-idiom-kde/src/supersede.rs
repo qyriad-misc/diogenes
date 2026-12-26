@@ -62,6 +62,9 @@ impl KdeResolver<'_> {
             }
             (KdeOverrideChange::WithholdFrom(surface), DeclaredRef::Action(id)) => {
                 let action = action_in(plan, id)?.clone();
+                if *surface == KdeSurface::MainToolBar && leave_drop_downs(plan, &action.name) {
+                    return Ok(());
+                }
                 self.on_our_surfaces(plan, |surfaces| match surfaces.take_off(*surface, &action.name) {
                     Some(_) => Ok(()),
                     None if surfaces.kde_has(*surface, &action.name) => Err(KDE_PLACES_IT),
@@ -125,7 +128,11 @@ impl KdeResolver<'_> {
                 }
             }
             surfaces.put(on, action.name.clone(), before.as_ref(), because.or(old).unwrap_or(action.because))
-        })
+        })?;
+        if on == KdeSurface::MainToolBar {
+            leave_drop_downs(plan, &action.name);
+        }
+        Ok(())
     }
 
     /// What the actions of a group are called that our file has to place.
@@ -403,6 +410,24 @@ fn windows_with_menus(plan: &KdePlan) -> impl Iterator<Item = &KdeXmlGuiPlan> {
 
 fn action_in(plan: &mut KdePlan, id: ActionId) -> Result<&mut KdeActionPlan, Refused> {
     plan.actions.to_mut().iter_mut().find(|action| action.action == id).ok_or(Refused::NothingToChange)
+}
+
+/// Takes the action out of what drops down from another on the toolbar, and says whether
+/// it was there.
+fn leave_drop_downs(plan: &mut KdePlan, action: &KdeActionName) -> bool {
+    let mut was_there = false;
+    for planned in plan.actions.to_mut() {
+        let KdeActionMaker::Custom(custom) = &mut planned.made_by else { continue };
+        let Some(menu) = &mut custom.tool_bar_menu else { continue };
+        if menu.actions.contains(action) {
+            was_there = true;
+            menu.actions.to_mut().retain(|name| name != action);
+        }
+        if menu.actions.is_empty() {
+            custom.tool_bar_menu = None;
+        }
+    }
+    was_there
 }
 
 fn part_mut(plan: &mut KdePlan, id: PartId) -> Result<&mut KdePartPlan, Refused> {

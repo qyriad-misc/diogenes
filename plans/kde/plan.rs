@@ -17,9 +17,9 @@ use diogenes_plan::kde::{
     KdeIconName, KdeInDoubtPlan, KdeJobPlan, KdeJobSurface, KdeKeySequence, KdeMenuEntry,
     KdeMenuItem, KdeMenuPlan, KdeMessageType, KdePartPlan, KdePartRealisation, KdePlan,
     KdePlanCondition, KdeRcFile, KdeSetupGuiOptions, KdeStandardAction, KdeToolBarEntry,
-    KdeToolBarItem, KdeToolBarPlan, KdeToolBarPriority, KdeTreeViewPlan,
-    KdeUnreadablePlan, KdeWelcomePagePlan, KdeWindowFrame, KdeWindowHousingPlan,
-    KdeWindowPlan, KdeXmlGuiPlan,
+    KdeToolBarItem, KdeToolBarMenuPlan, KdeToolBarPlan, KdeToolBarPriority,
+    KdeTreeViewPlan, KdeUnreadablePlan, KdeWelcomePagePlan, KdeWindowFrame,
+    KdeWindowHousingPlan, KdeWindowPlan, KdeXmlGuiPlan,
 };
 use diogenes_ui_model::{
     ActionId, CollectionId, ColumnId, DocumentKindId, MessageKey, OperationId, ParamId,
@@ -55,6 +55,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                     },
                     icon: Some(KdeIconName(Cow::Borrowed("document-preview"))),
                     default_shortcuts: Cow::Borrowed(&[]),
+                    tool_bar_menu: None,
                 }),
                 effect: KdeActionEffect::StoreOnly,
                 description: None,
@@ -77,6 +78,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                     },
                     icon: Some(KdeIconName(Cow::Borrowed("document-preview"))),
                     default_shortcuts: Cow::Borrowed(&[]),
+                    tool_bar_menu: None,
                 }),
                 effect: KdeActionEffect::StoreOnly,
                 description: None,
@@ -101,6 +103,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                     default_shortcuts: Cow::Borrowed(
                         &[KdeKeySequence(Cow::Borrowed("Ctrl+E"))],
                     ),
+                    tool_bar_menu: None,
                 }),
                 effect: KdeActionEffect::StoreOnly,
                 description: None,
@@ -123,6 +126,15 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                     },
                     icon: Some(KdeIconName(Cow::Borrowed("archive-extract"))),
                     default_shortcuts: Cow::Borrowed(&[]),
+                    tool_bar_menu: Some(KdeToolBarMenuPlan {
+                        actions: Cow::Borrowed(
+                            &[KdeActionName(Cow::Borrowed("extract-to"))],
+                        ),
+                        because: Because::Rule {
+                            rule: IdiomRuleId("kde.toolbar.one-icon-once"),
+                            cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/part.cpp",
+                        },
+                    }),
                 }),
                 effect: KdeActionEffect::StoreOnly,
                 description: None,
@@ -145,6 +157,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                     },
                     icon: Some(KdeIconName(Cow::Borrowed("archive-extract"))),
                     default_shortcuts: Cow::Borrowed(&[]),
+                    tool_bar_menu: None,
                 }),
                 effect: KdeActionEffect::StoreOnly,
                 description: None,
@@ -672,18 +685,6 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                             },
                                         },
                                         KdeToolBarEntry {
-                                            item: KdeToolBarItem::Action {
-                                                name: KdeActionName(Cow::Borrowed("extract-to")),
-                                                priority: KdeToolBarPriority::Low,
-                                            },
-                                            placed_by: KdeRcFile::Ours,
-                                            shown_when: KdePlanCondition::Always,
-                                            because: Because::Rule {
-                                                rule: IdiomRuleId("kde.toolbar.if-room-is-icon-only"),
-                                                cites: "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinui.rc",
-                                            },
-                                        },
-                                        KdeToolBarEntry {
                                             item: KdeToolBarItem::Spacer,
                                             placed_by: KdeRcFile::Ours,
                                             shown_when: KdePlanCondition::Always,
@@ -1093,5 +1094,5 @@ pub static KDE_PLAN: KdePlan = KdePlan {
 
 /// The digest in `diogenesui.rc`: of the file, not of the plan.
 pub const KDE_XMLGUI_RC_DIGEST: PlanDigest = PlanDigest(
-    Cow::Borrowed("a0aa3cf07f3d95d1"),
+    Cow::Borrowed("228c48991155b31b"),
 );

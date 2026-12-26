@@ -5,7 +5,7 @@ use std::fmt;
 
 use diogenes_plan::kde::{
     KdeActionMaker, KdeActionName, KdeBeforeConsequence, KdeCatalogActionMaker, KdeFormRow, KdeGatheringDialog, KdeHamburgerMenuItem, KdeMenuItem,
-    KdeMenuPlan, KdeMessageBoxAnswer, KdeMessageBoxPlan, KdeMessageBoxPosition, KdePartRealisation, KdePlan, KdeStandardAction, KdeToolBarItem,
+    KdeMenuPlan, KdeMessageBoxAnswer, KdeMessageBoxPlan, KdeMessageBoxPosition, KdePartRealisation, KdePlan, KdeStandardAction, KdeToolBarItem, KdeToolBarPriority,
     KdeWindowFrame, KdeXmlGuiPlan,
 };
 use diogenes_ui_hints::QuestionChoiceRole;
@@ -59,6 +59,7 @@ pub fn kde_conformance(plan: &KdePlan, definition: &AppDefinition) -> Vec<KdeCon
     check.c13_every_window_of_documents_says_how_it_houses_them();
     check.kde_no_name_and_no_key_is_given_twice();
     check.kde_nothing_is_placed_twice();
+    check.kde_no_icon_without_words_is_there_twice();
     check.kde_a_standard_action_has_its_standard_name();
     check.failures
 }
@@ -142,9 +143,19 @@ impl<'a> Check<'a> {
             .collect()
     }
 
+    /// What drops down from the buttons of a toolbar.
+    fn in_a_tool_bar_menu(&self) -> Vec<&'a KdeActionName> {
+        let customs = self.plan.actions.iter().filter_map(|action| match &action.made_by {
+            KdeActionMaker::Custom(custom) => custom.tool_bar_menu.as_ref(),
+            KdeActionMaker::KStandardAction(_) | KdeActionMaker::HelpMenu => None,
+        });
+        customs.flat_map(|menu| menu.actions.iter()).collect()
+    }
+
     /// The names of actions any surface or part refers to.
     fn referred_to(&self) -> Vec<&'a KdeActionName> {
         let mut names = self.in_the_menu_bar();
+        names.extend(self.in_a_tool_bar_menu());
         names.extend(self.on_a_tool_bar());
         names.extend(self.context_menus().flat_map(actions_in));
         names.extend(self.windows_with_menus().flat_map(|gui| gui.hamburger_menu.items.iter()).filter_map(|item| match item {
@@ -257,7 +268,7 @@ impl<'a> Check<'a> {
     fn c3_the_tool_bar_is_never_the_only_way(&mut self) {
         let hamburger = standard_action_name(KdeStandardAction::HamburgerMenu);
         let in_the_menu_bar = self.in_the_menu_bar();
-        for name in self.on_a_tool_bar() {
+        for name in self.on_a_tool_bar().into_iter().chain(self.in_a_tool_bar_menu()) {
             if name.0 != hamburger && !in_the_menu_bar.contains(&name) {
                 self.fail("C3", format!("the action `{}` is on a toolbar and in no menu", name.0));
             }
@@ -473,6 +484,35 @@ impl<'a> Check<'a> {
                     self.fail("KDE", format!("`{}` is in {container} twice", name.0));
                 }
             }
+        }
+    }
+
+    /// Two buttons with one picture are told apart by their words, so each needs them.
+    fn kde_no_icon_without_words_is_there_twice(&mut self) {
+        let icon_of = |name: &KdeActionName| {
+            self.plan.actions.iter().find(|action| action.name == *name).and_then(|action| match &action.made_by {
+                KdeActionMaker::Custom(custom) => custom.icon.clone(),
+                KdeActionMaker::KStandardAction(_) | KdeActionMaker::HelpMenu => None,
+            })
+        };
+        let mut problems = Vec::new();
+        for bar in self.windows_with_menus().flat_map(|gui| gui.tool_bars.iter()) {
+            let buttons: Vec<_> = bar
+                .entries
+                .iter()
+                .filter_map(|entry| match &entry.item {
+                    KdeToolBarItem::Action { name, priority } => icon_of(name).map(|icon| (name, *priority, icon)),
+                    KdeToolBarItem::Separator | KdeToolBarItem::Spacer => None,
+                })
+                .collect();
+            for (name, _, icon) in buttons.iter().filter(|(_, priority, _)| *priority == KdeToolBarPriority::Low) {
+                if let Some((other, ..)) = buttons.iter().find(|(other, _, same)| other != name && same == icon) {
+                    problems.push(format!("`{}` is on the toolbar as an icon without its text, and `{}` has the same icon: give it its text, or have it drop down from there", name.0, other.0));
+                }
+            }
+        }
+        for problem in problems {
+            self.fail("KDE", problem);
         }
     }
 

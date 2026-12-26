@@ -5,7 +5,7 @@ use std::borrow::Cow;
 use diogenes_plan::kde::{
     KdeActionName, KdeActionPlan, KdeCatalogActionPlan, KdeCollectionExtent, KdeColumnPlan, KdeColumnWidth, KdeHamburgerMenuItem, KdeHamburgerMenuPlan,
     KdeActionMaker, KdeIconName, KdeMenuEntry, KdeMenuItem, KdeMenuPlan, KdeMessageWidgetPlan, KdePartPlan, KdePartRealisation, KdePlan, KdePlanCondition, KdeRcFile, KdeInDoubtPlan, KdeUnreadablePlan,
-    KdeToolBarEntry, KdeToolBarItem, KdeToolBarPlan, KdeToolBarPriority, KdeTreeViewPlan, KdeWelcomePagePlan, KdeWindowFrame, KdeWindowHousingPlan, KdeWindowPlan,
+    KdeToolBarEntry, KdeToolBarItem, KdeToolBarMenuPlan, KdeToolBarPlan, KdeToolBarPriority, KdeTreeViewPlan, KdeWelcomePagePlan, KdeWindowFrame, KdeWindowHousingPlan, KdeWindowPlan,
     KdeXmlGuiPlan,
 };
 use diogenes_plan::{Because, PlanLabel, render_label};
@@ -171,6 +171,34 @@ impl<'a> KdeResolver<'a> {
         [of_the_window, to_the_selection]
     }
 
+    /// Gives a button on the toolbar a menu of the actions that would stand there with its
+    /// icon and nothing else. It has to be one that says in words what the icon is for, and
+    /// in the same section: what is done to the selection does not drop from what is done to
+    /// the whole.
+    pub(super) fn drop_twins_down(&mut self, actions: &mut [KdeActionPlan]) {
+        let rule = self.rules.tool_bar_twins;
+        for scene in self.browsers() {
+            for section in self.relevances(scene) {
+                let with = |wanted: KdeToolBarPriority| {
+                    let priority_of = |relevance: &ActionRelevance| self.rules.tool_bar.iter().find(|row| row.prominence == relevance.prominence)?.on_tool_bar;
+                    section.iter().filter(|relevance| priority_of(relevance) == Some(wanted)).map(|relevance| relevance.action).collect::<Vec<_>>()
+                };
+                let (worded, bare) = (with(KdeToolBarPriority::Normal), with(KdeToolBarPriority::Low));
+                for twin in bare {
+                    let Some(planned) = actions.iter().find(|planned| planned.action == twin) else { continue };
+                    let (name, Some(icon)) = (planned.name.clone(), own_icon(planned).cloned()) else { continue };
+                    let button = worded.iter().find_map(|id| actions.iter().position(|planned| planned.action == *id && own_icon(planned) == Some(&icon)));
+                    let Some(KdeActionMaker::Custom(button)) = button.map(|index| &mut actions[index].made_by) else { continue };
+                    let menu = button.tool_bar_menu.get_or_insert_with(|| KdeToolBarMenuPlan { actions: Vec::new().into(), because: rule.because() });
+                    if !menu.actions.contains(&name) {
+                        menu.actions.to_mut().push(name);
+                    }
+                    self.record(DeclaredRef::Action(twin), &rule);
+                }
+            }
+        }
+    }
+
     fn tool_bar(&mut self, scene: &BrowserSceneDeclaration, actions: &[KdeActionPlan], collection: &[KdeActionName]) -> KdeToolBarPlan {
         let [of_the_window, to_the_selection] = self.relevances(scene);
         let placed_by_kde = self.rules.standards.placed;
@@ -179,6 +207,8 @@ impl<'a> KdeResolver<'a> {
         // KDE's file puts some actions here whether or not they matter; how much
         // they do still says whether they have text.
         let mut priorities: Vec<(KdeActionName, KdeToolBarPriority)> = Vec::new();
+        let in_a_menu: Vec<&KdeActionName> = actions.iter().filter_map(tool_bar_menu).flat_map(|menu| menu.actions.iter()).collect();
+        let relevant: Vec<ActionId> = of_the_window.iter().chain(&to_the_selection).map(|relevance| relevance.action).collect();
         for (relevances, set_off) in [(of_the_window, false), (to_the_selection, true)] {
             if set_off {
                 ours.push(KdeToolBarEntry::separator(KdeRcFile::Ours, self.rules.tool_bar_selection.because()));
@@ -191,10 +221,21 @@ impl<'a> KdeResolver<'a> {
                     continue;
                 };
                 self.record(subject, &row.rule);
-                if let Some(priority) = row.on_tool_bar {
+                if let Some(mut priority) = row.on_tool_bar.filter(|_| !in_a_menu.contains(&&planned.name)) {
+                    let mut rule = row.rule;
+                    // It found no button to drop from, so it says itself what it is.
+                    let is_on_the_tool_bar = |id: &ActionId| self.is_on_the_tool_bar(scene, *id);
+                    let has_a_twin = own_icon(planned).is_some()
+                        && relevant.iter().filter(|id| **id != planned.action && is_on_the_tool_bar(id)).any(|id| {
+                            actions.iter().any(|other| other.action == *id && own_icon(other) == own_icon(planned))
+                        });
+                    if priority == KdeToolBarPriority::Low && has_a_twin {
+                        (priority, rule) = (KdeToolBarPriority::Normal, self.rules.tool_bar_twins);
+                        self.record(subject, &rule);
+                    }
                     priorities.push((planned.name.clone(), priority));
                     if !self.rules.standards.puts_on_the_tool_bar(&planned.name) {
-                        ours.push(our_tool_bar_action(planned.name.clone(), priority, row.rule.because()));
+                        ours.push(our_tool_bar_action(planned.name.clone(), priority, rule.because()));
                     }
                 }
             }
@@ -217,6 +258,13 @@ impl<'a> KdeResolver<'a> {
             entries: entries.into(),
             because: placed_by_kde.because(),
         }
+    }
+
+    /// Whether an action matters enough to be there on our account.
+    fn is_on_the_tool_bar(&self, scene: &BrowserSceneDeclaration, id: ActionId) -> bool {
+        let relevances = self.relevances(scene);
+        let relevance = relevances.iter().flatten().find(|relevance| relevance.action == id);
+        relevance.is_some_and(|relevance| self.rules.tool_bar.iter().any(|row| row.prominence == relevance.prominence && row.on_tool_bar.is_some()))
     }
 
     fn hamburger_button(&self, collection: &[KdeActionName]) -> Vec<KdeToolBarEntry> {
@@ -513,6 +561,22 @@ pub(crate) fn our_tool_bar_action(name: KdeActionName, priority: KdeToolBarPrior
         placed_by: KdeRcFile::Ours,
         shown_when: KdePlanCondition::Always,
         because,
+    }
+}
+
+/// The icon of an action that is ours. That of a standard one is KDE's, and no two have
+/// the same.
+fn own_icon(planned: &KdeActionPlan) -> Option<&KdeIconName> {
+    match &planned.made_by {
+        KdeActionMaker::Custom(custom) => custom.icon.as_ref(),
+        KdeActionMaker::KStandardAction(_) | KdeActionMaker::HelpMenu => None,
+    }
+}
+
+fn tool_bar_menu(planned: &KdeActionPlan) -> Option<&KdeToolBarMenuPlan> {
+    match &planned.made_by {
+        KdeActionMaker::Custom(custom) => custom.tool_bar_menu.as_ref(),
+        KdeActionMaker::KStandardAction(_) | KdeActionMaker::HelpMenu => None,
     }
 }
 

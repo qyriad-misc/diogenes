@@ -156,6 +156,14 @@ impl KdeIdiomRules {
                 ),
             },
         ]),
+        // Ark has one button "Extract" for all its ways to extract, and what differs in where
+        // to is in the menu of its arrow (`Part::updateQuickExtractMenu`). A picture that is
+        // there twice says nothing, and the second is told from the first only by its tool tip.
+        tool_bar_twins: KdeRule::new(
+            "kde.toolbar.one-icon-once",
+            "An action that would be only an icon on the toolbar, and one that is there already, drops down from the button that has it.",
+            ARK_PART,
+        ),
         tool_bar_selection: KdeRule::new(
             "kde.toolbar.selection-set-off",
             "On the toolbar, what is done to the selection comes after the rest, behind a line.",

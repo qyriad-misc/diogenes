@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE gui SYSTEM "kpartgui.dtd">
 <!-- Generated from the application's definition by `cargo xtask plan`. Do not edit. -->
-<!-- plan-digest: a0aa3cf07f3d95d1 -->
-<gui name="diogenes" version="2">
+<!-- plan-digest: 228c48991155b31b -->
+<gui name="diogenes" version="3">
 	<MenuBar>
 		<Menu name="edit">
 			<Action name="open-entry"/>
@@ -18,7 +18,6 @@
 		<Action name="extract-all"/>
 		<Separator/>
 		<Action name="extract-here"/>
-		<Action name="extract-to"/>
 		<Spacer/>
 		<Action name="hamburger_menu"/>
 	</ToolBar>
@@ -27,7 +26,6 @@
 		<Action name="extract-to"/>
 	</Menu>
 	<ActionProperties scheme="Default">
-		<Action name="extract-to" priority="0"/>
 		<Action name="hamburger_menu" priority="0"/>
 	</ActionProperties>
 </gui>
