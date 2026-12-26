@@ -214,6 +214,11 @@ impl ExtractionPlaces for PlacesDouble {
         result(JobSyscall::Rename, &to, self.make_parents(&to).and_then(|()| std::fs::rename(from, &to)))
     }
 
+    fn replace_from_beside(&self, written: &DestinationName, name: &DestinationName, _cx: &JobStageContext) -> Result<(), DestinationError> {
+        let (from, to) = (self.at(ExtractionPlace::Destination, written), self.at(ExtractionPlace::Destination, name));
+        result(JobSyscall::Rename, &to, std::fs::rename(from, &to))
+    }
+
     fn discard(&self, place: ExtractionPlace, name: &DestinationName, _cx: &JobStageContext) -> Result<(), DestinationError> {
         let path = self.at(place, name);
         match std::fs::remove_file(&path) {

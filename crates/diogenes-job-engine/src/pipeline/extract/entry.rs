@@ -26,6 +26,7 @@ use super::trouble::{EntryFailure, EntryTrouble, label};
 use super::work_list::{ExtractionWork, ExtractionWorkList};
 use crate::pipeline::queue::JobQueue;
 use crate::pipeline::stage::{JobStage, JobStop};
+use crate::destination_root::REPLACING;
 use crate::{DestinationAccess, DestinationError, DestinationName, DestinationNamingRules, destination_name};
 
 /// What all threads of one extraction share.
@@ -81,7 +82,8 @@ pub(crate) struct StagedEntry {
     pub(crate) path: EntryPath,
     pub(crate) bytes: u64,
     pub(crate) modified: Option<EntryTimestamp>,
-    /// Below the staging directory, unless it was written in place.
+    /// Below the staging directory; or, if it was written in place, in the destination, and
+    /// then nearly always its final name.
     staged: DestinationName,
     pub(crate) name: DestinationName,
     pub(crate) repeated: Option<RepeatedName>,
@@ -188,7 +190,8 @@ enum Written {
 /// What making a file under its final name came to.
 #[derive(Debug)]
 enum Made {
-    File((File, DestinationName)),
+    /// Where it was made, and what it is to be called.
+    File { file: File, staged: DestinationName, name: DestinationName },
     Nothing(Written),
 }
 
@@ -388,9 +391,9 @@ impl Extraction {
         };
 
         let place = if self.writes_in_place() { ExtractionPlace::Destination } else { ExtractionPlace::Staging };
-        let made = if self.writes_in_place() { self.make_file_in_place(output, entry, work, stage)? } else { Made::File(self.make_staged_file(output, entry, stage)?) };
-        let (mut file, staged) = match made {
-            Made::File(made) => made,
+        let made = if self.writes_in_place() { self.make_file_in_place(output, entry, work, stage)? } else { self.make_staged_file(output, entry, stage)? };
+        let (mut file, staged, name) = match made {
+            Made::File { file, staged, name } => (file, staged, name),
             Made::Nothing(why) => return Ok(why),
         };
         let filled = (|| {
@@ -415,7 +418,7 @@ impl Extraction {
             path: entry.path.clone(),
             bytes: *written,
             modified: entry.modified,
-            name: if self.writes_in_place() { staged.clone() } else { entry.name.clone() },
+            name,
             staged,
             repeated: entry.repeated,
         };
@@ -448,8 +451,8 @@ impl Extraction {
         EntryTrouble::of_archive(error, &entry.path, &self.archive)
     }
 
-    /// The new file, and its name in staging.
-    fn make_staged_file(&self, output: &ExtractionOutput, entry: &EntryToWrite, stage: &JobStage) -> Result<(File, DestinationName), EntryTrouble> {
+    /// The new file, in staging.
+    fn make_staged_file(&self, output: &ExtractionOutput, entry: &EntryToWrite, stage: &JobStage) -> Result<Made, EntryTrouble> {
         let create = |name: DestinationName| output.places.create_file(ExtractionPlace::Staging, &name, entry.access, &stage.cx).map(|file| (file, name));
         let made = match entry.repeated {
             Some(_) => create(aside(entry.ordinal, &entry.name)),
@@ -459,28 +462,32 @@ impl Extraction {
                 error => Err(error),
             }),
         };
+        let made = made.map(|(file, staged)| Made::File { file, staged, name: entry.name.clone() });
         made.map_err(|error| EntryTrouble::of_destination(error, &entry.path, &self.archive))
     }
 
-    /// The new file and its final name, where there is no staging.
+    /// The new file, where there is no staging: under its final name, unless that is another's
+    /// who is to be replaced. That one stays until this is complete, or an entry that turns out
+    /// to be damaged would have cost the person both.
     fn make_file_in_place(&self, output: &ExtractionOutput, entry: &EntryToWrite, work: &ExtractionWork, stage: &JobStage) -> Result<Made, EntryTrouble> {
         let place = ExtractionPlace::Destination;
         let create = |name: &DestinationName| output.places.create_file(place, name, entry.access, &stage.cx);
         let made = match create(&entry.name) {
-            Ok(file) => Ok((file, entry.name.clone())),
+            Ok(file) => Ok(Made::File { file, staged: entry.name.clone(), name: entry.name.clone() }),
             Err(DestinationError::Taken { .. }) => match work.decided.or(self.questions.standing_choice()) {
                 None => return Ok(Made::Nothing(Written::NameTaken)),
                 Some(JobConflictChoice::Skip) => return Ok(Made::Nothing(Written::Skipped)),
                 Some(JobConflictChoice::Overwrite) => {
-                    output.places.discard(place, &entry.name, &stage.cx).and_then(|()| create(&entry.name)).map(|file| (file, entry.name.clone()))
+                    self.beside(&entry.name, entry.ordinal, create).map(|(file, staged)| Made::File { file, staged, name: entry.name.clone() })
                 }
-                Some(JobConflictChoice::KeepBoth) => self.under_a_free_name(place, &entry.name, create).inspect(|(_, name)| {
-                    self.note_new_name(&entry.path, name, entry.repeated, stage);
+                Some(JobConflictChoice::KeepBoth) => self.under_a_free_name(place, &entry.name, create).map(|(file, name)| {
+                    self.note_new_name(&entry.path, &name, entry.repeated, stage);
+                    Made::File { file, staged: name.clone(), name }
                 }),
             },
             Err(error) => Err(error),
         };
-        made.map(Made::File).map_err(|error| EntryTrouble::of_destination(error, &entry.path, &self.archive))
+        made.map_err(|error| EntryTrouble::of_destination(error, &entry.path, &self.archive))
     }
 
     // ---- its file ---------------------------------------------------------------------
@@ -523,6 +530,13 @@ impl Extraction {
     /// Gives a staged entry its final name if that is free, and otherwise does what was
     /// decided, or hands it to be decided. It has left the caller's hands either way.
     pub(crate) fn settle(&self, staged: StagedEntry, stage: &JobStage) -> Result<(), EntryTrouble> {
+        if self.writes_in_place() && staged.staged != staged.name {
+            // Somebody has decided already.
+            if let Err(error) = self.places().replace_from_beside(&staged.staged, &staged.name, &stage.cx) {
+                self.discard(ExtractionPlace::Destination, &staged.staged, stage);
+                return Err(EntryTrouble::of_destination(error, &staged.path, &self.archive));
+            }
+        }
         if self.writes_in_place() || (self.final_place() == ExtractionPlace::Staging && staged.staged == staged.name) {
             self.has_its_place(&staged, &staged.name, stage);
             return Ok(());
@@ -680,7 +694,7 @@ impl Extraction {
 
     /// If that fails there is debris, in staging, which is removed as a whole; or, where
     /// there is no staging, a half-written file, which the plan has warned of.
-    fn discard(&self, place: ExtractionPlace, name: &DestinationName, stage: &JobStage) {
+    pub(crate) fn discard(&self, place: ExtractionPlace, name: &DestinationName, stage: &JobStage) {
         if let Err(error) = self.places().discard(place, name, &stage.undisturbed().cx)
             && place == ExtractionPlace::Destination
         {
@@ -705,6 +719,20 @@ impl Extraction {
                 }
                 Err(error) => return Err(error),
             }
+        }
+    }
+
+    /// `make` in the same folder as `name`, in the destination, for what is to take the place of
+    /// the file there when it is complete.
+    pub(crate) fn beside<T>(&self, name: &DestinationName, ordinal: u64, make: impl Fn(&DestinationName) -> Result<T, DestinationError>) -> Result<(T, DestinationName), DestinationError> {
+        let mut beside = name.clone();
+        if let Some(last) = beside.components.last_mut() {
+            *last = format!("{REPLACING}{ordinal}").into();
+        }
+        match make(&beside) {
+            // What somebody was killed over.
+            Err(DestinationError::Taken { .. }) => self.under_a_free_name(ExtractionPlace::Destination, &beside, make),
+            made => made.map(|made| (made, beside)),
         }
     }
 

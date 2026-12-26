@@ -79,6 +79,10 @@ pub(crate) trait ExtractionPlaces: Debug + Send + Sync {
     /// that is [`DestinationError::Taken`] still.
     fn replace(&self, staged: &DestinationName, place: ExtractionPlace, name: &DestinationName, cx: &JobStageContext) -> Result<(), DestinationError>;
 
+    /// The same with a file of the destination in the place of a staged one: for a job that
+    /// stages nothing.
+    fn replace_from_beside(&self, written: &DestinationName, name: &DestinationName, cx: &JobStageContext) -> Result<(), DestinationError>;
+
     /// Removes one file or link. `Ok` if there is none.
     fn discard(&self, place: ExtractionPlace, name: &DestinationName, cx: &JobStageContext) -> Result<(), DestinationError>;
 
@@ -152,6 +156,10 @@ impl ExtractionPlaces for JobDestination {
 
     fn replace(&self, staged: &DestinationName, place: ExtractionPlace, name: &DestinationName, cx: &JobStageContext) -> Result<(), DestinationError> {
         self.replace(staged, place.into(), name, cx)
+    }
+
+    fn replace_from_beside(&self, written: &DestinationName, name: &DestinationName, cx: &JobStageContext) -> Result<(), DestinationError> {
+        self.replace_from_beside(written, name, cx)
     }
 
     fn discard(&self, place: ExtractionPlace, name: &DestinationName, cx: &JobStageContext) -> Result<(), DestinationError> {

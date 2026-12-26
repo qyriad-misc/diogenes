@@ -709,7 +709,11 @@ fn make_link(job: &Extraction, link: LinkToMake, stage: &JobStage) -> Result<(),
                         job.skip(&path, &name, None, stage);
                         return Ok(());
                     }
-                    JobConflictChoice::Overwrite => output.places.discard(place, &name, &stage.cx).and_then(|()| make(place, &name)),
+                    // What is there stays until there is a link: not every disk, nor every Windows,
+                    // lets one be made.
+                    JobConflictChoice::Overwrite => job.beside(&name, ordinal, |beside| make(place, beside)).and_then(|((), beside)| {
+                        output.places.replace_from_beside(&beside, &name, &stage.cx).inspect_err(|_| job.discard(place, &beside, stage))
+                    }),
                     JobConflictChoice::KeepBoth => job.under_a_free_name(place, &name, |name| make(place, name)).map(|((), given)| job.note_new_name(&path, &given, repeated, stage)),
                 }
             }

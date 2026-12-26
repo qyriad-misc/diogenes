@@ -396,7 +396,9 @@ fn a_folder_is_closed_when_the_archive_says_so_later() {
     use diogenes_archive_model::{ArchiveReported, EntryUnixAttributes};
     use std::os::unix::fs::PermissionsExt as _;
 
-    let archive = ToyArchive::sequential().file("private/f", "x").folder("private").file("theirs/f", "x").folder("theirs");
+    // More between them than is ever on its way at once, so that the folder is there by then.
+    let begun = ToyArchive::sequential().file("private/f", "x").file("theirs/f", "x");
+    let archive = (0..60).fold(begun, |archive, number| archive.file(format!("between/{number}/f"), "x")).folder("private").folder("theirs");
     let owners = |record: &mut EntryRecord| {
         if !record.metadata.path.decoded.ends_with("/f") {
             record.metadata.unix = ArchiveReported::Reported(EntryUnixAttributes { mode: Some(0o040_700), ..Default::default() });
@@ -406,8 +408,46 @@ fn a_folder_is_closed_when_the_archive_says_so_later() {
     let mode = |folder: &str, out: &std::path::Path| out.join(folder).metadata().unwrap().permissions().mode() & 0o777;
     let theirs = mode("theirs", &setting.out());
     let ran = setting.run_for_real();
-    assert_eq!(ran.counts(), (4, 0));
+    assert_eq!(ran.counts(), (64, 0));
     let out = ran.scratch.0.join("out");
     assert_eq!((mode("private", &out), mode("theirs", &out)), (0o700, theirs));
     assert_ne!(theirs, 0o700, "or this shows nothing");
+}
+
+/// Somebody said that the old file may go, for the new one. Where nothing can be staged the old
+/// one was removed first, and then the archive turned out to be damaged.
+#[test]
+fn a_file_that_is_to_be_replaced_goes_when_there_is_something_in_its_place() {
+    for for_real in [false, true] {
+        // Two entries that hold less than they say, and one that is sound.
+        let lies = |record: &mut EntryRecord| {
+            if record.metadata.path.decoded.starts_with("damaged") {
+                record.metadata.size = diogenes_archive_model::ArchiveReported::Reported(99);
+            }
+        };
+        let archive = ToyArchive::independent().file("d/sound", "new").file("damaged", "new");
+        let mut setting = Setting::new(&archive).through(AlteredBackend::altering(lies)).put("d/sound", "old").put("damaged", "old");
+        setting.request.conflicts = JobConflictPolicy::Overwrite;
+        setting.request.plan_overrides.commit = Some(JobCommitUnit::InPlaceBestEffort);
+        let ran = if for_real { setting.run_for_real() } else { setting.run() };
+        assert_eq!(ran.tree(), files([("d/sound", "new"), ("damaged", "old")]), "{for_real}");
+        assert_eq!(ran.counts(), (1, 1));
+    }
+}
+
+/// The same for a link, on a disk that has none.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_file_is_not_removed_for_a_link_that_cannot_be_made() {
+    for (is_possible, expected, counts) in [(false, "old", (0, 1)), (true, "-> there", (1, 0))] {
+        let archive = ToyArchive::independent().link("a", "there");
+        // A target that no system takes, for a disk that takes no links.
+        let too_long = "x".repeat(5000);
+        let archive = if is_possible { archive } else { ToyArchive::independent().link("a", &too_long) };
+        let mut setting = Setting::new(&archive).put("a", "old");
+        setting.request.conflicts = JobConflictPolicy::Overwrite;
+        setting.request.plan_overrides.commit = Some(JobCommitUnit::InPlaceBestEffort);
+        let ran = setting.run_for_real();
+        assert_eq!((ran.tree(), ran.counts()), (files([("a", expected)]), counts));
+    }
 }

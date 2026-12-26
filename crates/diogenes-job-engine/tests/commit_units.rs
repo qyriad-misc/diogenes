@@ -456,7 +456,7 @@ fn a_finished_archive_that_cannot_take_its_place_is_kept() {
 mod where_something_is_refused {
     use super::*;
     use diogenes_archive::ArchiveError;
-    use disk::refusing::{Refused, while_refusing};
+    use disk::refusing::{Refused, while_every_folder_is_a_disk, while_refusing};
 
     fn refused(call: libc::c_long, with: i32) -> Refused {
         Refused { call, with }
@@ -595,14 +595,39 @@ mod where_something_is_refused {
         assert_eq!(read(&scratch.0.join("folder/file")), "the person's");
     }
 
+    /// Whatever goes wrong with putting a new file in the place of an old one, the old one is
+    /// there. A rename that is refused is no other disk, and a copy that does not fit is no copy.
+    #[test]
+    fn a_file_that_cannot_be_replaced_is_still_there() {
+        let scratch = Scratch::new();
+        scratch.write("taken", "the person's");
+        let replace = |is_another_disk: bool| {
+            let (cx, _told) = Told::context();
+            let job = begun(&scratch.0, &cx);
+            stage(&job, "f", "new", &cx);
+            if is_another_disk {
+                // Nobody may read it, so it cannot be copied.
+                fs::remove_file(job.path(Staging, &name("f"))).unwrap();
+                assert!(std::process::Command::new("mkfifo").arg(job.path(Staging, &name("f"))).status().unwrap().success());
+            }
+            let replaced = job.replace(&name("f"), Destination, &name("taken"), &cx);
+            job.remove_what_is_not_kept(false, &cx);
+            replaced
+        };
+        let renames = [libc::SYS_renameat2, libc::SYS_renameat].map(|call| refused(call, libc::EACCES));
+        assert!(matches!(while_refusing(&renames, || replace(false)), Err(DestinationError::Failed(_))));
+        assert_eq!((names_in(&scratch.0), read(&scratch.0.join("taken"))), (vec!["taken".to_owned()], "the person's".to_owned()));
+        assert!(matches!(while_every_folder_is_a_disk(|| replace(true)), Err(DestinationError::Failed(_))));
+        assert_eq!((names_in(&scratch.0), read(&scratch.0.join("taken"))), (vec!["taken".to_owned()], "the person's".to_owned()));
+    }
+
     /// Another disk is mounted in a folder of the destination.
     #[test]
     fn a_file_is_copied_to_another_disk_and_it_is_said() {
         use std::os::unix::fs::PermissionsExt as _;
         let scratch = Scratch::new();
         scratch.write("taken", "the person's");
-        let other_disk = [libc::SYS_renameat2, libc::SYS_renameat, #[cfg(target_arch = "x86_64")] libc::SYS_rename].map(|call| refused(call, libc::EXDEV));
-        while_refusing(&other_disk, || {
+        while_every_folder_is_a_disk(|| {
             let (cx, told) = Told::context();
             let job = begun(&scratch.0, &cx);
             let long = "x".repeat(3_000_000);

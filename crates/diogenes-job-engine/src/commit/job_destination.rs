@@ -224,6 +224,13 @@ impl JobDestination {
         self.enter(tree, name, cx)?.replace(&staged, cx)
     }
 
+    /// The same for a new file that was written into the destination itself, under a name of its
+    /// own, because nothing can be staged.
+    pub fn replace_from_beside(&self, written: &DestinationName, name: &DestinationName, cx: &JobStageContext) -> Result<(), DestinationError> {
+        let written = self.is_there(JobDestinationTree::Destination, written, cx)?;
+        self.enter(JobDestinationTree::Destination, name, cx)?.replace(&written, cx)
+    }
+
     /// Removes one file or link. `Ok` if there is none.
     pub fn discard(&self, tree: JobDestinationTree, name: &DestinationName, cx: &JobStageContext) -> Result<(), DestinationError> {
         match self.root(tree, cx)?.find(name, cx)? {

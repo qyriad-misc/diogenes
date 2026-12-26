@@ -204,3 +204,37 @@ fn an_entry_whose_name_no_disk_takes_is_left_out_without_a_question() {
     let said: Vec<&str> = diagnostics.iter().filter_map(|note| if let JobDiagnostic::EntryFailed { error, .. } = note { Some(&*error.what) } else { None }).collect();
     assert!(said.len() == 2 && said.iter().all(|what| what.contains("no file of this name")), "{said:?}");
 }
+
+/// What was listed is known by its size, its time and where its directory is. Another archive
+/// that somebody has put there since can have the first two.
+#[test]
+fn an_archive_that_only_looks_like_the_one_that_was_listed_is_not_extracted() {
+    let scratch = Scratch::new();
+    let (archive, out) = (scratch.0.join("a.zip"), scratch.0.join("out"));
+    let put = |data: usize, comment: usize| {
+        let zip = zip::Zip { comment: vec![b'c'; comment], ..zip::Zip::of([zip::Entry::file("a.txt", "x".repeat(data))]) };
+        std::fs::write(&archive, zip.bytes()).unwrap();
+        let file = std::fs::File::options().write(true).open(&archive).unwrap();
+        file.set_modified(std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_700_000_000)).unwrap();
+        file.metadata().unwrap().len()
+    };
+    let len = put(20, 0);
+    let mut link = RecordingLink::replying(|_: &JobEvent| vec![]);
+    let listed = run_job(list_spec(&archive, chain([backend("rust-zip")], vec![])), &mut link);
+    let JobOutcome::Completed { committed: JobCommitReport { listing: Some(seal), .. }, .. } = listed else { panic!("{listed:?}") };
+
+    let extract_it = || {
+        let spec = JobSpec {
+            kind: JobKind::Extract { archive: wire(&archive), fingerprint: Some(seal.archive.clone()), selection: EntrySelection::All, destination: wire(&out) },
+            staging: JobStagingPlan { directories: vec![wire(&out.join(STAGING))] },
+            ..list_spec(&archive, chain([backend("rust-zip")], vec![]))
+        };
+        run_job(spec, &mut RecordingLink::replying(|_: &JobEvent| vec![]))
+    };
+    assert_eq!(put(10, 10), len);
+    let outcome = extract_it();
+    assert!(matches!(&outcome, JobOutcome::Failed { error: diogenes_job_proto::JobError::ArchiveChangedSinceListed { .. }, .. }), "{outcome:?}");
+    assert!(!out.exists());
+    put(20, 0);
+    assert_eq!(committed(&extract_it()), 1);
+}

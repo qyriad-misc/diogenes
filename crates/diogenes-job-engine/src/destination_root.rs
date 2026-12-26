@@ -395,12 +395,30 @@ impl DestinationSlot {
         match renamed {
             Err(error) if error.kind() == io::ErrorKind::CrossesDevices => {
                 self.say_what_is_weaker(cx, || on_another_disk(&self.parent_path));
-                self.remove(cx)?;
-                move_across(staged, self, cx)
+                self.replace_by_a_copy(staged, cx)
             }
             Err(error) => Err(error_at(JobSyscall::Rename, &path, &error)),
             Ok(()) => Ok(()),
         }
+    }
+
+    /// For a `staged` on another disk. What is there goes when all of the copy is beside it:
+    /// the disk may be full, and then the person still has the old one.
+    fn replace_by_a_copy(&self, staged: &DestinationSlot, cx: &JobStageContext) -> Result<(), DestinationError> {
+        let mut number = 0u32;
+        let copy = loop {
+            number += 1;
+            let beside = Self { parent: self.parent.clone(), parent_path: self.parent_path.clone(), name: format!("{REPLACING}{number}").into(), said_what_is_weaker: self.said_what_is_weaker.clone() };
+            match move_across(staged, &beside, cx) {
+                Ok(()) => break beside,
+                // Another thread's, or what somebody was killed over.
+                Err(DestinationError::Taken { .. }) => {}
+                Err(error) => return Err(error),
+            }
+        };
+        marked(cx, JobSyscall::Rename, &self.path(), || self.parent.rename_over(&self.name, &copy.parent, &copy.name)).inspect_err(|_| {
+            let _ = copy.remove(cx);
+        })
     }
 
     /// Removes the file or link of this name, and never a folder. `Ok` if there is none.
@@ -438,6 +456,10 @@ impl DestinationSlot {
         }
     }
 }
+
+/// What a new file is called, with a number, until it takes the place of another where it
+/// cannot come from staging in one step.
+pub(crate) const REPLACING: &str = ".diogenes-replacing-";
 
 /// 0008 §5 G4.
 pub(crate) const NAMES_CAN_BE_LOST: &str = "the destination cannot give a file a name only if it is free, in one step: a file that another program makes under the same name in that moment can be lost";
