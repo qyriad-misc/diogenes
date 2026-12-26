@@ -117,6 +117,7 @@ pub struct KdeActionPlan {
 }
 
 /// Who makes a `QAction`.
+#[expect(clippy::large_enum_variant, reason = "a plan has some ten of them, and a constant cannot hold a box")]
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
 pub enum KdeActionMaker {

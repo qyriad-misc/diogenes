@@ -6,7 +6,7 @@ use std::rc::Rc;
 use diogenes_kde_toolkit::{KdeActionCollectionMethods, KdeActionMethods, KdeMenuMethods, KdeQtObjectGone, KdeQtParented, KdeStandardKeys, KdeUiThread, qt};
 use diogenes_plan::kde::{KdeActionEffect, KdeActionMaker, KdeActionName, KdeCatalogActionMaker, KdeCustomAction, KdeStandardAction, KdeStandardShortcut, KdeWithoutASelectionPlan};
 use diogenes_store::{ChangeSet, DocumentId, StoreView};
-use diogenes_ui_model::{ActionAvailability, ActionId, CollectionId, Observable};
+use diogenes_ui_model::{ActionAvailability, ActionId, Observable};
 
 use crate::shell::KdeShell;
 use crate::window::KdeWindowNumber;
