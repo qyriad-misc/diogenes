@@ -4,7 +4,7 @@
 mod common;
 
 use common::{Bench, extract_job, file, list_job, started};
-use diogenes_archive_model::{ArchiveDispute, ArchiveReading, ArchiveReadingChoice, BackendCandidate, BackendExclusionOrigin, BackendId, JobArchiveCentralDirectory};
+use diogenes_archive_model::{ArchiveDispute, ArchiveReading, ArchiveReadingChoice, BackendCandidate, BackendExclusionOrigin, BackendId, BackendProbe, BackendRefusal, JobArchiveCentralDirectory};
 use diogenes_job_proto::{JobCommitReport, JobEnd, JobError, JobEvent, JobOutcome, JobWorkerExit};
 use diogenes_store::job::{
     JobCommand, JobConflictChoice, JobControl, JobEntryFailedChoice, JobFailure, JobFileFacts, JobId, JobItemLabel, JobPassword, JobPrompt, JobPromptAnswer, JobPromptId,
@@ -435,6 +435,61 @@ fn a_typed_name_answers_a_taken_one_alone_and_is_not_looked_into() {
         let told = JobCommand::Answer { prompt: JobPromptId(3), answer: given.clone() };
         assert_eq!(answer(&mut bench, taken, PromptAnswer::Job(given)), [(job, told)]);
     }
+}
+
+// ---- a job that is stopping, and one that is not ours -----------------------------------------
+
+/// 0012 C8: a cancel absorbs what comes after it, also when the job has said that it is stopping. Else its
+/// row would say "Pausing" until the end, and the worker would be told to stand still.
+#[test]
+fn a_job_that_is_stopping_is_told_nothing_more() {
+    let mut bench = lister();
+    let job = extracting(&mut bench, None);
+    assert_eq!(bench.intent(Intent::JobControlRequested { job, control: JobControl::Cancel }).len(), 1);
+    bench.message(is_now(job, JobState::Cancelling));
+    for control in [JobControl::Pause, JobControl::Resume, JobControl::Cancel] {
+        assert!(bench.intent(Intent::JobControlRequested { job, control }).is_empty(), "{control:?}");
+        assert_eq!(bench.view().job(job).unwrap().control_pending, None);
+    }
+}
+
+/// One that stops without having been told to has nobody to answer to either.
+#[test]
+fn what_a_stopping_job_asked_goes_when_somebody_stops_it() {
+    let mut bench = lister();
+    let job = extracting(&mut bench, None);
+    bench.message(asks(job, 1, conflict()));
+    bench.message(is_now(job, JobState::Cancelling));
+    bench.intent(Intent::JobControlRequested { job, control: JobControl::Cancel });
+    assert_eq!(open_prompts(&bench), []);
+}
+
+/// A worker reads files of strangers. Nothing it says may end the app, and with it every other job.
+#[test]
+fn an_event_that_no_job_of_ours_sends_is_recorded_and_ends_nothing() {
+    let mut bench = lister();
+    let job = extracting(&mut bench, None);
+    let refusal = BackendRefusal::NeedsWorkerIsolation;
+    let probe = BackendProbe::Backend { id: BackendId("x".to_owned()), found: Err(refusal) };
+    assert!(bench.message(Message::JobEvent { job, event: JobEvent::BackendProbed(probe) }).is_empty());
+    assert_eq!(bench.diagnostics(), [StoreDiagnostic::EventOfAnotherKindOfJob { job, event: "BackendProbed" }]);
+    assert_eq!(bench.view().job(job).unwrap().ending, None);
+}
+
+/// Whatever has ended is not held on to: a document can be open for weeks.
+#[test]
+fn an_ended_job_is_no_longer_its_documents() {
+    let mut bench = lister();
+    let (document, _) = open_and_list(&mut bench, "/a.zip");
+    let jobs = || list_job(Some(document), JobPromptRoute::Interactive);
+    for _ in 0..3 {
+        bench.state.application.jobs_on_perform.push_back(jobs());
+        let job = started(&bench.intent(common::rename(RequestOrigin::FileManager)))[0].0;
+        bench.message(completed(job));
+    }
+    let state = format!("{:?}", bench.state.store);
+    let held = state.split("DocumentState {").nth(1).and_then(|state| state.split(" jobs: {").nth(1)).and_then(|jobs| jobs.split('}').next()).unwrap();
+    assert_eq!(held.matches("JobId").count(), 1, "the first listing, which has not ended: {held}");
 }
 
 // ---- whose a job is (0027 items 1 and 2) ------------------------------------------------------

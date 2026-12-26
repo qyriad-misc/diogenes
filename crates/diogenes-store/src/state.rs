@@ -398,11 +398,6 @@ impl StoreState {
 ///
 /// Not generic: `&mut AppState<YourApplication>` becomes `&mut AppState` where it
 /// is passed.
-///
-/// # Panics
-///
-/// For what is not written yet, naming the roadmap package that writes it: probe
-/// results (M6.C).
 pub fn update(state: &mut AppState, input: StoreInput, changed: &mut ChangeSet) -> Vec<Effect> {
     let mut effects = Vec::new();
     let beside = state.store.asked_beside(&input);

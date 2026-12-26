@@ -53,6 +53,14 @@ pub enum StoreDiagnostic {
         /// The job.
         job: JobId,
     },
+    /// A job sent an event that no job which this app starts sends. It was dropped: what a
+    /// worker says must not be able to end the app.
+    EventOfAnotherKindOfJob {
+        /// The job.
+        job: JobId,
+        /// The event's name.
+        event: &'static str,
+    },
     /// A second end, or an event after the end, of one job.
     JobAlreadyEnded {
         /// The input.
@@ -382,6 +390,9 @@ impl fmt::Display for StoreDiagnostic {
                 "{input} is about {job:?}, which this store did not start, or has forgotten since it ended; it was dropped. A job starts with \
                  `StoreUpdateScope::start_job`, and the app hears once how it ended"
             ),
+            Self::EventOfAnotherKindOfJob { job, event } => {
+                write!(f, "{job:?} sent `{event}`, which only a job of another kind sends; it was dropped. Look at what the worker was told to do")
+            }
             Self::JobAlreadyEnded { input, job } => {
                 write!(f, "{input} arrived after the end of {job:?}, which is the last thing a job host may report; it was dropped")
             }

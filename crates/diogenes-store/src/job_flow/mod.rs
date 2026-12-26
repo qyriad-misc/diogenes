@@ -164,18 +164,24 @@ impl StoreState {
     }
 
     /// The three rules of 0012 C8. Nothing for a job that has ended or was never
-    /// there: the click was in flight. A pending cancel absorbs whatever comes
-    /// after it; what is pending already is not asked for twice.
+    /// there: the click was in flight. A cancel absorbs whatever comes after it, while it is
+    /// pending and when the job has said that it is stopping; what is pending already is not asked for twice.
     ///
     /// What a cancelled job has asked goes at once: no answer makes a difference any more.
     pub(crate) fn control_job(&mut self, job: JobId, control: JobControl) -> Option<Effect> {
         let view = &mut self.jobs.get_mut(&job)?.view;
-        if view.ending.is_some() || view.control_pending == Some(JobControl::Cancel) || view.control_pending == Some(control) {
+        if view.ending.is_some() || view.control_pending == Some(control) {
             return None;
         }
-        view.control_pending = Some(control);
+        let is_stopping = view.control_pending == Some(JobControl::Cancel) || view.state == JobState::Cancelling;
+        if !is_stopping {
+            view.control_pending = Some(control);
+        }
         if control == JobControl::Cancel {
             self.withdraw_questions_of(job);
+        }
+        if is_stopping {
+            return None;
         }
         Some(Effect::CommandJob { job, command: control.into() })
     }
@@ -238,7 +244,8 @@ impl StoreState {
             JobEvent::Finished(_) => {}
             JobEvent::PromptRaised(prompt) => return Ok(self.job_asks(job, prompt)),
             JobEvent::PromptWithdrawn(prompt) => self.withdraw_job_question(job, prompt),
-            event @ JobEvent::BackendProbed(_) => unimplemented!("{job:?} sent {event:?}; probe results are roadmap package M6.C"),
+            // No job that is started here probes. What does, and where this goes, is roadmap package M6.C.
+            JobEvent::BackendProbed(_) => return Err(StoreDiagnostic::EventOfAnotherKindOfJob { job, event: "BackendProbed" }),
         }
         Ok(None)
     }
