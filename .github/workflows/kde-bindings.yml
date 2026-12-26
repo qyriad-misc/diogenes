@@ -1,8 +1,9 @@
 # That the checked-in Rust declarations of the KDE binding are what bindgen makes of the
 # vendored headers (0004 D2; `cargo xtask kde-bindings --check`).
 #
-# By itself, and only when something that it reads or runs has changed: it takes minutes,
-# nearly all of them in one thread of an unoptimised bindgen, and nothing else depends on it.
+# By itself, and only when something that it reads or runs has changed: nothing else depends on
+# it. It takes under two minutes only as long as the root manifest has the `regex` crate optimised
+# (0038 item 6), so that file is among the ones below.
 # It needs libclang and no Qt; the hosted runner has libclang installed.
 name: kde bindings
 on:
@@ -13,6 +14,7 @@ on:
       - "crates/diogenes-kde-toolkit/**"
       - "xtask/src/kde/**"
       - "xtask/Cargo.toml"
+      - "Cargo.toml"
       - "Cargo.lock"
       - "rust-toolchain.toml"
       - ".github/workflows/kde-bindings.yml"

@@ -198,3 +198,22 @@ opt-level = 2
 
 [profile.dev.package.archiver-core]
 opt-level = 2
+
+# What `cargo xtask kde-bindings` spends its time in. bindgen's allow-list is one set of regular
+# expressions, a few for each generated unit, and every declaration of the headers is matched against it:
+# unoptimised, minutes in one thread, and the check of the KDE binding is worth only as much as it is run
+# (0038 item 6). Nobody debugs these, so all that optimising them costs is seconds of compiling, once.
+[profile.dev.package.regex]
+opt-level = 3
+
+[profile.dev.package.regex-automata]
+opt-level = 3
+
+[profile.dev.package.regex-syntax]
+opt-level = 3
+
+[profile.dev.package.aho-corasick]
+opt-level = 3
+
+[profile.dev.package.memchr]
+opt-level = 3

@@ -221,9 +221,12 @@ QtWidgets.
    `QTreeView::resizeEvent` and `KXmlGuiWindow::queryClose`, each counted by
    `tests/toolkit_against_qt.rs`.
 
-14. **`cargo xtask kde-bindings` takes one to two minutes** now, with 47 units, where it took
+14. **`cargo xtask kde-bindings` spent its minutes in an unoptimised `regex`.** One to two of them with 47 units, where it took
    seconds with 22: bindgen's allow-list is one set of regular expressions, and past some size the
-   `regex` crate falls back to its slow engine (seen in a debugger, in a debug build).
+   `regex` crate falls back to its slow engine (seen in a debugger, in a debug build). With 68 units, on
+   2026-12-26 and 4 cores with little else to do: `kde-bindings --check` took 4 min 0 s, and takes 26 s since the
+   root `Cargo.toml` has `opt-level = 3` for `regex`, `regex-automata`, `regex-syntax`, `aho-corasick` and
+   `memchr` (0038 item 6).
 
 15. **`KMessageBox` asks in an event loop of its own; `KMessageDialog` does not.** No loop may be begun
    in a callback here, and closing a window is one. `KMessageDialog` (KWidgetsAddons, since 5.77) is the

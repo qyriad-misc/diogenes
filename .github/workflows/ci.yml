@@ -22,7 +22,7 @@
 #     Replace those steps with `cargo xtask check` when that command reports
 #     nothing "not written yet".
 #   - The same suite on Windows and macOS: other-hosts.yml.
-#   - `cargo xtask kde-bindings --check`, which takes minutes: kde-bindings.yml
+#   - `cargo xtask kde-bindings --check`, which needs libclang: kde-bindings.yml
 #     runs it when something it reads has changed.
 name: ci
 on:
