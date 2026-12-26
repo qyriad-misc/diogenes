@@ -98,9 +98,11 @@ An app that is killed takes a job in its own process with it. Half a file and th
 | | |
 |---|---|
 | Linux (Debian's kin) | `libc.so.6`, `libm.so.6`, `libgcc_s.so.1`, the loader |
+| Windows Server 2025 runner, `msvc` (run 51899245913) | `kernel32`, `ntdll`, `advapi32`, `bcryptprimitives`, `vcruntime140`, API sets for synchronisation and the C runtime |
+| macOS 26 runner (same run) | `libSystem.B`, `libiconv.2`, `CoreFoundation`, `IOKit` |
 | Windows, cross-built for `gnullvm` | `kernel32`, `ntdll`, `advapi32`, `bcryptprimitives`, API sets for synchronisation and the C runtime, `libunwind.dll` |
 
-Neither is a GUI library. A worker with `gtk4` linked in for the purpose was refused with `libgtk-4.so.1`, `libX11.so.6` (through GTK), `libxcb.so.1` and `libwayland-client.so.0`; one for Windows that calls
+None is a GUI library. A worker with `gtk4` linked in for the purpose was refused with `libgtk-4.so.1`, `libX11.so.6` (through GTK), `libxcb.so.1` and `libwayland-client.so.0`; one for Windows that calls
 `GetForegroundWindow`, with `user32.dll`.
 
 ## Not checked
