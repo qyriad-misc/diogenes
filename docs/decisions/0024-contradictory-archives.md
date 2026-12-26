@@ -488,3 +488,9 @@ Appended by the package that wrote item 4, in `rust-zip`. 27 and 32 fill in what
 
 34. **Amendment 27** is confirmed: `OwnHeadersDisagree` in the job's `Planned` is item 4's "a diagnostic".
 35. **Amendment 28** is settled: `JobDiagnostic::EntryFailed` has a `diagnosis`, which holds both claims, for the log (0032 item 17).
+
+### 2026-12-26: by 0031
+
+36. **Amendment 9** is replaced, and **amendment 24** settled: a reading is offered only if it was tried and opens, and after a dispute there is no refusal (0031 items 1 and 2). In **item 2.1**, "the first *complete* one" is the
+    first that opens.
+37. **Item 3**, `ContentsInDoubtPart` has two messages, and `StoreView::is_in_doubt(document)` is `contents_doubt(document)`, which gives the reason (0031 item 3.2).

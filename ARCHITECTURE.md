@@ -299,9 +299,12 @@ A zip says most things twice. What is done when the two differ (0024) is in six 
 
 - **How many places can the directory start at?** `rust-zip` counts them (`src/end.rs`). One: it opens, and
   each false number is an `ArchiveAnomaly::EndRecordWrong`. Two: `BackendAttemptError::Disputed`, with the
-  readings that can be opened (0024 item 1).
+  readings that can be opened (0024 item 1). Each has been tried, by the code that opens one, and what fails is
+  not offered (0031 item 1).
 - **The chain stops there**, as at a wanted password, so that no candidate that does not look opens it
   (`diogenes-job-engine`, `src/resolve.rs`; 0024 item 2.5). The job ends with `JobError::ArchiveDisputed`.
+  Whoever has found a dispute never refuses afterwards, whichever reading is asked for, and a listing of a chosen
+  reading whose worker dies is not started again: what somebody agreed to was a reading of that backend (0031 item 2).
 - **Which reading**, for whoever knows better, is `ArchiveOpenOptions::reading`. It is in the seal, so a pinned
   job opens the same one (0024 items 2.1–2.4).
 - **An entry's own header** that disagrees is four flags on its `EntryRecord` and four counts for the
@@ -312,7 +315,8 @@ A zip says most things twice. What is done when the two differ (0024) is in six 
   `JobEnd::diagnosis`, which the store writes to its log, and in the typed error (0024 item 3).
   `JobFailure::way_past` says that opening it anyway would help. On GNOME and KDE the page then has a second
   button, for the action that the scene's `UnreadablePart::way_past` names; it is placed there and nowhere else.
-  Over a listing that `StoreView::is_in_doubt` stands the scene's `in_doubt` part. macOS and Windows have no node
+  Over a listing for which there is a `StoreView::contents_doubt` stands the scene's `in_doubt` part, with a
+  sentence for each `ContentsDoubt` (0031 item 3.2). macOS and Windows have no node
   for either yet (0024 item 3 and its amendments 16–23).
 
 ## State about the app, and state about a document
@@ -534,8 +538,8 @@ an observable, a toggle or a fact is, which 0017 had referred. What the second r
 the application core found is settled by 0026. 0027 settles what becomes of a job when its window closes or the app is quit. The
 records they change have amendments. 0028 settles what a person can answer to a job's question. 0029 settles what a caller gets back of an operation
 that was to be done to several things: one answer, thing by thing, when all are over. 0030 settles who hears a refusal that nobody waits for: the
-person who made the gesture, in an alert, which no realiser shows yet. One question of 0026 is a motion and not yet ruled: whether "Open Anyway" may
-end in another backend's listing (18). Two more want a motion: how foreign code
+person who made the gesture, in an alert, which no realiser shows yet. 0031 settles where "Open Anyway" may end: in a reading of the backend
+that found the dispute, or it is not offered. Two more want a motion: how foreign code
 is known before it is loaded (0022 "Referred", 4), and what a build host is (0023).
 
 ## Unresolved conflicts

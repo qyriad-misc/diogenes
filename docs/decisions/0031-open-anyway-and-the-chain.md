@@ -208,3 +208,26 @@ the seal holds against the strawman and not against the *for* brief, which had m
 - An honest archive that is no test file has a preferred reading that breaks the bound: then a person should be told which description was passed over.
 - Somebody was misled by the reading that "Open Anyway" showed after a broken one was passed over.
 - The first page of a disputed archive is reported as slow.
+
+## Amendments
+
+Nothing above this heading was changed.
+
+### 2026-12-26: as built (section 5)
+
+All of section 5 is built. Each of these fills a gap, alone and without advocates; none changes what was ruled.
+
+1. **Item 1.4, trouble before a reading is tried.** The end records are still being gone through when a second place is found, and one more of them may be unreadable. The dispute stands then:
+   counting stops there, and `what` says why. Only `Cancelled`, `Io` and `PasswordRequired` end the job there too. With fewer than two places nothing is disputed, and it is a refusal as before.
+2. **Item 1.4, a directory that cannot be walked to its end** because of such trouble is one that is not whole, and `what` has the reason.
+3. **Item 1.1, two places with one name.** Readings that differ in the shift alone have one `JobArchiveCentralDirectory`. Each is tried, and the name is the first's that opens.
+4. **Item 5.3, the check** returns the dispute, so that a caller can count that there were some, and also asks for a place that is not among `readings`, which has to be `Disputed` again (item 1.2).
+5. **Item 5.4, where the test backend lives:** `CarelessZipBackend`, in `diogenes-job-engine/tests/support/`. `diogenes-job-host` may not depend on `diogenes-archive` (0013), so the app can be shown no such
+   backend. To see item 3.2's second notice in a window, `cargo xtask verify` starts the app with that crate's scripted worker, which lists with the real engine and adds the anomaly.
+6. **Item 3.2, macOS and Windows.** Their plans have no node for the notice (0024 amendments 16–23), so nothing of theirs changed. The declared part has both messages for whoever adds one.
+7. **"Deferred" 2, measured but for the disk that seeks** (`docs/research/zip-reading.md`, "What a disputed archive costs"). In memory each reading costs about one open: two 2.1 to 2.4 times, four 4 to 4.7 times. Out of the page
+   cache, where the entries are large and the headers are what takes the time, four cost about the same as one, because the readings of one file mostly share their headers and the second finds them in memory. The factor of five that 0032 (2) names for a cold disk is so
+   only if nothing of the file stays in the page cache, or on a share that is not cached. It stays open for a disk that seeks.
+
+**Not ruled, and left as it was:** an encoding that `rust-zip` does not know (`ArchiveOpenOptions::name_encoding`) is refused before anything is read, whatever `reading` says. So a script that asks for `preferred` and such an encoding goes on to the
+next candidate, on an archive that `rust-zip` would have disputed. Nothing sets that option yet. To be settled before M4.B gives it to scripts, or M6.B a second candidate.
