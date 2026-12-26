@@ -118,7 +118,9 @@ fn tar_entries(bytes: &[u8]) -> Vec<Wanted> {
             b'2' => What::Link(text(&header[157..257])),
             _ => What::File,
         };
-        found.push(Wanted { name: text(&header[..100]), what, mode: 0o644 });
+        // The header's own is said of a link by some and heeded by nobody.
+        let mode = if matches!(what, What::Link(_)) { 0o777 } else { 0o644 };
+        found.push(Wanted { name: text(&header[..100]), what, mode });
         at += 512 + usize::from_str_radix(&text(&header[124..136]), 8).unwrap().next_multiple_of(512);
     }
     found

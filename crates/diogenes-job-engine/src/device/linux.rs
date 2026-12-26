@@ -93,15 +93,22 @@ fn seek_penalty(disk: &Path, depth: u32) -> JobDeviceAnswer {
         let answers: Vec<JobDeviceAnswer> = below.iter().map(|disk| seek_penalty(&whole(disk), depth + 1)).collect();
         return [Yes, Unknown].into_iter().find(|answer| answers.contains(answer)).unwrap_or(No);
     }
-    let is_virtual = disk.components().any(|component| {
-        let name = component.as_os_str().as_encoded_bytes();
-        name.starts_with(b"virtio") || name.starts_with(b"vbd-") || name.starts_with(b"loop") || name.starts_with(b"nbd")
-    });
     match read_to_string(disk.join("queue/rotational")).unwrap_or_default().trim() {
         "0" => No,
-        "1" if !is_virtual => Yes,
+        "1" if !is_virtual(disk) => Yes,
         _ => Unknown,
     }
+}
+
+/// A machine that is itself in a machine has a disk that is a file, or anything.
+fn is_virtual(disk: &Path) -> bool {
+    let on_a_virtual_bus = disk.components().any(|component| {
+        let name = component.as_os_str().as_encoded_bytes();
+        [&b"virtio"[..], b"vbd-", b"loop", b"nbd", b"VMBUS"].iter().any(|bus| name.starts_with(bus))
+    });
+    // What a SCSI disk says of itself.
+    let said = ["device/vendor", "device/model"].map(|file| read_to_string(disk.join(file)).unwrap_or_default()).concat();
+    on_a_virtual_bus || ["Msft", "VMware", "QEMU", "VBOX", "Virtual"].iter().any(|maker| said.contains(maker))
 }
 
 fn whole(block: &Path) -> PathBuf {
@@ -184,13 +191,17 @@ a line that is none
         let on_a_cable = disk("pci0/usb2/2-1/host6/block/sdb", "1\n", "0\n");
         let card = disk("pci0/usb1/1-2/host7/block/sdc", "1\n", "1\n");
         let in_a_machine = disk("pci0/virtio1/block/vda", "1\n", "0\n");
+        let in_another = disk("pci0/host2/block/sdd", "1\n", "0\n");
         let (encrypted, mixed, on_virtual) = (disk("virtual/block/dm-0", "1\n", "0\n"), disk("virtual/block/dm-1", "0\n", "0\n"), disk("virtual/block/dm-2", "1\n", "0\n"));
         made_of(&encrypted, &[&partition]);
         made_of(&mixed, &[&encrypted, &spinning]);
         made_of(&on_virtual, &[&in_a_machine]);
 
-        let penalties = [&nvme, &spinning, &on_a_cable, &in_a_machine, &encrypted, &mixed, &on_virtual, &sys].map(|disk| seek_penalty(disk, 0));
-        assert_eq!(penalties, [No, Yes, Yes, Unknown, No, Yes, Unknown, Unknown]);
+        std::fs::create_dir(in_another.join("device")).unwrap();
+        std::fs::write(in_another.join("device/model"), "Virtual Disk    \n").unwrap();
+
+        let penalties = [&nvme, &spinning, &on_a_cable, &in_a_machine, &in_another, &encrypted, &mixed, &on_virtual, &sys].map(|disk| seek_penalty(disk, 0));
+        assert_eq!(penalties, [No, Yes, Yes, Unknown, Unknown, No, Yes, Unknown, Unknown]);
         assert_eq!([&nvme, &on_a_cable, &card, &sys].map(|disk| is_removable(disk)), [No, Yes, Yes, Unknown]);
 
         // By its number, from a partition to its disk.
