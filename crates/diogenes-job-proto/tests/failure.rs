@@ -281,7 +281,7 @@ fn an_errors_number_is_for_the_log_and_not_for_a_person() {
     for whole in ["it is a folder (and no archive)", " (os error 5)"] {
         assert!(failure_of(&failure(whole)).what.contains(whole), "{whole}");
     }
-    let not_written = not_started(JobStartError::JournalNotWritten { journal: path("/state/1.journal"), error: "Read-only file system (os error 30)".to_owned() });
+    let not_written = failure_of(&JobEnd::NotStarted { error: JobStartError::JournalNotWritten { journal: path("/state/1.journal"), error: "Read-only file system (os error 30)".to_owned() } });
     assert!(!not_written.what.contains("os error"), "{not_written:?}");
 }
 
