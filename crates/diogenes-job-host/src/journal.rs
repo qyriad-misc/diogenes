@@ -142,6 +142,17 @@ pub enum JobSweepFinding {
     NotUnderstood { journal: PathBuf, error: String },
 }
 
+impl JobSweepFinding {
+    /// Not that there was nothing to do.
+    pub fn is_worth_telling(&self) -> bool {
+        match self {
+            Self::Cleaned { removed, .. } => !removed.is_empty(),
+            Self::InUse { .. } => false,
+            Self::CouldNotRemove { .. } | Self::GivenUp { .. } | Self::NotUnderstood { .. } => true,
+        }
+    }
+}
+
 impl std::fmt::Display for JobSweepFinding {
     /// For the log: what happened, to what, and what can be done.
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -344,6 +355,18 @@ mod tests {
         drop(worker);
         assert_eq!(folder.sweep(), [JobSweepFinding::Cleaned { job: JOB, removed: vec![wire(&staging)] }]);
         assert!(!staging.exists() && !folder.journal().exists());
+        assert_eq!(folder.sweep(), []);
+    }
+
+    /// A job in the app has no worker that could hold it as well, and one in a worker has none
+    /// yet while that is being started.
+    #[test]
+    fn the_app_alone_is_enough_to_keep_a_journal() {
+        let folder = Folder::new("alone");
+        let staging = folder.0.join("destination").join(staging_name(JOB));
+        let journal = JobJournal::write(&folder.0, JOB, &JobStagingPlan { directories: vec![wire(&staging)] }, "a build").unwrap();
+        assert_eq!(folder.sweep(), [JobSweepFinding::InUse { job: JOB }]);
+        journal.forget().unwrap();
         assert_eq!(folder.sweep(), []);
     }
 

@@ -1,6 +1,8 @@
 //! A long listing through the whole of it: file, `rust-zip`, engine, host,
 //! observer.
 
+#[allow(dead_code, reason = "each test file uses some of it")]
+mod processes;
 #[allow(dead_code, unused_imports, reason = "shared with diogenes-job-engine's tests")]
 #[path = "../../diogenes-job-engine/tests/shared/mod.rs"]
 mod shared;
@@ -12,10 +14,11 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
-use diogenes_job_host::{InProcessJobHost, JobHost};
+use diogenes_job_host::{InProcessJobHost, JobHost, WorkerProcessJobHost};
 use diogenes_job_model::JobProgressSnapshot;
 use diogenes_job_proto::{JobEnd, JobEvent, JobObserver, JobOutcome};
 
+use processes::{Folder, worker};
 use shared::{TemporaryFile, backend, chain, list_spec};
 
 /// A zip of `count` empty files with names of 48, counted by zip64.
@@ -77,7 +80,7 @@ impl JobObserver for CountingObserver {
     fn ended(&self, _: &JobEnd) {}
 }
 
-fn go_through(zip: &TemporaryFile, count: u32) {
+fn go_through(host: &dyn JobHost, zip: &TemporaryFile, count: u32) {
     reset_peak_memory();
     let before = peak_memory_mib();
     let started = Instant::now();
@@ -89,7 +92,7 @@ fn go_through(zip: &TemporaryFile, count: u32) {
         first_batch_after_micros: AtomicU64::new(0),
     });
 
-    let handle = InProcessJobHost::new().start(list_spec(&zip.0, chain([backend("rust-zip")], vec![])), observer.clone());
+    let handle = host.start(list_spec(&zip.0, chain([backend("rust-zip")], vec![])), observer.clone());
     let start_took = started.elapsed();
     let end = handle.wait();
     let took = started.elapsed();
@@ -105,6 +108,10 @@ fn go_through(zip: &TemporaryFile, count: u32) {
         // Held, a million records would be most of a gigabyte (0014).
         assert!(peak - before < 128, "{before} MiB before, {peak} at most");
     }
+}
+
+fn with_workers(folder: &Folder) -> WorkerProcessJobHost {
+    WorkerProcessJobHost::with(folder.config(worker()))
 }
 
 /// `VmHWM`; `None` where there is no `/proc`.
@@ -123,7 +130,8 @@ fn reset_peak_memory() {
 fn a_long_listing_arrives_whole_and_is_not_held() {
     let zip = TemporaryFile::named("many.zip");
     write_zip(&zip.0, 70_000);
-    go_through(&zip, 70_000);
+    go_through(&InProcessJobHost::new(), &zip, 70_000);
+    go_through(&with_workers(&Folder::new()), &zip, 70_000);
 }
 
 /// For measuring, as `docs/research/listing-job-scale.md` did:
@@ -136,7 +144,14 @@ fn a_long_listing_arrives_whole_and_is_not_held() {
 fn a_million_entries() {
     let zip = TemporaryFile::named("million.zip");
     write_zip(&zip.0, 1_000_000);
+    let host = InProcessJobHost::new();
     for _ in 0..6 {
-        go_through(&zip, 1_000_000);
+        go_through(&host, &zip, 1_000_000);
+    }
+    println!("and with a worker, whose own memory is not in these numbers:");
+    let folder = Folder::new();
+    let host = with_workers(&folder);
+    for _ in 0..6 {
+        go_through(&host, &zip, 1_000_000);
     }
 }

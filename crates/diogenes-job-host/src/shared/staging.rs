@@ -222,11 +222,14 @@ mod tests {
             std::fs::set_permissions(staging.join(closed), std::fs::Permissions::from_mode(0o500)).unwrap();
         }
 
+        let mode = || std::fs::metadata(&outside).unwrap().permissions().mode();
+        std::fs::set_permissions(&outside, std::fs::Permissions::from_mode(0o750)).unwrap();
+        let before = mode();
         let places = [&staging, &folder.join("a single file"), &folder.join("nothing")].map(|place| wire(place));
         let removal = remove_staged(places.to_vec());
         assert_eq!((removal.removed, removal.left.len()), (places[..2].to_vec(), 0));
         assert!(!staging.exists() && outside.join("file").exists());
-        assert_eq!(std::fs::metadata(&outside).unwrap().permissions().mode() & 0o777, 0o755, "a link was not followed");
+        assert_eq!(mode(), before, "a link was not followed");
         std::fs::remove_dir_all(folder).unwrap();
     }
 }

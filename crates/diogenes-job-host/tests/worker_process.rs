@@ -213,7 +213,8 @@ fn a_worker_that_does_not_stop_is_ended_with_all_it_started() {
     let end = handle.wait();
     let JobEnd::Killed { waited, why: JobKillReason::CancelNotHonoured, staging_left: None } = end else { panic!("{end:?}") };
     // 200 ms are the job's own patience with its threads.
-    assert!(waited >= Duration::from_millis(500) && before.elapsed() < LONG, "{waited:?}");
+    assert!(waited >= Duration::from_millis(500), "{waited:?}");
+    assert!(before.elapsed() < Duration::from_secs(10), "{:?}", before.elapsed());
     until("what the worker had started is ended with it", || is_free(&folder.join("locked")));
     assert_eq!(names_in(&folder.0).into_iter().filter(|name| name.starts_with(".diogenes")).count(), 0, "what it had staged");
     assert_eq!(folder.journals(), [""; 0]);

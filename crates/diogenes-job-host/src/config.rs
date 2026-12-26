@@ -116,7 +116,9 @@ impl JobIsolationPolicy {
     /// rights alone and none of those that a file dialog gave it, and handing them over is
     /// not tried yet (0008 Deferred 1, which gives the rule its name).
     pub fn here() -> Self {
-        // Set by macOS in every process that has a container.
+        // macOS sets it in an app that has a container. It is documented nowhere, and a child
+        // may lack it or have its parent's, so a build that is made for the sandbox should say
+        // so in `JobHostConfig::isolation` and not leave it to this.
         if cfg!(target_os = "macos") && std::env::var_os("APP_SANDBOX_CONTAINER_ID").is_some() {
             Self::InProcess { rule: Some("macos-app-sandbox-no-grant-handoff".to_owned()) }
         } else {
