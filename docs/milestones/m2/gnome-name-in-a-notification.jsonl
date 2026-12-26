@@ -1,0 +1,3 @@
+{"did": "owns-name"}
+{"did": "GetCapabilities", "answer": ["body", "actions", "persistence", "body-markup"]}
+{"did": "Notify", "id": 1, "replaces": 0, "title": "2 Operations in Progress", "body": "Extracting “&lt;b&gt;R&amp;D&lt;b&gt;.zip”: waiting for an answer\nExtracting “letters.zip”", "actions": ["default", "", "app.show-operations", "Show Details"], "from": ":1.3"}

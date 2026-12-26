@@ -1,53 +1,53 @@
-# application "kwin" pid=10017 toolkit=Qt 6.11.3
+# application "kwin" pid=30081 toolkit=Qt 6.11.3
 application "kwin" desc='/nix/store/27nbq031dvl4qwvkfapj80586kq0q9sq-kwin-6.6.6/bin/.kwin_wayland-wrapped' {Application}
 
-# application "diogenes" pid=10094 toolkit=Qt 6.12.1
-application "diogenes" desc='/home/user/diogenes/target/build/kde-nix-x86_64/debug/examples/refusing_kde' {Application}
-  dialog "Extracting — Diogenes" [active] @0,0 1108x328
-    filler @10,10 1088x268
+# application "diogenes" pid=30135 toolkit=Qt 6.12.1
+application "diogenes" desc='/tmp/claude-0/s/696068242576/scratchpad/m2q/clone/target/build/kde-nix-x86_64/debug/examples/refusing_kde' {Application}
+  dialog "Extracting — Diogenes" [active] @0,0 766x328
+    filler @10,10 746x268
       image @10,10 64x64
-      label "These were not done:" [focusable] (Set Focus) @92,10 1006x64
-      list [focusable,manages-descendants] (Set Focus) {Selection,Table} @10,86 1088x192
-        list item "“photos-01.zip”: This app cannot find the best place to extract “/tmp/nix-shell.4Q79D7/diogenes-verify-refusals-11631/refused-forty-at-once/photos-01.zip” to yet. Open it, and extract it from there." [focusable,selectable] (Toggle) {TableCell} @12,88 1198x24
-        list item "“photos-02.zip”: This app cannot find the best place to extract “/tmp/nix-shell.4Q79D7/diogenes-verify-refusals-11631/refused-forty-at-once/photos-02.zip” to yet. Open it, and extract it from there." [focusable,selectable] (Toggle) {TableCell} @12,112 1198x24
-        list item "“photos-03.zip”: This app cannot find the best place to extract “/tmp/nix-shell.4Q79D7/diogenes-verify-refusals-11631/refused-forty-at-once/photos-03.zip” to yet. Open it, and extract it from there." [focusable,selectable] (Toggle) {TableCell} @12,136 1198x24
-        list item "“photos-04.zip”: This app cannot find the best place to extract “/tmp/nix-shell.4Q79D7/diogenes-verify-refusals-11631/refused-forty-at-once/photos-04.zip” to yet. Open it, and extract it from there." [focusable,selectable] (Toggle) {TableCell} @12,160 1198x24
-        list item "“photos-05.zip”: This app cannot find the best place to extract “/tmp/nix-shell.4Q79D7/diogenes-verify-refusals-11631/refused-forty-at-once/photos-05.zip” to yet. Open it, and extract it from there." [focusable,selectable] (Toggle) {TableCell} @12,184 1198x24
-        list item "“photos-06.zip”: This app cannot find the best place to extract “/tmp/nix-shell.4Q79D7/diogenes-verify-refusals-11631/refused-forty-at-once/photos-06.zip” to yet. Open it, and extract it from there." [focusable,selectable] (Toggle) {TableCell} @12,208 1198x24
-        list item "“photos-07.zip”: This app cannot find the best place to extract “/tmp/nix-shell.4Q79D7/diogenes-verify-refusals-11631/refused-forty-at-once/photos-07.zip” to yet. Open it, and extract it from there." [focusable,selectable] (Toggle) {TableCell} @12,232 1198x24
-        list item "“photos-08.zip”: This app cannot find the best place to extract “/tmp/nix-shell.4Q79D7/diogenes-verify-refusals-11631/refused-forty-at-once/photos-08.zip” to yet. Open it, and extract it from there." [focusable,selectable] (Toggle) {TableCell} @12,256 1198x24
-        list item "“photos-09.zip”: This app cannot find the best place to extract “/tmp/nix-shell.4Q79D7/diogenes-verify-refusals-11631/refused-forty-at-once/photos-09.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,280 1198x24
-        list item "“photos-10.zip”: This app cannot find the best place to extract “/tmp/nix-shell.4Q79D7/diogenes-verify-refusals-11631/refused-forty-at-once/photos-10.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,304 1198x24
-        list item "“photos-11.zip”: This app cannot find the best place to extract “/tmp/nix-shell.4Q79D7/diogenes-verify-refusals-11631/refused-forty-at-once/photos-11.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,328 1198x24
-        list item "“photos-12.zip”: This app cannot find the best place to extract “/tmp/nix-shell.4Q79D7/diogenes-verify-refusals-11631/refused-forty-at-once/photos-12.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,352 1198x24
-        list item "“photos-13.zip”: This app cannot find the best place to extract “/tmp/nix-shell.4Q79D7/diogenes-verify-refusals-11631/refused-forty-at-once/photos-13.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,376 1198x24
-        list item "“photos-14.zip”: This app cannot find the best place to extract “/tmp/nix-shell.4Q79D7/diogenes-verify-refusals-11631/refused-forty-at-once/photos-14.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,400 1198x24
-        list item "“photos-15.zip”: This app cannot find the best place to extract “/tmp/nix-shell.4Q79D7/diogenes-verify-refusals-11631/refused-forty-at-once/photos-15.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,424 1198x24
-        list item "“photos-16.zip”: This app cannot find the best place to extract “/tmp/nix-shell.4Q79D7/diogenes-verify-refusals-11631/refused-forty-at-once/photos-16.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,448 1198x24
-        list item "“photos-17.zip”: This app cannot find the best place to extract “/tmp/nix-shell.4Q79D7/diogenes-verify-refusals-11631/refused-forty-at-once/photos-17.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,472 1198x24
-        list item "“photos-18.zip”: This app cannot find the best place to extract “/tmp/nix-shell.4Q79D7/diogenes-verify-refusals-11631/refused-forty-at-once/photos-18.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,496 1198x24
-        list item "“photos-19.zip”: This app cannot find the best place to extract “/tmp/nix-shell.4Q79D7/diogenes-verify-refusals-11631/refused-forty-at-once/photos-19.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,520 1198x24
-        list item "“photos-20.zip”: This app cannot find the best place to extract “/tmp/nix-shell.4Q79D7/diogenes-verify-refusals-11631/refused-forty-at-once/photos-20.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,544 1198x24
-        list item "“photos-21.zip”: This app cannot find the best place to extract “/tmp/nix-shell.4Q79D7/diogenes-verify-refusals-11631/refused-forty-at-once/photos-21.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,568 1198x24
-        list item "“photos-22.zip”: This app cannot find the best place to extract “/tmp/nix-shell.4Q79D7/diogenes-verify-refusals-11631/refused-forty-at-once/photos-22.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,592 1198x24
-        list item "“photos-23.zip”: This app cannot find the best place to extract “/tmp/nix-shell.4Q79D7/diogenes-verify-refusals-11631/refused-forty-at-once/photos-23.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,616 1198x24
-        list item "“photos-24.zip”: This app cannot find the best place to extract “/tmp/nix-shell.4Q79D7/diogenes-verify-refusals-11631/refused-forty-at-once/photos-24.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,640 1198x24
-        list item "“photos-25.zip”: This app cannot find the best place to extract “/tmp/nix-shell.4Q79D7/diogenes-verify-refusals-11631/refused-forty-at-once/photos-25.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,664 1198x24
-        list item "“photos-26.zip”: This app cannot find the best place to extract “/tmp/nix-shell.4Q79D7/diogenes-verify-refusals-11631/refused-forty-at-once/photos-26.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,688 1198x24
-        list item "“photos-27.zip”: This app cannot find the best place to extract “/tmp/nix-shell.4Q79D7/diogenes-verify-refusals-11631/refused-forty-at-once/photos-27.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,712 1198x24
-        list item "“photos-28.zip”: This app cannot find the best place to extract “/tmp/nix-shell.4Q79D7/diogenes-verify-refusals-11631/refused-forty-at-once/photos-28.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,736 1198x24
-        list item "“photos-29.zip”: This app cannot find the best place to extract “/tmp/nix-shell.4Q79D7/diogenes-verify-refusals-11631/refused-forty-at-once/photos-29.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,760 1198x24
-        list item "“photos-30.zip”: This app cannot find the best place to extract “/tmp/nix-shell.4Q79D7/diogenes-verify-refusals-11631/refused-forty-at-once/photos-30.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,784 1198x24
-        list item "“photos-31.zip”: This app cannot find the best place to extract “/tmp/nix-shell.4Q79D7/diogenes-verify-refusals-11631/refused-forty-at-once/photos-31.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,808 1198x24
-        list item "“photos-32.zip”: This app cannot find the best place to extract “/tmp/nix-shell.4Q79D7/diogenes-verify-refusals-11631/refused-forty-at-once/photos-32.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,832 1198x24
-        list item "“photos-33.zip”: This app cannot find the best place to extract “/tmp/nix-shell.4Q79D7/diogenes-verify-refusals-11631/refused-forty-at-once/photos-33.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,856 1198x24
-        list item "“photos-34.zip”: This app cannot find the best place to extract “/tmp/nix-shell.4Q79D7/diogenes-verify-refusals-11631/refused-forty-at-once/photos-34.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,880 1198x24
-        list item "“photos-35.zip”: This app cannot find the best place to extract “/tmp/nix-shell.4Q79D7/diogenes-verify-refusals-11631/refused-forty-at-once/photos-35.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,904 1198x24
-        list item "“photos-36.zip”: This app cannot find the best place to extract “/tmp/nix-shell.4Q79D7/diogenes-verify-refusals-11631/refused-forty-at-once/photos-36.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,928 1198x24
-        list item "“photos-37.zip”: This app cannot find the best place to extract “/tmp/nix-shell.4Q79D7/diogenes-verify-refusals-11631/refused-forty-at-once/photos-37.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,952 1198x24
-        list item "“photos-38.zip”: This app cannot find the best place to extract “/tmp/nix-shell.4Q79D7/diogenes-verify-refusals-11631/refused-forty-at-once/photos-38.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,976 1198x24
-        list item "“photos-39.zip”: This app cannot find the best place to extract “/tmp/nix-shell.4Q79D7/diogenes-verify-refusals-11631/refused-forty-at-once/photos-39.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,1000 1198x24
-        list item "“photos-40.zip”: This app cannot find the best place to extract “/tmp/nix-shell.4Q79D7/diogenes-verify-refusals-11631/refused-forty-at-once/photos-40.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,1024 1198x24
+      label "These were not done:" [focusable] (Set Focus) @92,10 664x64
+      list [focusable,manages-descendants] (Set Focus) {Selection,Table} @10,86 746x192
+        list item "“photos-01.zip”: This app cannot find the best place to extract “photos-01.zip” to yet. Open it, and extract it from there." [focusable,selectable] (Toggle) {TableCell} @12,88 728x24
+        list item "“photos-02.zip”: This app cannot find the best place to extract “photos-02.zip” to yet. Open it, and extract it from there." [focusable,selectable] (Toggle) {TableCell} @12,112 728x24
+        list item "“photos-03.zip”: This app cannot find the best place to extract “photos-03.zip” to yet. Open it, and extract it from there." [focusable,selectable] (Toggle) {TableCell} @12,136 728x24
+        list item "“photos-04.zip”: This app cannot find the best place to extract “photos-04.zip” to yet. Open it, and extract it from there." [focusable,selectable] (Toggle) {TableCell} @12,160 728x24
+        list item "“photos-05.zip”: This app cannot find the best place to extract “photos-05.zip” to yet. Open it, and extract it from there." [focusable,selectable] (Toggle) {TableCell} @12,184 728x24
+        list item "“photos-06.zip”: This app cannot find the best place to extract “photos-06.zip” to yet. Open it, and extract it from there." [focusable,selectable] (Toggle) {TableCell} @12,208 728x24
+        list item "“photos-07.zip”: This app cannot find the best place to extract “photos-07.zip” to yet. Open it, and extract it from there." [focusable,selectable] (Toggle) {TableCell} @12,232 728x24
+        list item "“photos-08.zip”: This app cannot find the best place to extract “photos-08.zip” to yet. Open it, and extract it from there." [focusable,selectable] (Toggle) {TableCell} @12,256 728x24
+        list item "“photos-09.zip”: This app cannot find the best place to extract “photos-09.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,280 728x24
+        list item "“photos-10.zip”: This app cannot find the best place to extract “photos-10.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,304 728x24
+        list item "“photos-11.zip”: This app cannot find the best place to extract “photos-11.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,328 728x24
+        list item "“photos-12.zip”: This app cannot find the best place to extract “photos-12.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,352 728x24
+        list item "“photos-13.zip”: This app cannot find the best place to extract “photos-13.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,376 728x24
+        list item "“photos-14.zip”: This app cannot find the best place to extract “photos-14.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,400 728x24
+        list item "“photos-15.zip”: This app cannot find the best place to extract “photos-15.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,424 728x24
+        list item "“photos-16.zip”: This app cannot find the best place to extract “photos-16.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,448 728x24
+        list item "“photos-17.zip”: This app cannot find the best place to extract “photos-17.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,472 728x24
+        list item "“photos-18.zip”: This app cannot find the best place to extract “photos-18.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,496 728x24
+        list item "“photos-19.zip”: This app cannot find the best place to extract “photos-19.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,520 728x24
+        list item "“photos-20.zip”: This app cannot find the best place to extract “photos-20.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,544 728x24
+        list item "“photos-21.zip”: This app cannot find the best place to extract “photos-21.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,568 728x24
+        list item "“photos-22.zip”: This app cannot find the best place to extract “photos-22.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,592 728x24
+        list item "“photos-23.zip”: This app cannot find the best place to extract “photos-23.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,616 728x24
+        list item "“photos-24.zip”: This app cannot find the best place to extract “photos-24.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,640 728x24
+        list item "“photos-25.zip”: This app cannot find the best place to extract “photos-25.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,664 728x24
+        list item "“photos-26.zip”: This app cannot find the best place to extract “photos-26.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,688 728x24
+        list item "“photos-27.zip”: This app cannot find the best place to extract “photos-27.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,712 728x24
+        list item "“photos-28.zip”: This app cannot find the best place to extract “photos-28.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,736 728x24
+        list item "“photos-29.zip”: This app cannot find the best place to extract “photos-29.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,760 728x24
+        list item "“photos-30.zip”: This app cannot find the best place to extract “photos-30.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,784 728x24
+        list item "“photos-31.zip”: This app cannot find the best place to extract “photos-31.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,808 728x24
+        list item "“photos-32.zip”: This app cannot find the best place to extract “photos-32.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,832 728x24
+        list item "“photos-33.zip”: This app cannot find the best place to extract “photos-33.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,856 728x24
+        list item "“photos-34.zip”: This app cannot find the best place to extract “photos-34.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,880 728x24
+        list item "“photos-35.zip”: This app cannot find the best place to extract “photos-35.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,904 728x24
+        list item "“photos-36.zip”: This app cannot find the best place to extract “photos-36.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,928 728x24
+        list item "“photos-37.zip”: This app cannot find the best place to extract “photos-37.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,952 728x24
+        list item "“photos-38.zip”: This app cannot find the best place to extract “photos-38.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,976 728x24
+        list item "“photos-39.zip”: This app cannot find the best place to extract “photos-39.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,1000 728x24
+        list item "“photos-40.zip”: This app cannot find the best place to extract “photos-40.zip” to yet. Open it, and extract it from there." [focusable,selectable,not-showing] (Toggle) {TableCell} @12,1024 728x24
       check box [focusable,not-showing] (Toggle,Press,Set Focus) @0,0 0x0
     filler "Details" [focusable,not-showing] (Set Focus) @0,0 0x0
       label [not-showing] @0,0 0x0
@@ -59,6 +59,6 @@ application "diogenes" desc='/home/user/diogenes/target/build/kde-nix-x86_64/deb
           scroll bar [not-showing] (Increase,Decrease) {Value} @0,0 0x0
         filler [not-showing] @0,0 0x0
         filler [not-showing] @0,0 0x0
-    panel @10,284 1088x34
-      button "OK" [focused,focusable] (Press,Set Focus) @1014,284 84x34
+    panel @10,284 746x34
+      button "OK" [focused,focusable] (Press,Set Focus) @672,284 84x34
 

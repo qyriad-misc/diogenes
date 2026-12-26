@@ -49,8 +49,8 @@ The dialog: `question-name-taken.png`, `-a11y.txt`. "Keep Both" was a button unt
 | Escape later | in `verify` | the job stops, as with "Cancel"; what was done stays, and nothing unfinished is left |
 | Replace | in `verify` | the new file |
 | Keep Both, without a name | in `verify` | the old file, and `four (2).bin` with the new contents |
-| Keep Both, "a/b" (`question-keep-both.png`) | in `verify` | nothing; it is asked again, with the reason and what was typed (`question-name-refused.png`) |
-| then "typed.txt" in its place | in `verify` | the old file, and `typed.txt` with the new contents |
+| Keep Both, "a/b" | in `verify` | nothing; it is asked again, with the reason and what was typed (`question-name-refused.png`) |
+| then "typed.txt" in its place (`question-keep-both.png`, with "mine.txt") | in `verify` | the old file, and `typed.txt` with the new contents |
 | Keep Both, with a name that is taken too | by hand | nothing; it is asked about that name, and "Replace" then replaces that file and not the first |
 | Keep Both with "Apply to everything" | by hand, by its access keys alone | five old and five `(2)` |
 | Replace with "Apply to everything" | by hand, before 0028 | all four new, and nothing more was asked (`replaced-all.png`) |
@@ -101,11 +101,11 @@ called it damaged. What a real one makes of a real malformed zip is M6.B's to se
 
 In each: one alert with one button; nothing on the disk but the archives; what was refused is in the log once for each thing.
 
-The paths in the texts are the app's (`name_of` in `apps/archiver/core/src/application.rs`), beside a heading that has the name already.
+The texts named the archive by its whole path until 0040 item 14; the captures are of after it. A line for one of several has the name twice, once from the plan and once in the app's sentence.
 
 ## The rest
 
-- The menu by a secondary click (`context-menu.png`), the Menu key and Shift+F10. "Open" is grey: nothing can be opened from an archive before M5.
+- The menu by a secondary click (`context-menu.png`), the Menu key and Shift+F10, and through it by the arrow keys, which did nothing until the closing pass (`context-menu-by-keys.png`; `docs/research/gnome.md` §13). "Open" is grey: nothing can be opened from an archive before M5.
 - "Extract All…": GTK's folder dialog, beginning in the archive's folder, with "Extract All" as its button (`extract-all-dialog.png`); a click on that extracted there.
 - "Size" clicked twice in a list nobody has touched: the largest, at the top (`sorted-twice-untouched.png`). In M1 it was the other end.
 
@@ -127,3 +127,8 @@ The paths in the texts are the app's (`name_of` in `apps/archiver/core/src/appli
 | a job that is cancelled after a hundred thousand folders | by hand | "Cleaning up…", and a Cancel that cannot be pressed | `cleaning-up.png` |
 | a small window, 460×480 | by hand | names of one letter; and with "Keep Both" open the field is out of sight | `narrow.png`, `small-window.png` |
 | dark | by hand | everything can be read | `dark.png` |
+
+## Once more, for the closing
+
+2026-12-26, last. What was run is in `README.md`. New captures, of the code as it is then, stand under the names above: `question-*`, `refused-*`, `worker-killed`, `cleaning-up`, `job-in-its-window`. And
+`name-in-a-notification.jsonl`: two jobs, one of an archive called `<b>R&D<b>.zip`, told to a server that reads markup; the body has it escaped, the titles are not, since they are plain text everywhere (0041 item 4).

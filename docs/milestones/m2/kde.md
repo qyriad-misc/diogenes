@@ -77,7 +77,7 @@ called it damaged. What a real one makes of a real malformed zip is M6.B's to se
 
 In each: one box with one button; nothing on the disk but the archives; what was refused is in the log once for each thing.
 
-The paths in the texts are the app's (`name_of` in `apps/archiver/core/src/application.rs`), beside a text that has the name already.
+The texts named the archive by its whole path until 0040 item 14; the captures are of after it. Each has the name twice, once from the plan and once in the app's sentence.
 
 On the real Qt, in `crates/diogenes-realise-kde/tests/refusals.rs`: a tab that is detached leaves the box where the gesture was made; "Merge All Windows" leaves a window with one alone; an app that is told to quit does not wait.
 
@@ -108,3 +108,7 @@ Without Plasma nothing says that an extraction is done, as with Ark: the row and
 | a job that ended badly, or left something out | by hand; in `verify` | which archive it was | `worker-killed.png`, `left-out.png` |
 | names that mean harm | by hand | shown, and not obeyed | `hostile-names.png` |
 | dark | by hand | everything can be read | `dark.png` |
+
+## Once more, for the closing
+
+2026-12-26, last. What was run is in `README.md`. New captures, of the code as it is then, stand under the names above: `name-*`, `refused-*`, `worker-killed`, `question-without-a-window`, `left-out-without-a-window`.
