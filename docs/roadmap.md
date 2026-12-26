@@ -1,6 +1,6 @@
 # Roadmap
 
-As of 2026-12-25. Read `VISION.md`, `CLAUDE.md` and `ARCHITECTURE.md` first.
+As of 2026-12-26: M0 and M1 are done, and M2 has begun. Read `VISION.md`, `CLAUDE.md` and `ARCHITECTURE.md` first.
 This file orders the building of what decisions 0001–0027
 decided, for many agents working at once. It is a plan, not a ruling: where it had to choose
 something the rulings do not settle, that is listed in
@@ -151,9 +151,12 @@ staging; M1.P lands the part it needs.
 - **Research owed.** Each record's "Owed to research" list (see its
   appended section) is one docs-only package: it owns `docs/research/` and
   nothing else, and can run at any time.
-- **Spikes.** W0–W5 and S1–S3 continue in `spikes/` (0005 D11; 0006 D7).
+- **Spikes.** W0–W5 and S1–S3 have reported (`docs/research/{windows,macos}-spikes.md`); no fallback that changes a plan was needed. Their code is in
+  `spikes/` (0005 D11; 0006 D7).
 
 ## M1. A walking skeleton on GNOME and KDE
+
+**Done on 2026-12-26**: `docs/milestones/m1/README.md` has what was run and seen, clause by clause.
 
 **Run and look at:** `cargo xtask verify gnome` and `cargo xtask verify kde`.
 Each stages the app, starts it under `tools/headless-run` with a fixture zip
@@ -162,7 +165,8 @@ In the GNOME screenshot: a libadwaita window whose header bar and primary menu
 hold Open and About where that platform's rules put them, and the zip's
 entries in a column view. In the KDE screenshot: a `KXmlGuiWindow` under a
 Breeze title bar, a menu bar and toolbar merged from `ui_standards.rc` and
-the generated `.rc` (expected: Open and Quit under File, About under Help),
+the generated `.rc` (expected: Open, Close and Quit under File, About under Help; the menu bar is hidden
+until a user shows it, as in Dolphin),
 and the same entries in a tree view. Both windows are realised from
 `plans/gnome/plan.rs` and `plans/kde/plan.rs` (and `plans/kde/diogenesui.rc`),
 which `cargo xtask plan --check` shows to be what the one definition resolves
@@ -171,10 +175,11 @@ way out; activating Open over the free D-Bus action surface shows the
 platform's file dialog. `cargo xtask plan --explain kde open` prints why Open
 is where it is.
 
-The definition for M1: one document kind; one collection with three columns;
-the operation `open`; the actions Open (asks for a file), About and Quit; one
-`Browser` scene with its collection part and one placeholder; and the
-collection's activation action, declared and disabled until M5.
+The definition as M1 leaves it: one document kind, whose documents may share a window; one flat collection with three columns; the
+operations `open` (of several files), `open-anyway` and `open-entry`; the actions Open (asks for files), Open Anyway, About and Quit, and
+`open-entry`, the collection's activation, disabled until M5; two observables of a document,
+`ARCHIVE_CAN_BE_OPENED_ANYWAY` and `ENTRY_CAN_BE_OPENED`; and one `Browser` scene with its collection, one placeholder, and the parts
+`unreadable` and `in_doubt`. Close is a platform's own and in no definition (0019 D2).
 
 | Package | Owns | Implements | Needs | Done when | Size |
 |---|---|---|---|---|---|
@@ -194,14 +199,14 @@ collection's activation action, declared and disabled until M5.
 | **M1.N KDE realiser, shell** | `crates/diogenes-realise-kde/src/` except `collection/`, `apps/archiver/kde` | 0004 D1, D5.1, D5.3; 0001 D4, D6.4; 0003 D4, D9; 0017 item 4; 0018 item 5, "Consequences"; 0020 items 1, 6 | M1.M; plans from C and E | under `headless-run --desktop kde`: window, merged menus and toolbar from the staged `.rc`; `org.kde.KMainWindow.actions` equals the plan's names | L |
 | **M1.O KDE collection adapter** | `crates/diogenes-realise-kde/src/collection/` | 0004 D5.2; 0003 D5, D6, D9 (KDE column); 0020 items 2, 6 | M1.M | as M1.L for `QAbstractItemModel`; 0004 D5.2's two budgets measured on synthetic 10⁶ rows and recorded | L |
 | **M1.P Stage and verify** | `xtask/src/{stage,verify}/`, `crates/diogenes-build-model`, `crates/diogenes-buildkit`, the CI job that runs in the Nix shell | 0009 D5.2, D7.1, D7.3; 0004 D1.3, D7; 0001 Deferred 1 (first form); 0023 items 1, 2, 4 | M0 | `xtask stage gnome` and `xtask stage kde` lay out `target/stage/<target>/`; `xtask verify` captures screenshot and dumps, compares what is shown, drawn and printed with the plan, opens the file dialog and quits over the bus; CI uploads the captures | M |
-| **M1.Q Integration** | nothing new; reference captures in `docs/milestones/m1/` | all of the above | everything | the run-and-look at the head of this section, by one agent, with what was seen written down; what was learned goes to `docs/research/` | S |
-| **M1.R Windows and documents** | `crates/diogenes-plan/src/housing.rs`; across the store, the idiom crates and both realisers | 0021 section 7, "M1, now" | Q | `place_document` has a test for every row of its table; one gesture is one intent; the plans have a housing node each (C13); on both desktops an open from outside, from an occupied window, from a failed one, and of a file that is open were looked at | M |
+| **M1.Q Integration** (done on 2026-12-26; last) | nothing new; reference captures in `docs/milestones/m1/` | all of the above | everything, R, S and T too | the run-and-look at the head of this section, by one agent, with what was seen written down; what was learned goes to `docs/research/` | S |
+| **M1.R Windows and documents** (done on 2026-12-25) | `crates/diogenes-plan/src/housing.rs`; across the store, the idiom crates and both realisers | 0021 section 7, "M1, now" | J, K, N | `place_document` has a test for every row of its table; one gesture is one intent; the plans have a housing node each (C13); on both desktops an open from outside, from an occupied window, from a failed one, and of a file that is open were looked at | M |
 | **M1.S Opened anyway, or in doubt** (done on 2026-12-25) | `crates/diogenes-ui-model/src/scene.rs`, `crates/diogenes-plan`, `crates/diogenes-idiom-{gnome,kde}`, both realisers, `crates/diogenes-store`, `apps/archiver/{definition,core}` | 0024 item 3, "Now, in M1's code", the last bullet; its amendment, "What is left"; 0020 item 1 | R | `UnreadablePart::way_past` and the slot `in_doubt` have a node in the GNOME and KDE plans (macOS' and Windows' come with M8; until then 0020 item 1.1); `OpenAnyway` lists the failed document again with `Preferred`, and opening the file anew asks again; `StoreView::is_in_doubt` follows `others_may_show_different_files`; on GNOME and KDE, `two-ends.zip` was refused and opened anyway, `two-directories.zip` with every reading damaged has no such button, and `count-too-small.zip` has the notice for as long as it is open: seen, and in the accessibility tree; no menu or toolbar holds the action | M |
 | **M1.T State about a document** (done on 2026-12-25) | `crates/diogenes-ui-model`, `crates/diogenes-plan`, the idiom crates, `crates/diogenes-store`, both realisers, `apps/archiver/{definition,core}`, `plans/` | 0025 section 7, "Now, before M2.H" | R | through `update`, two open documents hold different values of one observable, and an input about one restates both; an observable for "a document is open" cannot enable an action that is done to one; 100 documents of 32 observables stay in the budget; on GNOME and KDE two archives were opened and each window's commands followed its own | M |
 
 **Order.** After M0, packages A–I, K, L, M and P start together. J starts
 with them against M0's signatures and completes when F, G, H and I have. N
-and O start when M shows a window. Q is last and serial. **The critical path is M → N, O → Q**: the KDE binding is the only
+and O start when M shows a window. R, then S and T, were added while M1 was built, and came after N. Q is last and serial. **The critical path is M → N, O → Q**: the KDE binding is the only
 package whose output others cannot stub.
 
 ## M2. Jobs: the worker process, Extract, prompts
@@ -221,7 +226,7 @@ host for the same spec.
 
 | Package | Owns | Implements | Needs | Done when | Size |
 |---|---|---|---|---|---|
-| **M2.A Worker and process host** | `crates/diogenes-job`, `crates/diogenes-job-host/src/` (worker host, journal, scheduling, `config.rs` with `JobHostConfig`; and `handle.rs` once M1.I has landed) | 0008 §1.3, §1.5, §2 (wire; `Planned` no longer grows with the number of entries, 0024), §3 (host scheduling), §5 G2; 0009 D7.6; 0010 "Consequences" (0008 §5: the journal names the sibling file too); 0012 C3 (the worker's one feature forwards); 0014 Deferred 1 (what a frame cannot hold); 0016 "Consequences" (the worker leads a process group); 0026 Deferred (a gesture that starts hundreds of jobs) | M1 | spawn, hello, build mismatch, EOF on host death, journal sweep at next launch, each tested with a real child | L |
+| **M2.A Worker and process host** | `crates/diogenes-job`, `crates/diogenes-job-host/src/` (worker host, journal, scheduling, `config.rs` with `JobHostConfig`; and `handle.rs`) | 0008 §1.3, §1.5, §2 (wire; `Planned` no longer grows with the number of entries, 0024), §3 (host scheduling), §5 G2; 0009 D7.6; 0010 "Consequences" (0008 §5: the journal names the sibling file too); 0012 C3 (the worker's one feature forwards); 0014 Deferred 1 (what a frame cannot hold); 0016 "Consequences" (the worker leads a process group); 0026 Deferred (a gesture that starts hundreds of jobs) | M1 | spawn, hello, build mismatch, EOF on host death, journal sweep at next launch, each tested with a real child | L |
 | **M2.B Pipeline** | `crates/diogenes-job-engine/src/pipeline/`, `plan/`, `cancel/` | 0008 §3 (progress, pause, cancel ladder, stall, prompts), §4; 0012 C2, C5.2 (labels and `JobFileFacts` filled by the engine); 0016 items 3, 4, 9 | M1.I | fan-out and stream lane; a thread blocked on a FIFO is reported abandoned; a conflict gates commit, not extraction | L |
 | **M2.C Commit and devices** | `crates/diogenes-job-engine/src/commit/`, `device/`, `destination_root.rs`; `tests/corpus/escape/` | 0008 §5 (G1–G4, primitives), §4 (device facts); 0010 "Consequences" (0008 §5: `WholeArchive` stages as a file on `EPERM` or `EACCES`); 0016 item 3, Deferred 4 | M0 | nothing in the escape corpus of 0016 item 3 changes a file outside, on Linux, under Wine and on the hosted Windows and macOS runners; no other module of the engine makes a file; the three commit units on Linux; the macOS and Windows code paths type-check for their targets; degradation is a diagnostic; a destination that refuses `mkdir` gets the sibling file, and G1 holds | M |
 | **M2.D Destination names** | `crates/diogenes-job-engine/src/destination_name/` | 0007 D6; 0016 item 3 | M0 | Windows, macOS and Unix rules as pure tests on Linux, reserved names and collisions included | M |
@@ -230,12 +235,12 @@ host for the same spec.
 | **M2.G Store: jobs and prompts** | `crates/diogenes-store/src/job_flow/`, `src/job_view.rs` | 0003 D3 (job messages), D4.5; 0002 D7 (`Job`, `Consequence`); 0007 D4.6 (re-list after a death); 0011 D4.3–D4.4; 0012 C7.3, C8; 0013 C9, C11, C12; 0014 Deferred 3 (a cancelled job's debris); 0021 items 3.5, 5.3; 0026 item 2 (whom a re-listing is heard by); 0027 items 1, 2, 5 (`serves`, what closing cancels, the store's side of Quit) | M1.F | `StoreJobState` as small state; latest-wins progress; a job prompt round trip; `JobControlRequested` end to end; an unattended origin never raises a prompt, and a file manager's does; closing never asks because of a job: it cancels those that serve `TheDocument`, and `StoreView::jobs_that_outlive_windows` lists the others (0021 item 3.5, one question and all or none, stands for whatever may one day be lost); a job's question outlives its document; `QuitRequested` says whether anybody is there, raises one `JobsUnfinished` at most, and is answered by `QuitDecided` once each job has ended; a re-listing and every `JobEnded` notice cope with a document that has closed; all of it in plain `update` tests | M |
 | **M2.H Definition and core** | `apps/archiver/definition`, `apps/archiver/core` | 0002 D2–D4; 0003 D1.3; 0007 D4.3 (pinning), D5 (`EntrySelection`); 0011 D3–D5 (`perform`, `start_job`); 0024 item 2.6 (an archive that nobody listed is opened with the default options, or is told others); 0025 section 7 (`ENTRIES_ARE_SELECTED` is `OfADocument`, "Extract All" is `InADocument`); 0027 item 1.2 | M1.J, M1.T; G for `serves` | `extract` with Extract Here and Extract To…; `JobSpec` built off the UI thread; `extract` serves `ThePerson` and the three that open serve `TheDocument`; `stop_listing` is gone | M |
 | **M2.I, J, K Idiom** (GNOME; KDE; macOS and Windows) | each its `crates/diogenes-idiom-<p>` and `plan/src/<p>.rs` | 0002 D6.3, D7.2, D10.4 (C7, C11); 0004 "Consequences" (0001); 0005 A5; 0018 item 4 (a job's questions); 0021 item 5 (New Window: on GNOME in I; on KDE in J, or with N); 0027 items 3, 5 (`GnomeActionEffect::CloseEveryWindow` for GNOME's Quit, which today is `QuitApplication`; `WindowsActionEffect::CloseEveryFrame`; `JobsWindow`; `quit_with_jobs`) | H's definition | gathering nodes, job surfaces including the no-scene case, context menu from `selection_actions`; four plans conformant; New Window shows the page for no document, whatever else is open (0025; it needs nothing more); C15 holds on four plans: a job that serves the person always has a visible place, and `quit_with_jobs` is there where Quit ends the process | M each |
-| **M2.L GNOME realiser** | `crates/diogenes-realise-gnome/src/{prompt,job,context_menu}/` | 0008 §6; 0002 D7; 0003 D6; 0012 C5.2, C8; 0027 items 3, 4, 6 (hold, notification, `JobsWindow`, a question without a parent, inhibit) | G, I | the run-and-look, on GNOME; the application is held for `jobs_that_outlive_windows` alone (today the shell holds it for every job, listings too, and its Quit calls `app.quit()`, which ignores the hold: both go); the last window closed during a job, in three runs: without a notification server, where the `JobsWindow` is in the screenshot; with a stand-in that has `persistence`; with one that has not | L |
-| **M2.M KDE realiser** | `crates/diogenes-realise-kde/src/{prompt,job,context_menu}/` | 0004 D1.5, D5.4, Deferred 2; 0008 A6; 0012 C5.2, C8, Deferred 3; 0027 items 3.5, 4.5, 5 (KDE) | G, J, N | the run-and-look, on KDE; without a job-view server KDE's own window is in the screenshot, and the process ends after the job and not before; a D-Bus `quit` closes every window and loses no job, with that server and without; a test double of the job-view server asserts what Plasma would receive, with `doKill` returning true and false, written to `docs/research/kde.md` | L |
-| **M2.N KDE tabs** (before M) | `crates/diogenes-plan/src/kde.rs` (housing), `crates/diogenes-idiom-kde`, `crates/diogenes-realise-kde/src/{shell,window}.rs` and a new `page.rs`, `crates/diogenes-kde-toolkit` (`QTabWidget`) | 0021 items 2, 4, 5 and "Consequences" (Realisers); 0019 D7 | M1.R | `KdeHousing::Tabs`, and KDE's row says it by `kde.window.shared-by-tabs`; the window is split into window and pages, each with its view, placeholder and message, and nothing assumes one document for a window; Close closes a tab and with the last one the window (`CloseTabElseWindow`); Detach Tab, Merge All Windows, next and previous tab; the question before several tabs close, with "Do not ask again"; three archives from outside are three tabs of one window, looked at under `headless-run`. A page that is detached keeps its rows, selection and scroll place, or 0021 is revisited. Quit closes the window it was invoked in, with all its tabs (0019 D15, built: `kde.action.quit-closes-the-window`). It keeps the effect `CloseWindow` when Close gets the new one, and goes where the close button goes, so the question before several tabs close and the one `CloseRequested` for them all are written once, in `ask_the_store_before_closing`. That question is about tabs; a running job asks nothing (0027 item 2). Dragging a tab is owed later, with M3.H (0021 Deferred 2) | L |
+| **M2.L GNOME realiser** | `crates/diogenes-realise-gnome/src/{prompt,job,context_menu}/`, and what M1 left of them: `gather.rs` (the file dialog), `jobs.rs` (the popover), `shell.rs` (the hold, Quit) | 0008 §6; 0002 D7; 0003 D6; 0012 C5.2, C8; 0027 items 3, 4, 6 (hold, notification, `JobsWindow`, a question without a parent, inhibit) | G, I | the run-and-look, on GNOME; the application is held for `jobs_that_outlive_windows` alone (today the shell holds it for every job, listings too, and its Quit calls `app.quit()`, which ignores the hold: both go); the last window closed during a job, in three runs: without a notification server, where the `JobsWindow` is in the screenshot; with a stand-in that has `persistence`; with one that has not | L |
+| **M2.M KDE realiser** | `crates/diogenes-realise-kde/src/{prompt,job,context_menu}/`, and what M1 left of them: `gather.rs` (the file dialog), `failure.rs` (the message, whose first line does not stand out), `shell.rs` | 0004 D1.5, D5.4, Deferred 2; 0008 A6; 0012 C5.2, C8, Deferred 3; 0027 items 3.5, 4.5, 5 (KDE) | G, J, N | the run-and-look, on KDE; without a job-view server KDE's own window is in the screenshot, and the process ends after the job and not before; a D-Bus `quit` closes every window and loses no job, with that server and without; a test double of the job-view server asserts what Plasma would receive, with `doKill` returning true and false, written to `docs/research/kde.md` | L |
+| **M2.N KDE tabs** (before M) | `crates/diogenes-plan/src/kde.rs` (housing), `crates/diogenes-idiom-kde`, `crates/diogenes-realise-kde/src/{shell,window}.rs` and a new `page.rs`, `crates/diogenes-kde-toolkit` (`QTabWidget`) | 0021 items 2, 4, 5 and "Consequences" (Realisers); 0019 D7 | M1.R | `KdeHousing::Tabs`, and KDE's row says it by `kde.window.shared-by-tabs` where M1 has `kde.window.one-document-for-now`; the window is split into window and pages, each with its view, placeholder and message, and nothing assumes one document for a window; Close closes a tab and with the last one the window (`CloseTabElseWindow`); Detach Tab, Merge All Windows, next and previous tab; the question before several tabs close, with "Do not ask again"; three archives from outside are three tabs of one window, looked at under `headless-run`. A page that is detached keeps its rows, selection and scroll place, or 0021 is revisited. Quit closes the window it was invoked in, with all its tabs (0019 D15, built: `kde.action.quit-closes-the-window`). It keeps the effect `CloseWindow` when Close gets the new one, and goes where the close button goes, so the question before several tabs close and the one `CloseRequested` for them all are written once, in `ask_the_store_before_closing`. That question is about tabs; a running job asks nothing (0027 item 2). Dragging a tab is owed later, with M3.H (0021 Deferred 2) | L |
 
-**Order.** A–E, G, H and the three idiom packages start together. F follows A
-and B. L and M follow G and their idiom package. N needs nothing of M2's and comes before M,
+**Order.** A–E, G and H start together, and the three idiom packages when H's definition stands. F follows A
+and B. H's last step, `serves`, waits for G's. L and M follow G and their idiom package. N needs nothing of M2's and comes before M,
 because M builds prompts and job surfaces for each window (0021 section 7). M1's packages P (verify) and
 Q (integration) recur at the end of every milestone and are not listed again.
 
@@ -248,13 +253,13 @@ facts, properties), and two deferred questions about the vocabulary itself
 **Run and look at:** on both platforms: the Properties window and the info
 panel, realised by one function per platform; a settings dialog whose values
 survive a restart (`headless-run --session-dir` reused); a read-only archive
-showing its notice; Find narrowing the list; a column header sorting it;
-folder navigation; About. The KDE gallery runs with invented data.
+showing its notice; Find narrowing the list, and a column header sorting what is left;
+folder navigation. The KDE gallery runs with invented data.
 `cargo xtask verify` compares each AT-SPI dump with its plan mechanically.
 
 | Package | Owns | Implements | Needs | Done when | Size |
 |---|---|---|---|---|---|
-| **M3.A Store derivations** | `crates/diogenes-store/src/collection/` | 0003 D6.3–D6.7, D7.2–D7.3, Deferred 1 (portable collation); 0002 D5.6; 0003 A5; 0025 item 5 (`StoreFactSource`, the fact worker, the publication's new fields); 0024 item 3 (`CollectionSnapshot::is_in_doubt`, from the record's four flags) | M1.G | a sort arrives as `Permuted`, a filter as `Spliced` or `Rebuilt`; stale epochs are dropped; the worker projects the selection; the whole scripted scale test of 0003 D2.5 passes at 10⁶ | L |
+| **M3.A Store derivations** | `crates/diogenes-store/src/collection/` | 0003 D6.3–D6.7, D7.2–D7.3, Deferred 1 (portable collation); 0002 D5.6; 0003 A5; 0025 item 5 (`StoreFactSource`, the fact worker, the publication's new fields); 0024 item 3 (`CollectionSnapshot::is_in_doubt`, from the record's four flags) | M1.G | a filter arrives as `Spliced` or `Rebuilt`, where M1.G shows all rows and says so (a sort arrives as `Permuted`, and stale epochs are dropped, since M1.G); the worker projects the selection; the whole scripted scale test of 0003 D2.5 passes at 10⁶ | L |
 | **M3.B Settings flow** | `crates/diogenes-store/src/setting/`, `apps/archiver/core` | 0002 D6.2; 0001 D2.3; 0004 D5.6 | the settings ruling (see provisional choices), which also says whether an action may flip a setting (0025 item 4.2) | a `Setting<T>` is read through the store; a change is in the next turn; nothing blocks the UI thread | M |
 | **M3.C Definition** | `apps/archiver/definition`, `apps/archiver/idiom` | 0002 D5 (hierarchical collection, location, filter, detail, notices, `FactSheet`), D6, D7; 0025 item 5 (the sheets, the first `DetailPart`, the archiver's `StoreFactSource`), item 1 check 3 (`FactOutsideDocument`); 0024 item 3 (the other anomalies are among the properties); 0026 Deferred (an edit of a selection under many folders) | M2.H | well-formed; the collection is `Hierarchical` with its `LocationPart` | M |
 | **M3.D, E, F Idiom** (GNOME; KDE; macOS and Windows) | each its `crates/diogenes-idiom-<p>` and `plan/src/<p>.rs` | 0002 D3.5 (complete role tables), D5.4, D6, D10.4; 0001 D6.1 (GSettings schema, KConfig); 0010 D6.2; 0021 item 5 (F: New Window on Windows, or with M8); 0024 item 3 (a row in doubt has an emblem and a description, never colour alone) | M3.C | all of C1–C14 hold on four plans; every part has a node; the GSettings schema carries its digest as the key `plan-digest` (0018 item 5) | M each |
@@ -271,8 +276,8 @@ their idiom package; J and K are last.
 
 Why here: D-Bus can be verified in the sandbox, and once the app can be
 driven through its own verbs, every later milestone is tested that way. The
-headless session has no input injection (`linux-dev-environment.md` §11), so
-this is also what makes later gestures testable at all.
+headless session has a pointer (`linux-dev-environment.md` §12), but a click goes to a
+place in a picture, and a verb says what it means.
 
 **Run and look at:** from a second shell attached to the session: introspect
 the designed interface on each platform; list the documents and the entries
@@ -285,7 +290,7 @@ diffs.
 
 | Package | Owns | Implements | Needs | Done when | Size |
 |---|---|---|---|---|---|
-| **M4.A Store remote path** | `crates/diogenes-store/src/remote/` | 0003 D8; 0002 D7.5; 0011 D3, D4.2–D4.4; 0012 C7.3; 0013 C11; 0010 D3.4–D3.5; 0025 item 6; C14; the litigation 0026 asks for (1: a scripted open of several) | M2.G | from another thread: a state-change request completes at once, a job verb on `JobEnded`; `wait` asserts it is off the UI thread; a bulk read through the publication causes no turn; a setting, an observable and the list of documents can be read (C14) | M |
+| **M4.A Store remote path** | `crates/diogenes-store/src/remote/` | 0003 D8; 0002 D7.5; 0011 D3, D4.2–D4.4; 0012 C7.3; 0013 C11; 0010 D3.4–D3.5; 0025 item 6; C14; motion 17 (a scripted open of several) | M2.G | from another thread: a state-change request completes at once, a job verb on `JobEnded`; `wait` asserts it is off the UI thread; a bulk read through the publication causes no turn; a setting, an observable and the list of documents can be read (C14) | M |
 | **M4.B Definition** | `apps/archiver/definition` | 0002 D2.3–D2.4, D10.4 (C9); 0006 D5.1; 0024 item 3 (`reading` on the open operation, a `Choice`), Deferred 2 (how a script names an `At`) | M3.C | the object model is declared; every operation is `Scripted` or `NotScripted` with a reason | S |
 | **M4.C Automation emitters** (four, one per idiom crate) | `crates/diogenes-idiom-<p>/src/automation/` | 0001 D6.1; 0004 D5.5; 0005 D9; 0006 D4, D5.1–D5.2; 0012 C7.5 (which shell verbs may be operations); 0024 item 3 (the facts and the dispute can be read) | M4.B; the interface ruling | D-Bus introspection XML (GNOME, KDE), sdef and `Info.plist` fragment, DISPID table and registry verbs, all under `plans/`; the verb set is equal on four platforms | M each |
 | **M4.D KDE endpoint** | `crates/diogenes-realise-kde/src/automation/` | 0004 D5.5, Deferred 3; 0003 D8.3 | A, C | the run-and-look, on KDE; one bus name; a deferred reply for a job verb | L |
@@ -314,7 +319,7 @@ a paste after "Copy" extracts on paste (0010 D5).
 | Package | Owns | Implements | Needs | Done when | Size |
 |---|---|---|---|---|---|
 | **M5.A Engine: add, delete, create** | `crates/diogenes-job-engine/src/mutate/`, the writer in `crates/diogenes-backend-rust-zip` | 0008 §4 (Add row), §5 (`WholeArchive`, G3); 0007 D3 (`begin_rewrite`, `carry_over`); 0014 Deferred 4 (the staged archive a failed replace leaves); 0010 Deferred 4 | M2.B, M2.E | a kill at any point leaves the original archive whole; output order is deterministic; unchanged entries are not re-encoded | L |
-| **M5.B Smart extract** | `apps/archiver/core/src/smart_extract/`, a note in `docs/research/` | 0002 D2.1 (`Computed`); 0011 D2, D4 (`compute_param`); CLAUDE.md (heuristics overridable, reasoning written down); the litigation 0026 asks for (3: a refusal nobody waits for) | M2.H | a pure function under table tests; an override parameter; the reason reaches the job's diagnostics | M |
+| **M5.B Smart extract** | `apps/archiver/core/src/smart_extract/`, a note in `docs/research/` | 0002 D2.1 (`Computed`); 0011 D2, D4 (`compute_param`); CLAUDE.md (heuristics overridable, reasoning written down); motion 19 (a refusal nobody waits for) | M2.H | a pure function under table tests; an override parameter; the reason reaches the job's diagnostics | M |
 | **M5.C Open in place** | `apps/archiver/core/src/open_entry/`, `crates/diogenes-store/src/document/` | 0008 §1.4; 0006 D1.2 (`Nested`); 0004 D1.5; 0011 Deferred 3 (its new effect and message are one seam change) | M2 | an entry is extracted to a temporary place and launched; an archive inside an archive opens as a document; nothing temporary is shown as a place or left behind | M |
 | **M5.D Definition** | `apps/archiver/definition`, `apps/archiver/idiom` | 0002 D2 (`Destructive`), D5 (`drag_out`, `drop_in`), D7; 0010 "Consequences" (0002), D7.3 | M3.C | add, delete, new archive, and the activation action now enabled; the operation `drag_out` performs places entries relative to the folder shown (G10), so `a/b/c.txt` dragged out of `a/b` is `c.txt`; an `Observable<bool>` derived from `DocumentReach` disables extracting beside the archive under `SingleFileGrant` | M |
 | **M5.E Idiom** (three packages, as before) | the idiom crates and plan modules | 0002 D7.2, D10.4 (C8), Deferred 6; GNOME: 0010 D5 | M5.D | every destructive action has a consequence node or `ProceedWithoutAsking` with its `Because` | M each |
@@ -338,7 +343,7 @@ costs one strike, and the listing is re-requested without it. `diogenes-job
 | Package | Owns | Implements | Needs | Done when | Size |
 |---|---|---|---|---|---|
 | **M6.A `rust-tar`** | `crates/diogenes-backend-rust-tar` | 0007 D1, D3, D8; 0016 "Consequences" | M2; 0016 Deferred 1 settled | `dup.tar` lists two entries; a `.tar.gz` session has no indexed reader | M |
-| **M6.B `libarchive`** | `crates/diogenes-backend-libarchive` | 0007 D3 (explicit options, `zip:mac-ext` off), D4.8, D7; 0024 item 2.5, Deferred 3–4; the litigation 0026 asks for (2: whether "Open Anyway" may end here); 0026 Deferred (the notice's words for `OpenedLeniently`) | M2.A | absent library → `BackendRefusal::Absent`; the per-backend expectations of the four disagreement fixtures hold; it refuses in-process; `compares_descriptions` is `false`, and `At` is refused; a `Disputed` zip never reaches it by the shipped rules; the corpus's `Malformed` files were run through it, and whether any opens is written down | L |
+| **M6.B `libarchive`** | `crates/diogenes-backend-libarchive` | 0007 D3 (explicit options, `zip:mac-ext` off), D4.8, D7; 0024 item 2.5, Deferred 3–4; motion 18 (whether "Open Anyway" may end here); 0026 Deferred (the notice's words for `OpenedLeniently`) | M2.A | absent library → `BackendRefusal::Absent`; the per-backend expectations of the four disagreement fixtures hold; it refuses in-process; `compares_descriptions` is `false`, and `At` is refused; a `Disputed` zip never reaches it by the shipped rules; the corpus's `Malformed` files were run through it, and whether any opens is written down | L |
 | **M6.C Health and probing** | `crates/diogenes-job-engine/src/probe/`, `crates/diogenes-job-host/src/ledger/`, `crates/diogenes-store/src/backend/` | 0007 D4.6–D4.7; 0012 C3 (probing walks the set's rows); 0014 item 1, Deferred 2; 0016 item 2 | B | a backend that writes what another cannot read fails its self-test; a worker death after `BackendAttempting` is a strike; the re-list is bounded and each retry is a diagnostic | M |
 | **M6.D Hand-off** | `crates/diogenes-archive/src/resolve/` | 0007 D4.4 | B | a hand-off proves one match per requested entry, or fails with both views | M |
 | **M6.E `gnome-autoar`** | `crates/diogenes-backend-gnome-autoar` | 0007 D1, D3 (delegate), D4.5; 0016 item 3 | B | extract-all inside staging; it passes the escape corpus; the staged tree is vetted and reconciled; the terms are a diagnostic | M |
@@ -380,13 +385,11 @@ All concurrent after A.
 
 ## M8. The macOS and Windows realisers
 
-Gated on the spikes, not on M7: **these packages start the day W0–W5 and
-S1–S3 report**, and run beside M2–M7, because they own crates nobody else
+Gated on the spikes, not on M7. **The spikes W0–W5 and S1–S3 reported on 2026-12-25, and what they changed changes no plan, so these packages can start.** They run beside M2–M7, because they own crates nobody else
 writes. Until then both platforms are present as plans: every milestone above
 keeps `MACOS_PLAN` and `WINDOWS_PLAN` conformant (0002 D10.4 is checked for
-all four platforms), so the review surface for them grows from M1. If a spike
-takes a fallback (0005 F1; 0006 Deferred 2), the affected record is amended
-before its packages start.
+all four platforms), so the review surface for them grows from M1. What the spikes changed is in the
+"Spike results" of 0005 and 0006, which each package here reads with its sections.
 
 **Run and look at, Windows:** tier 1 in the sandbox: the cross-built exe
 under Wine with classic chrome lists a zip. Tier 2 on the hosted runner:
@@ -457,19 +460,19 @@ Where the rulings leave a gap that would block M0 or M1.
 | macOS: a script's quit against a person's, and against a logout (0027 Deferred 3) | every quit is `Attended`. Settled on the hosted runner | M8.Mac-d |
 | Windows: what Exit does with a job running (0027 Deferred 4) | it closes every frame, and the job goes on. The owner's word, or a first-party app seen to do otherwise, settles it | M8.Win-f |
 | C14: how a script on GNOME reads settings, observables and the document list | one store turn, asked for through `StoreInbox` | M4.A, M4.E |
-| G10: the job data has no field for the folder entries are placed relative to, nor for a staging file | each a "Seam change" by the first package that needs it | M5.D; M2.A, M2.C |
+| G10: the job data has no field for the folder entries are placed relative to | a "Seam change" by the first package that needs it. (A staging file needed none: `JobStagingPlan::sibling_files`) | M5.D |
 | G2, G3, G4, G5 | as `ARCHITECTURE.md` lists them | M0 |
 | G9: 0008 §1.3 builds both hosts "in the first milestone" | M1 uses `InProcessJobHost` alone and says so in `JobEvent::Hosted`; the worker host is M2.A | M1.I |
 | The M1 collection | declared `Flat`; it becomes `Hierarchical` with a `LocationPart` in M3.C (0002 D5.3) | M1.A |
 | `CollectionPart::activation` is not optional | the activation action is declared and disabled until M5 | M1.A |
-| Dialogs cannot be operated headlessly | M1 verifies that the file dialog appears, and opens the fixture through the program's argument (`Intent::OpenRequested`) | M1.Q |
+| `xtask verify` operates no dialog | it checks that the file dialog appears, and opens the fixture through the program's argument (`Intent::OpenRequested`). By hand both dialogs were answered with `tools/headless/pointer.py` | nothing |
 | How settings values move between platform storage and the store, and how a script's write to a settable property arrives (0015 D3.5) | undecided; needs a short ruling before M3.B. On GNOME the backing store is fixed: `GSettings` (0010 D6) | M3 |
 | How a person is told that something happened (0015 Deferred 1) | undecided; no question or notice is declared in its place. Candidate for a motion | the operation `test`, which no package here has yet |
 | Which facts about an archive are known when it is opened (0016 Deferred 1) | `open` fills in all of them, reading as much as that takes. Candidate for a motion | M6.A; the cost of opening one entry in M2.E |
 | How the value of an extended attribute gets out of a backend and into a writer (0016 Deferred 2) | it does not; the applier says so. Needs a short ruling | M6.G |
-| What a script gets back that opened several files, some refused (0026 "Referred", 1) | a refusal that names each; the others are open. Candidate for a motion | M4.A |
-| Whether "Open Anyway" may end in another backend's listing (0026 "Referred", 2) | it may, by 0024 amendment 9; there is one backend. Candidate for a motion | M6.B |
-| How an app says that it refused what nobody waits for (0026 "Referred", 3) | it keeps the last, and nothing reads it. Candidate for a motion | M5.B |
+| What a script gets back that opened several files, some refused (0026 "Referred", 1) | a refusal that names each; the others are open. Motion 17, not yet ruled | M4.A |
+| Whether "Open Anyway" may end in another backend's listing (0026 "Referred", 2) | it may, by 0024 amendment 9; there is one backend. Motion 18, not yet ruled | M6.B |
+| How an app says that it refused what nobody waits for (0026 "Referred", 3) | it keeps the last, and nothing reads it. Motion 19, not yet ruled | M5.B |
 | Absent and dependent parameters (0015 Deferred 2) | `Computed`, with the absence written down in the app. Candidate for a motion | M5.D |
 | The shape of the designed D-Bus interface; the command line's crate (G6) | undecided; needs rulings before M4.C–F. The first must say how a caller gets a job handle, since ordinary D-Bus callers give up after 25 s, and must page entry listings (0010 "Consequences") | M4 |
 
@@ -479,24 +482,21 @@ Where the rulings leave a gap that would block M0 or M1.
    rulings nobody has compiled together. M0's packages each build a toy
    client to find this early; after M0, a seam changes only by a "Seam
    change" commit.
-2. **The seam reconciliation has met no real code.** 0013 ruled C9–C13 from a
-   sketch with toy types. Its types are cheap to change in the first week and
-   expensive by M2, so M0.3b should report friction before M0 ends.
+2. **The seam reconciliation has met one operation.** 0013 ruled C9–C13 from a
+   sketch with toy types. They hold for `open` in M1; the first operation that writes, asks and can fail in part is
+   `extract`, so M2.G and M2.H are where friction shows.
 3. **GNOME's drag, paste and focus behaviour was seen under sway only.** Mutter
    or the portal may differ; then the plan says `NotOffered` for what fails, and
    only the GNOME crates are affected (0010 Deferred 1–2).
-4. **The KDE binding is M1's critical path**, and it is the least proven
-   piece that M1 needs: untyped callbacks, pointer casts across bases, one
-   upstream maintainer (0004 "What the losing side got right").
-5. **Gestures cannot be injected in the headless session.** Until M4, a
-   gesture is tested at the store with scripted intents and at the toolkit
-   through the free D-Bus action surface; a dialog can be seen but not
-   answered. A bug that lives only between a real click and the intent may
-   go unseen until someone uses a real session.
+4. **The KDE binding rests on one upstream maintainer** (0004 "What the losing side got right"). M1 has shown that it carries a
+   window; tabs, prompts and settings (M2.N, M2.M, M3.H) each need more of it.
+5. **No automatic check makes a gesture.** A pointer can click in the headless session on both desktops since 2026-12-26
+   (`tools/headless/pointer.py`), and the first hour of it found a sort that no test had (`docs/research/gnome.md` §8.5). `verify` and
+   CI use only the store's intents and the free D-Bus action surface, so what lies between a click and its intent is seen when somebody
+   looks. A drag and a keyboard on KDE were not tried.
 6. **Two platforms are planned by agents who cannot run them.** Their plans
-   are kept conformant from M1, but conformance is not correctness, and a
-   spike fallback (0005 F1) would change plan nouns that many packages have
-   by then written against.
+   are kept conformant from M1, but conformance is not correctness, and nobody has seen
+   either plan as a window. The spikes showed that the means work, not that the plans are right.
 7. **`plans/` and `Cargo.lock` are merge hot spots** with many agents
    pushing to one branch. The rule is to regenerate; if stale or conflicted
    plans become a routine cause of broken commits, 0001's own "Revisit if"
@@ -504,7 +504,7 @@ Where the rulings leave a gap that would block M0 or M1.
 8. **What is verified is not what is shipped** on Linux until M9: the dev
    shell is newer than the Flatpak runtimes and contains `gnome-autoar`,
    which the GNOME runtime lacks (0009 "Why").
-9. **M2 is large.** It has thirteen packages, four of them L, and one
+9. **M2 is large.** It has fourteen packages, five of them L, and one
    integration at the end. If it stalls, split it at "Extract Here through
    the worker with no prompts".
 10. **The experiment's own measure can fail quietly.** `layout --report`

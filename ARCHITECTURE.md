@@ -4,10 +4,12 @@ Read `VISION.md` first. This file maps what decisions 0001–0027 in
 `docs/decisions/` decided, read together. It decides nothing. Statements cite
 their ruling as "(0003 D6.2)"; "(0001 A9)" is item 9 of that record's appended
 "Amendments". Where the rulings do not fit, or leave a hole, see
-[Unresolved conflicts](#unresolved-conflicts). As of 2026-12-25 the
-workspace skeleton, the vocabulary, the archive and job data and the archive
-traits exist; the rest
-is to be built, in the order `docs/roadmap.md` gives.
+[Unresolved conflicts](#unresolved-conflicts).
+
+As of 2026-12-26 milestones M0 and M1 of `docs/roadmap.md` are built: the definition, four plans, the store, listing a zip
+in the app's own process, and a window on GNOME and KDE that shows it (`docs/milestones/m1/README.md`). There is no
+macOS or Windows frontend, no worker process, and nothing yet that changes a file. Where a section describes more, it says what is
+decided, and the roadmap says who builds it.
 
 ## The shape
 
@@ -68,8 +70,8 @@ Library crates are `crates/diogenes-*`; this app's crates are
 | `xtask` | build | The only orchestrator; app-specific (0009 D1, D4) |
 
 Also at the root: `targets/` (one TOML per build target, and `evidence.toml`;
-0009 D5, D6.4), `packaging/` (0009 D9), `tools/` (the headless session),
-`docs/`.
+0009 D5, D6.4), `packaging/` (0009 D9; not there before M9), `tools/` (the headless session, and
+a pointer for it), `tests/` (the corpus), `nix/` (the dev shells), `spikes/`, `docs/`.
 
 ```mermaid
 flowchart TD
@@ -109,13 +111,13 @@ flowchart TD
     plans[archiver-plans] --> plan & model
     plans -. "build-dependency: verifier" .-> aidiom
     core[archiver-core] --> def & store & host
-    bin(["archiver-{p}"]) --> core & def & store & plans & realise
+    bin(["archiver-{p}"]) --> core & def & host & plans & realise
     bin -. "kde: enables kde-kio-archive" .-> cands
   end
   subgraph build["build"]
     buildkit[diogenes-buildkit] --> bmodel[diogenes-build-model]
     bmodel --> model
-    xtask([xtask]) --> buildkit & def & aidiom & idiom
+    xtask([xtask]) --> buildkit & def & aidiom & idiom & plan
   end
 ```
 
@@ -169,11 +171,11 @@ links `diogenes-automation-com`.
 
 Enforcement: `cargo xtask layout --check` reads `cargo metadata` and each
 crate's metadata for whatever in rules 1–8 is a fact about crates
-(0009 D4.4), and must gain 0012's E1–E5 and 0011 D8.5's comparison; clippy
+(0009 D4.4), 0012's E1–E5 and 0011 D8.5's comparison among them; clippy
 deny-lists plus a source scan in `xtask plan --check` for rules 1 and 7
 (0001 D1.4; 0003 D2.6); the linked closure is read from the built artefact
-for rule 6 (0009 D7.4). `cargo xtask check` runs every check that needs no
-toolkit (0009 D8).
+for rule 6 (0009 D7.4). `cargo xtask check` is to run every check that needs no
+toolkit (0009 D8). Three of its eight are not written, and it fails and names them until they are; CI runs the others by name.
 
 ## The life of one gesture
 
@@ -312,7 +314,8 @@ An observable is small state that enables, shows or is read by a script. What on
 
 - **The definition** gives each a scope, `OfTheApp` or `OfADocument`. A toggle is always the app's. That there *is* a
   document is no observable. It is a word: `ActionAvailability::InADocument`, `PlaceholderCondition::NoDocument`.
-  Three well-formedness checks and conformance property C14 keep the scopes apart (0025 item 1, amendments 1, 3).
+  Three well-formedness checks (`ObservableOfAnotherScope`, `WayOutNeedsADocument`, `OfferedWithoutItsDocument`) and conformance
+  property C14 keep the scopes apart (0025 item 1, amendments 1, 3). A fourth, for facts, comes with M3.C (amendment 4).
 - **The store** keeps a document's values with the document. After every input the app restates its own, and in
   `ObservableWriter::each_document` those of *every* open document, because a value left alone would be a
   second copy to keep in step (0011 D2). `crates/diogenes-store/tests/many_documents.rs` holds the cost.
@@ -355,8 +358,8 @@ It fills the same roles as the KDE realiser in the walk above, and differs so:
   empties the list and refills it, in two signals, and so does a splice of more than
   100 000 rows (0010 D4; 0020 item 4). An icon comes from `CollectionSnapshot::kind`.
 - **A document that could not be read** has a status page in place of its list, by
-  `GnomePartRealisation::Unreadable` and `StoreView::listing` (0020 item 1). The other
-  three plans have no node for it yet.
+  `GnomePartRealisation::Unreadable` and `StoreView::listing` (0020 item 1). KDE has a message above the
+  list, `KdePartRealisation::Unreadable`; the macOS and Windows plans have no node for it yet.
 - **Text from outside**, a name in an archive above all, reaches GTK only through the
   store's `legible_text`; a NUL would end the process (0020 item 6).
 - **Automation.** `GnomeAutomationEndpoint` serves the designed interface on
@@ -366,8 +369,8 @@ It fills the same roles as the KDE realiser in the walk above, and differs so:
 - **Drag and copy out.** One provider serves both. A drag extracts only after
   the drop, a copy only on paste, into a private cache directory from which the
   destination copies; so large transfers are written twice (0010 D5).
-- **Settings** are in `GSettings`; a missing schema is reported, not fatal
-  (0010 D6).
+- **Settings** will be in `GSettings`; a missing schema is reported, not fatal
+  (0010 D6; roadmap M3).
 - **Floor and sandbox.** The GNOME 51 runtime. The Flatpak has
   `--filesystem=host`, and the app must be correct without it: the realiser
   reports each document's `DocumentReach` (0010 D7).
@@ -426,9 +429,9 @@ something other than our own process reads it (0010 D1.2, D6.2, D8).
 | Any host (in CI: Linux, Windows and macOS) | `cargo test` over the default members: pure crates, engine, and the store's scripted 10⁶-entry scale session. `archiver-core`, a default member by name, runs the same session with `ArchiverApplication` | 0009 D4.6; 0003 D2.5; 0011 D8.4; 0013 |
 | Any host | `cargo xtask check`: all four plans current and conformant; layout; build matrix; platform-source list; KDE vendor and binding checks | 0009 D8 |
 | Any host | The engine without a UI: `diogenes-job --spec-json … --events json-lines`; both hosts against the same transcripts; the per-backend fixture corpus | 0008 §1.3, §2; 0007 D8 |
-| Sandbox | GNOME and KDE: built in the Nix dev shell, staged, run under `tools/headless-run`: screenshot, AT-SPI dump, D-Bus dump; held against the plan, the picture against the tree, and what the app prints against nothing; Open and Quit are done over the bus (0023 item 1). On KDE the gallery, and the exported action list compared with the plan. On GNOME also: `org.gtk.Actions` equals the plan; a query is answered while the UI thread is blocked; a drag to Files with a slow job lands, and a hover extracts nothing | 0009 D1.4, D11.1; 0004 D7; 0010 "Consequences"; `docs/research/linux-dev-environment.md` |
+| Sandbox | GNOME and KDE: built in the Nix dev shell, staged, run under `tools/headless-run`: screenshot, AT-SPI dump, D-Bus dump; held against the plan, the picture against the tree, and what the app prints against nothing; Open and Quit are done over the bus, and the exported actions are compared with the plan (0023 item 1). The KDE and GNOME realisers' own tests run there too. A pointer can click and scroll (`tools/headless/pointer.py`), and `verify` does not use it yet. *Later:* the KDE gallery (M3.I); on GNOME, a query answered while the UI thread is blocked (M4.E), and a drag to Files with a slow job (M5.F) | 0009 D1.4, D11.1; 0004 D7; 0010 "Consequences"; `docs/research/linux-dev-environment.md`; `docs/research/plan-against-accessibility.md` |
 | Sandbox | Windows tier 1: cross-checked for `x86_64-pc-windows-gnullvm`; classic chrome under Wine. Evidence about our logic, never about Windows | 0005 D10 |
-| Hosted runner | Windows tier 2 on `windows-2025-vs2026`: the UI Automation tree against `WINDOWS_PLAN`, screenshots, the scale test. macOS spikes S1–S3 on `macos-latest` | 0005 D10; 0006 D7; `docs/research/hosted-runners.md` |
+| Hosted runner | The bare-host suite on Windows and macOS, for each push. The spikes W0–W5 and S1–S3, which have run. *With M8:* Windows tier 2 on `windows-2025-vs2026`: the UI Automation tree against `WINDOWS_PLAN`, screenshots, the scale test | 0005 D10; 0006 D7; `docs/research/hosted-runners.md` |
 | The owner's machines | Windows tier 3; a real Mac; a real Plasma session | 0005 D10; 0006 Deferred 2–4; 0004 Deferred 8 |
 | Not yet anywhere | GNOME under Mutter or inside Flatpak: 0010's runs were under sway | 0010 "What was checked", Deferred 1–2 |
 
@@ -518,10 +521,10 @@ which window a new document takes, which 0020 had left open. 0024 settles the fi
 questions that 0022 had referred ("An archive that contradicts itself", above). 0025 settles whose
 an observable, a toggle or a fact is, which 0017 had referred. What the second reader of the store and
 the application core found is settled by 0026. 0027 settles what becomes of a job when its window closes or the app is quit. The
-records they change have amendments. Five questions still want a motion: how foreign code is known
-before it is loaded (0022 "Referred", 4), what a build host is (0023), and three of 0026's: what a script
-gets back that opened several files, whether "Open Anyway" may end in another backend's listing, and how an
-application says that it refused what nobody waits for.
+records they change have amendments. Three questions are motions and not yet ruled, all from 0026: what a caller
+gets back of an operation that did some of several things (motion 17), whether "Open Anyway" may end in another backend's
+listing (18), and how an application says that it refused what nobody waits for (19). Two more want a motion: how foreign code
+is known before it is loaded (0022 "Referred", 4), and what a build host is (0023).
 
 ## Unresolved conflicts
 
@@ -561,28 +564,29 @@ Gaps, with the provisional choice:
 - **G8.** The layer metadata marked † above.
 - **G9.** The roadmap's M1 lists through `InProcessJobHost` alone; 0008 §1.3
   ("both hosts … in the first milestone") is read as the job engine's first.
-- **G10. The job data cannot yet say two things 0010 needs**: the folder an
-  extraction is placed relative to (0010 "Consequences", 0002), and a staging
-  *file* (0008 A26). No ruling fixed those fields; `JobKind::Extract` and
-  `JobStagingPlan` each gain one when the first package needs it.
+- **G10. The job data cannot yet say one thing 0010 needs**: the folder an
+  extraction is placed relative to (0010 "Consequences", 0002). No ruling fixed that
+  field; `JobKind::Extract` gains it when the first package needs it. The other half, a staging
+  *file* (0008 A26), needed no field: `JobStagingPlan::sibling_files` works its name out.
 
 ## Known unknowns
 
 The deferred items that most threaten the design, with what settles each.
 
-1. **Islands from a Rust Win32 host** (0005 D11, W0–W5). If W0, W1 or W4
-   fails, fallback F1 replaces the frame and the list. Settled by the spikes.
-2. **The `NSDocument` shell, Cocoa Scripting from Rust, Shortcuts** (0006
-   Deferred 2–4). Each has a named retreat. Settled by S1–S3.
-3. **Can a plan be compared with an accessibility dump mechanically?** (0001
-   Deferred 1). Settled by `xtask verify gnome`, then KDE.
-4. **`databake` over the real plan vocabulary** (0001 Deferred 4). Settled by
-   the first `xtask plan --write`; the retreat is a hand-written trait.
+1. **What the Windows spikes left open.** W0–W5 ran and none of 0005's F1–F4 was needed: islands in a Rust Win32 frame work. W2
+   passed in part: putting back a much-divided selection takes seconds, so it is done in idle slices (0005 "Spike results").
+   Open: input methods, tabs in our frame (0021 Deferred 1), a Windows 11 client. Settled by M8 and the owner's machines.
+2. **What the macOS spikes left open.** S1–S3 ran and no retreat was needed: the `NSDocument` shell, Cocoa Scripting and the listing
+   of App Intents work. An ad-hoc signed app cannot *run* its intents (`docs/research/macos-spikes.md`). Settled by a signing identity.
+3. **How much of a plan can be compared with an accessibility dump.** Settled in its first form: what is there, its words and its order can,
+   its looks cannot (`docs/research/plan-against-accessibility.md`). Whether it lasts for a window with everything in it: M3.J.
+4. **`databake` over the real plan vocabulary** (0001 Deferred 4) is settled: `xtask plan --write` writes all four plans
+   with it.
 5. **Are parts the unit of reuse, and are three prominence levels enough?**
    (0002 Deferred 1–2). Settled by building `FactSheet` and counting overrides.
 6. **Collections at 10⁶ in real toolkits**: what a screen reader says when a
-   GNOME sort empties and refills the list (0010 Deferred 3); KDE sort under a
-   fragmented selection (0003 A12); Windows re-applying ranges (0005 W2); and a prefix search that is not O(n), which nobody has
+   GNOME sort empties and refills the list (0010 Deferred 3); where a list should be after a sort
+   if nobody chose a row (`docs/research/gnome.md` §8.5); and a prefix search that is not O(n), which nobody has
    designed (0003 D2.3, A5). Settled by measurement.
 7. **Soundness of the generated Qt ABI** (0004 Deferred 1, 3, 4). Settled by
    gallery tests under AddressSanitizer.
