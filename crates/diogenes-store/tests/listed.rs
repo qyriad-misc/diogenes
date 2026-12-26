@@ -9,7 +9,7 @@ use diogenes_archive_model::{
     EntryDisagreementCounts, EntryOwnHeaderDisagreement, OwnHeaderComparisonEnd,
 };
 use diogenes_job_proto::{EntryOwnHeaderRemark, JobCommitReport, JobEnd, JobEvent, JobKillReason, JobOutcome, JobWorkerExit};
-use diogenes_store::job::{JobCommand, JobControl, JobId, JobPrompt, JobPromptAnswer, JobPromptId, JobPromptQuestion, JobPromptRoute, JobState};
+use diogenes_store::job::{JobAccountCounts, JobCommand, JobControl, JobId, JobPrompt, JobPromptAnswer, JobPromptId, JobPromptQuestion, JobPromptRoute, JobState};
 use diogenes_store::testing::{OPERATION_OPEN, RecordingApplication, entry_records, job_cancelled, job_has_compared, job_has_listed, platform_requests};
 use diogenes_store::{
     DerivationRequest, DocumentFileEvent, DocumentId, DocumentListing, Effect, Intent, Message, RequestAttendance, RequestOrigin, StoreDiagnostic, StoreJobEnding,
@@ -17,7 +17,7 @@ use diogenes_store::{
 };
 use diogenes_ui_model::ContentsDoubt;
 
-const LISTED: StoreJobEnding = StoreJobEnding::Completed { entries_left_out: 0 };
+const LISTED: StoreJobEnding = StoreJobEnding::Completed { entries_left_out: 0, account: JobAccountCounts::NONE };
 
 fn planned(job: JobId, facts: ArchiveSessionFacts) -> Message {
     let resolution = BackendResolution {

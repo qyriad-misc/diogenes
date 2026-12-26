@@ -3,7 +3,9 @@
 use std::sync::OnceLock;
 use std::sync::mpsc::{Sender, channel};
 
-use diogenes_job_proto::JobEntryBatch;
+use diogenes_job_proto::{JobDiagnostic, JobEntryBatch};
+
+use crate::job::JobAccount;
 
 /// From this many entries on it is worth handing on. Freeing a million takes about
 /// 5 ms (release build, measured 2026-12-25), so this many take a tenth of
@@ -51,8 +53,15 @@ pub(crate) fn free_records(batch: JobEntryBatch) {
     free_elsewhere(batch.len().saturating_mul(COLUMN_ROWS_A_RECORD_IS_WORTH), batch);
 }
 
-/// By allocations: a record's path, its encoding's name, and what else it has.
+/// By allocations: a record's path, its encoding's name, and what else it has. An item of an account has a
+/// name, a reason and what can be done.
 const COLUMN_ROWS_A_RECORD_IS_WORTH: usize = 10;
+
+/// Drops the accounts of ended jobs, and what one said for the log, likewise.
+pub(crate) fn free_accounts(accounts: Vec<JobAccount>, diagnostics: Vec<JobDiagnostic>) {
+    let named: usize = accounts.iter().flat_map(JobAccount::parts).map(|part| part.named.len()).sum();
+    free_elsewhere((named + diagnostics.len()).saturating_mul(COLUMN_ROWS_A_RECORD_IS_WORTH), (accounts, diagnostics));
+}
 
 #[cfg(test)]
 mod tests {

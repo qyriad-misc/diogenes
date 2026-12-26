@@ -42,6 +42,9 @@ pub struct StoreTuning {
     /// of those that failed or have something else to tell; the oldest go first. A sink goes
     /// through all of them in every turn. 64, a number no ruling gives.
     pub ended_jobs_kept: usize,
+    /// How much may be kept of what ended jobs tell by name, in bytes and for all of them together; the
+    /// oldest go first, and how many there were stays. 8 MiB (0033 section 3).
+    pub job_accounts_kept_bytes: usize,
     /// How many diagnostics are kept; the oldest go first. 256, a number no
     /// ruling gives.
     pub diagnostics_kept: usize,
@@ -56,6 +59,7 @@ impl Default for StoreTuning {
             unlisted_folder_rows: JobUnlistedFolderLimit::default(),
             sync_projection_limit: 4096,
             ended_jobs_kept: 64,
+            job_accounts_kept_bytes: 8 << 20,
             diagnostics_kept: 256,
         }
     }
@@ -114,6 +118,7 @@ impl Store {
         let mut state: Box<AppState> = Box::new(AppState { store: state.store, application });
         state.store.diagnostics.set_limit(tuning.diagnostics_kept);
         state.store.sync_projection_limit = tuning.sync_projection_limit;
+        state.store.job_accounts_kept_bytes = tuning.job_accounts_kept_bytes;
         state.store.begin_with_settings(settings.start(state.store.definition, inbox.clone()));
         let mut changed = ChangeSet::new(state.store.definition);
         crate::state::derive_observables(&mut state, &mut changed);

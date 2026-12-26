@@ -302,6 +302,38 @@ pub fn run_setting_flips_session<A: StoreApplication>(
     many_documents_report(&none_over_budget(tuning.update_budget, &format!("{documents} documents and a setting that flips"), run), clock)
 }
 
+/// Has `begins` start as many jobs as there are `ends`, and each end with one, in their order. What an
+/// end is made of comes from another thread, as a host's does. What becomes of it is what is
+/// measured: its names, which are kept or let go of, and what it says for the log (0033 section 3).
+///
+/// What counts is what counts in [`run_scale_session`]. Put the test in a test binary of its own.
+///
+/// # Panics
+///
+/// If an `update` is over budget, with every one that was; or if `begins` does not start a job.
+pub fn run_job_ends_session<A: StoreApplication>(
+    definition: &'static AppDefinition,
+    application: impl Fn() -> A,
+    tuning: StoreTuning,
+    begins: &Intent,
+    ends: &(impl Fn() -> Vec<JobEnd> + Sync),
+) -> ManyDocumentsReport {
+    let clock = clock_of_this_system();
+    let run = || {
+        let store = store_that_is_measured(definition, application(), tuning.clone(), RecordingExecutor::default(), clock);
+        let ends = std::thread::scope(|scope| scope.spawn(ends).join().expect("the ends can be made"));
+        for end in ends {
+            store.dispatch(begins.clone());
+            let job = store.with(|store| store.view().jobs().map(|(job, _)| job).last()).expect("the application starts a job");
+            store.inbox().post(Message::JobEnded { job, end });
+            store.run_turn(&mut RecordingSink::default());
+            assert!(store.with(|store| store.view().job(job).is_some_and(|job| job.ending.is_some())), "each begins a job of its own");
+        }
+        store.with(|store| store.measured().clone())
+    };
+    many_documents_report(&none_over_budget(tuning.update_budget, "ends of jobs that have much to tell", run), clock)
+}
+
 fn open_many_documents(store: &StoreHandle, documents: usize, inputs: usize) {
     for document in 0..documents {
         let locations = vec![DocumentLocation::File(format!("/{document}.zip").into())];

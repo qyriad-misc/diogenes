@@ -16,7 +16,7 @@ use archiver_definition::{ArchiverAction, ArchiverOperation};
 use diogenes_archive_model::{ArchiveOwnHeaders, BackendCandidate, BackendChoice, BackendId, OwnHeaderComparisonEnd};
 use diogenes_job_host::{InProcessJobHost, JobHandle, JobHost};
 use diogenes_job_proto::{JobEnd, JobEvent, JobKind, JobObserver, JobSpec, JobWorkerExit};
-use diogenes_store::job::JobProgressSnapshot;
+use diogenes_store::job::{JobAccountCounts, JobProgressSnapshot};
 use diogenes_store::{ActionContext, DocumentListing, DocumentLocation, Intent, RequestOrigin, SelectionEdit, SnapshotRow, StoreJobEnding};
 use session::{HeadlessSession, is_listed, listing_of};
 
@@ -116,7 +116,7 @@ fn a_worker_that_dies_when_it_has_listed_everything_leaves_a_whole_document() {
     session.store.dispatch(Intent::ActionInvoked { action: ArchiverAction::ExtractHere.id(), context: ActionContext::of_document(document) });
     let extraction = |store: &diogenes_store::Store| store.view().jobs().find(|(_, job)| job.operation == ArchiverOperation::Extract.id()).and_then(|(_, job)| job.ending.clone());
     assert!(session.run_until(PATIENCE, |store, _| extraction(store).is_some()));
-    assert_eq!(session.store.with(extraction), Some(StoreJobEnding::Completed { entries_left_out: 0 }));
+    assert_eq!(session.store.with(extraction), Some(StoreJobEnding::Completed { entries_left_out: 0, account: JobAccountCounts::NONE }));
     let mut left: Vec<_> = std::fs::read_dir(&folder).unwrap().map(|entry| entry.unwrap().file_name()).collect();
     left.sort();
     std::fs::remove_dir_all(&folder).unwrap();

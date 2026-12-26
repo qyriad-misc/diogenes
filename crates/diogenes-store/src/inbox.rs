@@ -260,6 +260,9 @@ impl JobObserver for StoreJobObserver {
             // The stream's one lossy variant takes the lossy way, by whichever
             // method a host hands it over.
             JobEvent::Progress(progress) => self.progress(progress),
+            // The host tells the end by itself, and may know better. This one has thousands of texts
+            // in it, which would be copied, and freed on the UI thread, for nobody.
+            JobEvent::Finished(_) => {}
             event => self.inbox.post(Message::JobEvent { job: self.job, event: event.clone() }),
         }
     }

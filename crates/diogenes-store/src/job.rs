@@ -5,6 +5,7 @@
 //! `cargo xtask layout --check` verifies; what the store itself knows of a job
 //! is in `job_view` and `job_flow`.
 
+pub use diogenes_job_model::{JobAccount, JobAccountCause, JobAccountClass, JobAccountCounts, JobAccountFate, JobAccountItem, JobAccountPart, JobEndStanding};
 pub use diogenes_job_model::{JobAccessGrant, JobWireOsString, JobWirePath};
 pub use diogenes_job_model::{JobAmount, JobItemLabel, JobProgressSnapshot, JobTotal};
 pub use diogenes_job_model::{JobCommand, JobControl};
@@ -15,4 +16,5 @@ pub use diogenes_job_model::{
 pub use diogenes_job_model::{JobId, JobPromptId};
 pub use diogenes_job_model::{JobIsolation, JobIsolationReason, JobStartError};
 pub use diogenes_job_model::{JobPauseOrigin, JobQueueReason, JobState, JobSyscall, JobSyscallSite};
+pub use diogenes_job_model::JobSweepFinding;
 pub use diogenes_job_model::JobUnlistedFolderLimit;

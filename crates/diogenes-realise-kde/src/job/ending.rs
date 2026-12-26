@@ -16,8 +16,8 @@ pub(super) fn tell_ending(ui: KdeUiThread, shell: &KdeShell, view: StoreView<'_>
     }
     let activity = || shell.plan.jobs.iter().find(|planned| planned.operation == job.operation).map(|planned| shell.wording.plain(&planned.activity)).unwrap_or_default();
     let (kind, title, text) = match ending {
-        StoreJobEnding::Completed { entries_left_out: 0 } | StoreJobEnding::Cancelled { left_behind: None } => return,
-        StoreJobEnding::Completed { entries_left_out } => {
+        StoreJobEnding::Completed { entries_left_out: 0, .. } | StoreJobEnding::Cancelled { left_behind: None } => return,
+        StoreJobEnding::Completed { entries_left_out, .. } => {
             let count = |name: &str| (name == "count").then(|| KdeLocaleFormat::new(ui).count(*entries_left_out));
             (KdeNoticeKind::Information, activity(), fill(&shell.wording.message(&shell.plan.job_endings.left_out), count))
         }

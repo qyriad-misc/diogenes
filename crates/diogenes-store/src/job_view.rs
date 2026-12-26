@@ -8,7 +8,7 @@
 use diogenes_ui_model::OperationId;
 
 use crate::{DocumentId, DocumentLocation, OpenedDocument, OperationRefusal};
-use crate::job::{JobControl, JobFailure, JobProgressSnapshot, JobState, JobWirePath};
+use crate::job::{JobAccountCounts, JobControl, JobFailure, JobProgressSnapshot, JobState, JobWirePath};
 
 /// One job, as the store knows it (0012 C8). Every facility that shows a job
 /// (Plasma's tracker, a taskbar button, an `NSProgress`, a row in the window)
@@ -46,6 +46,10 @@ pub struct StoreJobState {
     /// becomes of it is a failure (0037 item 4). Once set it stays, until the store forgets the
     /// job as a whole ([`StoreTuning::ended_jobs_kept`](crate::StoreTuning::ended_jobs_kept)).
     pub ending: Option<StoreJobEnding>,
+    /// Somebody has closed its row ([`Intent::EndedJobPutAway`](crate::Intent::EndedJobPutAway)): no
+    /// view shows such a job any more. A script can still ask about it, until it is forgotten as
+    /// any other.
+    pub put_away: bool,
 }
 
 /// How a job ended, in what a view or a script needs (0013 C11).
@@ -55,8 +59,13 @@ pub enum StoreJobEnding {
     Completed {
         /// Entries it was asked to handle and did not, skipped or failed one
         /// by one. 0 is an unqualified success; anything else must not be shown
-        /// or reported as a plain one.
+        /// or reported as a plain one. For a program: a person is told by `account`, of which this
+        /// is `left_out` and `kept_as_chosen` together.
         entries_left_out: u64,
+        /// How many of each class did not come out as asked, whoever chose that. How loud the end is
+        /// said is [`JobAccountCounts::standing`], and nobody else decides it. Which they are, and
+        /// why, is in [`StoreView::job_account`](crate::StoreView::job_account).
+        account: JobAccountCounts,
     },
     /// It stopped because it was asked to.
     Cancelled {
@@ -67,6 +76,32 @@ pub enum StoreJobEnding {
     },
     /// It could not go on. The words are ready to show.
     Failed(JobFailure),
+}
+
+/// What a job of an earlier run has left behind, where a person can do something about it (0033
+/// section 6). It is about no document and no job of this run.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StoreLeftover {
+    /// This store's name for it.
+    pub id: StoreLeftoverId,
+    /// Folders in which unfinished files are, or may be.
+    pub places: Vec<JobWirePath>,
+    /// What becomes of them.
+    pub standing: StoreLeftoverStanding,
+}
+
+/// This store's name for a [`StoreLeftover`]. Never given twice.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct StoreLeftoverId(pub u64);
+
+/// What becomes of something that was left behind.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum StoreLeftoverStanding {
+    /// It could not be removed, and the app tries again when it next starts.
+    WillTryAgain,
+    /// Its folders have not been there for a long time, and nobody looks for them any more. If they
+    /// come back, a person has to remove what is in them.
+    GivenUp,
 }
 
 /// What a request from another thread came to (0011 D3; 0013 C11; 0029 item 3).
@@ -113,7 +148,7 @@ impl StoreJobEnding {
     /// The word for it on every surface that a program reads.
     fn status_word(&self) -> &'static str {
         match self {
-            Self::Completed { entries_left_out: 0 } => "done",
+            Self::Completed { entries_left_out: 0, .. } => "done",
             Self::Completed { .. } => "incomplete",
             Self::Cancelled { .. } => "cancelled",
             Self::Failed(_) => "failed",
@@ -121,7 +156,7 @@ impl StoreJobEnding {
     }
 
     fn is_unqualified_success(&self) -> bool {
-        matches!(self, Self::Completed { entries_left_out: 0 })
+        matches!(self, Self::Completed { entries_left_out: 0, .. })
     }
 }
 
@@ -147,10 +182,10 @@ impl OperationItemCompletion {
     /// not its own words, beside [`asked_for`](Self::asked_for), which it need not name.
     pub fn shortfall(&self) -> Option<String> {
         let (what, more) = match &self.end {
-            OperationItemEnd::Done | OperationItemEnd::JobEnded(StoreJobEnding::Completed { entries_left_out: 0 }) => return None,
+            OperationItemEnd::Done | OperationItemEnd::JobEnded(StoreJobEnding::Completed { entries_left_out: 0, .. }) => return None,
             OperationItemEnd::Refused(refusal) => (refusal.message.clone(), None),
-            OperationItemEnd::JobEnded(StoreJobEnding::Completed { entries_left_out: 1 }) => ("One item was left out.".to_owned(), None),
-            OperationItemEnd::JobEnded(StoreJobEnding::Completed { entries_left_out }) => (format!("{entries_left_out} items were left out."), None),
+            OperationItemEnd::JobEnded(StoreJobEnding::Completed { entries_left_out: 1, .. }) => ("One item was left out.".to_owned(), None),
+            OperationItemEnd::JobEnded(StoreJobEnding::Completed { entries_left_out, .. }) => (format!("{entries_left_out} items were left out."), None),
             OperationItemEnd::JobEnded(StoreJobEnding::Cancelled { left_behind }) => ("This was cancelled.".to_owned(), left_behind.as_ref()),
             OperationItemEnd::JobEnded(StoreJobEnding::Failed(failure)) => (failure.what.clone(), failure.remedy.as_ref()),
         };

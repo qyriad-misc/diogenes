@@ -2,17 +2,21 @@
 //!
 //! Here: the job's start, state, progress, controls and end. Beside it: when a listing is
 //! complete, which is before its job ends (`listed`), what a job asks (`questions`), and listing
-//! again after a worker has died (`relisting`), when an ended job is forgotten (`forgetting`), and the end of the app, which may have to wait for
+//! again after a worker has died (`relisting`), what an ended job tells (`accounts`), when it is put away (`put_away`) and
+//! when it is forgotten (`forgetting`), and the end of the app, which may have to wait for
 //! jobs (`quitting`).
 //!
 //! Every input is about one job, and nothing here goes through the others (0026 item 1).
 
+mod accounts;
 mod forgetting;
 mod listed;
+mod put_away;
 mod questions;
 mod quitting;
 mod relisting;
 
+pub(crate) use accounts::JobAccountsKept;
 pub(crate) use forgetting::EndedJobs;
 pub(crate) use quitting::{QuitProgress, WHILE_QUITTING, refused_while_quitting};
 
@@ -21,6 +25,8 @@ use std::collections::BTreeMap;
 use diogenes_archive_model::{ArchiveReadingChoice, BackendCandidate};
 use diogenes_job_proto::{JobEnd, JobEvent, JobOutcome};
 use diogenes_ui_model::{OperationJobServes, OperationRuns};
+
+use accounts::JobAccountNumber;
 
 use crate::collection::free_records;
 use crate::document::DocumentState;
@@ -51,6 +57,8 @@ pub(crate) struct JobRecord {
     is_stopping: bool,
     /// Its questions that are open, set aside or not, by its own number for each.
     pub asks: BTreeMap<JobPromptId, PromptId>,
+    /// The names that go with its end, if there are any and they have not had to go.
+    account: Option<JobAccountNumber>,
 }
 
 /// How a job came to be started: what decides whom its questions and its refusals reach.
@@ -178,8 +186,9 @@ impl StoreState {
             progress: None,
             control_pending: None,
             ending: None,
+            put_away: false,
         };
-        self.jobs.insert(job, JobRecord { view, begun, lists, compares: false, entries_from, serves, prompts: work.prompts, is_stopping: false, asks: BTreeMap::new() });
+        self.jobs.insert(job, JobRecord { view, begun, lists, compares: false, entries_from, serves, prompts: work.prompts, is_stopping: false, asks: BTreeMap::new(), account: None });
         overtaken
     }
 
@@ -299,12 +308,11 @@ impl StoreState {
         }
         let ending = match (end, end.failure()) {
             (_, Some(failure)) => StoreJobEnding::Failed(failure),
-            (JobEnd::Reported(JobOutcome::Completed { committed, .. }), None) => {
-                StoreJobEnding::Completed { entries_left_out: committed.entries_left_out() }
-            }
+            (JobEnd::Reported(JobOutcome::Completed { committed, account, .. }), None) => self.completed(job, committed.entries_left_out(), account),
             // `failure` is `None` for these two outcomes only.
             (_, None) => StoreJobEnding::Cancelled { left_behind: end.left_behind() },
         };
+        let record = running(&mut self.jobs, started, "Message::JobEnded", job)?;
         let listing_died_of = match end {
             JobEnd::WorkerDied { candidate, .. } if record.lists.is_some() && !record.is_stopping => candidate.clone(),
             _ => None,

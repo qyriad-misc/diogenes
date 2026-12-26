@@ -20,7 +20,7 @@ use diogenes_archive_model::{ArchiveOpenOptions, ArchiveReadingChoice, BackendCh
 use diogenes_job_host::{InProcessJobHost, JobHandle, JobHost};
 use diogenes_job_proto::{JobEnd, JobError, JobEvent, JobKind, JobObserver, JobOutcome, JobSpec};
 use diogenes_store::job::{
-    JobCommand, JobConflictPolicy, JobControl, JobId, JobProgressSnapshot, JobPrompt, JobPromptAnswer, JobPromptId, JobPromptQuestion, JobPromptRoute,
+    JobAccountCounts, JobCommand, JobConflictPolicy, JobControl, JobId, JobProgressSnapshot, JobPrompt, JobPromptAnswer, JobPromptId, JobPromptQuestion, JobPromptRoute,
 };
 use diogenes_store::{
     ActionContext, DocumentId, DocumentListing, DocumentLocation, DocumentReach, Intent, JobWorkEntries, Message, OpenDisposition, OpenDispositionPolicy, OperationRefusalReason,
@@ -173,7 +173,7 @@ impl Bench {
     #[track_caller]
     fn extracted(&mut self) -> JobSpec {
         let [job] = self.extractions()[..] else { panic!("one extraction was expected: {:#?}", self.diagnostics()) };
-        assert_eq!(self.wait_for_end(job), StoreJobEnding::Completed { entries_left_out: 0 });
+        assert_eq!(self.wait_for_end(job), StoreJobEnding::Completed { entries_left_out: 0, account: JobAccountCounts::NONE });
         let noted = self.host.noted.lock().unwrap();
         let [(spec, thread)] = &noted[..] else { panic!("{noted:?}") };
         assert_ne!(*thread, std::thread::current().id(), "a specification is built, and its host called, off the UI thread");
@@ -463,7 +463,7 @@ fn an_extraction_outlives_its_window_and_can_be_cancelled_before_it_begins() {
 
     bench.intent(Intent::JobControlRequested { job: second, control: JobControl::Cancel });
     open_gate.send(()).unwrap();
-    assert_eq!(bench.wait_for_end(first), StoreJobEnding::Completed { entries_left_out: 0 });
+    assert_eq!(bench.wait_for_end(first), StoreJobEnding::Completed { entries_left_out: 0, account: JobAccountCounts::NONE });
     let end = bench.wait_for_end(second);
     assert!(matches!(end, StoreJobEnding::Cancelled { .. }), "{end:?}");
     assert_eq!(bench.host.noted.lock().unwrap().len(), 1, "the host never heard of it");
@@ -569,6 +569,6 @@ fn files_come_of_it() {
     let sizes = ["deflated.txt", "folder/stored.txt"].map(|name| std::fs::metadata(directory.join(name)).map(|file| file.len()).ok());
     let there = std::fs::read_dir(&directory).unwrap().count();
     std::fs::remove_dir_all(&directory).unwrap();
-    assert_eq!(ending, Some(StoreJobEnding::Completed { entries_left_out: 0 }));
+    assert_eq!(ending, Some(StoreJobEnding::Completed { entries_left_out: 0, account: JobAccountCounts::NONE }));
     assert_eq!((sizes, there), ([Some(9), Some(7)], 3), "and no staging is left");
 }

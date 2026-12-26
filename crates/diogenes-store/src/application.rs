@@ -17,7 +17,7 @@ use diogenes_ui_model::{
 };
 
 use crate::collection::CollectionState;
-use crate::job::{JobCommand, JobConflictPolicy, JobId, JobPromptRoute, JobWirePath};
+use crate::job::{JobAccount, JobCommand, JobConflictPolicy, JobId, JobPromptRoute, JobWirePath};
 use crate::job_flow::JobBegun;
 use crate::observable::{ObservableBits, position_of};
 use crate::prompt::{OpenPrompt, ParamValueInShort};
@@ -25,7 +25,7 @@ use crate::{
     ChangeSet, CollectionArrangement, CollectionSelection, CollectionSnapshot, DocumentFileEvent, DocumentId, DocumentListing, DocumentLocation, DocumentOpening, DocumentReach, Effect, EntryId,
     FilterSpec, ObservableValue, OpenRequestNumber, OpenDisposition, OpenDispositionBecause, OpenDispositionCase, OpenResolution, OpenedDocument, ParamSecret,
     ParamValue, PhraseArguments, PromptId, PromptQuestion, RequestAttendance, RequestOrigin, SelectionRef, SelectionSummary, SettingHandleValue, SettingRefusalReason, SettingState, SettingValue, SortSpec,
-    StoreDiagnostic, StoreJobEnding, StoreJobState, StorePlatformRequest, StoreState, StoredCellValue,
+    StoreDiagnostic, StoreJobEnding, StoreJobState, StoreLeftover, StorePlatformRequest, StoreState, StoredCellValue,
 };
 
 // ---- the trait ------------------------------------------------------------
@@ -838,6 +838,22 @@ impl<'a> StoreView<'a> {
     /// A job, running or ended. `None` too for one that ended a while ago, and has been forgotten.
     pub fn job(&self, job: JobId) -> Option<&'a StoreJobState> {
         self.state.jobs.get(&job).map(|record| &record.view)
+    }
+
+    /// What did not come out as asked of a job that has run to its end: which, and why or where it is
+    /// (0033 section 1). `None` if there is nothing to name, or if the names had to go for those of later
+    /// jobs ([`StoreTuning::job_accounts_kept_bytes`](crate::StoreTuning::job_accounts_kept_bytes)): then
+    /// there is no "Details". How many there were is in the job's [`ending`](StoreJobState::ending) in any
+    /// case. While the application hears of the end, the names are in what it is told and not here yet.
+    pub fn job_account(&self, job: JobId) -> Option<&'a JobAccount> {
+        self.state.account_of(job)
+    }
+
+    /// What earlier runs of the app have left behind and a person can do something about, until they put
+    /// it away: in the order in which it was found. It belongs to no window, and is no reason to open one or
+    /// to keep the process (0033 section 6).
+    pub fn leftovers(&self) -> &'a [StoreLeftover] {
+        &self.state.leftovers
     }
 
     /// Whether a host still has it: it runs, or it is a listing that has ended for everybody and

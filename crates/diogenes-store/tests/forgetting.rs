@@ -6,7 +6,7 @@ use common::{Rig, extract_job, progress};
 use diogenes_archive_model::{BackendCandidate, BackendId};
 use diogenes_job_proto::{JobCommitReport, JobEnd, JobEvent, JobOutcome, JobWorkerExit};
 use diogenes_store::job::{JobId, JobPromptRoute, JobState, JobWireOsString, JobWirePath};
-use diogenes_store::testing::{OPERATION_OPEN, RecordingApplication};
+use diogenes_store::testing::{OPERATION_OPEN, RecordingApplication, account_of_damaged};
 use diogenes_store::{
     ChangeSink, DocumentId, DocumentListing, Intent, JobWork, Message, RequestOrigin, Store, StoreDiagnostic, StoreJobEnding, StoreTuning, StoreTurn,
 };
@@ -47,7 +47,7 @@ fn known(rig: &Rig) -> Vec<JobId> {
 
 fn completed(entries_left_out: u64) -> JobEnd {
     let committed = JobCommitReport { entries_left_out, ..Default::default() };
-    JobEnd::Reported(JobOutcome::Completed { committed, account: Default::default(), diagnostics: vec![] })
+    JobEnd::Reported(JobOutcome::Completed { committed, account: account_of_damaged(entries_left_out, []), diagnostics: vec![] })
 }
 
 fn cancelled(debris: Vec<JobWirePath>) -> JobEnd {

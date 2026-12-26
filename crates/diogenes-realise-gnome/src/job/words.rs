@@ -66,7 +66,7 @@ impl GnomeJobWords {
     pub(super) fn ended(&self, job: &StoreJobState) -> Option<GnomeJobEnded> {
         let words = &self.plan.job_presentation.ended;
         let (sentence, more) = match job.ending.as_ref()? {
-            StoreJobEnding::Completed { entries_left_out } => (
+            StoreJobEnding::Completed { entries_left_out, .. } => (
                 &words.completed,
                 match entries_left_out {
                     0 => None,
@@ -138,7 +138,7 @@ pub(crate) fn count(of: u64) -> String {
 #[cfg(test)]
 mod tests {
     use diogenes_store::DocumentLocation;
-    use diogenes_store::job::{JobAmount, JobFailure, JobId};
+    use diogenes_store::job::{JobAccountCounts, JobAmount, JobFailure, JobId};
 
     use super::*;
     use crate::toy_plans;
@@ -155,6 +155,7 @@ mod tests {
             progress: None,
             control_pending: None,
             ending: None,
+            put_away: false,
         }
     }
 
@@ -172,10 +173,10 @@ mod tests {
     fn only_a_plain_success_has_nothing_to_tell() {
         let ended = |ending| WORDS.ended(&StoreJobState { ending: Some(ending), ..job("a.zip") }).unwrap();
         assert_eq!(WORDS.ended(&job("a.zip")), None);
-        assert_eq!(ended(StoreJobEnding::Completed { entries_left_out: 0 }).more, None);
+        assert_eq!(ended(StoreJobEnding::Completed { entries_left_out: 0, account: JobAccountCounts::NONE }).more, None);
         assert_eq!(ended(StoreJobEnding::Cancelled { left_behind: None }).more, None);
 
-        let (one, many) = (ended(StoreJobEnding::Completed { entries_left_out: 1 }).more.unwrap(), ended(StoreJobEnding::Completed { entries_left_out: 23 }).more.unwrap());
+        let (one, many) = (ended(StoreJobEnding::Completed { entries_left_out: 1, account: JobAccountCounts { left_out: 1, ..JobAccountCounts::NONE } }).more.unwrap(), ended(StoreJobEnding::Completed { entries_left_out: 23, account: JobAccountCounts { left_out: 23, ..JobAccountCounts::NONE } }).more.unwrap());
         assert!(many.contains("23") && !one.contains("{count}"), "{one} / {many}");
         assert_eq!(ended(StoreJobEnding::Cancelled { left_behind: Some("a\0b".to_owned()) }).more.unwrap(), "a\u{FFFD}b");
         let failure = JobFailure { what: "It broke.".to_owned(), to: None, remedy: Some("Mend it.".to_owned()), way_past: None };

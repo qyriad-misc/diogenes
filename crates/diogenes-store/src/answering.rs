@@ -61,7 +61,9 @@ pub(crate) fn is_a_gesture(intent: &Intent) -> bool {
         | Intent::CloseRequested { .. }
         | Intent::JobControlRequested { .. }
         | Intent::JobQuestionSetAside { .. }
-        | Intent::JobQuestionsBroughtBack { .. } => true,
+        | Intent::JobQuestionsBroughtBack { .. }
+        | Intent::EndedJobPutAway { .. }
+        | Intent::LeftoverPutAway { .. } => true,
     }
 }
 

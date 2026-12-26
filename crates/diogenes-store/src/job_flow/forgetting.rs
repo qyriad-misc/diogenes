@@ -5,11 +5,14 @@
 //! |---|---|
 //! | the latest listing of an open document | as long as that is so: it says whether what is shown is all |
 //! | one that served a document that has closed, or a listing that was overtaken | no longer: nobody wants to know |
-//! | another, with something to tell: it failed, or left something out or behind | with the latest [`ended_jobs_kept`] of its kind |
+//! | another, with something to tell: it failed, left something behind, or needs attention ([`JobEndStanding`]) | with the latest [`ended_jobs_kept`] of its kind |
 //! | another | likewise |
 //!
 //! Those with something to tell are counted by themselves, so that the one failure among
 //! hundreds of files is not pushed out by the successes that came after it.
+//!
+//! One that somebody has put away is counted like any other, or whoever puts everything away would
+//! keep more jobs than one who does not (0040 item 13).
 //!
 //! No job goes before a sink has seen how it ended: they are forgotten as a turn begins, and what a
 //! turn before that has ended has been shown by then.
@@ -20,7 +23,8 @@ use std::collections::VecDeque;
 
 use diogenes_ui_model::OperationJobServes;
 
-use crate::job::JobId;
+use crate::collection::free_accounts;
+use crate::job::{JobEndStanding, JobId};
 use crate::{StoreJobEnding, StoreState};
 
 /// The ended jobs that no document holds on to, each kind in the order in which they ended.
@@ -49,7 +53,7 @@ impl StoreState {
 
         let is_unwanted = record.serves == OperationJobServes::TheDocument && (its_document.is_none() || record.lists.is_some());
         let has_something_to_tell = match ending {
-            StoreJobEnding::Completed { entries_left_out } => *entries_left_out > 0,
+            StoreJobEnding::Completed { account, .. } => account.standing() == JobEndStanding::NeedsAttention,
             StoreJobEnding::Cancelled { left_behind } => left_behind.is_some(),
             StoreJobEnding::Failed(_) => true,
         };
@@ -65,14 +69,15 @@ impl StoreState {
     /// As a turn begins. Each job is looked at once in its life, however many there are.
     pub(crate) fn forget_ended_jobs(&mut self, kept: usize) {
         let EndedJobs { unwanted, with_something_to_tell, plain } = &mut self.ended_jobs;
-        for job in unwanted.drain(..) {
-            self.jobs.remove(&job);
+        let too_many = |ended: &mut VecDeque<JobId>| ended.len().saturating_sub(kept);
+        let (telling, plainly) = (too_many(with_something_to_tell), too_many(plain));
+        let forgotten = unwanted.drain(..).chain(with_something_to_tell.drain(..telling)).chain(plain.drain(..plainly));
+        let mut accounts = Vec::new();
+        for job in forgotten {
+            let account = self.jobs.remove(&job).and_then(|record| record.account);
+            accounts.extend(account.and_then(|account| self.accounts.forget(account)));
         }
-        for ended in [with_something_to_tell, plain] {
-            for job in ended.drain(..ended.len().saturating_sub(kept)) {
-                self.jobs.remove(&job);
-            }
-        }
+        free_accounts(accounts, Vec::new());
     }
 
     /// It has ended, whether or not anything is known of it any more.

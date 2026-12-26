@@ -16,7 +16,7 @@ use crate::collection::{CollectionState, EditRefusal, InstallRefusal, Installati
 use crate::diagnostic::DiagnosticLog;
 use crate::document::{DocumentState, OpenLocations};
 use crate::job::{JobControl, JobId};
-use crate::job_flow::{EndedJobs, JobHasEnded, JobRecord, JobsStarted, QuitProgress, refused_while_quitting};
+use crate::job_flow::{EndedJobs, JobAccountsKept, JobHasEnded, JobRecord, JobsStarted, QuitProgress, refused_while_quitting};
 use crate::observable::{initial_values, position_of};
 use crate::prompt::OpenPrompts;
 use crate::setting::SettingStates;
@@ -25,7 +25,7 @@ use crate::{
     DocumentFileEvent, DocumentId, DocumentLocation, DocumentPublication, Effect, Intent, Message, ObservableWriter,
     NoticeAnswer, OpenDispositionPolicy, OperationCompletion, OperationItemOutcome, OperationItemStep, OperationOrigin, OperationRefusal,
     OpenDispositionSetting, PromptAnswer, PromptId, PromptQuestion, ReplySlot, RequestAttendance, SettingChange, SettingTarget, SettingValue, SettingsWrite,
-    SnapshotGeneration, StoreApplication, StoreDiagnostic, StoreInput, StoreJobEnding, StoreNotice, StorePlatformRequest, StoreRefusalReport, StoreRefusedThing, StoreTuning, StoreUpdateScope, StoreView,
+    SnapshotGeneration, StoreApplication, StoreDiagnostic, StoreInput, StoreJobEnding, StoreLeftover, StoreLeftoverId, StoreNotice, StorePlatformRequest, StoreRefusalReport, StoreRefusedThing, StoreTuning, StoreUpdateScope, StoreView,
     StoredCellValue,
 };
 
@@ -63,6 +63,10 @@ pub struct StoreState {
     pub(crate) jobs: BTreeMap<JobId, JobRecord>,
     /// Of `jobs`, those that can be forgotten, and when.
     pub(crate) ended_jobs: EndedJobs,
+    /// Of `jobs`, what did not come out as asked, by name.
+    pub(crate) accounts: JobAccountsKept,
+    /// What earlier runs have left behind and nobody has put away yet, in the order in which it was found.
+    pub(crate) leftovers: Vec<StoreLeftover>,
     /// Of `jobs`, those that run and that closing a document does not stop (0027 item 1).
     pub(crate) jobs_for_the_person: BTreeSet<JobId>,
     pub(crate) prompts: OpenPrompts,
@@ -81,6 +85,8 @@ pub struct StoreState {
     pub(crate) diagnostics: DiagnosticLog,
     /// As in `StoreTuning`, which a store brings (0003 D6.4).
     pub(crate) sync_projection_limit: u32,
+    /// Likewise (0033 section 3).
+    pub(crate) job_accounts_kept_bytes: usize,
     pub(crate) outbox: TurnOutbox,
     counters: Counters,
 }
@@ -111,6 +117,7 @@ struct Counters {
     epoch: u64,
     empty_snapshot: u32,
     publication: u64,
+    leftover: u64,
 }
 
 fn count(counter: &mut u64) -> u64 {
@@ -149,6 +156,8 @@ impl StoreState {
             locations: OpenLocations::default(),
             jobs: BTreeMap::new(),
             ended_jobs: EndedJobs::default(),
+            accounts: JobAccountsKept::default(),
+            leftovers: Vec::new(),
             jobs_for_the_person: BTreeSet::new(),
             prompts: OpenPrompts::default(),
             asked_of_nobody: Vec::new(),
@@ -158,6 +167,7 @@ impl StoreState {
             parked: ParkedReplies::default(),
             diagnostics: DiagnosticLog::new(StoreTuning::default().diagnostics_kept),
             sync_projection_limit: StoreTuning::default().sync_projection_limit,
+            job_accounts_kept_bytes: StoreTuning::default().job_accounts_kept_bytes,
             outbox: TurnOutbox::default(),
             counters: Counters::default(),
         }
@@ -209,6 +219,10 @@ impl StoreState {
 
     pub(crate) fn next_prompt_id(&mut self) -> PromptId {
         PromptId(count(&mut self.counters.prompt))
+    }
+
+    pub(crate) fn next_leftover_id(&mut self) -> StoreLeftoverId {
+        StoreLeftoverId(count(&mut self.counters.leftover))
     }
 
     pub(crate) fn create_document(&mut self, location: DocumentLocation, asked: OpenAsked) -> DocumentId {
@@ -582,6 +596,8 @@ impl Flow<'_> {
             }
             Intent::JobQuestionSetAside { prompt } => self.store.set_job_question_aside(prompt)?,
             Intent::JobQuestionsBroughtBack { job } => self.store.bring_job_questions_back(job),
+            Intent::EndedJobPutAway { job } => self.store.put_ended_job_away(job)?,
+            Intent::LeftoverPutAway { leftover } => self.store.put_leftover_away(leftover)?,
             Intent::SettingsChangeRequested { changes, by: _ } => return Ok(self.change_settings(changes)),
         }
         Ok(IntentOutcome::Completed)
@@ -613,8 +629,10 @@ impl Flow<'_> {
                         self.store.outbox.answers.extend(answered.into_iter().map(|(reply, completion)| (reply, Ok(completion))));
                     }
                 }
-                if let StoreJobEnding::Failed(_) = ending {
-                    self.store.diagnostics.write(StoreDiagnostic::JobFailed { job, end: Box::new(end) });
+                match ending {
+                    StoreJobEnding::Failed(_) => self.store.diagnostics.write(StoreDiagnostic::JobFailed { job, end: Box::new(end) }),
+                    // Moved, and not before the app has heard of the end, which has it until then.
+                    StoreJobEnding::Completed { .. } | StoreJobEnding::Cancelled { .. } => self.store.keep_account(job, end),
                 }
             }
             Message::SnapshotDerived { document, collection, epoch, derived } => {
@@ -647,6 +665,7 @@ impl Flow<'_> {
                     state.reach = Some(reach);
                 }
             }
+            Message::EarlierRunSwept { finding } => self.store.earlier_run_was_swept(finding),
             Message::SettingsKept { write, outcomes } => self.settings_kept(write, outcomes)?,
             Message::SettingsObserved { observed } => self.settings_observed(observed),
         }

@@ -58,11 +58,11 @@ pub use definition::{
     QUESTION_KEEP, SETTING_COPIES, SETTING_FOLDER, SETTING_FOLDERS_FIRST, SETTING_NOTE, SETTING_OPENS_AS, SUMMARY, SYNTHETIC_APP,
 };
 pub use doubles::{CountingWaker, RecordingExecutor, RecordingSink, RecordedTurn, answer_callers, platform_requests, refusals, remote};
-pub use job_messages::{job_asks, job_cancelled, job_completed, job_has_compared, job_has_listed, job_is, job_takes_back};
+pub use job_messages::{account_of_damaged, job_accounted_for, job_asks, job_cancelled, job_completed, job_has_compared, job_has_listed, job_is, job_takes_back};
 pub use records::{entry_record, entry_records};
 pub use scale::{
     ManyDocumentsReport, ScaleSessionReport, assert_one_call_costs_the_same_for_each_file, assert_one_gesture_costs_the_same_for_each_file, run_many_documents_session,
-    run_one_call_session, run_one_gesture_session, run_scale_session, run_setting_flips_session,
+    run_one_call_session, run_one_gesture_session, run_job_ends_session, run_scale_session, run_setting_flips_session,
 };
 pub use settings::{RecordingSettingStorage, settings_changed, settings_writes};
 pub use synthetic::{SyntheticCollection, SyntheticStep, derived, document_id, rebuilt, transition};

@@ -7,7 +7,7 @@ use common::{Bench, extract_job, file, list_job, started};
 use diogenes_archive_model::{ArchiveDispute, ArchiveReading, ArchiveReadingChoice, BackendCandidate, BackendExclusionOrigin, BackendId, BackendProbe, BackendRefusal, JobArchiveCentralDirectory};
 use diogenes_job_proto::{JobCommitReport, JobEnd, JobError, JobEvent, JobOutcome, JobWorkerExit};
 use diogenes_store::job::{
-    JobCommand, JobConflictChoice, JobControl, JobEntryFailedChoice, JobFailure, JobFileFacts, JobId, JobItemLabel, JobPassword, JobPrompt, JobPromptAnswer, JobPromptId,
+    JobAccountCounts, JobCommand, JobConflictChoice, JobControl, JobEntryFailedChoice, JobFailure, JobFileFacts, JobId, JobItemLabel, JobPassword, JobPrompt, JobPromptAnswer, JobPromptId,
     JobPromptQuestion, JobPromptRoute, JobPromptScope, JobStartError, JobState, JobTypedName, JobWireOsString, JobWirePath,
 };
 use diogenes_store::testing::{
@@ -607,7 +607,7 @@ fn an_end_and_what_follows_from_it_cope_with_a_closed_document() {
     assert_eq!(outliving(&bench), [next]);
     let job = *job;
     bench.message(completed(job));
-    assert_eq!(bench.view().job(job).unwrap().ending, Some(StoreJobEnding::Completed { entries_left_out: 0 }));
+    assert_eq!(bench.view().job(job).unwrap().ending, Some(StoreJobEnding::Completed { entries_left_out: 0, account: JobAccountCounts::NONE }));
 }
 
 // ---- a worker that died of an archive (0007 D4.6) -------------------------------------------------

@@ -94,7 +94,7 @@ pub use document::{DocumentId, DocumentListing, DocumentOpening, OpenRequestNumb
 pub use effect::{Effect, EffectExecutor};
 pub use inbox::{StoreInbox, StoreJobObserver, UiThreadWaker};
 pub use input::{ActionContext, Intent, Message, StoreInput};
-pub use job_view::{OperationCompletion, OperationItemCompletion, OperationItemEnd, StoreJobEnding, StoreJobState};
+pub use job_view::{OperationCompletion, OperationItemCompletion, OperationItemEnd, StoreJobEnding, StoreJobState, StoreLeftover, StoreLeftoverId, StoreLeftoverStanding};
 pub use legible::legible_text;
 pub use observable::{ChangeSet, ObservableValue};
 pub use open::{

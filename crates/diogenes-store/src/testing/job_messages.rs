@@ -7,7 +7,7 @@ use diogenes_archive_model::{
 use diogenes_job_proto::{EntryOwnHeaderRemark, JobCommitReport, JobEnd, JobEvent, JobOutcome};
 
 use crate::Message;
-use crate::job::{JobId, JobPrompt, JobPromptId, JobPromptQuestion, JobState};
+use crate::job::{JobAccount, JobAccountCause, JobAccountFate, JobAccountItem, JobAccountPart, JobFailure, JobId, JobItemLabel, JobPrompt, JobPromptId, JobPromptQuestion, JobState};
 
 /// It does something else now.
 pub fn job_is(job: JobId, state: JobState) -> Message {
@@ -50,7 +50,24 @@ pub fn job_has_compared(job: JobId, compared: u64, other_names: impl IntoIterato
 /// It ran to its end, and left out so many of the entries it was asked for.
 pub fn job_completed(job: JobId, entries_left_out: u64) -> Message {
     let committed = JobCommitReport { entries_left_out, ..Default::default() };
-    Message::JobEnded { job, end: JobEnd::Reported(JobOutcome::Completed { committed, account: Default::default(), diagnostics: vec![] }) }
+    job_accounts_for(job, committed, account_of_damaged(entries_left_out, []))
+}
+
+/// The same, with all that did not come out as asked.
+pub fn job_accounted_for(job: JobId, account: JobAccount) -> Message {
+    let committed = JobCommitReport { entries_left_out: account.counts().entries_left_out(), ..Default::default() };
+    job_accounts_for(job, committed, account)
+}
+
+fn job_accounts_for(job: JobId, committed: JobCommitReport, account: JobAccount) -> Message {
+    Message::JobEnded { job, end: JobEnd::Reported(JobOutcome::Completed { committed, account, diagnostics: vec![] }) }
+}
+
+/// So many entries were damaged, and these are the first of them.
+pub fn account_of_damaged(entries: u64, named: impl IntoIterator<Item = String>) -> JobAccount {
+    let because = JobFailure { what: "This entry is damaged.".to_owned(), to: None, remedy: None, way_past: None };
+    let named = named.into_iter().map(|name| JobAccountItem { item: JobItemLabel(name), fate: JobAccountFate::NotThere(because.clone()) }).collect();
+    JobAccount::of(vec![JobAccountPart { cause: JobAccountCause::Damaged, count: entries, named }])
 }
 
 /// It has stopped, as it was told to, and has left nothing behind.

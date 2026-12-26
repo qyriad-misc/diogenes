@@ -11,11 +11,11 @@ use diogenes_job_proto::{JobEnd, JobEvent, JobOutcome};
 
 use super::{JobHasEnded, being_read_by};
 use crate::collection::free_records;
-use crate::job::{JobCommand, JobControl, JobId, JobPromptAnswer, JobState};
+use crate::job::{JobAccountCounts, JobCommand, JobControl, JobId, JobPromptAnswer, JobState};
 use crate::{DerivationRequest, Effect, StoreDiagnostic, StoreJobEnding, StoreState};
 
 /// Nothing is left out of a listing.
-const LISTED: StoreJobEnding = StoreJobEnding::Completed { entries_left_out: 0 };
+const LISTED: StoreJobEnding = StoreJobEnding::Completed { entries_left_out: 0, account: JobAccountCounts::NONE };
 
 impl StoreState {
     /// It has sent everything there is.

@@ -12,11 +12,11 @@ use common::{NONCE, Rig, list_job, open, progress, rename};
 use diogenes_archive_model::{BackendCandidate, BackendId};
 use diogenes_job_proto::{JobEnd, JobEvent, JobObserver as _, JobOutcome, JobWorkerExit};
 use diogenes_store::job::{
-    JobCommand, JobControl, JobId, JobPassword, JobPauseOrigin, JobPrompt, JobPromptAnswer, JobPromptId, JobPromptQuestion, JobPromptRoute, JobPromptScope, JobState,
+    JobAccountCounts, JobCommand, JobControl, JobId, JobPassword, JobPauseOrigin, JobPrompt, JobPromptAnswer, JobPromptId, JobPromptQuestion, JobPromptRoute, JobPromptScope, JobState,
 };
 use diogenes_store::testing::{
     ACTION_ABOUT, ACTION_SHOW_DETAILS, COLLECTION, CountingWaker, DETAILS_SHOWN, OPERATION_EXTRACT, OPERATION_RENAME, PROTECTED,
-    RecordingApplication, RecordingExecutor, RecordingSink, SYNTHETIC_APP, SyntheticCollection, SyntheticStep, derived, rebuilt,
+    RecordingApplication, RecordingExecutor, RecordingSink, SYNTHETIC_APP, SyntheticCollection, SyntheticStep, account_of_damaged, derived, rebuilt,
 };
 use diogenes_store::{
     ActionContext, AppState, AwaitedJob, ChangeSink, CollectionChange, CollectionSelection, DerivedSnapshot, DocumentFileEvent, Effect, EffectExecutor, Intent, Message, OperationCompletion,
@@ -30,7 +30,7 @@ fn toggle() -> Intent {
 
 fn completed(entries_left_out: u64) -> JobEnd {
     let committed = diogenes_job_proto::JobCommitReport { entries_left_out, ..Default::default() };
-    JobEnd::Reported(JobOutcome::Completed { committed, account: Default::default(), diagnostics: vec![] })
+    JobEnd::Reported(JobOutcome::Completed { committed, account: account_of_damaged(entries_left_out, []), diagnostics: vec![] })
 }
 
 #[test]
@@ -199,7 +199,7 @@ fn progress_is_latest_wins_and_events_are_not() {
     rig.store.run_turn(&mut RecordingSink::default());
     rig.store.with(|store| {
         let view = store.view().job(job).unwrap();
-        assert_eq!(view.ending, Some(StoreJobEnding::Completed { entries_left_out: 3 }));
+        assert_eq!(view.ending, Some(StoreJobEnding::Completed { entries_left_out: 3, account: JobAccountCounts { left_out: 3, ..JobAccountCounts::NONE } }));
         assert_eq!(view.progress, Some(progress(101)), "a sample that comes after the end is out of date");
         // A turn that a busy machine held up is said too, and is not this test's.
         assert_eq!(store.diagnostics().filter(|said| !matches!(said, StoreDiagnostic::UpdateOverBudget { .. })).count(), 0);
@@ -357,7 +357,7 @@ fn a_request_that_starts_a_job_names_it_before_the_job_ends() {
     rig.store.inbox().post(Message::JobEnded { job, end: completed(2) });
     rig.store.run_turn(&mut RecordingSink::default());
     assert!(matches!(rig.executor.take()[..], [Effect::CommandJob { job: told, .. }] if told == job));
-    let ending = OperationCompletion::JobEnded(StoreJobEnding::Completed { entries_left_out: 2 });
+    let ending = OperationCompletion::JobEnded(StoreJobEnding::Completed { entries_left_out: 2, account: JobAccountCounts { left_out: 2, ..JobAccountCounts::NONE } });
     assert_eq!(waiting.join().unwrap(), Ok(ending));
 }
 
@@ -427,7 +427,7 @@ fn whoever_waits_for_a_listing_waits_for_the_one_that_takes_its_place() {
     assert_ne!(first, second, "a caller that has lost interest cancels this one");
     store.inbox().post(Message::JobEnded { job: second, end: completed(0) });
     store.run_turn(&mut RecordingSink::default());
-    assert_eq!(pending.outcome(), Some(Ok(OperationCompletion::JobEnded(StoreJobEnding::Completed { entries_left_out: 0 }))));
+    assert_eq!(pending.outcome(), Some(Ok(OperationCompletion::JobEnded(StoreJobEnding::Completed { entries_left_out: 0, account: JobAccountCounts::NONE }))));
 }
 
 #[test]

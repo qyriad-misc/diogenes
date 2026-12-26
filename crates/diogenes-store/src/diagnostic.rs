@@ -8,8 +8,8 @@ use diogenes_archive_model::{ArchiveOwnHeaders, BackendCandidate};
 use diogenes_job_proto::{JobDiagnostic, JobEnd};
 use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ObservableId, OperationAnswers, OperationId, ParamId, ParamType, Platform, QuestionId, SettingId};
 
-use crate::job::{JobId, JobWirePath};
-use crate::{DocumentId, DocumentLocation, EntryId, OperationRefusal, PromptId, SettingTarget, SettingsWriteNumber, SnapshotGeneration};
+use crate::job::{JobId, JobSweepFinding, JobWirePath};
+use crate::{DocumentId, DocumentLocation, EntryId, OperationRefusal, PromptId, SettingTarget, SettingsWriteNumber, SnapshotGeneration, StoreLeftoverId};
 
 /// Something the store did not do, or did otherwise than it was asked. The
 /// rulings say "writes a diagnostic" and "the diagnostic log" without a type or
@@ -67,6 +67,27 @@ pub enum StoreDiagnostic {
         input: &'static str,
         /// The job.
         job: JobId,
+    },
+    /// The end of a job was to be put away that has none yet. The job goes on, and is shown.
+    JobStillRuns {
+        /// The input.
+        input: &'static str,
+        /// The job.
+        job: JobId,
+    },
+    /// Something was to be put away that no earlier run has left behind, or that has been already.
+    UnknownLeftover {
+        /// Its name.
+        leftover: StoreLeftoverId,
+    },
+    /// What a job says it has left out is not what it accounts for. The larger number is told.
+    AccountDoesNotAddUp {
+        /// The job.
+        job: JobId,
+        /// As it says beside its account.
+        entries_left_out: u64,
+        /// As its account has it.
+        accounted_for: u64,
     },
     /// An answer to a prompt that is no longer open, or it was to be set aside.
     UnknownPrompt {
@@ -353,6 +374,9 @@ pub enum StoreDiagnostic {
         /// Where.
         left: Vec<JobWirePath>,
     },
+    /// What the sweep at the app's start has found of a job of an earlier run. All of it; of what a
+    /// person can act on they are told as well ([`StoreView::leftovers`](crate::StoreView::leftovers)).
+    EarlierRunSwept(JobSweepFinding),
     /// A job says something its caller should know.
     Job {
         /// The job.
@@ -465,6 +489,12 @@ impl fmt::Display for StoreDiagnostic {
             Self::JobAlreadyEnded { input, job } => {
                 write!(f, "{input} arrived after the end of {job:?}, which is the last thing a job host may report; it was dropped")
             }
+            Self::JobStillRuns { input, job } => write!(f, "{input} is about {job:?}, which has not ended; nothing was done. Only an end can be put away"),
+            Self::UnknownLeftover { leftover } => write!(f, "{leftover:?} was to be put away and is not there; it may have been already"),
+            Self::AccountDoesNotAddUp { job, entries_left_out, accounted_for } => write!(
+                f,
+                "{job:?} says that it left out {entries_left_out} entries, and accounts for {accounted_for}; the larger number is told. The worker's ledger counts wrongly"
+            ),
             Self::UnknownPrompt { prompt } => write!(f, "{prompt:?} was answered or set aside and is no longer open; nothing came of it"),
             Self::AnswerDoesNotFit { prompt, question, chosen: Some(choice) } => write!(
                 f,
@@ -616,6 +646,7 @@ impl fmt::Display for StoreDiagnostic {
                 let left: Vec<_> = left.iter().map(|path| path.os.to_string_lossy()).collect();
                 write!(f, "{job:?} was cancelled and could not remove {}; the next launch tries again", left.join(", "))
             }
+            Self::EarlierRunSwept(finding) => write!(f, "{finding}"),
             Self::Job { job, diagnostic } => write!(f, "{job:?} reports: {diagnostic:?}"),
             Self::OwnHeaders { job, found } => write!(f, "{job:?} compared entries' own headers with the archive's index: {found:?}"),
             Self::JobFailed { job, end } => write!(f, "{job:?} failed: {}", end.diagnosis().unwrap_or_else(|| format!("{end:?}"))),

@@ -6,7 +6,7 @@ mod common;
 use common::{Bench, file, rename};
 use diogenes_archive_model::{BackendCandidate, BackendId};
 use diogenes_job_proto::{JobCommitReport, JobEnd, JobOutcome, JobWorkerExit};
-use diogenes_store::job::{JobCommand, JobFailure, JobId, JobStartError};
+use diogenes_store::job::{JobAccountCounts, JobCommand, JobFailure, JobId, JobStartError};
 use diogenes_store::testing::{
     OPERATION_EXTRACT, OPERATION_OPEN, OPERATION_RENAME, PARAM_ENTRIES, PARAM_FILE, PARAM_NAME, RecordingApplication, SYNTHETIC_APP, answer_callers, answer_of_nothing_more, job_has_listed, refusals, remote,
 };
@@ -66,7 +66,7 @@ fn jobs_of(pending: &PendingOutcome) -> Vec<JobId> {
     pending.jobs().iter().map(|awaited| awaited.job).collect()
 }
 
-const COMPLETED: OperationItemEnd = OperationItemEnd::JobEnded(StoreJobEnding::Completed { entries_left_out: 0 });
+const COMPLETED: OperationItemEnd = OperationItemEnd::JobEnded(StoreJobEnding::Completed { entries_left_out: 0, account: JobAccountCounts::NONE });
 
 #[test]
 fn one_answer_comes_when_the_last_of_them_is_over_and_in_the_order_asked() {
@@ -378,8 +378,8 @@ fn whether_all_was_done_and_what_is_missing() {
     let cases = [
         (OperationItemEnd::Done, "done", None),
         (COMPLETED, "done", None),
-        (OperationItemEnd::JobEnded(StoreJobEnding::Completed { entries_left_out: 1 }), "incomplete", Some("One item was left out.")),
-        (OperationItemEnd::JobEnded(StoreJobEnding::Completed { entries_left_out: 7 }), "incomplete", Some("7 items were left out.")),
+        (OperationItemEnd::JobEnded(StoreJobEnding::Completed { entries_left_out: 1, account: JobAccountCounts { left_out: 1, ..JobAccountCounts::NONE } }), "incomplete", Some("One item was left out.")),
+        (OperationItemEnd::JobEnded(StoreJobEnding::Completed { entries_left_out: 7, account: JobAccountCounts { left_out: 7, ..JobAccountCounts::NONE } }), "incomplete", Some("7 items were left out.")),
         (OperationItemEnd::JobEnded(StoreJobEnding::Cancelled { left_behind: None }), "cancelled", Some("This was cancelled.")),
         (
             OperationItemEnd::JobEnded(StoreJobEnding::Cancelled { left_behind: Some("A file is left.".to_owned()) }),

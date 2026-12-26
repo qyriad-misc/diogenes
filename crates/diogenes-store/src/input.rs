@@ -7,11 +7,11 @@ use std::path::PathBuf;
 use diogenes_job_proto::{JobEnd, JobEvent};
 use diogenes_ui_model::{ActionId, CollectionId, OperationId, ParamId, SettingId};
 
-use crate::job::{JobControl, JobId, JobProgressSnapshot};
+use crate::job::{JobControl, JobId, JobProgressSnapshot, JobSweepFinding};
 use crate::{
     DerivationEpoch, DerivedSnapshot, DocumentFileEvent, DocumentId, DocumentLocation, DocumentReach, EntryId, FilterSpec, ObservedSetting, ParamValue,
     PromptAnswer, PromptId, ReplySlot, RequestAttendance, RequestOrigin, SelectionEdit, SettingChange, SettingChanger, SettingNotKept, SettingsWriteNumber,
-    SnapshotGeneration, SortSpec,
+    SnapshotGeneration, SortSpec, StoreLeftoverId,
 };
 
 /// Anything [`update`](crate::update) can be given (0003 D1.2).
@@ -48,6 +48,7 @@ impl StoreInput {
                 Message::UnlistedFoldersWithoutRows { .. } => "Message::UnlistedFoldersWithoutRows",
                 Message::DocumentFile { .. } => "Message::DocumentFile",
                 Message::DocumentReach { .. } => "Message::DocumentReach",
+                Message::EarlierRunSwept { .. } => "Message::EarlierRunSwept",
                 Message::SettingsKept { .. } => "Message::SettingsKept",
                 Message::SettingsObserved { .. } => "Message::SettingsObserved",
             },
@@ -213,6 +214,20 @@ pub enum Intent {
         /// Which job.
         job: JobId,
     },
+    /// The close button of the row, or of the message, that says how a job ended: of any that has
+    /// ended, also one that failed. No view shows the job from then on
+    /// ([`StoreJobState::put_away`](crate::StoreJobState::put_away)). For a job that runs it is a
+    /// mistake, and does nothing.
+    EndedJobPutAway {
+        /// Which job.
+        job: JobId,
+    },
+    /// The same of what an earlier run has left behind. That stays where it is, and is told again when
+    /// the app next starts, if it is found again.
+    LeftoverPutAway {
+        /// Which.
+        leftover: StoreLeftoverId,
+    },
     /// Settings are to be changed, or put back to their defaults (0045 section 2, rule 1). One
     /// Apply of a dialog is one of these, and a switch that acts at once is one with a list of one.
     ///
@@ -246,6 +261,8 @@ impl Intent {
             Self::JobControlRequested { .. } => "Intent::JobControlRequested",
             Self::JobQuestionSetAside { .. } => "Intent::JobQuestionSetAside",
             Self::JobQuestionsBroughtBack { .. } => "Intent::JobQuestionsBroughtBack",
+            Self::EndedJobPutAway { .. } => "Intent::EndedJobPutAway",
+            Self::LeftoverPutAway { .. } => "Intent::LeftoverPutAway",
             Self::SettingsChangeRequested { .. } => "Intent::SettingsChangeRequested",
         }
     }
@@ -359,6 +376,12 @@ pub enum Message {
         /// Of every setting in it: what was read back, or why it was not kept.
         outcomes: Vec<(SettingId, Result<ObservedSetting, SettingNotKept>)>,
     },
+    /// What the sweep at the app's start has found of a job of an earlier run (0033 section 6). The
+    /// composition root posts every finding, whatever it is.
+    EarlierRunSwept {
+        /// What it found.
+        finding: JobSweepFinding,
+    },
     /// What the storage holds now, because somebody else has changed it, or because it was asked to
     /// read again (0045 section 2, rule 3). What is as it was before is no news, so everything may
     /// be in it. Of what is news, it wins.
@@ -409,6 +432,7 @@ impl fmt::Debug for Message {
             Self::DocumentReach { document, reach } => {
                 f.debug_struct("DocumentReach").field("document", document).field("reach", reach).finish()
             }
+            Self::EarlierRunSwept { finding } => f.debug_struct("EarlierRunSwept").field("finding", finding).finish(),
             Self::SettingsKept { write, outcomes } => f.debug_struct("SettingsKept").field("write", write).field("outcomes", outcomes).finish(),
             Self::SettingsObserved { observed } => f.debug_struct("SettingsObserved").field("observed", observed).finish(),
         }

@@ -14,7 +14,7 @@ use archiver_definition::ids::PARAM_ARCHIVE;
 use archiver_definition::{ArchiverAction, ArchiverOperation};
 use diogenes_archive_model::{ArchiveOwnHeaders, BackendCandidate, BackendExclusion, BackendExclusionOrigin, BackendId, BackendRuleOrigin, BackendRuleScope, OwnHeaderComparisonEnd};
 use diogenes_ui_model::ContentsDoubt;
-use diogenes_store::job::{JobFailure, JobFailureWayPast, JobTimestamp};
+use diogenes_store::job::{JobAccountCounts, JobFailure, JobFailureWayPast, JobTimestamp};
 use diogenes_store::{
     ActionContext, DocumentId, DocumentLocation, Intent, OpenedDocument, OperationCompletion, OperationItemCompletion, OperationItemEnd, ParamValue, PromptAnswer, PromptQuestion, RequestOrigin, StoreJobEnding,
     WallClockInUtc,
@@ -164,7 +164,7 @@ fn every_zip_in_the_corpus_ends_as_its_entries_or_as_a_reason() {
         let document = session.open(&path);
         match rows {
             Some(rows) => {
-                assert_eq!(session.ending(document), StoreJobEnding::Completed { entries_left_out: 0 }, "{name}");
+                assert_eq!(session.ending(document), StoreJobEnding::Completed { entries_left_out: 0, account: JobAccountCounts::NONE }, "{name}");
                 assert_eq!(by_name(session.rows(document)), by_name(rows), "{name}");
                 listed += 1;
             }
@@ -231,7 +231,7 @@ fn a_script_is_answered_when_the_listing_has_ended() {
     let item = OperationItemCompletion {
         asked_for: DocumentLocation::File(path),
         document: OpenedDocument::Created(document),
-        end: OperationItemEnd::JobEnded(StoreJobEnding::Completed { entries_left_out: 0 }),
+        end: OperationItemEnd::JobEnded(StoreJobEnding::Completed { entries_left_out: 0, account: JobAccountCounts::NONE }),
     };
     assert_eq!(answer, OperationCompletion::ForEach(vec![item]), "a list, also of one");
     assert!(answer.all_done());
