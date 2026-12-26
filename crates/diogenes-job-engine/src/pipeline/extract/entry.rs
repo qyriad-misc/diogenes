@@ -230,7 +230,7 @@ impl Extraction {
         }
     }
 
-    fn writes_in_place(&self) -> bool {
+    pub(crate) fn writes_in_place(&self) -> bool {
         self.plan.commit == JobCommitUnit::InPlaceBestEffort
     }
 
@@ -356,6 +356,7 @@ impl Extraction {
             data.close();
             while data.try_pop().is_some() {}
             received?;
+            lane.done();
         }
         Ok(())
     }

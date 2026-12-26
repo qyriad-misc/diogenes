@@ -280,13 +280,27 @@ fn a_new_folder_that_gets_another_name_takes_what_is_in_it_along() {
 fn an_entry_that_another_replaced_is_not_told_any_more() {
     by_every_route(|archive| archive.file("aa:b", "1").file("aa?b", "2").file("c", "3"), |mut setting, route| {
         setting.request.conflicts = JobConflictPolicy::Overwrite;
-        if route.starts_with("in order") {
-            // Where nothing is staged, two entries of one name that come by one after the other are
-            // written side by side, and which of them is the last is a matter of speed.
-            setting.request.plan_overrides.shape = Some(JobPipelineShape::SequentialDecode { writers: 1 });
-        }
         let ran = setting.with_names_as_on_windows().run();
         assert_eq!((ran.tree()["aa_b"].as_str(), ran.told()), ("2", vec![told(RenamedByRule, [("aa?b", "aa_b")])]), "{route}");
+    });
+}
+
+/// However slow the first of them is to be written: the archive's order decides which is the last, and
+/// not which of the writers is faster (`mod.rs`, "The order things are made in").
+#[test]
+fn the_second_entry_of_a_name_waits_for_the_first() {
+    by_every_route(|archive| archive.file("aa:b", "1").file("aa?b", "2").file("aa|b", "3").file("c", "4"), |mut setting, route| {
+        setting.request.conflicts = JobConflictPolicy::Overwrite;
+        let creates = std::sync::atomic::AtomicU32::new(0);
+        let ran = setting.with_names_as_on_windows().places(|places| {
+            places.interfering(move |what, _, path, _| {
+                if what == "create" && path.ends_with("aa_b") && creates.fetch_add(1, std::sync::atomic::Ordering::Relaxed) == 0 {
+                    std::thread::sleep(std::time::Duration::from_millis(200));
+                }
+                None
+            })
+        }).run();
+        assert_eq!((ran.tree()["aa_b"].as_str(), ran.told()), ("3", vec![told(RenamedByRule, [("aa|b", "aa_b")])]), "{route}");
     });
 }
 

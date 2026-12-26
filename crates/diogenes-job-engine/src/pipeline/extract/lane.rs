@@ -20,6 +20,9 @@ pub(crate) struct ExtractionLane {
     chunks: Arc<ChunkPool>,
     entries: JobQueue<LaneEntry>,
     depth: usize,
+    /// Entries that were sent and that no writer has done with.
+    under_way: Mutex<u64>,
+    one_is_done: Condvar,
 }
 
 /// One entry on its way through a lane. Its writer has the last word about it.
@@ -49,12 +52,36 @@ impl ExtractionLane {
         // As many entries ahead as there are chunks: small ones have one each, and a
         // decoder that waited for a writer after every entry would hand its processor over
         // twice for each.
-        Self { chunks: Arc::new(ChunkPool::new(chunk as usize, depth)), entries: JobQueue::holding(depth), depth }
+        Self { chunks: Arc::new(ChunkPool::new(chunk as usize, depth)), entries: JobQueue::holding(depth), depth, under_way: Mutex::new(0), one_is_done: Condvar::new() }
     }
 
     /// For a writer: the next entry, or `None` if there are no more.
     pub(crate) fn next(&self, stage: &JobStage) -> Result<Option<LaneEntry>, JobCancelled> {
         self.entries.pop(stage)
+    }
+
+    /// For a writer: the entry that it got last has its place, or never will.
+    pub(crate) fn done(&self) {
+        *self.under_way() -= 1;
+        self.one_is_done.notify_all();
+    }
+
+    /// For the decoder: waits until nothing that it has sent is still to get its place.
+    pub(crate) fn wait_until_all_is_done(&self, stage: &JobStage) -> Result<(), JobCancelled> {
+        let mut waiting = None;
+        loop {
+            let under_way = self.under_way();
+            if *under_way == 0 {
+                return Ok(());
+            }
+            waiting.get_or_insert_with(|| stage.waiting());
+            let _ = self.one_is_done.wait_timeout(under_way, LOOK_AGAIN).unwrap_or_else(PoisonError::into_inner);
+            stage.cx.checkpoint()?;
+        }
+    }
+
+    fn under_way(&self) -> MutexGuard<'_, u64> {
+        self.under_way.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     /// The decoder has read its last entry.
@@ -66,6 +93,7 @@ impl ExtractionLane {
     /// writer has given it up.
     pub(crate) fn feed(&self, entry: EntryToWrite, ticket: ExtractionTicket, data: &mut dyn Read, stage: &JobStage) -> Result<(), JobCancelled> {
         let pieces = Arc::new(JobQueue::holding(self.depth));
+        *self.under_way() += 1;
         // The writers close it only when they are gone, and then the job ends.
         self.entries.push(LaneEntry { entry, ticket, data: pieces.clone() }, stage).map_err(|_| JobCancelled)?;
         loop {

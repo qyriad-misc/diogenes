@@ -655,6 +655,12 @@ fn read_in_order(job: &Extraction, entries: &mut EntriesInOrder, reader: &mut dy
                     let work = ExtractionWork { repeated: entry.repeated, ..ExtractionWork::new(EntryRef { ordinal, check: record.check }) };
                     let ticket = ExtractionTicket { work, list: None };
                     match lane {
+                        // There is nowhere to lay the second of a name until the first has it, and
+                        // two that are written side by side are whichever is slower.
+                        Some(lane) if entry.repeated.is_some() && job.writes_in_place() => {
+                            lane.wait_until_all_is_done(stage)?;
+                            lane.feed(entry, ticket, data, stage)?;
+                        }
                         Some(lane) => lane.feed(entry, ticket, data, stage)?,
                         None => job.receive_here(entry, ticket, data, &mut buffer, stage)?,
                     }
