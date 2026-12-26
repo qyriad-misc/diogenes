@@ -337,10 +337,13 @@ fn a_listing_goes_on_with_its_folders_first() {
     let mut window = Window::new(in_folders(), Duration::ZERO);
     window.store.dispatch(Intent::ActionInvoked { action: ACTION_FOLDERS_FIRST, context: ActionContext::default() });
     window.list(records(&["m.txt", "n/"]));
+    // Not the transitions so far: the switch had the empty list made anew, and whether that and the first
+    // rows arrive in one turn, and are then one claim, is for the threads to say (0003 D5.3).
+    let first = window.transitions().len();
     window.list(vec![entry_record(2, "a.txt"), entry_record(3, "z/"), entry_record(4, "o/p")]);
     assert_eq!(tree(&window.shown(), None), "n[] o[p] z[] a.txt m.txt");
-    for transition in window.transitions() {
-        assert_ne!(transition.change, CollectionChange::Rebuilt);
+    for transition in &window.transitions()[first..] {
+        assert!(matches!(transition.change, CollectionChange::Spliced(_)), "{:?}", transition.change);
     }
     // Where they lie side by side, a folder's own row goes before the files too.
     let mut window = Window::new(EntryPresentation::new(FACTS), Duration::ZERO);
