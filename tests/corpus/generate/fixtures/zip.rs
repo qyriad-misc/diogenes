@@ -101,6 +101,12 @@ impl Entry {
         self
     }
 
+    /// In front of the data only: a header that takes long to look through.
+    pub fn with_a_long_header(mut self, bytes: usize) -> Self {
+        self.local_extra.extend(extra(0xcafe, &vec![0; bytes]));
+        self
+    }
+
     /// Info-ZIP's Unicode Path field, made for the name `made_for`.
     pub fn unicode_path(self, text: &str, made_for: &[u8]) -> Self {
         let field = [&[1], &crc32(made_for).to_le_bytes()[..], text.as_bytes()].concat();

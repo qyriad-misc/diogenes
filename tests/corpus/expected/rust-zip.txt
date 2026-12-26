@@ -831,6 +831,12 @@ zip/two-ends.zip
 zip/two-ends-one-split.zip
   refused: disputed: it leads to 2 places: at 544 is a directory of 1 entry (the end record at 611 gives that place); at 219 is a directory of 3 entries (the end record at 471 gives that place). Can be opened: [67 bytes at 544, 1 entries; 252 bytes at 219, 3 entries]
 
+zip/two-ends-last-piled-up.zip
+  refused: disputed: it leads to 2 places: at 1539 is a directory of 4 entries, with 493 bytes before the archive (the end record at 1771 gives a length that leads there), which cannot be opened: its entries lie on top of each other: up to entry 1, their headers and the targets of links are together longer than the whole file, which is how a small file is made to unpack into a huge one (at offset 493); at 219 is a directory of 3 entries (the end record at 471 gives that place). Can be opened: [252 bytes at 219, 3 entries]
+
+zip/two-ends-both-piled-up.zip
+  refused: disputed: it leads to 2 places: at 1046 is a directory of 4 entries (the end record at 2578 gives that place), which cannot be opened: its entries lie on top of each other: up to entry 2, their headers and the targets of links are together longer than the whole file, which is how a small file is made to unpack into a huge one (at offset 0); at 2346 is a directory of 4 entries, with 1300 bytes before the archive (the end record at 2578 gives a length that leads there), which cannot be opened: its entries lie on top of each other: up to entry 2, their headers and the targets of links are together longer than the whole file, which is how a small file is made to unpack into a huge one (at offset 1300). Can be opened: []
+
 zip/two-directories.zip
   refused: disputed: it leads to 2 places: at 39 is the beginning of a directory that is not whole (the end record at 228 gives that place); at 164 is a directory of 1 entry, with 125 bytes before the archive (the end record at 228 gives a length that leads there). Can be opened: [64 bytes at 164, 1 entries]
 

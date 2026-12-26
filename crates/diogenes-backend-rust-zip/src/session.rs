@@ -99,57 +99,81 @@ fn link_target_data(record: &ZipDirectoryRecord<'_>, entry: &ZipIndexedEntry) ->
 }
 
 impl ZipSession {
-    /// Reads the whole directory, and the header of every entry: how many of them
-    /// disagree with it is a fact about the archive, and facts are known when it is
-    /// open (0016 Deferred 1).
     pub(crate) fn open(source: &dyn ArchiveSource, options: &ArchiveOpenOptions, cx: &JobStageContext) -> Result<Self, ZipProblem> {
         let mut reader = source.open_seekable().map_err(ArchiveError::from_read_error)?;
-        let found = find_directory(&mut *reader, source.len(), options.reading, cx)?;
+        let mut found = find_directory(&mut *reader, source.len(), options, cx)?;
         let directory = found.place;
-
-        let mut entries = Vec::new();
-        let mut gathering = ZipFactsGathering::default();
-        let mut window = ArchiveWindow::new(source.len());
-        let mut local_headers = ZipLocalHeaders::new(source.len());
-        let mut data_order = ZipDataOrder::new(source.len());
-        let mut unshared = ZipUnsharedBytes { left: source.len() };
-        let mut at = directory.offset;
-        let mut ordinal = 0;
-        while let Some(record) = read_record(&mut *reader, &mut window, &directory, at, ordinal, CHUNK)? {
-            cx.checkpoint()?;
-            let header_at = record.local_header.checked_add(directory.shift);
-            let header = header_at.map(|at| local_headers.read(&mut *reader, at, &record)).transpose()?.flatten();
-            let entry = ZipIndexedEntry {
-                record_at: at,
-                data_offset: header.map(|header| header.data_offset),
-                local_header_says_more: header.is_some_and(|header| header.says_more),
-                own_header_disagrees: header.map(|header| header.disagrees).unwrap_or_default(),
-                is_beyond_the_shared_bound: false,
-            };
-            if let (Some(header), Some(header_at)) = (header, header_at) {
-                unshared.take(header.data_offset.get() - header_at, ordinal, header_at)?;
-            }
-            if let Some(target) = link_target_data(&record, &entry) {
-                unshared.take(record.packed_size, ordinal, target.at())?;
-            }
-            data_order.add(&record, &entry);
-            entries.push(entry);
-            gathering.add(&record, entry.own_header_disagrees, header.and(header_at), options);
-            at += record.len as u64;
-            ordinal += 1;
-        }
-        found.check_choice(options.reading, ordinal)?;
-        gathering.sharing_data = data_order.find_shared(&mut entries, &directory, &mut *reader, cx)?;
+        let index = match found.index.take() {
+            Some(index) => index,
+            None => read_index(&mut *reader, source.len(), &directory, options, cx)?,
+        };
+        let count = index.entries.len() as u64;
+        found.check_choice(options.reading, count)?;
 
         let archive = JobArchiveFingerprint {
             size: source.len(),
             modified: source.modified(),
             zip_central_directory: Some(directory.into()),
         };
-        let facts = gathering.finish(&found, ordinal);
+        let facts = index.gathering.finish(&found, count);
         let file = ZipOpenFile { reader, decoder: ZipDecoder::default(), cx: cx.clone() };
-        Ok(Self { file, learnt: Arc::new(ZipLearnt { archive, options: options.clone(), directory, entries, facts }) })
+        Ok(Self { file, learnt: Arc::new(ZipLearnt { archive, options: options.clone(), directory, entries: index.entries, facts }) })
     }
+}
+
+/// What reading a whole directory gives: all it takes to open it.
+#[derive(Debug)]
+pub(crate) struct ZipIndex {
+    pub(crate) entries: Vec<ZipIndexedEntry>,
+    gathering: ZipFactsGathering,
+}
+
+/// Reads the whole directory, and the header of every entry: how many of them
+/// disagree with it is a fact about the archive, and facts are known when it is
+/// open (0016 Deferred 1).
+///
+/// To try whether a directory can be opened and to open it are this one thing, so that
+/// what was offered of a disputed archive is what opens (0031 item 1).
+pub(crate) fn read_index(
+    reader: &mut dyn ArchiveSourceReader,
+    archive_len: u64,
+    directory: &ZipDirectoryPlace,
+    options: &ArchiveOpenOptions,
+    cx: &JobStageContext,
+) -> Result<ZipIndex, ZipProblem> {
+    let mut entries = Vec::new();
+    let mut gathering = ZipFactsGathering::default();
+    let mut window = ArchiveWindow::new(archive_len);
+    let mut local_headers = ZipLocalHeaders::new(archive_len);
+    let mut data_order = ZipDataOrder::new(archive_len);
+    let mut unshared = ZipUnsharedBytes { left: archive_len };
+    let mut at = directory.offset;
+    let mut ordinal = 0;
+    while let Some(record) = read_record(reader, &mut window, directory, at, ordinal, CHUNK)? {
+        cx.checkpoint()?;
+        let header_at = record.local_header.checked_add(directory.shift);
+        let header = header_at.map(|at| local_headers.read(reader, at, &record)).transpose()?.flatten();
+        let entry = ZipIndexedEntry {
+            record_at: at,
+            data_offset: header.map(|header| header.data_offset),
+            local_header_says_more: header.is_some_and(|header| header.says_more),
+            own_header_disagrees: header.map(|header| header.disagrees).unwrap_or_default(),
+            is_beyond_the_shared_bound: false,
+        };
+        if let (Some(header), Some(header_at)) = (header, header_at) {
+            unshared.take(header.data_offset.get() - header_at, ordinal, header_at)?;
+        }
+        if let Some(target) = link_target_data(&record, &entry) {
+            unshared.take(record.packed_size, ordinal, target.at())?;
+        }
+        data_order.add(&record, &entry);
+        entries.push(entry);
+        gathering.add(&record, entry.own_header_disagrees, header.and(header_at), options);
+        at += record.len as u64;
+        ordinal += 1;
+    }
+    gathering.sharing_data = data_order.find_shared(&mut entries, directory, reader, cx)?;
+    Ok(ZipIndex { entries, gathering })
 }
 
 /// How many more bytes of the file entries may have to themselves, as headers and

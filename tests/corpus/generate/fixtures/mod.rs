@@ -252,6 +252,19 @@ pub fn all() -> Vec<Fixture> {
         }
         .bytes(),
     );
+    // One long header in front of the data, and four records that all point at it: 0022 item 1's
+    // bound, broken in little.
+    let piled_up = || Zip { directory: vec![0; 4], ..Zip::of([Entry::file("piled-up.txt", "").with_a_long_header(1000)]) };
+    add(
+        "zip/two-ends-last-piled-up.zip",
+        "Two archives as in two-ends.zip, and the one in the comment is a trick: its four entries lie on top of each\nother and are together longer than the file. The other one is sound, so there is one way to open this.",
+        Zip { comment: piled_up().bytes(), ..plain() }.bytes(),
+    );
+    add(
+        "zip/two-ends-both-piled-up.zip",
+        "The same, and both of the two are that trick: it is disputed, and there is no way to open it.",
+        Zip { comment: piled_up().bytes(), ..piled_up() }.bytes(),
+    );
     add(
         "zip/two-directories.zip",
         "Two zips, one after the other, and the end record says where the directory of the first one is and how\nlong that of the second one is. Go goes by the place, Python by the length.",

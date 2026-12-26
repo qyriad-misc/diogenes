@@ -13,7 +13,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 use diogenes_archive::{ArchiveBackend, ArchiveError, ArchiveSecrets, ArchiveSource, ArchiveSourceReader, BackendAttemptError, JobStageContext};
-use diogenes_archive_model::{ArchiveAnomaly, ArchiveOpenOptions, ArchiveReported, BackendRefusal, EntryKind, EntryRecord, EntryRef};
+use diogenes_archive_model::{ArchiveAnomaly, ArchiveOpenOptions, ArchiveReadingChoice, ArchiveReported, BackendRefusal, EntryKind, EntryRecord, EntryRef};
 use diogenes_backend_rust_zip::RustZipBackend;
 use diogenes_job_model::JobTimestamp;
 
@@ -321,6 +321,37 @@ fn no_more_than_four_directories_are_read() {
     // Only the first end in the file is where that directory ends.
     assert_eq!(dispute.readings.len(), 0);
     cost.is_in_proportion();
+}
+
+/// 0031 item 1.3. Trying a reading and opening it are one piece of work, done once: to open
+/// one takes no more reading than to find out which there are.
+#[test]
+fn a_reading_that_was_tried_is_not_read_again_to_open_it() {
+    let one = || zip(local_header(b"f", b""), (0..12_000).map(|_| record(b"f", 0, Numbers::default())));
+    let mut archive = one();
+    // In its comment, which holds at most 64 KiB.
+    let short = zip(local_header(b"gg", b""), (0..1000).map(|_| record(b"gg", 0, Numbers::default())));
+    let comment_at = archive.len() - 2;
+    archive[comment_at..].copy_from_slice(&(short.len() as u16).to_le_bytes());
+    archive.extend(&short);
+
+    let reading = |archive: &[u8], reading| {
+        let source = CountingSource { bytes: Arc::new(archive.to_vec()), read: Arc::default(), reads: Arc::default() };
+        let opened = RustZipBackend.open(&source, &ArchiveOpenOptions { reading, ..Default::default() }, &JobStageContext::detached());
+        (opened, source.read.load(Ordering::Relaxed))
+    };
+    let (Err(BackendAttemptError::Disputed(dispute)), to_find_out) = reading(&archive, ArchiveReadingChoice::Undisputed) else { panic!("it has two") };
+    assert_eq!(dispute.readings.iter().map(|reading| reading.entries).collect::<Vec<_>>(), [1000, 12_000]);
+    let choices = dispute.readings.iter().map(|reading| ArchiveReadingChoice::At(reading.directory)).chain([ArchiveReadingChoice::Preferred]);
+    for choice in choices {
+        let (opened, to_open) = reading(&archive, choice);
+        assert!(opened.is_ok(), "{opened:?}");
+        assert_eq!(to_open, to_find_out, "{choice:?}");
+    }
+
+    // Only a disputed archive pays for it.
+    let (undisputed, once) = reading(&one(), ArchiveReadingChoice::Undisputed);
+    assert!(undisputed.is_ok() && once < to_find_out, "{once} and {to_find_out}");
 }
 
 /// 16 000 end records, each of which leads to a directory that is none.

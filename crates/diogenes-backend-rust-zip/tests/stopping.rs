@@ -12,7 +12,7 @@ use diogenes_archive::{
     ArchiveBackend, ArchiveError, ArchiveSecrets, ArchiveSession, ArchiveSource, ArchiveSourceReader, BackendAttemptError, JobCancelled, JobChildToken, JobStageContext,
     JobStageControl, JobSyscallToken,
 };
-use diogenes_archive_model::{ArchiveOpenOptions, EntryRecord, EntryRef};
+use diogenes_archive_model::{ArchiveOpenOptions, ArchiveReadingChoice, EntryRecord, EntryRef};
 use diogenes_backend_rust_zip::RustZipBackend;
 use diogenes_job_model::{JobPromptAnswer, JobPromptQuestion, JobSyscall, JobSyscallSite, JobTimestamp, JobWireOsString, JobWirePath};
 use diogenes_job_proto::JobDiagnostic;
@@ -23,12 +23,20 @@ const PLAIN: &[u8] = include_bytes!("../../../tests/corpus/zip/plain.zip");
 const TWO_ENDS: &[u8] = include_bytes!("../../../tests/corpus/zip/two-ends.zip");
 
 /// An archive whose bytes can change, and whose every read after the first
-/// `reads_left` fails as a disk does.
+/// `reads_left` goes wrong: it fails as a disk does, if nothing else is said.
 #[derive(Debug, Clone)]
 struct ShakySource {
     bytes: Arc<Mutex<Vec<u8>>>,
     len: u64,
     reads_left: Arc<AtomicU32>,
+    then: ShakyTrouble,
+}
+
+#[derive(Debug, Clone)]
+enum ShakyTrouble {
+    Fails(ArchiveError),
+    /// As if somebody had cut it off here, after it was opened.
+    EndsAt(usize),
 }
 
 impl ShakySource {
@@ -37,7 +45,7 @@ impl ShakySource {
     }
 
     fn of(archive: &[u8], reads_left: u32) -> Self {
-        Self { bytes: Arc::new(Mutex::new(archive.to_vec())), len: archive.len() as u64, reads_left: Arc::new(AtomicU32::new(reads_left)) }
+        Self { bytes: Arc::new(Mutex::new(archive.to_vec())), len: archive.len() as u64, reads_left: Arc::new(AtomicU32::new(reads_left)), then: ShakyTrouble::Fails(ArchiveError::io(site(), &io::Error::other("host is down"))) }
     }
 }
 
@@ -71,10 +79,14 @@ fn site() -> JobSyscallSite {
 
 impl Read for ShakyReader {
     fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
-        if self.source.reads_left.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |left| left.checked_sub(1)).is_err() {
-            return Err(ArchiveError::io(site(), &io::Error::other("host is down")).into());
-        }
-        let count = self.source.bytes.lock().unwrap().get(self.at..).unwrap_or_default().read(buffer)?;
+        let is_well = self.source.reads_left.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |left| left.checked_sub(1)).is_ok();
+        let bytes = self.source.bytes.lock().unwrap();
+        let bytes = match &self.source.then {
+            ShakyTrouble::Fails(error) if !is_well => return Err(error.clone().into()),
+            ShakyTrouble::EndsAt(end) if !is_well => &bytes[..*end],
+            _ => &bytes[..],
+        };
+        let count = bytes.get(self.at..).unwrap_or_default().read(buffer)?;
         self.at += count;
         Ok(count)
     }
@@ -160,6 +172,63 @@ fn a_disk_that_fails_while_the_end_is_looked_for_does_not_settle_which_it_is() {
     };
     assert!(matches!(&refused, Err(BackendAttemptError::Disputed(dispute)) if dispute.readings.len() == 2), "{refused:?}");
     assert!(reads > 3, "it takes only {reads} reads");
+}
+
+/// 0031 item 1.4: trouble that would be a refusal of an archive with one directory, met
+/// anywhere after a second one was found, is no refusal of a disputed one. It takes out
+/// the reading it was met in.
+#[test]
+fn whatever_else_goes_wrong_after_a_dispute_was_found_is_not_a_refusal() {
+    let troubles = [
+        ShakyTrouble::Fails(ArchiveError::FacilityFailed { what: "it gave up".to_owned() }),
+        ShakyTrouble::Fails(ArchiveError::Damaged { what: "it makes no sense".to_owned() }),
+        ShakyTrouble::EndsAt(0),
+        ShakyTrouble::EndsAt(300),
+    ];
+    // More in front than is read at once to find the ends, so that each is looked up. And
+    // the same with a third end in front of the two, which is looked at when the dispute
+    // has been found, and leads nowhere.
+    const FIRST_END: usize = 471;
+    let padded = |extra_end: &[u8]| {
+        let mut archive = [&[0; 70_000], &TWO_ENDS[..FIRST_END], extra_end, &TWO_ENDS[FIRST_END..]].concat();
+        // Its length and its place, both of which lead there again.
+        let says_at = 70_000 + FIRST_END + extra_end.len() + 12;
+        assert_eq!(archive[says_at..says_at + 8], [252u32, 219].map(u32::to_le_bytes).concat());
+        archive[says_at..says_at + 8].copy_from_slice(&[252 + extra_end.len() as u32, 70_000 + 219].map(u32::to_le_bytes).concat());
+        archive
+    };
+    let after = (TWO_ENDS.len() - FIRST_END) as u16;
+    let three_ends = padded(&[b"PK\x05\x06\0\0\0\0\x01\0\x01\0\x07\0\0\0\x07\0\0\0", &after.to_le_bytes()[..]].concat());
+
+    /// How often it could read before the trouble began, for the trouble to be no refusal.
+    fn reads_until_disputed(archive: &[u8], trouble: &ShakyTrouble, reading: ArchiveReadingChoice) -> u32 {
+        let mut offered = Vec::new();
+        for reads in 0.. {
+            let source = ShakySource { then: trouble.clone(), ..ShakySource::of(archive, reads) };
+            let opened = RustZipBackend.open(&source, &ArchiveOpenOptions { reading, ..Default::default() }, &JobStageContext::detached());
+            let is_through = source.reads_left.load(Ordering::Relaxed) > 0;
+            match opened {
+                Err(BackendAttemptError::Disputed(dispute)) => offered.push((dispute.readings.len(), reads)),
+                Ok(_) if reading == ArchiveReadingChoice::Preferred => offered.push((usize::MAX, reads)),
+                Err(BackendAttemptError::Refused(_)) if offered.is_empty() => {}
+                other => panic!("after {reads} reads, {trouble:?}: {:?}", other.map(|_| "opened")),
+            }
+            if is_through {
+                break;
+            }
+        }
+        assert_eq!(offered[0].0, 0, "it went wrong while the first reading was tried, {trouble:?}: {offered:?}");
+        assert!(offered.is_sorted(), "{trouble:?}: {offered:?}");
+        offered[0].1
+    }
+
+    for trouble in troubles {
+        for reading in [ArchiveReadingChoice::Undisputed, ArchiveReadingChoice::Preferred] {
+            reads_until_disputed(TWO_ENDS, &trouble, reading);
+            let of_two = reads_until_disputed(&padded(b""), &trouble, reading);
+            assert_eq!(reads_until_disputed(&three_ends, &trouble, reading), of_two, "a third end changes nothing about it: {trouble:?}");
+        }
+    }
 }
 
 #[test]

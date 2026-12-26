@@ -40,8 +40,11 @@
 //!   lenient candidate gets to see. `end` has the rule.
 //! - **The reading that is preferred**, when someone asks for one: the last end
 //!   record's before an earlier one's, zip64 before the old fields, the place before
-//!   the length; the first of these from which whole records reach to the end
-//!   records. It is a rule and not a guess because a seal must be reproducible.
+//!   the length; the first of these that opens (0031 item 1.2). It is a rule and not a
+//!   guess because a seal must be reproducible.
+//! - **What is offered of a disputed archive was tried.** Each directory that is led to is
+//!   read as if it were to be opened, at most four, and `ArchiveDispute::readings` has those
+//!   that open. After a dispute was found, nothing is `Refused` (0031 item 2).
 //! - **All or nothing.** Damage inside the directory refuses the archive, and says
 //!   how many entries come before it: a part of a listing has no seal, and no job
 //!   could use it (0014 item 5).

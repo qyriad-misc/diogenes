@@ -14,7 +14,7 @@ use std::io::Read as _;
 use std::ops::ControlFlow;
 use std::path::PathBuf;
 
-use diogenes_archive::testing::ToyArchiveSource;
+use diogenes_archive::testing::{ToyArchiveSource, assert_a_dispute_is_answered_by_whoever_found_it};
 use diogenes_archive::{ArchiveBackend, ArchiveError, ArchiveSecrets, ArchiveSession, BackendAttemptError, JobStageContext};
 use diogenes_archive_model::{
     ArchiveAnomaly, ArchiveAppleDoublePresence, ArchiveDispute, ArchiveEncryptionScheme, ArchiveEndStatement, ArchiveFeature, ArchiveListingSeal, ArchiveMethodUse,
@@ -755,6 +755,9 @@ fn an_archive_opens_if_it_leads_to_one_place_and_is_disputed_if_to_two() {
         // Refused before, and disputed now.
         ("two-ends", Outcome::Disputed(vec![1, 3])),
         ("two-ends-one-split", Outcome::Disputed(vec![1, 3])),
+        // Whole, and of two sets of entries that are longer than the file.
+        ("two-ends-last-piled-up", Outcome::Disputed(vec![3])),
+        ("two-ends-both-piled-up", Outcome::Disputed(vec![])),
         // The first archive's directory is not whole, going by the second's end.
         ("two-directories", Outcome::Disputed(vec![1])),
         // As Go shows it.
@@ -836,6 +839,19 @@ fn a_disputed_archive_is_opened_by_whoever_says_which_reading() {
             opens(ArchiveReadingChoice::At(reading.directory), reading, expected);
         }
     }
+}
+
+/// 0031 item 1: "Open Anyway" is offered for what opens, and for nothing else.
+#[test]
+fn what_is_offered_of_a_disputed_archive_opens_and_nothing_is_refused_after_it() {
+    let disputes: Vec<(&str, ArchiveDispute)> =
+        fixtures::all().iter().filter_map(|fixture| Some((fixture.path, assert_a_dispute_is_answered_by_whoever_found_it(&RustZipBackend, &fixture.bytes)?))).collect();
+    assert_eq!(disputes.len(), 8, "{disputes:?}");
+
+    // The preferred one is whole, and why it is not offered is said for the log.
+    let what = |name: &str| &disputes.iter().find(|(path, _)| *path == format!("zip/{name}.zip")).unwrap().1.what;
+    assert_eq!(what("two-ends-last-piled-up").matches("cannot be opened: its entries lie on top of each other").count(), 1);
+    assert_eq!(what("two-ends-both-piled-up").matches("cannot be opened: its entries lie on top of each other").count(), 2);
 }
 
 /// What is false about the reading that was opened is told as well, and nothing of

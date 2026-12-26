@@ -10,20 +10,25 @@
 //! `ArchiveOpenOptions::reading` to say.
 //!
 //! A start counts also if what begins there is not a whole directory: a reader that
-//! begins there does so before it knows. One that is whole is a *reading*, and only
-//! a reading can be opened.
+//! begins there does so before it knows. One that is whole is a *reading*.
+//!
+//! Of a disputed archive each reading is tried, whichever is asked for, and those that
+//! open are what is offered (0031 item 1). Nothing that is found wrong with one is passed
+//! on as the archive's trouble: it would be a refusal, and the next candidate, which does
+//! not look, would answer a question that it never heard.
 
 use std::fmt;
 
 use diogenes_archive::{ArchiveSourceReader, JobStageContext};
 use diogenes_archive_model::{
-    ArchiveAnomaly, ArchiveDispute, ArchiveEncryptionScheme, ArchiveEndStatement, ArchiveFeature, ArchiveReading, ArchiveReadingChoice,
+    ArchiveAnomaly, ArchiveDispute, ArchiveEncryptionScheme, ArchiveEndStatement, ArchiveFeature, ArchiveOpenOptions, ArchiveReading, ArchiveReadingChoice,
     JobArchiveCentralDirectory,
 };
 
 use crate::fields::{u16_at, u32_at, u64_at};
 use crate::problem::ZipProblem;
 use crate::record::{self, directory_signature_len, read_record};
+use crate::session::{ZipIndex, read_index};
 use crate::window::{ArchiveWindow, CHUNK};
 
 const END: &[u8] = b"PK\x05\x06";
@@ -66,6 +71,9 @@ pub(crate) struct ZipFoundDirectory {
     ends: Vec<ZipEnd>,
     /// If it leads elsewhere too.
     dispute: Option<ArchiveDispute>,
+    /// What came of trying it, if it had to be tried to know that it opens. For whoever
+    /// opens it to take, so that nothing is indexed twice.
+    pub(crate) index: Option<ZipIndex>,
 }
 
 /// Looks for the end record, whose place depends on the length of a comment after it
@@ -79,7 +87,7 @@ pub(crate) struct ZipFoundDirectory {
 pub(crate) fn find_directory(
     reader: &mut dyn ArchiveSourceReader,
     archive_len: u64,
-    choice: ArchiveReadingChoice,
+    options: &ArchiveOpenOptions,
     cx: &JobStageContext,
 ) -> Result<ZipFoundDirectory, ZipProblem> {
     let mut window = ArchiveWindow::new(archive_len);
@@ -90,6 +98,7 @@ pub(crate) fn find_directory(
     let mut ends: Vec<ZipEnd> = Vec::new();
     let mut starts: Vec<ZipStart> = Vec::new();
     let mut leads_nowhere = None;
+    let mut not_counted = None;
     for at in (0..(tail.len() + 1).saturating_sub(END_LEN)).rev().filter(|at| tail[*at..].starts_with(END)) {
         cx.checkpoint()?;
         let bytes_after = (tail.len() - at - END_LEN) as u64;
@@ -98,8 +107,16 @@ pub(crate) fn find_directory(
             continue;
         }
 
-        let end = ZipEnd::read(&tail[at..at + END_LEN], tail_at + at as u64, bytes_after, reader, &mut window)?;
-        let named = end.starts(reader, &mut window)?;
+        let end = ZipEnd::read(&tail[at..at + END_LEN], tail_at + at as u64, bytes_after, reader, &mut window);
+        let (end, named) = match end.and_then(|end| Ok((end.starts(reader, &mut window)?, end))) {
+            // It is disputed already, and what is wrong with one more end does not change
+            // that.
+            Err(problem) if starts.len() > 1 && !problem.ends_the_job() => {
+                not_counted = Some(format!("; what is before that could not be read: {problem}"));
+                break;
+            }
+            read => read.map(|(named, end)| (end, named))?,
+        };
         // A locator is taken for the sign of a real end, whatever is wrong with it.
         let is_followed = !named.is_empty() || (ends.is_empty() && end.has_locator);
         if !is_followed {
@@ -147,42 +164,39 @@ pub(crate) fn find_directory(
                 return malformed(format!("its directory is said to start here, after the end record at {}", ends[led_there].at), start.offset);
             };
             ends.swap(0, led_there);
-            Ok(ZipFoundDirectory { place, ends, dispute: None })
+            Ok(ZipFoundDirectory { place, ends, dispute: None, index: None })
         }
         _ => {
             let mut what = Vec::new();
-            let mut readings: Vec<(ArchiveReading, ZipDirectoryPlace, usize)> = Vec::new();
+            let mut readings: Vec<ArchiveReading> = Vec::new();
+            let mut chosen = None;
             for start in &starts {
-                let found = match start.is_encrypted {
-                    true => None,
-                    false => start.read(reader, &mut window, &start.directory_ends(&ends), cx)?,
+                let whole = start.try_reading(reader, &mut window, &ends, options, cx)?;
+                what.push(start.in_words(&ends, &whole));
+                let ZipTriedStart::Opens { place, led_there, index } = whole else { continue };
+                // Two that differ in the shift alone have one name, and `At` can
+                // only mean the first.
+                let reading = ArchiveReading { directory: place.into(), entries: index.entries.len() as u64 };
+                if readings.iter().any(|known| known.directory == reading.directory) {
+                    continue;
+                }
+                let is_chosen = match options.reading {
+                    ArchiveReadingChoice::Undisputed => false,
+                    ArchiveReadingChoice::Preferred => readings.is_empty(),
+                    ArchiveReadingChoice::At(directory) => reading.directory == directory,
                 };
-                let reading = found.and_then(|(end, entries)| Some((start.place(end)?, entries, end)));
-                what.push(start.in_words(&ends, reading.map(|(_, entries, _)| entries)));
-                if let Some((place, entries, end)) = reading {
-                    // Two that differ in the shift alone have one name, and `At` can
-                    // only mean the first.
-                    let reading = ArchiveReading { directory: place.into(), entries };
-                    if readings.iter().all(|(known, ..)| known.directory != reading.directory) {
-                        let led_there = start.named_by.iter().copied().find(|index| ends[*index].directory_end == end);
-                        readings.push((reading, place, led_there.expect("one of them ends there")));
-                    }
+                readings.push(reading);
+                // The other indexes go here: there may be a million entries in each.
+                if is_chosen {
+                    chosen = Some((place, led_there, index));
                 }
             }
 
             let count = if starts.len() == MOST_STARTS { "at least four".to_owned() } else { starts.len().to_string() };
-            let dispute = ArchiveDispute {
-                what: format!("it leads to {count} places: {}", what.join("; ")),
-                readings: readings.iter().map(|(reading, ..)| *reading).collect(),
-            };
-            let chosen = match choice {
-                ArchiveReadingChoice::Undisputed => None,
-                ArchiveReadingChoice::Preferred => readings.first(),
-                ArchiveReadingChoice::At(directory) => readings.iter().find(|(reading, ..)| reading.directory == directory),
-            };
-            let Some((_, place, led_there)) = chosen else { return Err(ZipProblem::Disputed(Box::new(dispute))) };
+            let dispute = ArchiveDispute { what: format!("it leads to {count} places: {}{}", what.join("; "), not_counted.unwrap_or_default()), readings };
+            let Some((place, led_there, index)) = chosen else { return Err(ZipProblem::Disputed(Box::new(dispute))) };
             // What the other ends say is about other directories, and is the dispute.
-            Ok(ZipFoundDirectory { place: *place, ends: vec![ends.swap_remove(*led_there)], dispute: Some(dispute) })
+            Ok(ZipFoundDirectory { place, ends: vec![ends.swap_remove(led_there)], dispute: Some(dispute), index: Some(index) })
         }
     }
 }
@@ -237,6 +251,22 @@ struct ZipStart {
     by: ZipLead,
     /// Indices of the ends that lead here, the last in the file first.
     named_by: Vec<usize>,
+}
+
+/// What is at a start of an archive that has several, found by trying to open it.
+#[derive(Debug)]
+enum ZipTriedStart {
+    Encrypted,
+    /// No whole directory. The problem, if it was one other than that.
+    NotWhole(Option<ZipProblem>),
+    /// A whole directory that cannot be opened all the same.
+    CannotBeOpened { entries: u64, because: ZipProblem },
+    Opens {
+        place: ZipDirectoryPlace,
+        /// The index of the end whose directory it is.
+        led_there: usize,
+        index: ZipIndex,
+    },
 }
 
 /// One of the four ways an end has of saying where its directory starts.
@@ -319,22 +349,60 @@ impl ZipStart {
         }
     }
 
-    fn in_words(&self, ends: &[ZipEnd], entries: Option<u64>) -> String {
+    /// Reads all that it takes to open what begins here. Only what is no reading's own
+    /// fault is an error ([`ZipProblem::ends_the_job`]).
+    fn try_reading(
+        &self,
+        reader: &mut dyn ArchiveSourceReader,
+        window: &mut ArchiveWindow,
+        ends: &[ZipEnd],
+        options: &ArchiveOpenOptions,
+        cx: &JobStageContext,
+    ) -> Result<ZipTriedStart, ZipProblem> {
+        if self.is_encrypted {
+            return Ok(ZipTriedStart::Encrypted);
+        }
+        let reached = match self.read(reader, window, &self.directory_ends(ends), cx) {
+            Err(problem) if problem.ends_the_job() => return Err(problem),
+            Err(problem) => return Ok(ZipTriedStart::NotWhole(Some(problem))),
+            Ok(reached) => reached,
+        };
+        let Some((place, end, entries)) = reached.and_then(|(end, entries)| Some((self.place(end)?, end, entries))) else {
+            return Ok(ZipTriedStart::NotWhole(None));
+        };
+        let led_there = self.named_by.iter().copied().find(|index| ends[*index].directory_end == end).expect("one of them ends there");
+        match read_index(reader, window.archive_len(), &place, options, cx) {
+            Ok(index) => Ok(ZipTriedStart::Opens { place, led_there, index }),
+            Err(problem) if problem.ends_the_job() => Err(problem),
+            Err(because) => Ok(ZipTriedStart::CannotBeOpened { entries, because }),
+        }
+    }
+
+    fn in_words(&self, ends: &[ZipEnd], tried: &ZipTriedStart) -> String {
         let ZipLead { record, how } = self.by;
         let says = match how {
             ZipLeadKind::Place => "gives that place",
             ZipLeadKind::Length => "gives a length that leads there",
         };
         let is_empty = self.named_by.iter().any(|index| ends[*index].directory_end == self.offset);
-        let what = match entries {
-            _ if self.is_encrypted => "an encrypted directory".to_owned(),
-            Some(0) if is_empty => "a directory without entries".to_owned(),
-            Some(1) => "a directory of 1 entry".to_owned(),
-            Some(entries) => format!("a directory of {entries} entries"),
-            None => "the beginning of a directory that is not whole".to_owned(),
+        let directory_of = |entries: u64| match entries {
+            0 if is_empty => "a directory without entries".to_owned(),
+            1 => "a directory of 1 entry".to_owned(),
+            entries => format!("a directory of {entries} entries"),
+        };
+        let what = match tried {
+            ZipTriedStart::Encrypted => "an encrypted directory".to_owned(),
+            ZipTriedStart::NotWhole(_) => "the beginning of a directory that is not whole".to_owned(),
+            ZipTriedStart::CannotBeOpened { entries, .. } => directory_of(*entries),
+            ZipTriedStart::Opens { index, .. } => directory_of(index.entries.len() as u64),
         };
         let shift = if self.shift > 0 { format!(", with {} bytes before the archive", self.shift) } else { String::new() };
-        format!("at {} is {what}{shift} ({record} {says})", self.offset)
+        let trouble = match tried {
+            ZipTriedStart::NotWhole(Some(because)) => format!(", which could not be read: {because}"),
+            ZipTriedStart::CannotBeOpened { because, .. } => format!(", which cannot be opened: {because}"),
+            ZipTriedStart::Encrypted | ZipTriedStart::NotWhole(None) | ZipTriedStart::Opens { .. } => String::new(),
+        };
+        format!("at {} is {what}{shift} ({record} {says}){trouble}", self.offset)
     }
 }
 

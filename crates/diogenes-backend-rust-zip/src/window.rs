@@ -27,6 +27,10 @@ impl ArchiveWindow {
         Self { archive_len, start: 0, bytes: Vec::new(), fetched: 0 }
     }
 
+    pub(crate) fn archive_len(&self) -> u64 {
+        self.archive_len
+    }
+
     pub(crate) fn fetched(&self) -> u64 {
         self.fetched
     }

@@ -1,5 +1,7 @@
 //! What can be wrong with a zip, in the archive's terms.
 
+use std::fmt;
+
 use diogenes_archive::{ArchiveError, BackendAttemptError, JobCancelled};
 use diogenes_archive_model::{ArchiveDispute, ArchiveFeature, BackendRefusal};
 
@@ -16,6 +18,29 @@ pub(crate) enum ZipProblem {
     Disputed(Box<ArchiveDispute>),
     /// The source failed, or the job was cancelled: not about the zip.
     Stopped(ArchiveError),
+}
+
+impl ZipProblem {
+    /// Whether it ends the job, whatever it was met in: it says nothing about what was being
+    /// read. Everything else met while one of several readings is tried is that reading's
+    /// own, and takes it out of those there are (0031 item 1.4). Passed on, it would become a
+    /// refusal, after a dispute was found.
+    pub(crate) fn ends_the_job(&self) -> bool {
+        matches!(self, Self::Stopped(ArchiveError::Cancelled | ArchiveError::Io { .. } | ArchiveError::PasswordRequired { .. }))
+    }
+}
+
+/// For the log, and for scripts.
+impl fmt::Display for ZipProblem {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::NotAZip => f.write_str("it is no zip"),
+            Self::Malformed { what, at } => write!(f, "{what} (at offset {at})"),
+            Self::Unsupported(feature) => write!(f, "it needs {feature:?}"),
+            Self::Disputed(dispute) => f.write_str(&dispute.what),
+            Self::Stopped(error) => error.fmt(f),
+        }
+    }
 }
 
 impl From<ArchiveError> for ZipProblem {
@@ -47,13 +72,9 @@ impl From<ZipProblem> for BackendAttemptError {
 /// it was.
 impl From<ZipProblem> for ArchiveError {
     fn from(problem: ZipProblem) -> Self {
-        let what = match problem {
-            ZipProblem::Stopped(error) => return error,
-            ZipProblem::Malformed { what, at } => format!("{what} (at offset {at})"),
-            ZipProblem::NotAZip => "it is no longer a zip".to_owned(),
-            ZipProblem::Disputed(dispute) => dispute.what,
-            ZipProblem::Unsupported(feature) => format!("it now needs {feature:?}"),
-        };
-        Self::Damaged { what: format!("its directory is not what it was when it was opened: {what}") }
+        match problem {
+            ZipProblem::Stopped(error) => error,
+            changed => Self::Damaged { what: format!("its directory is not what it was when it was opened: {changed}") },
+        }
     }
 }
