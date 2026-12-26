@@ -217,6 +217,69 @@ fn a_staged_tree_deeper_than_a_process_may_hold_open_is_swept_too() {
     assert_eq!(folder.journals(), [""; 0]);
 }
 
+/// Whoever dies, and whenever: each file that has its name is whole, and when everybody who
+/// was left has done his part nothing else is there (0008 §5 G1, G2).
+#[test]
+fn whoever_is_killed_at_whatever_moment_leaves_whole_files_and_nothing_else() {
+    let contents = |number: usize| format!("{number} ").repeat(if number == 7 { 1 << 20 } else { 200 + number });
+    let entries: Vec<_> = (0..400).map(|number| processes::zip::Entry::file(format!("folder/{}/{number}.txt", number % 9), contents(number))).collect();
+    let bytes = processes::zip::Zip::of(entries).bytes();
+
+    let mut found_at_work = [0, 0];
+    for round in 0..24u64 {
+        let folder = Folder::new();
+        let archive = folder.join("a.zip");
+        std::fs::write(&archive, &bytes).unwrap();
+        let worker = folder.link(worker(), &format!("worker {} of a job that ends badly {round}", std::process::id()));
+        let destination = folder.join("destination");
+        // Half of them into a folder that is new, and is committed as a whole.
+        let is_merged = round % 2 == 0;
+        std::fs::create_dir_all(destination.join(if is_merged { "folder/3" } else { "other" })).unwrap();
+        let mut spec = list_spec(&archive, chain([backend("rust-zip")], vec![]));
+        spec.kind = JobKind::Extract { archive: wire(&archive), fingerprint: None, selection: EntrySelection::All, destination: wire(&destination) };
+        let staging = destination.join(format!(".diogenes-staging-{:032x}", spec.id.0));
+        let mut app = App::run("run", &folder, &worker, &spec, staging);
+        app.says("Planned");
+        // From the first moment of the work to beyond its end.
+        std::thread::sleep(std::time::Duration::from_millis(round / 2 * 3));
+        found_at_work[usize::from(is_merged)] += u32::from(app.staging.exists());
+
+        let (kills_app, kills_worker) = [(true, false), (false, true), (true, true)][round as usize % 3];
+        if kills_app {
+            app.die();
+        }
+        if kills_worker {
+            // It may have ended by itself.
+            let _ = kill_every(&worker);
+        }
+        if !kills_app {
+            let mut said = String::new();
+            app.says.read_to_string(&mut said).unwrap();
+            let exit = app.process.wait().unwrap();
+            assert!(exit.success(), "round {round}: {exit:?}, {said}");
+            assert!(!app.staging.exists() && folder.journals().is_empty(), "the app has cleaned up before it said the end");
+        }
+        until("somebody has cleaned up", || {
+            findings(&folder);
+            !app.staging.exists() && folder.journals().is_empty()
+        });
+
+        let mut whole = 0;
+        for group in std::fs::read_dir(destination.join("folder")).into_iter().flatten() {
+            for file in std::fs::read_dir(group.unwrap().path()).unwrap() {
+                let file = file.unwrap().path();
+                let number: usize = file.file_stem().unwrap().to_str().unwrap().parse().unwrap();
+                assert!(std::fs::read_to_string(&file).unwrap() == contents(number), "round {round}: {} is not whole", file.display());
+                whole += 1;
+            }
+        }
+        assert!(is_merged || whole == 0 || whole == 400, "round {round}: {whole} of a folder that is committed as one");
+        let others: Vec<_> = names_in(&destination).into_iter().filter(|name| name != "folder" && name != "other").collect();
+        assert_eq!(others, [""; 0], "round {round}");
+    }
+    assert!(found_at_work.iter().all(|rounds| *rounds > 0), "or nothing was interrupted: {found_at_work:?}");
+}
+
 /// Once the system has let go of the locks of whoever is dead.
 fn assert_the_next_app_removes(folder: &Folder, removed: Vec<JobWirePath>) {
     let finding = std::cell::RefCell::new(Vec::new());
@@ -288,11 +351,21 @@ fn what_a_worker_has_started_ends_with_it_when_its_app_was_killed() {
 
 /// By the program it runs, since its app, which knew its number, is dead.
 fn end_every(program: &Path) {
+    assert!(kill_every(program), "there was one");
+}
+
+/// Whether there was one.
+fn kill_every(program: &Path) -> bool {
+    // Not its app, which has it among its arguments: so from the start, and for whatever is
+    // no letter that much and no more, since it is a pattern.
     #[cfg(unix)]
-    let status = Command::new("pkill").arg("-KILL").arg("-f").arg(program.file_name().unwrap()).status();
+    let status = {
+        let runs = program.to_str().unwrap().chars().map(|character| if character.is_ascii_alphanumeric() { character.to_string() } else { format!(".{{1,{}}}", character.len_utf8()) });
+        Command::new("pkill").args(["-KILL", "-f"]).arg(format!("^{}", runs.collect::<String>())).status()
+    };
     #[cfg(windows)]
     let status = Command::new("taskkill").args(["/F", "/IM"]).arg(program.file_name().unwrap()).status();
-    assert!(status.unwrap().success());
+    status.unwrap().success()
 }
 
 /// The real worker holds on to the journal while it cleans up: one that is stuck takes a

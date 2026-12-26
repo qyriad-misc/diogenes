@@ -2,9 +2,10 @@
 //! remove what a job staged, and say which build they are.
 //!
 //! `diogenes-job` compiles this directory into itself by its path. The worker may
-//! not depend on this crate (0012 "The crates"), and no crate that both depend on
-//! may do I/O or, like the engine, is about it. One source for both is what keeps
-//! the two ends from disagreeing; so nothing in here names an item of either crate.
+//! not depend on this crate (0012 "The crates"), and of the crates that both depend on
+//! none is about this: the models do no I/O, and the engine knows no host. One source for
+//! both is what keeps the two ends from disagreeing (0032 item 6); so nothing in here names
+//! an item of either crate.
 
 pub(crate) mod frame;
 pub(crate) mod staging;
