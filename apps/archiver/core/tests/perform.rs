@@ -391,18 +391,20 @@ fn an_archive_inside_another_is_refused_and_leaves_no_document() {
 /// 0030 item 6: "Extract Here" on three archives, beside one of which there is no folder.
 #[test]
 fn of_several_to_extract_the_others_are_extracted_and_the_one_is_told() {
+    // Whole paths, or there would be no folder beside any: "/a.zip" is none on Windows.
+    let [a, c] = if cfg!(windows) { ["C:\\a.zip", "C:\\c.zip"] } else { ["/a.zip", "/c.zip"] }.map(file);
     let three = |origin| {
         let mut bench = Bench::with_policy(OpenDispositionPolicy { from_file_manager: OpenDisposition::ExtractBeside });
         bench.intent(Intent::OpenRequested { locations: vec![file("/outer.zip")], origin: RequestOrigin::Recents, beside: None });
         let outer = bench.view().document_at(&file("/outer.zip")).unwrap();
         let inner = bench.inside(outer);
-        (bench, inner.clone(), Intent::OpenRequested { locations: vec![file("/a.zip"), inner, file("/c.zip")], origin, beside: None })
+        (bench, inner.clone(), Intent::OpenRequested { locations: vec![a.clone(), inner, c.clone()], origin, beside: None })
     };
 
     let (mut bench, inner, several) = three(RequestOrigin::FileManager);
     let effects = bench.intent(several);
     let started: Vec<_> = effects.iter().filter_map(|effect| if let Effect::StartJob(request) = effect { Some(&request.work.archive) } else { None }).collect();
-    assert_eq!(started, [&file("/a.zip"), &file("/c.zip")]);
+    assert_eq!(started, [&a, &c]);
     let (reason, message) = bench.refusal();
     assert!(reason == OperationRefusalReason::NotNow && message.contains("Choose where to extract to"), "{message}");
     let [(None, refused)] = &bench.told()[..] else { panic!("the gesture was made in no window of ours: {:?}", bench.told()) };
