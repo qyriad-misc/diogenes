@@ -392,3 +392,30 @@ impl JobStageControl for UndisturbedStageControl {
         self.0.child_reaped(token);
     }
 }
+
+#[cfg(all(test, unix))]
+mod tests {
+    use std::os::unix::process::ExitStatusExt as _;
+    use std::process::Command;
+
+    use super::*;
+
+    /// 0008 A3: a stage that waits for its child gets it back when the job is cancelled, and
+    /// when another stage fails, and then the same way as anything else that is stopped.
+    #[test]
+    fn a_child_ends_with_its_job_however_that_ends() {
+        let ends: [fn(&EngineStageControl); 2] = [EngineStageControl::cancel, EngineStageControl::stop_the_others];
+        for end in ends {
+            let (messages, _control_thread) = sync_channel(1);
+            let control = Arc::new(EngineStageControl::new(JobId(1), messages, JobPromptRoute::Unattended));
+            let stage = JobStage::new(Arc::default(), control.clone());
+
+            let mut child = Command::new("sleep").arg("60").spawn().unwrap();
+            let registered = stage.cx.register_child(child.id());
+            end(&control);
+            assert_eq!(child.wait().unwrap().signal(), Some(9));
+            drop(registered);
+            assert_eq!(stage.cx.checkpoint(), Err(JobCancelled));
+        }
+    }
+}

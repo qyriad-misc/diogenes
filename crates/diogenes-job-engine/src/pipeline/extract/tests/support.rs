@@ -22,11 +22,11 @@ use diogenes_archive_model::{
     BackendRuleScope, BackendSelfTestReport, EntryIndependence, EntryRef,
 };
 use diogenes_job_model::{JobCommand, JobId, JobProgressSnapshot, JobPrompt, JobPromptAnswer, JobPromptId};
-use diogenes_job_proto::{JobOutcome, JobTuning};
+use diogenes_job_proto::{JobOutcome, JobStagingPlan, JobTuning};
 
 use super::super::*;
 use crate::pipeline::control::{JobSupervision, supervise};
-use crate::{DestinationNamingRules, JobDeviceFacts, JobLink};
+use crate::{DestinationNamingRules, JobDestination, JobDeviceFacts, JobLink};
 
 /// A directory of its own, removed when it is dropped.
 #[derive(Debug)]
@@ -494,6 +494,15 @@ impl Setting {
         self.run_with(reply, places)
     }
 
+    /// Into the destination that ships, instead of the double.
+    pub fn run_for_real(mut self) -> Ran {
+        let staging = JobStagingPlan { directories: vec![wire(&self.out().join(STAGING))] };
+        let places = Arc::new(JobDestination::new(&wire(&self.out()), &staging).unwrap());
+        self.request.output = Some(ExtractionOutputRequest { destination: wire(&self.out()), places });
+        let nobodys = Arc::new(PlacesDouble::new(&self.out()));
+        self.run_with(|_| vec![], nobodys)
+    }
+
     pub fn test(self, reply: impl FnMut(&JobEvent) -> Vec<JobCommand>) -> Ran {
         let places = Arc::new(PlacesDouble::new(&self.out()));
         self.run_with(reply, places)
@@ -503,8 +512,8 @@ impl Setting {
         let Self { scratch, mut request, tuning, places: _ } = self;
         request.max_staged_uncommitted = tuning.max_staged_uncommitted;
         let job = JobSupervision { id: JobId(7), archive: request.archive.clone(), prompts: request.prompts, tuning };
-        let mut link = ReplyingLink { events: Vec::new(), commands: VecDeque::new(), reply };
         let started = Instant::now();
+        let mut link = ReplyingLink { started, events: Vec::new(), commands: VecDeque::new(), reply };
         let outcome = supervise(job, &mut link, move |stage| extract_archive(request, stage));
         let took = started.elapsed();
         Ran { outcome, took, events: link.events, places, scratch }
@@ -580,7 +589,11 @@ impl Ran {
     }
 }
 
+/// Longer than any of these jobs takes on any machine. Not for a measurement.
+const LONGEST: Duration = Duration::from_secs(if cfg!(debug_assertions) { 120 } else { 3600 });
+
 struct ReplyingLink<F> {
+    started: Instant,
     events: Vec<(Instant, JobEvent)>,
     commands: VecDeque<JobCommand>,
     reply: F,
@@ -599,6 +612,9 @@ impl<F: FnMut(&JobEvent) -> Vec<JobCommand>> JobLink for ReplyingLink<F> {
     }
 
     fn poll(&mut self) -> Option<JobCommand> {
+        // A job that waits for something that never comes would have the test do so too.
+        // The control thread waits for nobody, so it is the one to say it.
+        assert!(self.started.elapsed() < LONGEST, "the job does not end: {:?}", self.events.last());
         self.commands.pop_front()
     }
 }

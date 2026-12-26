@@ -1,5 +1,6 @@
-//! Whole extractions, with toy archives and a destination made with `std::fs`
-//! ([`support::PlacesDouble`]): what the pipeline does, whoever makes its files.
+//! Whole extractions, with toy archives and a destination that does as it is told
+//! ([`support::PlacesDouble`]): what the pipeline does, whoever makes its files. With the
+//! one that ships, extractions are tested in `tests/extract.rs` and `tests/escape.rs`.
 
 mod asking;
 mod hostile;

@@ -22,7 +22,7 @@ fn measure(what: &str, bytes: &[u8], shape: JobPipelineShape, overrides: JobPlan
             std::fs::write(setting.scratch.0.join("archive.toy"), bytes).unwrap();
             std::fs::File::open(setting.scratch.0.join("archive.toy")).unwrap().sync_all().unwrap();
             setting.request.plan_overrides = JobPlanOverrides { shape: Some(shape), ..overrides.clone() };
-            let ran = setting.run();
+            let ran = setting.run_for_real();
             assert_eq!(ran.report().entries_left_out, 0);
             ran.took.as_secs_f64()
         })
@@ -127,7 +127,7 @@ fn memory_with_a_million_entries() {
     setting.tuning.max_staged_uncommitted = JobStagedLimit { bytes: u64::MAX, entries: u64::MAX };
     std::fs::write("/proc/self/clear_refs", "5").unwrap();
     println!("before: {}", peak());
-    let ran = setting.run();
+    let ran = setting.run_for_real();
     println!("an extraction of 1 000 000 entries: {} in {:?}", peak(), ran.took);
     assert_eq!(ran.counts(), (1_000_000, 0));
 }

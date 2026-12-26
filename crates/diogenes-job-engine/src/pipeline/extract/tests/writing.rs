@@ -39,20 +39,13 @@ fn entries_that_do_not_depend_on_each_other_are_extracted_by_several_threads_at_
             None
         })
     });
-    let ran = within(Duration::from_secs(20), move || setting.run());
+    let ran = setting.run();
 
     assert_all_there(&ran, 200);
     assert_eq!(ran.plan().shape, JobPipelineShape::PerEntryFanOut { workers: 4, closers: 0 });
     assert!(ran.plan().reasons.iter().any(|reason| reason.0.contains("4 cores")), "{:?}", ran.plan().reasons);
     let threads: BTreeSet<String> = ran.places.made_by.lock().unwrap().values().cloned().collect();
     assert_eq!(threads, ["write-1", "write-2", "write-3", "write-4"].map(str::to_owned).into());
-}
-
-/// `job` on a thread of its own, and a failure if it takes longer than any machine needs.
-fn within(longest: Duration, job: impl FnOnce() -> Ran + Send + 'static) -> Ran {
-    let (send, receive) = std::sync::mpsc::channel();
-    std::thread::spawn(move || drop(send.send(job())));
-    receive.recv_timeout(longest).expect("the job ends, and does not fail")
 }
 
 /// What reads it can only go from start to end, so nobody else reads.
@@ -120,7 +113,7 @@ fn a_lane_of_one_chunk_does_not_wait_for_itself() {
     for archive in [ToyArchive::independent(), ToyArchive::sequential()] {
         let mut setting = Setting::new(&archive.file("a", "0123456789".repeat(50)).file("b", "").file("c", "end"));
         setting.request.plan_overrides = JobPlanOverrides { stream_threshold: Some(0), chunk: Some(7), depth: Some(1), ..Default::default() };
-        let ran = within(Duration::from_secs(20), move || setting.run());
+        let ran = setting.run();
         assert_eq!(ran.tree(), files([("a", &"0123456789".repeat(50)), ("b", ""), ("c", "end")]));
     }
 }
