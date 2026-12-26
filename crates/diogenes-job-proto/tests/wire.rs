@@ -10,7 +10,7 @@ mod support;
 use std::sync::Mutex;
 use std::time::Duration;
 
-use diogenes_archive_model::{ArchiveCreateOptions, ArchiveReadingChoice, BackendCandidate, BackendId, EntrySelection};
+use diogenes_archive_model::{ArchiveCreateOptions, ArchiveReadingChoice, BackendCandidate, BackendId, EntryOwnHeaderDisagreement, EntrySelection};
 use diogenes_job_model::*;
 use diogenes_job_proto::*;
 use support::WireCoverage;
@@ -189,8 +189,12 @@ fn report() -> JobCommitReport {
         bytes: u64::MAX,
         entries_left_out: 1,
         archive: Some(samples::fingerprint()),
-        listing: Some(samples::seal()),
+        own_headers: samples::own_headers(),
     }
+}
+
+fn own_header_remark() -> EntryOwnHeaderRemark {
+    EntryOwnHeaderRemark { ordinal: u64::MAX, disagrees: EntryOwnHeaderDisagreement { name: true, size: true, ..Default::default() } }
 }
 
 fn abandoned() -> JobAbandonedWorker {
@@ -244,11 +248,15 @@ fn every_type_round_trips() {
         JobEvent::PromptWithdrawn(JobPromptId(1)),
         JobEvent::Entries(vec![samples::record(); 3]),
         JobEvent::Entries(JobEntryBatch::new()),
+        JobEvent::Listed(samples::listing()),
+        JobEvent::OwnHeaders { compared: u64::MAX, differ: vec![own_header_remark()] },
+        JobEvent::OwnHeaders { compared: 0, differ: Vec::new() },
     ];
     events.extend(samples::probes().into_iter().map(JobEvent::BackendProbed));
     events.extend(diagnostics().into_iter().map(JobEvent::Diagnostic));
     events.extend(outcomes().into_iter().map(JobEvent::Finished));
     wire.samples(&events);
+    wire.samples(&[own_header_remark()]);
 
     // diagnostic.rs
     wire.samples(&diagnostics());

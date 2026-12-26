@@ -42,9 +42,10 @@ use std::ops::ControlFlow;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use diogenes_archive::{ArchiveCandidateSet, ArchiveError, ArchiveSecrets, ArchiveSession, ArchiveSource as _};
+use diogenes_archive::{ArchiveCandidateSet, ArchiveError, ArchiveSecrets, ArchiveSequentialReader, ArchiveSession, ArchiveSource as _};
 use diogenes_archive_model::{
-    ArchiveOpenOptions, ArchiveVerb, BackendChoice, BackendResolution, EntryPath, EntryRecord, EntryRef, EntrySelection, JobArchiveFingerprint,
+    ArchiveOpenOptions, ArchiveOwnHeaders, ArchiveVerb, BackendChoice, BackendResolution, EntryDisagreementCounts, EntryPath, EntryRecord, EntryRef, EntrySelection,
+    JobArchiveFingerprint, OwnHeaderComparisonEnd,
 };
 use diogenes_job_model::{JobConflictChoice, JobConflictPolicy, JobIsolation, JobPromptRoute, JobState, JobSyscall, JobSyscallSite, JobWirePath};
 use diogenes_job_proto::{
@@ -141,6 +142,11 @@ fn extract(request: ExtractionRequest, begun: &mut bool, stage: &JobStage) -> Re
     };
     let wanted = ArchiveToOpen { archive: &archive, source: &source, format, options: &options, verb, isolation };
     let (mut session, resolution) = open_archive(&wanted, &backend, &candidates, stage)?;
+    if session.facts().compares_descriptions {
+        // Of those that are read, and as they are read.
+        let (entries, disagree, end) = (0, EntryDisagreementCounts::default(), OwnHeaderComparisonEnd::Finished);
+        stage.ledger().own_headers_are(ArchiveOwnHeaders::Compared { entries, disagree, end });
+    }
 
     let place_facts = match &output {
         Some(output) => Some(output.places.facts(&stage.cx).map_err(|error| stop_for_destination(error, &output.destination))?),
@@ -311,7 +317,7 @@ fn gather(
         if let Some(error) = stopped {
             return Err(error);
         }
-        seal = Some(listed.map_err(|error| stop_for(error, archive, Some(resolution)))?.archive);
+        seal = Some(listed.map_err(|error| stop_for(error, archive, Some(resolution)))?.seal.archive);
     }
     intake.finish()?;
     Ok((gathered, seal))
@@ -593,8 +599,23 @@ fn pass_through(job: &Arc<Extraction>, mut entries: EntriesInOrder, session: Box
         }
         None => Vec::new(),
     };
-    let mut buffer = if lane.is_none() { vec![0; job.plan.chunk as usize] } else { Vec::new() };
+    let read = read_in_order(job, &mut entries, &mut *reader, lane.as_deref(), stage);
+    stage.ledger().own_headers_met(reader.own_headers_met());
+    read?;
 
+    if let Some(lane) = lane {
+        lane.close();
+        writing.into_iter().for_each(|thread| thread.join(stage));
+        stage.cx.checkpoint()?;
+    }
+    settle_repeated(job, stage)?;
+    entries.finish()
+}
+
+/// The reading half of it: all entries that are wanted, as they come by.
+fn read_in_order(job: &Extraction, entries: &mut EntriesInOrder, reader: &mut dyn ArchiveSequentialReader, lane: Option<&ExtractionLane>, stage: &JobStage) -> Result<(), JobStop> {
+    let trouble = |error| stop_for(error, &job.archive, None);
+    let mut buffer = if lane.is_none() { vec![0; job.plan.chunk as usize] } else { Vec::new() };
     let mut ordinal = 0;
     // For the entry that comes next, and whether that is an answer about it.
     let mut secrets = job.questions.secrets_for_all();
@@ -610,7 +631,7 @@ fn pass_through(job: &Arc<Extraction>, mut entries: EntriesInOrder, session: Box
                     // It comes by once: whatever goes wrong with it, there is no second time.
                     let work = ExtractionWork { repeated: entry.repeated, ..ExtractionWork::new(EntryRef { ordinal, check: record.check }) };
                     let ticket = ExtractionTicket { work, list: None };
-                    match &lane {
+                    match lane {
                         Some(lane) => lane.feed(entry, ticket, data, stage)?,
                         None => job.receive_here(entry, ticket, data, &mut buffer, stage)?,
                     }
@@ -631,14 +652,7 @@ fn pass_through(job: &Arc<Extraction>, mut entries: EntriesInOrder, session: Box
             Err(error) => return Err(trouble(error)),
         }
     }
-
-    if let Some(lane) = lane {
-        lane.close();
-        writing.into_iter().for_each(|thread| thread.join(stage));
-        stage.cx.checkpoint()?;
-    }
-    settle_repeated(job, stage)?;
-    entries.finish()
+    Ok(())
 }
 
 /// Entries whose names others had first, now that those have them.

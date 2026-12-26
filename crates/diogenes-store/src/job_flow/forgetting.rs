@@ -37,6 +37,10 @@ impl StoreState {
     pub(crate) fn may_be_forgotten(&mut self, job: JobId) {
         let Some(record) = self.jobs.get(&job) else { return };
         let Some(ending) = &record.view.ending else { return };
+        // It will be asked about once more, when its worker has gone.
+        if record.compares {
+            return;
+        }
         let its_document = record.view.document.and_then(|document| self.documents.get(&document));
         let is_latest_listing = its_document.is_some_and(|document| document.archive.listing == Some(job));
         if is_latest_listing {

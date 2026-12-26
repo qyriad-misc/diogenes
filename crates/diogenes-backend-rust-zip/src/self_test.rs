@@ -32,8 +32,9 @@ pub(crate) fn list_two_of_one_name(backend: &RustZipBackend, cx: &JobStageContex
         )
         .map_err(|error| error.to_string())?;
 
-    let anomalies = &session.facts().anomalies;
-    match names == ["notes.txt", "notes.txt"] && *anomalies == [ArchiveAnomaly::DuplicateNames { count: 2 }] {
+    let findings = session.facts().contents.known().ok_or("the facts of a zip say nothing of what is in it")?;
+    let anomalies: Vec<_> = session.facts().anomalies.iter().chain(&findings.anomalies).cloned().collect();
+    match names == ["notes.txt", "notes.txt"] && anomalies == [ArchiveAnomaly::DuplicateNames { count: 2 }] {
         true => Ok(()),
         false => Err(format!("a fixture with two entries called notes.txt was listed as {names:?}, with {anomalies:?}")),
     }

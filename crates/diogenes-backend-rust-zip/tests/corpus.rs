@@ -15,12 +15,13 @@ use std::ops::ControlFlow;
 use std::path::PathBuf;
 
 use diogenes_archive::testing::{ToyArchiveSource, assert_a_dispute_is_answered_by_whoever_found_it};
-use diogenes_archive::{ArchiveBackend, ArchiveError, ArchiveSecrets, ArchiveSession, BackendAttemptError, JobStageContext};
+use diogenes_archive::{ArchiveBackend, ArchiveError, ArchiveSecrets, ArchiveSession, BackendAttemptError, JobStageContext, OwnHeaderComparison};
 use diogenes_archive_model::{
-    ArchiveAnomaly, ArchiveAppleDoublePresence, ArchiveDispute, ArchiveEncryptionScheme, ArchiveEndStatement, ArchiveFeature, ArchiveListingSeal, ArchiveMethodUse,
+    ArchiveAnomaly, ArchiveAppleDoublePresence, ArchiveContentsFacts, ArchiveContentsFindings, ArchiveDispute, ArchiveEncryptionScheme, ArchiveEndStatement,
+    ArchiveFeature, ArchiveListing, ArchiveListingSeal, ArchiveMethodUse,
     ArchiveOpenOptions,
-    ArchiveReading, ArchiveReadingChoice, ArchiveReported, ArchiveSessionFacts, JobArchiveCentralDirectory, BackendReadOffer, BackendRefusal, EntryChecksum,
-    EntryCompressionMethod, EntryKind,
+    ArchiveReading, ArchiveReadingChoice, ArchiveReported, JobArchiveCentralDirectory, BackendReadOffer, BackendRefusal, EntryChecksum,
+    EntryCompressionMethod, EntryDisagreementCounts, EntryKind,
     EntryMetadataFacet,
     EntryNameDecodingBasis, EntryNameEncoding, EntryOwnHeaderDisagreement, EntryPath, EntryPathHazard, EntryRecord, EntryRef, EntryStoredName,
 };
@@ -49,8 +50,25 @@ fn list(session: &mut dyn ArchiveSession) -> (Vec<EntryRecord>, ArchiveListingSe
         records.push(record);
         ControlFlow::Continue(())
     };
-    let seal = session.list(&mut keep, &JobStageContext::detached()).unwrap();
+    let ArchiveListing { seal, findings } = session.list(&mut keep, &JobStageContext::detached()).unwrap();
+    assert_eq!(session.facts().contents, ArchiveContentsFacts::Known(findings), "a directory says it all when it is opened");
     (records, seal)
+}
+
+fn findings(session: &dyn ArchiveSession) -> &ArchiveContentsFindings {
+    session.facts().contents.known().unwrap()
+}
+
+/// What each entry's own header says against the directory.
+fn own_headers(session: &mut dyn ArchiveSession) -> (Vec<EntryOwnHeaderDisagreement>, OwnHeaderComparison) {
+    let mut found = Vec::new();
+    let mut keep = |ordinal, disagrees| {
+        assert_eq!(ordinal, found.len() as u64, "each once, in the listing's order");
+        found.push(disagrees);
+        ControlFlow::Continue(())
+    };
+    let ended = session.compare_own_headers(&mut keep, &JobStageContext::detached()).unwrap();
+    (found, ended)
 }
 
 /// What an entry holds, or why that cannot be had.
@@ -142,17 +160,22 @@ fn describe(session: &mut dyn ArchiveSession, out: &mut String) {
     let (records, seal) = list(session);
     let directory = seal.archive.zip_central_directory.unwrap();
     writeln!(out, "  directory at {}, {} bytes; {} entries", directory.offset, directory.len, seal.entries).unwrap();
-    for anomaly in &facts.anomalies {
+    let found = findings(session).clone();
+    for anomaly in facts.anomalies.iter().chain(&found.anomalies) {
         writeln!(out, "  anomaly: {anomaly:?}").unwrap();
     }
     let readable = |used: &ArchiveMethodUse| if used.readable_here { "" } else { " (not readable here)" };
-    let methods: Vec<String> = facts.methods.iter().map(|used| format!("{} {:?}{}", used.entries, used.method, readable(used))).collect();
+    let methods: Vec<String> = found.methods.iter().map(|used| format!("{} {:?}{}", used.entries, used.method, readable(used))).collect();
     writeln!(out, "  methods: {}; encryption: {}", methods.join(", "), reported(&facts.encryption)).unwrap();
-    if facts.apple_double != ArchiveAppleDoublePresence::None {
-        writeln!(out, "  AppleDouble: {:?}", facts.apple_double).unwrap();
+    if found.apple_double != ArchiveAppleDoublePresence::None {
+        writeln!(out, "  AppleDouble: {:?}", found.apple_double).unwrap();
+    }
+    let (disagree, ended) = own_headers(session);
+    if ended != OwnHeaderComparison::Finished {
+        writeln!(out, "  own headers: {ended:?}").unwrap();
     }
 
-    for EntryRecord { ordinal, metadata, check, own_header_disagrees } in &records {
+    for EntryRecord { ordinal, metadata, check } in &records {
         writeln!(out, "  {ordinal} {}", path(&metadata.path)).unwrap();
         let kind = match &metadata.kind {
             ArchiveReported::Reported(EntryKind::Symlink { target }) => format!("Symlink to {}", path(target)),
@@ -195,9 +218,13 @@ fn describe(session: &mut dyn ArchiveSession, out: &mut String) {
             }
             other => writeln!(out, "      unix {}", reported(other)).unwrap(),
         }
-        let EntryOwnHeaderDisagreement { name, size, method, checksum } = own_header_disagrees;
+        let EntryOwnHeaderDisagreement { name, size, method, checksum, absent } = disagree.get(*ordinal as usize).copied().unwrap_or_default();
         let points = [(name, "name"), (size, "size"), (method, "method"), (checksum, "checksum")];
         let points: Vec<&str> = points.into_iter().filter_map(|(disagrees, point)| disagrees.then_some(point)).collect();
+        if absent {
+            assert_eq!(points, [""; 0], "what is not there says nothing");
+            writeln!(out, "      it has no header of its own there").unwrap();
+        }
         if !points.is_empty() {
             writeln!(out, "      its own header has another {}", points.join(", ")).unwrap();
         }
@@ -247,7 +274,7 @@ fn path(path: &EntryPath) -> String {
 #[test]
 fn both_entries_of_one_name_are_listed_and_flagged() {
     let mut session = open("zip/dup.zip");
-    assert_eq!(session.facts().anomalies, [ArchiveAnomaly::DuplicateNames { count: 2 }]);
+    assert_eq!((&session.facts().anomalies[..], &findings(&*session).anomalies[..]), (&[][..], &[ArchiveAnomaly::DuplicateNames { count: 2 }][..]));
     let (records, _) = list(&mut *session);
     assert_eq!(names(&records), ["notes.txt", "notes.txt"]);
     assert_ne!(records[0].check, records[1].check, "one name, two entries");
@@ -259,16 +286,13 @@ fn both_entries_of_one_name_are_listed_and_flagged() {
 #[test]
 fn a_header_that_names_its_entry_differently_is_reported() {
     let mut session = open("zip/cdlh.zip");
-    let one_name = [ArchiveAnomaly::OwnHeadersDisagree { name: 1, size: 0, method: 0, checksum: 0 }];
     let its_name = EntryOwnHeaderDisagreement { name: true, ..Default::default() };
-    assert_eq!(session.facts().anomalies, one_name);
     let (records, _) = list(&mut *session);
     assert_eq!(names(&records), ["safe.txt"], "the directory decides");
-    assert_eq!(records[0].own_header_disagrees, its_name);
+    assert_eq!(own_headers(&mut *session), (vec![its_name], OwnHeaderComparison::Finished));
     for other in ["flag-disagrees", "field-disagrees", "masked-name"] {
         let mut session = open(&format!("zip/{other}.zip"));
-        assert_eq!(session.facts().anomalies, one_name, "{other}");
-        assert_eq!(list(&mut *session).0[0].own_header_disagrees, its_name, "{other}");
+        assert_eq!(own_headers(&mut *session), (vec![its_name], OwnHeaderComparison::Finished), "{other}");
     }
 }
 
@@ -277,15 +301,12 @@ fn a_header_that_names_its_entry_differently_is_reported() {
 #[test]
 fn a_header_is_compared_with_the_directory_on_four_points() {
     let mut session = open("zip/own-headers-disagree.zip");
-    assert_eq!(session.facts().anomalies, [ArchiveAnomaly::OwnHeadersDisagree { name: 0, size: 2, method: 2, checksum: 2 }]);
-    assert!(!session.facts().others_may_show_different_files(), "the names are the same");
 
     let none = EntryOwnHeaderDisagreement::default();
     let (size, method, checksum) =
         (EntryOwnHeaderDisagreement { size: true, ..none }, EntryOwnHeaderDisagreement { method: true, ..none }, EntryOwnHeaderDisagreement { checksum: true, ..none });
     let expected = [size, size, method, checksum, none, checksum, none, none, method];
-    let found: Vec<EntryOwnHeaderDisagreement> = list(&mut *session).0.iter().map(|record| record.own_header_disagrees).collect();
-    assert_eq!(found, expected);
+    assert_eq!(own_headers(&mut *session), (expected.to_vec(), OwnHeaderComparison::Finished));
 }
 
 /// 0007 "What was checked", the third row for this backend: the directory's
@@ -294,7 +315,7 @@ fn a_header_is_compared_with_the_directory_on_four_points() {
 fn a_reversed_directory_is_listed_in_its_own_order() {
     let mut session = open("zip/rev.zip");
     assert_eq!(session.facts().anomalies, []);
-    assert_eq!(session.facts().apple_double, ArchiveAppleDoublePresence::Sequestered);
+    assert_eq!(findings(&*session).apple_double, ArchiveAppleDoublePresence::Sequestered);
     let (records, _) = list(&mut *session);
     assert_eq!(names(&records), ["ò\\.txt", "b.txt", "__MACOSX/._a.txt", "a.txt"]);
     let first = &records[0].metadata.path;
@@ -501,7 +522,7 @@ fn what_cannot_be_read_here_says_which_method_or_encryption_it_is() {
     assert!(matches!(of("locked-pkware"), Some(ArchiveError::Unsupported(ArchiveFeature::Encryption(ArchiveEncryptionScheme::Other(_))))));
     assert_eq!(found.iter().filter(|(_, error)| error.is_none()).count(), 3);
 
-    let readable: Vec<_> = open("zip/methods.zip").facts().methods.iter().filter(|used| used.readable_here).map(|used| used.method.clone()).collect();
+    let readable: Vec<_> = findings(&*open("zip/methods.zip")).methods.iter().filter(|used| used.readable_here).map(|used| used.method.clone()).collect();
     assert_eq!(readable, [EntryCompressionMethod::Stored, EntryCompressionMethod::Deflate], "and it is known beforehand");
 }
 
@@ -531,13 +552,28 @@ fn a_link_has_no_contents() {
     }
 }
 
+/// What a handle has compared once all entries have been read with it, one by one; and what
+/// it has in one pass, which is the same.
+fn met_by_reading_all(path: &str) -> (u64, EntryDisagreementCounts) {
+    let mut session = open(path);
+    for record in list(&mut *session).0 {
+        let _ = contents(&mut *session, &record);
+    }
+    let met = session.indexed().unwrap().own_headers_met();
+    assert_eq!(session.try_clone().unwrap().indexed().unwrap().own_headers_met(), Default::default(), "a clone starts at 0");
+    let mut reader = open(path).into_sequential().unwrap();
+    while reader.next_entry(&ArchiveSecrets::NotAsked).unwrap().is_some() {}
+    assert_eq!(reader.own_headers_met(), met);
+    met
+}
+
 // ---- 0024 item 4, row by row ----------------------------------------------------------
 
 /// "Own header has another name: extracted under the listed name; a diagnostic."
 #[test]
 fn an_entry_whose_own_header_has_another_name_is_read_as_the_one_that_was_listed() {
     assert_eq!(read_all("zip/cdlh.zip"), [("safe.txt".to_owned(), Ok("payload\n".to_owned()))]);
-    assert_eq!(open("zip/cdlh.zip").facts().anomalies, [ArchiveAnomaly::OwnHeadersDisagree { name: 1, size: 0, method: 0, checksum: 0 }]);
+    assert_eq!(met_by_reading_all("zip/cdlh.zip"), (1, EntryDisagreementCounts { name: 1, ..Default::default() }));
     for other in ["flag-disagrees", "field-disagrees", "masked-name"] {
         assert!(read_all(&format!("zip/{other}.zip"))[0].1.is_ok(), "{other}");
     }
@@ -555,7 +591,8 @@ fn an_entry_whose_own_header_has_other_numbers_is_read_if_the_directorys_hold() 
         assert_eq!(contents.as_deref(), Ok("ten bytes."), "{name}");
     }
     assert_eq!(locked.1, Err(ArchiveError::Unsupported(ArchiveFeature::Encryption(ArchiveEncryptionScheme::WinZipAes))));
-    assert_eq!(open("zip/own-headers-disagree.zip").facts().anomalies, [ArchiveAnomaly::OwnHeadersDisagree { name: 0, size: 2, method: 2, checksum: 2 }]);
+    // The ninth has no data to be had, so nothing was asked of its header.
+    assert_eq!(met_by_reading_all("zip/own-headers-disagree.zip"), (8, EntryDisagreementCounts { size: 2, method: 1, checksum: 2, ..Default::default() }));
 }
 
 /// "If not: that entry fails, and the message has both claims." And no other entry does.
@@ -593,7 +630,7 @@ fn an_entry_without_a_header_of_its_own_fails_alone() {
 /// `hostile.rs`.
 #[test]
 fn entries_that_share_data_are_read_and_counted() {
-    assert_eq!(open("zip/overlap.zip").facts().anomalies.last(), Some(&ArchiveAnomaly::EntriesShareData { entries: 2 }));
+    assert_eq!(findings(&*open("zip/overlap.zip")).anomalies.last(), Some(&ArchiveAnomaly::EntriesShareData { entries: 2 }));
     let shared = |name: &str| (name.to_owned(), Ok("shared".to_owned()));
     assert_eq!(read_all("zip/overlap.zip"), [shared("first.txt"), shared("second.txt")]);
     // Out of order is not on top of each other.
@@ -624,7 +661,7 @@ fn what_is_offered_is_what_the_corpus_shows() {
     for fixture in fixtures::all() {
         let Ok(mut session) = try_open(&fixture.bytes, &ArchiveOpenOptions::default()) else { continue };
         assert_eq!(session.facts().reports, presence.offers[0].reports);
-        if session.facts().apple_double != ArchiveAppleDoublePresence::None {
+        if findings(&*session).apple_double != ArchiveAppleDoublePresence::None {
             shown.push(Facet::AppleDouble);
         }
         for EntryRecord { metadata, .. } in list(&mut *session).0 {
@@ -720,7 +757,7 @@ fn outcome(bytes: &[u8]) -> Outcome {
             let wrong: Vec<ArchiveEndStatement> =
                 facts.anomalies.iter().filter_map(|anomaly| if let ArchiveAnomaly::EndRecordWrong { about, .. } = anomaly { Some(*about) } else { None }).collect();
             assert!((1..wrong.len()).all(|index| !wrong[index..].contains(&wrong[index - 1])), "one for each: {wrong:?}");
-            assert_eq!(facts.others_may_show_different_files(), !wrong.is_empty() || has_other_names(&facts));
+            assert_eq!(facts.others_may_show_different_files(), !wrong.is_empty());
             Outcome::Opens(list(&mut *session).0.len() as u64, wrong)
         }
         Err(BackendAttemptError::Disputed(dispute)) => Outcome::Disputed(dispute.readings.iter().map(|reading| reading.entries).collect()),
@@ -729,10 +766,6 @@ fn outcome(bytes: &[u8]) -> Outcome {
         Err(BackendAttemptError::Refused(BackendRefusal::NotThisFormat)) => Outcome::NotAZip,
         Err(other) => panic!("{other:?}"),
     }
-}
-
-fn has_other_names(facts: &ArchiveSessionFacts) -> bool {
-    facts.anomalies.iter().any(|anomaly| matches!(anomaly, ArchiveAnomaly::OwnHeadersDisagree { name: 1.., .. }))
 }
 
 /// Its two tables, and what is as it was before. Every fixture that is about the end

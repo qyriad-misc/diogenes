@@ -19,9 +19,9 @@
 //!
 //! let mut session = ToyArchiveBackend::new("toy").open(&source, &Default::default(), &cx).unwrap();
 //! let mut names = Vec::new();
-//! let seal = session.list(&mut |record| { names.push(record.metadata.path.decoded); ControlFlow::Continue(()) }, &cx).unwrap();
+//! let listing = session.list(&mut |record| { names.push(record.metadata.path.decoded); ControlFlow::Continue(()) }, &cx).unwrap();
 //! assert_eq!(names, ["notes.txt", "notes.txt"]);
-//! assert_eq!(seal.entries, 2);
+//! assert_eq!(listing.seal.entries, 2);
 //! ```
 //!
 //! # The format

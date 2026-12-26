@@ -7,13 +7,12 @@ use std::collections::BTreeSet;
 use std::sync::{Arc, mpsc};
 use std::time::Duration;
 
-use diogenes_archive_model::{ArchiveListingSeal, BackendBuildIdentity, BackendId, JobArchiveFingerprint};
 use diogenes_job_proto::{JobCommitReport, JobEnd, JobEvent, JobOutcome};
 use diogenes_ui_model::{
     ActionEffect, AppDefinition, CellValueType, CollectionDeclaration, CollectionId, ColumnSort, OperationId, ParamId, ParamType, Platform, SortDirection,
 };
 
-use super::{CountingWaker, RecordingExecutor, RecordingSink, entry_records};
+use super::{CountingWaker, RecordingExecutor, RecordingSink, entry_records, job_has_compared, job_has_listed};
 use crate::collection::{CollectionPresenter, EntryFact, EntryListing, EntryPresentation, carried_over};
 use crate::job::JobId;
 use crate::store::{MeasuredUpdate, MeasuredUpdates, StoreThreadClock, StoreThreadShare, StoreThreadTimes};
@@ -578,16 +577,12 @@ impl Session {
             // Half of what is there, so that the next step has something to carry.
             self.select(|rows| rows_of(std::iter::once(0..rows / 2)));
         }
-        let seal = ArchiveListingSeal {
-            backend: BackendId("scale-session".to_owned()),
-            build: BackendBuildIdentity { version: String::new(), loaded_from: None, codecs: vec![] },
-            options: Default::default(),
-            archive: JobArchiveFingerprint { size: 1, modified: None, zip_central_directory: None },
-            entries: u64::from(ENTRIES),
-            digest: 0,
-        };
-        let committed = JobCommitReport { listing: Some(seal), ..Default::default() };
-        self.post(Message::JobEnded { job, end: JobEnd::Reported(JobOutcome::Completed { committed, diagnostics: vec![] }) });
+        self.post(job_has_listed(job, u64::from(ENTRIES)));
+        self.settle();
+        // As many remarks as one message has.
+        self.post(job_has_compared(job, u64::from(BATCH), 0..u64::from(BATCH)));
+        self.turn();
+        self.post(Message::JobEnded { job, end: JobEnd::Reported(JobOutcome::Completed { committed: JobCommitReport::default(), diagnostics: vec![] }) });
         self.settle();
     }
 

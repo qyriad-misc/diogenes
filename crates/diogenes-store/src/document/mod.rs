@@ -2,7 +2,9 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use diogenes_archive_model::{ArchiveListingSeal, ArchiveSessionFacts, BackendCandidate, BackendResolution};
+use diogenes_archive_model::{
+    ArchiveListingSeal, ArchiveOwnHeaders, ArchiveSessionFacts, BackendCandidate, BackendResolution, EntryDisagreementCounts, OwnHeaderComparisonEnd,
+};
 use diogenes_ui_model::CollectionId;
 
 use crate::collection::CollectionState;
@@ -49,7 +51,9 @@ pub enum DocumentListing<'a> {
         /// The job that reads.
         job: JobId,
     },
-    /// Everything there is, is there. A snapshot without rows is of an empty document.
+    /// Everything there is, is there. A snapshot without rows is of an empty document. The job
+    /// that read it may still be comparing what the archive says twice, which changes no row
+    /// ([`StoreView::own_headers`](crate::StoreView::own_headers)).
     Complete,
     /// Somebody stopped it. What the snapshot has is right and not all.
     Stopped,
@@ -96,17 +100,51 @@ pub(crate) struct DocumentArchiveState {
     /// the snapshot keeps what an earlier one found until a later one finds something, or ends
     /// and has found that there is nothing.
     pub entries_of: Option<JobId>,
-    /// Of the last listing that ran to its end. `None` while there is none:
+    /// Of the last listing that has sent every entry. `None` while there is none:
     /// no job can address an entry.
     pub seal: Option<ArchiveListingSeal>,
     /// As the listing's backend observed them. Of no listing whose entries are neither shown
     /// nor to come.
     pub facts: Option<ArchiveSessionFacts>,
+    /// How far that listing has come with comparing the entries' own headers. `None` until its
+    /// backend is known.
+    pub own_headers: Option<ArchiveOwnHeaders>,
+    /// An entry's own header was found to have another name, by that listing or by a later job
+    /// on its entries, or the headers cannot all be true. For good, whatever is found out
+    /// afterwards (0037 item 4.2).
+    pub is_told_otherwise: bool,
     /// Of the latest job, whichever it was.
     pub resolution: Option<BackendResolution>,
     /// What a worker has died of while it listed this archive (0007 D4.6). Forgotten when the
     /// application has it listed anew: somebody wants it tried once more.
     pub deadly: Vec<BackendCandidate>,
+}
+
+impl DocumentArchiveState {
+    /// Its listing has found a backend. Nothing is known of the entries' own headers yet.
+    pub fn is_opened(&mut self, resolution: BackendResolution) {
+        self.facts.clone_from(&resolution.facts);
+        let compares = resolution.facts.as_ref().map(|facts| facts.compares_descriptions);
+        self.own_headers = compares.map(|compares| match compares {
+            true => ArchiveOwnHeaders::Compared { entries: 0, disagree: EntryDisagreementCounts::default(), end: OwnHeaderComparisonEnd::Underway },
+            false => ArchiveOwnHeaders::NotCompared,
+        });
+        self.is_told_otherwise = false;
+        self.resolution = Some(resolution);
+    }
+
+    /// What is known of the entries' own headers now.
+    pub fn own_headers_are(&mut self, own_headers: ArchiveOwnHeaders) {
+        self.is_told_otherwise |= own_headers.others_may_show_different_files();
+        self.own_headers = Some(own_headers);
+    }
+
+    /// Nobody compares them any more, for this reason.
+    pub fn comparing_stopped(&mut self, because: String) {
+        if let Some(ArchiveOwnHeaders::Compared { end: end @ OwnHeaderComparisonEnd::Underway, .. }) = &mut self.own_headers {
+            *end = OwnHeaderComparisonEnd::Stopped { because };
+        }
+    }
 }
 
 /// Which document is where: what an open asks of every file it names. Going through the

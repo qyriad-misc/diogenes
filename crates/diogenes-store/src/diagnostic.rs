@@ -4,7 +4,7 @@ use std::collections::VecDeque;
 use std::fmt;
 use std::time::Duration;
 
-use diogenes_archive_model::BackendCandidate;
+use diogenes_archive_model::{ArchiveOwnHeaders, BackendCandidate};
 use diogenes_job_proto::{JobDiagnostic, JobEnd};
 use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ObservableId, OperationAnswers, OperationId, ParamId, ParamType, Platform, QuestionId};
 
@@ -304,6 +304,15 @@ pub enum StoreDiagnostic {
         /// else here, and these are returned as errors.
         diagnostic: Box<JobDiagnostic>,
     },
+    /// What a job found when it compared entries' own headers with the archive's index, if they
+    /// differ, or if it did not get to the end of that (0037 item 5.4). A person is told if it may
+    /// mean other files; nothing failed.
+    OwnHeaders {
+        /// The job.
+        job: JobId,
+        /// All of it. Boxed as above.
+        found: Box<ArchiveOwnHeaders>,
+    },
     /// A job failed. A person is told so without the names of backends and without
     /// offsets (0024 item 3); here is all of it.
     JobFailed {
@@ -520,6 +529,7 @@ impl fmt::Display for StoreDiagnostic {
                 write!(f, "{job:?} was cancelled and could not remove {}; the next launch tries again", left.join(", "))
             }
             Self::Job { job, diagnostic } => write!(f, "{job:?} reports: {diagnostic:?}"),
+            Self::OwnHeaders { job, found } => write!(f, "{job:?} compared entries' own headers with the archive's index: {found:?}"),
             Self::JobFailed { job, end } => write!(f, "{job:?} failed: {}", end.diagnosis().unwrap_or_else(|| format!("{end:?}"))),
             Self::UpdateOverBudget { input, took, application: ApplicationShare { took: of_which, longest, longest_took }, budget } => write!(
                 f,

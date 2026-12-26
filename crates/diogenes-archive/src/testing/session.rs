@@ -6,7 +6,7 @@ use std::ops::ControlFlow;
 use std::sync::Arc;
 
 use diogenes_archive_model::{
-    ArchiveAnomaly, ArchiveAppleDoublePresence, ArchiveCreateOptions, ArchiveEncryptionExtent, ArchiveListingSeal, ArchiveMethodUse,
+    ArchiveAnomaly, ArchiveAppleDoublePresence, ArchiveContentsFacts, ArchiveContentsFindings, ArchiveCreateOptions, ArchiveEncryptionExtent, ArchiveListing, ArchiveListingSeal, ArchiveMethodUse,
     ArchiveModifiability, ArchiveOpenOptions, ArchiveReported, ArchiveSessionFacts, BackendId, EntryCheck, EntryChecksum,
     EntryCompressionMethod, EntryEncryption, EntryIndependence, EntryKind, EntryMetadata, EntryNameDecoding, EntryNameDecodingBasis,
     EntryNameEncoding, EntryNameUnits, EntryPath, EntryRecord, EntryRef, EntryStoredName, JobArchiveFingerprint, entry_path_hazards,
@@ -38,6 +38,7 @@ struct ToyArchiveLearnt {
     password: Option<String>,
     entries: Vec<ToyEntry>,
     facts: ArchiveSessionFacts,
+    findings: ArchiveContentsFindings,
 }
 
 impl ToyArchiveSession {
@@ -50,8 +51,15 @@ impl ToyArchiveSession {
         entries: Vec<ToyEntry>,
         options: &ArchiveOpenOptions,
     ) -> Self {
-        let facts = facts_of(independence, &entries, password.is_some());
-        Self { reader, learnt: Arc::new(ToyArchiveLearnt { backend, archive, options: options.clone(), password, entries, facts }) }
+        let findings = findings_of(&entries);
+        let facts = facts_of(independence, &entries, password.is_some(), findings.clone());
+        Self { reader, learnt: Arc::new(ToyArchiveLearnt { backend, archive, options: options.clone(), password, entries, facts, findings }) }
+    }
+
+    /// For [`ToyArchiveBackend::learning_contents_by_listing`]. Before it is cloned.
+    pub(super) fn learning_contents_by_listing(mut self) -> Self {
+        Arc::get_mut(&mut self.learnt).expect("it is not shared yet").facts.contents = ArchiveContentsFacts::AfterAllEntries;
+        self
     }
 
     /// The entry `wanted` names, if it is still that entry.
@@ -76,7 +84,7 @@ impl ArchiveSession for ToyArchiveSession {
         &self.learnt.facts
     }
 
-    fn list(&mut self, sink: &mut dyn FnMut(EntryRecord) -> ControlFlow<()>, cx: &JobStageContext) -> Result<ArchiveListingSeal, ArchiveError> {
+    fn list(&mut self, sink: &mut dyn FnMut(EntryRecord) -> ControlFlow<()>, cx: &JobStageContext) -> Result<ArchiveListing, ArchiveError> {
         let learnt = &*self.learnt;
         let mut digest = ArchiveListingDigest::new();
         for (ordinal, entry) in (0..).zip(&learnt.entries) {
@@ -88,14 +96,15 @@ impl ArchiveSession for ToyArchiveSession {
             }
         }
 
-        Ok(ArchiveListingSeal {
+        let seal = ArchiveListingSeal {
             backend: learnt.backend.clone(),
             build: ToyArchiveBackend::build(),
             options: learnt.options.clone(),
             archive: learnt.archive.clone(),
             entries: digest.entries(),
             digest: digest.digest(),
-        })
+        };
+        Ok(ArchiveListing { seal, findings: learnt.findings.clone() })
     }
 
     fn indexed(&mut self) -> Option<&mut dyn ArchiveIndexedReader> {
@@ -269,10 +278,21 @@ impl ToyArchiveLearnt {
     }
 }
 
-fn facts_of(independence: EntryIndependence, entries: &[ToyEntry], locked_as_a_whole: bool) -> ArchiveSessionFacts {
+fn findings_of(entries: &[ToyEntry]) -> ArchiveContentsFindings {
     let mut names: Vec<&[u8]> = entries.iter().map(|entry| entry.name.as_slice()).collect();
     names.sort_unstable();
     let duplicates: usize = names.chunk_by(|a, b| a == b).map(<[_]>::len).filter(|same| *same > 1).sum();
+    ArchiveContentsFindings {
+        methods: vec![ArchiveMethodUse { method: EntryCompressionMethod::Stored, entries: entries.len() as u64, readable_here: true }],
+        // The toy format says there is none; a real backend asks
+        // `classify_entry_companion`, which has no body before roadmap package
+        // M1.H.
+        apple_double: ArchiveAppleDoublePresence::None,
+        anomalies: if duplicates > 0 { vec![ArchiveAnomaly::DuplicateNames { count: duplicates as u64 }] } else { Vec::new() },
+    }
+}
+
+fn facts_of(independence: EntryIndependence, entries: &[ToyEntry], locked_as_a_whole: bool, findings: ArchiveContentsFindings) -> ArchiveSessionFacts {
     let locked = entries.iter().any(|entry| entry.password_hash.is_some());
 
     ArchiveSessionFacts {
@@ -289,14 +309,10 @@ fn facts_of(independence: EntryIndependence, entries: &[ToyEntry], locked_as_a_w
             (false, true) => ArchiveEncryptionExtent::SomeEntries,
             (false, false) => ArchiveEncryptionExtent::NoEntries,
         }),
-        methods: vec![ArchiveMethodUse { method: EntryCompressionMethod::Stored, entries: entries.len() as u64, readable_here: true }],
-        anomalies: if duplicates > 0 { vec![ArchiveAnomaly::DuplicateNames { count: duplicates as u64 }] } else { Vec::new() },
-        // The toy format says there is none; a real backend asks
-        // `classify_entry_companion`, which has no body before roadmap package
-        // M1.H.
-        apple_double: ArchiveAppleDoublePresence::None,
         reports: toy_surface(),
         compares_descriptions: false,
+        anomalies: Vec::new(),
+        contents: ArchiveContentsFacts::Known(findings),
     }
 }
 
@@ -326,7 +342,7 @@ fn record_of(ordinal: u64, entry: &ToyEntry) -> EntryRecord {
         ntfs_stream_names: ArchiveReported::NotStored,
         comment: ArchiveReported::NotStored,
     };
-    EntryRecord { ordinal, metadata, check, own_header_disagrees: Default::default() }
+    EntryRecord { ordinal, metadata, check }
 }
 
 fn check_of(entry: &ToyEntry) -> EntryCheck {

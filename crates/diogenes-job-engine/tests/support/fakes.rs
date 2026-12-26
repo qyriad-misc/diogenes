@@ -7,10 +7,11 @@ use std::time::Duration;
 use diogenes_archive::testing::{ToyArchive, ToyArchiveBackend, ToyArchiveSource, toy_format};
 use diogenes_archive::{
     ArchiveBackend, ArchiveError, ArchiveIndexedReader, ArchiveListingDigest, ArchiveSequentialReader, ArchiveSession, ArchiveSource,
-    BackendAttemptError, JobStageContext,
+    BackendAttemptError, JobStageContext, OwnHeaderComparison,
 };
 use diogenes_archive_model::{
-    ArchiveContainer, ArchiveDispute, ArchiveFormat, ArchiveListingSeal, ArchiveOpenOptions, ArchiveSessionFacts, BackendId, BackendPresence, BackendRefusal, BackendSelfTestReport, EntryRecord,
+    ArchiveContainer, ArchiveDispute, ArchiveFormat, ArchiveListing, ArchiveListingSeal, ArchiveOpenOptions, ArchiveSessionFacts, BackendId, BackendPresence, BackendRefusal,
+    BackendSelfTestReport, EntryOwnHeaderDisagreement, EntryRecord,
 };
 use diogenes_job_model::{JobSyscall, JobSyscallSite};
 
@@ -137,6 +138,100 @@ impl ArchiveBackend for CarelessZipBackend {
     }
 }
 
+/// How [`ComparingBackend`] ends.
+#[derive(Debug, Clone)]
+pub enum ComparisonEnding {
+    /// As the contract has it.
+    Ends(Result<OwnHeaderComparison, ArchiveError>),
+    /// In a marked system call, until the gate is opened.
+    IsStuck(Gate),
+    Panics,
+}
+
+/// The toy one, which says that it compares entries' own headers and makes the answers up.
+#[derive(Debug, Clone)]
+pub struct ComparingBackend {
+    /// What differs of each of the first so many entries.
+    pub finds: Vec<EntryOwnHeaderDisagreement>,
+    /// Before each of them, as a slow disk has it.
+    pub pause: Duration,
+    pub ending: ComparisonEnding,
+}
+
+impl ArchiveBackend for ComparingBackend {
+    fn id(&self) -> BackendId {
+        BackendId("comparing".to_owned())
+    }
+
+    fn presence(&self) -> Result<BackendPresence, BackendRefusal> {
+        ToyArchiveBackend::new("comparing").presence()
+    }
+
+    fn open(&self, source: &dyn ArchiveSource, options: &ArchiveOpenOptions, cx: &JobStageContext) -> Result<Box<dyn ArchiveSession>, BackendAttemptError> {
+        let inside = ToyArchiveBackend::new("comparing").open(source, options, cx)?;
+        let facts = ArchiveSessionFacts { compares_descriptions: true, ..inside.facts().clone() };
+        let site = JobSyscallSite { call: JobSyscall::Read, path: wire(source.local_path().unwrap()) };
+        Ok(Box::new(ComparingSession { inside, facts, site, by: self.clone() }))
+    }
+
+    fn self_test(&self, _cx: &JobStageContext) -> BackendSelfTestReport {
+        BackendSelfTestReport::default()
+    }
+}
+
+#[derive(Debug)]
+struct ComparingSession {
+    inside: Box<dyn ArchiveSession>,
+    facts: ArchiveSessionFacts,
+    site: JobSyscallSite,
+    by: ComparingBackend,
+}
+
+impl ArchiveSession for ComparingSession {
+    fn facts(&self) -> &ArchiveSessionFacts {
+        &self.facts
+    }
+
+    fn list(&mut self, sink: &mut dyn FnMut(EntryRecord) -> ControlFlow<()>, cx: &JobStageContext) -> Result<ArchiveListing, ArchiveError> {
+        self.inside.list(sink, cx)
+    }
+
+    fn compare_own_headers(
+        &mut self,
+        sink: &mut dyn FnMut(u64, EntryOwnHeaderDisagreement) -> ControlFlow<()>,
+        cx: &JobStageContext,
+    ) -> Result<OwnHeaderComparison, ArchiveError> {
+        for (ordinal, disagrees) in (0..).zip(&self.by.finds) {
+            cx.checkpoint()?;
+            std::thread::sleep(self.by.pause);
+            if sink(ordinal, *disagrees).is_break() {
+                return Err(ArchiveError::ListingStopped);
+            }
+        }
+        match &self.by.ending {
+            ComparisonEnding::Ends(ended) => ended.clone(),
+            ComparisonEnding::IsStuck(gate) => {
+                let _inside = cx.entering(self.site.clone());
+                gate.pass();
+                Ok(OwnHeaderComparison::Finished)
+            }
+            ComparisonEnding::Panics => panic!("the header was longer than it said"),
+        }
+    }
+
+    fn indexed(&mut self) -> Option<&mut dyn ArchiveIndexedReader> {
+        self.inside.indexed()
+    }
+
+    fn try_clone(&self) -> Result<Box<dyn ArchiveSession>, ArchiveError> {
+        self.inside.try_clone()
+    }
+
+    fn into_sequential(self: Box<Self>) -> Result<Box<dyn ArchiveSequentialReader>, ArchiveError> {
+        self.inside.into_sequential()
+    }
+}
+
 /// Lists the first entry of a toy archive `copies` times, under numbers of their
 /// own. Nearly for ever is `u64::MAX`.
 #[derive(Debug, Clone)]
@@ -184,13 +279,13 @@ impl ArchiveSession for OddSession {
         self.inside.facts()
     }
 
-    fn list(&mut self, sink: &mut dyn FnMut(EntryRecord) -> ControlFlow<()>, cx: &JobStageContext) -> Result<ArchiveListingSeal, ArchiveError> {
+    fn list(&mut self, sink: &mut dyn FnMut(EntryRecord) -> ControlFlow<()>, cx: &JobStageContext) -> Result<ArchiveListing, ArchiveError> {
         let mut first = None;
         let mut keep_first = |record| {
             first.get_or_insert(record);
             ControlFlow::Continue(())
         };
-        let seal = self.inside.list(&mut keep_first, cx)?;
+        let ArchiveListing { seal, findings } = self.inside.list(&mut keep_first, cx)?;
         let mut record = first.expect("the archive has an entry");
 
         let mut digest = ArchiveListingDigest::new();
@@ -204,7 +299,7 @@ impl ArchiveSession for OddSession {
             }
         }
         let entries = digest.entries() + u64::from(self.seals_something_else);
-        Ok(ArchiveListingSeal { entries, digest: digest.digest(), ..seal })
+        Ok(ArchiveListing { seal: ArchiveListingSeal { entries, digest: digest.digest(), ..seal }, findings })
     }
 
     fn indexed(&mut self) -> Option<&mut dyn ArchiveIndexedReader> {

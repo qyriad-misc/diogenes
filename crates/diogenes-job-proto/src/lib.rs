@@ -41,7 +41,7 @@ mod spec;
 
 pub use diagnostic::{DestinationApplied, DestinationApplierId, DestinationNameChange, JobDiagnostic};
 pub use error::JobError;
-pub use event::{JobEntryBatch, JobEvent};
+pub use event::{EntryOwnHeaderRemark, JobEntryBatch, JobEvent};
 pub use hello::JobHello;
 pub use observer::JobObserver;
 pub use outcome::{JobAbandonedWorker, JobCommitReport, JobEnd, JobKillReason, JobOutcome, JobStagingDebt, JobWorkerExit};

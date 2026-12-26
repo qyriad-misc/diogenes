@@ -4,9 +4,8 @@
 #[allow(dead_code, unused_imports, reason = "a part of it is used here")]
 mod shared;
 
-use diogenes_archive_model::ArchiveAnomaly;
+use diogenes_archive_model::{ArchiveOwnHeaders, EntryDisagreementCounts, OwnHeaderComparisonEnd};
 use diogenes_job_engine::run_job;
-use diogenes_job_model::JobCommand;
 use diogenes_job_proto::{JobEvent, JobOutcome};
 
 use shared::{RecordingLink, TemporaryFile, backend, chain, list_spec};
@@ -38,22 +37,29 @@ fn every_header_disagrees() -> Vec<u8> {
 }
 
 /// With one anomaly for each entry, this event was 56 MB for longer names than
-/// these (0022 "Referred", 1).
+/// these (0022 "Referred", 1). Since 0037 what is wrong with them is not in it at all, and
+/// comes afterwards, a few thousand at a time.
 #[test]
-fn planned_does_not_grow_with_what_is_wrong_with_the_entries() {
+fn no_event_grows_with_what_is_wrong_with_the_entries() {
     let archive = TemporaryFile::holding(&every_header_disagrees());
-    let mut link = RecordingLink::replying(|event: &JobEvent| match event {
-        JobEvent::Planned { .. } => vec![JobCommand::Cancel],
-        _ => vec![],
+    let (mut largest, mut remarks) = (0, 0);
+    let mut link = RecordingLink::replying(|event: &JobEvent| {
+        if let JobEvent::Planned { .. } | JobEvent::Listed(_) | JobEvent::OwnHeaders { .. } = event {
+            largest = largest.max(postcard::to_stdvec(event).expect("it is data").len());
+        }
+        if let JobEvent::OwnHeaders { differ, .. } = event {
+            remarks += differ.len();
+        }
+        vec![]
     });
     let outcome = run_job(list_spec(&archive.0, chain([backend("rust-zip")], vec![])), &mut link);
-    assert!(matches!(outcome, JobOutcome::Cancelled { .. }), "{outcome:?}");
 
-    let planned = link.events.iter().find(|event| matches!(event, JobEvent::Planned { .. })).expect("it opened");
-    let JobEvent::Planned { resolution, .. } = planned else { unreachable!() };
+    let JobOutcome::Completed { committed, .. } = outcome else { panic!("{outcome:?}") };
     let all = u64::from(ENTRIES);
-    assert_eq!(resolution.facts.as_ref().unwrap().anomalies, [ArchiveAnomaly::OwnHeadersDisagree { name: all, size: all, method: all, checksum: all }]);
-    let bytes = postcard::to_stdvec(planned).expect("it is data").len();
-    println!("{bytes} bytes");
-    assert!(bytes < 1024, "{bytes} bytes");
+    let disagree = EntryDisagreementCounts { name: all, size: all, method: all, checksum: all, absent: 0 };
+    assert_eq!(committed.own_headers, ArchiveOwnHeaders::Compared { entries: all, disagree, end: OwnHeaderComparisonEnd::Finished });
+    drop(link);
+    println!("{largest} bytes");
+    assert_eq!(remarks as u64, all);
+    assert!(largest < 64 * 1024, "{largest} bytes");
 }

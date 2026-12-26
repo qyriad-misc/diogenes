@@ -22,7 +22,6 @@ zip/dup.zip
 
 zip/cdlh.zip
   directory at 46, 54 bytes; 1 entries
-  anomaly: OwnHeadersDisagree { name: 1, size: 0, method: 0, checksum: 0 }
   methods: 1 Stored; encryption: NoEntries
   0 "safe.txt" (CP437 FormatMandates)
       File; size 8 packed 8 at 0; Stored; CRC 5f48ce12; Unencrypted
@@ -361,7 +360,6 @@ zip/deflate.zip
 
 zip/contents-not-as-listed.zip
   directory at 732, 750 bytes; 11 entries
-  anomaly: OwnHeadersDisagree { name: 0, size: 1, method: 1, checksum: 1 }
   anomaly: EntriesShareData { entries: 4 }
   methods: 5 Stored, 6 Deflate; encryption: NoEntries
   0 "stored-too-short.txt" (CP437 FormatMandates)
@@ -620,7 +618,6 @@ zip/names-alike.zip
 
 zip/flag-disagrees.zip
   directory at 39, 55 bytes; 1 entries
-  anomaly: OwnHeadersDisagree { name: 1, size: 0, method: 0, checksum: 0 }
   methods: 1 Stored; encryption: NoEntries
   0 "über.txt" (UTF-8 ValidUtf8)
       File; size 0 packed 0 at 0; Stored; CRC 00000000; Unencrypted
@@ -631,7 +628,6 @@ zip/flag-disagrees.zip
 
 zip/field-disagrees.zip
   directory at 55, 54 bytes; 1 entries
-  anomaly: OwnHeadersDisagree { name: 1, size: 0, method: 0, checksum: 0 }
   methods: 1 Stored; encryption: NoEntries
   0 "safe.txt" (CP437 FormatMandates)
       File; size 0 packed 0 at 0; Stored; CRC 00000000; Unencrypted
@@ -642,7 +638,6 @@ zip/field-disagrees.zip
 
 zip/masked-name.zip
   directory at 38, 54 bytes; 1 entries
-  anomaly: OwnHeadersDisagree { name: 1, size: 0, method: 0, checksum: 0 }
   methods: 1 Stored; encryption: NoEntries
   0 "safe.txt" (CP437 FormatMandates)
       File; size 0 packed 0 at 0; Stored; CRC 00000000; Unencrypted
@@ -653,7 +648,6 @@ zip/masked-name.zip
 
 zip/own-headers-disagree.zip
   directory at 559, 573 bytes; 9 entries
-  anomaly: OwnHeadersDisagree { name: 0, size: 2, method: 2, checksum: 2 }
   methods: 8 Stored, 1 Deflate; encryption: SomeEntries
   0 "size.txt" (CP437 FormatMandates)
       File; size 10 packed 10 at 0; Stored; CRC c37b377f; Unencrypted
@@ -1069,11 +1063,13 @@ zip/header-outside.zip
       File; size 3 packed 3 at 1879048192; Stored; CRC 7a6c86f1; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
+      it has no header of its own there
       contents: the archive is damaged: there is no header, and so no data, where the archive's directory says that “beyond-the-end.txt” is
   1 "in-the-middle.txt" (CP437 FormatMandates)
       File; size 3 packed 3 at 7; Stored; CRC 11ca8a66; Unencrypted
       modified 1798202096.000000000 TwoSeconds LocalUnspecified; created -; accessed -; dos 0; comment -
       unix -
+      it has no header of its own there
       contents: the archive is damaged: there is no header, and so no data, where the archive's directory says that “in-the-middle.txt” is
   2 "sound.txt" (CP437 FormatMandates)
       File; size 5 packed 5 at 101; Stored; CRC 46c5d8f5; Unencrypted
@@ -1083,7 +1079,6 @@ zip/header-outside.zip
 
 zip/overlap.zip
   directory at 91, 111 bytes; 2 entries
-  anomaly: OwnHeadersDisagree { name: 1, size: 0, method: 0, checksum: 0 }
   anomaly: EntriesShareData { entries: 2 }
   methods: 2 Stored; encryption: NoEntries
   0 "first.txt" (CP437 FormatMandates)

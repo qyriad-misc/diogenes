@@ -50,19 +50,6 @@ Planned {
                 encryption: Reported(
                     NoEntries,
                 ),
-                methods: [
-                    ArchiveMethodUse {
-                        method: Stored,
-                        entries: 2,
-                        readable_here: true,
-                    },
-                ],
-                anomalies: [
-                    DuplicateNames {
-                        count: 2,
-                    },
-                ],
-                apple_double: None,
                 reports: EntryMetadataSurface(
                     [
                         UnixMode,
@@ -80,6 +67,24 @@ Planned {
                     ],
                 ),
                 compares_descriptions: true,
+                anomalies: [],
+                contents: Known(
+                    ArchiveContentsFindings {
+                        methods: [
+                            ArchiveMethodUse {
+                                method: Stored,
+                                entries: 2,
+                                readable_here: true,
+                            },
+                        ],
+                        apple_double: None,
+                        anomalies: [
+                            DuplicateNames {
+                                count: 2,
+                            },
+                        ],
+                    },
+                ),
             },
         ),
         passed_over: [],
@@ -112,8 +117,57 @@ StateChanged(
     Running,
 )
 Entries, 2 in all:
-    EntryRecord { ordinal: 0, metadata: EntryMetadata { path: EntryPath { stored: Reported(Utf8SameAsDecoded), alternates: [], decoded: "notes.txt", decoding: EntryNameDecoding { encoding: EntryNameEncoding("CP437"), basis: FormatMandates, lossy: false }, hazards: [] }, kind: Reported(File), size: Reported(4), packed_size: Reported(4), modified: Reported(EntryTimestamp { seconds: 1798202096, nanos: 0, precision: TwoSeconds, zone: LocalUnspecified }), created: NotStored, accessed: NotStored, unix: NotStored, dos_attributes: Reported(0), method: Reported(Stored), encryption: Reported(Unencrypted), checksum: Reported(Crc32(3800583600)), xattr_names: NotStored, ntfs_stream_names: NotStored, comment: NotStored }, check: EntryCheck { stored_name_hash: 8777129108885940044, size: Reported(4), checksum: Reported(Crc32(3800583600)), entry_offset: Reported(0) }, own_header_disagrees: EntryOwnHeaderDisagreement { name: false, size: false, method: false, checksum: false } }
-    EntryRecord { ordinal: 1, metadata: EntryMetadata { path: EntryPath { stored: Reported(Utf8SameAsDecoded), alternates: [], decoded: "notes.txt", decoding: EntryNameDecoding { encoding: EntryNameEncoding("CP437"), basis: FormatMandates, lossy: false }, hazards: [] }, kind: Reported(File), size: Reported(4), packed_size: Reported(4), modified: Reported(EntryTimestamp { seconds: 1798202096, nanos: 0, precision: TwoSeconds, zone: LocalUnspecified }), created: NotStored, accessed: NotStored, unix: NotStored, dos_attributes: Reported(0), method: Reported(Stored), encryption: Reported(Unencrypted), checksum: Reported(Crc32(873091272)), xattr_names: NotStored, ntfs_stream_names: NotStored, comment: NotStored }, check: EntryCheck { stored_name_hash: 8777129108885940044, size: Reported(4), checksum: Reported(Crc32(873091272)), entry_offset: Reported(43) }, own_header_disagrees: EntryOwnHeaderDisagreement { name: false, size: false, method: false, checksum: false } }
+    EntryRecord { ordinal: 0, metadata: EntryMetadata { path: EntryPath { stored: Reported(Utf8SameAsDecoded), alternates: [], decoded: "notes.txt", decoding: EntryNameDecoding { encoding: EntryNameEncoding("CP437"), basis: FormatMandates, lossy: false }, hazards: [] }, kind: Reported(File), size: Reported(4), packed_size: Reported(4), modified: Reported(EntryTimestamp { seconds: 1798202096, nanos: 0, precision: TwoSeconds, zone: LocalUnspecified }), created: NotStored, accessed: NotStored, unix: NotStored, dos_attributes: Reported(0), method: Reported(Stored), encryption: Reported(Unencrypted), checksum: Reported(Crc32(3800583600)), xattr_names: NotStored, ntfs_stream_names: NotStored, comment: NotStored }, check: EntryCheck { stored_name_hash: 8777129108885940044, size: Reported(4), checksum: Reported(Crc32(3800583600)), entry_offset: Reported(0) } }
+    EntryRecord { ordinal: 1, metadata: EntryMetadata { path: EntryPath { stored: Reported(Utf8SameAsDecoded), alternates: [], decoded: "notes.txt", decoding: EntryNameDecoding { encoding: EntryNameEncoding("CP437"), basis: FormatMandates, lossy: false }, hazards: [] }, kind: Reported(File), size: Reported(4), packed_size: Reported(4), modified: Reported(EntryTimestamp { seconds: 1798202096, nanos: 0, precision: TwoSeconds, zone: LocalUnspecified }), created: NotStored, accessed: NotStored, unix: NotStored, dos_attributes: Reported(0), method: Reported(Stored), encryption: Reported(Unencrypted), checksum: Reported(Crc32(873091272)), xattr_names: NotStored, ntfs_stream_names: NotStored, comment: NotStored }, check: EntryCheck { stored_name_hash: 8777129108885940044, size: Reported(4), checksum: Reported(Crc32(873091272)), entry_offset: Reported(43) } }
+Listed(
+    ArchiveListing {
+        seal: ArchiveListingSeal {
+            backend: BackendId(
+                "rust-zip",
+            ),
+            build: BackendBuildIdentity {
+                version: "0.0.0",
+                loaded_from: None,
+                codecs: [],
+            },
+            options: ArchiveOpenOptions {
+                name_encoding: None,
+                reading: Undisputed,
+            },
+            archive: JobArchiveFingerprint {
+                size: 218,
+                modified: None,
+                zip_central_directory: Some(
+                    JobArchiveCentralDirectory {
+                        offset: 86,
+                        len: 110,
+                    },
+                ),
+            },
+            entries: 2,
+            digest: 8127310213797657510,
+        },
+        findings: ArchiveContentsFindings {
+            methods: [
+                ArchiveMethodUse {
+                    method: Stored,
+                    entries: 2,
+                    readable_here: true,
+                },
+            ],
+            apple_double: None,
+            anomalies: [
+                DuplicateNames {
+                    count: 2,
+                },
+            ],
+        },
+    },
+)
+OwnHeaders {
+    compared: 2,
+    differ: [],
+}
 Finished(
     Completed {
         committed: JobCommitReport {
@@ -121,34 +175,17 @@ Finished(
             bytes: 0,
             entries_left_out: 0,
             archive: None,
-            listing: Some(
-                ArchiveListingSeal {
-                    backend: BackendId(
-                        "rust-zip",
-                    ),
-                    build: BackendBuildIdentity {
-                        version: "0.0.0",
-                        loaded_from: None,
-                        codecs: [],
-                    },
-                    options: ArchiveOpenOptions {
-                        name_encoding: None,
-                        reading: Undisputed,
-                    },
-                    archive: JobArchiveFingerprint {
-                        size: 218,
-                        modified: None,
-                        zip_central_directory: Some(
-                            JobArchiveCentralDirectory {
-                                offset: 86,
-                                len: 110,
-                            },
-                        ),
-                    },
-                    entries: 2,
-                    digest: 8127310213797657510,
+            own_headers: Compared {
+                entries: 2,
+                disagree: EntryDisagreementCounts {
+                    name: 0,
+                    size: 0,
+                    method: 0,
+                    checksum: 0,
+                    absent: 0,
                 },
-            ),
+                end: Finished,
+            },
         },
         diagnostics: [
             BackendAttempting {

@@ -5,7 +5,7 @@
 use std::sync::Arc;
 
 use diogenes_archive_model::{
-    ArchiveAppleDoublePresence, ArchiveContainer, ArchiveFormat, ArchiveModifiability, ArchiveReported, ArchiveSessionFacts, EntryIndependence,
+    ArchiveAppleDoublePresence, ArchiveContentsFacts, ArchiveContentsFindings, ArchiveContainer, ArchiveFormat, ArchiveModifiability, ArchiveReported, ArchiveSessionFacts, EntryIndependence,
     EntryMetadataSurface,
 };
 use diogenes_job_proto::{JobCommitUnit, JobDurability, JobExecutionPlan, JobPipelineShape};
@@ -106,11 +106,10 @@ pub fn facts() -> ArchiveSessionFacts {
         independence: EntryIndependence::Independent,
         modifiability: ArchiveModifiability::CarryOverRewrite,
         encryption: ArchiveReported::NotStored,
-        methods: vec![],
-        anomalies: vec![],
-        apple_double: ArchiveAppleDoublePresence::None,
         reports: EntryMetadataSurface(vec![]),
         compares_descriptions: true,
+        anomalies: vec![],
+        contents: ArchiveContentsFacts::Known(ArchiveContentsFindings { methods: vec![], apple_double: ArchiveAppleDoublePresence::None, anomalies: vec![] }),
     }
 }
 

@@ -14,7 +14,7 @@ use diogenes_archive::{
     BackendAttemptError, DestinationApplier, JobCancelled, JobChildToken, JobStageContext, JobStageControl, JobStageCounters, JobSyscallToken,
 };
 use diogenes_archive_model::{
-    ArchiveAnomaly, ArchiveCreateOptions, ArchiveEncryptionExtent, ArchiveEncryptionScheme, ArchiveFeature, ArchiveListingSeal,
+    ArchiveAnomaly, ArchiveContentsFacts, ArchiveCreateOptions, ArchiveListing, ArchiveEncryptionExtent, ArchiveEncryptionScheme, ArchiveFeature, ArchiveListingSeal,
     ArchiveModifiability, ArchiveOpenOptions, ArchiveReported,
     ArchiveVerb, BackendRefusal, EntryCompanionRole, EntryIndependence, EntryMetadataFacet, EntryMetadataSurface, EntryRecord, EntryRef,
     EntryUnixAttributes,
@@ -50,7 +50,7 @@ fn the_traits_are_object_safe_and_as_thread_safe_as_ruled() {
 fn a_listing_has_every_record_once_in_order_and_its_seal_counts_them() {
     let archive = ToyArchive::independent().folder("d/").file("same", "old").file("same", "new").link("l", "d/x");
     let mut session = open(&archive.to_bytes());
-    assert_eq!(session.facts().anomalies, [ArchiveAnomaly::DuplicateNames { count: 2 }]);
+    assert_eq!(session.facts().contents.known().unwrap().anomalies, [ArchiveAnomaly::DuplicateNames { count: 2 }]);
 
     let (records, seal) = list(&mut *session);
 
@@ -61,6 +61,22 @@ fn a_listing_has_every_record_once_in_order_and_its_seal_counts_them() {
     let mut digest = ArchiveListingDigest::new();
     records.iter().for_each(|record| digest.add(record));
     assert_eq!((seal.entries, seal.digest), (4, digest.digest()));
+}
+
+/// 0037 item 1: what the facts leave open is in the listing, and what they say is said again.
+#[test]
+fn a_listing_says_what_is_true_of_all_entries_whether_or_not_that_was_known_before() {
+    let archive = ToyArchive::sequential().file("same", "old").file("same", "new").to_bytes();
+    let cx = JobStageContext::detached();
+    let findings = |backend: ToyArchiveBackend| {
+        let mut session = backend.open(&ToyArchiveSource::new(archive.clone()), &ArchiveOpenOptions::default(), &cx).unwrap();
+        let known = session.facts().contents.clone();
+        (known, session.list(&mut |_| ControlFlow::Continue(()), &cx).unwrap().findings)
+    };
+    let (known, listed) = findings(ToyArchiveBackend::new("toy"));
+    assert_eq!(listed.anomalies, [ArchiveAnomaly::DuplicateNames { count: 2 }]);
+    assert_eq!(known, ArchiveContentsFacts::Known(listed.clone()));
+    assert_eq!(findings(ToyArchiveBackend::new("toy").learning_contents_by_listing()), (ArchiveContentsFacts::AfterAllEntries, listed));
 }
 
 /// 0007 D5: ordinals and checks reproduce across re-opens, or no later job can
@@ -176,7 +192,7 @@ fn a_backend_that_only_reads_declines_to_write_by_default() {
         fn facts(&self) -> &diogenes_archive_model::ArchiveSessionFacts {
             self.0.facts()
         }
-        fn list(&mut self, sink: &mut dyn FnMut(EntryRecord) -> ControlFlow<()>, cx: &JobStageContext) -> Result<ArchiveListingSeal, ArchiveError> {
+        fn list(&mut self, sink: &mut dyn FnMut(EntryRecord) -> ControlFlow<()>, cx: &JobStageContext) -> Result<ArchiveListing, ArchiveError> {
             self.0.list(sink, cx)
         }
         fn indexed(&mut self) -> Option<&mut dyn ArchiveIndexedReader> {
@@ -608,7 +624,7 @@ fn try_open(archive: &[u8]) -> Result<Box<dyn ArchiveSession>, BackendAttemptErr
 
 fn list(session: &mut dyn ArchiveSession) -> (Vec<EntryRecord>, ArchiveListingSeal) {
     let mut records = Vec::new();
-    let seal = session.list(&mut |record| { records.push(record); ControlFlow::Continue(()) }, &JobStageContext::detached()).unwrap();
+    let seal = session.list(&mut |record| { records.push(record); ControlFlow::Continue(()) }, &JobStageContext::detached()).unwrap().seal;
     (records, seal)
 }
 

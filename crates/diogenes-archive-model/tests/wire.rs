@@ -131,7 +131,18 @@ fn every_type_round_trips() {
     wire.samples(&[ArchiveDelegatePrompts::Routed, ArchiveDelegatePrompts::OwnUi, ArchiveDelegatePrompts::Unavailable]);
 
     // session.rs
-    wire.samples(&[facts()]);
+    wire.samples(&[facts(), ArchiveSessionFacts { contents: ArchiveContentsFacts::AfterAllEntries, ..facts() }]);
+    wire.samples(&[ArchiveContentsFacts::Known(findings()), ArchiveContentsFacts::AfterAllEntries]);
+    wire.samples(&[findings()]);
+    wire.samples(&[listing()]);
+    wire.samples(&[own_headers(), ArchiveOwnHeaders::default()]);
+    wire.samples(&[EntryDisagreementCounts::default(), EntryDisagreementCounts { name: 1, size: 2, method: 3, checksum: 4, absent: 5 }]);
+    wire.samples(&[
+        OwnHeaderComparisonEnd::Underway,
+        OwnHeaderComparisonEnd::Finished,
+        OwnHeaderComparisonEnd::LongerThanTheFile,
+        OwnHeaderComparisonEnd::Stopped { because: other() },
+    ]);
     wire.samples(&[EntryIndependence::Independent, EntryIndependence::SolidBlocks, EntryIndependence::Sequential]);
     wire.samples(&[ArchiveModifiability::CarryOverRewrite, ArchiveModifiability::None { because: other() }]);
     wire.samples(&[ArchiveEncryptionExtent::NoEntries, ArchiveEncryptionExtent::SomeEntries, ArchiveEncryptionExtent::Headers]);
@@ -142,7 +153,6 @@ fn every_type_round_trips() {
         ArchiveAnomaly::OpenedLeniently { refused_by: backend(), text: other() },
         ArchiveAnomaly::Disputed(dispute()),
         ArchiveAnomaly::EndRecordWrong { about: ArchiveEndStatement::EntryCount, what: other() },
-        ArchiveAnomaly::OwnHeadersDisagree { name: u64::MAX, size: 0, method: 1, checksum: 2 },
         ArchiveAnomaly::TrailingData { bytes: 7 },
         ArchiveAnomaly::EntriesShareData { entries: 2 },
     ]);
@@ -233,8 +243,8 @@ fn every_type_round_trips() {
     wire.samples(&[fingerprint(), JobArchiveFingerprint { size: 0, modified: None, zip_central_directory: None }]);
     wire.samples(&[JobArchiveCentralDirectory { offset: u64::MAX, len: 22 }]);
     wire.samples(&[seal()]);
-    wire.samples(&[record(), EntryRecord { own_header_disagrees: EntryOwnHeaderDisagreement::default(), ..record() }]);
-    wire.samples(&[EntryOwnHeaderDisagreement::default(), EntryOwnHeaderDisagreement { name: true, size: true, method: true, checksum: true }]);
+    wire.samples(&[record()]);
+    wire.samples(&[EntryOwnHeaderDisagreement::default(), EntryOwnHeaderDisagreement { name: true, size: true, method: true, checksum: true, absent: true }]);
     wire.samples(&[entry_ref()]);
     wire.samples(&[check()]);
     wire.samples(&selections());
@@ -302,13 +312,10 @@ fn a_reading_may_be_left_out() {
 /// 0024 item 3, the list.
 #[test]
 fn only_some_anomalies_mean_that_others_may_show_other_files() {
-    let own_headers = |name, others| ArchiveAnomaly::OwnHeadersDisagree { name, size: others, method: others, checksum: others };
     let table = [
         (ArchiveAnomaly::Disputed(dispute()), true),
         (ArchiveAnomaly::EndRecordWrong { about: ArchiveEndStatement::CommentLength, what: String::new() }, true),
         (ArchiveAnomaly::OpenedLeniently { refused_by: backend(), text: String::new() }, true),
-        (own_headers(1, 0), true),
-        (own_headers(0, 9), false),
         (ArchiveAnomaly::DuplicateNames { count: 2 }, false),
         (ArchiveAnomaly::PrependedData { bytes: 1 }, false),
         (ArchiveAnomaly::TrailingData { bytes: 1 }, false),
@@ -319,6 +326,22 @@ fn only_some_anomalies_mean_that_others_may_show_other_files() {
         assert_eq!(with(vec![ArchiveAnomaly::DuplicateNames { count: 2 }, anomaly.clone()]), expected, "{anomaly:?}");
     }
     assert!(!with(vec![]));
+}
+
+/// 0037 item 4.2: another name, or headers that cannot all be true. The other points mean the
+/// same files, and so does a comparison that did not get to its end.
+#[test]
+fn only_some_of_what_own_headers_say_means_that_others_may_show_other_files() {
+    use OwnHeaderComparisonEnd::*;
+    let none = EntryDisagreementCounts::default();
+    let others = EntryDisagreementCounts { size: 9, method: 9, checksum: 9, absent: 9, ..none };
+    for end in [Underway, Finished, LongerThanTheFile, Stopped { because: String::new() }] {
+        for (disagree, by_name) in [(none, false), (others, false), (EntryDisagreementCounts { name: 1, ..none }, true)] {
+            let own_headers = ArchiveOwnHeaders::Compared { entries: 9, disagree, end: end.clone() };
+            assert_eq!(own_headers.others_may_show_different_files(), by_name || end == LongerThanTheFile, "{own_headers:?}");
+        }
+    }
+    assert!(!ArchiveOwnHeaders::NotCompared.others_may_show_different_files());
 }
 
 /// Every unit there is: a stored name is whatever the archive held, and is the

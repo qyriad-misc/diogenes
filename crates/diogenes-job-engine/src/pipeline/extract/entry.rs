@@ -231,8 +231,15 @@ impl Extraction {
 
     // ---- one entry of an archive with an index ------------------------------------
 
-    /// What is on `list`, until all of it is done: a fan-out worker's whole life.
+    /// What is on `list`, until all of it is done: a fan-out worker's whole life, and all that
+    /// is read with `reader`.
     pub(crate) fn work_through(self: &Arc<Self>, list: &Arc<ExtractionWorkList>, reader: &mut dyn ArchiveIndexedReader, closers: &Closers, stage: &JobStage) -> Result<(), JobStop> {
+        let ended = self.receive_each(list, reader, closers, stage);
+        stage.ledger().own_headers_met(reader.own_headers_met());
+        ended
+    }
+
+    fn receive_each(self: &Arc<Self>, list: &Arc<ExtractionWorkList>, reader: &mut dyn ArchiveIndexedReader, closers: &Closers, stage: &JobStage) -> Result<(), JobStop> {
         let mut buffer = Vec::new();
         while let Some(work) = list.take(stage)? {
             self.questions.wait_for_room(stage)?;
@@ -250,6 +257,12 @@ impl Extraction {
 
     /// The same for the lane's decoder: what is on `list` goes to the lane's writer.
     pub(crate) fn feed_through(self: &Arc<Self>, list: &Arc<ExtractionWorkList>, reader: &mut dyn ArchiveIndexedReader, lane: &super::lane::ExtractionLane, stage: &JobStage) -> Result<(), JobStop> {
+        let ended = self.feed_each(list, reader, lane, stage);
+        stage.ledger().own_headers_met(reader.own_headers_met());
+        ended
+    }
+
+    fn feed_each(self: &Arc<Self>, list: &Arc<ExtractionWorkList>, reader: &mut dyn ArchiveIndexedReader, lane: &super::lane::ExtractionLane, stage: &JobStage) -> Result<(), JobStop> {
         while let Some(work) = list.take(stage)? {
             self.questions.wait_for_room(stage)?;
             let ticket = ExtractionTicket { work, list: Some(list.clone()) };

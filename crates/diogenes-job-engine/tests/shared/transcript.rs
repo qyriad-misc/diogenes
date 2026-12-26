@@ -8,15 +8,17 @@
 use std::fmt::Write as _;
 use std::path::PathBuf;
 
+use diogenes_archive_model::ArchiveListing;
 use diogenes_job_model::{JobState, JobWirePath};
-use diogenes_job_proto::{JobEvent, JobOutcome};
+use diogenes_job_proto::JobEvent;
 
 /// The events that must be the same whenever and wherever a job runs. What
 /// depends on the clock or the disk is taken out:
 ///
 /// - `Hosted`, which says which host it was;
 /// - `Progress`, the lossy one, and `Stalled`;
-/// - where one batch ends and the next begins, so batches in a row are joined;
+/// - where one batch ends and the next begins, so batches in a row are joined, and so is
+///   what is said of the entries' own headers;
 /// - the archive's time in the seal, after a look that there is one.
 pub fn comparable(events: &[JobEvent]) -> Vec<JobEvent> {
     let mut kept: Vec<JobEvent> = Vec::new();
@@ -24,14 +26,16 @@ pub fn comparable(events: &[JobEvent]) -> Vec<JobEvent> {
         match (event, kept.last_mut()) {
             (JobEvent::Hosted { .. } | JobEvent::Progress(_) | JobEvent::StateChanged(JobState::Stalled { .. }), _) => {}
             (JobEvent::Entries(more), Some(JobEvent::Entries(batch))) => batch.extend(more.iter().cloned()),
+            (JobEvent::OwnHeaders { compared: total, differ: more }, Some(JobEvent::OwnHeaders { compared, differ })) => {
+                *compared = *total;
+                differ.extend(more);
+            }
             (event, _) => kept.push(event.clone()),
         }
     }
 
     for event in &mut kept {
-        if let JobEvent::Finished(JobOutcome::Completed { committed, .. }) = event
-            && let Some(seal) = &mut committed.listing
-        {
+        if let JobEvent::Listed(ArchiveListing { seal, .. }) = event {
             assert!(seal.archive.modified.take().is_some(), "the engine gives a backend the archive's time");
         }
     }

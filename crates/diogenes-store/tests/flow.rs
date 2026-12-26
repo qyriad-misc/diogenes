@@ -8,7 +8,9 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use common::{Bench, facts, file, list_job, open, plan, started, rename};
-use diogenes_archive_model::{ArchiveListingSeal, BackendBuildIdentity, BackendCandidate, BackendId, BackendResolution, JobArchiveFingerprint};
+use diogenes_archive_model::{
+    ArchiveAppleDoublePresence, ArchiveContentsFacts, ArchiveContentsFindings, ArchiveListing, ArchiveListingSeal, BackendBuildIdentity, BackendCandidate, BackendId, BackendResolution, JobArchiveFingerprint,
+};
 use diogenes_job_proto::{JobCommitReport, JobEnd, JobEvent, JobOutcome};
 use diogenes_store::job::{
     JobCommand, JobControl, JobId, JobPauseOrigin, JobPromptRoute, JobStartError, JobState, JobSyscall, JobSyscallSite, JobWireOsString,
@@ -313,7 +315,7 @@ fn a_declared_question_is_asked_answered_and_goes_with_its_document() {
 // ---- the seal (0014 item 5) ----------------------------------------------------
 
 #[test]
-fn a_seal_is_kept_from_a_completed_listing_only() {
+fn a_seal_is_kept_from_a_listing_that_has_sent_everything_only() {
     let build = BackendBuildIdentity { version: "test 1".to_owned(), loaded_from: None, codecs: vec![] };
     let seal = ArchiveListingSeal {
         backend: BackendId("rust-zip".to_owned()),
@@ -331,7 +333,8 @@ fn a_seal_is_kept_from_a_completed_listing_only() {
         governed_by: None,
         hand_off: None,
     };
-    let report = JobCommitReport { listing: Some(seal.clone()), ..Default::default() };
+    let findings = ArchiveContentsFindings { methods: vec![], apple_double: ArchiveAppleDoublePresence::Inline, anomalies: vec![] };
+    let listed = |job| Message::JobEvent { job, event: JobEvent::Listed(ArchiveListing { seal: seal.clone(), findings: findings.clone() }) };
 
     let mut bench = Bench::new(RecordingApplication::default());
     let document = bench.open("/a.zip");
@@ -345,13 +348,16 @@ fn a_seal_is_kept_from_a_completed_listing_only() {
     bench.message(planned(job));
     assert_eq!(bench.view().session_facts(document), Some(&facts()));
     assert!(bench.view().archive_state(document).is_none(), "nothing can be addressed before the end");
-    bench.message(Message::JobEnded { job, end: completed(report.clone()) });
+    bench.message(listed(job));
     let known = bench.view().archive_state(document).unwrap();
-    assert_eq!((known.seal, known.resolution), (seal, resolution.clone()));
+    assert_eq!((known.seal, known.resolution), (seal.clone(), resolution.clone()));
+    assert_eq!(known.facts.contents, ArchiveContentsFacts::Known(findings.clone()), "what the listing found, whatever was known before");
+    bench.message(Message::JobEnded { job, end: completed(JobCommitReport::default()) });
+    assert!(bench.view().archive_state(document).is_some());
 
     let job = list_again(&mut bench);
     assert!(bench.view().archive_state(document).is_none(), "it is being listed again: the old numbers mean nothing");
-    let cancelled = JobEnd::Reported(JobOutcome::Cancelled { committed: report, abandoned: vec![], debris: vec![] });
+    let cancelled = JobEnd::Reported(JobOutcome::Cancelled { committed: JobCommitReport::default(), abandoned: vec![], debris: vec![] });
     bench.message(Message::JobEnded { job, end: cancelled });
     assert!(bench.view().archive_state(document).is_none());
     assert_eq!(bench.view().job(job).unwrap().ending, Some(StoreJobEnding::Cancelled { left_behind: None }));

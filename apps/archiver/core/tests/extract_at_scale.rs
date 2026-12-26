@@ -15,7 +15,7 @@ use std::time::{Duration, Instant};
 use archiver_definition::ArchiverAction;
 use archiver_definition::ids::ENTRIES;
 use diogenes_archive_model::{
-    ArchiveAppleDoublePresence, ArchiveContainer, ArchiveFormat, ArchiveListingSeal, ArchiveModifiability, ArchiveReported, ArchiveSessionFacts, BackendBuildIdentity,
+    ArchiveAppleDoublePresence, ArchiveContentsFacts, ArchiveContentsFindings, ArchiveListing, ArchiveContainer, ArchiveFormat, ArchiveListingSeal, ArchiveModifiability, ArchiveReported, ArchiveSessionFacts, BackendBuildIdentity,
     BackendCandidate, BackendId, BackendResolution, EntryIndependence, EntrySelection, JobArchiveFingerprint,
 };
 use diogenes_job_host::{InProcessJobHost, JobHandle, JobHost};
@@ -57,11 +57,10 @@ fn planned() -> JobEvent {
         independence: EntryIndependence::Independent,
         modifiability: ArchiveModifiability::CarryOverRewrite,
         encryption: ArchiveReported::NotStored,
-        methods: vec![],
-        anomalies: vec![],
-        apple_double: ArchiveAppleDoublePresence::None,
         reports: Default::default(),
         compares_descriptions: true,
+        anomalies: vec![],
+        contents: ArchiveContentsFacts::Known(findings()),
     };
     let chosen = BackendCandidate::Backend(BackendId("made-up".to_owned()));
     JobEvent::Planned {
@@ -78,6 +77,10 @@ fn planned() -> JobEvent {
     }
 }
 
+fn findings() -> ArchiveContentsFindings {
+    ArchiveContentsFindings { methods: vec![], apple_double: ArchiveAppleDoublePresence::None, anomalies: vec![] }
+}
+
 fn seal() -> ArchiveListingSeal {
     ArchiveListingSeal {
         backend: BackendId("made-up".to_owned()),
@@ -92,13 +95,12 @@ fn seal() -> ArchiveListingSeal {
 #[test]
 fn a_million_selected_entries_cost_the_ui_thread_nothing_to_extract() {
     let host = InProcessJobHost::running(|spec, link| {
-        let mut committed = JobCommitReport::default();
         if let JobKind::List { .. } = spec.kind {
             link.emit(planned());
             (0..u64::from(A_MILLION)).step_by(4096).for_each(|from| link.emit(JobEvent::Entries(entry_records(from..(from + 4096).min(u64::from(A_MILLION))))));
-            committed.listing = Some(seal());
+            link.emit(JobEvent::Listed(ArchiveListing { seal: seal(), findings: findings() }));
         }
-        JobOutcome::Completed { committed, diagnostics: vec![] }
+        JobOutcome::Completed { committed: JobCommitReport::default(), diagnostics: vec![] }
     });
     let host = Arc::new(MadeUpJobHost { host, extractions: Mutex::default() });
     let mut session = HeadlessSession::start(|composition| composition.jobs = host.clone());

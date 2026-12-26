@@ -64,7 +64,8 @@ pub enum BackendRulePlatform {
 /// nothing is known, no condition holds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum BackendFactsPredicate {
-    /// `apple_double != None`.
+    /// The findings about all entries are known, and `apple_double != None`. While nobody has
+    /// gone through the entries it does not hold (0037 item 7).
     CarriesAppleDouble,
 }
 
@@ -326,7 +327,7 @@ impl BackendRuleScope {
 impl BackendFactsPredicate {
     fn holds(self, facts: &ArchiveSessionFacts) -> bool {
         match self {
-            Self::CarriesAppleDouble => facts.apple_double != ArchiveAppleDoublePresence::None,
+            Self::CarriesAppleDouble => facts.contents.known().is_some_and(|findings| findings.apple_double != ArchiveAppleDoublePresence::None),
         }
     }
 }

@@ -51,7 +51,7 @@ impl ArchiverEffectExecutor {
     /// passes it on.
     fn start(&mut self, request: JobRequest, view: StoreView<'_>) {
         if self.running.len() >= self.sweep_at {
-            self.running.retain(|job, _| view.job(*job).is_some_and(|known| known.ending.is_none()));
+            self.running.retain(|job, _| view.is_at_work(*job));
             self.sweep_at = (2 * self.running.len()).max(FEWEST_TO_SWEEP);
         }
 

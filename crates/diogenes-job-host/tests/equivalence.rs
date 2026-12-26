@@ -54,7 +54,7 @@ use diogenes_job_proto::{
 };
 
 use processes::{Folder, Heard, LONG, Listener, example, names_in, one_large_entry, until, worker, zip};
-use shared::{backend, chain, corpus, list_spec, wire};
+use shared::{backend, chain, corpus, list_spec, listed, wire};
 
 // ---- the two hosts --------------------------------------------------------------------------
 
@@ -295,6 +295,11 @@ impl WhatWasSaid {
             match (event, kept.last_mut()) {
                 (JobEvent::StateChanged(JobState::Planning), _) if !job.is_resumed_in_order => {}
                 (JobEvent::Entries(more), Some(JobEvent::Entries(batch))) => batch.extend(more),
+                // How often it is said is a matter of time, as a batch's size is.
+                (JobEvent::OwnHeaders { compared: total, differ: more }, Some(JobEvent::OwnHeaders { compared, differ })) => {
+                    *compared = total;
+                    differ.extend(more);
+                }
                 (event, _) => kept.push(event),
             }
         }
@@ -439,8 +444,7 @@ impl BothHosts {
     /// The entries of a listing and nothing else, as the app asks for them: of the archive as
     /// it was, by the backend that listed it.
     fn extract_listed(&self, archive: &Path, listing: &Ran, wanted: impl Fn(&EntryRecord) -> bool) -> JobSpec {
-        let JobOutcome::Completed { committed, .. } = listing.outcome() else { panic!("{listing:?}") };
-        let seal = committed.listing.clone().unwrap();
+        let seal = listed(&listing.said.events).unwrap().seal.clone();
         let mut spec = self.extract(archive);
         let JobKind::Extract { fingerprint, selection, .. } = &mut spec.kind else { unreachable!() };
         *fingerprint = Some(seal.archive.clone());

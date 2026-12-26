@@ -6,8 +6,8 @@ use std::io::Read;
 use std::ops::ControlFlow;
 
 use diogenes_archive_model::{
-    ArchiveCreateOptions, ArchiveListingSeal, ArchiveOpenOptions, ArchiveSessionFacts, ArchiveVerb, BackendId, BackendPresence, BackendRefusal,
-    BackendSelfTestReport, EntryRecord, EntryRef,
+    ArchiveCreateOptions, ArchiveListing, ArchiveOpenOptions, ArchiveSessionFacts, ArchiveVerb, BackendId, BackendPresence, BackendRefusal,
+    BackendSelfTestReport, EntryDisagreementCounts, EntryOwnHeaderDisagreement, EntryRecord, EntryRef,
 };
 
 use crate::{
@@ -41,12 +41,19 @@ pub trait ArchiveBackend: Debug + Send + Sync {
     /// D3).
     ///
     /// Read as much as it takes to fill in
-    /// [`ArchiveSessionFacts`](ArchiveSession::facts) truthfully, and no more.
-    /// For some facts that is much: which local names disagree takes a read per
-    /// entry of a zip, and a compressed tar knows its duplicates only at its
-    /// end. Whether facts about entries belong here at all is open (0016
-    /// Deferred 1). The session may outlive `source` and `cx`: take a reader from
-    /// the one and clone the other.
+    /// [`ArchiveSessionFacts`](ArchiveSession::facts) truthfully, and no more: the first
+    /// thing a person does with an archive is to open it, and it may lie on a slow
+    /// share. What takes going through the entries themselves is for later. If the
+    /// archive has no index, say
+    /// [`AfterAllEntries`](diogenes_archive_model::ArchiveContentsFacts::AfterAllEntries) of what
+    /// is true of all of them, and [`list`](ArchiveSession::list) finds it out; what an entry's own
+    /// header says against the index is for
+    /// [`compare_own_headers`](ArchiveSession::compare_own_headers) (0037). The session may
+    /// outlive `source` and `cx`: take a reader from the one and clone the other.
+    ///
+    /// What protects whoever reads, such as a bound on data that entries share, has to be
+    /// settled here all the same, and by each session anew: no session is told what an earlier
+    /// one found (0037 item 5.1).
     ///
     /// # Refusing
     ///
@@ -143,7 +150,8 @@ pub trait ArchiveSession: Debug + Send {
     /// (the job is paused, a pipe is full), so hold no lock across it that
     /// another session of the archive needs.
     ///
-    /// The result seals what was sent; fold it with
+    /// The result has what is true of all entries, the same as in the facts if those have it
+    /// already, and seals what was sent; fold that with
     /// [`ArchiveListingDigest`](crate::ArchiveListingDigest). `archive` is the
     /// source's [`len`](crate::ArchiveSource::len) and
     /// [`modified`](crate::ArchiveSource::modified), kept since `open`, and, for a
@@ -152,7 +160,28 @@ pub trait ArchiveSession: Debug + Send {
     /// If `sink` answers `Break`, return
     /// [`ListingStopped`](ArchiveError::ListingStopped): there is no seal for
     /// part of a listing (0014 item 5).
-    fn list(&mut self, sink: &mut dyn FnMut(EntryRecord) -> ControlFlow<()>, cx: &JobStageContext) -> Result<ArchiveListingSeal, ArchiveError>;
+    fn list(&mut self, sink: &mut dyn FnMut(EntryRecord) -> ControlFlow<()>, cx: &JobStageContext) -> Result<ArchiveListing, ArchiveError>;
+
+    /// Compares what listing did not need: each entry's own header with the index (0024 item 2;
+    /// 0037 item 3). One call of `sink` for each entry, in the listing's order, with the
+    /// entry's ordinal and what differs, which is mostly nothing.
+    ///
+    /// Called after [`list`](Self::list), if the facts say `compares_descriptions`. Nobody waits
+    /// for it, and an error says nothing about the listing. So it can take as long as it
+    /// has to; but it must not cost out of proportion to the archive either. Stop with
+    /// [`LongerThanTheFile`](OwnHeaderComparison::LongerThanTheFile) if the headers together are.
+    /// Checkpoint between entries. If `sink` answers `Break`, return
+    /// [`ListingStopped`](ArchiveError::ListingStopped).
+    ///
+    /// By default there is nothing to compare.
+    fn compare_own_headers(
+        &mut self,
+        sink: &mut dyn FnMut(u64, EntryOwnHeaderDisagreement) -> ControlFlow<()>,
+        cx: &JobStageContext,
+    ) -> Result<OwnHeaderComparison, ArchiveError> {
+        let _ = (sink, cx);
+        Ok(OwnHeaderComparison::NotCompared)
+    }
 
     /// Any entry, any order, repeatedly. `None`: this session, on this file,
     /// cannot. The answer does not change during a session.
@@ -197,6 +226,18 @@ pub trait ArchiveSession: Debug + Send {
     }
 }
 
+/// How [`ArchiveSession::compare_own_headers`] ended, if nothing kept it from its end (0037
+/// item 1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OwnHeaderComparison {
+    /// There is no second description, or this backend does not look at it.
+    NotCompared,
+    /// Every entry was.
+    Finished,
+    /// So many that they would be longer than the file if they were all true.
+    LongerThanTheFile,
+}
+
 /// Reads entries in any order (0007 D3).
 ///
 /// Both methods first verify `entry`: there is an entry of that ordinal here
@@ -227,7 +268,19 @@ pub trait ArchiveIndexedReader: Debug + Send {
     ///
     /// Only the data: what a named attribute or stream of the entry *holds* has
     /// no way out of a backend yet, nor into a writer (0016 Deferred 2).
+    ///
+    /// If an entry has a header of its own, compare it here and now, whatever was compared
+    /// before: a job trusts no other for that (0037 item 5). The index is believed (0024
+    /// item 4).
     fn open_entry(&mut self, entry: &EntryRef, secrets: &ArchiveSecrets) -> Result<Box<dyn Read + Send + '_>, ArchiveError>;
+
+    /// How many entries' own headers this handle has compared because their data was asked for,
+    /// and how that came out. A clone starts at 0, and whoever has several adds them up.
+    ///
+    /// By default none, as where there is nothing to compare.
+    fn own_headers_met(&self) -> (u64, EntryDisagreementCounts) {
+        (0, EntryDisagreementCounts::default())
+    }
 }
 
 /// Reads all entries once, in archive order (0007 D3).
@@ -256,4 +309,9 @@ pub trait ArchiveSequentialReader: Debug + Send {
     /// After any other error the reader is finished and is not called again. An
     /// error from an entry's *data* does not finish it.
     fn next_entry(&mut self, secrets: &ArchiveSecrets) -> Result<Option<(EntryRecord, &mut dyn Read)>, ArchiveError>;
+
+    /// As [`ArchiveIndexedReader::own_headers_met`].
+    fn own_headers_met(&self) -> (u64, EntryDisagreementCounts) {
+        (0, EntryDisagreementCounts::default())
+    }
 }

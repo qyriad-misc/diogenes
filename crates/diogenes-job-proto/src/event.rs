@@ -1,6 +1,6 @@
 //! What a job says while it runs.
 
-use diogenes_archive_model::{BackendProbe, BackendResolution, EntryRecord};
+use diogenes_archive_model::{ArchiveListing, BackendProbe, BackendResolution, EntryOwnHeaderDisagreement, EntryRecord};
 use diogenes_job_model::{JobIsolation, JobIsolationReason, JobProgressSnapshot, JobPrompt, JobPromptId, JobState};
 use serde::{Deserialize, Serialize};
 
@@ -31,6 +31,19 @@ pub enum JobEvent {
     Diagnostic(JobDiagnostic),
     /// From a `List` job: at most 4096 entries or 50 ms' worth.
     Entries(JobEntryBatch),
+    /// From a `List` job, once, after the last `Entries`: everything there is, was sent.
+    ///
+    /// The document is complete from here on, however the job ends (0037 item 3). The seal
+    /// counts and digests every record, so it cannot exist earlier, and a listing that was
+    /// stopped before has none: its entries can be shown, and no job can address them, because
+    /// there is nothing to pin the job to (0007 D4.3; 0014 item 5).
+    Listed(ArchiveListing),
+    /// From a `List` job, after `Listed`: how far the entries' own headers have been compared
+    /// with the index. `compared` is the total so far, and `differ` those that were found since
+    /// the last of these, in the listing's order. At least every 500 ms while there is progress;
+    /// at most 4096 remarks in one. How it ended is in
+    /// [`JobCommitReport::own_headers`](crate::JobCommitReport::own_headers).
+    OwnHeaders { compared: u64, differ: Vec<EntryOwnHeaderRemark> },
     /// From a `ProbeBackends` job: one for each candidate, sent as soon as it
     /// has been probed. The next one may crash the process, and what is known by
     /// then must have left it (0014 item 1).
@@ -38,6 +51,14 @@ pub enum JobEvent {
     /// Always last from the engine. A job can end without it: see
     /// [`JobEnd`](crate::JobEnd).
     Finished(JobOutcome),
+}
+
+/// That the own header of the entry of this number says something else than the index (0037
+/// item 1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct EntryOwnHeaderRemark {
+    pub ordinal: u64,
+    pub disagrees: EntryOwnHeaderDisagreement,
 }
 
 /// Consecutive records of a listing (0007 D5: "`JobEntryBatch` =

@@ -144,7 +144,7 @@ fn cancels_after(left: u32) -> JobStageContext {
 /// entries.
 fn go_through(source: &ShakySource, cx: &JobStageContext) -> Result<u64, BackendAttemptError> {
     let mut session = RustZipBackend.open(source, &ArchiveOpenOptions::default(), cx)?;
-    Ok(session.list(&mut |_| ControlFlow::Continue(()), cx)?.entries)
+    Ok(session.list(&mut |_| ControlFlow::Continue(()), cx)?.seal.entries)
 }
 
 #[test]

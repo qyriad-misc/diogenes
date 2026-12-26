@@ -3,6 +3,7 @@
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
+use diogenes_archive_model::{ArchiveOwnHeaders, EntryDisagreementCounts, OwnHeaderComparisonEnd};
 use diogenes_job_model::{JobAmount, JobItemLabel, JobTotal, JobWirePath};
 use diogenes_job_proto::JobCommitReport;
 
@@ -25,6 +26,7 @@ struct JobLedgerRest {
     /// What is there and must not stay: the staging directories, from before they
     /// are made until they are gone.
     staging: Vec<JobWirePath>,
+    own_headers: ArchiveOwnHeaders,
 }
 
 /// What a job will come to. `None`: nobody knows before the end.
@@ -44,7 +46,7 @@ impl JobLedger {
             committed_bytes: AtomicU64::new(0),
             left_out: AtomicU64::new(0),
             wants_a_label: AtomicBool::new(true),
-            rest: Mutex::new(JobLedgerRest { current_entry: None, expected: JobExpected { entries: None, bytes: Some(0) }, staging: Vec::new() }),
+            rest: Mutex::new(JobLedgerRest { current_entry: None, expected: JobExpected { entries: None, bytes: Some(0) }, staging: Vec::new(), own_headers: ArchiveOwnHeaders::NotCompared }),
         }
     }
 
@@ -62,7 +64,32 @@ impl JobLedger {
             entries: self.committed_entries.load(Ordering::Relaxed),
             bytes: self.committed_bytes.load(Ordering::Relaxed),
             entries_left_out: self.left_out.load(Ordering::Relaxed),
+            own_headers: self.rest().own_headers.clone(),
             ..JobCommitReport::default()
+        }
+    }
+
+    /// The same of a job whose threads will never answer again: nothing of it is under way any
+    /// more.
+    pub(crate) fn report_of_what_was_given_up(&self) -> JobCommitReport {
+        let mut report = self.report();
+        if let ArchiveOwnHeaders::Compared { end: end @ OwnHeaderComparisonEnd::Underway, .. } = &mut report.own_headers {
+            *end = OwnHeaderComparisonEnd::Stopped { because: "the system did not come back from reading the archive".to_owned() };
+        }
+        report
+    }
+
+    /// How far a listing has come with comparing the entries' own headers.
+    pub(crate) fn own_headers_are(&self, own_headers: ArchiveOwnHeaders) {
+        self.rest().own_headers = own_headers;
+    }
+
+    /// Of a job that reads entries' data: so many more were compared for that by one handle on
+    /// the archive, by a backend that compares any.
+    pub(crate) fn own_headers_met(&self, (more, how): (u64, EntryDisagreementCounts)) {
+        if let ArchiveOwnHeaders::Compared { entries, disagree, end: _ } = &mut self.rest().own_headers {
+            *entries += more;
+            disagree.add_all(how);
         }
     }
 

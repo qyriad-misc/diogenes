@@ -102,7 +102,7 @@ impl Cost {
                 }
                 ControlFlow::Continue(())
             };
-            Ok(session.list(&mut weigh, &cx)?.entries)
+            Ok(session.list(&mut weigh, &cx)?.seal.entries)
         });
         let cost = Self { archive_len: source.len(), read: source.read.load(Ordering::Relaxed), reads: source.reads.load(Ordering::Relaxed), text, took: before.elapsed(), ended };
         println!("{cost:?}");
@@ -291,7 +291,8 @@ fn a_directory_that_many_ends_lead_to_is_read_once_more() {
     cost.is_in_proportion();
     let source = CountingSource { bytes: Arc::new(archive), read: Arc::default(), reads: Arc::default() };
     let session = RustZipBackend.open(&source, &ArchiveOpenOptions::default(), &JobStageContext::detached()).unwrap();
-    let anomalies = &session.facts().anomalies;
+    let of_entries = &session.facts().contents.known().unwrap().anomalies;
+    let anomalies: Vec<_> = session.facts().anomalies.iter().chain(of_entries).collect();
     let text = format!("{anomalies:?}");
     assert!(anomalies.len() == 3 && text.contains("and 2899 more like it") && text.len() < 1000, "a count, a length and the duplicates: {text}");
 }
@@ -394,7 +395,7 @@ impl Unpacked {
         let source = CountingSource { bytes: Arc::new(archive), read: Arc::default(), reads: Arc::default() };
         let cx = JobStageContext::detached();
         let mut session = RustZipBackend.open(&source, &ArchiveOpenOptions::default(), &cx).unwrap();
-        let sharing = session.facts().anomalies.iter().find_map(|anomaly| if let ArchiveAnomaly::EntriesShareData { entries } = anomaly { Some(*entries) } else { None });
+        let sharing = session.facts().contents.known().unwrap().anomalies.iter().find_map(|anomaly| if let ArchiveAnomaly::EntriesShareData { entries } = anomaly { Some(*entries) } else { None });
         let mut entries = Vec::new();
         let mut keep = |record: EntryRecord| {
             entries.push((EntryRef { ordinal: record.ordinal, check: record.check }, record.metadata.size));

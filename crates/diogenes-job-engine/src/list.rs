@@ -1,17 +1,20 @@
-//! A `List` job: open the archive, say how, and send its entries on.
+//! A `List` job: open the archive, say how, and send its entries on. Then the listing is
+//! complete, whatever happens, and what is left is to compare what the archive says twice of
+//! each entry, for which nobody waits (0037 item 3).
 
 use std::ops::ControlFlow;
 use std::time::{Duration, Instant};
 
-use diogenes_archive::{ArchiveCandidateSet, ArchiveError, ArchiveListingDigest};
+use diogenes_archive::{ArchiveCandidateSet, ArchiveError, ArchiveListingDigest, ArchiveSession, OwnHeaderComparison};
 use diogenes_archive_model::{
-    ArchiveListingSeal, ArchiveOpenOptions, ArchiveReported, ArchiveVerb, BackendChoice, BackendRefusal, BackendResolution, EntryCheck,
-    EntryChecksum, EntryIndependence, EntryKind, EntryMetadata, EntryPath, EntryRecord, EntryStoredName, EntryUnixAttributes,
+    ArchiveListingSeal, ArchiveOpenOptions, ArchiveOwnHeaders, ArchiveReported, ArchiveVerb, BackendChoice, BackendRefusal, BackendResolution, EntryCheck,
+    EntryChecksum, EntryDisagreementCounts, EntryIndependence, EntryKind, EntryMetadata, EntryOwnHeaderDisagreement, EntryPath, EntryRecord, EntryStoredName,
+    EntryUnixAttributes, OwnHeaderComparisonEnd,
 };
 use diogenes_job_model::{JobIsolation, JobWirePath};
 use diogenes_job_proto::{
-    JobCommitReport, JobCommitUnit, JobDurability, JobEntryBatch, JobError, JobEvent, JobExecutionPlan, JobPipelineShape, JobPlanOverrides,
-    JobPlanReason,
+    EntryOwnHeaderRemark, JobCommitReport, JobCommitUnit, JobDurability, JobEntryBatch, JobError, JobEvent, JobExecutionPlan, JobPipelineShape,
+    JobPlanOverrides, JobPlanReason,
 };
 
 use crate::local_archive::LocalArchive;
@@ -43,14 +46,45 @@ pub(crate) fn list_archive(request: ListingRequest, stage: &JobStage) -> Result<
     stage.emit(JobEvent::Planned { plan: plan_of_a_listing(session.facts().independence, plan_overrides), resolution: resolution.clone() })?;
 
     let mut outgoing = OutgoingEntries::new(stage);
-    let seal = session
+    let listing = session
         .list(&mut |record| outgoing.send(record), &stage.cx)
         .map_err(|error| stop_for(error, &archive, Some(&resolution)))?;
-    if let Err(FalseSeal { sealed, sent }) = outgoing.finish(&seal)? {
+    if let Err(FalseSeal { sealed, sent }) = outgoing.finish(&listing.seal)? {
         let what = format!("it vouched for {} entries (digest {:016x}) and gave {} ({:016x})", sealed.0, sealed.1, sent.0, sent.1);
         return Err(stop_for(ArchiveError::FacilityFailed { what }, &archive, Some(&resolution)));
     }
-    Ok(JobCommitReport { listing: Some(seal), ..JobCommitReport::default() })
+    let compares_descriptions = session.facts().compares_descriptions;
+    stage.emit(JobEvent::Listed(listing))?;
+
+    // Nothing can make the listing fail any more.
+    if compares_descriptions {
+        compare_own_headers(&mut *session, stage)?;
+    }
+    Ok(stage.ledger().report())
+}
+
+/// The second half of the job. How it went is in the ledger, whatever this returns, and `Err`
+/// says only that somebody has cancelled it: that the archive cannot be read to the end of this
+/// is no failure of the listing.
+fn compare_own_headers(session: &mut dyn ArchiveSession, stage: &JobStage) -> Result<(), JobStop> {
+    let mut remarks = OutgoingRemarks::new(stage);
+    let ended = session.compare_own_headers(&mut |ordinal, disagrees| remarks.send(ordinal, disagrees), &stage.cx);
+    let end = match ended {
+        Ok(OwnHeaderComparison::NotCompared) => {
+            stage.ledger().own_headers_are(ArchiveOwnHeaders::NotCompared);
+            return Ok(());
+        }
+        Ok(OwnHeaderComparison::Finished) => OwnHeaderComparisonEnd::Finished,
+        Ok(OwnHeaderComparison::LongerThanTheFile) => OwnHeaderComparisonEnd::LongerThanTheFile,
+        Err(ArchiveError::Cancelled | ArchiveError::ListingStopped) => {
+            remarks.note(OwnHeaderComparisonEnd::Stopped { because: "it was cancelled".to_owned() });
+            return Err(JobStop::Cancelled);
+        }
+        Err(error) => OwnHeaderComparisonEnd::Stopped { because: error.to_string() },
+    };
+    let sent = remarks.close_batch();
+    remarks.note(end);
+    sent
 }
 
 /// What an error means for the job. `opened_by`: who was reading, if anyone was
@@ -175,10 +209,58 @@ impl<'s> OutgoingEntries<'s> {
     }
 }
 
+/// "At least every 500 ms while there is progress" (0037 item 1).
+const LONGEST_SILENCE: Duration = Duration::from_millis(500);
+
+/// What was found out about entries' own headers, on its way out.
+#[derive(Debug)]
+struct OutgoingRemarks<'s> {
+    stage: &'s JobStage,
+    compared: u64,
+    disagree: EntryDisagreementCounts,
+    differ: Vec<EntryOwnHeaderRemark>,
+    batch_started: Instant,
+}
+
+impl<'s> OutgoingRemarks<'s> {
+    fn new(stage: &'s JobStage) -> Self {
+        let remarks = Self { stage, compared: 0, disagree: EntryDisagreementCounts::default(), differ: Vec::new(), batch_started: Instant::now() };
+        remarks.note(OwnHeaderComparisonEnd::Underway);
+        remarks
+    }
+
+    /// Time is looked at when an entry comes, as for a batch of entries. A remark waits no longer
+    /// than those do: it may be what a person has to be told (0037 item 4.2).
+    fn send(&mut self, ordinal: u64, disagrees: EntryOwnHeaderDisagreement) -> ControlFlow<()> {
+        self.compared += 1;
+        if disagrees.is_any() {
+            self.disagree.add(disagrees);
+            self.differ.push(EntryOwnHeaderRemark { ordinal, disagrees });
+        }
+        let longest = if self.differ.is_empty() { LONGEST_SILENCE } else { LONGEST_WAIT };
+        if (self.differ.len() == MOST_ENTRIES || self.batch_started.elapsed() >= longest) && self.close_batch().is_err() {
+            return ControlFlow::Break(());
+        }
+        ControlFlow::Continue(())
+    }
+
+    fn close_batch(&mut self) -> Result<(), JobStop> {
+        self.batch_started = Instant::now();
+        self.note(OwnHeaderComparisonEnd::Underway);
+        self.stage.emit(JobEvent::OwnHeaders { compared: self.compared, differ: std::mem::take(&mut self.differ) })?;
+        Ok(())
+    }
+
+    /// Puts down how far it has come, for the outcome of the job, which may be another's to say.
+    fn note(&self, end: OwnHeaderComparisonEnd) {
+        self.stage.ledger().own_headers_are(ArchiveOwnHeaders::Compared { entries: self.compared, disagree: self.disagree, end });
+    }
+}
+
 /// No less than the bytes a record takes in a frame (0008 §2: `postcard`): its
 /// text, in full, and room for everything of a fixed size.
 fn encoded_size(record: &EntryRecord) -> usize {
-    let EntryRecord { ordinal: _, metadata, check, own_header_disagrees: _ } = record;
+    let EntryRecord { ordinal: _, metadata, check } = record;
     // Spelled out, so that a field that is added is thought about here.
     let EntryMetadata {
         path,
@@ -298,7 +380,6 @@ mod tests {
                 comment: ArchiveReported::NotStored,
             },
             check: EntryCheck { stored_name_hash: u64::MAX, size: number, checksum: ArchiveReported::NotStored, entry_offset: number },
-            own_header_disagrees: Default::default(),
         }
     }
 

@@ -13,7 +13,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::Duration;
 
 use diogenes_archive_model::{
-    ArchiveOpenOptions, BackendCandidate, BackendChoice, BackendExclusion, BackendId, BackendRule, BackendRuleId, BackendRuleOrigin, BackendRuleScope,
+    ArchiveListing, ArchiveOpenOptions, BackendCandidate, BackendChoice, BackendExclusion, BackendId, BackendRule, BackendRuleId, BackendRuleOrigin, BackendRuleScope,
 };
 use diogenes_job_engine::JobLink;
 use diogenes_job_model::{JobCommand, JobConflictPolicy, JobId, JobPromptRoute, JobWireOsString, JobWirePath};
@@ -114,6 +114,11 @@ impl<F: FnMut(&JobEvent) -> Vec<JobCommand>> JobLink for RecordingLink<F> {
     fn poll(&mut self) -> Option<JobCommand> {
         self.commands.pop_front()
     }
+}
+
+/// What a listing had when it had sent every entry. `None`: it did not get there.
+pub fn listed(events: &[JobEvent]) -> Option<&ArchiveListing> {
+    events.iter().find_map(|event| if let JobEvent::Listed(listing) = event { Some(listing) } else { None })
 }
 
 /// Whose code was called, in order.

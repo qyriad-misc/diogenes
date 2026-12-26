@@ -18,7 +18,7 @@ use diogenes_archive::{
     ArchiveSequentialReader, ArchiveSession, ArchiveSource, BackendAttemptError, JobStageContext,
 };
 use diogenes_archive_model::{
-    ArchiveListingSeal, ArchiveSessionFacts, BackendCandidate, BackendId, BackendPresence, BackendRefusal, BackendRule, BackendRuleId, BackendRuleOrigin,
+    ArchiveListing, ArchiveSessionFacts, BackendCandidate, BackendId, BackendPresence, BackendRefusal, BackendRule, BackendRuleId, BackendRuleOrigin,
     BackendRuleScope, BackendSelfTestReport, EntryIndependence, EntryRef,
 };
 use diogenes_job_model::{JobCommand, JobId, JobProgressSnapshot, JobPrompt, JobPromptAnswer, JobPromptId};
@@ -351,7 +351,7 @@ impl ArchiveSession for AlteredSession {
         &self.facts
     }
 
-    fn list(&mut self, sink: &mut dyn FnMut(EntryRecord) -> ControlFlow<()>, cx: &JobStageContext) -> Result<ArchiveListingSeal, ArchiveError> {
+    fn list(&mut self, sink: &mut dyn FnMut(EntryRecord) -> ControlFlow<()>, cx: &JobStageContext) -> Result<ArchiveListing, ArchiveError> {
         let by = self.by.clone();
         self.inside.list(
             &mut |mut record| {

@@ -10,11 +10,12 @@ use std::sync::Arc;
 
 use diogenes_archive::{
     ArchiveEntryMismatch, ArchiveError, ArchiveIndexedReader, ArchiveListingDigest, ArchiveSecrets, ArchiveSequentialReader, ArchiveSession,
-    ArchiveSource, ArchiveSourceReader, JobStageContext,
+    ArchiveSource, ArchiveSourceReader, JobStageContext, OwnHeaderComparison,
 };
 use diogenes_archive_model::{
-    ArchiveAnomaly, ArchiveAppleDoublePresence, ArchiveEncryptionExtent, ArchiveListingSeal, ArchiveMethodUse,
-    ArchiveModifiability, ArchiveOpenOptions, ArchiveReported, ArchiveSessionFacts, EntryCompanionRole, EntryCompressionMethod, EntryIndependence, EntryKind,
+    ArchiveAnomaly, ArchiveAppleDoublePresence, ArchiveContentsFacts, ArchiveContentsFindings, ArchiveEncryptionExtent, ArchiveListing, ArchiveListingSeal,
+    ArchiveMethodUse, ArchiveModifiability, ArchiveOpenOptions, ArchiveReported, ArchiveSessionFacts, EntryCompanionRole, EntryCompressionMethod,
+    EntryDisagreementCounts, EntryIndependence, EntryKind,
     EntryOwnHeaderDisagreement, EntryRecord, EntryRef, JobArchiveFingerprint, classify_entry_companion,
 };
 
@@ -38,6 +39,7 @@ pub(crate) struct ZipSession {
 struct ZipOpenFile {
     reader: Box<dyn ArchiveSourceReader>,
     decoder: ZipDecoder,
+    own_headers_met: (u64, EntryDisagreementCounts),
     /// The one the archive was opened with, for whoever reads from it later.
     cx: JobStageContext,
 }
@@ -125,7 +127,7 @@ impl ZipSession {
             zip_central_directory: Some(directory.into()),
         };
         let facts = index.gathering.finish(&found, count);
-        let file = ZipOpenFile { reader, decoder: ZipDecoder::default(), cx: cx.clone() };
+        let file = ZipOpenFile { reader, decoder: ZipDecoder::default(), own_headers_met: Default::default(), cx: cx.clone() };
         Ok(Self { file, learnt: Arc::new(ZipLearnt { archive, options: options.clone(), directory, entries: index.entries, facts }) })
     }
 }
@@ -167,7 +169,7 @@ pub(crate) fn read_index(
             header_at: header_at.unwrap_or(u64::MAX),
             data_offset: header.map(|header| header.data_offset),
             local_header_says_more: header.is_some_and(|header| header.says_more),
-            own_header_disagrees: header.map(|header| header.disagrees).unwrap_or_default(),
+            own_header_disagrees: header.map_or(EntryOwnHeaderDisagreement { absent: true, ..Default::default() }, |header| header.disagrees),
             is_beyond_the_shared_bound: false,
         };
         if let (Some(header), Some(header_at)) = (header, header_at) {
@@ -178,7 +180,7 @@ pub(crate) fn read_index(
         }
         data_order.add(&record, &entry);
         entries.push(entry);
-        gathering.add(&record, entry.own_header_disagrees, header.and(header_at), options);
+        gathering.add(&record, header.and(header_at), options);
         at += record.len as u64;
         ordinal += 1;
     }
@@ -242,24 +244,6 @@ impl ZipLocalHeaders {
     }
 }
 
-/// Numbers and not entries: every entry may be one of them (0024 item 2).
-#[derive(Debug, Clone, Copy, Default)]
-struct ZipDisagreementCount {
-    name: u64,
-    size: u64,
-    method: u64,
-    checksum: u64,
-}
-
-impl ZipDisagreementCount {
-    fn add(&mut self, entry: EntryOwnHeaderDisagreement) {
-        self.name += u64::from(entry.name);
-        self.size += u64::from(entry.size);
-        self.method += u64::from(entry.method);
-        self.checksum += u64::from(entry.checksum);
-    }
-}
-
 /// [`ArchiveSessionFacts`], from records as they go by.
 #[derive(Debug, Default)]
 struct ZipFactsGathering {
@@ -269,7 +253,6 @@ struct ZipFactsGathering {
     hasher: RandomState,
     methods: BTreeMap<u16, u64>,
     any_encrypted: bool,
-    own_headers_disagree: ZipDisagreementCount,
     sharing_data: u64,
     first_header_at: Option<u64>,
     any_without_header: bool,
@@ -277,11 +260,10 @@ struct ZipFactsGathering {
 }
 
 impl ZipFactsGathering {
-    fn add(&mut self, record: &ZipDirectoryRecord<'_>, disagrees: EntryOwnHeaderDisagreement, header_at: Option<u64>, options: &ArchiveOpenOptions) {
+    fn add(&mut self, record: &ZipDirectoryRecord<'_>, header_at: Option<u64>, options: &ArchiveOpenOptions) {
         self.names.push(self.hasher.hash_one(record.name));
         *self.methods.entry(record.method_number()).or_default() += 1;
         self.any_encrypted |= record.is_encrypted();
-        self.own_headers_disagree.add(disagrees);
         self.any_without_header |= header_at.is_none();
         self.first_header_at = self.first_header_at.into_iter().chain(header_at).min();
 
@@ -313,21 +295,18 @@ impl ZipFactsGathering {
         };
 
         let mut anomalies = found.anomalies(entries);
-        if duplicates > 0 {
-            anomalies.push(ArchiveAnomaly::DuplicateNames { count: duplicates as u64 });
-        }
         if starts_at > 0 {
             anomalies.push(ArchiveAnomaly::PrependedData { bytes: starts_at });
         }
         if found.trailing() > 0 {
             anomalies.push(ArchiveAnomaly::TrailingData { bytes: found.trailing() });
         }
-        let ZipDisagreementCount { name, size, method, checksum } = self.own_headers_disagree;
-        if name + size + method + checksum > 0 {
-            anomalies.push(ArchiveAnomaly::OwnHeadersDisagree { name, size, method, checksum });
+        let mut of_entries = Vec::new();
+        if duplicates > 0 {
+            of_entries.push(ArchiveAnomaly::DuplicateNames { count: duplicates as u64 });
         }
         if self.sharing_data > 0 {
-            anomalies.push(ArchiveAnomaly::EntriesShareData { entries: self.sharing_data });
+            of_entries.push(ArchiveAnomaly::EntriesShareData { entries: self.sharing_data });
         }
 
         // Two numbers can have one name (Zstandard's). An archive can use all 65536,
@@ -352,11 +331,14 @@ impl ZipFactsGathering {
                 true => ArchiveEncryptionExtent::SomeEntries,
                 false => ArchiveEncryptionExtent::NoEntries,
             }),
-            methods,
-            anomalies,
-            apple_double: self.apple_double.unwrap_or(ArchiveAppleDoublePresence::None),
             reports: zip_surface(),
             compares_descriptions: true,
+            anomalies,
+            contents: ArchiveContentsFacts::Known(ArchiveContentsFindings {
+                methods,
+                apple_double: self.apple_double.unwrap_or(ArchiveAppleDoublePresence::None),
+                anomalies: of_entries,
+            }),
         }
     }
 }
@@ -404,7 +386,9 @@ impl ZipLearnt {
         }
 
         let data = ZipPackedData::of(record, entry, name)?;
-        let EntryOwnHeaderDisagreement { name: _, size, method, checksum } = entry.own_header_disagrees;
+        file.own_headers_met.0 += 1;
+        file.own_headers_met.1.add(entry.own_header_disagrees);
+        let EntryOwnHeaderDisagreement { name: _, size, method, checksum, absent: _ } = entry.own_header_disagrees;
         let own_header = match record.local_header.checked_add(self.directory.shift) {
             // Read once more, in case the data is not what was listed.
             Some(at) if size || method || checksum => read_local_header(&mut *file.reader, &mut ArchiveWindow::new(self.archive.size), at, record, ONE_HEADER)?,
@@ -436,7 +420,7 @@ struct ZipContentsReader<'f, C> {
 
 impl<C: BorrowMut<ZipEntryContents>> Read for ZipContentsReader<'_, C> {
     fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
-        let ZipOpenFile { reader, decoder, cx } = &mut *self.file;
+        let ZipOpenFile { reader, decoder, cx, own_headers_met: _ } = &mut *self.file;
         self.contents.borrow_mut().read_from(&mut **reader, decoder, buffer, cx)
     }
 }
@@ -446,7 +430,7 @@ impl ArchiveSession for ZipSession {
         &self.learnt.facts
     }
 
-    fn list(&mut self, sink: &mut dyn FnMut(EntryRecord) -> ControlFlow<()>, cx: &JobStageContext) -> Result<ArchiveListingSeal, ArchiveError> {
+    fn list(&mut self, sink: &mut dyn FnMut(EntryRecord) -> ControlFlow<()>, cx: &JobStageContext) -> Result<ArchiveListing, ArchiveError> {
         let Self { file, learnt } = self;
         let mut window = ArchiveWindow::new(learnt.archive.size);
         let mut digest = ArchiveListingDigest::new();
@@ -460,14 +444,30 @@ impl ArchiveSession for ZipSession {
             }
         }
 
-        Ok(ArchiveListingSeal {
+        let seal = ArchiveListingSeal {
             backend: RustZipBackend::backend_id(),
             build: RustZipBackend::build(),
             options: learnt.options.clone(),
             archive: learnt.archive.clone(),
             entries: digest.entries(),
             digest: digest.digest(),
-        })
+        };
+        let findings = learnt.facts.contents.known().expect("a directory says it, and it is read when a zip is opened").clone();
+        Ok(ArchiveListing { seal, findings })
+    }
+
+    fn compare_own_headers(
+        &mut self,
+        sink: &mut dyn FnMut(u64, EntryOwnHeaderDisagreement) -> ControlFlow<()>,
+        cx: &JobStageContext,
+    ) -> Result<OwnHeaderComparison, ArchiveError> {
+        for (ordinal, entry) in (0..).zip(&self.learnt.entries) {
+            cx.checkpoint()?;
+            if sink(ordinal, entry.own_header_disagrees).is_break() {
+                return Err(ArchiveError::ListingStopped);
+            }
+        }
+        Ok(OwnHeaderComparison::Finished)
     }
 
     /// Always `Some`: a zip has an index, or it did not open.
@@ -477,7 +477,7 @@ impl ArchiveSession for ZipSession {
 
     fn try_clone(&self) -> Result<Box<dyn ArchiveSession>, ArchiveError> {
         let reader = self.file.reader.reopen().map_err(ArchiveError::from_read_error)?;
-        let file = ZipOpenFile { reader, decoder: ZipDecoder::default(), cx: self.file.cx.clone() };
+        let file = ZipOpenFile { reader, decoder: ZipDecoder::default(), own_headers_met: Default::default(), cx: self.file.cx.clone() };
         Ok(Box::new(Self { file, learnt: self.learnt.clone() }))
     }
 
@@ -520,6 +520,10 @@ impl ArchiveIndexedReader for ZipSession {
         let contents = self.verified(wanted, |learnt, file, record, entry, listed| learnt.contents_of(file, record, entry, &listed))?;
         Ok(Box::new(ZipContentsReader { file: &mut self.file, contents }))
     }
+
+    fn own_headers_met(&self) -> (u64, EntryDisagreementCounts) {
+        self.file.own_headers_met
+    }
 }
 
 /// The entries in the directory's order, which is the order they are listed in. Their
@@ -550,6 +554,10 @@ impl ArchiveSequentialReader for ZipSequentialReader {
         };
         *next += 1;
         Ok(Some((listed, self)))
+    }
+
+    fn own_headers_met(&self) -> (u64, EntryDisagreementCounts) {
+        self.file.own_headers_met
     }
 }
 

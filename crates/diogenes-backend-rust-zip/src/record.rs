@@ -320,6 +320,7 @@ pub(crate) fn read_local_header(
         // WinZip's AES has the one that is used inside in a field.
         method: method != record.method || method_number(method, extra) != method_number(record.method, record.extra),
         checksum: differs(crc32.into(), record.crc32.into()),
+        absent: false,
     };
 
     let says_more = [extra_id::NTFS, extra_id::EXTENDED_TIMESTAMP, extra_id::UNIX_1, extra_id::UNIX_2, extra_id::UNIX_3]

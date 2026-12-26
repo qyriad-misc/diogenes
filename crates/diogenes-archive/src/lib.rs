@@ -79,7 +79,7 @@ pub mod testing;
 mod writer;
 
 pub use applier::{ArchiveSourceMarker, DestinationApplier, DestinationApplierPlan, DestinationCompanionSource};
-pub use backend::{ArchiveBackend, ArchiveIndexedReader, ArchiveSequentialReader, ArchiveSession};
+pub use backend::{ArchiveBackend, ArchiveIndexedReader, ArchiveSequentialReader, ArchiveSession, OwnHeaderComparison};
 pub use candidates::{ArchiveCandidateLinkage, ArchiveCandidateRow, ArchiveCandidateSet, ArchiveCandidateSetProblem};
 pub use delegate::{ArchiveDelegateReport, ArchiveOperationDelegate, ArchiveWholeVerb};
 pub use error::{ArchiveEntryMismatch, ArchiveError, BackendAttemptError};

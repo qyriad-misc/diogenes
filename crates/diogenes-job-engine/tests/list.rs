@@ -9,21 +9,21 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 
 use diogenes_archive::testing::{ToyArchive, ToyArchiveBackend, ToyArchiveDelegate};
-use diogenes_archive::{ArchiveCandidateLinkage, ArchiveCandidateRow, ArchiveCandidateSet, ArchiveOperationDelegate as _};
+use diogenes_archive::{ArchiveCandidateLinkage, ArchiveCandidateRow, ArchiveCandidateSet, ArchiveError, ArchiveOperationDelegate as _, OwnHeaderComparison};
 use diogenes_archive_candidates::linked_archive_candidates;
 use diogenes_archive_model::{
-    ArchiveAnomaly, ArchiveDispute, ArchiveFeature, ArchiveReading, ArchiveReadingChoice, ArchiveVerb, BackendCandidate, BackendChoice, BackendExclusion, BackendExclusionOrigin, BackendRefusal,
+    ArchiveAnomaly, ArchiveContentsFacts, ArchiveDispute, ArchiveFeature, ArchiveOwnHeaders, EntryDisagreementCounts, EntryOwnHeaderDisagreement, OwnHeaderComparisonEnd, ArchiveReading, ArchiveReadingChoice, ArchiveVerb, BackendCandidate, BackendChoice, BackendExclusion, BackendExclusionOrigin, BackendRefusal,
     BackendResolution, BackendRuleOrigin, BackendRuleScope, EntryRecord, EntrySelection, JobArchiveCentralDirectory, JobArchiveFingerprint,
 };
 use diogenes_job_engine::{run_job, run_job_among};
 use diogenes_job_model::{
-    JobCommand, JobIsolation, JobPassword, JobPauseOrigin, JobPromptAnswer, JobPromptQuestion, JobPromptRoute, JobPromptScope, JobState, JobSyscall,
+    JobCommand, JobIsolation, JobPassword, JobPauseOrigin, JobPromptAnswer, JobPromptQuestion, JobPromptRoute, JobPromptScope, JobState, JobSyscall, JobSyscallSite,
     JobTotal,
 };
-use diogenes_job_proto::{JobDiagnostic, JobError, JobEvent, JobKind, JobOutcome, JobSpec};
+use diogenes_job_proto::{EntryOwnHeaderRemark, JobDiagnostic, JobError, JobEvent, JobKind, JobOutcome, JobSpec};
 
-use shared::{RecordingLink, TemporaryFile, attempted, backend, chain, check_transcript, comparable, corpus, list_spec, wire};
-use support::{CarelessZipBackend, EndlessBackend, Gate, MisbehavingBackend, Misbehaviour, linked, set};
+use shared::{RecordingLink, TemporaryFile, attempted, backend, chain, check_transcript, comparable, corpus, list_spec, listed, wire};
+use support::{CarelessZipBackend, ComparingBackend, ComparisonEnding, EndlessBackend, Gate, MisbehavingBackend, Misbehaviour, linked, set};
 
 fn toy_archive() -> TemporaryFile {
     TemporaryFile::holding(&ToyArchive::independent().folder("photos").file("photos/one.jpg", "1").file("notes.txt", "old").file("notes.txt", "new").to_bytes())
@@ -112,8 +112,8 @@ fn a_toy_archive_is_listed_among_fakes_and_the_event_says_why_by_whom() {
     assert_eq!(resolution.facts.as_ref().unwrap().anomalies.last(), Some(&lenient));
     assert_eq!(attempted(&events), ["foreign", "limited", "strict", "toy"].map(backend), "nobody else's code was called");
 
-    let JobOutcome::Completed { committed, .. } = &outcome else { panic!("{outcome:?}") };
-    assert_eq!(committed.listing.as_ref().unwrap().entries, 4);
+    assert!(matches!(outcome, JobOutcome::Completed { .. }), "{outcome:?}");
+    assert_eq!(listed(&events).unwrap().seal.entries, 4);
     let names: Vec<&str> = records(&events).iter().map(|record| record.metadata.path.decoded.as_str()).collect();
     assert_eq!(names, ["photos", "photos/one.jpg", "notes.txt", "notes.txt"]);
 
@@ -210,8 +210,8 @@ fn a_backend_that_does_not_compare_declines_a_certain_reading_and_no_other() {
     };
     for reading in [ArchiveReadingChoice::Undisputed, ArchiveReadingChoice::Preferred] {
         let (outcome, events) = with(reading);
-        let JobOutcome::Completed { committed, .. } = outcome else { panic!("{outcome:?}") };
-        assert_eq!(committed.listing.unwrap().options.reading, reading, "it is in the seal");
+        assert!(matches!(outcome, JobOutcome::Completed { .. }), "{outcome:?}");
+        assert_eq!(listed(&events).unwrap().seal.options.reading, reading, "it is in the seal");
         assert!(!resolution(&events).unwrap().facts.as_ref().unwrap().compares_descriptions);
     }
     let (outcome, _) = with(ArchiveReadingChoice::At(JobArchiveCentralDirectory { offset: 0, len: 0 }));
@@ -401,8 +401,8 @@ fn no_batch_has_more_than_4096_entries_and_all_arrive_in_order() {
     let batches: Vec<usize> = events.iter().filter_map(|event| if let JobEvent::Entries(batch) = event { Some(batch.len()) } else { None }).collect();
     assert!(batches.len() >= 3 && batches.iter().all(|len| (1..=4096).contains(len)), "{batches:?}");
     assert!(records(&events).iter().map(|record| record.ordinal).eq(0..10_000));
-    let JobOutcome::Completed { committed, .. } = outcome else { panic!() };
-    assert_eq!(committed.listing.unwrap().entries, 10_000);
+    assert!(matches!(outcome, JobOutcome::Completed { .. }), "{outcome:?}");
+    assert_eq!(listed(&events).unwrap().seal.entries, 10_000);
     let JobEvent::Progress(last) = &events[events.len() - 2] else { unreachable!() };
     assert_eq!((last.entries.done, last.entries.total), (10_000, JobTotal::Known(10_000)));
     assert_eq!(last.current_entry.as_ref().map(|label| label.0.as_str()), Some("photos"));
@@ -442,8 +442,8 @@ fn a_cancelled_listing_stops_and_has_no_seal() {
         _ => vec![],
     });
 
-    let JobOutcome::Cancelled { committed, abandoned, .. } = outcome else { panic!("{outcome:?}") };
-    assert_eq!((committed.listing, abandoned), (None, vec![]));
+    let JobOutcome::Cancelled { abandoned, .. } = outcome else { panic!("{outcome:?}") };
+    assert_eq!((listed(&events), abandoned), (None, vec![]));
     assert_eq!(events.iter().filter(|event| **event == JobEvent::StateChanged(JobState::Cancelling)).count(), 1);
 }
 
@@ -583,7 +583,7 @@ fn run_linked(archive: &Path) -> (JobOutcome, Vec<JobEvent>) {
 fn a_real_zip_is_listed_as_the_transcript_says() {
     let archive = corpus().join("zip/dup.zip");
     let (_, events) = run_linked(&archive);
-    assert_eq!(comparable(&events).len(), 6, "planning, attempting, planned, running, entries, finished");
+    assert_eq!(comparable(&events).len(), 8, "planning, attempting, planned, running, entries, listed, own headers, finished");
     check_transcript("list-zip.txt", &wire(&archive), &events);
 }
 
@@ -640,6 +640,137 @@ fn the_corpus_is_listed_as_written_down() {
     }
     let zips = std::fs::read_dir(corpus().join("zip")).unwrap().count();
     assert_eq!(fixtures, zips);
+}
+
+// ---- after the listing: what the archive says twice (0037 item 3) -------------------
+
+const OTHER_NAME: EntryOwnHeaderDisagreement = EntryOwnHeaderDisagreement { name: true, size: false, method: false, checksum: false, absent: false };
+const NOTHING: EntryOwnHeaderDisagreement = EntryOwnHeaderDisagreement { name: false, ..OTHER_NAME };
+
+fn compare(by: ComparingBackend) -> (JobOutcome, Vec<JobEvent>) {
+    run(list_spec(&toy_archive().0, chain([backend("comparing")], vec![])), &set([linked(by)]))
+}
+
+/// Everything after `Listed` that is about it: the total last said, and the remarks.
+fn own_headers(events: &[JobEvent]) -> (u64, Vec<EntryOwnHeaderRemark>) {
+    let after = events.iter().skip_while(|event| !matches!(event, JobEvent::Listed(_)));
+    let (mut total, mut remarks) = (0, vec![]);
+    for event in after {
+        if let JobEvent::OwnHeaders { compared, differ } = event {
+            assert!(*compared >= total && differ.len() <= 4096, "{compared} after {total}, {} remarks", differ.len());
+            total = *compared;
+            remarks.extend(differ);
+        }
+    }
+    (total, remarks)
+}
+
+/// 0037 item 1: every entry, the seal, what was found; and what is only known later, later.
+#[test]
+fn a_listing_is_complete_before_own_headers_are_compared() {
+    let finds = (0..10_000).map(|ordinal| if ordinal == 7 || ordinal > 5000 { OTHER_NAME } else { NOTHING }).collect();
+    let (outcome, events) = compare(ComparingBackend { finds, pause: Duration::ZERO, ending: ComparisonEnding::Ends(Ok(OwnHeaderComparison::Finished)) });
+
+    let at = |is: fn(&JobEvent) -> bool| events.iter().position(is).unwrap();
+    assert!(events.iter().rposition(|event| matches!(event, JobEvent::Entries(_))).unwrap() < at(|event| matches!(event, JobEvent::Listed(_))));
+    assert!(at(|event| matches!(event, JobEvent::Listed(_))) < at(|event| matches!(event, JobEvent::OwnHeaders { .. })), "and nothing is said of them before");
+    assert_eq!(events.iter().filter(|event| matches!(event, JobEvent::Listed(_))).count(), 1);
+    let (total, remarks) = own_headers(&events);
+    assert_eq!((total, remarks.len()), (10_000, 5000));
+    assert!(remarks.iter().map(|remark| remark.ordinal).eq([7].into_iter().chain(5001..10_000)));
+    let JobOutcome::Completed { committed, .. } = outcome else { panic!("{outcome:?}") };
+    let disagree = EntryDisagreementCounts { name: 5000, ..Default::default() };
+    assert_eq!(committed.own_headers, ArchiveOwnHeaders::Compared { entries: 10_000, disagree, end: OwnHeaderComparisonEnd::Finished });
+}
+
+/// 0037 item 3.3. The job is `Completed`, and says how far it came.
+#[test]
+fn nothing_that_goes_wrong_after_a_listing_makes_it_fail() {
+    let site = JobSyscallSite { call: JobSyscall::Read, path: wire("/mnt/nas/a.zip".as_ref()) };
+    let errors = [
+        ArchiveError::Io { site, error: "Input/output error (os error 5)".to_owned() },
+        ArchiveError::Damaged { what: "its directory is not what it was when it was opened".to_owned() },
+        ArchiveError::Unsupported(ArchiveFeature::MultiVolume),
+        ArchiveError::PasswordRequired { for_entry: None },
+        ArchiveError::FacilityFailed { what: "out of memory".to_owned() },
+    ];
+    let ends = errors.map(|error| (OwnHeaderComparisonEnd::Stopped { because: error.to_string() }, Err(error)));
+    for (expected, ended) in ends.into_iter().chain([(OwnHeaderComparisonEnd::LongerThanTheFile, Ok(OwnHeaderComparison::LongerThanTheFile))]) {
+        let (outcome, events) = compare(ComparingBackend { finds: vec![NOTHING, OTHER_NAME], pause: Duration::ZERO, ending: ComparisonEnding::Ends(ended) });
+        assert_eq!(own_headers(&events), (2, vec![EntryOwnHeaderRemark { ordinal: 1, disagrees: OTHER_NAME }]), "what was found so far is said: {expected:?}");
+        let JobOutcome::Completed { committed, .. } = outcome else { panic!("{expected:?}: {outcome:?}") };
+        let disagree = EntryDisagreementCounts { name: 1, ..Default::default() };
+        assert_eq!(committed.own_headers, ArchiveOwnHeaders::Compared { entries: 2, disagree, end: expected });
+        assert!(listed(&events).is_some());
+    }
+}
+
+#[test]
+fn a_backend_that_compares_nothing_says_so_and_nothing_else() {
+    let not_compared = ComparingBackend { finds: vec![], pause: Duration::ZERO, ending: ComparisonEnding::Ends(Ok(OwnHeaderComparison::NotCompared)) };
+    for (outcome, events) in [compare(not_compared), run(list_spec(&toy_archive().0, chain([backend("toy")], vec![])), &set([linked(ToyArchiveBackend::new("toy"))]))] {
+        assert!(!events.iter().any(|event| matches!(event, JobEvent::OwnHeaders { .. })));
+        let JobOutcome::Completed { committed, .. } = outcome else { panic!("{outcome:?}") };
+        assert_eq!(committed.own_headers, ArchiveOwnHeaders::NotCompared);
+    }
+}
+
+/// While there is progress, somebody who shows it hears of it twice a second; and a remark, for
+/// which a notice may have to come up, does not wait that long.
+#[test]
+fn a_slow_comparison_says_how_far_it_is() {
+    let slow = |finds: Vec<_>| ComparingBackend { finds, pause: Duration::from_millis(20), ending: ComparisonEnding::Ends(Ok(OwnHeaderComparison::Finished)) };
+    let (_, events) = compare(slow(vec![NOTHING; 60]));
+    let said = events.iter().filter(|event| matches!(event, JobEvent::OwnHeaders { .. })).count();
+    // 1.2 s at the least, and the last word.
+    assert!((3..30).contains(&said), "{said}");
+
+    let mut before_the_remark = 0;
+    let mut finds = vec![NOTHING; 60];
+    finds[0] = OTHER_NAME;
+    let (_, events) = compare(slow(finds));
+    for event in &events {
+        if let JobEvent::OwnHeaders { compared, differ } = event
+            && !differ.is_empty()
+        {
+            before_the_remark = *compared;
+        }
+    }
+    assert!((1..15).contains(&before_the_remark), "it waited for {before_the_remark} entries");
+}
+
+/// The listing stands, and how far the rest came is in the outcome, whether the threads came
+/// back or not.
+#[test]
+fn a_cancel_after_the_listing_ends_the_comparison() {
+    let stuck = Gate::default();
+    let went_on = ComparingBackend { finds: vec![NOTHING; 100_000], pause: Duration::from_millis(1), ending: ComparisonEnding::Panics };
+    // Before it looks whether to go on.
+    let is_stuck = ComparingBackend { finds: vec![], pause: Duration::ZERO, ending: ComparisonEnding::IsStuck(stuck.clone()) };
+    for (by, because) in [(went_on, "cancelled"), (is_stuck, "did not come back")] {
+        let archive = toy_archive();
+        let mut spec = list_spec(&archive.0, chain([backend("comparing")], vec![]));
+        spec.tuning.cancel_grace = Duration::from_millis(200);
+        let (outcome, events) = run_replying(spec, &set([linked(by)]), |event| if let JobEvent::Listed(_) = event { vec![JobCommand::Cancel] } else { vec![] });
+        let JobOutcome::Cancelled { committed, .. } = outcome else { panic!("{outcome:?}") };
+        let ArchiveOwnHeaders::Compared { end: OwnHeaderComparisonEnd::Stopped { because: found }, .. } = &committed.own_headers else { panic!("{committed:?}") };
+        assert!(found.contains(because), "{found}");
+        assert_eq!(listed(&events).unwrap().seal.entries, 4);
+    }
+    stuck.open();
+}
+
+/// 0037 item 8, test 6, as far as the engine: what is known at the end only is not said before,
+/// and not as "none".
+#[test]
+fn what_only_the_end_of_a_listing_tells_is_said_there() {
+    for (by, is_known) in [(ToyArchiveBackend::new("toy"), true), (ToyArchiveBackend::new("toy").learning_contents_by_listing(), false)] {
+        let (_, events) = run(list_spec(&toy_archive().0, chain([backend("toy")], vec![])), &set([linked(by)]));
+        let known = resolution(&events).unwrap().facts.as_ref().unwrap().contents.clone();
+        let findings = &listed(&events).unwrap().findings;
+        assert_eq!(findings.anomalies, [ArchiveAnomaly::DuplicateNames { count: 2 }]);
+        assert_eq!(known, if is_known { ArchiveContentsFacts::Known(findings.clone()) } else { ArchiveContentsFacts::AfterAllEntries });
+    }
 }
 
 // ---- what is not written yet -------------------------------------------------

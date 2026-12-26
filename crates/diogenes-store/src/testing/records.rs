@@ -57,7 +57,6 @@ pub fn entry_record(ordinal: u64, path: &str) -> EntryRecord {
             checksum,
             entry_offset: ArchiveReported::Reported(ordinal * 100),
         },
-        own_header_disagrees: Default::default(),
     }
 }
 

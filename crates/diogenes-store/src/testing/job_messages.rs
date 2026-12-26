@@ -1,7 +1,10 @@
 //! What a job says, for a crate whose tests are the job and that may not name the wire
 //! protocol: a realiser (0012 E3).
 
-use diogenes_job_proto::{JobCommitReport, JobEnd, JobEvent, JobOutcome};
+use diogenes_archive_model::{
+    ArchiveAppleDoublePresence, ArchiveContentsFindings, ArchiveListing, ArchiveListingSeal, BackendBuildIdentity, BackendId, EntryOwnHeaderDisagreement, JobArchiveFingerprint,
+};
+use diogenes_job_proto::{EntryOwnHeaderRemark, JobCommitReport, JobEnd, JobEvent, JobOutcome};
 
 use crate::Message;
 use crate::job::{JobId, JobPrompt, JobPromptId, JobPromptQuestion, JobState};
@@ -19,6 +22,29 @@ pub fn job_asks(job: JobId, id: JobPromptId, question: JobPromptQuestion) -> Mes
 /// It wants no answer to that question any more.
 pub fn job_takes_back(job: JobId, id: JobPromptId) -> Message {
     Message::JobEvent { job, event: JobEvent::PromptWithdrawn(id) }
+}
+
+/// A listing that has sent so many entries, which are all there are, in an archive that nothing is
+/// odd about. Its job goes on (0037 item 3).
+pub fn job_has_listed(job: JobId, entries: u64) -> Message {
+    let seal = ArchiveListingSeal {
+        backend: BackendId("rust-zip".to_owned()),
+        build: BackendBuildIdentity { version: "1".to_owned(), loaded_from: None, codecs: vec![] },
+        options: Default::default(),
+        archive: JobArchiveFingerprint { size: 1, modified: None, zip_central_directory: None },
+        entries,
+        digest: 0,
+    };
+    let findings = ArchiveContentsFindings { methods: vec![], apple_double: ArchiveAppleDoublePresence::None, anomalies: vec![] };
+    Message::JobEvent { job, event: JobEvent::Listed(ArchiveListing { seal, findings }) }
+}
+
+/// It has compared so many of the entries' own headers by now, and has just found that these have
+/// another name.
+pub fn job_has_compared(job: JobId, compared: u64, other_names: impl IntoIterator<Item = u64>) -> Message {
+    let disagrees = EntryOwnHeaderDisagreement { name: true, ..Default::default() };
+    let differ = other_names.into_iter().map(|ordinal| EntryOwnHeaderRemark { ordinal, disagrees }).collect();
+    Message::JobEvent { job, event: JobEvent::OwnHeaders { compared, differ } }
 }
 
 /// It ran to its end, and left out so many of the entries it was asked for.

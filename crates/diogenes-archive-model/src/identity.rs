@@ -60,16 +60,13 @@ pub struct EntryRecord {
     pub ordinal: u64,
     pub metadata: EntryMetadata,
     pub check: EntryCheck,
-    /// Not part of `check`: it describes the entry and does not identify it.
-    pub own_header_disagrees: EntryOwnHeaderDisagreement,
 }
 
 /// On which points an entry's own header, in front of its data, says something
 /// else than the archive's directory, whose word is the one that is reported (0024
 /// item 2). `Default` is "on none".
 ///
-/// For an entry without a header of its own it is on none as well: that there is
-/// none is not said here.
+/// Nothing of an [`EntryRecord`]: whoever lists an archive has not looked (0037 item 1).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct EntryOwnHeaderDisagreement {
     pub name: bool,
@@ -77,6 +74,15 @@ pub struct EntryOwnHeaderDisagreement {
     pub size: bool,
     pub method: bool,
     pub checksum: bool,
+    /// There is no header where the index says. Then the other four are not set.
+    pub absent: bool,
+}
+
+impl EntryOwnHeaderDisagreement {
+    /// On any point.
+    pub fn is_any(self) -> bool {
+        self != Self::default()
+    }
 }
 
 /// A way to say "that entry" to a later job (0007 D5). Not the store's

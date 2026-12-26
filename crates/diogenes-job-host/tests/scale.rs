@@ -14,6 +14,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
+use diogenes_archive_model::{ArchiveOwnHeaders, OwnHeaderComparisonEnd};
 use diogenes_job_host::{InProcessJobHost, JobHost, WorkerProcessJobHost};
 use diogenes_job_model::JobProgressSnapshot;
 use diogenes_job_proto::{JobEnd, JobEvent, JobObserver, JobOutcome};
@@ -60,6 +61,7 @@ struct CountingObserver {
     batches: AtomicU64,
     snapshots: AtomicU64,
     first_batch_after_micros: AtomicU64,
+    listed_after_micros: AtomicU64,
 }
 
 impl JobObserver for CountingObserver {
@@ -74,6 +76,10 @@ impl JobObserver for CountingObserver {
             if self.batches.fetch_add(1, Ordering::Relaxed) == 0 {
                 self.first_batch_after_micros.store(self.started.elapsed().as_micros() as u64, Ordering::Relaxed);
             }
+        }
+        if let JobEvent::Listed(listing) = event {
+            assert_eq!(listing.seal.entries, self.entries.load(Ordering::Relaxed));
+            self.listed_after_micros.store(self.started.elapsed().as_micros() as u64, Ordering::Relaxed);
         }
     }
 
@@ -90,6 +96,7 @@ fn go_through(host: &dyn JobHost, zip: &TemporaryFile, count: u32) {
         batches: AtomicU64::new(0),
         snapshots: AtomicU64::new(0),
         first_batch_after_micros: AtomicU64::new(0),
+        listed_after_micros: AtomicU64::new(0),
     });
 
     let handle = host.start(list_spec(&zip.0, chain([backend("rust-zip")], vec![])), observer.clone());
@@ -99,10 +106,11 @@ fn go_through(host: &dyn JobHost, zip: &TemporaryFile, count: u32) {
     let peak = peak_memory_mib();
 
     let JobEnd::Reported(JobOutcome::Completed { committed, .. }) = end else { panic!("{end:?}") };
-    let [entries, batches, snapshots, first_batch] =
-        [&observer.entries, &observer.batches, &observer.snapshots, &observer.first_batch_after_micros].map(|count| count.load(Ordering::Relaxed));
-    assert_eq!((entries, committed.listing.unwrap().entries), (count.into(), count.into()));
-    println!("{count} entries in {took:.1?}; `start` took {start_took:.1?}, the first batch came after {:.1?}", Duration::from_micros(first_batch));
+    let [entries, batches, snapshots, first_batch, listed] =
+        [&observer.entries, &observer.batches, &observer.snapshots, &observer.first_batch_after_micros, &observer.listed_after_micros].map(|count| count.load(Ordering::Relaxed));
+    let compared = ArchiveOwnHeaders::Compared { entries: count.into(), disagree: Default::default(), end: OwnHeaderComparisonEnd::Finished };
+    assert_eq!((entries, committed.own_headers), (count.into(), compared));
+    println!("{count} entries in {took:.1?}; `start` took {start_took:.1?}, the first batch came after {:.1?}, and `Listed` after {:.1?}", Duration::from_micros(first_batch), Duration::from_micros(listed));
     println!("  {batches} batches, {snapshots} snapshots; peak memory {peak:?} MiB, {before:?} before");
     if let (Some(peak), Some(before)) = (peak, before) {
         // Held, a million records would be most of a gigabyte (0014).

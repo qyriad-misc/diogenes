@@ -182,17 +182,14 @@ Planned {
                 encryption: Reported(
                     NoEntries,
                 ),
-                methods: [
-                    ArchiveMethodUse {
-                        method: Stored,
-                        entries: 4,
-                        readable_here: true,
-                    },
-                ],
+                reports: EntryMetadataSurface(
+                    [
+                        Symlink,
+                        Checksum,
+                    ],
+                ),
+                compares_descriptions: false,
                 anomalies: [
-                    DuplicateNames {
-                        count: 2,
-                    },
                     OpenedLeniently {
                         refused_by: Backend(
                             BackendId(
@@ -202,14 +199,23 @@ Planned {
                         text: "it starts at an odd place",
                     },
                 ],
-                apple_double: None,
-                reports: EntryMetadataSurface(
-                    [
-                        Symlink,
-                        Checksum,
-                    ],
+                contents: Known(
+                    ArchiveContentsFindings {
+                        methods: [
+                            ArchiveMethodUse {
+                                method: Stored,
+                                entries: 4,
+                                readable_here: true,
+                            },
+                        ],
+                        apple_double: None,
+                        anomalies: [
+                            DuplicateNames {
+                                count: 2,
+                            },
+                        ],
+                    },
                 ),
-                compares_descriptions: false,
             },
         ),
         passed_over: [
@@ -374,10 +380,50 @@ StateChanged(
     Running,
 )
 Entries, 4 in all:
-    EntryRecord { ordinal: 0, metadata: EntryMetadata { path: EntryPath { stored: Reported(Utf8SameAsDecoded), alternates: [], decoded: "photos", decoding: EntryNameDecoding { encoding: EntryNameEncoding("UTF-8"), basis: FormatMandates, lossy: false }, hazards: [] }, kind: Reported(Directory), size: Reported(0), packed_size: Reported(0), modified: NotStored, created: NotStored, accessed: NotStored, unix: NotStored, dos_attributes: NotStored, method: Reported(Stored), encryption: Reported(Unencrypted), checksum: Reported(Other { algorithm: "FNV-1a 64", value: [37, 35, 34, 132, 228, 156, 242, 203] }), xattr_names: NotStored, ntfs_stream_names: NotStored, comment: NotStored }, check: EntryCheck { stored_name_hash: 4661746005438017840, size: Reported(0), checksum: Reported(Other { algorithm: "FNV-1a 64", value: [37, 35, 34, 132, 228, 156, 242, 203] }), entry_offset: Reported(4) }, own_header_disagrees: EntryOwnHeaderDisagreement { name: false, size: false, method: false, checksum: false } }
-    EntryRecord { ordinal: 1, metadata: EntryMetadata { path: EntryPath { stored: Reported(Utf8SameAsDecoded), alternates: [], decoded: "photos/one.jpg", decoding: EntryNameDecoding { encoding: EntryNameEncoding("UTF-8"), basis: FormatMandates, lossy: false }, hazards: [] }, kind: Reported(File), size: Reported(1), packed_size: Reported(1), modified: NotStored, created: NotStored, accessed: NotStored, unix: NotStored, dos_attributes: NotStored, method: Reported(Stored), encryption: Reported(Unencrypted), checksum: Reported(Other { algorithm: "FNV-1a 64", value: [252, 154, 1, 134, 76, 172, 99, 175] }), xattr_names: NotStored, ntfs_stream_names: NotStored, comment: NotStored }, check: EntryCheck { stored_name_hash: 13324954915481357498, size: Reported(1), checksum: Reported(Other { algorithm: "FNV-1a 64", value: [252, 154, 1, 134, 76, 172, 99, 175] }), entry_offset: Reported(40) }, own_header_disagrees: EntryOwnHeaderDisagreement { name: false, size: false, method: false, checksum: false } }
-    EntryRecord { ordinal: 2, metadata: EntryMetadata { path: EntryPath { stored: Reported(Utf8SameAsDecoded), alternates: [], decoded: "notes.txt", decoding: EntryNameDecoding { encoding: EntryNameEncoding("UTF-8"), basis: FormatMandates, lossy: false }, hazards: [] }, kind: Reported(File), size: Reported(3), packed_size: Reported(3), modified: NotStored, created: NotStored, accessed: NotStored, unix: NotStored, dos_attributes: NotStored, method: Reported(Stored), encryption: Reported(Unencrypted), checksum: Reported(Other { algorithm: "FNV-1a 64", value: [118, 128, 208, 33, 25, 173, 15, 26] }), xattr_names: NotStored, ntfs_stream_names: NotStored, comment: NotStored }, check: EntryCheck { stored_name_hash: 8777129108885940044, size: Reported(3), checksum: Reported(Other { algorithm: "FNV-1a 64", value: [118, 128, 208, 33, 25, 173, 15, 26] }), entry_offset: Reported(85) }, own_header_disagrees: EntryOwnHeaderDisagreement { name: false, size: false, method: false, checksum: false } }
-    EntryRecord { ordinal: 3, metadata: EntryMetadata { path: EntryPath { stored: Reported(Utf8SameAsDecoded), alternates: [], decoded: "notes.txt", decoding: EntryNameDecoding { encoding: EntryNameEncoding("UTF-8"), basis: FormatMandates, lossy: false }, hazards: [] }, kind: Reported(File), size: Reported(3), packed_size: Reported(3), modified: NotStored, created: NotStored, accessed: NotStored, unix: NotStored, dos_attributes: NotStored, method: Reported(Stored), encryption: Reported(Unencrypted), checksum: Reported(Other { algorithm: "FNV-1a 64", value: [49, 183, 113, 37, 25, 213, 56, 33] }), xattr_names: NotStored, ntfs_stream_names: NotStored, comment: NotStored }, check: EntryCheck { stored_name_hash: 8777129108885940044, size: Reported(3), checksum: Reported(Other { algorithm: "FNV-1a 64", value: [49, 183, 113, 37, 25, 213, 56, 33] }), entry_offset: Reported(127) }, own_header_disagrees: EntryOwnHeaderDisagreement { name: false, size: false, method: false, checksum: false } }
+    EntryRecord { ordinal: 0, metadata: EntryMetadata { path: EntryPath { stored: Reported(Utf8SameAsDecoded), alternates: [], decoded: "photos", decoding: EntryNameDecoding { encoding: EntryNameEncoding("UTF-8"), basis: FormatMandates, lossy: false }, hazards: [] }, kind: Reported(Directory), size: Reported(0), packed_size: Reported(0), modified: NotStored, created: NotStored, accessed: NotStored, unix: NotStored, dos_attributes: NotStored, method: Reported(Stored), encryption: Reported(Unencrypted), checksum: Reported(Other { algorithm: "FNV-1a 64", value: [37, 35, 34, 132, 228, 156, 242, 203] }), xattr_names: NotStored, ntfs_stream_names: NotStored, comment: NotStored }, check: EntryCheck { stored_name_hash: 4661746005438017840, size: Reported(0), checksum: Reported(Other { algorithm: "FNV-1a 64", value: [37, 35, 34, 132, 228, 156, 242, 203] }), entry_offset: Reported(4) } }
+    EntryRecord { ordinal: 1, metadata: EntryMetadata { path: EntryPath { stored: Reported(Utf8SameAsDecoded), alternates: [], decoded: "photos/one.jpg", decoding: EntryNameDecoding { encoding: EntryNameEncoding("UTF-8"), basis: FormatMandates, lossy: false }, hazards: [] }, kind: Reported(File), size: Reported(1), packed_size: Reported(1), modified: NotStored, created: NotStored, accessed: NotStored, unix: NotStored, dos_attributes: NotStored, method: Reported(Stored), encryption: Reported(Unencrypted), checksum: Reported(Other { algorithm: "FNV-1a 64", value: [252, 154, 1, 134, 76, 172, 99, 175] }), xattr_names: NotStored, ntfs_stream_names: NotStored, comment: NotStored }, check: EntryCheck { stored_name_hash: 13324954915481357498, size: Reported(1), checksum: Reported(Other { algorithm: "FNV-1a 64", value: [252, 154, 1, 134, 76, 172, 99, 175] }), entry_offset: Reported(40) } }
+    EntryRecord { ordinal: 2, metadata: EntryMetadata { path: EntryPath { stored: Reported(Utf8SameAsDecoded), alternates: [], decoded: "notes.txt", decoding: EntryNameDecoding { encoding: EntryNameEncoding("UTF-8"), basis: FormatMandates, lossy: false }, hazards: [] }, kind: Reported(File), size: Reported(3), packed_size: Reported(3), modified: NotStored, created: NotStored, accessed: NotStored, unix: NotStored, dos_attributes: NotStored, method: Reported(Stored), encryption: Reported(Unencrypted), checksum: Reported(Other { algorithm: "FNV-1a 64", value: [118, 128, 208, 33, 25, 173, 15, 26] }), xattr_names: NotStored, ntfs_stream_names: NotStored, comment: NotStored }, check: EntryCheck { stored_name_hash: 8777129108885940044, size: Reported(3), checksum: Reported(Other { algorithm: "FNV-1a 64", value: [118, 128, 208, 33, 25, 173, 15, 26] }), entry_offset: Reported(85) } }
+    EntryRecord { ordinal: 3, metadata: EntryMetadata { path: EntryPath { stored: Reported(Utf8SameAsDecoded), alternates: [], decoded: "notes.txt", decoding: EntryNameDecoding { encoding: EntryNameEncoding("UTF-8"), basis: FormatMandates, lossy: false }, hazards: [] }, kind: Reported(File), size: Reported(3), packed_size: Reported(3), modified: NotStored, created: NotStored, accessed: NotStored, unix: NotStored, dos_attributes: NotStored, method: Reported(Stored), encryption: Reported(Unencrypted), checksum: Reported(Other { algorithm: "FNV-1a 64", value: [49, 183, 113, 37, 25, 213, 56, 33] }), xattr_names: NotStored, ntfs_stream_names: NotStored, comment: NotStored }, check: EntryCheck { stored_name_hash: 8777129108885940044, size: Reported(3), checksum: Reported(Other { algorithm: "FNV-1a 64", value: [49, 183, 113, 37, 25, 213, 56, 33] }), entry_offset: Reported(127) } }
+Listed(
+    ArchiveListing {
+        seal: ArchiveListingSeal {
+            backend: BackendId(
+                "toy",
+            ),
+            build: BackendBuildIdentity {
+                version: "toy 1",
+                loaded_from: None,
+                codecs: [],
+            },
+            options: ArchiveOpenOptions {
+                name_encoding: None,
+                reading: Undisputed,
+            },
+            archive: JobArchiveFingerprint {
+                size: 170,
+                modified: None,
+                zip_central_directory: None,
+            },
+            entries: 4,
+            digest: 3064937342875553035,
+        },
+        findings: ArchiveContentsFindings {
+            methods: [
+                ArchiveMethodUse {
+                    method: Stored,
+                    entries: 4,
+                    readable_here: true,
+                },
+            ],
+            apple_double: None,
+            anomalies: [
+                DuplicateNames {
+                    count: 2,
+                },
+            ],
+        },
+    },
+)
 Finished(
     Completed {
         committed: JobCommitReport {
@@ -385,29 +431,7 @@ Finished(
             bytes: 0,
             entries_left_out: 0,
             archive: None,
-            listing: Some(
-                ArchiveListingSeal {
-                    backend: BackendId(
-                        "toy",
-                    ),
-                    build: BackendBuildIdentity {
-                        version: "toy 1",
-                        loaded_from: None,
-                        codecs: [],
-                    },
-                    options: ArchiveOpenOptions {
-                        name_encoding: None,
-                        reading: Undisputed,
-                    },
-                    archive: JobArchiveFingerprint {
-                        size: 170,
-                        modified: None,
-                        zip_central_directory: None,
-                    },
-                    entries: 4,
-                    digest: 3064937342875553035,
-                },
-            ),
+            own_headers: NotCompared,
         },
         diagnostics: [
             BackendPassedOver {

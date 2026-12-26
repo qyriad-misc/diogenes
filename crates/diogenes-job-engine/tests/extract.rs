@@ -21,7 +21,7 @@ use diogenes_job_model::{JobCommand, JobConflictChoice, JobPrompt, JobPromptAnsw
 use diogenes_job_proto::{JobCommitReport, JobCommitUnit, JobDiagnostic, JobEvent, JobExecutionPlan, JobKind, JobOutcome, JobSpec, JobStagingPlan};
 
 use disk::Scratch;
-use shared::{RecordingLink, backend, chain, corpus, list_spec, wire};
+use shared::{RecordingLink, backend, chain, corpus, list_spec, listed, wire};
 use support::{linked, set};
 
 const STAGING: &str = ".diogenes-staging-00000000000000000123456789abcdef";
@@ -220,8 +220,9 @@ fn an_archive_that_only_looks_like_the_one_that_was_listed_is_not_extracted() {
     };
     let len = put(20, 0);
     let mut link = RecordingLink::replying(|_: &JobEvent| vec![]);
-    let listed = run_job(list_spec(&archive, chain([backend("rust-zip")], vec![])), &mut link);
-    let JobOutcome::Completed { committed: JobCommitReport { listing: Some(seal), .. }, .. } = listed else { panic!("{listed:?}") };
+    let outcome = run_job(list_spec(&archive, chain([backend("rust-zip")], vec![])), &mut link);
+    assert!(matches!(outcome, JobOutcome::Completed { .. }), "{outcome:?}");
+    let seal = listed(&link.events).unwrap().seal.clone();
 
     let extract_it = || {
         let spec = JobSpec {

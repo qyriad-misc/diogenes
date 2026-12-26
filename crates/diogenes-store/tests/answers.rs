@@ -8,7 +8,7 @@ use diogenes_archive_model::{BackendCandidate, BackendId};
 use diogenes_job_proto::{JobCommitReport, JobEnd, JobOutcome, JobWorkerExit};
 use diogenes_store::job::{JobCommand, JobFailure, JobId, JobStartError};
 use diogenes_store::testing::{
-    OPERATION_EXTRACT, OPERATION_OPEN, OPERATION_RENAME, PARAM_ENTRIES, PARAM_FILE, PARAM_NAME, RecordingApplication, SYNTHETIC_APP, answer_callers, answer_of_nothing_more, refusals, remote,
+    OPERATION_EXTRACT, OPERATION_OPEN, OPERATION_RENAME, PARAM_ENTRIES, PARAM_FILE, PARAM_NAME, RecordingApplication, SYNTHETIC_APP, answer_callers, answer_of_nothing_more, job_has_listed, refusals, remote,
 };
 use diogenes_store::{
     AppState, AwaitedJob, ChangeSet, ComputedParamRequest, Effect, Intent, Message, NoticeAnswer, ObservableWriter, OpenedDocument, OperationCall, OperationCompletion,
@@ -102,6 +102,22 @@ fn one_thing_is_a_list_of_one_and_none_a_list_of_none() {
     assert_eq!(words(&pending), ["done"]);
     let pending = call(&mut bench, &[]);
     assert_eq!(items(&pending), []);
+}
+
+/// What was asked for is done when everything is listed (0037 item 4.1): on a share the rest may take
+/// half a minute more, and what becomes of that is no answer to an open. Whoever asks meanwhile
+/// need not wait at all.
+#[test]
+fn who_waits_for_a_listing_is_answered_when_it_has_sent_everything() {
+    let mut bench = lists_what_it_opens();
+    let pending = call(&mut bench, &["/a.zip"]);
+    let [AwaitedJob { job, .. }] = pending.jobs()[..] else { panic!("{:?}", pending.jobs()) };
+    bench.message(job_has_listed(job, 0));
+    answer_callers(&mut bench.state.store);
+    assert_eq!((words(&pending), pending.jobs()), (vec!["done"], vec![]));
+    assert_eq!(words(&call(&mut bench, &["/a.zip"])), ["done"]);
+    end(&mut bench, job, is_dead_of("x"));
+    assert_eq!(words(&pending), ["done"]);
 }
 
 /// The fault that 0029's judge found: the second was told `Done` of a file that then failed.

@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, Instant};
 
-use diogenes_archive_model::EntrySelection;
+use diogenes_archive_model::{ArchiveOwnHeaders, EntrySelection, OwnHeaderComparisonEnd};
 use diogenes_job_host::{InProcessJobHost, JobHost, WorkerProcessJobHost};
 use diogenes_job_model::JobState;
 use diogenes_job_proto::{JobCommitReport, JobDiagnostic, JobEnd, JobEvent, JobKind, JobOutcome, JobSpec, JobTuning};
@@ -131,7 +131,9 @@ fn a_job_that_is_cancelled_takes_back_every_folder_it_made_under_both_hosts() {
     let [here, there] = ended;
     assert_eq!(here, there);
     assert_eq!(here.states, [JobState::Planning, JobState::Running, JobState::Cancelling, JobState::CleaningUp], "never `Stalled`");
-    let nothing = JobOutcome::Cancelled { committed: JobCommitReport::default(), abandoned: vec![], debris: vec![] };
+    // It read no entry, whose own header it would have compared.
+    let own_headers = ArchiveOwnHeaders::Compared { entries: 0, disagree: Default::default(), end: OwnHeaderComparisonEnd::Finished };
+    let nothing = JobOutcome::Cancelled { committed: JobCommitReport { own_headers, ..Default::default() }, abandoned: vec![], debris: vec![] };
     assert_eq!((here.end, here.degraded), (JobEnd::Reported(nothing), vec![]));
 }
 

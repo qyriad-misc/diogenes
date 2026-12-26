@@ -13,9 +13,10 @@ use common::file;
 use diogenes_archive_model::{
     ArchiveReported, EntryChecksum, EntryKind, EntryRecord, EntryRef, EntryTimestamp, EntryTimestampPrecision, EntryTimestampZone,
 };
-use diogenes_job_proto::{JobCommitReport, JobEnd, JobEvent, JobOutcome};
+use diogenes_job_proto::{JobEnd, JobEvent, JobOutcome};
 use diogenes_store::job::{JobId, JobPromptRoute, JobTimestamp};
 use diogenes_store::testing::{
+    job_has_listed,
     ACTION_RESET_NAME, COLLECTION, COLUMN_MODIFIED, COLUMN_NAME, COLUMN_RATIO, COLUMN_SIZE, CountingWaker, OPERATION_OPEN, RecordingApplication, RecordingSink, SYNTHETIC_APP,
     entry_record, entry_records,
 };
@@ -551,8 +552,7 @@ fn an_archive_that_is_empty_by_now_shows_nothing_of_what_was_in_it() {
     window.store.dispatch(Intent::PromptAnswered { prompt, answer: PromptAnswer::Proceed });
     window.store.run_turn(&mut window.sink);
     let again = window.job();
-    let committed = JobCommitReport { listing: None, ..Default::default() };
-    window.store.inbox().post(ended(again, JobOutcome::Completed { committed, diagnostics: vec![] }));
+    window.store.inbox().post(job_has_listed(again, 0));
     window.until("nothing", |view, shown| {
         shown.child_count(None) == 0 && view.selection_summary(document, COLLECTION) == Default::default()
     });

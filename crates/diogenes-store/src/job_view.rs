@@ -41,7 +41,9 @@ pub struct StoreJobState {
     /// What someone has asked of it and it has not yet confirmed. Show it at
     /// once and in every facility: a cancel can take seconds.
     pub control_pending: Option<JobControl>,
-    /// How it ended. `None` while it runs. Once set it stays, until the store forgets the
+    /// How it ended. `None` while it runs. A listing has ended when it has sent every entry:
+    /// what its worker still does then changes no row, nobody waits for it, and nothing that
+    /// becomes of it is a failure (0037 item 4). Once set it stays, until the store forgets the
     /// job as a whole ([`StoreTuning::ended_jobs_kept`](crate::StoreTuning::ended_jobs_kept)).
     pub ending: Option<StoreJobEnding>,
 }

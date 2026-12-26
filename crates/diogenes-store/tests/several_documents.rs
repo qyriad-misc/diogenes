@@ -5,13 +5,13 @@ mod common;
 
 use common::{Bench, facts, file, list_job, plan, progress, started};
 use diogenes_archive_model::{
-    ArchiveAnomaly, ArchiveDispute, ArchiveEndStatement, ArchiveListingSeal, ArchiveSessionFacts, BackendBuildIdentity, BackendCandidate, BackendId, BackendResolution,
-    JobArchiveFingerprint,
+    ArchiveAnomaly, ArchiveDispute, ArchiveEndStatement, ArchiveSessionFacts, BackendBuildIdentity, BackendCandidate, BackendId, BackendResolution,
 };
-use diogenes_job_proto::{JobCommitReport, JobEnd, JobEvent, JobOutcome};
+use diogenes_job_proto::{JobEnd, JobEvent, JobOutcome};
 use diogenes_store::job::{JobId, JobPromptRoute, JobStartError, JobState};
 use diogenes_store::testing::{
-    COLLECTION, OPERATION_OPEN, RecordedApplicationCall, RecordingApplication, SYNTHETIC_APP, SyntheticCollection, entry_records, rebuilt,
+    COLLECTION, OPERATION_OPEN, RecordedApplicationCall, RecordingApplication, SYNTHETIC_APP, SyntheticCollection, entry_records, job_cancelled, job_completed, job_has_compared,
+    job_has_listed, rebuilt,
 };
 use diogenes_store::{
     ActionContext, ChangeSet, DerivationRequest, DocumentFileEvent, DocumentId, DocumentListing, DocumentReach, Effect, Intent, JobWorkEntries, Message,
@@ -61,18 +61,6 @@ fn entries(job: JobId, how_many: u64) -> Message {
     Message::JobEvent { job, event: JobEvent::Entries(entry_records(0..how_many)) }
 }
 
-fn completed(job: JobId, how_many: u64) -> Message {
-    let seal = ArchiveListingSeal {
-        backend: BackendId("rust-zip".to_owned()),
-        build: BackendBuildIdentity { version: "1".to_owned(), loaded_from: None, codecs: vec![] },
-        options: Default::default(),
-        archive: JobArchiveFingerprint { size: 1, modified: None, zip_central_directory: None },
-        entries: how_many,
-        digest: 0,
-    };
-    let committed = JobCommitReport { listing: Some(seal), ..Default::default() };
-    Message::JobEnded { job, end: JobEnd::Reported(JobOutcome::Completed { committed, diagnostics: vec![] }) }
-}
 
 fn failed(job: JobId) -> Message {
     let error = JobStartError::BuildMismatch { host: "a".to_owned(), worker: "b".to_owned() };
@@ -123,7 +111,7 @@ fn what_a_job_says_changes_its_own_document_and_no_other() {
 
     for (job, document, other) in [(second_job, second, first), (first_job, first, second)] {
         let before = everything_about(&bench, other);
-        for (message, batches) in [(planned(job, "x"), vec![]), (entries(job, 3), vec![(document, job, 3)]), (completed(job, 3), vec![])] {
+        for (message, batches) in [(planned(job, "x"), vec![]), (entries(job, 3), vec![(document, job, 3)]), (job_has_listed(job, 3), vec![]), (job_has_compared(job, 3, [1]), vec![]), (job_completed(job, 0), vec![])] {
             assert_eq!(ingested(&bench.message(message)), batches);
             assert_eq!(everything_about(&bench, other), before);
         }
@@ -154,7 +142,9 @@ fn what_comes_late_for_a_closed_document_reaches_no_other() {
         Message::JobProgressed { job, progress },
         derived,
         Message::DerivationFailed { document: closed, collection: COLLECTION, because: "it was closed".to_owned() },
-        completed(job, 3),
+        job_has_listed(job, 3),
+        job_has_compared(job, 3, [1]),
+        job_cancelled(job),
     ];
     for message in late {
         let effects = bench.message(message);
@@ -187,13 +177,13 @@ fn a_listing_that_was_overtaken_is_not_heard_any_more() {
     assert_eq!(ingested(&bench.message(entries(new, 2))), [(document, new, 2)]);
 
     let before = everything_about(&bench, document);
-    for message in [planned(old, "old"), entries(old, 9), completed(old, 9)] {
+    for message in [planned(old, "old"), entries(old, 9), job_has_listed(old, 9), job_has_compared(old, 9, [1]), job_cancelled(old)] {
         assert_eq!(ingested(&bench.message(message)), [], "its entries would begin the rows anew");
         assert_eq!(everything_about(&bench, document), before);
     }
     assert!(bench.view().is_overtaken_listing(old) && !bench.view().is_overtaken_listing(new));
 
-    bench.message(completed(new, 2));
+    bench.message(job_has_listed(new, 2));
     let known = bench.view().archive_state(document).unwrap();
     assert_eq!((known.seal.entries, known.resolution.chosen), (2, BackendCandidate::Backend(BackendId("new".to_owned()))));
 }
@@ -207,12 +197,12 @@ fn rows_of_an_earlier_listing_go_when_a_later_one_finds_nothing() {
     bench.message(failed(job));
 
     let job = list_again(&mut bench, document);
-    assert_eq!(ingested(&bench.message(completed(job, 0))), [(document, job, 0)], "the worker is told to begin anew");
+    assert_eq!(ingested(&bench.message(job_has_listed(job, 0))), [(document, job, 0)], "the worker is told to begin anew");
     assert_eq!(bench.view().listing(document), Some(DocumentListing::Complete));
 
     // And there is nothing more to tell the next time, nor of an archive that was always empty.
     let job = list_again(&mut bench, document);
-    assert_eq!(ingested(&bench.message(completed(job, 0))), []);
+    assert_eq!(ingested(&bench.message(job_has_listed(job, 0))), []);
     let job = list_again(&mut bench, document);
     bench.message(failed(job));
     assert!(matches!(bench.view().listing(document), Some(DocumentListing::Failed { nothing_listed: true, .. })), "nothing of an earlier one is shown");
@@ -252,12 +242,9 @@ fn a_doubt_does_not_outlive_the_entries_it_is_about() {
 fn what_is_doubtful_about_the_contents_is_told_apart() {
     use ContentsDoubt::{DescribedInMoreThanOneWay, OpenedThoughDamaged};
     let leniently = || ArchiveAnomaly::OpenedLeniently { refused_by: BackendCandidate::Backend(BackendId("x".to_owned())), text: "it is cut off".to_owned() };
-    let headers = |name, size| ArchiveAnomaly::OwnHeadersDisagree { name, size, method: 0, checksum: 0 };
     let table = [
         (ArchiveAnomaly::Disputed(ArchiveDispute { what: String::new(), readings: vec![] }), Some(DescribedInMoreThanOneWay)),
         (ArchiveAnomaly::EndRecordWrong { about: ArchiveEndStatement::Zip64, what: String::new() }, Some(DescribedInMoreThanOneWay)),
-        (headers(1, 0), Some(DescribedInMoreThanOneWay)),
-        (headers(0, 1), None),
         (leniently(), Some(OpenedThoughDamaged)),
         (ArchiveAnomaly::DuplicateNames { count: 2 }, None),
         (ArchiveAnomaly::PrependedData { bytes: 2 }, None),

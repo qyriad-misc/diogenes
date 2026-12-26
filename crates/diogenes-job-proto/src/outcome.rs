@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use diogenes_archive_model::{ArchiveListingSeal, BackendCandidate, EntryPath, JobArchiveFingerprint};
+use diogenes_archive_model::{ArchiveOwnHeaders, BackendCandidate, EntryPath, JobArchiveFingerprint};
 use diogenes_job_model::{JobStartError, JobSyscallSite, JobWirePath};
 use serde::{Deserialize, Serialize};
 
@@ -46,7 +46,7 @@ pub enum JobEnd {
 
 /// What has its final name now, and what the job learnt that outlives it. No
 /// ruling fixes the whole shape; three require what it can answer (0008 A7,
-/// A20; 0014 item 5).
+/// A20; 0037 item 1).
 ///
 /// `Default` is a job that committed nothing.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -61,14 +61,10 @@ pub struct JobCommitReport {
     /// modification time reaches the platform shell from here, without asking
     /// the disk (0008 A7; 0006 D2.4).
     pub archive: Option<JobArchiveFingerprint>,
-    /// The seal of the listing this job sent as `JobEvent::Entries`: `Some` in
-    /// `JobOutcome::Completed` of a `List` job, and `None` everywhere else.
-    ///
-    /// It counts and digests every record, so it cannot exist before the last
-    /// one, and a listing that was stopped has none: such a listing can be shown,
-    /// and no job can address its entries, because there is nothing to pin the
-    /// job to (0007 D4.3; 0014 item 5).
-    pub listing: Option<ArchiveListingSeal>,
+    /// How the entries' own headers compared with the index: of a `List` job those of every
+    /// entry, and of another those whose data it read. For the log and for scripts, which see
+    /// from its end whether a zero means that there is nothing (0037 items 4.6 and 5.4).
+    pub own_headers: ArchiveOwnHeaders,
 }
 
 impl JobCommitReport {

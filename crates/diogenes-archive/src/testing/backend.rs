@@ -7,7 +7,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use diogenes_archive_model::{
-    ArchiveAnomaly, ArchiveCreateOptions, ArchiveDispute, ArchiveEncryptionScheme, ArchiveFeature, ArchiveOpenOptions, BackendBuildIdentity, BackendCodeKind,
+    ArchiveAnomaly, ArchiveCreateOptions, ArchiveDispute, ArchiveEncryptionScheme, ArchiveFeature, ArchiveListing, ArchiveOpenOptions, BackendBuildIdentity, BackendCodeKind,
     ArchiveReadingChoice, BackendCreateOffer, BackendFormatOffer, BackendFormatSelfTest, BackendId, BackendPresence, BackendReadOffer, BackendRefusal,
     BackendSelfTestReport, BackendStoredNameOffer, EntryCompressionMethod, EntryMetadataFacet, EntryMetadataSurface, JobArchiveCentralDirectory,
     JobArchiveFingerprint,
@@ -29,11 +29,12 @@ pub struct ToyArchiveBackend {
     id: BackendId,
     refuses_to_open: Option<BackendRefusal>,
     code: BackendCodeKind,
+    knows_contents_when_it_opens: bool,
 }
 
 impl ToyArchiveBackend {
     pub fn new(id: &str) -> Self {
-        Self { id: BackendId(id.to_owned()), refuses_to_open: None, code: BackendCodeKind::Rust }
+        Self { id: BackendId(id.to_owned()), refuses_to_open: None, code: BackendCodeKind::Rust, knows_contents_when_it_opens: true }
     }
 
     /// Declines every archive with `refusal`, so that the chain goes on to the
@@ -45,6 +46,12 @@ impl ToyArchiveBackend {
     /// Says that it runs foreign code (it does not), as a loaded library does.
     pub fn as_foreign_code(self) -> Self {
         Self { code: BackendCodeKind::Foreign, ..self }
+    }
+
+    /// Says of what is true of all entries that only a listing's end tells it, as a backend
+    /// for a stream does (it knows).
+    pub fn learning_contents_by_listing(self) -> Self {
+        Self { knows_contents_when_it_opens: false, ..self }
     }
 
     pub(super) fn build() -> BackendBuildIdentity {
@@ -143,7 +150,8 @@ impl ArchiveBackend for ToyArchiveBackend {
             ToyIndexProblem::Cancelled(cancelled) => BackendAttemptError::from(cancelled),
         })?;
         let archive = JobArchiveFingerprint { size: source.len(), modified: source.modified(), zip_central_directory: None };
-        Ok(Box::new(ToyArchiveSession::new(self.id(), reader, archive, password, independence, entries, options)))
+        let session = ToyArchiveSession::new(self.id(), reader, archive, password, independence, entries, options);
+        Ok(Box::new(if self.knows_contents_when_it_opens { session } else { session.learning_contents_by_listing() }))
     }
 
     fn create(&self, sink: &ArchiveSink, options: &ArchiveCreateOptions, cx: &JobStageContext) -> Result<Box<dyn ArchiveWriter>, BackendAttemptError> {
@@ -303,7 +311,9 @@ pub fn assert_a_dispute_is_answered_by_whoever_found_it(backend: &dyn ArchiveBac
         let facts = session.facts();
         assert!(facts.compares_descriptions, "it found a dispute");
         assert!(facts.anomalies.contains(&ArchiveAnomaly::Disputed(dispute.clone())), "{choice:?} says nothing of the dispute: {:?}", facts.anomalies);
-        let seal = session.list(&mut |_| ControlFlow::Continue(()), &cx).unwrap_or_else(|error| panic!("{choice:?} was offered and cannot be listed: {error}"));
+        let listing = session.list(&mut |_| ControlFlow::Continue(()), &cx).unwrap_or_else(|error| panic!("{choice:?} was offered and cannot be listed: {error}"));
+        let ArchiveListing { seal, findings } = listing;
+        assert!(session.facts().contents.known().is_none_or(|known| *known == findings), "{choice:?} finds {findings:?} and said something else when it opened");
         assert_eq!((seal.archive.zip_central_directory, seal.entries), (Some(reading.directory), reading.entries), "{choice:?} opened another");
     }
 

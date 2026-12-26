@@ -96,7 +96,7 @@ impl ZipDirectoryRecord<'_> {
             ntfs_stream_names: ArchiveReported::NotStored,
             comment: self.comment(options),
         };
-        EntryRecord { ordinal, metadata, check, own_header_disagrees: indexed.own_header_disagrees }
+        EntryRecord { ordinal, metadata, check }
     }
 
     fn kind(&self, link_target: Option<EntryPath>) -> ArchiveReported<EntryKind> {

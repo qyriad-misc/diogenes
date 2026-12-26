@@ -67,6 +67,7 @@ pub use selection::{
     BackendRulePlatform, BackendRuleScope, BackendStrike, choose_backend, governing_rule,
 };
 pub use session::{
-    ArchiveAnomaly, ArchiveAppleDoublePresence, ArchiveDispute, ArchiveEncryptionExtent, ArchiveEndStatement, ArchiveMethodUse,
-    ArchiveModifiability, ArchiveReading, ArchiveSessionFacts, EntryIndependence,
+    ArchiveAnomaly, ArchiveAppleDoublePresence, ArchiveContentsFacts, ArchiveContentsFindings, ArchiveDispute, ArchiveEncryptionExtent,
+    ArchiveEndStatement, ArchiveListing, ArchiveMethodUse, ArchiveModifiability, ArchiveOwnHeaders, ArchiveReading, ArchiveSessionFacts,
+    EntryDisagreementCounts, EntryIndependence, OwnHeaderComparisonEnd,
 };

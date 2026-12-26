@@ -1,7 +1,7 @@
 //! `choose_backend`, as tables (0007 D4; 0014 items 4 and 7).
 
 use diogenes_archive_model::{
-    ArchiveAppleDoublePresence, ArchiveContainer, ArchiveDelegateId, ArchiveDocumentBackendState, ArchiveFormat, ArchiveListingSeal,
+    ArchiveAppleDoublePresence, ArchiveContentsFacts, ArchiveContentsFindings, ArchiveContainer, ArchiveDelegateId, ArchiveDocumentBackendState, ArchiveFormat, ArchiveListingSeal,
     ArchiveModifiability, ArchiveOpenOptions, ArchiveReported, ArchiveSessionFacts, ArchiveVerb, BackendBuildIdentity, BackendCandidate,
     BackendChoice, BackendChoiceRequest, BackendExclusion, BackendExclusionOrigin, BackendFactsPredicate, BackendId, BackendResolution,
     BackendRule, BackendRuleId, BackendRuleOrigin as Origin, BackendRulePlatform as On, BackendRuleScope, EntryIndependence,
@@ -47,11 +47,10 @@ fn listed(format: ArchiveFormat, apple_double: ArchiveAppleDoublePresence) -> Ar
         independence: EntryIndependence::Independent,
         modifiability: ArchiveModifiability::CarryOverRewrite,
         encryption: ArchiveReported::NotStored,
-        methods: Vec::new(),
-        anomalies: Vec::new(),
-        apple_double,
         reports: EntryMetadataSurface::default(),
         compares_descriptions: true,
+        anomalies: Vec::new(),
+        contents: ArchiveContentsFacts::Known(ArchiveContentsFindings { methods: Vec::new(), apple_double, anomalies: Vec::new() }),
     };
     ArchiveDocumentBackendState {
         seal: ArchiveListingSeal {
@@ -185,6 +184,10 @@ fn a_delegate_is_chosen_for_a_whole_verb_when_it_comes_first() {
     let extract = request(ArchiveVerb::ExtractAll);
     let both = by("macos-ditto", by("gnome-autoar", pinned(&with_metadata, &ditto, &[])));
     assert_eq!(choose_backend(&extract, &rules, &[], Some(&with_metadata)), both);
+    // Nobody has gone through the entries yet, so nobody can say (0037 item 7).
+    let mut not_yet_known = with_metadata.clone();
+    not_yet_known.facts.contents = ArchiveContentsFacts::AfterAllEntries;
+    assert_eq!(choose_backend(&extract, &rules, &[], Some(&not_yet_known)), pinned(&not_yet_known, &general, &[]));
     // The facts say no; a backend comes first; the verb is about entries.
     assert_eq!(choose_backend(&extract, &rules, &[], Some(&without)), pinned(&without, &general, &[]));
     let read = choose_backend(&request(ArchiveVerb::ReadEntries), &rules, &[], Some(&with_metadata));

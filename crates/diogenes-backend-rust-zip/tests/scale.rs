@@ -169,7 +169,7 @@ fn go_through(zip: &TemporaryZip, count: u32) {
         seen += 1;
         ControlFlow::Continue(())
     };
-    let seal = session.list(&mut look, &cx).unwrap();
+    let seal = session.list(&mut look, &cx).unwrap().seal;
     let listed = start.elapsed();
     assert_eq!((seen, seal.entries), (count.into(), count.into()));
 

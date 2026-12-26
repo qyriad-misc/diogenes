@@ -88,7 +88,6 @@ pub fn record() -> EntryRecord {
         ordinal: 41,
         metadata: metadata(),
         check: check(),
-        own_header_disagrees: EntryOwnHeaderDisagreement { name: true, checksum: true, ..EntryOwnHeaderDisagreement::default() },
     }
 }
 
@@ -123,12 +122,28 @@ pub fn facts() -> ArchiveSessionFacts {
         independence: EntryIndependence::Sequential,
         modifiability: ArchiveModifiability::None { because: "this backend cannot carry entries over".to_owned() },
         encryption: ArchiveReported::Reported(ArchiveEncryptionExtent::NoEntries),
-        methods: vec![ArchiveMethodUse { method: EntryCompressionMethod::Stored, entries: 3, readable_here: true }],
-        anomalies: vec![ArchiveAnomaly::DuplicateNames { count: 2 }],
-        apple_double: ArchiveAppleDoublePresence::Sequestered,
         reports: EntryMetadataSurface(vec![EntryMetadataFacet::UnixMode]),
         compares_descriptions: true,
+        anomalies: vec![ArchiveAnomaly::PrependedData { bytes: 2 }],
+        contents: ArchiveContentsFacts::Known(findings()),
     }
+}
+
+pub fn findings() -> ArchiveContentsFindings {
+    ArchiveContentsFindings {
+        methods: vec![ArchiveMethodUse { method: EntryCompressionMethod::Stored, entries: 3, readable_here: true }],
+        apple_double: ArchiveAppleDoublePresence::Sequestered,
+        anomalies: vec![ArchiveAnomaly::DuplicateNames { count: 2 }],
+    }
+}
+
+pub fn listing() -> ArchiveListing {
+    ArchiveListing { seal: seal(), findings: findings() }
+}
+
+pub fn own_headers() -> ArchiveOwnHeaders {
+    let disagree = EntryDisagreementCounts { name: u64::MAX, size: 0, method: 1, checksum: 2, absent: 3 };
+    ArchiveOwnHeaders::Compared { entries: u64::MAX, disagree, end: OwnHeaderComparisonEnd::Stopped { because: "the disk is gone".to_owned() } }
 }
 
 pub fn scope() -> BackendRuleScope {

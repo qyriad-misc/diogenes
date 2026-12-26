@@ -8,7 +8,7 @@ use std::fmt::Debug;
 use std::path::{Path, PathBuf};
 
 use diogenes_archive_model::{
-    ArchiveAnomaly, ArchiveDocumentBackendState, ArchiveReadingChoice, ArchiveSessionFacts, BackendExclusion, BackendExclusionOrigin, BackendRuleScope,
+    ArchiveAnomaly, ArchiveOwnHeaders, ArchiveDocumentBackendState, ArchiveReadingChoice, ArchiveSessionFacts, BackendExclusion, BackendExclusionOrigin, BackendRuleScope,
 };
 use diogenes_job_proto::JobEnd;
 use diogenes_ui_model::{
@@ -665,6 +665,7 @@ impl<'a> StoreView<'a> {
     /// item 1). `None`: the document is not open, or nothing has asked for a listing yet.
     pub fn listing(&self, document: DocumentId) -> Option<DocumentListing<'a>> {
         let archive = &self.state.documents.get(&document)?.archive;
+        // Its job has ended, for whoever looks, as soon as there is a seal.
         let job = archive.listing?;
         Some(match &self.job(job)?.ending {
             None => DocumentListing::Underway { job },
@@ -682,9 +683,18 @@ impl<'a> StoreView<'a> {
     }
 
     /// What the last listing observed about the archive (0003 A14). `None` until
-    /// its backend is known.
+    /// its backend is known. What is true of all entries may be missing until the listing is
+    /// [`Complete`](DocumentListing::Complete), and is there from then on (0037 item 7).
     pub fn session_facts(&self, document: DocumentId) -> Option<&'a ArchiveSessionFacts> {
         self.state.documents.get(&document)?.archive.facts.as_ref()
+    }
+
+    /// How far the entries' own headers have been compared with the archive's index, and what
+    /// came of it (0037 item 4). `None` until the listing's backend is known. It goes on after the
+    /// listing is [`Complete`](DocumentListing::Complete). What its counts say is about the
+    /// entries compared so far, and about all of them only where its end says so.
+    pub fn own_headers(&self, document: DocumentId) -> Option<&'a ArchiveOwnHeaders> {
+        self.state.documents.get(&document)?.archive.own_headers.as_ref()
     }
 
     /// Whether another program may show other files than are shown here, and why (0024 item 3;
@@ -693,19 +703,25 @@ impl<'a> StoreView<'a> {
     /// every turn, as [`listing`](Self::listing).
     ///
     /// `None` while nothing is known, and where nothing was listed, because it failed or somebody
-    /// stopped it: that there may be other contents is said over contents.
+    /// stopped it: that there may be other contents is said over contents. It can become `Some`
+    /// while the entries are shown already, when one's own header is found to have another name,
+    /// and then stays for that listing (0037 item 4.2).
     ///
     /// If both reasons hold it is the first, which was seen in the archive; the other is only
-    /// somebody's judgement of it. Otherwise `Some` exactly if
-    /// [`others_may_show_different_files`](ArchiveSessionFacts::others_may_show_different_files).
+    /// somebody's judgement of it. Otherwise `Some` exactly if one of the two methods
+    /// `others_may_show_different_files` says so, of [the facts](ArchiveSessionFacts) or of
+    /// [the own headers](ArchiveOwnHeaders), or a later job on these entries found the same.
     pub fn contents_doubt(&self, document: DocumentId) -> Option<ContentsDoubt> {
-        let nothing_listed = self.state.documents.get(&document)?.archive.entries_of.is_none();
+        let archive = &self.state.documents.get(&document)?.archive;
+        let nothing_listed = archive.entries_of.is_none();
         if nothing_listed && matches!(self.listing(document), Some(DocumentListing::Failed { .. } | DocumentListing::Stopped)) {
             return None;
         }
+        if archive.is_told_otherwise {
+            return Some(ContentsDoubt::DescribedInMoreThanOneWay);
+        }
         let mut because = self.session_facts(document)?.anomalies.iter().filter_map(|anomaly| match anomaly {
             ArchiveAnomaly::Disputed(_) | ArchiveAnomaly::EndRecordWrong { .. } => Some(ContentsDoubt::DescribedInMoreThanOneWay),
-            ArchiveAnomaly::OwnHeadersDisagree { name, .. } => (*name > 0).then_some(ContentsDoubt::DescribedInMoreThanOneWay),
             ArchiveAnomaly::OpenedLeniently { .. } => Some(ContentsDoubt::OpenedThoughDamaged),
             ArchiveAnomaly::DuplicateNames { .. }
             | ArchiveAnomaly::PrependedData { .. }
@@ -746,6 +762,13 @@ impl<'a> StoreView<'a> {
     /// A job, running or ended. `None` too for one that ended a while ago, and has been forgotten.
     pub fn job(&self, job: JobId) -> Option<&'a StoreJobState> {
         self.state.jobs.get(&job).map(|record| &record.view)
+    }
+
+    /// Whether a host still has it: it runs, or it is a listing that has ended for everybody and
+    /// compares what the archive says twice. For whoever passes commands on to a host, and for
+    /// nobody who shows jobs.
+    pub fn is_at_work(&self, job: JobId) -> bool {
+        self.state.jobs.get(&job).is_some_and(|record| record.is_at_work())
     }
 
     /// The jobs, oldest first: all that run, and of the ended ones the latest listing of each open
