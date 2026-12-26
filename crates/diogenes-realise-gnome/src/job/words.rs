@@ -1,0 +1,169 @@
+//! What a job is called, and how it is said that one has ended.
+
+use diogenes_plan::PlanLabel;
+use diogenes_plan::gnome::{GnomeJobPlan, GnomeJobSurface, GnomePlan};
+use diogenes_store::job::{JobControl, JobProgressSnapshot, JobTotal};
+use diogenes_store::{CellValue, StoreJobEnding, StoreJobState, legible_text};
+use gtk::glib;
+
+use super::ShownJob;
+use crate::collection::{GnomeCellFormat, GnomeClockFormat};
+use crate::wording::{GnomeWording, failure_in_words, fill, name_of};
+
+/// Renders what `GnomeJobPresentationPlan` says of jobs.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct GnomeJobWords {
+    pub(crate) plan: &'static GnomePlan,
+    pub(crate) wording: GnomeWording,
+}
+
+/// How a job has ended.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct GnomeJobEnded {
+    /// Which job, and how.
+    pub(super) sentence: String,
+    /// What there is to tell besides. `None` of a plain success, and of a cancelled job that
+    /// left nothing.
+    pub(super) more: Option<String>,
+}
+
+impl GnomeJobWords {
+    fn planned(&self, job: &StoreJobState) -> Option<&'static GnomeJobPlan> {
+        self.plan.jobs.iter().find(|planned| planned.operation == job.operation)
+    }
+
+    pub(super) fn is_planned_with_window(&self, job: &StoreJobState, surface: GnomeJobSurface) -> bool {
+        self.planned(job).is_some_and(|planned| planned.with_window.contains(&surface))
+    }
+
+    pub(super) fn is_planned_without_window(&self, job: &StoreJobState, is_meant: impl Fn(GnomeJobSurface) -> bool) -> bool {
+        self.planned(job).is_some_and(|planned| planned.without_window.iter().any(|surface| is_meant(*surface)))
+    }
+
+    /// "Extracting “backup.zip”".
+    pub(crate) fn called(&self, job: &StoreJobState) -> String {
+        self.of(&self.plan.job_presentation.one, job)
+    }
+
+    /// The same of one, and how many of several.
+    pub(super) fn together(&self, jobs: &[ShownJob<'_>]) -> String {
+        match jobs {
+            [(_, only)] => self.called(only),
+            _ => fill(&self.wording.plain(&self.plan.job_presentation.several), &[("count", &count(jobs.len() as u64))]),
+        }
+    }
+
+    /// `None` while it runs.
+    pub(super) fn ended(&self, job: &StoreJobState) -> Option<GnomeJobEnded> {
+        let words = &self.plan.job_presentation.ended;
+        let (sentence, more) = match job.ending.as_ref()? {
+            StoreJobEnding::Completed { entries_left_out } => (
+                &words.completed,
+                match entries_left_out {
+                    0 => None,
+                    1 => Some(self.wording.message(&words.left_out_one)),
+                    many => Some(fill(&self.wording.message(&words.left_out_many), &[("count", &count(*many))])),
+                },
+            ),
+            StoreJobEnding::Cancelled { left_behind } => (&words.cancelled, left_behind.as_deref().map(|left| legible_text(left).into_owned())),
+            StoreJobEnding::Failed(failure) => (&words.failed, Some(failure_in_words(failure))),
+        };
+        Some(GnomeJobEnded { sentence: self.of(sentence, job), more })
+    }
+
+    /// The line of a job that runs: what it waits for, or how far it is. `None` before it has said
+    /// anything.
+    pub(super) fn line(&self, job: &StoreJobState, is_waiting: bool) -> Option<String> {
+        let presentation = &self.plan.job_presentation;
+        if job.control_pending == Some(JobControl::Cancel) {
+            return Some(self.wording.plain(&presentation.row.cancelling));
+        }
+        if is_waiting {
+            return Some(self.wording.plain(&presentation.waiting));
+        }
+        let JobProgressSnapshot { bytes, .. } = job.progress.as_ref()?;
+        let size = |bytes| glib::format_size(bytes).to_string();
+        Some(match bytes.total {
+            JobTotal::Known(total) => fill(&self.wording.plain(&presentation.row.of_a_known_total), &[("done", &size(bytes.done)), ("total", &size(total))]),
+            JobTotal::AtLeast(_) | JobTotal::Unknown => fill(&self.wording.plain(&presentation.row.of_an_unknown_total), &[("done", &size(bytes.done))]),
+        })
+    }
+
+    fn of(&self, label: &PlanLabel, job: &StoreJobState) -> String {
+        let activity = self.planned(job).map(|planned| self.wording.plain(&planned.activity)).unwrap_or_default();
+        // One in another archive has no name that may be shown. Its argument stays, to be noticed: no
+        // app of ours starts a job on one yet.
+        let archive = name_of(&job.archive);
+        let mut arguments = vec![("activity", activity.as_str())];
+        arguments.extend(archive.as_deref().map(|archive| ("archive", archive)));
+        fill(&self.wording.plain(label), &arguments)
+    }
+}
+
+fn count(of: u64) -> String {
+    GnomeCellFormat { clock: GnomeClockFormat::TwentyFourHours }.text(CellValue::Count(of))
+}
+
+#[cfg(test)]
+mod tests {
+    use diogenes_store::DocumentLocation;
+    use diogenes_store::job::{JobAmount, JobFailure, JobId, JobState};
+
+    use super::*;
+    use crate::toy_plans;
+
+    const WORDS: GnomeJobWords = GnomeJobWords { plan: &toy_plans::written::GNOME_PLAN, wording: GnomeWording { phrases: &[], messages: &[] } };
+
+    fn job(archive: &str) -> StoreJobState {
+        StoreJobState {
+            operation: WORDS.plan.jobs[0].operation,
+            document: None,
+            archive: DocumentLocation::File(format!("/somewhere/{archive}").into()),
+            destination: None,
+            state: JobState::Planning,
+            progress: None,
+            control_pending: None,
+            ending: None,
+        }
+    }
+
+    #[test]
+    fn a_job_is_called_by_what_it_does_and_to_what() {
+        let (one, other) = (job("{count}\n.zip"), job("b.zip"));
+        let called = WORDS.called(&one);
+        assert!(called.contains("{count}⏎.zip"), "{called}");
+        assert_eq!(WORDS.together(&[(JobId(1), &one)]), called);
+        let together = WORDS.together(&[(JobId(1), &one), (JobId(2), &other)]);
+        assert!(together.contains('2') && !together.contains("zip"), "{together}");
+    }
+
+    #[test]
+    fn only_a_plain_success_has_nothing_to_tell() {
+        let ended = |ending| WORDS.ended(&StoreJobState { ending: Some(ending), ..job("a.zip") }).unwrap();
+        assert_eq!(WORDS.ended(&job("a.zip")), None);
+        assert_eq!(ended(StoreJobEnding::Completed { entries_left_out: 0 }).more, None);
+        assert_eq!(ended(StoreJobEnding::Cancelled { left_behind: None }).more, None);
+
+        let (one, many) = (ended(StoreJobEnding::Completed { entries_left_out: 1 }).more.unwrap(), ended(StoreJobEnding::Completed { entries_left_out: 23 }).more.unwrap());
+        assert!(many.contains("23") && !one.contains("{count}"), "{one} / {many}");
+        assert_eq!(ended(StoreJobEnding::Cancelled { left_behind: Some("a\0b".to_owned()) }).more.unwrap(), "a\u{FFFD}b");
+        let failure = JobFailure { what: "It broke.".to_owned(), to: None, remedy: Some("Mend it.".to_owned()), way_past: None };
+        assert_eq!(ended(StoreJobEnding::Failed(failure)).more.unwrap(), "It broke.\n\nMend it.");
+    }
+
+    /// What a person has just asked for says more than what the job waits for, and that more than how far it is.
+    #[test]
+    fn the_line_says_what_matters_most() {
+        let presentation = &WORDS.plan.job_presentation;
+        let bytes = |total| Some(JobProgressSnapshot { bytes: JobAmount { done: 1000, total }, entries: JobAmount { done: 1, total }, current_entry: None, bytes_per_second: None });
+        let known = StoreJobState { progress: bytes(JobTotal::Known(2000)), ..job("a.zip") };
+        assert_eq!(WORDS.line(&job("a.zip"), false), None);
+        let line = WORDS.line(&known, false).unwrap();
+        assert!(line.contains("1.0\u{a0}kB") && line.contains("2.0\u{a0}kB"), "{line}");
+        let growing = WORDS.line(&StoreJobState { progress: bytes(JobTotal::AtLeast(2000)), ..job("a.zip") }, false).unwrap();
+        assert!(growing.contains("1.0\u{a0}kB") && !growing.contains("2.0"), "{growing}");
+        assert_eq!(WORDS.line(&known, true), Some(WORDS.wording.plain(&presentation.waiting)));
+        let cancelling = StoreJobState { control_pending: Some(JobControl::Cancel), ..known };
+        assert_eq!(WORDS.line(&cancelling, true), Some(WORDS.wording.plain(&presentation.row.cancelling)));
+    }
+}

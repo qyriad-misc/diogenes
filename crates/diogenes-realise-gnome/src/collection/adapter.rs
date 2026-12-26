@@ -175,6 +175,35 @@ impl GnomeCollectionAdapter {
         self.state.focused_entry()
     }
 
+    /// The row at this point of the [view](Self::column_view). `None` for its header, and where there
+    /// is no row.
+    pub fn row_at(&self, x: f64, y: f64) -> Option<u32> {
+        let under = self.state.view.pick(x, y, gtk::PickFlags::DEFAULT)?;
+        // Of a row there is more than its cells: the space between them, and its end.
+        let mut at = Some(under);
+        while let Some(widget) = at.filter(|widget| widget != self.state.view.upcast_ref::<gtk::Widget>()) {
+            // The list has every row in it, and a cell of the first is not what was meant.
+            if widget.is::<gtk::ListView>() || widget.css_name() == "listview" {
+                return None;
+            }
+            if let Some(entry) = cell_in(&widget).and_then(|cell| cell.entry()) {
+                return self.state.position_of(entry);
+            }
+            at = widget.parent();
+        }
+        None
+    }
+
+    /// The row that the keyboard acts on, and where it is in the [view](Self::column_view), if it is in
+    /// sight.
+    pub fn row_with_focus(&self) -> Option<(u32, gtk::gdk::Rectangle)> {
+        let entry = self.state.focused_entry()?;
+        let focus = self.state.view.root().and_then(|root| root.focus()).filter(|focus| focus.is_ancestor(&self.state.view))?;
+        let bounds = focus.compute_bounds(&self.state.view)?;
+        let place = gtk::gdk::Rectangle::new(bounds.x() as i32, bounds.y() as i32, 1, bounds.height() as i32);
+        Some((self.state.position_of(entry)?, place))
+    }
+
     /// Brings the view up to date. To be called from
     /// [`ChangeSink::apply`](diogenes_store::ChangeSink::apply) in every turn, whatever
     /// is in it; `store` is what that was given.
@@ -349,6 +378,10 @@ impl GnomeAdapterState {
             show_sort(&self.view, sort);
             self.asserting_sort.set(false);
         }
+    }
+
+    fn position_of(&self, entry: EntryId) -> Option<u32> {
+        self.model.shown().and_then(|shown| shown.position_of(entry))
     }
 
     fn has_focus(&self) -> bool {

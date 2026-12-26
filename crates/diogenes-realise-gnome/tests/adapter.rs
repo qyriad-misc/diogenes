@@ -407,6 +407,28 @@ fn a_list_that_nobody_has_touched_stays_at_its_beginning() {
     assert!(scrolled() > 10_000.0, "it is at {}", scrolled());
 }
 
+/// What a secondary click is about: the row under it, wherever in the row, and nothing for the header
+/// and for the room under the last row.
+#[gtk::test]
+fn a_point_is_of_the_row_that_is_there() {
+    let stage = stage_with(8, 1);
+    let shown = Shown::new(&stage);
+    let view = stage.adapter.column_view();
+    let (width, height) = (f64::from(view.width()), f64::from(view.height()));
+    let rows: Vec<_> = (0..height as u32).map(|y| stage.adapter.row_at(width - 3.0, f64::from(y))).collect();
+    assert_eq!((rows[2], *rows.last().unwrap()), (None, None), "the header, and below the rows");
+    let mut met: Vec<_> = rows.iter().flatten().copied().collect();
+    met.dedup();
+    assert_eq!(met, (0..stage.adapter.model().n_items()).collect::<Vec<_>>());
+    let of_fourth = rows.iter().position(|row| *row == Some(3)).unwrap() as f64 + 2.0;
+    assert!([1.0, 30.0, width / 2.0].iter().all(|x| stage.adapter.row_at(*x, of_fourth) == Some(3)));
+
+    assert_eq!(stage.adapter.row_with_focus(), None, "the list does not have the focus");
+    focus(&stage, 4);
+    shown.settle();
+    assert_eq!(stage.adapter.row_with_focus().map(|(row, _)| row), Some(4));
+}
+
 #[gtk::test]
 fn it_shows_the_folder_the_store_is_in() {
     let stage = stage_with(400, 4);

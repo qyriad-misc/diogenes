@@ -1,6 +1,7 @@
 //! The window of a scene, with a document or without (0002 D5; 0010 D1).
 
 use std::cell::{Cell, RefCell};
+use std::collections::BTreeSet;
 use std::rc::Rc;
 
 use adw::prelude::*;
@@ -9,7 +10,8 @@ use diogenes_plan::gnome::{
     GnomeUnreadablePlan, GnomeWindowPlan, GnomeWindowShape,
 };
 use diogenes_plan::PlanPlaceholderCondition;
-use diogenes_store::{DocumentId, DocumentListing, DocumentLocation, Intent, Store, StoreTurn, StoreView, legible_text};
+use diogenes_store::job::JobId;
+use diogenes_store::{DocumentId, DocumentListing, Intent, Store, StoreTurn, StoreView};
 use diogenes_ui_model::Observable;
 use gtk::glib;
 
@@ -17,7 +19,8 @@ use crate::actions::{GnomeExportedActions, export_catalog_actions, planned_actio
 use crate::collection::{GnomeCollectionAdapter, GnomeCollectionAdapterParts};
 use crate::header::GnomeHeaderBar;
 use crate::shell::GnomeShell;
-use crate::wording::{GnomeWording, warn_not_written};
+use crate::context_menu::GnomeContextMenu;
+use crate::wording::{GnomeWording, name_of, warn_not_written};
 
 /// An `AdwApplicationWindow`: an `AdwToolbarView` with the header bar on top, and as its
 /// content the document's list or what stands in for it.
@@ -40,7 +43,15 @@ pub(crate) struct GnomeSceneWindow {
     in_doubt: Option<adw::Banner>,
     document: Rc<Cell<Option<DocumentId>>>,
     /// The document's list. There is one as long as there is a document.
-    collection: RefCell<Option<GnomeCollectionAdapter>>,
+    collection: RefCell<Option<GnomeShownCollection>>,
+}
+
+/// A list and what is attached to it.
+#[derive(Debug)]
+struct GnomeShownCollection {
+    // Before the list, to which it is attached.
+    _context_menu: Option<GnomeContextMenu>,
+    adapter: Rc<GnomeCollectionAdapter>,
 }
 
 impl GnomeSceneWindow {
@@ -51,7 +62,7 @@ impl GnomeSceneWindow {
             GnomeWindowShape::Dialog => warn_not_written(format_args!("the scene `{}` as a dialog", plan.scene.0)),
         }
         let document = Rc::new(Cell::new(None));
-        let header = GnomeHeaderBar::new(shell.plan, plan, shell.wording);
+        let header = GnomeHeaderBar::new(shell.plan, plan, shell.wording, &shell.store);
         let content = adw::ToolbarView::new();
         content.add_top_bar(&header.widget);
         let widget = adw::ApplicationWindow::builder()
@@ -82,7 +93,7 @@ impl GnomeSceneWindow {
                     glib::Propagation::Stop
                 }
                 None => {
-                    shell.forget(window);
+                    shell.closing(window);
                     glib::Propagation::Proceed
                 }
             }
@@ -137,7 +148,11 @@ impl GnomeSceneWindow {
             GnomePartRealisation::ColumnView(plan) => Some(plan),
             _ => None,
         });
-        let collection = planned.and_then(|plan| collection_adapter(shell, document, plan));
+        let collection = planned.and_then(|plan| {
+            let adapter = Rc::new(collection_adapter(shell, document, plan)?);
+            let context_menu = plan.context_menu.as_ref().map(|menu| GnomeContextMenu::attach(&adapter, shell.plan, menu, shell.wording));
+            Some(GnomeShownCollection { _context_menu: context_menu, adapter })
+        });
         let before = self.collection.replace(collection);
         // With the cell released, for the widgets that go with it. If the window shows the old
         // list, it does so until `show`.
@@ -152,13 +167,21 @@ impl GnomeSceneWindow {
         if let Some(collection) = &*self.collection.borrow()
             && !lists_already
         {
-            collection.apply(store, turn);
+            collection.adapter.apply(store, turn);
         }
         self.actions.apply(store.view(), self.document.get(), &turn.changed);
     }
 
-    /// Everything that is compared and not announced: title, content, jobs.
-    pub(crate) fn show(&self, view: StoreView<'_>, application: &str) {
+    /// Opens the popover of the button for jobs, if there is something in it.
+    pub(crate) fn show_operations(&self) {
+        if let Some(jobs) = &self.header.jobs {
+            jobs.open();
+        }
+    }
+
+    /// Everything that is compared and not announced: title, content, jobs. `untold` are the jobs that
+    /// have ended with something to tell when no window was there to show it.
+    pub(crate) fn show(&self, view: StoreView<'_>, application: &str, untold: &BTreeSet<JobId>) {
         let name = self.document.get().and_then(|document| view.location(document)).and_then(name_of);
         let title = GnomeHeaderBar::title_of(self.plan, name.as_deref(), application, self.wording);
         self.header.title.set_title(&title);
@@ -176,10 +199,10 @@ impl GnomeSceneWindow {
         };
         let placeholder = || self.placeholders.iter().find(|(shown_when, _)| holds(*shown_when)).map(|(_, page)| page);
         let collection = self.collection.borrow();
-        let list = collection.as_ref().map(GnomeCollectionAdapter::column_view);
+        let list = collection.as_ref().map(|collection| collection.adapter.column_view());
         let content: Option<gtk::Widget> = match unreadable.or_else(placeholder) {
             Some(page) => Some(page.clone().upcast()),
-            None => collection.as_ref().map(|collection| collection.widget().clone().upcast()),
+            None => collection.as_ref().map(|collection| collection.adapter.widget().clone().upcast()),
         };
         let list = list.cloned();
         drop(collection);
@@ -189,7 +212,7 @@ impl GnomeSceneWindow {
         }
 
         if let Some(jobs) = &self.header.jobs {
-            jobs.show(view, self.document.get());
+            jobs.show(view, self.document.get(), untold);
         }
     }
 }
@@ -307,18 +330,6 @@ fn page_button(shell: &GnomeShell, plan: &GnomeStatusPageButton) -> Option<gtk::
     Some(button)
 }
 
-/// What a person calls the document. `None` for one inside another archive, whose temporary
-/// file must not be shown (0006 D1.2) and whose name the store does not say.
-fn name_of(location: &DocumentLocation) -> Option<String> {
-    match location {
-        DocumentLocation::File(path) => {
-            let name = path.file_name().unwrap_or(path.as_os_str());
-            Some(legible_text(&name.to_string_lossy()).into_owned())
-        }
-        DocumentLocation::Nested { .. } => None,
-    }
-}
-
 impl GnomeShell {
     /// Does a command of the platform's, in `window` if it is about one.
     pub(crate) fn carry_out_catalog(&self, action: GnomeCatalogAction, window: Option<&adw::ApplicationWindow>) {
@@ -329,7 +340,11 @@ impl GnomeShell {
                     window.close();
                 }
             }
-            GnomeCatalogAction::NewWindow | GnomeCatalogAction::ShowOperations | GnomeCatalogAction::CopyEntries | GnomeCatalogAction::ToggleUtilityPane => {
+            GnomeCatalogAction::NewWindow => {
+                self.open_empty_window();
+            }
+            GnomeCatalogAction::ShowOperations => self.show_operations(),
+            GnomeCatalogAction::CopyEntries | GnomeCatalogAction::ToggleUtilityPane => {
                 warn_not_written(format_args!("the command {action:?}"));
             }
         }
@@ -338,7 +353,7 @@ impl GnomeShell {
 
 #[cfg(test)]
 mod tests {
-    use diogenes_store::job::{JobFailure, JobFailureWayPast, JobId};
+    use diogenes_store::job::{JobFailure, JobFailureWayPast};
 
     use super::*;
 

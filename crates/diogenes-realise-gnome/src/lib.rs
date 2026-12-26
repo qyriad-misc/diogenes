@@ -12,9 +12,12 @@
 //! | Module | What it does |
 //! |---|---|
 //! | `shell` | the application; what happens in a turn; which document is in which window |
-//! | `window`, `header`, `jobs` | one window, from its `GnomeWindowPlan` |
+//! | `window`, `header` | one window, from its `GnomeWindowPlan` |
+//! | `context_menu` | the menu of what is selected in a list |
+//! | `job` | the places where a job shows, with a window and without, and what keeps the process for it |
 //! | `actions` | the plan's actions as `GAction`s, their keys, and what they make the toolkit do |
-//! | `gather`, `dialogs` | what asks, and what only shows |
+//! | `prompt`, `gather` | what asks |
+//! | `dialogs` | what only shows |
 //! | [`waker`](GnomeUiThreadWaker) | how a worker's thread has the loop run a turn |
 //! | [`collection`] | the list (roadmap M1.L) |
 //!
@@ -27,10 +30,12 @@
 
 mod actions;
 pub mod collection;
+mod context_menu;
 mod dialogs;
 mod gather;
 mod header;
-mod jobs;
+mod job;
+mod prompt;
 mod shell;
 mod waker;
 mod window;
@@ -83,7 +88,7 @@ pub struct GnomeRealisedApp {
 }
 
 impl GnomeRealisedApp {
-    /// Runs until the last window has closed and the last job has ended, or the person quits. What
+    /// Runs until the last window has closed and the last job that outlives windows has ended. What
     /// the process was started with is read from the command line by `GApplication`, which also hands
     /// it to an instance that is running already.
     pub fn run(self) -> ExitCode {

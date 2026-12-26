@@ -5,7 +5,7 @@ use std::cell::Cell;
 
 use diogenes_plan::gnome::{GnomeActionEffect, GnomeActionGroup, GnomeActionName, GnomeActionPlan, GnomeCatalogAction, GnomeCatalogActionPlan, GnomeCommand, GnomePlan};
 use diogenes_plan::PlanLabel;
-use diogenes_store::{ActionContext, ChangeSet, DocumentId, Intent, StoreView};
+use diogenes_store::{ActionContext, ChangeSet, DocumentId, Intent, RequestAttendance, StoreView};
 use diogenes_ui_model::{ActionAvailability, ActionId, AppDefinition, Observable};
 use gtk::prelude::*;
 use gtk::{gio, glib};
@@ -157,10 +157,8 @@ pub(crate) fn carry_out(shell: &GnomeShell, action: ActionId, document: Option<D
                 window.close();
             }
         }
-        // Queued until this turn is over; the turn after it finds the documents gone.
-        // Roadmap package M2.L closes the windows for the first of them, and tells the two apart
-        // (0027 item 5). Until then a job that must not be cut off keeps the app and its windows.
-        GnomeActionEffect::CloseEveryWindow | GnomeActionEffect::QuitApplication => shell.quit(),
+        GnomeActionEffect::CloseEveryWindow => shell.close_every_window(),
+        GnomeActionEffect::QuitApplication => shell.store.dispatch(Intent::QuitRequested { attendance: RequestAttendance::Attended }),
         GnomeActionEffect::PresentPreferencesDialog
         | GnomeActionEffect::PresentWindow(_)
         | GnomeActionEffect::OfferRecentDocuments

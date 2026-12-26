@@ -71,6 +71,11 @@ pub struct GnomeCellFormat {
 }
 
 impl GnomeCellFormat {
+    /// As the desktop is set now. For what is shown once; a list follows the setting.
+    pub(crate) fn of_the_desktop() -> Self {
+        Self { clock: GnomeClockFormat::of(desktop_interface_settings().as_ref()) }
+    }
+
     /// The text of one cell.
     pub fn text(&self, value: CellValue<'_>) -> String {
         match value {

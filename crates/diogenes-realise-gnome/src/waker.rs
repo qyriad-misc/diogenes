@@ -81,10 +81,10 @@ mod tests {
     use super::*;
 
     /// On the UI thread too, where `g_main_context_invoke` would call at once and `run_turn` panic.
-    #[test]
+    #[gtk::test]
     fn a_wake_runs_a_turn_later_and_never_inside_itself() {
+        // On GTK's thread, which has the default context for all tests that need one.
         let context = glib::MainContext::default();
-        let _ui_thread = context.acquire().expect("no other test runs the default context");
         let turns = Rc::new(Cell::new(0));
         let counted = Rc::clone(&turns);
         let registration = GnomeTurnRegistration::new(move || counted.set(counted.get() + 1));
