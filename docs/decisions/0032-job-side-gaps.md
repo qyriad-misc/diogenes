@@ -254,3 +254,7 @@ Nothing above this heading was changed.
 
 - **Item 2, folders that merge by case,** has its words and its place by 0033 section 1, `FoldersMerged`. **Item 7**, what a sweep finds, by 0033 section 6.
 - **"Deferred", the last row,** a hard link to an entry that was kept as `x (2)`: it is found now (0008 amendment 86, confirmed by 0040).
+
+### 2026-12-26: as built by M3.M
+
+- **Item 2** is built: `DestinationNameChanged` with `CaseFoldCollision`, or `NormalisationCollision`, once for each folder of the archive that lies in another, when something has its place there. What it does not see is in 0033 amendment 6. **Item 7** is built: 0033 amendment 11.

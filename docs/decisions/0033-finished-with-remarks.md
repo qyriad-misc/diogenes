@@ -296,3 +296,23 @@ Nothing above this heading was changed.
 ### 2026-12-26: the roadmap's letter
 
 1. **"M3.L" in this record is roadmap package M3.M**, "The account of a job". 0034 took the same letter for another package on the same day, and 0037 uses it in 0034's sense, so that one kept it. In section 7's "M3.D to M3.I" nothing changes.
+
+### 2026-12-26: as built by M3.M (sections 1, 3 and 6, without surfaces)
+
+Each fills a gap; none changes what was ruled. What it costs: `docs/research/store-collections-at-scale.md`, "The end of a job that has much to tell".
+
+2. **§1, who holds the limits.** `diogenes-job-model` has the account as data (`JobAccount::of`), and the engine makes it (`pipeline/accounting.rs`), with the 500 names and 256 KiB. The first that does not fit is the last that was looked at: a shorter one after it
+   would leave a hole in what is called the first. With several threads "the first" is by when it came about, and not by the archive's order.
+3. **§1, the invariant.** The ledger has no counter of its own for what was left out: `entries_left_out` is read off the account (`JobAccountCounts::entries_left_out`). The store holds to it as well. If a worker's two numbers differ, the larger is told, as `left_out`, and
+   `StoreDiagnostic::AccountDoesNotAddUp` says so.
+4. **§1, what is told goes and moves with the thing.** If something else takes the place of a file that was told of (a second entry of the name under "Replace", an unfinished file that is replaced when its entry is tried again), it is taken back. If the one new folder of a
+   `StagedRoot` job gets another name, every place in it is told anew. An implied folder is told when the first thing has its place in it, so one that is taken back at the end (0036 section 5.4) is never told.
+5. **§1, two causes for one name.** What a rule changed is `RenamedByRule`, also if the name was then numbered by the job, or the folder is merged with another. One item each, with the final place.
+6. **§1, `FoldersMerged`** goes by the destination's naming rules and is between folders *of the archive*. The folder that is told is spelled as it was made: with an index that is the first in the order of names, since they are made in that order; in an archive that is
+   read in order, the first that comes by. So that this does not depend on which writer is faster, the thread that reads makes each new folder itself, where names that differ can be one. **A folder that was in the destination before and differs from the archive's by case alone is not noticed:** no disk is asked what each folder is really called.
+7. **§1, `IncompleteFileLeft`** has its place as `NowAt`. In the log it is `JobDiagnostic::IncompleteFileLeft`, with the system's reason: the row took it out of `GuaranteeDegraded`, and nothing else would have said why, nor that it is there if the job is then cancelled.
+8. **§1, "by itself".** Where nothing is staged, a name that was gone when it was to be asked about and is taken again when it is used was numbered as if somebody had said "Keep Both". It is the job's choice now (`NameDecision::WhateverIsFree`) and is told.
+9. **§3, when the names are there.** They are moved out of the end after the app has heard of it (0040 item 13), so in `StoreNotice::JobEnded` they are in `end` and `job_account` is still `None`. `StoreJobObserver` no longer posts `JobEvent::Finished`, a second copy that nobody read.
+10. **§3, `EndedJobPutAway`** of a job that has been forgotten meanwhile does nothing, and that is no error. Of one that runs: `StoreDiagnostic::JobStillRuns`. **No realiser looks at `put_away` yet, and none dispatches it:** M3.G and M3.H do both.
+11. **§6, `JobSweepFinding`** is in `diogenes-job-model`, since host and store both name it. `archiver_core::sweep_into` posts all of them as `Message::EarlierRunSwept`. `is_worth_telling` is gone: the log has every one, also that another instance's job is in use.
+12. **§1, a name that lost something in decoding** (`InvalidUtf8Replaced`: macOS and Windows) is `RenamedByRule`, by the letter of the rule. Its item and its place read the same, since both have the U+FFFD. Whether that is worth a person's attention is a question for whoever sees the report first.

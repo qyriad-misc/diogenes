@@ -974,3 +974,7 @@ What amendments 89 to 92 did not have, because it is not built: roadmap M3.R.
 ### 2026-12-26: by M3.L
 
 97. **Amendment 93 is built,** as 0034's amendments 3 to 9 say.
+
+### 2026-12-26: by 0033, as built by M3.M
+
+98. **§3, `JobOutcome::Completed`** has an `account`, and `JobCommitReport::entries_left_out` is what that comes to (0033 section 1). **`JobDiagnostic::IncompleteFileLeft`** is new, and such a file is no `GuaranteeDegraded` any more.

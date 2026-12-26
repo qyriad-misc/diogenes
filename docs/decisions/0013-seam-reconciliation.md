@@ -501,7 +501,7 @@ Confirms items 10 and 14, and item 8, which is a change of C9.3's table and righ
 
 ### 2026-12-26: by 0033
 
-Appended after 0033 (what a person is told when a job ends) was decided. Not built: roadmap M3.M, and M3.D to M3.H for what is seen.
+Appended after 0033 (what a person is told when a job ends) was decided. Item 17 is built (roadmap M3.M); what is seen of it, and item 18, is M3.D to M3.H.
 
 17. **C11, `StoreJobEnding::Completed`** has a second field, `account: JobAccountCounts`. `entries_left_out` keeps its meaning and its number. "Has something to tell", by which ended jobs are kept, is `standing() == NeedsAttention` (0033 section 3).
 18. **C11, an ended job of a document** that needs attention goes by its close button or with its window, and no longer because another job begins (0033 section 5, "Going away").

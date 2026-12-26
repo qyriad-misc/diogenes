@@ -388,7 +388,7 @@ Ruled by 0027, and built in the store and on GNOME and KDE. macOS and Windows ha
 - **A call over several things is answered thing by thing**, once, when all are over (`OperationDeclaration::answers`, `OperationCompletion::ForEach`; 0029). `Refused` means that nothing was done.
 - **A refusal is heard in one place**, `Flow::hear`: by the caller if one waits, by the person if a gesture led to it, and by the log always (`RefusalHearer`; 0030; how the job *began* decides, 0040 item 3). The person gets one alert for each gesture,
   by the plan's node `refusals`. Nothing in the shipped app refuses a person anything yet.
-- **How a job ended** is a row, a notification or a box, by the plan. That an extraction left something out is told by a number; which, and why, is ruled and not built (0033).
+- **How a job ended** is a row, a notification or a box, by the plan. That an extraction left something out is told by a number. Which, and why, the engine keeps an account of, by cause, and the store holds it (`StoreView::job_account`, `JobAccountCounts::standing`); no surface shows it yet (0033).
 - **A job that stops** cleans up first, for as long as that takes, and says so where there are rows (0036 section 5; 0041 item 13). What it made it takes back, unless each file goes to its place by itself: those stay.
 
 ## The GNOME realiser
@@ -428,7 +428,7 @@ Each is a package of the roadmap. Until it is done the code does the older thing
 | Decision | What it will change | Package |
 |---|---|---|
 | 0037 items 4.5, 4.7 | Properties say how far own headers were compared; the rows in doubt are marked | M3.C, M3.A |
-| 0033 | the engine keeps an account of what did not come out as asked; the end says how many, a report says which | M3.M, M3.D–H |
+| 0033, sections 4 and 5 | the end of a job says how many did not come out as asked, by class, and a report says which; an ended row, and what an earlier run left behind, has a close button | M3.D–H |
 | 0036, sections 1 to 4 | a job asks before it makes folders in bulk that nobody listed, or more than there is room for | M3.R |
 | 0035 | a script's selection: names in one list, patterns in another | M4.I |
 | 0019 D16, the owner's | on KDE, Ctrl+E extracts the selection where there is one, as in Ark; a rule of the KDE resolver alone | M2.X |

@@ -349,3 +349,21 @@ As of 2026-12-26 (0036 section 6), after roadmap package M3.O. Linux 6.18, 4 cor
 The first 34 are folders to look at, the others files called `034/d/d/…/file-34.txt`; the list scrolls to its end. On both, one such file was extracted (alone, in its 300 folders), and the folder `040/d`, which brought `late.txt` and not `file-40.txt` (0036 amendment 15); on GNOME also everything, 62 files
 in 18,000 folders. 0036's zip opens and shows its first screen on both. GNOME's list shortens such a name in its middle; **KDE's shortens it at its end, so that the file's own name cannot be read there**, as with any long path in the list as it is shipped. Neither realiser goes into a folder yet, so what is in the first
 34 was not seen.
+
+## The end of a job that has much to tell
+
+As of 2026-12-26, Linux 6.18, 4 cores with other builds on them, rustc 1.97.0; the store and its test optimised, the engine not. `tests/job_ends_at_scale.rs` in the store, and
+`a_million_entries_left_out_are_counted_to_the_last_and_weigh_little` in the engine, print these.
+
+| | |
+|---|---|
+| A job that leaves out 1,000,000 entries of 1,000,001: its outcome on the wire | 258 KB, of which the account is 71 KB: 500 names, with a reason each |
+| The same account in the store | about 120 KB |
+| The most that the engine names, 500 of each of twelve causes with names of a usual length: in the store | 1.5 MB, so that 8 MiB holds five such jobs |
+| The most there can be by the limits: text of an account | 3 MiB (twelve times 256 KiB) |
+| The slowest `update` of 60 such ends, each with 1000 remarks for the log, of which the oldest accounts go for the newest | 0.5 ms |
+| The same if the UI thread frees what is let go of | 1.7 ms |
+
+- What an `update` still pays for is to go through 6000 names once, to know what they take.
+- A recording application, which copies every end it hears of, took 2.2 ms for that alone. An app that keeps a `JobEnd` keeps all of this.
+- Not measured: names of 60 KB, of which there are at most four or so for each cause; Windows and macOS.
