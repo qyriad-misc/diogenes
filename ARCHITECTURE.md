@@ -219,9 +219,12 @@ toolkit (0009 D8). Three of its eight are not written, and it fails and names th
    { seal }` from the pure `choose_backend`, and calls `JobHost::start`. The
    host names the staging directory and writes its journal first
    (0003 D1.3; 0007 D4.3, D5; 0008 §3, §5).
-7. **Worker process.** `WorkerProcessJobHost` spawns `diogenes-job` and
-   exchanges length-prefixed `postcard` frames over its stdin and stdout. The
-   first event is `JobEvent::Hosted` (0008 §1.3, §2).
+7. **Worker process.** The host's scheduler lets a few jobs run and queues the rest.
+   `WorkerProcessJobHost` spawns `diogenes-job` for each and exchanges
+   length-prefixed `postcard` frames over its stdin and stdout, after each has said
+   which build it is. The first event is `JobEvent::Hosted` (0008 §1.3, §2, §3). If the app
+   dies, the worker cleans up; if both die, the next app does, by the journal, which
+   it can lock only if nobody is left who holds it (0008 amendment 34).
 8. **Backend.** `run_job`, in `JobState::Planning`, looks the pinned id up in
    `linked_archive_candidates()` (0012 C3), opens that `ArchiveBackend` into an `ArchiveSession`, verifies each `EntryRef`,
    probes the devices and emits `JobEvent::Planned` with the
@@ -611,8 +614,8 @@ The deferred items that most threaten the design, with what settles each.
     operations that need them.
 14. **Whether the job vocabulary was cut in the right place** (0012 Deferred 1,
     6). Settled by the gallery's job view, which may gain no archive edge.
-15. **What a job boundary frame cannot hold**: a scattered selection of some
-    600 000 entries exceeds its 16 MiB (0014 Deferred 1). Settled by M2.A.
+15. **What a job boundary frame cannot hold.** Settled: a message goes on in the next frame
+    (0008 amendment 40).
 16. **What KDE's `doKill` returns; whether a pid is enough to kill a child on
     Windows** (0012 Deferred 3–4). Settled by M2.M; by the first subprocess
     delegate.

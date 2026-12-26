@@ -811,3 +811,37 @@ Appended after 0027 (jobs that outlive their windows) was decided. Numbering con
 33. **Item 27 and "Consequences", quitting with jobs running,** are settled: Quit asks on macOS alone. On the other three a job that
     serves the person goes on without a window, always with a visible place, and the process ends with it (0027 items 3, 5). "Quit asks
     first" no longer holds on GNOME.
+
+### 2026-12-26: by M2.A
+
+Appended by the package that wrote the worker and its host. Numbering continues. (gap): the text left it open.
+(change): the text said otherwise, and somebody else should confirm it.
+
+34. **§5 G2, whose a journal is** (change). The app and the worker each hold a *shared* lock on the journal, the worker
+    from before its hello. A sweep needs the *exclusive* one. With the app's lock alone, as written, a second app
+    would take the staging of a worker that is still cleaning up after a dead one. The worker's pid is not in the
+    journal: there is none "before a worker exists", and a number can be somebody else's by the time it is read.
+35. **§5 G2, which jobs have one** (gap). Those that may stage. A listing has none, so that opening an archive does not
+    depend on whether the home folder can be written to.
+36. **§5 G2, what a sweep may remove** (gap). Only what is called `.diogenes-staging-<the journal's own job>`, or that with
+    `.part`, whatever else the journal names. A caller may therefore choose where a job stages and not the name. A journal
+    whose folders are away is kept for 60 days, and its end is reported.
+37. **§1.5, `Hosted` "always the first discrete event"** (gap). It is, also for a job that has to wait: `Hosted`, then
+    `Queued`. If there is no worker once its turn has come, a second `Hosted` follows and holds.
+38. **§1.5, "if the worker cannot be started"** (gap). A worker of another build counts, so by default the job runs in the
+    app with a diagnostic: that is what an update of the installed app under a running one looks like. A journal that cannot be written
+    does not count: the job would leave the same files in the app.
+39. **§2, the first message after the hello** (gap) is the specification *and* the commands given to the job while it
+    waited. A job that was paused in the queue otherwise races its own pause, in a worker and not in the app.
+40. **§2, what does not fit a frame** (gap; 0014 Deferred 1). A frame that is exactly full is continued by the next. A message
+    ends with the first that is not full, which may be empty. The reader gives up beyond 1 GiB.
+41. **§2, the build id** (gap) is the version and a digest of the sources of every crate a job runs through. App and worker
+    come from different invocations of Cargo (0009 D7.2), so nothing made up at build time could be equal.
+42. **§3, "capped at 4 per device"** (change). Stuck threads in the app are counted over all devices. At four, a job is refused if a
+    path of its own does not answer within 2 s, and the refusal names the stuck job nearest to that path. Which device a path is
+    on cannot be asked of a device that does not answer.
+43. **§3, "at most 1 per destination device"** (gap). The host finds out *which* device, on a thread that nobody waits for
+    longer than 2 s. *Whether it seeks* is M2.C's to find out, so until the host can use that, every device counts as `Unknown`.
+44. **Deferred 7, Windows job objects** (gap; item 31). The worker puts itself into one that ends its members when it closes. The app has
+    none around the worker: it would end the worker with the app, and nobody would clean up.
+45. **§3, `FinishHeadless`** (gap). A specification that asks for it is told by a diagnostic that it gets `AbortAndClean`.

@@ -147,3 +147,10 @@ fill in what the text left open, or say what could not be built as written.
 - An application wants two listings of one document at once.
 - The scale session fails on a hosted Windows or macOS runner without a cause, or an app is seen to wait there for what Linux
   would have shown: those need a clock of their own, which only a crate with a platform in it can supply.
+
+## Amendments
+
+### 2026-12-26: by M2.A
+
+- **Deferred, "Starting hundreds of jobs"** is settled. `start` puts the job into a channel, for both hosts: no thread, no process, no
+  disk and no observer on the UI thread. Four run at once, and the rest are `Queued`. Numbers: `docs/research/worker-process.md`.

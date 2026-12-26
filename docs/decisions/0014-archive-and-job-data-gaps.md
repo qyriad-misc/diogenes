@@ -276,3 +276,9 @@ heading was changed.
 Appended after 0017 (gaps in the store's contract) was decided.
 
 - **Item 6, `backend_rule_platform`.** Its argument is `StoreView::platform` (0017 item 5).
+
+### 2026-12-26: by M2.A
+
+- **Deferred 1** is settled: a message that does not fit a frame goes on in the next one (0008 amendment 40).
+- **Deferred 4**, in part: after `ReplaceLeftOriginal` and `ReplaceLeftNameVacant` neither the host nor the worker removes what is
+  staged, and the journal is forgotten, so no sweep will. That this leaves nothing else behind is M5.A's.
