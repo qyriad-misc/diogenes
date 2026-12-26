@@ -36,7 +36,7 @@ pub use destination_name::{
     destination_link_target, destination_name,
 };
 pub use destination_root::{DestinationAccess, DestinationError, DestinationRoot, DestinationSlot};
-pub use device::{JobDeviceReport, device_report};
+pub use device::{JobDeviceReport, device_facts, device_report};
 pub use plan::{
     DefaultJobExecutionPlanner, JobDeviceAnswer, JobDeviceFacts, JobEntrySizeHistogram, JobExecutionPlanner, JobMachineFacts, JobOpenedArchiveFacts, JobOutputFacts,
     JobOutputKind, JobPlanFacts,

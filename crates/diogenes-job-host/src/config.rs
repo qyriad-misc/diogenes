@@ -41,9 +41,15 @@ pub struct JobHostConfig {
     /// say. 1 (0008 §3): two that write to one spinning disk take longer than one after
     /// the other.
     ///
-    /// Until the engine's device probes exist (roadmap package M2.C) no device says, so
-    /// this holds for every one.
+    /// Which devices say so, on which systems, is in `docs/research/device-facts.md`. A
+    /// network share does not, and few virtual disks do.
     pub jobs_on_a_slow_device: NonZeroU32,
+
+    /// Whether [`jobs_on_a_slow_device`](Self::jobs_on_a_slow_device) is only for those that
+    /// are slow or do not say. For whoever knows better than a device that calls itself
+    /// fast: a disk behind a controller that hides what it is. Then `false`, and it is for
+    /// every one.
+    pub believe_fast_devices: bool,
 
     /// Threads of jobs in this process that may be stuck in a system call before another
     /// job is refused that would go where nothing answers. 4 (0008 §3): each is a thread
@@ -92,6 +98,7 @@ impl Default for JobHostConfig {
             worker: JobWorkerLocation::default(),
             jobs_at_once: const { NonZeroU32::new(4).unwrap() },
             jobs_on_a_slow_device: NonZeroU32::MIN,
+            believe_fast_devices: true,
             stuck_threads_in_process: 4,
             kill_after: Duration::from_secs(2),
             hello_within: Duration::from_secs(10),

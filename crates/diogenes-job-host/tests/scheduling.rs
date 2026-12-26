@@ -133,7 +133,8 @@ fn four_run_at_once_and_the_others_say_what_they_wait_for_and_come_in_order() {
 #[test]
 fn one_job_writes_to_a_device_at_a_time_unless_the_caller_knows_better() {
     let folder = Folder::new();
-    let (host, gate) = gated(&folder, |_| ());
+    // Whatever this machine's disk is.
+    let (host, gate) = gated(&folder, |config| config.believe_fast_devices = false);
     let (observer, heard) = Listener::new();
     let first = host.start(extraction(1, &folder.0), Listener::new().0);
     until("the first has begun", || gate.begun() == [1]);

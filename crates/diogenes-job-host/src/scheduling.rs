@@ -11,11 +11,12 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
+use diogenes_job_engine::JobDeviceAnswer;
 use diogenes_job_model::{JobId, JobQueueReason, JobStartError, JobWireOsString, JobWirePath};
 use diogenes_job_proto::{JobEnd, JobObserver, JobSpec};
 
 use crate::JobHandle;
-use crate::device::{ANSWERS_WITHIN, DestinationDevice, destination_of};
+use crate::device::{ANSWERS_WITHIN, DestinationDevice, KnownDevice, destination_of};
 use crate::handle::JobLine;
 use crate::hosting::{HostedJob, JobHosting, cancelled_before_it_began};
 
@@ -72,7 +73,7 @@ fn thread_name(job: JobId) -> String {
 #[derive(Debug)]
 enum SchedulerMessage {
     Arrived(Box<HostedJob>),
-    DeviceFound { arrival: u64, device: DestinationDevice },
+    DeviceFound { arrival: u64, device: KnownDevice },
     Ended { device: Option<DestinationDevice> },
 }
 
@@ -83,7 +84,7 @@ enum WritesTo {
     Nothing,
     /// `since` it came. `is_asked` is not yet, if too many others are being waited for.
     Unknown { folder: PathBuf, since: Instant, is_asked: bool },
-    Device(DestinationDevice),
+    Device(KnownDevice),
 }
 
 #[derive(Debug)]
@@ -184,7 +185,7 @@ impl JobScheduler {
     fn look_for_devices(&mut self) {
         for waiting in &mut self.waiting {
             let WritesTo::Unknown { folder, since, is_asked } = &mut waiting.writes_to else { continue };
-            let silent = DestinationDevice::Silent(folder.clone());
+            let silent = KnownDevice::silent(folder.clone());
             if since.elapsed() >= ANSWERS_WITHIN {
                 // The job goes there all the same: its worker can be ended.
                 waiting.writes_to = WritesTo::Device(silent);
@@ -211,14 +212,17 @@ impl JobScheduler {
                 };
             if may_start {
                 let WaitingJob { job, writes_to, .. } = self.waiting.remove(index);
-                self.run_job(job, if let WritesTo::Device(device) = writes_to { Some(device) } else { None });
+                self.run_job(job, if let WritesTo::Device(KnownDevice { device, .. }) = writes_to { Some(device) } else { None });
             } else {
                 index += 1;
             }
         }
     }
 
-    fn is_free(&self, device: &DestinationDevice) -> bool {
+    fn is_free(&self, KnownDevice { device, seeks }: &KnownDevice) -> bool {
+        if *seeks == JobDeviceAnswer::No && self.hosting.config().believe_fast_devices {
+            return true;
+        }
         self.written_to.get(device).is_none_or(|jobs| *jobs < self.hosting.config().jobs_on_a_slow_device.get())
     }
 
@@ -289,5 +293,69 @@ struct PlaceAmongTheRunning {
 impl Drop for PlaceAmongTheRunning {
     fn drop(&mut self) {
         let _ = self.own.send(SchedulerMessage::Ended { device: self.device.take() });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    use diogenes_archive_model::{BackendChoice, EntrySelection};
+    use diogenes_job_model::{JobConflictPolicy, JobProgressSnapshot, JobPromptRoute};
+    use diogenes_job_proto::{JobEvent, JobKind, JobOnSupervisorLoss, JobOutcome, JobPlanOverrides, JobStagingPlan, JobTuning};
+
+    use super::*;
+    use crate::JobHostConfig;
+
+    #[derive(Debug)]
+    struct Nobody;
+
+    impl JobObserver for Nobody {
+        fn progress(&self, _: &JobProgressSnapshot) {}
+        fn event(&self, _: &JobEvent) {}
+        fn ended(&self, _: &JobEnd) {}
+    }
+
+    /// How many of three extractions to one device are let go at once, by what it says of
+    /// itself. What the machine's own disk says does not come into it.
+    fn admitted(seeks: JobDeviceAnswer, change: impl FnOnce(&mut JobHostConfig)) -> u32 {
+        // Without a state directory a job ends before it writes anything. Its end arrives as a
+        // message, which nobody here takes.
+        let mut config = JobHostConfig { state_directory: None, ..JobHostConfig::default() };
+        change(&mut config);
+        let run = |_: JobSpec, _: &mut dyn diogenes_job_engine::JobLink| -> JobOutcome { unreachable!("it has no journal") };
+        let (own, _messages) = channel();
+        let hosting = Arc::new(JobHosting::new(config, Arc::new(run), false));
+        let mut scheduler = JobScheduler { hosting, own, waiting: Vec::new(), arrivals: 0, running: 0, written_to: BTreeMap::new() };
+        for id in 0..3 {
+            let path = |name: &str| JobWirePath { os: JobWireOsString::from_os_str(Path::new(name).as_os_str()), access_grant: None };
+            let spec = JobSpec {
+                id: JobId(id),
+                kind: JobKind::Extract { archive: path("a.zip"), fingerprint: None, selection: EntrySelection::All, destination: path("out") },
+                backend: BackendChoice::Chain { rules: Vec::new(), exclusions: Vec::new() },
+                plan_overrides: JobPlanOverrides::default(),
+                staging: JobStagingPlan { directories: Vec::new() },
+                conflicts: JobConflictPolicy::Ask,
+                prompts: JobPromptRoute::Unattended,
+                isolation: None,
+                on_supervisor_loss: JobOnSupervisorLoss::AbortAndClean,
+                tuning: JobTuning::default(),
+            };
+            let job = HostedJob::new(spec, Arc::new(Nobody), Arc::new(JobLine::new()));
+            scheduler.take(SchedulerMessage::Arrived(Box::new(job)));
+            let device = KnownDevice { device: DestinationDevice::Silent("the disk".into()), seeks };
+            scheduler.take(SchedulerMessage::DeviceFound { arrival: id as u64, device });
+        }
+        scheduler.admit();
+        scheduler.running
+    }
+
+    /// 0008 §3: "at most 1 per destination device whose seek penalty is `Yes` or `Unknown`".
+    #[test]
+    fn only_a_device_that_says_it_is_fast_is_written_to_by_several_jobs() {
+        use JobDeviceAnswer::{No, Unknown, Yes};
+        assert_eq!([Yes, Unknown, No].map(|seeks| admitted(seeks, |_| ())), [1, 1, 3]);
+        assert_eq!(admitted(No, |config| config.believe_fast_devices = false), 1);
+        assert_eq!(admitted(No, |config| config.jobs_at_once = 2.try_into().unwrap()), 2, "and no more than run at all");
     }
 }

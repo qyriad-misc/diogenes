@@ -52,6 +52,13 @@ pub fn device_report(path: &Path, cx: &JobStageContext) -> JobDeviceReport {
     JobDeviceReport::default()
 }
 
+/// The same for a caller that is no job: a host, which goes by it when it decides which
+/// jobs wait for each other (0008 §3; 0032 item 20). It may never return either, and
+/// nobody marks that: ask on a thread that can be done without.
+pub fn device_facts(path: &Path) -> JobDeviceFacts {
+    device_report(path, &JobStageContext::detached()).facts
+}
+
 fn answer(is_so: bool) -> JobDeviceAnswer {
     if is_so { JobDeviceAnswer::Yes } else { JobDeviceAnswer::No }
 }

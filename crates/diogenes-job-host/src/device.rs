@@ -1,5 +1,5 @@
 //! Which device a job writes to, as far as the host needs to know: whether it is the
-//! same one as another job's (0008 §3 "Host scheduling").
+//! same one as another job's, and whether that matters to it (0008 §3 "Host scheduling").
 //!
 //! Finding out is a system call on a path that may be on a dead network mount, where it
 //! never returns. So it is made on a thread that nobody waits for longer than
@@ -12,6 +12,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::Duration;
 
+use diogenes_job_engine::{JobDeviceAnswer, device_facts};
 use diogenes_job_model::JobWirePath;
 use diogenes_job_proto::{JobKind, JobSpec};
 
@@ -31,6 +32,20 @@ pub(crate) enum DestinationDevice {
     MountedAt(PathBuf),
     /// It did not say. Another job into the same folder waits for this one.
     Silent(PathBuf),
+}
+
+/// What a device has said.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct KnownDevice {
+    pub(crate) device: DestinationDevice,
+    /// Two jobs that write to it take longer than one after the other.
+    pub(crate) seeks: JobDeviceAnswer,
+}
+
+impl KnownDevice {
+    pub(crate) fn silent(folder: PathBuf) -> Self {
+        Self { device: DestinationDevice::Silent(folder), seeks: JobDeviceAnswer::Unknown }
+    }
 }
 
 /// Where the job will write, if it does.
@@ -77,7 +92,7 @@ impl DeviceQuestions {
     /// Has `answered` called, on another thread, when the device of `folder` has said
     /// which it is, or that it cannot. `false` if too many others are being waited for:
     /// ask again later, or do without.
-    pub(crate) fn ask(&self, folder: PathBuf, answered: impl FnOnce(io::Result<DestinationDevice>) + Send + 'static) -> bool {
+    pub(crate) fn ask(&self, folder: PathBuf, answered: impl FnOnce(io::Result<KnownDevice>) + Send + 'static) -> bool {
         if self.asked.fetch_add(1, Ordering::Relaxed) >= MOST_ASKED_AT_ONCE {
             self.asked.fetch_sub(1, Ordering::Relaxed);
             return false;
@@ -97,12 +112,12 @@ impl DeviceQuestions {
 
 /// The device of `folder`, or of what there is of the way to it: it may be the job that
 /// makes it.
-fn device_of(folder: &Path) -> io::Result<DestinationDevice> {
+fn device_of(folder: &Path) -> io::Result<KnownDevice> {
     let folder = std::path::absolute(folder)?;
     let mut last_error = None;
     for ancestor in folder.ancestors() {
         match which(ancestor) {
-            Ok(device) => return Ok(device),
+            Ok(device) => return Ok(KnownDevice { device, seeks: device_facts(ancestor).seek_penalty }),
             Err(error) if error.kind() == io::ErrorKind::NotFound => last_error = Some(error),
             Err(error) => return Err(error),
         }
@@ -155,7 +170,7 @@ mod tests {
     #[cfg(target_os = "linux")]
     #[test]
     fn two_devices_are_two() {
-        assert_ne!(device_of(Path::new("/proc")).unwrap(), device_of(&std::env::temp_dir()).unwrap());
+        assert_ne!(device_of(Path::new("/proc")).unwrap().device, device_of(&std::env::temp_dir()).unwrap().device);
     }
 
     /// The device that never answers, of which there may be many paths.
