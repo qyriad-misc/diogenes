@@ -1092,7 +1092,8 @@ pub struct GnomeJobRowPlan {
     /// Its tooltip and accessible name.
     pub cancel: PlanLabel,
     /// The words of the button that is there while `StoreView::has_questions_set_aside`. It
-    /// dispatches `Intent::JobQuestionsBroughtBack`, and each such question is put again.
+    /// dispatches `Intent::JobQuestionsBroughtBack`, and each such question is put again. The popover
+    /// closes with it, or it would keep the keyboard from the question.
     pub answer: PlanLabel,
     /// Why such a row.
     pub because: Because,

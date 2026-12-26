@@ -92,7 +92,12 @@ impl GnomeJobQuestion<'_> {
         let for_all = gtk::CheckButton::with_mnemonic(&self.wording.with_mnemonic(&plan.for_all));
         let (expander, name) = self.keep_both(&plan.keep_both, &alert);
         // One name cannot serve two files.
-        for_all.bind_property("active", &name, "sensitive").invert_boolean().sync_create().build();
+        let entry = name.clone();
+        for_all.connect_toggled(move |for_all| {
+            // Before the entry loses it, if it has it. With the focus nowhere no access key does anything, nor does Escape.
+            for_all.grab_focus();
+            entry.set_sensitive(!for_all.is_active());
+        });
         let extra = gtk::Box::new(gtk::Orientation::Vertical, SPACING);
         extra.append(&files);
         extra.append(&expander);
@@ -437,8 +442,11 @@ mod tests {
             assert!(asked.focused().is_ancestor(&entry), "who opens it wants to type");
             assert_eq!(entry.placeholder_text().as_deref(), Some("Chosen automatically"));
             entry.set_text(name);
-            asked.all::<gtk::CheckButton>()[0].set_active(for_all);
+            let check = asked.all::<gtk::CheckButton>().remove(0);
+            check.set_active(for_all);
             assert_eq!(entry.is_sensitive(), !for_all, "one name cannot serve two files");
+            asked.settle();
+            assert_eq!(asked.focused().is_ancestor(&entry), !for_all, "something has to have the keyboard");
             third.emit_clicked();
             assert_eq!(asked.replies.take(), [reply]);
         }

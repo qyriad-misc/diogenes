@@ -112,7 +112,12 @@ impl GnomeJobRow {
         cancel.connect_clicked(move |_| told.dispatch(Intent::JobControlRequested { job, control: JobControl::Cancel }));
         let answer = gtk::Button::builder().label(words.wording.with_mnemonic(&plan.answer)).use_underline(true).valign(gtk::Align::Center).visible(false).build();
         let told = store.clone();
-        answer.connect_clicked(move |_| told.dispatch(Intent::JobQuestionsBroughtBack { job }));
+        answer.connect_clicked(move |button| {
+            if let Some(popover) = button.ancestor(gtk::Popover::static_type()).and_downcast::<gtk::Popover>() {
+                popover.popdown();
+            }
+            told.dispatch(Intent::JobQuestionsBroughtBack { job });
+        });
 
         let lines = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(LINE_SPACING).hexpand(true).build();
         lines.append(&name);
