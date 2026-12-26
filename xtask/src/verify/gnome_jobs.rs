@@ -13,11 +13,11 @@ use std::time::Duration;
 
 use archiver_definition::ARCHIVER;
 use archiver_definition::ids::ArchiverOperation;
-use diogenes_plan::gnome::{GnomeActionGroup, GnomeActionName, GnomeAlertAnswer, GnomeCatalogAction, GnomeHeaderControl, GnomeJobAnswer, GnomeJobPresentationPlan, GnomeNameTakenPlan};
+use diogenes_plan::gnome::{GnomeActionGroup, GnomeActionName, GnomeAlertAnswer, GnomeCatalogAction, GnomeGatheringStep, GnomeHeaderControl, GnomeJobAnswer, GnomeJobPresentationPlan, GnomeNameTakenPlan};
 use diogenes_plan::{PlanLabel, render_label, render_message};
 use serde::Deserialize;
 
-use super::accessibility::AccessibleNode;
+use super::accessibility::{AccessibleNode, read_applications};
 use super::gnome::GnomeChecks;
 use super::report::{ComparisonOutcome, VerifyReport, quoted_list};
 use super::job_runs::{ARCHIVE, LARGE, PATIENCE, SMALL, ask_helper, left_over, listed, wait_until, windows, with_session};
@@ -101,6 +101,7 @@ pub(super) fn compare_jobs(checks: &GnomeChecks, staged: &StagedProduct, capture
     let folder = scratch.join(scenario);
     with_session(checks, staged, captures, settle_seconds, report, scenario, &folder, &taken[..1], |session, report| {
         report.compared(scenario, "extracting twice with keys alone", compare_by_keyboard(checks, &folder, taken[0].0, session));
+        report.compared(scenario, "the arrow keys in the list's menu", compare_arrows_in_the_menu(checks, session));
         report.compared(scenario, "a question while another window is in front", compare_whose_window_asks(checks, taken[0].0, session));
         report.compared(scenario, "quitting", quit(session, checks));
     });
@@ -124,6 +125,24 @@ fn compare_by_keyboard(checks: &GnomeChecks, folder: &Path, file: &str, session:
     let differences = if is_shown(&windows(session, "again")?, &heading) { Vec::new() } else { vec![format!("the second time nothing asks “{heading}”: after the menu the list did not have the keyboard")] };
     session.press_keys(&["Escape"])?;
     Ok(ComparisonOutcome::of(differences, || format!("{file} was extracted from the menu, and then asked about")))
+}
+
+/// Down in the list's menu goes to the next item that can be chosen, and not to the next row behind the menu.
+fn compare_arrows_in_the_menu(checks: &GnomeChecks, session: &AppSession) -> Result<ComparisonOutcome, String> {
+    let extract_to = archiver_definition::ArchiverAction::ExtractTo.id();
+    let gathering = checks.plan().gathering.iter().find(|gathering| gathering.action == extract_to).ok_or("the plan asks nothing for Extract To")?;
+    let Some(GnomeGatheringStep::FileDialog(dialog)) = gathering.steps.first() else { return Err("the plan has no folder dialog for Extract To".to_owned()) };
+    // The menu has the keyboard at its first item that is enabled, "Extract Here", and this is the next.
+    session.press_keys(&["wait:500", "Menu", "wait:500", "Down", "wait:200", "Return"])?;
+    std::thread::sleep(Duration::from_secs(3));
+    let title = words(&dialog.title);
+    // The desktop portal shows it, in a process of its own.
+    session.capture_everything("arrows.png", "arrows.txt")?;
+    let applications = read_applications(&session.read_capture("arrows.txt")?)?;
+    let asks = applications.iter().flat_map(|application| &application.children).any(|window| window.role == "file chooser" && window.name == title);
+    let differences = if asks { Vec::new() } else { vec![format!("Down and Return in the menu should ask where to “{title}”, and there is no such dialog (arrows.png)")] };
+    session.press_keys(&["Escape", "wait:500"])?;
+    Ok(ComparisonOutcome::of(differences, || format!("Down and Return ask where to “{title}”")))
 }
 
 /// A question belongs over the window of its archive, and over no other that happens to be in front (0027 item 4.5).

@@ -1402,3 +1402,26 @@ As of 2026-12-26, libadwaita 1.10.0, GTK 4.24.1. What Diogenes makes of it: `ref
 - **A dialog presented without a parent does not keep the app.** libadwaita makes a window for it (`present_as_window` in
   [adw-dialog.c](https://gitlab.gnome.org/GNOME/libadwaita/-/raw/1.10.0/src/adw-dialog.c)) which is not the application's. Each needs a hold of its own until `closed`. Verified by experiment: `xtask verify gnome`, `refused-by-itself`.
 - An alert of three paragraphs of five lines each is 547 pixels high; libadwaita puts what does not fit in a scrolled window. Three is therefore about as many as can be shown.
+
+## 12. Files in a narrow window
+
+As of 2026-12-26, Files 51.1, GTK 4.24, sway 1.12. By experiment: `nautilus --new-window` on a folder with one folder and three files with long names, in the list view, under `tools/headless-run --desktop gnome` with `--size`
+1000x600, 460x600 and 360x600 (as an ordinary user of a user namespace, `unshare -U --map-user=1000`, since Files refuses to run as root).
+
+- **All three columns stay at every width.** "Size" is 64 pixels wide and "Modified" 106 in each ("Today, 13:08"). The name has the rest: 492, then 242 and 142.
+- A long name is cut in its middle, so that its ending can be read: "Quar… rd.txt" at 360 (`docs/milestones/m2/files-460.png`, `files-360.png`).
+- What goes at 682sp and below is the sidebar and the buttons for the view, by an `AdwBreakpoint` (read: `nautilus-window.blp`, 50.5).
+
+Not found out: whether the widths follow the cells on the screen or are the columns' own, and what a folder of a year ago does to "Modified".
+
+To falsify: the same, and count the headers.
+
+## 13. What a menu may hang on
+
+As of 2026-12-26, GTK 4.24.1. **A `GtkPopoverMenu` whose parent is a `GtkScrolledWindow` cannot be gone through with the arrow keys.** Seen: in the menu of the list Up and Down left the first item where it was and moved the focus in the list
+behind it, so "Extract To…" was out of their reach. Access keys and the pointer worked, and `verify` had used only those.
+
+Read: `gtk_popover_menu_move_focus` passes the key to the root (`gtk_widget_real_move_focus`), which goes down through whatever has the focus, and `gtk_scrolled_window_focus` asks its one child and not its other children, of which the popover is
+one. On an `AdwBin` around the list it works, down and round again. Files hangs its menu on its whole view, which is an `AdwBin` too.
+
+To falsify: hang it on `GnomeCollectionAdapter::widget` again, and run `cargo xtask verify gnome` (`job-by-keyboard`, "the arrow keys in the list's menu").

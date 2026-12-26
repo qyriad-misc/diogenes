@@ -264,6 +264,10 @@ impl DesktopChecks for GnomeChecks {
                 holds: "unable to send notifications through org.freedesktop.Notifications",
                 because: "GLib says so where there is no notification server, as in this session unless a run brings one",
             },
+            SessionNoise {
+                holds: "config/gtk-3.0/bookmarks': ",
+                because: "GTK's own folder dialog looks for the bookmarks of a person who has saved none, as nobody has in this session",
+            },
             SessionNoise { holds: "Widget reports min ", because: MEASURED_ALERT },
             SessionNoise { holds: "Trying to measure GtkLabel", because: MEASURED_ALERT },
         ]

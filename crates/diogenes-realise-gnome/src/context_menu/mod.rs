@@ -18,13 +18,16 @@ pub(crate) struct GnomeContextMenu {
 }
 
 impl GnomeContextMenu {
-    pub(crate) fn attach(list: &Rc<GnomeCollectionAdapter>, plan: &GnomePlan, menu: &GnomeMenuPlan, wording: GnomeWording) -> Self {
+    /// `around` holds the list, and the menu hangs on it and not on the list's own `GtkScrolledWindow`: the arrow keys in a menu are
+    /// passed down from the window to whatever has the keyboard, and a scrolled window passes them to the list alone
+    /// (`gtk_scrolled_window_focus`, GTK 4.24.1). They would move about in the list behind the menu.
+    pub(crate) fn attach(list: &Rc<GnomeCollectionAdapter>, around: &adw::Bin, plan: &GnomePlan, menu: &GnomeMenuPlan, wording: GnomeWording) -> Self {
         let view = list.column_view();
         let popover = gtk::PopoverMenu::from_model(Some(&menu_model(plan, menu, wording)));
         popover.set_has_arrow(false);
         popover.set_halign(gtk::Align::Start);
         popover.set_position(gtk::PositionType::Bottom);
-        popover.set_parent(list.widget());
+        popover.set_parent(around);
 
         // GTK gives the keyboard to what the menu hangs on and not to what had it, so the list takes it back, as Files' does
         // (`nautilus-files-view.c`, 50.5, "Let's force it"). Else no key would do anything after the menu, not even one that opens it again.
@@ -74,7 +77,7 @@ fn open(list: &Weak<GnomeCollectionAdapter>, menu: &glib::WeakRef<gtk::PopoverMe
         list.model().select_item(row, true);
     }
     let corner = gtk::graphene::Point::new(place.x() as f32, place.y() as f32);
-    let corner = list.column_view().compute_point(list.widget(), &corner).unwrap_or(corner);
+    let corner = menu.parent().and_then(|around| list.column_view().compute_point(&around, &corner)).unwrap_or(corner);
     menu.set_pointing_to(Some(&gdk::Rectangle::new(corner.x() as i32, corner.y() as i32, place.width(), place.height())));
     menu.popup();
     true

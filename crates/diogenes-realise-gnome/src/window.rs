@@ -51,6 +51,8 @@ pub(crate) struct GnomeSceneWindow {
 struct GnomeShownCollection {
     // Before the list, to which it is attached.
     _context_menu: Option<GnomeContextMenu>,
+    /// Holds the list, and the menu hangs on it.
+    widget: adw::Bin,
     adapter: Rc<GnomeCollectionAdapter>,
 }
 
@@ -149,8 +151,9 @@ impl GnomeSceneWindow {
         });
         let collection = planned.and_then(|plan| {
             let adapter = Rc::new(collection_adapter(shell, document, plan)?);
-            let context_menu = plan.context_menu.as_ref().map(|menu| GnomeContextMenu::attach(&adapter, shell.plan, menu, shell.wording));
-            Some(GnomeShownCollection { _context_menu: context_menu, adapter })
+            let widget = adw::Bin::builder().child(adapter.widget()).build();
+            let context_menu = plan.context_menu.as_ref().map(|menu| GnomeContextMenu::attach(&adapter, &widget, shell.plan, menu, shell.wording));
+            Some(GnomeShownCollection { _context_menu: context_menu, widget, adapter })
         });
         let before = self.collection.replace(collection);
         // With the cell released, for the widgets that go with it. If the window shows the old
@@ -201,7 +204,7 @@ impl GnomeSceneWindow {
         let list = collection.as_ref().map(|collection| collection.adapter.column_view());
         let content: Option<gtk::Widget> = match unreadable.or_else(placeholder) {
             Some(page) => Some(page.clone().upcast()),
-            None => collection.as_ref().map(|collection| collection.adapter.widget().clone().upcast()),
+            None => collection.as_ref().map(|collection| collection.widget.clone().upcast()),
         };
         let list = list.cloned();
         drop(collection);
