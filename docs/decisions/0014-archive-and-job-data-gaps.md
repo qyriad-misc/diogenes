@@ -294,3 +294,7 @@ Appended after both were decided. Neither is built: roadmap M3.R and M3.N.
 
 - **Item 5, the seal in `JobCommitReport.listing`.** It travels in the event `Listed`, after the last `Entries`, and `listing` goes. What the listing job does after that cannot make the listing fail (0037 items 1 and 3).
 - **`JobEvent::Planned`** has a field `makes: Option<JobMakes>` (0036 section 1).
+
+### 2026-12-26: by M3.N
+
+- **Item 5** as 0037 has it is built. A listing that was told to stop as it sent `Listed` is complete, and its job may still end as cancelled.

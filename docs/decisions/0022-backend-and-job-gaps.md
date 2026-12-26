@@ -173,3 +173,7 @@ Appended after 0024 (contradictory archives) was decided. Nothing above was chan
 
 - **Item 1, what is read of the entries' own headers.** The refusal stands where two entries' stretches overlap, or where links' headers and targets exceed the file. Elsewhere no own header is read to open an archive; they are compared afterwards, and when
   they come to more than the file's length the comparison stops and says so (0037 items 2.2 and 3.4). Not built: roadmap M3.N.
+
+### 2026-12-26: by M3.N
+
+- **Item 1** as 0037 has it is built. `headers-longer-than-file.zip` of the corpus was refused by it and is listed now.

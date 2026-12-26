@@ -1,31 +1,41 @@
 # Reading zips: what one entry costs, how fast it goes, and hostile data
 
 As of 2026-12-26. rustc 1.97.0, Linux 6.18 in a virtual machine with 4 cores and 16 GB, `rust-zip` as roadmap
-package M2.E left it, with flate2 1.1.11 over zlib-rs 0.6.10. All of it verified by experiment. Other agents' builds ran at the
+package M2.E left it, where nothing else is said, with flate2 1.1.11 over zlib-rs 0.6.10. All of it verified by experiment. Other agents' builds ran at the
 same time (load average 3 to 17), so times are upper bounds and small differences mean nothing.
 
-## What it costs to open one entry of a large archive
+## Opened from the directory: how long until the seal, and until all is compared
 
-Nearly all of it is `open`, which reads the directory and the header in front of every entry, because how many of those
-disagree is a fact that has to be known when an archive is open (0016 Deferred 1). Every job pays it, also one that
-wants a single file.
+As of 2026-12-26, with decision 0037 built (roadmap M3.N). ext4 on a virtual disk, load average 1 to 5, one run of the test before the change and one after, two values each. "Before" is the commit before, whose `open` read the header in front of every entry. The numbers in brackets are reads of the file.
 
-| | `open` | then that entry's record | then its contents |
+*Run:* `TMPDIR=… cargo test --release -p diogenes-backend-rust-zip --test scale until_the_seal -- --ignored --nocapture`. The archive is dropped from the page cache by `dd oflag=nocache`.
+
+| | until the seal, before | after | the comparison that follows |
 |---|---|---|---|
-| 1 000 000 entries of 16 bytes, 188 MB, on tmpfs | 226–293 ms | 13–15 µs | 10 µs |
-| 20 000 entries of 64 KiB, 1.3 GB, ext4, in the page cache | 36 ms | | 42 µs, all 64 KiB |
-| the same, not in the page cache | 0.9 and 1.1 s | | 0.4 and 6 ms |
+| 100 000 entries of 16 bytes, 18 MB, in the page cache | 70, 89 ms (398) | 56, 61 ms (175) | 11 ms (304) |
+| the same, dropped from it | 102, 133 ms | 62, 63 ms | 19 ms |
+| 1 000 000 of 16 bytes, 188 MB, in the page cache | 840, 845 ms (3632) | 559 ms (1471) | 103, 110 ms (2890) |
+| the same, dropped | 936, 940 ms | 580, 592 ms | 169, 185 ms |
+| 20 000 of 64 KiB, 1.3 GB, in the page cache | 60, 63 ms (20 072) | 11 ms (63) | 28, 35 ms (20 034) |
+| the same, dropped | **1.2, 1.3 s** | **14, 16 ms** | 1.0 s |
+| 100 000 of 33 KiB, 3.4 GB, in the page cache | 205, 258 ms (100 180) | 52, 55 ms (175) | 124, 158 ms (100 086) |
+| the same, dropped | **5.9, 6.1 s** | **60, 62 ms** | 2.2, 2.5 s |
 
-*Run:* `TMPDIR=… cargo test --release -p diogenes-backend-rust-zip --test scale -- --ignored --nocapture --test-threads=1`.
-The archive is dropped from the page cache by `dd oflag=nocache`.
+And with a millisecond added to each read, which imitates a share by sleeping and is no measurement of one:
 
-- **The third row is the one to worry about**: 45 to 55 µs for each entry whose header lies far from the last. That is a virtual
-  disk on solid state. A disk that seeks takes some 10 ms for each (not measured), which would be **minutes** for these 20 000, for a double
-  click on one file, and a network share is of the same kind. If opening left the headers alone, and read only that of the entry
-  wanted, it would be the directory (1.8 MB here) and one read.
-- So this is a reason for the motion of 0016 Deferred 1, and for a zip the saving is in one fact, `OwnHeadersDisagree`. Two more things
-  that opening works out need the place of every entry's data, which is behind its own header: `PrependedData`, and which entries share data. The
-  second could take the header's place for it, at the price of not being exact.
+| | until the seal, before | after | the comparison that follows |
+|---|---|---|---|
+| 100 000 of 16 bytes | 0.58 s | 0.26 s | 0.37 s |
+| 1 000 000 of 16 bytes | 5.2 s | 2.4 s | 3.5 s |
+| 20 000 of 64 KiB | **25 s** | **0.09 s** | 23 s |
+| 100 000 of 33 KiB | **135 s** | **0.27 s** | 114 s |
+
+- One entry's contents after that, not in the page cache: 0.5 to 0.7 ms before, 0.5 to 0.9 after, for the read of its header; with the millisecond, 14 ms and 22.
+- **What it costs.** Each entry that is read has its header read just before: 3.7 µs became 5.8 for 4 KiB stored, 1.9 became 4.0 in one pass, 1.4 became 3.5 for 100 bytes deflated (`reading_speed`, tmpfs, both on one evening). Before, `open` had paid 0.1 to 1.2 µs for each. Making the file takes 34.
+- The rest of the time until the seal is going through the directory twice, once to open and once to list. For a million entries that is most of it.
+- **The rule that decides whether any header has to be read** (`sharing.rs`) was held against the headers on 2 000 000 random archives with lying and nested headers (`DIOGENES_RANDOM_ARCHIVES=2000000 cargo test --release -p diogenes-backend-rust-zip --lib`, 12 s): in 668 513 nothing overlapped by the directory, and by the real extents no entry was beyond the bound in any; in 28 873 of them entries did share data, which is no longer reported.
+  Of the 1 331 487 others 298 666 had entries beyond it, the same as before.
+- **Not known:** a real share, a disk that seeks, and whether the comparison disturbs an extraction beside it on either.
 
 ## What a disputed archive costs
 
@@ -49,6 +59,8 @@ The dropped rows of the second and third archive in the first of the two runs we
 - **Out of memory, four cost hardly more than one if the entries are large.** What takes the time then is fetching each header, and these readings share their headers, so all but the first find them in the page cache. The spread between two runs
   of one thing is wider than the difference. Two archives in one file with headers of their own share nothing, but then the headers together are no more than a file of that length can hold: the cost goes with
   what is in the file, and not with four times that. (That second case is by reasoning and was not measured.)
+- **Since 0037** each reading is its directory. The same test, later on the same day, one run, for one, two and four readings: 13–14, 37–40, 73–75 ms for the first archive in the page cache and 25–26, 47–55, 78–88 dropped from it; for the 20 000 of 64 KiB 3, 7–8, 12–14 ms
+  and dropped 6, 11–14, 18–20; for the 100 000 of 33 KiB 14–15, 36–39, 69–73 ms and dropped 22–37, 46–63, 82–92. So the seconds are gone, and four readings cost about four directories, as 0037 says. The points above explain the table and hold no longer.
 - That `dd oflag=nocache` did drop it: the same `open` takes 40 times as long after it.
 - **Not known:** a disk that seeks, and a share that nothing is cached of. There it would be the sum of the readings.
 
@@ -100,6 +112,8 @@ that share data.
 
 - **Fuzzed again with 0031**, by `tools/fuzz`' target `zip`, which now accepts no refusal of a disputed zip and has every reading that is offered open: one process, 15 minutes, 3 764 435 inputs of up to 6000 bytes, 2492 edges covered,
   and nothing. With `rust-zip` changed so that a reading that breaks the bound is a refusal, the seeds alone fail it (`two-ends-last-piled-up.zip`).
+
+- **Fuzzed again with 0037**, one process each, 4 cores, all three at once: `zip`, which now also compares the own headers and holds what that says of an entry to what reading it says, 16 minutes, 3 769 834 inputs of up to 6000 bytes, 2732 edges covered; `extract`, 16 minutes, 133 989 whole jobs, 5764 edges; `wire`, 11 minutes, 41 487 306 inputs, 6830 edges. Nothing.
 
 - **Broken on purpose:** 31 changes, one at a time, in `contents.rs`, `sharing.rs`, `session.rs` and `record.rs`. One survived and has a test now
   (`what_comes_after_the_end_of_compressed_data_is_not_read`). Two more survive because they change no answer: they ask whether data that *touches* shares, and between the data of two

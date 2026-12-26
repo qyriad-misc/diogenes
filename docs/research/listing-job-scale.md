@@ -31,6 +31,8 @@ times are upper bounds.
 - **The first batch comes when the archive is open**, not when it is listed: `rust-zip`
   reads the whole directory and every local header first (0016 Deferred 1). That is the
   number to look at if a large archive feels slow to appear.
+- **Since 0037**, 2026-12-26, twelve listings under both hosts, on ext4: `Listed` after 1.0–1.2 s and the end after 1.2–1.3, with the first batch after 160–300 ms. That
+  is no faster for this archive: its headers lie so close that reading ahead served thousands with one read. Where entries are large it is another matter (`zip-reading.md`).
 - The observer gets `&JobEvent`. One that keeps a batch has to copy it, 4096 records
   and their text. Not measured.
 

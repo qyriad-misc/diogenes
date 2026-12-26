@@ -29,6 +29,7 @@ files of 16 bytes with names of 48, 188 MB, counted by zip64.
   is 0.4 µs an entry, on a worker; nothing says that it does.
 - Where entries are large or out of order, `open` makes one read of 512 bytes for each.
   On a disk that seeks or a network share that is what it will cost (0016 Deferred 1).
+  No longer so since 0037: `zip-reading.md`, "Opened from the directory".
   Not measured.
 
 ## Against archives found on this machine

@@ -282,3 +282,24 @@ Nothing above this heading was changed.
 ### 2026-12-26: the roadmap's letters
 
 1. **Item 8's new package** is roadmap package **M3.N**. "M3.L" in this record is "Host places", as in 0034, and has that letter in the roadmap.
+
+### 2026-12-26: as built by M3.N (items 1 to 5 and 7)
+
+All of it is built, with the six tests of item 8. Each of these fills a gap, alone and without advocates; none changes what was ruled.
+
+2. **Item 1, where `ArchiveListing` is.** In `diogenes-archive-model` and not in `diogenes-archive`: `JobEvent::Listed` carries it, and `diogenes-job-proto` is below the traits.
+3. **Item 4.4, "no surface shows the job as a task".** `StoreJobState::ending` is `Completed` from `Listed` on. So the realisers, which go by that, needed no change; whoever waits for the listing (a script's `open`) is answered then, and whoever asks for
+   the same file later is answered at once. `StoreView::is_at_work(job)` says whether a host still has it, for the executor that passes commands on. **The app hears `StoreNotice::JobEnded` only when the worker has ended**, because that notice carries the `JobEnd`. No app does anything at the end of a listing yet; one
+   that will (M5.B) goes by the document and not by that notice, or this needs a notice of its own.
+4. **Item 4.2, "never goes away again".** Kept as a fact of its own beside the counts, until the document is listed anew. A later job brings it if it began when the same listing was complete; which it was is known by the listing's job.
+5. **Item 1, `OwnHeaders`.** A remark waits 50 ms at most, as a batch of entries does, since a notice may have to come up for it; the count alone is said every 500 ms. There is always a last one with the total.
+6. **Item 3.4.** The entry with whose header the sum exceeds the file is still compared and told; none after it is read.
+7. **Item 5.4.** The end is always `Finished` for these jobs, "those a job read", however the job ends. An entry that is opened twice, because it is tried again, counts twice; a link is not counted, as nobody asks for its data. If the threads of a listing never come back, the end is `Stopped`.
+   The store writes `StoreDiagnostic::OwnHeaders` where any header differs, or where a comparison did not get to its end and nobody had stopped it.
+8. **Item 2.3** holds where stretches overlap, too. In the corpus nothing came out otherwise.
+9. **Item 2.6** makes "not stored" into "not reported" for the times and the owner of nearly every entry that lacks them. No column tells the two apart.
+10. **After `Listed` a worker is not believed about anything but own headers.** Entries, another `Listed` and another plan are dropped with a diagnostic, and a question is answered as dismissed, or the comparison would wait for ever.
+11. **What it costs** (`docs/research/zip-reading.md`, "Opened from the directory"): reading an entry takes some 2 µs more, for its header, where making its file takes 34; opening takes 0.1 to 1.2 µs less for each entry of the archive.
+
+**"Deferred", 3, the banner that comes late.** Looked at on GNOME and KDE, with a comparison of 23 s (a share imitated by sleeping) in which the last of 20 000 headers has another name. The list was scrolled, an entry was selected and extracted while the comparison ran, and a killed worker changed nothing that
+was shown. When the notice comes, what is selected and how far the list is scrolled stay as they are, and all rows go down by its height, 42 px on GNOME and 40 on KDE, once. A click that is on its way in that moment meets the row above the one that was meant. In `cdlh.zip` the notice is there with the first picture of the window.

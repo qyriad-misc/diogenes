@@ -503,3 +503,7 @@ Appended after both were decided. Items 38 and 39 are not built: roadmap M3.N, a
     it compared and how that came out (0037 items 1, 3 and 5).
 39. **Item 3, the notice** can come over rows that are there already, once, and stays (0037 item 4.2).
 40. **Amendment 26**, on KDE "Open Anyway" in the place of "Open…", is confirmed (0041).
+
+### 2026-12-26: by M3.N
+
+41. Amendments 38 and 39 are built, but for the rows, which are M3.A's: it takes the ordinals from `JobEvent::OwnHeaders`, where the store counts them and lets them go (`job_flow/listed.rs`).

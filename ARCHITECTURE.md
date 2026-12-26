@@ -251,9 +251,10 @@ toolkit (0009 D8). Three of its nine are not written, and it fails and names the
     store as `Message::JobEnded`; `update` applies it, then tells the app with
    `StoreNotice::JobEnded` (0008 §5; 0003 D3; 0011 D4.4). After an operation that
     changes the archive, a `List` job (whose backend is a `Chain`: the worker
-    sniffs the format, then takes the rule that governs it, 0014) starts. Its
-    end brings the seal that later jobs are pinned by, in
-    `JobCommitReport.listing` (0014). Its `JobEvent::Entries` batches go to a
+    sniffs the format, then takes the rule that governs it, 0014) starts. When
+    it has sent every entry it says `JobEvent::Listed`, with the seal that later jobs are pinned by: the
+    document is complete, and to whoever looks at jobs the listing has ended (0014; 0037 item 4). Its
+    `JobEvent::Entries` batches go to a
     derivation worker, which returns `Message::SnapshotDerived`; the turn
     carries a `CollectionTransition`, and `KdeCollectionAdapter` replays it
     in `QAbstractItemModel`'s protocol (0003 D5, D7.4, D9).
@@ -306,8 +307,11 @@ A zip says most things twice. What is done when the two differ (0024) is in six 
   reading whose worker dies is not started again: what somebody agreed to was a reading of that backend (0031 item 2).
 - **Which reading**, for whoever knows better, is `ArchiveOpenOptions::reading`. It is in the seal, so a pinned
   job opens the same one (0024 items 2.1–2.4).
-- **An entry's own header** that disagrees is four flags on its `EntryRecord` and four counts for the
-  archive: nothing that is said once per entry travels in `Planned`.
+- **An entry's own header** is not read to open or list an archive, but where the directory shows entries on top of
+  each other, and for links (`src/session.rs`, `src/sharing.rs`; 0037 item 2). When everything is listed the same job compares
+  them all and says which differ (`JobEvent::OwnHeaders`), for which nobody waits, and nothing that goes wrong there is a failure
+  of the listing. Whoever reads an entry compares its header again: no job believes what an earlier one found
+  (`JobCommitReport::own_headers`).
 - **What comes out of an entry** is what the directory listed, to the size and the checksum, or an error (`src/contents.rs`; 0024 item 4). Entries that
   share data are bounded together, and `EntriesShareData` counts them (`src/sharing.rs`; 0024 amendment 32).
 - **What a person reads** is `JobEnd::failure`, of which no sentence names a backend or an offset. Those are in
@@ -404,7 +408,8 @@ Each is a package of the roadmap. Until it is done the code does the older thing
 
 | Decision | What it will change | Package |
 |---|---|---|
-| 0037 | a zip is opened from its directory; entries' own headers are compared after the listing is complete; the seal comes in `Listed` | M3.N |
+| 0037 item 6 | a listing that only compares own headers gives up its place among the jobs at work | M3.L |
+| 0037 items 4.5, 4.7 | Properties say how far own headers were compared; the rows in doubt are marked | M3.C, M3.A |
 | 0034 | listings have places of their own; a paused job counts as unfinished and not as at work; "Resume" never waits | M3.L |
 | 0033 | the engine keeps an account of what did not come out as asked; the end says how many, a report says which | M3.M, M3.D–H |
 | 0036, sections 1 to 4 and 6 | a job asks before it makes folders in bulk that nobody listed, or more than there is room for | M3.O, M3.R |
