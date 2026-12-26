@@ -1,0 +1,47 @@
+# Fuzz targets for what reads input that somebody hostile may have written (0032 item 18).
+#
+# Not a member of the workspace, as nothing in `tools/` is: `libfuzzer-sys` compiles C++, which
+# no part of the product may need (0009 D12), and nobody has to have it to build or test.
+[package]
+name = "diogenes-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[workspace]
+
+[dependencies]
+libfuzzer-sys = "0.4"
+diogenes-archive = { path = "../../crates/diogenes-archive" }
+diogenes-archive-candidates = { path = "../../crates/diogenes-archive-candidates" }
+diogenes-archive-model = { path = "../../crates/diogenes-archive-model" }
+diogenes-backend-rust-zip = { path = "../../crates/diogenes-backend-rust-zip" }
+diogenes-job-engine = { path = "../../crates/diogenes-job-engine" }
+diogenes-job-model = { path = "../../crates/diogenes-job-model" }
+diogenes-job-proto = { path = "../../crates/diogenes-job-proto" }
+postcard = { version = "1.2.0", default-features = false, features = ["use-std"] }
+serde = "1"
+
+[[bin]]
+name = "zip"
+path = "fuzz_targets/zip.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "wire"
+path = "fuzz_targets/wire.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "extract"
+path = "fuzz_targets/extract.rs"
+test = false
+doc = false
+bench = false
