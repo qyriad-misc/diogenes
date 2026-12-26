@@ -392,8 +392,8 @@ impl KdeIdiomRules {
             "The dialog of \"Open\" lists the documents the app opens, and any other lists every file.",
             ARK_WINDOW,
         ),
-        // `okButton()->setText(i18n("Extract"))`. We have no bare "Extract": the definition names
-        // each action whole, and so does the button.
+        // `okButton()->setText(i18n("Extract"))`, whatever is extracted: that is the operation's
+        // verb, and the title is the action's (0042 section 5).
         destination_named_after_action: KdeRule::new(
             "kde.gather.destination-named-after-action",
             "A dialog that asks where something should go says on its button what will be done there, and not \"Open\".",

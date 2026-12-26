@@ -151,7 +151,7 @@ impl KdeShell {
         let put_box = |plan: &'static KdeMessageBoxPlan, answered| new_message_box(ui, self.wording, plan, parent, no_values, answered).map(Some);
         let asked: Result<Option<Dialog>, KdeQtObjectGone> = match question {
             PromptQuestion::Gather { action, initial, .. } => match self.plan.gathering.iter().find(|planned| planned.action == *action) {
-                Some(planned) => ask_for_parameters(ui, self, &planned.dialog, initial, parent, answered),
+                Some(planned) => ask_for_parameters(ui, self, planned, initial, parent, answered),
                 None => Ok(None),
             },
             PromptQuestion::Consequence { action, .. } => match self.plan.consequences.iter().find(|planned| planned.action == *action).map(|planned| &planned.before) {

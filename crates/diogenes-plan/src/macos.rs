@@ -683,8 +683,11 @@ pub enum MacosGatheringPanel {
         allows_multiple: bool,
         /// Which files can be chosen.
         allows: MacosAllowedContent,
-        /// `prompt`: the button's title. A verb. A sheet shows no title, so for a folder this
-        /// is also all that says what it is wanted for.
+        /// `message`: the text at the top. For a folder that an action of the app's own asks
+        /// for, what that action is called: a sheet shows no title, and the prompt does not say
+        /// which files. Nobody has seen it (0042 Deferred 3).
+        message: Option<PlanLabel>,
+        /// `prompt`: the button's title. A verb.
         prompt: PlanLabel,
         /// The rows of its `accessoryView`.
         accessory_rows: Cow<'static, [MacosFormRow]>,

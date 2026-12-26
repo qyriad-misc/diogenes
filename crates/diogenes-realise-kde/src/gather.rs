@@ -5,8 +5,8 @@ use std::path::PathBuf;
 use diogenes_kde_toolkit::{
     KdeDialogParent, KdeFileChoice, KdeFileDialogMethods, KdeQtObjectGone, KdeQtParented, KdeUiThread, KdeWidgetMethods, new_file_dialog, new_password_dialog, qt,
 };
-use diogenes_plan::kde::{KdeFileDialogMode, KdeFileDialogPlan, KdeFileFilter, KdeGatheringDialog};
-use diogenes_store::{ParamSecret, ParamValue, PromptAnswer};
+use diogenes_plan::kde::{KdeFileDialogMode, KdeFileDialogPlan, KdeFileFilter, KdeGatheringDialog, KdeGatheringPlan};
+use diogenes_store::{ParamValue, PromptAnswer};
 use diogenes_ui_model::{ParamId, Platform};
 
 use crate::shell::KdeShell;
@@ -20,18 +20,25 @@ const ANY_FILE: &str = "application/octet-stream";
 pub(crate) fn ask_for_parameters(
     ui: KdeUiThread,
     shell: &KdeShell,
-    plan: &'static KdeGatheringDialog,
+    plan: &'static KdeGatheringPlan,
     initial: &[(ParamId, ParamValue)],
     parent: KdeDialogParent<'_>,
     answered: impl FnOnce(PromptAnswer) + 'static,
 ) -> Result<Option<KdeQtParented<qt::QDialog>>, KdeQtObjectGone> {
-    match (plan, parent) {
+    match (&plan.dialog, parent) {
         (KdeGatheringDialog::FileDialog(plan), Some(parent)) => ask_for_file(ui, shell, plan, initial, parent, answered).map(Some),
-        (KdeGatheringDialog::PasswordDialog { param, prompt }, _) => new_password_dialog(ui, parent, &shell.wording.plain(prompt), None, |_ui, typed| {
-            let gathered = |typed| PromptAnswer::Gathered(vec![(*param, ParamValue::Secret(Some(ParamSecret::new(typed))))]);
-            answered(typed.map_or(PromptAnswer::Dismissed, gathered));
-        })
-        .map(Some),
+        (KdeGatheringDialog::PasswordDialog { param, prompt }, _) => {
+            let Some(declared) = shell.definition.param_of(plan.action, *param) else {
+                report_not_written(format_args!("a field for what the definition does not have: {plan:?}"));
+                return Ok(None);
+            };
+            new_password_dialog(ui, parent, &shell.wording.plain(prompt), None, |_ui, typed| {
+                // An empty field says "none" where there may be none.
+                let value = typed.and_then(|typed| ParamValue::of_field(declared, typed));
+                answered(value.map_or(PromptAnswer::Dismissed, |value| PromptAnswer::Gathered(vec![(*param, value)])));
+            })
+            .map(Some)
+        }
         // They come with options and settings (roadmap package M3.H).
         (KdeGatheringDialog::FileWidgetWithOptions { .. } | KdeGatheringDialog::FormDialog { .. }, _) => {
             report_not_written(format_args!("a dialog with rows in it: {plan:?}"));

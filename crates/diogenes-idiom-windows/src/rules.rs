@@ -467,7 +467,7 @@ pub enum WindowsGatheringMeans {
     FileDialog {
         /// Which, with which options.
         mode: WindowsFileDialogMode,
-        /// Its accepting button; `None` for the action's own words.
+        /// Its accepting button; `None` for the operation's verb, or the word of the action's role.
         accept: Option<&'static str>,
     },
     /// A row in a prompt frame.

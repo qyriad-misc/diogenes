@@ -19,7 +19,7 @@ use crate::wording::{self, words};
 /// The one panel an action can ask with, until its rows are known.
 #[derive(Debug)]
 enum Panel {
-    Open { param: ParamId, chooses_folder: bool, allows_multiple: bool, allows: MacosAllowedContent, prompt: PlanLabel },
+    Open { param: ParamId, chooses_folder: bool, allows_multiple: bool, allows: MacosAllowedContent, message: Option<PlanLabel>, prompt: PlanLabel },
     Save { param: ParamId, allows: MacosAllowedContent, prompt: PlanLabel },
 }
 
@@ -129,6 +129,17 @@ impl<'a> MacosResolver<'a> {
 
     // ---- for parameters ------------------------------------------------------------------
 
+    /// What finishes a gathering says: what is then done, and not what the command is called, which
+    /// the panel's message says ("Extract To" is no answer to where to). A role has the platform's word
+    /// (0042 section 5).
+    fn finishing(&self, action: &ActionDeclaration, operation: &OperationDeclaration) -> PlanLabel {
+        match (action.naming, operation.verb) {
+            (ActionNaming::Named { .. }, Some(verb)) => self.title(verb),
+            // Without a verb the definition is ill-formed, and is reported as that.
+            _ => self.verb(action),
+        }
+    }
+
     pub(super) fn gathering(&mut self) -> Vec<MacosGatheringPlan> {
         let mut gathering = Vec::new();
         for action in self.offered_actions().filter(|action| action.asks()) {
@@ -168,9 +179,14 @@ impl<'a> MacosResolver<'a> {
                     continue;
                 }
                 MacosGatheringMeans::OpenPanel { chooses_folder, allows_multiple, prompt } => {
-                    let prompt = prompt.filter(|_| role_of(action).is_none()).map_or_else(|| self.verb(action), words);
+                    let prompt = prompt.filter(|_| role_of(action).is_none()).map_or_else(|| self.finishing(action, operation), words);
                     let allows = if chooses_folder { MacosAllowedContent::Anything } else { self.allowed_content(action, param) };
-                    panel = Some(Panel::Open { param: param.id, chooses_folder, allows_multiple, allows, prompt });
+                    // A sheet has no title, and the prompt does not say which files.
+                    let message = match action.naming {
+                        ActionNaming::Named { phrase, .. } if chooses_folder => Some(self.title(phrase)),
+                        _ => None,
+                    };
+                    panel = Some(Panel::Open { param: param.id, chooses_folder, allows_multiple, allows, message, prompt });
                 }
                 MacosGatheringMeans::SavePanel { prompt } => {
                     panel = Some(Panel::Save { param: param.id, allows: self.allowed_content(action, param), prompt: words(prompt) });
@@ -183,11 +199,11 @@ impl<'a> MacosResolver<'a> {
         }
 
         let panel = match panel {
-            Some(Panel::Open { param, chooses_folder, allows_multiple, allows, prompt }) => {
-                MacosGatheringPanel::OpenPanel { param, chooses_folder, allows_multiple, allows, prompt, accessory_rows: rows.into() }
+            Some(Panel::Open { param, chooses_folder, allows_multiple, allows, message, prompt }) => {
+                MacosGatheringPanel::OpenPanel { param, chooses_folder, allows_multiple, allows, message, prompt, accessory_rows: rows.into() }
             }
             Some(Panel::Save { param, allows, prompt }) => MacosGatheringPanel::SavePanel { param, allows, prompt, accessory_rows: rows.into() },
-            None => MacosGatheringPanel::Form { heading: self.verb(action), rows: rows.into(), accept_label: self.verb(action), cancel_label: words("Cancel") },
+            None => MacosGatheringPanel::Form { heading: self.verb(action), rows: rows.into(), accept_label: self.finishing(action, operation), cancel_label: words("Cancel") },
         };
         Some(MacosGatheringPlan { action: action.id, panel, presented: self.presentation(Some(operation)), because: because? })
     }

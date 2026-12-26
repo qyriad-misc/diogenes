@@ -362,12 +362,32 @@ fn everything_an_action_asks_is_in_one_dialog() {
     let KdeGatheringDialog::FileWidgetWithOptions { file, options } = asks_all(HerbariumAction::ExportTo) else { panic!("it asks for a folder and more") };
     assert_eq!(file.mode, KdeFileDialogMode::Directory);
     // KDE's own word on that button is "Open", and nothing is opened.
-    assert_eq!(file.accept_label.as_ref().map(said), Some(said(&file.title)));
+    assert_eq!((said(&file.title), file.accept_label.as_ref().map(said).as_deref()), ("Export To".to_owned(), Some("Export")));
     let controls: Vec<_> = options.iter().map(|row| row.control).collect();
     assert_eq!(controls, [KdeFormControl::ComboBox, KdeFormControl::SpinBox, KdeFormControl::CheckBox]);
 
     assert!(matches!(asks_all(HerbariumAction::Open), KdeGatheringDialog::FileDialog(file) if said(&file.title) == "Open Herbarium" && file.accept_label.is_none()));
     assert!(matches!(asks_all(HerbariumAction::Unlock), KdeGatheringDialog::PasswordDialog { .. }));
+}
+
+/// The toy, where unlocking has another word for its button than for its command, and takes text.
+fn with_another_verb() -> AppDefinition {
+    let mut operations = HERBARIUM_APP.operations.to_vec();
+    let unlock = operations.iter_mut().find(|operation| operation.id == HerbariumOperation::Unlock.id()).unwrap();
+    unlock.verb = Some(PhraseKey("add"));
+    let mut params = unlock.params.to_vec();
+    params[0].value = ParamType::Text(TextRule::FreeText);
+    unlock.params = params.leak();
+    AppDefinition { operations: operations.leak(), ..HERBARIUM_APP }
+}
+
+/// 0042 section 5, for what is asked in rows.
+#[test]
+fn a_form_is_finished_with_the_operations_verb() {
+    let plan = standard(&with_another_verb());
+    let gathering = plan.gathering.iter().find(|gathering| gathering.action == HerbariumAction::Unlock.id()).unwrap();
+    let KdeGatheringDialog::FormDialog { title: heading, accept_label, .. } = &gathering.dialog else { panic!("{:?}", gathering.dialog) };
+    assert_eq!((said(heading), said(accept_label)), ("Unlock".to_owned(), "Add".to_owned()));
 }
 
 /// The toy's question, with these choices, and this one for Escape.
@@ -839,7 +859,8 @@ fn an_unlabelled_twin_and_a_lost_drop_down_are_found() {
 
 const EXPORT_ALL: ActionId = ActionId("export-all");
 
-/// The toy with "Export To" for everything as well, on Ctrl+E.
+/// The toy with "Export To" for everything as well, on Ctrl+E. That it is everything is the parameter's
+/// default to say.
 fn with_export_all(change: impl Fn(&mut ActionDeclaration)) -> AppDefinition {
     let mut everything = ActionDeclaration {
         naming: ActionNaming::Named {
@@ -859,14 +880,19 @@ fn with_export_all(change: impl Fn(&mut ActionDeclaration)) -> AppDefinition {
     let mut scenes = HERBARIUM_APP.scenes.to_vec();
     let SceneDeclaration::Browser(browser) = &mut scenes[0] else { panic!("the first scene is a browser") };
     browser.actions = [&[ActionRelevance { action: EXPORT_ALL, prominence: ActionProminence::InView }], browser.actions].concat().leak();
-    // Everything, where nobody says which.
-    let mut operations = HERBARIUM_APP.operations.to_vec();
+    let definition = AppDefinition { actions: [HERBARIUM_APP.actions, &[everything]].concat().leak(), scenes: scenes.leak(), ..HERBARIUM_APP };
+    with_specimens_by_default(definition, ParamDefault::Fixed(ParamConstant::Everything))
+}
+
+/// What is exported where nobody says which.
+fn with_specimens_by_default(definition: AppDefinition, default: ParamDefault) -> AppDefinition {
+    let mut operations = definition.operations.to_vec();
     for operation in operations.iter_mut().filter(|operation| operation.id == HerbariumOperation::Export.id()) {
         let mut params = operation.params.to_vec();
-        params.iter_mut().filter(|param| param.id == PARAM_SPECIMENS).for_each(|param| param.default = ParamDefault::Computed);
+        params.iter_mut().filter(|param| param.id == PARAM_SPECIMENS).for_each(|param| param.default = default);
         operation.params = params.leak();
     }
-    AppDefinition { actions: [HERBARIUM_APP.actions, &[everything]].concat().leak(), operations: operations.leak(), scenes: scenes.leak(), ..HERBARIUM_APP }
+    AppDefinition { operations: operations.leak(), ..definition }
 }
 
 fn keys(plan: &KdePlan, id: ActionId) -> Vec<&str> {
@@ -884,6 +910,20 @@ fn the_keys_for_everything_do_it_to_the_selection_if_there_is_one() {
     assert_eq!((keys(&plan, HerbariumAction::ExportTo.id()), keys(&plan, EXPORT_ALL)), (vec!["Ctrl+E"], vec!["Ctrl+Shift+E"]));
     // Each is where it was.
     assert!(menu(&plan, "specimen").contains(&"export-to") && menu(&plan, "herbarium").contains(&"export-all"));
+
+    // The action can say it itself, whatever the default is.
+    let bound = with_export_all(|action| {
+        action.effect = ActionEffect::Performs {
+            operation: HerbariumOperation::Export.id(),
+            bindings: &[
+                ParamBindingEntry { param: PARAM_SPECIMENS, binding: ParamBinding::Fixed(ParamConstant::Everything) },
+                ParamBindingEntry { param: PARAM_DESTINATION, binding: ParamBinding::Ask },
+            ],
+        };
+    });
+    for default in [ParamDefault::Fixed(ParamConstant::Everything), ParamDefault::Required] {
+        assert_eq!(standard(&with_specimens_by_default(bound, default)), plan, "{default:?}");
+    }
 
     // Whoever thought of Shift already has none left for everything.
     let with_shift = standard(&with_export_all(|action| {
@@ -907,6 +947,9 @@ fn two_commands_that_differ_in_more_than_the_selection_stay_two() {
             bindings: &[ParamBindingEntry { param: PARAM_SPECIMENS, binding: ParamBinding::Default }],
         };
     })));
+    // What the other takes is a default that the app works out. Nobody has said that it is everything.
+    let worked_out = ParamDefault::Computed { described: MessageKey("exports-beside-the-herbarium") };
+    assert!(is_two(with_specimens_by_default(with_export_all(|_| {}), worked_out)));
     // An author who thought of no keys, and one whose keys KDE has another use for.
     for wanted in [None, Some('o')] {
         assert!(is_two(with_export_all(|action| {
@@ -945,13 +988,13 @@ fn an_item_that_follows_the_selection_into_nothing_is_found() {
 
 #[test]
 fn a_dialog_can_say_more_than_the_name_of_its_action() {
-    let says = change(of_action(HerbariumAction::ExportTo), "kde.gather.destination-named-after-action", KdeOverrideChange::RelabelDialog(PlanLabel::platform("Export Selection").with_access_key('s')));
+    let says = change(of_action(HerbariumAction::ExportTo), "kde.gather.destination-named-after-action", KdeOverrideChange::RelabelDialog(PlanLabel::platform("Export Selection")));
     let resolution = resolved(&[says]);
     assert_eq!((resolution.diagnostics, kde_conformance(&resolution.plan, &HERBARIUM_APP)), (vec![], vec![]));
     assert_eq!(said(&custom(&resolution.plan, HerbariumAction::ExportTo).label), "Export To…");
     let gathering = resolution.plan.gathering.iter().find(|planned| planned.action == HerbariumAction::ExportTo.id()).expect("it asks where to");
     let KdeGatheringDialog::FileDialog(file) = &gathering.dialog else { panic!("it asks for a folder: {:?}", gathering.dialog) };
-    assert_eq!((said(&file.title).as_str(), file.accept_label.as_ref().map(said).as_deref()), ("Export Selection", Some("Export Selection")));
+    assert_eq!((said(&file.title).as_str(), file.accept_label.as_ref().map(said).as_deref()), ("Export Selection", Some("Export")), "the button says what is done, whatever the dialog is called");
 }
 
 // ---- jobs -------------------------------------------------------------------------------------

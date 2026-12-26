@@ -862,7 +862,7 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                             },
                             accept_label: PlanLabel {
                                 text: PlanLabelText::Phrase {
-                                    key: PhraseKey("extract-all"),
+                                    key: PhraseKey("extract"),
                                     casing: PlanCasing::Title,
                                 },
                                 ellipsis: false,
@@ -894,11 +894,11 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                             },
                             accept_label: PlanLabel {
                                 text: PlanLabelText::Phrase {
-                                    key: PhraseKey("extract-to"),
+                                    key: PhraseKey("extract"),
                                     casing: PlanCasing::Title,
                                 },
                                 ellipsis: false,
-                                access_key: Some('t'),
+                                access_key: Some('e'),
                             },
                         }),
                     ],

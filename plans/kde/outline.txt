@@ -112,8 +112,8 @@ empty_start: window: browser  [kde.start.browser-with-placeholder]
 
 gathering:
   - action: open, dialog: FileDialog { param: archive, mode: ExistingFiles, offers: Documents [archive], title: “Open Archive”, accept_label: none }  [kde.gather.file-dialog]
-  - action: extract-all, dialog: FileDialog { param: destination, mode: Directory, offers: Anything, title: “Extract All”, accept_label: “Extract All” (access key e) }  [kde.gather.destination-named-after-action]
-  - action: extract-to, dialog: FileDialog { param: destination, mode: Directory, offers: Anything, title: “Extract Selection”, accept_label: “Extract Selection” (access key e) }  [OVERRIDE of kde.gather.destination-named-after-action]
+  - action: extract-all, dialog: FileDialog { param: destination, mode: Directory, offers: Anything, title: “Extract All”, accept_label: “Extract” (access key e) }  [kde.gather.destination-named-after-action]
+  - action: extract-to, dialog: FileDialog { param: destination, mode: Directory, offers: Anything, title: “Extract Selection”, accept_label: “Extract” (access key e) }  [OVERRIDE of kde.gather.destination-named-after-action]
 
 consequences: none
 

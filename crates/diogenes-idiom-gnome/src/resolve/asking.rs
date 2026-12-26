@@ -9,7 +9,7 @@ use diogenes_plan::gnome::{
 };
 use diogenes_ui_hints::{OperationConsequence, StandardActionRole};
 use diogenes_ui_model::{
-    ActionDeclaration, ActionEffect, DeclaredRef, DocumentKindId, OperationDeclaration, ParamBinding, ParamDeclaration, ParamType, QuestionDeclaration,
+    ActionDeclaration, ActionEffect, ActionNaming, DeclaredRef, DocumentKindId, OperationDeclaration, ParamBinding, ParamDeclaration, ParamType, QuestionDeclaration,
 };
 
 use super::{GnomeResolver, is_offered, role_of};
@@ -111,8 +111,8 @@ impl<'a> GnomeResolver<'a> {
     /// What an action is called, on the button that finally does it.
     fn verb(&self, action: &ActionDeclaration) -> PlanLabel {
         match action.naming {
-            diogenes_ui_model::ActionNaming::Named { phrase, .. } => self.heading(phrase),
-            diogenes_ui_model::ActionNaming::Standard(role) => {
+            ActionNaming::Named { phrase, .. } => self.heading(phrase),
+            ActionNaming::Standard(role) => {
                 let row = self.rules.roles.iter().find(|row| row.role == role);
                 let text = row.map_or("", |row| match row.words {
                     crate::rules::GnomeRoleWords::Words(text) | crate::rules::GnomeRoleWords::BeforeAppName(text) => text,
@@ -123,6 +123,17 @@ impl<'a> GnomeResolver<'a> {
     }
 
     // ---- for parameters ------------------------------------------------------------------
+
+    /// What finishes a gathering says: what is then done, and not what the command is called, which
+    /// the title says ("Extract To" is no answer to where to). A role has the platform's word
+    /// (0042 section 5).
+    fn finishing(&self, action: &ActionDeclaration, operation: &OperationDeclaration) -> PlanLabel {
+        match (action.naming, operation.verb) {
+            (ActionNaming::Named { .. }, Some(verb)) => self.heading(verb),
+            // Without a verb the definition is ill-formed, and is reported as that.
+            _ => self.verb(action),
+        }
+    }
 
     pub(super) fn gathering(&mut self, actions: &[GnomeActionPlan]) -> Vec<GnomeGatheringPlan> {
         let mut gathering = Vec::new();
@@ -159,7 +170,7 @@ impl<'a> GnomeResolver<'a> {
                     continue;
                 }
                 GnomeGatheringMeans::FileDialog { mode, accept } => {
-                    let mut accept_label = accept.map_or_else(|| self.verb(action), words);
+                    let mut accept_label = accept.map_or_else(|| self.finishing(action, operation), words);
                     wording::give_access_keys(&mut [&mut accept_label], self.definition.phrases);
                     steps.push(GnomeGatheringStep::FileDialog(GnomeFileDialogPlan {
                         param: param.id,
@@ -174,7 +185,7 @@ impl<'a> GnomeResolver<'a> {
                     if let Some(GnomeGatheringStep::Form(form)) = steps.last_mut() {
                         form.rows.to_mut().push(form_row);
                     } else {
-                        let (mut cancel_label, mut accept_label) = (words("Cancel"), self.verb(action));
+                        let (mut cancel_label, mut accept_label) = (words("Cancel"), self.finishing(action, operation));
                         wording::give_access_keys(&mut [&mut cancel_label, &mut accept_label], self.definition.phrases);
                         steps.push(GnomeGatheringStep::Form(GnomeFormDialogPlan {
                             heading: heading.clone(),

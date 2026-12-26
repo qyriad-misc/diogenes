@@ -1194,6 +1194,7 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                     allows: MacosAllowedContent::Documents(
                         Cow::Borrowed(&[DocumentKindId("archive")]),
                     ),
+                    message: None,
                     prompt: PlanLabel {
                         text: PlanLabelText::Platform {
                             text: Cow::Borrowed("Open"),
@@ -1216,9 +1217,17 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                     chooses_folder: true,
                     allows_multiple: false,
                     allows: MacosAllowedContent::Anything,
-                    prompt: PlanLabel {
+                    message: Some(PlanLabel {
                         text: PlanLabelText::Phrase {
                             key: PhraseKey("extract-all"),
+                            casing: PlanCasing::Title,
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    }),
+                    prompt: PlanLabel {
+                        text: PlanLabelText::Phrase {
+                            key: PhraseKey("extract"),
                             casing: PlanCasing::Title,
                         },
                         ellipsis: false,
@@ -1239,9 +1248,17 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                     chooses_folder: true,
                     allows_multiple: false,
                     allows: MacosAllowedContent::Anything,
-                    prompt: PlanLabel {
+                    message: Some(PlanLabel {
                         text: PlanLabelText::Phrase {
                             key: PhraseKey("extract-to"),
+                            casing: PlanCasing::Title,
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    }),
+                    prompt: PlanLabel {
+                        text: PlanLabelText::Phrase {
+                            key: PhraseKey("extract"),
                             casing: PlanCasing::Title,
                         },
                         ellipsis: false,

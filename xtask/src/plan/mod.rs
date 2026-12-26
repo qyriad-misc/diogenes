@@ -264,6 +264,19 @@ mod tests {
         assert!(quit.contains("“Exit”") && quit.contains("windows.action.exit-closes-every-frame"), "{quit}");
     }
 
+    /// The sentence is the definition's, as it is written (0042 section 8).
+    #[test]
+    fn an_explanation_says_what_comes_of_leaving_a_parameter_out() {
+        for platform in Platform::ALL {
+            let destination = explained(*platform, "destination");
+            let sentence = "of `extract`: the app works it out. “The files go to the folder that the archive is in.”\n";
+            assert!(destination.contains(sentence), "{destination}");
+            // Two operations have such a one.
+            let entries = explained(*platform, "entries");
+            assert!(entries.contains("of `open-entry`: it is refused") && entries.contains("of `extract`: everything\n"), "{entries}");
+        }
+    }
+
     #[test]
     fn everything_declared_can_be_asked_about_on_every_platform() {
         for resolved in ResolvedPlatform::all() {

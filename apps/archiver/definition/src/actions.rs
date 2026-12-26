@@ -3,7 +3,7 @@
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, OperationConsequence, SemanticIcon, ShortcutIntent, ShortcutKey, StandardActionRole};
 use diogenes_ui_model::{
     ActionAvailability, ActionDeclaration, ActionEffect, ActionGroupDeclaration, ActionId, ActionNaming, ActionRelevance, AppleEventCode, FourCharCode,
-    OperationAnswers, OperationDeclaration, OperationId, OperationJobServes, OperationRuns, OperationScripting, OperationTarget, ParamBinding, ParamBindingEntry, ParamDeclaration, ParamDefault,
+    OperationAnswers, OperationDeclaration, OperationId, OperationJobServes, OperationRuns, OperationScripting, OperationTarget, ParamBinding, ParamBindingEntry, ParamConstant, ParamDeclaration, ParamDefault,
     ParamType, Presentable,
 };
 
@@ -56,21 +56,21 @@ impl ArchiverOperation {
                 ..OperationDeclaration::new(self.id())
             },
             Self::Extract => OperationDeclaration {
+                verb: Some(PHRASE_EXTRACT),
                 target: OperationTarget::Document(ARCHIVE),
                 params: const { &[
                     ParamDeclaration {
                         label: PHRASE_FILES,
                         value: ParamType::Entries { of: ENTRIES },
-                        // Everything. No constant can say so.
-                        default: ParamDefault::Computed,
+                        default: ParamDefault::Fixed(ParamConstant::Everything),
                         ..ParamDeclaration::new(PARAM_ENTRIES)
                     },
                     ParamDeclaration {
                         label: PHRASE_DESTINATION,
                         value: ParamType::DestinationDirectory,
                         // Beside the archive. How that is worked out is the app's, and is to get
-                        // smarter (roadmap package M5.B) without anything here saying otherwise.
-                        default: ParamDefault::Computed,
+                        // smarter (roadmap package M5.B), which then changes what is said of it here.
+                        default: ParamDefault::Computed { described: MESSAGE_EXTRACTS_BESIDE_THE_ARCHIVE },
                         ..ParamDeclaration::new(PARAM_DESTINATION)
                     },
                 ] },
@@ -134,7 +134,7 @@ impl ArchiverAction {
                 effect: ActionEffect::Performs {
                     operation: ArchiverOperation::Extract.id(),
                     bindings: &[
-                        ParamBindingEntry { param: PARAM_ENTRIES, binding: ParamBinding::Default },
+                        ParamBindingEntry { param: PARAM_ENTRIES, binding: ParamBinding::Fixed(ParamConstant::Everything) },
                         ParamBindingEntry { param: PARAM_DESTINATION, binding: ParamBinding::Ask },
                     ],
                 },

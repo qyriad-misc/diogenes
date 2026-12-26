@@ -9,7 +9,7 @@ use diogenes_plan::windows::{
 };
 use diogenes_ui_hints::{OperationConsequence, StandardActionRole};
 use diogenes_ui_model::{
-    ActionDeclaration, ActionEffect, ActionNaming, DeclaredRef, DocumentKindId, ParamBinding, ParamDeclaration, ParamDefault, ParamType, PhraseKey,
+    ActionDeclaration, ActionEffect, ActionNaming, DeclaredRef, DocumentKindId, OperationDeclaration, ParamBinding, ParamDeclaration, ParamDefault, ParamType, PhraseKey,
     QuestionDeclaration,
 };
 
@@ -105,6 +105,17 @@ impl<'a> WindowsResolver<'a> {
 
     // ---- for parameters ------------------------------------------------------------------
 
+    /// What finishes a gathering says: what is then done, and not what the command is called, which
+    /// the title says ("Extract To" is no answer to where to). A role has the platform's word
+    /// (0042 section 5).
+    fn finishing(&self, action: &ActionDeclaration, operation: &OperationDeclaration) -> PlanLabel {
+        match (action.naming, operation.verb) {
+            (ActionNaming::Named { .. }, Some(verb)) => self.label(verb),
+            // Without a verb the definition is ill-formed, and is reported as that.
+            _ => self.verb(action),
+        }
+    }
+
     pub(super) fn gathering(&mut self, actions: &[WindowsActionPlan]) -> Vec<WindowsGatheringPlan> {
         let mut gathering = Vec::new();
         for action in self.offered_actions().filter(|action| action.asks()) {
@@ -146,12 +157,12 @@ impl<'a> WindowsResolver<'a> {
                         mode,
                         offers: self.file_types(action, param),
                         title: title.clone(),
-                        accept_label: accept.map_or_else(|| self.verb(action), words),
+                        accept_label: accept.map_or_else(|| self.finishing(action, operation), words),
                         // What the app works out belongs to this document, as "beside the
                         // archive" does. Otherwise the dialog knows best where the user
                         // was last.
                         initial_folder: match (mode, param.default) {
-                            (WindowsFileDialogMode::PickFolder | WindowsFileDialogMode::Save, ParamDefault::Computed) => WindowsInitialFolder::Imposed,
+                            (WindowsFileDialogMode::PickFolder | WindowsFileDialogMode::Save, ParamDefault::Computed { .. }) => WindowsInitialFolder::Imposed,
                             _ => WindowsInitialFolder::Suggested,
                         },
                     }));
@@ -164,7 +175,7 @@ impl<'a> WindowsResolver<'a> {
                         steps.push(WindowsGatheringStep::Form(WindowsFormPlan {
                             heading: title.clone(),
                             rows: vec![form_row].into(),
-                            accept_label: self.verb(action),
+                            accept_label: self.finishing(action, operation),
                             cancel_label: words("Cancel"),
                         }));
                     }

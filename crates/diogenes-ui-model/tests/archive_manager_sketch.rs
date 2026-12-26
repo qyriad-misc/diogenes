@@ -82,6 +82,10 @@ const fn job(
     }
 }
 
+const fn with_verb(verb: &'static str, operation: OperationDeclaration) -> OperationDeclaration {
+    OperationDeclaration { verb: Some(PhraseKey(verb)), ..operation }
+}
+
 const fn choice(id: &'static str) -> ChoiceDeclaration {
     ChoiceDeclaration { label: PhraseKey(id), ..ChoiceDeclaration::new(ChoiceId(id)) }
 }
@@ -274,14 +278,12 @@ const ENTRIES_PARAM: ParamDeclaration = param("entries", ParamType::Entries { of
 /// 0002 "Consequences" (0007): a backend chosen for one job.
 const BACKEND: ParamDeclaration =
     param("backend", ParamType::Text(TextRule::Identifier), ParamDefault::Fixed(ParamConstant::Text("automatic")));
-/// STRAIN: a password that is not needed has no value, and `ParamDefault` no
-/// way to say "none". `Required` would make every script supply one; `Computed`
-/// asks the app to compute an absence.
-const PASSWORD: ParamDeclaration = param("password", ParamType::Secret, ParamDefault::Computed);
+/// None is a complete answer (0042).
+const PASSWORD: ParamDeclaration = param("password", ParamType::Secret, ParamDefault::Absent { means: MessageKey("no-password") });
 
 const COMPRESS_PARAMS: &[ParamDeclaration] = &[
     param("sources", ParamType::ExistingFiles { many: true }, ParamDefault::Required),
-    param("destination-file", ParamType::NewFile { kind: ARCHIVE }, ParamDefault::Computed),
+    param("destination-file", ParamType::NewFile { kind: ARCHIVE }, ParamDefault::Computed { described: MessageKey("archive-beside-its-files") }),
     param("format", ParamType::Choice(FORMATS), ParamDefault::FromSetting(SettingId("default-format"))),
     // STRAIN: which levels exist, and whether a password is possible, depends
     // on the format. A parameter cannot say that it depends on another.
@@ -295,6 +297,12 @@ static ARCHIVE_MANAGER: AppDefinition = AppDefinition {
         message("no-archive-open", "Open an archive to see what is in it, or drop files here to make one."),
         message("archive-is-read-only", "{archive} can be read but not changed."),
         message("entry-was-edited", "{entry} was changed after you opened it. Until the archive is updated, only a temporary copy has the change."),
+        message("archive-beside-its-files", "The archive goes to the folder that the first of the files is in, and has the name of that file."),
+        message("no-password", "Encrypted files are left out, and a new archive is not encrypted."),
+        message(
+            "extracts-smartly",
+            "The files go to the folder that the archive is in, or to a new folder there if they would otherwise lie about loose.",
+        ),
         message("smart-extract", "Makes a folder only if the archive does not already hold a single one."),
     ],
     observables: &[
@@ -525,7 +533,7 @@ const _: () = ARCHIVE_MANAGER.assert_well_formed();
 
 const OPERATIONS: &[OperationDeclaration] = &[
     OPEN,
-    job(
+    with_verb("extract", job(
         "extract",
         "extracting",
         ThePerson,
@@ -533,17 +541,15 @@ const OPERATIONS: &[OperationDeclaration] = &[
         BENIGN,
         b"Extr",
         &[
-            // STRAIN: "all of them" is what leaving this out should mean, and
-            // only `Computed` can be made to mean it.
-            ParamDeclaration { default: ParamDefault::Computed, ..ENTRIES_PARAM },
+            ParamDeclaration { default: ParamDefault::Fixed(ParamConstant::Everything), ..ENTRIES_PARAM },
             // Smart extract is how this is computed (0002 D2.1).
-            param("destination", ParamType::DestinationDirectory, ParamDefault::Computed),
+            param("destination", ParamType::DestinationDirectory, ParamDefault::Computed { described: MessageKey("extracts-smartly") }),
             param("show-extracted", ParamType::Flag, ParamDefault::FromSetting(SettingId("show-extracted"))),
             PASSWORD,
             BACKEND,
         ],
-    ),
-    job(
+    )),
+    with_verb("add-verb", job(
         "add",
         "adding",
         ThePerson,
@@ -551,7 +557,7 @@ const OPERATIONS: &[OperationDeclaration] = &[
         BENIGN,
         b"AddF",
         &[param("sources", ParamType::ExistingFiles { many: true }, ParamDefault::Required), BACKEND],
-    ),
+    )),
     job("delete", "deleting", ThePerson, OF_ARCHIVE, IRREVERSIBLE, b"Dele", &[ENTRIES_PARAM]),
     job(
         "rename",
@@ -569,7 +575,7 @@ const OPERATIONS: &[OperationDeclaration] = &[
     // Compress in place: the sources go once the archive is whole. STRAIN: an
     // operation of its own, because a consequence cannot follow from a
     // parameter ("and delete the originals").
-    job(
+    with_verb("replace", job(
         "replace-with-archive",
         "compressing",
         ThePerson,
@@ -577,7 +583,7 @@ const OPERATIONS: &[OperationDeclaration] = &[
         OperationConsequence::Destructive { reversal: OperationReversal::RecoverableFromTrash },
         b"Repl",
         COMPRESS_PARAMS,
-    ),
+    )),
 ];
 
 const ACTIONS: &[ActionDeclaration] = &[
@@ -656,6 +662,9 @@ const PHRASES: &[PhraseDeclaration] = &[
     phrase("renaming", "Renaming", "Renaming"),
     phrase("testing", "Testing", "Testing"),
     phrase("compressing", "Compressing", "Compressing"),
+    phrase("extract", "Extract", "Extract"),
+    phrase("add-verb", "Add", "Add"),
+    phrase("replace", "Replace", "Replace"),
     phrase("extract-here", "Extract Here", "Extract here"),
     phrase("extract-to", "Extract To", "Extract to"),
     phrase("extract-selection-to", "Extract Selected To", "Extract selected to"),

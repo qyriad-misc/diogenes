@@ -473,7 +473,7 @@ pub enum MacosGatheringMeans {
         chooses_folder: bool,
         /// For several.
         allows_multiple: bool,
-        /// Its button, for an action the app names; `None` for the action's own words. One
+        /// Its button, for an action the app names; `None` for the operation's verb. One
         /// with a standard role has the role's word there.
         prompt: Option<&'static str>,
     },

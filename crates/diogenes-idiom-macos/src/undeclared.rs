@@ -58,7 +58,12 @@ pub(crate) fn everything_said(plan: &MacosPlan) -> (Vec<&PlanLabel>, Vec<&PlanMe
 
     for gathering in plan.gathering.iter() {
         let rows = match &gathering.panel {
-            MacosGatheringPanel::OpenPanel { prompt, accessory_rows, .. } | MacosGatheringPanel::SavePanel { prompt, accessory_rows, .. } => {
+            MacosGatheringPanel::OpenPanel { message, prompt, accessory_rows, .. } => {
+                labels.extend(message);
+                labels.push(prompt);
+                accessory_rows
+            }
+            MacosGatheringPanel::SavePanel { prompt, accessory_rows, .. } => {
                 labels.push(prompt);
                 accessory_rows
             }

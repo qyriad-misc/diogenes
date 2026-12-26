@@ -45,6 +45,14 @@ fn asking_is_derived_from_the_bindings() {
 }
 
 #[test]
+fn a_parameter_is_found_by_the_action_that_asks_for_it() {
+    let label = |action: HerbariumAction, param| HERBARIUM_APP.param_of(action.id(), param).map(|param| param.label);
+    assert_eq!(label(HerbariumAction::Unlock, PARAM_PASSWORD), Some(PhraseKey("password")));
+    assert_eq!(label(HerbariumAction::Unlock, PARAM_DESTINATION), None, "it is another operation's");
+    assert_eq!(label(HerbariumAction::Quit, PARAM_PASSWORD), None);
+}
+
+#[test]
 fn the_tables_follow_the_closed_enums() {
     let declared: Vec<ActionId> = HERBARIUM_APP.actions.iter().map(|action| action.id).collect();
     let closed: Vec<ActionId> = HerbariumAction::ALL.iter().map(|action| action.id()).collect();

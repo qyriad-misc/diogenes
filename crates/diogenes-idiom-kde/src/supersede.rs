@@ -95,10 +95,8 @@ impl KdeResolver<'_> {
                 let (KdeGatheringDialog::FileDialog(file) | KdeGatheringDialog::FileWidgetWithOptions { file, .. }) = &mut planned.dialog else {
                     return Err(Refused::NothingToChange);
                 };
+                // Not the button: that is the operation's verb, whatever the action is called.
                 file.title = PlanLabel { access_key: None, ..label.clone() };
-                if let Some(accept_label) = &mut file.accept_label {
-                    *accept_label = label.clone();
-                }
                 set(&mut planned.because, because);
                 Ok(())
             }

@@ -2,7 +2,7 @@
 
 use diogenes_ui_hints::{OperationConsequence, OperationReversal};
 
-use crate::{ChoiceId, CollectionId, DocumentKindId, FourCharCode, OperationId, ParamId, PhraseKey, PlatformSet, SettingId};
+use crate::{ChoiceId, CollectionId, DocumentKindId, FourCharCode, MessageKey, OperationId, ParamId, PhraseKey, PlatformSet, SettingId};
 
 /// What can be done, with everything it needs, and nothing about how a person
 /// is asked.
@@ -20,6 +20,12 @@ use crate::{ChoiceId, CollectionId, DocumentKindId, FourCharCode, OperationId, P
 pub struct OperationDeclaration {
     /// Which operation this is, and what scripts call it.
     pub id: OperationId,
+    /// The bare verb, "Extract": for the button that finishes what an action began by asking, and
+    /// for nothing else (0042 section 5).
+    ///
+    /// `new` leaves it out. An action with a name of its own that asks for a parameter does not
+    /// compile without it: "Extract To" is a command, and no answer to where to.
+    pub verb: Option<PhraseKey>,
     /// What it is done to.
     pub target: OperationTarget,
     /// Everything it needs to know.
@@ -47,6 +53,7 @@ impl OperationDeclaration {
     pub const fn new(id: OperationId) -> Self {
         Self {
             id,
+            verb: None,
             target: OperationTarget::Application,
             params: &[],
             consequence: OperationConsequence::Destructive { reversal: OperationReversal::Irreversible },
@@ -291,7 +298,23 @@ pub enum ParamDefault {
     /// `StoreApplication::compute_param`: smart extract's destination. The
     /// rule is app logic, overridable, with its reasoning written down beside
     /// it (0002 D2.1).
-    Computed,
+    Computed {
+        /// What whoever leaves it out will get, in a whole sentence: "The files go to the folder
+        /// that the archive is in." Nobody can override a rule that they were not told of.
+        ///
+        /// It says what happens and not how it is found out, and has no arguments. **Whoever
+        /// changes what `compute_param` answers changes it in the same commit** (0042 section 2).
+        described: MessageKey,
+    },
+    /// Nothing, and that is a complete answer: `perform` is given `ParamValue::NotGiven`, and the
+    /// app is not asked to work anything out (0042 section 1).
+    ///
+    /// Not for a `Flag`, which is `false` then, nor for `Entries`, of which none given is all.
+    Absent {
+        /// What it means to leave it out, as [`Computed`](Self::Computed) describes its answer:
+        /// "Encrypted files are left out."
+        means: MessageKey,
+    },
 }
 
 /// A value written in the definition itself: a default, or what an action
@@ -301,7 +324,8 @@ pub enum ParamDefault {
 ///
 /// **No ruling fixes this shape** (0002 "Amendments", G3). There is one variant
 /// per type that can have such a value; files, folders, items and secrets
-/// cannot, since none is known when the app is compiled.
+/// cannot, since none is known when the app is compiled. The exception is all
+/// the items there are, which means the same whatever they turn out to be.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ParamConstant {
     /// For a `Flag`.
@@ -312,6 +336,11 @@ pub enum ParamConstant {
     Number(i64),
     /// For a `Text`.
     Text(&'static str),
+    /// For `Entries`: all of them, whatever the document turns out to hold.
+    ///
+    /// Not as the *default* of an operation that is `Destructive`: a script that forgot the
+    /// parameter would destroy everything, and is never asked. An action may bind it there.
+    Everything,
     /// For a `Directory` *setting* only: none has been chosen yet. Such a
     /// setting must have a default (0002 D6.2), and no folder is known to exist
     /// on every machine.

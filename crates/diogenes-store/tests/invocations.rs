@@ -16,7 +16,10 @@ use diogenes_store::{
     PromptAnswer, PromptId, PromptQuestion, RequestOrigin, SelectionEdit, SnapshotRow, StoreApplication, StoreDiagnostic, StoreInput, StoreNotice,
     StoreState, StoreTuning, StoreUpdateScope, StoreView,
 };
-use diogenes_ui_model::{ActionDeclaration, ActionEffect, ActionId, AppDefinition, ChoiceDeclaration, ChoiceId, ParamBinding, ParamBindingEntry, ParamId, ParamType};
+use diogenes_ui_model::{
+    ActionDeclaration, ActionEffect, ActionId, AppDefinition, ChoiceDeclaration, ChoiceId, MessageKey, OperationDeclaration, ParamBinding, ParamBindingEntry,
+    ParamConstant, ParamDeclaration, ParamDefault, ParamId, ParamType, TextRule,
+};
 
 fn invoke(action: ActionId, document: Option<DocumentId>) -> Intent {
     Intent::ActionInvoked { action, context: ActionContext { document, locations: vec![] } }
@@ -119,8 +122,8 @@ fn select(bench: &mut Bench, document: DocumentId, rows: std::ops::Range<u32>) {
 /// operation declares its parameters.
 #[test]
 fn values_are_bound_in_the_ruled_order_and_the_selection_is_the_one_there_was() {
-    let secret = ParamValue::Secret(Some(ParamSecret::new("hunter2".into())));
-    let application = RecordingApplication { computed: vec![(PARAM_PASSWORD, secret.clone())], ..Default::default() };
+    let beside = (PARAM_DESTINATION, ParamValue::Directory("/beside".into()));
+    let application = RecordingApplication { computed: vec![beside.clone()], ..Default::default() };
     let (mut bench, document) = bench_with_rows(application, 100);
     select(&mut bench, document, 0..10);
     let selected = bench.view().selection(document, COLLECTION).unwrap();
@@ -132,17 +135,18 @@ fn values_are_bound_in_the_ruled_order_and_the_selection_is_the_one_there_was() 
     let origin = OperationOrigin::Invoked { action: ACTION_EXTRACT_SELECTED };
     let known = OperationArguments::new(OPERATION_EXTRACT, vec![entries.clone(), overwrite.clone()]);
     let compute =
-        RecordedApplicationCall::ComputeParam { operation: OPERATION_EXTRACT, param: PARAM_PASSWORD, document: Some(document), known, origin };
+        RecordedApplicationCall::ComputeParam { operation: OPERATION_EXTRACT, param: PARAM_DESTINATION, document: Some(document), known, origin };
     assert_eq!(bench.state.application.calls.to_vec()[1..], [compute]);
     let (prompt, question) = asked(&bench);
     let asking = vec![PARAM_DESTINATION, PARAM_PASSWORD];
-    let initial = vec![(PARAM_PASSWORD, secret)];
+    // A password may be absent, so there is none to begin with.
+    let initial = vec![beside];
     assert_eq!(question, PromptQuestion::Gather { action: ACTION_EXTRACT_SELECTED, asking, initial });
     assert_eq!(bench.view().prompt_document(prompt), Some(document));
 
     select(&mut bench, document, 50..100);
     let destination = (PARAM_DESTINATION, ParamValue::Directory("/out".into()));
-    let password = (PARAM_PASSWORD, ParamValue::Secret(None));
+    let password = (PARAM_PASSWORD, ParamValue::Secret(ParamSecret::new("hunter2".into())));
     answer(&mut bench, PromptAnswer::Gathered(vec![password.clone(), destination.clone()]));
     let (_, PromptQuestion::Consequence { affects, .. }) = asked(&bench) else { panic!() };
     assert_eq!(affects, summary);
@@ -160,7 +164,95 @@ fn a_default_nobody_can_compute_leaves_the_field_empty_and_says_so() {
     let (_, PromptQuestion::Gather { initial, .. }) = asked(&bench) else { panic!() };
     assert_eq!(initial, []);
     let [StoreDiagnostic::NoInitialValue { action: ACTION_EXTRACT_SELECTED, refusal }] = &bench.diagnostics()[..] else { panic!() };
-    assert_eq!(refusal.reason, OperationRefusalReason::NoComputedValue { param: PARAM_PASSWORD });
+    assert_eq!(refusal.reason, OperationRefusalReason::NoComputedValue { param: PARAM_DESTINATION });
+}
+
+/// 0042 section 4: whoever leaves an `Absent` one out, or says that there is none, is answered alike,
+/// and the app is not asked to work it out.
+#[test]
+fn what_may_be_absent_reaches_the_app_as_not_given() {
+    let computed = vec![(PARAM_ENTRIES, ParamValue::Entries(JobWorkEntries::All)), (PARAM_DESTINATION, ParamValue::Directory("/beside".into()))];
+    let performed_with = |given: Vec<(ParamId, ParamValue)>| {
+        let mut bench = Bench::new(RecordingApplication { computed: computed.clone(), ..Default::default() });
+        bench.intent(Intent::OperationRequested { operation: OPERATION_EXTRACT, document: None, arguments: given, origin: RequestOrigin::Automation });
+        assert_eq!(bench.diagnostics(), []);
+        let calls = bench.state.application.calls.to_vec();
+        let asked_to_compute = |wanted| calls.iter().any(|call| matches!(call, RecordedApplicationCall::ComputeParam { param, .. } if *param == wanted));
+        assert_eq!([PARAM_DESTINATION, PARAM_PASSWORD].map(asked_to_compute), [true, false]);
+        let [RecordedApplicationCall::Perform { arguments, .. }] = &performs(&bench)[..] else { panic!("{calls:?}") };
+        arguments.clone()
+    };
+    for given in [vec![], vec![(PARAM_PASSWORD, ParamValue::NotGiven)]] {
+        let arguments = performed_with(given);
+        assert_eq!(arguments.get(PARAM_PASSWORD), Some(&ParamValue::NotGiven));
+        assert_eq!((arguments.is_given(PARAM_PASSWORD), arguments.secret(PARAM_PASSWORD)), (false, Ok(None)));
+        assert!(arguments.is_given(PARAM_ENTRIES) && !arguments.is_given(PARAM_NAME));
+    }
+    let empty = ParamSecret::new(String::new());
+    let arguments = performed_with(vec![(PARAM_PASSWORD, ParamValue::Secret(empty.clone()))]);
+    assert_eq!((arguments.is_given(PARAM_PASSWORD), arguments.secret(PARAM_PASSWORD)), (true, Ok(Some(&empty))), "an empty one that is meant");
+
+    // The same from a dialog.
+    let (mut bench, document) = bench_with_rows(RecordingApplication::default(), 1);
+    bench.intent(invoke(ACTION_EXTRACT_SELECTED, Some(document)));
+    answer(&mut bench, PromptAnswer::Gathered(vec![(PARAM_PASSWORD, ParamValue::NotGiven), (PARAM_DESTINATION, ParamValue::Directory("/out".into()))]));
+    answer(&mut bench, PromptAnswer::Proceed);
+    let [RecordedApplicationCall::Perform { arguments, .. }] = &performs(&bench)[..] else { panic!() };
+    assert_eq!(arguments.secret(PARAM_PASSWORD), Ok(None));
+}
+
+/// An app that did not expect it is refused by each typed getter, and nothing panics.
+#[test]
+fn no_getter_but_that_of_a_secret_takes_what_was_not_given() {
+    let arguments = OperationArguments::new(OPERATION_RENAME, vec![(PARAM_NAME, ParamValue::NotGiven)]);
+    let refusals = [
+        arguments.files(PARAM_NAME).map(drop),
+        arguments.directory(PARAM_NAME).map(drop),
+        arguments.new_file(PARAM_NAME).map(drop),
+        arguments.entries(PARAM_NAME).map(drop),
+        arguments.entries_or_all(PARAM_NAME).map(drop),
+        arguments.flag(PARAM_NAME).map(drop),
+        arguments.choice(PARAM_NAME).map(drop),
+        arguments.number(PARAM_NAME).map(drop),
+        arguments.text(PARAM_NAME).map(drop),
+    ];
+    for refused in refusals {
+        assert_eq!(refused.unwrap_err().reason, OperationRefusalReason::BadArgument { param: PARAM_NAME });
+    }
+    assert_eq!(arguments.text(PARAM_NAME).unwrap_err().message, "The parameter `name` of `rename` was left out, and text is needed here.");
+}
+
+/// Nobody but the definition says that nothing is needed.
+#[test]
+fn what_needs_a_value_is_not_given_nothing() {
+    let requested = |operation, param| {
+        let mut bench = Bench::new(RecordingApplication::default());
+        let arguments = vec![(param, ParamValue::NotGiven)];
+        bench.intent(Intent::OperationRequested { operation, document: None, arguments, origin: RequestOrigin::Automation });
+        assert_eq!(performs(&bench), []);
+        let [StoreDiagnostic::OperationRefused(refusal)] = &bench.diagnostics()[..] else { panic!("{:?}", bench.diagnostics()) };
+        assert_eq!(refusal.reason, OperationRefusalReason::BadArgument { param });
+        refusal.message.clone()
+    };
+    // Required, with a constant for a default, and computed.
+    assert_eq!(requested(OPERATION_RENAME, PARAM_NAME), "The parameter `name` was given as nothing, and takes Text(FreeText).");
+    requested(OPERATION_EXTRACT, PARAM_OVERWRITE);
+    requested(OPERATION_EXTRACT, PARAM_DESTINATION);
+
+    // What the app works out is a value, or it refuses.
+    let mut bench = Bench::new(RecordingApplication { computed: vec![(PARAM_ENTRIES, ParamValue::NotGiven)], ..Default::default() });
+    bench.intent(Intent::OperationRequested { operation: OPERATION_EXTRACT, document: None, arguments: vec![], origin: RequestOrigin::Automation });
+    assert_eq!(performs(&bench), []);
+    let said = bench.diagnostics();
+    assert!(said.iter().any(|said| matches!(said, StoreDiagnostic::ComputedValueDoesNotFit { param: PARAM_ENTRIES, .. })), "{said:?}");
+
+    // Nor does whoever is asked.
+    let mut bench = Bench::new(RecordingApplication::default());
+    bench.intent(invoke(ACTION_OPEN, None));
+    let before = asked(&bench);
+    answer(&mut bench, PromptAnswer::Gathered(vec![(PARAM_FILE, ParamValue::NotGiven)]));
+    assert_eq!(asked(&bench), before);
+    assert!(matches!(bench.diagnostics()[..], [StoreDiagnostic::InvocationAnswerDoesNotFit { .. }]));
 }
 
 #[test]
@@ -359,7 +451,7 @@ static WITH_OTHER_ENTRIES: AppDefinition = AppDefinition {
 #[test]
 fn a_consequence_says_how_much_is_affected_wherever_the_entries_come_from() {
     let all = ParamValue::Entries(JobWorkEntries::All);
-    let application = RecordingApplication { computed: vec![(PARAM_ENTRIES, all.clone()), (PARAM_PASSWORD, ParamValue::Secret(None))], ..Default::default() };
+    let application = RecordingApplication { computed: vec![(PARAM_ENTRIES, all.clone())], ..Default::default() };
     let mut bench = Bench::with_store(StoreState::new(&WITH_OTHER_ENTRIES, common::PLATFORM, common::NONCE), application);
     let document = bench.open("/a.zip");
     let rows = SyntheticCollection::new(&SYNTHETIC_APP.collections[0]).entries(20).folder_every(5).snapshot();
@@ -384,12 +476,61 @@ fn a_consequence_says_how_much_is_affected_wherever_the_entries_come_from() {
     bench.intent(invoke(EXTRACT_SOME, Some(document)));
     let PromptQuestion::Gather { asking, initial, .. } = asked(&bench).1 else { panic!() };
     assert_eq!(asking, [PARAM_ENTRIES, PARAM_DESTINATION, PARAM_OVERWRITE]);
-    // In the order asked, though what is computed is known last. The destination has no default.
+    // In the order asked, though what is computed is known last. The app cannot say where to.
     assert_eq!(initial, [(PARAM_ENTRIES, all), (PARAM_OVERWRITE, ParamValue::Flag(false))]);
     let selected = ParamValue::Entries(JobWorkEntries::Selected(bench.view().selection(document, COLLECTION).unwrap()));
     answer(&mut bench, PromptAnswer::Gathered(vec![(PARAM_OVERWRITE, ParamValue::Flag(true)), destination, (PARAM_ENTRIES, selected)]));
     assert_eq!(affected(&bench), bench.view().selection_summary(document, COLLECTION));
     assert_eq!(affected(&bench).rows, 2);
+}
+
+/// An operation of a definition that says "everything" itself, as what its action binds and as its default.
+static WITH_EVERYTHING: AppDefinition = AppDefinition {
+    operations: &[OperationDeclaration {
+        params: &[ParamDeclaration {
+            value: ParamType::Entries { of: COLLECTION },
+            default: ParamDefault::Fixed(ParamConstant::Everything),
+            ..ParamDeclaration::new(PARAM_ENTRIES)
+        }],
+        ..OperationDeclaration::new(OPERATION_EXTRACT)
+    }],
+    actions: &[
+        ActionDeclaration {
+            effect: ActionEffect::Performs {
+                operation: OPERATION_EXTRACT,
+                bindings: &[ParamBindingEntry { param: PARAM_ENTRIES, binding: ParamBinding::Fixed(ParamConstant::Everything) }],
+            },
+            ..ActionDeclaration::new(EXTRACT_ALL)
+        },
+        ActionDeclaration {
+            effect: ActionEffect::Performs { operation: OPERATION_EXTRACT, bindings: &[] },
+            ..ActionDeclaration::new(EXTRACT_SOME)
+        },
+    ],
+    ..SYNTHETIC_APP
+};
+
+/// 0042 section 4.2: "Delete All" says how much that is, and the app is not asked what everything is.
+#[test]
+fn a_destructive_action_that_binds_everything_asks_with_the_right_count() {
+    for action in [EXTRACT_ALL, EXTRACT_SOME] {
+        let mut bench = Bench::with_store(StoreState::new(&WITH_EVERYTHING, common::PLATFORM, common::NONCE), RecordingApplication::default());
+        let document = bench.open("/a.zip");
+        let rows = SyntheticCollection::new(&SYNTHETIC_APP.collections[0]).entries(20).folder_every(5).snapshot();
+        let shown = rebuilt(bench.view(), document, COLLECTION, rows);
+        bench.message(shown);
+        // What is selected has nothing to do with it.
+        select(&mut bench, document, 0..2);
+
+        bench.intent(invoke(action, Some(document)));
+        let PromptQuestion::Consequence { affects, .. } = asked(&bench).1 else { panic!("{action:?}: {:?}", asked(&bench)) };
+        assert_eq!(affects.rows, 20, "{action:?}: folders and what is in them, and not the two that are selected");
+        assert!(affects.directories > 0 && affects.bytes > 0, "{action:?}: {affects:?}");
+        answer(&mut bench, PromptAnswer::Proceed);
+        let [RecordedApplicationCall::Perform { arguments, .. }] = &performs(&bench)[..] else { panic!() };
+        assert_eq!(arguments.entries_or_all(PARAM_ENTRIES), Ok(&JobWorkEntries::All));
+        assert!(!bench.state.application.calls.to_vec().iter().any(|call| matches!(call, RecordedApplicationCall::ComputeParam { .. })));
+    }
 }
 
 /// What an answer or a script may give a parameter of each type that has more to it than its kind.
@@ -404,6 +545,22 @@ fn a_value_fits_only_what_its_parameter_admits() {
     assert_eq!(["fast", "small", "medium"].map(|id| ParamValue::Choice(ChoiceId(id)).fits(CHOICES)), [true, true, false]);
     assert_eq!([0, 1, 9, 10].map(|number| ParamValue::Number(number).fits(ParamType::Number { min: 1, max: 9 })), [false, true, true, false]);
     assert!(!ParamValue::Flag(true).fits(CHOICES) && !files(1).fits(ParamType::Flag));
+}
+
+/// 0042 section 4.6, for every realiser.
+#[test]
+fn an_empty_field_says_none_where_there_may_be_none() {
+    let param = |value, default| ParamDeclaration { value, default, ..ParamDeclaration::new(PARAM_PASSWORD) };
+    let absent = ParamDefault::Absent { means: MessageKey("no-password") };
+    let left = |param: ParamDeclaration, typed: &str| ParamValue::of_field(&param, typed.to_owned());
+    let secret = |typed: &str| Some(ParamValue::Secret(ParamSecret::new(typed.to_owned())));
+    let text = |typed: &str| Some(ParamValue::Text(typed.to_owned()));
+    const TEXT: ParamType = ParamType::Text(TextRule::FreeText);
+
+    assert_eq!([left(param(ParamType::Secret, absent), ""), left(param(TEXT, absent), "")], [Some(ParamValue::NotGiven), Some(ParamValue::NotGiven)]);
+    assert_eq!([left(param(ParamType::Secret, absent), " "), left(param(TEXT, absent), "a")], [secret(" "), text("a")]);
+    assert_eq!([left(param(ParamType::Secret, ParamDefault::Required), ""), left(param(TEXT, ParamDefault::Required), "")], [secret(""), text("")]);
+    assert_eq!(left(param(ParamType::Flag, ParamDefault::Required), "yes"), None);
 }
 
 #[test]

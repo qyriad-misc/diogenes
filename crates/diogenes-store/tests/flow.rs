@@ -750,7 +750,7 @@ fn requested(operation: diogenes_ui_model::OperationId, arguments: Vec<(diogenes
 #[test]
 fn defaults_are_filled_in_and_the_app_is_called_once() {
     let mut bench = Bench::new(RecordingApplication {
-        computed: vec![(PARAM_ENTRIES, ParamValue::Entries(JobWorkEntries::All)), (PARAM_PASSWORD, ParamValue::Secret(None))],
+        computed: vec![(PARAM_ENTRIES, ParamValue::Entries(JobWorkEntries::All))],
         ..Default::default()
     });
     let given = (PARAM_DESTINATION, ParamValue::Directory("/out".into()));
@@ -761,12 +761,11 @@ fn defaults_are_filled_in_and_the_app_is_called_once() {
     let overwrite = (PARAM_OVERWRITE, ParamValue::Flag(false));
     let with = |values: &[_]| OperationArguments::new(OPERATION_EXTRACT, values.to_vec());
     let compute = |param, known| RecordedApplicationCall::ComputeParam { operation: OPERATION_EXTRACT, param, document: None, known, origin };
-    let all = with(&[given.clone(), entries.clone(), overwrite.clone(), (PARAM_PASSWORD, ParamValue::Secret(None))]);
+    let all = with(&[given.clone(), entries.clone(), overwrite.clone(), (PARAM_PASSWORD, ParamValue::NotGiven)]);
     assert_eq!(
         bench.state.application.calls,
         [
             compute(PARAM_ENTRIES, with(std::slice::from_ref(&given))),
-            compute(PARAM_PASSWORD, with(&[given, entries, overwrite])),
             RecordedApplicationCall::Perform { operation: OPERATION_EXTRACT, document: None, arguments: all.clone(), origin },
         ],
     );
@@ -804,7 +803,7 @@ fn a_request_that_does_not_fit_is_refused_without_a_call() {
 
 #[test]
 fn no_debug_output_shows_a_secret() {
-    let secret = || ParamValue::Secret(Some(ParamSecret::new("hunter2".into())));
+    let secret = || ParamValue::Secret(ParamSecret::new("hunter2".into()));
     let intent = requested(OPERATION_EXTRACT, vec![(PARAM_PASSWORD, secret()), (PARAM_NAME, secret())], RequestOrigin::Automation);
     assert!(!format!("{intent:?}").contains("hunter2"));
 

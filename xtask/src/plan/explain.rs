@@ -14,7 +14,7 @@
 
 use std::fmt::Write;
 
-use diogenes_ui_model::{AppDefinition, PhraseKey, WireIdFamily};
+use diogenes_ui_model::{AppDefinition, MessageKey, ParamConstant, ParamDefault, PhraseKey, Platform, WireIdFamily};
 
 use super::declared::{declared_ids, type_name};
 use super::outline::{in_a_word, in_one_line};
@@ -55,6 +55,9 @@ pub fn explain(resolved: &ResolvedPlatform, definition: &AppDefinition, asked: &
         }
         if *family == WireIdFamily::Action && !nodes.is_empty() {
             answer.push_str(&unrecorded(resolved, asked));
+        }
+        if *family == WireIdFamily::Param {
+            answer.push_str(&left_out(definition, asked, resolved.platform));
         }
     }
 
@@ -344,6 +347,37 @@ fn explain_rule(resolved: &ResolvedPlatform, definition: &AppDefinition, asked: 
         });
     }
     Ok(answer)
+}
+
+/// What comes of not giving the parameter, for each operation that has one of that id: the constant, the
+/// setting, or the app's own sentence as it is written (0042 section 8).
+fn left_out(definition: &AppDefinition, asked: &str, on: Platform) -> String {
+    let sentence = |key: MessageKey| {
+        let message = definition.messages.iter().find(|message| message.key == key);
+        message.map_or_else(|| format!("the message `{}`, which is not declared", key.0), |message| format!("“{}”", message.text))
+    };
+    let mut said = String::new();
+    for operation in definition.operations.iter().filter(|operation| operation.offered_on.contains(on)) {
+        for param in operation.params.iter().filter(|param| param.id.0 == asked && param.offered_on.contains(on)) {
+            let default = match param.default {
+                ParamDefault::Required => "it is refused: it has to be given".to_owned(),
+                ParamDefault::Fixed(constant) => match constant {
+                    ParamConstant::Flag(true) => "yes".to_owned(),
+                    ParamConstant::Flag(false) => "no".to_owned(),
+                    ParamConstant::Choice(choice) => format!("the choice `{}`", choice.0),
+                    ParamConstant::Number(number) => number.to_string(),
+                    ParamConstant::Text(text) => format!("the text “{text}”"),
+                    ParamConstant::Everything => "everything".to_owned(),
+                    ParamConstant::NoDirectoryChosen => "no folder".to_owned(),
+                },
+                ParamDefault::FromSetting(setting) => format!("what the setting `{}` says", setting.0),
+                ParamDefault::Computed { described } => format!("the app works it out. {}", sentence(described)),
+                ParamDefault::Absent { means } => format!("there is none. {}", sentence(means)),
+            };
+            let _ = writeln!(said, "    - of `{}`: {default}", operation.id.0);
+        }
+    }
+    if said.is_empty() { said } else { format!("\n  If it is left out:\n{said}") }
 }
 
 /// For something declared that the plan has no node about.

@@ -8,7 +8,7 @@ use diogenes_job_proto::{JobEnd, JobEvent};
 use diogenes_store::job::{JobId, JobStartError, JobSyscall, JobSyscallSite, JobWireOsString, JobWirePath};
 use diogenes_store::testing::{OPERATION_OPEN, RecordedApplicationCall, RecordingApplication, entry_records};
 use diogenes_store::{
-    DocumentId, DocumentListing, DocumentOpening, Effect, Intent, Message, OpenDisposition, OpenDispositionPolicy, OpenedDocument, RequestOrigin,
+    DocumentId, DocumentListing, DocumentLocation, DocumentOpening, DocumentReach, Effect, Intent, Message, NoFolderBeside, OpenDisposition, OpenDispositionPolicy, OpenedDocument, RequestOrigin,
     StoreDiagnostic, StoreState,
 };
 
@@ -209,4 +209,26 @@ fn one_that_is_not_open_is_recorded_and_the_others_close() {
     bench.intent(Intent::CloseRequested { documents: vec![gone] });
     assert_eq!(bench.diagnostics(), [unknown.clone(), unknown]);
     assert_eq!(closings(&bench), [gone, there]);
+}
+
+/// 0042 section 1. The path is judged as it is written: nobody asks the disk.
+#[test]
+fn the_folder_beside_a_document_is_there_or_it_is_said_why_not() {
+    let beside = |path: &str, reach| file(path).folder_beside(reach).map(std::path::Path::to_owned);
+    for reach in [None, Some(DocumentReach::FolderReachable)] {
+        assert_eq!(beside("/no/such/photos.zip", reach), Ok("/no/such".into()));
+        assert_eq!(beside("/photos.zip", reach), Ok("/".into()));
+        // The parent of a bare name is the empty path, which would come to be the app's own folder.
+        for path in ["photos.zip", "/", ""] {
+            assert_eq!(beside(path, reach), Err(NoFolderBeside::PathHasNoFolder), "{path:?}");
+        }
+    }
+    assert_eq!(beside("/docs/photos.zip", Some(DocumentReach::SingleFileGrant)), Err(NoFolderBeside::OnlyTheFileWasGranted));
+
+    let rows = diogenes_store::testing::SyntheticCollection::new(&diogenes_store::testing::SYNTHETIC_APP.collections[0]).entries(1).snapshot();
+    let entry = rows.child_at(None, diogenes_store::SnapshotRow::new(0));
+    let nested = DocumentLocation::Nested { outer: diogenes_store::testing::document_id(1), entry };
+    for reach in [None, Some(DocumentReach::FolderReachable), Some(DocumentReach::SingleFileGrant)] {
+        assert_eq!(nested.folder_beside(reach), Err(NoFolderBeside::InsideAnotherDocument));
+    }
 }

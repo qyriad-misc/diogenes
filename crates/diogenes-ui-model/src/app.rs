@@ -2,8 +2,8 @@
 //! whole.
 
 use crate::{
-    ActionDeclaration, ActionGroupDeclaration, ActionId, ActionRelevance, AutomationDeclaration, CellValueType, CollectionDeclaration,
-    DocumentKindDeclaration, FactSheetDeclaration, MessageDeclaration, ObservableId, OperationDeclaration, PhraseDeclaration, PlatformSet, QuestionDeclaration,
+    ActionDeclaration, ActionEffect, ActionGroupDeclaration, ActionId, ActionRelevance, AutomationDeclaration, CellValueType, CollectionDeclaration,
+    DocumentKindDeclaration, FactSheetDeclaration, MessageDeclaration, ObservableId, OperationDeclaration, ParamDeclaration, ParamId, PhraseDeclaration, PlatformSet, QuestionDeclaration,
     SceneDeclaration, SettingsDeclaration,
 };
 
@@ -125,6 +125,14 @@ impl AppIdentityDeclaration {
 }
 
 impl AppDefinition {
+    /// The parameter of the operation that this action performs: for whoever asks a person for it. An id
+    /// alone does not say which, since two operations may each have such a one.
+    pub fn param_of(&self, action: ActionId, param: ParamId) -> Option<&'static ParamDeclaration> {
+        let action = self.actions.iter().find(|declared| declared.id == action)?;
+        let ActionEffect::Performs { operation, .. } = action.effect else { return None };
+        self.operations.iter().find(|declared| declared.id == operation)?.params.iter().find(|declared| declared.id == param)
+    }
+
     /// Is this action named as the way past an [`UnreadablePart`](crate::UnreadablePart) and in no other
     /// context? Then it is placed there and nowhere else, and no surface that otherwise
     /// has everything owes it a place (0024 item 3).

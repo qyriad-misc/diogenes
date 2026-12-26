@@ -12,7 +12,7 @@ use diogenes_plan::kde::{
 };
 use diogenes_ui_hints::{OperationConsequence, QuestionChoiceRole, StandardActionRole};
 use diogenes_ui_model::{
-    ActionDeclaration, ActionEffect, ActionNaming, DeclaredRef, DocumentKindId, NounPhrase, ParamBinding, ParamDeclaration, ParamType,
+    ActionDeclaration, ActionEffect, ActionNaming, DeclaredRef, DocumentKindId, NounPhrase, OperationDeclaration, ParamBinding, ParamDeclaration, ParamType,
     QuestionChoiceDeclaration, QuestionDeclaration,
 };
 
@@ -122,6 +122,17 @@ impl<'a> KdeResolver<'a> {
         gathering
     }
 
+    /// What finishes a gathering says: what is then done, and not what the command is called, which
+    /// the title says ("Extract To" is no answer to where to). A role has KDE's word
+    /// (0042 section 5).
+    fn finishing(&self, action: &ActionDeclaration, operation: &OperationDeclaration) -> PlanLabel {
+        match (action.naming, operation.verb) {
+            (ActionNaming::Named { .. }, Some(verb)) => self.title(verb),
+            // Without a verb the definition is ill-formed, and is reported as that.
+            _ => words(self.verb(action)),
+        }
+    }
+
     /// Everything in one dialog: "Don't display more than one dialog at a time."
     fn gathering_for(&mut self, action: &'a ActionDeclaration, planned: &KdeActionPlan) -> Option<KdeGatheringPlan> {
         let ActionEffect::Performs { bindings, .. } = action.effect else { return None };
@@ -165,7 +176,9 @@ impl<'a> KdeResolver<'a> {
 
         let (dialog, rule) = match (file, asked.as_slice()) {
             (Some((param, mode, rule)), _) => {
-                let accept_label = destination_label(mode, planned);
+                // The words of KDE's own action are for KDE to choose, and so its dialogs keep KDE's.
+                let is_ours = matches!(planned.made_by, KdeActionMaker::Custom(_));
+                let accept_label = (is_ours && mode == KdeFileDialogMode::Directory).then(|| self.finishing(action, operation));
                 let rule = if accept_label.is_some() { self.rules.destination_named_after_action } else { rule };
                 let (offers, title) = (self.file_filter(action, param), self.dialog_title(action, planned));
                 let file = KdeFileDialogPlan { param: param.id, mode, offers, title, accept_label };
@@ -180,10 +193,7 @@ impl<'a> KdeResolver<'a> {
                 (KdeGatheringDialog::PasswordDialog { param: param.id, prompt: PlanLabel::phrase(param.label, self.rules.wording.labels.0) }, *rule)
             }
             (None, [(_, _, rule), ..]) => {
-                let accept_label = match action.naming {
-                    ActionNaming::Named { phrase, .. } => self.title(phrase),
-                    ActionNaming::Standard(_) => words(self.verb(action)),
-                };
+                let accept_label = self.finishing(action, operation);
                 (KdeGatheringDialog::FormDialog { title: self.dialog_title(action, planned), rows: rows.into(), accept_label }, *rule)
             }
         };
@@ -349,15 +359,6 @@ impl<'a> KdeResolver<'a> {
             },
         };
         KdeMessageBoxButton { position, answer: KdeMessageBoxAnswer::Choose(choice.id), gui_item }
-    }
-}
-
-/// What the button says that chooses a folder. The words of KDE's own action are for KDE to
-/// choose, and so its dialogs keep KDE's.
-fn destination_label(mode: KdeFileDialogMode, planned: &KdeActionPlan) -> Option<PlanLabel> {
-    match (&planned.made_by, mode) {
-        (KdeActionMaker::Custom(custom), KdeFileDialogMode::Directory) => Some(PlanLabel { ellipsis: false, ..custom.label.clone() }),
-        _ => None,
     }
 }
 

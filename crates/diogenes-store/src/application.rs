@@ -45,7 +45,8 @@ use crate::{
 /// each.
 pub trait StoreApplication: Any + Debug + Send {
     /// An operation's behaviour. Everything was gathered, any consequence
-    /// accepted, every declared parameter is present with its declared type; one
+    /// accepted, every declared parameter is present with its declared type, or
+    /// as [`NotGiven`](ParamValue::NotGiven) if it is declared `Absent` by default; one
     /// that is not offered on this platform does not exist and is not there.
     /// Begin with an exhaustive match on the app's own operation enum
     /// (0001 A4).
@@ -53,6 +54,10 @@ pub trait StoreApplication: Any + Debug + Send {
 
     /// The behaviour of a `ParamDefault::Computed`. A heuristic: what it returns
     /// is a default that a person or a script can replace.
+    ///
+    /// The declaration's `described` tells them what it returns: whoever changes this changes that
+    /// sentence in the same commit (0042 section 2). It is a value of the parameter's type, and never
+    /// [`NotGiven`](ParamValue::NotGiven): that nothing is needed is declared, by `Absent`.
     ///
     /// # Errors
     ///
@@ -202,6 +207,13 @@ impl OperationArguments {
         Self { operation, values }
     }
 
+    /// Whether the parameter has a value: `false` if it was left out and may be, by its default
+    /// `Absent`. Ask this before a typed getter, all of which refuse what was not given but
+    /// [`secret`](Self::secret).
+    pub fn is_given(&self, param: ParamId) -> bool {
+        self.get(param).is_some_and(|value| *value != ParamValue::NotGiven)
+    }
+
     /// The value of a parameter, whatever its type.
     pub fn get(&self, param: ParamId) -> Option<&ParamValue> {
         self.values.iter().find(|(known, _)| *known == param).map(|(_, value)| value)
@@ -229,12 +241,24 @@ impl OperationArguments {
         number -> i64 { ParamValue::Number(number) => *number, wants "a number" }
         /// Text.
         text -> &str { ParamValue::Text(text) => text, wants "text" }
-        /// A secret, or `None` if there is none.
-        secret -> Option<&ParamSecret> { ParamValue::Secret(secret) => secret.as_ref(), wants "a secret" }
+    }
+
+    /// A secret, or `None` if none was given.
+    ///
+    /// # Errors
+    ///
+    /// `BadArgument`, if there is no such argument or it is of another type.
+    pub fn secret(&self, param: ParamId) -> Result<Option<&ParamSecret>, OperationRefusal> {
+        match self.get(param) {
+            Some(ParamValue::Secret(secret)) => Ok(Some(secret)),
+            Some(ParamValue::NotGiven) => Ok(None),
+            found => Err(self.wrong_type(param, "a secret", found)),
+        }
     }
 
     fn wrong_type(&self, param: ParamId, wanted: &str, found: Option<&ParamValue>) -> OperationRefusal {
         let message = match found {
+            Some(ParamValue::NotGiven) => format!("The parameter `{}` of `{}` was left out, and {wanted} is needed here.", param.0, self.operation.0),
             // The value's `Debug` never shows a secret.
             Some(value) => format!("The parameter `{}` of `{}` is {}, and {wanted} is needed.", param.0, self.operation.0, ParamValueInShort(value)),
             None => format!("`{}` was not given its parameter `{}`; {wanted} is needed.", self.operation.0, param.0),

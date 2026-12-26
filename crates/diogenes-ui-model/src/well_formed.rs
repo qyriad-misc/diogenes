@@ -337,15 +337,25 @@ impl ProblemSearch<'_> {
         None
     }
 
-    const fn message_resolves(&mut self, key: MessageKey, from: DefinitionSite) {
+    const fn message_resolves(&mut self, key: MessageKey, from: DefinitionSite) -> Option<&'static MessageDeclaration> {
         let name = declared(WireIdFamily::Message, key.0);
         for_each!(message in self.definition.messages => {
             if same(message.key.0, key.0) {
                 self.exists_where_needed(message.offered_on, name, from);
-                return;
+                return Some(message);
             }
         });
         self.unresolved(name, from);
+        None
+    }
+
+    /// What is said of leaving `param` out (0042 section 2).
+    const fn description_resolves(&mut self, key: MessageKey, param: DeclaredName, from: DefinitionSite) {
+        if let Some(message) = self.message_resolves(key, from)
+            && has_argument(message.text)
+        {
+            self.report(DefinitionProblem::DescriptionHasArguments { param });
+        }
     }
 
     const fn optional_message_resolves(&mut self, key: Option<MessageKey>, from: DefinitionSite) {
@@ -577,6 +587,7 @@ impl ProblemSearch<'_> {
 
     const fn check_operation(&mut self, operation: &OperationDeclaration) {
         let name = declared(WireIdFamily::Operation, operation.id.0);
+        self.optional_phrase_resolves(operation.verb, at(name, "verb"));
         if let OperationTarget::Document(kind) = operation.target {
             self.document_resolves(kind, at(name, "target"));
         }
@@ -618,7 +629,12 @@ impl ProblemSearch<'_> {
         }
 
         match param.default {
-            ParamDefault::Fixed(constant) => self.constant_fits(constant, param.value, choices_of(operation, param), at(param_name, "default")),
+            ParamDefault::Fixed(constant) => {
+                self.constant_fits(constant, param.value, choices_of(operation, param), at(param_name, "default"));
+                if matches!((constant, param.value), (ParamConstant::Everything, ParamType::Entries { .. })) && operation.is_destructive() {
+                    self.report(DefinitionProblem::EverythingByDefaultDestroys { param: param_name });
+                }
+            }
             ParamDefault::FromSetting(setting) => {
                 if let Some(setting) = self.setting_resolves(setting, at(param_name, "default"))
                     && !param_takes_setting(param.value, setting.value)
@@ -630,7 +646,14 @@ impl ProblemSearch<'_> {
                     });
                 }
             }
-            ParamDefault::Required | ParamDefault::Computed => {}
+            ParamDefault::Computed { described } => self.description_resolves(described, param_name, at(param_name, "default.described")),
+            ParamDefault::Absent { means } => {
+                self.description_resolves(means, param_name, at(param_name, "default.means"));
+                if matches!(param.value, ParamType::Flag | ParamType::Entries { .. }) {
+                    self.report(DefinitionProblem::AbsentDoesNotFit { param: param_name });
+                }
+            }
+            ParamDefault::Required => {}
         }
     }
 
@@ -709,10 +732,15 @@ impl ProblemSearch<'_> {
                 }
                 ConstantTaken::Text
             }
+            ParamType::Entries { .. } => {
+                if matches!(constant, ParamConstant::Everything) {
+                    return;
+                }
+                ConstantTaken::Everything
+            }
             ParamType::ExistingFiles { .. }
             | ParamType::DestinationDirectory
             | ParamType::NewFile { .. }
-            | ParamType::Entries { .. }
             | ParamType::Secret => ConstantTaken::Nothing,
         };
         self.report(DefinitionProblem::ConstantDoesNotFit { from, constant, takes });
@@ -743,6 +771,7 @@ impl ProblemSearch<'_> {
                         self.each_opened_file_is_answered_for(action, operation);
                     }
                     let from = at(name, "effect.bindings");
+                    let mut asks_here = false;
                     for_each!(entry, index in bindings => {
                         if let Some(param) = offered!(self on LAPSES => { self.param_resolves(entry.param, operation, from) }) {
                             let param_name = owned(WireIdFamily::Param, param.id.0, WireIdFamily::Operation, operation.id.0);
@@ -753,6 +782,13 @@ impl ProblemSearch<'_> {
                                     }
                                     // Of whichever collection is in front, so any will do here.
                                     ParamBinding::CurrentSelection => self.param_takes_entries(param, param_name, None, from),
+                                    // One that exists nowhere with the action is not asked for.
+                                    ParamBinding::Ask if !self.on.is_empty() => {
+                                        asks_here = true;
+                                        if matches!(param.default, ParamDefault::Absent { .. }) && !matches!(param.value, ParamType::Secret | ParamType::Text(_)) {
+                                            self.report(DefinitionProblem::AskedMayBeAbsent { action: action.id, param: param_name });
+                                        }
+                                    }
                                     ParamBinding::Ask | ParamBinding::Default => {}
                                 }
                             });
@@ -761,6 +797,9 @@ impl ProblemSearch<'_> {
                             }
                         }
                     });
+                    if asks_here && matches!(action.naming, ActionNaming::Named { .. }) && operation.verb.is_none() {
+                        self.report(DefinitionProblem::VerbMissing { action: action.id, operation: operation.id });
+                    }
                 }
             }
             ActionEffect::Presents(Presentable::Scene(scene)) => self.scene_resolves(scene, at(name, "effect")),
@@ -1366,6 +1405,22 @@ const fn ends_in_punctuation(text: &str) -> bool {
 
 const fn ends_in_question_mark(text: &str) -> bool {
     matches!(text.as_bytes(), [.., b'?'])
+}
+
+/// An argument's name in braces: `{archive_name}`.
+const fn has_argument(text: &str) -> bool {
+    let text = text.as_bytes();
+    let mut is_open = false;
+    let mut index = 0;
+    while index < text.len() {
+        match text[index] {
+            b'{' => is_open = true,
+            b'}' if is_open => return true,
+            _ => {}
+        }
+        index += 1;
+    }
+    false
 }
 
 /// A `&` or `_` directly before a letter or digit, outside an argument's

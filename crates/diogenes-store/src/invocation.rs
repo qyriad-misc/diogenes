@@ -81,19 +81,28 @@ impl Flow<'_> {
         for param in offered(declared, platform) {
             let bound = bindings.iter().find(|bound| bound.param == param.id).map_or(ParamBinding::Default, |bound| bound.binding);
             match bound {
-                ParamBinding::Fixed(constant) => pending.arguments.push(param.id, self.constant(operation, param, constant)?),
+                ParamBinding::Fixed(constant) => {
+                    let value = self.constant(operation, param, constant)?;
+                    pending.affects.add(self.amounts_to(&value, param, document));
+                    pending.arguments.push(param.id, value);
+                }
                 ParamBinding::CurrentSelection => {
                     let (selected, summary) = self.current_selection(operation, param, document)?;
                     pending.arguments.push(param.id, selected);
                     pending.affects.add(summary);
                 }
                 ParamBinding::Default => match self.declared_default(operation, param)? {
-                    Some(value) => pending.arguments.push(param.id, value),
+                    Some(value) => {
+                        pending.affects.add(self.amounts_to(&value, param, document));
+                        pending.arguments.push(param.id, value);
+                    }
                     None => to_compute.push(param),
                 },
                 ParamBinding::Ask => {
                     asking.push(param.id);
                     match self.declared_default(operation, param) {
+                        // Its field begins empty.
+                        Ok(Some(ParamValue::NotGiven)) => {}
                         Ok(Some(value)) => initial.push((param.id, value)),
                         Ok(None) => to_compute.push(param),
                         // It has no default, which is the usual reason to ask.
@@ -215,9 +224,7 @@ impl Flow<'_> {
             if arguments.get(id).is_some() {
                 return Err(bad(format!("The parameter `{}` was given twice.", id.0)));
             }
-            if !value.fits(param.value) {
-                return Err(bad(format!("The parameter `{}` was given {}, and takes {:?}.", id.0, ParamValueInShort(&value), param.value)));
-            }
+            value.check_given_for(param).map_err(|wrong| bad(format!("The parameter `{}` {wrong}.", id.0)))?;
             arguments.push(id, value);
         }
 
@@ -263,7 +270,8 @@ impl Flow<'_> {
     /// `Err`: there is none, and it has to be given.
     fn declared_default(&self, operation: OperationId, param: &ParamDeclaration) -> Result<Option<ParamValue>, OperationRefusal> {
         let constant = match param.default {
-            ParamDefault::Computed => return Ok(None),
+            ParamDefault::Computed { .. } => return Ok(None),
+            ParamDefault::Absent { .. } => return Ok(Some(ParamValue::NotGiven)),
             ParamDefault::Required => {
                 return Err(bad_argument(operation, param.id, format!("Its parameter `{}` is required and was not given.", param.id.0)));
             }
@@ -293,6 +301,7 @@ impl Flow<'_> {
             ParamConstant::Choice(choice) => ParamValue::Choice(choice),
             ParamConstant::Number(number) => ParamValue::Number(number),
             ParamConstant::Text(text) => ParamValue::Text(text.to_owned()),
+            ParamConstant::Everything => ParamValue::Entries(JobWorkEntries::All),
             ParamConstant::NoDirectoryChosen => {
                 let message = format!("Its parameter `{}` was not given, and the setting it is taken from is not set.", param.id.0);
                 return Err(bad_argument(operation, param.id, message));
@@ -377,9 +386,7 @@ fn fits_what_was_asked(operation: &OperationDeclaration, asking: &[ParamId], val
         if values[..nth].iter().any(|(earlier, _)| earlier == id) {
             return Err(format!("the parameter `{}` was given twice", id.0));
         }
-        if !value.fits(param.value) {
-            return Err(format!("the parameter `{}` was given {}, and takes {:?}", id.0, ParamValueInShort(value), param.value));
-        }
+        value.check_given_for(param).map_err(|wrong| format!("the parameter `{}` {wrong}", id.0))?;
     }
     match asking.iter().find(|asked| !values.iter().any(|(id, _)| id == *asked)) {
         Some(missing) => Err(format!("the parameter `{}` was asked for and not given", missing.0)),

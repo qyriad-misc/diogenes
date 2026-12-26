@@ -769,6 +769,27 @@ fn a_constant_that_does_not_fit() {
                 bindings: &[ParamBindingEntry { param: PARAM_WITH_NOTES, binding: ParamBinding::Fixed(ParamConstant::Text("yes")) }],
             };
         }),
+        // `Everything` is all the items there are, and no other type has that (0042 section 3).
+        with_export_param(PARAM_DESTINATION, |place| place.default = ParamDefault::Fixed(ParamConstant::Everything)),
+        with_export_param(PARAM_WITH_NOTES, |notes| notes.default = ParamDefault::Fixed(ParamConstant::Everything)),
+        with_export_param(PARAM_CONTENT, |content| content.default = ParamDefault::Fixed(ParamConstant::Everything)),
+        with_export_param(PARAM_RESOLUTION, |resolution| resolution.default = ParamDefault::Fixed(ParamConstant::Everything)),
+        with_operation(HerbariumOperation::AddSpecimens, |add| {
+            add.params = changed(add.params, |params| params[0].default = ParamDefault::Fixed(ParamConstant::Everything));
+        }),
+        with_operation(HerbariumOperation::Unlock, |unlock| {
+            unlock.params = changed(unlock.params, |params| params[0].default = ParamDefault::Fixed(ParamConstant::Everything));
+        }),
+        with_action(HerbariumAction::ExportHere, |export| {
+            export.effect = ActionEffect::Performs {
+                operation: HerbariumOperation::Export.id(),
+                bindings: &[ParamBindingEntry { param: PARAM_DESTINATION, binding: ParamBinding::Fixed(ParamConstant::Everything) }],
+            };
+        }),
+        with_setting(0, 0, |resolution| resolution.default = ParamConstant::Everything),
+        with_setting(1, 1, |folder| folder.default = ParamConstant::Everything),
+        // And of items there is no other constant.
+        with_export_param(PARAM_SPECIMENS, |specimens| specimens.default = ParamDefault::Fixed(ParamConstant::Text("all"))),
         with_setting(0, 0, |resolution| resolution.default = ParamConstant::Number(0)),
         with_setting(1, 1, |folder| folder.default = ParamConstant::Text("/tmp")),
     ];
@@ -776,6 +797,139 @@ fn a_constant_that_does_not_fit() {
         let problems: Vec<DefinitionProblem> = definition.problems().collect();
         assert!(matches!(problems.as_slice(), [DefinitionProblem::ConstantDoesNotFit { .. }]), "{problems:#?}");
     }
+}
+
+// ---- What a definition says by itself (0042 section 3) ----
+
+const EVERYTHING: ParamBinding = ParamBinding::Fixed(ParamConstant::Everything);
+
+#[test]
+fn everything_is_a_value_for_items_and_for_nothing_else() {
+    let by_default = with_export_param(PARAM_SPECIMENS, |specimens| specimens.default = ParamDefault::Fixed(ParamConstant::Everything));
+    assert_eq!(by_default.problems().next(), None);
+    assert_only_problem(
+        with_export_param(PARAM_DESTINATION, |place| place.default = ParamDefault::Fixed(ParamConstant::Everything)),
+        "the `default` of parameter `destination` of operation `export` is `Everything`, and what stands there can only be something known \
+         only at run time. Change the constant, or the declared type.",
+    );
+    assert_only_problem(
+        with_export_param(PARAM_SPECIMENS, |specimens| specimens.default = ParamDefault::Fixed(ParamConstant::Flag(true))),
+        "the `default` of parameter `specimens` of operation `export` is a yes or no, and what stands there can only be `Everything`. \
+         Change the constant, or the declared type.",
+    );
+}
+
+/// A script that forgot the parameter is never asked. A person is, so an action may say it.
+#[test]
+fn everything_is_not_destroyed_because_nobody_said_what() {
+    let of_discard = |change: fn(&mut ParamDeclaration)| {
+        with_operation(HerbariumOperation::Discard, |discard| discard.params = changed(discard.params, |params| change(&mut params[0])))
+    };
+    assert_only_problem(
+        of_discard(|specimens| specimens.default = ParamDefault::Fixed(ParamConstant::Everything)),
+        "parameter `specimens` of operation `discard` is `Everything` by default, and the operation is destructive: a script that forgot \
+         the parameter would destroy everything, and is never asked. Make it `Required`. An action may still bind `Everything`, since a \
+         person is asked.",
+    );
+    let bound = with_action(HerbariumAction::Discard, |discard| {
+        discard.effect = ActionEffect::Performs {
+            operation: HerbariumOperation::Discard.id(),
+            bindings: &[ParamBindingEntry { param: PARAM_SPECIMENS, binding: EVERYTHING }],
+        };
+    });
+    assert_eq!(bound.problems().next(), None);
+}
+
+#[test]
+fn what_asks_by_a_name_of_its_own_needs_a_verb_for_the_button() {
+    let without = |operation| with_operation(operation, |operation| operation.verb = None);
+    assert_only_problem(
+        without(HerbariumOperation::Export),
+        "action `export-to` has a name of its own and asks for something, and operation `export` has no `verb` for the button that finishes \
+         the asking. State on the operation what it does in one word, like \"Extract\".",
+    );
+    // Open asks as well, in the platform's words; View and Discard ask for nothing.
+    for operation in [HerbariumOperation::Open, HerbariumOperation::View, HerbariumOperation::Discard] {
+        assert_eq!((operation.declaration().verb, without(operation).problems().next()), (None, None));
+    }
+    // One that nothing gathers for may have one all the same (0042, "What the losing side got right").
+    let unused = with_operation(HerbariumOperation::View, |view| view.verb = Some(PhraseKey("view-specimen")));
+    assert_eq!(unused.problems().next(), None);
+    // What is asked for only where the action is not offered is never asked for.
+    let mut elsewhere = with_operation(HerbariumOperation::Export, |export| {
+        export.verb = None;
+        export.params = changed(export.params, |params| {
+            params.iter_mut().find(|param| param.id == PARAM_DESTINATION).unwrap().offered_on = PlatformSet::of(&[Platform::Windows]);
+        });
+    });
+    elsewhere.actions = with_action(HerbariumAction::ExportTo, |export| export.offered_on = NOT_WINDOWS).actions;
+    let problems: Vec<DefinitionProblem> = elsewhere.problems().filter(|problem| matches!(problem, DefinitionProblem::VerbMissing { .. })).collect();
+    assert_eq!(problems, []);
+
+    assert_dangles(
+        with_operation(HerbariumOperation::View, |view| view.verb = Some(PhraseKey("missing"))),
+        "`verb` of operation `view`",
+        "phrase `missing`",
+    );
+}
+
+const LEFT_OUT: ParamDefault = ParamDefault::Absent { means: MessageKey("resolution") };
+
+#[test]
+fn absent_is_for_what_has_no_other_way_to_say_none() {
+    assert_only_problem(
+        with_export_param(PARAM_WITH_NOTES, |notes| notes.default = LEFT_OUT),
+        "parameter `with-notes` of operation `export` is `Absent` by default, and its type has a value for that already. Say `Fixed`: of a \
+         yes or no `ParamConstant::Flag(false)`, of entries `ParamConstant::Everything`. Or make it `Required`.",
+    );
+    let of_items = with_export_param(PARAM_SPECIMENS, |specimens| specimens.default = LEFT_OUT);
+    assert!(matches!(of_items.problems().collect::<Vec<_>>()[..], [DefinitionProblem::AbsentDoesNotFit { .. }]));
+    // Nobody asks for these.
+    for param in [PARAM_RESOLUTION, PARAM_CONTENT] {
+        assert_eq!(with_export_param(param, |param| param.default = LEFT_OUT).problems().next(), None, "{param:?}");
+    }
+}
+
+#[test]
+fn a_form_can_leave_only_a_field_for_text_empty() {
+    assert_only_problem(
+        with_export_param(PARAM_DESTINATION, |place| place.default = LEFT_OUT),
+        "action `export-to` asks for parameter `destination` of operation `export`, which may be absent, and no form can say \"none\" for its \
+         type yet: only for text and secrets, by an empty field. Do not ask for it, or give it another default.",
+    );
+    for value in [ParamType::Secret, ParamType::Text(TextRule::FreeText)] {
+        let asked = with_operation(HerbariumOperation::Unlock, |unlock| {
+            unlock.params = changed(unlock.params, |params| (params[0].value, params[0].default) = (value, LEFT_OUT));
+        });
+        assert_eq!(asked.problems().next(), None, "{value:?}");
+    }
+}
+
+/// Nobody is there to put something in its place: the sentence is read in a scripting dictionary.
+#[test]
+fn what_is_said_of_leaving_something_out_is_whole() {
+    let described = |key| ParamDefault::Computed { described: MessageKey(key) };
+    let absent = |key| ParamDefault::Absent { means: MessageKey(key) };
+    assert_only_problem(
+        with_export_param(PARAM_DESTINATION, |place| place.default = described("herbarium-is-locked")),
+        "what is said of leaving out parameter `destination` of operation `export` has a `{…}` in it. It is read where there is nothing to \
+         put in its place: write a sentence that is true without.",
+    );
+    let means = with_export_param(PARAM_RESOLUTION, |resolution| resolution.default = absent("unknown-species"));
+    assert!(matches!(means.problems().collect::<Vec<_>>()[..], [DefinitionProblem::DescriptionHasArguments { .. }]));
+
+    let place = "of parameter `resolution` of operation `export`";
+    let with = |default| with_export_param(PARAM_RESOLUTION, |resolution| resolution.default = default);
+    assert_dangles(with(described("missing")), &format!("`default.described` {place}"), "message `missing`");
+    assert_dangles(with(absent("missing")), &format!("`default.means` {place}"), "message `missing`");
+    assert_only_problem(with(described("")), &format!("the `default.described` {place} is not stated. Name a declared message."));
+
+    // One that says nothing is no sentence, whoever names it.
+    let messages = changed(HERBARIUM_APP.messages, |messages| messages.iter_mut().find(|message| message.key.0 == "exports-beside-the-herbarium").unwrap().text = "");
+    assert_only_problem(
+        AppDefinition { messages, ..HERBARIUM_APP },
+        "message `exports-beside-the-herbarium` is empty. Write its `text`, in whole sentences.",
+    );
 }
 
 /// The message has the number and the bounds, which a `const fn` cannot format.

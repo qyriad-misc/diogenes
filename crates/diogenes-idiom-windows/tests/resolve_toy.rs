@@ -611,7 +611,29 @@ fn a_folder_is_asked_for_by_what_is_then_done_there() {
     let plan = plan();
     let gathering = plan.gathering.iter().find(|gathering| gathering.action == HerbariumAction::ExportTo.id()).unwrap();
     let [WindowsGatheringStep::FileDialog(dialog)] = &*gathering.steps else { panic!("{:?}", gathering.steps) };
-    assert_eq!((dialog.mode, said(&dialog.title), said(&dialog.accept_label)), (WindowsFileDialogMode::PickFolder, "Export to".to_owned(), "Export to".to_owned()));
+    assert_eq!((dialog.mode, said(&dialog.title), said(&dialog.accept_label)), (WindowsFileDialogMode::PickFolder, "Export to".to_owned(), "Export".to_owned()));
+    // Where the files go is worked out from the document, so the dialog begins there every time.
+    assert_eq!(dialog.initial_folder, WindowsInitialFolder::Imposed);
+}
+
+/// The toy, where unlocking has another word for its button than for its command, and takes text.
+fn with_another_verb() -> AppDefinition {
+    let mut operations = HERBARIUM_APP.operations.to_vec();
+    let unlock = operations.iter_mut().find(|operation| operation.id == HerbariumOperation::Unlock.id()).unwrap();
+    unlock.verb = Some(PhraseKey("add"));
+    let mut params = unlock.params.to_vec();
+    params[0].value = ParamType::Text(TextRule::FreeText);
+    unlock.params = params.leak();
+    AppDefinition { operations: operations.leak(), ..HERBARIUM_APP }
+}
+
+/// 0042 section 5, for what is asked in rows.
+#[test]
+fn a_form_is_finished_with_the_operations_verb() {
+    let plan = resolve_windows(&with_another_verb(), &WindowsIdiomRules::STANDARD, &[]).plan;
+    let gathering = plan.gathering.iter().find(|gathering| gathering.action == HerbariumAction::Unlock.id()).unwrap();
+    let [WindowsGatheringStep::Form(WindowsFormPlan { heading, accept_label, .. })] = &*gathering.steps else { panic!("{:?}", gathering.steps) };
+    assert_eq!((said(heading), said(accept_label)), ("Unlock".to_owned(), "Add".to_owned()));
 }
 
 /// The toy, with one action changed.

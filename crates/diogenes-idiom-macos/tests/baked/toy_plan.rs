@@ -1693,6 +1693,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                             &[diogenes_ui_model::DocumentKindId("herbarium")],
                         ),
                     ),
+                    message: None,
                     prompt: diogenes_plan::PlanLabel {
                         text: diogenes_plan::PlanLabelText::Platform {
                             text: alloc::borrow::Cow::Borrowed("Open"),
@@ -1715,6 +1716,7 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                     chooses_folder: false,
                     allows_multiple: true,
                     allows: diogenes_plan::macos::MacosAllowedContent::Anything,
+                    message: None,
                     prompt: diogenes_plan::PlanLabel {
                         text: diogenes_plan::PlanLabelText::Platform {
                             text: alloc::borrow::Cow::Borrowed("Add"),
@@ -1737,6 +1739,14 @@ pub static MACOS_PLAN: diogenes_plan::macos::MacosPlan = diogenes_plan::macos::M
                     chooses_folder: true,
                     allows_multiple: false,
                     allows: diogenes_plan::macos::MacosAllowedContent::Anything,
+                    message: Some(diogenes_plan::PlanLabel {
+                        text: diogenes_plan::PlanLabelText::Phrase {
+                            key: diogenes_ui_model::PhraseKey("export-to"),
+                            casing: diogenes_plan::PlanCasing::Title,
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    }),
                     prompt: diogenes_plan::PlanLabel {
                         text: diogenes_plan::PlanLabelText::Platform {
                             text: alloc::borrow::Cow::Borrowed("Export"),

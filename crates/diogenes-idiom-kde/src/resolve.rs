@@ -16,7 +16,7 @@ use diogenes_plan::{IdiomDiagnostic, IdiomResolution, IdiomRuleId, PlanCasing, P
 use diogenes_ui_hints::{OperationConsequence, OperationReversal, SemanticIcon, ShortcutIntent, ShortcutKey, StandardActionRole};
 use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionId, ActionNaming, AppDefinition, BrowserSceneDeclaration, CollectionId, DeclaredRef, OperationDeclaration, OperationId,
-    OperationRuns, OperationScripting, OperationTarget, ParamBinding, ParamBindingEntry, ParamType, PartId, PhraseKey, Platform, PlatformSet, Presentable, SceneDeclaration, SceneId,
+    OperationRuns, OperationScripting, OperationTarget, ParamBinding, ParamBindingEntry, ParamConstant, ParamDefault, ParamType, PartId, PhraseKey, Platform, PlatformSet, Presentable, SceneDeclaration, SceneId,
 };
 
 use crate::overrides::KdeOverride;
@@ -316,8 +316,14 @@ impl<'a> KdeResolver<'a> {
         let binding_of = |bindings: &[ParamBindingEntry], param| bindings.iter().find(|entry| entry.param == param).map_or(ParamBinding::Default, |entry| entry.binding);
         let mut differing = operation.params.iter().filter(|param| binding_of(bindings, param.id) != binding_of(other_bindings, param.id));
         let (Some(param), None) = (differing.next(), differing.next()) else { return None };
-        match (param.value, binding_of(bindings, param.id), binding_of(other_bindings, param.id)) {
-            (ParamType::Entries { of }, ParamBinding::CurrentSelection, ParamBinding::Default) => Some(of),
+        // Only the value itself says "everything": a default may be anything, and one that the app works
+        // out says what it is to people alone (0042 section 6).
+        let others = match (binding_of(other_bindings, param.id), param.default) {
+            (ParamBinding::Fixed(constant), _) | (ParamBinding::Default, ParamDefault::Fixed(constant)) => Some(constant),
+            _ => None,
+        };
+        match (param.value, binding_of(bindings, param.id), others) {
+            (ParamType::Entries { of }, ParamBinding::CurrentSelection, Some(ParamConstant::Everything)) => Some(of),
             _ => None,
         }
     }

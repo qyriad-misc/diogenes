@@ -94,9 +94,9 @@ windows:
 empty_start: shows: OpenPanel open  [macos.start.open-panel]
 
 gathering:
-  - action: open, panel: OpenPanel { param: archive, chooses_folder: false, allows_multiple: true, allows: Documents [archive], prompt: “Open”, accessory_rows: none }, presented: ApplicationModal  [macos.gather.panel]
-  - action: extract-all, panel: OpenPanel { param: destination, chooses_folder: true, allows_multiple: false, allows: Anything, prompt: “Extract All”, accessory_rows: none }, presented: Sheet  [macos.gather.destination-named-after-action]
-  - action: extract-to, panel: OpenPanel { param: destination, chooses_folder: true, allows_multiple: false, allows: Anything, prompt: “Extract To”, accessory_rows: none }, presented: Sheet  [macos.gather.destination-named-after-action]
+  - action: open, panel: OpenPanel { param: archive, chooses_folder: false, allows_multiple: true, allows: Documents [archive], message: none, prompt: “Open”, accessory_rows: none }, presented: ApplicationModal  [macos.gather.panel]
+  - action: extract-all, panel: OpenPanel { param: destination, chooses_folder: true, allows_multiple: false, allows: Anything, message: “Extract All”, prompt: “Extract”, accessory_rows: none }, presented: Sheet  [macos.gather.destination-named-after-action]
+  - action: extract-to, panel: OpenPanel { param: destination, chooses_folder: true, allows_multiple: false, allows: Anything, message: “Extract To”, prompt: “Extract”, accessory_rows: none }, presented: Sheet  [macos.gather.destination-named-after-action]
 
 consequences: none
 

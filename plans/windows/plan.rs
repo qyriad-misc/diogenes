@@ -638,7 +638,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                             },
                             accept_label: PlanLabel {
                                 text: PlanLabelText::Phrase {
-                                    key: PhraseKey("extract-all"),
+                                    key: PhraseKey("extract"),
                                     casing: PlanCasing::Sentence,
                                 },
                                 ellipsis: false,
@@ -671,7 +671,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                             },
                             accept_label: PlanLabel {
                                 text: PlanLabelText::Phrase {
-                                    key: PhraseKey("extract-to"),
+                                    key: PhraseKey("extract"),
                                     casing: PlanCasing::Sentence,
                                 },
                                 ellipsis: false,

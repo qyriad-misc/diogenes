@@ -74,8 +74,8 @@ shortcuts_dialog: sections: [{ title: “General”, items: [Action app.open, Ca
 
 gathering:
   - action: open, steps: [FileDialog { param: archive, mode: OpenMultiple, offers: Documents { kinds: [archive], label: “Archives”, all_files_label: “All Files” }, title: “Open”, accept_label: “Open” (access key o) }]  [gnome.gather.file-dialog]
-  - action: extract-all, steps: [FileDialog { param: destination, mode: SelectFolder, offers: Anything, title: “Extract All”, accept_label: “Extract All” (access key e) }]  [gnome.gather.destination-named-after-action]
-  - action: extract-to, steps: [FileDialog { param: destination, mode: SelectFolder, offers: Anything, title: “Extract To”, accept_label: “Extract To” (access key t) }]  [gnome.gather.destination-named-after-action]
+  - action: extract-all, steps: [FileDialog { param: destination, mode: SelectFolder, offers: Anything, title: “Extract All”, accept_label: “Extract” (access key e) }]  [gnome.gather.destination-named-after-action]
+  - action: extract-to, steps: [FileDialog { param: destination, mode: SelectFolder, offers: Anything, title: “Extract To”, accept_label: “Extract” (access key e) }]  [gnome.gather.destination-named-after-action]
 
 consequences: none
 

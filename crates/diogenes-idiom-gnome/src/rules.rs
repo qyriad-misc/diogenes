@@ -536,7 +536,7 @@ pub enum GnomeGatheringMeans {
     FileDialog {
         /// Which call.
         mode: GnomeFileDialogMode,
-        /// Its accepting button; `None` for the action's own words.
+        /// Its accepting button; `None` for the operation's verb, or the word of the action's role.
         accept: Option<&'static str>,
     },
     /// A row in a dialog of rows.

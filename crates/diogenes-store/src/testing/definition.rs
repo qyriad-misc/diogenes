@@ -6,7 +6,7 @@ use diogenes_ui_model::{
     ActionDeclaration, ActionEffect, ActionId, AppDefinition, AppIdentityDeclaration, AutomationDeclaration, CellValueType, ChoiceDeclaration, ChoiceId,
     CollectionDeclaration, CollectionId, ColumnDeclaration, ColumnId, ColumnSort, Observable, ObservableDeclaration, ObservableId,
     ObservableScope, ObservableSource, OperationDeclaration, OperationId, OperationJobServes, OperationRuns, ParamBinding, ParamBindingEntry, ParamConstant, ParamDeclaration, ParamDefault, ParamId, ParamType,
-    PhraseKey, Presentable, QuestionChoiceDeclaration, QuestionDeclaration, QuestionId, Setting, SettingDeclaration, SettingId,
+    MessageKey, PhraseKey, Presentable, QuestionChoiceDeclaration, QuestionDeclaration, QuestionId, Setting, SettingDeclaration, SettingId,
     SettingType, SettingsDeclaration, SettingsGroupDeclaration, SettingsPageDeclaration, SettingsPageId, PlatformSet, SortDirection,
 };
 
@@ -22,11 +22,11 @@ pub const OPERATION_RENAME: OperationId = OperationId("rename");
 pub const PARAM_FILE: ParamId = ParamId("file");
 /// Of `extract`: entries, computed if not given.
 pub const PARAM_ENTRIES: ParamId = ParamId("entries");
-/// Of `extract`: a required folder.
+/// Of `extract`: a folder, computed if not given.
 pub const PARAM_DESTINATION: ParamId = ParamId("destination");
 /// Of `extract`: a yes-or-no that defaults to no.
 pub const PARAM_OVERWRITE: ParamId = ParamId("overwrite");
-/// Of `extract`: a secret, computed if not given.
+/// Of `extract`: a secret, which may be absent.
 pub const PARAM_PASSWORD: ParamId = ParamId("password");
 /// Of `rename`: required text.
 pub const PARAM_NAME: ParamId = ParamId("name");
@@ -130,16 +130,24 @@ pub static SYNTHETIC_APP: AppDefinition = AppDefinition {
             params: &[
                 ParamDeclaration {
                     value: ParamType::Entries { of: COLLECTION },
-                    default: ParamDefault::Computed,
+                    default: ParamDefault::Computed { described: MessageKey("extracts-what-was-extracted-last") },
                     ..ParamDeclaration::new(PARAM_ENTRIES)
                 },
-                ParamDeclaration { value: ParamType::DestinationDirectory, ..ParamDeclaration::new(PARAM_DESTINATION) },
+                ParamDeclaration {
+                    value: ParamType::DestinationDirectory,
+                    default: ParamDefault::Computed { described: MessageKey("extracts-to-the-last-folder") },
+                    ..ParamDeclaration::new(PARAM_DESTINATION)
+                },
                 ParamDeclaration {
                     value: ParamType::Flag,
                     default: ParamDefault::Fixed(ParamConstant::Flag(false)),
                     ..ParamDeclaration::new(PARAM_OVERWRITE)
                 },
-                ParamDeclaration { value: ParamType::Secret, default: ParamDefault::Computed, ..ParamDeclaration::new(PARAM_PASSWORD) },
+                ParamDeclaration {
+                    value: ParamType::Secret,
+                    default: ParamDefault::Absent { means: MessageKey("encrypted-files-are-left-out") },
+                    ..ParamDeclaration::new(PARAM_PASSWORD)
+                },
             ],
             runs: OperationRuns::AsJob { activity: PhraseKey("extracting"), serves: OperationJobServes::ThePerson },
             ..OperationDeclaration::new(OPERATION_EXTRACT)

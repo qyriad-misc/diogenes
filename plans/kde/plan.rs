@@ -1235,7 +1235,7 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                     },
                     accept_label: Some(PlanLabel {
                         text: PlanLabelText::Phrase {
-                            key: PhraseKey("extract-all"),
+                            key: PhraseKey("extract"),
                             casing: PlanCasing::Title,
                         },
                         ellipsis: false,
@@ -1261,8 +1261,9 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                         access_key: None,
                     },
                     accept_label: Some(PlanLabel {
-                        text: PlanLabelText::Platform {
-                            text: Cow::Borrowed("Extract Selection"),
+                        text: PlanLabelText::Phrase {
+                            key: PhraseKey("extract"),
+                            casing: PlanCasing::Title,
                         },
                         ellipsis: false,
                         access_key: Some('e'),

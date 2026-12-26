@@ -629,13 +629,39 @@ fn a_question_of_a_job_that_cannot_be_left_does_not_conform() {
 
 // ---- asking for a folder, and what one symbol says ------------------------------------------
 
-/// A sheet has no title: its button is all that says what the folder is for.
+/// A sheet has no title: its message says what the folder is for, and its button what is then done.
 #[test]
 fn a_folder_is_asked_for_by_what_is_then_done_there() {
     let plan = plan();
     let gathering = plan.gathering.iter().find(|gathering| gathering.action == HerbariumAction::ExportTo.id()).unwrap();
-    let MacosGatheringPanel::OpenPanel { chooses_folder, prompt, .. } = &gathering.panel else { panic!("{:?}", gathering.panel) };
-    assert_eq!((*chooses_folder, said(prompt), gathering.presented), (true, "Export To".to_owned(), MacosPresentation::Sheet));
+    let MacosGatheringPanel::OpenPanel { chooses_folder, message, prompt, .. } = &gathering.panel else { panic!("{:?}", gathering.panel) };
+    assert_eq!((*chooses_folder, said(prompt), gathering.presented), (true, "Export".to_owned(), MacosPresentation::Sheet));
+    assert_eq!(message.as_ref().map(said).as_deref(), Some("Export To"), "without the ellipsis: this is the answer to it");
+    // A panel for files is known by what it lists.
+    for action in [HerbariumAction::Open, HerbariumAction::AddSpecimens] {
+        let gathering = plan.gathering.iter().find(|gathering| gathering.action == action.id()).unwrap();
+        assert!(matches!(&gathering.panel, MacosGatheringPanel::OpenPanel { message: None, .. }), "{:?}", gathering.panel);
+    }
+}
+
+/// The toy, where unlocking has another word for its button than for its command, and takes text.
+fn with_another_verb() -> AppDefinition {
+    let mut operations = HERBARIUM_APP.operations.to_vec();
+    let unlock = operations.iter_mut().find(|operation| operation.id == HerbariumOperation::Unlock.id()).unwrap();
+    unlock.verb = Some(PhraseKey("add"));
+    let mut params = unlock.params.to_vec();
+    params[0].value = ParamType::Text(TextRule::FreeText);
+    unlock.params = params.leak();
+    AppDefinition { operations: operations.leak(), ..HERBARIUM_APP }
+}
+
+/// 0042 section 5, for what is asked in rows.
+#[test]
+fn a_form_is_finished_with_the_operations_verb() {
+    let plan = resolve_macos(&with_another_verb(), &MacosIdiomRules::STANDARD, &[]).plan;
+    let gathering = plan.gathering.iter().find(|gathering| gathering.action == HerbariumAction::Unlock.id()).unwrap();
+    let MacosGatheringPanel::Form { heading, accept_label, .. } = &gathering.panel else { panic!("{:?}", gathering.panel) };
+    assert_eq!((said(heading), said(accept_label)), ("Unlock".to_owned(), "Add".to_owned()));
 }
 
 /// The toy, with the icon of adding specimens on exporting them too.

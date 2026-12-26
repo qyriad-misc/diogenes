@@ -98,7 +98,7 @@ pub use job_view::{OperationCompletion, OperationItemCompletion, OperationItemEn
 pub use legible::legible_text;
 pub use observable::{ChangeSet, ObservableValue};
 pub use open::{
-    DocumentFileEvent, DocumentLocation, DocumentReach, OpenDisposition, OpenDispositionBecause, OpenDispositionCase, OpenDispositionChoice,
+    DocumentFileEvent, DocumentLocation, DocumentReach, NoFolderBeside, OpenDisposition, OpenDispositionBecause, OpenDispositionCase, OpenDispositionChoice,
     OpenDispositionPolicy, OpenDispositionSetting, OpenResolution, OpenedDocument, RequestAttendance, RequestOrigin,
 };
 pub use prompt::{ParamSecret, ParamValue, PromptAnswer, PromptId, PromptQuestion};

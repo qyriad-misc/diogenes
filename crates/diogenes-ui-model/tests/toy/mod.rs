@@ -191,6 +191,7 @@ impl HerbariumOperation {
                 ..OperationDeclaration::new(self.id())
             },
             Self::AddSpecimens => OperationDeclaration {
+                verb: Some(PhraseKey("add")),
                 target: OperationTarget::Document(HERBARIUM),
                 params: const { &[
                     ParamDeclaration {
@@ -211,14 +212,14 @@ impl HerbariumOperation {
                 ..OperationDeclaration::new(self.id())
             },
             Self::Export => OperationDeclaration {
+                verb: Some(PhraseKey("export")),
                 target: OperationTarget::Document(HERBARIUM),
                 params: const { &[
                     SPECIMENS_PARAM,
                     ParamDeclaration {
                         label: PhraseKey("destination"),
                         value: ParamType::DestinationDirectory,
-                        // Beside the herbarium, unless there is something there.
-                        default: ParamDefault::Computed,
+                        default: ParamDefault::Computed { described: MessageKey("exports-beside-the-herbarium") },
                         ..ParamDeclaration::new(PARAM_DESTINATION)
                     },
                     ParamDeclaration {
@@ -261,6 +262,7 @@ impl HerbariumOperation {
                 ..OperationDeclaration::new(self.id())
             },
             Self::Unlock => OperationDeclaration {
+                verb: Some(PhraseKey("unlock")),
                 target: OperationTarget::Document(HERBARIUM),
                 params: const { &[ParamDeclaration {
                     label: PhraseKey("password"),
@@ -697,6 +699,8 @@ const PHRASES: &[PhraseDeclaration] = &[
     PhraseDeclaration { access_key: Some('a'), ..phrase("add-specimens", "Add Specimens", "Add specimens") },
     PhraseDeclaration { access_key: Some('x'), ..phrase("export-to", "Export To", "Export to") },
     phrase("export-here", "Export Here", "Export here"),
+    PhraseDeclaration { access_key: Some('d'), ..phrase("add", "Add", "Add") },
+    PhraseDeclaration { access_key: Some('e'), ..phrase("export", "Export", "Export") },
     phrase("view-specimen", "View", "View"),
     phrase("unlock", "Unlock", "Unlock"),
     phrase("show-details", "Show Details", "Show details"),
@@ -720,4 +724,5 @@ const MESSAGES: &[MessageDeclaration] = &[
     message("herbarium-though-damaged", "This herbarium appears to be damaged."),
     message("unknown-species", "{count} specimens match no known species. You can name them later."),
     message("resolution", "In dots per inch."),
+    message("exports-beside-the-herbarium", "The files go to the folder that the herbarium is in, or to a new folder there if something has their names."),
 ];

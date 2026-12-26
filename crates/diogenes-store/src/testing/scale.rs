@@ -734,7 +734,7 @@ fn some_value(param: ParamType) -> ParamValue {
         ParamType::Choice(choices) => ParamValue::Choice(choices.first().expect("a choice has choices").id),
         ParamType::Number { min, .. } => ParamValue::Number(min),
         ParamType::Text(_) => ParamValue::Text("a name".to_owned()),
-        ParamType::Secret => ParamValue::Secret(None),
+        ParamType::Secret => ParamValue::Secret(crate::ParamSecret::new("a secret".to_owned())),
     }
 }
 

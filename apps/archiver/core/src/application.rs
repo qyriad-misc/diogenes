@@ -10,7 +10,7 @@
 
 #![deny(clippy::disallowed_methods, clippy::disallowed_types)]
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use archiver_definition::ArchiverOperation;
 use archiver_definition::ids::{ARCHIVE_CAN_BE_OPENED_ANYWAY, ENTRIES, ENTRIES_ARE_SELECTED, ENTRY_CAN_BE_OPENED, GROUP_FOLDERS_FIRST, PARAM_ARCHIVE, PARAM_DESTINATION, PARAM_ENTRIES};
@@ -18,7 +18,7 @@ use diogenes_archive_model::ArchiveReadingChoice;
 use diogenes_ui_model::CollectionId;
 use diogenes_store::job::{JobConflictPolicy, JobFailureWayPast, JobId, JobWireOsString, JobWirePath};
 use diogenes_store::{
-    CollectionArrangement, ComputedParamRequest, DocumentId, DocumentListing, DocumentLocation, DocumentReach, JobWork, JobWorkEntries, JobWorkKind, NameOrder, NoticeAnswer, ObservableWriter, OpenDisposition,
+    CollectionArrangement, ComputedParamRequest, DocumentId, DocumentListing, DocumentLocation, DocumentReach, JobWork, JobWorkEntries, JobWorkKind, NameOrder, NoFolderBeside, NoticeAnswer, ObservableWriter, OpenDisposition,
     OpenResolution, OpenedDocument,
     OperationCall, OperationItemOutcome, OperationItemStep, OperationOrigin, OperationOutcome, OperationRefusal, OperationRefusalReason, ParamValue, StoreApplication, StoreNotice,
     StoreUpdateScope, StoreView,
@@ -71,8 +71,9 @@ impl StoreApplication for ArchiverApplication {
         outcome.unwrap_or_else(OperationOutcome::Refused)
     }
 
-    /// What `extract` does when it is not told: everything, beside the archive. Roadmap package
-    /// M5.B puts smart extract here, and nothing that calls the operation changes with it.
+    /// Where `extract` puts files when it is not told: beside the archive. Roadmap package M5.B puts
+    /// smart extract here, and changes `MESSAGE_EXTRACTS_BESIDE_THE_ARCHIVE` with it, which tells
+    /// whoever writes a script what this answers. Nothing that calls the operation changes.
     fn compute_param(&self, request: ComputedParamRequest<'_>, view: StoreView<'_>) -> Result<ParamValue, OperationRefusal> {
         let refused = |message| OperationRefusal {
             operation: request.operation,
@@ -80,11 +81,10 @@ impl StoreApplication for ArchiverApplication {
             message,
         };
         match (ArchiverOperation::from_id(request.operation), request.param) {
-            (Some(ArchiverOperation::Extract), PARAM_ENTRIES) => Ok(ParamValue::Entries(JobWorkEntries::All)),
             (Some(ArchiverOperation::Extract), PARAM_DESTINATION) => {
                 let archive = request.document.and_then(|document| Some((view.location(document)?, view.reach(document))));
                 let (location, reach) = archive.ok_or_else(|| refused("There is no open archive to extract from.".to_owned()))?;
-                beside(location, reach).map(ParamValue::Directory).map_err(refused)
+                beside(location, reach).map(|folder| ParamValue::Directory(folder.to_owned())).map_err(refused)
             }
             // The definition has no other that is worked out.
             _ => Err(refused("This app cannot work out everything that it needs for this. Do it in a way that asks you first.".to_owned())),
@@ -195,7 +195,7 @@ fn opened(location: &DocumentLocation, origin: OperationOrigin, resolution: Open
             let document = opened.id();
             let extracted = beside(location, document.and_then(|document| scope.view().reach(document)))
                 .map_err(|message| not_now(ArchiverOperation::Extract, message))
-                .and_then(|destination| extract(document, location, JobWorkEntries::All, &destination, origin, scope));
+                .and_then(|destination| extract(document, location, JobWorkEntries::All, destination, origin, scope));
             extracted.map_or_else(OperationItemStep::Refused, OperationItemStep::AwaitsJob)
         }
 
@@ -291,14 +291,14 @@ fn extract(
 }
 
 /// The folder that the archive is in. `Err`: why it cannot be said, or not be used, and what to do.
-fn beside(archive: &DocumentLocation, reach: Option<DocumentReach>) -> Result<PathBuf, String> {
-    let DocumentLocation::File(path) = archive else {
-        return Err("This archive is inside another one, so there is no folder beside it. Choose where to extract to.".to_owned());
-    };
-    if reach == Some(DocumentReach::SingleFileGrant) {
-        return Err(format!("Only {} itself was shared with this app, and not the folder it is in. Choose where to extract to.", name_of(archive)));
-    }
-    path.parent().map(Path::to_owned).ok_or_else(|| format!("{} is not in a folder. Choose where to extract to.", name_of(archive)))
+fn beside(archive: &DocumentLocation, reach: Option<DocumentReach>) -> Result<&Path, String> {
+    archive.folder_beside(reach).map_err(|none| match none {
+        NoFolderBeside::InsideAnotherDocument => "This archive is inside another one, so there is no folder beside it. Choose where to extract to.".to_owned(),
+        NoFolderBeside::OnlyTheFileWasGranted => {
+            format!("Only {} itself was shared with this app, and not the folder it is in. Choose where to extract to.", name_of(archive))
+        }
+        NoFolderBeside::PathHasNoFolder => format!("{} is not in a folder. Choose where to extract to.", name_of(archive)),
+    })
 }
 
 /// Whether nothing is shown of the archive, and the failure names a way past that.
@@ -352,6 +352,22 @@ mod tests {
             let file = DocumentLocation::File(file.into());
             assert_eq!((name_to_begin_with(&file), name_of(&file)), ("“photos.zip”".to_owned(), "“photos.zip”".to_owned()));
         }
+    }
+
+    /// 0040: a person hears of the file that they know, and of no folder. In both ways to get here.
+    #[test]
+    fn why_there_is_no_folder_beside_an_archive_is_said_of_the_archive() {
+        let said = |location: &DocumentLocation, reach| beside(location, reach).unwrap_err();
+        let file = DocumentLocation::File("/tmp/photos.zip".into());
+        assert_eq!(beside(&file, Some(DocumentReach::FolderReachable)), Ok(Path::new("/tmp")));
+        assert_eq!(
+            said(&file, Some(DocumentReach::SingleFileGrant)),
+            "Only “photos.zip” itself was shared with this app, and not the folder it is in. Choose where to extract to."
+        );
+        assert_eq!(said(&DocumentLocation::File("photos.zip".into()), None), "“photos.zip” is not in a folder. Choose where to extract to.");
+        let entry = SyntheticCollection::new(&ARCHIVER.collections[0]).entries(1).snapshot().child_at(None, diogenes_store::SnapshotRow::new(0));
+        let nested = DocumentLocation::Nested { outer: document_id(1), entry };
+        assert_eq!(said(&nested, None), "This archive is inside another one, so there is no folder beside it. Choose where to extract to.");
     }
 
     /// The whole path is in the log, by the library.

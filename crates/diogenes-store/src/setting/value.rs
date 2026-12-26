@@ -32,6 +32,10 @@ pub enum SettingValue {
 
 impl SettingValue {
     /// What a declaration says a setting is until somebody sets it.
+    ///
+    /// # Panics
+    ///
+    /// For `Everything`, which no definition that is well-formed gives a setting.
     pub(crate) fn of_constant(constant: ParamConstant) -> Self {
         match constant {
             ParamConstant::Flag(flag) => Self::Flag(flag),
@@ -39,6 +43,7 @@ impl SettingValue {
             ParamConstant::Number(number) => Self::Number(number),
             ParamConstant::Text(text) => Self::Text(text.to_owned()),
             ParamConstant::NoDirectoryChosen => Self::Directory(None),
+            ParamConstant::Everything => panic!("a setting is `Everything` by default, which is a value for items: `AppDefinition::problems` says which"),
         }
     }
 

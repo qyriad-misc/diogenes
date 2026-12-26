@@ -1,7 +1,7 @@
 //! Opening: where a document lives, where a request came from, and what "open
 //! this" means (0006 D1; 0012 C7; 0013).
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use diogenes_ui_model::{AppDefinition, ChoiceId, Setting, SettingType};
 
@@ -26,6 +26,36 @@ pub enum DocumentLocation {
         /// Which of that document's entries it is.
         entry: EntryId,
     },
+}
+
+impl DocumentLocation {
+    /// The folder that its file is in, if files can be put there: "beside the document" (0042
+    /// section 1). `reach` is what [`StoreView::reach`] says of a document that is open, and `None`
+    /// of a file that is not. Asks the disk nothing.
+    ///
+    /// # Errors
+    ///
+    /// Why there is none. What is told a person is the app's to say, which has a word for the document.
+    pub fn folder_beside(&self, reach: Option<DocumentReach>) -> Result<&Path, NoFolderBeside> {
+        let Self::File(path) = self else { return Err(NoFolderBeside::InsideAnotherDocument) };
+        if reach == Some(DocumentReach::SingleFileGrant) {
+            return Err(NoFolderBeside::OnlyTheFileWasGranted);
+        }
+        // Of a bare file name it is the empty path, which names no folder.
+        path.parent().filter(|folder| !folder.as_os_str().is_empty()).ok_or(NoFolderBeside::PathHasNoFolder)
+    }
+}
+
+/// Why there is no folder beside a document. It has no `Display`: the sentence is the app's, which
+/// can say "archive".
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NoFolderBeside {
+    /// It is inside another one, and where its bytes are is never shown to anybody.
+    InsideAnotherDocument,
+    /// We were given that one file: [`DocumentReach::SingleFileGrant`].
+    OnlyTheFileWasGranted,
+    /// Its path is that of no file in a folder: a root, or a bare name.
+    PathHasNoFolder,
 }
 
 /// What "open this" means: a decision, not a fact about the file (0006 D1.2).

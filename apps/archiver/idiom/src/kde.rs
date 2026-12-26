@@ -19,7 +19,7 @@ pub const KDE_OVERRIDES: &[KdeOverride] = &[
     KdeOverride {
         subject: DeclaredRef::Action(ArchiverAction::ExtractTo.id()),
         supersedes: IdiomRuleId("kde.gather.destination-named-after-action"),
-        change: KdeOverrideChange::RelabelDialog(PlanLabel::platform("Extract Selection").with_access_key('e')),
+        change: KdeOverrideChange::RelabelDialog(PlanLabel::platform("Extract Selection")),
         reason: "The command's name does not say whether the selection is extracted or everything, and here it is the selection. Ark's \
                  dialog says so beside the folders, where ours has nothing.",
         cites: "docs/decisions/0019-owner-directions-2026-12-25.md D16; \

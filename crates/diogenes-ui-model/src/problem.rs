@@ -166,6 +166,41 @@ pub enum DefinitionProblem {
         /// The parameter that takes the files.
         param: DeclaredName,
     },
+    /// An action that has a name of its own asks for something, and its operation has no
+    /// [`verb`](crate::OperationDeclaration::verb) for the button that finishes the asking
+    /// (0042 section 3).
+    VerbMissing {
+        /// The action.
+        action: ActionId,
+        /// The operation it performs.
+        operation: OperationId,
+    },
+    /// To leave out this parameter of a destructive operation is to destroy everything, and
+    /// whoever leaves it out in a script is never asked (0042 section 3).
+    EverythingByDefaultDestroys {
+        /// The parameter.
+        param: DeclaredName,
+    },
+    /// A parameter is declared `Absent` by default whose type has a value that says so already: a
+    /// yes-or-no, or entries (0042 section 3).
+    AbsentDoesNotFit {
+        /// The parameter.
+        param: DeclaredName,
+    },
+    /// An action asks for a parameter that may be absent and that no form has a way to leave out
+    /// yet: only an empty field for text or a secret says "none" (0042 section 3, Deferred 2).
+    AskedMayBeAbsent {
+        /// The action.
+        action: ActionId,
+        /// The parameter.
+        param: DeclaredName,
+    },
+    /// What is said of leaving a parameter out has a `{…}` in it, and nobody has a value for that
+    /// where it is read (0042 section 2).
+    DescriptionHasArguments {
+        /// The parameter.
+        param: DeclaredName,
+    },
     /// A fact sheet scene is about one document and nothing else (0002 D5), so
     /// its detail part has no selection to describe.
     DetailWithoutSelection {
@@ -257,6 +292,8 @@ pub enum ConstantTaken {
     },
     /// Text.
     Text,
+    /// Only [`ParamConstant::Everything`].
+    Everything,
     /// Only [`ParamConstant::NoDirectoryChosen`].
     NoDirectoryChosen,
     /// None: its value is known only at run time.
@@ -720,6 +757,45 @@ impl DefinitionProblem {
                      of that parameter.",
                 );
             }
+            Self::VerbMissing { action, operation } => {
+                text.say_id("action", action.0);
+                text.say(" has a name of its own and asks for something, and ");
+                text.say_id("operation", operation.0);
+                text.say(
+                    " has no `verb` for the button that finishes the asking. State on the operation what it does in one word, like \
+                     \"Extract\".",
+                );
+            }
+            Self::EverythingByDefaultDestroys { param } => {
+                text.say_name(param);
+                text.say(
+                    " is `Everything` by default, and the operation is destructive: a script that forgot the parameter would destroy \
+                     everything, and is never asked. Make it `Required`. An action may still bind `Everything`, since a person is asked.",
+                );
+            }
+            Self::AbsentDoesNotFit { param } => {
+                text.say_name(param);
+                text.say(
+                    " is `Absent` by default, and its type has a value for that already. Say `Fixed`: of a yes or no \
+                     `ParamConstant::Flag(false)`, of entries `ParamConstant::Everything`. Or make it `Required`.",
+                );
+            }
+            Self::AskedMayBeAbsent { action, param } => {
+                text.say_id("action", action.0);
+                text.say(" asks for ");
+                text.say_name(param);
+                text.say(
+                    ", which may be absent, and no form can say \"none\" for its type yet: only for text and secrets, by an empty field. \
+                     Do not ask for it, or give it another default.",
+                );
+            }
+            Self::DescriptionHasArguments { param } => {
+                text.say("what is said of leaving out ");
+                text.say_name(param);
+                text.say(
+                    " has a `{…}` in it. It is read where there is nothing to put in its place: write a sentence that is true without.",
+                );
+            }
             Self::DetailWithoutSelection { scene, part } => {
                 text.say_id("scene part", part.0);
                 text.say(" of ");
@@ -805,6 +881,7 @@ impl DefinitionProblem {
                         text.say_number(*number);
                     }
                     ParamConstant::Text(_) => text.say(" is text"),
+                    ParamConstant::Everything => text.say(" is `Everything`"),
                     ParamConstant::NoDirectoryChosen => text.say(" is `NoDirectoryChosen`"),
                 }
                 text.say(", and what stands there can only be ");
@@ -818,6 +895,7 @@ impl DefinitionProblem {
                         text.say_number(*max);
                     }
                     ConstantTaken::Text => text.say("text"),
+                    ConstantTaken::Everything => text.say("`Everything`"),
                     ConstantTaken::NoDirectoryChosen => text.say("`NoDirectoryChosen`"),
                     ConstantTaken::Nothing => text.say("something known only at run time"),
                 }

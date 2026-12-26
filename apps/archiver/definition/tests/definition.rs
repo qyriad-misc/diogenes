@@ -1,6 +1,6 @@
 //! What roadmap package M1.A promises about the definition.
 
-use archiver_definition::ids::{CHOICE_SHOW, ENTRIES_ARE_SELECTED, ENTRY_CAN_BE_OPENED, PARAM_DESTINATION, PARAM_ENTRIES};
+use archiver_definition::ids::{CHOICE_SHOW, ENTRIES_ARE_SELECTED, ENTRY_CAN_BE_OPENED, MESSAGE_EXTRACTS_BESIDE_THE_ARCHIVE, PARAM_DESTINATION, PARAM_ENTRIES};
 use archiver_definition::{ARCHIVER, ArchiverAction, ArchiverOperation};
 use diogenes_ui_model::{
     ActionAvailability, ActionEffect, ObservableScope, ObservableSource, OperationJobServes, OperationRuns, OperationScripting, ParamBinding, ParamConstant, ParamDefault,
@@ -50,9 +50,11 @@ fn what_is_extracted_and_where_to_is_all_that_tells_the_three_apart() {
     let selected = ActionAvailability::When(ENTRIES_ARE_SELECTED);
     assert_eq!(offered(ArchiverAction::ExtractHere), (ParamBinding::CurrentSelection, ParamBinding::Default, selected));
     assert_eq!(offered(ArchiverAction::ExtractTo), (ParamBinding::CurrentSelection, ParamBinding::Ask, selected));
-    assert_eq!(offered(ArchiverAction::ExtractAll), (ParamBinding::Default, ParamBinding::Ask, ActionAvailability::InADocument));
+    assert_eq!(offered(ArchiverAction::ExtractAll), (ParamBinding::Fixed(ParamConstant::Everything), ParamBinding::Ask, ActionAvailability::InADocument));
     // So a script that names neither gets both, and M5.B can put smart extract behind the second.
-    assert!(ArchiverOperation::Extract.declaration().params.iter().all(|param| param.default == ParamDefault::Computed));
+    let defaults: Vec<_> = ArchiverOperation::Extract.declaration().params.iter().map(|param| (param.id, param.default)).collect();
+    let beside = ParamDefault::Computed { described: MESSAGE_EXTRACTS_BESIDE_THE_ARCHIVE };
+    assert_eq!(defaults, [(PARAM_ENTRIES, ParamDefault::Fixed(ParamConstant::Everything)), (PARAM_DESTINATION, beside)]);
 }
 
 /// 0027 item 1.2.

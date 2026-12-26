@@ -75,7 +75,7 @@ impl KeysOnTheSelection {
         let Some(KdeGatheringDialog::FileDialog(KdeFileDialogPlan { title, accept_label: Some(accept), .. })) = gathering.map(|gathering| &gathering.dialog) else {
             return Err("the plan does not say what the dialog's button is called".to_owned());
         };
-        // The main window has a button of the same name.
+        // Only in the dialog: the main window has buttons too that extract something.
         session.press_in(&format!("{} — {}", label(title), ARCHIVER.identity.display_name), "button", &label(accept))?;
         let wanted = if self.does == ArchiverAction::ExtractAll { FILES.len() } else { self.selected };
         // The archive is there too.

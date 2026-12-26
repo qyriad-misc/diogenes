@@ -27,6 +27,10 @@ pub(crate) const PHRASES: &[PhraseDeclaration] = &[
     phrase(PHRASE_EXTRACTING, "Extracting", "Extracting", "What the app is doing while it takes files out of an archive"),
     PhraseDeclaration {
         access_key: Some('e'),
+        ..phrase(PHRASE_EXTRACT, "Extract", "Extract", "Verb, on the button that finishes choosing a folder: take the files out of the archive, into it. The dialog's title says which files")
+    },
+    PhraseDeclaration {
+        access_key: Some('e'),
         ..phrase(PHRASE_EXTRACT_ALL, "Extract All", "Extract all", "Verb: take every file out of an archive, into a folder that is asked for next")
     },
     PhraseDeclaration {
@@ -62,6 +66,12 @@ pub(crate) const MESSAGES: &[MessageDeclaration] = &[
         text: "This archive appears to be damaged. Some files may be missing, and other apps may show different ones.",
         note: "Above the list of files, for as long as the archive is open. \"Appears\", because another part of the app could open it",
         ..MessageDeclaration::new(MESSAGE_ARCHIVE_OPENED_THOUGH_DAMAGED)
+    },
+    // What the app answers for a destination that nobody gives: whoever changes that changes this.
+    MessageDeclaration {
+        text: "The files go to the folder that the archive is in.",
+        note: "For whoever writes a script: what comes of not saying where to extract to",
+        ..MessageDeclaration::new(MESSAGE_EXTRACTS_BESIDE_THE_ARCHIVE)
     },
     MessageDeclaration {
         text: "An archive that is already open is shown in any case.",

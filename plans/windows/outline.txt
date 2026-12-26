@@ -47,8 +47,8 @@ empty_start: frame: browser  [windows.start.browser-with-placeholder]
 
 gathering:
   - action: open, steps: [FileDialog { param: archive, mode: OpenMultiple, offers: Documents { kinds: [archive], label: “Archives”, all_files_label: “All files” }, title: “Open”, accept_label: “Open”, initial_folder: Suggested }]  [windows.gather.file-dialog]
-  - action: extract-all, steps: [FileDialog { param: destination, mode: PickFolder, offers: Anything, title: “Extract all”, accept_label: “Extract all”, initial_folder: Imposed }]  [windows.gather.destination-named-after-action]
-  - action: extract-to, steps: [FileDialog { param: destination, mode: PickFolder, offers: Anything, title: “Extract to”, accept_label: “Extract to”, initial_folder: Imposed }]  [windows.gather.destination-named-after-action]
+  - action: extract-all, steps: [FileDialog { param: destination, mode: PickFolder, offers: Anything, title: “Extract all”, accept_label: “Extract”, initial_folder: Imposed }]  [windows.gather.destination-named-after-action]
+  - action: extract-to, steps: [FileDialog { param: destination, mode: PickFolder, offers: Anything, title: “Extract to”, accept_label: “Extract”, initial_folder: Imposed }]  [windows.gather.destination-named-after-action]
 
 consequences: none
 
