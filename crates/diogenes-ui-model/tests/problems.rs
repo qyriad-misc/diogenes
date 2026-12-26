@@ -6,7 +6,7 @@
 
 mod toy;
 
-use diogenes_ui_hints::{ColumnStanding, DetailSubject, QuestionChoiceRole, SemanticIcon, StandardActionRole};
+use diogenes_ui_hints::{ActionProminence, ColumnStanding, DetailSubject, QuestionChoiceRole, SemanticIcon, StandardActionRole};
 use diogenes_ui_model::*;
 use toy::HERBARIUM_APP;
 use toy::ids::*;
@@ -1201,4 +1201,48 @@ fn asserting_panics_with_the_first_problem() {
     let panic = std::panic::catch_unwind(|| definition.assert_well_formed()).unwrap_err();
     let message = panic.downcast_ref::<String>().expect("a formatted panic message");
     assert_eq!(*message, format!("{expected} (`cargo xtask plan --check` lists every problem of the definition.)"));
+}
+
+/// 0024 item 3: what is named as the way past a refusal, and *nowhere else*, is owed no other place. Each
+/// other place that names it is one a surface would then rightly miss.
+#[test]
+fn an_action_is_only_a_way_past_if_nothing_else_names_it() {
+    const PAST: ActionId = HerbariumAction::Discard.id();
+    type Named = fn(&mut BrowserSceneDeclaration);
+    const RELEVANT: &[ActionRelevance] = &[ActionRelevance { action: PAST, prominence: ActionProminence::Reachable }];
+    let bare = |change: Named| {
+        let mut definition = with_browser(|browser| {
+            (browser.actions, browser.collection.selection_actions, browser.notices) = (&[], &[], &[]);
+            browser.placeholders = changed(browser.placeholders, |placeholders| placeholders.iter_mut().for_each(|part| part.way_out = None));
+            let unreadable = browser.unreadable.as_mut().unwrap();
+            (unreadable.way_out, unreadable.way_past) = (Some(HerbariumAction::AddSpecimens.id()), Some(PAST));
+            change(browser);
+        });
+        definition.app_actions = &[];
+        definition
+    };
+    let nothing: Named = |_| {};
+    assert!(bare(nothing).is_only_a_way_past(PAST));
+    assert!(!bare(nothing).is_only_a_way_past(HerbariumAction::AddSpecimens.id()), "that is the way out");
+    assert!(!bare(|browser| browser.unreadable.as_mut().unwrap().way_past = None).is_only_a_way_past(PAST), "named nowhere at all");
+    assert!(!bare(|browser| browser.unreadable = None).is_only_a_way_past(PAST));
+
+    let named_otherwise: [Named; 6] = [
+        |browser| browser.actions = RELEVANT,
+        |browser| browser.collection.selection_actions = RELEVANT,
+        |browser| browser.collection.activation = PAST,
+        |browser| browser.placeholders = changed(browser.placeholders, |placeholders| placeholders[0].way_out = Some(PAST)),
+        |browser| browser.unreadable.as_mut().unwrap().way_out = Some(PAST),
+        |browser| browser.notices = Box::leak(Box::new([NoticePart { remedy: Some(PAST), ..NoticePart::new(PartId("a-notice")) }])),
+    ];
+    for (nth, name) in named_otherwise.into_iter().enumerate() {
+        assert!(!bare(name).is_only_a_way_past(PAST), "the place number {nth}");
+    }
+    assert!(!AppDefinition { app_actions: RELEVANT, ..bare(nothing) }.is_only_a_way_past(PAST), "it matters everywhere");
+    let mut on_a_sheet = bare(nothing);
+    on_a_sheet.scenes = changed(on_a_sheet.scenes, |scenes| match &mut scenes[1] {
+        SceneDeclaration::FactSheet(sheet) => sheet.actions = RELEVANT,
+        SceneDeclaration::Browser(_) => panic!("the toy's second scene is its fact sheet"),
+    });
+    assert!(!on_a_sheet.is_only_a_way_past(PAST));
 }

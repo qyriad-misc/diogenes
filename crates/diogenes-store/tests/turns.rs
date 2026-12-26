@@ -17,7 +17,7 @@ use diogenes_store::testing::{
 };
 use diogenes_store::{
     ActionContext, AppState, ChangeSink, CollectionChange, CollectionSelection, DerivedSnapshot, DocumentFileEvent, Effect, EffectExecutor, Intent, Message, OperationCompletion,
-    OperationRefusalReason, ParamValue, PendingOutcome, RequestOrigin, SnapshotRow, Splice, Store, StoreHandle, StoreInbox, StoreJobEnding, StoreJobState, StorePlatformRequest, StoreState,
+    OperationRefusalReason, ParamValue, PendingOutcome, RequestOrigin, SelectionEdit, SnapshotRow, Splice, Store, StoreHandle, StoreInbox, StoreJobEnding, StoreJobState, StorePlatformRequest, StoreState,
     StoreTuning, StoreTurn, StoreView, StoredCellValue, UiThreadWaker,
 };
 
@@ -520,4 +520,27 @@ fn what_an_action_presents_is_asked_of_the_platform_once() {
     rig.store.dispatch(Intent::CloseRequested { documents: vec![document] });
     rig.store.run_turn(&mut sink);
     assert_eq!(sink.turns[2].platform_requests, [], "there is no window left to bring forward");
+}
+
+/// Two windows, and the turn that closes one has something to say of the other.
+#[test]
+fn what_a_turn_says_of_one_document_stays_when_another_closes() {
+    let rig = Rig::new(RecordingApplication::default(), StoreTuning::default());
+    let (kept, closed) = (rig.open("/a.zip"), rig.open("/b.zip"));
+    let mut sink = RecordingSink::default();
+    rig.store.run_turn(&mut sink);
+
+    // A selection in a snapshot that is not shown: the toolkit is to be given the store's back.
+    let mislaid = rig.store.with(|store| store.view().snapshot(closed, COLLECTION).unwrap().generation());
+    for (document, generation) in [(kept, mislaid), (closed, rig.store.with(|store| store.view().snapshot(kept, COLLECTION).unwrap().generation()))] {
+        let edit = SelectionEdit::ReplaceAll(Default::default());
+        rig.store.dispatch(Intent::SelectionEdited { document, collection: COLLECTION, generation, edit });
+    }
+    rig.open("/a.zip");
+    rig.open("/b.zip");
+    rig.store.dispatch(Intent::CloseRequested { documents: vec![closed] });
+    rig.store.run_turn(&mut sink);
+    let said = sink.turns.last().unwrap();
+    assert_eq!(said.selections_set_by_store, [(kept, COLLECTION)]);
+    assert_eq!(said.platform_requests, [StorePlatformRequest::BringForward { document: kept }]);
 }
