@@ -124,7 +124,6 @@ fn a_worker_whose_app_was_killed_cleans_up_and_ends() {
 /// The same with a job that writes, in the middle of it: it has asked what to do with a name
 /// that is taken, and holds the new file in its staging meanwhile.
 #[test]
-#[ignore = "the zip backend reads no entries yet: roadmap package M2.E; M2.F is to let it run"]
 fn an_extraction_whose_app_was_killed_leaves_whole_files_and_nothing_else() {
     let folder = Folder::new();
     let destination = folder.join("destination");

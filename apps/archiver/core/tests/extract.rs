@@ -482,7 +482,6 @@ fn nothing_is_extracted_by_a_list_that_has_not_ended() {
 // ---- the whole way -----------------------------------------------------------------------
 
 #[test]
-#[ignore = "`rust-zip` offers no reading of entries before roadmap package M2.E"]
 fn files_come_of_it() {
     let directory = std::env::temp_dir().join(format!("diogenes-extract-whole-way-{}", std::process::id()));
     std::fs::create_dir_all(&directory).unwrap();
