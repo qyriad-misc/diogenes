@@ -189,16 +189,17 @@ impl MadeFolders {
                 }
                 continue;
             }
-            // Let go of before it is removed, as Windows wants it.
-            let Some(done) = walk.way.pop() else { break };
-            if done.number == THE_TREE {
+            let Some(OnTheWay { number, held, something_stays, .. }) = walk.way.pop() else { break };
+            // Before it is removed: Windows removes nothing that is held.
+            drop(held);
+            if number == THE_TREE {
                 break;
             }
             walk.path.pop();
-            if done.something_stays || !folders[done.number as usize].is_made {
+            if something_stays || !folders[number as usize].is_made {
                 walk.something_stays();
             } else {
-                walk.remove(done.number);
+                walk.remove(number);
             }
         }
         walk.left

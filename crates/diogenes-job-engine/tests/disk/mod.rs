@@ -68,7 +68,7 @@ pub fn name(path: &str) -> DestinationName {
 
 /// A context that keeps what it is told.
 #[derive(Debug, Default)]
-pub struct Told(Mutex<Vec<JobDiagnostic>>, Mutex<MarkedCalls>);
+pub struct Told(Mutex<Vec<JobDiagnostic>>, Mutex<MarkedCalls>, Option<AtomicU32>);
 
 /// The calls that may never return, as they were marked.
 #[derive(Debug, Default, Clone)]
@@ -83,6 +83,11 @@ impl Told {
     pub fn context() -> (JobStageContext, Arc<Self>) {
         let told = Arc::new(Self::default());
         (JobStageContext::new(Arc::new(JobStageCounters::default()), told.clone()), told)
+    }
+
+    /// The job is cancelled when it has asked so many times whether it is.
+    pub fn cancelling_after(times: u32) -> Self {
+        Self(Mutex::default(), Mutex::default(), Some(AtomicU32::new(times)))
     }
 
     /// Those since the last time that this was asked.
@@ -102,7 +107,8 @@ impl Told {
 
 impl JobStageControl for Told {
     fn checkpoint(&self) -> Result<(), JobCancelled> {
-        Ok(())
+        let is_over = |times: &AtomicU32| times.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |left| left.checked_sub(1)).is_err();
+        if self.2.as_ref().is_some_and(is_over) { Err(JobCancelled) } else { Ok(()) }
     }
     fn entering(&self, site: JobSyscallSite) -> JobSyscallToken {
         let mut marked = self.1.lock().unwrap();

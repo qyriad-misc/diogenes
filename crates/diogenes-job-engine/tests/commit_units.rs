@@ -298,6 +298,22 @@ fn a_folder_that_is_swapped_for_a_link_while_it_is_taken_back_leads_nobody_out()
     assert!(jobs > 0 && (swapped > 0 || cfg!(windows)), "or this shows nothing");
 }
 
+/// One name of an archive can have two thousand folders made, and whoever cancels does not wait for
+/// the last of them. Those that were made by then are the job's all the same.
+#[test]
+fn a_job_can_be_cancelled_on_its_way_down_and_takes_back_what_it_made_by_then() {
+    let scratch = Scratch::new();
+    let told = std::sync::Arc::new(Told::cancelling_after(50));
+    let cx = JobStageContext::new(Default::default(), told);
+    let job = destination(&scratch.0);
+    let made = job.create_folder(Destination, &name(&format!("a{}", "/d".repeat(199))), &cx);
+    assert_eq!(made, Err(DestinationError::Failed(diogenes_archive::ArchiveError::Cancelled)));
+    let is_there = |deep: usize| scratch.0.join(name(&format!("a{}", "/d".repeat(deep - 1))).relative_path()).is_dir();
+    assert!(is_there(30) && !is_there(80));
+    assert_eq!(job.remove_what_is_not_kept(Stopped, &JobStageContext::detached()), []);
+    assert_eq!(names_in(&scratch.0), Vec::<String>::new());
+}
+
 /// Of a job that is cleaning up it is known that it gets on because its calls come back. A tree
 /// that is removed in one marked call looks, after a while, like a disk that has died (0036 §5, 3).
 #[test]

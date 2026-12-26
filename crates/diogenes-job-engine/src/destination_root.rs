@@ -185,6 +185,9 @@ impl DestinationRoot {
 
         let (mut at, mut path) = (self.held.clone(), self.path.clone());
         for (above, folder) in folders.iter().enumerate() {
+            // For each: there can be two thousand, and on NTFS making them takes longer than a
+            // cancelled job has to stop.
+            cx.checkpoint().map_err(|cancelled| DestinationError::Failed(cancelled.into()))?;
             path.push(folder);
             let mut tries = 0;
             at = loop {
