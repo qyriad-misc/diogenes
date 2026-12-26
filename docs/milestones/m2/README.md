@@ -86,7 +86,7 @@ Each of the fourteen packages had reported "done", with tests. Then one reader f
 | Encrypted entries of a zip cannot be extracted | **nobody**: no package has them for `rust-zip`, and on Windows no other backend is planned that asks for a password. It is in the roadmap's "Provisional choices" now |
 | Entries of method Deflate64 cannot be extracted | M6.N |
 | Without Plasma, KDE's own window for a job covers the question | stays, as in Ark (0041 item 2) |
-| Ctrl+E extracts everything on KDE, whatever is selected | to be as in Ark, by the owner's direction (0019 D16): M2.X, being built. The run above is of before it |
+| Ctrl+E extracted everything on KDE, whatever was selected | mended after the runs above, by the owner's direction (0019 D16, package M2.X, commits 549f06e and 92f321d): "Extract…" on Ctrl+E takes the selection where there is one, "Extract All…" is on Ctrl+Shift+E, as in Ark 26.12, and the folder dialog says which (`kde-extract-selection-dialog.png`). `verify kde` has four runs for it |
 | `headless-run` was once seen to leave a `sway` behind | nobody; not seen again in this pass |
 
 ## Not checked
