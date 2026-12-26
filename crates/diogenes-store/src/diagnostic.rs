@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use diogenes_archive_model::BackendCandidate;
 use diogenes_job_proto::{JobDiagnostic, JobEnd};
-use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ObservableId, OperationId, ParamId, Platform, QuestionId};
+use diogenes_ui_model::{ActionId, ChoiceId, CollectionId, ObservableId, OperationAnswers, OperationId, ParamId, ParamType, Platform, QuestionId};
 
 use crate::job::{JobId, JobWirePath};
 use crate::{DocumentId, DocumentLocation, EntryId, OperationRefusal, PromptId, SnapshotGeneration};
@@ -242,8 +242,33 @@ pub enum StoreDiagnostic {
         /// The outer document.
         outer: DocumentId,
     },
-    /// An operation was refused. A person is not told (0011 Deferred 1).
+    /// Something was refused, whoever else hears of it ([`RefusalHearer`](crate::RefusalHearer)).
     OperationRefused(OperationRefusal),
+    /// The app answered a call in another form than the operation is declared to answer in, so
+    /// that nobody can be told what was done (0029 item 4.5).
+    AnswerOfAnotherForm {
+        /// The operation.
+        operation: OperationId,
+        /// The form it is declared to have.
+        declared: OperationAnswers,
+    },
+    /// The app was told what an open came to, and did not say what it did about it (0030 item 1.3).
+    OpenNotAnswered {
+        /// What was to be opened.
+        location: DocumentLocation,
+    },
+    /// The app computed something that its parameter does not take, and so the operation was
+    /// refused, in words for whoever asked for it.
+    ComputedValueDoesNotFit {
+        /// The operation.
+        operation: OperationId,
+        /// The parameter.
+        param: ParamId,
+        /// What was computed. `Debug` text, which shows no secret.
+        value: String,
+        /// What it takes.
+        takes: ParamType,
+    },
     /// A cancelled job left files behind (0014 Deferred 3).
     CancelledJobLeftFiles {
         /// The job.
@@ -441,6 +466,22 @@ impl fmt::Display for StoreDiagnostic {
                 write!(f, "an archive inside {outer:?} was not opened, because that document has closed; open it first")
             }
             Self::OperationRefused(refusal) => write!(f, "{refusal}"),
+            Self::AnswerOfAnotherForm { operation, declared } => write!(
+                f,
+                "`perform` answered `{}` in another form than {declared:?}, which it is declared to answer in, so whoever asked cannot be told \
+                 what was done; return what `OperationCall::for_each` makes for `ForEach`, and nothing else does",
+                operation.0
+            ),
+            Self::OpenNotAnswered { location } => write!(
+                f,
+                "the application was told what opening {location:?} came to, and answered `NoticeAnswer::Nothing`; answer `Item`, with what \
+                 it did"
+            ),
+            Self::ComputedValueDoesNotFit { operation, param, value, takes } => write!(
+                f,
+                "the application computed {value} for the parameter `{}` of `{}`, which takes {takes:?}; correct `compute_param`",
+                param.0, operation.0
+            ),
             Self::CancelledJobLeftFiles { job, left } => {
                 let left: Vec<_> = left.iter().map(|path| path.os.to_string_lossy()).collect();
                 write!(f, "{job:?} was cancelled and could not remove {}; the next launch tries again", left.join(", "))

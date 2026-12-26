@@ -15,7 +15,7 @@ use archiver_definition::{ArchiverAction, ArchiverOperation};
 use diogenes_archive_model::{BackendCandidate, BackendExclusion, BackendExclusionOrigin, BackendId, BackendRuleOrigin, BackendRuleScope};
 use diogenes_store::job::{JobFailure, JobFailureWayPast, JobTimestamp};
 use diogenes_store::{
-    ActionContext, DocumentId, DocumentLocation, Intent, ParamValue, PromptAnswer, PromptQuestion, RequestOrigin, StoreJobEnding,
+    ActionContext, DocumentId, DocumentLocation, Intent, OpenedDocument, OperationCompletion, OperationItemCompletion, OperationItemEnd, ParamValue, PromptAnswer, PromptQuestion, RequestOrigin, StoreJobEnding,
     WallClockInUtc,
 };
 use jiff::tz::{Offset, TimeZone};
@@ -199,24 +199,78 @@ fn the_open_action_leads_from_a_gesture_to_rows() {
     assert_eq!(names, [("deflated.txt".to_owned(), Some(9)), ("folder".to_owned(), None), ("folder/stored.txt".to_owned(), Some(7))]);
 }
 
+impl HeadlessSession {
+    /// Asks from a thread of its own, as a script does, and waits for the answer.
+    #[track_caller]
+    fn hears_back(&mut self, intent: Intent) -> OperationCompletion {
+        let inbox = self.store.inbox().clone();
+        let script = std::thread::spawn(move || inbox.request(intent).wait());
+        // Nothing wakes the loop when the script's thread is done, so it is looked at now and then.
+        let began = std::time::Instant::now();
+        while !script.is_finished() {
+            assert!(began.elapsed() < PATIENCE, "the script was never answered");
+            self.run_until(Duration::from_millis(10), |_, _| script.is_finished());
+        }
+        script.join().unwrap().unwrap()
+    }
+}
+
+fn opens(files: &[PathBuf]) -> Intent {
+    let arguments = vec![(PARAM_ARCHIVE, ParamValue::Files(files.to_vec()))];
+    Intent::OperationRequested { operation: ArchiverOperation::Open.id(), document: None, arguments, origin: RequestOrigin::Automation }
+}
+
 /// A script, from its own thread, hears back once the rows can be asked for.
 #[test]
 fn a_script_is_answered_when_the_listing_has_ended() {
     let mut session = in_utc();
-    let arguments = vec![(PARAM_ARCHIVE, ParamValue::Files(vec![fixture("plain.zip")]))];
-    let operation = ArchiverOperation::Open.id();
-    let inbox = session.store.with(|store| store.inbox().clone());
-    let script = std::thread::spawn(move || {
-        inbox.request(Intent::OperationRequested { operation, document: None, arguments, origin: RequestOrigin::Automation }).wait()
-    });
-    // Nothing wakes the loop when the script's thread is done, so it is looked at now and then.
-    let began = std::time::Instant::now();
-    while !script.is_finished() {
-        assert!(began.elapsed() < PATIENCE, "the script was never answered");
-        session.run_until(Duration::from_millis(10), |_, _| script.is_finished());
+    let path = fixture("plain.zip");
+    let answer = session.hears_back(opens(std::slice::from_ref(&path)));
+    let document = session.store.with(|store| store.view().document_at(&DocumentLocation::File(path.clone()))).unwrap();
+    let item = OperationItemCompletion {
+        asked_for: DocumentLocation::File(path),
+        document: OpenedDocument::Created(document),
+        end: OperationItemEnd::JobEnded(StoreJobEnding::Completed { entries_left_out: 0 }),
+    };
+    assert_eq!(answer, OperationCompletion::ForEach(vec![item]), "a list, also of one");
+    assert!(answer.all_done());
+}
+
+/// 0029 item 7: three archives, a letter, and a file that is not there, in one call; and the same call
+/// again, which is safe. By the operation, and as a command line's bare paths come.
+#[test]
+fn of_five_files_each_is_answered_for_and_again_when_asked_again() {
+    let letter = TemporaryFile::holding("notes.txt", b"Dear reader, this is not an archive.");
+    let files = [fixture("plain.zip"), fixture("dup.zip"), fixture("rev.zip"), letter.0.clone(), fixture("gone.zip")];
+    let by_open = Intent::OpenRequested {
+        locations: files.iter().cloned().map(DocumentLocation::File).collect(),
+        origin: RequestOrigin::Automation,
+        beside: None,
+    };
+    for intent in [opens(&files), by_open] {
+        let mut session = in_utc();
+        let ask = |session: &mut HeadlessSession| {
+            let answer = session.hears_back(intent.clone());
+            assert!(!answer.all_done());
+            let OperationCompletion::ForEach(items) = answer else { panic!("{answer:?}") };
+            assert!(items.iter().map(|item| item.asked_for.clone()).eq(files.iter().cloned().map(DocumentLocation::File)), "in the order asked");
+            items
+        };
+
+        let first = ask(&mut session);
+        assert_eq!(first.iter().map(|item| item.status_word()).collect::<Vec<_>>(), ["done", "done", "done", "failed", "failed"]);
+        assert!(first.iter().all(|item| matches!(item.document, OpenedDocument::Created(_))), "{first:?}");
+        assert!(first[3].shortfall().unwrap().contains("does not look like an archive"), "{first:?}");
+        assert!(first[4].shortfall().unwrap().contains("could not be opened"), "{first:?}");
+
+        let again = ask(&mut session);
+        assert!(again[..3].iter().all(|item| item.end == OperationItemEnd::Done), "{again:?}");
+        assert!(again[3..].iter().all(|item| item.status_word() == "failed"), "read once more: {again:?}");
+        for (first, again) in first.iter().zip(&again) {
+            assert!(matches!((first.document, again.document), (OpenedDocument::Created(new), OpenedDocument::AlreadyOpen(old)) if new == old));
+        }
+        assert_eq!(session.shown.refusals, [], "nobody made a gesture");
     }
-    let answer = script.join().unwrap().unwrap();
-    assert_eq!(answer, diogenes_store::OperationCompletion::JobEnded(StoreJobEnding::Completed { entries_left_out: 0 }));
 }
 
 // ---- what comes to nothing ----------------------------------------------------

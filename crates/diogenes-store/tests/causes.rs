@@ -5,11 +5,11 @@ mod common;
 
 use common::{Rig, file, list_job};
 use diogenes_store::job::{JobCommand, JobControl, JobPromptRoute};
-use diogenes_store::testing::{
+use diogenes_store::testing::{answer_of_nothing_more, 
     ACTION_RESET_NAME, COLLECTION, CountingWaker, OPERATION_RENAME, PARAM_NAME, QUESTION_KEEP, RecordingApplication, RecordingExecutor, RecordingSink, SYNTHETIC_APP, SyntheticCollection, rebuilt,
 };
 use diogenes_store::{
-    ActionContext, AppState, ChangeSet, ComputedParamRequest, DocumentFileEvent, DocumentId, Effect, Intent, JobWork, Message, ObservableWriter, OperationCall, OperationOutcome, OperationRefusal,
+    ActionContext, AppState, ChangeSet, ComputedParamRequest, DocumentFileEvent, DocumentId, Effect, Intent, JobWork, Message, NoticeAnswer, ObservableWriter, OperationCall, OperationOutcome, OperationRefusal,
     OperationRefusalReason, ParamValue, PhraseArguments, PromptAnswer, RequestAttendance, RequestOrigin, SnapshotRow, Store, StoreApplication, StoreDiagnostic, StoreHandle, StoreInbox, StoreInput, StoreNotice, StoreState,
     StoreTuning, StoreUpdateScope, StoreView, update,
 };
@@ -32,10 +32,11 @@ impl StoreApplication for ScriptedApplication {
         panic!("{request:?}")
     }
 
-    fn notice(&mut self, _: StoreNotice<'_>, scope: &mut StoreUpdateScope<'_>) {
+    fn notice(&mut self, notice: StoreNotice<'_>, scope: &mut StoreUpdateScope<'_>) -> NoticeAnswer {
         if !self.script.is_empty() {
             self.script.remove(0)(scope);
         }
+        answer_of_nothing_more(notice)
     }
 
     fn derive_observables(&self, _: &mut ObservableWriter<'_>) {}

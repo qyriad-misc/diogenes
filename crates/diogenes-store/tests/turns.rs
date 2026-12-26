@@ -19,7 +19,7 @@ use diogenes_store::testing::{
     RecordingApplication, RecordingExecutor, RecordingSink, SYNTHETIC_APP, SyntheticCollection, SyntheticStep, derived, rebuilt,
 };
 use diogenes_store::{
-    ActionContext, AppState, ChangeSink, CollectionChange, CollectionSelection, DerivedSnapshot, DocumentFileEvent, Effect, EffectExecutor, Intent, Message, OperationCompletion,
+    ActionContext, AppState, AwaitedJob, ChangeSink, CollectionChange, CollectionSelection, DerivedSnapshot, DocumentFileEvent, Effect, EffectExecutor, Intent, Message, OperationCompletion,
     OperationRefusalReason, PendingOutcome, PromptAnswer, RequestOrigin, SelectionEdit, SnapshotRow, Splice, Store, StoreDiagnostic, StoreHandle, StoreInbox, StoreJobEnding, StoreJobState, StorePlatformRequest, StoreState,
     StoreTuning, StoreTurn, StoreView, StoredCellValue, UiThreadWaker,
 };
@@ -340,14 +340,14 @@ fn a_request_that_starts_a_job_names_it_before_the_job_ends() {
     let rig = Rig::new(RecordingApplication { jobs_on_perform: [work].into(), ..Default::default() }, StoreTuning::default());
 
     let pending = rig.store.inbox().request(rename(RequestOrigin::DragAndDrop));
-    assert_eq!(pending.job(), None, "nothing has been started yet");
+    assert_eq!(pending.jobs(), [], "nothing has been started yet");
     let waiting = std::thread::spawn({
         let pending = pending.clone();
         move || pending.wait()
     });
 
     rig.store.run_turn(&mut RecordingSink::default());
-    let job = pending.job().expect("the job has started");
+    let [AwaitedJob { job, begun_by_this_request: true }] = pending.jobs()[..] else { panic!("the job has started: {:?}", pending.jobs()) };
     assert_eq!(pending.outcome(), None, "and has not ended");
     assert!(!waiting.is_finished());
 
@@ -416,14 +416,14 @@ fn whoever_waits_for_a_listing_waits_for_the_one_that_takes_its_place() {
     let store = &rig.store;
     let pending = store.inbox().request(rename(RequestOrigin::Automation));
     store.run_turn(&mut RecordingSink::default());
-    let first = pending.job().unwrap();
+    let first = pending.jobs()[0].job;
 
     let candidate = Some(BackendCandidate::Backend(BackendId("x".to_owned())));
     let end = JobEnd::WorkerDied { exit: JobWorkerExit::Signal(11), candidate, last_entry: None, stderr_tail: String::new() };
     store.inbox().post(Message::JobEnded { job: first, end });
     store.run_turn(&mut RecordingSink::default());
     assert_eq!(pending.outcome(), None, "it is still being done");
-    let second = pending.job().unwrap();
+    let [AwaitedJob { job: second, begun_by_this_request: true }] = pending.jobs()[..] else { panic!("{:?}", pending.jobs()) };
     assert_ne!(first, second, "a caller that has lost interest cancels this one");
     store.inbox().post(Message::JobEnded { job: second, end: completed(0) });
     store.run_turn(&mut RecordingSink::default());
@@ -551,15 +551,21 @@ impl EffectExecutor for WatchingExecutor {
 fn a_caller_is_answered_after_everything_else() {
     let (pending, answered) = (Rc::new(RefCell::new(None)), Rc::new(RefCell::new(Vec::new())));
     let executor = WatchingExecutor { pending: pending.clone(), answered: answered.clone() };
-    let application = RecordingApplication { jobs_on_notice: [list_job(None, JobPromptRoute::Interactive)].into(), ..Default::default() };
-    let state = AppState { store: StoreState::new(&SYNTHETIC_APP, common::PLATFORM, NONCE), application };
+    let state = AppState { store: StoreState::new(&SYNTHETIC_APP, common::PLATFORM, NONCE), application: RecordingApplication::default() };
     let inbox = StoreInbox::new(Arc::new(CountingWaker::default()));
     let store = StoreHandle::new(Store::new(state, Box::new(executor), inbox.clone(), StoreTuning::default()));
-
-    *pending.borrow_mut() = Some(inbox.request(open("/a.zip", RequestOrigin::Automation)));
+    // Closing has an effect, and is done at once.
+    store.dispatch(open("/0.zip", RequestOrigin::Automation));
+    let closed = store.with(|store| store.view().documents().next()).unwrap();
+    answered.borrow_mut().clear();
+    *pending.borrow_mut() = Some(inbox.request(Intent::CloseRequested { documents: vec![closed] }));
     store.run_turn(&mut RecordingSink::default());
     assert_eq!(*answered.borrow(), [false]);
     assert_eq!(pending.borrow().as_ref().unwrap().outcome(), Some(Ok(OperationCompletion::Done)));
+
+    *pending.borrow_mut() = Some(inbox.request(open("/a.zip", RequestOrigin::Automation)));
+    store.run_turn(&mut RecordingSink::default());
+    assert!(matches!(pending.borrow().as_ref().unwrap().outcome(), Some(Ok(OperationCompletion::ForEach(items))) if items.len() == 1));
     let document = store.with(|store| store.view().documents().next()).unwrap();
     assert!(inbox.publication(document).is_some());
 }

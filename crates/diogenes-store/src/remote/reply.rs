@@ -9,6 +9,7 @@
     reason = "a remote caller waits on its own thread (0003 D8.2); `wait` panics on the UI thread"
 )]
 
+use std::collections::BTreeSet;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::thread::ThreadId;
 
@@ -27,7 +28,9 @@ struct Reply {
 
 #[derive(Debug, Default)]
 struct ReplyProgress {
-    job: Option<JobId>,
+    /// By item of the call; `None` for one that is over. A place and not a list to search, so that
+    /// the end of one job among thousands costs what any other does.
+    awaited: Vec<Option<AwaitedJob>>,
     outcome: Option<Outcome>,
 }
 
@@ -41,7 +44,17 @@ impl Reply {
 
 pub(crate) fn reply_pair(operation: OperationId, ui_thread: Arc<OnceLock<ThreadId>>) -> (ReplySlot, PendingOutcome) {
     let reply = Arc::new(Reply { progress: Mutex::default(), answered: Condvar::new() });
-    (ReplySlot { operation, reply: Arc::clone(&reply) }, PendingOutcome { reply, ui_thread })
+    (ReplySlot { operation, performed: false, reply: Arc::clone(&reply) }, PendingOutcome { reply, ui_thread })
+}
+
+/// A job that an answer waits for (0029 item 4.4).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AwaitedJob {
+    /// Which.
+    pub job: JobId,
+    /// `false`: it was running already when the request came, for somebody else, such as the
+    /// listing of an archive that is being opened. A caller that loses interest leaves it alone.
+    pub begun_by_this_request: bool,
 }
 
 /// What a request from another thread will come to (0003 D8.2).
@@ -90,21 +103,27 @@ impl PendingOutcome {
         self.reply.progress().outcome.clone()
     }
 
-    /// The job the answer is waiting for. `None` until the store has started
-    /// one, and for good if the request starts none. With it a caller that has
-    /// lost interest can cancel (0010 D5.6), by
+    /// The jobs the answer still waits for, in the order of what was asked for, each once. Empty
+    /// until the store has begun, when it has answered, and for good if the request awaits none.
+    ///
+    /// With it a caller that has lost interest can cancel what was
+    /// [begun by its request](AwaitedJob::begun_by_this_request), and nothing else (0010 D5.6), by
     /// [`Intent::JobControlRequested`](crate::Intent::JobControlRequested).
-    pub fn job(&self) -> Option<JobId> {
-        self.reply.progress().job
+    pub fn jobs(&self) -> Vec<AwaitedJob> {
+        let awaited: Vec<_> = self.reply.progress().awaited.iter().flatten().copied().collect();
+        let mut named = BTreeSet::new();
+        awaited.into_iter().filter(|awaited| named.insert(awaited.job)).collect()
     }
 }
 
 /// Where the store puts the answer. Completed by library code only
 /// (0003 A22). If it is dropped without an answer, the caller is told that the
-/// request was not done, and is never left waiting.
+/// request was not done, or, if it had begun, that nobody knows; and is never left waiting.
 #[derive(Debug)]
 pub struct ReplySlot {
     operation: OperationId,
+    /// Whether the application has been called for it, or may have been.
+    performed: bool,
     reply: Arc<Reply>,
 }
 
@@ -113,9 +132,28 @@ impl ReplySlot {
         self.answer(outcome);
     }
 
-    /// The answer will be this job's end. Says so to the caller now.
-    pub(crate) fn awaits(&self, job: JobId) {
-        self.reply.progress().job = Some(job);
+    /// From here on something may be done for it, so that it can no longer be said that nothing was.
+    pub(crate) fn begins(&mut self) {
+        self.performed = true;
+    }
+
+    /// The answer waits for these jobs, by item of the call. Says so to the caller now.
+    pub(crate) fn awaits(&self, awaited: Vec<Option<AwaitedJob>>) {
+        self.reply.progress().awaited = awaited;
+    }
+
+    /// The job of this item has ended.
+    pub(crate) fn awaits_no_longer(&self, item: usize) {
+        if let Some(awaited) = self.reply.progress().awaited.get_mut(item) {
+            *awaited = None;
+        }
+    }
+
+    /// Another job does what this item's was to do. It is as much the caller's as that was.
+    pub(crate) fn awaits_instead(&self, item: usize, job: JobId) {
+        if let Some(Some(awaited)) = self.reply.progress().awaited.get_mut(item) {
+            awaited.job = job;
+        }
     }
 
     fn answer(&self, outcome: Outcome) {
@@ -129,10 +167,14 @@ impl ReplySlot {
 
 impl Drop for ReplySlot {
     fn drop(&mut self) {
-        self.answer(Err(OperationRefusal {
-            operation: self.operation,
-            reason: OperationRefusalReason::NotNow,
-            message: "The app closed before it could answer this request. Open it and ask again.".to_owned(),
-        }));
+        let (reason, message) = if self.performed {
+            (
+                OperationRefusalReason::AnswerLost,
+                "The app closed before it could say what came of this request. Look at what is open before you ask again.",
+            )
+        } else {
+            (OperationRefusalReason::NotNow, "The app closed before it could answer this request. Open it and ask again.")
+        };
+        self.answer(Err(OperationRefusal { operation: self.operation, reason, message: message.to_owned() }));
     }
 }

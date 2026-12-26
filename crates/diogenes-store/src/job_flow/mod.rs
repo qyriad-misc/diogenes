@@ -36,6 +36,8 @@ pub(crate) struct JobRecord {
     /// Of the scope that started it; whatever is started when it ends inherits
     /// it (0013 C9.3).
     attendance: RequestAttendance,
+    /// In whose window a person did what began it, if it was in one.
+    pub begun_in: Option<DocumentId>,
     /// What it reads, if it is a listing.
     lists: Option<JobListing>,
     serves: OperationJobServes,
@@ -74,7 +76,7 @@ impl JobRecord {
 
 impl StoreState {
     /// The one place where a job begins.
-    pub(crate) fn start_job(&mut self, mut work: JobWork, attendance: RequestAttendance, effects: &mut Vec<Effect>) -> JobId {
+    pub(crate) fn start_job(&mut self, mut work: JobWork, attendance: RequestAttendance, begun_in: Option<DocumentId>, effects: &mut Vec<Effect>) -> JobId {
         let job = self.next_job_id();
 
         if attendance == RequestAttendance::Unattended && work.prompts == JobPromptRoute::Interactive {
@@ -93,7 +95,7 @@ impl StoreState {
             }
         };
 
-        self.record_job(job, &work, attendance, serves);
+        self.record_job(job, &work, attendance, begun_in, serves);
         let document = work.document;
         effects.push(Effect::StartJob(JobRequest { id: job, work }));
 
@@ -116,7 +118,7 @@ impl StoreState {
         job
     }
 
-    fn record_job(&mut self, job: JobId, work: &JobWork, attendance: RequestAttendance, serves: OperationJobServes) {
+    fn record_job(&mut self, job: JobId, work: &JobWork, attendance: RequestAttendance, begun_in: Option<DocumentId>, serves: OperationJobServes) {
         let (lists, destination) = match &work.kind {
             JobWorkKind::List { reading } => (work.document.map(|document| JobListing { document, reading: *reading }), None),
             JobWorkKind::Extract { destination, .. } => (None, Some(destination.clone())),
@@ -144,7 +146,7 @@ impl StoreState {
             control_pending: None,
             ending: None,
         };
-        self.jobs.insert(job, JobRecord { view, attendance, lists, serves, prompts: work.prompts, asks: BTreeMap::new() });
+        self.jobs.insert(job, JobRecord { view, attendance, begun_in, lists, serves, prompts: work.prompts, asks: BTreeMap::new() });
         if let Some(overtaken) = overtaken {
             self.may_be_forgotten(overtaken);
         }

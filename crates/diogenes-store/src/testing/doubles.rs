@@ -4,8 +4,10 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use diogenes_ui_model::{CollectionId, ObservableId};
 
+use crate::inbox::operation_of;
+use crate::remote::reply_pair;
 use crate::{
-    ChangeSink, CollectionTransition, DocumentId, Effect, EffectExecutor, Store, StorePlatformRequest, StoreState, StoreTurn, StoreView, UiThreadWaker,
+    ChangeSink, CollectionTransition, DocumentId, Effect, EffectExecutor, Intent, PendingOutcome, Store, StoreInput, StorePlatformRequest, StoreRefusalReport, StoreState, StoreTurn, StoreView, UiThreadWaker,
 };
 
 /// A waker that counts and wakes nobody: the test calls `run_turn` where a
@@ -66,6 +68,8 @@ pub struct RecordedTurn {
     pub selections_set_by_store: Vec<(DocumentId, CollectionId)>,
     /// What the platform was asked to do.
     pub platform_requests: Vec<StorePlatformRequest>,
+    /// What people are to be told was refused.
+    pub refusals: Vec<StoreRefusalReport>,
 }
 
 impl ChangeSink for RecordingSink {
@@ -75,6 +79,7 @@ impl ChangeSink for RecordingSink {
             transitions: turn.transitions.clone(),
             selections_set_by_store: turn.selections_set_by_store.clone(),
             platform_requests: turn.platform_requests.clone(),
+            refusals: turn.refusals.clone(),
         });
     }
 }
@@ -83,4 +88,25 @@ impl ChangeSink for RecordingSink {
 /// to [`update`](crate::update), since it was made: so that a test needs no store and no turns.
 pub fn platform_requests(state: &StoreState) -> &[StorePlatformRequest] {
     &state.outbox.platform_requests
+}
+
+/// What people are to be told was refused, since the last turn or, as [`platform_requests`], since the
+/// state was made.
+pub fn refusals(state: &StoreState) -> &[StoreRefusalReport] {
+    &state.outbox.refusals
+}
+
+/// Hands the answers over that callers are to have by now, as a running store does after each input.
+/// See [`remote`].
+pub fn answer_callers(state: &mut StoreState) {
+    for (reply, answer) in std::mem::take(&mut state.outbox.answers) {
+        reply.complete(answer);
+    }
+}
+
+/// An intent of somebody who waits for the answer, to give to [`update`](crate::update), and where the
+/// answer arrives when [`answer_callers`] has been called.
+pub fn remote(intent: Intent) -> (StoreInput, PendingOutcome) {
+    let (reply, pending) = reply_pair(operation_of(&intent), Default::default());
+    (StoreInput::Remote { intent, reply }, pending)
 }

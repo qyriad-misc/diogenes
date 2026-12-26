@@ -14,9 +14,9 @@ use diogenes_ui_model::{ActionId, CollectionId, Observable};
 
 use crate::job::JobId;
 use crate::{
-    AppState, ApplicationMethod, ApplicationShare, ChangeSet, CollectionTransition, ComputedParamRequest, DocumentId, EffectExecutor, Intent, Message,
+    AppState, ApplicationMethod, ApplicationShare, ChangeSet, CollectionTransition, ComputedParamRequest, DocumentId, EffectExecutor, Intent, Message, NoticeAnswer,
     ObservableValue, ObservableWriter, OperationCall, OperationOutcome, OperationRefusal, ParamValue, StoreApplication, StoreDiagnostic,
-    StoreInbox, StoreInput, StoreNotice, StoreUpdateScope, StoreView, update,
+    StoreInbox, StoreInput, StoreNotice, StoreRefusalReport, StoreUpdateScope, StoreView, update,
 };
 
 /// The store's patience and pace (0003 "Decision"). Defaults, not ceilings.
@@ -250,6 +250,7 @@ impl Store {
             transitions: outbox.transitions.into_values().collect(),
             selections_set_by_store: outbox.selections_set_by_store.into_iter().collect(),
             platform_requests: outbox.platform_requests,
+            refusals: outbox.refusals,
         })
     }
 }
@@ -384,8 +385,8 @@ impl<A: StoreApplication> StoreApplication for MeteredApplication<A> {
         self.meter.time(method, || self.application.compute_param(request, view))
     }
 
-    fn notice(&mut self, notice: StoreNotice<'_>, scope: &mut StoreUpdateScope<'_>) {
-        self.meter.time(ApplicationMethod::Notice(notice.name()), || self.application.notice(notice, scope));
+    fn notice(&mut self, notice: StoreNotice<'_>, scope: &mut StoreUpdateScope<'_>) -> NoticeAnswer {
+        self.meter.time(ApplicationMethod::Notice(notice.name()), || self.application.notice(notice, scope))
     }
 
     fn derive_observables(&self, out: &mut ObservableWriter<'_>) {
@@ -422,6 +423,9 @@ pub struct StoreTurn {
     /// What only the platform can do, in the order it was asked for. Each once:
     /// it is not state, and is not in the next turn.
     pub platform_requests: Vec<StorePlatformRequest>,
+    /// What people asked for and is not done, one for each gesture that has any, in their order
+    /// (0030 item 2). Each once: show it as the plan says, or it is never told.
+    pub refusals: Vec<StoreRefusalReport>,
 }
 
 /// Something the store has agreed to and cannot do, because it is about windows or
@@ -479,7 +483,8 @@ pub trait ChangeSink: Debug {
     ///    `turn.selections_set_by_store`; in each window or tab, set what `turn.changed`
     ///    names of the document it shows, or, if that is another one than it was, everything
     ///    (0025 item 3).
-    /// 4. Raise the windows that took documents. Show and take down prompts and jobs.
+    /// 4. Raise the windows that took documents. Show and take down prompts and jobs. Show
+    ///    `turn.refusals`.
     /// 5. Do `turn.platform_requests`, which may be about a window just made.
     ///
     /// A widget that is made reads its first values itself, from the store as it

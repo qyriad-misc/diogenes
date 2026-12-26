@@ -17,7 +17,7 @@ use crate::{
 #[derive(Debug)]
 #[expect(clippy::large_enum_variant, reason = "as 0003 D1.2 writes it; an input is moved once, from the queue into `update`")]
 pub enum StoreInput {
-    /// A user gesture, from a realiser.
+    /// A user gesture, from a realiser. Nobody waits for an answer.
     Intent(Intent),
     /// From a worker, by way of the inbox.
     Message(Message),
@@ -69,6 +69,7 @@ impl StoreInput {
 ///
 /// Dispatch one from the UI thread with
 /// [`StoreHandle::dispatch`](crate::StoreHandle::dispatch), from any other with
+/// [`StoreInbox::dispatch`](crate::StoreInbox::dispatch), or, to wait for the answer, with
 /// [`StoreInbox::request`](crate::StoreInbox::request).
 ///
 /// What is about a collection names its document too, because a

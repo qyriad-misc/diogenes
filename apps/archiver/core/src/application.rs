@@ -17,30 +17,18 @@ use archiver_definition::ids::{ARCHIVE_CAN_BE_OPENED_ANYWAY, ENTRIES, ENTRIES_AR
 use diogenes_archive_model::ArchiveReadingChoice;
 use diogenes_store::job::{JobConflictPolicy, JobFailureWayPast, JobId, JobWireOsString, JobWirePath};
 use diogenes_store::{
-    ComputedParamRequest, DocumentId, DocumentListing, DocumentLocation, DocumentReach, JobWork, JobWorkEntries, JobWorkKind, ObservableWriter, OpenDisposition,
+    ComputedParamRequest, DocumentId, DocumentListing, DocumentLocation, DocumentReach, JobWork, JobWorkEntries, JobWorkKind, NoticeAnswer, ObservableWriter, OpenDisposition,
     OpenResolution, OpenedDocument,
-    OperationCall, OperationOrigin, OperationOutcome, OperationRefusal, OperationRefusalReason, ParamValue, StoreApplication, StoreNotice,
+    OperationCall, OperationItemOutcome, OperationItemStep, OperationOrigin, OperationOutcome, OperationRefusal, OperationRefusalReason, ParamValue, StoreApplication, StoreNotice,
     StoreUpdateScope, StoreView,
 };
 
 /// What the archive manager does (0011 D9).
 ///
-/// It keeps almost nothing: which archives are open, what is in them and how
+/// It keeps nothing: which archives are open, what is in them and how
 /// their jobs are doing is the store's to know.
 #[derive(Debug, Default)]
-pub struct ArchiverApplication {
-    refused_open: Option<OperationRefusal>,
-}
-
-impl ArchiverApplication {
-    /// The last request to open something that came to nothing and had nobody to
-    /// be told: a double click, not one of our own operations, whose refusals the
-    /// store records. 0013 Deferred 3 wants a diagnostic here, and an application
-    /// has no way to write one. Read it with `Store::application`.
-    pub fn refused_open(&self) -> Option<&OperationRefusal> {
-        self.refused_open.as_ref()
-    }
-}
+pub struct ArchiverApplication {}
 
 impl StoreApplication for ArchiverApplication {
     fn perform(&mut self, call: OperationCall<'_>, scope: &mut StoreUpdateScope<'_>) -> OperationOutcome {
@@ -62,7 +50,7 @@ impl StoreApplication for ArchiverApplication {
             // only because the list must say what "open this" means.
             ArchiverOperation::OpenEntry => {
                 let from = call.document.and_then(|document| scope.view().location(document)).map_or_else(|| "an archive".to_owned(), name_of);
-                Err(not_now(operation, format!("Opening a file from inside {from} is not possible yet (roadmap package M5.C). Extract it, and open it from there.")))
+                Err(not_now(operation, format!("Opening a file from inside {from} is not possible yet. Extract it, and open it from there.")))
             }
 
             // Read what was refused once more, by the reading its backend prefers. Nothing
@@ -97,36 +85,35 @@ impl StoreApplication for ArchiverApplication {
                 let (location, reach) = archive.ok_or_else(|| refused("There is no open archive to extract from.".to_owned()))?;
                 beside(location, reach).map(ParamValue::Directory).map_err(refused)
             }
-            _ => Err(refused(format!("There is no suggestion for `{}`. Say what it is to be.", request.param.0))),
+            // The definition has no other that is worked out.
+            _ => Err(refused("This app cannot work out everything that it needs for this. Do it in a way that asks you first.".to_owned())),
         }
     }
 
-    fn notice(&mut self, notice: StoreNotice<'_>, scope: &mut StoreUpdateScope<'_>) {
+    fn notice(&mut self, notice: StoreNotice<'_>, scope: &mut StoreUpdateScope<'_>) -> NoticeAnswer {
         match notice {
             // The same as the open operation, whoever asked.
             StoreNotice::OpenResolved { location, origin, resolution } => {
-                if let OperationOutcome::Refused(refusal) = opened(location, OperationOrigin::Requested { origin }, resolution, scope) {
-                    self.refused_open = Some(refusal);
-                }
+                NoticeAnswer::Item(opened(location, OperationOrigin::Requested { origin }, resolution, scope))
             }
 
             // The store stops its listing, which only this window wanted, and lets an
             // extraction go on, which somebody wants all the same: each operation is declared to
             // serve the one or the other (0027 item 1). Nothing else is kept about a document here.
-            StoreNotice::DocumentClosing { document: _ } => {}
+            StoreNotice::DocumentClosing { document: _ } => NoticeAnswer::Nothing,
 
             // Only a hint that listing again would be worth it, and nothing asks for
             // that yet. What is shown stays what was listed, and a job on an archive
             // that has changed says so itself.
-            StoreNotice::DocumentFile { document: _, event: _ } => {}
+            StoreNotice::DocumentFile { document: _, event: _ } => NoticeAnswer::Nothing,
 
             // Neither a listing nor an extraction needs anything done after it.
             // How it ended is in the store's `StoreJobState`, words and all, beside
             // the document, which stays open for them to be shown in.
-            StoreNotice::JobEnded { job: _, end: _ } => {}
+            StoreNotice::JobEnded { job: _, end: _ } => NoticeAnswer::Nothing,
 
             // The definition declares no question.
-            StoreNotice::QuestionChosen { prompt: _, question: _, choice: _ } => {}
+            StoreNotice::QuestionChosen { prompt: _, question: _, choice: _ } => NoticeAnswer::Nothing,
         }
     }
 
@@ -146,32 +133,15 @@ impl StoreApplication for ArchiverApplication {
 
 /// The open operation: our own Open action, once a person has said which files, or a
 /// script that says so itself. Each file is a document of its own, in the order given
-/// (0021 item 1.3).
-///
-/// Whoever waits for the answer waits for the listing of one file. Of several, `AwaitsJob` can
-/// name only one, so it is that they are being listed; each document's `listing` says the
-/// rest (0021 Deferred 3).
+/// (0021 item 1.3), and whoever waits hears of each what became of it (0029).
 fn open(call: OperationCall<'_>, scope: &mut StoreUpdateScope<'_>) -> Result<OperationOutcome, OperationRefusal> {
-    let mut outcomes: Vec<OperationOutcome> = Vec::new();
-    for archive in call.arguments.files(PARAM_ARCHIVE)? {
-        let location = DocumentLocation::File(archive.clone());
+    call.for_each(PARAM_ARCHIVE, |archive| {
+        let location = DocumentLocation::File(archive.to_owned());
         // `None`: the operation has no parameter that says what opening is to mean
         // (0013 C10.4), so that is the policy's to decide.
         let resolution = scope.open_document(location.clone(), call.origin, None);
-        outcomes.push(opened(&location, call.origin, resolution, scope));
-    }
-    if outcomes.len() == 1 {
-        return Ok(outcomes.remove(0));
-    }
-
-    // One that was refused does not keep the others from being opened, and is not passed over
-    // in silence either: every refusal names its file.
-    let refusals = outcomes.into_iter().filter_map(|outcome| match outcome {
-        OperationOutcome::Refused(refusal) => Some(refusal),
-        OperationOutcome::Completed | OperationOutcome::AwaitsJob(_) => None,
-    });
-    let all = refusals.reduce(|all, next| OperationRefusal { message: format!("{} {}", all.message, next.message), ..all });
-    all.map_or(Ok(OperationOutcome::Completed), Err)
+        opened(&location, call.origin, resolution, scope)
+    })
 }
 
 /// What follows from an open, however it was asked for: the one function of 0013
@@ -180,49 +150,60 @@ fn open(call: OperationCall<'_>, scope: &mut StoreUpdateScope<'_>) -> Result<Ope
 /// An archive that is open already is not listed again, unless it could not be read, or
 /// somebody stopped that: whoever opens the same file once more has put it right, or wants to
 /// know whether it still is as it was (0020 item 1), or wants the rest after all (0026 item 3).
+/// While it is still being read, for whomever, it is not done: that may yet fail (0029 item 2).
 ///
 /// `origin` is what the job takes its questions' route from (0013 C9).
-fn opened(location: &DocumentLocation, origin: OperationOrigin, resolution: OpenResolution, scope: &mut StoreUpdateScope<'_>) -> OperationOutcome {
-    let OpenResolution { disposition, document } = resolution;
-    match (disposition, document) {
+fn opened(location: &DocumentLocation, origin: OperationOrigin, resolution: OpenResolution, scope: &mut StoreUpdateScope<'_>) -> OperationItemOutcome {
+    let OpenResolution { disposition, document: opened } = resolution;
+    let step = match (disposition, opened) {
         (OpenDisposition::Browse, OpenedDocument::Created(document)) => match location {
-            DocumentLocation::File(_) => OperationOutcome::AwaitsJob(list(document, location, ArchiveReadingChoice::Undisputed, origin, scope)),
+            DocumentLocation::File(_) => OperationItemStep::AwaitsJob(list(document, location, ArchiveReadingChoice::Undisputed, origin, scope)),
             // Its bytes are inside another archive, and nothing takes them out yet. A
             // window that stayed empty would look like an archive with nothing in it.
             DocumentLocation::Nested { .. } => {
                 scope.close_document(document);
-                let message = "An archive inside another archive cannot be opened yet (roadmap package M5.C). Extract it, and open it from there.";
-                OperationOutcome::Refused(not_now(ArchiverOperation::Open, message.to_owned()))
+                let message = "An archive inside another archive cannot be opened yet. Extract it, and open it from there.";
+                let step = OperationItemStep::Refused(not_now(ArchiverOperation::Open, message.to_owned()));
+                return OperationItemOutcome { document: OpenedDocument::NotOpen, step };
             }
         },
         // The store has the platform bring it forward.
         (OpenDisposition::Browse, OpenedDocument::AlreadyOpen(document)) => match scope.view().listing(document) {
-            Some(DocumentListing::Failed { .. } | DocumentListing::Stopped) => OperationOutcome::AwaitsJob(list(document, location, ArchiveReadingChoice::Undisputed, origin, scope)),
-            Some(DocumentListing::Underway { .. } | DocumentListing::Complete) | None => OperationOutcome::Completed,
+            Some(DocumentListing::Failed { .. } | DocumentListing::Stopped) => {
+                OperationItemStep::AwaitsJob(list(document, location, ArchiveReadingChoice::Undisputed, origin, scope))
+            }
+            Some(DocumentListing::Underway { job }) => OperationItemStep::AwaitsJob(job),
+            Some(DocumentListing::Complete) | None => OperationItemStep::Done,
         },
-        // The archive it was in has been closed, and the store has recorded that.
-        (OpenDisposition::Browse, OpenedDocument::NotOpen) => OperationOutcome::Completed,
+        // The archive that it is in has closed. (While the app is quitting nothing is opened either,
+        // and then the store refuses the request itself.)
+        (OpenDisposition::Browse, OpenedDocument::NotOpen) => {
+            let message = "The archive that this one is in has been closed. Open that one again, and extract this one from it.";
+            OperationItemStep::Refused(not_now(ArchiverOperation::Open, message.to_owned()))
+        }
 
         // "Extract Here" on a file: nobody has listed it, and nobody is shown it. If it happens to be
         // open, it is extracted as it is shown there.
-        (OpenDisposition::ExtractBeside, document) => {
-            let document = document.id();
+        (OpenDisposition::ExtractBeside, _) => {
+            let document = opened.id();
             let extracted = beside(location, document.and_then(|document| scope.view().reach(document)))
                 .map_err(|message| not_now(ArchiverOperation::Extract, message))
                 .and_then(|destination| extract(document, location, JobWorkEntries::All, &destination, origin, scope));
-            extracted.map_or_else(OperationOutcome::Refused, OperationOutcome::AwaitsJob)
+            extracted.map_or_else(OperationItemStep::Refused, OperationItemStep::AwaitsJob)
         }
 
-        // Neither the policy we start with nor any parameter of ours asks for these.
+        // Neither the policy we start with nor any parameter of ours asks for these. Roadmap package
+        // M5.B does them.
         (OpenDisposition::ExtractSmart, _) => {
-            let message = format!("{} was to be extracted to wherever suits it best, which is not possible yet (roadmap package M5.B). Open it, and extract it from there.", name_of(location));
-            OperationOutcome::Refused(not_now(ArchiverOperation::Open, message))
+            let message = format!("This app cannot find the best place to extract {} to yet. Open it, and extract it from there.", name_of(location));
+            OperationItemStep::Refused(not_now(ArchiverOperation::Extract, message))
         }
         (OpenDisposition::Ask, _) => {
-            let message = format!("Whether to open or to extract {} was to be asked, and there is no such question yet (roadmap package M5.B). Open it to see what is in it.", name_of(location));
-            OperationOutcome::Refused(not_now(ArchiverOperation::Open, message))
+            let message = format!("This app cannot ask yet whether to open {} or to extract it. Open it to see what is in it.", name_of(location));
+            OperationItemStep::Refused(not_now(ArchiverOperation::Open, message))
         }
-    }
+    };
+    OperationItemOutcome { document: opened, step }
 }
 
 /// Reads what is in an archive into its document.
@@ -276,7 +257,7 @@ fn extract(
     scope: &mut StoreUpdateScope<'_>,
 ) -> Result<JobId, OperationRefusal> {
     if let DocumentLocation::Nested { .. } = archive {
-        let message = "An archive inside another archive cannot be extracted yet (roadmap package M5.C). Extract it from the outer one first, and open it from there.";
+        let message = "An archive inside another archive cannot be extracted yet. Extract it from the outer one first, and open it from there.";
         return Err(not_now(ArchiverOperation::Extract, message.to_owned()));
     }
     // Of a script, whose current folder is not ours, nor that of the process the job runs in.

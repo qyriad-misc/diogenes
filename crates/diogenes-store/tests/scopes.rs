@@ -6,7 +6,7 @@ use std::sync::Mutex;
 
 use diogenes_store::testing::{COLLECTION, RecordingApplication, SYNTHETIC_APP, SyntheticCollection, rebuilt};
 use diogenes_store::{
-    ActionContext, AppState, ChangeSet, ComputedParamRequest, DocumentId, DocumentLocation, Effect, Intent, ObservableWriter, OperationCall, OperationOutcome,
+    ActionContext, AppState, ChangeSet, ComputedParamRequest, DocumentId, DocumentLocation, Effect, Intent, NoticeAnswer, ObservableWriter, OperationCall, OperationOutcome,
     OperationRefusal, ParamValue, RequestAttendance, RequestOrigin, SelectionEdit, SnapshotRow, StoreApplication, StoreDiagnostic, StoreInput, StoreNotice, StoreState,
     StoreUpdateScope, StoreView, update,
 };
@@ -72,8 +72,8 @@ impl StoreApplication for ScopedApplication {
         self.recording.compute_param(request, view)
     }
 
-    fn notice(&mut self, notice: StoreNotice<'_>, scope: &mut StoreUpdateScope<'_>) {
-        self.recording.notice(notice, scope);
+    fn notice(&mut self, notice: StoreNotice<'_>, scope: &mut StoreUpdateScope<'_>) -> NoticeAnswer {
+        self.recording.notice(notice, scope)
     }
 
     fn derive_observables(&self, out: &mut ObservableWriter<'_>) {
@@ -285,8 +285,8 @@ impl StoreApplication for ForgetfulApplication {
         self.0.compute_param(request, view)
     }
 
-    fn notice(&mut self, notice: StoreNotice<'_>, scope: &mut StoreUpdateScope<'_>) {
-        self.0.notice(notice, scope);
+    fn notice(&mut self, notice: StoreNotice<'_>, scope: &mut StoreUpdateScope<'_>) -> NoticeAnswer {
+        self.0.notice(notice, scope)
     }
 
     fn derive_observables(&self, out: &mut ObservableWriter<'_>) {

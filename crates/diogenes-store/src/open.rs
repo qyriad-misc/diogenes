@@ -112,6 +112,18 @@ impl RequestOrigin {
     }
 }
 
+impl RequestOrigin {
+    /// Whether a person has just done this, and would wonder if nothing came of it (0030 item 3).
+    /// Other than [`attendance`](Self::attendance): when a session is put back somebody may be
+    /// there to be asked, and has not asked for anything.
+    pub const fn is_a_gesture(self) -> bool {
+        match self {
+            Self::Automation | Self::Restoration => false,
+            Self::FileManager | Self::OpenPanel | Self::Recents | Self::DragAndDrop | Self::Clipboard => true,
+        }
+    }
+}
+
 impl RequestAttendance {
     /// How a job started for such a request puts its questions.
     pub const fn prompt_route(self) -> JobPromptRoute {

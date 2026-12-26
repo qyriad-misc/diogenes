@@ -12,6 +12,7 @@ use diogenes_ui_model::{
     ParamId, ParamType, Platform,
 };
 
+use crate::answering::IntentOutcome;
 use crate::job_flow::WHILE_QUITTING;
 use crate::prompt::OpenPrompt;
 use crate::state::Flow;
@@ -63,7 +64,7 @@ impl Flow<'_> {
         operation: OperationId,
         bindings: &'static [ParamBindingEntry],
         context: &ActionContext,
-    ) -> Result<OperationOutcome, OperationRefusal> {
+    ) -> Result<IntentOutcome, OperationRefusal> {
         let document = context.document;
         let declared = self.expect_operation(operation, document)?;
         let platform = self.store.platform;
@@ -120,17 +121,17 @@ impl Flow<'_> {
         }
         initial.sort_by_key(|(param, _)| asking.iter().position(|asked| asked == param));
         self.ask_for(PromptQuestion::Gather { action, asking, initial }, pending);
-        Ok(OperationOutcome::Completed)
+        Ok(IntentOutcome::Completed)
     }
 
     /// The answer to a question an invocation waits for. `Err`: it does not fit,
     /// and the question stays open.
-    pub(crate) fn invocation_answered(&mut self, prompt: PromptId, answer: PromptAnswer) -> Result<OperationOutcome, StoreDiagnostic> {
+    pub(crate) fn invocation_answered(&mut self, prompt: PromptId, answer: PromptAnswer) -> Result<IntentOutcome, StoreDiagnostic> {
         let open = self.store.prompts.remove(prompt).ok_or(StoreDiagnostic::UnknownPrompt { prompt })?;
 
         let (open, because) = match (open, answer) {
             // Nothing is gathered, the thing is not done, the app is not called.
-            (_, PromptAnswer::Dismissed) => return Ok(OperationOutcome::Completed),
+            (_, PromptAnswer::Dismissed) => return Ok(IntentOutcome::Completed),
             (OpenPrompt { question: PromptQuestion::Consequence { .. }, invocation: Some(pending), .. }, PromptAnswer::Proceed) => {
                 return Ok(self.perform_pending(pending));
             }
@@ -163,13 +164,13 @@ impl Flow<'_> {
 
     /// Everything is known. 0011 D4.1d: where it can cost the user something,
     /// ask; the plan says whether anyone sees the question (0002 D7.2).
-    fn confirm(&mut self, pending: PendingInvocation) -> OperationOutcome {
+    fn confirm(&mut self, pending: PendingInvocation) -> IntentOutcome {
         if !pending.operation.is_destructive() {
             return self.perform_pending(pending);
         }
         let question = PromptQuestion::Consequence { action: pending.action, operation: pending.operation.id, affects: pending.affects };
         self.ask_for(question, pending);
-        OperationOutcome::Completed
+        IntentOutcome::Completed
     }
 
     fn ask_for(&mut self, question: PromptQuestion, pending: PendingInvocation) {
@@ -177,16 +178,16 @@ impl Flow<'_> {
         self.store.prompts.insert(prompt, OpenPrompt { question, about: pending.document, invocation: Some(pending) });
     }
 
-    fn perform_pending(&mut self, pending: PendingInvocation) -> OperationOutcome {
+    fn perform_pending(&mut self, pending: PendingInvocation) -> IntentOutcome {
         let origin = pending.origin();
         let PendingInvocation { operation, document, mut arguments, .. } = pending;
         // They were bound in the order in which they could be. What the app gets
         // does not depend on which of them were asked for.
         arguments.put_in_order_of(operation.params);
-        self.perform(OperationCall { operation: operation.id, document, arguments: &arguments, origin })
+        self.perform_declared(operation, OperationCall { operation: operation.id, document, arguments: &arguments, origin })
     }
 
-    fn perform(&mut self, call: OperationCall<'_>) -> OperationOutcome {
+    pub(crate) fn call_perform(&mut self, call: OperationCall<'_>) -> OperationOutcome {
         self.application.perform(call, &mut StoreUpdateScope::new(self.store, self.effects, call.origin.attendance(), self.asked))
     }
 
@@ -201,7 +202,7 @@ impl Flow<'_> {
         document: Option<DocumentId>,
         given: Vec<(ParamId, ParamValue)>,
         origin: RequestOrigin,
-    ) -> Result<OperationOutcome, OperationRefusal> {
+    ) -> Result<IntentOutcome, OperationRefusal> {
         let declared = self.expect_operation(operation, document)?;
         let platform = self.store.platform;
 
@@ -230,7 +231,7 @@ impl Flow<'_> {
                 arguments.push(param.id, value);
             }
         }
-        Ok(self.perform(OperationCall { operation, document, arguments: &arguments, origin }))
+        Ok(self.perform_declared(declared, OperationCall { operation, document, arguments: &arguments, origin }))
     }
 
     /// The operation, if it exists here and can be done to `document`.
@@ -249,11 +250,11 @@ impl Flow<'_> {
         if !declared.offered_on.contains(platform) {
             return Err(refuse(OperationRefusalReason::Undeclared, format!("It is not offered on {platform:?}. No other call replaces it here.")));
         }
-        if let Some(document) = document.filter(|document| !self.store.documents.contains_key(document)) {
-            return Err(refuse(OperationRefusalReason::NotNow, format!("{document:?} is not open. Open it first.")));
+        if document.is_some_and(|document| !self.store.documents.contains_key(&document)) {
+            return Err(refuse(OperationRefusalReason::NotNow, "What this is to be done to is not open any more. Open it again, and ask once more.".to_owned()));
         }
         if matches!(declared.target, OperationTarget::Document(_)) && document.is_none() {
-            return Err(refuse(OperationRefusalReason::NotNow, "It is done to an open document, and the request names none.".to_owned()));
+            return Err(refuse(OperationRefusalReason::NotNow, "This is done to something that is open, and nothing was named. Open it first.".to_owned()));
         }
         Ok(declared)
     }
@@ -297,7 +298,7 @@ impl Flow<'_> {
     }
 
     fn computed(
-        &self,
+        &mut self,
         operation: OperationId,
         param: &ParamDeclaration,
         document: Option<DocumentId>,
@@ -309,7 +310,9 @@ impl Flow<'_> {
         if value.fits(param.value) {
             return Ok(value);
         }
-        let message = format!("The app computed {value:?} for the parameter `{}`, which takes {:?}.", param.id.0, param.value);
+        let value = format!("{value:?}");
+        self.store.diagnostics.write(StoreDiagnostic::ComputedValueDoesNotFit { operation, param: param.id, value, takes: param.value });
+        let message = "This app could not work out everything that it needs for this, which is a mistake in the app. Do it in a way that asks you first.".to_owned();
         Err(OperationRefusal { operation, reason: OperationRefusalReason::NoComputedValue { param: param.id }, message })
     }
 
@@ -332,7 +335,7 @@ impl Flow<'_> {
         let (selection, summary) = selected.ok_or_else(|| OperationRefusal {
             operation,
             reason: OperationRefusalReason::NotNow,
-            message: "It is done to what is selected, and was invoked where there is nothing to select from. Open a document first.".to_owned(),
+            message: "This is done to what is selected, and there is nothing to select from here. Open something first.".to_owned(),
         })?;
         Ok((ParamValue::Entries(JobWorkEntries::Selected(selection)), summary))
     }

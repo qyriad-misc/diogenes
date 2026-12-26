@@ -14,14 +14,14 @@ use diogenes_store::job::{
     JobCommand, JobControl, JobId, JobPauseOrigin, JobPromptRoute, JobStartError, JobState, JobSyscall, JobSyscallSite, JobWireOsString,
     JobWirePath,
 };
-use diogenes_store::testing::{
+use diogenes_store::testing::{answer_of_nothing_more, 
     COLLECTION, COLUMN_NAME, COLUMN_SIZE, OPERATION_EXTRACT, OPERATION_OPEN, OPERATION_RENAME, PARAM_DESTINATION, PARAM_ENTRIES, PARAM_FILE,
     PARAM_NAME, PARAM_OVERWRITE, PARAM_PASSWORD, PROTECTED, QUESTION_KEEP, RecordedApplicationCall, RecordingApplication, SUMMARY, SYNTHETIC_APP,
     SyntheticCollection, SyntheticStep, derived, rebuilt,
 };
 use diogenes_store::{
     ActionContext, AppState, CellValue, ChangeSet, ComputedParamRequest, DerivationBasis, DerivationRequest, DocumentFileEvent, DocumentId, DocumentListing, DocumentLocation, DocumentReach, Effect, FilterSpec, Intent,
-    JobWorkEntries, Message, ObservableWriter, OpenDisposition, OpenDispositionPolicy, OpenResolution, OpenedDocument, OperationArguments,
+    JobWorkEntries, Message, NoticeAnswer, ObservableWriter, OpenDisposition, OpenDispositionPolicy, OpenResolution, OpenedDocument, OperationArguments,
     OperationCall, OperationOrigin, OperationOutcome, OperationRefusal, OperationRefusalReason, ParamSecret, ParamValue, PhraseArguments,
     PromptAnswer, PromptId, RequestAttendance, RequestOrigin, RowRanges, SelectionEdit, SnapshotRow, SortSpec, Splice, StoreApplication, StoreDiagnostic,
     StoreInput, StoreJobEnding, StoreNotice, StoreState, StoreUpdateScope, StoreView, StoredCellValue, update,
@@ -258,7 +258,7 @@ impl StoreApplication for AskingApplication {
         panic!("{request:?}")
     }
 
-    fn notice(&mut self, notice: StoreNotice<'_>, scope: &mut StoreUpdateScope<'_>) {
+    fn notice(&mut self, notice: StoreNotice<'_>, scope: &mut StoreUpdateScope<'_>) -> NoticeAnswer {
         match notice {
             StoreNotice::OpenResolved { resolution, .. } => {
                 let about = resolution.document.id();
@@ -271,6 +271,7 @@ impl StoreApplication for AskingApplication {
             }
             StoreNotice::DocumentClosing { .. } | StoreNotice::DocumentFile { .. } | StoreNotice::JobEnded { .. } => {}
         }
+        answer_of_nothing_more(notice)
     }
 
     fn derive_observables(&self, _: &mut ObservableWriter<'_>) {}

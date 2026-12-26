@@ -31,8 +31,8 @@ impl StoreState {
             kind: JobWorkKind::List { reading: lists.reading },
             prompts: record.prompts,
         };
-        let attendance = record.attendance;
-        let job = self.start_job(work, attendance, effects);
+        let (attendance, begun_in) = (record.attendance, record.begun_in);
+        let job = self.start_job(work, attendance, begun_in, effects);
         if let Some(document) = self.documents.get_mut(&lists.document) {
             document.archive.deadly = deadly;
         }

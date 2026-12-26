@@ -13,6 +13,8 @@ fn what_an_application_cannot_do() {
     cases.compile_fail("tests/compile_fail/unmatched_notice.rs");
     // "Called only from inside `update`" is a fact about the API (0011 D5).
     cases.compile_fail("tests/compile_fail/scope_of_ones_own.rs");
+    // One answer for each thing asked for: a list of another length cannot be written (0029 item 2).
+    cases.compile_fail("tests/compile_fail/answers_of_ones_own.rs");
     // No way from what an app or a realiser holds to every entry (0003 D2.3).
     cases.compile_fail("tests/compile_fail/walking_a_document.rs");
 }

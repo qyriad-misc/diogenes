@@ -10,6 +10,7 @@ use diogenes_ui_model::{
     ActionEffect, ActionId, AppDefinition, CollectionId, ObservableScope, ObservableSource, OperationId, Platform, QuestionId, SettingDeclaration, SettingId,
 };
 
+use crate::answering::{AskedItem, Audience, IntentOutcome, ParkedReplies, answer_lost, is_a_gesture};
 use crate::application::OpenAsked;
 use crate::collection::{CollectionState, EditRefusal, InstallRefusal, Installation};
 use crate::diagnostic::DiagnosticLog;
@@ -21,9 +22,9 @@ use crate::prompt::OpenPrompts;
 use crate::{
     ActionContext, ChangeSet, CollectionTransition, DocumentListing, DocumentOpening, OpenRequestNumber, DerivationBasis, DerivationEpoch, DerivationRequest, DerivedSnapshot,
     DocumentFileEvent, DocumentId, DocumentLocation, DocumentPublication, Effect, Intent, Message, ObservableWriter,
-    OpenDispositionPolicy, OperationCompletion, OperationOrigin, OperationOutcome, OperationRefusal,
-    OperationRefusalReason, PromptAnswer, PromptId, PromptQuestion, ReplySlot, RequestAttendance,
-    SnapshotGeneration, StoreApplication, StoreDiagnostic, StoreInput, StoreJobEnding, StoreNotice, StorePlatformRequest, StoreTuning, StoreUpdateScope, StoreView,
+    NoticeAnswer, OpenDispositionPolicy, OperationCompletion, OperationItemOutcome, OperationItemStep, OperationOrigin, OperationRefusal,
+    PromptAnswer, PromptId, PromptQuestion, ReplySlot, RequestAttendance,
+    SnapshotGeneration, StoreApplication, StoreDiagnostic, StoreInput, StoreJobEnding, StoreNotice, StorePlatformRequest, StoreRefusalReport, StoreRefusedThing, StoreTuning, StoreUpdateScope, StoreView,
     StoredCellValue,
 };
 
@@ -68,8 +69,8 @@ pub struct StoreState {
     said_not_derived: bool,
     /// How far the end of the app has come, if somebody has asked for it.
     pub(crate) quit: QuitProgress,
-    /// Remote callers waiting for a job's end.
-    pub(crate) parked: BTreeMap<JobId, ReplySlot>,
+    /// Remote callers waiting for the ends of jobs.
+    pub(crate) parked: ParkedReplies,
     pub(crate) diagnostics: DiagnosticLog,
     /// As in `StoreTuning`, which a store brings (0003 D6.4).
     pub(crate) sync_projection_limit: u32,
@@ -84,6 +85,8 @@ pub(crate) struct TurnOutbox {
     pub selections_set_by_store: BTreeSet<(DocumentId, CollectionId)>,
     pub platform_requests: Vec<StorePlatformRequest>,
     pub publish: BTreeSet<DocumentId>,
+    /// What people are to be told of, one for each gesture.
+    pub refusals: Vec<StoreRefusalReport>,
     /// Given only once `publish` has been seen to: whoever is told that
     /// something was done must find it done, on their own thread too.
     pub answers: Vec<(ReplySlot, Result<OperationCompletion, OperationRefusal>)>,
@@ -140,7 +143,7 @@ impl StoreState {
             observables: initial_values(definition),
             said_not_derived: false,
             quit: QuitProgress::default(),
-            parked: BTreeMap::new(),
+            parked: ParkedReplies::default(),
             diagnostics: DiagnosticLog::new(StoreTuning::default().diagnostics_kept),
             sync_projection_limit: StoreTuning::default().sync_projection_limit,
             outbox: TurnOutbox::default(),
@@ -206,6 +209,21 @@ impl StoreState {
             Intent::ActionInvoked { context, .. } => context.document,
             Intent::PromptAnswered { prompt, .. } => self.prompts.get(*prompt)?.invocation.as_ref()?.document(),
             _ => None,
+        }
+    }
+
+    /// The document in whose window a person did this, or did what has led to it: over which they are
+    /// told what is refused (0030 item 2.3). Not where a verb from outside is about a document that
+    /// happens to be open.
+    fn made_in(&self, input: &StoreInput) -> Option<DocumentId> {
+        match input {
+            StoreInput::Message(Message::JobEnded { job, .. }) => self.jobs.get(job)?.begun_in,
+            StoreInput::Intent(Intent::OperationRequested { document, .. }) | StoreInput::Remote { intent: Intent::OperationRequested { document, .. }, .. } => *document,
+            // A question of the app's own, which no invocation waits for.
+            StoreInput::Intent(Intent::PromptAnswered { prompt, .. }) | StoreInput::Remote { intent: Intent::PromptAnswered { prompt, .. }, .. } => {
+                self.prompts.get(*prompt)?.about
+            }
+            _ => self.asked_beside(input),
         }
     }
 
@@ -378,18 +396,18 @@ impl StoreState {
 pub fn update(state: &mut AppState, input: StoreInput, changed: &mut ChangeSet) -> Vec<Effect> {
     let mut effects = Vec::new();
     let beside = state.store.asked_beside(&input);
-    let asked = OpenAsked { request: OpenRequestNumber(count(&mut state.store.counters.open_request)), beside };
-    let mut flow = Flow { store: &mut state.store, application: &mut state.application, effects: &mut effects, changed, asked };
+    let made_in = state.store.made_in(&input);
+    let asked = OpenAsked { request: OpenRequestNumber(count(&mut state.store.counters.open_request)), beside, made_in };
+    let last_job_before = state.store.jobs_started().last;
+    let mut flow = Flow {
+        store: &mut state.store, application: &mut state.application, effects: &mut effects, changed, asked, last_job_before, refused: Vec::new(),
+    };
 
     match input {
-        StoreInput::Intent(intent) => match flow.intent(intent) {
-            Ok(OperationOutcome::Completed | OperationOutcome::AwaitsJob(_)) => {}
-            Ok(OperationOutcome::Refused(refusal)) => flow.store.diagnostics.write(StoreDiagnostic::OperationRefused(refusal)),
-            Err(diagnostic) => flow.store.diagnostics.write(diagnostic),
-        },
-        StoreInput::Remote { intent, reply } => {
-            let outcome = flow.intent(intent);
-            flow.answer(outcome, reply);
+        StoreInput::Intent(intent) => flow.intent_of(intent, None),
+        StoreInput::Remote { intent, mut reply } => {
+            reply.begins();
+            flow.intent_of(intent, Some(reply));
         }
         StoreInput::Message(message) => {
             if let Err(diagnostic) = flow.message(message) {
@@ -401,6 +419,11 @@ pub fn update(state: &mut AppState, input: StoreInput, changed: &mut ChangeSet) 
     flow.dismiss_what_was_asked_of_nobody();
     flow.give_up_a_failed_document();
     flow.quit_if_nothing_is_left();
+    // One gesture is one `update`, so whatever it asked for is told together.
+    let refused = std::mem::take(&mut flow.refused);
+    if !refused.is_empty() {
+        flow.store.outbox.refusals.push(StoreRefusalReport { beside: made_in, refused });
+    }
 
     changed.keep_only(|document| state.store.documents.contains_key(&document));
     // Last, on every input without exception (0011 D4.7).
@@ -431,15 +454,30 @@ pub(crate) struct Flow<'a> {
     changed: &'a mut ChangeSet,
     /// What every scope of this `update` records of a document it opens.
     pub asked: OpenAsked,
+    /// Every later one is begun by this `update`.
+    pub last_job_before: JobId,
+    /// What the person who made this gesture is to be told of, in the order asked.
+    pub refused: Vec<StoreRefusedThing>,
 }
 
 impl Flow<'_> {
-    fn notice(&mut self, attendance: RequestAttendance, notice: StoreNotice<'_>) {
-        self.application.notice(notice, &mut StoreUpdateScope::new(self.store, self.effects, attendance, self.asked));
+    fn notice(&mut self, attendance: RequestAttendance, notice: StoreNotice<'_>) -> NoticeAnswer {
+        self.application.notice(notice, &mut StoreUpdateScope::new(self.store, self.effects, attendance, self.asked))
+    }
+
+    fn intent_of(&mut self, intent: Intent, reply: Option<ReplySlot>) {
+        // Before anything is done, which may close the document.
+        let about = match &intent {
+            Intent::OperationRequested { .. } | Intent::ActionInvoked { .. } | Intent::PromptAnswered { .. } => self.store.location_of(self.asked.made_in),
+            _ => None,
+        };
+        let audience = Audience { reply, is_a_gesture: is_a_gesture(&intent), about };
+        let outcome = self.intent(intent);
+        self.tell(outcome, audience);
     }
 
     /// `Err`: it was dropped, and nothing changed.
-    fn intent(&mut self, intent: Intent) -> Result<OperationOutcome, StoreDiagnostic> {
+    fn intent(&mut self, intent: Intent) -> Result<IntentOutcome, StoreDiagnostic> {
         match intent {
             Intent::ActionInvoked { action, context } => return self.action(action, &context),
             Intent::PromptAnswered { prompt, answer } => return self.prompt_answered(prompt, answer),
@@ -475,16 +513,25 @@ impl Flow<'_> {
                 }
             }
             Intent::OperationRequested { operation, document, arguments, origin } => {
-                return Ok(self.operation_requested(operation, document, arguments, origin).unwrap_or_else(OperationOutcome::Refused));
+                return Ok(self.operation_requested(operation, document, arguments, origin).unwrap_or_else(IntentOutcome::Refused));
             }
-            Intent::OpenRequested { .. } if self.store.is_ending() => return Ok(OperationOutcome::Refused(refused_while_quitting())),
+            Intent::OpenRequested { .. } if self.store.is_ending() => return Ok(IntentOutcome::Refused(refused_while_quitting())),
             Intent::OpenRequested { locations, origin, beside: _ } => {
                 let by = OperationOrigin::Requested { origin };
-                for location in &locations {
+                let mut items = Vec::with_capacity(locations.len());
+                for location in locations {
                     let mut scope = StoreUpdateScope::new(self.store, self.effects, origin.attendance(), self.asked);
                     let resolution = scope.open_document(location.clone(), by, None);
-                    self.notice(origin.attendance(), StoreNotice::OpenResolved { location, origin, resolution });
+                    let outcome = match self.notice(origin.attendance(), StoreNotice::OpenResolved { location: &location, origin, resolution }) {
+                        NoticeAnswer::Item(outcome) => outcome,
+                        NoticeAnswer::Nothing => {
+                            self.store.diagnostics.write(StoreDiagnostic::OpenNotAnswered { location: location.clone() });
+                            OperationItemOutcome { document: resolution.document, step: OperationItemStep::Refused(answer_lost(OperationId(""))) }
+                        }
+                    };
+                    items.push(AskedItem { asked_for: location, outcome });
                 }
+                return Ok(IntentOutcome::ForEach(items));
             }
             Intent::CloseRequested { documents } => self.close_all(documents)?,
             Intent::QuitRequested { attendance } => return Ok(self.quit_requested(attendance)),
@@ -492,7 +539,7 @@ impl Flow<'_> {
                 self.effects.extend(self.store.control_job(job, control));
             }
         }
-        Ok(OperationOutcome::Completed)
+        Ok(IntentOutcome::Completed)
     }
 
     fn message(&mut self, message: Message) -> Result<(), StoreDiagnostic> {
@@ -504,18 +551,21 @@ impl Flow<'_> {
             Message::JobProgressed { job, progress } => self.store.job_progressed(job, progress)?,
             Message::JobEnded { job, end } => {
                 let JobHasEnded { attendance, ending, listing_died_of } = self.store.job_ended(job, &end, self.effects)?;
-                self.notice(attendance, StoreNotice::JobEnded { job, end: &end });
+                let has_caller = self.store.parked.is_anybody_waiting_for(job);
+                let said = self.notice(attendance, StoreNotice::JobEnded { job, end: &end });
+                let archive = self.store.view().job(job).map(|job| job.archive.clone());
+                if let Some((refusal, about)) = self.refusal_in(said, archive) {
+                    self.hear(&refusal, about, has_caller, attendance == RequestAttendance::Attended);
+                }
                 let instead = listing_died_of.and_then(|candidate| self.store.list_again_without(job, candidate, self.effects));
                 // After the notice, so that whoever is answered finds the app's
                 // reaction applied (0011 D4.4).
-                if let Some(reply) = self.store.parked.remove(&job) {
-                    match instead {
-                        // What was asked for is still being done.
-                        Some(instead) => {
-                            reply.awaits(instead);
-                            self.store.parked.insert(instead, reply);
-                        }
-                        None => self.store.outbox.answers.push((reply, Ok(OperationCompletion::JobEnded(ending.clone())))),
+                match instead {
+                    // What was asked for is still being done.
+                    Some(instead) => self.store.parked.wait_instead(job, instead),
+                    None => {
+                        let answered = self.store.parked.job_has_ended(job, &ending);
+                        self.store.outbox.answers.extend(answered.into_iter().map(|(reply, completion)| (reply, Ok(completion))));
                     }
                 }
                 if let StoreJobEnding::Failed(_) = ending {
@@ -538,7 +588,8 @@ impl Flow<'_> {
                     self.store.locations.remove(&from, document);
                     self.store.locations.add(state.location.clone(), document);
                 }
-                self.notice(RequestAttendance::Attended, StoreNotice::DocumentFile { document, event: &event });
+                let said = self.notice(RequestAttendance::Attended, StoreNotice::DocumentFile { document, event: &event });
+                self.hear_what_nobody_asked_for(said, Some(document));
             }
             Message::DocumentReach { document, reach } => {
                 self.expect_open("Message::DocumentReach", document)?;
@@ -578,7 +629,8 @@ impl Flow<'_> {
         for (prompt, question) in std::mem::take(&mut self.store.asked_of_nobody) {
             let declared = self.store.definition.questions.iter().find(|declared| declared.id == question);
             if let Some(choice) = declared.map(|declared| declared.if_dismissed) {
-                self.notice(RequestAttendance::Unattended, StoreNotice::QuestionChosen { prompt, question, choice });
+                let said = self.notice(RequestAttendance::Unattended, StoreNotice::QuestionChosen { prompt, question, choice });
+                self.hear_what_nobody_asked_for(said, None);
             }
         }
         self.store.asked_of_nobody.clear();
@@ -601,11 +653,19 @@ impl Flow<'_> {
     }
 
     pub(crate) fn close(&mut self, document: DocumentId) {
-        self.notice(RequestAttendance::Attended, StoreNotice::DocumentClosing { document });
+        let said = self.notice(RequestAttendance::Attended, StoreNotice::DocumentClosing { document });
+        self.hear_what_nobody_asked_for(said, Some(document));
         self.store.drop_document(document, self.effects);
     }
 
-    fn action(&mut self, action: ActionId, context: &ActionContext) -> Result<OperationOutcome, StoreDiagnostic> {
+    /// The platform said something, or nobody was there: it is recorded, and nobody waits for it.
+    fn hear_what_nobody_asked_for(&mut self, said: NoticeAnswer, document: Option<DocumentId>) {
+        if let Some((refusal, about)) = self.refusal_in(said, self.store.location_of(document)) {
+            self.hear(&refusal, about, false, false);
+        }
+    }
+
+    fn action(&mut self, action: ActionId, context: &ActionContext) -> Result<IntentOutcome, StoreDiagnostic> {
         let declared =
             self.store.definition.actions.iter().find(|declared| declared.id == action).ok_or(StoreDiagnostic::UnknownAction { action })?;
         if !declared.offered_on.contains(self.store.platform) {
@@ -627,22 +687,22 @@ impl Flow<'_> {
                 if let Some(position) = position {
                     self.store.store_observable(position, StoredCellValue::Flag(!now), self.changed);
                 }
-                Ok(OperationOutcome::Completed)
+                Ok(IntentOutcome::Completed)
             }
             // What a window, a panel or a standard role does is the toolkit's,
             // and which it is stands in the plan (0017 item 4).
             ActionEffect::Presents(_) | ActionEffect::RoleDefined => {
                 let request = StorePlatformRequest::CarryOut { action, document: context.document };
                 self.store.outbox.platform_requests.push(request);
-                Ok(OperationOutcome::Completed)
+                Ok(IntentOutcome::Completed)
             }
             ActionEffect::Performs { operation, bindings } => {
-                Ok(self.perform_action(action, operation, bindings, context).unwrap_or_else(OperationOutcome::Refused))
+                Ok(self.perform_action(action, operation, bindings, context).unwrap_or_else(IntentOutcome::Refused))
             }
         }
     }
 
-    fn prompt_answered(&mut self, prompt: PromptId, answer: PromptAnswer) -> Result<OperationOutcome, StoreDiagnostic> {
+    fn prompt_answered(&mut self, prompt: PromptId, answer: PromptAnswer) -> Result<IntentOutcome, StoreDiagnostic> {
         let open = self.store.prompts.get(prompt).ok_or(StoreDiagnostic::UnknownPrompt { prompt })?;
         let question = match &open.question {
             PromptQuestion::Declared { question, .. } => question,
@@ -651,7 +711,7 @@ impl Flow<'_> {
             PromptQuestion::Job { .. } => {
                 let effect = self.store.job_question_answered(prompt, answer)?;
                 self.effects.extend(effect);
-                return Ok(OperationOutcome::Completed);
+                return Ok(IntentOutcome::Completed);
             }
         };
         let question = *question;
@@ -666,8 +726,11 @@ impl Flow<'_> {
         let choice = choice.map_err(|chosen| StoreDiagnostic::AnswerDoesNotFit { prompt, question, chosen })?;
 
         self.store.prompts.remove(prompt);
-        self.notice(RequestAttendance::Attended, StoreNotice::QuestionChosen { prompt, question, choice });
-        Ok(OperationOutcome::Completed)
+        // What is refused now is refused to whoever answered.
+        Ok(match self.notice(RequestAttendance::Attended, StoreNotice::QuestionChosen { prompt, question, choice }) {
+            NoticeAnswer::Item(OperationItemOutcome { step: OperationItemStep::Refused(refusal), .. }) => IntentOutcome::Refused(refusal),
+            NoticeAnswer::Item(_) | NoticeAnswer::Nothing => IntentOutcome::Completed,
+        })
     }
 
     fn selection_edited(
@@ -698,43 +761,4 @@ impl Flow<'_> {
             }
         }
     }
-
-    /// 0011 D4.3: a remote caller is told now, or when the job ends.
-    fn answer(&mut self, outcome: Result<OperationOutcome, StoreDiagnostic>, reply: ReplySlot) {
-        let answer = match outcome {
-            Ok(OperationOutcome::Completed) => Ok(OperationCompletion::Done),
-            Ok(OperationOutcome::AwaitsJob(job)) => match self.store.jobs.get(&job) {
-                Some(record) => match &record.view.ending {
-                    Some(ending) => Ok(OperationCompletion::JobEnded(ending.clone())),
-                    None => {
-                        reply.awaits(job);
-                        self.store.parked.insert(job, reply);
-                        return;
-                    }
-                },
-                // A mistake of the app's. Not left waiting for an end that cannot come.
-                None => {
-                    let unknown = StoreDiagnostic::UnknownJob { input: "OperationOutcome::AwaitsJob", job };
-                    let refusal = refused_as(&unknown);
-                    self.store.diagnostics.write(unknown);
-                    Err(refusal)
-                }
-            },
-            Ok(OperationOutcome::Refused(refusal)) => {
-                self.store.diagnostics.write(StoreDiagnostic::OperationRefused(refusal.clone()));
-                Err(refusal)
-            }
-            Err(dropped) => {
-                let refusal = refused_as(&dropped);
-                self.store.diagnostics.write(dropped);
-                Err(refusal)
-            }
-        };
-        self.store.outbox.answers.push((reply, answer));
-    }
-}
-
-/// What a remote caller is told of something that was dropped.
-fn refused_as(dropped: &StoreDiagnostic) -> OperationRefusal {
-    OperationRefusal { operation: OperationId(""), reason: OperationRefusalReason::NotNow, message: dropped.to_string() }
 }

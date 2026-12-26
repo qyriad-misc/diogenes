@@ -35,7 +35,7 @@
 //!
 //! # What is written, and what is not
 //!
-//! The types are 0003's, 0011's, 0012's, 0013's, 0017's and 0021's, as amended. The turn loop,
+//! The types are 0003's, 0011's, 0012's, 0013's, 0017's, 0021's, 0029's and 0030's, as amended. The turn loop,
 //! opening and closing, actions and the questions they raise, operations requested
 //! by name, job state and controls, declared questions, and collections from a
 //! listing's records to a sorted snapshot work. The rest fails by name: a panic, an error or a
@@ -53,6 +53,7 @@
 #![deny(clippy::disallowed_methods, clippy::disallowed_types)]
 #![deny(missing_docs)]
 
+mod answering;
 mod application;
 pub mod backend;
 pub mod collection;
@@ -69,6 +70,7 @@ mod legible;
 mod observable;
 mod open;
 mod prompt;
+mod refusal;
 mod remote;
 mod state;
 mod store;
@@ -76,8 +78,8 @@ pub mod testing;
 mod value;
 
 pub use application::{
-    ComputedParamRequest, DocumentObservableWriter, JobRequest, JobWork, JobWorkEntries, JobWorkKind, ObservableWriter, OperationArguments, OperationCall,
-    OperationOrigin, OperationOutcome, OperationRefusal, OperationRefusalReason, StoreApplication, StoreNotice, StoreUpdateScope, StoreView,
+    ComputedParamRequest, DocumentObservableWriter, JobRequest, JobWork, JobWorkEntries, JobWorkKind, NoticeAnswer, ObservableWriter, OperationArguments, OperationCall,
+    OperationItemOutcome, OperationItemOutcomes, OperationItemStep, OperationOrigin, OperationOutcome, OperationRefusal, OperationRefusalReason, StoreApplication, StoreNotice, StoreUpdateScope, StoreView,
 };
 pub use collection::{
     ArchiveWallClock, CellSpan, CollectionChange, CollectionSelection, CollectionSnapshot, CollectionTransition, ColumnSet, DerivationBasis,
@@ -90,7 +92,7 @@ pub use document::{DocumentId, DocumentListing, DocumentOpening, OpenRequestNumb
 pub use effect::{Effect, EffectExecutor};
 pub use inbox::{StoreInbox, StoreJobObserver, UiThreadWaker};
 pub use input::{ActionContext, Intent, Message, StoreInput};
-pub use job_view::{OperationCompletion, StoreJobEnding, StoreJobState};
+pub use job_view::{OperationCompletion, OperationItemCompletion, OperationItemEnd, StoreJobEnding, StoreJobState};
 pub use legible::legible_text;
 pub use observable::{ChangeSet, ObservableValue};
 pub use open::{
@@ -98,7 +100,8 @@ pub use open::{
     OpenDispositionPolicy, OpenResolution, OpenedDocument, RequestAttendance, RequestOrigin,
 };
 pub use prompt::{ParamSecret, ParamValue, PromptAnswer, PromptId, PromptQuestion};
-pub use remote::{DocumentPublication, PendingOutcome, ReplySlot};
+pub use refusal::{RefusalHearer, StoreRefusalReport, StoreRefusedThing};
+pub use remote::{AwaitedJob, DocumentPublication, PendingOutcome, ReplySlot};
 pub use state::{AppState, StoreInstanceNonce, StoreState, update};
 pub use store::{ChangeSink, Store, StoreHandle, StorePlatformRequest, StoreTuning, StoreTurn};
 pub use value::{CellKind, CellValue, PhraseArguments, StoredCellKind, StoredCellValue};

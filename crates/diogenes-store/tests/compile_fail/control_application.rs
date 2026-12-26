@@ -1,5 +1,5 @@
 use diogenes_store::{
-    ComputedParamRequest, ObservableWriter, OperationCall, OperationOutcome, OperationRefusal, ParamValue, StoreApplication, StoreNotice,
+    ComputedParamRequest, NoticeAnswer, ObservableWriter, OperationCall, OperationOutcome, OperationRefusal, ParamValue, StoreApplication, StoreNotice,
     StoreUpdateScope, StoreView,
 };
 
@@ -15,13 +15,13 @@ impl StoreApplication for Shelf {
         Ok(ParamValue::Flag(true))
     }
 
-    fn notice(&mut self, notice: StoreNotice<'_>, _: &mut StoreUpdateScope<'_>) {
+    fn notice(&mut self, notice: StoreNotice<'_>, _: &mut StoreUpdateScope<'_>) -> NoticeAnswer {
         match notice {
-            StoreNotice::OpenResolved { .. } => {}
-            StoreNotice::DocumentClosing { .. } => {}
-            StoreNotice::DocumentFile { .. } => {}
-            StoreNotice::JobEnded { .. } => {}
-            StoreNotice::QuestionChosen { .. } => {}
+            StoreNotice::OpenResolved { .. } => NoticeAnswer::Nothing,
+            StoreNotice::DocumentClosing { .. } => NoticeAnswer::Nothing,
+            StoreNotice::DocumentFile { .. } => NoticeAnswer::Nothing,
+            StoreNotice::JobEnded { .. } => NoticeAnswer::Nothing,
+            StoreNotice::QuestionChosen { .. } => NoticeAnswer::Nothing,
         }
     }
 

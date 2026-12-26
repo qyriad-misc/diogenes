@@ -69,6 +69,14 @@ thread_local! {
     static INSIDE_WAKE: Cell<bool> = const { Cell::new(false) };
 }
 
+/// Which operation it asks for by name; empty if it asks for something else.
+pub(crate) fn operation_of(intent: &Intent) -> OperationId {
+    match intent {
+        Intent::OperationRequested { operation, .. } => *operation,
+        _ => OperationId(""),
+    }
+}
+
 fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     // No code of ours panics while holding one of these, and each is whole
     // between any two statements that write it.
@@ -108,15 +116,22 @@ impl StoreInbox {
         self.request_wake();
     }
 
-    /// Asks for what a user could ask for, from another thread (0003 D8.2). It
-    /// waits its turn with the messages. Drop the result if the answer does not
-    /// matter, as a cancel button's callback does.
+    /// Reports what a person did, from a thread other than the store's, where a platform calls back.
+    /// There is no answer: what is refused is told to them (0030 item 3), as with
+    /// [`StoreHandle::dispatch`](crate::StoreHandle::dispatch). It waits its turn with the messages.
+    pub fn dispatch(&self, intent: Intent) {
+        self.enqueue(StoreInput::Intent(intent));
+    }
+
+    /// Asks for what a user could ask for, from another thread (0003 D8.2), for whoever waits for
+    /// the answer. It waits its turn with the messages.
+    ///
+    /// Who makes the request hears of what is refused, *instead of* the person who may have
+    /// caused it, and also if they drop the result. So an entry point that states a person's
+    /// origin calls this only if it can show them the answer itself. If it cannot, as one
+    /// that a file manager starts, it calls [`dispatch`](Self::dispatch) (0030 item 3).
     pub fn request(&self, intent: Intent) -> PendingOutcome {
-        let operation = match &intent {
-            Intent::OperationRequested { operation, .. } => *operation,
-            _ => OperationId(""),
-        };
-        let (reply, pending) = reply_pair(operation, Arc::clone(&self.shared.ui_thread));
+        let (reply, pending) = reply_pair(operation_of(&intent), Arc::clone(&self.shared.ui_thread));
         self.enqueue(StoreInput::Remote { intent, reply });
         pending
     }

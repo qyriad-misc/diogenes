@@ -10,7 +10,7 @@ use std::time::Duration;
 use diogenes_archive_model::{ArchiveListingSeal, BackendBuildIdentity, BackendId, JobArchiveFingerprint};
 use diogenes_job_proto::{JobCommitReport, JobEnd, JobEvent, JobOutcome};
 use diogenes_ui_model::{
-    ActionEffect, AppDefinition, CellValueType, CollectionDeclaration, CollectionId, ColumnSort, ParamType, Platform, SortDirection,
+    ActionEffect, AppDefinition, CellValueType, CollectionDeclaration, CollectionId, ColumnSort, OperationId, ParamId, ParamType, Platform, SortDirection,
 };
 
 use super::{CountingWaker, RecordingExecutor, RecordingSink, entry_records};
@@ -294,6 +294,48 @@ pub fn run_one_gesture_session<A: StoreApplication>(definition: &'static AppDefi
     many_documents_report(&none_over_budget(tuning.update_budget, &format!("{files} files in one gesture"), clock.is_some(), run), clock)
 }
 
+/// Has a script ask for one operation to be done to `files` files in one call, and wait for the answer
+/// to each, and reports the slowest input: the call (0029). `operation` answers for each value of
+/// `param`, and opens it. As [`run_one_gesture_session`] otherwise.
+///
+/// # Panics
+///
+/// If anything is over `tuning.update_budget`, with all that was; or if the answer does not wait
+/// for a job of each file.
+pub fn run_one_call_session<A: StoreApplication>(
+    definition: &'static AppDefinition,
+    application: impl Fn() -> A,
+    tuning: StoreTuning,
+    (operation, param): (OperationId, ParamId),
+    files: usize,
+) -> ManyDocumentsReport {
+    let clock = clock_of_this_system();
+    let run = || {
+        let store = store_that_is_measured(definition, application(), tuning.clone(), RecordingExecutor::default(), clock);
+        let given = (0..files).map(|file| format!("/home/somebody/Downloads/{file}.zip").into()).collect();
+        let arguments = vec![(param, ParamValue::Files(given))];
+        let answer = store.inbox().request(Intent::OperationRequested { operation, document: None, arguments, origin: RequestOrigin::Automation });
+        store.run_turn(&mut RecordingSink::default());
+        assert_eq!((answer.jobs().len(), answer.outcome()), (files, None), "each file is being read");
+        store.with(|store| store.measured().clone())
+    };
+    many_documents_report(&none_over_budget(tuning.update_budget, &format!("{files} files in one call"), clock.is_some(), run), clock)
+}
+
+/// As [`assert_one_gesture_costs_the_same_for_each_file`], for a script's call that is answered file by
+/// file.
+///
+/// # Panics
+///
+/// If that is not so.
+pub fn assert_one_call_costs_the_same_for_each_file<A: StoreApplication>(
+    definition: &'static AppDefinition,
+    application: impl Fn() -> A,
+    opens: (OperationId, ParamId),
+) {
+    assert_each_file_costs_the_same("one call", |tuning, files| run_one_call_session(definition, &application, tuning, opens, files));
+}
+
 /// That nothing which is done for each file of a gesture goes through all of them, in the store or
 /// in the application: with sixteen times the files, one costs less than four times as much. If
 /// something does, it is some ten times. Prints what it measured, and the number of files
@@ -303,17 +345,21 @@ pub fn run_one_gesture_session<A: StoreApplication>(definition: &'static AppDefi
 ///
 /// If that is not so.
 pub fn assert_one_gesture_costs_the_same_for_each_file<A: StoreApplication>(definition: &'static AppDefinition, application: impl Fn() -> A) {
+    assert_each_file_costs_the_same("one gesture", |tuning, files| run_one_gesture_session(definition, &application, tuning, files));
+}
+
+fn assert_each_file_costs_the_same(within: &str, session: impl Fn(StoreTuning, usize) -> ManyDocumentsReport) {
     const FEW: u32 = 500;
     let unbounded = StoreTuning { update_budget: Duration::MAX, ..Default::default() };
     // The quickest of some: whatever else the machine does only ever adds to one.
     let for_each_of = |files: u32| {
-        let runs = (0..5).map(|_| run_one_gesture_session(definition, &application, unbounded.clone(), files as usize).took);
+        let runs = (0..5).map(|_| session(unbounded.clone(), files as usize).took);
         runs.min().unwrap_or_default() / files
     };
     let (of_few, of_many) = (for_each_of(FEW), for_each_of(16 * FEW));
     let fit = StoreTuning::default().update_budget.as_nanos() / of_few.as_nanos().max(1);
-    println!("each of {FEW} files in one gesture took {of_few:?}, and each of {} took {of_many:?}; the budget is enough for {fit}", 16 * FEW);
-    assert!(of_many < 4 * of_few, "each of {FEW} files took {of_few:?} and each of {} took {of_many:?}: something goes through all of them for each", 16 * FEW);
+    println!("each of {FEW} files in {within} took {of_few:?}, and each of {} took {of_many:?}; the budget is enough for {fit}", 16 * FEW);
+    assert!(of_many < 4 * of_few, "each of {FEW} files in {within} took {of_few:?} and each of {} took {of_many:?}: something goes through all of them for each", 16 * FEW);
 }
 
 fn many_documents_report(measured: &MeasuredUpdates, clock: Option<StoreThreadClock>) -> ManyDocumentsReport {
@@ -689,7 +735,9 @@ mod tests {
             panic!("{request:?}")
         }
 
-        fn notice(&mut self, _: StoreNotice<'_>, _: &mut StoreUpdateScope<'_>) {}
+        fn notice(&mut self, notice: StoreNotice<'_>, _: &mut StoreUpdateScope<'_>) -> crate::NoticeAnswer {
+            super::super::answer_of_nothing_more(notice)
+        }
 
         fn derive_observables(&self, _: &mut ObservableWriter<'_>) {
             let called = self.inputs.fetch_add(1, std::sync::atomic::Ordering::Relaxed);

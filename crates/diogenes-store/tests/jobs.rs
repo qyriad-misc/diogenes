@@ -220,11 +220,12 @@ fn a_question_of_the_apps_is_not_put_to_a_script_either() {
             panic!("{request:?}")
         }
         /// Asks when it is told of an open, and again whatever the answer.
-        fn notice(&mut self, notice: diogenes_store::StoreNotice<'_>, scope: &mut diogenes_store::StoreUpdateScope<'_>) {
+        fn notice(&mut self, notice: diogenes_store::StoreNotice<'_>, scope: &mut diogenes_store::StoreUpdateScope<'_>) -> diogenes_store::NoticeAnswer {
             if let diogenes_store::StoreNotice::QuestionChosen { prompt, choice, .. } = notice {
                 self.0.push((prompt, Some(choice)));
             }
             self.0.push((scope.ask(QUESTION_KEEP, diogenes_store::PhraseArguments::NONE, None), None));
+            diogenes_store::testing::answer_of_nothing_more(notice)
         }
         fn derive_observables(&self, _: &mut diogenes_store::ObservableWriter<'_>) {}
     }

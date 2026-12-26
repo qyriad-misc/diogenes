@@ -62,7 +62,12 @@ pub trait StoreApplication: Any + Debug + Send {
     /// An input arrived whose generic part the library has already applied and
     /// whose meaning is the app's. Match without a wildcard: a variant the
     /// library adds should not compile until the app says what it does with it.
-    fn notice(&mut self, notice: StoreNotice<'_>, scope: &mut StoreUpdateScope<'_>);
+    ///
+    /// The answer to [`OpenResolved`](StoreNotice::OpenResolved) is always an
+    /// [`Item`](NoticeAnswer::Item). So is that to any other notice on which the app carries a
+    /// request on: what it refuses then reaches whoever it concerns, and need not be kept or shown
+    /// by the app (0030).
+    fn notice(&mut self, notice: StoreNotice<'_>, scope: &mut StoreUpdateScope<'_>) -> NoticeAnswer;
 
     /// Restates every observable the app derives, from current state: its own with
     /// [`set`](ObservableWriter::set), and each open document's in
@@ -90,6 +95,23 @@ pub struct OperationCall<'a> {
     /// Who caused it. Pass it on to
     /// [`open_document`](StoreUpdateScope::open_document) as it is.
     pub origin: OperationOrigin,
+}
+
+impl OperationCall<'_> {
+    /// Calls `each` once for every value of `param`, in order: what `perform` returns for an
+    /// operation that is declared [`ForEach`](diogenes_ui_model::OperationAnswers::ForEach) `param`.
+    ///
+    /// If the reason why something cannot be done lies in the call, refuse the call before this. If
+    /// it lies in one of the values, answer it for that one: the others are done all the same,
+    /// whoever asks (0029 item 5).
+    ///
+    /// # Errors
+    ///
+    /// `BadArgument`, if the argument is not files. Then `each` was not called.
+    pub fn for_each(&self, param: ParamId, each: impl FnMut(&Path) -> OperationItemOutcome) -> Result<OperationOutcome, OperationRefusal> {
+        let items = self.arguments.files(param)?.iter().map(PathBuf::as_path).map(each).collect();
+        Ok(OperationOutcome::ForEach(OperationItemOutcomes { param, items }))
+    }
 }
 
 /// How a call of `perform` came about. Mirrors the two intents that lead there
@@ -122,6 +144,14 @@ impl OperationOrigin {
     /// How a job started for it puts its questions.
     pub const fn prompt_route(self) -> JobPromptRoute {
         self.attendance().prompt_route()
+    }
+
+    /// Whether a person has just done this, and would wonder if nothing came of it (0030 item 3).
+    pub const fn is_a_gesture(self) -> bool {
+        match self {
+            Self::Invoked { .. } => true,
+            Self::Requested { origin } => origin.is_a_gesture(),
+        }
     }
 }
 
@@ -212,7 +242,8 @@ impl OperationArguments {
     }
 }
 
-/// What came of `perform` (0011 D3).
+/// What came of `perform` (0011 D3; 0029 item 2). Of the form that the operation is declared to
+/// [answer](diogenes_ui_model::OperationDeclaration::answers) in, or `Refused`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum OperationOutcome {
     /// State changed in this call. A remote caller is answered now.
@@ -220,8 +251,72 @@ pub enum OperationOutcome {
     /// The answer is this job's end. The library parks the reply; the app does
     /// not. For a verb that needs several jobs: the first (0011 Deferred 2).
     AwaitsJob(JobId),
-    /// It was not done.
+    /// One answer for each thing it was to be done to, once the last job that any of them awaits
+    /// has ended. Made by [`OperationCall::for_each`] and by nothing else.
+    ForEach(OperationItemOutcomes),
+    /// **Nothing was done**, and no item was looked at: the reason is in the call and not in one of
+    /// the things it is about.
     Refused(OperationRefusal),
+}
+
+/// What came of each value of a parameter, in the order given (0029 item 2).
+///
+/// Its fields are private, so that there is always exactly one for each value.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OperationItemOutcomes {
+    param: ParamId,
+    items: Vec<OperationItemOutcome>,
+}
+
+impl OperationItemOutcomes {
+    /// The parameter whose values they are for.
+    pub fn param(&self) -> ParamId {
+        self.param
+    }
+
+    /// One for each value.
+    pub fn items(&self) -> &[OperationItemOutcome] {
+        &self.items
+    }
+
+    pub(crate) fn into_items(self) -> Vec<OperationItemOutcome> {
+        self.items
+    }
+}
+
+/// What came of one of the things that something was to be done to (0029 item 2).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OperationItemOutcome {
+    /// As [`open_document`](StoreUpdateScope::open_document) resolved it.
+    /// [`NotOpen`](OpenedDocument::NotOpen) if no document has to do with it, or it was closed again.
+    pub document: OpenedDocument,
+    /// What came of it.
+    pub step: OperationItemStep,
+}
+
+/// What came of one item, as [`OperationOutcome`] says it of a call.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum OperationItemStep {
+    /// Done, or it was so already. Not of something that is still being done: whoever waits would
+    /// be told `Done` of what may then fail.
+    Done,
+    /// What comes of it is this job's end, whoever began the job.
+    AwaitsJob(JobId),
+    /// It was not done. The others were, or were refused for themselves.
+    Refused(OperationRefusal),
+}
+
+/// What the application did about a [`StoreNotice`] (0030 item 1).
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[must_use]
+pub enum NoticeAnswer {
+    /// It asked for nothing that could be refused.
+    Nothing,
+    /// It asked for something, and this came of it. Always the answer to
+    /// [`OpenResolved`](StoreNotice::OpenResolved). Also to a
+    /// [`QuestionChosen`](StoreNotice::QuestionChosen) or [`JobEnded`](StoreNotice::JobEnded) on
+    /// which the app carries a request on; of that the store takes the refusal and nothing else.
+    Item(OperationItemOutcome),
 }
 
 /// Why an operation was not done (0011 D3).
@@ -234,6 +329,10 @@ pub struct OperationRefusal {
     pub reason: OperationRefusalReason,
     /// What happened, to what, what can be done. English until the translation
     /// design (0002 Deferred 3).
+    ///
+    /// With `NotNow` and `NoComputedValue` it is written for whoever made the gesture, and may be
+    /// shown to them: what is so, and what they can do now. It names no id, no parameter and no
+    /// plan of ours, and need not name the archive, which is shown beside it (0030 item 5.2).
     pub message: String,
 }
 
@@ -265,6 +364,9 @@ pub enum OperationRefusalReason {
     },
     /// The app's state does not allow it.
     NotNow,
+    /// It is not known what was done: the app went away, or made a mistake, after it had begun. The
+    /// one exception to "nothing was done" (0029 item 4.5).
+    AnswerLost,
 }
 
 /// What `compute_param` is asked (0011 D3).
@@ -284,7 +386,7 @@ pub struct ComputedParamRequest<'a> {
 }
 
 /// What the library tells the app after it has applied an input (0011 D3;
-/// 0013 C10).
+/// 0013 C10). Answered with a [`NoticeAnswer`].
 #[derive(Debug, Clone, Copy)]
 pub enum StoreNotice<'a> {
     /// One location of an [`Intent::OpenRequested`](crate::Intent::OpenRequested) was
@@ -682,6 +784,9 @@ pub struct StoreUpdateScope<'a> {
 pub(crate) struct OpenAsked {
     pub request: OpenRequestNumber,
     pub beside: Option<DocumentId>,
+    /// In whose window the person did what is being served, or did what led to it. What is refused
+    /// is said there (0030 item 2.3).
+    pub made_in: Option<DocumentId>,
 }
 
 impl<'a> StoreUpdateScope<'a> {
@@ -707,7 +812,7 @@ impl StoreUpdateScope<'_> {
     /// and `work.document` has closed, nobody wants what it makes: it is cancelled at once, with a
     /// diagnostic, and ends as any other does.
     pub fn start_job(&mut self, work: JobWork) -> JobId {
-        self.state.start_job(work, self.attendance, self.effects)
+        self.state.start_job(work, self.attendance, self.asked.made_in, self.effects)
     }
 
     /// Tells a job something. Pause, resume and cancel follow the same rules as

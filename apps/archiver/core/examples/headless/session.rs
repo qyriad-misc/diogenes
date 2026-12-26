@@ -14,7 +14,7 @@ use diogenes_job_host::InProcessJobHost;
 use diogenes_store::job::JobTimestamp;
 use diogenes_store::{
     CellValue, ChangeSink, CollectionSnapshot, DocumentId, SnapshotRow, Store, StoreDiagnostic, StoreHandle, StoreJobEnding, StoreJobState, StorePlatformRequest,
-    StoreTurn, UiThreadWaker,
+    StoreRefusalReport, StoreTurn, UiThreadWaker,
 };
 use diogenes_ui_model::Platform;
 
@@ -45,6 +45,8 @@ pub struct ShownLists {
     pub lists: BTreeMap<DocumentId, Arc<CollectionSnapshot>>,
     pub transitions: usize,
     pub platform_requests: Vec<StorePlatformRequest>,
+    /// What a person would have been told was refused.
+    pub refusals: Vec<StoreRefusalReport>,
 }
 
 impl ChangeSink for ShownLists {
@@ -59,6 +61,7 @@ impl ChangeSink for ShownLists {
             self.lists.entry(document).or_insert_with(|| view.shared_snapshot(document, ENTRIES).expect("the archiver declares its entries"));
         }
         self.platform_requests.extend(&turn.platform_requests);
+        self.refusals.extend(turn.refusals.iter().cloned());
     }
 }
 

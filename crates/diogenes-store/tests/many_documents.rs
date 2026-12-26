@@ -7,9 +7,9 @@ use std::sync::LazyLock;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
-use diogenes_store::testing::{SYNTHETIC_APP, run_many_documents_session};
+use diogenes_store::testing::{answer_of_nothing_more, SYNTHETIC_APP, run_many_documents_session};
 use diogenes_store::{
-    ComputedParamRequest, ObservableWriter, OperationCall, OperationOutcome, OperationRefusal, OperationRefusalReason, ParamValue, StoreApplication, StoreNotice,
+    ComputedParamRequest, NoticeAnswer, ObservableWriter, OperationCall, OperationOutcome, OperationRefusal, OperationRefusalReason, ParamValue, StoreApplication, StoreNotice,
     StoreTuning, StoreUpdateScope, StoreView,
 };
 use diogenes_ui_model::{AppDefinition, Observable, ObservableDeclaration, ObservableId, ObservableScope};
@@ -48,7 +48,9 @@ impl StoreApplication for ManyDocumentsApplication {
         Err(OperationRefusal { operation: request.operation, reason, message: "nothing is computed here".to_owned() })
     }
 
-    fn notice(&mut self, _: StoreNotice<'_>, _: &mut StoreUpdateScope<'_>) {}
+    fn notice(&mut self, notice: StoreNotice<'_>, _: &mut StoreUpdateScope<'_>) -> NoticeAnswer {
+        answer_of_nothing_more(notice)
+    }
 
     fn derive_observables(&self, out: &mut ObservableWriter<'_>) {
         let input = self.derivations.fetch_add(1, Ordering::Relaxed);

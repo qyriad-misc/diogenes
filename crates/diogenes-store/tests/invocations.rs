@@ -261,7 +261,7 @@ fn whoever_answers_the_last_question_awaits_the_job() {
     assert_eq!(jobs.len(), 1);
     assert_eq!(jobs[0].1, JobPromptRoute::Interactive);
     assert_eq!(answered.outcome(), None);
-    assert_eq!(answered.job(), Some(jobs[0].0));
+    assert_eq!(answered.jobs(), [diogenes_store::AwaitedJob { job: jobs[0].0, begun_by_this_request: true }]);
 }
 
 // ---- the budget (0003 D2.5; 0011 D8.2) ---------------------------------------------
@@ -280,7 +280,9 @@ impl StoreApplication for SlowApplication {
     fn compute_param(&self, request: ComputedParamRequest<'_>, _view: StoreView<'_>) -> Result<ParamValue, OperationRefusal> {
         panic!("{request:?}")
     }
-    fn notice(&mut self, _notice: StoreNotice<'_>, _scope: &mut StoreUpdateScope<'_>) {}
+    fn notice(&mut self, notice: StoreNotice<'_>, _scope: &mut StoreUpdateScope<'_>) -> diogenes_store::NoticeAnswer {
+        diogenes_store::testing::answer_of_nothing_more(notice)
+    }
     fn derive_observables(&self, _out: &mut ObservableWriter<'_>) {}
 }
 

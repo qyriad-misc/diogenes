@@ -7,7 +7,7 @@
 
 use diogenes_ui_model::OperationId;
 
-use crate::{DocumentId, DocumentLocation};
+use crate::{DocumentId, DocumentLocation, OpenedDocument, OperationRefusal};
 use crate::job::{JobControl, JobFailure, JobProgressSnapshot, JobState, JobWirePath};
 
 /// One job, as the store knows it (0012 C8). Every facility that shows a job
@@ -67,7 +67,9 @@ pub enum StoreJobEnding {
     Failed(JobFailure),
 }
 
-/// What a request from another thread came to (0011 D3; 0013 C11).
+/// What a request from another thread came to (0011 D3; 0013 C11; 0029 item 3).
+///
+/// Not everything need have been done: ask [`all_done`](Self::all_done).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum OperationCompletion {
     /// The state changed, and that was all there was to do.
@@ -75,4 +77,91 @@ pub enum OperationCompletion {
     /// It started a job, and this is how that job ended. A job that failed is a
     /// completed *request*: read the ending.
     JobEnded(StoreJobEnding),
+    /// What became of each thing it was to be done to, in the order asked. Of everything that is
+    /// opened, and also if it was one thing, or if every one was refused: so a caller reads one
+    /// form.
+    ForEach(Vec<OperationItemCompletion>),
+}
+
+/// What became of one of the things that were asked for in one call (0029 item 3).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OperationItemCompletion {
+    /// What was asked for, as it was given. Filled in by the library. Its place in the list is its
+    /// place in the call, which tells two equal paths apart.
+    pub asked_for: DocumentLocation,
+    /// `Created`: this item opened it. `AlreadyOpen`: it was open before this item was
+    /// reached. It may have been closed since.
+    pub document: OpenedDocument,
+    /// How it ended.
+    pub end: OperationItemEnd,
+}
+
+/// How one of several things ended.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum OperationItemEnd {
+    /// It is done, or was so already.
+    Done,
+    /// It took a job, and this is how that ended.
+    JobEnded(StoreJobEnding),
+    /// It was not done.
+    Refused(OperationRefusal),
+}
+
+impl StoreJobEnding {
+    /// The word for it on every surface that a program reads.
+    fn status_word(&self) -> &'static str {
+        match self {
+            Self::Completed { entries_left_out: 0 } => "done",
+            Self::Completed { .. } => "incomplete",
+            Self::Cancelled { .. } => "cancelled",
+            Self::Failed(_) => "failed",
+        }
+    }
+
+    fn is_unqualified_success(&self) -> bool {
+        matches!(self, Self::Completed { entries_left_out: 0 })
+    }
+}
+
+impl OperationCompletion {
+    /// Was everything done that was asked for? `false` if any item was refused, or any job failed,
+    /// was cancelled or left entries out. The only place that decides this.
+    pub fn all_done(&self) -> bool {
+        match self {
+            Self::Done => true,
+            Self::JobEnded(ending) => ending.is_unqualified_success(),
+            Self::ForEach(items) => items.iter().all(|item| match &item.end {
+                OperationItemEnd::Done => true,
+                OperationItemEnd::JobEnded(ending) => ending.is_unqualified_success(),
+                OperationItemEnd::Refused(_) => false,
+            }),
+        }
+    }
+}
+
+impl OperationItemCompletion {
+    /// What is missing, in words: the refusal's message; the failure and its remedy; that it was
+    /// cancelled; how many entries were left out. `None` if nothing is. Every endpoint says this and
+    /// not its own words, beside [`asked_for`](Self::asked_for), which it need not name.
+    pub fn shortfall(&self) -> Option<String> {
+        let (what, more) = match &self.end {
+            OperationItemEnd::Done | OperationItemEnd::JobEnded(StoreJobEnding::Completed { entries_left_out: 0 }) => return None,
+            OperationItemEnd::Refused(refusal) => (refusal.message.clone(), None),
+            OperationItemEnd::JobEnded(StoreJobEnding::Completed { entries_left_out: 1 }) => ("One item was left out.".to_owned(), None),
+            OperationItemEnd::JobEnded(StoreJobEnding::Completed { entries_left_out }) => (format!("{entries_left_out} items were left out."), None),
+            OperationItemEnd::JobEnded(StoreJobEnding::Cancelled { left_behind }) => ("This was cancelled.".to_owned(), left_behind.as_ref()),
+            OperationItemEnd::JobEnded(StoreJobEnding::Failed(failure)) => (failure.what.clone(), failure.remedy.as_ref()),
+        };
+        Some(more.map_or_else(|| what.clone(), |more| format!("{what} {more}")))
+    }
+
+    /// `done`, `incomplete`, `failed`, `cancelled` or `refused`. The same word on every surface, and
+    /// for a program: a person reads [`shortfall`](Self::shortfall).
+    pub fn status_word(&self) -> &'static str {
+        match &self.end {
+            OperationItemEnd::Done => "done",
+            OperationItemEnd::JobEnded(ending) => ending.status_word(),
+            OperationItemEnd::Refused(_) => "refused",
+        }
+    }
 }

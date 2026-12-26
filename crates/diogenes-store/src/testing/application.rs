@@ -1,14 +1,15 @@
 use std::collections::VecDeque;
+use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, PoisonError};
 
 use diogenes_job_proto::JobEnd;
-use diogenes_ui_model::{ChoiceId, Observable, OperationId, ParamId, QuestionId};
+use diogenes_ui_model::{ChoiceId, Observable, OperationAnswers, OperationId, ParamId, QuestionId};
 
 use crate::job::JobId;
 use crate::{
-    ComputedParamRequest, DocumentFileEvent, DocumentId, DocumentLocation, JobWork, JobWorkKind, ObservableWriter, OpenResolution, OpenedDocument, OperationArguments,
-    OperationCall, OperationOrigin, OperationOutcome, OperationRefusal, OperationRefusalReason, ParamValue, PromptId, RequestOrigin,
+    ComputedParamRequest, DocumentFileEvent, DocumentId, DocumentListing, DocumentLocation, JobWork, JobWorkKind, NoticeAnswer, ObservableWriter, OpenResolution, OpenedDocument, OperationArguments,
+    OperationCall, OperationItemOutcome, OperationItemStep, OperationOrigin, OperationOutcome, OperationRefusal, OperationRefusalReason, ParamValue, PromptId, RequestOrigin,
     StoreApplication, StoreNotice, StoreUpdateScope, StoreView, StoredCellValue,
 };
 
@@ -40,13 +41,19 @@ pub enum RecordedApplicationCall {
 pub struct RecordingApplication {
     /// Everything it was called for, in order: `assert_eq!(app.calls, [..])`.
     pub calls: RecordedCalls,
-    /// What `perform` answers, first to last; `Completed` when they run out.
+    /// What `perform` answers, first to last; `Completed` when they run out, or, of an operation that
+    /// answers for each of several files, that each is done.
     pub outcomes: VecDeque<OperationOutcome>,
-    /// Jobs that `perform` starts, one for each call, first to last. It then
+    /// Jobs that `perform` starts, one for each call, or for each file of an operation that answers
+    /// for each, first to last. It then
     /// answers `AwaitsJob`, and leaves `outcomes` for a call that starts none.
     pub jobs_on_perform: VecDeque<JobWork>,
     /// Jobs that `notice` starts, one for each notice, first to last.
     pub jobs_on_notice: VecDeque<JobWork>,
+    /// What `notice` answers, first to last. When they run out: `Nothing`, or, of an open, an item
+    /// that awaits the job that was started for it, or with `lists_for` the one that still lists it,
+    /// and is done if there is none.
+    pub answers_on_notice: VecDeque<NoticeAnswer>,
     /// The operation in whose name it starts a `List` job for every document that
     /// an open creates, as an archive manager does. `None`: it starts none.
     pub lists_for: Option<OperationId>,
@@ -102,9 +109,18 @@ impl StoreApplication for RecordingApplication {
     fn perform(&mut self, call: OperationCall<'_>, scope: &mut StoreUpdateScope<'_>) -> OperationOutcome {
         let OperationCall { operation, document, arguments, origin } = call;
         self.calls.record(RecordedApplicationCall::Perform { operation, document, arguments: arguments.clone(), origin });
-        match self.jobs_on_perform.pop_front() {
-            Some(work) => OperationOutcome::AwaitsJob(scope.start_job(work)),
-            None => self.outcomes.pop_front().unwrap_or(OperationOutcome::Completed),
+        let declared = scope.view().definition().operations.iter().find(|declared| declared.id == operation);
+        let whole = if self.jobs_on_perform.is_empty() { self.outcomes.pop_front() } else { None };
+        match (whole, declared.map(|declared| declared.answers)) {
+            (Some(outcome), _) => outcome,
+            (None, Some(OperationAnswers::ForEach { param })) => {
+                let each = |_: &Path| {
+                    let step = self.jobs_on_perform.pop_front().map_or(OperationItemStep::Done, |work| OperationItemStep::AwaitsJob(scope.start_job(work)));
+                    OperationItemOutcome { document: OpenedDocument::NotOpen, step }
+                };
+                call.for_each(param, each).unwrap_or_else(OperationOutcome::Refused)
+            }
+            _ => self.jobs_on_perform.pop_front().map_or(OperationOutcome::Completed, |work| OperationOutcome::AwaitsJob(scope.start_job(work))),
         }
     }
 
@@ -118,7 +134,7 @@ impl StoreApplication for RecordingApplication {
         })
     }
 
-    fn notice(&mut self, notice: StoreNotice<'_>, scope: &mut StoreUpdateScope<'_>) {
+    fn notice(&mut self, notice: StoreNotice<'_>, scope: &mut StoreUpdateScope<'_>) -> NoticeAnswer {
         self.calls.record(match notice {
             StoreNotice::OpenResolved { location, origin, resolution } => {
                 RecordedApplicationCall::OpenResolved { location: location.clone(), origin, resolution }
@@ -130,15 +146,25 @@ impl StoreApplication for RecordingApplication {
                 RecordedApplicationCall::QuestionChosen { prompt, question, choice }
             }
         });
+        let mut started = None;
         if let (StoreNotice::OpenResolved { location, origin, resolution }, Some(operation)) = (notice, self.lists_for)
             && let OpenedDocument::Created(document) = resolution.document
         {
             let prompts = origin.attendance().prompt_route();
-            scope.start_job(JobWork { operation, document: Some(document), archive: location.clone(), kind: JobWorkKind::List { reading: Default::default() }, prompts });
+            started = Some(scope.start_job(JobWork { operation, document: Some(document), archive: location.clone(), kind: JobWorkKind::List { reading: Default::default() }, prompts }));
         }
         if let Some(work) = self.jobs_on_notice.pop_front() {
-            scope.start_job(work);
+            started = Some(scope.start_job(work));
         }
+        self.answers_on_notice.pop_front().unwrap_or_else(|| {
+            let mut answer = answer_of_nothing_more(notice);
+            if let NoticeAnswer::Item(OperationItemOutcome { document, step }) = &mut answer {
+                let listing = document.id().filter(|_| self.lists_for.is_some()).and_then(|document| scope.view().listing(document));
+                let awaited = started.or(if let Some(DocumentListing::Underway { job }) = listing { Some(job) } else { None });
+                *step = awaited.map_or(OperationItemStep::Done, OperationItemStep::AwaitsJob);
+            }
+            answer
+        })
     }
 
     fn derive_observables(&self, out: &mut ObservableWriter<'_>) {
@@ -151,5 +177,16 @@ impl StoreApplication for RecordingApplication {
                 out.set(*key, value.clone());
             }
         });
+    }
+}
+
+/// What an application answers to a notice of which it makes nothing: that there was nothing to do,
+/// and of an open, that the document is open and that is all.
+pub fn answer_of_nothing_more(notice: StoreNotice<'_>) -> NoticeAnswer {
+    match notice {
+        StoreNotice::OpenResolved { resolution, .. } => {
+            NoticeAnswer::Item(OperationItemOutcome { document: resolution.document, step: OperationItemStep::Done })
+        }
+        _ => NoticeAnswer::Nothing,
     }
 }

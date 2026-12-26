@@ -3,11 +3,12 @@
 
 use diogenes_ui_model::{OperationId, OperationRuns};
 
+use crate::answering::IntentOutcome;
 use crate::job::{JobControl, JobId};
 use crate::prompt::OpenPrompt;
 use crate::state::Flow;
 use crate::{
-    DocumentLocation, OperationOutcome, OperationRefusal, OperationRefusalReason, PromptAnswer, PromptId, PromptQuestion, RequestAttendance,
+    DocumentLocation, OperationRefusal, OperationRefusalReason, PromptAnswer, PromptId, PromptQuestion, RequestAttendance,
     StoreDiagnostic, StoreJobState, StorePlatformRequest, StoreState, legible_text,
 };
 
@@ -95,13 +96,13 @@ impl StoreState {
 }
 
 impl Flow<'_> {
-    pub(crate) fn quit_requested(&mut self, attendance: RequestAttendance) -> OperationOutcome {
+    pub(crate) fn quit_requested(&mut self, attendance: RequestAttendance) -> IntentOutcome {
         let is_free_to_go = self.store.jobs_for_the_person.is_empty();
         match &mut self.store.quit {
             // It is on its way, whoever asks.
             QuitProgress::Stopping { requests } => *requests += 1,
             _ if attendance == RequestAttendance::Unattended && !is_free_to_go => {
-                return OperationOutcome::Refused(self.store.refused_because_of_jobs());
+                return IntentOutcome::Refused(self.store.refused_because_of_jobs());
             }
             QuitProgress::Asking { requests, .. } => *requests += 1,
             QuitProgress::NotAsked if is_free_to_go => self.stop_everything(1),
@@ -112,11 +113,11 @@ impl Flow<'_> {
                 self.store.quit = QuitProgress::Asking { prompt, requests: 1 };
             }
         }
-        OperationOutcome::Completed
+        IntentOutcome::Completed
     }
 
     /// `Err`: it does not fit, and the question stays open.
-    pub(crate) fn unfinished_jobs_answered(&mut self, prompt: PromptId, answer: &PromptAnswer) -> Result<OperationOutcome, StoreDiagnostic> {
+    pub(crate) fn unfinished_jobs_answered(&mut self, prompt: PromptId, answer: &PromptAnswer) -> Result<IntentOutcome, StoreDiagnostic> {
         let QuitProgress::Asking { requests, .. } = self.store.quit else { return Err(StoreDiagnostic::UnknownPrompt { prompt }) };
         match answer {
             PromptAnswer::Proceed => self.stop_everything(requests),
@@ -126,7 +127,7 @@ impl Flow<'_> {
             }
             _ => return Err(StoreDiagnostic::JobAnswerDoesNotFit { prompt }),
         }
-        Ok(OperationOutcome::Completed)
+        Ok(IntentOutcome::Completed)
     }
 
     fn stop_everything(&mut self, requests: u32) {
