@@ -570,5 +570,11 @@ of either desktop and opened. `DIOGENES_HEADLESS_SWAY_DISPLAY` is the display to
 
 - A client's new object ids must be consecutive. One that was skipped ends the connection with "invalid arguments for
   wl_display#1.sync", which names the wrong thing.
-- The *keyboard* on KDE remains unsolved: the nested KWin reads `wtype`'s key codes with a map of its own
-  (`kde-first-window.md`). A drag was not tried on either.
+- **The keyboard works on KDE as well**, later the same day (verified by experiment, same versions):
+  `tools/headless/keyboard.py`, for either desktop. The nested KWin takes the *numbers* of the keys and reads them
+  with a map of its own, and `wtype` makes numbers up. With the kernel's numbers for a US keyboard, sent
+  through `zwp_virtual_keyboard_v1`, these did in our app what they do for a person: Ctrl+Tab, Ctrl+N, Ctrl+O,
+  Ctrl+W, Ctrl+Q, Escape and Return in a dialog, and a path typed into the file dialog. It was run on KDE only.
+- A menu closes when the seat loses its pointer, that is when `pointer.py` ends. To photograph one, let that wait
+  in the background and take the screenshot meanwhile.
+- A drag was not tried on either.
