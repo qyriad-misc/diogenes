@@ -138,7 +138,7 @@ impl ArchiverAction {
                         ParamBindingEntry { param: PARAM_DESTINATION, binding: ParamBinding::Ask },
                     ],
                 },
-                enabled: ActionAvailability::InADocument,
+                enabled: ActionAvailability::When(ARCHIVE_CAN_BE_EXTRACTED),
                 ..ActionDeclaration::new(self.id())
             },
             Self::ExtractHere => ActionDeclaration {

@@ -23,7 +23,7 @@ use diogenes_store::job::{
     JobCommand, JobConflictPolicy, JobControl, JobId, JobProgressSnapshot, JobPrompt, JobPromptAnswer, JobPromptId, JobPromptQuestion, JobPromptRoute,
 };
 use diogenes_store::{
-    ActionContext, DocumentId, DocumentLocation, DocumentReach, Intent, JobWorkEntries, Message, OpenDisposition, OpenDispositionPolicy, OperationRefusalReason,
+    ActionContext, DocumentId, DocumentListing, DocumentLocation, DocumentReach, Intent, JobWorkEntries, Message, OpenDisposition, OpenDispositionPolicy, OperationRefusalReason,
     ParamValue, PromptAnswer, PromptId, PromptQuestion, RequestOrigin, SelectionEdit, SnapshotRow, StoreDiagnostic, StoreJobEnding,
 };
 use session::{HeadlessSession, is_listed};
@@ -403,10 +403,35 @@ fn what_acts_on_a_selection_waits_for_one() {
     };
     assert_eq!(offered(ArchiverAction::ExtractHere), [true, false, false, false]);
     assert_eq!(offered(ArchiverAction::ExtractTo), [true, false, false, false]);
-    assert_eq!(offered(ArchiverAction::ExtractAll), [true, true, true, false]);
+    // 0040 item 8: of an archive that is refused nothing would come.
+    assert_eq!(offered(ArchiverAction::ExtractAll), [true, true, false, false]);
 
     bench.request(second, vec![(PARAM_ENTRIES, selected_in(&bench, second))], RequestOrigin::Automation);
     assert!(bench.refusal().1.starts_with("Nothing is selected in"));
+}
+
+/// 0040 item 8: only for an archive of which nothing could be read. One that is being read, and one that
+/// somebody stopped, can be extracted, since the extraction reads it by itself; and a refusal is not for good.
+#[test]
+fn everything_can_be_extracted_unless_nothing_could_be_read() {
+    let mut bench = Bench::new();
+    let can_be = |bench: &Bench, document| bench.session.store.with(|store| store.view().is_available(ArchiverAction::ExtractAll.id(), Some(document)));
+
+    // Before any turn has run, and so while it is read.
+    let location = DocumentLocation::File(fixture("plain.zip"));
+    bench.session.store.dispatch(Intent::OpenRequested { locations: vec![location.clone()], origin: RequestOrigin::FileManager, beside: None });
+    let (document, listing) = bench.session.store.with(|store| {
+        let document = store.view().document_at(&location).unwrap();
+        (document, store.view().listing(document).map(|listing| matches!(listing, DocumentListing::Underway { .. })))
+    });
+    assert_eq!((listing, can_be(&bench, document)), (Some(true), true));
+
+    let disputed = bench.open(&fixture("two-ends.zip"));
+    assert!(!can_be(&bench, disputed));
+    let open_anyway = Intent::ActionInvoked { action: ArchiverAction::OpenAnyway.id(), context: ActionContext::of_document(disputed) };
+    bench.session.store.dispatch(open_anyway);
+    assert!(bench.session.run_until(PATIENCE, |store, _| matches!(store.view().listing(disputed), Some(DocumentListing::Complete))));
+    assert!(can_be(&bench, disputed));
 }
 
 fn selected_in(bench: &Bench, document: DocumentId) -> ParamValue {

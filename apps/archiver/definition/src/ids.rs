@@ -67,6 +67,7 @@ pub const GROUP_APPLICATION: ActionGroupId = ActionGroupId("application");
 
 pub const SCENE_BROWSER: SceneId = SceneId("browser");
 pub const PART_ENTRY_LIST: PartId = PartId("entry-list");
+pub const PART_LOCATION: PartId = PartId("location");
 pub const PART_NOTHING_OPEN: PartId = PartId("nothing-open");
 pub const PART_UNREADABLE: PartId = PartId("unreadable");
 pub const PART_IN_DOUBT: PartId = PartId("in-doubt");
@@ -89,6 +90,10 @@ pub const CHOICE_EXTRACT_HERE: ChoiceId = ChoiceId("extract-here");
 /// being read, or if it could not be read to its end, nothing can: a job finds an entry by the
 /// complete listing it is from (0014 item 5).
 pub const ENTRIES_ARE_SELECTED: Observable<bool> = Observable::new(ObservableId("entries-are-selected"));
+
+/// Something can come of extracting this archive: false only if nothing of it could be read (0040
+/// item 8). While it is being read, and if somebody stopped that, an extraction reads it by itself.
+pub const ARCHIVE_CAN_BE_EXTRACTED: Observable<bool> = Observable::new(ObservableId("archive-can-be-extracted"));
 
 /// Something is selected in this archive that can be opened. Until roadmap milestone
 /// M5 can open an entry, it is always false.
