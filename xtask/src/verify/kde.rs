@@ -11,7 +11,7 @@ use archiver_definition::ids::COLUMN_SIZE;
 use archiver_idiom::KDE_OVERRIDES;
 use diogenes_idiom_kde::{KdeIdiomRules, resolve_kde};
 use diogenes_plan::kde::{
-    KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeCatalogActionMaker, KdeFileDialogPlan, KdeGatheringDialog, KdeMenuItem, KdeMenuPlan, KdePartRealisation, KdePlan, KdePlanCondition, KdeStandardAction, KdeToolBarItem, KdeToolBarPlan, KdeWelcomePagePlan,
+    KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeCatalogActionMaker, KdeFileDialogMode, KdeFileDialogPlan, KdeGatheringDialog, KdeMenuItem, KdeMenuPlan, KdePartRealisation, KdePlan, KdePlanCondition, KdeStandardAction, KdeToolBarItem, KdeToolBarPlan, KdeWelcomePagePlan,
     KdeWindowFrame, KdeWindowPlan, KdeXmlGuiPlan,
 };
 use diogenes_plan::{PlanLabel, render_label, render_message};
@@ -314,6 +314,7 @@ impl DesktopChecks for KdeChecks {
             SessionNoise { holds: "kf.jobwidgets: Failed to inhibit suspend", because: "KIO keeps the computer awake for a job by a service that a headless session does not have" },
             SessionNoise { holds: "Unknown protocol 'ark'", because: "the rename dialog looks for a picture of what is in the archive, by the address that Ark gives it too. There is none, and it shows the icon of the type" },
             SessionNoise { holds: "QLayout: Attempting to add QLayout", because: "KIO::RenameDialog makes two layouts for one widget (renamedialog.cpp, `createContainerWidget`, 6.33.0)" },
+            SessionNoise { holds: "\"applications.menu\"  not found in", because: "the rename dialog asks KDE whether Kompare is installed, and in the shell with the oldest Qt nothing brings the menu that KDE finds apps by" },
             SessionNoise { holds: "kf.notifications: Failed to play sound", because: "a message box has a sound, and a headless session no sound server" },
             SessionNoise { holds: "kf.kio.core: KFileFilter::fromMimeType() called with empty input", because: "KDE's file dialog says it with a filter selected too (docs/research/kde-first-window.md)" },
         ]
@@ -411,6 +412,7 @@ impl DesktopChecks for KdeChecks {
 /// not found; it words its fields otherwise ("File name:", "Files of type:").
 pub(super) fn compare_file_dialog(applications: &[AccessibleNode], planned: &KdeFileDialogPlan) -> ComparisonOutcome {
     const FIELD_OF_KDE_S: &str = "File type:";
+    const BUTTON_OF_KDE_S_TREE: &str = "New Folder...";
     let title = format!("{} — {}", label(&planned.title), ARCHIVER.identity.display_name);
     let dialogs: Vec<&AccessibleNode> =
         applications.iter().flat_map(|application| &application.children).filter(|window| window.role == "dialog" && window.is_showing() && window.has_state("active")).collect();
@@ -421,7 +423,9 @@ pub(super) fn compare_file_dialog(applications: &[AccessibleNode], planned: &Kde
     if dialog.name != title {
         differences.push(format!("the dialog should be titled “{title}”; it is titled “{}”", dialog.name));
     }
-    if dialog.find(|node| node.role == "label" && node.is_showing() && node.name == FIELD_OF_KDE_S).is_none() {
+    // Before KDE Frameworks 6.27 or so (seen: 6.26), one for a folder is KDE's older `KDirSelectDialog`: a tree, without that field.
+    let is_kde_s_tree = planned.mode == KdeFileDialogMode::Directory && dialog.find(|node| node.role == "button" && node.is_showing() && node.name == BUTTON_OF_KDE_S_TREE).is_some();
+    if !is_kde_s_tree && dialog.find(|node| node.role == "label" && node.is_showing() && node.name == FIELD_OF_KDE_S).is_none() {
         differences.push(format!("it has no field “{FIELD_OF_KDE_S}”, so it is not KDE's file dialog, or it has no filter"));
     }
     if let Some(accept) = &planned.accept_label

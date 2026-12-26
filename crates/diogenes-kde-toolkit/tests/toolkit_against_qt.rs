@@ -18,6 +18,7 @@ mod linux {
     use std::cell::{Cell, RefCell};
     use std::process::ExitCode;
     use std::rc::Rc;
+    use std::time::Duration;
 
     use diogenes_kde_toolkit::{
         KdeActionCollectionMethods, KdeActionMethods, KdeApplication, KdeCellValue, KdeItemModel, KdeItemModelSource, KdeMainWindowMethods,
@@ -575,7 +576,9 @@ mod linux {
                 assert_eq!(Rc::strong_count(&handler), 1, "the handler went with its action");
                 assert!(!removed.is_alive(ui) && kept.is_alive(ui) && stack.is_alive(ui));
                 steps.set(steps.get() + 1);
-                KdeApplication::quit(ui);
+                // Not at once: KIO may still be looking at the file of a rename dialog above, in a
+                // thread that must not outlive what the process destroys (kde-binding.md, trap 20).
+                KdeApplication::run_after(ui, Duration::from_millis(700), KdeApplication::quit);
             }
         })));
         waker.get().expect("set above").wake();
