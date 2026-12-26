@@ -31,6 +31,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../
 PATIENCE = 30
 # GTK's, and what Qt calls a QTreeView.
 LISTS = {"list", "tree", "tree table", "table"}
+DIALOGS = {"alert", "dialog"}
 
 
 def archive(path, *files):
@@ -42,12 +43,14 @@ def archive(path, *files):
 					entry.write(bytes(1_000_000))
 
 
-def walk(node, but_not_in=()):
+def children(node):
+	return filter(None, (node.get_child_at_index(index) for index in range(node.get_child_count())))
+
+
+def walk(node):
 	yield node
-	for index in range(node.get_child_count()):
-		child = node.get_child_at_index(index)
-		if child is not None and child.get_role_name() not in but_not_in:
-			yield from walk(child, but_not_in)
+	for child in children(node):
+		yield from walk(child)
 
 
 def accessible_app():
@@ -76,31 +79,38 @@ def press_and_escape(role, name, before, after):
 	from gi.repository import GLib
 	from keyboard import Keyboard
 
-	def asked(node):
-		try:
-			# Not in the rows of a list, which are many calls away and would take too long.
-			for said in (found.get_name() or "" for found in walk(node, LISTS)):
-				if len(said) > len(before) + len(after) and said.startswith(before) and said.endswith(after):
-					yield said[len(before):len(said) - len(after)]
-		except GLib.Error:
-			pass  # It went while it was looked at.
+	def dialogs(node, no_deeper_than=3):
+		if node.get_role_name() in DIALOGS:
+			yield node
+		elif no_deeper_than:
+			for child in children(node):
+				yield from dialogs(child, no_deeper_than - 1)
 
 	app = accessible_app()
 	keyboard = Keyboard()  # First, since the window takes a while to hear that there is one.
-	known = set(asked(app))
+	known = list(dialogs(app))
 	control = next((node for node in walk(app) if node.get_role_name() == role and node.get_name() == name), None)
 	if control is None or not control.get_action_iface().do_action(0):
 		sys.exit(f"there is no {role} named {name!r} that can be pressed")
 	pressed = time.monotonic()
 	while time.monotonic() < pressed + PATIENCE:
-		new = next((what for what in asked(app) if what not in known), None)
+		try:
+			new = next((dialog for dialog in dialogs(app) if dialog not in known), None)
+		except GLib.Error:
+			continue  # Something went while it was looked at.
 		if new is not None:
+			# What it asks is read later: it would take longer than the dialog waits.
 			keyboard.press(["escape"])
-			# From before it can have been shown, so it was there for less than this.
-			print(round((time.monotonic() - pressed) * 1000), new)
+			# It was not there before the press, so it has been there for less than this.
+			waited = round((time.monotonic() - pressed) * 1000)
 			keyboard.settle(300)
-			return
-	sys.exit(f"nothing asks “{before}…{after}” anew within {PATIENCE} seconds")
+			for said in (node.get_name() or "" for node in walk(new)):
+				if len(said) > len(before) + len(after) and said.startswith(before) and said.endswith(after):
+					print(waited, said[len(before):len(said) - len(after)])
+					return
+			sys.exit(f"{waited} ms after that a dialog came, and Escape was pressed; it does not ask “{before}…{after}”, or has gone")
+		time.sleep(0.005)
+	sys.exit(f"no dialog came within {PATIENCE} seconds")
 
 
 def workers_of(app):
@@ -116,24 +126,25 @@ def workers_of(app):
 
 def has_begun(folder):
 	for parent, _, files in os.walk(folder):
-		if ".diogenes-staging-" in parent and any(os.path.getsize(os.path.join(parent, file)) > 0 for file in files):
-			return True
+		for file in files if ".diogenes-staging-" in parent else []:
+			try:
+				if os.path.getsize(os.path.join(parent, file)) > 0:
+					return True
+			except FileNotFoundError:
+				return True  # It is done and has its name. Whoever waits for one that stays finds the last.
 	return False
 
 
 def hold(folder):
 	app, deadline = int(os.environ["DIOGENES_HEADLESS_COMMAND_PID"]), time.monotonic() + PATIENCE
 	while time.monotonic() < deadline:
-		try:
-			if has_begun(folder):
-				held = list(workers_of(app))
-				for worker in held:
-					os.kill(worker, signal.SIGSTOP)
-				if held:
-					print(*held)
-					return
-		except FileNotFoundError:
-			pass  # Something was moved while it was looked at.
+		if has_begun(folder):
+			held = list(workers_of(app))
+			for worker in held:
+				os.kill(worker, signal.SIGSTOP)
+			if held:
+				print(*held)
+				return
 		time.sleep(0.005)
 	sys.exit(f"no job of process {app} wrote anything in {folder} within {PATIENCE} seconds, or it was done before it could be held")
 

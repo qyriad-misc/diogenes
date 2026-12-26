@@ -45,7 +45,7 @@ The dialog: `question-name-taken.png`, `-a11y.txt`. "Keep Both" was a button unt
 | Answer | Run | On the disk |
 |---|---|---|
 | Skip | in `verify` | the old file |
-| Escape within the first second (pressed under 900 ms after the answer before) | in `verify` | nothing changes, and it is still asked |
+| Escape within the first second (pressed some 600 ms after the answer before, with a new dialog there) | in `verify` | nothing changes, and it is still asked |
 | Escape later | in `verify` | the job stops, as with "Cancel"; what was done stays, and nothing unfinished is left |
 | Replace | in `verify` | the new file |
 | Keep Both, without a name | in `verify` | the old file, and `four (2).bin` with the new contents |
@@ -64,7 +64,7 @@ The dialog: `question-name-taken.png`, `-a11y.txt`. "Keep Both" was a button unt
 |---|---|---|
 | Escape on "Problem With “…”" | in `verify` | the dialog goes and no other comes, though many more files fail; the job's row says "Waiting for an answer" and has "Answer…" (`question-left.png`) |
 | "Answer…" | in `verify` | the same question again |
-| "Try Again" for all, with the trouble over | in `verify` | all 41 files |
+| "Try Again" for all, with the trouble over | in `verify` | every file |
 | Escape, and then the window closes | by hand | the question comes back as a window of its own |
 | Escape there | by hand | "Operations" stays, with "Answer…" (`question-left-without-a-window.png`), which brings it back |
 | "Stop" | by hand | the job ends; the files that were done stay (Extract Here) |

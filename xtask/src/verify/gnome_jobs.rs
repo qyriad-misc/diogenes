@@ -445,7 +445,7 @@ impl NameTakenRun<'_> {
 }
 
 /// How many files there are besides the first, so that some are still to be opened when the worker is held.
-const SEVERAL: usize = 40;
+const SEVERAL: usize = 150;
 
 /// Files that cannot be opened, for the worker may open no more: Escape on the question about the first
 /// leaves it, the job's row brings it back, and once the trouble is over it is tried again (0028 items 1, 3).
