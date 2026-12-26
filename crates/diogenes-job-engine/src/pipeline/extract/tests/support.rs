@@ -26,7 +26,7 @@ use diogenes_job_proto::{JobOutcome, JobTuning};
 
 use super::super::*;
 use crate::pipeline::control::{JobSupervision, supervise};
-use crate::{DestinationNamingRules, JobLink};
+use crate::{DestinationNamingRules, JobDeviceFacts, JobLink};
 
 /// A directory of its own, removed when it is dropped.
 #[derive(Debug)]
@@ -51,7 +51,7 @@ impl Drop for Scratch {
 /// what comes of it.
 type Interfere = dyn Fn(&str, ExtractionPlace, &Path, &JobStageContext) -> Option<Result<File, DestinationError>> + Send + Sync;
 
-/// Roadmap package M2.C's part, for the time being: two real trees, made with
+/// In `JobDestination`'s place, where a test has to interfere: two real trees, made with
 /// `std::fs`, that trust every name. **Not** what keeps an extraction inside its
 /// destination, and it says so by not being compiled into anything but these tests.
 pub struct PlacesDouble {

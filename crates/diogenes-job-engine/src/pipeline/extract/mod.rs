@@ -69,7 +69,7 @@ use crate::plan::{
 };
 use crate::resolve::{ArchiveToOpen, open_archive};
 use crate::sniff::sniff_format;
-use crate::{DestinationError, DestinationName, JobDeviceFacts, destination_link_target, destination_name};
+use crate::{DestinationError, DestinationName, destination_link_target, destination_name, device_report};
 
 /// An `Extract` or `Test` job's own part of its specification.
 #[derive(Debug)]
@@ -165,9 +165,8 @@ fn extract(request: ExtractionRequest, begun: &mut bool, stage: &JobStage) -> Re
     let plan_facts = JobPlanFacts {
         archive: Some(facts),
         entry_sizes: gathered.as_ref().map_or(JobEntrySizeHistogram::EMPTY, |gathered| gathered.sizes.clone()),
-        // What the archive lies on: roadmap package M2.C's `device/` will say. Only a
-        // `Test` is planned by it.
-        source: JobDeviceFacts::default(),
+        // What the archive lies on. Only a `Test` is planned by it.
+        source: archive.os.to_os_string().map(|path| device_report(path.as_ref(), &stage.cx).facts).unwrap_or_default(),
         output: output_facts,
         machine,
     };

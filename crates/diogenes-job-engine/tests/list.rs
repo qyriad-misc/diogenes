@@ -12,7 +12,7 @@ use diogenes_archive::testing::{ToyArchive, ToyArchiveBackend, ToyArchiveDelegat
 use diogenes_archive::{ArchiveCandidateLinkage, ArchiveCandidateRow, ArchiveCandidateSet, ArchiveOperationDelegate as _};
 use diogenes_archive_model::{
     ArchiveAnomaly, ArchiveDispute, ArchiveFeature, ArchiveReading, ArchiveReadingChoice, ArchiveVerb, BackendCandidate, BackendChoice, BackendExclusion, BackendExclusionOrigin, BackendRefusal,
-    BackendResolution, BackendRuleOrigin, BackendRuleScope, EntryRecord, EntrySelection, JobArchiveCentralDirectory,
+    BackendResolution, BackendRuleOrigin, BackendRuleScope, EntryRecord, EntrySelection, JobArchiveCentralDirectory, JobArchiveFingerprint,
 };
 use diogenes_job_engine::{run_job, run_job_among};
 use diogenes_job_model::{
@@ -570,7 +570,11 @@ fn other_jobs_fail_and_name_the_package_that_will_do_them() {
     let before = std::fs::read(&archive.0).unwrap();
     let candidates = set(["toy", "nobody-named-it"].map(|id| linked(ToyArchiveBackend::new(id))));
     let spec = JobSpec {
-        kind: JobKind::Extract { archive: wire(&archive.0), fingerprint: None, selection: EntrySelection::All, destination: wire(Path::new("out")) },
+        kind: JobKind::Delete {
+            archive: wire(&archive.0),
+            fingerprint: JobArchiveFingerprint { size: before.len() as u64, modified: None, zip_central_directory: None },
+            selection: EntrySelection::All,
+        },
         ..list_spec(&archive.0, chain([backend("toy")], vec![]))
     };
     let (outcome, _) = run(spec, &candidates);
@@ -578,6 +582,6 @@ fn other_jobs_fail_and_name_the_package_that_will_do_them() {
     let JobOutcome::Failed { error: JobError::NoBackendAccepted { passed_over, .. }, .. } = &outcome else { panic!("{outcome:?}") };
     assert!(matches!(&passed_over[..], [(candidate, BackendRefusal::NotInThisBuild { .. })] if *candidate == backend("toy")), "{passed_over:?}");
     let diagnosis = diogenes_job_proto::JobEnd::Reported(outcome).diagnosis().unwrap();
-    assert!(diagnosis.contains("writing what is extracted is not written yet; it is roadmap package M2.C"), "{diagnosis}");
+    assert!(diagnosis.contains("deleting from an archive is not written yet; it is roadmap package M5.A"), "{diagnosis}");
     assert_eq!(std::fs::read(&archive.0).unwrap(), before);
 }

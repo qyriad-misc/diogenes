@@ -1,4 +1,5 @@
-//! Where an extraction writes, as this package needs it from M2.C.
+//! Where an extraction writes, as the pipeline needs it, and the one that is real
+//! ([`JobDestination`]).
 //!
 //! The pipeline never makes, moves or removes anything on a disk: it asks here, by
 //! [`DestinationName`], and whoever implements this goes through
@@ -13,7 +14,7 @@ use std::path::{Path, PathBuf};
 use diogenes_archive::JobStageContext;
 use diogenes_job_model::JobWirePath;
 
-use crate::{DestinationError, DestinationName, DestinationNamingRules, JobDeviceFacts};
+use crate::{DestinationError, DestinationName, DestinationNamingRules, JobDestination, JobDestinationFacts, JobDestinationTree, JobDeviceFacts};
 
 /// The two trees an extraction writes in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -95,4 +96,71 @@ pub(crate) struct ExtractionPlacesFacts {
     pub(crate) device: JobDeviceFacts,
     pub(crate) can_stage: bool,
     pub(crate) naming: DestinationNamingRules,
+}
+
+impl From<ExtractionPlace> for JobDestinationTree {
+    fn from(place: ExtractionPlace) -> Self {
+        match place {
+            ExtractionPlace::Staging => Self::Staging,
+            ExtractionPlace::Destination => Self::Destination,
+        }
+    }
+}
+
+impl ExtractionPlaces for JobDestination {
+    fn facts(&self, cx: &JobStageContext) -> Result<ExtractionPlacesFacts, DestinationError> {
+        let JobDestinationFacts { device, can_stage, naming } = self.facts(cx)?;
+        Ok(ExtractionPlacesFacts { device, can_stage, naming })
+    }
+
+    fn staging(&self) -> Vec<JobWirePath> {
+        self.staging()
+    }
+
+    fn begin(&self, cx: &JobStageContext) -> Result<(), DestinationError> {
+        self.begin(cx)
+    }
+
+    fn create_file(&self, place: ExtractionPlace, name: &DestinationName, cx: &JobStageContext) -> Result<File, DestinationError> {
+        self.create_file(place.into(), name, cx)
+    }
+
+    fn create_folder(&self, place: ExtractionPlace, name: &DestinationName, cx: &JobStageContext) -> Result<(), DestinationError> {
+        self.create_folder(place.into(), name, cx)
+    }
+
+    fn create_link(&self, place: ExtractionPlace, name: &DestinationName, target: &Path, cx: &JobStageContext) -> Result<(), DestinationError> {
+        self.create_link(place.into(), name, target, cx)
+    }
+
+    fn create_hard_link(
+        &self,
+        place: ExtractionPlace,
+        name: &DestinationName,
+        existing_place: ExtractionPlace,
+        existing: &DestinationName,
+        cx: &JobStageContext,
+    ) -> Result<(), DestinationError> {
+        self.create_hard_link(place.into(), name, existing_place.into(), existing, cx)
+    }
+
+    fn commit(&self, staged: &DestinationName, place: ExtractionPlace, name: &DestinationName, cx: &JobStageContext) -> Result<(), DestinationError> {
+        self.commit(staged, place.into(), name, cx)
+    }
+
+    fn replace(&self, staged: &DestinationName, place: ExtractionPlace, name: &DestinationName, cx: &JobStageContext) -> Result<(), DestinationError> {
+        self.replace(staged, place.into(), name, cx)
+    }
+
+    fn discard(&self, place: ExtractionPlace, name: &DestinationName, cx: &JobStageContext) -> Result<(), DestinationError> {
+        self.discard(place.into(), name, cx)
+    }
+
+    fn remove_what_is_not_kept(&self, job_was_stopped: bool, cx: &JobStageContext) -> Vec<JobWirePath> {
+        self.remove_what_is_not_kept(job_was_stopped, cx)
+    }
+
+    fn path(&self, place: ExtractionPlace, name: &DestinationName) -> PathBuf {
+        self.path(place.into(), name)
+    }
 }
