@@ -101,6 +101,7 @@ pub(super) fn compare_jobs(checks: &GnomeChecks, staged: &StagedProduct, capture
     let folder = scratch.join(scenario);
     with_session(checks, staged, captures, settle_seconds, report, scenario, &folder, &taken[..1], |session, report| {
         report.compared(scenario, "extracting twice with keys alone", compare_by_keyboard(checks, &folder, taken[0].0, session));
+        report.compared(scenario, "a question while another window is in front", compare_whose_window_asks(checks, taken[0].0, session));
         report.compared(scenario, "quitting", quit(session, checks));
     });
     let _ = fs::remove_dir_all(&scratch);
@@ -123,6 +124,30 @@ fn compare_by_keyboard(checks: &GnomeChecks, folder: &Path, file: &str, session:
     let differences = if is_shown(&windows(session, "again")?, &heading) { Vec::new() } else { vec![format!("the second time nothing asks “{heading}”: after the menu the list did not have the keyboard")] };
     session.press_keys(&["Escape"])?;
     Ok(ComparisonOutcome::of(differences, || format!("{file} was extracted from the menu, and then asked about")))
+}
+
+/// A question belongs over the window of its archive, and over no other that happens to be in front (0027 item 4.5).
+fn compare_whose_window_asks(checks: &GnomeChecks, file: &str, session: &AppSession) -> Result<ComparisonOutcome, String> {
+    let new_window = checks.plan().catalog_actions.iter().find(|action| action.action == GnomeCatalogAction::NewWindow).ok_or("the plan has no command that opens a window")?;
+    std::thread::sleep(Duration::from_secs(1));
+    checks.activate_named(session, new_window.group, &new_window.name)?;
+    std::thread::sleep(Duration::from_secs(1));
+    checks.activate(session, GnomeActionName { group: GnomeActionGroup::Win, id: archiver_definition::ArchiverAction::ExtractHere.id() })?;
+    std::thread::sleep(Duration::from_secs(2));
+
+    let heading = words(&checks.plan().job_questions.name_taken.dialog.heading).replace("{name}", file);
+    let windows = windows(session, "beside-another-window")?;
+    let asking: Vec<String> = windows.iter().filter(|window| is_shown(std::slice::from_ref(window), &heading)).map(|window| window.name.clone()).collect();
+    let differences = match (&asking[..], windows.len()) {
+        ([only], 2) if only == ARCHIVE => Vec::new(),
+        _ => vec![format!("“{heading}” should be asked in {ARCHIVE} alone, of two windows; there are {}, and it is asked in {}", windows.len(), quoted_list(&asking))],
+    };
+    // Left open it would keep the app, as it should.
+    let stops = checks.plan().job_questions.name_taken.dialog.responses.iter().find(|response| response.answer == GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::StopJob)).ok_or("the plan has no button that stops the job")?;
+    session.press("button", &words(&stops.label))?;
+    // GTK shows a button go down before it says that it was clicked.
+    std::thread::sleep(Duration::from_secs(1));
+    Ok(ComparisonOutcome::of(differences, || format!("asked in {ARCHIVE}, and the empty window in front was left alone")))
 }
 
 /// A job that serves only the document keeps nothing (0027 items 1, 3): its window closes, and the app ends.
