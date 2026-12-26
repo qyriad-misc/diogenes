@@ -24,7 +24,7 @@ pub struct SessionRequest<'a> {
     pub staged: &'a StagedProduct,
     /// `gnome` or `kde`, as `tools/headless-run` says it.
     pub desktop: &'static str,
-    /// `empty` or `archive`: also the name of the directory of captures.
+    /// `empty`, `archive` or `job-…`: also the name of the directory of captures.
     pub scenario: &'static str,
     pub arguments: Vec<PathBuf>,
     /// The directory for this scenario's captures.
@@ -207,6 +207,14 @@ impl AppSession {
     /// Runs a command inside the session, and gives what it printed.
     pub fn ask(&self, command: &[&str]) -> Result<String, String> {
         self.attach(&[], command)
+    }
+
+    /// Runs a command inside the session until that ends, and does not wait for it.
+    pub fn ask_for_its_lifetime(&self, command: &[&str]) -> Result<(), String> {
+        let mut attach = Command::new(headless_run());
+        attach.arg("--attach").arg(&self.directory).arg("--").args(command).stdin(Stdio::null()).stdout(Stdio::null());
+        // The wrapper ends whatever runs in its session, and this with it.
+        attach.spawn().map(drop).map_err(|error| format!("tools/headless-run did not start: {error}"))
     }
 
     /// Captures the whole screen, and the accessibility tree of everything in the session: the

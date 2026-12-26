@@ -4,7 +4,7 @@
 Used by tools/headless-run; needs the session bus the applications are on and
 a running AT-SPI registry (tools/headless-run starts one).
 
-One line per accessible:
+One line per accessible, a line break in a name written as ⏎:
     role "name" [states] (actions) {interfaces} @x,y WxH
 """
 
@@ -87,7 +87,8 @@ def dump(node, out, depth, args, budget):
 		line = describe(node, args.all_states)
 	except Exception as error:  # a peer that died or misbehaves mid-walk
 		line = f"<error reading accessible: {error}>"
-	print("  " * depth + line, file=out)
+	# One line for each: a break inside a name is shown as Pango shows it in a label of one line.
+	print("  " * depth + line.replace("\n", "\u23ce"), file=out)
 
 	if args.max_depth is not None and depth >= args.max_depth:
 		return
@@ -132,7 +133,7 @@ def main():
 	parser.add_argument("--all-states", action="store_true", help="print every state, not only the informative ones")
 	args = parser.parse_args()
 
-	out = open(args.output, "w") if args.output else sys.stdout
+	out = open(args.output, "w", encoding="utf-8") if args.output else sys.stdout
 	desktop = Atspi.get_desktop(0)
 	budget = [args.max_nodes]
 	matched = 0

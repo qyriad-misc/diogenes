@@ -5,8 +5,9 @@
 //! The app is started twice: with nothing to open, and with an archive of the corpus. What
 //! it shows is compared; then, where nothing is open, Open is activated over the free D-Bus
 //! surface of its actions and its dialog looked at; and at last it is asked to quit.
-//! Each run leaves a screenshot, an accessibility dump, a D-Bus dump and a log under
-//! `target/verify/<target>/<empty|archive>/`. What is compared is read from those files,
+//! On GNOME it is started five times more: to extract something, with its windows closed meanwhile or a
+//! name taken, and to list what never answers. Each run leaves a screenshot, an accessibility dump, a D-Bus dump and a log under
+//! `target/verify/<target>/<empty|archive|job-…>/`. What is compared is read from those files,
 //! so whoever doubts a result has the same evidence.
 //!
 //! A comparison ends in PASS, in a list of differences, or in NOT CHECKED with the
@@ -18,6 +19,7 @@
 //! | `screenshot` | whether a picture has something where the tree has words |
 //! | `accessibility`, `corpus` | how to read a dump, and what an archive is known to hold |
 //! | `gnome`, `kde` | where a plan's nodes are in what that toolkit shows |
+//! | `gnome_jobs` | runs with a job in them, with windows and without |
 //! | `report` | what a comparison comes to |
 
 use std::path::{Path, PathBuf};
@@ -27,11 +29,12 @@ use archiver_definition::ARCHIVER;
 use diogenes_ui_model::{ActionAvailability, ActionId, Platform};
 
 use crate::failure::{CommandFailure, CommandResult, UnwrittenCommand, UnwrittenCommandArgs};
-use crate::stage::{StageArgs, repository_root, stage};
+use crate::stage::{StageArgs, StagedProduct, repository_root, stage};
 
 mod accessibility;
 mod corpus;
 mod gnome;
+mod gnome_jobs;
 mod kde;
 mod report;
 mod screenshot;
@@ -97,6 +100,11 @@ trait DesktopChecks {
 
     /// Activates the plan's action that quits.
     fn ask_to_quit(&self, session: &AppSession) -> Result<(), String>;
+
+    /// Starts the app again, for each situation that a job can be in, and holds against the plan where
+    /// the job shows, what it asks and when the app ends. Nothing, for a desktop that has no such
+    /// runs yet.
+    fn compare_jobs(&self, _staged: &StagedProduct, _captures: &Path, _settle_seconds: u32, _report: &mut VerifyReport) {}
 }
 
 /// A line that is printed in `tools/headless-run` whether or not the app does all it should.
@@ -170,6 +178,8 @@ pub fn run(args: VerifyArgs) -> CommandResult {
             Err(failure) => report.compared(scenario.name, "everything", Err(failure.to_string())),
         }
     }
+
+    checks.compare_jobs(&staged, &captures, args.settle_seconds, &mut report);
 
     let said = report.to_string();
     println!("\n{said}\nCaptures: {}", captures.display());

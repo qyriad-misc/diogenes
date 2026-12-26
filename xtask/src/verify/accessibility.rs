@@ -120,8 +120,8 @@ pub fn read_applications(text: &str) -> Result<Vec<AccessibleNode>, String> {
 
 fn not_understood(index: usize, line: &str) -> String {
     format!(
-        "line {} of the accessibility dump cannot be read: `{line}`. A name with a line break in it does this; \
-         otherwise tools/headless/a11y-dump.py and xtask/src/verify/accessibility.rs have come apart",
+        "line {} of the accessibility dump cannot be read: `{line}`. \
+         tools/headless/a11y-dump.py and xtask/src/verify/accessibility.rs have come apart",
         index + 1
     )
 }

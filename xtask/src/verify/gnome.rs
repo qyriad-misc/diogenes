@@ -4,6 +4,7 @@
 //! `docs/research/plan-against-accessibility.md`.
 
 use std::collections::BTreeMap;
+use std::path::Path;
 
 use archiver_definition::ARCHIVER;
 use archiver_definition::ids::COLUMN_SIZE;
@@ -17,6 +18,8 @@ use diogenes_plan::gnome::{
 use diogenes_plan::{PlanLabel, render_label, render_message};
 use serde::Deserialize;
 
+use crate::stage::StagedProduct;
+
 use super::accessibility::{AccessibleNode, read_applications};
 use super::report::{ComparisonOutcome, PlannedItem, VerifyReport, differences_in_order, quoted_list};
 use super::screenshot::WindowFrameKind;
@@ -27,7 +30,10 @@ use super::{
 };
 
 /// The accessible name and description libadwaita gives the window's own close button.
-const CLOSE_BUTTON: (&str, &str) = ("Close", "Close the window");
+pub(super) const CLOSE_BUTTON: (&str, &str) = ("Close", "Close the window");
+
+/// Why GTK complains of a widget's size when an `AdwAlertDialog` is shown.
+const MEASURED_ALERT: &str = "libadwaita 1.10.0 lays its alert dialogs out so that GTK 4.24.1 says this of one with nothing but a heading, a body and buttons (docs/research/gnome.md §10)";
 
 #[derive(Debug)]
 pub struct GnomeChecks {
@@ -42,8 +48,12 @@ impl GnomeChecks {
     }
 
     /// The window that shows in both scenarios.
-    fn window(&self) -> &GnomeWindowPlan {
+    pub(super) fn window(&self) -> &GnomeWindowPlan {
         self.plan.windows.iter().find(|window| window.scene == self.plan.empty_start.window).expect("plan --check: an empty start shows a window that is planned")
+    }
+
+    pub(super) fn plan(&self) -> &GnomePlan {
+        &self.plan
     }
 
     fn command(&self, command: GnomeCommand) -> PlannedCommand<'_> {
@@ -75,10 +85,14 @@ impl GnomeChecks {
         }
     }
 
-    fn activate(&self, session: &AppSession, action: GnomeActionName) -> Result<(), String> {
-        let object = BusObject { bus_name: ARCHIVER.identity.id, path: &self.path_of(action.group), interface: "org.gtk.Actions" };
+    pub(super) fn activate(&self, session: &AppSession, action: GnomeActionName) -> Result<(), String> {
+        self.activate_named(session, action.group, action.id.0)
+    }
+
+    pub(super) fn activate_named(&self, session: &AppSession, group: GnomeActionGroup, name: &str) -> Result<(), String> {
+        let object = BusObject { bus_name: ARCHIVER.identity.id, path: &self.path_of(group), interface: "org.gtk.Actions" };
         // No parameter, and nothing about the platform.
-        call(session, object, "Activate", &["sava{sv}", action.id.0, "0", "0"]).map(drop)
+        call(session, object, "Activate", &["sava{sv}", name, "0", "0"]).map(drop)
     }
 
     fn compare_actions(&self, session: &AppSession, scenario: &Scenario, group: GnomeActionGroup) -> Result<ComparisonOutcome, String> {
@@ -234,13 +248,26 @@ impl DesktopChecks for GnomeChecks {
         &[
             "the shortcuts and About dialogs: verify does not open them",
             "the dialog of an action that needs a document: they are opened in the window without one",
-            "the page for an archive that cannot be read, and the list of jobs: neither run has one",
+            "the page for an archive that cannot be read: no run has one",
+            "a job's other two questions, and the job of a document that has closed while another is open",
+            "the context menu, which takes a pointer",
             "what each entry's time is, and which keys do what outside the menu",
         ]
     }
 
     fn session_noise(&self) -> &'static [SessionNoise] {
-        &[]
+        &[
+            SessionNoise {
+                holds: "unable to send notifications through org.freedesktop.Notifications",
+                because: "GLib says so where there is no notification server, as in this session unless a run brings one",
+            },
+            SessionNoise { holds: "Widget reports min ", because: MEASURED_ALERT },
+            SessionNoise { holds: "Trying to measure GtkLabel", because: MEASURED_ALERT },
+        ]
+    }
+
+    fn compare_jobs(&self, staged: &StagedProduct, captures: &Path, settle_seconds: u32, report: &mut VerifyReport) {
+        super::gnome_jobs::compare_jobs(self, staged, captures, settle_seconds, report);
     }
 
     fn compare(&self, session: &AppSession, scenario: &Scenario, report: &mut VerifyReport) {
