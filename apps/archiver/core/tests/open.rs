@@ -431,6 +431,13 @@ fn an_exclusion_reaches_the_job_and_the_person() {
     assert!(session.failure(document, &path).what.contains("the test forbids it"));
 }
 
+/// Unless a caller says otherwise it is this machine's, which no fixture can show: it may be UTC.
+#[test]
+fn the_shipped_presentation_reads_this_machines_clock() {
+    let clock = format!("{:?}", archiver_core::archiver_presentation().wall_clock);
+    assert!(clock.starts_with("LocalWallClock"), "{clock}");
+}
+
 /// Of `plain.zip` the times are instants; `dup.zip` has what a clock on a wall showed.
 #[test]
 fn a_time_without_a_zone_is_read_in_this_machines() {
