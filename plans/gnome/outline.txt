@@ -8,6 +8,9 @@ actions:
   - name: app.open, label: “Open…” (access key o), icon: document-open-symbolic, accelerators: [<Control>o], effect: StoreOnly  [gnome.action.role-open]
   - name: win.open-entry, label: “Open”, icon: view-reveal-symbolic, accelerators: none, effect: StoreOnly  [gnome.action.named]
   - name: win.open-anyway, label: “Open Anyway”, icon: view-reveal-symbolic, accelerators: none, effect: StoreOnly  [gnome.action.named]
+  - name: win.extract-all, label: “Extract All…” (access key e), icon: folder-download-symbolic, accelerators: [<Control>e], effect: StoreOnly  [gnome.action.named]
+  - name: win.extract-here, label: “Extract Here” (access key h), icon: folder-download-symbolic, accelerators: none, effect: StoreOnly  [gnome.action.named]
+  - name: win.extract-to, label: “Extract To…” (access key t), icon: folder-download-symbolic, accelerators: none, effect: StoreOnly  [gnome.action.named]
   - name: app.about, label: “About Diogenes” (access key a), icon: none, accelerators: none, effect: PresentAboutDialog  [gnome.action.role-about]
   - name: app.quit, label: “Quit”, icon: none, accelerators: [<Control>q], effect: QuitApplication  [gnome.action.role-quit]
 
@@ -20,6 +23,7 @@ windows:
     header_bar: title: DocumentElseApplication  [gnome.header.document-title]
       start:
         - control: ActionButton app.open, icon: document-open-symbolic, face: Icon, tooltip: “Open”, shown_when: Always, when_disabled: Insensitive  [gnome.header.primary-at-start]
+        - control: ActionButton win.extract-all, icon: folder-download-symbolic, face: IconAndLabel, tooltip: “Extract All”, shown_when: Always, when_disabled: Hidden  [gnome.header.primary-at-start]
       end:
         - control: PrimaryMenuButton, icon: open-menu-symbolic, face: Icon, tooltip: “Main Menu”, shown_when: Always, when_disabled: Insensitive  [gnome.header.primary-menu-at-end]
         - control: JobsButton, icon: content-loading-symbolic, face: Icon, tooltip: “Show Operations”, shown_when: Always, when_disabled: Insensitive  [gnome.job.popover-else-notification]
@@ -30,15 +34,24 @@ windows:
             - command: Action app.open, when_disabled: Insensitive  [gnome.menu.by-group]
         - label: none
           items:
+            - command: Action win.extract-all, when_disabled: Insensitive  [gnome.menu.by-group]
+        - label: none
+          items:
             - command: Catalog KeyboardShortcuts, when_disabled: Insensitive  [gnome.menu.standard-tail]
             - command: Action app.about, when_disabled: Insensitive  [gnome.menu.standard-tail]
     parts:
       - part: entry-list  [gnome.part.collection]
-        realised_as: ColumnView, collection: entries, shows: Whole, activation: open-entry, activation_gesture: DoubleClick, selection: Extended, context_menu: none, entry_transfer: none
+        realised_as: ColumnView, collection: entries, shows: Whole, activation: open-entry, activation_gesture: DoubleClick, selection: Extended, entry_transfer: none
           columns:
             - column: name, title: “Name”, width: Expand, shows_icon: true, initially_visible: true  [gnome.column.identifying-expands]
             - column: size, title: “Size”, width: Fixed 150, shows_icon: false, initially_visible: true  [gnome.column.width-by-value]
             - column: modified, title: “Modified”, width: Fixed 250, shows_icon: false, initially_visible: true  [gnome.column.width-by-value]
+          context_menu:  [gnome.context-menu.selection-actions]
+            sections:
+              - label: none
+                items:
+                  - command: Action win.extract-here, when_disabled: Insensitive  [gnome.context-menu.by-relevance]
+                  - command: Action win.extract-to, when_disabled: Insensitive  [gnome.context-menu.by-relevance]
       - part: nothing-open  [gnome.part.placeholder]
         realised_as: StatusPage, shown_when: NoDocument, icon: package-x-generic-symbolic, title: “No Archive Open”, description: “Open an archive to see what is in it”
           button: action: app.open, suggested: true  [gnome.placeholder.way-out-suggested]
@@ -51,10 +64,12 @@ windows:
 
 empty_start: window: browser  [gnome.start.browser-with-placeholder]
 
-shortcuts_dialog: sections: [{ title: “General”, items: [Action app.open, Action app.quit, Catalog KeyboardShortcuts, Catalog CloseWindow] }]  [gnome.shortcuts.by-group]
+shortcuts_dialog: sections: [{ title: “General”, items: [Action app.open, Action app.quit, Catalog KeyboardShortcuts, Catalog CloseWindow] }, { title: “Archive”, items: [Action win.extract-all] }]  [gnome.shortcuts.by-group]
 
 gathering:
   - action: open, steps: [FileDialog { param: archive, mode: OpenMultiple, offers: Documents { kinds: [archive], label: “Archives”, all_files_label: “All Files” }, title: “Open”, accept_label: “Open” (access key o) }]  [gnome.gather.file-dialog]
+  - action: extract-all, steps: [FileDialog { param: destination, mode: SelectFolder, offers: Anything, title: “Extract All”, accept_label: “Select” (access key s) }]  [gnome.gather.file-dialog]
+  - action: extract-to, steps: [FileDialog { param: destination, mode: SelectFolder, offers: Anything, title: “Extract To”, accept_label: “Select” (access key s) }]  [gnome.gather.file-dialog]
 
 consequences: none
 
@@ -64,5 +79,6 @@ jobs:
   - operation: open, activity: “Opening”, with_window: [JobsPopover], without_window: [Notification]  [gnome.job.popover-else-notification]
   - operation: open-entry, activity: “Opening”, with_window: [JobsPopover], without_window: [Notification]  [gnome.job.popover-else-notification]
   - operation: open-anyway, activity: “Opening”, with_window: [JobsPopover], without_window: [Notification]  [gnome.job.popover-else-notification]
+  - operation: extract, activity: “Extracting”, with_window: [JobsPopover], without_window: [Notification]  [gnome.job.popover-else-notification]
 
-automation: interface: "me.qyriad.Diogenes1", object_path: "/me/qyriad/Diogenes", methods: [{ operation: open, member: "Open" }]  [gnome.automation.dbus-names]
+automation: interface: "me.qyriad.Diogenes1", object_path: "/me/qyriad/Diogenes", methods: [{ operation: open, member: "Open" }, { operation: extract, member: "Extract" }]  [gnome.automation.dbus-names]

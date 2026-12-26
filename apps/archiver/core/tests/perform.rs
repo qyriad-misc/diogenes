@@ -245,8 +245,8 @@ fn an_operation_that_is_not_there_yet_says_so_and_what_to_do() {
     let document = bench.open("/holiday.zip");
     for operation in ArchiverOperation::ALL {
         match operation {
-            // The second is `an_archive_that_was_not_refused_is_not_opened_anyway`.
-            ArchiverOperation::Open | ArchiverOperation::OpenAnyway => {}
+            // The second is `an_archive_that_was_not_refused_is_not_opened_anyway`, the third `extract.rs`.
+            ArchiverOperation::Open | ArchiverOperation::OpenAnyway | ArchiverOperation::Extract => {}
             ArchiverOperation::OpenEntry => {
                 let arguments = vec![(PARAM_ENTRIES, ParamValue::Entries(JobWorkEntries::All))];
                 let origin = RequestOrigin::Automation;
@@ -290,10 +290,11 @@ fn of_several_that_were_to_extract_each_is_named() {
     assert!(message.contains("/a.zip") && message.contains("/b.zip"), "{message}");
 }
 
-/// 0013 Deferred 3: nothing is extracted by guesswork, and it does not go unsaid.
+/// 0013 Deferred 3: nothing is extracted by guesswork, and it does not go unsaid. To extract beside
+/// the archive is no guess, and is in `extract.rs`.
 #[test]
-fn an_open_that_was_to_extract_is_refused() {
-    for from_file_manager in [OpenDisposition::ExtractBeside, OpenDisposition::ExtractSmart, OpenDisposition::Ask] {
+fn an_open_that_was_to_extract_where_it_suits_is_refused() {
+    for from_file_manager in [OpenDisposition::ExtractSmart, OpenDisposition::Ask] {
         let mut bench = Bench::with_policy(OpenDispositionPolicy { from_file_manager });
         assert!(bench.intent(Intent::OpenRequested { locations: vec![file("/a.zip")], origin: RequestOrigin::FileManager, beside: None }).is_empty());
         let refused = bench.0.application.refused_open().unwrap();

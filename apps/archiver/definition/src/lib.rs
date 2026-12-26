@@ -6,9 +6,8 @@
 //! The layer `ui-pure` is `ARCHITECTURE.md`'s assignment (G8); 0001 D7 marks
 //! this crate pure.
 //!
-//! It holds what roadmap milestone M1 can use and no more: an archive can be
-//! opened and what is in it is listed (`docs/roadmap.md`, "The definition for
-//! M1"). It names no platform, but where one part waits for the other plans (0020
+//! It holds what roadmap milestones M1 and M2 can use and no more: an archive can be
+//! opened, what is in it is listed, and that can be extracted. It names no platform, but where one part waits for the other plans (0020
 //! item 1). How it looks on one is in `plans/`.
 
 // A pure crate (0001 D1.4): nothing here may observe the machine it runs on.
@@ -39,6 +38,7 @@ pub static ARCHIVER: AppDefinition = AppDefinition {
     phrases: wording::PHRASES,
     messages: wording::MESSAGES,
     observables: &[
+        ObservableDeclaration::new(ids::ENTRIES_ARE_SELECTED.id(), ObservableScope::OfADocument),
         ObservableDeclaration::new(ids::ENTRY_CAN_BE_OPENED.id(), ObservableScope::OfADocument),
         ObservableDeclaration::new(ids::ARCHIVE_CAN_BE_OPENED_ANYWAY.id(), ObservableScope::OfADocument),
     ],

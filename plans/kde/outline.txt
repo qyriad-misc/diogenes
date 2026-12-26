@@ -8,6 +8,9 @@ actions:
   - action: open, name: file_open, made_by: KStandardAction Open, effect: StoreOnly, description: none  [kde.action.role-open]
   - action: open-entry, name: open-entry, made_by: Custom { label: “Open” (access key o), icon: document-preview, default_shortcuts: none }, effect: StoreOnly, description: none  [kde.action.named]
   - action: open-anyway, name: open-anyway, made_by: Custom { label: “Open Anyway” (access key a), icon: document-preview, default_shortcuts: none }, effect: StoreOnly, description: none  [kde.action.named]
+  - action: extract-all, name: extract-all, made_by: Custom { label: “Extract All…” (access key e), icon: archive-extract, default_shortcuts: [Ctrl+E] }, effect: StoreOnly, description: none  [kde.action.named]
+  - action: extract-here, name: extract-here, made_by: Custom { label: “Extract Here” (access key h), icon: archive-extract, default_shortcuts: none }, effect: StoreOnly, description: none  [kde.action.named]
+  - action: extract-to, name: extract-to, made_by: Custom { label: “Extract To…” (access key t), icon: archive-extract, default_shortcuts: none }, effect: StoreOnly, description: none  [kde.action.named]
   - action: about, name: help_about_app, made_by: HelpMenu, effect: FrameworkHandles, description: none  [kde.action.role-about]
   - action: quit, name: file_quit, made_by: KStandardAction Quit, effect: CloseWindow, description: “Close this window”  [kde.action.quit-closes-the-window]
 
@@ -27,7 +30,7 @@ catalog_actions:
 windows:
   - scene: browser, default_width: 846, default_height: 558  [kde.window.browser]
     frame: XmlGuiWindow, xml_file: "diogenesui.rc", setup_gui: { tool_bar: true, keys: true, status_bar: false, save: true, create: true }, menu_bar_initially_visible: false  [kde.window.setup-gui]
-      hamburger_menu: items: [Action file_open, Separator, MenuOfMenuBar "settings"]  [kde.hamburger.what-matters]
+      hamburger_menu: items: [Action file_open, Action extract-all, Separator, MenuOfMenuBar "content", MenuOfMenuBar "settings"]  [kde.hamburger.what-matters]
       menu_bar:
         - name: "file", title: none  [kde.standards.places-by-name]
           entries:
@@ -39,6 +42,11 @@ windows:
         - name: "edit", title: none  [kde.standards.places-by-name]
           entries:
             - item: Action open-entry, placed_by: Ours  [kde.menu.own-title-is-taken]
+            - item: Action extract-here, placed_by: Ours  [kde.menu.own-title-is-taken]
+            - item: Action extract-to, placed_by: Ours  [kde.menu.own-title-is-taken]
+        - name: "content", title: “Archive”  [kde.menu.group-with-noun-is-top-level]
+          entries:
+            - item: Action extract-all, placed_by: Ours  [kde.menu.group-with-noun-is-top-level]
         - name: "settings", title: none  [kde.standards.places-by-name]
           entries:
             - item: Action options_show_menubar, placed_by: Standards  [kde.standards.places-by-name]
@@ -61,15 +69,23 @@ windows:
           entries:
             - item: Action { name: file_open, priority: Normal }, placed_by: Standards, shown_when: Always  [kde.standards.places-by-name]
             - item: Separator, placed_by: Standards, shown_when: Always  [kde.standards.places-by-name]
+            - item: Action { name: extract-all, priority: Normal }, placed_by: Ours, shown_when: Always  [kde.toolbar.in-view]
+            - item: Separator, placed_by: Ours, shown_when: Always  [kde.toolbar.selection-set-off]
+            - item: Action { name: extract-here, priority: Normal }, placed_by: Ours, shown_when: Always  [kde.toolbar.in-view]
+            - item: Action { name: extract-to, priority: Low }, placed_by: Ours, shown_when: Always  [kde.toolbar.if-room-is-icon-only]
             - item: Spacer, placed_by: Ours, shown_when: Always  [kde.toolbar.hamburger-last]
             - item: Action { name: hamburger_menu, priority: Low }, placed_by: Ours, shown_when: MenuBarHidden  [kde.toolbar.hamburger-last]
     parts:
       - part: entry-list  [kde.part.collection]
-        realised_as: TreeView, collection: entries, shows: Flat, activation: open-entry, activation_gesture: SystemSetting, context_menu: none
+        realised_as: TreeView, collection: entries, shows: Flat, activation: open-entry, activation_gesture: SystemSetting
           columns:
             - column: name, title: “Name”, width: Remaining, shows_icon: true, initially_visible: true  [kde.column.identifying-takes-the-rest]
             - column: size, title: “Size”, width: Pixels 100, shows_icon: false, initially_visible: true  [kde.column.width-by-value]
             - column: modified, title: “Modified”, width: Pixels 150, shows_icon: false, initially_visible: true  [kde.column.width-by-value]
+          context_menu: name: "context_menu", title: none  [kde.context-menu.selection-actions]
+            entries:
+              - item: Action extract-here, placed_by: Ours  [kde.context-menu.by-relevance]
+              - item: Action extract-to, placed_by: Ours  [kde.context-menu.by-relevance]
       - part: nothing-open, realised_as: WelcomePage { shown_when: NoDocument, icon: package-x-generic, heading: “No archive open”, explanation: “Open an archive to see what is in it.”, button: file_open }  [kde.part.placeholder]
       - part: unreadable, realised_as: Unreadable { heading: “Could not open archive”, incomplete: “Some files are not listed”, button: file_open, way_past: open-anyway }  [kde.part.unreadable]
       - part: in-doubt, realised_as: InDoubt { message_type: Warning, text: “This archive describes its contents in more than one way. Other apps may show different files.”, closable: false }  [kde.part.in-doubt]
@@ -79,6 +95,8 @@ empty_start: window: browser  [kde.start.browser-with-placeholder]
 
 gathering:
   - action: open, dialog: FileDialog { param: archive, mode: ExistingFiles, offers: Documents [archive], title: “Open Archive” }  [kde.gather.file-dialog]
+  - action: extract-all, dialog: FileDialog { param: destination, mode: Directory, offers: Anything, title: “Extract All” }  [kde.gather.file-dialog]
+  - action: extract-to, dialog: FileDialog { param: destination, mode: Directory, offers: Anything, title: “Extract To” }  [kde.gather.file-dialog]
 
 consequences: none
 
@@ -88,5 +106,6 @@ jobs:
   - operation: open, activity: “Opening”, with_window: [KioJobTracker, WindowJobTracker], without_window: [KioJobTracker], reports_progress_immediately: false  [kde.job.both-trackers]
   - operation: open-entry, activity: “Opening”, with_window: [KioJobTracker, WindowJobTracker], without_window: [KioJobTracker], reports_progress_immediately: false  [kde.job.both-trackers]
   - operation: open-anyway, activity: “Opening”, with_window: [KioJobTracker, WindowJobTracker], without_window: [KioJobTracker], reports_progress_immediately: false  [kde.job.both-trackers]
+  - operation: extract, activity: “Extracting”, with_window: [KioJobTracker, WindowJobTracker], without_window: [KioJobTracker], reports_progress_immediately: false  [kde.job.both-trackers]
 
-automation: interface: "me.qyriad.Diogenes", object_path: "/Diogenes", methods: [{ operation: open, member: "open" }]  [kde.automation.dbus-names]
+automation: interface: "me.qyriad.Diogenes", object_path: "/Diogenes", methods: [{ operation: open, member: "open" }, { operation: extract, member: "extract" }]  [kde.automation.dbus-names]

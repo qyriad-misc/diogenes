@@ -38,7 +38,7 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                         &[
                             WindowsPlacement::CommandBarPrimary {
                                 label: WindowsLabelPosition::Default,
-                                dynamic_overflow_order: Some(1u16),
+                                dynamic_overflow_order: Some(4u16),
                             },
                         ],
                     ),
@@ -93,6 +93,107 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                     access_key: None,
                 },
                 glyph: Some(WindowsGlyph('\u{e890}')),
+                effect: WindowsActionEffect::StoreOnly,
+                because: Because::Rule {
+                    rule: IdiomRuleId("windows.action.named"),
+                    cites: "https://learn.microsoft.com/windows/apps/develop/ui/controls/command-bar",
+                },
+            },
+            WindowsActionPlan {
+                placed: WindowsPlacedAction {
+                    action: ActionId("extract-all"),
+                    placements: Cow::Borrowed(
+                        &[
+                            WindowsPlacement::CommandBarPrimary {
+                                label: WindowsLabelPosition::Default,
+                                dynamic_overflow_order: Some(3u16),
+                            },
+                        ],
+                    ),
+                    access_key: Some(WindowsAccessKey('E')),
+                    accelerator: None,
+                    because: Because::Rule {
+                        rule: IdiomRuleId("windows.command-bar.in-view-is-primary"),
+                        cites: "https://learn.microsoft.com/windows/apps/develop/ui/controls/command-bar",
+                    },
+                },
+                label: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("extract-all"),
+                        casing: PlanCasing::Sentence,
+                    },
+                    ellipsis: true,
+                    access_key: None,
+                },
+                glyph: Some(WindowsGlyph('\u{ede1}')),
+                effect: WindowsActionEffect::StoreOnly,
+                because: Because::Rule {
+                    rule: IdiomRuleId("windows.action.shortcut-is-taken"),
+                    cites: "https://learn.microsoft.com/windows/win32/uxguide/inter-keyboard",
+                },
+            },
+            WindowsActionPlan {
+                placed: WindowsPlacedAction {
+                    action: ActionId("extract-here"),
+                    placements: Cow::Borrowed(
+                        &[
+                            WindowsPlacement::CommandBarPrimary {
+                                label: WindowsLabelPosition::Default,
+                                dynamic_overflow_order: Some(2u16),
+                            },
+                            WindowsPlacement::ContextFlyoutSecondary,
+                        ],
+                    ),
+                    access_key: Some(WindowsAccessKey('H')),
+                    accelerator: None,
+                    because: Because::Rule {
+                        rule: IdiomRuleId("windows.command-bar.in-view-is-primary"),
+                        cites: "https://learn.microsoft.com/windows/apps/develop/ui/controls/command-bar",
+                    },
+                },
+                label: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("extract-here"),
+                        casing: PlanCasing::Sentence,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                glyph: Some(WindowsGlyph('\u{ede1}')),
+                effect: WindowsActionEffect::StoreOnly,
+                because: Because::Rule {
+                    rule: IdiomRuleId("windows.action.named"),
+                    cites: "https://learn.microsoft.com/windows/apps/develop/ui/controls/command-bar",
+                },
+            },
+            WindowsActionPlan {
+                placed: WindowsPlacedAction {
+                    action: ActionId("extract-to"),
+                    placements: Cow::Borrowed(
+                        &[
+                            WindowsPlacement::CommandBarPrimary {
+                                label: WindowsLabelPosition::Collapsed,
+                                dynamic_overflow_order: Some(1u16),
+                            },
+                            WindowsPlacement::ContextFlyoutSecondary,
+                        ],
+                    ),
+                    access_key: Some(WindowsAccessKey('T')),
+                    accelerator: None,
+                    because: Because::Rule {
+                        rule: IdiomRuleId("windows.command-bar.if-room-without-label"),
+                        cites: "https://learn.microsoft.com/windows/apps/develop/ui/controls/command-bar",
+                    },
+                },
+                label: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("extract-to"),
+                        casing: PlanCasing::Sentence,
+                    },
+                    ellipsis: true,
+                    access_key: None,
+                },
+                glyph: Some(WindowsGlyph('\u{ede1}')),
                 effect: WindowsActionEffect::StoreOnly,
                 because: Because::Rule {
                     rule: IdiomRuleId("windows.action.named"),
@@ -164,7 +265,14 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                             WindowsBandPlan::Commands(WindowsCommandBandPlan {
                                 labels: WindowsCommandBarLabels::Right,
                                 primary: Cow::Borrowed(
-                                    &[WindowsCommandBarItem::Action(ActionId("open"))],
+                                    &[
+                                        WindowsCommandBarItem::Action(ActionId("open")),
+                                        WindowsCommandBarItem::Separator,
+                                        WindowsCommandBarItem::Action(ActionId("extract-all")),
+                                        WindowsCommandBarItem::Separator,
+                                        WindowsCommandBarItem::Action(ActionId("extract-here")),
+                                        WindowsCommandBarItem::Action(ActionId("extract-to")),
+                                    ],
                                 ),
                                 secondary: Cow::Borrowed(
                                     &[
@@ -242,7 +350,12 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                                 context_flyout: Some(WindowsContextFlyoutPlan {
                                     primary: Cow::Borrowed(&[]),
                                     secondary: Cow::Borrowed(
-                                        &[WindowsCommandBarItem::Action(ActionId("open-entry"))],
+                                        &[
+                                            WindowsCommandBarItem::Action(ActionId("open-entry")),
+                                            WindowsCommandBarItem::Separator,
+                                            WindowsCommandBarItem::Action(ActionId("extract-here")),
+                                            WindowsCommandBarItem::Action(ActionId("extract-to")),
+                                        ],
                                     ),
                                     because: Because::Rule {
                                         rule: IdiomRuleId(
@@ -314,6 +427,14 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                                             action: ActionId("open-entry"),
                                             access_key: Some(WindowsAccessKey('N')),
                                         },
+                                        WindowsClassicMenuItem::Action {
+                                            action: ActionId("extract-here"),
+                                            access_key: Some(WindowsAccessKey('H')),
+                                        },
+                                        WindowsClassicMenuItem::Action {
+                                            action: ActionId("extract-to"),
+                                            access_key: Some(WindowsAccessKey('T')),
+                                        },
                                         WindowsClassicMenuItem::Separator,
                                         WindowsClassicMenuItem::Action {
                                             action: ActionId("quit"),
@@ -324,6 +445,28 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                                 because: Because::Rule {
                                     rule: IdiomRuleId("windows.classic-menu.file"),
                                     cites: "https://learn.microsoft.com/windows/win32/uxguide/cmd-menus#standard-menus",
+                                },
+                            },
+                            WindowsClassicMenu {
+                                title: PlanLabel {
+                                    text: PlanLabelText::Phrase {
+                                        key: PhraseKey("archive"),
+                                        casing: PlanCasing::Title,
+                                    },
+                                    ellipsis: false,
+                                    access_key: Some('A'),
+                                },
+                                items: Cow::Borrowed(
+                                    &[
+                                        WindowsClassicMenuItem::Action {
+                                            action: ActionId("extract-all"),
+                                            access_key: Some(WindowsAccessKey('E')),
+                                        },
+                                    ],
+                                ),
+                                because: Because::Rule {
+                                    rule: IdiomRuleId("windows.group.content"),
+                                    cites: "https://learn.microsoft.com/windows/win32/uxguide/cmd-menus",
                                 },
                             },
                             WindowsClassicMenu {
@@ -470,6 +613,70 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                     cites: "https://learn.microsoft.com/windows/win32/uxguide/win-common-dlg",
                 },
             },
+            WindowsGatheringPlan {
+                action: ActionId("extract-all"),
+                steps: Cow::Borrowed(
+                    &[
+                        WindowsGatheringStep::FileDialog(WindowsFileDialogPlan {
+                            param: ParamId("destination"),
+                            mode: WindowsFileDialogMode::PickFolder,
+                            offers: WindowsFileTypes::Anything,
+                            title: PlanLabel {
+                                text: PlanLabelText::Phrase {
+                                    key: PhraseKey("extract-all"),
+                                    casing: PlanCasing::Sentence,
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            accept_label: PlanLabel {
+                                text: PlanLabelText::Platform {
+                                    text: Cow::Borrowed("Select folder"),
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            initial_folder: WindowsInitialFolder::Imposed,
+                        }),
+                    ],
+                ),
+                because: Because::Rule {
+                    rule: IdiomRuleId("windows.gather.file-dialog"),
+                    cites: "https://learn.microsoft.com/windows/win32/uxguide/win-common-dlg",
+                },
+            },
+            WindowsGatheringPlan {
+                action: ActionId("extract-to"),
+                steps: Cow::Borrowed(
+                    &[
+                        WindowsGatheringStep::FileDialog(WindowsFileDialogPlan {
+                            param: ParamId("destination"),
+                            mode: WindowsFileDialogMode::PickFolder,
+                            offers: WindowsFileTypes::Anything,
+                            title: PlanLabel {
+                                text: PlanLabelText::Phrase {
+                                    key: PhraseKey("extract-to"),
+                                    casing: PlanCasing::Sentence,
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            accept_label: PlanLabel {
+                                text: PlanLabelText::Platform {
+                                    text: Cow::Borrowed("Select folder"),
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            initial_folder: WindowsInitialFolder::Imposed,
+                        }),
+                    ],
+                ),
+                because: Because::Rule {
+                    rule: IdiomRuleId("windows.gather.file-dialog"),
+                    cites: "https://learn.microsoft.com/windows/win32/uxguide/win-common-dlg",
+                },
+            },
         ],
     ),
     consequences: Cow::Borrowed(&[]),
@@ -548,6 +755,30 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                     cites: "docs/decisions/0005-windows-frontend.md D6.6",
                 },
             },
+            WindowsJobPlan {
+                operation: OperationId("extract"),
+                activity: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("extracting"),
+                        casing: PlanCasing::Sentence,
+                    },
+                    ellipsis: true,
+                    access_key: None,
+                },
+                with_frame: Cow::Borrowed(
+                    &[WindowsJobSurface::StatusBand, WindowsJobSurface::TaskbarProgress],
+                ),
+                without_frame: Cow::Borrowed(
+                    &[
+                        WindowsJobSurface::ProgressFrame,
+                        WindowsJobSurface::AppNotification,
+                    ],
+                ),
+                because: Because::Rule {
+                    rule: IdiomRuleId("windows.job.status-else-progress-frame"),
+                    cites: "docs/decisions/0005-windows-frontend.md D6.6",
+                },
+            },
         ],
     ),
     automation: WindowsAutomationPlan {
@@ -558,6 +789,11 @@ pub static WINDOWS_PLAN: WindowsPlan = WindowsPlan {
                     operation: OperationId("open"),
                     name: Cow::Borrowed("Open"),
                     dispid: 1i32,
+                },
+                WindowsDispatchMethod {
+                    operation: OperationId("extract"),
+                    name: Cow::Borrowed("Extract"),
+                    dispid: 2i32,
                 },
             ],
         ),

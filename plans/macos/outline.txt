@@ -7,6 +7,9 @@
 actions:
   - action: open, label: “Open…”, symbol: folder, key_equivalent: ⌘O, selector: OpenDocument, effect: StoreOnly  [macos.action.role-open]
   - action: open-entry, label: “Open”, symbol: eye, key_equivalent: none, selector: Dispatch, effect: StoreOnly  [macos.action.named]
+  - action: extract-all, label: “Extract All…”, symbol: tray.and.arrow.up, key_equivalent: none, selector: Dispatch, effect: StoreOnly  [macos.action.shortcut-is-taken]
+  - action: extract-here, label: “Extract Here”, symbol: tray.and.arrow.up, key_equivalent: none, selector: Dispatch, effect: StoreOnly  [macos.action.named]
+  - action: extract-to, label: “Extract To…”, symbol: tray.and.arrow.up, key_equivalent: none, selector: Dispatch, effect: StoreOnly  [macos.action.named]
   - action: about, label: “About Diogenes”, symbol: none, key_equivalent: none, selector: Dispatch, effect: OrderFrontAboutPanel  [macos.action.role-about]
   - action: quit, label: “Quit Diogenes”, symbol: none, key_equivalent: ⌘Q, selector: Dispatch, effect: Terminate  [macos.action.role-quit]
 
@@ -32,6 +35,8 @@ menu_bar:  [macos.menu.standard-menus-in-order]
         - item: Catalog { item: RenameDocument, label: “Rename…”, key_equivalent: none }, made_by: Realiser  [macos.catalog.rename-document]
         - item: Separator, made_by: Realiser  [macos.menu.separate-groups]
         - item: Action open-entry, made_by: Realiser  [macos.menu.own-title-is-taken]
+        - item: Action extract-here, made_by: Realiser  [macos.menu.own-title-is-taken]
+        - item: Action extract-to, made_by: Realiser  [macos.menu.own-title-is-taken]
     - role: Ordinary, title: “Edit”  [macos.menu.edit]
       items:
         - item: Catalog { item: Undo, label: “Undo”, key_equivalent: ⌘Z }, made_by: Realiser  [macos.catalog.undo]
@@ -47,7 +52,13 @@ menu_bar:  [macos.menu.standard-menus-in-order]
         - item: Catalog { item: EmojiAndSymbols, label: “Emoji & Symbols”, key_equivalent: none }, made_by: AppKit  [macos.catalog.emoji-and-symbols]
     - role: Ordinary, title: “View”  [macos.menu.view]
       items:
+        - item: Catalog { item: ToggleToolbar, label: “Show Toolbar”, key_equivalent: ⌥⌘T }, made_by: Realiser  [macos.catalog.show-toolbar]
+        - item: Catalog { item: CustomizeToolbar, label: “Customize Toolbar…”, key_equivalent: none }, made_by: Realiser  [macos.catalog.customize-toolbar]
+        - item: Separator, made_by: Realiser  [macos.menu.separate-groups]
         - item: Catalog { item: ToggleFullScreen, label: “Enter Full Screen”, key_equivalent: ⌃⌘F }, made_by: Realiser  [macos.catalog.full-screen]
+    - role: Ordinary, title: “Archive”  [macos.group.content]
+      items:
+        - item: Action extract-all, made_by: Realiser  [macos.group.content]
     - role: Windows, title: “Window”  [macos.menu.window]
       items:
         - item: Catalog { item: Minimize, label: “Minimize”, key_equivalent: ⌘M }, made_by: Realiser  [macos.catalog.minimize]
@@ -59,14 +70,22 @@ menu_bar:  [macos.menu.standard-menus-in-order]
         - item: Catalog { item: ShowHelp, label: “Diogenes Help”, key_equivalent: ⌘? }, made_by: Realiser  [macos.catalog.help]
 
 windows:
-  - scene: browser, kind: Document, default_width: 860, default_height: 540, toolbar: none  [macos.window.document]
+  - scene: browser, kind: Document, default_width: 860, default_height: 540  [macos.window.document]
+    toolbar: identifier: "browser", default_items: [Own "extract-all", Space, Own "extract-here", Own "extract-to"], user_can_customize: true, style: Unified  [macos.toolbar.unified-and-the-users]
+      allowed_items:
+        - identifier: Own "extract-all", control: Button extract-all, label: “Extract All”, symbol: tray.and.arrow.up, visibility_priority: High, shown_when: Always  [macos.toolbar.in-view]
+        - identifier: Own "extract-here", control: Button extract-here, label: “Extract Here”, symbol: tray.and.arrow.up, visibility_priority: High, shown_when: Always  [macos.toolbar.in-view]
+        - identifier: Own "extract-to", control: Button extract-to, label: “Extract To”, symbol: tray.and.arrow.up, visibility_priority: Standard, shown_when: Always  [macos.toolbar.if-room]
     parts:
       - part: entry-list  [macos.collection.table-or-outline]
-        realised_as: Table, collection: entries, shows: Flat, autosave_name: "entry-list", activation: open-entry, context_menu: none
+        realised_as: Table, collection: entries, shows: Flat, autosave_name: "entry-list", activation: open-entry
           columns:
             - column: name, title: “Name”, width: 320, takes_extra_width: true, shows_icon: true, initially_visible: true  [macos.column.identifying-first]
             - column: size, title: “Size”, width: 90, takes_extra_width: false, shows_icon: false, initially_visible: true  [macos.column.width-by-value]
             - column: modified, title: “Modified”, width: 180, takes_extra_width: false, shows_icon: false, initially_visible: true  [macos.column.width-by-value]
+          context_menu:
+            - item: Action extract-here, made_by: Realiser  [macos.context.by-relevance]
+            - item: Action extract-to, made_by: Realiser  [macos.context.by-relevance]
       - part: nothing-open, realised_as: NotRealisedHere  [macos.part.no-window-without-a-document]
     housing: housing: OneDocument { tabbing: Automatic }  [macos.window.tabbing-is-the-users]
 
@@ -74,6 +93,8 @@ empty_start: shows: OpenPanel open  [macos.start.open-panel]
 
 gathering:
   - action: open, panel: OpenPanel { param: archive, chooses_folder: false, allows_multiple: true, allows: Documents [archive], prompt: “Open”, accessory_rows: none }, presented: ApplicationModal  [macos.gather.panel]
+  - action: extract-all, panel: OpenPanel { param: destination, chooses_folder: true, allows_multiple: false, allows: Anything, prompt: “Choose”, accessory_rows: none }, presented: Sheet  [macos.gather.panel]
+  - action: extract-to, panel: OpenPanel { param: destination, chooses_folder: true, allows_multiple: false, allows: Anything, prompt: “Choose”, accessory_rows: none }, presented: Sheet  [macos.gather.panel]
 
 consequences: none
 
@@ -83,11 +104,13 @@ jobs:
   - operation: open, activity: “Opening”, with_window: [WindowProgressBar, DockTileProgress], without_window: [ProgressWindow, UserNotification]  [macos.job.window-else-progress-window]
   - operation: open-entry, activity: “Opening”, with_window: [WindowProgressBar, DockTileProgress], without_window: [ProgressWindow, UserNotification]  [macos.job.window-else-progress-window]
   - operation: open-anyway, activity: “Opening”, with_window: [WindowProgressBar, DockTileProgress], without_window: [ProgressWindow, UserNotification]  [macos.job.window-else-progress-window]
+  - operation: extract, activity: “Extracting”, with_window: [WindowProgressBar, DockTileProgress], without_window: [ProgressWindow, UserNotification]  [macos.job.window-else-progress-window]
 
 automation: app_intents: none
   dictionary: suite_name: "Diogenes Suite", suite_code: 'DgAr'  [macos.scripting.one-suite]
     commands:
       - operation: open, name: "open archive", code: { class: 'DgAr', event: 'Open' }  [macos.scripting.standard-verb-names-its-object]
+      - operation: extract, name: "extract", code: { class: 'DgAr', event: 'Extr' }  [macos.scripting.command-per-operation]
     classes:
       - represents: Application, name: "application", code: 'capp', cocoa_class: none, properties: none, elements: none  [macos.scripting.class-per-subject]
 

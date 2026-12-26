@@ -23,6 +23,20 @@ pub(crate) const PHRASES: &[PhraseDeclaration] = &[
         access_key: Some('a'),
         ..phrase(PHRASE_OPEN_ANYWAY, "Open Anyway", "Open anyway", "Verb: open an archive that was refused, because it may show other files elsewhere")
     },
+    phrase(PHRASE_DESTINATION, "Destination", "Destination", "Label: the folder that files are extracted into"),
+    phrase(PHRASE_EXTRACTING, "Extracting", "Extracting", "What the app is doing while it takes files out of an archive"),
+    PhraseDeclaration {
+        access_key: Some('e'),
+        ..phrase(PHRASE_EXTRACT_ALL, "Extract All", "Extract all", "Verb: take every file out of an archive, into a folder that is asked for next")
+    },
+    PhraseDeclaration {
+        access_key: Some('h'),
+        ..phrase(PHRASE_EXTRACT_HERE, "Extract Here", "Extract here", "Verb: take the selected files out of an archive. \"Here\" is the folder that the archive is in")
+    },
+    PhraseDeclaration {
+        access_key: Some('t'),
+        ..phrase(PHRASE_EXTRACT_TO, "Extract To", "Extract to", "Verb: take the selected files out of an archive, into a folder that is asked for next")
+    },
     phrase(PHRASE_NO_ARCHIVE_OPEN, "No Archive Open", "No archive open", "Heading of a window that shows nothing yet. \"Open\" is an adjective"),
     phrase(PHRASE_ARCHIVE_UNREADABLE, "Could Not Open Archive", "Could not open archive", "Heading where an archive's files would be. The reason follows below, in sentences"),
     phrase(PHRASE_ARCHIVE_INCOMPLETE, "Some Files Are Not Listed", "Some files are not listed", "Above a list of files that ends too early, because the archive could be read only in part"),

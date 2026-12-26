@@ -8,6 +8,7 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::time::Duration;
 
 use archiver_core::ArchiverComposition;
+use archiver_definition::ArchiverOperation;
 use archiver_definition::ids::{COLUMN_MODIFIED, COLUMN_NAME, COLUMN_SIZE, ENTRIES};
 use diogenes_job_host::InProcessJobHost;
 use diogenes_store::job::JobTimestamp;
@@ -125,7 +126,7 @@ pub fn is_listed(store: &Store, shown: &ShownLists, document: DocumentId) -> boo
     }
 }
 
-/// The latest job of this document, which so far is always a listing.
+/// The latest listing of this document. Kept when the document has closed.
 pub fn listing_of(store: &Store, document: DocumentId) -> Option<StoreJobState> {
-    store.view().jobs().filter(|(_, job)| job.document == Some(document)).last().map(|(_, job)| job.clone())
+    store.view().jobs().filter(|(_, job)| job.document == Some(document) && job.operation == ArchiverOperation::Open.id()).last().map(|(_, job)| job.clone())
 }

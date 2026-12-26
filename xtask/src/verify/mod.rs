@@ -273,6 +273,11 @@ struct PlannedAction {
     is_enabled: Option<bool>,
 }
 
+/// Whether an action can be invoked in this run, whatever the app decides.
+fn can_be_invoked_in(scenario: &Scenario, action: ActionId) -> bool {
+    PlannedAction::declared(String::new(), action, scenario.document.is_some()).is_enabled == Some(true)
+}
+
 impl PlannedAction {
     /// An action of the platform's own, which nobody declared and nothing disables.
     fn of_the_catalog(name: String) -> Self {

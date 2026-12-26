@@ -1,8 +1,11 @@
 //! What roadmap package M1.A promises about the definition.
 
-use archiver_definition::ids::ENTRY_CAN_BE_OPENED;
+use archiver_definition::ids::{ENTRIES_ARE_SELECTED, ENTRY_CAN_BE_OPENED, PARAM_DESTINATION, PARAM_ENTRIES};
 use archiver_definition::{ARCHIVER, ArchiverAction, ArchiverOperation};
-use diogenes_ui_model::{ActionAvailability, ObservableScope, ObservableSource, OperationScripting, PlaceholderCondition, PlatformSet, SceneDeclaration};
+use diogenes_ui_model::{
+    ActionAvailability, ActionEffect, ObservableScope, ObservableSource, OperationJobServes, OperationRuns, OperationScripting, ParamBinding, ParamDefault,
+    PlaceholderCondition, PlatformSet, SceneDeclaration,
+};
 
 /// The compile-time assertion stops at the first problem; this lists them all.
 #[test]
@@ -32,6 +35,37 @@ fn it_holds_what_m1_needs() {
 fn opening_an_entry_is_declared_and_not_promised() {
     assert_eq!(ArchiverAction::OpenEntry.declaration().enabled, ActionAvailability::When(ENTRY_CAN_BE_OPENED));
     assert!(matches!(ArchiverOperation::OpenEntry.declaration().scripting, OperationScripting::NotScripted { .. }));
+}
+
+/// 0002 D3.1, 0025 section 7: one verb, and three ways to offer it.
+#[test]
+fn what_is_extracted_and_where_to_is_all_that_tells_the_three_apart() {
+    let offered = |action: ArchiverAction| {
+        let declared = action.declaration();
+        let ActionEffect::Performs { operation, bindings } = declared.effect else { panic!("{action:?} performs nothing") };
+        assert_eq!(operation, ArchiverOperation::Extract.id());
+        let from = |param| bindings.iter().find(|bound| bound.param == param).unwrap().binding;
+        (from(PARAM_ENTRIES), from(PARAM_DESTINATION), declared.enabled)
+    };
+    let selected = ActionAvailability::When(ENTRIES_ARE_SELECTED);
+    assert_eq!(offered(ArchiverAction::ExtractHere), (ParamBinding::CurrentSelection, ParamBinding::Default, selected));
+    assert_eq!(offered(ArchiverAction::ExtractTo), (ParamBinding::CurrentSelection, ParamBinding::Ask, selected));
+    assert_eq!(offered(ArchiverAction::ExtractAll), (ParamBinding::Default, ParamBinding::Ask, ActionAvailability::InADocument));
+    // So a script that names neither gets both, and M5.B can put smart extract behind the second.
+    assert!(ArchiverOperation::Extract.declaration().params.iter().all(|param| param.default == ParamDefault::Computed));
+}
+
+/// 0027 item 1.2.
+#[test]
+fn what_is_read_goes_with_the_document_and_what_is_made_does_not() {
+    for operation in ArchiverOperation::ALL {
+        let OperationRuns::AsJob { serves, .. } = operation.declaration().runs else { panic!("{operation:?} is no job") };
+        let expected = match operation {
+            ArchiverOperation::Open | ArchiverOperation::OpenEntry | ArchiverOperation::OpenAnyway => OperationJobServes::TheDocument,
+            ArchiverOperation::Extract => OperationJobServes::ThePerson,
+        };
+        assert_eq!(serves, expected, "{operation:?}");
+    }
 }
 
 /// The platforms are peers, and this app is the same thing on each. What an archive that was

@@ -55,6 +55,7 @@ pub(crate) const SCENES: &[SceneDeclaration] = &[SceneDeclaration::Browser(Brows
     collection: CollectionPart {
         collection: ENTRIES,
         activation: ArchiverAction::OpenEntry.id(),
+        selection_actions: crate::actions::SELECTION_ACTIONS,
         ..CollectionPart::new(PART_ENTRY_LIST)
     },
     placeholders: &[PlaceholderPart {
@@ -78,6 +79,7 @@ pub(crate) const SCENES: &[SceneDeclaration] = &[SceneDeclaration::Browser(Brows
         offered_on: WHERE_A_REFUSAL_HAS_A_PLACE,
         ..ContentsInDoubtPart::new(PART_IN_DOUBT)
     }),
+    actions: crate::actions::BROWSER_ACTIONS,
     ..BrowserSceneDeclaration::new(SCENE_BROWSER)
 })];
 

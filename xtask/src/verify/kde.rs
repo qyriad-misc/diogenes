@@ -20,7 +20,7 @@ use super::report::{ComparisonOutcome, PlannedItem, VerifyReport, differences_in
 use super::screenshot::WindowFrameKind;
 use super::session::{AppSession, DBUS_DUMP};
 use super::{
-    BusObject, DesktopChecks, ExportedAction, PlannedAction, Scenario, SessionNoise, ShownRow, call, compare_exported_actions, compare_gone, compare_picture, compare_rows,
+    BusObject, DesktopChecks, ExportedAction, PlannedAction, Scenario, SessionNoise, ShownRow, call, can_be_invoked_in, compare_exported_actions, compare_gone, compare_picture, compare_rows,
     dumped_tree, keep, results_in,
 };
 
@@ -259,6 +259,7 @@ impl DesktopChecks for KdeChecks {
     fn out_of_reach(&self) -> &'static [&'static str] {
         &[
             "the About and shortcuts dialogs: verify does not open them",
+            "the dialog of an action that needs a document: they are opened in the window without one",
             "the message for an archive that cannot be read, and progress: neither run has one",
             "what each entry's time is, and which keys do what",
             "what the hamburger button opens: KHamburgerMenu fills its menu when it is shown, and Wayland shows no menu to an app that has had no click",
@@ -351,6 +352,9 @@ impl DesktopChecks for KdeChecks {
         for gathering in &*self.plan.gathering {
             let KdeGatheringDialog::FileDialog(dialog) = &gathering.dialog else { continue };
             let action = self.plan.actions.iter().find(|action| action.action == gathering.action).expect("plan --check: what gathers is an action of the plan");
+            if !can_be_invoked_in(scenario, action.action) {
+                continue;
+            }
             let outcome = self.activate(session, &action.name).and_then(|()| {
                 session.capture_everything("file-dialog.png", "file-dialog-accessibility.txt")?;
                 Ok(compare_file_dialog(&read_applications(&session.read_capture("file-dialog-accessibility.txt")?)?, dialog))
@@ -495,9 +499,9 @@ mod tests {
     use super::super::accessibility::read_dump;
     use super::*;
 
-    /// A window with the plan's actions and the emitted `.rc`, made by hand in C++ before
-    /// there was a realiser; with the menu bar showing.
-    const STAND_IN: &str = include_str!("../../../docs/milestones/m1/kde-xmlgui-rc-close-a11y.txt");
+    /// The app's part of `accessibility.txt` of the empty run, copied from the captures of `verify kde`. A
+    /// change of what the plan has in this window wants it copied again.
+    const EMPTY: &str = include_str!("seen/kde-empty.txt");
 
     fn compare_bars(dump: &str) -> VerifyReport {
         let checks = KdeChecks::new();
@@ -512,32 +516,32 @@ mod tests {
 
     #[test]
     fn a_window_with_the_emitted_rc_agrees_with_the_plan() {
-        let report = compare_bars(STAND_IN);
-        assert_eq!(report.comparisons.len(), 6, "{report}");
+        let report = compare_bars(EMPTY);
+        assert_eq!(report.comparisons.len(), 7, "{report}");
         assert!(report.is_success(), "{report}");
     }
 
     #[test]
     fn a_menu_without_an_entry_and_a_line_too_many_are_said() {
-        let without_close = STAND_IN.replace("          menu item \"Close\" [not-showing] (Press) @4,68 153x29\n", "");
+        let without_close = EMPTY.replace("          menu item \"Close\" [not-showing] (Press) @4,38 153x29\n", "");
         let said = compare_bars(&without_close).to_string();
         assert!(said.contains("the plan places `file_close` in the menu “File”; the accessibility tree has no entry named “Close” there"), "{said}");
         assert!(!said.contains("an entry named “(line)”"), "both lines are planned: {said}");
 
-        let said = compare_bars(&STAND_IN.replace("menu item \"Edit\"", "menu item \"Archive\"")).to_string();
-        assert!(said.contains("the plan places `edit` in the menu bar") && said.contains("“Archive”, which the plan does not place there"), "{said}");
+        let said = compare_bars(&EMPTY.replace("menu item \"Edit\"", "menu item \"Elsewhere\"")).to_string();
+        assert!(said.contains("the plan places `edit` in the menu bar") && said.contains("“Elsewhere”, which the plan does not place there"), "{said}");
     }
 
     #[test]
     fn an_action_that_kde_has_no_words_for_costs_only_the_menu_it_is_in() {
         let checks = KdeChecks::new();
-        let tree = read_dump(STAND_IN).unwrap();
+        let tree = read_dump(EMPTY).unwrap();
         let mut words = checks.action_words();
         words.insert("file_close".to_owned(), Err("no such object".to_owned()));
         let mut report = VerifyReport::default();
         checks.compare_menu_bar(tree.find(|node| node.role == "menu bar").unwrap(), &words, checks.window().1, "empty", &mut report);
         let said = report.to_string();
-        assert!(said.contains("NOT CHECKED  [empty] the menu “File”: no such object") && said.contains("4 pass, 0 differ, 1 not checked"), "{said}");
+        assert!(said.contains("NOT CHECKED  [empty] the menu “File”: no such object") && said.contains("5 pass, 0 differ, 1 not checked"), "{said}");
     }
 
     #[test]

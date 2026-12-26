@@ -12,7 +12,7 @@ use diogenes_idiom_gnome::{GnomeIdiomRules, resolve_gnome};
 use diogenes_plan::gnome::{
     GnomeAccelerator, GnomeActionEffect, GnomeActionGroup, GnomeActionName, GnomeCommand, GnomeFileDialogPlan, GnomeFileFilter, GnomeGatheringStep, GnomeHeaderControl,
     GnomeHeaderItem, GnomeMenuPlan, GnomePartRealisation, GnomePlan, GnomePlanCondition,
-    GnomeStatusPagePlan, GnomeWindowPlan, GnomeWindowTitle,
+    GnomeStatusPagePlan, GnomeWhenDisabled, GnomeWindowPlan, GnomeWindowTitle,
 };
 use diogenes_plan::{PlanLabel, render_label, render_message};
 use serde::Deserialize;
@@ -22,7 +22,7 @@ use super::report::{ComparisonOutcome, PlannedItem, VerifyReport, differences_in
 use super::screenshot::WindowFrameKind;
 use super::session::AppSession;
 use super::{
-    BusObject, DesktopChecks, ExportedAction, PlannedAction, Scenario, SessionNoise, ShownRow, call, compare_exported_actions, compare_gone, compare_picture, compare_rows,
+    BusObject, DesktopChecks, ExportedAction, PlannedAction, Scenario, SessionNoise, ShownRow, call, can_be_invoked_in, compare_exported_actions, compare_gone, compare_picture, compare_rows,
     dumped_tree, keep, results_in,
 };
 
@@ -93,8 +93,8 @@ impl GnomeChecks {
         Ok(compare_exported_actions(&self.planned_actions(group, scenario.document.is_some()), &exported, &path))
     }
 
-    /// `may_have_jobs`: nothing has been asked of the app yet, so there can be none.
-    fn compare_header_bar(&self, frame: &AccessibleNode, title: &str, may_have_jobs: bool) -> Result<[(&'static str, ComparisonOutcome); 2], String> {
+    /// Without a document nothing has been asked of the app yet, so there can be no jobs.
+    fn compare_header_bar(&self, frame: &AccessibleNode, title: &str, has_document: bool) -> Result<[(&'static str, ComparisonOutcome); 2], String> {
         let bar = header_bar(frame, title)?;
         let plan = &self.window().header_bar;
         let (start, end) = split_at_title(bar, title);
@@ -106,11 +106,17 @@ impl GnomeChecks {
                 .filter_map(|item| {
                     let named = PlannedItem { id: control_id(&item.control), name: label(&item.tooltip) };
                     let is_for_jobs = item.control == GnomeHeaderControl::JobsButton;
-                    if is_for_jobs && !may_have_jobs {
+                    // `None`: the app decides whether it is enabled.
+                    let is_enabled = match item.control {
+                        GnomeHeaderControl::ActionButton(action) => PlannedAction::declared(String::new(), action.id, has_document).is_enabled,
+                        _ => Some(true),
+                    };
+                    let goes = item.when_disabled == GnomeWhenDisabled::Hidden;
+                    if (is_for_jobs && !has_document) || (goes && is_enabled == Some(false)) {
                         absent.push(named.name);
                         return None;
                     }
-                    let may_be_absent = is_for_jobs || item.shown_when != GnomePlanCondition::Always;
+                    let may_be_absent = is_for_jobs || item.shown_when != GnomePlanCondition::Always || (goes && is_enabled.is_none());
                     if may_be_absent && !found.contains(&named.name) {
                         absent.push(named.name);
                         return None;
@@ -227,6 +233,7 @@ impl DesktopChecks for GnomeChecks {
     fn out_of_reach(&self) -> &'static [&'static str] {
         &[
             "the shortcuts and About dialogs: verify does not open them",
+            "the dialog of an action that needs a document: they are opened in the window without one",
             "the page for an archive that cannot be read, and the list of jobs: neither run has one",
             "what each entry's time is, and which keys do what outside the menu",
         ]
@@ -304,6 +311,9 @@ impl DesktopChecks for GnomeChecks {
             // What is asked after the first step wants an answer to it.
             let Some(GnomeGatheringStep::FileDialog(dialog)) = gathering.steps.first() else { continue };
             let action = self.plan.actions.iter().find(|action| action.name.id == gathering.action).expect("plan --check: what gathers is an action of the plan").name;
+            if !can_be_invoked_in(scenario, action.id) {
+                continue;
+            }
             let outcome = self.activate(session, action).and_then(|()| {
                 session.capture_everything("file-dialog.png", "file-dialog-accessibility.txt")?;
                 compare_file_dialog(&read_applications(&session.read_capture("file-dialog-accessibility.txt")?)?, dialog)
@@ -515,12 +525,14 @@ mod tests {
     use super::super::accessibility::read_dump;
     use super::*;
 
-    const EMPTY: &str = include_str!("../../../docs/milestones/m1/gnome-empty-window-a11y.txt");
-    const ARCHIVE: &str = include_str!("../../../docs/milestones/m1/gnome-archive-a11y.txt");
+    // `accessibility.txt` of both runs, copied from the captures of `verify gnome`. A change of
+    // what the plan has in this window wants them copied again.
+    const EMPTY: &str = include_str!("seen/gnome-empty.txt");
+    const ARCHIVE: &str = include_str!("seen/gnome-archive.txt");
 
     fn header_of(dump: &str, title: &str) -> [(&'static str, ComparisonOutcome); 2] {
         let tree = read_dump(dump).unwrap();
-        GnomeChecks::new().compare_header_bar(&tree.children[0], title, false).unwrap()
+        GnomeChecks::new().compare_header_bar(&tree.children[0], title, title != "Diogenes").unwrap()
     }
 
     #[test]
@@ -552,8 +564,9 @@ mod tests {
         assert!(matches!((&start, &end), (ComparisonOutcome::Differs(_), ComparisonOutcome::Differs(_))), "{start:?} {end:?}");
     }
 
-    /// As `menu-items.py` printed it on 2026-12-25 with GTK 4.24.1.
+    /// As `menu-items.py` printed it on 2026-12-26 with GTK 4.24.1.
     const MENU: &str = r#"[{"role": "menu item", "name": "", "keys": "Control+O Alt+o"}, {"role": "separator", "name": "", "keys": ""},
+        {"role": "menu item", "name": "", "keys": "Control+E Alt+e"}, {"role": "separator", "name": "", "keys": ""},
         {"role": "menu item", "name": "", "keys": "Control+? Alt+k"}, {"role": "menu item", "name": "", "keys": "Alt+a"}]"#;
 
     fn compare_with(rows: &[GtkMenuRow]) -> Result<ComparisonOutcome, String> {
@@ -573,15 +586,15 @@ mod tests {
     fn the_items_of_a_menu_are_known_by_their_keys_while_gtk_names_none() {
         let mut rows: Vec<GtkMenuRow> = serde_json::from_str(MENU).unwrap();
         let agreed = compare_with(&rows).unwrap();
-        assert!(matches!(&agreed, ComparisonOutcome::Pass(said) if said.starts_with("app.open | app.shortcuts app.about (known by their keys")), "{agreed:?}");
+        assert!(matches!(&agreed, ComparisonOutcome::Pass(said) if said.starts_with("app.open | win.extract-all | app.shortcuts app.about (known by their keys")), "{agreed:?}");
 
         // Should GTK name them one day, the name counts.
-        rows[3].name = "Credits".to_owned();
+        rows[5].name = "Credits".to_owned();
         assert!(format!("{:?}", compare_with(&rows)).contains("calls it “About Diogenes”; there is “Credits”"));
 
-        rows[3].name.clear();
-        rows.swap(2, 3);
-        assert!(format!("{:?}", compare_with(&rows)).contains("`app.shortcuts` at place 3"));
+        rows[5].name.clear();
+        rows.swap(4, 5);
+        assert!(format!("{:?}", compare_with(&rows)).contains("`app.shortcuts` at place 5"));
         rows.pop();
         assert!(format!("{:?}", compare_with(&rows)).contains("the open menu has"));
     }

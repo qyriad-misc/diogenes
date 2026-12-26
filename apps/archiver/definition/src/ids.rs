@@ -20,6 +20,12 @@ closed_keys! {
         OpenEntry = "open-entry",
         /// Shows what is in an archive that was refused, because it leads to several contents.
         OpenAnyway = "open-anyway",
+        /// Takes everything out of an archive, into a folder that is asked for.
+        ExtractAll = "extract-all",
+        /// Takes what is selected out of an archive, to where the archive is.
+        ExtractHere = "extract-here",
+        /// The same, into a folder that is asked for.
+        ExtractTo = "extract-to",
         About = "about",
         Quit = "quit",
     }
@@ -35,6 +41,8 @@ closed_keys! {
         OpenEntry = "open-entry",
         /// Lists a refused archive once more, by the reading its backend prefers.
         OpenAnyway = "open-anyway",
+        /// Makes files of what is in an archive.
+        Extract = "extract",
     }
 }
 
@@ -49,8 +57,11 @@ pub const COLUMN_MODIFIED: ColumnId = ColumnId("modified");
 pub const PARAM_ARCHIVE: ParamId = ParamId("archive");
 /// What an operation works on, of what is in the archive.
 pub const PARAM_ENTRIES: ParamId = ParamId("entries");
+/// The folder that an operation puts files in.
+pub const PARAM_DESTINATION: ParamId = ParamId("destination");
 
 pub const GROUP_LIFECYCLE: ActionGroupId = ActionGroupId("lifecycle");
+pub const GROUP_CONTENT: ActionGroupId = ActionGroupId("content");
 pub const GROUP_ENTRY: ActionGroupId = ActionGroupId("entry");
 pub const GROUP_APPLICATION: ActionGroupId = ActionGroupId("application");
 
@@ -59,6 +70,11 @@ pub const PART_ENTRY_LIST: PartId = PartId("entry-list");
 pub const PART_NOTHING_OPEN: PartId = PartId("nothing-open");
 pub const PART_UNREADABLE: PartId = PartId("unreadable");
 pub const PART_IN_DOUBT: PartId = PartId("in-doubt");
+
+/// Entries of this archive are selected, and something can be done to them. While the archive is
+/// being read, or if it could not be read to its end, nothing can: a job finds an entry by the
+/// complete listing it is from (0014 item 5).
+pub const ENTRIES_ARE_SELECTED: Observable<bool> = Observable::new(ObservableId("entries-are-selected"));
 
 /// Something is selected in this archive that can be opened. Until roadmap milestone
 /// M5 can open an entry, it is always false.
@@ -77,6 +93,11 @@ pub const PHRASE_MODIFIED: PhraseKey = PhraseKey("modified");
 pub const PHRASE_OPENING: PhraseKey = PhraseKey("opening");
 pub const PHRASE_OPEN_ENTRY: PhraseKey = PhraseKey("open-entry");
 pub const PHRASE_OPEN_ANYWAY: PhraseKey = PhraseKey("open-anyway");
+pub const PHRASE_DESTINATION: PhraseKey = PhraseKey("destination");
+pub const PHRASE_EXTRACTING: PhraseKey = PhraseKey("extracting");
+pub const PHRASE_EXTRACT_ALL: PhraseKey = PhraseKey("extract-all");
+pub const PHRASE_EXTRACT_HERE: PhraseKey = PhraseKey("extract-here");
+pub const PHRASE_EXTRACT_TO: PhraseKey = PhraseKey("extract-to");
 pub const PHRASE_NO_ARCHIVE_OPEN: PhraseKey = PhraseKey("no-archive-open");
 pub const PHRASE_ARCHIVE_UNREADABLE: PhraseKey = PhraseKey("archive-unreadable");
 pub const PHRASE_ARCHIVE_INCOMPLETE: PhraseKey = PhraseKey("archive-incomplete");

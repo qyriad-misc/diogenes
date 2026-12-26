@@ -10,12 +10,15 @@
 
 #![deny(clippy::disallowed_methods, clippy::disallowed_types)]
 
+use std::path::{Path, PathBuf};
+
 use archiver_definition::ArchiverOperation;
-use archiver_definition::ids::{ARCHIVE_CAN_BE_OPENED_ANYWAY, ENTRY_CAN_BE_OPENED, PARAM_ARCHIVE};
+use archiver_definition::ids::{ARCHIVE_CAN_BE_OPENED_ANYWAY, ENTRIES, ENTRIES_ARE_SELECTED, ENTRY_CAN_BE_OPENED, PARAM_ARCHIVE, PARAM_DESTINATION, PARAM_ENTRIES};
 use diogenes_archive_model::ArchiveReadingChoice;
-use diogenes_store::job::{JobCommand, JobFailureWayPast, JobPromptRoute};
+use diogenes_store::job::{JobCommand, JobConflictPolicy, JobFailureWayPast, JobId, JobPromptRoute, JobWireOsString, JobWirePath};
 use diogenes_store::{
-    ComputedParamRequest, DocumentId, DocumentListing, DocumentLocation, JobWork, JobWorkKind, ObservableWriter, OpenDisposition, OpenResolution, OpenedDocument,
+    ComputedParamRequest, DocumentId, DocumentListing, DocumentLocation, DocumentReach, JobWork, JobWorkEntries, JobWorkKind, ObservableWriter, OpenDisposition,
+    OpenResolution, OpenedDocument,
     OperationCall, OperationOrigin, OperationOutcome, OperationRefusal, OperationRefusalReason, ParamValue, StoreApplication, StoreNotice,
     StoreUpdateScope, StoreView,
 };
@@ -59,7 +62,7 @@ impl StoreApplication for ArchiverApplication {
             // only because the list must say what "open this" means.
             ArchiverOperation::OpenEntry => {
                 let from = call.document.and_then(|document| scope.view().location(document)).map_or_else(|| "an archive".to_owned(), name_of);
-                Err(not_now(operation, format!("Opening a file from inside {from} is not possible yet (roadmap package M5.C). Extract it with another app, and open it from there.")))
+                Err(not_now(operation, format!("Opening a file from inside {from} is not possible yet (roadmap package M5.C). Extract it, and open it from there.")))
             }
 
             // Read what was refused once more, by the reading its backend prefers. Nothing
@@ -72,18 +75,30 @@ impl StoreApplication for ArchiverApplication {
                     .map(|(document, location)| OperationOutcome::AwaitsJob(list(document, &location, ArchiveReadingChoice::Preferred, scope)))
                     .ok_or_else(|| not_now(operation, "This archive was not refused for having several contents, so there is nothing to open anyway.".to_owned()))
             }
+
+            // Make files of what is in an archive, all of it or some.
+            ArchiverOperation::Extract => extract_from_document(call, scope),
         };
         outcome.unwrap_or_else(OperationOutcome::Refused)
     }
 
-    /// Nothing the archiver declares has a computed default. The first will be
-    /// where smart extract puts things (roadmap package M5.B).
-    fn compute_param(&self, request: ComputedParamRequest<'_>, _view: StoreView<'_>) -> Result<ParamValue, OperationRefusal> {
-        Err(OperationRefusal {
+    /// What `extract` does when it is not told: everything, beside the archive. Roadmap package
+    /// M5.B puts smart extract here, and nothing that calls the operation changes with it.
+    fn compute_param(&self, request: ComputedParamRequest<'_>, view: StoreView<'_>) -> Result<ParamValue, OperationRefusal> {
+        let refused = |message| OperationRefusal {
             operation: request.operation,
             reason: OperationRefusalReason::NoComputedValue { param: request.param },
-            message: format!("There is no suggestion for `{}`. Say what it is to be.", request.param.0),
-        })
+            message,
+        };
+        match (ArchiverOperation::from_id(request.operation), request.param) {
+            (Some(ArchiverOperation::Extract), PARAM_ENTRIES) => Ok(ParamValue::Entries(JobWorkEntries::All)),
+            (Some(ArchiverOperation::Extract), PARAM_DESTINATION) => {
+                let archive = request.document.and_then(|document| Some((view.location(document)?, view.reach(document))));
+                let (location, reach) = archive.ok_or_else(|| refused("There is no open archive to extract from.".to_owned()))?;
+                beside(location, reach).map(ParamValue::Directory).map_err(refused)
+            }
+            _ => Err(refused(format!("There is no suggestion for `{}`. Say what it is to be.", request.param.0))),
+        }
     }
 
     fn notice(&mut self, notice: StoreNotice<'_>, scope: &mut StoreUpdateScope<'_>) {
@@ -105,7 +120,7 @@ impl StoreApplication for ArchiverApplication {
             // that has changed says so itself.
             StoreNotice::DocumentFile { document: _, event: _ } => {}
 
-            // The one kind of job there is, a listing, needs nothing done after it.
+            // Neither a listing nor an extraction needs anything done after it.
             // How it ended is in the store's `StoreJobState`, words and all, beside
             // the document, which stays open for them to be shown in.
             StoreNotice::JobEnded { job: _, end: _ } => {}
@@ -117,6 +132,10 @@ impl StoreApplication for ArchiverApplication {
 
     fn derive_observables(&self, out: &mut ObservableWriter<'_>) {
         out.each_document(|out| {
+            let (view, document) = (out.view(), out.document());
+            let is_listed = matches!(view.listing(document), Some(DocumentListing::Complete));
+            let selected = is_listed && view.selection_summary(document, ENTRIES).rows > 0;
+            out.set(ENTRIES_ARE_SELECTED, selected);
             // Whatever is selected: nothing can open it before roadmap package M5.C.
             out.set(ENTRY_CAN_BE_OPENED, false);
             let refused = can_be_opened_anyway(out.view(), out.document());
@@ -162,9 +181,8 @@ fn open(call: OperationCall<'_>, scope: &mut StoreUpdateScope<'_>) -> Result<Ope
 /// somebody stopped that: whoever opens the same file once more has put it right, or wants to
 /// know whether it still is as it was (0020 item 1), or wants the rest after all (0026 item 3).
 ///
-/// `_origin` is what an extracting open will take its questions' route from
-/// (0013 C9).
-fn opened(location: &DocumentLocation, _origin: OperationOrigin, resolution: OpenResolution, scope: &mut StoreUpdateScope<'_>) -> OperationOutcome {
+/// `origin` is what an extracting open takes its questions' route from (0013 C9).
+fn opened(location: &DocumentLocation, origin: OperationOrigin, resolution: OpenResolution, scope: &mut StoreUpdateScope<'_>) -> OperationOutcome {
     let OpenResolution { disposition, document } = resolution;
     match (disposition, document) {
         (OpenDisposition::Browse, OpenedDocument::Created(document)) => match location {
@@ -173,7 +191,7 @@ fn opened(location: &DocumentLocation, _origin: OperationOrigin, resolution: Ope
             // window that stayed empty would look like an archive with nothing in it.
             DocumentLocation::Nested { .. } => {
                 scope.close_document(document);
-                let message = "An archive inside another archive cannot be opened yet (roadmap package M5.C). Extract it with another app, and open it from there.";
+                let message = "An archive inside another archive cannot be opened yet (roadmap package M5.C). Extract it, and open it from there.";
                 OperationOutcome::Refused(not_now(ArchiverOperation::Open, message.to_owned()))
             }
         },
@@ -185,9 +203,19 @@ fn opened(location: &DocumentLocation, _origin: OperationOrigin, resolution: Ope
         // The archive it was in has been closed, and the store has recorded that.
         (OpenDisposition::Browse, OpenedDocument::NotOpen) => OperationOutcome::Completed,
 
+        // "Extract Here" on a file: nobody has listed it, and nobody is shown it. If it happens to be
+        // open, it is extracted as it is shown there.
+        (OpenDisposition::ExtractBeside, document) => {
+            let document = document.id();
+            let extracted = beside(location, document.and_then(|document| scope.view().reach(document)))
+                .map_err(|message| not_now(ArchiverOperation::Extract, message))
+                .and_then(|destination| extract(document, location, JobWorkEntries::All, &destination, origin, scope));
+            extracted.map_or_else(OperationOutcome::Refused, OperationOutcome::AwaitsJob)
+        }
+
         // Neither the policy we start with nor any parameter of ours asks for these.
-        (OpenDisposition::ExtractBeside | OpenDisposition::ExtractSmart, _) => {
-            let message = format!("{} was to be extracted instead of opened, which is not possible yet (roadmap package M5.B). Open it to see what is in it.", name_of(location));
+        (OpenDisposition::ExtractSmart, _) => {
+            let message = format!("{} was to be extracted to wherever suits it best, which is not possible yet (roadmap package M5.B). Open it, and extract it from there.", name_of(location));
             OperationOutcome::Refused(not_now(ArchiverOperation::Open, message))
         }
         (OpenDisposition::Ask, _) => {
@@ -198,7 +226,7 @@ fn opened(location: &DocumentLocation, _origin: OperationOrigin, resolution: Ope
 }
 
 /// Reads what is in an archive into its document.
-fn list(document: DocumentId, archive: &DocumentLocation, reading: ArchiveReadingChoice, scope: &mut StoreUpdateScope<'_>) -> diogenes_store::job::JobId {
+fn list(document: DocumentId, archive: &DocumentLocation, reading: ArchiveReadingChoice, scope: &mut StoreUpdateScope<'_>) -> JobId {
     scope.start_job(JobWork {
         // Every listing is shown as an opening, this one and any later one (0013 C12.3).
         operation: ArchiverOperation::Open.id(),
@@ -211,6 +239,81 @@ fn list(document: DocumentId, archive: &DocumentLocation, reading: ArchiveReadin
         // failing for want of one.
         prompts: JobPromptRoute::Unattended,
     })
+}
+
+/// The extract operation, on an archive that is open.
+///
+/// Costs the same whatever is selected: a selection is handed on as the ranges it consists of, and
+/// becomes entries on another thread (0003 D1.3).
+fn extract_from_document(call: OperationCall<'_>, scope: &mut StoreUpdateScope<'_>) -> Result<OperationOutcome, OperationRefusal> {
+    let open = call.document.and_then(|document| Some((document, scope.view().location(document)?.clone())));
+    let (document, archive) = open.ok_or_else(|| not_now(ArchiverOperation::Extract, "There is no open archive to extract from.".to_owned()))?;
+    let entries = call.arguments.entries_or_all(PARAM_ENTRIES)?.clone();
+    let destination = call.arguments.directory(PARAM_DESTINATION)?;
+
+    if let JobWorkEntries::Selected(selection) = &entries {
+        if selection.by_parent.is_empty() {
+            let message = format!("Nothing is selected in {}. Select what is to be extracted, or extract everything.", name_of(&archive));
+            return Err(not_now(ArchiverOperation::Extract, message));
+        }
+        // The seal of a complete listing is what says which entries these are (0014 item 5). To go
+        // on without it would be to guess.
+        if scope.view().archive_state(document).is_none() {
+            let message = match scope.view().listing(document) {
+                Some(DocumentListing::Underway { .. }) => format!("{} is still being read. Wait until all of its files are listed, or extract everything.", name_of(&archive)),
+                _ => format!("{} was not read to its end, so its files cannot be extracted one by one. Extract everything, or open it again.", name_of(&archive)),
+            };
+            return Err(not_now(ArchiverOperation::Extract, message));
+        }
+    }
+    extract(Some(document), &archive, entries, destination, call.origin, scope).map(OperationOutcome::AwaitsJob)
+}
+
+/// Starts an extraction. `document` if the archive is open: then the job is held to what was listed.
+fn extract(
+    document: Option<DocumentId>,
+    archive: &DocumentLocation,
+    entries: JobWorkEntries,
+    destination: &Path,
+    origin: OperationOrigin,
+    scope: &mut StoreUpdateScope<'_>,
+) -> Result<JobId, OperationRefusal> {
+    if let DocumentLocation::Nested { .. } = archive {
+        let message = "An archive inside another archive cannot be extracted yet (roadmap package M5.C). Extract it from the outer one first, and open it from there.";
+        return Err(not_now(ArchiverOperation::Extract, message.to_owned()));
+    }
+    // Of a script, whose current folder is not ours, nor that of the process the job runs in.
+    if !destination.is_absolute() {
+        return Err(OperationRefusal {
+            operation: ArchiverOperation::Extract.id(),
+            reason: OperationRefusalReason::BadArgument { param: PARAM_DESTINATION },
+            message: format!("“{}” does not say from where it is meant. Give the whole path of the folder to extract to.", destination.display()),
+        });
+    }
+
+    Ok(scope.start_job(JobWork {
+        operation: ArchiverOperation::Extract.id(),
+        document,
+        archive: archive.clone(),
+        kind: JobWorkKind::Extract {
+            entries,
+            destination: JobWirePath { os: JobWireOsString::from_os_str(destination.as_os_str()), access_grant: None },
+            // Where there is nobody to ask, a file whose name is taken is left out, and that is reported.
+            conflicts: JobConflictPolicy::Ask,
+        },
+        prompts: origin.prompt_route(),
+    }))
+}
+
+/// The folder that the archive is in. `Err`: why it cannot be said, or not be used, and what to do.
+fn beside(archive: &DocumentLocation, reach: Option<DocumentReach>) -> Result<PathBuf, String> {
+    let DocumentLocation::File(path) = archive else {
+        return Err("This archive is inside another one, so there is no folder beside it. Choose where to extract to.".to_owned());
+    };
+    if reach == Some(DocumentReach::SingleFileGrant) {
+        return Err(format!("Only {} itself was shared with this app, and not the folder it is in. Choose where to extract to.", name_of(archive)));
+    }
+    path.parent().map(Path::to_owned).ok_or_else(|| format!("{} is not in a folder. Choose where to extract to.", name_of(archive)))
 }
 
 /// Whether nothing is shown of the archive, and the failure names a way past that.

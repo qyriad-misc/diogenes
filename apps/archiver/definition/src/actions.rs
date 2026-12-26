@@ -1,10 +1,10 @@
 //! What can be done with an archive, and the ways a person is offered it.
 
-use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, OperationConsequence, SemanticIcon, StandardActionRole};
+use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, OperationConsequence, SemanticIcon, ShortcutIntent, ShortcutKey, StandardActionRole};
 use diogenes_ui_model::{
     ActionAvailability, ActionDeclaration, ActionEffect, ActionGroupDeclaration, ActionId, ActionNaming, ActionRelevance, AppleEventCode, FourCharCode,
-    OperationDeclaration, OperationId, OperationJobServes, OperationRuns, OperationScripting, OperationTarget, ParamBinding, ParamBindingEntry, ParamDeclaration, ParamType,
-    Presentable,
+    OperationDeclaration, OperationId, OperationJobServes, OperationRuns, OperationScripting, OperationTarget, ParamBinding, ParamBindingEntry, ParamDeclaration, ParamDefault,
+    ParamType, Presentable,
 };
 
 use crate::ids::*;
@@ -54,6 +54,37 @@ impl ArchiverOperation {
                 },
                 ..OperationDeclaration::new(self.id())
             },
+            Self::Extract => OperationDeclaration {
+                target: OperationTarget::Document(ARCHIVE),
+                params: const { &[
+                    ParamDeclaration {
+                        label: PHRASE_FILES,
+                        value: ParamType::Entries { of: ENTRIES },
+                        // Everything. No constant can say so.
+                        default: ParamDefault::Computed,
+                        ..ParamDeclaration::new(PARAM_ENTRIES)
+                    },
+                    ParamDeclaration {
+                        label: PHRASE_DESTINATION,
+                        value: ParamType::DestinationDirectory,
+                        // Beside the archive. How that is worked out is the app's, and is to get
+                        // smarter (roadmap package M5.B) without anything here saying otherwise.
+                        default: ParamDefault::Computed,
+                        ..ParamDeclaration::new(PARAM_DESTINATION)
+                    },
+                ] },
+                // Nothing the user had is lost: a name that is taken is asked about, or left alone if
+                // nobody is there to be asked.
+                consequence: OperationConsequence::Benign,
+                // Whoever closes the window still wants the files.
+                runs: OperationRuns::AsJob { activity: PHRASE_EXTRACTING, serves: OperationJobServes::ThePerson },
+                scripting: OperationScripting::Scripted {
+                    apple_event: AppleEventCode { class: FourCharCode(*b"DgAr"), event: FourCharCode(*b"Extr") },
+                    // It works on an archive that is open, and a shortcut has a file.
+                    in_shortcuts: false,
+                },
+                ..OperationDeclaration::new(self.id())
+            },
         }
     }
 }
@@ -91,6 +122,50 @@ impl ArchiverAction {
                 offered_on: crate::content::WHERE_A_REFUSAL_HAS_A_PLACE,
                 ..ActionDeclaration::new(self.id())
             },
+            // Asks, since nobody has looked at what would land beside the archive.
+            Self::ExtractAll => ActionDeclaration {
+                naming: ActionNaming::Named {
+                    phrase: PHRASE_EXTRACT_ALL,
+                    icon: SemanticIcon::Extract,
+                    shortcut: Some(ShortcutIntent { primary: true, shift: false, alternate: false, key: ShortcutKey::Character('e') }),
+                },
+                group: GROUP_CONTENT,
+                effect: ActionEffect::Performs {
+                    operation: ArchiverOperation::Extract.id(),
+                    bindings: &[
+                        ParamBindingEntry { param: PARAM_ENTRIES, binding: ParamBinding::Default },
+                        ParamBindingEntry { param: PARAM_DESTINATION, binding: ParamBinding::Ask },
+                    ],
+                },
+                enabled: ActionAvailability::InADocument,
+                ..ActionDeclaration::new(self.id())
+            },
+            Self::ExtractHere => ActionDeclaration {
+                naming: ActionNaming::Named { phrase: PHRASE_EXTRACT_HERE, icon: SemanticIcon::Extract, shortcut: None },
+                group: GROUP_ENTRY,
+                effect: ActionEffect::Performs {
+                    operation: ArchiverOperation::Extract.id(),
+                    bindings: &[
+                        ParamBindingEntry { param: PARAM_ENTRIES, binding: ParamBinding::CurrentSelection },
+                        ParamBindingEntry { param: PARAM_DESTINATION, binding: ParamBinding::Default },
+                    ],
+                },
+                enabled: ActionAvailability::When(ENTRIES_ARE_SELECTED),
+                ..ActionDeclaration::new(self.id())
+            },
+            Self::ExtractTo => ActionDeclaration {
+                naming: ActionNaming::Named { phrase: PHRASE_EXTRACT_TO, icon: SemanticIcon::Extract, shortcut: None },
+                group: GROUP_ENTRY,
+                effect: ActionEffect::Performs {
+                    operation: ArchiverOperation::Extract.id(),
+                    bindings: &[
+                        ParamBindingEntry { param: PARAM_ENTRIES, binding: ParamBinding::CurrentSelection },
+                        ParamBindingEntry { param: PARAM_DESTINATION, binding: ParamBinding::Ask },
+                    ],
+                },
+                enabled: ActionAvailability::When(ENTRIES_ARE_SELECTED),
+                ..ActionDeclaration::new(self.id())
+            },
             Self::About => ActionDeclaration {
                 naming: ActionNaming::Standard(StandardActionRole::About),
                 group: GROUP_APPLICATION,
@@ -126,6 +201,7 @@ pub(crate) const ACTIONS: [ActionDeclaration; ArchiverAction::ALL.len()] = decla
 
 pub(crate) const GROUPS: &[ActionGroupDeclaration] = &[
     ActionGroupDeclaration { about: ActionGroupAbout::DocumentLifecycle, ..ActionGroupDeclaration::new(GROUP_LIFECYCLE) },
+    ActionGroupDeclaration { about: ActionGroupAbout::DocumentContent, noun: Some(PHRASE_ARCHIVE), ..ActionGroupDeclaration::new(GROUP_CONTENT) },
     ActionGroupDeclaration { about: ActionGroupAbout::Selection, noun: Some(PHRASE_FILE), ..ActionGroupDeclaration::new(GROUP_ENTRY) },
     ActionGroupDeclaration { about: ActionGroupAbout::Application, ..ActionGroupDeclaration::new(GROUP_APPLICATION) },
 ];
@@ -136,4 +212,16 @@ pub(crate) const APP_ACTIONS: &[ActionRelevance] = &[
     ActionRelevance { action: ArchiverAction::Open.id(), prominence: ActionProminence::InView },
     ActionRelevance { action: ArchiverAction::About.id(), prominence: ActionProminence::Reachable },
     ActionRelevance { action: ArchiverAction::Quit.id(), prominence: ActionProminence::Reachable },
+];
+
+/// What matters while an archive is in front.
+pub(crate) const BROWSER_ACTIONS: &[ActionRelevance] = &[
+    // It is what most people open an archive for.
+    ActionRelevance { action: ArchiverAction::ExtractAll.id(), prominence: ActionProminence::InView },
+];
+
+/// What one does to the selected files, most important first.
+pub(crate) const SELECTION_ACTIONS: &[ActionRelevance] = &[
+    ActionRelevance { action: ArchiverAction::ExtractHere.id(), prominence: ActionProminence::InView },
+    ActionRelevance { action: ArchiverAction::ExtractTo.id(), prominence: ActionProminence::InViewIfRoom },
 ];

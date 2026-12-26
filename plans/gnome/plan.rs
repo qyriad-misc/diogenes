@@ -97,6 +97,71 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
             },
             GnomeActionPlan {
                 name: GnomeActionName {
+                    group: GnomeActionGroup::Win,
+                    id: ActionId("extract-all"),
+                },
+                label: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("extract-all"),
+                        casing: PlanCasing::Title,
+                    },
+                    ellipsis: true,
+                    access_key: Some('e'),
+                },
+                icon: Some(GnomeIconName(Cow::Borrowed("folder-download-symbolic"))),
+                accelerators: Cow::Borrowed(
+                    &[GnomeAccelerator(Cow::Borrowed("<Control>e"))],
+                ),
+                effect: GnomeActionEffect::StoreOnly,
+                because: Because::Rule {
+                    rule: IdiomRuleId("gnome.action.named"),
+                    cites: "https://developer.gnome.org/hig/patterns/controls/menus.html",
+                },
+            },
+            GnomeActionPlan {
+                name: GnomeActionName {
+                    group: GnomeActionGroup::Win,
+                    id: ActionId("extract-here"),
+                },
+                label: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("extract-here"),
+                        casing: PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: Some('h'),
+                },
+                icon: Some(GnomeIconName(Cow::Borrowed("folder-download-symbolic"))),
+                accelerators: Cow::Borrowed(&[]),
+                effect: GnomeActionEffect::StoreOnly,
+                because: Because::Rule {
+                    rule: IdiomRuleId("gnome.action.named"),
+                    cites: "https://developer.gnome.org/hig/patterns/controls/menus.html",
+                },
+            },
+            GnomeActionPlan {
+                name: GnomeActionName {
+                    group: GnomeActionGroup::Win,
+                    id: ActionId("extract-to"),
+                },
+                label: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("extract-to"),
+                        casing: PlanCasing::Title,
+                    },
+                    ellipsis: true,
+                    access_key: Some('t'),
+                },
+                icon: Some(GnomeIconName(Cow::Borrowed("folder-download-symbolic"))),
+                accelerators: Cow::Borrowed(&[]),
+                effect: GnomeActionEffect::StoreOnly,
+                because: Because::Rule {
+                    rule: IdiomRuleId("gnome.action.named"),
+                    cites: "https://developer.gnome.org/hig/patterns/controls/menus.html",
+                },
+            },
+            GnomeActionPlan {
+                name: GnomeActionName {
                     group: GnomeActionGroup::App,
                     id: ActionId("about"),
                 },
@@ -215,6 +280,30 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                     cites: "https://developer.gnome.org/hig/patterns/containers/header-bars.html",
                                 },
                             },
+                            GnomeHeaderItem {
+                                control: GnomeHeaderControl::ActionButton(GnomeActionName {
+                                    group: GnomeActionGroup::Win,
+                                    id: ActionId("extract-all"),
+                                }),
+                                icon: GnomeIconName(
+                                    Cow::Borrowed("folder-download-symbolic"),
+                                ),
+                                face: GnomeHeaderFace::IconAndLabel,
+                                tooltip: PlanLabel {
+                                    text: PlanLabelText::Phrase {
+                                        key: PhraseKey("extract-all"),
+                                        casing: PlanCasing::Title,
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                shown_when: GnomePlanCondition::Always,
+                                when_disabled: GnomeWhenDisabled::Hidden,
+                                because: Because::Rule {
+                                    rule: IdiomRuleId("gnome.header.primary-at-start"),
+                                    cites: "https://developer.gnome.org/hig/patterns/containers/header-bars.html",
+                                },
+                            },
                         ],
                     ),
                     end: Cow::Borrowed(
@@ -275,6 +364,24 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                             command: GnomeCommand::Action(GnomeActionName {
                                                 group: GnomeActionGroup::App,
                                                 id: ActionId("open"),
+                                            }),
+                                            when_disabled: GnomeWhenDisabled::Insensitive,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("gnome.menu.by-group"),
+                                                cites: "https://developer.gnome.org/hig/patterns/controls/menus.html",
+                                            },
+                                        },
+                                    ],
+                                ),
+                            },
+                            GnomeMenuSection {
+                                label: None,
+                                items: Cow::Borrowed(
+                                    &[
+                                        GnomeMenuItem {
+                                            command: GnomeCommand::Action(GnomeActionName {
+                                                group: GnomeActionGroup::Win,
+                                                id: ActionId("extract-all"),
                                             }),
                                             when_disabled: GnomeWhenDisabled::Insensitive,
                                             because: Because::Rule {
@@ -388,7 +495,45 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                 activation: ActionId("open-entry"),
                                 activation_gesture: GnomeActivationGesture::DoubleClick,
                                 selection: GnomeSelectionIdiom::Extended,
-                                context_menu: None,
+                                context_menu: Some(GnomeMenuPlan {
+                                    sections: Cow::Borrowed(
+                                        &[
+                                            GnomeMenuSection {
+                                                label: None,
+                                                items: Cow::Borrowed(
+                                                    &[
+                                                        GnomeMenuItem {
+                                                            command: GnomeCommand::Action(GnomeActionName {
+                                                                group: GnomeActionGroup::Win,
+                                                                id: ActionId("extract-here"),
+                                                            }),
+                                                            when_disabled: GnomeWhenDisabled::Insensitive,
+                                                            because: Because::Rule {
+                                                                rule: IdiomRuleId("gnome.context-menu.by-relevance"),
+                                                                cites: "https://developer.gnome.org/hig/patterns/controls/menus.html",
+                                                            },
+                                                        },
+                                                        GnomeMenuItem {
+                                                            command: GnomeCommand::Action(GnomeActionName {
+                                                                group: GnomeActionGroup::Win,
+                                                                id: ActionId("extract-to"),
+                                                            }),
+                                                            when_disabled: GnomeWhenDisabled::Insensitive,
+                                                            because: Because::Rule {
+                                                                rule: IdiomRuleId("gnome.context-menu.by-relevance"),
+                                                                cites: "https://developer.gnome.org/hig/patterns/controls/menus.html",
+                                                            },
+                                                        },
+                                                    ],
+                                                ),
+                                            },
+                                        ],
+                                    ),
+                                    because: Because::Rule {
+                                        rule: IdiomRuleId("gnome.context-menu.selection-actions"),
+                                        cites: "https://developer.gnome.org/hig/patterns/containers/selection-mode.html",
+                                    },
+                                }),
                                 entry_transfer: None,
                             }),
                             because: Because::Rule {
@@ -546,6 +691,24 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                         ],
                     ),
                 },
+                GnomeShortcutsSection {
+                    title: PlanLabel {
+                        text: PlanLabelText::Phrase {
+                            key: PhraseKey("archive"),
+                            casing: PlanCasing::Title,
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                    items: Cow::Borrowed(
+                        &[
+                            GnomeCommand::Action(GnomeActionName {
+                                group: GnomeActionGroup::Win,
+                                id: ActionId("extract-all"),
+                            }),
+                        ],
+                    ),
+                },
             ],
         ),
         because: Because::Rule {
@@ -593,6 +756,68 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                                 },
                                 ellipsis: false,
                                 access_key: Some('o'),
+                            },
+                        }),
+                    ],
+                ),
+                because: Because::Rule {
+                    rule: IdiomRuleId("gnome.gather.file-dialog"),
+                    cites: "https://docs.gtk.org/gtk4/class.FileDialog.html",
+                },
+            },
+            GnomeGatheringPlan {
+                action: ActionId("extract-all"),
+                steps: Cow::Borrowed(
+                    &[
+                        GnomeGatheringStep::FileDialog(GnomeFileDialogPlan {
+                            param: ParamId("destination"),
+                            mode: GnomeFileDialogMode::SelectFolder,
+                            offers: GnomeFileFilter::Anything,
+                            title: PlanLabel {
+                                text: PlanLabelText::Phrase {
+                                    key: PhraseKey("extract-all"),
+                                    casing: PlanCasing::Title,
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            accept_label: PlanLabel {
+                                text: PlanLabelText::Platform {
+                                    text: Cow::Borrowed("Select"),
+                                },
+                                ellipsis: false,
+                                access_key: Some('s'),
+                            },
+                        }),
+                    ],
+                ),
+                because: Because::Rule {
+                    rule: IdiomRuleId("gnome.gather.file-dialog"),
+                    cites: "https://docs.gtk.org/gtk4/class.FileDialog.html",
+                },
+            },
+            GnomeGatheringPlan {
+                action: ActionId("extract-to"),
+                steps: Cow::Borrowed(
+                    &[
+                        GnomeGatheringStep::FileDialog(GnomeFileDialogPlan {
+                            param: ParamId("destination"),
+                            mode: GnomeFileDialogMode::SelectFolder,
+                            offers: GnomeFileFilter::Anything,
+                            title: PlanLabel {
+                                text: PlanLabelText::Phrase {
+                                    key: PhraseKey("extract-to"),
+                                    casing: PlanCasing::Title,
+                                },
+                                ellipsis: false,
+                                access_key: None,
+                            },
+                            accept_label: PlanLabel {
+                                text: PlanLabelText::Platform {
+                                    text: Cow::Borrowed("Select"),
+                                },
+                                ellipsis: false,
+                                access_key: Some('s'),
                             },
                         }),
                     ],
@@ -659,6 +884,23 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                     cites: "docs/research/gnome.md §1.3",
                 },
             },
+            GnomeJobPlan {
+                operation: OperationId("extract"),
+                activity: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("extracting"),
+                        casing: PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                with_window: Cow::Borrowed(&[GnomeJobSurface::JobsPopover]),
+                without_window: Cow::Borrowed(&[GnomeJobSurface::Notification]),
+                because: Because::Rule {
+                    rule: IdiomRuleId("gnome.job.popover-else-notification"),
+                    cites: "docs/research/gnome.md §1.3",
+                },
+            },
         ],
     ),
     automation: GnomeAutomationPlan {
@@ -669,6 +911,10 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
                 GnomeDbusMethod {
                     operation: OperationId("open"),
                     member: Cow::Borrowed("Open"),
+                },
+                GnomeDbusMethod {
+                    operation: OperationId("extract"),
+                    member: Cow::Borrowed("Extract"),
                 },
             ],
         ),

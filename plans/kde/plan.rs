@@ -14,8 +14,8 @@ use diogenes_plan::kde::{
     KdeColumnPlan, KdeColumnWidth, KdeCustomAction, KdeDbusMethod, KdeEmptyStartPlan,
     KdeFileDialogMode, KdeFileDialogPlan, KdeFileFilter, KdeGatheringDialog,
     KdeGatheringPlan, KdeHamburgerMenuItem, KdeHamburgerMenuPlan, KdeHousing,
-    KdeIconName, KdeInDoubtPlan, KdeJobPlan, KdeJobSurface, KdeMenuEntry, KdeMenuItem,
-    KdeMenuPlan, KdeMessageType, KdePartPlan, KdePartRealisation, KdePlan,
+    KdeIconName, KdeInDoubtPlan, KdeJobPlan, KdeJobSurface, KdeKeySequence, KdeMenuEntry,
+    KdeMenuItem, KdeMenuPlan, KdeMessageType, KdePartPlan, KdePartRealisation, KdePlan,
     KdePlanCondition, KdeRcFile, KdeSetupGuiOptions, KdeStandardAction, KdeToolBarEntry,
     KdeToolBarItem, KdeToolBarPlan, KdeToolBarPriority, KdeTreeViewPlan,
     KdeUnreadablePlan, KdeWelcomePagePlan, KdeWindowFrame, KdeWindowHousingPlan,
@@ -76,6 +76,74 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                         access_key: Some('a'),
                     },
                     icon: Some(KdeIconName(Cow::Borrowed("document-preview"))),
+                    default_shortcuts: Cow::Borrowed(&[]),
+                }),
+                effect: KdeActionEffect::StoreOnly,
+                description: None,
+                because: Because::Rule {
+                    rule: IdiomRuleId("kde.action.named"),
+                    cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/part.cpp",
+                },
+            },
+            KdeActionPlan {
+                action: ActionId("extract-all"),
+                name: KdeActionName(Cow::Borrowed("extract-all")),
+                made_by: KdeActionMaker::Custom(KdeCustomAction {
+                    label: PlanLabel {
+                        text: PlanLabelText::Phrase {
+                            key: PhraseKey("extract-all"),
+                            casing: PlanCasing::Title,
+                        },
+                        ellipsis: true,
+                        access_key: Some('e'),
+                    },
+                    icon: Some(KdeIconName(Cow::Borrowed("archive-extract"))),
+                    default_shortcuts: Cow::Borrowed(
+                        &[KdeKeySequence(Cow::Borrowed("Ctrl+E"))],
+                    ),
+                }),
+                effect: KdeActionEffect::StoreOnly,
+                description: None,
+                because: Because::Rule {
+                    rule: IdiomRuleId("kde.action.named"),
+                    cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/part.cpp",
+                },
+            },
+            KdeActionPlan {
+                action: ActionId("extract-here"),
+                name: KdeActionName(Cow::Borrowed("extract-here")),
+                made_by: KdeActionMaker::Custom(KdeCustomAction {
+                    label: PlanLabel {
+                        text: PlanLabelText::Phrase {
+                            key: PhraseKey("extract-here"),
+                            casing: PlanCasing::Title,
+                        },
+                        ellipsis: false,
+                        access_key: Some('h'),
+                    },
+                    icon: Some(KdeIconName(Cow::Borrowed("archive-extract"))),
+                    default_shortcuts: Cow::Borrowed(&[]),
+                }),
+                effect: KdeActionEffect::StoreOnly,
+                description: None,
+                because: Because::Rule {
+                    rule: IdiomRuleId("kde.action.named"),
+                    cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/part.cpp",
+                },
+            },
+            KdeActionPlan {
+                action: ActionId("extract-to"),
+                name: KdeActionName(Cow::Borrowed("extract-to")),
+                made_by: KdeActionMaker::Custom(KdeCustomAction {
+                    label: PlanLabel {
+                        text: PlanLabelText::Phrase {
+                            key: PhraseKey("extract-to"),
+                            casing: PlanCasing::Title,
+                        },
+                        ellipsis: true,
+                        access_key: Some('t'),
+                    },
+                    icon: Some(KdeIconName(Cow::Borrowed("archive-extract"))),
                     default_shortcuts: Cow::Borrowed(&[]),
                 }),
                 effect: KdeActionEffect::StoreOnly,
@@ -244,7 +312,13 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                 KdeHamburgerMenuItem::Action(
                                     KdeActionName(Cow::Borrowed("file_open")),
                                 ),
+                                KdeHamburgerMenuItem::Action(
+                                    KdeActionName(Cow::Borrowed("extract-all")),
+                                ),
                                 KdeHamburgerMenuItem::Separator,
+                                KdeHamburgerMenuItem::MenuOfMenuBar(
+                                    Cow::Borrowed("content"),
+                                ),
                                 KdeHamburgerMenuItem::MenuOfMenuBar(
                                     Cow::Borrowed("settings"),
                                 ),
@@ -330,11 +404,60 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                                 cites: "docs/decisions/0019-owner-directions-2026-12-25.md D1: KDE gives no good answer (Ark renames KDE's File menu), so KDE's File and Edit stay, as on macOS and Windows, and what is done to the selection is in Edit",
                                             },
                                         },
+                                        KdeMenuEntry {
+                                            item: KdeMenuItem::Action(
+                                                KdeActionName(Cow::Borrowed("extract-here")),
+                                            ),
+                                            placed_by: KdeRcFile::Ours,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("kde.menu.own-title-is-taken"),
+                                                cites: "docs/decisions/0019-owner-directions-2026-12-25.md D1: KDE gives no good answer (Ark renames KDE's File menu), so KDE's File and Edit stay, as on macOS and Windows, and what is done to the selection is in Edit",
+                                            },
+                                        },
+                                        KdeMenuEntry {
+                                            item: KdeMenuItem::Action(
+                                                KdeActionName(Cow::Borrowed("extract-to")),
+                                            ),
+                                            placed_by: KdeRcFile::Ours,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("kde.menu.own-title-is-taken"),
+                                                cites: "docs/decisions/0019-owner-directions-2026-12-25.md D1: KDE gives no good answer (Ark renames KDE's File menu), so KDE's File and Edit stay, as on macOS and Windows, and what is done to the selection is in Edit",
+                                            },
+                                        },
                                     ],
                                 ),
                                 because: Because::Rule {
                                     rule: IdiomRuleId("kde.standards.places-by-name"),
                                     cites: "https://invent.kde.org/frameworks/kxmlgui/-/blob/v6.33.0/src/ui_standards.rc",
+                                },
+                            },
+                            KdeMenuPlan {
+                                name: Cow::Borrowed("content"),
+                                title: Some(PlanLabel {
+                                    text: PlanLabelText::Phrase {
+                                        key: PhraseKey("archive"),
+                                        casing: PlanCasing::Title,
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                }),
+                                entries: Cow::Borrowed(
+                                    &[
+                                        KdeMenuEntry {
+                                            item: KdeMenuItem::Action(
+                                                KdeActionName(Cow::Borrowed("extract-all")),
+                                            ),
+                                            placed_by: KdeRcFile::Ours,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("kde.menu.group-with-noun-is-top-level"),
+                                                cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/ark_part.rc",
+                                            },
+                                        },
+                                    ],
+                                ),
+                                because: Because::Rule {
+                                    rule: IdiomRuleId("kde.menu.group-with-noun-is-top-level"),
+                                    cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/ark_part.rc",
                                 },
                             },
                             KdeMenuPlan {
@@ -516,6 +639,51 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                             },
                                         },
                                         KdeToolBarEntry {
+                                            item: KdeToolBarItem::Action {
+                                                name: KdeActionName(Cow::Borrowed("extract-all")),
+                                                priority: KdeToolBarPriority::Normal,
+                                            },
+                                            placed_by: KdeRcFile::Ours,
+                                            shown_when: KdePlanCondition::Always,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("kde.toolbar.in-view"),
+                                                cites: "https://develop.kde.org/hig/simple_by_default/",
+                                            },
+                                        },
+                                        KdeToolBarEntry {
+                                            item: KdeToolBarItem::Separator,
+                                            placed_by: KdeRcFile::Ours,
+                                            shown_when: KdePlanCondition::Always,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("kde.toolbar.selection-set-off"),
+                                                cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/ark_part.rc",
+                                            },
+                                        },
+                                        KdeToolBarEntry {
+                                            item: KdeToolBarItem::Action {
+                                                name: KdeActionName(Cow::Borrowed("extract-here")),
+                                                priority: KdeToolBarPriority::Normal,
+                                            },
+                                            placed_by: KdeRcFile::Ours,
+                                            shown_when: KdePlanCondition::Always,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("kde.toolbar.in-view"),
+                                                cites: "https://develop.kde.org/hig/simple_by_default/",
+                                            },
+                                        },
+                                        KdeToolBarEntry {
+                                            item: KdeToolBarItem::Action {
+                                                name: KdeActionName(Cow::Borrowed("extract-to")),
+                                                priority: KdeToolBarPriority::Low,
+                                            },
+                                            placed_by: KdeRcFile::Ours,
+                                            shown_when: KdePlanCondition::Always,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("kde.toolbar.if-room-is-icon-only"),
+                                                cites: "https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinui.rc",
+                                            },
+                                        },
+                                        KdeToolBarEntry {
                                             item: KdeToolBarItem::Spacer,
                                             placed_by: KdeRcFile::Ours,
                                             shown_when: KdePlanCondition::Always,
@@ -619,7 +787,38 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                                 ),
                                 activation: ActionId("open-entry"),
                                 activation_gesture: KdeActivationGesture::SystemSetting,
-                                context_menu: None,
+                                context_menu: Some(KdeMenuPlan {
+                                    name: Cow::Borrowed("context_menu"),
+                                    title: None,
+                                    entries: Cow::Borrowed(
+                                        &[
+                                            KdeMenuEntry {
+                                                item: KdeMenuItem::Action(
+                                                    KdeActionName(Cow::Borrowed("extract-here")),
+                                                ),
+                                                placed_by: KdeRcFile::Ours,
+                                                because: Because::Rule {
+                                                    rule: IdiomRuleId("kde.context-menu.by-relevance"),
+                                                    cites: "no source found; the guidelines do not say, and it is what the definition's order is for (0002 D4.2)",
+                                                },
+                                            },
+                                            KdeMenuEntry {
+                                                item: KdeMenuItem::Action(
+                                                    KdeActionName(Cow::Borrowed("extract-to")),
+                                                ),
+                                                placed_by: KdeRcFile::Ours,
+                                                because: Because::Rule {
+                                                    rule: IdiomRuleId("kde.context-menu.by-relevance"),
+                                                    cites: "no source found; the guidelines do not say, and it is what the definition's order is for (0002 D4.2)",
+                                                },
+                                            },
+                                        ],
+                                    ),
+                                    because: Because::Rule {
+                                        rule: IdiomRuleId("kde.context-menu.selection-actions"),
+                                        cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/ark_part.rc",
+                                    },
+                                }),
                             }),
                             because: Because::Rule {
                                 rule: IdiomRuleId("kde.part.collection"),
@@ -742,6 +941,46 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                     cites: "https://develop.kde.org/hig/getting_input/",
                 },
             },
+            KdeGatheringPlan {
+                action: ActionId("extract-all"),
+                dialog: KdeGatheringDialog::FileDialog(KdeFileDialogPlan {
+                    param: ParamId("destination"),
+                    mode: KdeFileDialogMode::Directory,
+                    offers: KdeFileFilter::Anything,
+                    title: PlanLabel {
+                        text: PlanLabelText::Phrase {
+                            key: PhraseKey("extract-all"),
+                            casing: PlanCasing::Title,
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                }),
+                because: Because::Rule {
+                    rule: IdiomRuleId("kde.gather.file-dialog"),
+                    cites: "https://develop.kde.org/hig/getting_input/",
+                },
+            },
+            KdeGatheringPlan {
+                action: ActionId("extract-to"),
+                dialog: KdeGatheringDialog::FileDialog(KdeFileDialogPlan {
+                    param: ParamId("destination"),
+                    mode: KdeFileDialogMode::Directory,
+                    offers: KdeFileFilter::Anything,
+                    title: PlanLabel {
+                        text: PlanLabelText::Phrase {
+                            key: PhraseKey("extract-to"),
+                            casing: PlanCasing::Title,
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                }),
+                because: Because::Rule {
+                    rule: IdiomRuleId("kde.gather.file-dialog"),
+                    cites: "https://develop.kde.org/hig/getting_input/",
+                },
+            },
         ],
     ),
     consequences: Cow::Borrowed(&[]),
@@ -808,6 +1047,26 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                     cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/part.cpp",
                 },
             },
+            KdeJobPlan {
+                operation: OperationId("extract"),
+                activity: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("extracting"),
+                        casing: PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                with_window: Cow::Borrowed(
+                    &[KdeJobSurface::KioJobTracker, KdeJobSurface::WindowJobTracker],
+                ),
+                without_window: Cow::Borrowed(&[KdeJobSurface::KioJobTracker]),
+                reports_progress_immediately: false,
+                because: Because::Rule {
+                    rule: IdiomRuleId("kde.job.both-trackers"),
+                    cites: "https://invent.kde.org/utilities/ark/-/blob/v26.12.0/part/part.cpp",
+                },
+            },
         ],
     ),
     automation: KdeAutomationPlan {
@@ -818,6 +1077,10 @@ pub static KDE_PLAN: KdePlan = KdePlan {
                 KdeDbusMethod {
                     operation: OperationId("open"),
                     member: Cow::Borrowed("open"),
+                },
+                KdeDbusMethod {
+                    operation: OperationId("extract"),
+                    member: Cow::Borrowed("extract"),
                 },
             ],
         ),
@@ -830,5 +1093,5 @@ pub static KDE_PLAN: KdePlan = KdePlan {
 
 /// The digest in `diogenesui.rc`: of the file, not of the plan.
 pub const KDE_XMLGUI_RC_DIGEST: PlanDigest = PlanDigest(
-    Cow::Borrowed("c363a476583c397d"),
+    Cow::Borrowed("a0aa3cf07f3d95d1"),
 );

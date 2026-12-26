@@ -12,9 +12,11 @@ use diogenes_plan::macos::{
     MacosEmptyStart, MacosEmptyStartPlan, MacosGatheringPanel, MacosGatheringPlan,
     MacosHousing, MacosJobPlan, MacosJobSurface, MacosKeyEquivalent, MacosMenuBarPlan,
     MacosMenuItem, MacosMenuItemMaker, MacosMenuItemPlan, MacosMenuPlan, MacosMenuRole,
-    MacosPartPlan, MacosPartRealisation, MacosPlan, MacosPresentation,
-    MacosRuntimeClassPlan, MacosScriptClassPlan, MacosScriptCommandPlan,
-    MacosScriptingDictionary, MacosSymbolName, MacosTablePlan, MacosWindowHousingPlan,
+    MacosPartPlan, MacosPartRealisation, MacosPlan, MacosPlanCondition,
+    MacosPresentation, MacosRuntimeClassPlan, MacosScriptClassPlan,
+    MacosScriptCommandPlan, MacosScriptingDictionary, MacosSymbolName, MacosTablePlan,
+    MacosToolbarControl, MacosToolbarItemIdentifier, MacosToolbarItemPlan,
+    MacosToolbarPlan, MacosToolbarStyle, MacosVisibilityPriority, MacosWindowHousingPlan,
     MacosWindowKind, MacosWindowPlan, MacosWindowTabbing,
 };
 use diogenes_ui_model::{
@@ -61,6 +63,63 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                     access_key: None,
                 },
                 symbol: Some(MacosSymbolName(Cow::Borrowed("eye"))),
+                key_equivalent: None,
+                selector: MacosActionSelector::Dispatch,
+                effect: MacosActionEffect::StoreOnly,
+                because: Because::Rule {
+                    rule: IdiomRuleId("macos.action.named"),
+                    cites: "https://developer.apple.com/design/human-interface-guidelines/menus",
+                },
+            },
+            MacosActionPlan {
+                action: ActionId("extract-all"),
+                label: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("extract-all"),
+                        casing: PlanCasing::Title,
+                    },
+                    ellipsis: true,
+                    access_key: None,
+                },
+                symbol: Some(MacosSymbolName(Cow::Borrowed("tray.and.arrow.up"))),
+                key_equivalent: None,
+                selector: MacosActionSelector::Dispatch,
+                effect: MacosActionEffect::StoreOnly,
+                because: Because::Rule {
+                    rule: IdiomRuleId("macos.action.shortcut-is-taken"),
+                    cites: "https://developer.apple.com/design/human-interface-guidelines/keyboards#Standard-keyboard-shortcuts",
+                },
+            },
+            MacosActionPlan {
+                action: ActionId("extract-here"),
+                label: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("extract-here"),
+                        casing: PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                symbol: Some(MacosSymbolName(Cow::Borrowed("tray.and.arrow.up"))),
+                key_equivalent: None,
+                selector: MacosActionSelector::Dispatch,
+                effect: MacosActionEffect::StoreOnly,
+                because: Because::Rule {
+                    rule: IdiomRuleId("macos.action.named"),
+                    cites: "https://developer.apple.com/design/human-interface-guidelines/menus",
+                },
+            },
+            MacosActionPlan {
+                action: ActionId("extract-to"),
+                label: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("extract-to"),
+                        casing: PlanCasing::Title,
+                    },
+                    ellipsis: true,
+                    access_key: None,
+                },
+                symbol: Some(MacosSymbolName(Cow::Borrowed("tray.and.arrow.up"))),
                 key_equivalent: None,
                 selector: MacosActionSelector::Dispatch,
                 effect: MacosActionEffect::StoreOnly,
@@ -361,6 +420,22 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                                     cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#File-menu",
                                 },
                             },
+                            MacosMenuItemPlan {
+                                item: MacosMenuItem::Action(ActionId("extract-here")),
+                                made_by: MacosMenuItemMaker::Realiser,
+                                because: Because::Rule {
+                                    rule: IdiomRuleId("macos.menu.own-title-is-taken"),
+                                    cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#File-menu",
+                                },
+                            },
+                            MacosMenuItemPlan {
+                                item: MacosMenuItem::Action(ActionId("extract-to")),
+                                made_by: MacosMenuItemMaker::Realiser,
+                                because: Because::Rule {
+                                    rule: IdiomRuleId("macos.menu.own-title-is-taken"),
+                                    cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#File-menu",
+                                },
+                            },
                         ],
                     ),
                     because: Because::Rule {
@@ -613,6 +688,56 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                         &[
                             MacosMenuItemPlan {
                                 item: MacosMenuItem::Catalog(MacosCatalogItemPlan {
+                                    item: MacosCatalogItem::ToggleToolbar,
+                                    label: PlanLabel {
+                                        text: PlanLabelText::Platform {
+                                            text: Cow::Borrowed("Show Toolbar"),
+                                        },
+                                        ellipsis: false,
+                                        access_key: None,
+                                    },
+                                    key_equivalent: Some(MacosKeyEquivalent {
+                                        key: 't',
+                                        command: true,
+                                        shift: false,
+                                        option: true,
+                                        control: false,
+                                    }),
+                                }),
+                                made_by: MacosMenuItemMaker::Realiser,
+                                because: Because::Rule {
+                                    rule: IdiomRuleId("macos.catalog.show-toolbar"),
+                                    cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#View-menu",
+                                },
+                            },
+                            MacosMenuItemPlan {
+                                item: MacosMenuItem::Catalog(MacosCatalogItemPlan {
+                                    item: MacosCatalogItem::CustomizeToolbar,
+                                    label: PlanLabel {
+                                        text: PlanLabelText::Platform {
+                                            text: Cow::Borrowed("Customize Toolbar"),
+                                        },
+                                        ellipsis: true,
+                                        access_key: None,
+                                    },
+                                    key_equivalent: None,
+                                }),
+                                made_by: MacosMenuItemMaker::Realiser,
+                                because: Because::Rule {
+                                    rule: IdiomRuleId("macos.catalog.customize-toolbar"),
+                                    cites: "no source found; the item is in Apple's table, which writes it without an ellipsis although it writes \"Settings…\" and \"Rename…\" with one. That Finder's has one is remembered and not looked at: https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#View-menu",
+                                },
+                            },
+                            MacosMenuItemPlan {
+                                item: MacosMenuItem::Separator,
+                                made_by: MacosMenuItemMaker::Realiser,
+                                because: Because::Rule {
+                                    rule: IdiomRuleId("macos.menu.separate-groups"),
+                                    cites: "https://developer.apple.com/design/human-interface-guidelines/menus",
+                                },
+                            },
+                            MacosMenuItemPlan {
+                                item: MacosMenuItem::Catalog(MacosCatalogItemPlan {
                                     item: MacosCatalogItem::ToggleFullScreen,
                                     label: PlanLabel {
                                         text: PlanLabelText::Platform {
@@ -640,6 +765,33 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                     because: Because::Rule {
                         rule: IdiomRuleId("macos.menu.view"),
                         cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#View-menu",
+                    },
+                },
+                MacosMenuPlan {
+                    role: MacosMenuRole::Ordinary,
+                    title: PlanLabel {
+                        text: PlanLabelText::Phrase {
+                            key: PhraseKey("archive"),
+                            casing: PlanCasing::Title,
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                    items: Cow::Borrowed(
+                        &[
+                            MacosMenuItemPlan {
+                                item: MacosMenuItem::Action(ActionId("extract-all")),
+                                made_by: MacosMenuItemMaker::Realiser,
+                                because: Because::Rule {
+                                    rule: IdiomRuleId("macos.group.content"),
+                                    cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#App-specific-menus",
+                                },
+                            },
+                        ],
+                    ),
+                    because: Because::Rule {
+                        rule: IdiomRuleId("macos.group.content"),
+                        cites: "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar#App-specific-menus",
                     },
                 },
                 MacosMenuPlan {
@@ -784,7 +936,106 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                 kind: MacosWindowKind::Document,
                 default_width: 860u32,
                 default_height: 540u32,
-                toolbar: None,
+                toolbar: Some(MacosToolbarPlan {
+                    identifier: Cow::Borrowed("browser"),
+                    default_items: Cow::Borrowed(
+                        &[
+                            MacosToolbarItemIdentifier::Own(
+                                Cow::Borrowed("extract-all"),
+                            ),
+                            MacosToolbarItemIdentifier::Space,
+                            MacosToolbarItemIdentifier::Own(
+                                Cow::Borrowed("extract-here"),
+                            ),
+                            MacosToolbarItemIdentifier::Own(Cow::Borrowed("extract-to")),
+                        ],
+                    ),
+                    allowed_items: Cow::Borrowed(
+                        &[
+                            MacosToolbarItemPlan {
+                                identifier: MacosToolbarItemIdentifier::Own(
+                                    Cow::Borrowed("extract-all"),
+                                ),
+                                control: MacosToolbarControl::Button(
+                                    ActionId("extract-all"),
+                                ),
+                                label: PlanLabel {
+                                    text: PlanLabelText::Phrase {
+                                        key: PhraseKey("extract-all"),
+                                        casing: PlanCasing::Title,
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                symbol: Some(
+                                    MacosSymbolName(Cow::Borrowed("tray.and.arrow.up")),
+                                ),
+                                visibility_priority: MacosVisibilityPriority::High,
+                                shown_when: MacosPlanCondition::Always,
+                                because: Because::Rule {
+                                    rule: IdiomRuleId("macos.toolbar.in-view"),
+                                    cites: "https://developer.apple.com/design/human-interface-guidelines/toolbars",
+                                },
+                            },
+                            MacosToolbarItemPlan {
+                                identifier: MacosToolbarItemIdentifier::Own(
+                                    Cow::Borrowed("extract-here"),
+                                ),
+                                control: MacosToolbarControl::Button(
+                                    ActionId("extract-here"),
+                                ),
+                                label: PlanLabel {
+                                    text: PlanLabelText::Phrase {
+                                        key: PhraseKey("extract-here"),
+                                        casing: PlanCasing::Title,
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                symbol: Some(
+                                    MacosSymbolName(Cow::Borrowed("tray.and.arrow.up")),
+                                ),
+                                visibility_priority: MacosVisibilityPriority::High,
+                                shown_when: MacosPlanCondition::Always,
+                                because: Because::Rule {
+                                    rule: IdiomRuleId("macos.toolbar.in-view"),
+                                    cites: "https://developer.apple.com/design/human-interface-guidelines/toolbars",
+                                },
+                            },
+                            MacosToolbarItemPlan {
+                                identifier: MacosToolbarItemIdentifier::Own(
+                                    Cow::Borrowed("extract-to"),
+                                ),
+                                control: MacosToolbarControl::Button(
+                                    ActionId("extract-to"),
+                                ),
+                                label: PlanLabel {
+                                    text: PlanLabelText::Phrase {
+                                        key: PhraseKey("extract-to"),
+                                        casing: PlanCasing::Title,
+                                    },
+                                    ellipsis: false,
+                                    access_key: None,
+                                },
+                                symbol: Some(
+                                    MacosSymbolName(Cow::Borrowed("tray.and.arrow.up")),
+                                ),
+                                visibility_priority: MacosVisibilityPriority::Standard,
+                                shown_when: MacosPlanCondition::Always,
+                                because: Because::Rule {
+                                    rule: IdiomRuleId("macos.toolbar.if-room"),
+                                    cites: "https://developer.apple.com/design/human-interface-guidelines/toolbars",
+                                },
+                            },
+                        ],
+                    ),
+                    user_can_customize: true,
+                    style: MacosToolbarStyle::Unified,
+                    because: Because::Rule {
+                        rule: IdiomRuleId("macos.toolbar.unified-and-the-users"),
+                        cites: "docs/research/macos.md §1.3",
+                    },
+                }),
                 parts: Cow::Borrowed(
                     &[
                         MacosPartPlan {
@@ -855,7 +1106,26 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                                     ],
                                 ),
                                 activation: ActionId("open-entry"),
-                                context_menu: Cow::Borrowed(&[]),
+                                context_menu: Cow::Borrowed(
+                                    &[
+                                        MacosMenuItemPlan {
+                                            item: MacosMenuItem::Action(ActionId("extract-here")),
+                                            made_by: MacosMenuItemMaker::Realiser,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("macos.context.by-relevance"),
+                                                cites: "https://developer.apple.com/design/human-interface-guidelines/context-menus",
+                                            },
+                                        },
+                                        MacosMenuItemPlan {
+                                            item: MacosMenuItem::Action(ActionId("extract-to")),
+                                            made_by: MacosMenuItemMaker::Realiser,
+                                            because: Because::Rule {
+                                                rule: IdiomRuleId("macos.context.by-relevance"),
+                                                cites: "https://developer.apple.com/design/human-interface-guidelines/context-menus",
+                                            },
+                                        },
+                                    ],
+                                ),
                             }),
                             because: Because::Rule {
                                 rule: IdiomRuleId("macos.collection.table-or-outline"),
@@ -918,6 +1188,50 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                     accessory_rows: Cow::Borrowed(&[]),
                 },
                 presented: MacosPresentation::ApplicationModal,
+                because: Because::Rule {
+                    rule: IdiomRuleId("macos.gather.panel"),
+                    cites: "https://developer.apple.com/documentation/appkit/nssavepanel/prompt",
+                },
+            },
+            MacosGatheringPlan {
+                action: ActionId("extract-all"),
+                panel: MacosGatheringPanel::OpenPanel {
+                    param: ParamId("destination"),
+                    chooses_folder: true,
+                    allows_multiple: false,
+                    allows: MacosAllowedContent::Anything,
+                    prompt: PlanLabel {
+                        text: PlanLabelText::Platform {
+                            text: Cow::Borrowed("Choose"),
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                    accessory_rows: Cow::Borrowed(&[]),
+                },
+                presented: MacosPresentation::Sheet,
+                because: Because::Rule {
+                    rule: IdiomRuleId("macos.gather.panel"),
+                    cites: "https://developer.apple.com/documentation/appkit/nssavepanel/prompt",
+                },
+            },
+            MacosGatheringPlan {
+                action: ActionId("extract-to"),
+                panel: MacosGatheringPanel::OpenPanel {
+                    param: ParamId("destination"),
+                    chooses_folder: true,
+                    allows_multiple: false,
+                    allows: MacosAllowedContent::Anything,
+                    prompt: PlanLabel {
+                        text: PlanLabelText::Platform {
+                            text: Cow::Borrowed("Choose"),
+                        },
+                        ellipsis: false,
+                        access_key: None,
+                    },
+                    accessory_rows: Cow::Borrowed(&[]),
+                },
+                presented: MacosPresentation::Sheet,
                 because: Because::Rule {
                     rule: IdiomRuleId("macos.gather.panel"),
                     cites: "https://developer.apple.com/documentation/appkit/nssavepanel/prompt",
@@ -1001,6 +1315,30 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                     cites: "docs/research/macos.md §1.3",
                 },
             },
+            MacosJobPlan {
+                operation: OperationId("extract"),
+                activity: PlanLabel {
+                    text: PlanLabelText::Phrase {
+                        key: PhraseKey("extracting"),
+                        casing: PlanCasing::Title,
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                with_window: Cow::Borrowed(
+                    &[
+                        MacosJobSurface::WindowProgressBar,
+                        MacosJobSurface::DockTileProgress,
+                    ],
+                ),
+                without_window: Cow::Borrowed(
+                    &[MacosJobSurface::ProgressWindow, MacosJobSurface::UserNotification],
+                ),
+                because: Because::Rule {
+                    rule: IdiomRuleId("macos.job.window-else-progress-window"),
+                    cites: "docs/research/macos.md §1.3",
+                },
+            },
         ],
     ),
     automation: MacosAutomationPlan {
@@ -1021,6 +1359,18 @@ pub static MACOS_PLAN: MacosPlan = MacosPlan {
                                 "macos.scripting.standard-verb-names-its-object",
                             ),
                             cites: "https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/ScriptableCocoaApplications/SApps_script_cmds/SAppsScriptCmds.html",
+                        },
+                    },
+                    MacosScriptCommandPlan {
+                        operation: OperationId("extract"),
+                        name: Cow::Borrowed("extract"),
+                        code: AppleEventCode {
+                            class: FourCharCode(*b"DgAr"),
+                            event: FourCharCode(*b"Extr"),
+                        },
+                        because: Because::Rule {
+                            rule: IdiomRuleId("macos.scripting.command-per-operation"),
+                            cites: "docs/decisions/0006-macos-frontend.md D5",
                         },
                     },
                 ],
