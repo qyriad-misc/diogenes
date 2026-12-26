@@ -1,0 +1,341 @@
+//! What a job asks, what waits for the answer, and what does not (0008 §3, "Prompts").
+
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::time::Duration;
+
+use diogenes_archive::testing::ToyArchive;
+use diogenes_job_model::JobPromptScope::{AllOfThisKind, ThisOne};
+use diogenes_job_model::{JobAmount, JobCommand, JobEntryFailedChoice, JobPassword, JobPromptAnswer, JobPromptId, JobPromptQuestion, JobPromptScope, JobTotal};
+use diogenes_job_proto::JobOutcome;
+
+use super::super::*;
+use super::support::*;
+
+fn conflict(choice: JobConflictChoice, scope: JobPromptScope) -> JobPromptAnswer {
+    JobPromptAnswer::Conflict { choice, scope }
+}
+
+/// **A conflict gates the commit and not the extraction.** Nobody answers until every
+/// other entry has been committed and the taken ones have been extracted: were anything
+/// waiting for the answer, this job would never end.
+#[test]
+fn everything_else_goes_on_while_a_question_is_open_and_nothing_is_replaced() {
+    for fill in [ToyArchive::independent, ToyArchive::sequential] {
+        let archive = (0..100).fold(fill(), |archive, number| archive.file(format!("f{number}"), "new"));
+        let setting = Setting::new(&archive).put("f0", "old").put("f50", "old").put("f99", "old");
+        let out = setting.out();
+        let mut open = None;
+        let mut looked = false;
+        let ran = setting.run_replying(|event| match event {
+            JobEvent::PromptRaised(prompt) if open.is_none() => {
+                open = Some(prompt.id);
+                vec![]
+            }
+            // Said when all is done that can be done without an answer.
+            JobEvent::StateChanged(JobState::AwaitingDecision { prompts }) if !looked => {
+                looked = true;
+                assert_eq!(prompts, &[open.unwrap()]);
+                let there = tree(&out);
+                for number in 0..100 {
+                    let expected = if [0, 50, 99].contains(&number) { "old" } else { "new" };
+                    assert_eq!(there[&format!("f{number}")], expected);
+                }
+                let staged: Vec<&String> = there.iter().filter(|(name, _)| name.starts_with(STAGING)).map(|(_, contents)| contents).collect();
+                assert_eq!(staged, ["new"; 3], "they are extracted, and wait");
+                vec![answered(open.unwrap(), conflict(JobConflictChoice::Overwrite, AllOfThisKind))]
+            }
+            _ => vec![],
+        });
+
+        assert!(looked);
+        assert_eq!(ran.prompts().len(), 1, "later conflicts queue behind the same prompt");
+        assert_eq!(ran.counts(), (100, 0));
+        assert!(ran.tree().values().all(|contents| contents == "new"));
+        // Work went on with the question open: it was running, and only then waiting.
+        let raised = ran.events().position(|event| matches!(event, JobEvent::PromptRaised(_))).unwrap();
+        let waiting = ran.events().position(|event| matches!(event, JobEvent::StateChanged(JobState::AwaitingDecision { .. }))).unwrap();
+        assert!(raised < waiting);
+    }
+}
+
+/// The question has both files as they are on disk (0012 C5.2).
+#[test]
+fn a_conflict_shows_both_files() {
+    let ran = Setting::new(&ToyArchive::independent().file("d/a.txt", "newer")).put("d/a.txt", "old").run_replying(|event| {
+        let JobEvent::PromptRaised(prompt) = event else { return vec![] };
+        let JobPromptQuestion::Conflict { existing, incoming } = &prompt.question else { panic!("{prompt:?}") };
+        for (facts, size) in [(existing, 3), (incoming, 5)] {
+            assert_eq!((facts.label.0.replace('\\', "/").as_str(), facts.size, facts.modified.is_some()), ("d/a.txt", Some(size), true));
+            let path = facts.path.as_ref().unwrap().os.to_os_string().unwrap();
+            assert_eq!(std::fs::metadata(path).unwrap().len(), size);
+        }
+        vec![answered(prompt.id, JobPromptAnswer::Dismissed)]
+    });
+    assert_eq!(ran.tree(), files([("d/a.txt", "old")]));
+    assert_eq!(ran.counts(), (0, 1));
+}
+
+#[test]
+fn each_answer_does_what_it_says_and_reaches_as_far_as_it_says() {
+    let archive = ["a.txt", "b.txt", "c.txt", "d.txt"].iter().fold(ToyArchive::sequential(), |archive, name| archive.file(name, "new"));
+    let run = |answers: &[JobPromptAnswer]| {
+        let setting = ["a.txt", "b.txt", "c.txt", "d.txt"].iter().fold(Setting::new(&archive), |setting, name| setting.put(name, "old"));
+        let mut answers = answers.iter();
+        // One writer, so that they come in order.
+        let mut setting = setting;
+        setting.request.plan_overrides.shape = Some(JobPipelineShape::SequentialDecode { writers: 1 });
+        setting.run_replying(|event| match event {
+            JobEvent::PromptRaised(prompt) => vec![answered(prompt.id, answers.next().unwrap().clone())],
+            _ => vec![],
+        })
+    };
+    use JobConflictChoice::{KeepBoth, Overwrite, Skip};
+
+    let ran = run(&[conflict(Overwrite, ThisOne), conflict(KeepBoth, ThisOne), JobPromptAnswer::Dismissed, conflict(Skip, ThisOne)]);
+    assert_eq!(ran.tree(), files([("a.txt", "new"), ("b (2).txt", "new"), ("b.txt", "old"), ("c.txt", "old"), ("d.txt", "old")]));
+    assert_eq!((ran.counts(), ran.prompts().len()), ((2, 2), 4));
+
+    let ran = run(&[JobPromptAnswer::Dismissed, conflict(KeepBoth, AllOfThisKind)]);
+    let tree = ran.tree();
+    assert_eq!((ran.counts(), ran.prompts().len(), tree.len()), ((3, 1), 2, 7));
+    assert_eq!([&tree["b (2).txt"], &tree["c (2).txt"], &tree["d (2).txt"]], ["new"; 3]);
+}
+
+/// 0008 §3: only when what is staged and undecided is too much does the job park.
+#[test]
+fn at_the_bound_the_job_parks_and_an_answer_sets_it_going() {
+    // By entries, then by bytes.
+    for (limit, most_staged) in [(JobStagedLimit { bytes: u64::MAX, entries: 5 }, 5 + 4), (JobStagedLimit { bytes: 9, entries: u64::MAX }, 3 + 4)] {
+        let archive = (0..100).fold(ToyArchive::independent(), |archive, number| archive.file(format!("f{number}"), "new"));
+        let mut setting = (0..100).fold(Setting::new(&archive), |setting, number| setting.put(&format!("f{number}"), "old"));
+        setting.tuning.max_staged_uncommitted = limit;
+        let staging = setting.out().join(STAGING);
+        let (mut open, mut parked, mut done_then) = (JobPromptId(0), false, 0);
+        let ran = setting.run_replying(|event| match event {
+            JobEvent::PromptRaised(prompt) => {
+                open = prompt.id;
+                vec![]
+            }
+            JobEvent::StateChanged(JobState::AwaitingDecision { prompts }) if !parked => {
+                parked = true;
+                assert_eq!(prompts, &[open]);
+                // Those that four workers had begun when it was reached come on top.
+                done_then = std::fs::read_dir(&staging).unwrap().count();
+                assert!((3..=most_staged).contains(&done_then), "{done_then} are staged");
+                vec![answered(open, conflict(JobConflictChoice::Overwrite, AllOfThisKind))]
+            }
+            _ => vec![],
+        });
+        assert!(parked, "{:?}", ran.states());
+        assert_eq!(ran.counts(), (100, 0));
+        let waiting = ran.states().iter().position(|state| matches!(state, JobState::AwaitingDecision { .. })).unwrap();
+        assert_eq!(ran.states()[waiting + 1], &JobState::Running);
+    }
+}
+
+/// A script never hangs on a dialog nobody can see.
+#[test]
+fn an_unattended_job_asks_nothing_and_says_what_it_skipped() {
+    let archive = ToyArchive::independent().file("a", "new").file("b", "new").file("b", "again").locked_file("c", "secret", "sesame").file("d", "new");
+    let ran = Setting::new(&archive).put("a", "old").unattended().run();
+    assert_eq!(ran.prompts().len(), 0);
+    assert_eq!(ran.tree(), files([("a", "old"), ("b", "new"), ("d", "new")]));
+    assert_eq!(ran.counts(), (2, 3));
+    let skipped: Vec<(&str, bool)> = ran.diagnostics().into_iter().filter_map(|note| match note {
+        JobDiagnostic::ConflictSkipped { entry, existing } => Some((entry.decoded.as_str(), !existing.os.to_string_lossy().contains(STAGING))),
+        _ => None,
+    }).collect();
+    assert_eq!(skipped, [("a", true), ("b", true)]);
+    assert!(ran.failures()["c"].contains("password"), "{:?}", ran.failures());
+}
+
+#[test]
+fn a_policy_decides_without_asking_or_remarking() {
+    for (policy, expected, counts) in [
+        (JobConflictPolicy::Skip, files([("a", "old"), ("b", "1")]), (1, 2)),
+        (JobConflictPolicy::Overwrite, files([("a", "new"), ("b", "2")]), (3, 0)),
+        (JobConflictPolicy::KeepBoth, files([("a", "old"), ("a (2)", "new"), ("b", "1"), ("b (2)", "2")]), (3, 0)),
+    ] {
+        let mut setting = Setting::new(&ToyArchive::independent().file("a", "new").file("b", "1").file("b", "2")).put("a", "old");
+        setting.request.conflicts = policy;
+        let ran = setting.run();
+        assert_eq!((ran.tree(), ran.counts(), ran.prompts().len()), (expected, counts, 0), "{policy:?}");
+        assert!(!ran.diagnostics().iter().any(|note| matches!(note, JobDiagnostic::ConflictSkipped { .. })), "it was asked for");
+    }
+}
+
+/// What would only be skipped is not decoded first.
+#[test]
+fn what_is_known_to_be_skipped_is_not_extracted() {
+    let backend = AlteredBackend::new();
+    let read = backend.read.clone();
+    let mut setting = Setting::new(&ToyArchive::independent().file("a", "x".repeat(1000)).file("b", "12")).put("a", "old").through(backend);
+    setting.request.conflicts = JobConflictPolicy::Skip;
+    let ran = setting.run();
+    assert_eq!((ran.counts(), read.load(Ordering::Relaxed)), ((1, 1), 2));
+    let last = ran.last_progress();
+    assert_eq!(last.bytes, JobAmount { done: 2, total: JobTotal::Known(2) });
+}
+
+/// A file is where the archive has a folder, and the other way round. Neither is ever
+/// replaced by the other.
+#[test]
+fn a_folder_is_not_replaced_by_a_file() {
+    let archive = ToyArchive::independent().file("folder", "new").file("file/in-it", "new").file("other", "1");
+    let mut setting = Setting::new(&archive).put("folder/kept", "old").put("file", "old");
+    setting.request.conflicts = JobConflictPolicy::Overwrite;
+    let ran = setting.run();
+    assert_eq!(ran.tree(), files([("file", "old"), ("folder/kept", "old"), ("other", "1")]));
+    assert_eq!((ran.counts(), ran.failures().len()), ((1, 2), 2));
+}
+
+// ---- passwords ---------------------------------------------------------------------
+
+fn password(password: &str, scope: JobPromptScope) -> JobPromptAnswer {
+    JobPromptAnswer::Password { password: JobPassword(password.to_owned()), scope }
+}
+
+/// "Independent-entry formats defer the affected entries."
+#[test]
+fn locked_entries_wait_and_the_others_do_not() {
+    let archive = (0..50).fold(ToyArchive::independent().locked_file("locked1", "one", "sesame").locked_file("locked2", "two", "sesame"), |archive, number| {
+        archive.file(format!("f{number}"), "open")
+    });
+    let setting = Setting::new(&archive);
+    let out = setting.out();
+    let mut open = None;
+    let ran = setting.run_replying(|event| match event {
+        JobEvent::PromptRaised(prompt) => {
+            let JobPromptQuestion::Password { for_entry: Some(entry), attempt } = &prompt.question else { panic!("{prompt:?}") };
+            assert!(entry.0.starts_with("locked"));
+            if *attempt == 1 {
+                open = Some(prompt.id);
+                return vec![];
+            }
+            assert_eq!(*attempt, 2, "so that it can be said that the first was wrong");
+            vec![answered(prompt.id, password("sesame", AllOfThisKind))]
+        }
+        JobEvent::StateChanged(JobState::AwaitingDecision { .. }) => match open.take() {
+            Some(open) => {
+                assert_eq!(tree(&out).keys().filter(|name| name.starts_with('f')).count(), 50, "all that is not locked is there");
+                vec![answered(open, password("wrong", AllOfThisKind))]
+            }
+            None => vec![],
+        },
+        _ => vec![],
+    });
+    assert_eq!((ran.counts(), ran.prompts().len()), ((52, 0), 2));
+    assert_eq!((ran.tree()["locked1"].as_str(), ran.tree()["locked2"].as_str()), ("one", "two"));
+}
+
+#[test]
+fn entries_can_have_a_password_each() {
+    for fill in [ToyArchive::independent, ToyArchive::sequential] {
+        let archive = (0..6).fold(fill(), |archive, number| archive.locked_file(format!("f{number}"), "x", ["odd", "even"][number % 2]));
+        for scope in [ThisOne, AllOfThisKind] {
+            let ran = Setting::new(&archive).run_replying(|event| {
+                let JobEvent::PromptRaised(prompt) = event else { return vec![] };
+                let JobPromptQuestion::Password { for_entry: Some(entry), .. } = &prompt.question else { panic!("{prompt:?}") };
+                let number: usize = entry.0[1..].parse().unwrap();
+                vec![answered(prompt.id, password(["odd", "even"][number % 2], scope))]
+            });
+            assert_eq!(ran.counts(), (6, 0));
+        }
+    }
+}
+
+/// There is no other way to say "I do not know it", and an archive may hold a million.
+#[test]
+fn a_password_that_is_not_given_is_asked_for_once() {
+    for fill in [ToyArchive::independent, ToyArchive::sequential] {
+        let archive = (0..20).fold(fill().file("open", "1"), |archive, number| archive.locked_file(format!("f{number}"), "x", "sesame"));
+        let ran = Setting::new(&archive).run_replying(always(JobPromptAnswer::Dismissed));
+        assert_eq!((ran.counts(), ran.prompts().len(), ran.failures().len()), ((1, 20), 1, 20));
+        assert_eq!(ran.tree(), files([("open", "1")]));
+    }
+}
+
+// ---- entries that failed ---------------------------------------------------------------
+
+/// A disk that is full until `is_full` says otherwise.
+fn on_a_full_disk(setting: Setting, is_full: Arc<AtomicBool>, tried: Arc<AtomicU32>) -> Setting {
+    setting.places(|places| {
+        places.interfering(move |what, _, path, _| {
+            if what != "create" || !path.to_string_lossy().contains("big") {
+                return None;
+            }
+            tried.fetch_add(1, Ordering::Relaxed);
+            let site = JobSyscallSite { call: JobSyscall::Open, path: wire(path) };
+            is_full.load(Ordering::Relaxed).then(|| Err(DestinationError::Failed(ArchiveError::Io { site, error: "No space left on device".to_owned() })))
+        })
+    })
+}
+
+#[test]
+fn an_entry_that_the_disk_refused_can_be_tried_again() {
+    let archive = (0..20).fold(ToyArchive::independent().file("big1", "1").file("big2", "2"), |archive, number| archive.file(format!("f{number}"), "x"));
+    let (is_full, tried) = (Arc::new(AtomicBool::new(true)), Arc::new(AtomicU32::new(0)));
+    let ran = on_a_full_disk(Setting::new(&archive), is_full.clone(), tried.clone()).run_replying(|event| {
+        let JobEvent::PromptRaised(prompt) = event else { return vec![] };
+        let JobPromptQuestion::EntryFailed { entry, error } = &prompt.question else { panic!("{prompt:?}") };
+        assert!(entry.0.starts_with("big") && error.what.contains("No space left"), "{prompt:?}");
+        assert_eq!(error.to.as_ref(), Some(entry));
+        // The person makes room, and says so for all.
+        is_full.store(false, Ordering::Relaxed);
+        vec![answered(prompt.id, JobPromptAnswer::EntryFailed { choice: JobEntryFailedChoice::Retry, scope: AllOfThisKind })]
+    });
+    assert_eq!((ran.counts(), ran.prompts().len()), ((22, 0), 1));
+    assert_eq!(ran.tree()["big2"], "2");
+}
+
+/// A standing answer must not become a loop.
+#[test]
+fn trying_again_without_being_asked_is_done_once() {
+    let archive = ToyArchive::independent().file("big1", "1").file("big2", "2").file("small", "3");
+    let tried = Arc::new(AtomicU32::new(0));
+    let mut answers = 0;
+    let ran = on_a_full_disk(Setting::new(&archive), Arc::new(AtomicBool::new(true)), tried.clone()).run_replying(|event| {
+        let JobEvent::PromptRaised(prompt) = event else { return vec![] };
+        answers += 1;
+        let choice = if answers == 1 { JobEntryFailedChoice::Retry } else { JobEntryFailedChoice::Skip };
+        vec![answered(prompt.id, JobPromptAnswer::EntryFailed { choice, scope: AllOfThisKind })]
+    });
+    assert_eq!((ran.counts(), ran.prompts().len()), ((1, 2), 2));
+    assert!((3..=4).contains(&tried.load(Ordering::Relaxed)), "{tried:?}");
+    assert_eq!(ran.failures().len(), 2);
+}
+
+/// Damage stays, so there is nothing to ask.
+#[test]
+fn a_damaged_entry_is_reported_and_not_asked_about() {
+    let archive = ToyArchive::independent().file("bad", "12345").file("good", "1");
+    let mut bytes = archive.to_bytes();
+    let at = bytes.windows(5).position(|five| five == b"12345").unwrap();
+    bytes[at] = b'x';
+    let setting = Setting::new(&archive);
+    std::fs::write(setting.scratch.0.join("archive.toy"), &bytes).unwrap();
+    let ran = setting.run();
+    assert_eq!((ran.counts(), ran.prompts().len()), ((1, 1), 0));
+    assert_eq!(ran.tree(), files([("good", "1")]));
+    assert!(ran.failures()["bad"].contains("damaged"), "{:?}", ran.failures());
+}
+
+/// Failures that wait for an answer are bounded as well, or a full disk would have the
+/// whole archive opened entry by entry, for nothing.
+#[test]
+fn a_disk_that_refuses_everything_stops_the_job_from_trying() {
+    let archive = (0..3000).fold(ToyArchive::independent(), |archive, number| archive.file(format!("big{number}"), "x"));
+    let tried = Arc::new(AtomicU32::new(0));
+    let mut then = 0;
+    let ran = on_a_full_disk(Setting::new(&archive), Arc::new(AtomicBool::new(true)), tried.clone()).run_replying(|event| match event {
+        JobEvent::StateChanged(JobState::AwaitingDecision { .. }) => {
+            then = tried.load(Ordering::Relaxed);
+            vec![JobCommand::Cancel]
+        }
+        _ => vec![],
+    });
+    assert!((1000..1010).contains(&then), "{then}");
+    assert!(matches!(&ran.outcome, JobOutcome::Cancelled { abandoned, debris, .. } if abandoned.is_empty() && debris.is_empty()), "{:?}", ran.outcome);
+    assert!(ran.took < Duration::from_secs(60));
+}

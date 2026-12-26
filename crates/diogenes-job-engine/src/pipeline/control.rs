@@ -6,9 +6,8 @@
 //! most [`TICK`] at a time, since a `JobLink` can be polled and cannot wake
 //! anyone.
 //!
-//! Of 0008 §3's cancel ladder this has rung 1, the token, and rung 3, giving up
-//! on a thread. Rung 2, interrupting a system call on Windows, is roadmap package
-//! M2.B's, as is a job with more than one stage.
+//! It climbs the cancel ladder ([`crate::cancel`]), and it alone says what state the
+//! job is in: a stage only says what the job is doing if nothing keeps it from it.
 
 use std::panic::resume_unwind;
 use std::sync::Arc;
@@ -22,18 +21,23 @@ use diogenes_job_model::{
     JobAmount, JobCommand, JobId, JobItemLabel, JobPauseOrigin, JobProgressSnapshot, JobPrompt, JobPromptAnswer, JobPromptId, JobPromptQuestion,
     JobPromptRoute, JobState, JobSyscall, JobSyscallSite, JobTotal, JobWirePath,
 };
-use diogenes_job_proto::{
-    JobAbandonedWorker, JobCommitReport, JobDiagnostic, JobError, JobEvent, JobOutcome, JobTuning,
-};
+use diogenes_job_proto::{JobCommitReport, JobDiagnostic, JobError, JobEvent, JobOutcome, JobTuning};
 
+use super::rate::JobRate;
+use super::stage::{EngineStageControl, JobStage, JobStageEnd, JobStageMessage, JobStop};
 use crate::JobLink;
-use crate::pipeline::stage::{EngineStageControl, JobStage, JobStageEnd, JobStageMessage, JobStop};
+use crate::cancel::{JobCancelLadder, JobCancelRung};
 
 /// The longest a command waits to be noticed, and well below what a person
 /// notices. No ruling fixes it.
 const TICK: Duration = Duration::from_millis(20);
 
-/// Messages on their way from the stage. With 4096 records in each, the most
+/// How long nobody must have been at work before the job is said to be parked. A
+/// thread that hands something to another is not at work any more a moment before the
+/// other is. No ruling fixes it.
+const SURELY_PARKED: Duration = Duration::from_millis(40);
+
+/// Messages on their way from the stages. With 4096 records in each, the most
 /// that is held of a listing is a few batches, whatever its length.
 const MESSAGES_IN_FLIGHT: usize = 2;
 
@@ -60,11 +64,10 @@ pub(crate) fn supervise(
 ) -> JobOutcome {
     let (sender, messages) = sync_channel(MESSAGES_IN_FLIGHT);
     let counters = Arc::<JobStageCounters>::default();
-    let stage_control = Arc::new(EngineStageControl::new(sender, job.prompts));
+    let stage_control = Arc::new(EngineStageControl::new(job.id, sender, job.prompts));
     let stage = JobStage::new(counters.clone(), stage_control.clone());
 
-    let thread_name = format!("job-{:032x}/read", job.id.0);
-    let spawned = std::thread::Builder::new().name(thread_name.clone()).spawn(move || stage.run(work));
+    let spawned = std::thread::Builder::new().name(format!("job-{:032x}/read", job.id.0)).spawn(move || stage.run(work));
     let thread = match spawned {
         Ok(thread) => thread,
         Err(error) => {
@@ -81,42 +84,35 @@ pub(crate) fn supervise(
         link,
         counters,
         stage: stage_control,
-        thread_name,
         phase: JobState::Planning,
         paused: false,
         open_prompts: Vec::new(),
-        cancelling_since: None,
+        is_cancelled: false,
+        ladder: None,
         stalled: None,
         last_activity: (now, (0, 0, 0)),
+        idle_since: None,
         told_state: None,
-        current_entry: None,
         told_progress: (now, nothing_done()),
+        rate: JobRate::default(),
         diagnostics: Vec::new(),
     }
     .run(messages, thread)
 }
 
-/// A listing moves no payload, and there will be none.
-fn listing_progress(entries: u64, total: Option<u64>, current_entry: Option<JobItemLabel>) -> JobProgressSnapshot {
+/// Of a job that never got to look at its archive.
+pub(crate) fn nothing_done() -> JobProgressSnapshot {
     JobProgressSnapshot {
         bytes: JobAmount { done: 0, total: JobTotal::Known(0) },
-        entries: JobAmount { done: entries, total: total.map_or(JobTotal::AtLeast(entries), JobTotal::Known) },
-        current_entry,
+        entries: JobAmount { done: 0, total: JobTotal::AtLeast(0) },
+        current_entry: None,
         bytes_per_second: None,
     }
 }
 
-pub(crate) fn nothing_done() -> JobProgressSnapshot {
-    listing_progress(0, None, None)
-}
-
-/// A listing commits nothing and stages nothing.
+/// Before anything was committed or staged.
 pub(crate) fn failed(error: JobError) -> JobOutcome {
     JobOutcome::Failed { error, committed: JobCommitReport::default(), abandoned: Vec::new(), debris: Vec::new() }
-}
-
-fn cancelled(abandoned: Vec<JobAbandonedWorker>) -> JobOutcome {
-    JobOutcome::Cancelled { committed: JobCommitReport::default(), abandoned, debris: Vec::new() }
 }
 
 /// The last two things any job says (0008 §3).
@@ -136,20 +132,23 @@ struct JobControlLoop<'l> {
     link: &'l mut dyn JobLink,
     counters: Arc<JobStageCounters>,
     stage: Arc<EngineStageControl>,
-    thread_name: String,
 
     /// `Planning`, then `Running`: what it is doing if nothing keeps it from it.
     phase: JobState,
     paused: bool,
     open_prompts: Vec<(JobPromptId, JobPromptQuestion)>,
-    cancelling_since: Option<Instant>,
+    is_cancelled: bool,
+    /// From when the job was cancelled, or failed with threads still at work.
+    ladder: Option<JobCancelLadder>,
     stalled: Option<JobState>,
 
     /// When something last moved, and what the counts were.
     last_activity: (Instant, (u64, u64, u64)),
+    /// Since when every thread has been waiting for another, or for a person.
+    idle_since: Option<Instant>,
     told_state: Option<JobState>,
-    current_entry: Option<JobItemLabel>,
     told_progress: (Instant, JobProgressSnapshot),
+    rate: JobRate,
     /// For the outcome, which repeats them.
     diagnostics: Vec<JobDiagnostic>,
 }
@@ -161,24 +160,31 @@ impl JobControlLoop<'_> {
                 self.obey(command);
             }
             self.look_for_a_stall();
+            self.look_who_is_idle();
             self.tell_state();
 
             match messages.recv_timeout(TICK) {
                 Ok(JobStageMessage::Ended(end)) => {
                     // It has nothing left to do that could take long.
                     let _ = thread.join();
-                    return match end {
-                        JobStageEnd::Done(end) => self.conclude(*end),
-                        JobStageEnd::Panicked(panic) => resume_unwind(panic),
-                    };
+                    // If another stage was the reason, this one was only told to stop.
+                    let end = self.stage.take_failure().unwrap_or(end);
+                    return self.conclude(end);
                 }
                 Ok(message) => self.relay(message),
                 Err(RecvTimeoutError::Timeout) => {}
                 Err(RecvTimeoutError::Disconnected) => unreachable!("`self.stage` holds a sender"),
             }
 
-            if self.cancelling_since.is_some_and(|since| since.elapsed() >= self.tuning.cancel_grace) {
-                return self.give_up();
+            if self.ladder.is_none() && self.stage.failing_since().is_some() {
+                self.ladder = Some(JobCancelLadder::from_now(self.tuning.cancel_grace));
+            }
+            match self.ladder.as_mut().map(|ladder| (ladder.rung(), ladder.elapsed())) {
+                Some((JobCancelRung::GiveUp, waited)) => return self.give_up(waited),
+                // Only what was under way before: what a stage began since, it began
+                // to clean up.
+                Some((JobCancelRung::Interrupt, waited)) => self.stage.threads.interrupt_calls_older_than(waited),
+                Some((JobCancelRung::Wait, _)) | None => {}
             }
             self.tell_progress();
         }
@@ -195,8 +201,9 @@ impl JobControlLoop<'_> {
                 self.stage.set_paused(false);
             }
             JobCommand::Cancel => {
-                if self.cancelling_since.is_none() {
-                    self.cancelling_since = Some(Instant::now());
+                if !self.is_cancelled {
+                    self.is_cancelled = true;
+                    self.ladder.get_or_insert_with(|| JobCancelLadder::from_now(self.tuning.cancel_grace));
                     self.stage.cancel();
                     for (prompt, _) in std::mem::take(&mut self.open_prompts) {
                         self.link.emit(JobEvent::PromptWithdrawn(prompt));
@@ -222,12 +229,15 @@ impl JobControlLoop<'_> {
                 match &*event {
                     JobEvent::Planned { .. } => self.phase = JobState::Running,
                     JobEvent::Entries(batch) => {
-                        self.current_entry = batch.last().map(|record| JobItemLabel(record.metadata.path.decoded.clone()));
+                        if let Some(record) = batch.last() {
+                            self.stage.ledger.working_on(|| JobItemLabel(record.metadata.path.decoded.clone()));
+                        }
                     }
                     _ => {}
                 }
                 self.link.emit(*event);
             }
+            JobStageMessage::Phase(phase) => self.phase = phase,
             JobStageMessage::Diagnostic { diagnostic, delivered } => {
                 self.diagnostics.push(diagnostic.clone());
                 self.link.emit(JobEvent::Diagnostic(diagnostic));
@@ -235,7 +245,7 @@ impl JobControlLoop<'_> {
             }
             JobStageMessage::Asked { prompt, question } => {
                 // Asked as the cancel came: the stage has its answer already.
-                if self.cancelling_since.is_none() {
+                if !self.is_cancelled {
                     self.open_prompts.push((prompt, question.clone()));
                     self.link.emit(JobEvent::PromptRaised(JobPrompt { id: prompt, question }));
                 }
@@ -245,16 +255,28 @@ impl JobControlLoop<'_> {
     }
 
     fn state(&self) -> JobState {
-        if self.cancelling_since.is_some() {
+        if self.is_cancelled {
             JobState::Cancelling
         } else if self.paused {
             JobState::Paused { by: JobPauseOrigin::Command }
-        } else if !self.open_prompts.is_empty() {
-            // The one stage is the one that asked, so there is no other work.
+        } else if !self.open_prompts.is_empty() && self.is_parked() {
             JobState::AwaitingDecision { prompts: self.open_prompts.iter().map(|(prompt, _)| *prompt).collect() }
         } else {
             self.stalled.clone().unwrap_or_else(|| self.phase.clone())
         }
+    }
+
+    /// Whether nothing goes on until somebody answers. A job with a question open and
+    /// other work to do is running (0008 §3).
+    ///
+    /// If the thread that asked is the only one there is, that is known at once;
+    /// otherwise after [`SURELY_PARKED`].
+    fn is_parked(&self) -> bool {
+        self.idle_since.is_some_and(|since| since.elapsed() >= SURELY_PARKED || self.stage.threads.how_many_stages() == 1)
+    }
+
+    fn look_who_is_idle(&mut self) {
+        self.idle_since = if self.stage.threads.any_busy() { None } else { self.idle_since.or_else(|| Some(Instant::now())) };
     }
 
     fn tell_state(&mut self) {
@@ -268,12 +290,12 @@ impl JobControlLoop<'_> {
     /// 0008 §3, "Stall": nothing has moved, and a thread is inside a call that
     /// may never return. `stalled` is set once and kept, so it is told once.
     fn look_for_a_stall(&mut self) {
-        let now = (self.stage.syscalls(), self.counters.entries.load(Ordering::Relaxed), self.counters.bytes.load(Ordering::Relaxed));
+        let now = (self.stage.threads.calls(), self.counters.entries.load(Ordering::Relaxed), self.counters.bytes.load(Ordering::Relaxed));
         if now != self.last_activity.1 {
             self.last_activity = (Instant::now(), now);
             self.stalled = None;
         } else if self.stalled.is_none() && self.last_activity.0.elapsed() >= self.tuning.stall_after {
-            self.stalled = self.stage.inside().first().map(|call| JobState::Stalled { site: call.site.clone(), stalled_for: call.elapsed() });
+            self.stalled = self.stage.threads.inside().first().map(|call| JobState::Stalled { site: call.site.clone(), stalled_for: call.elapsed() });
         }
     }
 
@@ -284,48 +306,73 @@ impl JobControlLoop<'_> {
         if told_at.elapsed() < self.tuning.progress_cadence {
             return;
         }
-        let snapshot = self.progress(None);
-        if snapshot != *told {
+
+        let done = self.counters.bytes.load(Ordering::Relaxed);
+        if self.paused || self.stalled.is_some() {
+            // It would be the speed of before.
+            self.rate.forget();
+        } else {
+            self.rate.sample(done, Instant::now());
+        }
+        let snapshot = self.progress();
+        // That time has passed is not a change, or a job that stands still would say so
+        // ten times a second.
+        let changed = snapshot != JobProgressSnapshot { bytes_per_second: snapshot.bytes_per_second, ..told.clone() };
+        if changed || (snapshot.bytes_per_second.is_none() && told.bytes_per_second.is_some()) {
             self.link.emit(JobEvent::Progress(snapshot.clone()));
             self.told_progress = (Instant::now(), snapshot);
         }
     }
 
-    /// `total`: how many entries there are, once that is known.
-    fn progress(&self, total: Option<u64>) -> JobProgressSnapshot {
-        let entries = self.counters.entries.load(Ordering::Relaxed);
-        listing_progress(entries, total, self.current_entry.clone())
+    fn progress(&self) -> JobProgressSnapshot {
+        let (entries, bytes) =
+            self.stage.ledger.amounts(self.counters.entries.load(Ordering::Relaxed), self.counters.bytes.load(Ordering::Relaxed));
+        JobProgressSnapshot { bytes, entries, current_entry: self.stage.ledger.sample_current_entry(), bytes_per_second: self.rate.per_second() }
     }
 
-    fn conclude(mut self, end: Result<JobCommitReport, JobStop>) -> JobOutcome {
+    /// # Panics
+    ///
+    /// If a stage did, with its payload.
+    fn conclude(mut self, end: JobStageEnd) -> JobOutcome {
+        let end = match end {
+            JobStageEnd::Done(end) => *end,
+            JobStageEnd::Panicked(panic) => resume_unwind(panic),
+        };
+        let (committed, debris) = (self.stage.ledger.report(), self.stage.ledger.debris());
+        let mut progress = self.progress();
         let outcome = match end {
-            Ok(committed) => JobOutcome::Completed { committed, diagnostics: std::mem::take(&mut self.diagnostics) },
-            Err(JobStop::Cancelled) => cancelled(Vec::new()),
-            Err(JobStop::Failed(error)) => failed(*error),
+            Ok(committed) => {
+                // It has seen the end of the archive, so there is no more to come.
+                for amount in [&mut progress.entries, &mut progress.bytes] {
+                    amount.total = JobTotal::Known(amount.done);
+                }
+                JobOutcome::Completed { committed, diagnostics: std::mem::take(&mut self.diagnostics) }
+            }
+            Err(JobStop::Cancelled) => JobOutcome::Cancelled { committed, abandoned: Vec::new(), debris },
+            Err(JobStop::Failed(error)) => JobOutcome::Failed { error: *error, committed, abandoned: Vec::new(), debris },
         };
-        let total = match &outcome {
-            JobOutcome::Completed { committed, .. } => committed.listing.as_ref().map(|seal| seal.entries),
-            JobOutcome::Cancelled { .. } | JobOutcome::Failed { .. } => None,
-        };
-        let progress = self.progress(total);
         finish(self.link, progress, outcome)
     }
 
-    /// Rung 3 of the ladder: the thread stays where it is, and the outcome says
-    /// so.
-    fn give_up(self) -> JobOutcome {
-        let mut abandoned: Vec<JobAbandonedWorker> = self.stage.inside().into_iter().map(|call| call.abandoned()).collect();
-        if abandoned.is_empty() {
-            // It never looked at its context and marked no call, so this cannot
-            // say where it is, only what it was given to read.
-            abandoned.push(JobAbandonedWorker {
-                thread: self.thread_name.clone(),
-                site: JobSyscallSite { call: JobSyscall::Read, path: self.archive.clone() },
-                for_: self.cancelling_since.map_or(Duration::ZERO, |since| since.elapsed()),
-            });
-        }
-        let progress = self.progress(None);
-        finish(self.link, progress, cancelled(abandoned))
+    /// Rung 3 of the ladder: the threads stay where they are, and the outcome says
+    /// which and where. What they staged is theirs still, so it is debris.
+    fn give_up(self, waited: Duration) -> JobOutcome {
+        // For one that never looked at its context and marked no call, all that is
+        // known is what it was given to read.
+        let elsewhere = JobSyscallSite { call: JobSyscall::Read, path: self.archive.clone() };
+        let abandoned = self.stage.threads.abandoned(&elsewhere, waited);
+        let (committed, debris) = (self.stage.ledger.report(), self.stage.ledger.debris());
+        let progress = self.progress();
+        let failed = match self.stage.take_failure() {
+            Some(JobStageEnd::Panicked(panic)) => resume_unwind(panic),
+            Some(JobStageEnd::Done(end)) => end.err(),
+            None => None,
+        };
+        let outcome = match failed {
+            Some(JobStop::Failed(error)) => JobOutcome::Failed { error: *error, committed, abandoned, debris },
+            Some(JobStop::Cancelled) | None => JobOutcome::Cancelled { committed, abandoned, debris },
+        };
+        finish(self.link, progress, outcome)
     }
 }
 

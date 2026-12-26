@@ -1,0 +1,170 @@
+//! One thread decodes, others write: the stream lane, and the one decoder of an
+//! archive that has to be read in order (0008 §4).
+//!
+//! Between them is a fixed number of chunks that go round, so that a lane's memory is
+//! `chunk × depth` whatever the size of an entry, or what the archive says it is.
+
+use std::fmt;
+use std::io::Read;
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
+
+use diogenes_archive::{ArchiveError, JobCancelled};
+
+use super::entry::{EntryToWrite, ExtractionTicket, fill};
+use crate::pipeline::queue::{JobQueue, JobQueueRefusal, LOOK_AGAIN};
+use crate::pipeline::stage::JobStage;
+
+/// What the decoder and its writers share.
+#[derive(Debug)]
+pub(crate) struct ExtractionLane {
+    chunks: Arc<ChunkPool>,
+    entries: JobQueue<LaneEntry>,
+    depth: usize,
+}
+
+/// One entry on its way through a lane. Its writer has the last word about it.
+#[derive(Debug)]
+pub(crate) struct LaneEntry {
+    pub(crate) entry: EntryToWrite,
+    pub(crate) ticket: ExtractionTicket,
+    pub(crate) data: Arc<JobQueue<LanePiece>>,
+}
+
+/// Of an entry's data. If the queue ends without either of the last two, the decoder
+/// was cancelled.
+#[derive(Debug)]
+pub(crate) enum LanePiece {
+    Chunk(PooledChunk),
+    End,
+    /// It cannot be read any further.
+    Failed(ArchiveError),
+}
+
+impl ExtractionLane {
+    pub(crate) fn new(chunk: u32, depth: u32, writers: u32) -> Self {
+        let depth = depth as usize;
+        Self { chunks: Arc::new(ChunkPool::new(chunk as usize, depth)), entries: JobQueue::holding(writers as usize), depth }
+    }
+
+    /// For a writer: the next entry, or `None` if there are no more.
+    pub(crate) fn next(&self, stage: &JobStage) -> Result<Option<LaneEntry>, JobCancelled> {
+        self.entries.pop(stage)
+    }
+
+    /// The decoder has read its last entry.
+    pub(crate) fn close(&self) {
+        self.entries.close();
+    }
+
+    /// Sends one entry through. Returns when the last of it is on its way, or when its
+    /// writer has given it up.
+    pub(crate) fn feed(&self, entry: EntryToWrite, ticket: ExtractionTicket, data: &mut dyn Read, stage: &JobStage) -> Result<(), JobCancelled> {
+        let pieces = Arc::new(JobQueue::holding(self.depth));
+        // The writers close it only when they are gone, and then the job ends.
+        self.entries.push(LaneEntry { entry, ticket, data: pieces.clone() }, stage).map_err(|_| JobCancelled)?;
+        loop {
+            let piece = match self.chunks.take(stage)? {
+                Err(no_memory) => LanePiece::Failed(no_memory),
+                Ok(mut chunk) => match fill(data, &mut chunk.bytes, stage) {
+                    Ok(0) => LanePiece::End,
+                    Ok(len) => {
+                        chunk.len = len;
+                        LanePiece::Chunk(chunk)
+                    }
+                    Err(ArchiveError::Cancelled) => return Err(JobCancelled),
+                    Err(error) => LanePiece::Failed(error),
+                },
+            };
+            let is_last = !matches!(piece, LanePiece::Chunk(_));
+            match pieces.push(piece, stage) {
+                Ok(()) if is_last => return Ok(()),
+                Ok(()) => {}
+                Err(JobQueueRefusal::Closed(_)) => return Ok(()),
+                Err(JobQueueRefusal::Cancelled) => return Err(JobCancelled),
+            }
+        }
+    }
+}
+
+/// The chunks of one lane, made when they are first needed: most jobs have no entry
+/// that needs all of them.
+struct ChunkPool {
+    chunk: usize,
+    most: usize,
+    state: Mutex<ChunkPoolState>,
+    returned: Condvar,
+}
+
+#[derive(Default)]
+struct ChunkPoolState {
+    free: Vec<Vec<u8>>,
+    made: usize,
+}
+
+impl ChunkPool {
+    fn new(chunk: usize, most: usize) -> Self {
+        Self { chunk, most, state: Mutex::default(), returned: Condvar::new() }
+    }
+
+    /// Waits until one is free. The inner `Err`: there is no memory for even one.
+    fn take(self: &Arc<Self>, stage: &JobStage) -> Result<Result<PooledChunk, ArchiveError>, JobCancelled> {
+        let mut waiting = None;
+        loop {
+            let mut state = self.state();
+            if let Some(bytes) = state.free.pop() {
+                return Ok(Ok(PooledChunk { bytes, len: 0, pool: self.clone() }));
+            }
+            if state.made < self.most {
+                let mut bytes = Vec::new();
+                if bytes.try_reserve_exact(self.chunk).is_ok() {
+                    bytes.resize(self.chunk, 0);
+                    state.made += 1;
+                    return Ok(Ok(PooledChunk { bytes, len: 0, pool: self.clone() }));
+                }
+                if state.made == 0 {
+                    return Ok(Err(ArchiveError::FacilityFailed { what: format!("there is no memory for a chunk of {} bytes", self.chunk) }));
+                }
+            }
+            waiting.get_or_insert_with(|| stage.waiting());
+            let _ = self.returned.wait_timeout(state, LOOK_AGAIN).unwrap_or_else(PoisonError::into_inner);
+            stage.cx.checkpoint()?;
+        }
+    }
+
+    fn state(&self) -> MutexGuard<'_, ChunkPoolState> {
+        self.state.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+impl fmt::Debug for ChunkPool {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let made = self.state().made;
+        f.debug_struct("ChunkPool").field("chunk", &self.chunk).field("most", &self.most).field("made", &made).finish_non_exhaustive()
+    }
+}
+
+/// Goes back to its pool when it is dropped, wherever that is.
+pub(crate) struct PooledChunk {
+    bytes: Vec<u8>,
+    len: usize,
+    pool: Arc<ChunkPool>,
+}
+
+impl PooledChunk {
+    pub(crate) fn data(&self) -> &[u8] {
+        &self.bytes[..self.len]
+    }
+}
+
+impl Drop for PooledChunk {
+    fn drop(&mut self) {
+        self.pool.state().free.push(std::mem::take(&mut self.bytes));
+        self.pool.returned.notify_one();
+    }
+}
+
+impl fmt::Debug for PooledChunk {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "PooledChunk({} of {} bytes)", self.len, self.bytes.len())
+    }
+}

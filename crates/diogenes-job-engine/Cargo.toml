@@ -29,6 +29,15 @@ serde = { workspace = true }
 # Unicode's and the standard library has none for this.
 unicode-normalization = "0.1.26"
 
+# Ending a child process with its job, on Unix (0008 A3), and hearing what `close`
+# has to say, which on a network file system can be that the disk is full.
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1.1.7", features = ["fs", "process", "try_close"] }
+
+# Rung 2 of the cancel ladder, `CancelSynchronousIo`, and ending a child process.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_System_IO", "Win32_System_Threading"] }
+
 [dev-dependencies]
 # The encoding of a frame (0008 §2), to hold what the engine reckons a record
 # takes to what it does take.

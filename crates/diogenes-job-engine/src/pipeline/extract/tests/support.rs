@@ -1,0 +1,598 @@
+//! What an extraction is tested with: a destination that does as it is told, and
+//! archives that are not what they seem.
+
+use std::collections::{BTreeMap, VecDeque};
+use std::fmt;
+use std::fs::File;
+use std::io;
+use std::io::Read;
+use std::ops::ControlFlow;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+use diogenes_archive::testing::{ToyArchive, ToyArchiveBackend};
+use diogenes_archive::{
+    ArchiveBackend, ArchiveCandidateLinkage, ArchiveCandidateRow, ArchiveCandidateSet, ArchiveError, ArchiveIndexedReader, ArchiveSecrets,
+    ArchiveSequentialReader, ArchiveSession, ArchiveSource, BackendAttemptError, JobStageContext,
+};
+use diogenes_archive_model::{
+    ArchiveListingSeal, ArchiveSessionFacts, BackendCandidate, BackendId, BackendPresence, BackendRefusal, BackendRule, BackendRuleId, BackendRuleOrigin,
+    BackendRuleScope, BackendSelfTestReport, EntryIndependence, EntryRef,
+};
+use diogenes_job_model::{JobCommand, JobId, JobProgressSnapshot, JobPrompt, JobPromptAnswer, JobPromptId};
+use diogenes_job_proto::{JobOutcome, JobTuning};
+
+use super::super::*;
+use crate::pipeline::control::{JobSupervision, supervise};
+use crate::{DestinationNamingRules, JobLink};
+
+/// A directory of its own, removed when it is dropped.
+#[derive(Debug)]
+pub struct Scratch(pub PathBuf);
+
+impl Scratch {
+    pub fn new() -> Self {
+        static COUNT: AtomicU32 = AtomicU32::new(0);
+        let path = std::env::temp_dir().join(format!("diogenes-extract-{}-{}", std::process::id(), COUNT.fetch_add(1, Ordering::Relaxed)));
+        std::fs::create_dir(&path).unwrap();
+        Self(path)
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+/// Called with what is about to be made, on the thread that makes it. `Some`: that is
+/// what comes of it.
+type Interfere = dyn Fn(&str, ExtractionPlace, &Path, &JobStageContext) -> Option<Result<File, DestinationError>> + Send + Sync;
+
+/// Roadmap package M2.C's part, for the time being: two real trees, made with
+/// `std::fs`, that trust every name. **Not** what keeps an extraction inside its
+/// destination, and it says so by not being compiled into anything but these tests.
+pub struct PlacesDouble {
+    root: PathBuf,
+    pub facts: ExtractionPlacesFacts,
+    /// A look and a rename are one step to everybody else here.
+    commit: Mutex<()>,
+    folders_made: Mutex<Vec<PathBuf>>,
+    /// Which threads made files, by path.
+    pub made_by: Mutex<BTreeMap<String, String>>,
+    pub interfere: Box<Interfere>,
+}
+
+impl fmt::Debug for PlacesDouble {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("PlacesDouble").field("root", &self.root).finish_non_exhaustive()
+    }
+}
+
+pub const STAGING: &str = ".diogenes-staging-test";
+
+impl PlacesDouble {
+    /// A local disk that can do several things at once.
+    pub fn new(root: &Path) -> Self {
+        let device = JobDeviceFacts { seek_penalty: JobDeviceAnswer::No, remote: JobDeviceAnswer::No, atomic_no_replace: JobDeviceAnswer::Yes };
+        Self {
+            root: root.to_owned(),
+            facts: ExtractionPlacesFacts { device, can_stage: true, naming: DestinationNamingRules::UNIX },
+            commit: Mutex::default(),
+            folders_made: Mutex::default(),
+            made_by: Mutex::default(),
+            interfere: Box::new(|_, _, _, _| None),
+        }
+    }
+
+    pub fn interfering(self, interfere: impl Fn(&str, ExtractionPlace, &Path, &JobStageContext) -> Option<Result<File, DestinationError>> + Send + Sync + 'static) -> Self {
+        Self { interfere: Box::new(interfere), ..self }
+    }
+
+    fn at(&self, place: ExtractionPlace, name: &DestinationName) -> PathBuf {
+        match place {
+            ExtractionPlace::Staging => self.root.join(STAGING).join(name.relative_path()),
+            ExtractionPlace::Destination => self.root.join(name.relative_path()),
+        }
+    }
+
+    fn make_parents(&self, path: &Path) -> io::Result<()> {
+        // Windows calls it a path that is not found.
+        if path.ancestors().skip(1).any(Path::is_file) {
+            return Err(io::ErrorKind::NotADirectory.into());
+        }
+        let missing: Vec<PathBuf> = path.ancestors().skip(1).take_while(|folder| !folder.exists()).map(Path::to_owned).collect();
+        std::fs::create_dir_all(path.parent().unwrap())?;
+        self.folders_made.lock().unwrap().extend(missing);
+        Ok(())
+    }
+}
+
+fn result<T>(call: JobSyscall, path: &Path, result: io::Result<T>) -> Result<T, DestinationError> {
+    result.map_err(|error| match error.kind() {
+        io::ErrorKind::AlreadyExists | io::ErrorKind::NotADirectory => DestinationError::Taken { path: wire(path) },
+        _ => DestinationError::Failed(ArchiveError::io(JobSyscallSite { call, path: wire(path) }, &error)),
+    })
+}
+
+impl ExtractionPlaces for PlacesDouble {
+    fn facts(&self, _cx: &JobStageContext) -> Result<ExtractionPlacesFacts, DestinationError> {
+        Ok(self.facts)
+    }
+
+    fn staging(&self) -> Vec<JobWirePath> {
+        vec![wire(&self.root.join(STAGING))]
+    }
+
+    fn begin(&self, _cx: &JobStageContext) -> Result<(), DestinationError> {
+        let path = self.root.join(STAGING);
+        result(JobSyscall::CreateDirectory, &path, std::fs::create_dir(&path))
+    }
+
+    fn create_file(&self, place: ExtractionPlace, name: &DestinationName, cx: &JobStageContext) -> Result<File, DestinationError> {
+        let path = self.at(place, name);
+        let thread = std::thread::current().name().unwrap().rsplit('/').next().unwrap().to_owned();
+        self.made_by.lock().unwrap().insert(name.relative_path().to_string_lossy().into_owned(), thread);
+        if let Some(instead) = (self.interfere)("create", place, &path, cx) {
+            return instead;
+        }
+        result(JobSyscall::Open, &path, self.make_parents(&path).and_then(|()| File::options().write(true).create_new(true).open(&path)))
+    }
+
+    fn create_folder(&self, place: ExtractionPlace, name: &DestinationName, _cx: &JobStageContext) -> Result<(), DestinationError> {
+        let path = self.at(place, name);
+        if path.is_dir() {
+            return Ok(());
+        }
+        let made = self.make_parents(&path).and_then(|()| std::fs::create_dir(&path));
+        self.folders_made.lock().unwrap().push(path.clone());
+        result(JobSyscall::CreateDirectory, &path, made)
+    }
+
+    #[cfg(unix)]
+    fn create_link(&self, place: ExtractionPlace, name: &DestinationName, target: &Path, _cx: &JobStageContext) -> Result<(), DestinationError> {
+        let path = self.at(place, name);
+        result(JobSyscall::Open, &path, self.make_parents(&path).and_then(|()| std::os::unix::fs::symlink(target, &path)))
+    }
+
+    #[cfg(windows)]
+    fn create_link(&self, place: ExtractionPlace, name: &DestinationName, target: &Path, _cx: &JobStageContext) -> Result<(), DestinationError> {
+        let path = self.at(place, name);
+        result(JobSyscall::Open, &path, self.make_parents(&path).and_then(|()| std::os::windows::fs::symlink_file(target, &path)))
+    }
+
+    fn create_hard_link(
+        &self,
+        place: ExtractionPlace,
+        name: &DestinationName,
+        existing_place: ExtractionPlace,
+        existing: &DestinationName,
+        _cx: &JobStageContext,
+    ) -> Result<(), DestinationError> {
+        let path = self.at(place, name);
+        result(JobSyscall::Open, &path, self.make_parents(&path).and_then(|()| std::fs::hard_link(self.at(existing_place, existing), &path)))
+    }
+
+    fn commit(&self, staged: &DestinationName, place: ExtractionPlace, name: &DestinationName, cx: &JobStageContext) -> Result<(), DestinationError> {
+        let (from, to) = (self.at(ExtractionPlace::Staging, staged), self.at(place, name));
+        if let Some(instead) = (self.interfere)("commit", place, &to, cx) {
+            return instead.map(drop);
+        }
+        let _one_step = self.commit.lock().unwrap();
+        result(JobSyscall::Rename, &to, self.make_parents(&to))?;
+        if to.symlink_metadata().is_ok() {
+            return Err(DestinationError::Taken { path: wire(&to) });
+        }
+        result(JobSyscall::Rename, &to, std::fs::rename(from, &to))
+    }
+
+    fn replace(&self, staged: &DestinationName, place: ExtractionPlace, name: &DestinationName, _cx: &JobStageContext) -> Result<(), DestinationError> {
+        let (from, to) = (self.at(ExtractionPlace::Staging, staged), self.at(place, name));
+        if to.symlink_metadata().is_ok_and(|there| there.is_dir()) {
+            return Err(DestinationError::Taken { path: wire(&to) });
+        }
+        result(JobSyscall::Rename, &to, std::fs::rename(from, &to))
+    }
+
+    fn discard(&self, place: ExtractionPlace, name: &DestinationName, _cx: &JobStageContext) -> Result<(), DestinationError> {
+        let path = self.at(place, name);
+        match std::fs::remove_file(&path) {
+            Err(error) if error.kind() != io::ErrorKind::NotFound => result(JobSyscall::Remove, &path, Err(error)),
+            _ => Ok(()),
+        }
+    }
+
+    fn remove_what_is_not_kept(&self, job_was_stopped: bool, _cx: &JobStageContext) -> Vec<JobWirePath> {
+        let staging = self.root.join(STAGING);
+        let removed = std::fs::remove_dir_all(&staging);
+        if job_was_stopped {
+            let mut made = std::mem::take(&mut *self.folders_made.lock().unwrap());
+            made.sort_by_key(|folder| std::cmp::Reverse(folder.components().count()));
+            made.iter().for_each(|folder| drop(std::fs::remove_dir(folder)));
+        }
+        match removed {
+            Err(error) if error.kind() != io::ErrorKind::NotFound => vec![wire(&staging)],
+            _ => vec![],
+        }
+    }
+
+    fn path(&self, place: ExtractionPlace, name: &DestinationName) -> PathBuf {
+        self.at(place, name)
+    }
+}
+
+/// Every file and link below `root`, with its contents or `-> target`. Folders end in
+/// `/` and are there only if they are empty.
+pub fn tree(root: &Path) -> BTreeMap<String, String> {
+    fn walk(root: &Path, folder: &Path, found: &mut BTreeMap<String, String>) {
+        for entry in std::fs::read_dir(folder).unwrap() {
+            let path = entry.unwrap().path();
+            let name = path.strip_prefix(root).unwrap().to_string_lossy().replace('\\', "/");
+            let metadata = path.symlink_metadata().unwrap();
+            if metadata.is_symlink() {
+                found.insert(name, format!("-> {}", std::fs::read_link(&path).unwrap().display()).replace('\\', "/"));
+            } else if metadata.is_dir() {
+                let before = found.len();
+                walk(root, &path, found);
+                if found.len() == before {
+                    found.insert(name + "/", String::new());
+                }
+            } else {
+                found.insert(name, String::from_utf8_lossy(&std::fs::read(&path).unwrap()).into_owned());
+            }
+        }
+    }
+    let mut found = BTreeMap::new();
+    walk(root, root, &mut found);
+    found
+}
+
+pub fn files<const N: usize>(expected: [(&str, &str); N]) -> BTreeMap<String, String> {
+    expected.into_iter().map(|(name, contents)| (name.to_owned(), contents.to_owned())).collect()
+}
+
+/// A toy archive's backend that says something else about it than is true.
+#[derive(Clone)]
+pub struct AlteredBackend {
+    /// Of a record, after its check was made: so a job finds the entry it asked for.
+    pub alter: Arc<dyn Fn(&mut EntryRecord) + Send + Sync>,
+    pub independence: Option<EntryIndependence>,
+    /// Payload read, by any session.
+    pub read: Arc<AtomicU64>,
+    /// Before each read of payload.
+    pub on_read: Arc<dyn Fn() + Send + Sync>,
+}
+
+impl AlteredBackend {
+    pub fn new() -> Self {
+        Self { alter: Arc::new(|_| ()), independence: None, read: Arc::default(), on_read: Arc::new(|| ()) }
+    }
+
+    pub fn altering(alter: impl Fn(&mut EntryRecord) + Send + Sync + 'static) -> Self {
+        Self { alter: Arc::new(alter), ..Self::new() }
+    }
+
+    fn around(&self, inside: Box<dyn ArchiveSession>) -> AlteredSession {
+        let mut facts = inside.facts().clone();
+        facts.independence = self.independence.unwrap_or(facts.independence);
+        AlteredSession { inside, by: self.clone(), facts }
+    }
+}
+
+impl fmt::Debug for AlteredBackend {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("AlteredBackend").field("independence", &self.independence).finish_non_exhaustive()
+    }
+}
+
+impl ArchiveBackend for AlteredBackend {
+    fn id(&self) -> BackendId {
+        BackendId("toy".to_owned())
+    }
+
+    fn presence(&self) -> Result<BackendPresence, BackendRefusal> {
+        ToyArchiveBackend::new("toy").presence()
+    }
+
+    fn open(&self, source: &dyn ArchiveSource, options: &ArchiveOpenOptions, cx: &JobStageContext) -> Result<Box<dyn ArchiveSession>, BackendAttemptError> {
+        Ok(Box::new(self.around(ToyArchiveBackend::new("toy").open(source, options, cx)?)))
+    }
+
+    fn self_test(&self, _cx: &JobStageContext) -> BackendSelfTestReport {
+        BackendSelfTestReport::default()
+    }
+}
+
+#[derive(Debug)]
+struct AlteredSession {
+    inside: Box<dyn ArchiveSession>,
+    by: AlteredBackend,
+    facts: ArchiveSessionFacts,
+}
+
+impl ArchiveSession for AlteredSession {
+    fn facts(&self) -> &ArchiveSessionFacts {
+        &self.facts
+    }
+
+    fn list(&mut self, sink: &mut dyn FnMut(EntryRecord) -> ControlFlow<()>, cx: &JobStageContext) -> Result<ArchiveListingSeal, ArchiveError> {
+        let by = self.by.clone();
+        self.inside.list(
+            &mut |mut record| {
+                (by.alter)(&mut record);
+                sink(record)
+            },
+            cx,
+        )
+    }
+
+    fn indexed(&mut self) -> Option<&mut dyn ArchiveIndexedReader> {
+        if self.inside.indexed().is_some() { Some(self) } else { None }
+    }
+
+    fn try_clone(&self) -> Result<Box<dyn ArchiveSession>, ArchiveError> {
+        Ok(Box::new(self.by.around(self.inside.try_clone()?)))
+    }
+
+    fn into_sequential(self: Box<Self>) -> Result<Box<dyn ArchiveSequentialReader>, ArchiveError> {
+        Ok(Box::new(AlteredSequentialReader { inside: self.inside.into_sequential()?, by: self.by }))
+    }
+}
+
+impl ArchiveIndexedReader for AlteredSession {
+    fn record(&mut self, entry: &EntryRef) -> Result<EntryRecord, ArchiveError> {
+        let mut record = self.inside.indexed().unwrap().record(entry)?;
+        (self.by.alter)(&mut record);
+        Ok(record)
+    }
+
+    fn open_entry(&mut self, entry: &EntryRef, secrets: &ArchiveSecrets) -> Result<Box<dyn Read + Send + '_>, ArchiveError> {
+        let data = self.inside.indexed().unwrap().open_entry(entry, secrets)?;
+        Ok(Box::new(CountedData { data, by: self.by.clone() }))
+    }
+}
+
+#[derive(Debug)]
+struct AlteredSequentialReader {
+    inside: Box<dyn ArchiveSequentialReader>,
+    by: AlteredBackend,
+}
+
+impl ArchiveSequentialReader for AlteredSequentialReader {
+    fn next_entry(&mut self, secrets: &ArchiveSecrets) -> Result<Option<(EntryRecord, &mut dyn Read)>, ArchiveError> {
+        let Some((mut record, data)) = self.inside.next_entry(secrets)? else { return Ok(None) };
+        (self.by.alter)(&mut record);
+        Ok(Some((record, data)))
+    }
+}
+
+struct CountedData<'d> {
+    data: Box<dyn Read + Send + 'd>,
+    by: AlteredBackend,
+}
+
+impl Read for CountedData<'_> {
+    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+        (self.by.on_read)();
+        let count = self.data.read(buffer)?;
+        self.by.read.fetch_add(count as u64, Ordering::Relaxed);
+        Ok(count)
+    }
+}
+
+/// What to do with an archive, and where: changed by a test before it is run.
+pub struct Setting {
+    pub scratch: Scratch,
+    pub request: ExtractionRequest,
+    pub tuning: JobTuning,
+    places: Option<PlacesDouble>,
+}
+
+impl fmt::Debug for Setting {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Setting").field("request", &self.request).finish_non_exhaustive()
+    }
+}
+
+pub fn chain() -> BackendChoice {
+    let rule = BackendRule {
+        id: BackendRuleId("test".to_owned()),
+        when: BackendRuleScope::default(),
+        order: vec![BackendCandidate::Backend(BackendId("toy".to_owned()))],
+        because: "the test says so".to_owned(),
+        origin: BackendRuleOrigin::ShippedDefault,
+    };
+    BackendChoice::Chain { rules: vec![rule], exclusions: vec![] }
+}
+
+pub fn among(backend: impl ArchiveBackend + 'static) -> ArchiveCandidateSet {
+    let row = ArchiveCandidateRow { candidate: BackendCandidate::Backend(backend.id()), linkage: ArchiveCandidateLinkage::Backend(Arc::new(backend)) };
+    ArchiveCandidateSet::new(vec![row], vec![]).unwrap()
+}
+
+impl Setting {
+    /// Everything in `archive` into an empty folder, on four cores, with somebody there
+    /// to ask, by whom nothing is decided beforehand.
+    pub fn new(archive: &ToyArchive) -> Self {
+        let scratch = Scratch::new();
+        let path = scratch.0.join("archive.toy");
+        std::fs::write(&path, archive.to_bytes()).unwrap();
+        std::fs::create_dir(scratch.0.join("out")).unwrap();
+        let places = PlacesDouble::new(&scratch.0.join("out"));
+        let tuning = JobTuning { cancel_grace: Duration::from_millis(300), ..JobTuning::default() };
+        let request = ExtractionRequest {
+            archive: wire(&path),
+            fingerprint: None,
+            selection: EntrySelection::All,
+            backend: chain(),
+            isolation: None,
+            plan_overrides: JobPlanOverrides::default(),
+            candidates: among(ToyArchiveBackend::new("toy")),
+            conflicts: JobConflictPolicy::Ask,
+            prompts: JobPromptRoute::Interactive,
+            max_staged_uncommitted: tuning.max_staged_uncommitted,
+            output: None,
+            machine: JobMachineFacts { cores: 4.try_into().unwrap(), closing_is_slow: false },
+        };
+        Self { scratch, request, tuning, places: Some(places) }
+    }
+
+    pub fn out(&self) -> PathBuf {
+        self.scratch.0.join("out")
+    }
+
+    pub fn put(self, name: &str, contents: &str) -> Self {
+        let path = self.out().join(name);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, contents).unwrap();
+        self
+    }
+
+    pub fn through(mut self, backend: AlteredBackend) -> Self {
+        self.request.candidates = among(backend);
+        self
+    }
+
+    pub fn places(mut self, change: impl FnOnce(PlacesDouble) -> PlacesDouble) -> Self {
+        self.places = self.places.map(change);
+        self
+    }
+
+    pub fn unattended(mut self) -> Self {
+        self.request.prompts = JobPromptRoute::Unattended;
+        self
+    }
+
+    pub fn run(self) -> Ran {
+        self.run_replying(|_| vec![])
+    }
+
+    /// `reply` answers events with commands, on the control thread.
+    pub fn run_replying(mut self, reply: impl FnMut(&JobEvent) -> Vec<JobCommand>) -> Ran {
+        let places = Arc::new(self.places.take().unwrap());
+        self.request.output = Some(ExtractionOutputRequest { destination: wire(&self.out()), places: places.clone() });
+        self.run_with(reply, places)
+    }
+
+    pub fn test(self, reply: impl FnMut(&JobEvent) -> Vec<JobCommand>) -> Ran {
+        let places = Arc::new(PlacesDouble::new(&self.out()));
+        self.run_with(reply, places)
+    }
+
+    fn run_with(self, reply: impl FnMut(&JobEvent) -> Vec<JobCommand>, places: Arc<PlacesDouble>) -> Ran {
+        let Self { scratch, mut request, tuning, places: _ } = self;
+        request.max_staged_uncommitted = tuning.max_staged_uncommitted;
+        let job = JobSupervision { id: JobId(7), archive: request.archive.clone(), prompts: request.prompts, tuning };
+        let mut link = ReplyingLink { events: Vec::new(), commands: VecDeque::new(), reply };
+        let started = Instant::now();
+        let outcome = supervise(job, &mut link, move |stage| extract_archive(request, stage));
+        let took = started.elapsed();
+        Ran { outcome, took, events: link.events, places, scratch }
+    }
+}
+
+/// How a job ended, and what it said, when.
+#[derive(Debug)]
+pub struct Ran {
+    pub outcome: JobOutcome,
+    pub took: Duration,
+    pub events: Vec<(Instant, JobEvent)>,
+    pub places: Arc<PlacesDouble>,
+    pub scratch: Scratch,
+}
+
+impl Ran {
+    pub fn tree(&self) -> BTreeMap<String, String> {
+        tree(&self.scratch.0.join("out"))
+    }
+
+    #[track_caller]
+    pub fn report(&self) -> JobCommitReport {
+        match &self.outcome {
+            JobOutcome::Completed { committed, .. } => committed.clone(),
+            other => panic!("{other:?}"),
+        }
+    }
+
+    /// Committed and left out, of a job that ran to its end.
+    #[track_caller]
+    pub fn counts(&self) -> (u64, u64) {
+        let report = self.report();
+        (report.entries, report.entries_left_out)
+    }
+
+    pub fn plan(&self) -> &JobExecutionPlan {
+        self.events().find_map(|event| if let JobEvent::Planned { plan, .. } = event { Some(plan) } else { None }).expect("it was planned")
+    }
+
+    pub fn events(&self) -> impl Iterator<Item = &JobEvent> {
+        self.events.iter().map(|(_, event)| event)
+    }
+
+    pub fn states(&self) -> Vec<&JobState> {
+        self.events().filter_map(|event| if let JobEvent::StateChanged(state) = event { Some(state) } else { None }).collect()
+    }
+
+    pub fn prompts(&self) -> Vec<&JobPrompt> {
+        self.events().filter_map(|event| if let JobEvent::PromptRaised(prompt) = event { Some(prompt) } else { None }).collect()
+    }
+
+    pub fn diagnostics(&self) -> Vec<&JobDiagnostic> {
+        let all = self.events().filter_map(|event| if let JobEvent::Diagnostic(diagnostic) = event { Some(diagnostic) } else { None });
+        all.filter(|diagnostic| !matches!(diagnostic, JobDiagnostic::BackendAttempting { .. })).collect()
+    }
+
+    /// Of entries that failed: their names and what was said.
+    pub fn failures(&self) -> BTreeMap<String, String> {
+        let failure = |diagnostic: &JobDiagnostic| match diagnostic {
+            JobDiagnostic::EntryFailed { entry, error } => Some((entry.decoded.clone(), error.what.clone())),
+            _ => None,
+        };
+        self.diagnostics().into_iter().filter_map(failure).collect()
+    }
+
+    pub fn last_progress(&self) -> &JobProgressSnapshot {
+        self.events().filter_map(|event| if let JobEvent::Progress(progress) = event { Some(progress) } else { None }).last().unwrap()
+    }
+
+    pub fn made_by(&self, name: &str) -> String {
+        self.places.made_by.lock().unwrap()[name].clone()
+    }
+}
+
+struct ReplyingLink<F> {
+    events: Vec<(Instant, JobEvent)>,
+    commands: VecDeque<JobCommand>,
+    reply: F,
+}
+
+impl<F> fmt::Debug for ReplyingLink<F> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ReplyingLink").field("events", &self.events).finish_non_exhaustive()
+    }
+}
+
+impl<F: FnMut(&JobEvent) -> Vec<JobCommand>> JobLink for ReplyingLink<F> {
+    fn emit(&mut self, event: JobEvent) {
+        self.commands.extend((self.reply)(&event));
+        self.events.push((Instant::now(), event));
+    }
+
+    fn poll(&mut self) -> Option<JobCommand> {
+        self.commands.pop_front()
+    }
+}
+
+/// For `run_replying`: this answer to every question.
+pub fn always(answer: JobPromptAnswer) -> impl FnMut(&JobEvent) -> Vec<JobCommand> {
+    move |event| match event {
+        JobEvent::PromptRaised(prompt) => vec![answered(prompt.id, answer.clone())],
+        _ => vec![],
+    }
+}
+
+pub fn answered(prompt: JobPromptId, answer: JobPromptAnswer) -> JobCommand {
+    JobCommand::Answer { prompt, answer }
+}

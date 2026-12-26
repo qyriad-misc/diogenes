@@ -1,11 +1,19 @@
-//! What a job's shape is decided from (0008 §4). None of this leaves the
+//! How a job's shape is decided, and from what (0008 §4). The facts never leave the
 //! engine; the decision does, as `JobExecutionPlan`.
+
+mod default_planner;
+mod overrides;
+#[cfg(test)]
+mod tests;
 
 use std::fmt::Debug;
 use std::num::NonZeroU32;
 
 use diogenes_archive_model::{ArchiveReported, EntryIndependence};
 use diogenes_job_proto::JobExecutionPlan;
+
+pub use default_planner::DefaultJobExecutionPlanner;
+pub(crate) use overrides::overridden;
 
 /// Decides how a job is carried out (0008 §4).
 ///
@@ -135,23 +143,4 @@ pub enum JobDeviceAnswer {
     No,
     #[default]
     Unknown,
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn each_power_of_two_starts_a_bucket() {
-        let mut sizes = JobEntrySizeHistogram::EMPTY;
-        for bytes in [0, 1, 2, 3, 4, u64::MAX] {
-            sizes.add(ArchiveReported::Reported(bytes));
-        }
-        sizes.add(ArchiveReported::NotStored);
-        sizes.add(ArchiveReported::NotReportedByBackend);
-
-        assert_eq!(sizes.by_bit_length[..5], [1, 1, 2, 1, 0]);
-        assert_eq!(sizes.by_bit_length[64], 1);
-        assert_eq!(sizes.unknown, 2);
-    }
 }

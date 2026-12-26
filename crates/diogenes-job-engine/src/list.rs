@@ -5,8 +5,8 @@ use std::time::{Duration, Instant};
 
 use diogenes_archive::{ArchiveCandidateSet, ArchiveError, ArchiveListingDigest};
 use diogenes_archive_model::{
-    ArchiveListingSeal, ArchiveOpenOptions, ArchiveReported, BackendChoice, BackendRefusal, BackendResolution, EntryCheck,
-    EntryChecksum, EntryKind, EntryMetadata, EntryPath, EntryRecord, EntryStoredName, EntryUnixAttributes,
+    ArchiveListingSeal, ArchiveOpenOptions, ArchiveReported, ArchiveVerb, BackendChoice, BackendRefusal, BackendResolution, EntryCheck,
+    EntryChecksum, EntryIndependence, EntryKind, EntryMetadata, EntryPath, EntryRecord, EntryStoredName, EntryUnixAttributes,
 };
 use diogenes_job_model::{JobIsolation, JobWirePath};
 use diogenes_job_proto::{
@@ -15,7 +15,8 @@ use diogenes_job_proto::{
 };
 
 use crate::local_archive::LocalArchive;
-use crate::resolve::{ArchiveToOpen, open_for_listing};
+use crate::plan::{JobDeviceFacts, JobEntrySizeHistogram, JobMachineFacts, JobOpenedArchiveFacts, JobPlanFacts, overridden};
+use crate::resolve::{ArchiveToOpen, open_archive};
 use crate::sniff::sniff_format;
 use crate::pipeline::stage::{JobStage, JobStop};
 
@@ -37,9 +38,9 @@ pub(crate) fn list_archive(request: ListingRequest, stage: &JobStage) -> Result<
 
     let source = LocalArchive::open(&archive, &stage.cx).map_err(source_trouble)?;
     let format = sniff_format(&source).map_err(source_trouble)?;
-    let wanted = ArchiveToOpen { archive: &archive, source: &source, format, options: &options, isolation };
-    let (mut session, resolution) = open_for_listing(&wanted, &backend, &candidates, stage)?;
-    stage.emit(JobEvent::Planned { plan: plan_of_a_listing(plan_overrides), resolution: resolution.clone() })?;
+    let wanted = ArchiveToOpen { archive: &archive, source: &source, format, options: &options, verb: ArchiveVerb::List, isolation };
+    let (mut session, resolution) = open_archive(&wanted, &backend, &candidates, stage)?;
+    stage.emit(JobEvent::Planned { plan: plan_of_a_listing(session.facts().independence, plan_overrides), resolution: resolution.clone() })?;
 
     let mut outgoing = OutgoingEntries::new(stage);
     let seal = session
@@ -54,7 +55,7 @@ pub(crate) fn list_archive(request: ListingRequest, stage: &JobStage) -> Result<
 
 /// What an error means for the job. `opened_by`: who was reading, if anyone was
 /// yet.
-fn stop_for(error: ArchiveError, archive: &JobWirePath, opened_by: Option<&BackendResolution>) -> JobStop {
+pub(crate) fn stop_for(error: ArchiveError, archive: &JobWirePath, opened_by: Option<&BackendResolution>) -> JobStop {
     let archive = archive.clone();
     // It accepted the archive and then could not go on: the last of those who
     // could not do it.
@@ -78,22 +79,28 @@ fn stop_for(error: ArchiveError, archive: &JobWirePath, opened_by: Option<&Backe
 }
 
 /// 0016 item 4: "the plan of a job that writes nothing says `PerFile` and `None`,
-/// and a reason says that it writes nothing". The numbers for the stream lane are
-/// 0008 §4's defaults, and nothing reads them. The planner is roadmap package
-/// M2.B's.
-fn plan_of_a_listing(overrides: JobPlanOverrides) -> JobExecutionPlan {
-    let JobPlanOverrides { shape, stream_threshold, chunk, depth, commit, durability, reasons } = overrides;
-    let mut plan = JobExecutionPlan {
-        shape: shape.unwrap_or(JobPipelineShape::SequentialDecode { writers: 0 }),
-        stream_threshold: stream_threshold.unwrap_or(64 * 1024 * 1024),
-        chunk: chunk.unwrap_or(1024 * 1024),
-        depth: depth.unwrap_or(8),
-        commit: commit.unwrap_or(JobCommitUnit::PerFile),
-        durability: durability.unwrap_or(JobDurability::None),
+/// and a reason says that it writes nothing". No planner is asked, since there is
+/// nothing to decide: a backend lists on one thread. The numbers for the stream lane are
+/// 0008 §4's defaults, and nothing reads them.
+fn plan_of_a_listing(independence: EntryIndependence, overrides: JobPlanOverrides) -> JobExecutionPlan {
+    let plan = JobExecutionPlan {
+        shape: JobPipelineShape::SequentialDecode { writers: 0 },
+        stream_threshold: 64 * 1024 * 1024,
+        chunk: 1024 * 1024,
+        depth: 8,
+        commit: JobCommitUnit::PerFile,
+        durability: JobDurability::None,
         reasons: vec![JobPlanReason("one thread and no writers: a listing reads the archive's entries in order and writes nothing".to_owned())],
     };
-    plan.reasons.extend(reasons.into_iter().flatten());
-    plan
+    let facts = JobPlanFacts {
+        // Of a listing: there is no reading in another order.
+        archive: Some(JobOpenedArchiveFacts { independence, indexed: false }),
+        entry_sizes: JobEntrySizeHistogram::EMPTY,
+        source: JobDeviceFacts::default(),
+        output: None,
+        machine: JobMachineFacts::here(),
+    };
+    overridden(plan, overrides, &facts)
 }
 
 /// 0008 §3: "<= 4096 entries or 50 ms per batch".

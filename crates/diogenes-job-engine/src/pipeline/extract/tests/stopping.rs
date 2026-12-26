@@ -1,0 +1,301 @@
+//! Standing still, being stuck, and ending: pause, stall, and the cancel ladder.
+
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::time::Duration;
+
+use diogenes_archive::testing::ToyArchive;
+use diogenes_job_model::{JobCommand, JobPauseOrigin};
+use diogenes_job_proto::JobOutcome;
+
+use super::super::*;
+use super::support::*;
+
+fn many(count: usize) -> ToyArchive {
+    (0..count).fold(ToyArchive::independent(), |archive, number| archive.file(format!("d{}/f{number}", number % 10), "some contents"))
+}
+
+/// Each file takes five milliseconds to make.
+fn slowly(setting: Setting, made: Arc<AtomicU32>) -> Setting {
+    setting.places(|places| {
+        places.interfering(move |what, _, _, _| {
+            if what == "create" {
+                std::thread::sleep(Duration::from_millis(5));
+                made.fetch_add(1, Ordering::Relaxed);
+            }
+            None
+        })
+    })
+}
+
+#[test]
+fn a_paused_job_stands_still_and_goes_on_where_it_was() {
+    let made = Arc::new(AtomicU32::new(0));
+    let mut setting = slowly(Setting::new(&many(400)), made.clone());
+    setting.tuning.progress_cadence = Duration::from_millis(20);
+    let (mut paused, mut resumed) = (false, false);
+    let ran = setting.run_replying(|event| match event {
+        JobEvent::Progress(progress) if progress.entries.done > 10 && !paused => {
+            paused = true;
+            vec![JobCommand::Pause]
+        }
+        // This holds up the control thread, which has nobody to tell anything meanwhile.
+        JobEvent::StateChanged(JobState::Paused { by: JobPauseOrigin::Command }) => {
+            // Every worker may finish the entry it has.
+            std::thread::sleep(Duration::from_millis(150));
+            let settled = made.load(Ordering::Relaxed);
+            std::thread::sleep(Duration::from_millis(300));
+            assert_eq!(settled, made.load(Ordering::Relaxed), "nothing was made in 300 ms");
+            assert!(settled < 400);
+            resumed = true;
+            vec![JobCommand::Resume]
+        }
+        _ => vec![],
+    });
+    assert!(resumed);
+    assert_eq!(ran.counts(), (400, 0));
+    let states = ran.states();
+    let paused = states.iter().position(|state| matches!(state, JobState::Paused { .. })).unwrap();
+    assert_eq!(states[paused + 1], &JobState::Running);
+}
+
+/// Rung 1, which is enough for a job that is only busy.
+#[test]
+fn a_cancelled_job_leaves_whole_files_and_nothing_else() {
+    for commit in [JobCommitUnit::PerFile, JobCommitUnit::StagedRoot] {
+        let archive = (0..400).fold(ToyArchive::independent(), |archive, number| archive.file(format!("top/d{}/f{number}", number % 200), "some contents"));
+        let mut setting = slowly(Setting::new(&archive), Arc::default());
+        setting.request.plan_overrides.commit = Some(commit);
+        setting.tuning.progress_cadence = Duration::from_millis(20);
+        // For slow machines, to remove a few hundred small files.
+        setting.tuning.cancel_grace = Duration::from_secs(20);
+        let ran = setting.run_replying(|event| match event {
+            JobEvent::Progress(progress) if progress.entries.done > 20 => vec![JobCommand::Cancel],
+            _ => vec![],
+        });
+        let JobOutcome::Cancelled { committed, abandoned, debris } = &ran.outcome else { panic!("{:?}", ran.outcome) };
+        assert_eq!((abandoned.len(), debris.len()), (0, 0));
+        let tree = ran.tree();
+        assert!(tree.iter().all(|(_, contents)| contents == "some contents"), "no folder without a file, and no half file: {tree:?}");
+        assert_eq!(tree.len() as u64, committed.entries);
+        match commit {
+            JobCommitUnit::StagedRoot => assert_eq!(committed.entries, 0),
+            _ => assert!((1..400).contains(&committed.entries), "{committed:?}"),
+        }
+        assert!(ran.states().contains(&&JobState::Cancelling));
+    }
+}
+
+/// Real pipes: the one thing on this system that takes a system call and never gives it
+/// back, which a dead network mount does too.
+#[cfg(unix)]
+mod stuck {
+    use std::fs::File;
+    use std::io::Read as _;
+    use std::path::{Path, PathBuf};
+    use std::time::Instant;
+
+    use diogenes_job_proto::JobAbandonedWorker;
+
+    use super::*;
+
+    fn make_fifo(path: &Path) {
+        assert!(std::process::Command::new("mkfifo").arg(path).status().unwrap().success());
+    }
+
+    /// The file `name` is a pipe, opened as any file is, and its calls are marked as the
+    /// contract with `places` has it.
+    fn with_a_pipe(setting: Setting, name: &'static str, pipe: PathBuf) -> Setting {
+        setting.places(|places| {
+            places.interfering(move |what, _, path, cx| {
+                if what != "create" || !path.ends_with(name) {
+                    return None;
+                }
+                let site = JobSyscallSite { call: JobSyscall::Open, path: wire(&pipe) };
+                let marked = cx.entering(site.clone());
+                let opened = File::options().write(true).open(&pipe);
+                drop(marked);
+                Some(opened.map_err(|error| DestinationError::Failed(ArchiveError::io(site, &error))))
+            })
+        })
+    }
+
+    fn abandoned(ran: &Ran) -> &[JobAbandonedWorker] {
+        let JobOutcome::Cancelled { abandoned, .. } = &ran.outcome else { panic!("{:?}", ran.outcome) };
+        abandoned
+    }
+
+    /// **A thread blocked on a FIFO is reported abandoned.** Rung 3: nobody reads the pipe,
+    /// so opening it for writing does not return, and neither would anything that waited
+    /// for it.
+    #[test]
+    fn a_thread_that_never_gets_its_file_is_given_up_on_by_name_and_place() {
+        for (kind, thread) in [(ToyArchive::independent(), "write-"), (ToyArchive::sequential(), "write-")] {
+            let archive = (0..50).fold(kind.file("stuck", "x"), |archive, number| archive.file(format!("f{number}"), "x"));
+            let mut setting = Setting::new(&archive);
+            let pipe = setting.scratch.0.join("pipe");
+            make_fifo(&pipe);
+            setting.tuning.stall_after = Duration::from_millis(100);
+            let grace = setting.tuning.cancel_grace;
+            let mut cancelled = None;
+            let ran = with_a_pipe(setting, "stuck", pipe.clone()).run_replying(|event| match event {
+                JobEvent::StateChanged(JobState::Stalled { site, stalled_for }) => {
+                    assert_eq!((site.call, &site.path), (JobSyscall::Open, &wire(&pipe)));
+                    assert!(*stalled_for >= Duration::from_millis(100));
+                    cancelled = Some(Instant::now());
+                    vec![JobCommand::Cancel]
+                }
+                _ => vec![],
+            });
+
+            // One, and not those that only wait for it.
+            let [worker] = abandoned(&ran) else { panic!("{:?}", ran.outcome) };
+            assert!(worker.thread.starts_with("job-00000000000000000000000000000007/") && worker.thread.contains(thread), "{worker:?}");
+            assert_eq!((worker.site.call, &worker.site.path), (JobSyscall::Open, &wire(&pipe)));
+            assert!(worker.for_ >= grace + Duration::from_millis(100), "{worker:?}");
+            let took = cancelled.unwrap().elapsed();
+            assert!(took >= grace, "it had its time to come back");
+            assert!(took < grace + Duration::from_secs(10), "{took:?}");
+
+            // What the others did stays done, and what it was at is debris.
+            let JobOutcome::Cancelled { committed, debris, .. } = &ran.outcome else { unreachable!() };
+            assert_eq!((committed.entries, debris.len()), (50, 1), "the other workers went on without it");
+
+            // The thread is let go, so that this process does not collect them.
+            drop(File::open(&pipe));
+        }
+    }
+
+    /// The same half way in: the pipe takes 64 KiB and no more. What was read of the archive
+    /// meanwhile is what fits the lane, whatever is left of the entry.
+    #[test]
+    fn a_destination_that_stops_taking_bytes_stops_the_reading_too() {
+        const CHUNK: u32 = 100_000;
+        let backend = AlteredBackend::new();
+        let read = backend.read.clone();
+        let mut setting = Setting::new(&ToyArchive::independent().file("stuck", vec![b'x'; 20 << 20])).through(backend);
+        let pipe = setting.scratch.0.join("pipe");
+        make_fifo(&pipe);
+        // Both ends, or the opening would wait: a reader that does not read.
+        let reader = File::options().read(true).write(true).open(&pipe).unwrap();
+        setting.tuning.stall_after = Duration::from_millis(100);
+        setting.request.plan_overrides = JobPlanOverrides { stream_threshold: Some(1), chunk: Some(CHUNK), depth: Some(4), ..Default::default() };
+        let ran = with_a_pipe(setting, "stuck", pipe).run_replying(|event| match event {
+            JobEvent::StateChanged(JobState::Stalled { site, .. }) => {
+                assert_eq!(site.call, JobSyscall::Write);
+                vec![JobCommand::Cancel]
+            }
+            _ => vec![],
+        });
+        let [worker] = abandoned(&ran) else { panic!("{:?}", ran.outcome) };
+        assert!(worker.thread.ends_with("/write-2"), "the lane's writer, not its decoder: {worker:?}");
+        assert_eq!(worker.site.call, JobSyscall::Write);
+        let read = read.load(Ordering::Relaxed);
+        assert!(read <= 4 * u64::from(CHUNK), "{read} bytes were read, and the lane holds four chunks");
+        drop(reader);
+    }
+
+    /// Being stuck is not an error and not a timeout: when the device comes back so does
+    /// the job, and says so.
+    #[test]
+    fn a_stall_is_withdrawn_when_bytes_move_again() {
+        let contents = vec![b'x'; 1 << 20];
+        let mut setting = Setting::new(&ToyArchive::independent().file("stuck", &contents).file("other", "1"));
+        let pipe = setting.scratch.0.join("pipe");
+        make_fifo(&pipe);
+        setting.tuning.stall_after = Duration::from_millis(100);
+        let mut reader = None;
+        let mut setting = with_a_pipe(setting, "stuck", pipe.clone());
+        // It is not a file, so there is nothing to commit.
+        setting.request.plan_overrides.commit = Some(JobCommitUnit::InPlaceBestEffort);
+        let ran = setting.run_replying(|event| match event {
+            JobEvent::StateChanged(JobState::Stalled { .. }) if reader.is_none() => {
+                let pipe = pipe.clone();
+                reader = Some(std::thread::spawn(move || {
+                    // Slowly, so that there is a while in which it is neither stuck nor done.
+                    let (mut pipe, mut read, mut buffer) = (File::open(pipe).unwrap(), Vec::new(), [0; 64 * 1024]);
+                    loop {
+                        match pipe.read(&mut buffer).unwrap() {
+                            0 => break read,
+                            count => read.extend_from_slice(&buffer[..count]),
+                        }
+                        std::thread::sleep(Duration::from_millis(10));
+                    }
+                }));
+                vec![]
+            }
+            _ => vec![],
+        });
+        assert_eq!(ran.counts(), (2, 0));
+        assert_eq!(reader.unwrap().join().unwrap(), contents);
+        let states = ran.states();
+        let stalled = states.iter().position(|state| matches!(state, JobState::Stalled { .. })).unwrap();
+        assert_eq!(states[stalled + 1], &JobState::Running);
+    }
+
+    /// A job that fails has the same ladder as one that is cancelled: whoever is stuck then
+    /// is given its time, and no more.
+    #[test]
+    fn a_job_that_fails_does_not_wait_for_a_thread_that_is_stuck() {
+        let mut setting = Setting::new(&ToyArchive::independent().file("stuck", "x").file("bad", "x").file("a", "1"));
+        let pipe = setting.scratch.0.join("pipe");
+        make_fifo(&pipe);
+        // The entry is another one when its data is wanted.
+        let looked = Arc::new(AtomicU32::new(0));
+        let backend = AlteredBackend::altering(move |record| {
+            if record.metadata.path.decoded == "bad" && looked.fetch_add(1, Ordering::Relaxed) == 0 {
+                record.check.stored_name_hash ^= 1;
+            }
+        });
+        setting = with_a_pipe(setting.through(backend), "stuck", pipe.clone());
+        let started = Instant::now();
+        let ran = setting.run();
+        let JobOutcome::Failed { error: JobError::ListingNoLongerMatches { .. }, abandoned, .. } = &ran.outcome else { panic!("{:?}", ran.outcome) };
+        assert_eq!((abandoned.len(), abandoned[0].site.call), (1, JobSyscall::Open));
+        assert!(started.elapsed() < Duration::from_secs(10));
+        drop(File::open(&pipe));
+    }
+
+    /// The process ends although a thread of it never will. In a process of its own: this
+    /// test runs itself again, and that one returns from `main` with the thread stuck.
+    #[test]
+    fn the_process_can_exit_with_a_thread_that_is_stuck() {
+        const AGAIN: &str = "DIOGENES_TEST_EXIT_WHILE_STUCK";
+        if let Some(pipe) = std::env::var_os(AGAIN) {
+            let mut setting = Setting::new(&ToyArchive::independent().file("stuck", "x"));
+            setting.tuning.stall_after = Duration::from_millis(50);
+            let ran = with_a_pipe(setting, "stuck", pipe.into()).run_replying(|event| match event {
+                JobEvent::StateChanged(JobState::Stalled { .. }) => vec![JobCommand::Cancel],
+                _ => vec![],
+            });
+            println!("abandoned {}", abandoned(&ran).len());
+            return;
+        }
+
+        let scratch = Scratch::new();
+        let pipe = scratch.0.join("pipe");
+        make_fifo(&pipe);
+        let this_test = std::thread::current().name().unwrap().to_owned();
+        let mut child = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", &this_test, "--nocapture"])
+            .env(AGAIN, &pipe)
+            .stdout(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        let started = Instant::now();
+        let status = loop {
+            if let Some(status) = child.try_wait().unwrap() {
+                break status;
+            }
+            if started.elapsed() > Duration::from_secs(30) {
+                child.kill().unwrap();
+                child.wait().unwrap();
+                panic!("it did not exit");
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        };
+        let mut said = String::new();
+        child.stdout.unwrap().read_to_string(&mut said).unwrap();
+        assert!(status.success() && said.contains("abandoned 1"), "{status}: {said}");
+    }
+}

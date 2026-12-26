@@ -6,13 +6,17 @@
 //! candidates of `diogenes-archive-candidates` ([`run_job`]), or among a set
 //! a caller who knows better hands it ([`run_job_among`]) (0012 C3).
 //!
-//! A `List` job is written: `run` starts it, `pipeline::control` is its state
-//! machine, `list` its work, on a thread of its own, and between them is
-//! `pipeline::stage`. Whatever has no body yet says so when it is asked, naming the
-//! package that owns it: M2.B, M2.C, M5.A or M6.C (`docs/roadmap.md`).
+//! `run` starts a job. `pipeline::control` is the state machine that supervises it on
+//! the calling thread, `pipeline::stage` what its other threads work with, and `cancel`
+//! how they are stopped. The work itself is `list` for a `List` job and
+//! `pipeline::extract` for `Extract` and `Test`, shaped by `plan`. An `Extract` job is
+//! refused until there is something that makes its files (`pipeline::extract::places`),
+//! and whatever has no body yet says so when it is asked, naming the package that owns
+//! it: M2.C, M5.A or M6.C (`docs/roadmap.md`).
 //!
 //! **"No ruling fixes this"** means here what it means in `diogenes-archive`.
 
+mod cancel;
 mod destination_name;
 mod destination_root;
 mod list;
@@ -29,7 +33,7 @@ pub use destination_name::{
 };
 pub use destination_root::{DestinationError, DestinationRoot, DestinationSlot};
 pub use plan::{
-    JobDeviceAnswer, JobDeviceFacts, JobEntrySizeHistogram, JobExecutionPlanner, JobMachineFacts, JobOpenedArchiveFacts, JobOutputFacts,
+    DefaultJobExecutionPlanner, JobDeviceAnswer, JobDeviceFacts, JobEntrySizeHistogram, JobExecutionPlanner, JobMachineFacts, JobOpenedArchiveFacts, JobOutputFacts,
     JobOutputKind, JobPlanFacts,
 };
 pub use run::{JobLink, run_job, run_job_among};

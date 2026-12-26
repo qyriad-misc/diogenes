@@ -4,30 +4,41 @@
 //! A stage never touches the `JobLink` and the control thread never touches a
 //! file, so a stage stuck in a system call stops nothing but itself (0008 §1.1,
 //! §3).
+//!
+//! The first stage, `job-<id>/read`, starts the others and waits for them. Its end
+//! is the job's.
 
 use std::any::Any;
 use std::collections::BTreeMap;
+use std::io;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{SyncSender, sync_channel};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
-use std::time::{Duration, Instant};
+use std::thread::JoinHandle;
+use std::time::Instant;
 
 use diogenes_archive::{JobCancelled, JobChildToken, JobStageContext, JobStageControl, JobStageCounters, JobSyscallToken};
-use diogenes_job_model::{JobPromptAnswer, JobPromptId, JobPromptQuestion, JobPromptRoute, JobSyscallSite};
-use diogenes_job_proto::{JobAbandonedWorker, JobCommitReport, JobDiagnostic, JobError, JobEvent};
+use diogenes_job_model::{JobId, JobPromptAnswer, JobPromptId, JobPromptQuestion, JobPromptRoute, JobState, JobSyscallSite};
+use diogenes_job_proto::{JobCommitReport, JobDiagnostic, JobError, JobEvent};
+
+use super::ledger::JobLedger;
+use super::threads::{JobThreadWaiting, JobThreads};
+use crate::cancel::JobChildren;
 
 /// What a stage has to say to the control thread, in order.
 #[derive(Debug)]
 pub(crate) enum JobStageMessage {
     /// Boxed, because the largest event is many times the others' size.
     Event(Box<JobEvent>),
+    /// What the job does from now on, if nothing keeps it from it.
+    Phase(JobState),
     /// The stage waits on `delivered`, which the control thread drops once the
     /// link has taken the diagnostic.
     Diagnostic { diagnostic: JobDiagnostic, delivered: SyncSender<()> },
     /// The stage waits for the answer.
     Asked { prompt: JobPromptId, question: JobPromptQuestion },
-    /// Always the last one.
+    /// Always the first stage's last one.
     Ended(JobStageEnd),
 }
 
@@ -61,40 +72,113 @@ impl From<JobCancelled> for JobStop {
 }
 
 /// What the engine's own code in a stage works with. A backend is handed
-/// [`cx`](Self::cx) alone.
-#[derive(Debug)]
+/// [`cx`](Self::cx) alone. A clone is the same.
+#[derive(Debug, Clone)]
 pub(crate) struct JobStage {
     pub(crate) cx: JobStageContext,
-    messages: SyncSender<JobStageMessage>,
+    counters: Arc<JobStageCounters>,
+    control: Arc<EngineStageControl>,
 }
 
 impl JobStage {
     pub(crate) fn new(counters: Arc<JobStageCounters>, control: Arc<EngineStageControl>) -> Self {
-        Self { messages: control.messages.clone(), cx: JobStageContext::new(counters, control) }
+        Self { cx: JobStageContext::new(counters.clone(), control.clone()), counters, control }
+    }
+
+    pub(crate) fn ledger(&self) -> &JobLedger {
+        &self.control.ledger
     }
 
     /// Blocks while the control thread is behind, so that what is on its way
     /// stays a few messages however fast a stage is. `Err`: the control thread
     /// has stopped listening, because this thread was given up on.
     pub(crate) fn emit(&self, event: JobEvent) -> Result<(), JobCancelled> {
-        self.messages.send(JobStageMessage::Event(Box::new(event))).map_err(|_| JobCancelled)
+        self.send(JobStageMessage::Event(Box::new(event)))
     }
 
-    /// Does `work`, and says how it ended whatever happens in it.
+    /// Says what the job does now, as a state.
+    pub(crate) fn enter_phase(&self, phase: JobState) -> Result<(), JobCancelled> {
+        self.send(JobStageMessage::Phase(phase))
+    }
+
+    fn send(&self, message: JobStageMessage) -> Result<(), JobCancelled> {
+        self.control.messages.send(message).map_err(|_| JobCancelled)
+    }
+
+    /// This thread can do nothing until another does something, for as long as the
+    /// guard lives.
+    pub(crate) fn waiting(&self) -> JobThreadWaiting {
+        self.control.threads.waiting()
+    }
+
+    /// Whether to stop, without waiting for the end of a pause.
+    pub(crate) fn is_ending(&self) -> bool {
+        self.control.state().is_ending()
+    }
+
+    /// The same stage, which no cancel and no pause stops: for removing what the job
+    /// made, which is what a cancelled job still has to do. The ladder goes on, so
+    /// this gets what is left of `cancel_grace`.
+    pub(crate) fn undisturbed(&self) -> Self {
+        let control = Arc::new(UndisturbedStageControl(self.control.clone()));
+        Self { cx: JobStageContext::new(self.counters.clone(), control), counters: self.counters.clone(), control: self.control.clone() }
+    }
+
+    /// Does `work`, and says how it ended whatever happens in it. For the first
+    /// stage.
     pub(crate) fn run(self, work: impl FnOnce(&Self) -> Result<JobCommitReport, JobStop>) {
+        let at_work = self.control.threads.at_work();
         // Nothing that `work` could have left half changed is used afterwards.
         let end = catch_unwind(AssertUnwindSafe(|| work(&self))).map_or_else(JobStageEnd::Panicked, |end| JobStageEnd::Done(Box::new(end)));
+        if let JobStageEnd::Panicked(_) = end {
+            self.control.stop_the_others();
+        }
+        drop(at_work);
         // Nobody listens to a stage that was given up on.
-        let _ = self.messages.send(JobStageMessage::Ended(end));
+        let _ = self.send(JobStageMessage::Ended(end));
+    }
+
+    /// Starts a thread `job-<id>/<role>` of this job. If its work fails or panics, so
+    /// does the job, and all the others are told to stop.
+    pub(crate) fn spawn(&self, role: &str, work: impl FnOnce(&Self) -> Result<(), JobStop> + Send + 'static) -> io::Result<JobStageThread> {
+        let stage = self.clone();
+        let thread = std::thread::Builder::new().name(format!("{}/{role}", self.control.job_name)).spawn(move || {
+            let _at_work = stage.control.threads.at_work();
+            match catch_unwind(AssertUnwindSafe(|| work(&stage))) {
+                Ok(Ok(()) | Err(JobStop::Cancelled)) => {}
+                Ok(Err(failed)) => stage.control.fail(JobStageEnd::Done(Box::new(Err(failed)))),
+                Err(panic) => stage.control.fail(JobStageEnd::Panicked(panic)),
+            }
+        })?;
+        Ok(JobStageThread(thread))
+    }
+}
+
+/// From [`JobStage::spawn`]. Dropping it lets the thread go on by itself.
+#[derive(Debug)]
+pub(crate) struct JobStageThread(JoinHandle<()>);
+
+impl JobStageThread {
+    /// Waits for its end, which may never come: then the control thread gives up on
+    /// both.
+    pub(crate) fn join(self, stage: &JobStage) {
+        let _waiting = stage.waiting();
+        // It catches its own panics.
+        let _ = self.0.join();
     }
 }
 
 /// The engine's side of every [`JobStageContext`] of one job.
 #[derive(Debug)]
 pub(crate) struct EngineStageControl {
+    /// `job-<id>`.
+    job_name: String,
     messages: SyncSender<JobStageMessage>,
     prompts: JobPromptRoute,
-    /// Paused or cancelled: whether a checkpoint has to look any further. It is
+    pub(crate) threads: JobThreads,
+    pub(crate) ledger: JobLedger,
+    children: JobChildren,
+    /// Paused or ending: whether a checkpoint has to look any further. It is
     /// called for each of a million entries, and this is all that costs.
     interrupted: AtomicBool,
     state: Mutex<EngineStageState>,
@@ -106,73 +190,95 @@ pub(crate) struct EngineStageControl {
 struct EngineStageState {
     paused: bool,
     cancelled: bool,
-    /// The next number for a prompt or for a system call; both only have to
-    /// differ from others of their kind.
-    next: u64,
+    /// A stage came to an end that ends the job.
+    failed: Option<JobStageFailure>,
+    /// Prompts asked so far.
+    asked: u64,
     answers: BTreeMap<JobPromptId, JobPromptAnswer>,
-    /// Oldest first, since tokens count up.
-    inside: BTreeMap<u64, InsideSyscall>,
-    /// How many calls have been entered or left: something is happening.
-    syscalls: u64,
 }
 
-/// A thread inside a call that may never return.
-#[derive(Debug, Clone)]
-pub(crate) struct InsideSyscall {
-    thread: String,
-    pub(crate) site: JobSyscallSite,
+/// The end of the job, brought about by one stage while others are at work.
+#[derive(Debug)]
+struct JobStageFailure {
     since: Instant,
+    /// `None`: it is on its way to the control thread by itself, or has been taken.
+    end: Option<JobStageEnd>,
 }
 
-impl InsideSyscall {
-    pub(crate) fn abandoned(self) -> JobAbandonedWorker {
-        JobAbandonedWorker { thread: self.thread, site: self.site, for_: self.since.elapsed() }
-    }
-
-    pub(crate) fn elapsed(&self) -> Duration {
-        self.since.elapsed()
+impl EngineStageState {
+    fn is_ending(&self) -> bool {
+        self.cancelled || self.failed.is_some()
     }
 }
 
 impl EngineStageControl {
-    pub(crate) fn new(messages: SyncSender<JobStageMessage>, prompts: JobPromptRoute) -> Self {
-        Self { messages, prompts, interrupted: AtomicBool::new(false), state: Mutex::default(), commanded: Condvar::new() }
+    pub(crate) fn new(job: JobId, messages: SyncSender<JobStageMessage>, prompts: JobPromptRoute) -> Self {
+        Self {
+            job_name: format!("job-{:032x}", job.0),
+            messages,
+            prompts,
+            threads: JobThreads::new(),
+            ledger: JobLedger::new(),
+            children: JobChildren::default(),
+            interrupted: AtomicBool::new(false),
+            state: Mutex::default(),
+            commanded: Condvar::new(),
+        }
     }
 
     pub(crate) fn set_paused(&self, paused: bool) {
-        self.command(|state| state.paused = paused);
+        self.change(|state| state.paused = paused);
     }
 
     pub(crate) fn cancel(&self) {
-        self.command(|state| state.cancelled = true);
+        self.change(|state| state.cancelled = true);
+        self.children.end_all();
     }
 
     pub(crate) fn answer(&self, prompt: JobPromptId, answer: JobPromptAnswer) {
-        self.command(|state| {
+        self.change(|state| {
             state.answers.insert(prompt, answer);
         });
     }
 
-    /// Every thread inside a system call, longest first.
-    pub(crate) fn inside(&self) -> Vec<InsideSyscall> {
-        self.state().inside.values().cloned().collect()
+    /// Since when the job has been ending of itself.
+    pub(crate) fn failing_since(&self) -> Option<Instant> {
+        self.state().failed.as_ref().map(|failure| failure.since)
     }
 
-    /// Differs from the last time if a system call was entered or left since.
-    pub(crate) fn syscalls(&self) -> u64 {
-        self.state().syscalls
+    /// Why, if it was not the first stage's doing. The first reason there was.
+    pub(crate) fn take_failure(&self) -> Option<JobStageEnd> {
+        self.state().failed.as_mut()?.end.take()
     }
 
-    fn command(&self, change: impl FnOnce(&mut EngineStageState)) {
+    fn stop_the_others(&self) {
+        self.end_because_of(None);
+    }
+
+    fn fail(&self, end: JobStageEnd) {
+        self.end_because_of(Some(end));
+    }
+
+    /// What goes wrong in a job that is ending already is a consequence, or late.
+    fn end_because_of(&self, end: Option<JobStageEnd>) {
+        self.change(|state| {
+            if !state.is_ending() {
+                state.failed = Some(JobStageFailure { since: Instant::now(), end });
+            }
+        });
+        self.children.end_all();
+    }
+
+    fn change(&self, change: impl FnOnce(&mut EngineStageState)) {
         let mut state = self.state();
         change(&mut state);
-        self.interrupted.store(state.paused || state.cancelled, Ordering::Release);
+        self.interrupted.store(state.paused || state.is_ending(), Ordering::Release);
         drop(state);
         self.commanded.notify_all();
     }
 
     /// A panic elsewhere does not spoil what is in here: no method leaves it
-    /// half changed. And `left` must not panic.
+    /// half changed.
     fn state(&self) -> MutexGuard<'_, EngineStageState> {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -189,26 +295,18 @@ impl JobStageControl for EngineStageControl {
         }
 
         let mut state = self.state();
-        while state.paused && !state.cancelled {
+        while state.paused && !state.is_ending() {
             state = self.wait(state);
         }
-        if state.cancelled { Err(JobCancelled) } else { Ok(()) }
+        if state.is_ending() { Err(JobCancelled) } else { Ok(()) }
     }
 
     fn entering(&self, site: JobSyscallSite) -> JobSyscallToken {
-        let thread = std::thread::current().name().unwrap_or("a thread without a name").to_owned();
-        let mut state = self.state();
-        let token = state.next;
-        state.next += 1;
-        state.syscalls += 1;
-        state.inside.insert(token, InsideSyscall { thread, site, since: Instant::now() });
-        JobSyscallToken(token)
+        self.threads.entering(site)
     }
 
     fn left(&self, token: JobSyscallToken) {
-        let mut state = self.state();
-        state.syscalls += 1;
-        state.inside.remove(&token.0);
+        self.threads.left(token);
     }
 
     /// An unattended job's questions are answered here, as dismissed: there is
@@ -221,14 +319,15 @@ impl JobStageControl for EngineStageControl {
 
         let prompt = {
             let mut state = self.state();
-            state.next += 1;
-            JobPromptId(state.next)
+            state.asked += 1;
+            JobPromptId(state.asked)
         };
         self.messages.send(JobStageMessage::Asked { prompt, question }).map_err(|_| JobCancelled)?;
 
+        let _waiting = self.threads.waiting();
         let mut state = self.state();
         loop {
-            if state.cancelled {
+            if state.is_ending() {
                 return Err(JobCancelled);
             }
             if let Some(answer) = state.answers.remove(&prompt) {
@@ -250,12 +349,46 @@ impl JobStageControl for EngineStageControl {
         }
     }
 
-    /// Nothing that lists an archive starts a process. Whoever writes something
-    /// that does would find its child outliving a cancel, in silence, if this did
-    /// nothing.
     fn child_started(&self, pid: u32) -> JobChildToken {
-        unimplemented!("ending a child process with its job is roadmap package M2.B's; asked to look after process {pid}")
+        self.children.started(pid)
     }
 
-    fn child_reaped(&self, _token: JobChildToken) {}
+    fn child_reaped(&self, token: JobChildToken) {
+        self.children.reaped(token);
+    }
+}
+
+/// Behind [`JobStage::undisturbed`].
+#[derive(Debug)]
+struct UndisturbedStageControl(Arc<EngineStageControl>);
+
+impl JobStageControl for UndisturbedStageControl {
+    fn checkpoint(&self) -> Result<(), JobCancelled> {
+        Ok(())
+    }
+
+    fn entering(&self, site: JobSyscallSite) -> JobSyscallToken {
+        self.0.entering(site)
+    }
+
+    fn left(&self, token: JobSyscallToken) {
+        self.0.left(token);
+    }
+
+    /// Nobody who cancelled a job wants to be asked about it.
+    fn ask(&self, _question: JobPromptQuestion) -> Result<JobPromptAnswer, JobCancelled> {
+        Ok(JobPromptAnswer::Dismissed)
+    }
+
+    fn note(&self, diagnostic: JobDiagnostic) {
+        self.0.note(diagnostic);
+    }
+
+    fn child_started(&self, pid: u32) -> JobChildToken {
+        self.0.child_started(pid)
+    }
+
+    fn child_reaped(&self, token: JobChildToken) {
+        self.0.child_reaped(token);
+    }
 }

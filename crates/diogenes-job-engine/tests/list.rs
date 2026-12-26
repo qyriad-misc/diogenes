@@ -19,7 +19,7 @@ use diogenes_job_model::{
     JobCommand, JobIsolation, JobPassword, JobPauseOrigin, JobPromptAnswer, JobPromptQuestion, JobPromptRoute, JobPromptScope, JobState, JobSyscall,
     JobTotal,
 };
-use diogenes_job_proto::{JobError, JobEvent, JobKind, JobOutcome, JobSpec};
+use diogenes_job_proto::{JobDiagnostic, JobError, JobEvent, JobKind, JobOutcome, JobSpec};
 
 use shared::{RecordingLink, TemporaryFile, attempted, backend, chain, check_transcript, comparable, corpus, list_spec, wire};
 use support::{EndlessBackend, Gate, MisbehavingBackend, Misbehaviour, linked, set};
@@ -548,6 +548,23 @@ fn the_corpus_is_listed_as_written_down() {
 // ---- what is not written yet -------------------------------------------------
 
 #[test]
+fn a_test_reads_every_entry_and_says_which_is_damaged() {
+    let mut bytes = ToyArchive::independent().file("sound", "1234").file("damaged", "56789").to_bytes();
+    let at = bytes.windows(5).position(|five| five == b"56789").unwrap();
+    bytes[at] ^= 1;
+    let archive = TemporaryFile::holding(&bytes);
+    let spec = JobSpec {
+        kind: JobKind::Test { archive: wire(&archive.0), fingerprint: None, selection: EntrySelection::All },
+        ..list_spec(&archive.0, chain([backend("toy")], vec![]))
+    };
+    let (outcome, _) = run(spec, &set([linked(ToyArchiveBackend::new("toy"))]));
+
+    let JobOutcome::Completed { committed, diagnostics } = outcome else { panic!("{outcome:?}") };
+    assert_eq!((committed.entries, committed.entries_left_out()), (0, 1));
+    assert!(diagnostics.iter().any(|note| matches!(note, JobDiagnostic::EntryFailed { entry, .. } if entry.decoded == "damaged")), "{diagnostics:?}");
+}
+
+#[test]
 fn other_jobs_fail_and_name_the_package_that_will_do_them() {
     let archive = toy_archive();
     let before = std::fs::read(&archive.0).unwrap();
@@ -561,6 +578,6 @@ fn other_jobs_fail_and_name_the_package_that_will_do_them() {
     let JobOutcome::Failed { error: JobError::NoBackendAccepted { passed_over, .. }, .. } = &outcome else { panic!("{outcome:?}") };
     assert!(matches!(&passed_over[..], [(candidate, BackendRefusal::NotInThisBuild { .. })] if *candidate == backend("toy")), "{passed_over:?}");
     let diagnosis = diogenes_job_proto::JobEnd::Reported(outcome).diagnosis().unwrap();
-    assert!(diagnosis.contains("extracting is not written yet; it is roadmap package M2.B"), "{diagnosis}");
+    assert!(diagnosis.contains("writing what is extracted is not written yet; it is roadmap package M2.C"), "{diagnosis}");
     assert_eq!(std::fs::read(&archive.0).unwrap(), before);
 }

@@ -588,8 +588,10 @@ dependencies = [
  "diogenes-job-model",
  "diogenes-job-proto",
  "postcard",
+ "rustix",
  "serde",
  "unicode-normalization",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]

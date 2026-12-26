@@ -9,6 +9,8 @@ use diogenes_job_model::{JobCommand, JobWirePath};
 use diogenes_job_proto::{JobError, JobEvent, JobKind, JobOutcome, JobSpec};
 
 use crate::pipeline::control::{JobSupervision, failed, finish, nothing_done, supervise};
+use crate::pipeline::extract::{ExtractionRequest, extract_archive};
+use crate::plan::JobMachineFacts;
 use crate::list::{ListingRequest, list_archive};
 
 /// The engine's only view of its venue (0008 §3): a pipe to another process, or
@@ -65,8 +67,8 @@ pub fn run_job(spec: JobSpec, link: &mut dyn JobLink) -> JobOutcome {
 /// `JobError::Io`, `PasswordRequired` as `JobError::PasswordRequired` for no
 /// entry in particular, and `Disputed` as `JobError::ArchiveDisputed` (0024).
 ///
-/// Only `List` jobs are done yet. The other kinds that name an archive fail
-/// without touching it, and the failure says which roadmap package does them.
+/// Only `List` and `Test` jobs are done yet. The other kinds that name an archive
+/// fail without touching it, and the failure says which roadmap package does them.
 ///
 /// # Panics
 ///
@@ -78,15 +80,32 @@ pub fn run_job(spec: JobSpec, link: &mut dyn JobLink) -> JobOutcome {
 /// `JobError` could be about, and reporting candidates it did not look at would
 /// be believed.
 pub fn run_job_among(spec: JobSpec, link: &mut dyn JobLink, candidates: &ArchiveCandidateSet) -> JobOutcome {
-    let JobSpec { id, kind, backend, plan_overrides, staging: _, conflicts: _, prompts, isolation, on_supervisor_loss: _, tuning } = spec;
+    let JobSpec { id, kind, backend, plan_overrides, staging: _, conflicts, prompts, isolation, on_supervisor_loss: _, tuning } = spec;
     match kind {
         JobKind::List { archive, options } => {
             let job = JobSupervision { id, archive: archive.clone(), prompts, tuning };
             let request = ListingRequest { archive, options, backend, isolation, plan_overrides, candidates: candidates.clone() };
             supervise(job, link, move |stage| list_archive(request, stage))
         }
-        JobKind::Extract { archive, .. } => not_written_yet(link, archive, &backend, candidates, "extracting", "M2.B"),
-        JobKind::Test { archive, .. } => not_written_yet(link, archive, &backend, candidates, "testing an archive", "M2.B"),
+        // The pipeline is there and has nothing to write with (`ExtractionPlaces`).
+        JobKind::Extract { archive, .. } => not_written_yet(link, archive, &backend, candidates, "writing what is extracted", "M2.C"),
+        JobKind::Test { archive, fingerprint, selection } => {
+            let request = ExtractionRequest {
+                archive: archive.clone(),
+                fingerprint,
+                selection,
+                backend,
+                isolation,
+                plan_overrides,
+                candidates: candidates.clone(),
+                conflicts,
+                prompts,
+                max_staged_uncommitted: tuning.max_staged_uncommitted,
+                output: None,
+                machine: JobMachineFacts::here(),
+            };
+            supervise(JobSupervision { id, archive, prompts, tuning }, link, move |stage| extract_archive(request, stage))
+        }
         JobKind::Add { archive, .. } => not_written_yet(link, archive, &backend, candidates, "adding to an archive or creating one", "M5.A"),
         JobKind::Delete { archive, .. } => not_written_yet(link, archive, &backend, candidates, "deleting from an archive", "M5.A"),
         JobKind::ProbeBackends => unimplemented!("probing the archive backends is not written yet; it is roadmap package M6.C"),

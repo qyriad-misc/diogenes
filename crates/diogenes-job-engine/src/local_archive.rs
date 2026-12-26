@@ -141,7 +141,7 @@ fn read_at(file: &File, buffer: &mut [u8], at: u64) -> io::Result<usize> {
 }
 
 /// `None` for a time beyond any calendar: as if the file system had not said.
-fn timestamp(time: SystemTime) -> Option<JobTimestamp> {
+pub(crate) fn timestamp(time: SystemTime) -> Option<JobTimestamp> {
     match time.duration_since(UNIX_EPOCH) {
         Ok(since) => Some(JobTimestamp { seconds: since.as_secs().try_into().ok()?, nanos: since.subsec_nanos() }),
         Err(before) => {

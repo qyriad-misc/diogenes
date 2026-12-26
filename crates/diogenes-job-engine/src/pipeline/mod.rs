@@ -2,4 +2,9 @@
 //! they say to each other (0008 §1.1, §3).
 
 pub(crate) mod control;
+pub(crate) mod extract;
+mod ledger;
+mod queue;
+mod rate;
 pub(crate) mod stage;
+mod threads;

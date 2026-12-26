@@ -4,14 +4,14 @@
 use diogenes_archive::{ArchiveCandidateSet, ArchiveSession, ArchiveSource, BackendAttemptError};
 use diogenes_archive_model::{
     ArchiveAnomaly, ArchiveContainer, ArchiveFormat, ArchiveOpenOptions, ArchiveVerb, BackendBuildIdentity, BackendCandidate, BackendChoice, BackendCodeKind,
-    BackendExclusion, BackendRefusal, BackendResolution, BackendRule, BackendRuleOrigin, governing_rule,
+    BackendExclusion, BackendFormatOffer, BackendReadOffer, BackendRefusal, BackendResolution, BackendRule, BackendRuleOrigin, governing_rule,
 };
 use diogenes_job_model::{JobIsolation, JobWirePath};
 use diogenes_job_proto::{JobDiagnostic, JobError};
 
 use crate::pipeline::stage::{JobStage, JobStop};
 
-/// An archive to list, and how it may be opened.
+/// An archive, what is wanted of it, and how it may be opened.
 #[derive(Debug)]
 pub(crate) struct ArchiveToOpen<'a> {
     pub(crate) archive: &'a JobWirePath,
@@ -19,6 +19,8 @@ pub(crate) struct ArchiveToOpen<'a> {
     /// What sniffing found, or `None`.
     pub(crate) format: Option<ArchiveFormat>,
     pub(crate) options: &'a ArchiveOpenOptions,
+    /// `List`, or one of those that read entries.
+    pub(crate) verb: ArchiveVerb,
     /// Where the job runs, as the host decided it.
     pub(crate) isolation: Option<JobIsolation>,
 }
@@ -36,7 +38,7 @@ pub(crate) struct ArchiveToOpen<'a> {
 /// `presence`, and not only `open` (0022 item 4, which amends 0007 D4.2). That is
 /// what loads a library, and if it dies there the host would blame the candidate
 /// before it: a false strike (0014 "Why", 2).
-pub(crate) fn open_for_listing(
+pub(crate) fn open_archive(
     wanted: &ArchiveToOpen<'_>,
     choice: &BackendChoice,
     candidates: &ArchiveCandidateSet,
@@ -97,12 +99,13 @@ fn try_to_open(
     if let Some(exclusion) = attempt.excluded_by {
         return Err(BackendRefusal::Excluded(exclusion.clone()).into());
     }
-    let not_offered = || BackendRefusal::NotOffered { verb: ArchiveVerb::List, format: sniffed.clone() };
+    let not_offered = || BackendRefusal::NotOffered { verb: wanted.verb, format: sniffed.clone() };
     let backend = match &attempt.candidate {
         BackendCandidate::Backend(id) => candidates.backend(id)?,
         BackendCandidate::Delegate(id) => {
             candidates.delegate(id)?;
-            // It does whole verbs, and a listing is none of them (0007 D1).
+            // It does whole verbs, which a listing is not (0007 D1), and nobody hands one
+            // to a delegate yet: roadmap packages M6.E, L and M.
             return Err(not_offered().into());
         }
     };
@@ -116,7 +119,11 @@ fn try_to_open(
     // A format that nothing recognised is not one that a backend declined to
     // offer: opening the file is how to find out.
     let offers_it = |format: &ArchiveFormat| wanted.format.as_ref().is_none_or(|wanted| wanted == format);
-    if !presence.offers.iter().any(|offer| offer.list && offers_it(&offer.format)) {
+    let does_it = |offer: &BackendFormatOffer| match wanted.verb {
+        ArchiveVerb::List => offer.list,
+        _ => offer.read != BackendReadOffer::None,
+    };
+    if !presence.offers.iter().any(|offer| does_it(offer) && offers_it(&offer.format)) {
         return Err(not_offered().into());
     }
 
@@ -137,9 +144,9 @@ struct BackendAttempt<'c> {
 /// `otherwise` names that delegate again (`choose_backend`).
 ///
 /// A job that lists normally has a `Chain` (0014 item 4.2). `Pinned` is taken at
-/// its word, for a caller who wants the same backend again: that one, and no
-/// hand-off, which is for jobs on certain entries (0007 D4.4). The file may have changed; that is a
-/// reason to list it and not one to refuse.
+/// its word: that one, and no other. The hand-off that 0007 D4.4 allows a job on
+/// certain entries is not written yet (roadmap package M6.D). For a listing the file may
+/// have changed; that is a reason to list it and not one to refuse.
 fn attempts<'c>(choice: &'c BackendChoice, format: &ArchiveFormat) -> Vec<BackendAttempt<'c>> {
     let mut found: Vec<BackendAttempt<'c>> = Vec::new();
     let mut add = |candidate: BackendCandidate, rule, exclusions: &'c [BackendExclusion]| {
