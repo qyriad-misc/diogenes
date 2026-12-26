@@ -415,3 +415,11 @@ Appended after 0028 (answers to a job's question) was decided.
 
 32. **Item 4.** A job's row says "Waiting for an answer" while a question of it is open, also one that somebody has left, and has the button "Answer…" beside its Cancel while there is such a one (0028 item 3).
 33. **Item 4.5** applies to a question that was left as to any other: when its document closes it is put again, in a window without a parent.
+
+### 2026-12-26: by 0040
+
+Confirms amendment 5, which changes what was ruled and is right.
+
+34. **Item 5.3 and amendment 5, "until then".** Also after `QuitDecided { ends: true }`: nothing is begun until the process has gone, and whoever asks for a quit then gets the same answer (0040 item 2).
+35. **Item 5.5, the jobs end while the question is open.** One that the app begins because everything closes then is waited for, as amendment 5 has it.
+36. **Item 2.3, the app's own questions.** One that is asked about a document that has closed is about none.

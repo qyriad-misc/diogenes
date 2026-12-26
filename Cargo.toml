@@ -188,7 +188,7 @@ toml = "1.2"
 
 # What runs inside `update` is optimised in every build. Its budget of 2 ms is stated for optimised code
 # (0003 D2.5), and the tests that hold it run with every `cargo test`: unoptimised, the store used half of
-# the budget for nothing, and a busy machine used the rest (0038 item 1). Checks and debug information stay as
+# the budget for nothing, and a busy machine used the rest (0040 item 1). Checks and debug information stay as
 # they are. To step through one of these, build with `--config profile.dev.package.diogenes-store.opt-level=0`.
 [profile.dev.package.diogenes-store]
 opt-level = 2

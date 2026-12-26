@@ -198,3 +198,8 @@ Carries out what they rule.
   `StoreInbox::request` (`apps/archiver/core/tests/many_documents.rs`). Measured on 2026-12-26 in a release build (Linux, 4 cores, other work going on): 2.4 µs for each of 500 files, so 1.2 ms for the
   call, and 3.6 µs for each of 8000. About 800 are within the 2 ms. By `OpenRequested`, with nobody waiting: 2.2 and 3.5 µs, about 900.
 - **Items 6.1 and 6.2** hold for a refusal's `message` too (0030 item 5.2). A test looks for ids, parameters and roadmap packages in those of the archiver.
+
+### 2026-12-26: by 0040
+
+- **Item 5.3, and the amendment "on what the scale session makes of an input that is rare",** are replaced by 0040 item 1: optimised code, and the same place in each of five sessions, on every system. "Revisit if", third point, is settled.
+- **The amendment "on ended jobs"** is confirmed.

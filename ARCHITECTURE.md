@@ -441,7 +441,7 @@ something other than our own process reads it (0010 D1.2, D6.2, D8).
 
 | Where | What | Source |
 |---|---|---|
-| Any host (in CI: Linux, Windows and macOS) | `cargo test` over the default members: pure crates, engine, and the store's scripted 10⁶-entry scale session. `archiver-core`, a default member by name, runs the same session with `ArchiverApplication` | 0009 D4.6; 0003 D2.5; 0011 D8.4; 0013 |
+| Any host (in CI: Linux, Windows and macOS) | `cargo test` over the default members: pure crates, engine, and the store's scripted 10⁶-entry scale session. What runs inside `update` is optimised there, as its budget wants (0040 item 1). `archiver-core`, a default member by name, runs the same session with `ArchiverApplication` | 0009 D4.6; 0003 D2.5; 0011 D8.4; 0013 |
 | Any host | `cargo xtask check`: all four plans current and conformant; layout; build matrix; platform-source list; KDE vendor and binding checks | 0009 D8 |
 | Any host | The engine without a UI: `diogenes-job --spec-json … --events json-lines`; both hosts against the same transcripts; the per-backend fixture corpus | 0008 §1.3, §2; 0007 D8 |
 | Sandbox | GNOME and KDE: built in the Nix dev shell, staged, run under `tools/headless-run`: screenshot, AT-SPI dump, D-Bus dump; held against the plan, the picture against the tree, and what the app prints against nothing; Open and Quit are done over the bus, and the exported actions are compared with the plan (0023 item 1). The KDE and GNOME realisers' own tests run there too. A pointer can click and scroll (`tools/headless/pointer.py`), and `verify` does not use it yet. *Later:* the KDE gallery (M3.I); on GNOME, a query answered while the UI thread is blocked (M4.E), and a drag to Files with a slow job (M5.F) | 0009 D1.4, D11.1; 0004 D7; 0010 "Consequences"; `docs/research/linux-dev-environment.md`; `docs/research/plan-against-accessibility.md` |
@@ -539,7 +539,8 @@ the application core found is settled by 0026. 0027 settles what becomes of a jo
 records they change have amendments. 0028 settles what a person can answer to a job's question. 0029 settles what a caller gets back of an operation
 that was to be done to several things: one answer, thing by thing, when all are over. 0030 settles who hears a refusal that nobody waits for: the
 person who made the gesture, in an alert, which GNOME and KDE show. 0031 settles where "Open Anyway" may end: in a reading of the backend
-that found the dispute, or it is not offered. Two more want a motion: how foreign code
+that found the dispute, or it is not offered. What the second reader of the store found where the parts of M2 meet is settled by 0040: when the app
+has ended for the store, whose a refusal is after a job, and what a timing gate may assert. Two more want a motion: how foreign code
 is known before it is loaded (0022 "Referred", 4), and what a build host is (0023).
 
 ## Unresolved conflicts

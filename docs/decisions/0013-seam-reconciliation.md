@@ -491,3 +491,10 @@ Appended by the package that wrote `extract`. **Item 10 changes what Deferred 3 
     The store's diagnostic stays. Who builds M5.C may still find a better answer.
 15. **Deferred 3, "(from a notice: a diagnostic)".** From a notice as from `perform` it is a refusal, and is heard as any other. That of `ExtractSmart` names the operation `extract`, as 0030 wants of
     a verb that extracts.
+
+### 2026-12-26: by 0040
+
+Confirms items 10 and 14, and item 8, which is a change of C9.3's table and right.
+
+16. **C9.3, what a job keeps privately** beside its attendance: in whose window it was asked for, whether that was a gesture, and whether a caller waited for it. What is started when it ends, and a listing that takes its place, inherit
+    the first two and the attendance; the third passes only to a listing that takes its place (0040 item 3).

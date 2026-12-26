@@ -876,3 +876,11 @@ Appended after 0026 (gaps in the store and the application core) was decided. No
 57. **D1.3, `StartJob`.** The archiver's executor builds the specification of *every* job on another thread, and calls the host there: one thread for all whose entries
     need not be looked up, in order, and one for each selection. Two things follow that the text does not mention. A command may come before there is a
     host to tell, and waits for it; a job cancelled by then is never started. And a preparation that fails must itself tell the store of the job's end.
+
+### 2026-12-26: by 0040
+
+Appended after 0040 (the store side of M2, reviewed) was decided.
+
+58. **D2.5, the scale session.** It measures optimised code, for which the budget is stated: three crates are optimised in every profile. An `update` is over budget if it was over at the same place in each of five sessions, or, on Linux, if it
+    stopped to wait once. This replaces item 54's "more than half of the like inputs" (0040 item 1). Item 46 stands.
+59. **D2.1, "bounded by the definition and by the user's gestures".** A caller who has given up is let go of, and what is said of an argument that does not fit is cut to 200 characters (0040 item 5).

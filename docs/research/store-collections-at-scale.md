@@ -284,3 +284,31 @@ each takes 20 s. Some 120 changes went unnoticed. Those that mattered have tests
 - fields of the archiver's declarations. A change of those is a change of `plans/`, which `plan --check` finds.
 
 `cargo mutants` with two jobs needs some 8 GB for its copies of this workspace, and more with incremental builds: set `CARGO_INCREMENTAL=0`.
+
+## The store after M2
+
+As of 2026-12-26, rustc 1.97.0, Linux 6.18, 4 cores with other builds going on. By experiment. The rulings are 0040.
+
+**The gates.** The slowest `update` with a hundred documents of 32 observables, of 2 ms: 1.0 to 1.3 ms unoptimised, 0.42 to 0.58 with `opt-level = 1`, 0.10 to 0.13 with 2. The session of a million entries took 25.7, 7.3 and 4.0 s. In CI
+(run 51919606159, commit db133a5) one of 200 inputs that all do the same took 3.48 ms; the thread had not stopped to wait, and Linux said that nothing had been taken from it. So what Linux says of a thread does not account for everything a virtual
+machine loses, and one try cannot tell. To falsify the rule of five sessions: an `update` that is seen over its budget at one place five times, and is not slow.
+
+**Jobs, questions and callers.** A throwaway test, release build, a `RecordingApplication`, which writes down each call; `update` alone, one run. The largest of thousands were 4 ms, one tick of another program's, and are left out.
+
+| | 300 documents, 500 extractions, a call for 500 files | 300, 5000, 4000 | 1000, 5000, 1000 |
+|---|---|---|---|
+| an extraction starts, median | 2.6 µs | 2.6 µs | 6.6 µs |
+| a job asks; its question is set aside | 2.4; 1.9 µs | 2.4; 2.0 µs | 6.5; 6.1 µs |
+| the document of all these jobs closes, with every question set aside | 0.08 ms | 1.0 ms | 0.9 ms |
+| the call | 2.3 ms | 23 ms | 3.0 ms |
+| one of its jobs ends, median | 6 µs | 27 µs | 13 µs |
+| the last one ends, and the answer is given | 14 µs | 70 µs | 27 µs |
+| everything closes | 2.1 ms | 20 ms | 6.0 ms |
+| "Stop and Quit", with half of the extractions left | 0.1 ms | 1.3 ms | 1.4 ms |
+| as many callers as the call has files wait for one job, and it ends | 0.07 ms | 1.2 ms | 0.3 ms |
+
+- **The end of one job costs a call of thousands nothing.** What it costs is that every open document is restated (0025 item 2.2): 4300 of them are 27 µs.
+- What is over 2 ms is one gesture about hundreds of things, which 0026 item 1 allows and records.
+- 5000 jobs with 20 samples each, and their ends, before a sink that had fallen behind: 4 turns, 17 ms, the longest 4.8 ms. It was shown 2592 ended jobs at once, and 64 were left.
+
+**What the store's tests did not notice.** `cargo mutants` 27.1.0, one change at a time, over `job_flow/`, `answering.rs`, `refusal.rs`, `prompt.rs`, `state.rs` and `remote/reply.rs`, before the last few commits: 327 tried, 242 noticed (7 of those by a test that never ended), 73 did not compile, 12 not noticed. Over the archiver's `application.rs`, `effects.rs` and `job_preparation.rs`: 58 tried, 34 noticed, 20 did not compile, 4 not noticed. Four of all these could have cost somebody something and have tests now: a waiting caller taken for one that has given up, who would have been told that nobody knows what came of it; a closing that takes back what others had asked of the platform; the line for the log; and that no command reaches a job that has begun, in the archiver. The others: when those who gave up are looked for, twice the number or that and two (3); the length of what is cut short (1); an app's setting, which no definition has yet (2); two changes that change nothing (2); an action that opens without asking opens beside its window (1), known since M1; and in the archiver when ended jobs are swept (2), and which verb a backend is chosen for (1), which no rule asks about yet.

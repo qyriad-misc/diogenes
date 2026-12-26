@@ -324,3 +324,11 @@ Each fills a gap, alone and without advocates.
 15. **Section 4, macOS, "By itself".** Not an app-modal `NSAlert` but a window of ours, titled, not modal, without a parent, and with the keyboard: `MacosRefusalsPlan::without_window` (rule `macos.refusal.is-a-window`). "One at a
     time, others wait" no longer applies. `sheet_prevents_termination` has the flag of 0039 item 5 for the sheet on a document's window; 0039 leaves it to the realiser, and here it is in the plan, where a reviewer sees it. What 0039
     adds to C16, and all that it says of a job's questions, is left to the package that it names.
+
+### 2026-12-26: by 0040
+
+Both correct section 3, from its own argument ("Why not `attendance()`") and from what 0029 made of who waits.
+
+16. **Section 3, `JobEnded`.** Not "attended" and "a caller waits", but how the job began: the person hears if a gesture led to it, unless the request that began it had a caller. A script that waits for a job that somebody else began is no such
+    caller. After a job of a session that is put back, or of a file that was seen to change, the log alone hears (0040 item 3).
+17. **Item 2.3, `beside`,** of a gesture made in the window of a document that was given up for a new one (0021 item 3.4): the new one.

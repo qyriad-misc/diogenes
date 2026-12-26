@@ -693,3 +693,7 @@ Appended after 0028 (answers to a job's question) was decided.
 
 16. **C5.2, `Conflict`** gains `refused: Option<JobRefusedName>`: the name typed last time, and a `JobFailure` that says why there can be no such file. `JobPromptAnswer` gains `KeepBothAs`, with a `JobTypedName`, which is not a
     `JobItemLabel`: a label is for showing and is never fed back, and this is (0028 item 6).
+
+### 2026-12-26: by 0040
+
+17. **C8, "a pending `Cancel` absorbs every later control",** holds until the job's end, also when the job has confirmed the cancel and nothing is pending any more (0040 item 4).
