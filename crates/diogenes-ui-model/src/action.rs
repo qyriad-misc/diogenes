@@ -2,7 +2,7 @@
 
 use diogenes_ui_hints::{ActionGroupAbout, ActionProminence, SemanticIcon, ShortcutIntent, StandardActionRole};
 
-use crate::{ActionGroupId, ActionId, Observable, OperationId, ParamConstant, ParamId, PhraseKey, PlatformSet, SceneId};
+use crate::{ActionGroupId, ActionId, Observable, OperationId, ParamConstant, ParamId, PhraseKey, PlatformSet, SceneId, Setting};
 
 /// One way of offering something to a person.
 ///
@@ -106,7 +106,16 @@ pub enum ActionEffect {
     /// Flips a yes-or-no about how things are shown. The library stores it, so
     /// the observable's declaration must say
     /// [`ToggledByUser`](crate::ObservableSource::ToggledByUser) (0011 D5.3).
+    ///
+    /// It lasts as long as the process. What should outlive that is a setting:
+    /// [`TogglesSetting`](Self::TogglesSetting).
     Toggles(Observable<bool>),
+    /// Flips a yes-or-no that the user can also set on a page of settings, and that is
+    /// remembered. In the store it is the same change as a page's (0045 section 6).
+    ///
+    /// Its value is the action's tick. The action cannot be invoked while the setting cannot
+    /// be changed: an administrator has locked it, or nothing here can remember it.
+    TogglesSetting(Setting<bool>),
     /// Does what the role always does. Only with
     /// [`Standard`](ActionNaming::Standard), and only for the roles whose
     /// effect is fixed: Close, Quit, OpenRecent, SelectAll, Find (reveal and

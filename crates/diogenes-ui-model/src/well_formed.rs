@@ -772,6 +772,14 @@ impl ProblemSearch<'_> {
                     self.report(DefinitionProblem::ToggledObservableIsDerived { action: action.id, observable: flag.id() });
                 }
             }
+            ActionEffect::TogglesSetting(flag) => {
+                let from = at(name, "effect");
+                if let Some(setting) = self.setting_resolves(flag.id(), from)
+                    && !matches!(setting.value, SettingType::Flag)
+                {
+                    self.report(DefinitionProblem::SettingIsNotAFlag { setting: flag.id(), from });
+                }
+            }
             ActionEffect::RoleDefined => {
                 let role = match action.naming {
                     ActionNaming::Standard(role) => Some(role),
@@ -814,7 +822,7 @@ impl ProblemSearch<'_> {
                 });
                 false
             }
-            ActionEffect::Presents(Presentable::Settings | Presentable::About) | ActionEffect::Toggles(_) | ActionEffect::RoleDefined => false,
+            ActionEffect::Presents(Presentable::Settings | Presentable::About) | ActionEffect::Toggles(_) | ActionEffect::TogglesSetting(_) | ActionEffect::RoleDefined => false,
         }
     }
 

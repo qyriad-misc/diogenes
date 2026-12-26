@@ -2,7 +2,7 @@
 
 use diogenes_ui_hints::SemanticIcon;
 
-use crate::{ChoiceDeclaration, MessageKey, ParamConstant, PhraseKey, PlatformSet, SettingId, SettingsPageId};
+use crate::{ChoiceDeclaration, MessageKey, ParamConstant, PhraseKey, Platform, PlatformSet, SettingId, SettingsPageId};
 
 /// Everything the user can set, as a schema.
 ///
@@ -22,6 +22,22 @@ pub struct SettingsDeclaration {
     /// what would merely crowd a page; that is what a second group is for
     /// (0015 D3).
     pub without_page: &'static [SettingDeclaration],
+}
+
+impl SettingsDeclaration {
+    /// Every setting that exists on `platform`, in reading order: what a storage there holds.
+    /// One on a page or in a group that does not exist there does not either (0015 D5).
+    pub fn offered_on(&self, platform: Platform) -> impl Iterator<Item = &'static SettingDeclaration> + use<> {
+        let pages = self.pages.iter().filter(move |page| page.offered_on.contains(platform));
+        let groups = pages.flat_map(|page| page.groups).filter(move |group| group.offered_on.contains(platform));
+        groups.flat_map(|group| group.settings).chain(self.without_page).filter(move |setting| setting.offered_on.contains(platform))
+    }
+
+    /// The setting with this id, wherever it is offered.
+    pub fn find(&self, id: SettingId) -> Option<&'static SettingDeclaration> {
+        let on_pages = self.pages.iter().flat_map(|page| page.groups).flat_map(|group| group.settings);
+        on_pages.chain(self.without_page).find(|declared| declared.id == id)
+    }
 }
 
 /// Settings about one subject, which a platform with pages or tabs shows

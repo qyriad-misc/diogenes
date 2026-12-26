@@ -705,6 +705,8 @@ impl Flow<'_> {
                 }
                 Ok(IntentOutcome::Completed)
             }
+            // The store holds no settings yet, so there is none that can be changed.
+            ActionEffect::TogglesSetting(_) => Err(StoreDiagnostic::ActionNotEnabled { action }),
             // What a window, a panel or a standard role does is the toolkit's,
             // and which it is stands in the plan (0017 item 4).
             ActionEffect::Presents(_) | ActionEffect::RoleDefined => {

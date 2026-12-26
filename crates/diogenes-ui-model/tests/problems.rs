@@ -239,7 +239,7 @@ fn a_reference_that_was_never_stated() {
             "the `naming.phrase` of action `water` is not stated. Name a declared phrase.",
             "the `group` of action `water` is not stated. Name a declared action group.",
             "action `water` has the effect `RoleDefined` and no standard role to define it. Only Close, Quit, OpenRecent, SelectAll, Find \
-             and Help do. State what it does: `Performs`, `Presents` or `Toggles`.",
+             and Help do. State what it does: `Performs`, `Presents`, `Toggles` or `TogglesSetting`.",
         ],
     );
 }
@@ -626,6 +626,41 @@ fn a_toggle_of_something_the_app_derives() {
         "action `show-details` toggles observable `locked`, which is declared as derived by the app. What a user toggles is stored by the \
          library: declare its `source` as `ObservableSource::ToggledByUser`, or do not toggle it.",
     );
+}
+
+/// 0045 section 6: the setting is declared, is a yes-or-no, and exists wherever the action does.
+#[test]
+fn an_action_that_flips_what_is_no_switch() {
+    let flips = |setting: SettingId| with_action(HerbariumAction::ShowDetails, |show| show.effect = ActionEffect::TogglesSetting(Setting::new(setting)));
+    assert_eq!(flips(SETTING_WITH_NOTES.id()).problems().count(), 0);
+    assert_dangles(flips(SettingId("missing")), "`effect` of action `show-details`", "setting `missing`");
+    assert_only_problem(
+        flips(SETTING_CONTENT),
+        "the `effect` of action `show-details` flips setting `export-content`, which is declared with another type and so has no other side. \
+         Declare it as `SettingType::Flag`, or name one that is.",
+    );
+
+    let not_on_kde = PlatformSet::ALL.without(Platform::Kde);
+    let hidden = AppDefinition { actions: flips(SETTING_WITH_NOTES.id()).actions, ..with_setting(0, 1, |notes| notes.offered_on = not_on_kde) };
+    let problems: Vec<String> = hidden.problems().map(|problem| problem.to_string()).filter(|problem| problem.contains("show-details")).collect();
+    assert!(matches!(&problems[..], [problem] if problem.contains("needs setting `export-with-notes` on KDE")), "{problems:?}");
+}
+
+/// What exists on a platform is what its page and its group leave of it.
+#[test]
+fn a_setting_is_offered_where_all_that_it_is_in_is() {
+    let on = |definition: &AppDefinition, platform| definition.settings.offered_on(platform).map(|setting| setting.id).collect::<Vec<_>>();
+    let all = [SETTING_RESOLUTION.id(), SETTING_WITH_NOTES.id(), SETTING_CONTENT, SETTING_FOLDER, SETTING_CAPTION, SETTING_TRUSTED_SOURCES];
+    let not_on_kde = PlatformSet::ALL.without(Platform::Kde);
+    assert_eq!(on(&HERBARIUM_APP, Platform::Kde), all);
+
+    let without_page = with_page(|page| page.offered_on = not_on_kde);
+    assert_eq!((on(&without_page, Platform::Kde), on(&without_page, Platform::Gnome).len()), (vec![SETTING_TRUSTED_SOURCES], all.len()));
+    let without_group = with_page(|page| page.groups = changed(page.groups, |groups| groups[0].offered_on = not_on_kde));
+    assert_eq!(on(&without_group, Platform::Kde), all[2..]);
+    assert_eq!(on(&with_setting(0, 0, |first| first.offered_on = not_on_kde), Platform::Kde), all[1..]);
+    assert_eq!(HERBARIUM_APP.settings.find(SETTING_FOLDER).map(|setting| setting.id), Some(SETTING_FOLDER));
+    assert_eq!(HERBARIUM_APP.settings.find(SettingId("missing")), None);
 }
 
 // ---- Whose an observable is (0025 item 1) ----
@@ -1088,7 +1123,7 @@ fn a_role_defined_effect_where_no_role_defines_one() {
     assert_only_problem(
         with_action(HerbariumAction::Discard, |discard| discard.effect = ActionEffect::RoleDefined),
         "action `discard` has the effect `RoleDefined`, and its standard role does not fix one. Only Close, Quit, OpenRecent, SelectAll, \
-         Find and Help do. State what it does: `Performs`, `Presents` or `Toggles`.",
+         Find and Help do. State what it does: `Performs`, `Presents`, `Toggles` or `TogglesSetting`.",
     );
 }
 

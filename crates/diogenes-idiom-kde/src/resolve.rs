@@ -336,7 +336,7 @@ impl<'a> KdeResolver<'a> {
             return KdeActionEffect::FrameworkHandles;
         }
         match action.effect {
-            ActionEffect::Performs { .. } | ActionEffect::Toggles(_) => KdeActionEffect::StoreOnly,
+            ActionEffect::Performs { .. } | ActionEffect::Toggles(_) | ActionEffect::TogglesSetting(_) => KdeActionEffect::StoreOnly,
             ActionEffect::Presents(Presentable::About) => {
                 self.unanswered(subject, "KDE's Help menu makes the action that shows who made an app: give this one the standard role About");
                 KdeActionEffect::StoreOnly

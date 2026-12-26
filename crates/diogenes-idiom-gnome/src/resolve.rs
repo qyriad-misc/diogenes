@@ -265,7 +265,7 @@ impl<'a> GnomeResolver<'a> {
     fn action_effect(&mut self, action: &ActionDeclaration) -> GnomeActionEffect {
         let subject = DeclaredRef::Action(action.id);
         match action.effect {
-            ActionEffect::Performs { .. } | ActionEffect::Toggles(_) => GnomeActionEffect::StoreOnly,
+            ActionEffect::Performs { .. } | ActionEffect::Toggles(_) | ActionEffect::TogglesSetting(_) => GnomeActionEffect::StoreOnly,
             ActionEffect::Presents(Presentable::About) => GnomeActionEffect::PresentAboutDialog,
             ActionEffect::Presents(Presentable::Settings) => GnomeActionEffect::PresentPreferencesDialog,
             ActionEffect::Presents(Presentable::Scene(scene)) => GnomeActionEffect::PresentWindow(scene),

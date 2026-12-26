@@ -236,7 +236,7 @@ impl<'a> MacosResolver<'a> {
     fn action_effect(&mut self, action: &ActionDeclaration) -> MacosActionEffect {
         let subject = DeclaredRef::Action(action.id);
         match action.effect {
-            ActionEffect::Performs { .. } | ActionEffect::Toggles(_) => MacosActionEffect::StoreOnly,
+            ActionEffect::Performs { .. } | ActionEffect::Toggles(_) | ActionEffect::TogglesSetting(_) => MacosActionEffect::StoreOnly,
             ActionEffect::Presents(Presentable::About) => MacosActionEffect::OrderFrontAboutPanel,
             ActionEffect::Presents(Presentable::Settings) => MacosActionEffect::ShowSettingsWindow,
             ActionEffect::Presents(Presentable::Scene(scene)) => MacosActionEffect::ShowWindow(scene),

@@ -296,7 +296,7 @@ impl<'a> WindowsResolver<'a> {
     fn action_effect(&mut self, action: &ActionDeclaration) -> WindowsActionEffect {
         let subject = DeclaredRef::Action(action.id);
         match action.effect {
-            ActionEffect::Performs { .. } | ActionEffect::Toggles(_) => WindowsActionEffect::StoreOnly,
+            ActionEffect::Performs { .. } | ActionEffect::Toggles(_) | ActionEffect::TogglesSetting(_) => WindowsActionEffect::StoreOnly,
             ActionEffect::Presents(Presentable::About) => WindowsActionEffect::ShowAbout,
             ActionEffect::Presents(Presentable::Settings) => WindowsActionEffect::ShowSettings,
             ActionEffect::Presents(Presentable::Scene(scene)) => WindowsActionEffect::ShowFrame(scene),

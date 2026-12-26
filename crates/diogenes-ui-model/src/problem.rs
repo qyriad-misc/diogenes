@@ -64,6 +64,14 @@ pub enum DefinitionProblem {
         /// The observable.
         observable: ObservableId,
     },
+    /// A `Setting<bool>` refers to a setting declared to be something else, so an action
+    /// would flip what has no other side (0045 section 6).
+    SettingIsNotAFlag {
+        /// The setting.
+        setting: SettingId,
+        /// What takes it for a yes-or-no.
+        from: DefinitionSite,
+    },
     /// A browser of a hierarchical collection declares a location part, because
     /// no platform has to show a tree (0002 D5.3).
     HierarchyWithoutLocation {
@@ -572,6 +580,12 @@ impl DefinitionProblem {
                      `ObservableSource::ToggledByUser`, or do not toggle it.",
                 );
             }
+            Self::SettingIsNotAFlag { setting, from } => {
+                text.say_site(from);
+                text.say(" flips ");
+                text.say_id("setting", setting.0);
+                text.say(", which is declared with another type and so has no other side. Declare it as `SettingType::Flag`, or name one that is.");
+            }
             Self::HierarchyWithoutLocation { scene, collection } => {
                 text.say_id("scene", scene.0);
                 text.say(" browses ");
@@ -588,7 +602,7 @@ impl DefinitionProblem {
                     Some(_) => " has the effect `RoleDefined`, and its standard role does not fix one. ",
                 });
                 text.say(
-                    "Only Close, Quit, OpenRecent, SelectAll, Find and Help do. State what it does: `Performs`, `Presents` or `Toggles`.",
+                    "Only Close, Quit, OpenRecent, SelectAll, Find and Help do. State what it does: `Performs`, `Presents`, `Toggles` or `TogglesSetting`.",
                 );
             }
             Self::NoIdentifyingColumn { collection } => {
