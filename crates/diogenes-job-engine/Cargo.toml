@@ -24,6 +24,10 @@ diogenes-archive-candidates = { workspace = true }
 # `DestinationName` and its parts: "every type that is not a trait object is
 # also `Clone + Serialize + Deserialize`" (0007, "Decision").
 serde = { workspace = true }
+# Whether two names are one on a file system that takes `é` for `e` and an accent
+# (0007 D6: "computed case- and normalisation-insensitively"). The tables are
+# Unicode's and the standard library has none for this.
+unicode-normalization = "0.1.26"
 
 [dev-dependencies]
 # The encoding of a frame (0008 §2), to hold what the engine reckons a record
