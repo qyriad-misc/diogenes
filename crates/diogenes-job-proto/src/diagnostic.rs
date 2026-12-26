@@ -23,6 +23,13 @@ pub enum JobDiagnostic {
     ConflictSkipped { entry: EntryPath, existing: JobWirePath },
     /// The entry was given up on and the job went on.
     EntryFailed { entry: EntryPath, error: JobFailure },
+    /// That many more of the diagnostics about one entry (`ConflictSkipped`,
+    /// `EntryFailed`, `DestinationNameChanged`, `ApplierResult`) were not sent, the
+    /// job having sent as many as anybody reads. An archive can be made in which
+    /// every one of a million entries deserves one, and the outcome, which repeats
+    /// them all, has to fit a frame. Sent once, after the last of them. The numbers
+    /// in `JobCommitReport` are of all entries.
+    MoreEntriesNotNamed { count: u64 },
 
     /// Sent, and flushed, *before* the candidate is called: if it takes the
     /// worker down, the last of these names the culprit (0007 D4.2).

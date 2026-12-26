@@ -129,6 +129,7 @@ fn diagnostics() -> Vec<JobDiagnostic> {
         JobDiagnostic::GuaranteeDegraded { because: "this file system cannot rename without replacing".to_owned() },
         JobDiagnostic::ConflictSkipped { entry: path(), existing: archive() },
         JobDiagnostic::EntryFailed { entry: path(), error: failure },
+        JobDiagnostic::MoreEntriesNotNamed { count: 999_000 },
         JobDiagnostic::BackendAttempting { candidate: samples::backend() },
         JobDiagnostic::BackendHandedOff(samples::hand_off()),
         JobDiagnostic::DelegateTerms {
