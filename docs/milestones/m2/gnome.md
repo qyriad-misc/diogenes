@@ -1,11 +1,12 @@
 # M2 on GNOME, run and looked at
 
-Roadmap package M2.L, 2026-12-26. GTK 4.24.1, libadwaita 1.10.0, sway 1.12, a debug build staged by `cargo xtask verify gnome`, under
+Roadmap package M2.L, 2026-12-26; what is asked and how it is left, anew after decision 0028 on the same day. GTK 4.24.1, libadwaita 1.10.0, sway 1.12, a debug build staged by `cargo xtask verify gnome`, under
 `tools/headless-run --desktop gnome`. Every picture named here was opened and looked at. "In `verify`" is done by that command every time,
 "by hand" was done once, with `tools/headless/pointer.py`, a virtual keyboard, and the actions over the bus.
 
 **A slow job** is a real extraction whose worker process is stopped with `SIGSTOP` once it has begun to write, and let go on later
-(`xtask/src/verify/jobs.py hold`). The app does not know the difference, and the picture can take its time.
+(`xtask/src/verify/jobs.py hold`). The app does not know the difference, and the picture can take its time. **A file that fails**, and then does not, is one that a worker may not open:
+its limit of open files is lowered while it is stopped, and raised later (`jobs.py starve`, `feed`).
 
 **Not checked:** GNOME Shell, and so what a notification looks like; Mutter; a Flatpak; a screen reader; the question for a password in the
 running app, since no backend asks for one yet (its dialog is in the unit tests); a logout.
@@ -39,18 +40,35 @@ Also by hand:
 
 ## Each answer to "Replace “…”?", and what was on the disk after it
 
-| Answer | On the disk |
-|---|---|
-| Skip | the old file |
-| Keep Both | the old file, and `two (2).bin` with the new contents |
-| Replace | the new file |
-| Replace with "Apply to everything" | all four new, and nothing more was asked (`replaced-all.png`) |
-| Keep Both with it | four old and four `(2)` |
-| Escape | the old file; the next name is asked about |
-| Return, with nothing touched | as Skip, which has the focus |
-| Quit while it asks | nothing changes; the question is a window of its own (`question-without-a-window.png`), and is answered there |
+The dialog: `question-name-taken.png`, `-a11y.txt`. "Keep Both" was a button until 0028; now it opens, and "Replace" is "Keep Both" meanwhile, and not red.
 
-An entry that failed, for want of space on a full `tmpfs`: `question-entry-failed.png`. "Skip" asks about the next, "Stop" ends the job and leaves nothing.
+| Answer | Run | On the disk |
+|---|---|---|
+| Skip | in `verify` | the old file |
+| Escape within the first second (pressed under 900 ms after the answer before) | in `verify` | nothing changes, and it is still asked |
+| Escape later | in `verify` | the job stops, as with "Cancel"; what was done stays, and nothing unfinished is left |
+| Replace | in `verify` | the new file |
+| Keep Both, without a name | in `verify` | the old file, and `four (2).bin` with the new contents |
+| Keep Both, "a/b" (`question-keep-both.png`) | in `verify` | nothing; it is asked again, with the reason and what was typed (`question-name-refused.png`) |
+| then "typed.txt" in its place | in `verify` | the old file, and `typed.txt` with the new contents |
+| Keep Both with "Apply to everything" | by hand, by its access keys alone | five old and five `(2)` |
+| Replace with "Apply to everything" | by hand, before 0028 | all four new, and nothing more was asked (`replaced-all.png`) |
+| Return, with nothing touched | by hand | as Skip, which has the focus |
+| Quit while it asks | by hand | nothing changes; the question is a window of its own (`question-without-a-window.png`), and is answered there |
+| the close button of the window that asks | by hand | as Escape: libadwaita closes the dialog and not the window, so the job stops |
+
+## An entry that failed, and Escape
+
+| | Run | Seen |
+|---|---|---|
+| Escape on "Problem With “…”" | in `verify` | the dialog goes and no other comes, though many more files fail; the job's row says "Waiting for an answer" and has "Answer…" (`question-left.png`) |
+| "Answer…" | in `verify` | the same question again |
+| "Try Again" for all, with the trouble over | in `verify` | all 41 files |
+| Escape, and then the window closes | by hand | the question comes back as a window of its own |
+| Escape there | by hand | "Operations" stays, with "Answer…" (`question-left-without-a-window.png`), which brings it back |
+| "Stop" | by hand | the job ends; the files that were done stay (Extract Here) |
+
+For want of space on a full `tmpfs`, before 0028: `question-entry-failed.png`. "Skip" asks about the next.
 
 ## The rest
 
@@ -63,3 +81,4 @@ An entry that failed, for want of space on a full `tmpfs`: `question-entry-faile
 1. After a job in which a person has skipped something, the button for jobs stays in the header bar until the window closes, as planned (0013 C11). There is no way to put the row away.
 2. "No space left on device (os error 28)" is still Rust's (M1's finding 3).
 3. The app's keys do nothing while a dialog is open in the window: libadwaita stops them. So Ctrl+Q and Ctrl+W wait for the answer.
+4. Return in the field for a name does nothing, since 0028 wants no default response. In Files it renames.

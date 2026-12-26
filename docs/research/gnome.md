@@ -1375,6 +1375,11 @@ named, it was read too.
 - **An `AdwAlertDialog` can be put with no response for Escape.** `close-response` is "close" by default and need not exist; `response` is then emitted with it. Without a default response the focus was on the first response,
   in a window and as a window of its own, though a check button and two rows stand above it. The source reads as if they came first (`adw_alert_dialog_grab_focus`); why they do not was not found out, and a
   test holds what was seen.
+- **Escape chooses `close-response` though that response is disabled**; with `can-close` off it does nothing. Run on 2026-12-26 (libadwaita 1.10.0), in tests and with a virtual keyboard.
+- **`adw_dialog_set_focus` on a dialog that is shown gives an entry the focus and not the text in it**, so that typing goes nowhere; `gtk_widget_grab_focus` gives it to the text. Before the dialog is shown
+  either works. And if the widget with the focus becomes insensitive the focus is nowhere: no access key works until Tab is pressed.
+- **Three responses stand below each other unless `prefer-wide-layout` is on** (since 1.6), however short their words, once they are wider than about 300 pixels together. In a window of 550 pixels what
+  was above them then had to scroll.
 - **Closing a window that has a dialog closes the dialog**, and not the window (`adw-dialog-host.c`, `close_request_cb`, connected before any handler of ours). For a job's question it is what Escape is. And while a dialog is open the
   application's keys do nothing: Ctrl+W and Ctrl+Q were pressed. Destroying the window takes the dialog with it; a handler still connected might take that for a response, so ours is disconnected first.
 - **An `AdwWindow` asks for 360×200** unless `width-request` and `height-request` are set, resizable or not. With a height request of 1 one that is not resizable is as tall as its content. `deletable` off takes the close button out of the header bar.

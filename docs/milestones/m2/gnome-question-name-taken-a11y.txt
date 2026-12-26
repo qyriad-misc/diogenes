@@ -1,4 +1,4 @@
-# application "diogenes" pid=12274 toolkit=GTK 4.24.1
+# application "diogenes" pid=29447 toolkit=GTK 4.24.1
 application "diogenes" desc='Diogenes' [not-showing,insensitive] {Application}
   frame "backup.zip" (win.close,win.extract-to,window.close,default.activate,win.extract-all,win.extract-here) @0,0 890x550
     panel @0,0 890x550
@@ -21,36 +21,66 @@ application "diogenes" desc='Diogenes' [not-showing,insensitive] {Application}
                       label "Modified" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @640,46 53x24
                       panel @699,46 16x24
                 list [focusable] (list.unselect-all,list.select-all) {Selection} @0,76 890x474
-                  table row "one.bin" [selected,focusable,selectable] (listitem.scroll-to) @0,76 890x34
-                    table cell "one.bin" [selected,selectable] (listitem.scroll-to) @0,76 490x34
+                  table row "five.bin" [selected,focusable,selectable] (listitem.scroll-to) @0,76 890x34
+                    table cell "five.bin" [selected,selectable] (listitem.scroll-to) @0,76 490x34
                       panel @0,76 478x18
-                        label "one.bin" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,76 456x18
+                        label "five.bin" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,76 456x18
                     table cell "1.0 MB" [selected,selectable] (listitem.scroll-to) @490,76 150x34
                       panel @490,76 137x18
                         label "1.0 MB" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @490,76 137x18
                     table cell "01/01/80 00:00" [selected,selectable] (listitem.scroll-to) @640,76 250x34
                       panel @640,76 237x18
                         label "01/01/80 00:00" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @640,76 237x18
-                  table row "three.bin" [selected,focusable,selectable] (listitem.scroll-to) @0,110 890x34
-                    table cell "three.bin" [selected,selectable] (listitem.scroll-to) @0,110 490x34
+                  table row "four.bin" [selected,focusable,selectable] (listitem.scroll-to) @0,110 890x34
+                    table cell "four.bin" [selected,selectable] (listitem.scroll-to) @0,110 490x34
                       panel @0,110 478x18
-                        label "three.bin" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,110 456x18
+                        label "four.bin" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,110 456x18
                     table cell "1.0 MB" [selected,selectable] (listitem.scroll-to) @490,110 150x34
                       panel @490,110 137x18
                         label "1.0 MB" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @490,110 137x18
                     table cell "01/01/80 00:00" [selected,selectable] (listitem.scroll-to) @640,110 250x34
                       panel @640,110 237x18
                         label "01/01/80 00:00" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @640,110 237x18
-                  table row "two.bin" [selected,focusable,selectable] (listitem.scroll-to) @0,144 890x34
-                    table cell "two.bin" [selected,selectable] (listitem.scroll-to) @0,144 490x34
+                  table row "one.bin" [selected,focusable,selectable] (listitem.scroll-to) @0,144 890x34
+                    table cell "one.bin" [selected,selectable] (listitem.scroll-to) @0,144 490x34
                       panel @0,144 478x18
-                        label "two.bin" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,144 456x18
+                        label "one.bin" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,144 456x18
                     table cell "1.0 MB" [selected,selectable] (listitem.scroll-to) @490,144 150x34
                       panel @490,144 137x18
                         label "1.0 MB" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @490,144 137x18
                     table cell "01/01/80 00:00" [selected,selectable] (listitem.scroll-to) @640,144 250x34
                       panel @640,144 237x18
                         label "01/01/80 00:00" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @640,144 237x18
+                  table row "six.bin" [selected,focusable,selectable] (listitem.scroll-to) @0,178 890x34
+                    table cell "six.bin" [selected,selectable] (listitem.scroll-to) @0,178 490x34
+                      panel @0,178 478x18
+                        label "six.bin" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,178 456x18
+                    table cell "1.0 MB" [selected,selectable] (listitem.scroll-to) @490,178 150x34
+                      panel @490,178 137x18
+                        label "1.0 MB" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @490,178 137x18
+                    table cell "01/01/80 00:00" [selected,selectable] (listitem.scroll-to) @640,178 250x34
+                      panel @640,178 237x18
+                        label "01/01/80 00:00" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @640,178 237x18
+                  table row "three.bin" [selected,focusable,selectable] (listitem.scroll-to) @0,212 890x34
+                    table cell "three.bin" [selected,selectable] (listitem.scroll-to) @0,212 490x34
+                      panel @0,212 478x18
+                        label "three.bin" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,212 456x18
+                    table cell "1.0 MB" [selected,selectable] (listitem.scroll-to) @490,212 150x34
+                      panel @490,212 137x18
+                        label "1.0 MB" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @490,212 137x18
+                    table cell "01/01/80 00:00" [selected,selectable] (listitem.scroll-to) @640,212 250x34
+                      panel @640,212 237x18
+                        label "01/01/80 00:00" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @640,212 237x18
+                  table row "two.bin" [selected,focusable,selectable] (listitem.scroll-to) @0,246 890x34
+                    table cell "two.bin" [selected,selectable] (listitem.scroll-to) @0,246 490x34
+                      panel @0,246 478x18
+                        label "two.bin" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,246 456x18
+                    table cell "1.0 MB" [selected,selectable] (listitem.scroll-to) @490,246 150x34
+                      panel @490,246 137x18
+                        label "1.0 MB" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @490,246 137x18
+                    table cell "01/01/80 00:00" [selected,selectable] (listitem.scroll-to) @640,246 250x34
+                      panel @640,246 237x18
+                        label "01/01/80 00:00" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @640,246 237x18
             grouping @0,0 890x46
               panel @0,0 890x46
                 panel @0,0 890x46
@@ -85,41 +115,46 @@ application "diogenes" desc='Diogenes' [not-showing,insensitive] {Application}
         panel @0,0 890x550
           panel (sheet.close) @0,0 890x550
             panel @0,0 890x550
-            panel [focusable] @262,24 366x503
-              panel @262,24 366x503
-                panel @262,24 366x503
-                  panel @262,24 366x503
-                    panel @262,24 366x503
-                      scroll pane [focusable] @262,24 366x311
-                        panel @262,24 366x311
-                          panel @262,24 366x311
-                            panel @262,24 366x25
-                              label "Replace “one.bin”?" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @262,24 318x25
-                            label "Something with this name is there already. Replacing it deletes what is there now." (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @262,59 366x42
-                            panel @262,119 366x175
-                              panel @262,119 318x175
-                                grouping @262,119 318x135
-                                  panel @262,119 318x135
-                                    panel @262,119 318x135
-                                      list [focusable] {Selection} @262,119 318x135
-                                        list item "Already There" [focusable] @262,119 318x68
-                                          panel @274,119 290x63
-                                            panel @274,125 290x51
-                                              label "Already There" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @274,125 290x18
-                                              label "Size: 9 bytes⏎Last modified: 12/26/26 04:51" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @274,146 290x30
-                                        list item "New" [focusable] @262,187 318x67
-                                          panel @274,187 290x63
-                                            panel @274,193 290x51
-                                              label "New" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @274,193 290x18
-                                              label "Size: 1.0 MB⏎Last modified: 12/26/26 04:51" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @274,214 290x30
-                                check box "Apply to everything whose name is taken" [focusable] @262,266 318x28
-                                  panel @262,266 20x20
-                                  label "Apply to everything whose name is taken" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @286,266 286x20
-                      panel @262,335 366x192
-                        button "Skip" [focusable] (click) @262,447 318x44
-                          label "Skip" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @262,447 278x24
-                        button "Keep Both" [focusable] (click) @262,391 318x44
-                          label "Keep Both" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @262,391 278x24
-                        button "Replace" [focusable] (click) @262,335 318x44
-                          label "Replace" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @262,335 278x24
+            panel [focusable] @259,65 372x421
+              panel @259,65 372x421
+                panel @259,65 372x421
+                  panel @259,65 372x421
+                    panel @259,65 372x421
+                      scroll pane [focusable] @259,65 372x341
+                        panel @259,65 372x341
+                          panel @259,65 372x341
+                            panel @259,65 372x25
+                              label "Replace “two.bin”?" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @259,65 324x25
+                            label "Something with this name is there already. Replacing it deletes what is there now." (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @259,100 372x42
+                            panel @259,160 372x205
+                              panel @259,160 324x205
+                                grouping @259,160 324x135
+                                  panel @259,160 324x135
+                                    panel @259,160 324x135
+                                      list [focusable] {Selection} @259,160 324x135
+                                        list item "Already There" [focusable] @259,160 324x68
+                                          panel @271,160 296x63
+                                            panel @271,166 296x51
+                                              label "Already There" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @271,166 296x18
+                                              label "Size: 9 bytes⏎Last modified: 12/26/26 07:09" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @271,187 296x30
+                                        list item "New" [focusable] @259,228 324x67
+                                          panel @271,228 296x63
+                                            panel @271,234 296x51
+                                              label "New" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @271,234 296x18
+                                              label "Size: 1.0 MB⏎Last modified: 01/01/80 00:00" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @271,255 296x30
+                                button "Keep Both" [focusable] (activate) @259,307 324x18
+                                  panel @259,307 324x18
+                                    panel @259,307 324x18
+                                      panel @259,307 16x18
+                                      label "Keep Both" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @275,307 72x18
+                                check box "Apply to everything whose name is taken" [focusable] @259,337 324x28
+                                  panel @259,337 20x20
+                                  label "Apply to everything whose name is taken" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @283,337 292x20
+                      panel @259,406 372x80
+                        button "Cancel" [focusable] (click) @259,406 100x44
+                          label "Cancel" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @259,406 60x24
+                        button "Skip" [focusable] (click) @371,406 100x44
+                          label "Skip" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @371,406 60x24
+                        button "Replace" [focusable] (click) @483,406 100x44
+                          label "Replace" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @483,406 60x24
 

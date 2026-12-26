@@ -246,6 +246,12 @@ impl AppSession {
         self.ask(&["python3", "-c", include_str!("press.py"), role, name, window]).map(drop)
     }
 
+    /// Presses keys, as `tools/headless/keyboard.py` has them, in whatever has the keyboard.
+    pub fn press_keys(&self, steps: &[&str]) -> Result<(), String> {
+        let keyboard = repository_root().join("tools/headless/keyboard.py");
+        self.ask(&[&["python3", &*keyboard.to_string_lossy()], steps].concat()).map(drop)
+    }
+
     fn attach(&self, options: &[&str], command: &[&str]) -> Result<String, String> {
         let mut attach = Command::new(headless_run());
         attach.arg("--attach").arg(&self.directory).args(options);

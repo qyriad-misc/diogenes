@@ -249,7 +249,7 @@ impl DesktopChecks for GnomeChecks {
             "the shortcuts and About dialogs: verify does not open them",
             "the dialog of an action that needs a document: they are opened in the window without one",
             "the page for an archive that cannot be read: no run has one",
-            "a job's other two questions, and the job of a document that has closed while another is open",
+            "a job's question for a password, and the job of a document that has closed while another is open",
             "the context menu, which takes a pointer",
             "what each entry's time is, and which keys do what outside the menu",
         ]

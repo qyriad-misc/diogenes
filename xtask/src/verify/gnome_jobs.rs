@@ -13,8 +13,8 @@ use std::time::Duration;
 
 use archiver_definition::ARCHIVER;
 use archiver_definition::ids::ArchiverOperation;
-use diogenes_plan::gnome::{GnomeActionGroup, GnomeActionName, GnomeAlertAnswer, GnomeCatalogAction, GnomeHeaderControl, GnomeJobAnswer, GnomeJobPresentationPlan};
-use diogenes_plan::{PlanLabel, render_label};
+use diogenes_plan::gnome::{GnomeActionGroup, GnomeActionName, GnomeAlertAnswer, GnomeCatalogAction, GnomeHeaderControl, GnomeJobAnswer, GnomeJobPresentationPlan, GnomeNameTakenPlan};
+use diogenes_plan::{PlanLabel, render_label, render_message};
 use serde::Deserialize;
 
 use super::accessibility::AccessibleNode;
@@ -81,9 +81,19 @@ pub(super) fn compare_jobs(checks: &GnomeChecks, staged: &StagedProduct, capture
 
     let scenario = "job-asks";
     let folder = scratch.join(scenario);
-    let taken = [("one.bin", 1), ("two.bin", 1), ("three.bin", 1)];
+    let taken = TAKEN_NAMES.map(|name| format!("{name}.bin"));
+    let taken: Vec<(&str, u64)> = taken.iter().map(|name| (name.as_str(), 1)).collect();
     with_session(checks, staged, captures, settle_seconds, report, scenario, &folder, &taken, |session, report| {
         compare_name_taken(checks, scenario, &folder, session, report);
+        report.compared(scenario, "quitting", quit(session, checks));
+    });
+
+    let scenario = "job-question-left";
+    let folder = scratch.join(scenario);
+    let several = several();
+    let files: Vec<(&str, u64)> = [LARGE].into_iter().chain(several.iter().map(|(name, megabytes)| (name.as_str(), *megabytes))).collect();
+    with_session(checks, staged, captures, settle_seconds, report, scenario, &folder, &files, |session, report| {
+        compare_question_left(checks, scenario, &folder, session, report);
         report.compared(scenario, "quitting", quit(session, checks));
     });
     let _ = fs::remove_dir_all(&scratch);
@@ -278,66 +288,233 @@ fn extract(checks: &GnomeChecks, session: &AppSession) -> Result<(), String> {
     checks.activate(session, GnomeActionName { group: GnomeActionGroup::Win, id: archiver_definition::ArchiverAction::ExtractHere.id() })
 }
 
-/// A question for each of three names that are taken, each button pressed once, and what that did on
+/// What is done with one of the names that are taken, and what the disk has to say of it then.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum NameTakenStep {
+    /// And Escape in the very moment in which the next question comes, which must do nothing.
+    SkipAndEscapeTooSoon,
+    Replace,
+    KeepBoth,
+    /// Under a name that there cannot be, and then under one that there can.
+    KeepBothAs,
+    /// Which presses "Cancel".
+    Escape,
+}
+
+/// A question for each of some names that are taken, each answered in another way, and what that did on
 /// the disk.
+#[derive(Debug)]
+struct NameTakenRun<'a> {
+    checks: &'a GnomeChecks,
+    folder: &'a Path,
+    session: &'a AppSession,
+    /// The names that have not been asked about.
+    left: Vec<&'static str>,
+}
+
+const TAKEN_NAMES: [&str; 6] = ["one", "two", "three", "four", "five", "six"];
+const WAS_THERE: &[u8] = b"was there";
+
 fn compare_name_taken(checks: &GnomeChecks, scenario: &'static str, folder: &Path, session: &AppSession, report: &mut VerifyReport) {
-    const WAS_THERE: &[u8] = b"was there";
-    let names = ["one", "two", "three"];
-    let file = |name: &str| folder.join(format!("{name}.bin"));
-    let begun = names.iter().try_for_each(|name| fs::write(file(name), WAS_THERE)).map_err(|error| error.to_string()).and_then(|()| extract(checks, session));
+    let begun = TAKEN_NAMES.iter().try_for_each(|name| fs::write(folder.join(format!("{name}.bin")), WAS_THERE)).map_err(|error| error.to_string()).and_then(|()| extract(checks, session));
     if let Err(problem) = begun {
         return report.compared(scenario, "everything", Err(problem));
     }
+    let mut run = NameTakenRun { checks, folder, session, left: TAKEN_NAMES.to_vec() };
+    let steps = [
+        (NameTakenStep::SkipAndEscapeTooSoon, "“Skip”, and Escape at once"),
+        (NameTakenStep::Replace, "“Replace”"),
+        (NameTakenStep::KeepBoth, "“Keep Both” without a name"),
+        (NameTakenStep::KeepBothAs, "“Keep Both” with one"),
+        (NameTakenStep::Escape, "Escape"),
+    ];
+    for (at, (step, called)) in steps.into_iter().enumerate() {
+        let outcome = run.compare_step(step, &format!("question-{}", at + 1));
+        report.compared(scenario, format!("a name is taken, {called}"), outcome);
+    }
+    report.compared(scenario, "after the last answer", run.compare_end());
+}
 
-    let plan = &checks.plan().job_questions.name_taken;
-    let mut left: Vec<&str> = names.to_vec();
-    for (at, response) in plan.dialog.responses.iter().enumerate() {
-        let button = words(&response.label);
-        let asked = || -> Result<ComparisonOutcome, String> {
-            std::thread::sleep(Duration::from_millis(700));
-            let windows = windows(session, &format!("question-{}", at + 1))?;
-            let heading = |name: &str| words(&plan.dialog.heading).replace("{name}", &format!("{name}.bin"));
-            let shows = |text: &str| windows.iter().any(|window| window.find(|node| node.name == text && node.is_showing()).is_some());
-            let Some(place) = left.iter().position(|name| shows(&heading(name))) else {
-                return Ok(ComparisonOutcome::Differs(vec![format!("nothing asks “{}” or the like", heading(left[0]))]));
-            };
-            let name = left.remove(place);
-            let planned = plan.dialog.responses.iter().map(|response| &response.label).chain([&plan.existing, &plan.incoming, &plan.for_all]).map(words);
-            let mut differences: Vec<String> = planned.filter(|text| !shows(text)).map(|text| format!("the question has no “{text}”")).collect();
-
-            session.press("button", &button)?;
-            let is_new = |path: &Path| fs::metadata(path).is_ok_and(|file| file.len() == 1_000_000);
-            let is_old = |path: &Path| fs::read(path).is_ok_and(|text| text == WAS_THERE);
-            let (path, second) = (file(name), folder.join(format!("{name} (2).bin")));
-            // Which answer it is, the plan says with the button.
-            let did = match response.answer {
-                GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::Skip) => {
-                    std::thread::sleep(Duration::from_millis(500));
-                    is_old(&path) && !second.exists()
-                }
-                GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::KeepBoth) => wait_until(|| is_old(&path) && is_new(&second)),
-                GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::Replace) => wait_until(|| is_new(&path) && !second.exists()),
-                other => return Err(format!("the plan answers with {other:?}, and nobody here knows what that does on the disk")),
-            };
-            if !did {
-                differences.push(format!("after “{button}” the folder has {:?}, and that is not what was asked for", listed(folder)));
-            }
-            Ok(ComparisonOutcome::of(differences, || format!("asked about {name}.bin with both files; after “{button}” the disk has what that says")))
-        };
-        let mut asked = asked;
-        report.compared(scenario, format!("a name is taken, “{button}”"), asked());
+impl NameTakenRun<'_> {
+    fn plan(&self) -> &GnomeNameTakenPlan {
+        &self.checks.plan().job_questions.name_taken
     }
 
-    let end = || -> Result<ComparisonOutcome, String> {
+    fn heading(&self, name: &str) -> String {
+        words(&self.plan().dialog.heading).replace("{name}", &format!("{name}.bin"))
+    }
+
+    fn is_new(&self, file: &str) -> bool {
+        fs::metadata(self.folder.join(file)).is_ok_and(|file| file.len() == 1_000_000)
+    }
+
+    fn is_old(&self, name: &str) -> bool {
+        fs::read(self.folder.join(format!("{name}.bin"))).is_ok_and(|text| text == WAS_THERE)
+    }
+
+    /// The key that the plan gives a control of the dialog, for `keyboard.py`.
+    fn key(label: &PlanLabel) -> Result<String, String> {
+        label.access_key.map(|key| format!("Alt+{key}")).ok_or_else(|| format!("the plan gives “{}” no access key", words(label)))
+    }
+
+    /// What asks now, once it takes an answer.
+    fn asked(&self, capture: &str) -> Result<Vec<AccessibleNode>, String> {
+        std::thread::sleep(Duration::from_millis(u64::from(self.plan().unanswerable_for_ms) + 500));
+        windows(self.session, capture)
+    }
+
+    fn compare_step(&mut self, step: NameTakenStep, capture: &str) -> Result<ComparisonOutcome, String> {
+        let shown = self.asked(capture)?;
+        let shows = |text: &str| is_shown(&shown, text);
+        let Some(place) = self.left.iter().position(|name| shows(&self.heading(name))) else {
+            return Ok(ComparisonOutcome::Differs(vec![format!("nothing asks “{}” or the like", self.heading(self.left[0]))]));
+        };
+        let name = self.left.remove(place);
+        let plan = self.plan();
+        let planned = plan.dialog.responses.iter().map(|response| &response.label).chain([&plan.existing, &plan.incoming, &plan.keep_both.expander, &plan.for_all]).map(words);
+        let mut differences: Vec<String> = planned.filter(|text| !shows(text)).map(|text| format!("the question has no “{text}”")).collect();
+        differences.extend(self.compare_done(step, name, capture)?);
+        Ok(ComparisonOutcome::of(differences, || format!("asked about {name}.bin with both files; then the disk has what that says")))
+    }
+
+    fn compare_done(&self, step: NameTakenStep, name: &str, capture: &str) -> Result<Option<String>, String> {
+        let button = |answer| {
+            let response = self.plan().dialog.responses.iter().find(|response| response.answer == GnomeAlertAnswer::AnswerJob(answer));
+            response.map(|response| &response.label).ok_or_else(|| format!("the plan has no button that answers {answer:?}"))
+        };
+        let (keep_both, numbered) = (&self.plan().keep_both, format!("{name} (2).bin"));
+        let done = match step {
+            NameTakenStep::SkipAndEscapeTooSoon => {
+                let heading = words(&self.plan().dialog.heading);
+                let (before, after) = heading.split_once("{name}").ok_or("the plan's heading does not say which name is taken")?;
+                let said = ask_helper(self.session, &["press-and-escape", "button", &words(button(GnomeJobAnswer::Skip)?), before, after])?;
+                let (waited, next) = said.trim().split_once(' ').ok_or_else(|| format!("the helper says {said:?}"))?;
+                if waited.parse::<u32>().map_err(|error| error.to_string())? >= self.plan().unanswerable_for_ms {
+                    return Err(format!("Escape could only be pressed {waited} ms after the answer before, and by then it may count: this machine is too slow for this comparison"));
+                }
+                let still = self.asked(&format!("{capture}-escape-too-soon"))?;
+                if !is_shown(&still, &format!("{before}{next}{after}")) {
+                    return Ok(Some(format!("Escape was pressed {waited} ms after the answer before, and the question about {next} is gone")));
+                }
+                self.is_old(name) && !self.folder.join(&numbered).exists() && self.left.iter().all(|name| self.is_old(name))
+            }
+            NameTakenStep::Replace => {
+                self.session.press("button", &words(button(GnomeJobAnswer::Replace)?))?;
+                wait_until(|| self.is_new(&format!("{name}.bin")) && !self.folder.join(&numbered).exists())
+            }
+            NameTakenStep::KeepBoth => {
+                self.session.press_keys(&[&Self::key(&keep_both.expander)?, "wait:300"])?;
+                if !is_shown(&windows(self.session, &format!("{capture}-expanded"))?, &words(&keep_both.name)) {
+                    return Ok(Some("the way to keep both was opened, and there is nowhere to type a name".to_owned()));
+                }
+                self.session.press_keys(&[&Self::key(&keep_both.response)?])?;
+                wait_until(|| self.is_old(name) && self.is_new(&numbered))
+            }
+            NameTakenStep::KeepBothAs => {
+                const TYPED: &str = "typed.txt";
+                let answers = Self::key(&keep_both.response)?;
+                self.session.press_keys(&[&Self::key(&keep_both.expander)?, "wait:300", "type:a/b", "wait:300"])?;
+                windows(self.session, &format!("{capture}-typed"))?;
+                self.session.press_keys(&[&answers])?;
+                let again = self.asked(&format!("{capture}-refused"))?;
+                let usual = self.plan().dialog.body.as_ref().map(|body| render_message(body, ARCHIVER.messages)).unwrap_or_default();
+                if !is_shown(&again, &self.heading(name)) || !is_shown(&again, &words(&keep_both.name)) || is_shown(&again, &usual) {
+                    return Ok(Some(format!("there can be no file “a/b”, and {name}.bin should be asked about again with the reason for that and a place to type another")));
+                }
+                // What was typed has the focus. It is not in the dump.
+                self.session.press_keys(&["Ctrl+a", &format!("type:{TYPED}"), "wait:200", &answers])?;
+                wait_until(|| self.is_old(name) && self.is_new(TYPED))
+            }
+            NameTakenStep::Escape => {
+                self.session.press_keys(&["Escape"])?;
+                std::thread::sleep(Duration::from_secs(1));
+                self.is_old(name) && self.left.iter().all(|name| self.is_old(name))
+            }
+        };
+        Ok((!done).then(|| format!("then the folder has {:?}, and that is not what was asked for", listed(self.folder))))
+    }
+
+    fn compare_end(&self) -> Result<ComparisonOutcome, String> {
         std::thread::sleep(Duration::from_secs(1));
-        let mut differences = left_over(folder);
-        let windows = windows(session, "after-the-questions")?;
-        if windows.iter().any(|window| window.find(|node| node.name == words(&plan.for_all) && node.is_showing()).is_some()) {
-            differences.push("it is still asked, though each name has been answered".to_owned());
+        let mut differences = left_over(self.folder);
+        if is_shown(&windows(self.session, "after-the-questions")?, &words(&self.plan().for_all)) {
+            differences.push("it is still asked, though the job was stopped".to_owned());
         }
         Ok(ComparisonOutcome::of(differences, || "nothing unfinished is left, and nothing is asked any more".to_owned()))
+    }
+}
+
+/// How many files there are besides the first, so that some are still to be opened when the worker is held.
+const SEVERAL: usize = 40;
+
+/// Files that cannot be opened, for the worker may open no more: Escape on the question about the first
+/// leaves it, the job's row brings it back, and once the trouble is over it is tried again (0028 items 1, 3).
+fn compare_question_left(checks: &GnomeChecks, scenario: &'static str, folder: &Path, session: &AppSession, report: &mut VerifyReport) {
+    let plan = &checks.plan().job_questions.entry_failed;
+    let heading = words(&plan.dialog.heading);
+    let (before, _) = heading.split_once("{entry}").expect("the heading says which entry it is");
+    let asks = |windows: &[AccessibleNode]| windows.iter().find_map(|window| Some(window.find(|node| node.role == "label" && node.name.starts_with(before) && node.is_showing())?.name.clone()));
+    let row = &checks.plan().job_presentation.row;
+    let (answer, waiting) = (words(&row.answer), words(&checks.plan().job_presentation.waiting));
+    let show_jobs = || -> Result<Vec<AccessibleNode>, String> {
+        let bar = &checks.window().header_bar;
+        let button = bar.start.iter().chain(&*bar.end).find(|item| item.control == GnomeHeaderControl::JobsButton).ok_or("the plan has no button for jobs in the header bar")?;
+        session.press("toggle button", &words(&button.tooltip))?;
+        windows(session, "left")
     };
-    report.compared(scenario, "after the last answer", end());
+
+    let begun = extract_and_hold(checks, session, folder).and_then(|held| {
+        let held: Vec<String> = held.split_whitespace().map(ToOwned::to_owned).collect();
+        let tell = |what| ask_helper(session, &[&[what], &held.iter().map(String::as_str).collect::<Vec<_>>()[..]].concat());
+        tell("starve")?;
+        tell("go")?;
+        Ok(held)
+    });
+    let held = match begun {
+        Ok(held) => held,
+        Err(problem) => return report.compared(scenario, "everything", Err(problem)),
+    };
+
+    let left = || -> Result<ComparisonOutcome, String> {
+        std::thread::sleep(Duration::from_secs(2));
+        let Some(asked) = asks(&windows(session, "failed")?) else { return Ok(ComparisonOutcome::Differs(vec!["no file could be opened, and nothing is asked".to_owned()])) };
+        session.press_keys(&["Escape"])?;
+        std::thread::sleep(Duration::from_millis(700));
+        let shown = show_jobs()?;
+        let mut differences = Vec::new();
+        if let Some(still) = asks(&shown) {
+            differences.push(format!("after Escape “{still}” is asked"));
+        }
+        differences.extend([&answer, &waiting].into_iter().filter(|text| !is_shown(&shown, text)).map(|text| format!("the job's row has no “{text}”")));
+        session.press("button", &answer)?;
+        std::thread::sleep(Duration::from_millis(700));
+        let back = asks(&windows(session, "brought-back")?);
+        if back.as_ref() != Some(&asked) {
+            differences.push(format!("“{answer}” should bring “{asked}” back; what is asked is {back:?}"));
+        }
+        Ok(ComparisonOutcome::of(differences, || format!("“{asked}” went and stayed away; the row says “{waiting}”, and “{answer}” brought it back")))
+    };
+    report.compared(scenario, "a file cannot be opened, Escape and back", left());
+
+    let tried_again = || -> Result<ComparisonOutcome, String> {
+        ask_helper(session, &[&["feed"], &held.iter().map(String::as_str).collect::<Vec<_>>()[..]].concat())?;
+        let again = plan.dialog.responses.iter().find(|response| response.answer == GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::TryAgain)).ok_or("the plan has no button that tries again")?;
+        session.press_keys(&[&NameTakenRun::key(&plan.for_all)?, "wait:200", &NameTakenRun::key(&again.label)?])?;
+        let are_there = || several().iter().chain([&(LARGE.0.to_owned(), LARGE.1)]).all(|(name, megabytes)| fs::metadata(folder.join(name)).is_ok_and(|file| file.len() == megabytes * 1_000_000));
+        let mut differences = if wait_until(are_there) { Vec::new() } else { vec![format!("not every file is there: {:?}", listed(folder))] };
+        std::thread::sleep(Duration::from_secs(1));
+        differences.extend(left_over(folder));
+        Ok(ComparisonOutcome::of(differences, || format!("all {} files are there", SEVERAL + 1)))
+    };
+    report.compared(scenario, "then the trouble is over, and each is tried again", tried_again());
+}
+
+fn several() -> Vec<(String, u64)> {
+    (0..SEVERAL).map(|nth| (format!("small-{nth}.bin"), 1)).collect()
+}
+
+fn is_shown(windows: &[AccessibleNode], text: &str) -> bool {
+    windows.iter().any(|window| window.find(|node| node.name == text && node.is_showing()).is_some())
 }
 
 fn has_close_button(window: &AccessibleNode) -> bool {
