@@ -970,3 +970,7 @@ What amendments 89 to 92 did not have, because it is not built: roadmap M3.R.
 
 95. **§3, `Dismissed`,** in answer to `GoAhead` ends the job with the error that an unattended one gets, since there is no entry that it could skip (0036 section 4). Amendment 82 holds for every other question.
 96. **§3, the events and the report.** `Planned` has `makes`, a snapshot has `folders`, `JobCommitReport` has `folders` (0036 section 1).
+
+### 2026-12-26: by M3.L
+
+97. **Amendment 93 is built,** as 0034's amendments 3 to 9 say.

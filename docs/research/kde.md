@@ -1324,6 +1324,10 @@ whether Plasma's job view or `KWidgetJobTracker`'s window shows it
 ([source](https://invent.kde.org/frameworks/kio/-/blob/v6.33.0/src/widgets/kdynamicjobtracker.cpp)). Both wait 500 ms before
 they show anything. The job's property `immediateProgressReporting` ends that wait for Plasma's; the window's has no such way out.
 
+**`KJob::infoMessage` in that window.** [high] It is not seen, as of 2026-12-26 with KDE Frameworks 6.33: `ProgressWidget::infoMessage` writes it into the label for the speed, which is hidden until somebody
+presses the window's arrow (`setDetailsVisible`; [kwidgetjobtracker.cpp](https://invent.kde.org/frameworks/kjobwidgets/-/blob/v6.33.0/src/kwidgetjobtracker.cpp)). Run: an extraction that waits, without a job-view
+server; the accessibility tree has the label with our words as `not-showing`. So without Plasma only the row in our own window says that a job waits, for an answer or for others. Plasma's job view is sent the message; what it does with it was not looked at.
+
 **How it ended.** [high] `KWidgetJobTracker`'s window closes when the job is done, failed or not, unless the user ticked "keep open" (`ProgressWidget::deref`,
 [source](https://invent.kde.org/frameworks/kjobwidgets/-/blob/v6.33.0/src/kwidgetjobtracker.cpp)). So without Plasma a failure would leave no trace. Ark shows a
 `KMessageBox::error` (`slotExtractionDone`), beside what Plasma says; so does the plan. KDE has no way to say that a job was

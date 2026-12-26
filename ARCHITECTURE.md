@@ -220,7 +220,9 @@ toolkit (0009 D8). Three of its nine are not written, and it fails and names the
    { seal }` from the pure `choose_backend`, and calls `JobHost::start`. The
    host names the staging directory and writes its journal first
    (0003 D1.3; 0007 D4.3, D5; 0008 §3, §5).
-7. **Worker process.** The host's scheduler lets a few jobs begin and queues the rest (0008 §3; what counts changes with 0034).
+7. **Worker process.** The host's scheduler lets a few jobs begin and queues the rest, listings apart from all others, so that opening an
+   archive never waits behind extractions. It asks when a job begins and never again: "Resume" and an answer take effect at once, and a job
+   that stands still leaves its place to others. One that waits says why, `JobState::Queued { reason }` (0034).
    `WorkerProcessJobHost` spawns `diogenes-job` for each and exchanges
    length-prefixed `postcard` frames over its stdin and stdout, after each has said
    which build it is. The first event is `JobEvent::Hosted` (0008 §1.3, §2, §3). If the app
@@ -423,9 +425,7 @@ Each is a package of the roadmap. Until it is done the code does the older thing
 
 | Decision | What it will change | Package |
 |---|---|---|
-| 0037 item 6 | a listing that only compares own headers gives up its place among the jobs at work | M3.L |
 | 0037 items 4.5, 4.7 | Properties say how far own headers were compared; the rows in doubt are marked | M3.C, M3.A |
-| 0034 | listings have places of their own; a paused job counts as unfinished and not as at work; "Resume" never waits | M3.L |
 | 0033 | the engine keeps an account of what did not come out as asked; the end says how many, a report says which | M3.M, M3.D–H |
 | 0036, sections 1 to 4 and 6 | a job asks before it makes folders in bulk that nobody listed, or more than there is room for | M3.O, M3.R |
 | 0035 | a script's selection: names in one list, patterns in another | M4.I |

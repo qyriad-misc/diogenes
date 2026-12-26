@@ -213,3 +213,18 @@ Nothing above this heading was changed.
 
 1. **M3.L** is this record's package in the roadmap, too. (0033 calls another one so, which is M3.M there.)
 2. **Item 3, the table.** A listing that has sent `Listed` and is comparing headers counts as unfinished, and not as at work. `JobActivity` gains `ComparingHeaders`, set when the host passes `Listed` on (0037 item 6). So M3.L comes after M3.N, which brings that event.
+
+### 2026-12-26: as built by M3.L
+
+Everything in "Decision" is built, with the tests of item 7 under both hosts (`crates/diogenes-job-host/tests/places.rs`). Each of these fills a gap; none changes what was ruled.
+
+3. **Item 4, where a job says what it does.** `JobPlace`, in `scheduling.rs`, is what a job has while it is hosted: `JobTelling::tell` passes it each event before the observer hears it, so whoever is told that a job is paused
+   can start another at once, and when it is dropped the job has ended, also by a panic. The match on `JobState` is there.
+4. **Amendment 2, after `Listed`.** A listing that has said it is never at work again, whatever state it says afterwards. It can stall over a header and go on, and `Running` would have given it back a place that somebody else may have by then. `Cancelling` after `Listed`
+   does not count either: 0037 item 6 makes no exception, and the last row of the table in item 3 gives way to it.
+5. **What amendment 2 costs.** A listing that compares headers is still a process, so a gesture that opens a hundred archives can have more than four of them at once for a few milliseconds each, and at most 32. The test that counted processes of listings (`scheduling.rs`) counts tests of archives now.
+6. **Item 6, the bar.** GNOME's row has one, and a bar without an amount moves with every change that the store sees. While the job is queued it is empty and still.
+7. **Item 6, what goes first on KDE.** A cancelled job has no row there (0041 item 13), so there the order is: an open question, the reason it waits, the activity.
+8. **"Deferred", the third sentence, or item 6's fallback.** "Waiting for tasks that are paused or need attention" stays. In GNOME's popover it is one line, exactly as wide as the popover becomes for it, and wraps where there
+   is less room; in KDE's row it takes 310 of 846 pixels, and the bar keeps as many (`docs/milestones/m3/`).
+9. **Item 6 without Plasma.** KDE's own window of a job hides `KJob::infoMessage` behind its arrow (`docs/research/kde.md`), so there only our row says why a job waits. That is so of "Waiting for an answer", too.
