@@ -28,7 +28,7 @@ mod linux {
     use std::rc::Rc;
 
     use diogenes_kde_toolkit::{
-        KdeActionCollectionMethods, KdeActionMethods, KdeApplication, KdeCellValue, KdeColumnMethods, KdeFileChoice, KdeFileDialogMethods,
+        KdeActionCollectionMethods, KdeActionMethods, KdeApplication, KdeCellValue, KdeColumnMethods, KdeDialogMethods, KdeFileChoice, KdeFileDialogMethods,
         KdeHamburgerMenuMethods, KdeItemModel, KdeItemModelSource, KdeMainWindowMethods, KdeMenuMethods, KdeQtOwned, KdeQtParented,
         KdeRowFill, KdeRowGesture, KdeRowId, KdeRowPlace, KdeSortOrder, KdeStackedWidgetMethods, KdeStandardWindowOptions, KdeTreeViewColumnMethods, KdeTreeViewMethods,
         KdeUiThread, KdeUiThreadWaker, KdeWidgetMethods, KdeXmlGuiWindowMethods, lay_out_as_column, new_file_dialog, new_menu,
@@ -562,16 +562,18 @@ mod linux {
         let dialog = new_file_dialog(ui, &window, KdeFileChoice::OneFile).unwrap();
         let answered = Rc::new(Cell::new(false));
         dialog
-            .open(ui, {
+            .on_chosen(ui, {
                 let (window, dialog, answered) = (window.clone(), dialog.clone(), Rc::clone(&answered));
                 move |ui, chosen| {
                     assert_eq!(chosen, None);
                     window.close(ui).unwrap();
-                    dialog.open(ui, |_ui, _| {}).unwrap();
+                    dialog.on_chosen(ui, |_ui, _| {}).unwrap();
+                    dialog.open_over_its_parent(ui).unwrap();
                     answered.set(true);
                 }
             })
             .unwrap();
+        dialog.open_over_its_parent(ui).unwrap();
         KdeApplication::process_events(ui);
         dialog.close(ui).unwrap();
         assert!(answered.get());

@@ -1,23 +1,23 @@
 //! The application: what happens in a turn, and which document is in which window.
 
 use std::cell::{Cell, RefCell};
-use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::rc::{Rc, Weak};
 
-use diogenes_kde_toolkit::{KdeApplication, KdeQtObjectGone, KdeQtParented, KdeUiThread, KdeWidgetMethods, qt};
-use diogenes_plan::kde::{KdeBeforeConsequence, KdeGatheringDialog, KdePlan, KdeWindowPlan};
+use diogenes_kde_toolkit::{KdeApplication, KdeQtObjectGone, KdeUiThread, KdeWidgetMethods};
+use diogenes_plan::kde::{KdePlan, KdeWindowPlan};
 use diogenes_plan::{DocumentPlacementPlan, DocumentToPlace, HousedWindow, PlacedIn, place_document};
 use diogenes_store::{
-    ActionContext, ChangeSink, DocumentId, DocumentLocation, Intent, PromptAnswer, PromptId, PromptQuestion, RequestAttendance, RequestOrigin, Store, StoreDiagnostic, StoreHandle,
-    StorePlatformRequest, StoreTurn, StoreView,
+    ActionContext, ChangeSink, DocumentId, DocumentLocation, Intent, RequestAttendance, RequestOrigin, Store, StoreDiagnostic, StoreHandle, StorePlatformRequest, StoreTurn,
+    StoreView,
 };
 use diogenes_ui_model::{ActionId, AppDefinition, SceneDeclaration, SceneId};
 
-use crate::gather::ask_for_file;
+use crate::job::KdeShownJobs;
 use crate::page::KdePage;
+use crate::prompt::KdeAskedPrompts;
 use crate::window::{KdeSceneWindow, KdeWindowNumber};
-use crate::wording::{KdeWording, report, report_not_written};
+use crate::wording::{KdeWording, report};
 
 /// Everything the realiser has. One per process, on the UI thread.
 #[derive(Debug)]
@@ -30,8 +30,8 @@ pub(crate) struct KdeShell {
     windows: RefCell<Vec<Rc<KdeSceneWindow>>>,
     /// How many there have been.
     windows_made: Cell<u64>,
-    /// The prompts that have been shown.
-    asked: RefCell<BTreeMap<PromptId, KdeAskedPrompt>>,
+    pub(crate) asked: KdeAskedPrompts,
+    pub(crate) jobs: KdeShownJobs,
     /// The first turn is over, and so there is or has been a window.
     has_begun: Cell<bool>,
     /// The gestures that no turn has followed yet.
@@ -42,25 +42,15 @@ pub(crate) struct KdeShell {
     diagnostics_reported: Cell<u64>,
 }
 
-/// A question that has been put.
-#[derive(Debug, Default)]
-struct KdeAskedPrompt {
-    /// What asks it, until it is answered. `None`: nobody could be asked.
-    dialog: Option<KdeQtParented<qt::QFileDialog>>,
-    /// The window it is asked in, which is not to be given a document meanwhile. The store does
-    /// not know it ([`KdeShell::window_for`]).
-    window: Weak<KdeSceneWindow>,
-}
-
 /// An action that was invoked in a window. The store hands it back with its document and
 /// knows of no window (0021 item 3.6), but what an action does may be about the window: one
 /// without a document can be closed too, and a document may have closed or gone to another
 /// window meanwhile.
 #[derive(Debug)]
-struct KdeInvocation {
-    action: ActionId,
+pub(crate) struct KdeInvocation {
+    pub(crate) action: ActionId,
     document: Option<DocumentId>,
-    window: KdeWindowNumber,
+    pub(crate) window: KdeWindowNumber,
 }
 
 impl KdeShell {
@@ -73,7 +63,8 @@ impl KdeShell {
             wording: KdeWording::of(definition),
             windows: RefCell::default(),
             windows_made: Cell::default(),
-            asked: RefCell::default(),
+            asked: KdeAskedPrompts::default(),
+            jobs: KdeShownJobs::default(),
             has_begun: Cell::new(false),
             invoked: RefCell::default(),
             quitting: Cell::new(false),
@@ -123,7 +114,7 @@ impl KdeShell {
         windows
     }
 
-    fn front_window(&self, ui: KdeUiThread) -> Option<Rc<KdeSceneWindow>> {
+    pub(crate) fn front_window(&self, ui: KdeUiThread) -> Option<Rc<KdeSceneWindow>> {
         let windows = self.windows();
         windows.iter().find(|window| window.widget.is_active_window(ui) == Ok(true)).or(windows.last()).cloned()
     }
@@ -136,13 +127,6 @@ impl KdeShell {
     /// The window that has this document in one of its tabs, shown or not.
     pub(crate) fn window_of(&self, document: DocumentId) -> Option<Rc<KdeSceneWindow>> {
         self.windows().into_iter().find(|window| window.page_of(document).is_some())
-    }
-
-    /// Where a question is put: in the window of the document it is about, else in the one where
-    /// the action was invoked that asks, else in the one in front.
-    fn window_for(&self, ui: KdeUiThread, document: Option<DocumentId>, action: ActionId, invoked: &[KdeInvocation]) -> Option<Rc<KdeSceneWindow>> {
-        let of_the_gesture = || invoked.iter().rev().find(|gesture| gesture.action == action).and_then(|gesture| self.window(gesture.window));
-        document.and_then(|document| self.window_of(document)).or_else(of_the_gesture).or_else(|| self.front_window(ui))
     }
 
     pub(crate) fn planned_window(&self, scene: SceneId) -> Option<&'static KdeWindowPlan> {
@@ -192,74 +176,21 @@ impl KdeShell {
         self.store.dispatch(Intent::QuitRequested { attendance: RequestAttendance::Attended });
     }
 
-    // ---- prompts ----------------------------------------------------------
-
-    /// Notes that this prompt has its answer. `false`: it has gone, and wants none.
-    pub(crate) fn has_been_answered(&self, prompt: PromptId) -> bool {
-        self.asked.borrow_mut().get_mut(&prompt).is_some_and(|asked| asked.dialog.take().is_some())
-    }
-
-    /// Its questions go with a window, unanswered; and who closes it wants none of what they
-    /// ask (0021 item 5, note 4). Those about its documents the store has withdrawn already.
-    fn dismiss_what_is_asked_in(&self, closing: &Rc<KdeSceneWindow>) {
-        let unanswered: Vec<PromptId> = {
-            let mut asked = self.asked.borrow_mut();
-            let asked_there = asked.iter_mut().filter(|(_, asked)| std::ptr::eq(asked.window.as_ptr(), Rc::as_ptr(closing)));
-            asked_there.filter_map(|(prompt, asked)| asked.dialog.take().map(|_| *prompt)).collect()
-        };
-        let still_open = |prompt: &PromptId| self.store.with(|store| store.view().prompts().any(|(open, _)| open == *prompt));
-        for prompt in unanswered.into_iter().filter(still_open) {
-            self.store.dispatch(Intent::PromptAnswered { prompt, answer: PromptAnswer::Dismissed });
-        }
-    }
-
-    fn show_prompts(self: &Rc<Self>, ui: KdeUiThread, view: StoreView<'_>, invoked: &[KdeInvocation]) {
-        let gone: Vec<_> = {
-            let mut asked = self.asked.borrow_mut();
-            let ids: Vec<_> = asked.keys().copied().filter(|id| !view.prompts().any(|(open, _)| open == *id)).collect();
-            ids.into_iter().filter_map(|id| asked.remove(&id)?.dialog).collect()
-        };
-        for dialog in gone {
-            let _ = dialog.close(ui); // Gone: with its window.
-        }
-
-        for (id, question) in view.prompts() {
-            if self.asked.borrow().contains_key(&id) {
-                continue;
+    /// Something that is no person in front of the app has asked it to end: `quit` on the session
+    /// bus. Every window closes, and what a job is still doing goes on without one
+    /// (`KdeQuitFromOutsidePlan`; 0027 item 5).
+    pub(crate) fn quit_from_outside(&self, ui: KdeUiThread) {
+        let asks = self.plan.quit_from_outside.asks_before_closing_several;
+        if !asks {
+            // One request for all of them. The windows below find nothing left to ask for.
+            let documents: Vec<_> = self.store.with(|store| store.view().documents().collect());
+            if !documents.is_empty() {
+                self.store.dispatch(Intent::CloseRequested { documents });
             }
-            let asked = self.ask(ui, id, question, view, invoked);
-            self.asked.borrow_mut().insert(id, asked);
         }
-    }
-
-    fn ask(self: &Rc<Self>, ui: KdeUiThread, prompt: PromptId, question: &PromptQuestion, view: StoreView<'_>, invoked: &[KdeInvocation]) -> KdeAskedPrompt {
-        let answer = match question {
-            PromptQuestion::Gather { action, initial, .. } => {
-                let planned = self.plan.gathering.iter().find(|planned| planned.action == *action).map(|planned| &planned.dialog);
-                if let (Some(KdeGatheringDialog::FileDialog(plan)), Some(window)) = (planned, self.window_for(ui, view.prompt_document(prompt), *action, invoked)) {
-                    match ask_for_file(ui, self, prompt, plan, initial, &window.widget) {
-                        Ok(dialog) => return KdeAskedPrompt { dialog: Some(dialog), window: Rc::downgrade(&window) },
-                        Err(gone) => report(format_args!("nobody could be asked for a file: {gone}")),
-                    }
-                } else {
-                    report_not_written(format_args!("a way to ask for what `{}` needs: {planned:?}", action.0));
-                }
-                PromptAnswer::Dismissed
-            }
-            PromptQuestion::Consequence { action, .. } if self.proceeds_without_asking(*action) => PromptAnswer::Proceed,
-            // Left alone it would wait for ever, and dismissing is the least destructive
-            // of its answers (0002 D7.3).
-            PromptQuestion::Consequence { .. } | PromptQuestion::Job { .. } | PromptQuestion::JobsUnfinished { .. } | PromptQuestion::Declared { .. } => {
-                report_not_written(format_args!("an answer to {question:?}"));
-                PromptAnswer::Dismissed
-            }
-        };
-        self.store.dispatch(Intent::PromptAnswered { prompt, answer });
-        KdeAskedPrompt::default()
-    }
-
-    fn proceeds_without_asking(&self, action: ActionId) -> bool {
-        self.plan.consequences.iter().any(|planned| planned.action == action && planned.before == KdeBeforeConsequence::ProceedWithoutAsking)
+        for window in self.windows() {
+            let _ = window.close(ui, asks); // Gone: then it has closed.
+        }
     }
 
     // ---- a turn -----------------------------------------------------------
@@ -294,13 +225,13 @@ impl KdeShell {
         for window in took_documents {
             let _ = window.widget.bring_to_front(ui).and_then(|()| window.focus_content(ui));
         }
+        self.show_jobs(ui, view);
         self.show_prompts(ui, view, &invoked);
+        self.report_refusals(turn);
 
         for request in &turn.platform_requests {
             match *request {
                 StorePlatformRequest::CarryOut { action, document } => self.carry_out(ui, action, document, &mut invoked),
-                // Roadmap package M2.M puts the question and closes the windows instead (0027 item 5).
-                // Until then a job that must not be cut off keeps the app.
                 StorePlatformRequest::QuitDecided { ends } => self.quitting.set(ends),
                 StorePlatformRequest::BringForward { document } => {
                     if let Some(window) = self.window_of(document)
@@ -369,12 +300,6 @@ impl KdeShell {
         (took, pages)
     }
 
-    /// Whether a question that is still open was put in this window.
-    pub(crate) fn is_asking(&self, window: &Rc<KdeSceneWindow>, view: StoreView<'_>) -> bool {
-        let asked = self.asked.borrow();
-        view.prompts().filter_map(|(prompt, _)| asked.get(&prompt)).any(|asked| std::ptr::eq(asked.window.as_ptr(), Rc::as_ptr(window)))
-    }
-
     /// In the window it was invoked in, and in no other if that one has closed: then there is
     /// nothing left to do.
     fn carry_out(&self, ui: KdeUiThread, action: ActionId, document: Option<DocumentId>, invoked: &mut Vec<KdeInvocation>) {
@@ -405,6 +330,15 @@ impl KdeShell {
             }
         }
         self.diagnostics_reported.set(count);
+    }
+
+    /// Owed: a message box, over the window of `beside` or by itself, by `KdePlan::refusals` (0030
+    /// items 4 and 7, before roadmap package M5.B). The plan has no such node yet, so what a person
+    /// asked for and is not done is reported with the words that they would read.
+    fn report_refusals(&self, turn: &StoreTurn) {
+        for thing in turn.refusals.iter().flat_map(|report| &report.refused) {
+            report(format_args!("this was not done, and nobody could be shown why: {thing}"));
+        }
     }
 }
 

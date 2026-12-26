@@ -25,6 +25,24 @@ pub trait KdeActionCollectionMethods: KdeQtHandle<Class = sys::KActionCollection
         Ok(unsafe { KdeQtParented::from_raw(ui, sys::KActionCollection_AddAction5(self.raw(ui)?.as_ptr(), lent(name))) })
     }
 
+    /// `addAction(name, new KToolBarPopupAction(…))`: a new, empty action that is a button with an
+    /// arrow beside it on a toolbar, and that button's menu, which is the action's. Everywhere
+    /// else it is an action like any other.
+    fn add_popup_action(&self, ui: KdeUiThread, name: &str) -> Result<(KdeQtParented<sys::QAction>, KdeQtParented<sys::QMenu>), KdeQtObjectGone> {
+        let collection = self.raw(ui)?.as_ptr();
+        // SAFETY: alive, on its thread, and starts with its QObject (upcasts.rs), which is the new
+        // action's parent. The icon is a value for us to delete, and is copied; the name is too.
+        // The menu lives as long as its action.
+        unsafe {
+            let no_icon: KdeQtOwned<sys::QIcon> = KdeQtOwned::from_raw(sys::QIcon_New());
+            let action = KdeQtParented::<sys::KToolBarPopupAction>::from_raw(ui, sys::KToolBarPopupAction_New(no_icon.as_ptr(), lent(""), collection.cast()));
+            let menu = KdeQtParented::from_raw(ui, sys::KToolBarPopupAction_PopupMenu(action.as_ptr_now(ui)?));
+            // addAction(const QString& name, QAction* action)
+            sys::KActionCollection_AddAction(collection, lent(name), action.as_ptr_now(ui)?.cast());
+            Ok((action.upcast(), menu))
+        }
+    }
+
     /// `KStandardAction::create(id, nullptr, nullptr, collection)`: KDE's own
     /// action for a standard role, with its name, text, icon and shortcut,
     /// added to the collection by its being the parent.

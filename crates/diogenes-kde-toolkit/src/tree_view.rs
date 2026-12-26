@@ -8,6 +8,7 @@ use diogenes_kde_qt6c_sys as sys;
 use crate::callback::{self, KdeCallbackState};
 use crate::item_model::{self, KdeItemModel, KdeRowId};
 use crate::ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtOwned, KdeQtParented};
+use crate::tabs::KdeScreenPlace;
 use crate::thread::KdeUiThread;
 
 /// `new QTreeView()`: ours until something adopts it.
@@ -274,6 +275,25 @@ pub trait KdeTreeViewMethods: KdeQtHandle<Class = sys::QTreeView> {
         }
         Ok(())
     }
+
+    /// Runs `asked` when a menu is asked for, by a right click or by the Menu key, with the place
+    /// on the screen: `customContextMenuRequested`. The view then shows none by itself.
+    fn on_menu_asked(&self, ui: KdeUiThread, asked: impl Fn(KdeUiThread, KdeScreenPlace) + 'static) -> Result<(), KdeQtObjectGone> {
+        const CUSTOM: c_int = sys::QT_CONTEXTMENUPOLICY_CUSTOMCONTEXTMENU as c_int;
+        let raw = self.raw(ui)?.as_ptr();
+        let table = callback::table(&MENU_ASKED);
+        let already_connected = table.get::<sys::QTreeView>(raw).is_some();
+        table.insert(ui, self, OnMenuAsked(Box::new(asked)))?;
+        if !already_connected {
+            // SAFETY: alive, on its thread, and starts with its QWidget (upcasts.rs); the slot
+            // captures nothing.
+            unsafe {
+                sys::QWidget_SetContextMenuPolicy(raw.cast(), CUSTOM);
+                sys::QWidget_Connect_CustomContextMenuRequested(raw.cast(), menu_requested);
+            }
+        }
+        Ok(())
+    }
 }
 
 /// Which click opens a row.
@@ -343,7 +363,16 @@ impl fmt::Debug for OnRowActivated {
     }
 }
 
+struct OnMenuAsked(Box<dyn Fn(KdeUiThread, KdeScreenPlace)>);
+
+impl fmt::Debug for OnMenuAsked {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("OnMenuAsked(…)")
+    }
+}
+
 thread_local! {
+    static MENU_ASKED: KdeCallbackState<OnMenuAsked> = const { KdeCallbackState::new() };
     static ROW_ACTIVATED: KdeCallbackState<OnRowActivated> = const { KdeCallbackState::new() };
     static SELECTION_CHANGED: KdeCallbackState<OnSelectionChanged> = const { KdeCallbackState::new() };
 }
@@ -383,4 +412,20 @@ unsafe fn opened(ui: KdeUiThread, gesture: KdeRowGesture, view: *mut sys::QAbstr
     if let Some(registered) = registered.filter(|_| row != KdeRowId::ROOT) {
         (registered.activated)(ui, row);
     }
+}
+
+unsafe extern "C" fn menu_requested(view: *mut sys::QWidget, place: *mut sys::QPoint) {
+    callback::enter("the slot of QTreeView::customContextMenuRequested", |ui| {
+        // Only `on_menu_asked` connects this, to tree views.
+        let view: *mut sys::QTreeView = view.cast();
+        let Some(asked) = callback::state_of::<sys::QTreeView, _>(&MENU_ASKED, view) else { return };
+        // SAFETY: Qt passes the view that was asked, alive, and a point that outlives this call,
+        // which for a scroll area is one of its viewport's. `mapToGlobal` returns a value for us
+        // to delete.
+        let on_screen = unsafe {
+            let on_screen: KdeQtOwned<sys::QPoint> = KdeQtOwned::from_raw(sys::QWidget_MapToGlobal2(sys::QAbstractScrollArea_Viewport(view.cast()), place));
+            KdeScreenPlace { x: sys::QPoint_X(on_screen.as_ptr()), y: sys::QPoint_Y(on_screen.as_ptr()) }
+        };
+        (asked.0)(ui, on_screen);
+    });
 }

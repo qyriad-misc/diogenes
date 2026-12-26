@@ -1279,13 +1279,13 @@ pub struct KdeJobQuestionsPlan {
 /// Its options are `RenameDialog_Overwrite`, `RenameDialog_MultipleItems`,
 /// `RenameDialog_Skip` and `RenameDialog_NoRename`. Its `dest` is `existing.path`, of which KDE
 /// finds a preview, the size and the date. Its `src` is the archive's path with the entry's
-/// after it, under the scheme `ark`, as Ark has it, with `sizeSrc` and `mtimeSrc` from
-/// `incoming`. It is never `incoming.path`: the dialog writes the path of `src` above everything
-/// else, and that one is in the staging folder, of which nobody knows. What is lost is a preview
-/// of the incoming file, and that KDE says of two files that they are identical.
+/// after it, under the scheme `ark`, as Ark has it, with `sizeSrc` from `incoming`. It is never
+/// `incoming.path`: the dialog writes the path of `src` above everything else, and that one is
+/// in the staging folder, of which nobody knows. What is lost is the incoming file's date and
+/// preview, and that KDE says of two files that they are identical.
 ///
-/// `mtimeDest` is not given: with both times KDE offers "Overwrite older files", which is no
-/// answer a job takes.
+/// No modification time is given. With one KDE says that this file is the more recent, whatever
+/// the other is, and with both it offers "Overwrite older files", which is no answer a job takes.
 ///
 /// | `result()` | `JobPromptAnswer::Conflict` |
 /// |---|---|
@@ -1328,8 +1328,8 @@ pub struct KdeJobPasswordPlan {
 }
 
 /// One entry could not be done, and the others can: a `KIO::SkipDialog` with
-/// `SkipDialog_MultipleItems`. Its text is the failure's `what`, and its `remedy` in a line of
-/// its own.
+/// `SkipDialog_MultipleItems`. Its text is the entry's name, the failure's `what`, which need not
+/// say what it happened to, and its `remedy`, each in a line of its own.
 ///
 /// | Its result | `JobPromptAnswer::EntryFailed` |
 /// |---|---|

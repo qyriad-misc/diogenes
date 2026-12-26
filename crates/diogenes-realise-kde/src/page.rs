@@ -20,6 +20,7 @@ use diogenes_store::{DocumentId, DocumentLocation, Store, StoreTurn, StoreView, 
 use diogenes_ui_model::{CollectionId, Observable};
 
 use crate::collection::{KdeCollectionAdapter, KdeCollectionAdapterParts};
+use crate::context_menu::offer_context_menu;
 use crate::failure::{KdeInDoubt, KdeUnreadable};
 use crate::shell::KdeShell;
 use crate::wording::{report, report_not_written};
@@ -136,6 +137,9 @@ impl KdePage {
         };
         let parts = KdeCollectionAdapterParts { store: shell.store.clone(), document, declaration, plan, phrases: shell.wording.phrases };
         let adapter = KdeCollectionAdapter::new(ui, parts, |view| self.contents.add_page(ui, view))?;
+        if let Some(menu) = &plan.context_menu {
+            offer_context_menu(ui, shell, &adapter, document, menu)?;
+        }
         *self.collection.borrow_mut() = Some(Rc::new(adapter));
         Ok(())
     }
@@ -221,7 +225,7 @@ pub(crate) struct KdePageTitle {
 }
 
 impl KdePageTitle {
-    fn of(location: &DocumentLocation) -> Self {
+    pub(crate) fn of(location: &DocumentLocation) -> Self {
         let legible = |path: &Path| legible_text(&path.to_string_lossy()).into_owned();
         match location {
             DocumentLocation::File(path) => Self { name: path.file_name().map_or_else(|| legible(path), |name| legible(Path::new(name))), location: legible(path) },

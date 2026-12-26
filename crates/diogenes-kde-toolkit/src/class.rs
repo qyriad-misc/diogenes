@@ -43,16 +43,19 @@ pub unsafe trait KdeQtDeletable: KdeQtClass {
 /// own function (`KXmlGuiWindow_ActionCollection`), never by a cast.
 pub unsafe trait KdeUpcastsTo<Base: KdeQtClass>: KdeQtClass {}
 
-/// Declares classes by the name both C++ and bindgen use; one with
+/// Declares classes by the name both C++ and bindgen use, or with `, named` by C++'s for a class
+/// in a namespace; one with
 /// `, delete_value` or `, delete_object` names the function that deletes it,
 /// and is one that this crate really does own somewhere.
 macro_rules! qt_classes {
-    ($($class:ident $(, delete_value $delete_value:ident)? $(, delete_object $delete_object:ident)?;)*) => { $(
+    (@name $class:ident) => { stringify!($class) };
+    (@name $class:ident $name:literal) => { $name };
+    ($($class:ident $(, named $name:literal)? $(, delete_value $delete_value:ident)? $(, delete_object $delete_object:ident)?;)*) => { $(
         // SAFETY: bindgen names the opaque type after the class it stands for.
         unsafe impl KdeQtClass for sys::$class {
             type Raw = sys::$class;
-            const CLASS_NAME: &'static str = stringify!($class);
-            const CLASS_NAME_FOR_QT: &'static CStr = match CStr::from_bytes_with_nul(concat!(stringify!($class), "\0").as_bytes()) {
+            const CLASS_NAME: &'static str = qt_classes!(@name $class $($name)?);
+            const CLASS_NAME_FOR_QT: &'static CStr = match CStr::from_bytes_with_nul(concat!(qt_classes!(@name $class $($name)?), "\0").as_bytes()) {
                 Ok(name) => name,
                 Err(_) => panic!("a class name holds no NUL"),
             };
@@ -134,4 +137,15 @@ qt_classes! {
     QSize, delete_value QSize_Delete;
     KAboutLicense, delete_value KAboutLicense_Delete;
     KConfigGroup, delete_value KConfigGroup_Delete;
+    QUrl, delete_value QUrl_Delete;
+    QTimer;
+    // Not deletable: it deletes itself once it has finished (`KJob::setAutoDelete`).
+    KJob;
+    KJobTrackerInterface;
+    KAbstractWidgetJobTracker;
+    KStatusBarJobTracker;
+    KToolBarPopupAction;
+    KPasswordDialog;
+    KIO__RenameDialog, named "KIO::RenameDialog";
+    KIO__SkipDialog, named "KIO::SkipDialog";
 }

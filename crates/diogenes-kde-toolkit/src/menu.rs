@@ -7,6 +7,7 @@ use diogenes_kde_qt6c_sys as sys;
 
 use crate::callback::{self, KdeCallbackState};
 use crate::class::KdeUpcastsTo;
+use crate::list::KdeReturnedList;
 use crate::ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtOwned, KdeQtParented};
 use crate::string::lent;
 use crate::tabs::KdeScreenPlace;
@@ -143,6 +144,21 @@ pub trait KdeHamburgerMenuMethods: KdeQtHandle<Class = sys::KHamburgerMenu> {
         // QAction (upcasts.rs), which does not own the menu and forgets one that is
         // destroyed.
         unsafe { sys::dio_kde_action_set_menu(self.raw(ui)?.as_ptr().cast(), menu.raw(ui)?.as_ptr()) };
+        Ok(())
+    }
+
+    /// `insertIntoMenuBefore(menu, …)`: is the first entry of `menu` from now on, with all it
+    /// has, whenever neither its button nor the menu bar can be seen. For a context menu, as Ark
+    /// has it: the way back for somebody who has hidden both. Once for each menu.
+    fn lead_menu<M: KdeQtHandle<Class = sys::QMenu>>(&self, ui: KdeUiThread, menu: &M) -> Result<(), KdeQtObjectGone> {
+        let menu = menu.raw(ui)?.as_ptr();
+        // SAFETY: both alive, on their thread; a QMenu starts with its QWidget (upcasts.rs). What
+        // is inserted is the hamburger menu's.
+        unsafe {
+            let entries: KdeReturnedList<sys::QAction> = KdeReturnedList::from_raw(sys::QWidget_Actions(menu.cast()));
+            let first = entries.pointers().first().map_or(ptr::null_mut(), |first| *first);
+            sys::KHamburgerMenu_InsertIntoMenuBefore(self.raw(ui)?.as_ptr(), menu, first);
+        }
         Ok(())
     }
 

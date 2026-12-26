@@ -1,0 +1,155 @@
+//! The questions of a running job, in KDE's own dialogs (0008 §3; 0012 C5.2; 0018 item 4).
+//!
+//! **What each result of a dialog means to a job is in three functions here and nowhere else**:
+//! [`reply_to_name_taken`], [`reply_to_password`] and [`reply_to_entry_failed`]. They are the
+//! tables that `KdeNameTakenPlan` and the two others have in their documentation.
+
+use diogenes_kde_toolkit::{
+    KdeDialogParent, KdeIncomingFile, KdeQtObjectGone, KdeQtParented, KdeRenameDialogResult, KdeSkipDialogResult, KdeUiThread, new_password_dialog, new_rename_dialog, new_skip_dialog, qt,
+};
+use diogenes_plan::kde::{KdeJobQuestionCancel, KdeJobQuestionsPlan};
+use diogenes_store::job::{JobConflictChoice, JobEntryFailedChoice, JobFileFacts, JobItemLabel, JobPassword, JobPromptAnswer, JobPromptQuestion, JobPromptScope};
+use diogenes_store::{DocumentLocation, legible_text};
+
+use crate::page::KdePageTitle;
+use crate::wording::{KdeWording, failure_in_words, fill};
+
+/// As Ark has it, for what is inside an archive. No KIO worker has this name, and none is wanted.
+const IN_AN_ARCHIVE: &str = "ark";
+
+/// What a person has said to a job's question.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) enum KdeJobReply {
+    Answer(JobPromptAnswer),
+    /// Not an answer, but the end of the job, and of the question with it.
+    StopJob,
+}
+
+impl From<KdeJobQuestionCancel> for KdeJobReply {
+    fn from(cancel: KdeJobQuestionCancel) -> Self {
+        match cancel {
+            KdeJobQuestionCancel::StopJob => Self::StopJob,
+            KdeJobQuestionCancel::Dismiss => Self::Answer(JobPromptAnswer::Dismissed),
+        }
+    }
+}
+
+fn reply_to_name_taken(result: KdeRenameDialogResult, cancel: KdeJobQuestionCancel) -> KdeJobReply {
+    let conflict = |choice, scope| KdeJobReply::Answer(JobPromptAnswer::Conflict { choice, scope });
+    match result {
+        KdeRenameDialogResult::Skip => conflict(JobConflictChoice::Skip, JobPromptScope::ThisOne),
+        KdeRenameDialogResult::AutoSkip => conflict(JobConflictChoice::Skip, JobPromptScope::AllOfThisKind),
+        KdeRenameDialogResult::Overwrite => conflict(JobConflictChoice::Overwrite, JobPromptScope::ThisOne),
+        KdeRenameDialogResult::OverwriteAll => conflict(JobConflictChoice::Overwrite, JobPromptScope::AllOfThisKind),
+        KdeRenameDialogResult::Cancel => cancel.into(),
+    }
+}
+
+/// `typed` is `None` if the dialog was cancelled.
+fn reply_to_password(typed: Option<String>, cancel: KdeJobQuestionCancel) -> KdeJobReply {
+    match typed {
+        // Which entries it opens is found by trying, so there is nothing to ask about its reach.
+        Some(typed) => KdeJobReply::Answer(JobPromptAnswer::Password { password: JobPassword(typed), scope: JobPromptScope::AllOfThisKind }),
+        None => cancel.into(),
+    }
+}
+
+fn reply_to_entry_failed(result: KdeSkipDialogResult, cancel: KdeJobQuestionCancel) -> KdeJobReply {
+    let failed = |choice, scope| KdeJobReply::Answer(JobPromptAnswer::EntryFailed { choice, scope });
+    match result {
+        KdeSkipDialogResult::Retry => failed(JobEntryFailedChoice::Retry, JobPromptScope::ThisOne),
+        KdeSkipDialogResult::Skip => failed(JobEntryFailedChoice::Skip, JobPromptScope::ThisOne),
+        KdeSkipDialogResult::AutoSkip => failed(JobEntryFailedChoice::Skip, JobPromptScope::AllOfThisKind),
+        KdeSkipDialogResult::Cancel => cancel.into(),
+    }
+}
+
+/// What a question of a job is put with, beside the question.
+#[derive(Debug)]
+pub(super) struct KdeJobAsking<'a> {
+    pub(super) ui: KdeUiThread,
+    pub(super) wording: KdeWording,
+    pub(super) plan: &'static KdeJobQuestionsPlan,
+    /// What the job works on.
+    pub(super) archive: Option<&'a DocumentLocation>,
+    pub(super) parent: KdeDialogParent<'a>,
+}
+
+type Asked = Result<KdeQtParented<qt::QDialog>, KdeQtObjectGone>;
+
+impl KdeJobAsking<'_> {
+    /// The dialog, not shown yet. `replied` runs once.
+    pub(super) fn dialog(&self, question: &JobPromptQuestion, replied: impl FnOnce(KdeJobReply) + 'static) -> Asked {
+        match question {
+            JobPromptQuestion::Conflict { existing, incoming } => self.name_taken(existing, incoming, replied),
+            JobPromptQuestion::Password { for_entry, attempt } => self.password(for_entry.as_ref(), *attempt, replied),
+            JobPromptQuestion::EntryFailed { entry, error } => {
+                let cancel = self.plan.entry_failed.cancel;
+                let text = format!("{}\n{}", legible_text(&entry.0), failure_in_words(error));
+                new_skip_dialog(self.ui, self.parent, &text, move |_ui, result| replied(reply_to_entry_failed(result, cancel)))
+            }
+        }
+    }
+
+    fn name_taken(&self, existing: &JobFileFacts, incoming: &JobFileFacts, replied: impl FnOnce(KdeJobReply) + 'static) -> Asked {
+        // Never the staged file, which is where nobody has put anything.
+        let archive = self.archive.map(|archive| KdePageTitle::of(archive).location).unwrap_or_default();
+        let source = format!("{archive}/{}", legible_text(&incoming.label.0));
+        // KDE looks for the file by the very path that it shows. If a name has to be shown
+        // otherwise than it is, then its size and date are not found and are not shown.
+        let taken = existing.path.as_ref().map(|path| path.os.to_string_lossy()).unwrap_or_else(|| existing.label.0.clone());
+        let file = KdeIncomingFile { scheme: IN_AN_ARCHIVE, path: &source, size: incoming.size };
+        let plan = &self.plan.name_taken;
+        new_rename_dialog(self.ui, self.parent, &self.wording.plain(&plan.title), file, &legible_text(&taken), move |_ui, result| {
+            replied(reply_to_name_taken(result, plan.cancel));
+        })
+    }
+
+    fn password(&self, for_entry: Option<&JobItemLabel>, attempt: u32, replied: impl FnOnce(KdeJobReply) + 'static) -> Asked {
+        let plan = &self.plan.password;
+        let value_of = |name: &str| match name {
+            "entry" => for_entry.map(|entry| legible_text(&entry.0).into_owned()),
+            "archive" => self.archive.map(|archive| KdePageTitle::of(archive).name),
+            _ => None,
+        };
+        let prompt = if for_entry.is_some() { &plan.prompt_for_entry } else { &plan.prompt_for_archive };
+        let refusal = (attempt > 1).then(|| self.wording.message(&plan.after_a_wrong_one));
+        new_password_dialog(self.ui, self.parent, &fill(&self.wording.message(prompt), value_of), refusal.as_deref(), move |_ui, typed| {
+            replied(reply_to_password(typed, plan.cancel));
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cancel_does_what_the_plan_says_and_nothing_else_stops_a_job() {
+        let (stop, dismiss) = (KdeJobQuestionCancel::StopJob, KdeJobQuestionCancel::Dismiss);
+        let dismissed = KdeJobReply::Answer(JobPromptAnswer::Dismissed);
+        assert_eq!([stop, dismiss].map(|cancel| reply_to_name_taken(KdeRenameDialogResult::Cancel, cancel)), [KdeJobReply::StopJob, dismissed.clone()]);
+        assert_eq!([stop, dismiss].map(|cancel| reply_to_password(None, cancel)), [KdeJobReply::StopJob, dismissed.clone()]);
+        assert_eq!([stop, dismiss].map(|cancel| reply_to_entry_failed(KdeSkipDialogResult::Cancel, cancel)), [KdeJobReply::StopJob, dismissed]);
+
+        for result in [KdeRenameDialogResult::Skip, KdeRenameDialogResult::AutoSkip, KdeRenameDialogResult::Overwrite, KdeRenameDialogResult::OverwriteAll] {
+            assert!(matches!(reply_to_name_taken(result, stop), KdeJobReply::Answer(JobPromptAnswer::Conflict { .. })), "{result:?}");
+        }
+        for result in [KdeSkipDialogResult::Retry, KdeSkipDialogResult::Skip, KdeSkipDialogResult::AutoSkip] {
+            assert!(matches!(reply_to_entry_failed(result, stop), KdeJobReply::Answer(JobPromptAnswer::EntryFailed { .. })), "{result:?}");
+        }
+    }
+
+    #[test]
+    fn only_what_says_so_is_for_all() {
+        let is_for_all = |reply| match reply {
+            KdeJobReply::Answer(JobPromptAnswer::Conflict { scope, .. } | JobPromptAnswer::EntryFailed { scope, .. }) => scope == JobPromptScope::AllOfThisKind,
+            other => panic!("{other:?}"),
+        };
+        let cancel = KdeJobQuestionCancel::StopJob;
+        assert!(is_for_all(reply_to_name_taken(KdeRenameDialogResult::AutoSkip, cancel)) && is_for_all(reply_to_name_taken(KdeRenameDialogResult::OverwriteAll, cancel)));
+        assert!(!is_for_all(reply_to_name_taken(KdeRenameDialogResult::Skip, cancel)) && !is_for_all(reply_to_name_taken(KdeRenameDialogResult::Overwrite, cancel)));
+        assert!(is_for_all(reply_to_entry_failed(KdeSkipDialogResult::AutoSkip, cancel)));
+        assert!(!is_for_all(reply_to_entry_failed(KdeSkipDialogResult::Skip, cancel)) && !is_for_all(reply_to_entry_failed(KdeSkipDialogResult::Retry, cancel)));
+    }
+}

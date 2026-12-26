@@ -68,6 +68,9 @@ primary_base_chains! {
     QPushButton => QAbstractButton => QWidget => QObject;
     KMessageDialog => QDialog => QWidget => QObject;
     QFileDialog => QDialog => QWidget => QObject;
+    KPasswordDialog => QDialog => QWidget => QObject;
+    KIO__RenameDialog => QDialog => QWidget => QObject;
+    KIO__SkipDialog => QDialog => QWidget => QObject;
 
     // Not QLayout's second base, QLayoutItem.
     QLayout => QObject;
@@ -80,6 +83,12 @@ primary_base_chains! {
     QAction => QObject;
     QWidgetAction => QAction => QObject;
     KHamburgerMenu => QWidgetAction => QAction => QObject;
+    KToolBarPopupAction => QWidgetAction => QAction => QObject;
     KActionCollection => QObject;
+    KJob => QObject;
+    KJobTrackerInterface => QObject;
+    KAbstractWidgetJobTracker => KJobTrackerInterface => QObject;
+    KStatusBarJobTracker => KAbstractWidgetJobTracker => KJobTrackerInterface => QObject;
+    QTimer => QObject;
     KDBusService => QObject;
 }

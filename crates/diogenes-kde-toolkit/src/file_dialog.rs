@@ -1,12 +1,11 @@
 //! `QFileDialog`, which the platform theme makes KDE's own dialog (0004 D1.5).
 
 use std::ffi::c_int;
-use std::fmt;
 
 use diogenes_kde_qt6c_sys as sys;
 
-use crate::callback::{self, KdeCallbackState};
 use crate::class::KdeUpcastsTo;
+use crate::dialog::when_finished;
 use crate::ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtParented};
 use crate::string::{KdeReturnedString, lent};
 use crate::thread::KdeUiThread;
@@ -73,26 +72,31 @@ pub trait KdeFileDialogMethods: KdeQtHandle<Class = sys::QFileDialog> {
         Ok(())
     }
 
-    /// `QDialog::open()`: shows it over its parent and returns. Once it has closed,
-    /// `answered` runs with the paths chosen, or with none if the person thought better
-    /// of it, and the dialog deletes itself.
+    /// `setLabelText(Accept, text)`: what its accepting button says instead of KDE's word.
+    fn set_accept_label(&self, ui: KdeUiThread, text: &str) -> Result<(), KdeQtObjectGone> {
+        const ACCEPT: c_int = sys::QFILEDIALOG_DIALOGLABEL_ACCEPT as c_int;
+        // SAFETY: alive, on its thread; the text is copied.
+        unsafe { sys::QFileDialog_SetLabelText(self.raw(ui)?.as_ptr(), ACCEPT, lent(text)) };
+        Ok(())
+    }
+
+    /// Has `chosen` run once the dialog has closed, with the paths chosen, or with none if the
+    /// person thought better of it; the dialog then deletes itself. It is shown by
+    /// [`KdeDialogMethods`](crate::KdeDialogMethods).
     ///
     /// Paths are `QString`s: a name on disk that is not valid UTF-8 comes back with
     /// replacement characters in it, as in every program that uses Qt's dialog.
-    fn open(&self, ui: KdeUiThread, answered: impl Fn(KdeUiThread, Option<Vec<String>>) + 'static) -> Result<(), KdeQtObjectGone> {
-        let raw = self.raw(ui)?.as_ptr();
-        let table = callback::table(&ANSWERED);
-        let already_connected = table.get::<sys::QFileDialog>(raw).is_some();
-        table.insert(ui, self, OnAnswered(Box::new(answered)))?;
-        // SAFETY: alive, on its thread, and starts with its QDialog (upcasts.rs); the
-        // slot captures nothing.
-        unsafe {
-            if !already_connected {
-                sys::QDialog_Connect_Finished(raw.cast(), dialog_finished);
-            }
-            sys::QDialog_Open(raw.cast());
-        }
-        Ok(())
+    fn on_chosen(&self, ui: KdeUiThread, chosen: impl FnOnce(KdeUiThread, Option<Vec<String>>) + 'static) -> Result<(), KdeQtObjectGone> {
+        // SAFETY: alive, on its thread, and Qt's to delete since `new_file_dialog`.
+        let dialog: KdeQtParented<sys::QFileDialog> = unsafe { KdeQtParented::from_raw(ui, self.raw(ui)?.as_ptr()) };
+        let asked = dialog.clone();
+        when_finished(ui, &dialog.upcast(), move |ui, result| {
+            const ACCEPTED: c_int = sys::QDIALOG_DIALOGCODE_ACCEPTED as c_int;
+            let accepted = asked.as_ptr_now(ui).ok().filter(|_| result == ACCEPTED);
+            // SAFETY: alive, for its deletion waits for the event loop. Each string of the list
+            // and the list are ours to free.
+            chosen(ui, accepted.map(|dialog| unsafe { take_strings(sys::QFileDialog_SelectedFiles(dialog)) }));
+        })
     }
 }
 
@@ -102,36 +106,6 @@ impl<H: KdeQtHandle<Class = sys::QFileDialog>> KdeFileDialogMethods for H {}
 fn with_list<R>(texts: &[&str], call: impl FnOnce(sys::libqt_list) -> R) -> R {
     let mut views: Vec<sys::libqt_string> = texts.iter().map(|text| lent(text)).collect();
     call(sys::libqt_list { len: views.len(), data: sys::libqt_list__bindgen_ty_1 { ptr: views.as_mut_ptr().cast() } })
-}
-
-struct OnAnswered(Box<dyn Fn(KdeUiThread, Option<Vec<String>>)>);
-
-impl fmt::Debug for OnAnswered {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("OnAnswered(…)")
-    }
-}
-
-thread_local! {
-    static ANSWERED: KdeCallbackState<OnAnswered> = const { KdeCallbackState::new() };
-}
-
-unsafe extern "C" fn dialog_finished(dialog: *mut sys::QDialog, result: c_int) {
-    callback::enter("the slot of QDialog::finished", |ui| {
-        const ACCEPTED: c_int = sys::QDIALOG_DIALOGCODE_ACCEPTED as c_int;
-        // The address a QFileDialog is registered under is its QDialog's too (upcasts.rs).
-        let dialog: *mut sys::QFileDialog = dialog.cast();
-        let Some(answered) = callback::state_of::<sys::QFileDialog, _>(&ANSWERED, dialog) else { return };
-        // SAFETY: Qt passes the dialog that has finished, alive and a QFileDialog,
-        // because only `open` connects this. Each string of the list and the list
-        // are ours to free. Deletion waits for the event loop.
-        let chosen = unsafe {
-            let chosen = (result == ACCEPTED).then(|| take_strings(sys::QFileDialog_SelectedFiles(dialog)));
-            sys::QObject_DeleteLater(dialog.cast());
-            chosen
-        };
-        (answered.0)(ui, chosen);
-    });
 }
 
 /// # Safety

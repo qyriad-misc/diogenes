@@ -80,9 +80,13 @@ pub fn settings_file(definition: &AppDefinition) -> PathBuf {
 }
 
 pub fn start(definition: &'static AppDefinition, plan: KdePlan) -> (KdeUiThread, KdeRealisedApp, StoreHandle) {
+    start_with(definition, plan, RecordingApplication::default(), RecordingExecutor::default())
+}
+
+pub fn start_with(definition: &'static AppDefinition, plan: KdePlan, app: RecordingApplication, executor: RecordingExecutor) -> (KdeUiThread, KdeRealisedApp, StoreHandle) {
     let application = start_kde(definition, std::env::args_os().take(1)).expect("the application starts");
-    let state = AppState { store: StoreState::new(definition, Platform::Kde, StoreInstanceNonce(0)), application: RecordingApplication::default() };
-    let store = StoreHandle::new(Store::new(state, Box::new(RecordingExecutor::default()), StoreInbox::new(Arc::new(application.waker())), StoreTuning::default()));
+    let state = AppState { store: StoreState::new(definition, Platform::Kde, StoreInstanceNonce(0)), application: app };
+    let store = StoreHandle::new(Store::new(state, Box::new(executor), StoreInbox::new(Arc::new(application.waker())), StoreTuning::default()));
     let app = realise_kde(Box::leak(Box::new(plan)), definition, store.clone(), application, &PlanDigest(Cow::Borrowed("none")));
     // There is a thread to prove: this one, with an application.
     (KdeUiThread::current().expect("this is the thread the application was made on"), app, store)

@@ -63,6 +63,15 @@ pub trait KdeWidgetMethods: KdeQtHandle<Class: KdeUpcastsTo<sys::QWidget>> {
         Ok(unsafe { sys::QWidget_Close(self.raw(ui)?.as_ptr().cast()) })
     }
 
+    /// `QObject::deleteLater()`: it is hidden, and goes with all in it once the event loop is
+    /// reached.
+    fn discard(&self, ui: KdeUiThread) -> Result<(), KdeQtObjectGone> {
+        self.set_visible(ui, false)?;
+        // SAFETY: as for `show`; a QWidget starts with its QObject (upcasts.rs).
+        unsafe { sys::QObject_DeleteLater(self.raw(ui)?.as_ptr().cast()) };
+        Ok(())
+    }
+
     /// `QWidget::resize(int w, int h)`, in device-independent pixels.
     fn resize(&self, ui: KdeUiThread, width: i32, height: i32) -> Result<(), KdeQtObjectGone> {
         // SAFETY: as for `show`.

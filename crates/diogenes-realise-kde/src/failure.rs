@@ -8,10 +8,10 @@ use diogenes_kde_toolkit::{
     new_message_widget, qt,
 };
 use diogenes_plan::kde::{KdeActionName, KdeInDoubtPlan, KdeMessageType, KdeUnreadablePlan};
-use diogenes_store::job::{JobFailure, JobId};
-use diogenes_store::{DocumentId, DocumentListing, StoreView, legible_text};
+use diogenes_store::job::JobId;
+use diogenes_store::{DocumentId, DocumentListing, StoreView};
 
-use crate::wording::{KdeWording, report, report_not_written};
+use crate::wording::{KdeWording, failure_in_words, report, report_not_written};
 
 /// The message at the top of a window's content, hidden while there is nothing to say.
 #[derive(Debug)]
@@ -29,7 +29,7 @@ pub(crate) struct KdeUnreadable {
 #[derive(Debug)]
 struct KdeUnreadableActions {
     button: Option<KdeQtParented<qt::QAction>>,
-    /// Offered after `button`, if the failure names a way past it.
+    /// Offered instead of `button`, if the failure names a way past it.
     way_past: Option<KdeQtParented<qt::QAction>>,
 }
 
@@ -82,17 +82,15 @@ impl KdeUnreadable {
         if self.said.replace(failed.map(|(job, ..)| job)) == failed.map(|(job, ..)| job) {
             return Ok(());
         }
-        let Some((_, JobFailure { what, remedy, way_past, .. }, nothing_listed)) = failed else {
+        let Some((_, failure, nothing_listed)) = failed else {
             return self.message.set_visible(ui, false);
         };
 
         let (kind, first_line) = if nothing_listed { (KdeMessageKind::Error, &self.heading) } else { (KdeMessageKind::Warning, &self.incomplete) };
         let offers = self.offers.borrow();
-        let way_past = offers.way_past.as_ref().filter(|_| way_past.is_some());
-        let reasons = [Some(what), remedy.as_ref()].into_iter().flatten().map(|line| legible_text(line));
-        let lines: Vec<_> = std::iter::once(first_line.as_str().into()).chain(reasons).collect();
-        self.message.set_message(ui, kind, &lines.join("\n"))?;
-        self.message.set_buttons(ui, offers.button.iter().chain(way_past).filter(|_| nothing_listed))?;
+        let way_past = offers.way_past.as_ref().filter(|_| failure.way_past.is_some());
+        self.message.set_message(ui, kind, Some(first_line), &failure_in_words(failure))?;
+        self.message.set_buttons(ui, way_past.or(offers.button.as_ref()).filter(|_| nothing_listed))?;
         self.message.set_visible(ui, true)
     }
 }
@@ -118,7 +116,7 @@ impl KdeInDoubt {
             KdeMessageType::Error => KdeMessageKind::Error,
         };
         let message = column.add_row(ui, new_message_widget(ui, KdeMessagePosition::Header), 0, KdeRowFill::FullWidth)?;
-        message.set_message(ui, kind, &wording.message(&plan.text))?;
+        message.set_message(ui, kind, None, &wording.message(&plan.text))?;
         Ok(Self(message))
     }
 

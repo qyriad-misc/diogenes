@@ -10,6 +10,32 @@ pub(crate) fn lent(text: &str) -> libqt_string {
     libqt_string { len: text.len(), data: text.as_ptr().cast() }
 }
 
+/// `text`, or if Qt could take that for markup, markup that shows it and nothing else. No more
+/// often than needed: a tab's tool tip is what a screen reader is told of it, markup and all.
+pub(crate) fn shown_as_it_is(text: &str) -> Cow<'_, str> {
+    // What `Qt::mightBeRichText` looks for (qtextdocument.cpp, v6.12.1).
+    if !text.contains('<') && !text.contains("&lt;") {
+        return Cow::Borrowed(text);
+    }
+    Cow::Owned(format!("<p style=\"white-space:pre-wrap\">{}</p>", escaped(text)))
+}
+
+/// `text` with nothing in it that means something in Qt's markup, for where markup is what is
+/// wanted.
+pub(crate) fn escaped(text: &str) -> String {
+    let mut markup = String::with_capacity(text.len());
+    for character in text.chars() {
+        match character {
+            '&' => markup.push_str("&amp;"),
+            '<' => markup.push_str("&lt;"),
+            '>' => markup.push_str("&gt;"),
+            '\n' => markup.push_str("<br/>"),
+            character => markup.push(character),
+        }
+    }
+    markup
+}
+
 /// Reads a string that belongs to C++ and is valid now.
 ///
 /// `QString::toUtf8` always yields valid UTF-8 (a lone surrogate becomes a
@@ -52,5 +78,17 @@ impl Drop for KdeReturnedString {
         // SAFETY: allocated by the ABI with `malloc` and owned by us; `free`
         // accepts null.
         unsafe { libqt_free(self.0.data.cast_mut().cast()) };
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::shown_as_it_is;
+
+    #[test]
+    fn a_file_named_like_markup_is_no_markup() {
+        assert_eq!(shown_as_it_is("/a<b>&amp;.zip"), "<p style=\"white-space:pre-wrap\">/a&lt;b&gt;&amp;amp;.zip</p>");
+        assert_eq!(shown_as_it_is("/&lt;b.zip"), "<p style=\"white-space:pre-wrap\">/&amp;lt;b.zip</p>");
+        assert_eq!(shown_as_it_is("/a & b.zip"), "/a & b.zip");
     }
 }

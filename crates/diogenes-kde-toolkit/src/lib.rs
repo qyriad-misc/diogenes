@@ -48,9 +48,12 @@ mod application;
 mod bus;
 mod callback;
 mod class;
+mod dialog;
 mod file_dialog;
 mod format;
 mod item_model;
+mod job;
+mod job_questions;
 mod lifetime;
 mod list;
 mod menu;
@@ -73,17 +76,21 @@ pub use application::{KdeApplication, KdeApplicationIdentity, KdeStartError};
 pub use bus::{KdeActivation, KdeBusError, KdeBusHandlers, KdeBusName, KdeInstancePolicy};
 pub use callback::KdeCallbackTable;
 pub use class::{KdeQtClass, KdeQtDeletable, KdeUpcastsTo};
+pub use dialog::{KdeDialogMethods, KdeDialogParent};
 pub use file_dialog::{KdeFileChoice, KdeFileDialogMethods, new_file_dialog};
 pub use format::{KdeLocaleFormat, KdeMimeDatabase, KdeMimeType};
 pub use item_model::{KdeCellValue, KdeItemModel, KdeItemModelSource, KdeRowId, KdeRowPlace};
+pub use job::{KdeJobAmount, KdeJobHandlers, KdeJobMethods, KdeJobProgress, new_job, new_job_row, new_window_job_tracker};
+pub use job_questions::{KdeIncomingFile, KdeRenameDialogResult, KdeSkipDialogResult, new_password_dialog, new_rename_dialog, new_skip_dialog};
 pub use list::{KdeReturnedList, KdeReturnedValues};
 pub use menu::{KdeHamburgerMenuMethods, KdeMenuMethods, KdeWindowMenuMethods, new_menu};
 pub use message_dialog::{
-    KdeGuiItemText, KdeMessageDialogAnswer, KdeMessageDialogKind, KdeMessageDialogMethods, is_still_to_be_asked, never_ask_again, new_message_dialog,
+    KdeGuiItemOf, KdeGuiItemText, KdeMessageDialogAnswer, KdeMessageDialogButtons, KdeMessageDialogKind, KdeMessageDialogMethods, KdeNoticeKind, is_still_to_be_asked,
+    never_ask_again, new_message_dialog, new_notice_dialog,
 };
 pub use ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtOwned, KdeQtParented};
 pub use page::{
-    KdeColumnMethods, KdeMessageKind, KdeMessagePosition, KdeMessageWidgetMethods, KdeRowFill, KdeStackedWidgetMethods, KdeToolButtonMethods, lay_out_as_column,
+    KdeColumnMethods, KdeLabelMethods, KdeMessageKind, KdeMessagePosition, KdeMessageWidgetMethods, KdeRowFill, KdeStackedWidgetMethods, KdeToolButtonMethods, lay_out_as_column,
     new_action_button, new_centred_label, new_centred_title, new_message_widget, new_picture, new_stacked_widget, new_widget,
 };
 pub use runtime_versions::{KdeRuntimeVersions, KdeVersionMismatch};
@@ -101,7 +108,7 @@ pub use window::{KdeMainWindowMethods, KdeStandardWindowOptions, KdeXmlGuiWindow
 /// here: a missing one is wrapped in this crate, once (0004 D3.5).
 pub mod qt {
     pub use diogenes_kde_qt6c_sys::{
-        KActionCollection, KDBusService, KHamburgerMenu, KMainWindow, KMessageDialog, KMessageWidget, KTitleWidget, KXmlGuiWindow, QAbstractItemModel,
+        KActionCollection, KDBusService, KHamburgerMenu, KJob, KMainWindow, KMessageDialog, KMessageWidget, KStatusBarJobTracker, KTitleWidget, KXmlGuiWindow, QAbstractItemModel,
         QAbstractItemView, QAction, QApplication, QCoreApplication, QDialog, QFileDialog, QItemSelectionModel, QLabel, QMainWindow, QMenu, QMenuBar,
         QObject, QStackedWidget, QTabWidget, QToolButton, QTreeView, QVBoxLayout, QWidget,
     };

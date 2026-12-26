@@ -2,7 +2,7 @@
 
 use std::cell::Cell;
 
-use diogenes_kde_toolkit::{KdeActionCollectionMethods, KdeActionMethods, KdeQtObjectGone, KdeQtParented, KdeStandardKeys, KdeUiThread, qt};
+use diogenes_kde_toolkit::{KdeActionCollectionMethods, KdeActionMethods, KdeMenuMethods, KdeQtObjectGone, KdeQtParented, KdeStandardKeys, KdeUiThread, qt};
 use diogenes_plan::kde::{KdeActionEffect, KdeActionMaker, KdeActionName, KdeCatalogActionMaker, KdeStandardAction, KdeStandardShortcut};
 use diogenes_store::{ChangeSet, DocumentId, StoreView};
 use diogenes_ui_model::{ActionAvailability, ActionId, Observable};
@@ -52,7 +52,7 @@ impl KdeWindowActions {
         window: KdeWindowNumber,
         view: StoreView<'_>,
     ) -> Result<Self, KdeQtObjectGone> {
-        let mut conditional = Vec::new();
+        let (mut conditional, mut menus) = (Vec::new(), Vec::new());
         for planned in &*shell.plan.actions {
             let action = match &planned.made_by {
                 KdeActionMaker::HelpMenu => continue,
@@ -61,7 +61,14 @@ impl KdeWindowActions {
                     None => continue,
                 },
                 KdeActionMaker::Custom(custom) => {
-                    let action = collection.add_action(ui, &planned.name.0)?;
+                    let action = match &custom.tool_bar_menu {
+                        Some(tool_bar_menu) => {
+                            let (action, menu) = collection.add_popup_action(ui, &planned.name.0)?;
+                            menus.push((menu, tool_bar_menu));
+                            action
+                        }
+                        None => collection.add_action(ui, &planned.name.0)?,
+                    };
                     action.set_text(ui, &shell.wording.with_mnemonic(&custom.label))?;
                     if let Some(icon) = &custom.icon {
                         action.set_icon_name(ui, &icon.0)?;
@@ -94,6 +101,15 @@ impl KdeWindowActions {
             };
             action.set_enabled(ui, view.is_available(planned.action, None))?;
             conditional.push(KdeConditionalAction { action, id: planned.action, follows });
+        }
+        // Once there are all, for what drops down from one may come after it.
+        for (menu, planned) in menus {
+            for name in &*planned.actions {
+                match collection.action(ui, &name.0)? {
+                    Some(action) => menu.add_action(ui, &action)?,
+                    None => report(format_args!("`{}` is to drop down from a button, and the window has no such action", name.0)),
+                }
+            }
         }
         Ok(Self { conditional, read_of: Cell::new(None) })
     }

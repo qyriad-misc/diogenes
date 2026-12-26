@@ -1,28 +1,30 @@
 //! The window of a scene, and the pages in it, each with a document or without
 //! (0002 D5; 0004 D1; 0021 items 2, 4 and 5).
 //!
-//! What a window shows that is about none of its documents, such as the progress of jobs, goes
-//! beside its tabs and not into a page (roadmap package M2.M).
+//! What a window shows that is about none of its pages in particular, the jobs of them all, is
+//! below its tabs and not in a page.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use diogenes_kde_toolkit::{
-    KdeActionCollectionMethods, KdeActionMethods, KdeApplication, KdeGuiItemText, KdeMainWindowMethods, KdeMenuMethods, KdeMessageDialogAnswer,
-    KdeMessageDialogKind, KdeMessageDialogMethods, KdeQtObjectGone, KdeQtParented, KdeScreenPlace, KdeStandardWindowOptions, KdeTabWidgetMethods,
-    KdeUiThread, KdeWidgetMethods, KdeXmlGuiWindowMethods, is_still_to_be_asked, never_ask_again, new_menu, new_message_dialog, new_tab_widget,
-    new_xml_gui_window, qt,
+    KdeActionCollectionMethods, KdeActionMethods, KdeApplication, KdeColumnMethods, KdeDialogMethods, KdeGuiItemOf, KdeMainWindowMethods, KdeMenuMethods,
+    KdeMessageDialogAnswer, KdeMessageDialogButtons, KdeMessageDialogKind, KdeMessageDialogMethods, KdeQtObjectGone, KdeQtParented, KdeRowFill,
+    KdeScreenPlace, KdeStandardWindowOptions, KdeTabWidgetMethods, KdeUiThread, KdeWidgetMethods, KdeXmlGuiWindowMethods, is_still_to_be_asked,
+    lay_out_as_column, never_ask_again, new_menu, new_message_dialog, new_tab_widget, new_widget, new_xml_gui_window, qt,
 };
 use diogenes_plan::PlacedIn;
 use diogenes_plan::kde::{
-    KdeActionEffect, KdeBeforeClosingSeveral, KdeCloseSeveralPlan, KdeGuiItem, KdeHousing, KdeSetupGuiOptions, KdeTabCommand, KdeWindowFrame, KdeWindowPlan,
+    KdeActionEffect, KdeBeforeClosingSeveral, KdeCloseSeveralPlan, KdeHousing, KdeSetupGuiOptions, KdeTabCommand, KdeWindowFrame, KdeWindowPlan,
     KdeXmlGuiPlan,
 };
 use diogenes_store::{DocumentId, Intent, Store, StoreTurn, StoreView};
 
 use crate::actions::{KdeActionsOnTabs, KdeWindowActions, make_catalog_actions};
+use crate::job::KdeJobRows;
 use crate::menu_bar;
 use crate::page::{KdePage, KdePageTitle};
+use crate::prompt::message_box::KdeButtonWords;
 use crate::shell::KdeShell;
 use crate::wording::{report, report_not_written};
 
@@ -54,8 +56,14 @@ pub(crate) struct KdeSceneWindow {
     /// What asks whether to close with several tabs, while it does.
     question: RefCell<Option<KdeQtParented<qt::KMessageDialog>>>,
     tab_menu: RefCell<Option<KdeQtParented<qt::QMenu>>>,
-    /// That has been answered: it is closing, and does not ask again.
+    /// That has been answered, or nobody is to be asked: it is closing.
     may_close: Cell<bool>,
+    /// The jobs of its documents.
+    pub(crate) jobs: KdeJobRows,
+    /// The action that is the button on its toolbar.
+    pub(crate) hamburger_menu: Option<KdeQtParented<qt::KHamburgerMenu>>,
+    /// The context menu that begins with it.
+    pub(crate) led_menu: RefCell<Option<KdeQtParented<qt::QMenu>>>,
 }
 
 /// A page, and what its tab says now.
@@ -92,7 +100,13 @@ impl KdeSceneWindow {
             }
         })?;
 
-        let tabs = widget.set_central_widget(ui, new_tab_widget(ui))?;
+        let area = widget.set_central_widget(ui, new_widget(ui))?;
+        let column = lay_out_as_column(ui, &area)?;
+        column.set_seamless(ui)?;
+        let tabs = column.add_row(ui, new_tab_widget(ui), 1, KdeRowFill::FullWidth)?;
+        // After the area it has its rows in (`new_window_job_tracker`).
+        let jobs = KdeJobRows::new(ui, &widget, column)?;
+        let hamburger_menu = for_the_menu_bar.hamburger_menu.clone();
         // What `KdeTabsPlan` says of every one. A window for one document has one tab, and so
         // no bar.
         tabs.set_document_mode(ui, true)?;
@@ -112,7 +126,7 @@ impl KdeSceneWindow {
             KdeWindowFrame::Dialog { .. } => report_not_written(format_args!("the scene `{}` as a dialog", plan.scene.0)),
         }
         let pages = RefCell::new(vec![KdeTab::new(Rc::new(empty))]);
-        Ok(Self { number, widget, plan, collection, actions, tabs, on_tabs, pages, question: RefCell::default(), tab_menu: RefCell::default(), may_close: Cell::default() })
+        Ok(Self { number, widget, plan, collection, actions, tabs, on_tabs, pages, question: RefCell::default(), tab_menu: RefCell::default(), may_close: Cell::default(), jobs, hamburger_menu, led_menu: RefCell::default() })
     }
 
     /// However it is asked for (the button, Close with one tab, Quit, the compositor, the end of
@@ -132,7 +146,8 @@ impl KdeSceneWindow {
         let weak = shell.weak();
         widget.on_close_asked(ui, move |ui| {
             let Some((shell, window)) = weak.upgrade().and_then(|shell| shell.window(number).map(|window| (shell, window))) else { return true };
-            let documents = window.documents(ui);
+            // Those of a page that has not heard yet that its document has gone are nobody's.
+            let documents: Vec<_> = window.documents(ui).into_iter().filter(|document| shell.store.with(|store| store.view().location(*document).is_some())).collect();
             let is_unasked = documents.len() > 1 && !window.may_close.get() && !KdeApplication::is_session_ending(ui);
             if is_unasked && window.ask_whether_to_close(ui, &shell) {
                 return false;
@@ -172,27 +187,22 @@ impl KdeSceneWindow {
         }
     }
 
+    /// As its own button does; or if nobody `is_asked`, whatever tabs it has.
+    pub(crate) fn close(&self, ui: KdeUiThread, is_asked: bool) -> Result<(), KdeQtObjectGone> {
+        self.may_close.set(!is_asked);
+        let closed = self.widget.close(ui);
+        self.may_close.set(false);
+        closed.map(drop)
+    }
+
     fn put_question(&self, ui: KdeUiThread, shell: &KdeShell, asks: &'static KdeCloseSeveralPlan) -> Result<KdeQtParented<qt::KMessageDialog>, KdeQtObjectGone> {
-        let words = |item: &'static KdeGuiItem| match item {
-            KdeGuiItem::Custom { label, icon } => (shell.wording.with_mnemonic(label), icon.as_ref().map(|icon| &*icon.0)),
-            KdeGuiItem::StandardDelete | KdeGuiItem::StandardCancel => {
-                report_not_written(format_args!("{item:?} on the question before several tabs close"));
-                (String::new(), None)
-            }
-        };
-        let ((all, all_icon), (one, one_icon)) = (words(&asks.close_window), words(&asks.close_tab));
-        let question = new_message_dialog(
-            ui,
-            &self.widget,
-            KdeMessageDialogKind::Question,
-            &shell.wording.message(&asks.message),
-            KdeGuiItemText { text: &all, icon: all_icon },
-            KdeGuiItemText { text: &one, icon: one_icon },
-        )?;
+        let (all, one) = (KdeButtonWords::of(shell.wording, &asks.close_window), KdeButtonWords::of(shell.wording, &asks.close_tab));
+        let buttons = KdeMessageDialogButtons { primary: all.item(), secondary: Some(one.item()), cancel: Some(KdeGuiItemOf::KdeCancel) };
+        let question = new_message_dialog(ui, Some(&self.widget.upcast()), KdeMessageDialogKind::Question, &shell.wording.message(&asks.message), buttons)?;
         question.set_message_caption(ui, &shell.wording.plain(&asks.title))?;
         question.offer_not_to_ask_again(ui, &shell.wording.plain(&asks.do_not_ask_again))?;
         let (weak, number) = (shell.weak(), self.number);
-        question.ask(ui, move |ui, answer, not_again| {
+        question.on_answered(ui, move |ui, answer, not_again| {
             let Some((shell, window)) = weak.upgrade().and_then(|shell| shell.window(number).map(|window| (shell, window))) else { return };
             window.question.take();
             if not_again && answer != KdeMessageDialogAnswer::Cancel {
@@ -200,14 +210,13 @@ impl KdeSceneWindow {
             }
             match answer {
                 KdeMessageDialogAnswer::Primary => {
-                    window.may_close.set(true);
-                    let _ = window.widget.close(ui); // Gone: then it has closed.
-                    window.may_close.set(false);
+                    let _ = window.close(ui, false); // Gone: then it has closed.
                 }
                 KdeMessageDialogAnswer::Secondary => window.close_tab_else_window(ui, &shell),
                 KdeMessageDialogAnswer::Cancel => {}
             }
         })?;
+        question.open_over_its_parent(ui)?;
         Ok(question)
     }
 

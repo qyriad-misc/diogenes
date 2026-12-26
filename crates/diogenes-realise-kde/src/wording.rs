@@ -4,6 +4,7 @@
 use std::fmt;
 
 use diogenes_plan::{PlanLabel, PlanMessage, PlanMnemonicMarker, render_label, render_label_with_mnemonic, render_message};
+use diogenes_store::job::JobFailure;
 use diogenes_store::legible_text;
 use diogenes_ui_model::{AppDefinition, MessageDeclaration, PhraseDeclaration};
 
@@ -34,6 +35,36 @@ impl KdeWording {
     }
 }
 
+/// `text` with the value of each `{name}` in its place (0003 D5.5).
+///
+/// In one pass, because a value may have an argument's name in it: an archive may be called
+/// `{entry}.zip`. A name that nobody has a value for stays as it is, and is noticed.
+pub(crate) fn fill(text: &str, value_of: impl Fn(&str) -> Option<String>) -> String {
+    let mut filled = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some((before, from_name)) = rest.split_once('{') {
+        filled.push_str(before);
+        match from_name.split_once('}').and_then(|(name, after)| Some((value_of(name)?, after))) {
+            Some((value, after)) => {
+                filled.push_str(&value);
+                rest = after;
+            }
+            None => {
+                filled.push('{');
+                rest = from_name;
+            }
+        }
+    }
+    filled + rest
+}
+
+/// What happened, and in a line of its own what can be done. Neither obeys what it quotes.
+pub(crate) fn failure_in_words(failure: &JobFailure) -> String {
+    let lines = [Some(&failure.what), failure.remedy.as_ref()].into_iter().flatten();
+    // Each by itself: the break between them is ours, and one inside is the archive's.
+    lines.map(|line| legible_text(line)).collect::<Vec<_>>().join("\n")
+}
+
 /// For whoever maintains the app or packages it. Never for its user: that goes in a
 /// window.
 pub(crate) fn report(what: impl fmt::Display) {
@@ -46,4 +77,26 @@ pub(crate) fn report(what: impl fmt::Display) {
 /// time it is run.
 pub(crate) fn report_not_written(what: impl fmt::Display) {
     report(format_args!("the plan wants {what}, which the KDE realiser cannot do yet; the app goes on without it"));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_value_is_put_in_once_whatever_is_in_it() {
+        let value_of = |name: &str| match name {
+            "entry" => Some("{archive}{.txt".to_owned()),
+            "archive" => Some("shore.zip".to_owned()),
+            _ => None,
+        };
+        assert_eq!(fill("“{entry}” in “{archive}”", value_of), "“{archive}{.txt” in “shore.zip”");
+        assert_eq!(fill("{sand} of {archive}, {", value_of), "{sand} of shore.zip, {");
+    }
+
+    #[test]
+    fn a_failure_quotes_a_name_without_obeying_it() {
+        let failure = JobFailure { what: "“a\nb” is damaged.".to_owned(), to: None, remedy: Some("Get it again.".to_owned()), way_past: None };
+        assert_eq!(failure_in_words(&failure), "“a⏎b” is damaged.\nGet it again.");
+    }
 }

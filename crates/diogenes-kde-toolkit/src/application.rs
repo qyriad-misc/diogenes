@@ -1,16 +1,18 @@
 //! The application object, and the order things are started in.
 
+use std::cell::Cell;
 use std::ffi::{CStr, CString, OsString, c_char, c_int};
 use std::fmt;
 use std::os::unix::ffi::OsStringExt as _;
 use std::process::ExitCode;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 
 use diogenes_kde_qt6c_sys as sys;
 
-use crate::callback;
+use crate::callback::{self, KdeCallbackState};
 use crate::item_model;
-use crate::ownership::{self, KdeQtOwned};
+use crate::ownership::{self, KdeQtOwned, KdeQtParented};
 use crate::runtime_versions::{KdeRuntimeVersions, demand_the_qt_we_were_built_against};
 use crate::string::lent;
 use crate::thread::KdeUiThread;
@@ -211,10 +213,101 @@ impl KdeApplication {
     }
 
     /// Ends the event loop once Qt gets back to it.
+    ///
+    /// `QCoreApplication::exit(0)` and not `quit()`, which on a desktop asks first, by the same
+    /// event as one from outside (`on_quit_from_outside`).
     pub fn quit(_ui: KdeUiThread) {
+        // SAFETY: a static function that needs the application object.
+        unsafe { sys::QCoreApplication_Exit() };
+    }
+
+    /// Has `asked` run instead of ending the program when something outside asks for that: the
+    /// method `quit` of `/MainApplication` on the session bus, which Qt has in every program.
+    /// Qt would close every window, dialogs of KDE's among them, and end the event loop,
+    /// whatever holds it.
+    ///
+    /// Such a request is a `QEvent::Quit` that is `spontaneous()`. The one by which Qt ends a
+    /// program that has nothing left to show or to do is not, and is let through. (Verified by
+    /// experiment, decision 0027.)
+    pub fn on_quit_from_outside(ui: KdeUiThread, asked: impl Fn(KdeUiThread) + 'static) {
+        // SAFETY: the application object exists. The filter is new, has no parent, and is never
+        // deleted; it is constructed by `QObject_New`, which makes the overridable subclass.
+        unsafe {
+            let filter = KdeQtParented::<sys::QObject>::from_raw(ui, sys::QObject_New());
+            callback::table(&QUIT_ASKED).insert(ui, &filter, OnQuitAsked(Box::new(asked))).expect("the object is never deleted");
+            let filter = filter.as_ptr_now(ui).expect("the object is never deleted");
+            sys::QObject_OnEventFilter(filter, filter_quit);
+            sys::QObject_InstallEventFilter(sys::QCoreApplication_Instance().cast(), filter);
+        }
+    }
+
+    /// `QCoreApplication::quit()`: asks as something outside would, for a test.
+    pub fn ask_to_quit_as_from_outside(_ui: KdeUiThread) {
         // SAFETY: a static function that needs the application object.
         unsafe { sys::QCoreApplication_Quit() };
     }
+
+    /// Runs `then` once, after this long, from the event loop.
+    pub fn run_after(ui: KdeUiThread, wait: Duration, then: impl FnOnce(KdeUiThread) + 'static) {
+        // SAFETY: the application object exists, and owns the timer, which `timed_out` deletes.
+        unsafe {
+            let timer = KdeQtParented::<sys::QTimer>::from_raw(ui, sys::QTimer_New2(sys::QCoreApplication_Instance().cast()));
+            callback::table(&WAITING).insert(ui, &timer, AfterWaiting(Cell::new(Some(Box::new(then))))).expect("it was made just now");
+            let timer = timer.as_ptr_now(ui).expect("it was made just now");
+            sys::QTimer_SetSingleShot(timer, true);
+            sys::QTimer_Connect_Timeout(timer, timed_out);
+            sys::QTimer_Start(timer, c_int::try_from(wait.as_millis()).unwrap_or(c_int::MAX));
+        }
+    }
+}
+
+struct OnQuitAsked(Box<dyn Fn(KdeUiThread)>);
+
+impl fmt::Debug for OnQuitAsked {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("OnQuitAsked(…)")
+    }
+}
+
+type Waiting = Box<dyn FnOnce(KdeUiThread)>;
+
+struct AfterWaiting(Cell<Option<Waiting>>);
+
+impl fmt::Debug for AfterWaiting {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("AfterWaiting(…)")
+    }
+}
+
+thread_local! {
+    static QUIT_ASKED: KdeCallbackState<OnQuitAsked> = const { KdeCallbackState::new() };
+    static WAITING: KdeCallbackState<AfterWaiting> = const { KdeCallbackState::new() };
+}
+
+/// `QObject::eventFilter`, for every event of every object of the program: so the one that is
+/// meant is told from the others before anything else is done.
+unsafe extern "C" fn filter_quit(filter: *mut sys::QObject, _watched: *mut sys::QObject, event: *mut sys::QEvent) -> bool {
+    const QUIT: c_int = sys::QEVENT_TYPE_QUIT as c_int;
+    // SAFETY: Qt passes a live event.
+    if unsafe { sys::QEvent_Type(event) != QUIT || !sys::QEvent_Spontaneous(event) } {
+        return false;
+    }
+    callback::enter("the event filter for QEvent::Quit", |ui| {
+        if let Some(asked) = callback::state_of::<sys::QObject, _>(&QUIT_ASKED, filter) {
+            (asked.0)(ui);
+        }
+        true
+    })
+}
+
+unsafe extern "C" fn timed_out(timer: *mut sys::QTimer) {
+    callback::enter("the slot of QTimer::timeout", |ui| {
+        // SAFETY: Qt passes the timer, alive; deletion waits for the event loop.
+        unsafe { sys::QObject_DeleteLater(timer.cast()) };
+        if let Some(then) = callback::state_of::<sys::QTimer, _>(&WAITING, timer).and_then(|waiting| waiting.0.take()) {
+            then(ui);
+        }
+    });
 }
 
 /// `setWindowIcon(QIcon::fromTheme(name, windowIcon()))`, as Ark and Dolphin do. The About

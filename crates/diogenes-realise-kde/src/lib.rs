@@ -17,7 +17,9 @@
 //! | `shell` | what happens in a turn; which windows there are, and which takes a document |
 //! | `window`, `actions`, `menu_bar` | one window, from its `KdeWindowPlan`, and its tabs; KXmlGui builds its menus and toolbars |
 //! | `page` | what is shown of one document, in a tab of some window |
-//! | `gather` | what asks |
+//! | `prompt`, `gather` | what asks, and what each answer means |
+//! | `job` | a job where KDE shows jobs, what keeps the process for one, and what is said of its end |
+//! | `context_menu` | the menu of a right click |
 //! | `failure` | what is said of an archive that could not be read |
 //! | `rc_file` | whether the installed `.rc` is this program's |
 //! | [`collection`] | the list |
@@ -32,10 +34,13 @@
 mod actions;
 mod arrivals;
 pub mod collection;
+mod context_menu;
 mod failure;
 mod gather;
+mod job;
 mod menu_bar;
 mod page;
+mod prompt;
 mod rc_file;
 mod shell;
 mod started;
@@ -79,6 +84,12 @@ pub fn realise_kde(
     }
     let shell = KdeShell::new(plan, definition, store);
     application.shell.set(shell.weak()).expect("an application is realised once");
+    let asked_to_quit = shell.weak();
+    KdeApplication::on_quit_from_outside(application.application.ui(), move |ui| {
+        if let Some(shell) = asked_to_quit.upgrade() {
+            shell.quit_from_outside(ui);
+        }
+    });
     shell.open_files(application.files);
     KdeRealisedApp { application: application.application, shell }
 }
@@ -126,6 +137,12 @@ impl KdeRealisedApp {
             tabs: window.tabs.clone(),
         });
         shown.collect()
+    }
+
+    /// What asks something now, oldest question first, each with the window it is in, if it is in
+    /// any: what an action needs, what is asked before something is done, and what jobs ask.
+    pub fn questions(&self) -> Vec<(KdeQtParented<qt::QDialog>, Option<KdeQtParented<qt::KXmlGuiWindow>>)> {
+        self.shell.asked.dialogs()
     }
 
     /// Runs until the last window has closed, or an action ends the app where the plan has

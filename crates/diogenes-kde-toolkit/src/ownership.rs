@@ -202,6 +202,19 @@ impl<T: KdeUpcastsTo<sys::QObject>> KdeQtParented<T> {
 }
 
 impl<T: KdeQtClass> KdeQtParented<T> {
+    /// The same object, as one of the classes it is derived from.
+    pub fn upcast<B: KdeQtClass>(&self) -> KdeQtParented<B>
+    where
+        T: KdeUpcastsTo<B>,
+    {
+        KdeQtParented { whereabouts: Rc::clone(&self.whereabouts), class: PhantomData }
+    }
+
+    /// Whether both are handles to one object, or were while it was there.
+    pub fn is_same_object<B: KdeQtClass>(&self, other: &KdeQtParented<B>) -> bool {
+        Rc::ptr_eq(&self.whereabouts, &other.whereabouts)
+    }
+
     /// [`KdeQtHandle::raw`] as a plain pointer.
     pub(crate) fn as_ptr_now(&self, ui: KdeUiThread) -> Result<*mut T::Raw, KdeQtObjectGone> {
         self.raw(ui).map(NonNull::as_ptr)

@@ -33,6 +33,9 @@ name = "kde-window-with-rows"
 [[example]]
 name = "kde-rows-at-scale"
 
+[[example]]
+name = "kde-job"
+
 # One process, one QApplication, on the main thread: what Rust's test harness
 # does not give a test.
 [[test]]

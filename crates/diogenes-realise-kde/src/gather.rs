@@ -1,28 +1,54 @@
 //! Asking for what an action needs (0002 D7).
 
 use std::path::PathBuf;
-use std::rc::Rc;
 
-use diogenes_kde_toolkit::{KdeFileChoice, KdeFileDialogMethods, KdeQtObjectGone, KdeQtParented, KdeUiThread, KdeWidgetMethods, new_file_dialog, qt};
-use diogenes_plan::kde::{KdeFileDialogMode, KdeFileDialogPlan, KdeFileFilter};
-use diogenes_store::{Intent, ParamValue, PromptAnswer, PromptId};
+use diogenes_kde_toolkit::{
+    KdeDialogParent, KdeFileChoice, KdeFileDialogMethods, KdeQtObjectGone, KdeQtParented, KdeUiThread, KdeWidgetMethods, new_file_dialog, new_password_dialog, qt,
+};
+use diogenes_plan::kde::{KdeFileDialogMode, KdeFileDialogPlan, KdeFileFilter, KdeGatheringDialog};
+use diogenes_store::{ParamSecret, ParamValue, PromptAnswer};
 use diogenes_ui_model::{ParamId, Platform};
 
 use crate::shell::KdeShell;
+use crate::wording::report_not_written;
 
 /// What Qt calls "All files" (`QFileDialog::setMimeTypeFilters`), as `KdeFileFilter` says.
 const ANY_FILE: &str = "application/octet-stream";
 
-/// Shows the dialog over `parent` and returns. The answer goes to the store when there is
-/// one.
-pub(crate) fn ask_for_file(
+/// The dialog, not shown yet; `answered` runs once. `None`: it is one that is not written yet, or
+/// there is no window to ask in.
+pub(crate) fn ask_for_parameters(
     ui: KdeUiThread,
-    shell: &Rc<KdeShell>,
-    prompt: PromptId,
+    shell: &KdeShell,
+    plan: &'static KdeGatheringDialog,
+    initial: &[(ParamId, ParamValue)],
+    parent: KdeDialogParent<'_>,
+    answered: impl FnOnce(PromptAnswer) + 'static,
+) -> Result<Option<KdeQtParented<qt::QDialog>>, KdeQtObjectGone> {
+    match (plan, parent) {
+        (KdeGatheringDialog::FileDialog(plan), Some(parent)) => ask_for_file(ui, shell, plan, initial, parent, answered).map(Some),
+        (KdeGatheringDialog::PasswordDialog { param, prompt }, _) => new_password_dialog(ui, parent, &shell.wording.plain(prompt), None, |_ui, typed| {
+            let gathered = |typed| PromptAnswer::Gathered(vec![(*param, ParamValue::Secret(Some(ParamSecret::new(typed))))]);
+            answered(typed.map_or(PromptAnswer::Dismissed, gathered));
+        })
+        .map(Some),
+        // They come with options and settings (roadmap package M3.H).
+        (KdeGatheringDialog::FileWidgetWithOptions { .. } | KdeGatheringDialog::FormDialog { .. }, _) => {
+            report_not_written(format_args!("a dialog with rows in it: {plan:?}"));
+            Ok(None)
+        }
+        (KdeGatheringDialog::FileDialog(_), None) => Ok(None),
+    }
+}
+
+fn ask_for_file(
+    ui: KdeUiThread,
+    shell: &KdeShell,
     plan: &'static KdeFileDialogPlan,
     initial: &[(ParamId, ParamValue)],
-    parent: &KdeQtParented<qt::KXmlGuiWindow>,
-) -> Result<KdeQtParented<qt::QFileDialog>, KdeQtObjectGone> {
+    parent: &KdeQtParented<qt::QWidget>,
+    answered: impl FnOnce(PromptAnswer) + 'static,
+) -> Result<KdeQtParented<qt::QDialog>, KdeQtObjectGone> {
     let dialog = new_file_dialog(
         ui,
         parent,
@@ -34,6 +60,9 @@ pub(crate) fn ask_for_file(
         },
     )?;
     dialog.set_window_title(ui, &shell.wording.plain(&plan.title))?;
+    if let Some(label) = &plan.accept_label {
+        dialog.set_accept_label(ui, &shell.wording.with_mnemonic(label))?;
+    }
     match &plan.offers {
         KdeFileFilter::Anything => {}
         KdeFileFilter::Documents(kinds) => {
@@ -54,14 +83,10 @@ pub(crate) fn ask_for_file(
         Some(_) | None => {}
     }
 
-    let shell = Rc::downgrade(shell);
-    dialog.open(ui, move |_ui, chosen| {
-        // Taken down because the prompt has gone: there is nobody to answer.
-        let Some(shell) = shell.upgrade().filter(|shell| shell.has_been_answered(prompt)) else { return };
-        let answer = chosen.and_then(|paths| value_of(plan.mode, paths)).map_or(PromptAnswer::Dismissed, |value| PromptAnswer::Gathered(vec![(plan.param, value)]));
-        shell.store.dispatch(Intent::PromptAnswered { prompt, answer });
+    dialog.on_chosen(ui, move |_ui, chosen| {
+        answered(chosen.and_then(|paths| value_of(plan.mode, paths)).map_or(PromptAnswer::Dismissed, |value| PromptAnswer::Gathered(vec![(plan.param, value)])));
     })?;
-    Ok(dialog)
+    Ok(dialog.upcast())
 }
 
 /// `None`: nothing was chosen after all.

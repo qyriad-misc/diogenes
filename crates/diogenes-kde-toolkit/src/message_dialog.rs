@@ -4,26 +4,24 @@
 //! The functions of `KMessageBox` that ask run an event loop until there is an answer, which
 //! nothing here may do inside a callback.
 
-use std::cell::Cell;
 use std::ffi::c_int;
-use std::fmt;
 
 use diogenes_kde_qt6c_sys as sys;
 
-use crate::callback::{self, KdeCallbackState};
-use crate::class::KdeUpcastsTo;
+use crate::callback;
+use crate::dialog::{KdeDialogParent, parent_pointer, when_finished};
 use crate::list::KdeReturnedList;
 use crate::ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtOwned, KdeQtParented};
-use crate::string::lent;
+use crate::string::{lent, shown_as_it_is};
 use crate::thread::KdeUiThread;
 
-/// Which icon it has, and which button Return presses at first.
+/// Which icon and sound it has, and which button Return presses at first.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KdeMessageDialogKind {
-    /// `QuestionTwoActionsCancel`: the first action, also after the check box was used. KDE
-    /// leaves that to the order of the widgets, by which it is the second.
+    /// The first action, also after the check box was used. KDE leaves that to the order of the
+    /// widgets, by which it is the second.
     Question,
-    /// `WarningTwoActionsCancel`: Cancel.
+    /// The button that does nothing: the last.
     Warning,
 }
 
@@ -35,6 +33,39 @@ pub struct KdeGuiItemText<'a> {
     pub icon: Option<&'a str>,
 }
 
+/// What a button has.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KdeGuiItemOf<'a> {
+    /// `KStandardGuiItem::cancel()`
+    KdeCancel,
+    /// `KStandardGuiItem::del()`
+    KdeDelete,
+    App(KdeGuiItemText<'a>),
+}
+
+impl KdeGuiItemOf<'_> {
+    fn gui_item(self) -> KdeQtOwned<sys::KGuiItem> {
+        // SAFETY: each returns a value for us to delete; the texts are copied.
+        unsafe {
+            KdeQtOwned::from_raw(match self {
+                KdeGuiItemOf::KdeCancel => sys::KStandardGuiItem_Cancel(),
+                KdeGuiItemOf::KdeDelete => sys::KStandardGuiItem_Del(),
+                // KGuiItem(const QString& text, const QString& iconName)
+                KdeGuiItemOf::App(KdeGuiItemText { text, icon }) => sys::KGuiItem_New5(lent(text), lent(icon.unwrap_or_default())),
+            })
+        }
+    }
+}
+
+/// The buttons a `KMessageDialog` can have.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KdeMessageDialogButtons<'a> {
+    pub primary: KdeGuiItemOf<'a>,
+    pub secondary: Option<KdeGuiItemOf<'a>>,
+    /// What Escape presses. `None`: Escape is the second action, which there then is.
+    pub cancel: Option<KdeGuiItemOf<'a>>,
+}
+
 /// The button that ended it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KdeMessageDialogAnswer {
@@ -44,44 +75,33 @@ pub enum KdeMessageDialogAnswer {
     Cancel,
 }
 
-/// `new KMessageDialog(type, text, parent)` with these two buttons and KDE's own "Cancel",
-/// not shown yet.
-///
-/// Its label reads markup if it finds any and has no way to be told not to; so give it an app's
-/// own words and no file's name.
-pub fn new_message_dialog<W>(
+/// `new KMessageDialog(type, text, parent)` with these buttons, not shown yet. It shows `text`
+/// as it is, and never as markup.
+pub fn new_message_dialog(
     ui: KdeUiThread,
-    parent: &W,
+    parent: KdeDialogParent<'_>,
     kind: KdeMessageDialogKind,
     text: &str,
-    primary: KdeGuiItemText<'_>,
-    secondary: KdeGuiItemText<'_>,
-) -> Result<KdeQtParented<sys::KMessageDialog>, KdeQtObjectGone>
-where
-    W: KdeQtHandle<Class: KdeUpcastsTo<sys::QWidget>>,
-{
+    KdeMessageDialogButtons { primary, secondary, cancel }: KdeMessageDialogButtons<'_>,
+) -> Result<KdeQtParented<sys::KMessageDialog>, KdeQtObjectGone> {
     let is_question = kind == KdeMessageDialogKind::Question;
-    let kind = match kind {
-        KdeMessageDialogKind::Question => sys::KMESSAGEDIALOG_TYPE_QUESTIONTWOACTIONSCANCEL,
-        KdeMessageDialogKind::Warning => sys::KMESSAGEDIALOG_TYPE_WARNINGTWOACTIONSCANCEL,
+    let kind = match (kind, secondary.is_some() && cancel.is_some()) {
+        (KdeMessageDialogKind::Question, true) => sys::KMESSAGEDIALOG_TYPE_QUESTIONTWOACTIONSCANCEL,
+        (KdeMessageDialogKind::Question, false) => sys::KMESSAGEDIALOG_TYPE_QUESTIONTWOACTIONS,
+        (KdeMessageDialogKind::Warning, true) => sys::KMESSAGEDIALOG_TYPE_WARNINGTWOACTIONSCANCEL,
+        (KdeMessageDialogKind::Warning, false) => sys::KMESSAGEDIALOG_TYPE_WARNINGTWOACTIONS,
     };
-    // SAFETY: the parent is alive, on its thread, and a QWidget at this address; it owns the
-    // dialog, which has its button box from birth and that its buttons from `setButtons`. The items and the icon are values for us to delete, and are copied.
+    let dialog = new_dialog(ui, parent, kind, text)?;
+    let raw = dialog.as_ptr_now(ui)?;
+    // SAFETY: alive, on its thread; it has its button box from birth and that its buttons from
+    // `setButtons`. The items are values for us to delete, and are copied.
     unsafe {
-        // KMessageDialog(Type, const QString& text, QWidget* parent)
-        let raw = sys::KMessageDialog_New3(c_int::try_from(kind).expect("Type's values are small"), lent(text), parent.raw(ui)?.as_ptr().cast());
-        let dialog = KdeQtParented::from_raw(ui, raw);
-        let item = |KdeGuiItemText { text, icon }: KdeGuiItemText<'_>| -> KdeQtOwned<sys::KGuiItem> {
-            // KGuiItem(const QString& text, const QString& iconName)
-            KdeQtOwned::from_raw(sys::KGuiItem_New5(lent(text), lent(icon.unwrap_or_default())))
-        };
-        let (primary, secondary) = (item(primary), item(secondary));
-        let cancel: KdeQtOwned<sys::KGuiItem> = KdeQtOwned::from_raw(sys::KStandardGuiItem_Cancel());
+        let cancel = cancel.unwrap_or(KdeGuiItemOf::KdeCancel).gui_item();
+        let primary = primary.gui_item();
+        // KDE has no question with one action and Cancel: Cancel is then the second of two.
+        let secondary = secondary.map(KdeGuiItemOf::gui_item);
         // setButtons(const KGuiItem& primary, const KGuiItem& secondary, const KGuiItem& cancel)
-        sys::KMessageDialog_SetButtons3(raw, primary.as_ptr(), secondary.as_ptr(), cancel.as_ptr());
-        // One that is null stands for the kind's own.
-        let icon: KdeQtOwned<sys::QIcon> = KdeQtOwned::from_raw(sys::QIcon_New());
-        sys::KMessageDialog_SetIcon(raw, icon.as_ptr());
+        sys::KMessageDialog_SetButtons3(raw, primary.as_ptr(), secondary.as_ref().unwrap_or(&cancel).as_ptr(), cancel.as_ptr());
         if is_question {
             const YES: c_int = sys::QDIALOGBUTTONBOX_STANDARDBUTTON_YES as c_int;
             let children: KdeReturnedList<sys::QObject> = KdeReturnedList::from_raw(sys::QObject_Children(raw.cast()));
@@ -94,6 +114,44 @@ where
                 }
             }
         }
+    }
+    Ok(dialog)
+}
+
+/// What is to be told and not asked.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KdeNoticeKind {
+    Information,
+    Error,
+}
+
+/// `new KMessageDialog(type, text, parent)` with KDE's own "OK", not shown yet; it deletes
+/// itself once it has been read. It shows `text` as it is, and never as markup.
+pub fn new_notice_dialog(ui: KdeUiThread, parent: KdeDialogParent<'_>, kind: KdeNoticeKind, title: &str, text: &str) -> Result<KdeQtParented<sys::QDialog>, KdeQtObjectGone> {
+    let kind = match kind {
+        KdeNoticeKind::Information => sys::KMESSAGEDIALOG_TYPE_INFORMATION,
+        KdeNoticeKind::Error => sys::KMESSAGEDIALOG_TYPE_ERROR,
+    };
+    let dialog = new_dialog(ui, parent, kind, text)?;
+    // SAFETY: alive, on its thread. Without items its one button is "OK".
+    unsafe { sys::KMessageDialog_SetButtons(dialog.as_ptr_now(ui)?) };
+    dialog.set_message_caption(ui, title)?;
+    let dialog = dialog.upcast();
+    when_finished(ui, &dialog, |_, _| {})?;
+    Ok(dialog)
+}
+
+fn new_dialog(ui: KdeUiThread, parent: KdeDialogParent<'_>, kind: sys::KMessageDialog__Type, text: &str) -> Result<KdeQtParented<sys::KMessageDialog>, KdeQtObjectGone> {
+    let parent = parent_pointer(ui, parent)?;
+    // SAFETY: the parent is null or alive, on this thread. The dialog is deleted by it or by
+    // `when_finished`. The icon is a value for us to delete, and is copied; one that is null
+    // stands for the kind's own.
+    unsafe {
+        // KMessageDialog(Type, const QString& text, QWidget* parent)
+        let raw = sys::KMessageDialog_New3(c_int::try_from(kind).expect("Type's values are small"), lent(&shown_as_it_is(text)), parent);
+        let dialog = KdeQtParented::from_raw(ui, raw);
+        let icon: KdeQtOwned<sys::QIcon> = KdeQtOwned::from_raw(sys::QIcon_New());
+        sys::KMessageDialog_SetIcon(raw, icon.as_ptr());
         Ok(dialog)
     }
 }
@@ -121,33 +179,35 @@ pub trait KdeMessageDialogMethods: KdeQtHandle<Class = sys::KMessageDialog> {
         Ok(())
     }
 
-    /// `QDialog::open()`: shows it over its parent and returns. Once it is answered `answered`
-    /// runs, once, with whether not to be asked again was checked, and the dialog deletes itself.
-    /// If it is deleted before, with its parent, `answered` never runs.
-    fn ask(&self, ui: KdeUiThread, answered: impl FnOnce(KdeUiThread, KdeMessageDialogAnswer, bool) + 'static) -> Result<(), KdeQtObjectGone> {
-        let raw = self.raw(ui)?.as_ptr();
-        let table = callback::table(&ANSWERED);
-        let already_connected = table.get::<sys::KMessageDialog>(raw).is_some();
-        table.insert(ui, self, OnAnswered(Cell::new(Some(Box::new(answered)))))?;
-        // SAFETY: alive, on its thread, and starts with its QDialog (upcasts.rs); the slot
-        // captures nothing.
-        unsafe {
-            if !already_connected {
-                sys::QDialog_Connect_Finished(raw.cast(), message_dialog_finished);
-            }
-            sys::QDialog_Open(raw.cast());
-        }
-        Ok(())
+    /// Has `answered` run once, with whether not to be asked again was checked; the dialog then
+    /// deletes itself. If it is deleted before, with its parent, `answered` never runs. It is
+    /// shown by [`KdeDialogMethods`](crate::KdeDialogMethods).
+    fn on_answered(&self, ui: KdeUiThread, answered: impl FnOnce(KdeUiThread, KdeMessageDialogAnswer, bool) + 'static) -> Result<(), KdeQtObjectGone> {
+        // SAFETY: alive, on its thread, and Qt's to delete since `new_dialog`.
+        let dialog: KdeQtParented<sys::KMessageDialog> = unsafe { KdeQtParented::from_raw(ui, self.raw(ui)?.as_ptr()) };
+        let asked = dialog.clone();
+        when_finished(ui, &dialog.upcast(), move |ui, result| {
+            const PRIMARY: c_int = sys::KMESSAGEDIALOG_BUTTONTYPE_PRIMARYACTION as c_int;
+            const SECONDARY: c_int = sys::KMESSAGEDIALOG_BUTTONTYPE_SECONDARYACTION as c_int;
+            // SAFETY: alive, for its deletion waits for the event loop.
+            let not_again = asked.as_ptr_now(ui).is_ok_and(|dialog| unsafe { sys::KMessageDialog_IsDontAskAgainChecked(dialog) });
+            let answer = match result {
+                PRIMARY => KdeMessageDialogAnswer::Primary,
+                SECONDARY => KdeMessageDialogAnswer::Secondary,
+                _ => KdeMessageDialogAnswer::Cancel,
+            };
+            answered(ui, answer, not_again);
+        })
     }
 
-    /// `QDialog::done(int)`: as if this button had been pressed.
+    /// As if this button had been pressed.
     fn answer(&self, ui: KdeUiThread, answer: KdeMessageDialogAnswer) -> Result<(), KdeQtObjectGone> {
         let button = match answer {
             KdeMessageDialogAnswer::Primary => sys::KMESSAGEDIALOG_BUTTONTYPE_PRIMARYACTION,
             KdeMessageDialogAnswer::Secondary => sys::KMESSAGEDIALOG_BUTTONTYPE_SECONDARYACTION,
             KdeMessageDialogAnswer::Cancel => sys::KMESSAGEDIALOG_BUTTONTYPE_CANCEL,
         };
-        // SAFETY: as for `ask`.
+        // SAFETY: alive, on its thread, and starts with its QDialog (upcasts.rs).
         unsafe { sys::QDialog_Done(self.raw(ui)?.as_ptr().cast(), c_int::try_from(button).expect("ButtonType's values are small")) };
         Ok(())
     }
@@ -175,43 +235,4 @@ pub fn never_ask_again(_ui: KdeUiThread, name: &str) {
     const PRIMARY: c_int = sys::KMESSAGEBOX_BUTTONCODE_PRIMARYACTION as c_int;
     // SAFETY: as above; the name is copied.
     unsafe { sys::KMessageBox_SaveDontShowAgainTwoActions(lent(name), PRIMARY) };
-}
-
-type Answered = Box<dyn FnOnce(KdeUiThread, KdeMessageDialogAnswer, bool)>;
-
-/// Empty once it has run.
-struct OnAnswered(Cell<Option<Answered>>);
-
-impl fmt::Debug for OnAnswered {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("OnAnswered(…)")
-    }
-}
-
-thread_local! {
-    static ANSWERED: KdeCallbackState<OnAnswered> = const { KdeCallbackState::new() };
-}
-
-/// Escape makes it finish twice: `KMessageDialog` answers `rejected` with `done(Cancel)`, and Qt
-/// goes on to say `finished` of the first.
-unsafe extern "C" fn message_dialog_finished(dialog: *mut sys::QDialog, result: c_int) {
-    callback::enter("the slot of KMessageDialog::finished", |ui| {
-        const PRIMARY: c_int = sys::KMESSAGEDIALOG_BUTTONTYPE_PRIMARYACTION as c_int;
-        const SECONDARY: c_int = sys::KMESSAGEDIALOG_BUTTONTYPE_SECONDARYACTION as c_int;
-        // The address a KMessageDialog is registered under is its QDialog's too (upcasts.rs).
-        let dialog: *mut sys::KMessageDialog = dialog.cast();
-        let Some(answered) = callback::state_of::<sys::KMessageDialog, _>(&ANSWERED, dialog).and_then(|state| state.0.take()) else { return };
-        // SAFETY: Qt passes the dialog that has finished, alive and a KMessageDialog, because
-        // only `ask` connects this. Deletion waits for the event loop.
-        let not_again = unsafe {
-            sys::QObject_DeleteLater(dialog.cast());
-            sys::KMessageDialog_IsDontAskAgainChecked(dialog)
-        };
-        let answer = match result {
-            PRIMARY => KdeMessageDialogAnswer::Primary,
-            SECONDARY => KdeMessageDialogAnswer::Secondary,
-            _ => KdeMessageDialogAnswer::Cancel,
-        };
-        answered(ui, answer, not_again);
-    });
 }

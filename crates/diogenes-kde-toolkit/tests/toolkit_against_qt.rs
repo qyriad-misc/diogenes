@@ -21,9 +21,9 @@ mod linux {
 
     use diogenes_kde_toolkit::{
         KdeActionCollectionMethods, KdeActionMethods, KdeApplication, KdeCellValue, KdeItemModel, KdeItemModelSource, KdeMainWindowMethods,
-        KdeGuiItemText, KdeMessageDialogAnswer, KdeMessageDialogKind, KdeMessageDialogMethods, KdeMimeDatabase, KdeStandardKeys, KdeTabWidgetMethods, KdeRowGesture, KdeRowId, KdeRowPlace, KdeSelectedRows, KdeSortOrder, KdeStackedWidgetMethods, KdeStandardWindowOptions, KdeStartError,
+        KdeColumnMethods, KdeDialogMethods, KdeGuiItemOf, KdeGuiItemText, KdeIncomingFile, KdeJobAmount, KdeJobHandlers, KdeJobMethods, KdeJobProgress, KdeMessageDialogAnswer, KdeMessageDialogButtons, KdeMessageDialogKind, KdeMessageDialogMethods, KdeRenameDialogResult, KdeRowFill, KdeSkipDialogResult, KdeMenuMethods, KdeMimeDatabase, KdeStandardKeys, KdeTabWidgetMethods, KdeRowGesture, KdeRowId, KdeRowPlace, KdeSelectedRows, KdeSortOrder, KdeStackedWidgetMethods, KdeStandardWindowOptions, KdeStartError,
         KdeTreeViewColumnMethods, KdeTreeViewMethods, KdeUiThread, KdeUiThreadWaker,
-        KdeWidgetMethods, KdeXmlGuiWindowMethods, is_still_to_be_asked, never_ask_again, new_message_dialog, new_stacked_widget, new_tab_widget, new_tree_view, new_widget, new_xml_gui_window, qt,
+        KdeWidgetMethods, KdeXmlGuiWindowMethods, is_still_to_be_asked, never_ask_again, lay_out_as_column, new_job, new_job_row, new_message_dialog, new_rename_dialog, new_skip_dialog, new_stacked_widget, new_tab_widget, new_tree_view, new_widget, new_window_job_tracker, new_xml_gui_window, qt,
     };
 
     use crate::support::{Alive as _, IDENTITY, Rows, counting, view_of};
@@ -60,6 +60,9 @@ mod linux {
             ("tabs say what was asked of them", tabs_say_what_was_asked_of_them),
             ("a message dialog answers once, and KDE remembers what not to ask", a_message_dialog_answers_once),
             ("an action has the keys KDE has for changing tabs", an_action_has_kdes_keys_for_tabs),
+            ("KDE's dialogs for a job's questions say what was pressed", dialogs_for_a_jobs_questions_say_what_was_pressed),
+            ("a job shows in a window, and asks before it is killed or suspended", a_job_shows_in_a_window_and_asks),
+            ("an action that others drop down from is an action like any other", an_action_with_a_menu_is_an_action),
         ];
         for (name, test) in tests {
             test(ui);
@@ -379,12 +382,14 @@ mod linux {
         let answers = Rc::new(RefCell::new(Vec::new()));
         let ask = |not_again| {
             let (close, keep) = (KdeGuiItemText { text: "Close &Window", icon: Some("window-close") }, KdeGuiItemText { text: "Close &Tab", icon: None });
-            let dialog = new_message_dialog(ui, &window, KdeMessageDialogKind::Question, "Close all of it?", close, keep).unwrap();
+            let buttons = KdeMessageDialogButtons { primary: KdeGuiItemOf::App(close), secondary: Some(KdeGuiItemOf::App(keep)), cancel: Some(KdeGuiItemOf::KdeCancel) };
+            let dialog = new_message_dialog(ui, Some(&window.upcast()), KdeMessageDialogKind::Question, "Close all of it?", buttons).unwrap();
             dialog.set_message_caption(ui, "Close").unwrap();
             dialog.offer_not_to_ask_again(ui, "Do not ask again").unwrap();
             dialog.check_not_to_ask_again(ui, not_again).unwrap();
             let answers = Rc::clone(&answers);
-            dialog.ask(ui, move |_ui, answer, not_again| answers.borrow_mut().push((answer, not_again))).unwrap();
+            dialog.on_answered(ui, move |_ui, answer, not_again| answers.borrow_mut().push((answer, not_again))).unwrap();
+            dialog.open_over_its_parent(ui).unwrap();
             assert!(dialog.is_wanted_visible(ui).unwrap());
             dialog
         };
@@ -414,6 +419,102 @@ mod linux {
         assert_eq!(next.shortcuts(ui).unwrap(), ["Ctrl+PgDown", "Ctrl+]", "Ctrl+Tab"]);
         next.set_default_shortcuts_like(ui, KdeStandardKeys::PreviousTab, &[]).unwrap();
         assert_eq!(next.shortcuts(ui).unwrap(), ["Ctrl+PgUp", "Ctrl+["]);
+    }
+
+    fn dialogs_for_a_jobs_questions_say_what_was_pressed(ui: KdeUiThread) {
+        let window = new_xml_gui_window(ui);
+        window.show(ui).unwrap();
+        let parent = window.upcast();
+        let answers = Rc::new(RefCell::new(Vec::new()));
+        for (over, press) in [
+            (Some(&parent), KdeRenameDialogResult::Skip),
+            (Some(&parent), KdeRenameDialogResult::AutoSkip),
+            (None, KdeRenameDialogResult::Overwrite),
+            (None, KdeRenameDialogResult::OverwriteAll),
+            (None, KdeRenameDialogResult::Cancel),
+        ] {
+            let incoming = KdeIncomingFile { scheme: "ark", path: "/shore.zip/shell <1>", size: Some(5) };
+            let kept = Rc::clone(&answers);
+            let dialog = new_rename_dialog(ui, over, "File Already Exists", incoming, "/dev/null", move |_ui, result| kept.borrow_mut().push((press, result))).unwrap();
+            dialog.open_without_activating(ui).unwrap();
+            assert!(dialog.is_wanted_visible(ui).unwrap());
+            dialog.finish_with(ui, press.number()).unwrap();
+        }
+        let answered = answers.take();
+        assert!(answered.len() == 5 && answered.iter().all(|(pressed, result)| pressed == result), "{answered:?}");
+
+        let answers = Rc::new(RefCell::new(Vec::new()));
+        for press in [Some(KdeSkipDialogResult::Retry), Some(KdeSkipDialogResult::Skip), Some(KdeSkipDialogResult::AutoSkip), None] {
+            let kept = Rc::clone(&answers);
+            let dialog = new_skip_dialog(ui, Some(&parent), "The shell is occupied.", move |_ui, result| kept.borrow_mut().push(result)).unwrap();
+            dialog.open_over_its_parent(ui).unwrap();
+            match press {
+                Some(press) => dialog.finish_with(ui, press.number()).unwrap(),
+                // As Escape does.
+                None => drop(dialog.close(ui).unwrap()),
+            }
+        }
+        assert_eq!(answers.take(), [KdeSkipDialogResult::Retry, KdeSkipDialogResult::Skip, KdeSkipDialogResult::AutoSkip, KdeSkipDialogResult::Cancel]);
+    }
+
+    fn a_job_shows_in_a_window_and_asks(ui: KdeUiThread) {
+        let window = new_xml_gui_window(ui);
+        let area = window.set_central_widget(ui, new_widget(ui)).unwrap();
+        let column = lay_out_as_column(ui, &area).unwrap();
+        let tracker = new_window_job_tracker(ui, &window).unwrap();
+        let (may_be_killed, asked) = (Rc::new(Cell::new(false)), Rc::new(RefCell::new(Vec::new())));
+        let note = |what: &'static str| {
+            let asked = Rc::clone(&asked);
+            Box::new(move |_ui| {
+                asked.borrow_mut().push(what);
+                true
+            })
+        };
+        let kill = {
+            let may_be_killed = Rc::clone(&may_be_killed);
+            Box::new(move |_ui| may_be_killed.get())
+        };
+        let new = || new_job(ui, KdeJobHandlers { kill: kill.clone(), suspend: note("suspend"), resume: note("resume") });
+        let job = new();
+        let (row, _) = new_job_row(ui, &tracker, &job, "Extracting", "shore.zip").unwrap();
+        let row = column.add_row(ui, row, 0, KdeRowFill::FullWidth).unwrap();
+        row.set_visible(ui, true).unwrap();
+        window.show(ui).unwrap();
+
+        job.describe(ui, "Extracting", ("Archive", "/shore.zip"), None).unwrap();
+        let progress = KdeJobProgress { bytes: KdeJobAmount { done: 25, total: Some(100) }, items: KdeJobAmount { done: 1, total: None }, bytes_per_second: Some(5) };
+        job.set_progress(ui, progress).unwrap();
+        assert_eq!(job.percent(ui).unwrap(), 25);
+        for suspended in [true, false] {
+            job.set_suspended(ui, suspended).unwrap();
+            assert_eq!(job.is_suspended(ui).unwrap(), suspended);
+        }
+        assert_eq!(asked.take(), ["suspend", "resume"]);
+        assert!(!job.kill(ui).unwrap(), "it was refused, and goes on");
+        may_be_killed.set(true);
+        assert!(job.kill(ui).unwrap());
+
+        // The row before the job it shows, and the window before either.
+        let (first, second) = (new(), new());
+        let (gone, _) = new_job_row(ui, &tracker, &first, "Extracting", "a.zip").unwrap();
+        drop(gone);
+        first.finish(ui, None).unwrap();
+        let (left, _) = new_job_row(ui, &tracker, &second, "Extracting", "b.zip").unwrap();
+        column.add_row(ui, left, 0, KdeRowFill::FullWidth).unwrap();
+        window.close(ui).unwrap();
+        second.finish(ui, Some("The shore is gone.")).unwrap();
+    }
+
+    fn an_action_with_a_menu_is_an_action(ui: KdeUiThread) {
+        let window = new_xml_gui_window(ui);
+        let actions = window.action_collection(ui).unwrap();
+        let (polish, menu) = actions.add_popup_action(ui, "polish").unwrap();
+        menu.add_action(ui, &actions.add_action(ui, "polish-with").unwrap()).unwrap();
+        polish.set_text(ui, "Polish").unwrap();
+        let polished = Rc::new(Cell::new(0));
+        polish.on_triggered(ui, counting(&polished)).unwrap();
+        actions.action(ui, "polish").unwrap().expect("it is in the collection").trigger(ui).unwrap();
+        assert_eq!((polished.get(), polish.name(ui).unwrap().as_str()), (1, "polish"));
     }
 
     // -------------------------------------------------------- the event loop

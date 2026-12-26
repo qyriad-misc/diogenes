@@ -9,7 +9,7 @@ use diogenes_kde_qt6c_sys as sys;
 
 use crate::class::{KdeQtClass, KdeQtDeletable, KdeUpcastsTo};
 use crate::ownership::{KdeQtHandle, KdeQtObjectGone, KdeQtOwned, KdeQtParented};
-use crate::string::lent;
+use crate::string::{escaped, lent};
 use crate::thread::KdeUiThread;
 
 const PLAIN_TEXT: c_int = sys::QT_TEXTFORMAT_PLAINTEXT as c_int;
@@ -34,6 +34,18 @@ pub fn new_centred_label(ui: KdeUiThread, text: &str) -> KdeQtOwned<sys::QLabel>
         label
     }
 }
+
+/// `QLabel`'s methods.
+pub trait KdeLabelMethods: KdeQtHandle<Class = sys::QLabel> {
+    /// `setText(const QString&)`: read as the label was told to when it was made.
+    fn set_label_text(&self, ui: KdeUiThread, text: &str) -> Result<(), KdeQtObjectGone> {
+        // SAFETY: alive, on its thread; the text is copied.
+        unsafe { sys::QLabel_SetText(self.raw(ui)?.as_ptr(), lent(text)) };
+        Ok(())
+    }
+}
+
+impl<H: KdeQtHandle<Class = sys::QLabel>> KdeLabelMethods for H {}
 
 /// `new QLabel()` with the pixmap of `QIcon::fromTheme(name)`, centred, `extent`
 /// device-independent pixels wide and high.
@@ -283,8 +295,12 @@ pub fn new_message_widget(ui: KdeUiThread, position: KdeMessagePosition) -> KdeQ
 
 /// `KMessageWidget`'s methods.
 pub trait KdeMessageWidgetMethods: KdeQtHandle<Class = sys::KMessageWidget> {
-    /// `setMessageType(kind)` and `setText(const QString&)`
-    fn set_message(&self, ui: KdeUiThread, kind: KdeMessageKind, text: &str) -> Result<(), KdeQtObjectGone> {
+    /// `setMessageType(kind)` and `setText(const QString&)`, with a first line that stands out
+    /// if there is a `heading`. KDE's class has no heading of its own; its apps make the words
+    /// that matter bold (Okular's `part.cpp`, 26.12.0). Both are shown as they are, never read as
+    /// markup.
+    fn set_message(&self, ui: KdeUiThread, kind: KdeMessageKind, heading: Option<&str>, text: &str) -> Result<(), KdeQtObjectGone> {
+        const RICH_TEXT: c_int = sys::QT_TEXTFORMAT_RICHTEXT as c_int;
         let kind = match kind {
             KdeMessageKind::Positive => sys::KMESSAGEWIDGET_MESSAGETYPE_POSITIVE,
             KdeMessageKind::Information => sys::KMESSAGEWIDGET_MESSAGETYPE_INFORMATION,
@@ -295,7 +311,16 @@ pub trait KdeMessageWidgetMethods: KdeQtHandle<Class = sys::KMessageWidget> {
         // SAFETY: alive, on its thread; the text is copied.
         unsafe {
             sys::KMessageWidget_SetMessageType(message, c_int::try_from(kind).expect("MessageType's values are small"));
-            sys::KMessageWidget_SetText(message, lent(text));
+            match heading {
+                None => {
+                    sys::KMessageWidget_SetTextFormat(message, PLAIN_TEXT);
+                    sys::KMessageWidget_SetText(message, lent(text));
+                }
+                Some(heading) => {
+                    sys::KMessageWidget_SetTextFormat(message, RICH_TEXT);
+                    sys::KMessageWidget_SetText(message, lent(&format!("<b>{}</b><br/>{}", escaped(heading), escaped(text))));
+                }
+            }
         }
         Ok(())
     }
