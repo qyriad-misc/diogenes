@@ -272,7 +272,10 @@ fn a_folder_that_is_swapped_for_a_link_while_it_is_taken_back_leads_nobody_out()
                 thread::sleep(std::time::Duration::from_micros(100));
                 // Whichever of the two the system calls a link to a folder.
                 let _ = fs::remove_file(&swapped_one).or_else(|_| fs::remove_dir(&swapped_one));
-                let _ = fs::rename(&away, &swapped_one);
+                if fs::rename(&away, &swapped_one).is_err() {
+                    // The job has made it anew. Or nothing could be put aside ever again.
+                    let _ = fs::remove_dir_all(&away);
+                }
             }
             swapped
         });
