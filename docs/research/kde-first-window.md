@@ -61,7 +61,7 @@ colour scheme needs nothing.
    bar. There is no `.desktop` file and no icon yet (M4.H; 0019 D8). Until there is, everything
    else about it looks less finished than it is.
 2. **Files side by side with whole paths.** "folder" and then "folder/stored.txt", where Ark has a
-   tree. It is the definition's, until M5.
+   tree. It is the definition's, until M3.C.
 3. **There is nothing to do.** One button, one enabled command of the app's own. "Edit > Open",
    always grey, is the only thing in its menu, and beside "File > Open…" reads oddly, as the owner
    knows (0019 D1). The hamburger menu holds three submenus and no command.
@@ -209,7 +209,7 @@ and two called `thing` are two rows each. The entry without a name is an icon an
 ### The five things most wrong beside Ark and Dolphin
 
 1. **Paths instead of folders.** "folder/stored.txt" is a row beside "folder"; Ark shows a tree with folders
-   first. *Not built yet* (M5); that folders come first is the user's to ask for (0019 D12).
+   first. *Not built yet* (M3.C); that folders come first is the user's to ask for (0019 D12).
 2. **It can do nothing with what it lists.** Ark's toolbar has Extract, Add Files, Find, Preview and Remove; ours has
    "Open" and a line with nothing after it. *Not built yet* (M2, M3).
 3. **Double-click and right-click are dead.** Neither says why, and Dolphin answers both everywhere. *Not

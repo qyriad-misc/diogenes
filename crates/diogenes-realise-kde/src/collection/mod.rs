@@ -25,7 +25,7 @@
 //! # Not written yet
 //!
 //! Expanding branches (`KdeCollectionExtent::Tree`) and showing one folder at a time
-//! (`OneFolder`) come with the first plan that has either (roadmap M5). The rows
+//! (`OneFolder`) come with the first plan that has either (roadmap M3.C). The rows
 //! below a parent are answered and changed already; which are open is not reported.
 
 mod adapter;

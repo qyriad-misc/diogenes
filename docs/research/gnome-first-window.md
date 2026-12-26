@@ -33,7 +33,7 @@ own.
 
 **The window with an archive: nearly.** It is plain, but plain as GNOME is. What is wrong with it:
 
-- **A folder has the icon of a file.** The list is flat until M5, and "folder" and
+- **A folder has the icon of a file.** The list is flat until M3.C, and "folder" and
   "folder/stored.txt" stand beside each other as if both were files.
 - **The heading "Size" is at the left of its column and the sizes at the right.** They read
   as belonging to different columns.

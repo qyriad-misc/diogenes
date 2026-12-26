@@ -20,7 +20,7 @@ pub(crate) const DOCUMENTS: &[DocumentKindDeclaration] = &[DocumentKindDeclarati
 }];
 
 pub(crate) const COLLECTIONS: &[CollectionDeclaration] = &[CollectionDeclaration {
-    // Flat until M5: a hierarchy needs a part that says where in it one is
+    // Flat until roadmap package M3.C: a hierarchy needs a part that says where in it one is
     // (0002 D5.3), and M1's window has only the list.
     item: NounPhrase { one: PHRASE_FILE, many: PHRASE_FILES },
     columns: &[

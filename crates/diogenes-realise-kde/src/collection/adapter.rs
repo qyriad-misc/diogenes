@@ -107,7 +107,7 @@ impl KdeCollectionAdapter {
         let shown = shown.unwrap_or_else(|| panic!("{document:?} is not open, so there is nothing to show of it"));
         if plan.shows != KdeCollectionExtent::Flat {
             eprintln!(
-                "diogenes: the plan wants `{}` shown as {:?}, which is written only in part (roadmap milestone M5): the rows are right, \
+                "diogenes: the plan wants `{}` shown as {:?}, which is written only in part (roadmap package M3.H): the rows are right, \
                  and which folder is open is not reported",
                 declaration.id.0, plan.shows
             );
