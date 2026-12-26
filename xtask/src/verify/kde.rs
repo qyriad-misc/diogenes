@@ -11,7 +11,7 @@ use archiver_definition::ids::COLUMN_SIZE;
 use archiver_idiom::KDE_OVERRIDES;
 use diogenes_idiom_kde::{KdeIdiomRules, resolve_kde};
 use diogenes_plan::kde::{
-    KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeCatalogActionMaker, KdeCollectionExtent, KdeFileDialogMode, KdeFileDialogPlan, KdeGatheringDialog, KdeMenuItem, KdeMenuPlan, KdePartRealisation, KdePlan, KdePlanCondition, KdeStandardAction, KdeToolBarItem, KdeToolBarPlan, KdeWelcomePagePlan,
+    KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeCatalogActionMaker, KdeCollectionExtent, KdeFileDialogMode, KdeFileDialogPlan, KdeGatheringDialog, KdeGuiItem, KdeMenuItem, KdeMenuPlan, KdeMessageBoxAnswer, KdeMessageBoxText, KdePartRealisation, KdePlan, KdePlanCondition, KdeStandardAction, KdeToolBarItem, KdeToolBarPlan, KdeWelcomePagePlan,
     KdeWindowFrame, KdeWindowPlan, KdeWithoutASelectionPlan, KdeXmlGuiPlan,
 };
 use diogenes_plan::{PlanLabel, render_label, render_message};
@@ -19,6 +19,7 @@ use diogenes_ui_model::ContentsDoubt;
 
 use super::accessibility::{AccessibleNode, read_applications};
 use super::doubt::DoubtWords;
+use super::going_ahead::{self, GoAheadAbout, GoAheadShown};
 use super::refusals::{RefusalShown, RefusedThings};
 use super::report::{ComparisonOutcome, PlannedItem, VerifyReport, differences_in_order, quoted_list};
 use super::screenshot::WindowFrameKind;
@@ -467,6 +468,37 @@ impl DesktopChecks for KdeChecks {
         };
         // The button is KDE's own.
         RefusalShown { role: "dialog", name: format!("{activity} — {}", ARCHIVER.identity.display_name), holds, button: "OK".to_owned() }
+    }
+
+    fn go_ahead_shown(&self, about: GoAheadAbout) -> Result<GoAheadShown, String> {
+        let plan = &self.plan().job_questions.go_ahead;
+        let (title, text) = match (about, &plan.message_box.text) {
+            (GoAheadAbout::ManyFolders, KdeMessageBoxText::Message(message)) => (&plan.message_box.title, message),
+            (GoAheadAbout::ManyFolders, KdeMessageBoxText::Heading(_)) => return Err("the plan's question has no text of its own".to_owned()),
+            (GoAheadAbout::TooFewBytes, _) => (&plan.lacks_bytes.title, &plan.lacks_bytes.text),
+        };
+        let proceed = plan.message_box.buttons.iter().find_map(|button| match &button.gui_item {
+            KdeGuiItem::Custom { label: words, .. } if button.answer == KdeMessageBoxAnswer::Proceed => Some(label(words)),
+            _ => None,
+        });
+        Ok(GoAheadShown {
+            heading: ("dialog", format!("{} — {}", going_ahead::filled(&label(title)), ARCHIVER.identity.display_name)),
+            says: going_ahead::around_numbers(&render_message(text, ARCHIVER.messages)),
+            cancel: "Cancel".to_owned(),
+            proceed: proceed.ok_or("the plan's question has no button that goes ahead")?,
+        })
+    }
+
+    fn making_folders_shown(&self) -> [String; 2] {
+        going_ahead::before_and_between(&label(&self.plan().making_folders.of_a_known_total))
+    }
+
+    fn windows_with_jobs(&self, session: &AppSession, capture: &str) -> Result<Vec<AccessibleNode>, String> {
+        super::job_runs::windows(session, capture)
+    }
+
+    fn show_jobs_as_the_desktop_does(&self, session: &AppSession) -> Result<(), String> {
+        super::kde_jobs::start_job_view_server(session, &session.capture("job-views.jsonl"))
     }
 
     fn compare_jobs(&self, staged: &StagedProduct, captures: &Path, settle_seconds: u32, report: &mut VerifyReport) {

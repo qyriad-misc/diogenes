@@ -149,7 +149,7 @@ fn a_command_line_that_is_not_understood_is_said_so() {
 /// 0036 §7, tests 1 and 6: 1.5 MB of zip that make 380,000 folders, 1900 deep, for 200 entries. By
 /// itself the job is refused, and nothing is there; one of its files alone is not; and if its caller
 /// knows better all of it is made, without a whole path in memory for each. That was 725 MB, and is
-/// 52 in this build.
+/// 63 in this build.
 #[cfg(target_os = "linux")]
 #[test]
 fn a_small_archive_makes_many_folders_only_if_it_may_and_not_from_memory() {

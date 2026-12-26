@@ -11,8 +11,8 @@ use archiver_definition::ids::COLUMN_SIZE;
 use archiver_idiom::GNOME_OVERRIDES;
 use diogenes_idiom_gnome::{GnomeIdiomRules, resolve_gnome};
 use diogenes_plan::gnome::{
-    GnomeAccelerator, GnomeActionEffect, GnomeActionGroup, GnomeActionName, GnomeCommand, GnomeFileDialogPlan, GnomeFileFilter, GnomeGatheringStep, GnomeHeaderControl,
-    GnomeHeaderItem, GnomeMenuPlan, GnomePartRealisation, GnomePlan, GnomePlanCondition,
+    GnomeAccelerator, GnomeActionEffect, GnomeActionGroup, GnomeActionName, GnomeAlertAnswer, GnomeCommand, GnomeFileDialogPlan, GnomeFileFilter, GnomeGatheringStep, GnomeHeaderControl,
+    GnomeHeaderItem, GnomeJobAnswer, GnomeMenuPlan, GnomePartRealisation, GnomePlan, GnomePlanCondition,
     GnomeStatusPagePlan, GnomeWhenDisabled, GnomeWindowPlan, GnomeWindowTitle,
 };
 use diogenes_plan::{PlanLabel, render_label, render_message};
@@ -23,6 +23,7 @@ use crate::stage::StagedProduct;
 
 use super::accessibility::{AccessibleNode, read_applications};
 use super::doubt::DoubtWords;
+use super::going_ahead::{self, GoAheadAbout, GoAheadShown};
 use super::refusals::{RefusalShown, RefusedThings};
 use super::report::{ComparisonOutcome, PlannedItem, VerifyReport, differences_in_order, quoted_list};
 use super::screenshot::WindowFrameKind;
@@ -332,6 +333,29 @@ impl DesktopChecks for GnomeChecks {
         // The dump writes a line break so.
         let holds = vec![("label", heading.clone()), ("label", body.replace('\n', "⏎"))];
         RefusalShown { role: "alert", name: heading, holds, button: label(&plan.close) }
+    }
+
+    fn go_ahead_shown(&self, about: GoAheadAbout) -> Result<GoAheadShown, String> {
+        let plan = &self.plan().job_questions.go_ahead;
+        let response = |answer| plan.dialog.responses.iter().find(|response| response.answer == GnomeAlertAnswer::AnswerJob(answer)).map(|response| label(&response.label)).ok_or_else(|| format!("the plan has no button that answers {answer:?}"));
+        let (heading, body) = match about {
+            GoAheadAbout::ManyFolders => (&plan.dialog.heading, plan.dialog.body.as_ref().ok_or("the plan's question has no body")?),
+            GoAheadAbout::TooFewBytes => (&plan.lacks_bytes.heading, &plan.lacks_bytes.body),
+        };
+        Ok(GoAheadShown {
+            heading: ("label", going_ahead::filled(&label(heading))),
+            says: going_ahead::around_numbers(&render_message(body, ARCHIVER.messages)),
+            cancel: response(GnomeJobAnswer::StopJob)?,
+            proceed: response(GnomeJobAnswer::GoAhead)?,
+        })
+    }
+
+    fn making_folders_shown(&self) -> [String; 2] {
+        going_ahead::before_and_between(&label(&self.plan().job_presentation.row.making_folders))
+    }
+
+    fn windows_with_jobs(&self, session: &AppSession, capture: &str) -> Result<Vec<AccessibleNode>, String> {
+        super::gnome_jobs::show_jobs(self, session, capture)
     }
 
     fn compare_jobs(&self, staged: &StagedProduct, captures: &Path, settle_seconds: u32, report: &mut VerifyReport) {

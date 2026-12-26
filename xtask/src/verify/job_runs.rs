@@ -59,6 +59,23 @@ pub(super) fn with_session_of(
     compare: impl FnOnce(&mut AppSession, &mut VerifyReport),
 ) {
     let made = if files.is_empty() { make_dead_drive(folder) } else { make_archive(folder, files) };
+    with_session_on(made, instead, checks, staged, captures, settle_seconds, report, scenario, folder, compare);
+}
+
+/// The same on an archive that was made otherwise, in `folder`, which is removed at the end.
+#[expect(clippy::too_many_arguments, reason = "as above")]
+pub(super) fn with_session_on(
+    made: Result<PathBuf, String>,
+    instead: Option<&Path>,
+    checks: &dyn DesktopChecks,
+    staged: &StagedProduct,
+    captures: &Path,
+    settle_seconds: u32,
+    report: &mut VerifyReport,
+    scenario: &'static str,
+    folder: &Path,
+    compare: impl FnOnce(&mut AppSession, &mut VerifyReport),
+) {
     let archive = match made {
         Ok(archive) => archive,
         Err(problem) => return report.compared(scenario, "everything", Err(problem)),
@@ -87,14 +104,14 @@ pub(super) fn make_archive(folder: &Path, files: &[(&str, u64)]) -> Result<PathB
 }
 
 fn write_archive(archive: &Path, files: &[(&str, u64)]) -> Result<(), String> {
-    let made = Command::new("python3")
-        .arg(helper())
-        .arg("archive")
-        .arg(archive)
-        .args(files.iter().map(|(name, megabytes)| format!("{name}:{megabytes}")))
-        .stdin(Stdio::null())
-        .output()
-        .map_err(|error| format!("python3 did not start: {error}"))?;
+    let archive = archive.to_string_lossy();
+    let files: Vec<String> = files.iter().map(|(name, megabytes)| format!("{name}:{megabytes}")).collect();
+    make_with_helper(&[&["archive", &*archive], &files.iter().map(String::as_str).collect::<Vec<_>>()[..]].concat())
+}
+
+/// Has the helper write an archive.
+pub(super) fn make_with_helper(arguments: &[&str]) -> Result<(), String> {
+    let made = Command::new("python3").arg(helper()).args(arguments).stdin(Stdio::null()).output().map_err(|error| format!("python3 did not start: {error}"))?;
     if made.status.success() { Ok(()) } else { Err(format!("the archive was not written: {}", String::from_utf8_lossy(&made.stderr).trim())) }
 }
 

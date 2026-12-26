@@ -40,6 +40,7 @@ mod doubt;
 mod gnome;
 mod gnome_jobs;
 mod gnome_waits;
+mod going_ahead;
 mod job_runs;
 mod kde;
 mod kde_jobs;
@@ -134,6 +135,21 @@ trait DesktopChecks: std::fmt::Debug {
     /// What the plan has said of things that were not done.
     fn refusal_shown(&self, refused: &RefusedThings) -> RefusalShown;
 
+    /// How the plan has the question whether a job should go ahead.
+    fn go_ahead_shown(&self, about: going_ahead::GoAheadAbout) -> Result<going_ahead::GoAheadShown, String>;
+
+    /// What the plan says while folders are made: before the first number, and between the two.
+    fn making_folders_shown(&self) -> [String; 2];
+
+    /// Every window, with what shows its jobs open.
+    fn windows_with_jobs(&self, session: &AppSession, capture: &str) -> Result<Vec<accessibility::AccessibleNode>, String>;
+
+    /// Has the session show jobs as this desktop does. Without Plasma KDE has a window of its own for each, which takes
+    /// the keyboard from whatever the job asks.
+    fn show_jobs_as_the_desktop_does(&self, _session: &AppSession) -> Result<(), String> {
+        Ok(())
+    }
+
     /// Starts the app again, for each situation that a job can be in, and holds against the plan where
     /// the job shows, what it asks and when the app ends. Nothing, for a desktop that has no such
     /// runs yet.
@@ -224,6 +240,7 @@ pub fn run(args: VerifyArgs) -> CommandResult {
         Err(failure) => report.compared("refused", "everything", Err(failure.to_string())),
     }
     checks.compare_jobs(&staged, &captures, args.settle_seconds, &mut report);
+    going_ahead::compare_going_ahead(&*checks, &staged, &captures, args.settle_seconds, &mut report);
     let (package, example) = checks.example_where_disks_seek();
     match build_example(&staged, &args.stage, package, example) {
         Ok(program) => checks.compare_waits(&staged, &captures, args.settle_seconds, &program, &mut report),
@@ -266,6 +283,10 @@ const NOISE_OF_EITHER: &[SessionNoise] = &[
     SessionNoise {
         holds: "`update` took ",
         because: "the store tells of each update over its budget, and one run of a debug build is no measurement. The scale tests are what holds the budget",
+    },
+    SessionNoise {
+        holds: "the archive names more folders that it does not list than get a row",
+        because: "`going_ahead` opens an archive on purpose that does, and this is how the store says it (0036 amendment 17)",
     },
     SessionNoise {
         holds: "no settings are remembered, because this ",

@@ -108,6 +108,18 @@ fn what_is_said_beforehand_is_made() {
     }
 }
 
+/// One whose name leads out of the destination is an entry that the job is about, and makes nothing.
+#[test]
+fn what_is_refused_is_counted_among_the_entries_and_makes_nothing() {
+    for (archive, folders) in [(ToyArchive::independent(), Some(2)), (ToyArchive::sequential(), None)] {
+        let archive = archive.file("../out/of/here", "x").file("a/b/c", "x");
+        // Two of them, for two entries.
+        let ran = limited_to(JobUnlistedFolderLimit::AtMost { always: 0, for_each_entry: 1 }, &archive).unattended().run();
+        assert_eq!(ran.counts(), (1, 1), "{folders:?}");
+        assert_eq!(ran.makes().map(|makes| (makes.entries, makes.files, makes.folders)), folders.map(|folders| (2, 1, folders)));
+    }
+}
+
 /// A second name for a file takes no room, and a link to anything does.
 #[test]
 fn a_hard_link_is_no_file_of_its_own() {
@@ -260,6 +272,8 @@ fn folders_that_come_by_are_counted_as_they_come() {
     let last = |archive: ToyArchive| archive.file("e/f/g/4", "x").file("h/i/j/k/l/m/5", "x");
     let ran = limited_to(FEW, &archive()).unattended().run_for_real();
     assert_eq!(ran.counts(), (4, 0), "three that nobody listed");
+    let three = JobUnlistedFolderLimit::AtMost { always: 3, for_each_entry: 0 };
+    assert_eq!(limited_to(three, &archive()).unattended().run_for_real().counts(), (4, 0), "`a/d` takes the place of the one that was listed after all");
 
     // The fifth entry may have five of them, and has six.
     let setting = limited_to(FEW, &last(archive())).unattended();

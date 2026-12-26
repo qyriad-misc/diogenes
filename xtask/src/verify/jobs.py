@@ -2,9 +2,15 @@
 
 Usage:
 	jobs.py archive FILE NAME:MEGABYTES...   writes a zip of files of zeros
+	jobs.py archive-of-folders FILE COUNT DEPTH
+	                                         writes one with so many empty files, each so many folders deep
+	                                         below one of its own, and lists none of the folders
+	jobs.py archive-that-claims FILE COUNT   writes one with so many files of nothing in `big/`, and says
+	                                         of each that it is of 4 GB
 	jobs.py select-all                       in a session: selects every row of the app's list
 	jobs.py hold FOLDER                      in a session: waits until a job of the app has begun to
 	                                         write in FOLDER, and stops its process there; prints its id
+	jobs.py hold-with FOLDER COUNT           the same as soon as FOLDER has more than so many things in it
 	jobs.py go ID                            lets it go on
 	jobs.py starve ID                        lets it open no more files, so that each fails that it
 	                                         comes to; feed ID lets it again
@@ -41,6 +47,28 @@ def archive(path, *files):
 			with written.open(name, "w", force_zip64=True) as entry:
 				for _ in range(int(megabytes)):
 					entry.write(bytes(1_000_000))
+
+
+def archive_of_folders(path, count, depth):
+	with zipfile.ZipFile(path, "w") as written:
+		for number in range(int(count)):
+			written.writestr(f"{number:03}/" + "d/" * (int(depth) - 1) + "f", b"")
+
+
+def archive_that_claims(path, count):
+	with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as written:
+		for number in range(int(count)):
+			written.writestr(f"big/{number:04}", b"")
+	with open(path, "rb") as file:
+		data = bytearray(file.read())
+	# APPNOTE.TXT 4.3.7 and 4.3.12: where the size before compression is in each of the two headers.
+	for signature, place in ((b"PK\3\4", 22), (b"PK\1\2", 24)):
+		at = data.find(signature)
+		while at >= 0:
+			data[at + place:at + place + 4] = (0xFFFF_FFF0).to_bytes(4, "little")
+			at = data.find(signature, at + 4)
+	with open(path, "wb") as file:
+		file.write(data)
 
 
 def children(node):
@@ -135,10 +163,14 @@ def has_begun(folder):
 	return False
 
 
-def hold(folder):
+def hold_with(folder, count):
+	hold(folder, lambda folder: len(os.listdir(folder)) > int(count))
+
+
+def hold(folder, is_far_enough=has_begun):
 	app, deadline = int(os.environ["DIOGENES_HEADLESS_COMMAND_PID"]), time.monotonic() + PATIENCE
 	while time.monotonic() < deadline:
-		if has_begun(folder):
+		if is_far_enough(folder):
 			held = list(workers_of(app))
 			for worker in held:
 				os.kill(worker, signal.SIGSTOP)
@@ -167,6 +199,7 @@ def feed(*workers):
 
 
 DOES = {
-	"archive": archive, "select-all": select_all, "hold": hold, "go": go, "starve": starve, "feed": feed, "press-and-escape": press_and_escape,
+	"archive": archive, "archive-of-folders": archive_of_folders, "archive-that-claims": archive_that_claims,
+	"select-all": select_all, "hold": hold, "hold-with": hold_with, "go": go, "starve": starve, "feed": feed, "press-and-escape": press_and_escape,
 }
 DOES[sys.argv[1]](*sys.argv[2:])
