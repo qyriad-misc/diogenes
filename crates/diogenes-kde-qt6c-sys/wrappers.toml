@@ -19,9 +19,9 @@
 
 # The hand-written supplement, compiled beside the units (0004 D4).
 [supplement]
-links   = ["KF6DBusAddons", "KF6CoreAddons", "Qt6Widgets", "Qt6Gui", "Qt6Core"]
+links   = ["KF6DBusAddons", "KF6KIOCore", "KF6CoreAddons", "Qt6Widgets", "Qt6Gui", "Qt6Core"]
 feature = "gui"
-because = "KDBusService (S1), QItemSelection's ranges (S2), a QAction's menu (S3), a flat model's parent (S4) and a KJob's description (S5); only the application uses any of them, never the job worker"
+because = "KDBusService (S1), QItemSelection's ranges (S2), a QAction's menu (S3), a flat model's parent (S4), a KJob's description (S5) and the scheme of a type of archive (S6); only the application uses any of them, never the job worker"
 
 [[wrapper]]
 unit      = "libqobject"

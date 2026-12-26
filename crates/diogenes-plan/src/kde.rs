@@ -1294,10 +1294,12 @@ pub struct KdeJobQuestionsPlan {
 /// Its options are `RenameDialog_Overwrite`, `RenameDialog_MultipleItems` and
 /// `RenameDialog_Skip`, so it has a field for another name too. Its `dest` is `existing.path`, of which KDE
 /// finds a preview, the size and the date. Its `src` is the archive's path with the entry's
-/// after it, under the scheme `ark`, as Ark has it, with `sizeSrc` from `incoming`. It is never
+/// after it, with `sizeSrc` from `incoming`, and as Ark has it under the scheme by which KDE goes into such an archive
+/// (`KProtocolManager::protocolForArchiveMimetype`: `zip:/home/…/a.zip/b.txt`), from which KDE finds the date too. Without a worker for the
+/// type, or if the archive's contents are in doubt and KDE may read others, the scheme is
+/// `archive`, which no worker has, so that nothing is looked for. It is never
 /// `incoming.path`: the dialog writes the path of `src` above everything else, and that one is
-/// in the staging folder, of which nobody knows. What is lost is the incoming file's date and
-/// preview, and that KDE says of two files that they are identical.
+/// in the staging folder, of which nobody knows. What is lost is the incoming file's preview, and that KDE says of two files that they are identical.
 ///
 /// No modification time is given. With one KDE says that this file is the more recent, whatever
 /// the other is, and with both it offers "Overwrite older files", which is no answer a job takes.

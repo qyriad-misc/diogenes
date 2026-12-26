@@ -81,7 +81,7 @@ pub use file_dialog::{KdeFileChoice, KdeFileDialogMethods, new_file_dialog};
 pub use format::{KdeLocaleFormat, KdeMimeDatabase, KdeMimeType};
 pub use item_model::{KdeCellValue, KdeItemModel, KdeItemModelSource, KdeRowId, KdeRowPlace};
 pub use job::{KdeJobAmount, KdeJobHandlers, KdeJobMethods, KdeJobProgress, new_job, new_job_row, new_window_job_tracker};
-pub use job_questions::{KdeIncomingFile, KdeRenameDialogResult, KdeSkipDialogResult, new_password_dialog, new_rename_dialog, new_skip_dialog};
+pub use job_questions::{KdeIncomingFile, KdeRenameDialogResult, KdeSkipDialogResult, new_password_dialog, new_rename_dialog, new_skip_dialog, scheme_of_archives};
 pub use list::{KdeReturnedList, KdeReturnedValues};
 pub use menu::{KdeHamburgerMenuMethods, KdeMenuMethods, KdeWindowMenuMethods, new_menu};
 pub use message_dialog::{

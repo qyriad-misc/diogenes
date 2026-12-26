@@ -71,4 +71,5 @@ unsafe extern "C" {
         label2: libqt_string,
         value2: libqt_string,
     );
+    pub fn dio_kde_archive_scheme(mime_type: libqt_string) -> libqt_string;
 }

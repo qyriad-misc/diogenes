@@ -13,12 +13,20 @@ use crate::thread::KdeUiThread;
 /// The file that wants the name, which is in no folder a person knows: in an archive, say.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct KdeIncomingFile<'a> {
-    /// Shown before the path, as `ark:`. KDE takes what has one for no file of this machine, and
-    /// does not look for it.
+    /// Shown before the path, as `zip:`. If a KIO worker has it, KDE looks for the file's date there, and for a preview; else
+    /// for nothing.
     pub scheme: &'a str,
     /// An absolute path, as it is to be read.
     pub path: &'a str,
     pub size: Option<u64>,
+}
+
+/// `KProtocolManager::protocolForArchiveMimetype(mimeType)`: the scheme under which KDE's file managers go into an
+/// archive of this type, as `zip`. `None`: no KIO worker that is installed can.
+pub fn scheme_of_archives(_ui: KdeUiThread, mime_type: &str) -> Option<String> {
+    // SAFETY: a static function that needs the application object; returns a string for us to free.
+    let scheme = unsafe { KdeReturnedString::from_raw(sys::dio_kde_archive_scheme(lent(mime_type))) };
+    Some(scheme.as_str().into_owned()).filter(|scheme| !scheme.is_empty())
 }
 
 /// How a `KIO::RenameDialog` ended: `KIO::RenameDialog_Result`.

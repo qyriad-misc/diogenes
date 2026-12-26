@@ -72,6 +72,10 @@ QAbstractItemModel* dio_kde_flat_item_model_new(void);
 
 void dio_kde_job_describe(KJob* self, libqt_string title, libqt_string label1, libqt_string value1, libqt_string label2, libqt_string value2);
 
+// S6: the scheme by which KIO goes into an archive of a type. Empty: by none.
+
+libqt_string dio_kde_archive_scheme(libqt_string mime_type);
+
 #ifdef __cplusplus
 }
 #endif

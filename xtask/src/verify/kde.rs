@@ -316,7 +316,7 @@ impl DesktopChecks for KdeChecks {
             SessionNoise { holds: "/KStatusBarJobTrackerPrivate::ProgressWidget) Negative sizes", because: "KStatusBarJobTracker asks for the size of a layout that it has not made yet (kstatusbarjobtracker.cpp, 6.33.0)" },
             SessionNoise { holds: "kf.jobwidgets: Failed to inhibit suspend", because: "KIO keeps the computer awake for a job by a service that a headless session does not have" },
             SessionNoise { holds: "kf.notifications: Failed to play sound", because: "KMessageBox has a sound for an error, and a headless session has no sound card" },
-            SessionNoise { holds: "Unknown protocol 'ark'", because: "the rename dialog looks for a picture of what is in the archive, by the address that Ark gives it too. There is none, and it shows the icon of the type" },
+            SessionNoise { holds: "Unknown protocol 'archive'", because: "the rename dialog looks for a picture of what is in the archive, and the session has no worker of KIO's that goes into one, by whose name it would be found. It shows the icon of the type" },
             SessionNoise { holds: "QLayout: Attempting to add QLayout", because: "KIO::RenameDialog makes two layouts for one widget (renamedialog.cpp, `createContainerWidget`, 6.33.0)" },
             SessionNoise { holds: "\"applications.menu\"  not found in", because: "the rename dialog asks KDE whether Kompare is installed, and in the shell with the oldest Qt nothing brings the menu that KDE finds apps by" },
             SessionNoise { holds: "kf.notifications: Failed to play sound", because: "a message box has a sound, and a headless session no sound server" },

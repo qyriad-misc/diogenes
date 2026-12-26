@@ -4,6 +4,7 @@
 
 #include <KDBusService>
 #include <KJob>
+#include <KProtocolManager>
 #include <QAbstractItemModel>
 #include <QAbstractListModel>
 #include <QAbstractTableModel>
@@ -111,4 +112,8 @@ QAbstractItemModel* dio_kde_flat_item_model_new() {
 
 void dio_kde_job_describe(KJob* self, libqt_string title, libqt_string label1, libqt_string value1, libqt_string label2, libqt_string value2) {
 	Q_EMIT self->description(self, read(title), {read(label1), read(value1)}, {read(label2), read(value2)});
+}
+
+libqt_string dio_kde_archive_scheme(libqt_string mime_type) {
+	return returned(KProtocolManager::protocolForArchiveMimetype(read(mime_type)));
 }

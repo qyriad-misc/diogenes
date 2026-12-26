@@ -5,7 +5,7 @@
 //! tables that `KdeNameTakenPlan` and the two others have in their documentation.
 
 use diogenes_kde_toolkit::{
-    KdeDialogParent, KdeIncomingFile, KdeNoticeKind, KdeQtObjectGone, KdeQtParented, KdeRenameDialogResult, KdeSkipDialogResult, KdeUiThread, new_notice_dialog, new_password_dialog, new_rename_dialog, new_skip_dialog, qt,
+    KdeDialogParent, KdeIncomingFile, KdeMimeDatabase, KdeNoticeKind, KdeQtObjectGone, KdeQtParented, KdeRenameDialogResult, KdeSkipDialogResult, KdeUiThread, new_notice_dialog, new_password_dialog, new_rename_dialog, new_skip_dialog, qt, scheme_of_archives,
 };
 use diogenes_plan::kde::{KdeJobQuestionCancel, KdeJobQuestionsPlan};
 use diogenes_store::job::{JobConflictChoice, JobEntryFailedChoice, JobFileFacts, JobItemLabel, JobPassword, JobPromptAnswer, JobPromptQuestion, JobPromptScope, JobRefusedName, JobTypedName};
@@ -14,8 +14,8 @@ use diogenes_store::{DocumentLocation, legible_text};
 use crate::page::KdePageTitle;
 use crate::wording::{KdeWording, failure_in_words, fill};
 
-/// As Ark has it, for what is inside an archive. No KIO worker has this name, and none is wanted.
-const IN_AN_ARCHIVE: &str = "ark";
+/// For what is inside an archive that KDE does not go into, or not as we do. No KIO worker has this name.
+const IN_AN_ARCHIVE: &str = "archive";
 
 /// What a person has said to a job's question.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -75,6 +75,8 @@ pub(super) struct KdeJobAsking<'a> {
     pub(super) plan: &'static KdeJobQuestionsPlan,
     /// What the job works on.
     pub(super) archive: Option<&'a DocumentLocation>,
+    /// Other programs may read other files in it, and KDE's worker for archives is one.
+    pub(super) is_in_doubt: bool,
     pub(super) parent: KdeDialogParent<'a>,
 }
 
@@ -108,7 +110,9 @@ impl KdeJobAsking<'_> {
         // KDE looks for the file by the very path that it shows. If a name has to be shown
         // otherwise than it is, then its size and date are not found and are not shown.
         let taken = existing.path.as_ref().map(|path| path.os.to_string_lossy()).unwrap_or_else(|| existing.label.0.clone());
-        let file = KdeIncomingFile { scheme: IN_AN_ARCHIVE, path: &source, size: incoming.size };
+        let name = self.archive.map(|archive| KdePageTitle::of(archive).name).filter(|_| !self.is_in_doubt);
+        let scheme = name.and_then(|name| scheme_of_archives(self.ui, &KdeMimeDatabase::new(self.ui).type_of_name(&name).name));
+        let file = KdeIncomingFile { scheme: scheme.as_deref().unwrap_or(IN_AN_ARCHIVE), path: &source, size: incoming.size };
         let plan = &self.plan.name_taken;
         new_rename_dialog(self.ui, self.parent, &self.wording.plain(&plan.title), file, &legible_text(&taken), move |_ui, result| {
             replied(reply_to_name_taken(result, plan.cancel));
