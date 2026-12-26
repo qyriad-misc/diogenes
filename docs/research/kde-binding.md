@@ -226,7 +226,7 @@ QtWidgets.
    `regex` crate falls back to its slow engine (seen in a debugger, in a debug build). With 68 units, on
    2026-12-26 and 4 cores with little else to do: `kde-bindings --check` took 4 min 0 s, and takes 26 s since the
    root `Cargo.toml` has `opt-level = 3` for `regex`, `regex-automata`, `regex-syntax`, `aho-corasick` and
-   `memchr` (0038 item 6).
+   `memchr` (0038 item 6). On GitHub's runner: 2 min 50 s and 4 min 3 s in the two runs before, 32 s after.
 
 15. **`KMessageBox` asks in an event loop of its own; `KMessageDialog` does not.** No loop may be begun
    in a callback here, and closing a window is one. `KMessageDialog` (KWidgetsAddons, since 5.77) is the

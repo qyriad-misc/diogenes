@@ -232,9 +232,10 @@ Nothing above this heading was changed.
 Each fills a gap; none changes what was ruled.
 
 2. **Item 2.** The figures and the checks are in `xtask/src/kde/toolkit.rs`, beside `check.rs`, which prints and reports them. Before this package: 378 crossings (376 when the judge counted; the keyboard focus of
-   `53b8bc3` and one before it added two), 68 units, 3,506 lines of code, 1,560 of comments. After it: 376, 68, 3,494 and 1,587, and 283 `unsafe` blocks.
+   `53b8bc3` and one before it added two), 68 units, 3,506 lines of code, 1,560 of comments. After it: 376, 68, 3,494 and 1,593, and 283 `unsafe` blocks.
 3. **Item 3, what else is wrong with a `not_kept` row:** an empty reason, and a function that its unit does not declare with such a parameter. "Names" is meant literally: an import under another name is one.
 4. **Item 5.1.** The compiler enforces the attribute and cannot notice that it is gone, so `kde-check` looks for it at the three roots.
-5. **Item 5.2, what is no call:** the name in `use` or `pub use`, without which no function that `lib.rs` passes on would ever be found, and code under `#[cfg(test)]`. Of 18 found, `set_checkable` went, and so did `set_default_shortcut`,
-   whose one caller was a test that does as well with `set_default_shortcuts`. The other 16 say `For tests:`.
-6. **Item 6.1, measured again** with 68 units on 4 cores with little else to do: 4 min 0 s before, 26 s after. The workflow `kde bindings` now runs for a change of the root `Cargo.toml` too, since the speed is stated there.
+5. **Item 5.2, what is no call:** the name in `use` or `pub use`, without which no function that `lib.rs` passes on would ever be found, and code under `#[cfg(test)]`. A method's name counts only where it is written as a call or after `::`: a field or a variable of the
+   same name had hidden three (`width`, `answer`, `setup_gui`). Of 21 found, `set_checkable` went, and so did `set_default_shortcut`,
+   whose one caller was a test that does as well with `set_default_shortcuts`. The other 19 say `For tests:`.
+6. **Item 6.1, measured again** with 68 units on 4 cores with little else to do: 4 min 0 s before, 26 s after; on the hosted runner 2 min 50 s and 4 min 3 s before, 32 s after. The workflow `kde bindings` now runs for a change of the root `Cargo.toml` too, since the speed is stated there.

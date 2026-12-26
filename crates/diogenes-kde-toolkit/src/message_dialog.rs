@@ -218,6 +218,8 @@ pub trait KdeMessageDialogMethods: KdeQtHandle<Class = sys::KMessageDialog> {
     }
 
     /// As if this button had been pressed.
+    ///
+    /// For tests: nobody is there to press it.
     fn answer(&self, ui: KdeUiThread, answer: KdeMessageDialogAnswer) -> Result<(), KdeQtObjectGone> {
         let button = match answer {
             KdeMessageDialogAnswer::Primary => sys::KMESSAGEDIALOG_BUTTONTYPE_PRIMARYACTION,

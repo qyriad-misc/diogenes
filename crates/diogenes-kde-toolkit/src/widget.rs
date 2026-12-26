@@ -88,6 +88,8 @@ pub trait KdeWidgetMethods: KdeQtHandle<Class: KdeUpcastsTo<sys::QWidget>> {
     }
 
     /// `QWidget::width()`, in device-independent pixels, without a window's frame.
+    ///
+    /// For tests: whether the compositor has let a window keep the size it was given.
     fn width(&self, ui: KdeUiThread) -> Result<i32, KdeQtObjectGone> {
         // SAFETY: as for `show`.
         Ok(unsafe { sys::QWidget_Width(self.raw(ui)?.as_ptr().cast()) })

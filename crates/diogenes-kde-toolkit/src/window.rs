@@ -76,6 +76,8 @@ pub trait KdeXmlGuiWindowMethods: KdeQtHandle<Class = sys::KXmlGuiWindow> {
     /// `kxmlgui5/<component>/<name>` in the user's and the system's data
     /// directories (0004 D1.3). It is not an error if there is none: the
     /// window then has the standard menus only.
+    ///
+    /// For tests: a window whose size does not matter. The examples use it too.
     fn setup_gui(&self, ui: KdeUiThread, options: KdeStandardWindowOptions, ui_rc: &str) -> Result<(), KdeQtObjectGone> {
         // SAFETY: alive and a KXmlGuiWindow, on its thread; the name is copied.
         unsafe { sys::KXmlGuiWindow_SetupGUI22(self.raw(ui)?.as_ptr(), options.for_abi(), lent(ui_rc)) };

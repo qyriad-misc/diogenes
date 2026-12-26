@@ -12,7 +12,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::path::{Path, PathBuf};
 
-use proc_macro2::{Delimiter, TokenStream, TokenTree};
+use proc_macro2::{Delimiter, Spacing, TokenStream, TokenTree};
 use syn::visit::Visit;
 
 use super::check::{rust_files_below, without_comments};
@@ -209,19 +209,26 @@ impl ToolkitAsFound {
 
     /// 0038 item 5.2: nothing is wrapped in advance.
     fn uncalled_wrappers(&self) -> Result<Vec<UncalledWrapper>, CommandFailure> {
+        let mut named = BTreeSet::new();
         let mut called = BTreeSet::new();
         for source in self.toolkit.iter().chain(&self.product) {
-            each_use(source.tokens()?, &mut |name| {
-                called.insert(name.to_string());
+            each_use(source.tokens()?, &mut |name, is_a_call| {
+                named.insert(name.to_string());
+                if is_a_call {
+                    called.insert(name.to_string());
+                }
             });
         }
+        // A function may be passed on by its bare name. A method cannot, and a field or a variable
+        // is often called what a method is.
+        let is_used = |wrapper: &OfferedWrapper| if wrapper.is_a_method { called.contains(&wrapper.name) } else { named.contains(&wrapper.name) };
         let mut uncalled = Vec::new();
         for source in &self.toolkit {
             let mut offered = OfferedWrappers::default();
             offered.visit_file(&source.syntax()?);
-            uncalled.extend(offered.found.into_iter().filter(|wrapper| !wrapper.is_for_tests && !called.contains(&wrapper.name)).map(
-                |wrapper| UncalledWrapper { file: source.path.clone(), line: wrapper.line, name: wrapper.name },
-            ));
+            uncalled.extend(offered.found.into_iter().filter(|wrapper| !wrapper.is_for_tests && !is_used(wrapper)).map(|wrapper| {
+                UncalledWrapper { file: source.path.clone(), line: wrapper.line, name: wrapper.name }
+            }));
         }
         Ok(uncalled)
     }
@@ -361,9 +368,19 @@ fn each_name(tokens: TokenStream, meet: &mut dyn FnMut(&proc_macro2::Ident)) {
 
 /// The names in the code that may be uses of a function. Not among them: the name that a `fn`
 /// defines, what `use` only brings in or passes on, and whatever is `#[cfg(test)]`.
-fn each_use(tokens: TokenStream, meet: &mut dyn FnMut(&proc_macro2::Ident)) {
+///
+/// Each is met with whether it is written as a method is when it is used: `x.name(…)`,
+/// `x.name::<T>(…)` or `Class::name`.
+fn each_use(tokens: TokenStream, meet: &mut dyn FnMut(&proc_macro2::Ident, bool)) {
     let mut tokens = tokens.into_iter().peekable();
+    // How much of a `::` has just gone by; a lone `:` is before a value or a type.
+    let mut colons = 0;
     while let Some(token) = tokens.next() {
+        let is_in_a_path = colons == 2;
+        colons = match &token {
+            TokenTree::Punct(mark) if mark.as_char() == ':' && (colons == 1 || mark.spacing() == Spacing::Joint) => colons + 1,
+            _ => 0,
+        };
         match token {
             TokenTree::Punct(mark) if mark.as_char() == '#' => {
                 let is_for_tests = |next: &TokenTree| matches!(next, TokenTree::Group(group) if is_cfg_test(group));
@@ -384,9 +401,16 @@ fn each_use(tokens: TokenStream, meet: &mut dyn FnMut(&proc_macro2::Ident)) {
             // `use<'a>` in a type is no import.
             TokenTree::Ident(keyword) if keyword == "use" && !matches!(tokens.peek(), Some(TokenTree::Punct(mark)) if mark.as_char() == '<') => {
                 let imported = tokens.by_ref().take_while(|token| !matches!(token, TokenTree::Punct(mark) if mark.as_char() == ';'));
-                each_renamed(imported.collect(), meet);
+                each_renamed(imported.collect(), &mut |name| meet(name, true));
             }
-            TokenTree::Ident(name) => meet(&name),
+            TokenTree::Ident(name) => {
+                let is_a_call = match tokens.peek() {
+                    Some(TokenTree::Group(group)) => group.delimiter() == Delimiter::Parenthesis,
+                    Some(TokenTree::Punct(mark)) => mark.as_char() == ':' && mark.spacing() == Spacing::Joint,
+                    _ => false,
+                };
+                meet(&name, is_a_call || is_in_a_path);
+            }
             TokenTree::Group(group) => each_use(group.stream(), meet),
             TokenTree::Punct(_) | TokenTree::Literal(_) => {}
         }
@@ -448,6 +472,7 @@ struct OfferedWrappers {
 struct OfferedWrapper {
     name: String,
     line: usize,
+    is_a_method: bool,
     is_for_tests: bool,
 }
 
@@ -456,6 +481,7 @@ impl OfferedWrappers {
         self.found.push(OfferedWrapper {
             name: signature.ident.to_string(),
             line: signature.ident.span().start().line,
+            is_a_method: signature.receiver().is_some(),
             is_for_tests: attributes.iter().any(says_it_is_for_tests),
         });
     }
@@ -636,6 +662,22 @@ libqt_string KCoreConfigSkeleton_CurrentGroup(const KCoreConfigSkeleton* self);
         let problems = problems(&tree);
         assert_eq!(problems.len(), 2, "{problems:#?}");
         assert!(problems[0].contains("`invented_method`") && problems[1].contains("`invented_inherent`"), "{problems:#?}");
+    }
+
+    #[test]
+    fn a_field_or_a_variable_of_its_name_is_no_call_of_a_method() {
+        let mut tree = as_found();
+        add_to_the_toolkit(&mut tree, "impl X { pub fn invented_method(&self) {} }");
+        let calls = |tree: &mut ToolkitAsFound, code: &str| {
+            tree.product.push(RustSource { path: PathBuf::from("caller.rs"), text: code.to_owned() });
+            let is_enough = problems(tree).is_empty();
+            tree.product.pop();
+            is_enough
+        };
+        assert!(!calls(&mut tree, "fn f(x: Y) { let invented_method: u8 = x.invented_method; g(invented_method) }"));
+        assert!(!calls(&mut tree, "fn f(invented_method: u8) -> Y { Y { size: invented_method } }"));
+        assert!(calls(&mut tree, "fn f(x: X) { x.invented_method() }"));
+        assert!(calls(&mut tree, "fn f(x: Option<X>) { x.as_ref().map(X::invented_method); }"));
     }
 
     #[test]

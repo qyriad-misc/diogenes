@@ -793,5 +793,5 @@ Appended after 0038 (the size of the KDE binding) was decided. None of it is bui
 
 ### 2026-12-26: by M3.S
 
-40. **Amendments 37 to 39 are built.** `kde-check` fails above 150 units and for a function of rule 8 without a reason, and prints: 376 crossings, 68 units, 3,494 lines of code, 1,587 of comments, 283 `unsafe` blocks.
+40. **Amendments 37 to 39 are built.** `kde-check` fails above 150 units and for a function of rule 8 without a reason, and prints: 376 crossings, 68 units, 3,494 lines of code, 1,593 of comments, 283 `unsafe` blocks.
     No row of `not_kept` was needed. The count of amendment 39 was checked against the history: 0, with six faults of another kind beside it (`docs/research/kde-binding.md`).
