@@ -48,7 +48,7 @@ fn refuses_to_perform() -> Bench {
 }
 
 fn completed() -> JobEnd {
-    JobEnd::Reported(JobOutcome::Completed { committed: Default::default(), diagnostics: vec![] })
+    JobEnd::Reported(JobOutcome::Completed { committed: Default::default(), account: Default::default(), diagnostics: vec![] })
 }
 
 fn told(bench: &Bench) -> &[StoreRefusalReport] {

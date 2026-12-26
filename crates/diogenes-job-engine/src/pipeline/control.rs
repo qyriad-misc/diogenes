@@ -391,7 +391,7 @@ impl JobControlLoop<'_> {
                 for amount in [&mut progress.entries, &mut progress.bytes] {
                     amount.total = JobTotal::Known(amount.done);
                 }
-                JobOutcome::Completed { committed, diagnostics: std::mem::take(&mut self.diagnostics) }
+                JobOutcome::Completed { committed, account: Default::default(), diagnostics: std::mem::take(&mut self.diagnostics) }
             }
             Err(JobStop::Cancelled) => JobOutcome::Cancelled { committed, abandoned: Vec::new(), debris },
             Err(JobStop::Failed(error)) => JobOutcome::Failed { error: *error, committed, abandoned: Vec::new(), debris },

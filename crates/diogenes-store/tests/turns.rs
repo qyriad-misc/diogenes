@@ -30,7 +30,7 @@ fn toggle() -> Intent {
 
 fn completed(entries_left_out: u64) -> JobEnd {
     let committed = diogenes_job_proto::JobCommitReport { entries_left_out, ..Default::default() };
-    JobEnd::Reported(JobOutcome::Completed { committed, diagnostics: vec![] })
+    JobEnd::Reported(JobOutcome::Completed { committed, account: Default::default(), diagnostics: vec![] })
 }
 
 #[test]

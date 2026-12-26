@@ -50,7 +50,7 @@ pub fn job_has_compared(job: JobId, compared: u64, other_names: impl IntoIterato
 /// It ran to its end, and left out so many of the entries it was asked for.
 pub fn job_completed(job: JobId, entries_left_out: u64) -> Message {
     let committed = JobCommitReport { entries_left_out, ..Default::default() };
-    Message::JobEnded { job, end: JobEnd::Reported(JobOutcome::Completed { committed, diagnostics: vec![] }) }
+    Message::JobEnded { job, end: JobEnd::Reported(JobOutcome::Completed { committed, account: Default::default(), diagnostics: vec![] }) }
 }
 
 /// It has stopped, as it was told to, and has left nothing behind.

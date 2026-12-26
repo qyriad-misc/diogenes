@@ -18,6 +18,10 @@ pub enum JobDiagnostic {
     RanInProcess { error: JobStartError },
     /// A promise of 0008 §5 does not hold for this job (G4).
     GuaranteeDegraded { because: String },
+    /// The unfinished file of an entry that failed lies in the destination under `left`, and could not
+    /// be removed because of `error`. If the job runs to its end a person hears of it from the
+    /// account; if not, this is all that says so.
+    IncompleteFileLeft { entry: EntryPath, left: JobWirePath, error: String },
     /// An unattended job met a taken name under `JobConflictPolicy::Ask`, and
     /// skipped, there being nobody to ask (0008 §3).
     ConflictSkipped { entry: EntryPath, existing: JobWirePath },

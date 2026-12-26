@@ -38,7 +38,7 @@ fn end(bench: &mut Bench, job: JobId, end: JobEnd) -> Vec<Effect> {
 }
 
 fn done() -> JobEnd {
-    JobEnd::Reported(JobOutcome::Completed { committed: JobCommitReport::default(), diagnostics: vec![] })
+    JobEnd::Reported(JobOutcome::Completed { committed: JobCommitReport::default(), account: Default::default(), diagnostics: vec![] })
 }
 
 fn never_started() -> JobEnd {

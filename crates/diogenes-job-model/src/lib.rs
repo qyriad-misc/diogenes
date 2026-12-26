@@ -1,7 +1,7 @@
 //! The job vocabulary a supervisor, a view and a commander read: job and
 //! prompt ids, wire paths, commands and controls, states, progress, the
 //! questions a job asks and the facts it shows about a file (0012, "The
-//! crates"; C1, C5).
+//! crates"; C1, C5), and the account of what did not come out as asked (0033).
 //!
 //! A type lives here if and only if a realiser reads it through the store,
 //! or a platform facility sends it, or the archive data crate must name it,
@@ -30,6 +30,7 @@
 //!
 //! The layer `engine` is 0012's.
 
+mod account;
 mod control;
 mod id;
 mod isolation;
@@ -39,6 +40,7 @@ mod prompt;
 mod state;
 mod unlisted_folders;
 
+pub use account::{JobAccount, JobAccountCause, JobAccountClass, JobAccountCounts, JobAccountFate, JobAccountItem, JobAccountPart, JobEndStanding};
 pub use control::{JobCommand, JobControl};
 pub use id::{JobId, JobPromptId};
 pub use isolation::{JobIsolation, JobIsolationReason, JobStartError};

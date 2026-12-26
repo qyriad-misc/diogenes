@@ -45,7 +45,7 @@ fn rows(range: std::ops::Range<u32>) -> std::ops::Range<SnapshotRow> {
 }
 
 fn completed(committed: JobCommitReport) -> JobEnd {
-    JobEnd::Reported(JobOutcome::Completed { committed, diagnostics: vec![] })
+    JobEnd::Reported(JobOutcome::Completed { committed, account: Default::default(), diagnostics: vec![] })
 }
 
 fn route_of(origin: RequestOrigin) -> JobPromptRoute {

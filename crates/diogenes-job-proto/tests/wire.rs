@@ -127,6 +127,7 @@ fn diagnostics() -> Vec<JobDiagnostic> {
     let mut diagnostics = vec![
         JobDiagnostic::RanInProcess { error: JobStartError::WorkerNotSpawned { program: archive(), error: "ENOENT".to_owned() } },
         JobDiagnostic::GuaranteeDegraded { because: "this file system cannot rename without replacing".to_owned() },
+        JobDiagnostic::IncompleteFileLeft { entry: path(), left: archive(), error: "EACCES".to_owned() },
         JobDiagnostic::ConflictSkipped { entry: path(), existing: archive() },
         JobDiagnostic::EntryFailed { entry: path(), error: failure, diagnosis: Some("two checksums".to_owned()) },
         JobDiagnostic::MoreEntriesNotNamed { count: 999_000 },
@@ -201,9 +202,15 @@ fn abandoned() -> JobAbandonedWorker {
     JobAbandonedWorker { thread: "job-2a/write-1".to_owned(), site: site(), for_: Duration::from_secs(3) }
 }
 
+fn account() -> JobAccount {
+    let because = JobFailure { what: "It did not decode.".to_owned(), to: None, remedy: None, way_past: None };
+    let named = vec![JobAccountItem { item: JobItemLabel("a".to_owned()), fate: JobAccountFate::NotThere(because) }];
+    JobAccount::of(vec![JobAccountPart { cause: JobAccountCause::Damaged, count: 1, named }])
+}
+
 fn outcomes() -> Vec<JobOutcome> {
     let mut outcomes = vec![
-        JobOutcome::Completed { committed: report(), diagnostics: diagnostics() },
+        JobOutcome::Completed { committed: report(), account: account(), diagnostics: diagnostics() },
         JobOutcome::Cancelled { committed: JobCommitReport::default(), abandoned: vec![abandoned()], debris: vec![staging()] },
     ];
     outcomes.extend(errors().into_iter().map(|error| JobOutcome::Failed {

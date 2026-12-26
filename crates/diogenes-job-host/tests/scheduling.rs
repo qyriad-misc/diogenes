@@ -74,7 +74,7 @@ fn gated(folder: &Folder, change: impl FnOnce(&mut JobHostConfig)) -> (InProcess
             let gate = gate.clone();
             move |spec, _| {
                 gate.pass(spec.id);
-                JobOutcome::Completed { committed: Default::default(), diagnostics: vec![] }
+                JobOutcome::Completed { committed: Default::default(), account: Default::default(), diagnostics: vec![] }
             }
         },
         config,

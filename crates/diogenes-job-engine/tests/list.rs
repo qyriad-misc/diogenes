@@ -787,7 +787,7 @@ fn a_test_reads_every_entry_and_says_which_is_damaged() {
     };
     let (outcome, _) = run(spec, &set([linked(ToyArchiveBackend::new("toy"))]));
 
-    let JobOutcome::Completed { committed, diagnostics } = outcome else { panic!("{outcome:?}") };
+    let JobOutcome::Completed { committed, diagnostics, .. } = outcome else { panic!("{outcome:?}") };
     assert_eq!((committed.entries, committed.entries_left_out()), (0, 1));
     assert!(diagnostics.iter().any(|note| matches!(note, JobDiagnostic::EntryFailed { entry, .. } if entry.decoded == "damaged")), "{diagnostics:?}");
 }

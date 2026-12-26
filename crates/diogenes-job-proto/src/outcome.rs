@@ -3,7 +3,7 @@
 use std::time::Duration;
 
 use diogenes_archive_model::{ArchiveOwnHeaders, BackendCandidate, EntryPath, JobArchiveFingerprint};
-use diogenes_job_model::{JobStartError, JobSyscallSite, JobWirePath};
+use diogenes_job_model::{JobAccount, JobStartError, JobSyscallSite, JobWirePath};
 use serde::{Deserialize, Serialize};
 
 use crate::{JobDiagnostic, JobError};
@@ -15,8 +15,10 @@ use crate::{JobDiagnostic, JobError};
 #[expect(clippy::large_enum_variant, reason = "as 0008 §3 writes it; there is one per job")]
 pub enum JobOutcome {
     /// It ran to its end. Not the same as "everything worked": ask
-    /// [`JobCommitReport::entries_left_out`].
-    Completed { committed: JobCommitReport, diagnostics: Vec<JobDiagnostic> },
+    /// [`JobCommitReport::entries_left_out`]. `account` is for a person: what did not come out as
+    /// asked, and why (0033). `diagnostics` are for the log, and nothing is told from them. No other
+    /// ending has an account: of those the log has what there is.
+    Completed { committed: JobCommitReport, account: JobAccount, diagnostics: Vec<JobDiagnostic> },
     /// `abandoned`: threads that never came back from a system call. `debris`:
     /// what the job staged and could not remove, for the next launch to sweep
     /// up. A finished archive that a `JobError::ReplaceLeft…` tells the person
@@ -70,7 +72,9 @@ pub struct JobCommitReport {
 impl JobCommitReport {
     /// Entries the job was asked to handle and did not, skipped or failed one
     /// by one (0013 C11). 0 is an unqualified success; anything else must not
-    /// be shown as a plain one. A `List` job reports 0.
+    /// be shown as a plain one. A `List` job reports 0. Of a job that ran to its end it is
+    /// what the account's counts come to
+    /// ([`JobAccountCounts::entries_left_out`](diogenes_job_model::JobAccountCounts::entries_left_out)).
     pub fn entries_left_out(&self) -> u64 {
         self.entries_left_out
     }

@@ -79,13 +79,13 @@ fn ask(link: &mut dyn JobLink) -> JobOutcome {
         link.emit(JobEvent::StateChanged(JobState::Running));
         match answer {
             JobPromptAnswer::Password { password: JobPassword(password), .. } if password == PASSWORD => {
-                return JobOutcome::Completed { committed: JobCommitReport { entries: 1, ..Default::default() }, diagnostics: vec![] };
+                return JobOutcome::Completed { committed: JobCommitReport { entries: 1, ..Default::default() }, account: Default::default(), diagnostics: vec![] };
             }
             JobPromptAnswer::Password { .. } => {}
             _ => {
                 let failed = JobDiagnostic::MoreEntriesNotNamed { count: 1 };
                 link.emit(JobEvent::Diagnostic(failed.clone()));
-                return JobOutcome::Completed { committed: JobCommitReport { entries_left_out: 1, ..Default::default() }, diagnostics: vec![failed] };
+                return JobOutcome::Completed { committed: JobCommitReport { entries_left_out: 1, ..Default::default() }, account: Default::default(), diagnostics: vec![failed] };
             }
         }
     }

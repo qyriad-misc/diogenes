@@ -47,7 +47,7 @@ fn known(rig: &Rig) -> Vec<JobId> {
 
 fn completed(entries_left_out: u64) -> JobEnd {
     let committed = JobCommitReport { entries_left_out, ..Default::default() };
-    JobEnd::Reported(JobOutcome::Completed { committed, diagnostics: vec![] })
+    JobEnd::Reported(JobOutcome::Completed { committed, account: Default::default(), diagnostics: vec![] })
 }
 
 fn cancelled(debris: Vec<JobWirePath>) -> JobEnd {

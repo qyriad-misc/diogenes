@@ -16,7 +16,7 @@ use diogenes_store::{
 const ROUTE: JobPromptRoute = JobPromptRoute::Interactive;
 
 fn completed(job: JobId) -> Message {
-    Message::JobEnded { job, end: JobEnd::Reported(JobOutcome::Completed { committed: JobCommitReport::default(), diagnostics: vec![] }) }
+    Message::JobEnded { job, end: JobEnd::Reported(JobOutcome::Completed { committed: JobCommitReport::default(), account: Default::default(), diagnostics: vec![] }) }
 }
 
 fn ask(bench: &mut Bench, intent: Intent) -> PendingOutcome {

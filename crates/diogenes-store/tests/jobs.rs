@@ -57,7 +57,7 @@ fn extracting(bench: &mut Bench, document: Option<DocumentId>) -> JobId {
 }
 
 fn completed(job: JobId) -> Message {
-    Message::JobEnded { job, end: JobEnd::Reported(JobOutcome::Completed { committed: JobCommitReport::default(), diagnostics: vec![] }) }
+    Message::JobEnded { job, end: JobEnd::Reported(JobOutcome::Completed { committed: JobCommitReport::default(), account: Default::default(), diagnostics: vec![] }) }
 }
 
 fn asks(job: JobId, id: u64, question: JobPromptQuestion) -> Message {

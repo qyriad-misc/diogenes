@@ -100,7 +100,7 @@ fn a_million_selected_entries_cost_the_ui_thread_nothing_to_extract() {
             (0..u64::from(A_MILLION)).step_by(4096).for_each(|from| link.emit(JobEvent::Entries(entry_records(from..(from + 4096).min(u64::from(A_MILLION))))));
             link.emit(JobEvent::Listed(ArchiveListing { seal: seal(), findings: findings() }));
         }
-        JobOutcome::Completed { committed: JobCommitReport::default(), diagnostics: vec![] }
+        JobOutcome::Completed { committed: JobCommitReport::default(), account: Default::default(), diagnostics: vec![] }
     });
     let host = Arc::new(MadeUpJobHost { host, extractions: Mutex::default() });
     let mut session = HeadlessSession::start(|composition| composition.jobs = host.clone());

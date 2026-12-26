@@ -45,7 +45,7 @@ struct NotingJobHost {
 
 impl NotingJobHost {
     fn new() -> Self {
-        let extracts = InProcessJobHost::running(|_, _| JobOutcome::Completed { committed: Default::default(), diagnostics: vec![] });
+        let extracts = InProcessJobHost::running(|_, _| JobOutcome::Completed { committed: Default::default(), account: Default::default(), diagnostics: vec![] });
         Self { lists: InProcessJobHost::new(), extracts, noted: Mutex::default(), gate: Mutex::default(), panics: false }
     }
 }

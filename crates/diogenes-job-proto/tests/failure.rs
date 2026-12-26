@@ -51,7 +51,7 @@ fn failed(error: JobError) -> JobEnd {
 fn completing_is_not_a_failure_even_with_entries_left_out() {
     let committed = JobCommitReport { entries: 2, entries_left_out: 3, ..JobCommitReport::default() };
     assert_eq!(committed.entries_left_out(), 3);
-    assert_eq!(JobEnd::Reported(JobOutcome::Completed { committed, diagnostics: Vec::new() }).failure(), None);
+    assert_eq!(JobEnd::Reported(JobOutcome::Completed { committed, account: Default::default(), diagnostics: Vec::new() }).failure(), None);
 }
 
 #[test]

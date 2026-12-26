@@ -110,7 +110,7 @@ fn assert_is_for_a_person(refusal: &OperationRefusal) {
 }
 
 fn completed() -> JobEnd {
-    JobEnd::Reported(JobOutcome::Completed { committed: Default::default(), diagnostics: vec![] })
+    JobEnd::Reported(JobOutcome::Completed { committed: Default::default(), account: Default::default(), diagnostics: vec![] })
 }
 
 /// What became of each, or `None` while something still runs.
@@ -282,7 +282,7 @@ fn an_archive_whose_reading_was_stopped_is_read_when_it_is_opened_again() {
 
     let again = started(&bench.intent(open.clone())).id;
     assert_eq!(bench.view().listing(document), Some(DocumentListing::Underway { job: again }));
-    let done = JobEnd::Reported(JobOutcome::Completed { committed: Default::default(), diagnostics: vec![] });
+    let done = JobEnd::Reported(JobOutcome::Completed { committed: Default::default(), account: Default::default(), diagnostics: vec![] });
     bench.give(StoreInput::Message(Message::JobEnded { job: again, end: done }));
     assert!(bench.intent(open).is_empty(), "it was read");
     assert_eq!(bench.view().documents().collect::<Vec<_>>(), [document]);

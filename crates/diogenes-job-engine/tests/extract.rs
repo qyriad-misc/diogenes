@@ -50,7 +50,7 @@ fn extract(archive: &ToyArchive, scratch: &Path, mut reply: impl FnMut(&JobEvent
 
 /// How many, of a job that left none out.
 fn committed(outcome: &JobOutcome) -> u64 {
-    let JobOutcome::Completed { committed: JobCommitReport { entries, entries_left_out, .. }, diagnostics } = outcome else { panic!("{outcome:?}") };
+    let JobOutcome::Completed { committed: JobCommitReport { entries, entries_left_out, .. }, diagnostics, .. } = outcome else { panic!("{outcome:?}") };
     assert_eq!(*entries_left_out, 0, "{diagnostics:?}");
     *entries
 }
@@ -181,7 +181,7 @@ fn what_is_wrong_with_a_damaged_entry_is_in_the_log() {
         ..list_spec(&archive, chain([backend("rust-zip")], vec![]))
     };
     let outcome = run_job(spec, &mut RecordingLink::replying(|_: &JobEvent| vec![]));
-    let JobOutcome::Completed { committed, diagnostics } = &outcome else { panic!("{outcome:?}") };
+    let JobOutcome::Completed { committed, diagnostics, .. } = &outcome else { panic!("{outcome:?}") };
     assert_eq!((committed.entries, committed.entries_left_out), (0, 1));
     let failed = diagnostics.iter().find_map(|note| if let JobDiagnostic::EntryFailed { error, diagnosis, .. } = note { Some((error, diagnosis)) } else { None });
     let (error, diagnosis) = failed.unwrap();
@@ -198,7 +198,7 @@ fn an_entry_whose_name_no_disk_takes_is_left_out_without_a_question() {
     let too_long = "n".repeat(300);
     let archive = ToyArchive::independent().file(&too_long, "x").file(format!("{too_long}/in-it"), "x").file("fine", "1");
     let (outcome, events) = extract(&archive, &scratch.0, |_| vec![]);
-    let JobOutcome::Completed { committed, diagnostics } = &outcome else { panic!("{outcome:?}") };
+    let JobOutcome::Completed { committed, diagnostics, .. } = &outcome else { panic!("{outcome:?}") };
     assert_eq!((committed.entries, committed.entries_left_out), (1, 2));
     assert!(!events.iter().any(|event| matches!(event, JobEvent::PromptRaised(_))), "{events:?}");
     let said: Vec<&str> = diagnostics.iter().filter_map(|note| if let JobDiagnostic::EntryFailed { error, .. } = note { Some(&*error.what) } else { None }).collect();

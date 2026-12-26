@@ -33,7 +33,7 @@ fn planned(job: JobId, facts: ArchiveSessionFacts) -> Message {
 
 fn ended(job: JobId, own_headers: ArchiveOwnHeaders) -> Message {
     let committed = JobCommitReport { own_headers, ..Default::default() };
-    Message::JobEnded { job, end: JobEnd::Reported(JobOutcome::Completed { committed, diagnostics: vec![] }) }
+    Message::JobEnded { job, end: JobEnd::Reported(JobOutcome::Completed { committed, account: Default::default(), diagnostics: vec![] }) }
 }
 
 fn compared(entries: u64, name: u64, end: OwnHeaderComparisonEnd) -> ArchiveOwnHeaders {

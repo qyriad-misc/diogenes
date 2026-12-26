@@ -619,7 +619,7 @@ impl Session {
         // As many remarks as one message has.
         self.post(job_has_compared(job, u64::from(BATCH), 0..u64::from(BATCH)));
         self.turn();
-        self.post(Message::JobEnded { job, end: JobEnd::Reported(JobOutcome::Completed { committed: JobCommitReport::default(), diagnostics: vec![] }) });
+        self.post(Message::JobEnded { job, end: JobEnd::Reported(JobOutcome::Completed { committed: JobCommitReport::default(), account: Default::default(), diagnostics: vec![] }) });
         self.settle();
     }
 

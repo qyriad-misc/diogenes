@@ -163,6 +163,19 @@ fn every_type_round_trips() {
     wire.samples(&[JobPromptRoute::Interactive, JobPromptRoute::Unattended]);
     wire.samples(&[JobUnlistedFolderLimit::AtMost { always: 0, for_each_entry: u64::MAX }, JobUnlistedFolderLimit::Unlimited]);
 
+    let fates = [JobAccountFate::NotThere(failure()), JobAccountFate::NowAt(ill_formed_unix()), JobAccountFate::NowAt(ill_formed_windows())];
+    let items = fates.clone().map(|fate| JobAccountItem { item: label(), fate });
+    let parts = JobAccountCause::ALL.map(|cause| JobAccountPart { cause, count: u64::MAX, named: items.to_vec() });
+    wire.samples(&JobAccountCause::ALL);
+    wire.samples(&JobAccountCause::ALL.map(JobAccountCause::class));
+    wire.samples(&fates);
+    wire.samples(&items);
+    wire.samples(&parts);
+    let account = JobAccount::of(parts.to_vec());
+    wire.samples(&[account.counts(), JobAccountCounts::default()]);
+    wire.samples(&[JobEndStanding::Plain, JobEndStanding::AsChosen, account.counts().standing()]);
+    wire.samples(&[account, JobAccount::default()]);
+
     wire.assert_complete(env!("CARGO_MANIFEST_DIR"));
 }
 
