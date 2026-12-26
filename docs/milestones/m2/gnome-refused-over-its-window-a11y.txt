@@ -1,0 +1,99 @@
+# application "refusing_gnome" pid=18508 toolkit=GTK 4.24.1
+application "refusing_gnome" desc='Diogenes' [not-showing,insensitive] {Application}
+  frame "photos-01.zip" (win.close,win.extract-to,window.close,default.activate,win.extract-all,win.extract-here) @0,0 890x550
+    panel @0,0 890x550
+      panel @0,0 890x550
+        panel @0,0 890x550
+          grouping @0,0 890x550
+            scroll pane [focusable] @0,46 890x504
+              tree table @0,46 890x504
+                table row "Name Size Modified" [focusable] (listitem.scroll-to) @0,46 890x30
+                  filler "Name" @0,46 490x30
+                    panel @0,46 478x24
+                      label "Name" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @0,46 35x24
+                      panel @41,46 16x24
+                  filler "Size" @490,46 150x30
+                    panel @490,46 137x24
+                      label "Size" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @490,46 25x24
+                      panel @521,46 16x24
+                  filler "Modified" @640,46 250x30
+                    panel @640,46 237x24
+                      label "Modified" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @640,46 53x24
+                      panel @699,46 16x24
+                list [focusable] (list.unselect-all,list.select-all) {Selection} @0,76 890x474
+                  table row "deflated.txt" [selected,focusable,selectable] (listitem.scroll-to) @0,76 890x34
+                    table cell "deflated.txt" [selected,selectable] (listitem.scroll-to) @0,76 490x34
+                      panel @0,76 478x18
+                        label "deflated.txt" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,76 456x18
+                    table cell "9 bytes" [selected,selectable] (listitem.scroll-to) @490,76 150x34
+                      panel @490,76 137x18
+                        label "9 bytes" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @490,76 137x18
+                    table cell "12/25/26 12:34" [selected,selectable] (listitem.scroll-to) @640,76 250x34
+                      panel @640,76 237x18
+                        label "12/25/26 12:34" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @640,76 237x18
+                  table row "folder" [selected,focusable,selectable] (listitem.scroll-to) @0,110 890x34
+                    table cell "folder" [selected,selectable] (listitem.scroll-to) @0,110 490x34
+                      panel @0,110 478x18
+                        label "folder" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,110 456x18
+                    table cell [selected,selectable] (listitem.scroll-to) @490,110 150x34
+                      panel @490,110 137x18
+                        label (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @490,110 137x18
+                    table cell "12/25/26 12:34" [selected,selectable] (listitem.scroll-to) @640,110 250x34
+                      panel @640,110 237x18
+                        label "12/25/26 12:34" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @640,110 237x18
+                  table row "folder/stored.txt" [selected,focusable,selectable] (listitem.scroll-to) @0,144 890x34
+                    table cell "folder/stored.txt" [selected,selectable] (listitem.scroll-to) @0,144 490x34
+                      panel @0,144 478x18
+                        label "folder/stored.txt" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @22,144 456x18
+                    table cell "7 bytes" [selected,selectable] (listitem.scroll-to) @490,144 150x34
+                      panel @490,144 137x18
+                        label "7 bytes" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @490,144 137x18
+                    table cell "12/25/26 12:34" [selected,selectable] (listitem.scroll-to) @640,144 250x34
+                      panel @640,144 237x18
+                        label "12/25/26 12:34" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @640,144 237x18
+            grouping @0,0 890x46
+              panel @0,0 890x46
+                panel @0,0 890x46
+                  grouping @-1,0 892x46
+                    panel @-1,0 892x46
+                      panel @-1,0 892x46
+                        panel @-1,0 163x34
+                          panel @-1,0 157x34
+                            button "Open" [focusable] (click) @-1,0 34x34
+                            button "Extract All" [focusable] (click) @39,0 117x34
+                              grouping @39,0 99x24
+                                panel @39,0 99x24
+                                  label "Extract All" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @61,0 77x24
+                        panel @376,0 124x34
+                          panel @376,-6 124x46
+                            panel @376,8 124x18
+                              label "photos-01.zip" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @376,8 124x18
+                        panel @797,0 80x34
+                          panel @803,0 74x34
+                            button "Main Menu" @803,0 34x34
+                              toggle button "Main Menu" [focusable] (click) @803,0 34x34
+                                panel @807,0 16x24
+                            grouping @843,0 34x34
+                              button "Close" desc='Close the window' [focusable] (click) @843,0 34x34
+            grouping @0,550 890x0
+              panel @0,550 890x0
+                panel @0,550 890x0
+      alert "Extracting “photos-01.zip” Has Failed" (default.activate) @0,0 890x550
+        panel @0,0 890x550
+          panel (sheet.close) @0,0 890x550
+            panel @0,0 890x550
+            panel [focusable] @259,148 372x255
+              panel @259,148 372x255
+                panel @259,148 372x255
+                  panel @259,148 372x255
+                    panel @259,148 372x255
+                      scroll pane [focusable] @259,148 372x175
+                        panel @259,148 372x175
+                          panel @259,148 372x175
+                            panel @259,148 372x21
+                              label "Extracting “photos-01.zip” Has Failed" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @259,148 324x21
+                            label "Only “/tmp/nix-shell.HLDMCa/diogenes-verify-refusals-29229/refused-over-its-window/photos-01.zip” itself was shared with this app, and not the folder it is in. Choose where to extract to." (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @259,179 372x103
+                      panel @259,323 372x80
+                        button "Close" [focusable] (click) @259,323 324x44
+                          label "Close" (clipboard.copy,selection.delete,clipboard.paste,link.open,clipboard.cut,link.copy,menu.popup,selection.select-all) {Hypertext,Text} @259,323 284x24
+

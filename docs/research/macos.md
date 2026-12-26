@@ -487,3 +487,13 @@ engine quoted them; the third is gone). Not seen.
   ([context menus](https://developer.apple.com/design/human-interface-guidelines/context-menus)): "Open" heads the menu of an entry and is not seen before M5.
 - **From memory, to be looked at:** the symbol `xmark.circle.fill` for the round button beside a bar, as Finder has it, and that Mail calls its window for running
   tasks "Activity", which is where that title is from.
+
+### 9.5 Telling somebody that what they asked for was not done
+
+As of 2026-12-26. Read, not run. What Diogenes makes of it: `refusals` in `plans/macos/outline.txt`.
+
+- "Use an alert — not a notification — to display an error message" ([notifications](https://developer.apple.com/design/human-interface-guidelines/notifications)). "In informational alerts only, you can use 'OK' for acceptance"; "if the title is a
+  sentence fragment, use title-style capitalization, and don't add ending punctuation"; "avoid showing an alert when your app starts" ([alerts](https://developer.apple.com/design/human-interface-guidelines/alerts)). The last is why a window that is put back at login tells
+  nobody anything (0030 item 3); an alert after "Extract" in Finder may be the first thing that a freshly started app shows all the same.
+- An alert without a window stops the app's other windows (§9.3). Forty things in one alert stop them once.
+- **From memory, to be looked at:** that the only button of an `NSAlert` has Return and not Escape. A button has one `keyEquivalent`, so the realiser has to see to the second.

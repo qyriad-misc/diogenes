@@ -538,7 +538,7 @@ an observable, a toggle or a fact is, which 0017 had referred. What the second r
 the application core found is settled by 0026. 0027 settles what becomes of a job when its window closes or the app is quit. The
 records they change have amendments. 0028 settles what a person can answer to a job's question. 0029 settles what a caller gets back of an operation
 that was to be done to several things: one answer, thing by thing, when all are over. 0030 settles who hears a refusal that nobody waits for: the
-person who made the gesture, in an alert, which no realiser shows yet. 0031 settles where "Open Anyway" may end: in a reading of the backend
+person who made the gesture, in an alert, which GNOME and KDE show. 0031 settles where "Open Anyway" may end: in a reading of the backend
 that found the dispute, or it is not offered. Two more want a motion: how foreign code
 is known before it is loaded (0022 "Referred", 4), and what a build host is (0023).
 

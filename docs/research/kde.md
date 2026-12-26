@@ -1394,6 +1394,18 @@ this QWidgetAction's createdWidgets() are invisible"
 
 To falsify: open an encrypted zip in Ark and press Escape in each dialog; extract twice into one folder; and hide Ark's toolbar and menu bar and right-click.
 
+### Telling somebody that what they asked for was not done
+
+As of 2026-12-26, KDE Frameworks 6.33.0, Qt 6.12.1. What Diogenes makes of it: `refusals` in `plans/kde/outline.txt`.
+
+- **Ark** says of a batch that failed: `KMessageBox::error(nullptr, …)`, one after another as each fails, "There was an error while extracting *file*: *why*"
+  ([batchextract.cpp](https://github.com/KDE/ark/blob/master/app/batchextract.cpp), read). The guidelines speak of an inline message for what "should get the user's attention but not interrupt their current task", and of no
+  message box ([status changes](https://develop.kde.org/hig/status_changes/)); without a window there is no page to put one in.
+- `KMessageBox::errorList` is a `KMessageDialog` with `setListWidgetItems`, run with `exec()`; ours is the same class, shown with `open()`. The list is a `QListWidget`: its items are plain text and are not wrapped. The box grows with the
+  longest, to 85 % of the screen, and scrolls sideways beyond that ([kmessagedialog.cpp](https://invent.kde.org/frameworks/kwidgetsaddons/-/blob/v6.33.0/src/kmessagedialog.cpp)). Forty of them with long paths: `docs/milestones/m2/kde-refused-forty-at-once.png`.
+- Without a title the error kind has KDE's own, "Error". Return and Escape both press "OK". It plays a sound, and says "Failed to play sound" where there is no sound card.
+- **A box without a parent keeps the process**, and its closing ends it if it was the last window (`WA_QuitOnClose`). Verified by experiment: `crates/diogenes-realise-kde/tests/refusals.rs`.
+
 ## Tabs: what Dolphin and Konsole do, and what ours do
 
 As of 2026-12-26. Read at v26.12.0 (Dolphin, Konsole) and v6.33.0 (Frameworks); not run. Ours was run on Qt 6.12.1 with KF

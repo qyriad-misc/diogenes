@@ -62,6 +62,25 @@ other five disputed archives of the corpus. In all seven that have a reading tha
 No two backends of today do the last, so there the app's jobs run in a worker for tests (`crates/diogenes-job-host/tests/scripted/`), which lists `plain.zip` and says that another had
 called it damaged. What a real one makes of a real malformed zip is M6.B's to see.
 
+## Something that is refused (0030)
+
+2026-12-26, later. **No gesture that a person can make in the shipped app is refused today** (0030 amendment 12), so the app is an example that puts the same parts together and changes one thing that it is given: `refusing_kde`, with
+`apps/archiver/gnome/examples/refusing_gnome/arranged.rs`. The operations, their words, the plan and the realiser are the shipped ones. All of it is in `verify`.
+
+| How it is refused | Seen | How it went | Capture `kde-…` |
+|---|---|---|---|
+| the archive alone was shared with the app; Select All, Extract Here | "Extracting" over its window: the archive and why | Escape; asked again, "OK"; each time the window is there as before | `refused-over-its-window.png` |
+| an archive inside the open one is dropped on its window | "Opening" over its window, with the reason alone: that one has no name that may be shown | Return | `refused-from-a-drop.png` |
+| one file from outside, and no window | the same by itself, without an empty window beside it | "OK"; only then the process ended, with status 0 | `refused-by-itself.png` |
+| forty files from outside | "These were not done:" and a list of all forty | Escape; likewise | `refused-forty-at-once.png`, `-a11y.txt` |
+| the second, asked for by a script and by a window that is put back | the archive's window and nothing else; the log has both | — | — |
+
+In each: one box with one button; nothing on the disk but the archives; what was refused is in the log once for each thing.
+
+The paths in the texts are the app's (`name_of` in `apps/archiver/core/src/application.rs`), beside a text that has the name already.
+
+On the real Qt, in `crates/diogenes-realise-kde/tests/refusals.rs`: a tab that is detached leaves the box where the gesture was made; "Merge All Windows" leaves a window with one alone; an app that is told to quit does not wait.
+
 ## The rest
 
 | | Capture |

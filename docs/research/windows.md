@@ -701,3 +701,13 @@ All from [dialog boxes](https://learn.microsoft.com/windows/win32/uxguide/win-di
 ### 7.5 Exit
 
 No page says what Exit does while a job runs, and no first-party app was found that shows it. 0027 item 5 reasons from the first line of 7.3.
+
+### 7.6 Telling somebody that what they asked for was not done
+
+As of 2026-12-26. Read, not run. What Diogenes makes of it: `refusals` in `plans/windows/outline.txt`.
+
+- "Provide a Close button. Don't use OK for error messages, because this wording implies that problems are OK", but where the wording is fixed, as in `MessageBox`
+  ([error messages](https://learn.microsoft.com/windows/win32/uxguide/mess-error), "Commit buttons"). The main instruction has sentence capitals and no full stop; the text below it whole sentences, three at most.
+- The same page would rather have "problem" and "can't" than "failure" and "failed to". Ours says "has failed", because that is what is said of a job that failed, and one cause should not have two names (0030 section 5). If the
+  words are changed, change both.
+- "Notifications are for asynchronous information only" ([notifications](https://learn.microsoft.com/windows/win32/uxguide/mess-notif)): what a person has just done is answered in a dialog.

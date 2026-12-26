@@ -86,6 +86,23 @@ other five disputed archives of the corpus. In all seven that have a reading tha
 No two backends of today do the last, so there the app's jobs run in a worker for tests (`crates/diogenes-job-host/tests/scripted/`), which lists `plain.zip` and says that another had
 called it damaged. What a real one makes of a real malformed zip is M6.B's to see.
 
+## Something that is refused (0030)
+
+2026-12-26, later. **No gesture that a person can make in the shipped app is refused today** (0030 amendment 12), so the app is an example that puts the same parts together and changes one thing that it is given: `refusing_gnome`, with
+`apps/archiver/gnome/examples/refusing_gnome/arranged.rs`. The operations, their words, the plan and the realiser are the shipped ones. All of it is in `verify`.
+
+| How it is refused | Seen | How it went | Capture `gnome-…` |
+|---|---|---|---|
+| the archive alone was shared with the app; Select All, Extract Here | "Extracting “photos-01.zip” Has Failed" in its window, and why | Escape; asked again, "Close"; each time the window is there as before | `refused-over-its-window.png`, `-a11y.txt` |
+| an archive inside the open one is dropped on its window | "Opening Has Failed" in its window: that one has no name that may be shown | Return | `refused-from-a-drop.png` |
+| one file from outside, and no window | the same as a window of its own, and no other | "Close"; only then the process ended, with status 0 | `refused-by-itself.png` |
+| forty files from outside | "Extracting Has Failed", three of them, "And 37 more." | Escape; likewise | `refused-forty-at-once.png` |
+| the second, asked for by a script and by a window that is put back | the archive's window and nothing else; the log has both | — | — |
+
+In each: one alert with one button; nothing on the disk but the archives; what was refused is in the log once for each thing.
+
+The paths in the texts are the app's (`name_of` in `apps/archiver/core/src/application.rs`), beside a heading that has the name already.
+
 ## The rest
 
 - The menu by a secondary click (`context-menu.png`), the Menu key and Shift+F10. "Open" is grey: nothing can be opened from an archive before M5.

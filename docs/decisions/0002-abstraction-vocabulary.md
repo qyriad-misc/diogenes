@@ -970,3 +970,7 @@ Appended after 0028 (answers to a job's question) was decided. Nothing above was
 
 38. **D7.3** now reads: "`Dismissed` is always the least destructive outcome: nothing is gathered, the destructive thing is not done, a declared question resolves to `if_dismissed`.
     **A person who leaves a running job's question has not dismissed it**: that is `Intent::JobQuestionSetAside`, or the button called "Cancel" if the dialog has one (0028)."
+
+### 2026-12-26: by 0030
+
+39. **D10.4** gains C16: what is said of a refusal tells and does not ask, says what was not done and why, and is headed as a job that failed (0030 section 4 and amendment 6).

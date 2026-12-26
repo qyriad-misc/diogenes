@@ -1390,3 +1390,15 @@ named, it was read too.
 - **`gtk_application_inhibit` goes through the desktop portal** outside a sandbox too: `org.freedesktop.portal.Inhibit` was called with flags 5 and the reason, and the request closed by `uninhibit`. It returns a number even if the portal's backend then fails.
 - **In a Flatpak** the bus proxy says of a name that the app may not talk to that nobody has it, so "no notification server" and "may not ask" look alike. The realiser goes by `/.flatpak-info`, as GLib does. Not run.
 - **No window is active in a headless session without a keyboard**, so an extraction that ends there is always notified of, with a window or without.
+
+## 11. Telling somebody that what they asked for was not done
+
+As of 2026-12-26, libadwaita 1.10.0, GTK 4.24.1. What Diogenes makes of it: `refusals` in `plans/gnome/outline.txt`.
+
+- "Error dialogs … often include just a single button to close the dialog", "should be avoided where possible", and a toast "can be a good alternative" for "simple non-critical errors". "Alert dialogs with a single button can have both escape and return
+  bound to the same button." "Dialogs should always have a parent window" ([dialogs](https://gitlab.gnome.org/Teams/Design/hig-www/-/raw/main/source/patterns/feedback/dialogs.rst)). No word is given for the button.
+- **Files** has one function for it, `show_dialog`: an `AdwAlertDialog` with one response, "_OK", put on the active window if the caller names none
+  ([nautilus-ui-utilities.c](https://gitlab.gnome.org/GNOME/nautilus/-/raw/main/src/nautilus-ui-utilities.c), read). Ours says "Close" and goes on no window that the gesture was not made in (0030).
+- **A dialog presented without a parent does not keep the app.** libadwaita makes a window for it (`present_as_window` in
+  [adw-dialog.c](https://gitlab.gnome.org/GNOME/libadwaita/-/raw/1.10.0/src/adw-dialog.c)) which is not the application's. Each needs a hold of its own until `closed`. Verified by experiment: `xtask verify gnome`, `refused-by-itself`.
+- An alert of three paragraphs of five lines each is 547 pixels high; libadwaita puts what does not fit in a scrolled window. Three is therefore about as many as can be shown.

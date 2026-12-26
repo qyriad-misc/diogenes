@@ -771,3 +771,8 @@ Appended by the package that built KDE's job surface and dialogs. Each fills a g
 
 34. **"Revisit if", the toolkit's size.** 5,652 of its 6,000 lines now, by the same count as amendment 31: two more results of KIO's rename dialog, the name that was typed in it, and that a notice says when it was read.
     No new generated unit, and nothing in the supplement. What amendment 31 says of M3.H stands.
+
+### 2026-12-26: by the package that shows refusals (0030 section 4)
+
+35. **"Revisit if", the toolkit's size.** 5,660 of its 6,000 lines now, by the same count: the box that tells something can have a list (`KMessageDialog::setListWidgetItems`). No new generated unit, and nothing in the
+    supplement. What amendment 31 says of M3.H stands.

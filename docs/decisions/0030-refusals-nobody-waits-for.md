@@ -298,3 +298,23 @@ Each fills a gap, alone and without advocates.
    (`ComputedValueDoesNotFit`), and so is an answer of another form (`AnswerOfAnotherForm`) and an open that the app said nothing of (`OpenNotAnswered`). The archiver's own `NoComputedValue` for a parameter it
    does not know named that too, and does not any more.
 5. **Section 7, until the plans have their node.** GNOME's sink writes each to the log as a warning, with its words. So does KDE's to standard error.
+
+### 2026-12-26: as built (section 7, second row)
+
+6 changes what was ruled. The others fill gaps, alone and without advocates.
+
+6. **Section 4, "so no conformance check is needed".** There is one, C16 (0002 D10.4). The type sees to it that the node is there and has one button. It cannot see a rule's words: a question mark, "Cancel" on the one button, no
+   button text, a line without the archive or the reason, no line at all, or a heading other than `ended.failed`, by which one cause would have two names.
+7. **`one`, "one thing with an `about`".** An archive inside another has an `about` and no name that may be shown (0006 D1.2). Then the heading is `same_operation`, and on KDE the message stands alone.
+8. **`line` on GNOME.** Between the lines is an empty one: each is two or three sentences and runs over several lines of the dialog.
+9. **Item 4.3, "It never delays a `QuitDecided { ends: true }`".** On GNOME neither does it delay Quit, which there closes every window and ends nothing: the alerts are closed with them.
+10. **Item 4.3 on KDE.** The first turn opens the empty window that every start has. It does not if that turn has something to tell. No hold is needed: Qt counts a box without a parent as a window, and the app ends when the
+    last one closes. "Merge All Windows" leaves a window alone that has a box over it, as it does with a question.
+11. **The window of `beside` closes while the alert is over it.** The alert goes with it and is not put again, unlike a job's question (0027 item 4.5): nothing waits for an answer, and the log has it. A tab that is detached takes
+    nothing along: the alert stays over the window in which the gesture was made.
+12. **Nothing in the shipped app can bring the alert up today.** Nothing refuses what a person can do there: "Extract Here" waits for a listed selection, nothing yet says that only one file was granted, no window takes a drop, nothing in
+    an archive can be opened, and no Quit of GNOME or KDE goes through `QuitRequested`. So it was looked at in two examples, `refusing_gnome` and `refusing_kde`, which put the same app together with one input
+    changed (`apps/archiver/gnome/examples/refusing_gnome/arranged.rs`); `cargo xtask verify gnome|kde` runs them. M5.B is still the first to need it.
+13. **Deferred 1, seen.** Every operation of the archiver has an `activity`. What gets "This Was Not Done" is the library's own refusal of an *open while the app is quitting*, which names no operation (`refused_while_quitting`), so that a
+    person who opened a file does not read "Opening". A phrase for each operation would not help there.
+14. **Deferred 4, not settled.** Under the headless sway and KWin the alert without a parent had the keyboard. No file manager was there to give a token.
