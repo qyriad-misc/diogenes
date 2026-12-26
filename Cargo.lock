@@ -600,6 +600,11 @@ dependencies = [
  "diogenes-job-engine",
  "diogenes-job-model",
  "diogenes-job-proto",
+ "postcard",
+ "rustix",
+ "serde",
+ "serde_json",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]

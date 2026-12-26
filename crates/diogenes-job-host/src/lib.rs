@@ -6,12 +6,23 @@
 //! (0008 §2). Both hosts call `run_job`, so both know the same candidates
 //! (0012 C3).
 //!
-//! [`WorkerProcessJobHost`] and the journal have no body yet: roadmap package
-//! M2.A, which also adds `JobHostConfig`, 0008's place for the limits and policies
-//! a caller can change, in `src/config.rs` (0016 item 6; `docs/roadmap.md`).
+//! What a caller can choose is [`JobHostConfig`]. An app calls [`sweep_in_background`] once
+//! when it starts, for what jobs of an earlier run may have left.
+//!
+//! A job, by module: `scheduling` lets it wait or run, `hosting` sees it from there to its
+//! end, `in_process` or `worker_process` (with `worker_child`) carries what is said, and
+//! `journal` remembers what it may leave. No module assumes that the app has a window
+//! (0027).
 
+mod config;
+mod device;
 mod handle;
+mod hosting;
 mod in_process;
+mod journal;
+mod scheduling;
+mod shared;
+mod worker_child;
 mod worker_process;
 
 use std::fmt::Debug;
@@ -19,8 +30,10 @@ use std::sync::Arc;
 
 use diogenes_job_proto::{JobObserver, JobSpec};
 
+pub use config::{JobHostConfig, JobIsolationPolicy, JobWorkerLocation, JobWorkerUnavailablePolicy};
 pub use handle::JobHandle;
 pub use in_process::InProcessJobHost;
+pub use journal::{JobSweepFinding, sweep, sweep_in_background};
 pub use worker_process::WorkerProcessJobHost;
 
 /// What starts and supervises jobs (0008 §3).
@@ -30,7 +43,9 @@ pub trait JobHost: Debug + Send + Sync {
     /// Performs NO I/O on the calling thread, which may be the UI thread (the
     /// journal may live on a slow home). Failures arrive as `JobEnd::NotStarted`
     /// (0008 §3): there is always a handle, and `observer` always hears of an
-    /// end, exactly once and last. Its first event is `JobEvent::Hosted`.
+    /// end, exactly once and last. Its first event is `JobEvent::Hosted`. A job that
+    /// had to wait hears that before it waits; if there is then no worker for it, it
+    /// hears a second one, which holds.
     ///
     /// `observer` is called on the host's threads, and may be before this
     /// returns. The host keeps it until it has told it of the end.

@@ -23,3 +23,19 @@ diogenes-job-proto = { workspace = true }
 diogenes-archive-model = { workspace = true }
 # Only for `InProcessJobHost` (0008 section 2).
 diogenes-job-engine = { workspace = true }
+# The journal and the wire (0008 §2, §5). `postcard` as the data crates' tests have it.
+serde = { workspace = true }
+serde_json = { workspace = true }
+postcard = { version = "1.2.0", default-features = false, features = ["use-std"] }
+
+# To end a worker with all that it started, and to know that it has ended before its number
+# is somebody else's. std has neither.
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1.1.7", features = ["process"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_Threading"] }
+
+[target.'cfg(windows)'.dev-dependencies]
+# `examples/unruly_worker.rs` holds its children together as the worker does.
+windows-sys = { version = "0.101.0", features = ["Win32_Security", "Win32_System_JobObjects"] }

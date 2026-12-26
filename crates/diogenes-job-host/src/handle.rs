@@ -105,6 +105,11 @@ impl JobLine {
         self.state().commands.pop_front()
     }
 
+    /// Whether the job has been told to stop and has not taken the command yet.
+    pub(crate) fn is_cancelled(&self) -> bool {
+        self.state().commands.contains(&JobCommand::Cancel)
+    }
+
     pub(crate) fn set_progress(&self, progress: JobProgressSnapshot) {
         self.state().progress = progress;
     }
