@@ -11,12 +11,12 @@ use std::time::{Duration, Instant};
 use common::window::{FACTS, children, records};
 use common::{PLATFORM, file, open};
 use diogenes_job_proto::JobEvent;
-use diogenes_store::job::JobId;
+use diogenes_store::job::{JobId, JobPromptRoute};
 use diogenes_store::testing::{
-    COLLECTION, COLUMN_SIZE, CountingWaker, OPERATION_OPEN, RecordingApplication, RecordingSettingStorage, RecordingSink, SYNTHETIC_APP, entry_records, job_has_compared, job_has_listed,
+    ACTION_RESET_NAME, COLLECTION, COLUMN_SIZE, CountingWaker, OPERATION_OPEN, RecordingApplication, RecordingSettingStorage, RecordingSink, SYNTHETIC_APP, entry_records, job_has_compared, job_has_listed,
 };
 use diogenes_store::{
-    AppState, CellValue, DerivationWorkers, DocumentFileEvent, DocumentId, Effect, EffectExecutor, EntryArrangement, EntryPresentation, FactBasis, FactSubject, FilterSpec, Intent, Message,
+    ActionContext, AppState, CellValue, DerivationWorkers, DocumentFileEvent, DocumentId, Effect, EffectExecutor, EntryArrangement, EntryPresentation, FactBasis, FactSubject, FilterSpec, Intent, Message, PromptAnswer,
     PublishedListing, RequestOrigin, SelectionEdit, SnapshotRow, Store, StoreDiagnostic, StoreFactSource, StoreHandle, StoreInbox, StoreInstanceNonce, StoreState, StoreTuning, StoreView,
     StoredCellValue,
 };
@@ -125,6 +125,7 @@ impl EffectExecutor for Executor {
 struct Pane {
     store: StoreHandle,
     source: Arc<Source>,
+    executor: Executor,
     document: DocumentId,
     job: JobId,
     sink: RecordingSink,
@@ -139,13 +140,14 @@ impl Pane {
         let presentation = EntryPresentation { arrangement: EntryArrangement::InFolders, ..EntryPresentation::new(FACTS) };
         let workers = DerivationWorkers::new(&DEFINITION, presentation, source.clone(), inbox.clone(), &tuning);
         let executor = Executor(Rc::new(RefCell::new(workers)), Rc::default());
-        let application = RecordingApplication { lists_for: Some(OPERATION_OPEN), ..Default::default() };
+        let again = common::list_job(Some(common::Bench::new(RecordingApplication::default()).open("/a.zip")), JobPromptRoute::Interactive);
+        let application = RecordingApplication { lists_for: Some(OPERATION_OPEN), jobs_on_perform: std::iter::repeat_n(again, 6).collect(), ..Default::default() };
         let state = AppState { store: StoreState::new(&DEFINITION, PLATFORM, StoreInstanceNonce(1)), application };
         let store = StoreHandle::new(Store::new(state, Box::new(executor.clone()), Box::new(RecordingSettingStorage::default()), inbox, tuning));
         store.dispatch(open("/a.zip", RequestOrigin::FileManager));
         let document = store.with(|store| store.view().document_at(&file("/a.zip"))).unwrap();
         let job = executor.1.borrow()[0];
-        let mut pane = Self { store, source, document, job, sink: RecordingSink::default() };
+        let mut pane = Self { store, source, executor, document, job, sink: RecordingSink::default() };
         let entries = paths.len() as u64;
         pane.store.inbox().post(Message::JobEvent { job, event: JobEvent::Entries(paths) });
         pane.store.inbox().post(job_has_listed(job, entries));
@@ -171,6 +173,14 @@ impl Pane {
             std::thread::sleep(Duration::from_millis(1));
             self.store.run_turn(&mut self.sink);
         }
+    }
+
+    /// The application has it listed once more.
+    fn read_again(&mut self) {
+        self.store.dispatch(Intent::ActionInvoked { action: ACTION_RESET_NAME, context: ActionContext::of_document(self.document) });
+        let (prompt, _) = self.store.with(|store| store.view().prompts().next().map(|(prompt, asked)| (prompt, asked.clone()))).unwrap();
+        self.store.dispatch(Intent::PromptAnswered { prompt, answer: PromptAnswer::Proceed });
+        self.job = *self.executor.1.borrow().last().unwrap();
     }
 
     fn watch(&self, part: PartId, watched: bool) {
@@ -309,6 +319,48 @@ fn facts_are_worked_out_again_when_they_could_have_changed_and_only_then() {
     pane.store.inbox().post(job_has_compared(pane.job, 3, []));
     pane.wait_a_little();
     assert_eq!(pane.asked(), asked);
+}
+
+/// A listing is complete when its job has sent everything, and the rows come later. A publication speaks for
+/// what is in it, and is as good as its worst reader: it never says that all is there before it is, also
+/// where folders that nobody lists make up the number, and when the archive is read again.
+#[test]
+fn a_publication_says_complete_only_with_every_entry_in_it() {
+    let paths: Vec<String> = (0..3_000).map(|n| format!("{n}/{}/x", n % 7)).collect();
+    let paths: Vec<_> = paths.iter().map(String::as_str).collect();
+    let is_listed = |publication: &diogenes_store::DocumentPublication| {
+        // Where nothing is hidden, whatever is listed is found in the browser.
+        common::window::every_entry(&publication.browser).iter().filter(|entry| publication.entries.is_listed(**entry)).count()
+    };
+    let mut pane = Pane::new(records(&["x"]));
+    let mut said_too_early = 0;
+    let read = |pane: &mut Pane, paths: &[&str]| {
+        let mut said = Vec::new();
+        for part in records(paths).chunks(500) {
+            pane.store.inbox().post(Message::JobEvent { job: pane.job, event: JobEvent::Entries(part.to_vec()) });
+        }
+        pane.store.inbox().post(job_has_listed(pane.job, paths.len() as u64));
+        let began = Instant::now();
+        while said.last() != Some(&Some(PublishedListing::Complete)) {
+            assert!(began.elapsed() < Duration::from_secs(60), "it never says so");
+            pane.store.run_turn(&mut pane.sink);
+            let publication = pane.store.inbox().publication(pane.document).unwrap();
+            let is_complete = pane.store.with(|store| matches!(store.view().listing(pane.document), Some(diogenes_store::DocumentListing::Complete)));
+            if publication.listing == Some(PublishedListing::Complete) {
+                assert_eq!(is_listed(&publication), paths.len());
+            } else if is_complete {
+                assert_eq!(publication.listing, Some(PublishedListing::Underway));
+            }
+            assert_eq!(pane.store.with(|store| store.view().has_every_row(pane.document)), publication.listing == Some(PublishedListing::Complete));
+            said.push(publication.listing);
+        }
+        said.iter().filter(|said| **said == Some(PublishedListing::Underway)).count()
+    };
+    for paths in [&paths[..], &["y"], &[], &paths[..10], &[], &[]] {
+        pane.read_again();
+        said_too_early += read(&mut pane, paths);
+    }
+    assert!(said_too_early > 0, "the rows were there at once each time, and nothing was seen");
 }
 
 /// The arrow keys are held down over sums that take long. Nobody sees one that is no longer so, and what is

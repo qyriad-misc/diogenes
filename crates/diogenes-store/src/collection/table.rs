@@ -14,7 +14,7 @@ use diogenes_ui_model::{CellValueType, CollectionDeclaration, ColumnId};
 
 use super::free::free_elsewhere;
 use super::{EntryFact, EntryId, SelectionSummary};
-use crate::job::JobTimestamp;
+use crate::job::{JobId, JobTimestamp};
 use crate::{CellKind, CellValue, StoredCellValue};
 
 /// Everything a document's listing says about its entries, as far as it had got
@@ -46,6 +46,18 @@ pub struct EntryTable {
     in_doubt: Arc<Vec<u64>>,
     /// Of every entry, shown or not.
     totals: SelectionSummary,
+    listed: ListedEntries,
+}
+
+/// What of a listing is in a table. The store hears that a listing is complete before the last of it is here.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) struct ListedEntries {
+    /// Whose entries they are. `None`: no listing's.
+    pub listing: Option<JobId>,
+    /// How many there are; not those that only the name of something in them implies.
+    pub entries: u64,
+    /// There was no room for the rest, and it will not come.
+    pub is_cut_short: bool,
 }
 
 /// What every chunk of a table has in common.
@@ -253,7 +265,7 @@ impl EntryTable {
                 .map(|column| column.id),
             folders_contain,
         };
-        Self { schema: Arc::new(schema), chunks: Vec::new(), entries: 0, first: 0, revised: Arc::default(), in_doubt: Arc::default(), totals: SelectionSummary::default() }
+        Self { schema: Arc::new(schema), chunks: Vec::new(), entries: 0, first: 0, revised: Arc::default(), in_doubt: Arc::default(), totals: SelectionSummary::default(), listed: ListedEntries::default() }
     }
 
     /// The same columns and no entries. Those to come get other ids than any in
@@ -271,7 +283,21 @@ impl EntryTable {
             revised: Arc::default(),
             in_doubt: Arc::default(),
             totals: SelectionSummary::default(),
+            listed: ListedEntries::default(),
         }
+    }
+
+    pub(crate) fn listed(&self) -> ListedEntries {
+        self.listed
+    }
+
+    /// Whose entries are put in from now on.
+    pub(crate) fn begin_listing(&mut self, listing: JobId) {
+        self.listed.listing = Some(listing);
+    }
+
+    pub(crate) fn cut_short(&mut self) {
+        self.listed.is_cut_short = true;
     }
 
     /// How many entries there are, folders included.
@@ -349,6 +375,7 @@ impl EntryTable {
             Arc::make_mut(last).push(&schema, row, ordinal);
         }
         self.entries += 1;
+        self.listed.entries += u64::from(row.archived.is_some());
 
         self.totals.add(self.amount_of(id));
         Ok(id)
@@ -363,6 +390,7 @@ impl EntryTable {
             return Err(TableFull);
         }
         let before = self.amount_of(entry);
+        self.listed.entries += u64::from(row.archived.is_some() && !self.is_listed(entry));
         let schema = Arc::clone(&self.schema);
         Arc::make_mut(&mut self.chunks[index >> CHUNK_BITS]).replace(&schema, index % CHUNK, row, ordinal);
         Arc::make_mut(&mut self.revised).push(entry);

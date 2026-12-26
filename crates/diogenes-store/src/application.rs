@@ -751,6 +751,21 @@ impl<'a> StoreView<'a> {
         })
     }
 
+    /// Whether every entry of the last complete listing is in the snapshot's table, whatever a filter leaves of
+    /// them. A listing is [`Complete`](DocumentListing::Complete) when its job has *sent* everything, and the
+    /// last rows come a moment later: **ask this before you say that an archive is empty**, or how much is in it.
+    pub fn has_every_row(&self, document: DocumentId) -> bool {
+        let of_document = self.state.documents.get(&document).zip(self.state.definition.collections.first());
+        of_document.is_some_and(|(state, declared)| {
+            let table = state.collections.get(&declared.id).map(|shown| shown.snapshot.table());
+            state.archive.seal.as_ref().zip(table).is_some_and(|(seal, table)| {
+                let listed = table.listed();
+                // Of a listing that found nothing, nothing need have come.
+                (seal.entries == 0 && listed.entries == 0) || (listed.listing == state.archive.listing && listed.entries >= seal.entries)
+            })
+        })
+    }
+
     /// Whether this job read a document's contents and another has been started to read them
     /// since. What it came to, a failure above all, is then no longer so.
     pub fn is_overtaken_listing(&self, job: JobId) -> bool {

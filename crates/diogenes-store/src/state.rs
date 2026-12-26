@@ -339,10 +339,14 @@ impl StoreState {
     /// What to publish of a document. `None`: it has closed, or there is no
     /// collection to publish.
     pub(crate) fn publication_of(&mut self, document: DocumentId) -> Option<DocumentPublication> {
+        let entries = Arc::clone(self.documents.get(&document)?.collections.get(&self.listed_collection()?)?.snapshot.table());
+        let is_cut_short = entries.listed().is_cut_short;
         let listing = self.view().listing(document).map(|listing| match listing {
             DocumentListing::Underway { .. } => PublishedListing::Underway,
-            DocumentListing::Complete => PublishedListing::Complete,
-            DocumentListing::Stopped | DocumentListing::Failed { .. } => PublishedListing::NotToItsEnd,
+            DocumentListing::Complete if self.view().has_every_row(document) => PublishedListing::Complete,
+            // The job has read it all, and what it sent is on its way to the list.
+            DocumentListing::Complete if !is_cut_short => PublishedListing::Underway,
+            DocumentListing::Complete | DocumentListing::Stopped | DocumentListing::Failed { .. } => PublishedListing::NotToItsEnd,
         });
         let state = self.documents.get(&document)?;
         let shown = state.collections.get(&self.listed_collection()?)?;
@@ -354,7 +358,7 @@ impl StoreState {
             listing,
             session: state.archive.facts.clone(),
             own_headers: state.archive.own_headers.clone(),
-            entries: Arc::clone(browser.table()),
+            entries,
             browser,
             selection,
             published_on: std::thread::current().id(),

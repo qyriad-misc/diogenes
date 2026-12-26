@@ -53,7 +53,8 @@ pub enum DocumentListing<'a> {
         /// The job that reads.
         job: JobId,
     },
-    /// Everything there is, is there. A snapshot without rows is of an empty document. The job
+    /// Everything there is, was read. The last rows may come a moment later than this, so a snapshot without any
+    /// is of an empty document only if [`StoreView::has_every_row`](crate::StoreView::has_every_row). The job
     /// that read it may still be comparing what the archive says twice, which changes no row
     /// ([`StoreView::own_headers`](crate::StoreView::own_headers)).
     Complete,

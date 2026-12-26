@@ -118,8 +118,8 @@ impl StoreApplication for ArchiverApplication {
         }
     }
 
-    /// As the person has set it, for every archive alike. The order of names is the portable one until
-    /// roadmap package M3.A has others to choose from.
+    /// As the person has set it, for every archive alike. The order of names is the portable one until a setting is
+    /// declared for the other, `NameOrder::DigitByDigit` (0045 Deferred 2).
     fn arrangement(&self, _document: DocumentId, _collection: CollectionId, view: StoreView<'_>) -> CollectionArrangement {
         CollectionArrangement { folders_first: view.setting(GROUP_FOLDERS_FIRST), names: NameOrder::Portable }
     }

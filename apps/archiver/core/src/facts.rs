@@ -72,18 +72,6 @@ impl<'a> ArchiveAsRead<'a> {
     fn items(&self) -> u64 {
         self.findings().map_or(0, |findings| findings.methods.iter().map(|used| used.entries).sum())
     }
-
-    /// How far what is added up here has come. The job says that it has read everything a moment before the
-    /// last of it is in the list, and an archive would have no files in that moment.
-    ///
-    /// Not found out where at least as many folders that no entry stands for are in the list as entries are
-    /// missing. The next publication, with the rest of them, puts that right.
-    fn read_into_the_list(&self) -> PublishedListing {
-        match self.read {
-            PublishedListing::Complete if self.totals.files.saturating_add(self.totals.folders) < self.items() => PublishedListing::Underway,
-            read => read,
-        }
-    }
 }
 
 /// What entries come to together, whatever is in the folders among them included.
@@ -186,8 +174,7 @@ fn owned(value: CellValue<'_>) -> Option<StoredCellValue> {
 
 /// Of the archive. `None`: it is not known, or is not so, and is not shown.
 fn fact_of_archive(fact: FactId, archive: &ArchiveAsRead<'_>) -> Option<StoredCellValue> {
-    let ArchiveAsRead { location, session, own_headers, totals, .. } = *archive;
-    let read = archive.read_into_the_list();
+    let ArchiveAsRead { location, read, session, own_headers, totals } = *archive;
     // Half a sum looks like a whole one.
     let whole = (read == PublishedListing::Complete).then_some(totals);
     let findings = || archive.findings();
@@ -381,10 +368,6 @@ mod tests {
         ArchiveContentsFindings { methods, apple_double: ArchiveAppleDoublePresence::None, anomalies: vec![ArchiveAnomaly::DuplicateNames { count: 2 }] }
     }
 
-    fn session_of_two() -> ArchiveSessionFacts {
-        session(ArchiveContentsFacts::Known(findings(vec![used(EntryCompressionMethod::Stored, 2)])))
-    }
-
     fn used(method: EntryCompressionMethod, entries: u64) -> ArchiveMethodUse {
         ArchiveMethodUse { method, entries, readable_here: true }
     }
@@ -437,11 +420,6 @@ mod tests {
         ] {
             assert_eq!(told(SHEET_ARCHIVE_FACTS, &of(read)), ["format: ZIP", why, "encryption: Some files", "data-before: 512"]);
         }
-        // The job has read all of it, and the list has not: that is the state of a moment (seen in CI).
-        let of_two = session_of_two();
-        let behind = ArchiveAsRead { location: &location, read: PublishedListing::Complete, session: Some(&of_two), own_headers: None, totals: EntryTotals { files: 1, ..Default::default() } };
-        assert_eq!(told(SHEET_ARCHIVE_FACTS, &behind)[..2], ["format: ZIP", "contents: Still being read"]);
-        assert!(!told(SHEET_ARCHIVE_FACTS, &behind).iter().any(|fact| fact.starts_with("files")));
         // Refused: no backend has opened it.
         let refused = ArchiveAsRead { read: PublishedListing::NotToItsEnd, session: None, own_headers: None, totals: EntryTotals::default(), location: &location };
         assert_eq!(told(SHEET_ARCHIVE_FACTS, &refused), ["contents: Not known: the archive was not read to its end"]);

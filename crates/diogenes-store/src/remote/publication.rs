@@ -46,8 +46,9 @@ pub struct DocumentPublication {
 pub enum PublishedListing {
     /// It is being read. What is there so far is right and not all.
     Underway,
-    /// Everything there is, is there.
+    /// Everything there is, is there: `entries` has all that the archive lists. This is said a moment later
+    /// than [`DocumentListing::Complete`](crate::DocumentListing::Complete), when the last rows have come.
     Complete,
-    /// It failed or was stopped, and nothing more will come.
+    /// It failed or was stopped, or has more than there can be rows for, and nothing more will come.
     NotToItsEnd,
 }

@@ -292,10 +292,14 @@ impl EntryListing {
                 self.folders = self.folders.is_some().then(|| FolderIndex::new(self.unlisted_folder_rows));
             }
             self.listing = Some(listing);
+            self.table.begin_listing(listing);
         }
         let mut cells = Vec::with_capacity(self.columns.len());
         for record in &batch {
-            self.add(record, &mut cells)?;
+            if let Err(full) = self.add(record, &mut cells) {
+                self.table.cut_short();
+                return Err(full);
+            }
         }
         Ok(())
     }
@@ -503,6 +507,7 @@ fn cell_of(fact: EntryFact, metadata: &EntryMetadata, kind: EntryRowKind, wall_c
 
 #[cfg(test)]
 mod tests {
+    use super::super::table::ListedEntries;
     use super::*;
     use crate::testing::{COLLECTION, SYNTHETIC_APP, entry_record};
 
@@ -703,6 +708,7 @@ mod tests {
             listing.leave_room_for_three();
             assert_eq!(take(&mut listing, 1, &["a", "b", "c", "d"]), Err(TableFull));
             assert_eq!(listing.table().entry_count(), 3);
+            assert_eq!(listing.table().listed(), ListedEntries { listing: Some(JobId(1)), entries: 3, is_cut_short: true });
             let last = listing.table().ids().last().unwrap();
             assert!(last.get().checked_add(1).is_some_and(|with_the_root| with_the_root < u32::MAX));
         }
