@@ -34,17 +34,22 @@ pub enum JobState {
     CleaningUp,
 }
 
-/// Which of the host's limits a queued job is waiting behind (0008 §3 "Host
-/// scheduling"). No ruling fixes this shape: these are the two limits that
-/// section states, each with the configured number, so that a view can say
-/// why.
+/// Which of the host's limits a queued job is waiting behind (0034 item 2), each with the
+/// configured number, which is for logs and scripts. The words of a view say why and not how many.
+///
+/// If a job waits behind several, it is the first of them in this order: `JobsAtOnce`,
+/// `JobsUnfinished`, `JobsOnDestinationDevice`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum JobQueueReason {
-    /// As many jobs as the host allows are running.
+    /// As many jobs of its class as may be are at work. Listings are one class, and all other jobs
+    /// the other.
     JobsAtOnce { limit: u32 },
     /// As many jobs as the host allows are writing to this job's destination
     /// device, which seeks slowly or does not say.
     JobsOnDestinationDevice { limit: u32 },
+    /// As many of its class as may be have begun and not ended, and some of them stand still:
+    /// they are paused, wait for an answer, or are stalled.
+    JobsUnfinished { limit: u32 },
 }
 
 /// Who paused a job. No ruling fixes this shape.

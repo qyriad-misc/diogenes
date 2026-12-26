@@ -112,7 +112,7 @@ fn every_type_round_trips() {
         JobState::Committing,
         JobState::CleaningUp,
     ]);
-    wire.samples(&[JobQueueReason::JobsAtOnce { limit: 4 }, JobQueueReason::JobsOnDestinationDevice { limit: 1 }]);
+    wire.samples(&[JobQueueReason::JobsAtOnce { limit: 4 }, JobQueueReason::JobsOnDestinationDevice { limit: 1 }, JobQueueReason::JobsUnfinished { limit: 8 }]);
     wire.samples(&[JobPauseOrigin::Command]);
     wire.samples(&[site()]);
     wire.samples(&[
