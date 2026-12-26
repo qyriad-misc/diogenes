@@ -1117,7 +1117,10 @@ impl ProblemSearch<'_> {
                         }
                     }
                     AutomationPropertySource::Fact { sheet, fact } => {
-                        if let Some(sheet) = self.fact_sheet_resolves(sheet, from) {
+                        if matches!(class.represents, AutomationSubject::Application) {
+                            let fact = owned(WireIdFamily::Fact, fact.0, WireIdFamily::FactSheet, sheet.0);
+                            self.report(DefinitionProblem::FactOutsideDocument { fact, from });
+                        } else if let Some(sheet) = self.fact_sheet_resolves(sheet, from) {
                             self.fact_resolves(fact, sheet, from);
                         }
                     }

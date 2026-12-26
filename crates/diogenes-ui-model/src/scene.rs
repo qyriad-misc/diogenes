@@ -262,6 +262,29 @@ impl DetailPart {
     pub const fn new(id: PartId) -> Self {
         Self { id, describes: DetailSubject::Document, facts: FactSheetId::UNSTATED, offered_on: PlatformSet::ALL }
     }
+
+    /// Whose facts it shows at this moment.
+    ///
+    /// For the store, which has them worked out and may not name the hint that this is read from
+    /// (0025 item 5.2; 0017 item 3).
+    pub const fn describes_now(&self, anything_is_selected: bool) -> DetailDescribes {
+        match (self.describes, anything_is_selected) {
+            (DetailSubject::Document, _) | (DetailSubject::SelectionElseDocument, false) => DetailDescribes::TheDocument,
+            (DetailSubject::Selection | DetailSubject::SelectionElseDocument, true) => DetailDescribes::TheSelection,
+            (DetailSubject::Selection, false) => DetailDescribes::Nothing,
+        }
+    }
+}
+
+/// Whose facts a [`DetailPart`] shows at one moment (0025 item 5).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DetailDescribes {
+    /// Nobody's: it is about the selection, and nothing is selected.
+    Nothing,
+    /// The document's.
+    TheDocument,
+    /// Those of what is selected.
+    TheSelection,
 }
 
 /// What stands in for content when there is none, and the way out

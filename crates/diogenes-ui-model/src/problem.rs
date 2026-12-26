@@ -239,6 +239,14 @@ pub enum DefinitionProblem {
         /// What the class stands for.
         of: AutomationSubject,
     },
+    /// A fact is a document's or an item's, and the class that reads it represents the
+    /// application, which has none (0025 item 1).
+    FactOutsideDocument {
+        /// The fact, of its sheet.
+        fact: DeclaredName,
+        /// The property.
+        from: DefinitionSite,
+    },
     /// The way out of a window without a document waits for a document, so it
     /// would always be shut (0025 item 1).
     WayOutNeedsADocument {
@@ -844,6 +852,15 @@ impl DefinitionProblem {
                          what the observable is about."
                     }
                 });
+            }
+            Self::FactOutsideDocument { fact, from } => {
+                text.say_site(from);
+                text.say(" is ");
+                text.say_name(fact);
+                text.say(
+                    ", and the class represents the application. A fact is a document's or an item's, and the application may have several \
+                     documents open or none: move the property to the class that represents the document.",
+                );
             }
             Self::WayOutNeedsADocument { part, action } => {
                 text.say_id("scene part", part.0);

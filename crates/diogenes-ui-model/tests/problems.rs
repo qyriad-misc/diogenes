@@ -745,6 +745,40 @@ fn a_class_that_reads_an_observable_of_another_scope() {
     );
 }
 
+/// 0025 item 1, the third check.
+#[test]
+fn a_class_for_the_application_that_reads_a_fact() {
+    let reading = |class: usize| {
+        let property = AutomationPropertyDeclaration {
+            name: "keeper",
+            code: FourCharCode(*b"HeKe"),
+            reads: AutomationPropertySource::Fact { sheet: HERBARIUM_FACTS, fact: FACT_CURATOR },
+            offered_on: PlatformSet::ALL,
+        };
+        let classes = changed(HERBARIUM_APP.automation.classes, |classes| {
+            classes[class].properties = changed(classes[class].properties, |properties| properties.push(property));
+        });
+        AppDefinition { automation: AutomationDeclaration { classes }, ..HERBARIUM_APP }
+    };
+    let (application, document, item) = (0, 1, 2);
+    assert_eq!([document, item].map(|class| reading(class).problems().count()), [0, 0]);
+    assert_only_problem(
+        reading(application),
+        "the `reads` of automation property `keeper` of class `application` is fact `curator` of fact sheet `herbarium-facts`, and the class \
+         represents the application. A fact is a document's or an item's, and the application may have several documents open or none: move \
+         the property to the class that represents the document.",
+    );
+}
+
+/// 0025 item 5.2: what the store asks for, which may not name the hint.
+#[test]
+fn whose_facts_a_part_shows_follows_from_the_selection() {
+    let shows = |describes| [false, true].map(|selected| DetailPart { describes, ..DetailPart::new(PART_DETAILS) }.describes_now(selected));
+    assert_eq!(shows(DetailSubject::Document), [DetailDescribes::TheDocument; 2]);
+    assert_eq!(shows(DetailSubject::Selection), [DetailDescribes::Nothing, DetailDescribes::TheSelection]);
+    assert_eq!(shows(DetailSubject::SelectionElseDocument), [DetailDescribes::TheDocument, DetailDescribes::TheSelection]);
+}
+
 #[test]
 fn a_constant_that_does_not_fit() {
     assert_only_problem(
