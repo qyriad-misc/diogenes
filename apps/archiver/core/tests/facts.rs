@@ -67,7 +67,8 @@ fn an_archives_properties() {
     let mut session = session();
     let document = open(&mut session, "plain.zip");
     session.store.dispatch(Intent::FactsWatched { document, part: PART_PROPERTIES, watched: true });
-    let compared = |facts: &[String]| facts.iter().any(|fact| fact == "contradictions: None found");
+    // Both come after the listing has ended: the rows, and the comparison.
+    let compared = |facts: &[String]| facts.iter().any(|fact| fact == "contradictions: None found") && !facts.iter().any(|fact| fact.starts_with("contents"));
     let facts = told(&mut session, document, PART_PROPERTIES, compared);
     assert_eq!(facts, ["format: ZIP", "files: 2", "folders: 1", "size: 16", "packed-size: 21", "ratio: 21/16", "methods: Stored, Deflate", "encryption: None", "contradictions: None found"]);
 }
@@ -78,7 +79,7 @@ fn what_is_told_beside_the_list_follows_the_selection() {
     let mut session = session();
     let document = open(&mut session, "plain.zip");
     session.store.dispatch(Intent::FactsWatched { document, part: PART_DETAILS, watched: true });
-    let facts = told(&mut session, document, PART_DETAILS, |facts| facts.len() > 4);
+    let facts = told(&mut session, document, PART_DETAILS, |facts| facts.iter().any(|fact| fact.starts_with("ratio")));
     assert_eq!(facts[..4], ["name: plain.zip", "format: ZIP", "files: 2", "folders: 1"]);
 
     // By name: "deflated.txt", and then the folder with one file in it.
@@ -101,7 +102,7 @@ fn what_is_odd_about_an_archive_is_among_its_properties() {
         let document = open(&mut session, name);
         session.store.dispatch(Intent::FactsWatched { document, part: PART_PROPERTIES, watched: true });
         assert!(session.run_until(PATIENCE, |store, _| !matches!(store.view().listing(document), Some(DocumentListing::Underway { .. }))));
-        told(&mut session, document, PART_PROPERTIES, |facts| facts.iter().any(|fact| fact.starts_with(is_there)))
+        told(&mut session, document, PART_PROPERTIES, |facts| facts.iter().any(|fact| fact.starts_with(is_there)) && !facts.contains(&"contents: Still being read".to_owned()))
     };
     assert!(properties("dup.zip", "same-names").contains(&"same-names: 2".to_owned()));
     properties("prepended-known.zip", "data-before");
