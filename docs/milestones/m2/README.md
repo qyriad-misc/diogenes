@@ -110,6 +110,6 @@ On `02aa3a8`, the last commit that touches code:
 | `ci` | success |
 | `linux desktops` (GNOME, KDE, KDE on its oldest Qt) | success, all three |
 | `other hosts`, Windows | success |
-| `other hosts`, macOS | **no verdict**: no runner came within 15 minutes, and the job was cancelled. It was the same on `7c33eed` |
+| `other hosts`, macOS | success, at the second try: at the first no runner came within 15 minutes, as on `7c33eed` |
 
-The last macOS run that was completed is on **`732042b`**, and it passed. What has changed since and is compiled there: `xtask/src/verify/{gnome,gnome_jobs}.rs` and a comment in `crates/diogenes-plan/src/macos.rs`. The rest is GNOME's realiser and documents.
+The commits after it are documents, up to this record.
