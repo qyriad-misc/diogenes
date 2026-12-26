@@ -329,6 +329,16 @@ impl GnomeShell {
         }
         self.diagnostics_logged.set(count);
     }
+
+    /// Owed: an alert, over the window of `beside` or by itself, by `GnomePlan::refusals` (0030 items 4
+    /// and 7, before roadmap package M5.B). The plan has no such node yet, so what a person asked for
+    /// and is not done is written to the log, as a warning, with the words that they would read.
+    fn log_refusals(&self, turn: &StoreTurn) {
+        for thing in turn.refusals.iter().flat_map(|report| &report.refused) {
+            let line = thing.to_string();
+            glib::g_warning!("diogenes", "This was not done, and nobody could be shown why: {}", legible_text(&line));
+        }
+    }
 }
 
 /// Brings the app up to date with the store, in the order that
@@ -362,6 +372,7 @@ impl ChangeSink for GnomeChangeSink {
             window.widget.present();
         }
         shell.prompts.show(shell, view);
+        shell.log_refusals(turn);
 
         for request in &turn.platform_requests {
             match *request {
