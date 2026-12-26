@@ -158,7 +158,9 @@ pub(crate) fn carry_out(shell: &GnomeShell, action: ActionId, document: Option<D
             }
         }
         // Queued until this turn is over; the turn after it finds the documents gone.
-        GnomeActionEffect::QuitApplication => shell.quit(),
+        // Roadmap package M2.L closes the windows for the first of them, and tells the two apart
+        // (0027 item 5). Until then a job that must not be cut off keeps the app and its windows.
+        GnomeActionEffect::CloseEveryWindow | GnomeActionEffect::QuitApplication => shell.quit(),
         GnomeActionEffect::PresentPreferencesDialog
         | GnomeActionEffect::PresentWindow(_)
         | GnomeActionEffect::OfferRecentDocuments

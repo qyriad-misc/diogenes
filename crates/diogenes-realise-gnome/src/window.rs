@@ -329,7 +329,9 @@ impl GnomeShell {
                     window.close();
                 }
             }
-            GnomeCatalogAction::CopyEntries | GnomeCatalogAction::ToggleUtilityPane => warn_not_written(format_args!("the command {action:?}")),
+            GnomeCatalogAction::NewWindow | GnomeCatalogAction::ShowOperations | GnomeCatalogAction::CopyEntries | GnomeCatalogAction::ToggleUtilityPane => {
+                warn_not_written(format_args!("the command {action:?}"));
+            }
         }
     }
 }
