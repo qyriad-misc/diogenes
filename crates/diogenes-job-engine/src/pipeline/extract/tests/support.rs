@@ -211,7 +211,7 @@ impl ExtractionPlaces for PlacesDouble {
         if to.symlink_metadata().is_ok_and(|there| there.is_dir()) {
             return Err(DestinationError::Taken { path: wire(&to) });
         }
-        result(JobSyscall::Rename, &to, std::fs::rename(from, &to))
+        result(JobSyscall::Rename, &to, self.make_parents(&to).and_then(|()| std::fs::rename(from, &to)))
     }
 
     fn discard(&self, place: ExtractionPlace, name: &DestinationName, _cx: &JobStageContext) -> Result<(), DestinationError> {

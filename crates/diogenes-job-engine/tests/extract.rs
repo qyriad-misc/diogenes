@@ -14,7 +14,7 @@ use std::path::Path;
 use diogenes_archive::testing::{ToyArchive, ToyArchiveBackend};
 use diogenes_archive_model::EntrySelection;
 use diogenes_job_engine::run_job_among;
-use diogenes_job_model::{JobCommand, JobConflictChoice, JobPromptAnswer, JobPromptRoute, JobPromptScope, JobState};
+use diogenes_job_model::{JobCommand, JobConflictChoice, JobPrompt, JobPromptAnswer, JobPromptQuestion, JobPromptRoute, JobPromptScope, JobState};
 use diogenes_job_proto::{JobCommitReport, JobCommitUnit, JobEvent, JobExecutionPlan, JobKind, JobOutcome, JobSpec, JobStagingPlan};
 
 use disk::Scratch;
@@ -23,7 +23,9 @@ use support::{linked, set};
 
 const STAGING: &str = ".diogenes-staging-00000000000000000123456789abcdef";
 
-fn extract(archive: &ToyArchive, scratch: &Path, reply: impl FnMut(&JobEvent) -> Vec<JobCommand>) -> (JobOutcome, Vec<JobEvent>) {
+/// An entry that fails is skipped, and shows in the outcome: a question that no test
+/// expects would otherwise wait for its answer for ever.
+fn extract(archive: &ToyArchive, scratch: &Path, mut reply: impl FnMut(&JobEvent) -> Vec<JobCommand>) -> (JobOutcome, Vec<JobEvent>) {
     let (path, out) = (scratch.join("archive.toy"), scratch.join("out"));
     std::fs::write(&path, archive.to_bytes()).unwrap();
     std::fs::create_dir_all(&out).unwrap();
@@ -33,14 +35,21 @@ fn extract(archive: &ToyArchive, scratch: &Path, reply: impl FnMut(&JobEvent) ->
         prompts: JobPromptRoute::Interactive,
         ..list_spec(&path, chain([backend("toy")], vec![]))
     };
-    let mut link = RecordingLink::replying(reply);
+    let mut link = RecordingLink::replying(|event: &JobEvent| match event {
+        JobEvent::PromptRaised(JobPrompt { id, question: JobPromptQuestion::EntryFailed { .. } }) => {
+            vec![JobCommand::Answer { prompt: *id, answer: JobPromptAnswer::Dismissed }]
+        }
+        event => reply(event),
+    });
     let outcome = run_job_among(spec, &mut link, &set([linked(ToyArchiveBackend::new("toy"))]));
     (outcome, link.events)
 }
 
-fn committed(outcome: &JobOutcome) -> (u64, u64) {
-    let JobOutcome::Completed { committed: JobCommitReport { entries, entries_left_out, .. }, .. } = outcome else { panic!("{outcome:?}") };
-    (*entries, *entries_left_out)
+/// How many, of a job that left none out.
+fn committed(outcome: &JobOutcome) -> u64 {
+    let JobOutcome::Completed { committed: JobCommitReport { entries, entries_left_out, .. }, diagnostics } = outcome else { panic!("{outcome:?}") };
+    assert_eq!(*entries_left_out, 0, "{diagnostics:?}");
+    *entries
 }
 
 fn plan(events: &[JobEvent]) -> &JobExecutionPlan {
@@ -73,7 +82,7 @@ fn a_folder_is_extracted_whole_and_again_beside_itself() {
         let scratch = Scratch::new();
         let archive = (0..200).fold(fill(), |archive, number| archive.file(format!("photos/{}/{number}.txt", number % 7), number.to_string()));
         let (outcome, events) = extract(&archive, &scratch.0, |_| vec![]);
-        assert_eq!(committed(&outcome), (200, 0));
+        assert_eq!(committed(&outcome), 200);
         assert_eq!(plan(&events).commit, unit);
         let there = files_in(&scratch.0.join("out"));
         assert_eq!((there.len(), there["photos/3/3.txt"].as_str()), (200, "3"));
@@ -86,7 +95,7 @@ fn a_folder_is_extracted_whole_and_again_beside_itself() {
             }
             _ => vec![],
         });
-        assert_eq!(committed(&outcome), (200, 0));
+        assert_eq!(committed(&outcome), 200);
         assert_eq!(plan(&events).commit, JobCommitUnit::PerFile);
         assert_eq!(events.iter().filter(|event| matches!(event, JobEvent::PromptRaised(_))).count(), 1);
         let there = files_in(&scratch.0.join("out"));
@@ -112,4 +121,28 @@ fn a_cancelled_extraction_leaves_what_it_said_it_committed() {
     let there = files_in(&scratch.0.join("out"));
     assert_eq!((there.len(), there["taken"].as_str()), (51, "old"));
     assert!(!scratch.0.join("out").join(STAGING).exists());
+}
+
+/// A file where the archive has a folder, and a folder where it has a file: neither is
+/// replaced, whatever was decided about files, and that is an end and not a question.
+#[test]
+fn a_file_and_a_folder_are_not_replaced_by_each_other() {
+    let scratch = Scratch::new();
+    std::fs::create_dir_all(scratch.0.join("out/folder")).unwrap();
+    std::fs::write(scratch.0.join("out/folder/kept"), "old").unwrap();
+    std::fs::write(scratch.0.join("out/file"), "old").unwrap();
+    let archive = ToyArchive::independent().file("folder", "new").file("file/in-it", "new").file("other", "1");
+    let (outcome, events) = extract(&archive, &scratch.0, |event| match event {
+        JobEvent::PromptRaised(prompt) => {
+            let answer = JobPromptAnswer::Conflict { choice: JobConflictChoice::Overwrite, scope: JobPromptScope::AllOfThisKind };
+            vec![JobCommand::Answer { prompt: prompt.id, answer }]
+        }
+        _ => vec![],
+    });
+    let JobOutcome::Completed { committed, .. } = &outcome else { panic!("{outcome:?}") };
+    assert_eq!((committed.entries, committed.entries_left_out), (1, 2));
+    let failures = events.iter().filter(|event| matches!(event, JobEvent::PromptRaised(JobPrompt { question: JobPromptQuestion::EntryFailed { .. }, .. })));
+    assert_eq!(failures.count(), 0, "trying again would not help: {events:?}");
+    let there = files_in(&scratch.0.join("out"));
+    assert_eq!(there.into_iter().collect::<Vec<_>>(), [("file", "old"), ("folder/kept", "old"), ("other", "1")].map(|(name, contents)| (name.to_owned(), contents.to_owned())));
 }
