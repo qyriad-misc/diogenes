@@ -61,7 +61,7 @@ jobs:
   - operation: extract, activity: “Extracting…”, with_frame: [StatusBand, TaskbarProgress], without_frame: [ProgressFrame, AppNotification]  [windows.job.status-else-progress-frame]
 
 job_presentation: one: “{activity} “{archive}”…”, several: “{count} operations in progress”, waiting: “Waiting for an answer”, ended: { completed: “{activity} “{archive}” has finished”, left_out_one: “One item was left out.”, left_out_many: “{count} items were left out.”, cancelled: “{activity} “{archive}” was cancelled”, failed: “{activity} “{archive}” has failed” }  [windows.job.says-what-and-of-what]
-  row: of_a_known_total: “{done} of {total}”, of_an_unknown_total: “{done}”, cancelling: “Cancelling…”, cleaning_up: “Cleaning up…”, cancel_glyph: U+E711, cancel: “Cancel”, answer: “Answer…”  [windows.job.row]
+  row: queued: { at_once: “Waiting for other tasks”, same_device: “Waiting for another task on the same drive”, unfinished: “Waiting for tasks that are paused or need attention” }, of_a_known_total: “{done} of {total}”, of_an_unknown_total: “{done}”, cancelling: “Cancelling…”, cleaning_up: “Cleaning up…”, cancel_glyph: U+E711, cancel: “Cancel”, answer: “Answer…”  [windows.job.row]
   progress_frame: caption_of_a_known_total: “{percent}% complete”, width: 440, close: “Close”  [windows.job.progress-frame-closes-as-cancel]
   notification:  [windows.job.notification-when-its-frame-goes]
 

@@ -941,6 +941,21 @@ pub struct MacosJobEndingWords {
     pub failed: PlanLabel,
 }
 
+/// Why a job waits that has not begun: a line for each `JobQueueReason` (0034 item 6). None is empty (C12).
+///
+/// How many jobs there may be is not said: a person can do nothing with the number.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
+pub struct MacosJobQueuedWords {
+    /// `JobsAtOnce`: as many as may be are at work.
+    pub at_once: PlanLabel,
+    /// `JobsOnDestinationDevice`: another writes to the same disk.
+    pub same_device: PlanLabel,
+    /// `JobsUnfinished`: too many others stand still. It is the only one that a person can do something about, and
+    /// says what.
+    pub unfinished: PlanLabel,
+}
+
 /// The row of one job: its name, a bar `NSProgressIndicator`, a small line in the secondary label
 /// colour under that, and at the trailing end a borderless button that cancels it. Before that one
 /// there is a push button with the title [`answer`](Self::answer) while a question of the job is set
@@ -952,6 +967,9 @@ pub struct MacosJobEndingWords {
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::macos))]
 pub struct MacosJobRowPlan {
+    /// The line while the job is `Queued`, unless it was told to cancel or waits for an answer. It is there although there
+    /// is no progress yet, and the bar is empty.
+    pub queued: MacosJobQueuedWords,
     /// The line, when it is known how much there is to do, and that is not nothing: "{done} of {total}", both amounts
     /// of bytes as `NSByteCountFormatter` writes them.
     pub of_a_known_total: PlanLabel,

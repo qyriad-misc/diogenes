@@ -95,7 +95,7 @@ fn everything_said(plan: &GnomePlan) -> (Vec<&PlanLabel>, Vec<&PlanMessage>) {
 
     let GnomeJobPresentationPlan { one, several, waiting, ended, row, notification, window, inhibit: _, because: _ } = &plan.job_presentation;
     labels.extend([one, several, waiting, &window.title]);
-    labels.extend([&row.of_a_known_total, &row.of_an_unknown_total, &row.cancelling, &row.cleaning_up, &row.cancel, &row.answer]);
+    labels.extend([&row.of_a_known_total, &row.of_an_unknown_total, &row.queued.at_once, &row.queued.same_device, &row.queued.unfinished, &row.cancelling, &row.cleaning_up, &row.cancel, &row.answer]);
     labels.extend([&notification.waiting_line, &notification.button, &ended.completed, &ended.cancelled, &ended.failed]);
     messages.extend([&ended.left_out_one, &ended.left_out_many]);
 

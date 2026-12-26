@@ -4,7 +4,7 @@
 use std::fmt;
 
 use diogenes_plan::kde::{
-    KdeActionEffect, KdeActionMaker, KdeActionName, KdeBeforeConsequence, KdeCatalogActionMaker, KdeCustomAction, KdeFormRow, KdeGatheringDialog, KdeHamburgerMenuItem, KdeHousing, KdeJobSurface, KdeMenuItem,
+    KdeActionEffect, KdeActionMaker, KdeActionName, KdeBeforeConsequence, KdeCatalogActionMaker, KdeCustomAction, KdeFormRow, KdeGatheringDialog, KdeHamburgerMenuItem, KdeHousing, KdeJobQueuedWords, KdeJobSurface, KdeMenuItem,
     KdeMenuPlan, KdeMessageBoxAnswer, KdeMessageBoxPlan, KdeMessageBoxPosition, KdePartRealisation, KdePlan, KdeRefusalsPlan, KdeStandardAction, KdeToolBarItem, KdeToolBarPriority,
     KdeWindowFrame, KdeXmlGuiPlan,
 };
@@ -470,7 +470,18 @@ impl<'a> Check<'a> {
         }
     }
 
+    /// 0034 item 6: a job that waits says why.
+    fn c12_every_wait_has_a_reason(&mut self) {
+        let KdeJobQueuedWords { at_once, same_device, unfinished } = &self.plan.queued;
+        for (waits_for, label) in [("others at work", at_once), ("others on its disk", same_device), ("others that stand still", unfinished)] {
+            if render_label(label, self.definition.phrases).is_empty() {
+                self.fail("C12", format!("a job that waits for {waits_for} does not say so"));
+            }
+        }
+    }
+
     fn c12_every_question_can_be_answered(&mut self) {
+        self.c12_every_wait_has_a_reason();
         for question in self.definition.questions.iter().filter(|question| is_offered(question.offered_on)) {
             let Some(planned) = self.plan.questions.iter().find(|planned| planned.question == question.id) else {
                 self.fail("C12", format!("the plan does not say how the question `{}` is put", question.id.0));

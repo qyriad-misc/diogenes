@@ -359,7 +359,7 @@ fn failed_properties(plan: &WindowsPlan) -> Vec<&'static str> {
 /// A check that cannot fail protects nothing: each property, broken on purpose.
 #[test]
 fn every_property_can_be_missed() {
-    let spoil: [Change<WindowsPlan>; 14] = [
+    let spoil: [Change<WindowsPlan>; 17] = [
         ("C1", |plan| plan.empty_start.frame = SceneId("nowhere")),
         // "Exit" has no keys: out of the overflow, it is out of reach.
         ("C2", |plan| {
@@ -378,6 +378,9 @@ fn every_property_can_be_missed() {
         ("C10", |plan| plan.scenes.to_mut()[0].parts.to_mut().truncate(1)),
         ("C11", |plan| plan.jobs.to_mut()[0].without_frame = Cow::Borrowed(&[])),
         ("C12", |plan| plan.questions = Cow::Borrowed(&[])),
+        ("C12", |plan| plan.job_presentation.row.queued.at_once = PlanLabel::platform("")),
+        ("C12", |plan| plan.job_presentation.row.queued.same_device = PlanLabel::platform("")),
+        ("C12", |plan| plan.job_presentation.row.queued.unfinished = PlanLabel::platform("")),
         // One key twice; Delete taken from who is typing; one access key twice; an
         // action that is not where it says.
         ("WINDOWS", |plan| plan.actions.to_mut()[1].placed.accelerator = plan.actions[0].placed.accelerator),

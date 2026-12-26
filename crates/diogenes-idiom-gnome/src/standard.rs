@@ -11,7 +11,7 @@ use std::borrow::Cow;
 use diogenes_plan::gnome::{
     GnomeActionEffect, GnomeActionGroup, GnomeActivationGesture, GnomeAlertAnswer, GnomeAlertDialogPlan, GnomeAlertResponse, GnomeCatalogAction, GnomeCollectionExtent,
     GnomeColumnWidth, GnomeCopyOutPolicy, GnomeDragOutPolicy, GnomeEntryFailedPlan, GnomeFileDialogMode, GnomeFormControl, GnomeHousing, GnomeIconName, GnomeInhibitFlag,
-    GnomeJobAnswer, GnomeJobEndingWords, GnomeJobInhibitPlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobQuestionLeft, GnomeJobRowPlan, GnomeJobSurface, GnomeJobsWindowPlan, GnomeJobsWindowShown, GnomeKeepBothPlan,
+    GnomeJobAnswer, GnomeJobEndingWords, GnomeJobInhibitPlan, GnomeJobNotificationPlan, GnomeJobPasswordPlan, GnomeJobQuestionLeft, GnomeJobQueuedWords, GnomeJobRowPlan, GnomeJobSurface, GnomeJobsWindowPlan, GnomeJobsWindowShown, GnomeKeepBothPlan,
     GnomeNameTakenPlan, GnomePlanCondition, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeSelectionIdiom, GnomeWhenDisabled,
 };
 use diogenes_plan::{PlanCasing, PlanLabel, PlanMessage, PlanMessageText};
@@ -428,6 +428,11 @@ impl GnomeIdiomRules {
                 failed: PlanLabel::platform("{activity} “{archive}” Has Failed"),
             },
             row: GnomeNodeRule { rule: JOB_ROW, node: GnomeJobRowPlan {
+                queued: GnomeJobQueuedWords {
+                    at_once: PlanLabel::platform("Waiting for other tasks"),
+                    same_device: PlanLabel::platform("Waiting for another task on the same disk"),
+                    unfinished: PlanLabel::platform("Waiting for tasks that are paused or need attention"),
+                },
                 of_a_known_total: PlanLabel::platform("{done} of {total}"),
                 of_an_unknown_total: PlanLabel::platform("{done}"),
                 cancelling: PlanLabel::platform("Cancelling…"),

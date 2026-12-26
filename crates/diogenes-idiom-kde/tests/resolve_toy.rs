@@ -597,7 +597,7 @@ fn gui_mut(plan: &mut KdePlan) -> &mut KdeXmlGuiPlan {
 /// One thing wrong at a time, and the property that notices.
 #[test]
 fn each_property_notices_its_own_violation() {
-    let spoil: [Change<KdePlan>; 16] = [
+    let spoil: [Change<KdePlan>; 19] = [
         ("C1", |plan| plan.windows.to_mut()[0].scene = SceneId("elsewhere")),
         ("C1", |plan| plan.catalog_actions = Cow::Borrowed(&[])),
         ("C2", |plan| gui_mut(plan).menu_bar.to_mut().truncate(1)),
@@ -612,6 +612,9 @@ fn each_property_notices_its_own_violation() {
         ("C10", |plan| plan.windows.to_mut()[0].parts.to_mut().truncate(1)),
         ("C11", |plan| plan.jobs.to_mut()[0].without_window = Cow::Borrowed(&[])),
         ("C12", |plan| plan.questions = Cow::Borrowed(&[])),
+        ("C12", |plan| plan.queued.at_once = PlanLabel::platform("")),
+        ("C12", |plan| plan.queued.same_device = PlanLabel::platform("")),
+        ("C12", |plan| plan.queued.unfinished = PlanLabel::platform("")),
         // Tabs that cannot be made windows.
         ("C13", |plan| plan.catalog_actions.to_mut().retain(|action| action.effect != KdeActionEffect::DetachTab)),
         ("KDE", |plan| {

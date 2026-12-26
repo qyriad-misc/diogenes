@@ -6,7 +6,7 @@ use std::borrow::Cow;
 use diogenes_plan::PlanLabel;
 use diogenes_plan::kde::{
     KdeActionEffect, KdeActionMaker, KdeActionPlan, KdeBeforeConsequence, KdeCatalogActionPlan, KdeConsequencePlan, KdeEntryFailedPlan, KdeFileDialogMode, KdeFileDialogPlan,
-    KdeFileFilter, KdeFormRow, KdeGatheringDialog, KdeGatheringPlan, KdeGuiItem, KdeIconName, KdeJobEndingsPlan, KdeJobPasswordPlan, KdeJobQuestionsPlan,
+    KdeFileFilter, KdeFormRow, KdeGatheringDialog, KdeGatheringPlan, KdeGuiItem, KdeIconName, KdeJobEndingsPlan, KdeJobPasswordPlan, KdeJobQuestionsPlan, KdeJobQueuedWords,
     KdeNameTakenPlan, KdeMessageBoxAnswer, KdeMessageBoxButton, KdeMessageBoxKind, KdeMessageBoxPlan, KdeRefusalsPlan,
     KdeMessageBoxPosition, KdeMessageBoxText, KdeQuestionPlan,
 };
@@ -17,7 +17,7 @@ use diogenes_ui_model::{
 };
 
 use super::{KdeResolver, is_offered, role_of};
-use crate::rules::{KdeAskedValue, KdeGatheringMeans, KdeJobQuestionRules, KdeRefusalsRule, KdeRule};
+use crate::rules::{KdeAskedValue, KdeGatheringMeans, KdeJobQuestionRules, KdeJobQueuedRule, KdeRefusalsRule, KdeRule};
 use crate::wording::{self, words};
 
 /// The most buttons a `KMessageBox` has for going on, beside "Cancel".
@@ -299,6 +299,11 @@ impl<'a> KdeResolver<'a> {
             entry_failed: KdeEntryFailedPlan { cancel: entry_failed.cancel, because: entry_failed.rule.because() },
             while_unanswered: words(while_unanswered),
         }
+    }
+
+    pub(super) fn queued(&self) -> KdeJobQueuedWords {
+        let KdeJobQueuedRule { at_once, same_device, unfinished } = self.rules.queued;
+        KdeJobQueuedWords { at_once: words(at_once), same_device: words(same_device), unfinished: words(unfinished) }
     }
 
     pub(super) fn job_endings(&self) -> KdeJobEndingsPlan {

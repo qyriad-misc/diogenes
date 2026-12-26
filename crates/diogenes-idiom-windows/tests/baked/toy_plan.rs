@@ -1614,6 +1614,33 @@ pub static WINDOWS_PLAN: diogenes_plan::windows::WindowsPlan = diogenes_plan::wi
             },
         },
         row: diogenes_plan::windows::WindowsJobRowPlan {
+            queued: diogenes_plan::windows::WindowsJobQueuedWords {
+                at_once: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed("Waiting for other tasks"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                same_device: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "Waiting for another task on the same drive",
+                        ),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                unfinished: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "Waiting for tasks that are paused or need attention",
+                        ),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+            },
             of_a_known_total: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {
                     text: alloc::borrow::Cow::Borrowed("{done} of {total}"),

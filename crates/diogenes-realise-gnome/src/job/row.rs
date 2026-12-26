@@ -3,7 +3,7 @@
 use std::cell::RefCell;
 
 use diogenes_plan::gnome::GnomeJobRowPlan;
-use diogenes_store::job::{JobAmount, JobControl, JobId, JobTotal};
+use diogenes_store::job::{JobAmount, JobControl, JobId, JobState, JobTotal};
 use diogenes_store::{Intent, StoreHandle, StoreJobState, StoreView};
 use gtk::pango;
 use gtk::prelude::*;
@@ -153,6 +153,8 @@ impl GnomeJobRow {
         let progress = job.progress.as_ref().filter(|_| stopping != Some(GnomeJobStopping::CleaningUp));
         match progress.and_then(|progress| fraction(progress.bytes).or_else(|| fraction(progress.entries))) {
             Some(fraction) => self.progress.set_fraction(fraction),
+            // A bar that moves says that something is being done.
+            None if matches!(job.state, JobState::Queued { .. }) => self.progress.set_fraction(0.0),
             None => self.progress.pulse(),
         }
     }

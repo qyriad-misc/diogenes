@@ -545,6 +545,11 @@
             entry_failed: KdeEntryFailedPlan { cancel: KdeJobQuestionCancel::StopJob, because: rule("kde.job.entry-failed", IDIOMS) },
             while_unanswered: words("Waiting for an answer"),
         },
+        queued: KdeJobQueuedWords {
+            at_once: words("Waiting for other tasks"),
+            same_device: words("Waiting for another task on the same disk"),
+            unfinished: words("Waiting for tasks that are paused or need attention"),
+        },
         job_endings: KdeJobEndingsPlan {
             left_out: platform_says("Not everything was done. Items left out: {count}."),
             line: words("“{archive}”: {message}"),

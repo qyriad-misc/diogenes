@@ -1,8 +1,8 @@
 //! What a job is called, and how it is said that one has ended.
 
 use diogenes_plan::PlanLabel;
-use diogenes_plan::gnome::{GnomeJobPlan, GnomeJobSurface, GnomePlan};
-use diogenes_store::job::{JobControl, JobProgressSnapshot, JobState, JobTotal};
+use diogenes_plan::gnome::{GnomeJobPlan, GnomeJobQueuedWords, GnomeJobSurface, GnomePlan};
+use diogenes_store::job::{JobControl, JobProgressSnapshot, JobQueueReason, JobState, JobTotal};
 use diogenes_store::{CellValue, StoreJobEnding, StoreJobState, legible_text};
 use gtk::glib;
 
@@ -89,7 +89,7 @@ impl GnomeJobWords {
         }
     }
 
-    /// The line of a job that runs: what it waits for, or how far it is. `None` before it has said
+    /// The line of a job that has not ended: what it waits for, or how far it is. `None` before it has said
     /// anything.
     pub(super) fn line(&self, job: &StoreJobState, is_waiting: bool) -> Option<String> {
         let presentation = &self.plan.job_presentation;
@@ -100,6 +100,14 @@ impl GnomeJobWords {
         }
         if is_waiting {
             return Some(self.wording.plain(&presentation.waiting));
+        }
+        if let JobState::Queued { reason } = job.state {
+            let GnomeJobQueuedWords { at_once, same_device, unfinished } = &presentation.row.queued;
+            return Some(self.wording.plain(match reason {
+                JobQueueReason::JobsAtOnce { .. } => at_once,
+                JobQueueReason::JobsOnDestinationDevice { .. } => same_device,
+                JobQueueReason::JobsUnfinished { .. } => unfinished,
+            }));
         }
         let JobProgressSnapshot { bytes, .. } = job.progress.as_ref()?;
         let size = |bytes| glib::format_size(bytes).to_string();
@@ -187,6 +195,16 @@ mod tests {
         assert!(growing.contains("1.0\u{a0}kB") && !growing.contains("2.0"), "{growing}");
         assert_eq!(WORDS.line(&StoreJobState { progress: bytes(JobTotal::Known(0)), ..job("a.zip") }, false), None);
         assert_eq!(WORDS.line(&known, true), Some(WORDS.wording.plain(&presentation.waiting)));
+        let queued = &presentation.row.queued;
+        for (reason, says) in [
+            (JobQueueReason::JobsAtOnce { limit: 4 }, &queued.at_once),
+            (JobQueueReason::JobsOnDestinationDevice { limit: 1 }, &queued.same_device),
+            (JobQueueReason::JobsUnfinished { limit: 8 }, &queued.unfinished),
+        ] {
+            let job = StoreJobState { state: JobState::Queued { reason }, ..job("a.zip") };
+            assert_eq!(WORDS.line(&job, false), Some(WORDS.wording.plain(says)), "though there is no progress");
+            assert_eq!(WORDS.line(&StoreJobState { control_pending: Some(JobControl::Cancel), ..job }, false), Some(WORDS.wording.plain(&presentation.row.cancelling)));
+        }
         let cancelling = Some(WORDS.wording.plain(&presentation.row.cancelling));
         assert_eq!(WORDS.line(&StoreJobState { control_pending: Some(JobControl::Cancel), ..known.clone() }, true), cancelling);
         // Confirmed, nothing is pending any more, and it still has not ended.

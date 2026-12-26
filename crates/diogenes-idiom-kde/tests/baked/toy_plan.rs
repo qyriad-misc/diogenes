@@ -1986,6 +1986,33 @@ pub static KDE_PLAN: diogenes_plan::kde::KdePlan = diogenes_plan::kde::KdePlan {
             access_key: None,
         },
     },
+    queued: diogenes_plan::kde::KdeJobQueuedWords {
+        at_once: diogenes_plan::PlanLabel {
+            text: diogenes_plan::PlanLabelText::Platform {
+                text: alloc::borrow::Cow::Borrowed("Waiting for other tasks"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        same_device: diogenes_plan::PlanLabel {
+            text: diogenes_plan::PlanLabelText::Platform {
+                text: alloc::borrow::Cow::Borrowed(
+                    "Waiting for another task on the same disk",
+                ),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        unfinished: diogenes_plan::PlanLabel {
+            text: diogenes_plan::PlanLabelText::Platform {
+                text: alloc::borrow::Cow::Borrowed(
+                    "Waiting for tasks that are paused or need attention",
+                ),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+    },
     job_endings: diogenes_plan::kde::KdeJobEndingsPlan {
         left_out: diogenes_plan::PlanMessage {
             text: diogenes_plan::PlanMessageText::Platform {

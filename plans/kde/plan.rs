@@ -18,14 +18,14 @@ use diogenes_plan::kde::{
     KdeFileFilter, KdeGatheringDialog, KdeGatheringPlan, KdeGuiItem,
     KdeHamburgerMenuItem, KdeHamburgerMenuPlan, KdeHousing, KdeIconName, KdeInDoubtPlan,
     KdeJobEndingsPlan, KdeJobPasswordPlan, KdeJobPlan, KdeJobQuestionCancel,
-    KdeJobQuestionsPlan, KdeJobSurface, KdeKeySequence, KdeMenuEntry, KdeMenuItem,
-    KdeMenuPlan, KdeMergePoint, KdeMessageType, KdeNameTakenPlan, KdePartPlan,
-    KdePartRealisation, KdePlan, KdePlanCondition, KdeQuitFromOutsidePlan, KdeRcFile,
-    KdeRefusalsPlan, KdeSetupGuiOptions, KdeStandardAction, KdeStandardShortcut,
-    KdeTabCommand, KdeTabMenuItem, KdeTabsPlan, KdeToolBarEntry, KdeToolBarItem,
-    KdeToolBarMenuPlan, KdeToolBarPlan, KdeToolBarPriority, KdeTreeViewPlan,
-    KdeUnreadablePlan, KdeWelcomePagePlan, KdeWindowFrame, KdeWindowHousingPlan,
-    KdeWindowPlan, KdeWithoutASelectionPlan, KdeXmlGuiPlan,
+    KdeJobQuestionsPlan, KdeJobQueuedWords, KdeJobSurface, KdeKeySequence, KdeMenuEntry,
+    KdeMenuItem, KdeMenuPlan, KdeMergePoint, KdeMessageType, KdeNameTakenPlan,
+    KdePartPlan, KdePartRealisation, KdePlan, KdePlanCondition, KdeQuitFromOutsidePlan,
+    KdeRcFile, KdeRefusalsPlan, KdeSetupGuiOptions, KdeStandardAction,
+    KdeStandardShortcut, KdeTabCommand, KdeTabMenuItem, KdeTabsPlan, KdeToolBarEntry,
+    KdeToolBarItem, KdeToolBarMenuPlan, KdeToolBarPlan, KdeToolBarPriority,
+    KdeTreeViewPlan, KdeUnreadablePlan, KdeWelcomePagePlan, KdeWindowFrame,
+    KdeWindowHousingPlan, KdeWindowPlan, KdeWithoutASelectionPlan, KdeXmlGuiPlan,
 };
 use diogenes_ui_model::{
     ActionId, CollectionId, ColumnId, DocumentKindId, MessageKey, OperationId, ParamId,
@@ -1483,6 +1483,31 @@ pub static KDE_PLAN: KdePlan = KdePlan {
         while_unanswered: PlanLabel {
             text: PlanLabelText::Platform {
                 text: Cow::Borrowed("Waiting for an answer"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+    },
+    queued: KdeJobQueuedWords {
+        at_once: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("Waiting for other tasks"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        same_device: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed("Waiting for another task on the same disk"),
+            },
+            ellipsis: false,
+            access_key: None,
+        },
+        unfinished: PlanLabel {
+            text: PlanLabelText::Platform {
+                text: Cow::Borrowed(
+                    "Waiting for tasks that are paused or need attention",
+                ),
             },
             ellipsis: false,
             access_key: None,

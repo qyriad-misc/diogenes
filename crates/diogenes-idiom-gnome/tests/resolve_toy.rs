@@ -332,7 +332,7 @@ fn failed_properties(plan: &GnomePlan) -> Vec<&'static str> {
 /// One thing wrong at a time, and the property that notices.
 #[test]
 fn each_property_notices_its_own_violation() {
-    let spoil: [Change<GnomePlan>; 15] = [
+    let spoil: [Change<GnomePlan>; 18] = [
         ("C1", |plan| plan.windows.to_mut()[0].scene = SceneId("elsewhere")),
         ("C2", |plan| plan.windows.to_mut()[0].primary_menu = None),
         ("C3", |plan| plan.windows.to_mut()[0].primary_menu.as_mut().unwrap().sections.to_mut().clear()),
@@ -347,6 +347,9 @@ fn each_property_notices_its_own_violation() {
         ("C10", |plan| plan.windows.to_mut()[0].parts.to_mut().truncate(1)),
         ("C11", |plan| plan.jobs.to_mut()[0].without_window = Cow::Borrowed(&[])),
         ("C12", |plan| plan.questions = Cow::Borrowed(&[])),
+        ("C12", |plan| plan.job_presentation.row.queued.at_once = PlanLabel::platform("")),
+        ("C12", |plan| plan.job_presentation.row.queued.same_device = PlanLabel::platform("")),
+        ("C12", |plan| plan.job_presentation.row.queued.unfinished = PlanLabel::platform("")),
         ("C12", |plan| drop(plan.job_questions.name_taken.dialog.responses.to_mut().remove(1))),
         ("C12", |plan| plan.job_questions.password.dialog.responses.to_mut()[1].is_close = true),
         ("C15", |plan| {

@@ -185,6 +185,8 @@ pub struct KdeIdiomRules {
     pub jobs: KdeJobRule,
     /// How a job's own questions are put.
     pub job_questions: KdeJobQuestionRules,
+    /// What one says that has to wait before it begins.
+    pub queued: KdeJobQueuedRule,
     /// What is said when one has ended.
     pub job_endings: KdeJobEndingRule,
     /// How it is said that something was not done.
@@ -675,6 +677,17 @@ pub struct KdeJobQuestionRules {
     pub while_unanswered: &'static str,
 }
 
+/// Why a job waits that has not begun. The words are the same on every platform (0034 item 6).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KdeJobQueuedRule {
+    /// For others that are at work.
+    pub at_once: &'static str,
+    /// For another that writes to its disk.
+    pub same_device: &'static str,
+    /// For others that stand still.
+    pub unfinished: &'static str,
+}
+
 /// A name is taken.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct KdeNameTakenRule {
@@ -772,7 +785,7 @@ impl KdeIdiomRules {
             setup_gui, menu_bar_at_first, browser_window, fact_sheet_window, housing, dialog_title, empty_start,
             collection, hierarchy, activation, columns, column_widths: _, column_width,
             location, filter, detail_in_browser, detail_in_fact_sheet, placeholder, unreadable, way_past, in_doubt, notice,
-            gathering, one_dialog, open_lists_documents, destination_named_after_action, consequences, choices: _, question, jobs, job_questions, job_endings, refusals, quit_with_jobs, quit_from_outside, automation,
+            gathering, one_dialog, open_lists_documents, destination_named_after_action, consequences, choices: _, question, jobs, job_questions, queued: _, job_endings, refusals, quit_with_jobs, quit_from_outside, automation,
         } = self;
 
         let mut every = vec![

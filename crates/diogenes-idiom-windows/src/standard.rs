@@ -14,7 +14,7 @@ use std::borrow::Cow;
 
 use diogenes_plan::windows::{
     WindowsActionEffect, WindowsCollectionExtent, WindowsCommandBarLabels, WindowsEntryFailedPlan, WindowsFileDialogMode, WindowsFormControl, WindowsGlyph,
-    WindowsHousing, WindowsInfoBarSeverity, WindowsJobAnswer, WindowsJobEndingWords, WindowsJobNotificationPlan, WindowsJobPasswordPlan, WindowsJobQuestionLeft, WindowsJobRowPlan,
+    WindowsHousing, WindowsInfoBarSeverity, WindowsJobAnswer, WindowsJobEndingWords, WindowsJobNotificationPlan, WindowsJobPasswordPlan, WindowsJobQuestionLeft, WindowsJobQueuedWords, WindowsJobRowPlan,
     WindowsJobSurface, WindowsKeyChord, WindowsLabelPosition, WindowsNameTakenPlan, WindowsPlanCondition, WindowsProgressFramePlan, WindowsPromptAnswer,
     WindowsPromptButton, WindowsPromptPlan, WindowsQuitQuestionPlan, WindowsRefusalsPlan, WindowsVirtualKey,
 };
@@ -377,6 +377,11 @@ impl WindowsIdiomRules {
                 failed: PlanLabel::platform("{activity} “{archive}” has failed"),
             },
             row: WindowsNodeRule { rule: JOB_ROW, node: WindowsJobRowPlan {
+                queued: WindowsJobQueuedWords {
+                    at_once: PlanLabel::platform("Waiting for other tasks"),
+                    same_device: PlanLabel::platform("Waiting for another task on the same drive"),
+                    unfinished: PlanLabel::platform("Waiting for tasks that are paused or need attention"),
+                },
                 of_a_known_total: PlanLabel::platform("{done} of {total}"),
                 of_an_unknown_total: PlanLabel::platform("{done}"),
                 cancelling: PlanLabel::platform("Cancelling…"),

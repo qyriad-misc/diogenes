@@ -506,6 +506,11 @@
                 failed: words("{activity} “{archive}” has failed"),
             },
             row: WindowsJobRowPlan {
+                queued: WindowsJobQueuedWords {
+                    at_once: words("Waiting for other tasks"),
+                    same_device: words("Waiting for another task on the same drive"),
+                    unfinished: words("Waiting for tasks that are paused or need attention"),
+                },
                 of_a_known_total: words("{done} of {total}"),
                 of_an_unknown_total: words("{done}"),
                 cancelling: words("Cancelling…"),

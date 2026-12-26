@@ -10,7 +10,7 @@ use std::borrow::Cow;
 
 use diogenes_plan::macos::{
     MacosAlertAnswer, MacosAlertButton, MacosAlertKey, MacosAlertPlan, MacosCatalogItem, MacosClassLookup, MacosDocumentTypeRole, MacosEntryFailedPlan, MacosFormControl,
-    MacosHousing, MacosJobAnswer, MacosJobEndingWords, MacosJobNotificationPlan, MacosJobPasswordPlan, MacosJobQuestionLeft, MacosJobRowPlan, MacosJobSurface, MacosKeyEquivalent,
+    MacosHousing, MacosJobAnswer, MacosJobEndingWords, MacosJobNotificationPlan, MacosJobPasswordPlan, MacosJobQuestionLeft, MacosJobQueuedWords, MacosJobRowPlan, MacosJobSurface, MacosKeyEquivalent,
     MacosMenuItemMaker, MacosMenuRole, MacosNameTakenPlan, MacosPresentation, MacosProgressWindowPlan, MacosQuitQuestionPlan, MacosOwnWindowArrival, MacosOwnWindowPlan, MacosRefusalsPlan, MacosSymbolName, MacosToolbarStyle,
     MacosVisibilityPriority, MacosWindowTabbing,
 };
@@ -328,6 +328,11 @@ impl MacosIdiomRules {
                 failed: PlanLabel::platform("{activity} “{archive}” Has Failed"),
             },
             row: MacosNodeRule { rule: JOB_ROW, node: MacosJobRowPlan {
+                queued: MacosJobQueuedWords {
+                    at_once: PlanLabel::platform("Waiting for other tasks"),
+                    same_device: PlanLabel::platform("Waiting for another task on the same disk"),
+                    unfinished: PlanLabel::platform("Waiting for tasks that are paused or need attention"),
+                },
                 of_a_known_total: PlanLabel::platform("{done} of {total}"),
                 of_an_unknown_total: PlanLabel::platform("{done}"),
                 cancelling: PlanLabel::platform("Cancelling…"),

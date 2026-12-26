@@ -86,6 +86,7 @@ impl<'a> KdeResolver<'a> {
             questions: self.questions().into(),
             jobs: self.jobs().into(),
             job_questions: self.job_questions(),
+            queued: self.queued(),
             job_endings: self.job_endings(),
             refusals: self.refusals(),
             quit_with_jobs: self.quit_with_jobs(&actions, &catalog_actions),

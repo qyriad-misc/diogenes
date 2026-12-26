@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 use diogenes_kde_toolkit::{KdeActionCollectionMethods, KdeActionMethods, KdeApplication, KdeQtParented, KdeUiThread, KdeXmlGuiWindowMethods, qt};
 use diogenes_plan::kde::{
     KdeActionEffect, KdeActionMaker, KdeActionName, KdeActionPlan, KdeAutomationPlan, KdeEmptyStartPlan, KdeEntryFailedPlan, KdeHamburgerMenuPlan, KdeJobEndingsPlan, KdeJobPasswordPlan,
-    KdeJobQuestionCancel, KdeJobQuestionsPlan, KdeNameTakenPlan, KdePlan, KdeQuitFromOutsidePlan, KdeRefusalsPlan, KdeSetupGuiOptions, KdeStandardAction, KdeWindowFrame, KdeWindowPlan, KdeXmlGuiPlan,
+    KdeJobQuestionCancel, KdeJobQuestionsPlan, KdeJobQueuedWords, KdeNameTakenPlan, KdePlan, KdeQuitFromOutsidePlan, KdeRefusalsPlan, KdeSetupGuiOptions, KdeStandardAction, KdeWindowFrame, KdeWindowPlan, KdeXmlGuiPlan,
 };
 use diogenes_plan::{Because, PlanDigest, PlanLabel, PlanMessage, PlanMessageText};
 use diogenes_realise_kde::{KdeRealisedApp, realise_kde, start_kde};
@@ -174,6 +174,7 @@ pub fn plan(quit: KdeActionEffect) -> KdePlan {
             entry_failed: KdeEntryFailedPlan { cancel, because: BECAUSE },
             while_unanswered: PlanLabel::platform(""),
         },
+        queued: KdeJobQueuedWords { at_once: PlanLabel::platform(""), same_device: PlanLabel::platform(""), unfinished: PlanLabel::platform("") },
         job_endings: KdeJobEndingsPlan { left_out: nothing(), line: PlanLabel::platform("{archive}: {message}"), because: BECAUSE },
         refusals: KdeRefusalsPlan {
             line: PlanLabel::platform("{archive}: {message}"),

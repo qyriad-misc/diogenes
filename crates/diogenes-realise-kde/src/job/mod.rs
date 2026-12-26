@@ -24,8 +24,9 @@ use std::rc::Rc;
 use std::time::Instant;
 
 use diogenes_kde_toolkit::{KdeJobAmount, KdeJobHandlers, KdeJobMethods, KdeJobProgress, KdeQtObjectGone, KdeQtParented, KdeUiThread, new_job, qt};
-use diogenes_plan::kde::{KdeJobPlan, KdeJobSurface};
-use diogenes_store::job::{JobAmount, JobControl, JobId, JobProgressSnapshot, JobState, JobTotal};
+use diogenes_plan::PlanLabel;
+use diogenes_plan::kde::{KdeJobPlan, KdeJobQueuedWords, KdeJobSurface, KdePlan};
+use diogenes_store::job::{JobAmount, JobControl, JobId, JobProgressSnapshot, JobQueueReason, JobState, JobTotal};
 use diogenes_store::{Intent, StoreJobEnding, StoreJobState, StoreView};
 
 use crate::page::KdePageTitle;
@@ -58,7 +59,8 @@ struct KdeJobView {
     /// KDE's own tracker has it.
     is_with_kde: bool,
     row: Option<KdeJobRow>,
-    says_that_it_waits: bool,
+    /// What its info message says, if it waits for something.
+    waits_for: Option<&'static PlanLabel>,
     progress: Option<JobProgressSnapshot>,
 }
 
@@ -122,7 +124,7 @@ impl KdeShell {
             })
         };
         let handlers = KdeJobHandlers { kill: control(JobControl::Cancel), suspend: control(JobControl::Pause), resume: control(JobControl::Resume) };
-        KdeJobView { kjob: new_job(ui, handlers), plan, since: Instant::now(), is_with_kde: false, row: None, says_that_it_waits: false, progress: None }
+        KdeJobView { kjob: new_job(ui, handlers), plan, since: Instant::now(), is_with_kde: false, row: None, waits_for: None, progress: None }
     }
 
     /// A person has pressed a button of a tracker's, or this follows what was asked elsewhere, of
@@ -179,11 +181,11 @@ impl KdeShell {
         }
     }
 
-    fn bring_up_to_date(self: &Rc<Self>, ui: KdeUiThread, id: JobId, job: &StoreJobState, waits: bool) -> Result<(), KdeQtObjectGone> {
+    fn bring_up_to_date(self: &Rc<Self>, ui: KdeUiThread, id: JobId, job: &StoreJobState, asks: bool) -> Result<(), KdeQtObjectGone> {
         let window = job.document.and_then(|document| self.window_of(document));
         // Cloned out, so that nothing is borrowed while Qt calls back.
-        let Some((kjob, plan, is_with_kde, since, says_that_it_waits)) =
-            self.jobs.with_view(id, |shown| (shown.kjob.clone(), shown.plan, shown.is_with_kde, shown.since, shown.says_that_it_waits))
+        let Some((kjob, plan, is_with_kde, since, said)) =
+            self.jobs.with_view(id, |shown| (shown.kjob.clone(), shown.plan, shown.is_with_kde, shown.since, shown.waits_for))
         else {
             return Ok(());
         };
@@ -207,12 +209,12 @@ impl KdeShell {
         if kjob.is_suspended(ui)? != is_to_stand_still(job) {
             kjob.set_suspended(ui, is_to_stand_still(job))?;
         }
-        if says_that_it_waits != waits {
-            self.jobs.with_view(id, |shown| shown.says_that_it_waits = waits);
-            let words = self.wording.plain(&self.plan.job_questions.while_unanswered);
-            kjob.say(ui, if waits { &words } else { "" })?;
+        let waits_for = waits_for(self.plan, job, asks);
+        if said != waits_for {
+            self.jobs.with_view(id, |shown| shown.waits_for = waits_for);
+            kjob.say(ui, &waits_for.map(|words| self.wording.plain(words)).unwrap_or_default())?;
         }
-        let activity = self.wording.plain(if waits { &self.plan.job_questions.while_unanswered } else { &plan.activity });
+        let activity = self.wording.plain(waits_for.unwrap_or(&plan.activity));
         let row = self.jobs.with_view(id, |shown| shown.row.clone()).flatten();
         row.map_or(Ok(()), |row| row.say(ui, &activity))
     }
@@ -272,6 +274,20 @@ impl KdeJobView {
             row.take_down(ui, shell);
         }
     }
+}
+
+/// What stands between the job and its work, if anything does. `asks`: a question of its is open.
+fn waits_for(plan: &'static KdePlan, job: &StoreJobState, asks: bool) -> Option<&'static PlanLabel> {
+    if asks {
+        return Some(&plan.job_questions.while_unanswered);
+    }
+    let JobState::Queued { reason } = job.state else { return None };
+    let KdeJobQueuedWords { at_once, same_device, unfinished } = &plan.queued;
+    Some(match reason {
+        JobQueueReason::JobsAtOnce { .. } => at_once,
+        JobQueueReason::JobsOnDestinationDevice { .. } => same_device,
+        JobQueueReason::JobsUnfinished { .. } => unfinished,
+    })
 }
 
 /// It will end, whoever has said so and however long that takes. Not by `CleaningUp`: a job that

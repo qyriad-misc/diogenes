@@ -388,7 +388,7 @@ fn failed_properties(plan: &MacosPlan) -> Vec<&'static str> {
 /// A check that cannot fail protects nothing: each property, broken on purpose.
 #[test]
 fn every_property_can_be_missed() {
-    let spoil: [Change<MacosPlan>; 12] = [
+    let spoil: [Change<MacosPlan>; 15] = [
         ("C1", |plan| plan.empty_start.shows = MacosEmptyStart::Window(SceneId("nowhere"))),
         ("C2", |plan| plan.menu_bar.menus.to_mut()[4].items = Cow::Borrowed(&[])),
         ("C4", |plan| {
@@ -401,6 +401,9 @@ fn every_property_can_be_missed() {
         ("C10", |plan| plan.windows.to_mut()[0].parts.to_mut().truncate(1)),
         ("C11", |plan| plan.jobs.to_mut()[0].without_window = Cow::Borrowed(&[])),
         ("C12", |plan| plan.questions = Cow::Borrowed(&[])),
+        ("C12", |plan| plan.job_presentation.row.queued.at_once = PlanLabel::platform("")),
+        ("C12", |plan| plan.job_presentation.row.queued.same_device = PlanLabel::platform("")),
+        ("C12", |plan| plan.job_presentation.row.queued.unfinished = PlanLabel::platform("")),
         // Without the Window menu; with one key twice; with a mnemonic.
         ("MACOS", |plan| plan.menu_bar.menus.to_mut().retain(|menu| menu.role != MacosMenuRole::Windows)),
         ("MACOS", |plan| plan.actions.to_mut()[1].key_equivalent = plan.actions[0].key_equivalent),

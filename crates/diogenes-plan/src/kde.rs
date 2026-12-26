@@ -42,6 +42,9 @@ pub struct KdePlan {
     pub jobs: Cow<'static, [KdeJobPlan]>,
     /// How each question is put that a running job can have (0018 item 4).
     pub job_questions: KdeJobQuestionsPlan,
+    /// What every surface says of a job that has not begun: `KJob::infoMessage`, and the job's row in place of its
+    /// activity. Whichever operation it is. A question that is open goes before it.
+    pub queued: KdeJobQueuedWords,
     /// What is said when a job has ended, whichever it was.
     pub job_endings: KdeJobEndingsPlan,
     /// What is asked if [`Quit`](KdeActionEffect::Quit) is invoked while a job runs that would
@@ -1286,6 +1289,21 @@ pub enum KdeJobSurface {
     /// It waits half a second before it shows, as KDE's trackers do, unless the job
     /// [`reports_progress_immediately`](KdeJobPlan::reports_progress_immediately).
     WindowJobTracker,
+}
+
+/// Why a job waits that has not begun: a line for each `JobQueueReason` (0034 item 6). None is empty (C12).
+///
+/// How many jobs there may be is not said: a person can do nothing with the number.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
+pub struct KdeJobQueuedWords {
+    /// `JobsAtOnce`: as many as may be are at work.
+    pub at_once: PlanLabel,
+    /// `JobsOnDestinationDevice`: another writes to the same disk.
+    pub same_device: PlanLabel,
+    /// `JobsUnfinished`: too many others stand still. It is the only one that a person can do something about, and
+    /// says what.
+    pub unfinished: PlanLabel,
 }
 
 /// How the questions of a running job are put: a field for each kind there is, so that none

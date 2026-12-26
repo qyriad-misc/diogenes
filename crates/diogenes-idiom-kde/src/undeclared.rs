@@ -43,6 +43,7 @@ impl<'a> Said<'a> {
         self.labels.extend(plan.jobs.iter().flat_map(|job| [&job.activity, &job.about_label, &job.destination_label]));
         let KdeJobQuestionsPlan { name_taken, password, entry_failed: _, while_unanswered } = &plan.job_questions;
         self.labels.extend([&name_taken.title, &name_taken.refused_title, while_unanswered]);
+        self.labels.extend([&plan.queued.at_once, &plan.queued.same_device, &plan.queued.unfinished]);
         self.messages.extend([&password.prompt_for_entry, &password.prompt_for_archive, &password.after_a_wrong_one, &plan.job_endings.left_out]);
         self.labels.push(&plan.job_endings.line);
         let KdeRefusalsPlan { line, several, mistake, because: _ } = &plan.refusals;

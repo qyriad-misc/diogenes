@@ -1749,6 +1749,33 @@ pub static GNOME_PLAN: diogenes_plan::gnome::GnomePlan = diogenes_plan::gnome::G
             },
         },
         row: diogenes_plan::gnome::GnomeJobRowPlan {
+            queued: diogenes_plan::gnome::GnomeJobQueuedWords {
+                at_once: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed("Waiting for other tasks"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                same_device: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "Waiting for another task on the same disk",
+                        ),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                unfinished: diogenes_plan::PlanLabel {
+                    text: diogenes_plan::PlanLabelText::Platform {
+                        text: alloc::borrow::Cow::Borrowed(
+                            "Waiting for tasks that are paused or need attention",
+                        ),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+            },
             of_a_known_total: diogenes_plan::PlanLabel {
                 text: diogenes_plan::PlanLabelText::Platform {
                     text: alloc::borrow::Cow::Borrowed("{done} of {total}"),

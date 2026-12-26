@@ -19,13 +19,14 @@ use diogenes_plan::gnome::{
     GnomeHeaderItem, GnomeHousing, GnomeIconName, GnomeInDoubtPlan, GnomeInhibitFlag,
     GnomeJobAnswer, GnomeJobEndingWords, GnomeJobInhibitPlan, GnomeJobNotificationPlan,
     GnomeJobPasswordPlan, GnomeJobPlan, GnomeJobPresentationPlan, GnomeJobQuestionLeft,
-    GnomeJobQuestionsPlan, GnomeJobRowPlan, GnomeJobSurface, GnomeJobsWindowPlan,
-    GnomeJobsWindowShown, GnomeKeepBothPlan, GnomeMenuItem, GnomeMenuPlan,
-    GnomeMenuSection, GnomeNameTakenPlan, GnomePartPlan, GnomePartRealisation, GnomePlan,
-    GnomePlanCondition, GnomeRefusalsPlan, GnomeResponseAppearance, GnomeSelectionIdiom,
-    GnomeShortcutsDialogPlan, GnomeShortcutsSection, GnomeStatusPageButton,
-    GnomeStatusPagePlan, GnomeUnreadablePlan, GnomeWhenDisabled, GnomeWindowHousingPlan,
-    GnomeWindowPlan, GnomeWindowShape, GnomeWindowTitle,
+    GnomeJobQuestionsPlan, GnomeJobQueuedWords, GnomeJobRowPlan, GnomeJobSurface,
+    GnomeJobsWindowPlan, GnomeJobsWindowShown, GnomeKeepBothPlan, GnomeMenuItem,
+    GnomeMenuPlan, GnomeMenuSection, GnomeNameTakenPlan, GnomePartPlan,
+    GnomePartRealisation, GnomePlan, GnomePlanCondition, GnomeRefusalsPlan,
+    GnomeResponseAppearance, GnomeSelectionIdiom, GnomeShortcutsDialogPlan,
+    GnomeShortcutsSection, GnomeStatusPageButton, GnomeStatusPagePlan,
+    GnomeUnreadablePlan, GnomeWhenDisabled, GnomeWindowHousingPlan, GnomeWindowPlan,
+    GnomeWindowShape, GnomeWindowTitle,
 };
 use diogenes_ui_model::{
     ActionId, CollectionId, ColumnId, DocumentKindId, MessageKey, OperationId, ParamId,
@@ -1069,6 +1070,31 @@ pub static GNOME_PLAN: GnomePlan = GnomePlan {
             },
         },
         row: GnomeJobRowPlan {
+            queued: GnomeJobQueuedWords {
+                at_once: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Waiting for other tasks"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                same_device: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed("Waiting for another task on the same disk"),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+                unfinished: PlanLabel {
+                    text: PlanLabelText::Platform {
+                        text: Cow::Borrowed(
+                            "Waiting for tasks that are paused or need attention",
+                        ),
+                    },
+                    ellipsis: false,
+                    access_key: None,
+                },
+            },
             of_a_known_total: PlanLabel {
                 text: PlanLabelText::Platform {
                     text: Cow::Borrowed("{done} of {total}"),

@@ -478,6 +478,11 @@ impl KdeIdiomRules {
             },
             while_unanswered: "Waiting for an answer",
         },
+        queued: KdeJobQueuedRule {
+            at_once: "Waiting for other tasks",
+            same_device: "Waiting for another task on the same disk",
+            unfinished: "Waiting for tasks that are paused or need attention",
+        },
         // `slotExtractionDone` and `slotTestingDone`: an error box, and an information box. That
         // it says what was left out is 0013 C11's, not Ark's.
         job_endings: KdeJobEndingRule {
