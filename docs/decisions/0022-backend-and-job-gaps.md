@@ -163,3 +163,8 @@ Appended after 0024 (contradictory archives) was decided. Nothing above was chan
   4 and 6 stand.
 - **"What must agree"** is thereby narrower: an end record whose *numbers* are false, with one directory, is opened.
 - **Referred, 1 to 3,** are settled. 4 is not.
+
+### 2026-12-26: by M2.E
+
+- **"M2.E. Reading data must bound what entries that share it unpack to."** Done: 0024 amendment 32. Item 1 counts what is read of a link's target, which for a
+  deflated one is its packed size; what may come of that is 0024 amendment 31.

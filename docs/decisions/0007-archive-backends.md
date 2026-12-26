@@ -894,3 +894,10 @@ Both fill gaps.
     `OrdinalRanges`: only their ends are checked, only `Refs` may be handed off (D4.4), and a message has had no limit that matters since M2.A.
 52. **D4.3, a job on a document whose listing has not ended**, or was stopped or failed. Nothing pins it (0014 item 5). A selection is
     refused, and what acts on one is disabled. "Everything" is not refused: the archive is opened as one that nobody listed.
+
+### 2026-12-26: by M2.E
+
+Appended by the package that wrote `rust-zip`'s reading. It fills a gap.
+
+53. **D3, `into_sequential`, "in archive order"**, is for a zip the directory's order, which is the listing's, and not that of the data. The reader goes to each
+    entry's place, so an entry that is passed over costs nothing.

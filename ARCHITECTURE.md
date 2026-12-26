@@ -293,7 +293,7 @@ window is too, because a window with an open question takes no document from out
 
 ## An archive that contradicts itself
 
-A zip says most things twice. What is done when the two differ (0024) is in five places:
+A zip says most things twice. What is done when the two differ (0024) is in six places:
 
 - **How many places can the directory start at?** `rust-zip` counts them (`src/end.rs`). One: it opens, and
   each false number is an `ArchiveAnomaly::EndRecordWrong`. Two: `BackendAttemptError::Disputed`, with the
@@ -304,6 +304,8 @@ A zip says most things twice. What is done when the two differ (0024) is in five
   job opens the same one (0024 items 2.1–2.4).
 - **An entry's own header** that disagrees is four flags on its `EntryRecord` and four counts for the
   archive: nothing that is said once per entry travels in `Planned`.
+- **What comes out of an entry** is what the directory listed, to the size and the checksum, or an error (`src/contents.rs`; 0024 item 4). Entries that
+  share data are bounded together, and `EntriesShareData` counts them (`src/sharing.rs`; 0024 amendment 32).
 - **What a person reads** is `JobEnd::failure`, of which no sentence names a backend or an offset. Those are in
   `JobEnd::diagnosis`, which the store writes to its log, and in the typed error (0024 item 3).
   `JobFailure::way_past` says that opening it anyway would help. On GNOME and KDE the page then has a second

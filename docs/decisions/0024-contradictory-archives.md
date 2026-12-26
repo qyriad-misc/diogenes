@@ -457,3 +457,29 @@ Nothing above was changed; "What is left" above is done, on GNOME and KDE. Where
     things called "Open" in sight, of which two meant another archive. Now the toolbar's is about another one and the message's about this one. Without a way past, the
     message has its "Open…" as before (0020 item 1). The words are the definition's and stay. Built in the plan (`KdeUnreadablePlan::way_past`); the realiser shows
     both until M2.M.
+
+### 2026-12-26: by M2.E
+
+Appended by the package that wrote item 4, in `rust-zip`. 27 and 32 fill in what item 4 left open; the others fill gaps.
+
+27. **Item 4, "a diagnostic".** There is none for a single entry that was extracted although its own header differs. `JobDiagnostic` has no variant for it,
+    a backend may not `note` once for each entry (0008 §3), and it does not know whether the entry was written. What the job says is
+    `OwnHeadersDisagree`, with its counts, in the facts of its `Planned`; which entries they are is in the listing's records. If a report
+    is to name them, that is a variant in `diogenes-job-proto` and one line in the pipeline, by the limit that its notes have.
+28. **Item 4, "the message has both claims".** `ArchiveError::Damaged` has them: what the directory says, what the data was, and what the entry's own header says,
+    if that is something else. The pipeline words a person's sentence itself (item 3: no offsets, no backends) and keeps nothing of the other, so today
+    the claims are in no log. That is the engine's to pass on.
+29. **"If it holds"** is: exactly as many bytes as listed come out, and they have the listed checksum. That the packed size leads beyond the end that
+    deflated data has, or that the end is missing though all bytes came, is not held against the entry. Data that goes on after the listed size is.
+30. **An entry that is encrypted, or packed by another method** than "stored" or deflate (0007 Deferred 1), is `Unsupported`, and not `PasswordRequired`, which
+    would have a person asked for something of no use.
+31. **A link whose target cannot be told** (encrypted, damaged, impossibly long) fails, and is not made into a file with a path in it. A deflated target is
+    listed if it is at most four times as long as the record and the data that hold it: no path packs better, and a megabyte of links could otherwise be listed
+    with a gigabyte of targets.
+32. **Item 5, the bound.** Entries that share data unpack, together, to at most 1032 times the length of the file: the most that a file of that length can
+    hold without sharing, as deflate makes at most 1032 bytes of one. Sizes that cannot be true count for what is possible. The entries are taken in the
+    directory's order, and those with which the sum would be exceeded are listed and fail with `Damaged`. This is settled when the archive is opened, so that it does not matter
+    who reads first. It holds for one entry alone, too: an entry beyond the bound cannot be opened by itself. `EntriesShareData` counts all that share, also within
+    the bound, and does not mean that others may show different files.
+33. **An archive over 4 GiB of Archive Utility's**, whose offsets are cut to 32 bits, was still not to be had. By the code, its entries behind the first 4 GiB, or
+    before the last, have no header where the directory says, and fail one by one.
