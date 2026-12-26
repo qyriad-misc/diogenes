@@ -100,7 +100,8 @@ impl GnomeJobWords {
     }
 }
 
-fn count(of: u64) -> String {
+/// As the locale writes a number.
+pub(crate) fn count(of: u64) -> String {
     GnomeCellFormat { clock: GnomeClockFormat::TwentyFourHours }.text(CellValue::Count(of))
 }
 
@@ -155,7 +156,7 @@ mod tests {
     #[test]
     fn the_line_says_what_matters_most() {
         let presentation = &WORDS.plan.job_presentation;
-        let bytes = |total| Some(JobProgressSnapshot { bytes: JobAmount { done: 1000, total }, entries: JobAmount { done: 1, total }, current_entry: None, bytes_per_second: None });
+        let bytes = |total| Some(JobProgressSnapshot { bytes: JobAmount { done: 1000, total }, entries: JobAmount { done: 1, total }, current_entry: None, bytes_per_second: None, removed: 0 });
         let known = StoreJobState { progress: bytes(JobTotal::Known(2000)), ..job("a.zip") };
         assert_eq!(WORDS.line(&job("a.zip"), false), None);
         let line = WORDS.line(&known, false).unwrap();

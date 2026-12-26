@@ -17,6 +17,7 @@
 //! | `job` | the places where a job shows, with a window and without, and what keeps the process for it |
 //! | `actions` | the plan's actions as `GAction`s, their keys, and what they make the toolkit do |
 //! | `prompt`, `gather` | what asks |
+//! | `refusal` | what was not done, told to whoever asked for it |
 //! | `dialogs` | what only shows |
 //! | [`waker`](GnomeUiThreadWaker) | how a worker's thread has the loop run a turn |
 //! | [`collection`] | the list (roadmap M1.L) |
@@ -36,6 +37,7 @@ mod gather;
 mod header;
 mod job;
 mod prompt;
+mod refusal;
 mod shell;
 mod waker;
 mod window;

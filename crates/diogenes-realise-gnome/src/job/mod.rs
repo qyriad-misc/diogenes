@@ -35,7 +35,7 @@ use notification::{GnomeNotificationServer, GnomeRunningNotification};
 use window::GnomeJobsWindow;
 
 pub(crate) use popover::GnomeJobsButton;
-pub(crate) use words::GnomeJobWords;
+pub(crate) use words::{GnomeJobWords, count};
 
 /// A job and what the store says of it.
 type ShownJob<'a> = (JobId, &'a StoreJobState);

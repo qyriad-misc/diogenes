@@ -16,6 +16,7 @@ use gtk::{gio, glib};
 use crate::actions::{GnomeExportedActions, carry_out, export_catalog_actions, set_accelerators};
 use crate::job::GnomeJobPresence;
 use crate::prompt::GnomePrompts;
+use crate::refusal::GnomeToldRefusals;
 use crate::window::GnomeSceneWindow;
 use crate::wording::{GnomeWording, warn_not_written};
 
@@ -36,9 +37,11 @@ pub(crate) struct GnomeShell {
     app_actions: OnceCell<GnomeExportedActions>,
     windows: RefCell<Vec<Rc<GnomeSceneWindow>>>,
     prompts: GnomePrompts,
+    refusals: GnomeToldRefusals,
     jobs: GnomeJobPresence,
     /// An app without a window ends. This keeps it until the next turn, in which a document
-    /// that was asked for gets its window. What keeps it for a job is in `jobs`.
+    /// that was asked for gets its window. What keeps it for a job is in `jobs`, and for what is
+    /// told by itself in `refusals`.
     opening: RefCell<Option<gio::ApplicationHoldGuard>>,
     /// How many of the store's diagnostics have been written to the log.
     diagnostics_logged: Cell<u64>,
@@ -58,6 +61,7 @@ impl GnomeShell {
             app_actions: OnceCell::new(),
             windows: RefCell::default(),
             prompts: GnomePrompts::default(),
+            refusals: GnomeToldRefusals::default(),
             opening: RefCell::default(),
             diagnostics_logged: Cell::new(0),
         });
@@ -233,6 +237,7 @@ impl GnomeShell {
     /// take that for an answer.
     fn forget(&self, window: &adw::ApplicationWindow, view: StoreView<'_>) {
         self.prompts.leave(self, window, view);
+        self.refusals.leave(window);
         let gone = {
             let mut windows = self.windows.borrow_mut();
             let at = windows.iter().position(|known| known.widget == *window);
@@ -256,6 +261,7 @@ impl GnomeShell {
             }
         });
         self.jobs.close_window();
+        self.refusals.close_all();
     }
 
     /// To be called whenever a window has come or gone, with every window up to date.
@@ -329,16 +335,6 @@ impl GnomeShell {
         }
         self.diagnostics_logged.set(count);
     }
-
-    /// Owed: an alert, over the window of `beside` or by itself, by `GnomePlan::refusals` (0030 items 4
-    /// and 7, before roadmap package M5.B). The plan has no such node yet, so what a person asked for
-    /// and is not done is written to the log, as a warning, with the words that they would read.
-    fn log_refusals(&self, turn: &StoreTurn) {
-        for thing in turn.refusals.iter().flat_map(|report| &report.refused) {
-            let line = thing.to_string();
-            glib::g_warning!("diogenes", "This was not done, and nobody could be shown why: {}", legible_text(&line));
-        }
-    }
 }
 
 /// Brings the app up to date with the store, in the order that
@@ -372,7 +368,7 @@ impl ChangeSink for GnomeChangeSink {
             window.widget.present();
         }
         shell.prompts.show(shell, view);
-        shell.log_refusals(turn);
+        shell.refusals.tell(shell, turn);
 
         for request in &turn.platform_requests {
             match *request {
