@@ -16,21 +16,19 @@ use std::process::ExitCode;
 fn main() -> ExitCode {
     use std::sync::Arc;
 
-    use archiver_core::ArchiverComposition;
+    use archiver_core::{ArchiverComposition, sweep_into};
     use archiver_definition::ARCHIVER;
     use archiver_plans::GNOME_PLAN;
-    use diogenes_job_host::{JobHostConfig, WorkerProcessJobHost, sweep_in_background};
+    use diogenes_job_host::{JobHostConfig, WorkerProcessJobHost};
     use diogenes_realise_gnome::{GnomeUiThreadWaker, realise_gnome};
     use diogenes_store::NoSettingStorage;
     use diogenes_ui_model::Platform;
 
     let jobs = JobHostConfig::default();
-    // What jobs of an earlier run have left behind and nobody was there to remove (0008 §5 G2).
-    // The log is all there is to tell it to, until an automation verb lists it.
-    sweep_in_background(&jobs, |finding| eprintln!("{}: {finding}", ARCHIVER.component));
     // Until roadmap package M3.G writes the storage: every setting is at its default, and the log says so.
     let settings = NoSettingStorage::new("this version of the app cannot remember them on GNOME yet");
-    let store = ArchiverComposition::new(Platform::Gnome, Arc::new(GnomeUiThreadWaker), Arc::new(WorkerProcessJobHost::with(jobs)), Box::new(settings)).start();
+    let store = ArchiverComposition::new(Platform::Gnome, Arc::new(GnomeUiThreadWaker), Arc::new(WorkerProcessJobHost::with(jobs.clone())), Box::new(settings)).start();
+    sweep_into(store.inbox(), &jobs);
     realise_gnome(&GNOME_PLAN, &ARCHIVER, store).run()
 }
 

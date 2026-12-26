@@ -7,6 +7,7 @@
 //! | [`ArchiverEffectExecutor`] | does what `update` asked for: starts jobs, tells them things, has rows derived |
 //! | [`ArchiverBackendRules`] | which backend opens which archive, with the reasons |
 //! | [`LocalWallClock`] | what "14:30" in an archive means on this machine |
+//! | [`sweep_into`] | what jobs of an earlier run left behind, told to the store |
 //! | [`ArchiverComposition`] | all of it joined to the store. **A platform's program begins here** |
 //!
 //! `application` runs on the UI thread and is held to the store's deny-lists; the
@@ -25,10 +26,12 @@ mod backends;
 mod composition;
 mod effects;
 mod job_preparation;
+mod sweep;
 mod wall_clock;
 
 pub use application::ArchiverApplication;
 pub use backends::ArchiverBackendRules;
 pub use composition::{ArchiverComposition, archiver_presentation, archiver_state};
 pub use effects::ArchiverEffectExecutor;
+pub use sweep::sweep_into;
 pub use wall_clock::LocalWallClock;

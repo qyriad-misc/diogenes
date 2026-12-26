@@ -19,10 +19,10 @@ use std::process::ExitCode;
 fn main() -> ExitCode {
     use std::sync::Arc;
 
-    use archiver_core::ArchiverComposition;
+    use archiver_core::{ArchiverComposition, sweep_into};
     use archiver_definition::ARCHIVER;
     use archiver_plans::{KDE_PLAN, KDE_XMLGUI_RC_DIGEST};
-    use diogenes_job_host::{JobHostConfig, WorkerProcessJobHost, sweep_in_background};
+    use diogenes_job_host::{JobHostConfig, WorkerProcessJobHost};
     use diogenes_realise_kde::{realise_kde, start_kde};
     use diogenes_store::NoSettingStorage;
     use diogenes_ui_model::Platform;
@@ -36,12 +36,10 @@ fn main() -> ExitCode {
         }
     };
     let jobs = JobHostConfig::default();
-    // What jobs of an earlier run have left behind and nobody was there to remove (0008 §5 G2).
-    // The log is all there is to tell it to, until an automation verb lists it.
-    sweep_in_background(&jobs, |finding| eprintln!("{}: {finding}", ARCHIVER.component));
     // Until roadmap package M3.H writes the storage: every setting is at its default, and the log says so.
     let settings = NoSettingStorage::new("this version of the app cannot remember them on KDE Plasma yet");
-    let store = ArchiverComposition::new(Platform::Kde, Arc::new(application.waker()), Arc::new(WorkerProcessJobHost::with(jobs)), Box::new(settings)).start();
+    let store = ArchiverComposition::new(Platform::Kde, Arc::new(application.waker()), Arc::new(WorkerProcessJobHost::with(jobs.clone())), Box::new(settings)).start();
+    sweep_into(store.inbox(), &jobs);
     realise_kde(&KDE_PLAN, &ARCHIVER, store, application, &KDE_XMLGUI_RC_DIGEST).run()
 }
 
