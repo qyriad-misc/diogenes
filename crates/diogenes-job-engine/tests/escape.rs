@@ -356,9 +356,10 @@ fn nor_on_a_kernel_without_openat2() {
 /// The same by the engine itself, from the archive to the disk, whatever is to be done
 /// about names that are taken.
 ///
-/// The archives are written anew in the toy's format, which can be read in both ways that
-/// an engine reads: no real backend here offers extraction yet, nor reads a tar. A toy
-/// has no hard links; what the pipeline does with them is in its own tests.
+/// Each zip as it is, by the backend that is shipped; and each archive written anew in the
+/// toy's format, which can be read in both ways that an engine reads. Nobody here reads a
+/// tar yet, and a toy has no hard links; what the pipeline does with them is in its own
+/// tests.
 #[test]
 fn no_job_changes_anything_outside_its_destination() {
     use diogenes_archive_model::{BackendChoice, BackendRule, BackendRuleId, BackendRuleOrigin, BackendRuleScope, EntrySelection};
@@ -376,24 +377,33 @@ fn no_job_changes_anything_outside_its_destination() {
 
     let toy = BackendCandidate::Backend(BackendId("toy".to_owned()));
     let linkage = ArchiveCandidateLinkage::Backend(std::sync::Arc::new(ToyArchiveBackend::new("toy")));
-    let candidates = ArchiveCandidateSet::new(vec![ArchiveCandidateRow { candidate: toy.clone(), linkage }], vec![]).unwrap();
+    let zip = BackendCandidate::Backend(BackendId("rust-zip".to_owned()));
+    let toys = ArchiveCandidateSet::new(vec![ArchiveCandidateRow { candidate: toy.clone(), linkage }], vec![]).unwrap();
     let policies = [JobConflictPolicy::Ask, JobConflictPolicy::Skip, JobConflictPolicy::Overwrite, JobConflictPolicy::KeepBoth];
-    let ways = [ToyArchive::independent, ToyArchive::sequential].into_iter().flat_map(|begin| policies.map(|conflicts| (begin, conflicts)));
-    for (begin, conflicts) in ways {
+    // `None`: as it is.
+    let ways = [None, Some(ToyArchive::independent as fn() -> ToyArchive), Some(ToyArchive::sequential)];
+    for (begin, conflicts) in ways.into_iter().flat_map(|begin| policies.map(|conflicts| (begin, conflicts))) {
         for (number, fixture) in generate::all().into_iter().enumerate() {
+            if begin.is_none() && !fixture.file.ends_with(".zip") {
+                continue;
+            }
             let world = World::new();
-            let archive = entries_of(&fixture).into_iter().fold(begin(), |archive, entry| match entry.what {
-                What::File => archive.file(entry.name, "from the archive\n"),
-                What::Link(target) => archive.link(entry.name, target),
-                What::HardLink(_) => archive,
-            });
-            let archive_path = world.scratch.0.join("archive.toy");
-            fs::write(&archive_path, archive.to_bytes()).unwrap();
+            let anew = |begin: fn() -> ToyArchive| {
+                let archive = entries_of(&fixture).into_iter().fold(begin(), |archive, entry| match entry.what {
+                    What::File => archive.file(entry.name, "from the archive\n"),
+                    What::Link(target) => archive.link(entry.name, target),
+                    What::HardLink(_) => archive,
+                });
+                archive.to_bytes()
+            };
+            let archive_path = world.scratch.0.join("archive");
+            fs::write(&archive_path, begin.map_or(fixture.bytes.clone(), anew)).unwrap();
+            let (candidates, backend) = if begin.is_some() { (&toys, &toy) } else { (linked_archive_candidates(), &zip) };
             let rule = BackendRule {
                 id: BackendRuleId("test".to_owned()),
                 when: BackendRuleScope::default(),
                 because: "it is the one that is tested".to_owned(),
-                order: vec![toy.clone()],
+                order: vec![backend.clone()],
                 origin: BackendRuleOrigin::JobOverride,
             };
             // Overwriting is what somebody chose, and is then of the name that is taken.
@@ -415,7 +425,7 @@ fn no_job_changes_anything_outside_its_destination() {
                 on_supervisor_loss: JobOnSupervisorLoss::AbortAndClean,
                 tuning: Default::default(),
             };
-            let outcome = diogenes_job_engine::run_job_among(spec, &mut Nobody, &candidates);
+            let outcome = diogenes_job_engine::run_job_among(spec, &mut Nobody, candidates);
             assert!(matches!(outcome, JobOutcome::Completed { .. }), "{}: {outcome:?}", fixture.file);
             assert!(!world.destination.join(STAGING).exists(), "{}", fixture.file);
             let mut after = world.theirs();

@@ -341,4 +341,4 @@ Appended by the package that wrote `DestinationRoot`. Nothing above was changed.
   does not rest on it: everything is opened, made and renamed relative to the folder's handle (`NtCreateFile`, `NtSetInformationFile`), which holds on any file system and in Wine. Settled.
 - **Item 3.6, `LongPathPrefixed`** is reported by nobody: no path is formed, so none needs the prefix. The variant stays for backends and delegates that work by path.
 - **Item 3.1, `vet`** (gap) refuses pipes as it does devices and sockets, and says `SymlinkEscape` of all it refuses, there being no other word.
-- **Item 3.8.** The engine passes the corpus by whole jobs on a toy backend, until a backend here offers extraction; a tar's hard links are given to `DestinationRoot` by the test.
+- **Item 3.8.** The engine passes the corpus by whole jobs, on `rust-zip` and on a toy backend that reads in both ways. Until a backend reads a tar, hard links are given to `DestinationRoot` by the test.
