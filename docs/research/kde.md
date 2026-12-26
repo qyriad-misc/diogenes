@@ -1356,3 +1356,48 @@ this QWidgetAction's createdWidgets() are invisible"
 ([khamburgermenu.h](https://invent.kde.org/frameworks/kconfigwidgets/-/blob/v6.33.0/src/khamburgermenu.h)). It is the way back for somebody who has hidden both.
 
 To falsify: open an encrypted zip in Ark and press Escape in each dialog; extract twice into one folder; and hide Ark's toolbar and menu bar and right-click.
+
+## Tabs: what Dolphin and Konsole do, and what ours do
+
+As of 2026-12-26. Read at v26.12.0 (Dolphin, Konsole) and v6.33.0 (Frameworks); not run. Ours was run on Qt 6.12.1 with KF
+6.33.0 under nested KWin 6.6.6, and its tests on Qt 6.11.3 with KF 6.26.0 too.
+
+**The question before several tabs close** [high]:
+
+| | Dolphin | Konsole |
+|---|---|---|
+| where | `closeEvent` ([dolphinmainwindow.cpp 631](https://invent.kde.org/system/dolphin/-/blob/v26.12.0/src/dolphinmainwindow.cpp#L631)) | `queryClose` ([MainWindow.cpp 824](https://invent.kde.org/utilities/konsole/-/blob/v26.12.0/src/MainWindow.cpp#L824)) |
+| not asked | at the end of the session (`isSavingSession`); if tabs are remembered | at the end of the session |
+| title | "Confirmation" | "Confirm Close" |
+| text | "You have multiple tabs open in this window, are you sure you want to quit?" | "There are %1 open terminals in this window. Do you still want to quit?" |
+| buttons | "Quit Dolphin" (the default), "Close Current Tab", Cancel | "Close Window", "Close Current Tab", Cancel |
+| "Do not ask again" is kept in | its own setting `ConfirmClosingMultipleTabs` | `KMessageBox`'s, as `CloseAllEmptyTabs`, and `CloseAllTabs` where a process runs |
+| and what then happens | the window closes, whichever button it was checked with, Cancel included | what was answered: checked with "Close Current Tab", the window's button closes one tab from then on; not kept with Cancel |
+
+Ours has Konsole's title and buttons, and Dolphin's text with "quit" put right. It keeps the check mark where Konsole does, in
+`[Notification Messages]` of `diogenesrc`. What then happens is Dolphin's, except that Cancel keeps nothing.
+
+**Return** in a `KMessageDialog` with two actions and Cancel presses the first button only as long as that has the focus. Once
+the check box has been clicked it was the *second* (seen: "Do not ask again", Return, and one tab was closed). The toolkit makes the first the default.
+
+**Other things**: Konsole has Detach in View and in the tab's menu; Dolphin has the next and the previous tab in no menu,
+with KDE's standard keys and Ctrl+Tab. An action in no menu is not among `org.kde.KMainWindow.actions` either. Ours has them in View.
+An entry with `append="new_merge"` stands above Open in KDE's File menu (read: `KXMLGUIClientPrivate::mergeXML`; seen).
+
+**Seen of ours**, with a pointer and a keyboard:
+
+| Done | Seen |
+|---|---|
+| Started with three archives | [three tabs of one window](../milestones/m2/kde-three-tabs.png), in the order of the files, the last one shown ([tree](../milestones/m2/kde-three-tabs-a11y.txt)) |
+| The list of 5,000 scrolled to `IMG_0180`, `IMG_0186` selected; [the menu of its tab](../milestones/m2/kde-tab-menu.png), Detach Tab, while another tab was shown | [a window of its own](../milestones/m2/kde-detached-tab.png), with the same row at the top and the same one selected |
+| The same with a file that could not be read; then its old window closed; then "Open" in the message | [the message](../milestones/m2/kde-detached-failed-open.png) went along, and the archive chosen took the place of the failed one |
+| The window's button, with several tabs | [the question](../milestones/m2/kde-close-question.png). Escape: nothing. The box checked, and Return: the window closed, and as the last one ended the app with status 0. `diogenesrc` has `CloseWindowWithSeveralTabs=true` |
+| Ctrl+O in a window with two tabs, a path typed | a third tab |
+| Ctrl+N; then a second start with two archives | an empty window, which took both |
+| `merge_all_windows` over D-Bus | the tabs of the other window after its own; an empty window stayed |
+| Ctrl+Tab, Ctrl+W, Ctrl+Q | the next tab; the tab closed; the question |
+| `quit` on `/MainApplication` over D-Bus, with two tabs | the question, and nothing closed until it is answered |
+
+**Not looked at:** the end of a session, a drag of a tab, more tabs than fit, Plasma's task bar, a right-to-left language.
+
+To falsify: check "Do not ask again" in Konsole, choose "Close Current Tab", and close the window again.

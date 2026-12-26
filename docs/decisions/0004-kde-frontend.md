@@ -749,3 +749,8 @@ Numbering continues. How it was run is in `docs/research/platform-floors.md`, "R
     directory and the windows' object paths, in lower case.
 29. **D3, two more rules are kept at run time:** no event loop may be begun in a callback, and a widget may not be
     put into what is inside it. Breaking one is a panic.
+
+### 2026-12-26: by M2.N
+
+30. **D2.3 and "Revisit if".** Tabs, message dialogs and KDE's keys for tabs took nine more generated units, 57 of the 150 now, and
+    no line of the supplement. The toolkit has 4,900 of its 6,000 lines. M2.M and M3.H each need more of it, so that limit will be met.

@@ -275,9 +275,9 @@ document shows, each in one place (0021):
 1. **The definition** says of a document kind whether its documents may share a window
    (`DocumentKindDeclaration::window_sharing`). The archiver's may.
 2. **The plan** of each browser window has a housing node with its reason: `KdeHousing`,
-   `MacosHousing`, `GnomeHousing`, `WindowsHousing`. All four say `OneDocument` today. On KDE that is a
-   limitation until roadmap package M2.N builds tabs, and on Windows until a spike shows that tabs work in
-   0005's frame; both nodes say so. On macOS the node also says whether AppKit may join windows into tabs.
+   `MacosHousing`, `GnomeHousing`, `WindowsHousing`. KDE has `Tabs`, and the other three
+   `OneDocument`. On Windows that is a limitation until a spike shows that tabs work in 0005's frame, and
+   its node says so. On macOS the node also says whether AppKit may join windows into tabs.
    Conformance C13 asks for the node.
    What Quit ends is the plan's too: see [Jobs that outlive their windows](#jobs-that-outlive-their-windows).
 3. **The store** records how each document was asked for (`StoreView::opening`): with which others, because

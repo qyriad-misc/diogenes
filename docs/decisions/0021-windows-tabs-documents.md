@@ -521,3 +521,28 @@ Appended after 0027 (jobs that outlive their windows) was decided. Nothing above
 ### 2026-12-26: by M2.K
 
 26. **Item 5, New Window on macOS and Windows** is as ruled, and so neither plan has it: macOS has no window without a document, and Windows' is M3.F's to add.
+
+### 2026-12-26: by M2.N, tabs on KDE
+
+Built as ruled. What the text left open, the smallest way:
+
+27. **"Revisit if", the third condition, does not hold.** A page goes from one `QTabWidget` to another as it is: rows, selection,
+    current row and scroll place are the same before and after, also once the first window has gone. Tested with 100,000 rows and seen.
+28. **Item 2, `KdeBeforeClosingSeveral::Ask`** has more than three fields (`KdeCloseSeveralPlan`): the title, the words and the name in
+    the settings of "Do not ask again", icons, and its reason. It is a `KMessageDialog`, which is a `KMessageBox` that answers later:
+    closing a window is a callback, in which no event loop may begin (0004, amendment 29).
+29. **"Do not ask again"** means that the window closes, whichever of the two actions it was checked with. With Cancel nothing is kept.
+30. **Item 2, `KdeTabsPlan::tab_menu`** was added. The tab's menu is about the tab that was clicked, shown or not, so its items cannot be
+    the window's actions. It has Detach Tab and Close Tab.
+31. **Item 5, the next and the previous tab** are in the View menu, below Detach Tab and Merge All Windows. Dolphin has them in none; the
+    guidelines say that the menu bar shows everything, and only what is in a menu is on D-Bus.
+32. **Item 5, Merge All Windows.** A window that is asking something keeps its tabs, as its question would go with it. An empty window
+    stays. The tab that was shown where it was invoked still is.
+33. **Item 5, New Window** is in File above Open, at the point that KDE's file has for it (`KdeRcFile::OursAt`).
+34. **A question that is about no document** is put in the window where its action was invoked, and only failing that in the one in front.
+    Under KWin a window is not in front the moment it is made.
+35. **C13** also asks that the two actions which make tabs and windows into each other are there.
+36. **`quit` on `/MainApplication`** (amendments 20, 24) now runs into the question of each window that has several tabs, and ends nothing
+    until it is answered. M2.M intercepts it, and should decide whether a script is asked.
+37. **Not settled: the tab of an archive inside another** has no text, for the store does not say its name (`DocumentLocation::Nested`).
+    A window without a title could pass; a tab without one cannot. The first package that opens such an archive has to have it.

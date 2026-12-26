@@ -244,7 +244,7 @@ here: the nested KWin reads its key codes with a keyboard map of its own.
 
 - **A window for each archive.** Asked for three, Dolphin would give one window with three tabs, and that is what
   is ruled (0021). Until the tabs package the plan says that it is a limitation:
-  `cargo xtask plan --explain kde kde.window.one-document-for-now`.
+  `cargo xtask plan --explain kde kde.window.one-document-for-now`. *Since 2026-12-26 they are tabs:* `kde.md`, "Tabs".
 - With four archives the task bar has four entries of one app. Not looked at: there is no Plasma here.
 
 Closing a window with several documents, and Quit, were not touched.

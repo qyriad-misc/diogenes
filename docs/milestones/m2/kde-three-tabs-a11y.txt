@@ -1,0 +1,183 @@
+# application "kwin" pid=… toolkit=Qt 6.11.3
+application "kwin" desc='/nix/store/27nbq031dvl4qwvkfapj80586kq0q9sq-kwin-6.6.6/bin/.kwin_wayland-wrapped' {Application}
+
+# application "diogenes" pid=… toolkit=Qt 6.12.1
+application "diogenes" desc='target/stage/kde-nix-x86_64/bin/diogenes' {Application}
+  frame "shells.zip — Diogenes" [active] @0,0 846x558
+    filler [focusable] (Set Focus) @0,46 846x512
+      layered pane @0,78 846x480
+        filler [not-showing] @0,0 0x0
+          panel "Note" [not-showing] @0,0 0x0
+            label [not-showing] @0,0 0x0
+            label [focusable,not-showing] (Set Focus) @0,0 0x0
+            button "Close" desc='Close message' [focusable,not-showing] (Press,Set Focus) @0,0 0x0
+          panel "Warning" [not-showing] @0,0 0x0
+            label [not-showing] @0,0 0x0
+            label "This archive describes its contents in more than one way. Other apps may show different files." [focusable,not-showing] (Set Focus) @0,0 0x0
+            button "Close" desc='Close message' [focusable,not-showing] (Press,Set Focus) @0,0 0x0
+          layered pane [not-showing] @0,0 0x0
+            filler [not-showing] @0,0 0x0
+              image [not-showing] @0,0 0x0
+              filler [not-showing] @0,0 0x0
+                label "No archive open" [focusable,not-showing] (Set Focus) @0,0 0x0
+                label [not-showing] @0,0 0x0
+                label [focusable,not-showing] (Set Focus) @0,0 0x0
+              label "Open an archive to see what is in it." [not-showing] @0,0 0x0
+              button "Open" desc='Open an existing document' [focusable,not-showing] (Press,Set Focus) @0,0 0x0
+            tree [focusable,manages-descendants,not-showing] (Set Focus) {Selection,Table} @0,0 0x0
+              table column header "Name" [not-showing] @0,78 390x30
+              table column header "Size" [not-showing] @390,78 100x30
+              table column header "Modified" [not-showing] @490,78 150x30
+        filler [not-showing] @0,0 0x0
+          panel "Note" [not-showing] @0,0 0x0
+            label [not-showing] @0,0 0x0
+            label [focusable,not-showing] (Set Focus) @0,0 0x0
+            button "Close" desc='Close message' [focusable,not-showing] (Press,Set Focus) @0,0 0x0
+          panel "Warning" [not-showing] @0,0 0x0
+            label [not-showing] @0,0 0x0
+            label "This archive describes its contents in more than one way. Other apps may show different files." [focusable,not-showing] (Set Focus) @0,0 0x0
+            button "Close" desc='Close message' [focusable,not-showing] (Press,Set Focus) @0,0 0x0
+          layered pane [not-showing] @0,0 0x0
+            filler [not-showing] @0,0 0x0
+              image [not-showing] @0,0 0x0
+              filler [not-showing] @0,0 0x0
+                label "No archive open" [focusable,not-showing] (Set Focus) @0,0 0x0
+                label [not-showing] @0,0 0x0
+                label [focusable,not-showing] (Set Focus) @0,0 0x0
+              label "Open an archive to see what is in it." [not-showing] @0,0 0x0
+              button "Open" desc='Open an existing document' [focusable,not-showing] (Press,Set Focus) @0,0 0x0
+            tree [focusable,manages-descendants,not-showing] (Set Focus) {Selection,Table} @0,0 0x0
+              table column header "Name" [not-showing] @0,78 390x30
+              table column header "Size" [not-showing] @390,78 100x30
+              table column header "Modified" [not-showing] @490,78 150x30
+              table cell "IMG_0000.jpg" [focusable,selectable]
+              table cell "0 B" [focusable,selectable] (Toggle) {TableCell} @390,108 100x26
+              table cell "12/26/26 4:05 AM" [focusable,selectable] (Toggle) {TableCell} @490,108 150x26
+              table cell "IMG_0001.jpg" [focusable,selectable] (Toggle) {TableCell} @0,134 390x26
+              table cell "1 B" [focusable,selectable] (Toggle) {TableCell} @390,134 100x26
+              table cell "12/26/26 4:05 AM" [focusable,selectable] (Toggle) {TableCell} @490,134 150x26
+              table cell "IMG_0002.jpg" [focusable,selectable] (Toggle) {TableCell} @0,160 390x26
+              table cell "2 B" [focusable,selectable] (Toggle) {TableCell} @390,160 100x26
+              table cell "12/26/26 4:05 AM" [focusable,selectable] (Toggle) {TableCell} @490,160 150x26
+              table cell "IMG_0003.jpg" [focusable,selectable] (Toggle) {TableCell} @0,186 390x26
+              table cell "3 B" [focusable,selectable] (Toggle) {TableCell} @390,186 100x26
+              table cell "12/26/26 4:05 AM" [focusable,selectable] (Toggle) {TableCell} @490,186 150x26
+              table cell "IMG_0004.jpg" [focusable,selectable] (Toggle) {TableCell} @0,212 390x26
+              table cell "4 B" [focusable,selectable] (Toggle) {TableCell} @390,212 100x26
+              table cell "12/26/26 4:05 AM" [focusable,selectable] (Toggle) {TableCell} @490,212 150x26
+              table cell "IMG_0005.jpg" [focusable,selectable] (Toggle) {TableCell} @0,238 390x26
+              table cell "5 B" [focusable,selectable] (Toggle) {TableCell} @390,238 100x26
+              table cell "12/26/26 4:05 AM" [focusable,selectable] (Toggle) {TableCell} @490,238 150x26
+              table cell "IMG_0006.jpg" [focusable,selectable] (Toggle) {TableCell} @0,264 390x26
+              table cell "6 B" [focusable,selectable] (Toggle) {TableCell} @390,264 100x26
+              table cell "12/26/26 4:05 AM" [focusable,selectable] (Toggle) {TableCell} @490,264 150x26
+              table cell "IMG_0007.jpg" [focusable,selectable] (Toggle) {TableCell} @0,290 390x26
+              table cell "7 B" [focusable,selectable] (Toggle) {TableCell} @390,290 100x26
+              table cell "12/26/26 4:05 AM" [focusable,selectable] (Toggle) {TableCell} @490,290 150x26
+              table cell "IMG_0008.jpg" [focusable,selectable] (Toggle) {TableCell} @0,316 390x26
+              table cell "8 B" [focusable,selectable] (Toggle) {TableCell} @390,316 100x26
+              table cell "12/26/26 4:05 AM" [focusable,selectable] (Toggle) {TableCell} @490,316 150x26
+              table cell "IMG_0009.jpg" [focusable,selectable] (Toggle) {TableCell} @0,342 390x26
+              table cell "9 B" [focusable,selectable] (Toggle) {TableCell} @390,342 100x26
+              table cell "12/26/26 4:05 AM" [focusable,selectable] (Toggle) {TableCell} @490,342 150x26
+              table cell "IMG_0010.jpg" [focusable,selectable] (Toggle) {TableCell} @0,368 390x26
+              table cell "10 B" [focusable,selectable] (Toggle) {TableCell} @390,368 100x26
+              table cell "12/26/26 4:05 AM" [focusable,selectable] (Toggle) {TableCell} @490,368 150x26
+              table cell "IMG_0011.jpg" [focusable,selectable] (Toggle) {TableCell} @0,394 390x26
+              table cell "11 B" [focusable,selectable] (Toggle) {TableCell} @390,394 100x26
+              table cell "12/26/26 4:05 AM" [focusable,selectable] (Toggle) {TableCell} @490,394 150x26
+              table cell "IMG_0012.jpg" [focusable,selectable] (Toggle) {TableCell} @0,420 390x26
+              <6947 more children not shown; raise --max-children>
+        filler @0,78 846x480
+          panel "Note" [not-showing] @0,0 0x0
+            label [not-showing] @0,0 0x0
+            label [focusable,not-showing] (Set Focus) @0,0 0x0
+            button "Close" desc='Close message' [focusable,not-showing] (Press,Set Focus) @0,0 0x0
+          panel "Warning" [not-showing] @0,0 0x0
+            label [not-showing] @0,0 0x0
+            label "This archive describes its contents in more than one way. Other apps may show different files." [focusable,not-showing] (Set Focus) @0,0 0x0
+            button "Close" desc='Close message' [focusable,not-showing] (Press,Set Focus) @0,0 0x0
+          layered pane @0,78 846x480
+            filler [not-showing] @0,0 0x0
+              image [not-showing] @0,0 0x0
+              filler [not-showing] @0,0 0x0
+                label "No archive open" [focusable,not-showing] (Set Focus) @0,0 0x0
+                label [not-showing] @0,0 0x0
+                label [focusable,not-showing] (Set Focus) @0,0 0x0
+              label "Open an archive to see what is in it." [not-showing] @0,0 0x0
+              button "Open" desc='Open an existing document' [focusable,not-showing] (Press,Set Focus) @0,0 0x0
+            tree [focused,focusable,manages-descendants] (Set Focus) {Selection,Table} @0,78 846x480
+              table column header "Name" @0,78 596x30
+              table column header "Size" @596,78 100x30
+              table column header "Modified" @696,78 150x30
+              table cell "conch.svg" [focused,focusable,selectable] (Toggle) {TableCell} @0,108 596x26
+              table cell "6 B" [focusable,selectable] (Toggle) {TableCell} @596,108 100x26
+              table cell "12/26/26 4:05 AM" [focusable,selectable] (Toggle) {TableCell} @696,108 150x26
+              table cell "cowrie.svg" [focusable,selectable] (Toggle) {TableCell} @0,134 596x26
+              table cell "6 B" [focusable,selectable] (Toggle) {TableCell} @596,134 100x26
+              table cell "12/26/26 4:05 AM" [focusable,selectable] (Toggle) {TableCell} @696,134 150x26
+              table cell "index.html" [focusable,selectable] (Toggle) {TableCell} @0,160 596x26
+              table cell "6 B" [focusable,selectable] (Toggle) {TableCell} @596,160 100x26
+              table cell "12/26/26 4:05 AM" [focusable,selectable] (Toggle) {TableCell} @696,160 150x26
+              table cell "whelk.svg" [focusable,selectable] (Toggle) {TableCell} @0,186 596x26
+              table cell "6 B" [focusable,selectable] (Toggle) {TableCell} @596,186 100x26
+              table cell "12/26/26 4:05 AM" [focusable,selectable] (Toggle) {TableCell} @696,186 150x26
+      page tab list "shells.zip" [focusable] (Set Focus) {Selection} @0,46 846x31
+        page tab "Letters & Notes.zip" desc='arch/Letters & Notes.zip' [focusable,selectable] (Press) @0,46 152x30
+        page tab "Photos 2026.zip" desc='arch/Photos 2026.zip' [focusable,selectable] (Press) @152,46 133x30
+        page tab "shells.zip" desc='arch/shells.zip' [focused,selected,focusable,selectable] (Press) @285,46 92x30
+        button "Scroll Left" [focusable,not-showing,insensitive] @0,0 0x0
+        button "Scroll Right" [focusable,not-showing,insensitive] @0,0 0x0
+    menu bar [not-showing] @0,0 0x0
+      menu item "File" [not-showing] (Show Menu) @0,0 41x30
+        popup menu [not-showing] @0,0 0x0
+          menu item "New Window" [not-showing] (Press) @4,4 190x29
+          menu item "Open…" [not-showing] (Press) @4,33 190x29
+          separator [not-showing,insensitive] @4,62 190x5
+          menu item "Close" [not-showing] (Press) @4,67 190x29
+          separator [not-showing,insensitive] @4,96 190x5
+          menu item "Quit" [not-showing] (Press) @4,101 190x29
+      menu item "Edit" [not-showing] (Show Menu) @41,0 44x30
+        popup menu [not-showing] @0,0 0x0
+          menu item "Open" [not-showing,insensitive] (Press) @4,4 127x29
+          menu item "Extract Here" [not-showing,insensitive] (Press) @4,33 127x29
+          menu item "Extract To…" [not-showing,insensitive] (Press) @4,62 127x29
+      menu item "View" [not-showing] (Show Menu) @85,0 50x30
+        popup menu [not-showing] @0,0 0x0
+          menu item "Detach Tab" [not-showing] (Press) @4,4 262x29
+          menu item "Merge All Windows" [not-showing,insensitive] (Press) @4,33 262x29
+          menu item "Go to Next Tab" [not-showing] (Press) @4,62 262x29
+          menu item "Go to Previous Tab" [not-showing] (Press) @4,91 262x29
+      menu item "Archive" [not-showing] (Show Menu) @135,0 65x30
+        popup menu [not-showing] @0,0 0x0
+          menu item "Extract All…" [not-showing] (Press) @4,4 175x29
+      menu item "Settings" [not-showing] (Show Menu) @200,0 70x30
+        popup menu [not-showing] @0,0 0x0
+          menu item "Show Menubar" [not-showing] (Press) @4,4 340x29
+          menu item "Show Toolbar" [checked,not-showing] (Press) @4,33 340x29
+          separator [not-showing,insensitive] @4,62 340x5
+          menu item "Configure Language…" [not-showing] (Press) @4,67 340x29
+          menu item "Configure Keyboard Shortcuts…" [not-showing] (Press) @4,96 340x29
+          menu item "Configure Toolbars…" [not-showing] (Press) @4,125 340x29
+      separator [not-showing,insensitive]
+      menu item "Help" [not-showing] (Show Menu) @270,0 49x30
+        popup menu [not-showing] @0,0 0x0
+          menu item "Diogenes Handbook" [not-showing] (Press) @4,4 250x29
+          menu item "What's This?" [not-showing] (Press) @4,33 250x29
+          menu item "Find Action…" [not-showing] (Press) @4,62 250x29
+          separator [not-showing,insensitive] @4,91 250x5
+          menu item "Report Bug…" [not-showing] (Press) @4,96 250x29
+          separator [not-showing,insensitive] @4,125 250x5
+          menu item "About Diogenes" [not-showing] (Press) @4,130 250x29
+          menu item "About KDE" [not-showing] (Press) @4,159 250x29
+    tool bar "Main Toolbar" @0,0 846x46
+      check box [not-showing] (Toggle,Press) @0,0 0x0
+      button "Open" desc='Open an existing document' [focusable] @6,6 78x34
+      filler @84,6 8x34
+      button "Extract All" desc='Extract All' [focusable] (Press,Set Focus) @92,6 105x34
+      filler @197,6 8x34
+      button "Extract Here" desc='Extract Here' [focusable,insensitive] @205,6 119x34
+      filler @324,6 482x34
+      push button menu "Open Menu" desc='Open Menu' [focusable] @806,6 34x34
+    filler [not-showing] @0,0 0x0
+
