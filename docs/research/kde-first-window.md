@@ -3,7 +3,7 @@
 As of 2026-12-25. Qt 6.12.1, KDE Frameworks 6.33.0, Breeze 6.8.4, KWin 6.6.6 under
 `tools/headless-run --desktop kde`; written by roadmap package M1.N about its own work, beside
 Ark 26.12.0, which was run in the same session. The menus were photographed on Xvfb, because
-KWin opens no popup without a real click. Nobody has used this on a real Plasma desktop.
+KWin opens no popup without a real click (one can be had since: `linux-dev-environment.md` §12). Nobody has used this on a real Plasma desktop.
 
 ![Started with nothing](../milestones/m1/kde-start-window.png)
 ![An archive](../milestones/m1/kde-archive.png)

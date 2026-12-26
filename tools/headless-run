@@ -77,6 +77,7 @@ after the captures and the exit status reflects whether the captures worked.
 session: `--attach DIR -- busctl --user tree org.example.App`,
 `--attach DIR -- gsettings set org.gnome.desktop.interface color-scheme prefer-dark`,
 `--attach DIR -- swaymsg -t get_tree` (window geometry; without KWin).
+`--attach DIR -- tools/headless/pointer.py click:780,235` clicks there, as a user would.
 
 Everything this script starts carries DIOGENES_HEADLESS_SESSION=<session-dir>
 in its environment. Cleanup kills exactly the processes carrying that marker.

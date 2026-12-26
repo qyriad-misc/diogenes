@@ -560,4 +560,15 @@ window did what they do for a user.
 - `wtype -s 60000 &` (it is in Nixpkgs) holds a virtual keyboard for a minute. Without a keyboard on
   the seat no window is active, and AT-SPI reports nothing as `focused`.
 
-The program is not checked in: it belongs in `tools/`, by whoever next needs it.
+*It is checked in since 2026-12-26:* `tools/headless/pointer.py`, in Python and without a library, since the shell has no
+binding for Wayland and seven messages are all that it takes. `--help` in its head says how.
+
+**It works on KDE too**, which was not known (verified by experiment, 2026-12-26; KWin 6.6.6 inside sway 1.12, Qt 6.12.1): sway
+passes the pointer on to the nested KWin, which takes it for a real one. So what was held to be impossible here is
+not: KWin opens menus and the hamburger menu, headers sort, rows are selected, and a file is chosen in the file dialog
+of either desktop and opened. `DIOGENES_HEADLESS_SWAY_DISPLAY` is the display to connect to, and not `WAYLAND_DISPLAY`.
+
+- A client's new object ids must be consecutive. One that was skipped ends the connection with "invalid arguments for
+  wl_display#1.sync", which names the wrong thing.
+- The *keyboard* on KDE remains unsolved: the nested KWin reads `wtype`'s key codes with a map of its own
+  (`kde-first-window.md`). A drag was not tried on either.
