@@ -103,6 +103,7 @@ fn a_new_folder_appears_whole_and_cancelling_leaves_nothing() {
     let scratch = Scratch::new();
     let cx = JobStageContext::detached();
     let job = begun(&scratch.0, &cx);
+    assert_eq!(job.staging(), [wire(&scratch.0.join(STAGING))], "what is debris if this is killed");
     for number in 0..50 {
         stage(&job, &format!("photos/{}/{number}", number % 7), "whole", &cx);
     }

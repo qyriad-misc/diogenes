@@ -125,6 +125,32 @@ fn each_answer_does_what_it_says_and_reaches_as_far_as_it_says() {
     assert_eq!([&tree["b (2).txt"], &tree["c (2).txt"], &tree["d (2).txt"]], ["new"; 3]);
 }
 
+/// Whatever had the name can be gone by the time somebody would be asked: then there is no
+/// question, and the entry gets its name.
+#[test]
+fn nobody_is_asked_about_a_name_that_is_free_again() {
+    let archive = ToyArchive::independent().file("a", "new").file("b", "new");
+    let setting = Setting::new(&archive).put("a", "old").put("b", "old");
+    let out = setting.out();
+    let mut open = None;
+    let ran = setting.run_replying(|event| match event {
+        JobEvent::PromptRaised(prompt) => {
+            assert!(open.is_none(), "{prompt:?}");
+            let JobPromptQuestion::Conflict { incoming, .. } = &prompt.question else { panic!("{prompt:?}") };
+            open = Some((prompt.id, if incoming.label.0 == "a" { "b" } else { "a" }));
+            vec![]
+        }
+        // Both are staged by then, and one waits behind the other's question.
+        JobEvent::StateChanged(JobState::AwaitingDecision { .. }) => {
+            let (prompt, other) = open.unwrap();
+            let _ = std::fs::remove_file(out.join(other));
+            vec![answered(prompt, conflict(JobConflictChoice::Overwrite, ThisOne))]
+        }
+        _ => vec![],
+    });
+    assert_eq!((ran.tree(), ran.counts()), (files([("a", "new"), ("b", "new")]), (2, 0)));
+}
+
 /// 0008 §3: only when what is staged and undecided is too much does the job park.
 #[test]
 fn at_the_bound_the_job_parks_and_an_answer_sets_it_going() {
