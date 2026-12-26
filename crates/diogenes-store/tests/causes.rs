@@ -81,7 +81,7 @@ fn the_app_opens_nothing_while_it_is_quitting() {
         assert_eq!(resolution.document, diogenes_store::OpenedDocument::NotOpen);
     };
     state.application.script = vec![closing];
-    let mut feed = |state: &mut AppState<ScriptedApplication>, intent| update(state, StoreInput::Intent(intent), &mut ChangeSet::new(&SYNTHETIC_APP));
+    let feed = |state: &mut AppState<ScriptedApplication>, intent| update(state, StoreInput::Intent(intent), &mut ChangeSet::new(&SYNTHETIC_APP));
     feed(&mut state, Intent::QuitRequested { attendance: RequestAttendance::Attended });
     let (prompt, _) = state.store.view().prompts().next().unwrap();
     feed(&mut state, Intent::PromptAnswered { prompt, answer: PromptAnswer::Proceed });
