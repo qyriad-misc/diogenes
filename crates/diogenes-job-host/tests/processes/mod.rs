@@ -5,6 +5,11 @@
 //! they ask it to, with the settings they were built with: a second or two if it is up to
 //! date, on every machine that has run them at all.
 
+#[path = "../../../../tests/corpus/generate/fixtures/zip.rs"]
+pub mod zip;
+
+use std::fs::File;
+use std::io::{Seek as _, SeekFrom, Write as _};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::mpsc::{Receiver, Sender, channel};
@@ -116,6 +121,28 @@ impl Drop for Folder {
         // Windows removes no program that has only just ended.
         until("the folder can be removed", || std::fs::remove_dir_all(&self.0).is_ok() || std::thread::panicking());
     }
+}
+
+/// A zip in `folder` with one entry of half a gibibyte, `large`: whoever extracts it is surely
+/// still at it when something happens to them.
+///
+/// Its data is a hole in the file, so that nobody has to write it first, and its checksum is
+/// wrong, so that a job which does get to the end of it is noticed.
+pub fn one_large_entry(folder: &Folder) -> PathBuf {
+    const SIZE: u32 = 1 << 29;
+    let without_data = zip::Zip::of([zip::Entry { size: SIZE, claimed_packed_size: Some(SIZE), ..zip::Entry::file("large", "") }]).bytes();
+    let end_at = without_data.len() - zip::end_record(&zip::End { disk: 0, entries: 1, directory_len: 0, directory_at: 0 }, b"").len();
+    let (header, directory) = without_data[..end_at].split_at(30 + "large".len());
+    // The directory is as it was, and the record at the end has to say where it is now.
+    let directory_at = header.len() as u64 + u64::from(SIZE);
+    let end = zip::End { disk: 0, entries: 1, directory_len: directory.len() as u64, directory_at };
+
+    let path = folder.join("large.zip");
+    let mut file = File::create(&path).unwrap();
+    file.write_all(header).unwrap();
+    file.seek(SeekFrom::Start(directory_at)).unwrap();
+    file.write_all(&[directory, &zip::end_record(&end, b"")].concat()).unwrap();
+    path
 }
 
 pub fn until(what: &str, is_so: impl Fn() -> bool) {
