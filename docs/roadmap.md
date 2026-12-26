@@ -86,7 +86,7 @@ smallest shape its description allows and a comment saying no ruling fixes it.
 | | `GnomeActionName`, `GnomeActionGroup`; `GnomeDragOutPolicy`, `GnomeCopyOutPolicy`, `GnomeEntryTransferPlan`; `GnomePlanCondition` has `WindowNarrowerThan` | 0010 D1.3, D2.1, D5 |
 | | the plan label type and `render_label`; its counterpart for messages, which says whether the final full stop is shown | 0002 D8.2 (G5); 0015 D2 |
 | `diogenes-idiom-<p>` | `resolve_<p>`, `<P>IdiomRules` with `STANDARD`, `<P>Override`, `<P>OverrideChange`, emitter signatures | 0001 D3.1, D5.2, D6.1 |
-| `diogenes-store` | `StoreInput`, `Intent` (twelve variants: 0003's six, 0002's two, 0006's three, and `JobControlRequested`), `Message` (with `DocumentFile` and `DocumentReach`), `Effect`, `EffectExecutor`, `StoreTuning` | 0003 D1, D3; 0003 A1–A2; 0012 C7, C8; 0010 "Consequences" (0003) |
+| `diogenes-store` | `StoreInput`, `Intent` (fourteen variants: 0003's six, 0002's two, 0006's three, `JobControlRequested`, and 0028's two for a job's question that is left), `Message` (with `DocumentFile` and `DocumentReach`), `Effect`, `EffectExecutor`, `StoreTuning` | 0003 D1, D3; 0003 A1–A2; 0012 C7, C8; 0010 "Consequences" (0003) |
 | | `UiThreadWaker`, `StoreInbox`, `StoreHandle`, `ChangeSink`, `StoreTurn`, `ChangeSet`; `StorePlatformRequest` | 0003 D4; 0017 item 4 |
 | | `DerivationRequest`, `DerivationBasis`, `DerivationEpoch` | 0003 D7; 0017 item 6 |
 | | `EntryId`, `SnapshotRow`, `SnapshotGeneration`, `CollectionSnapshot` (its methods, with the prefix search), `CellValue`, `CollectionChange`, `Splice`, `CollectionTransition` | 0003 D5; 0003 A5–A6 |

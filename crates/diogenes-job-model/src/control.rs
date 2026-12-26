@@ -13,7 +13,10 @@ pub enum JobCommand {
     Pause,
     Resume,
     /// Starts the cancel ladder: a token first, and only then harder means,
-    /// each recorded in how the job ends (0008 §3 "Cancel ladder").
+    /// each recorded in how the job ends (0008 §3 "Cancel ladder"). What has its final
+    /// name keeps it. In a job that makes one new folder nothing has, until the end: all of
+    /// it is staged, and is removed (0008 §5; 0028 item 7). So no text may promise that
+    /// stopping keeps what was done.
     Cancel,
     Answer {
         prompt: JobPromptId,

@@ -963,3 +963,10 @@ Appended after 0027 (jobs that outlive their windows) was decided. Nothing above
     document, or by the person wherever they look (0027 item 1). Built by M2.G.
 37. **D10.4** gains C15: a job that serves the person has a visible place without a window, and an action that ends the process has
     its question (0027 items 3, 5). Built with M2.I–K.
+
+### 2026-12-26: by 0028
+
+Appended after 0028 (answers to a job's question) was decided. Nothing above was changed.
+
+38. **D7.3** now reads: "`Dismissed` is always the least destructive outcome: nothing is gathered, the destructive thing is not done, a declared question resolves to `if_dismissed`.
+    **A person who leaves a running job's question has not dismissed it**: that is `Intent::JobQuestionSetAside`, or the button called "Cancel" if the dialog has one (0028)."

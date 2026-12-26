@@ -390,7 +390,7 @@ fn answers(answer: &JobPromptAnswer, question: &JobPromptQuestion) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use diogenes_job_model::{JobConflictChoice, JobEntryFailedChoice, JobPassword, JobPromptScope};
+    use diogenes_job_model::{JobConflictChoice, JobEntryFailedChoice, JobFileFacts, JobPassword, JobPromptScope, JobTypedName};
 
     use super::*;
 
@@ -402,8 +402,12 @@ mod tests {
         let conflict = JobPromptAnswer::Conflict { choice: JobConflictChoice::Skip, scope };
         let password = JobPromptAnswer::Password { password: JobPassword("open sesame".to_owned()), scope };
         let entry_failed = JobPromptAnswer::EntryFailed { choice: JobEntryFailedChoice::Skip, scope };
-        let question = JobPromptQuestion::Password { for_entry: None, attempt: 1 };
-        assert_eq!([&conflict, &password, &entry_failed, &JobPromptAnswer::Dismissed].map(|answer| answers(answer, &question)), [false, true, false, true]);
+        let typed = JobPromptAnswer::KeepBothAs { name: JobTypedName("b".to_owned()) };
+        let facts = JobFileFacts { label: JobItemLabel("a".to_owned()), path: None, size: None, modified: None };
+        let taken = JobPromptQuestion::Conflict { existing: facts.clone(), incoming: facts, refused: None };
+        for (question, fit) in [(JobPromptQuestion::Password { for_entry: None, attempt: 1 }, [false, false, true, false, true]), (taken, [true, true, false, false, true])] {
+            assert_eq!([&conflict, &typed, &password, &entry_failed, &JobPromptAnswer::Dismissed].map(|answer| answers(answer, &question)), fit);
+        }
     }
 
     /// Slow to give its first command, as a control thread is on a machine with other work.

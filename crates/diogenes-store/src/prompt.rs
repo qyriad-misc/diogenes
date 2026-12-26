@@ -162,7 +162,9 @@ pub enum PromptAnswer {
     /// To `Declared`: one of its choices.
     Chose(ChoiceId),
     /// To any: closed without an answer. Always the least destructive outcome
-    /// (0002 D7.3).
+    /// (0002 D7.3). A person who leaves a *job's* question has not dismissed it: that is
+    /// [`Intent::JobQuestionSetAside`](crate::Intent::JobQuestionSetAside), or the button called
+    /// "Cancel" if the dialog has one (0028).
     Dismissed,
 }
 

@@ -686,3 +686,10 @@ Appended after 0032 (gaps of the job side) was decided. Nothing above was change
 Appended by the package that built KDE's job surface and dialogs. It settles a deferred item.
 
 15. **Deferred 3: `doKill` returns `true`.** Not for looks: with `false`, KDE's own window crashes the app when it is closed by its title bar. Both ways are in `docs/research/kde.md`, "Cancel".
+
+### 2026-12-26: by 0028
+
+Appended after 0028 (answers to a job's question) was decided.
+
+16. **C5.2, `Conflict`** gains `refused: Option<JobRefusedName>`: the name typed last time, and a `JobFailure` that says why there can be no such file. `JobPromptAnswer` gains `KeepBothAs`, with a `JobTypedName`, which is not a
+    `JobItemLabel`: a label is for showing and is never fed back, and this is (0028 item 6).

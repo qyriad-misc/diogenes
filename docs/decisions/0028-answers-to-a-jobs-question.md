@@ -293,3 +293,18 @@ Misstatements found:
 - `StagedRoot` comes to keep what it has when it is cancelled. Then stopping is cheap everywhere, and the proposition's rule, "Escape is the platform's", is the better one.
 - Deferred 1 fails, and an alert on which Escape does nothing proves to feel broken on macOS.
 - An answer other than a name turns up that realisers must each translate for themselves.
+
+## Amendments
+
+### 2026-12-26: by the package that built the store's and the engine's half
+
+Each fills a gap; none changes what was ruled.
+
+1. **Item 3.6, "not offered to scripts".** `StoreInbox::request`, through which whoever waits for an answer comes, is refused both intents, with a diagnostic. `dispatch` from another thread is a person's, and is not.
+2. **Item 3, an answer to a question that was set aside** is one: it was on its way. Setting aside twice, or bringing back what is not aside, does nothing and says nothing.
+3. **Item 6.2, "the same question again".** The file that has the name is looked at anew. If it has gone meanwhile, nothing is left to decide, and the entry gets the name that was asked about.
+4. **Item 6.3, "the last component is replaced".** By trying the name, and by nothing before that: a look first would be no answer, since another can take it in between.
+5. **Item 6.4, "Skip"** after a typed name was taken leaves the entry out, as ever, and touches neither file.
+6. **A standing answer** given in the meantime ("apply to everything", by another thread of the same job) holds for a typed name that is taken, too. It does not undo a name that was typed before it.
+7. **Item 6.2, a name that the system refuses** is said to be too long or to have a character that the disk does not take. The systems give one error for both.
+8. **A name is refused for what is wrong with it as a place first** (a separator), then for its characters, its end, and a device's name. One reason at a time.

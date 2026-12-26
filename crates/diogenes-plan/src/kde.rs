@@ -1355,7 +1355,8 @@ pub struct KdeEntryFailedPlan {
 #[cfg_attr(feature = "databake", derive(databake::Bake), databake(path = diogenes_plan::kde))]
 pub enum KdeJobQuestionCancel {
     /// `Intent::JobControlRequested` with `JobControl::Cancel`, which takes the question away.
-    /// What is done stays done.
+    /// What it has moved to its place stays; of a job that makes one new folder that is nothing, for its
+    /// staging is removed as a whole (0028 item 7).
     StopJob,
     /// `JobPromptAnswer::Dismissed`: the least that can be done, and the job goes on.
     Dismiss,

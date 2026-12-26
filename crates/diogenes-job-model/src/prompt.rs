@@ -49,9 +49,11 @@ pub enum JobPromptAnswer {
     KeepBothAs { name: JobTypedName },
     Password { password: JobPassword, scope: JobPromptScope },
     EntryFailed { choice: JobEntryFailedChoice, scope: JobPromptScope },
-    /// Nobody chose. Always the least destructive answer, which is to skip
-    /// (0008 §3; 0002 D7.3). Distinct from choosing to skip, which can be for
-    /// all; closing a dialog says nothing about the next question.
+    /// Nobody chose: said where nobody can answer, or by a button that means "I do not know
+    /// it". It skips: one entry, or for a password all locked ones. The least destructive
+    /// answer: nothing is written over **and** no finished work is thrown away (0008 §3 and
+    /// 0002 D7.3, as 0028 item 7 has them). A person who only leaves the question has not said
+    /// this, or anything: the job hears nothing, and the question stays open.
     Dismissed,
 }
 

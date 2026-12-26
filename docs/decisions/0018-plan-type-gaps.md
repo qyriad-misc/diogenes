@@ -255,3 +255,10 @@ Appended by the package that built KDE's job surface and dialogs. Each fills a g
     makes the entry's own known: given one time KDE claims that the source is more recent, and given both it adds "Overwrite older files", for which a job has no answer.
 11. **Item 4, KDE, what failed.** KDE's dialog names nothing, so its text begins with the entry's name.
 12. **A folder dialog says what it will do.** `KdeFileDialogPlan::accept_label`, by the rule `kde.gather.destination-named-after-action`. KDE's word would be "Open".
+
+### 2026-12-26: by 0028
+
+Appended after 0028 (answers to a job's question) was decided.
+
+13. **Amendments 4 and 7, and 5 as to a taken name,** are superseded, and 2 is settled: what Escape does is 0028 items 1 and 4, GNOME's dialog for a taken name is its item 5, and a name can be typed (item 6).
+14. **Amendment 1 stands, but for "with what is done staying done".** That is so where each file goes to its place by itself. A job that makes one new folder keeps nothing when it is stopped (0028 item 7).

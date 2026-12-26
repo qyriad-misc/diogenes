@@ -230,7 +230,8 @@ mod stuck {
             assert!(took >= grace, "it had its time to come back");
             assert!(took < grace + Duration::from_secs(10), "{took:?}");
 
-            // What the others did stays done, and what it was at is debris.
+            // Each file goes to its place by itself here, so what the others did stays. What it was at
+            // is debris.
             let JobOutcome::Cancelled { committed, debris, .. } = &ran.outcome else { unreachable!() };
             assert_eq!((committed.entries, debris.len()), (50, 1), "the other workers went on without it");
 

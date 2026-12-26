@@ -408,3 +408,10 @@ Appended by the package that built KDE's job surface and dialogs. Each fills a g
     keeper of our own beside KDE's: it is the same one, and only for that while.
 30. **Item 5, KDE.** Besides Qt's `quit` over the bus nothing sends a spontaneous `QEvent::Quit` in the runs made. No window asks about its tabs then (0021).
 31. **Item 2.3.** A job's question goes along when its tab is detached or merged into another window, as the job's row does.
+
+### 2026-12-26: by 0028
+
+Appended after 0028 (answers to a job's question) was decided.
+
+32. **Item 4.** A job's row says "Waiting for an answer" while a question of it is open, also one that somebody has left, and has the button "Answer…" beside its Cancel while there is such a one (0028 item 3).
+33. **Item 4.5** applies to a question that was left as to any other: when its document closes it is put again, in a window without a parent.

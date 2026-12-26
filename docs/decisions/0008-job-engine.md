@@ -929,3 +929,18 @@ Appended after 0032 (gaps of the job side) was decided. Numbering continues.
 79. **Item 39, commands given to a job while it waited,** hold from its first step (0032 item 24). With item 73: how much a job says before it notices that it was paused from the start is no race any more.
 80. **A job that fails** ends when its threads have, or `cancel_grace` after, as one that is cancelled does; also if it was the first stage that failed (item 57).
 81. **§3, "at most 4 jobs run at once",** and what a listing and a paused job have to do with it: referred to litigation (0032 "Referred", 1).
+
+### 2026-12-26: by 0028
+
+Appended after 0028 (answers to a job's question) was decided and its engine half built. Items 82 to 84 say what was ruled, the others how it was built.
+
+82. **§3, the last point on prompts,** now reads: "`Dismissed` is said where nobody can answer, or by a button that means "I do not know it". It skips: one entry, or for a password all locked
+    ones. Least destructive means that nothing is written over **and** no finished work is thrown away."
+83. **§3, `Conflict { existing, incoming }`** has `refused` too, and can be answered with a name (`KeepBothAs`). It is used exactly as it was typed, or refused with a reason and asked about again (0028 item 6).
+84. **§5, "what is done stays done"** holds for `PerFile` alone, where each file goes to its place by itself; so also, as built, where files are written in place (`InPlaceBestEffort`). A cancelled `StagedRoot` job keeps nothing,
+    and no text may promise otherwise (0028 item 7).
+85. **What a question is about** is a name of its own, beside the archive's, once somebody has typed one: `StagedEntry` and `ExtractionWork` hold both. The archive's is what hard links ask by.
+86. **Hard links, where nothing is staged,** now find an entry that was kept beside another as `x (2)`. 0032 had put that off until M6.A; both names being remembered settled it.
+    A hard link to a link whose own name is being asked about waits for that answer.
+87. **A name with which the entry is not called what the archive calls it** is said by one `DestinationNameChanged`, whoever chose it, when the entry has the name and not before.
+88. **Where nothing is staged, what was decided about one file holds** when all others are skipped afterwards. It did not: an entry that went back to be read again was then skipped with them.
