@@ -107,6 +107,25 @@ fn names_are_kept_up_to_a_limit_for_all_jobs_together() {
     assert_eq!(end(200)[3..], [Some(false), Some(false), Some(true)]);
 }
 
+/// The names of a job that has been forgotten take no room from those of the next.
+#[test]
+fn names_go_with_the_job_they_are_of() {
+    let account = || account_of_damaged(100, (0..100).map(|name| name.to_string()));
+    let rig = common::Rig::new(
+        RecordingApplication { jobs_on_perform: vec![extract_job(None, JobPromptRoute::Interactive); 6].into(), ..Default::default() },
+        // For the one that is kept, the one that has just ended, and half of another.
+        StoreTuning { job_accounts_kept_bytes: 5 * account().bytes_held() / 2, ended_jobs_kept: 1, ..Default::default() },
+    );
+    for _ in 0..6 {
+        rig.store.dispatch(rename(RequestOrigin::FileManager));
+        let job = rig.store.with(|store| store.view().jobs().map(|(job, _)| job).last().unwrap());
+        rig.store.inbox().post(job_accounted_for(job, account()));
+        rig.store.run_turn(&mut RecordingSink::default());
+        let named = rig.store.with(|store| store.view().jobs().map(|(job, _)| store.view().job_account(job).is_some()).collect::<Vec<_>>());
+        assert!(named.iter().all(|named| *named) && named.len() <= 2, "{named:?}");
+    }
+}
+
 /// No account crosses from a job that did not run to its end, and none is made up.
 #[test]
 fn a_worker_that_died_has_failed_and_accounts_for_nothing() {
