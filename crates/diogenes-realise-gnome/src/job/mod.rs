@@ -25,7 +25,7 @@ use std::rc::Rc;
 use adw::prelude::*;
 use diogenes_plan::gnome::{GnomeInhibitFlag, GnomeJobSurface, GnomeJobsWindowShown, GnomePlan};
 use diogenes_store::job::JobId;
-use diogenes_store::{PromptQuestion, StoreHandle, StoreJobState, StoreView};
+use diogenes_store::{StoreHandle, StoreJobState, StoreView};
 use diogenes_ui_model::{AppDefinition, OperationJobServes, OperationRuns};
 use gtk::{gio, glib};
 
@@ -134,15 +134,14 @@ impl GnomeJobPresence {
     /// what was [`untold`](Self::untold).
     pub(crate) fn show(&self, view: StoreView<'_>, has_window: bool) {
         let running: Vec<ShownJob<'_>> = view.jobs_that_outlive_windows().collect();
-        let waiting = waiting_jobs(view);
         if has_window {
             self.untold.take();
         }
 
         self.hold(!running.is_empty());
         self.inhibit(&running);
-        self.notify(if has_window { &[] } else { &running }, &waiting);
-        self.show_window(view, if has_window { &[] } else { &running }, &waiting);
+        self.notify(view, if has_window { &[] } else { &running });
+        self.show_window(view, if has_window { &[] } else { &running });
     }
 
     /// Closes the small window if it is only there to tell of what has ended: with every other one,
@@ -185,9 +184,10 @@ impl GnomeJobPresence {
         }
     }
 
-    fn notify(&self, running: &[ShownJob<'_>], waiting: &BTreeSet<JobId>) {
+    fn notify(&self, view: StoreView<'_>, running: &[ShownJob<'_>]) {
         let planned: Vec<_> = running.iter().copied().filter(|(_, job)| self.words.is_planned_without_window(job, |surface| surface == GnomeJobSurface::Notification)).collect();
-        let next = (!planned.is_empty()).then(|| GnomeRunningNotification::of(&planned, waiting, self.words));
+        let waiting = planned.iter().map(|(id, _)| *id).filter(|id| view.is_waiting_for_an_answer(*id)).collect();
+        let next = (!planned.is_empty()).then(|| GnomeRunningNotification::of(&planned, &waiting, self.words));
         if *self.running.borrow() == next {
             return;
         }
@@ -198,7 +198,7 @@ impl GnomeJobPresence {
         self.running.replace(next);
     }
 
-    fn show_window(&self, view: StoreView<'_>, running: &[ShownJob<'_>], waiting: &BTreeSet<JobId>) {
+    fn show_window(&self, view: StoreView<'_>, running: &[ShownJob<'_>]) {
         let holds = |shown: GnomeJobsWindowShown| match shown {
             GnomeJobsWindowShown::WhileNotificationsDoNotPersist => self.server.is_known_not_to_persist(),
         };
@@ -229,7 +229,7 @@ impl GnomeJobPresence {
             self.window.replace(Some(window));
         }
         if let Some(window) = &*self.window.borrow() {
-            window.show(&rows, waiting);
+            window.show(&rows, view);
         }
     }
 
@@ -239,15 +239,6 @@ impl GnomeJobPresence {
         let declared = self.definition.operations.iter().find(|declared| declared.id == job.operation).map(|declared| declared.runs);
         job.document.is_none() || !matches!(declared, Some(OperationRuns::AsJob { serves: OperationJobServes::TheDocument, .. }))
     }
-}
-
-/// The jobs that have a question open.
-fn waiting_jobs(view: StoreView<'_>) -> BTreeSet<JobId> {
-    let asking = |question: &PromptQuestion| match question {
-        PromptQuestion::Job { job, .. } => Some(*job),
-        _ => None,
-    };
-    view.prompts().filter_map(|(_, question)| asking(question)).collect()
 }
 
 /// It never had one, or that has closed: then no window is the job's own.

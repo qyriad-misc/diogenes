@@ -156,6 +156,8 @@ fn ask(shell: &GnomeShell, prompt: PromptId, question: &PromptQuestion, view: St
                 store.dispatch(match reply {
                     GnomeJobReply::Answer(answer) => Intent::PromptAnswered { prompt, answer: PromptAnswer::Job(answer) },
                     GnomeJobReply::StopJob => Intent::JobControlRequested { job, control: JobControl::Cancel },
+                    // It leaves `prompts()` with that, and is put again when it is back there.
+                    GnomeJobReply::SetAside => Intent::JobQuestionSetAside { prompt },
                 });
             });
             GnomeAskedPrompt { asks: GnomeAsking::Alert(shown), window }

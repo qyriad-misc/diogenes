@@ -1,11 +1,10 @@
 //! The rows of jobs, in a header bar's popover and in the window for jobs alike.
 
 use std::cell::RefCell;
-use std::collections::BTreeSet;
 
 use diogenes_plan::gnome::GnomeJobRowPlan;
 use diogenes_store::job::{JobAmount, JobControl, JobId, JobTotal};
-use diogenes_store::{Intent, StoreHandle, StoreJobState};
+use diogenes_store::{Intent, StoreHandle, StoreJobState, StoreView};
 use gtk::pango;
 use gtk::prelude::*;
 
@@ -60,7 +59,7 @@ impl GnomeJobList {
 
     /// Compares what the store has with what is shown, as nothing announces a change in a job.
     /// `jobs` are oldest first.
-    pub(super) fn show(&self, jobs: &[ShownJob<'_>], waiting: &BTreeSet<JobId>) {
+    pub(super) fn show(&self, jobs: &[ShownJob<'_>], view: StoreView<'_>) {
         let mut rows = self.rows.take();
         rows.retain(|(id, row)| {
             let stays = jobs.iter().any(|(job, _)| job == id);
@@ -77,7 +76,8 @@ impl GnomeJobList {
                 rows.insert(at, (*id, row));
             }
             let row = &rows[at].1;
-            row.show(job, waiting.contains(id), self.words);
+            row.show(job, view.is_waiting_for_an_answer(*id), self.words);
+            row.answer.set_visible(view.has_questions_set_aside(*id));
             before = Some(row.widget.clone());
         }
         self.rows.replace(rows);
@@ -93,6 +93,8 @@ struct GnomeJobRow {
     progress: gtk::ProgressBar,
     /// How far it is; or what there is to tell of its end.
     line: gtk::Label,
+    /// While a question of the job is set aside.
+    answer: gtk::Button,
     cancel: gtk::Button,
 }
 
@@ -106,8 +108,11 @@ impl GnomeJobRow {
         let cancel_words = words.wording.plain(&plan.cancel);
         let cancel = gtk::Button::builder().icon_name(&*plan.cancel_icon.0).tooltip_text(&cancel_words).valign(gtk::Align::Center).css_classes(["circular"]).build();
         cancel.update_property(&[gtk::accessible::Property::Label(&cancel_words)]);
-        let store = store.clone();
-        cancel.connect_clicked(move |_| store.dispatch(Intent::JobControlRequested { job, control: JobControl::Cancel }));
+        let told = store.clone();
+        cancel.connect_clicked(move |_| told.dispatch(Intent::JobControlRequested { job, control: JobControl::Cancel }));
+        let answer = gtk::Button::builder().label(words.wording.with_mnemonic(&plan.answer)).use_underline(true).valign(gtk::Align::Center).visible(false).build();
+        let told = store.clone();
+        answer.connect_clicked(move |_| told.dispatch(Intent::JobQuestionsBroughtBack { job }));
 
         let lines = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(LINE_SPACING).hexpand(true).build();
         lines.append(&name);
@@ -115,8 +120,9 @@ impl GnomeJobRow {
         lines.append(&line);
         let widget = gtk::Box::new(gtk::Orientation::Horizontal, ROW_SPACING);
         widget.append(&lines);
+        widget.append(&answer);
         widget.append(&cancel);
-        Self { widget, name, progress, line, cancel }
+        Self { widget, name, progress, line, answer, cancel }
     }
 
     fn show(&self, job: &StoreJobState, is_waiting: bool, words: GnomeJobWords) {
@@ -132,7 +138,9 @@ impl GnomeJobRow {
         self.line.set_label(&line.unwrap_or_default());
         // With several rows, a person who hears "Cancel" has to hear of what.
         self.progress.update_property(&[gtk::accessible::Property::Label(&name)]);
-        self.cancel.update_property(&[gtk::accessible::Property::Description(&name)]);
+        for button in [&self.answer, &self.cancel] {
+            button.update_property(&[gtk::accessible::Property::Description(&name)]);
+        }
         self.cancel.set_sensitive(job.control_pending != Some(JobControl::Cancel));
 
         match job.progress.as_ref().and_then(|progress| fraction(progress.bytes).or_else(|| fraction(progress.entries))) {

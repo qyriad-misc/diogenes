@@ -1204,7 +1204,9 @@ pub enum GnomeJobQuestionLeft {
 ///
 /// The dialog's extra child is an `AdwPreferencesGroup` with one `AdwActionRow` for each of the two
 /// files, the one that is there first; under it the expander of [`GnomeKeepBothPlan`]; and under that
-/// a `GtkCheckButton`. A row's subtitle has a line for each fact that is known.
+/// a `GtkCheckButton`. A row's subtitle has a line for each fact that is known. The dialog has
+/// `prefer-wide-layout`: with its buttons below each other, what is above them would have to scroll in
+/// a window of the default height.
 ///
 /// If the question has `refused`, the last answer was a name that cannot be. Then the body is that
 /// failure's `what` and, in a paragraph of its own, its `remedy`; and the expander is open, with what
@@ -1240,7 +1242,8 @@ pub struct GnomeNameTakenPlan {
     pub because: Because,
 }
 
-/// How both files are kept if a name is taken: a `GtkExpander`, closed at first, with a `GtkEntry`.
+/// How both files are kept if a name is taken: a `GtkExpander`, closed at first, with a `GtkEntry`,
+/// which has the focus once a person opens it, as in Files.
 ///
 /// While it is open, the dialog's response [`Replace`](GnomeJobAnswer::Replace) has the words
 /// [`response`](Self::response), is not destructive, and answers so:

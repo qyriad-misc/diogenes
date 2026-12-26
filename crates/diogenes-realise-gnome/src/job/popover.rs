@@ -9,7 +9,7 @@ use gtk::glib;
 use gtk::prelude::*;
 
 use super::row::GnomeJobList;
-use super::{GnomeJobWords, ShownJob, is_without_a_document, waiting_jobs};
+use super::{GnomeJobWords, ShownJob, is_without_a_document};
 use crate::wording::GnomeWording;
 
 /// The `GtkMenuButton` whose popover lists jobs.
@@ -70,7 +70,7 @@ impl GnomeJobsButton {
             .filter(|(id, _)| Some(*id) != told_by_page && !view.is_overtaken_listing(*id))
             .filter(|(_, job)| self.words.is_planned_with_window(job, GnomeJobSurface::JobsPopover))
             .collect();
-        self.list.show(&shown, &waiting_jobs(view));
+        self.list.show(&shown, view);
         // Hiding the button closes its popover.
         self.button.set_visible(!shown.is_empty());
     }

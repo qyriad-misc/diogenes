@@ -1,12 +1,10 @@
 //! The small window for jobs that no other window shows (0027 item 3).
 
 use std::cell::Cell;
-use std::collections::BTreeSet;
 use std::rc::Rc;
 
 use adw::prelude::*;
-use diogenes_store::StoreHandle;
-use diogenes_store::job::JobId;
+use diogenes_store::{StoreHandle, StoreView};
 use gtk::glib;
 
 use super::row::GnomeJobList;
@@ -59,8 +57,8 @@ impl GnomeJobsWindow {
     }
 
     /// Presented by the first call.
-    pub(super) fn show(&self, rows: &[ShownJob<'_>], waiting: &BTreeSet<JobId>) {
-        self.list.show(rows, waiting);
+    pub(super) fn show(&self, rows: &[ShownJob<'_>], view: StoreView<'_>) {
+        self.list.show(rows, view);
         let may_close = rows.iter().all(|(_, job)| job.ending.is_some());
         self.may_close.set(may_close);
         self.widget.set_deletable(may_close);
