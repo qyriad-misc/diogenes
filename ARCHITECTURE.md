@@ -332,7 +332,8 @@ An observable is small state that enables, shows or is read by a script. What on
 
 ## Jobs that outlive their windows
 
-Ruled by 0027 and not built: roadmap M2.G–M and M8. Until then both Linux shells do as they did.
+Ruled by 0027. The store's share is built (`crates/diogenes-store/src/job_flow/`), and the shells' is not: roadmap M2.I–M and M8. Until
+then both Linux shells do as they did, and cannot put a job's question: they dismiss it.
 
 - **Whom a job serves** is declared with its operation (`OperationJobServes`). `TheDocument`: closing the document cancels
   the job, as with a listing. `ThePerson`: it outlives every window, and ends by itself or by being cancelled (0027 item 1).
@@ -343,10 +344,13 @@ Ruled by 0027 and not built: roadmap M2.G–M and M8. Until then both Linux shel
   notifications do not last. Conformance C15 will see that there is always a place (0027 items 3, 4).
 - **Quit** closes every window on GNOME and Windows and ends no job. On KDE it closes the window it was invoked in, as that
   window's close button does (`KdeActionEffect::CloseWindow`; 0019 D15, "for now"), and this is built. **Only macOS' Quit asks**,
-  since there it must end the process. A script's `quit` on Qt's own D-Bus object is intercepted on KDE, so that it loses no
+  since there it must end the process: `Intent::QuitRequested`, answered by `StorePlatformRequest::QuitDecided` when each job that
+  was stopped for it has ended. A script's `quit` on Qt's own D-Bus object is intercepted on KDE, so that it loses no
   work (0027 item 5).
 - **The end of the session** is held up for the same jobs where the platform lets an app do so; on KDE it does not yet
   (0027 item 6, Deferred 1).
+- **A job that has ended** is forgotten some time later, and never before a sink was shown its end (0026, amendment by M2.G;
+  `StoreTuning::ended_jobs_kept`).
 
 ## The GNOME realiser
 
