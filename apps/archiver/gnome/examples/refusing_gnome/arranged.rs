@@ -36,7 +36,7 @@ impl Arranged {
 
     pub fn arrange(self, composition: &mut ArchiverComposition) {
         if self == Self::EveryFileFromOutside {
-            composition.open_policy = OpenDispositionPolicy { from_file_manager: OpenDisposition::ExtractSmart };
+            composition.open_policy = Some(OpenDispositionPolicy { from_file_manager: OpenDisposition::ExtractSmart });
         }
     }
 

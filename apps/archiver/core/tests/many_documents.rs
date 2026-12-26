@@ -2,19 +2,22 @@
 //! in it (0025 item 2; 0026 item 1): that nothing the archiver does for one document goes through
 //! all the others, or through every job there ever was.
 //!
-//! Alone in its binary, as `scale.rs` is, and one test, so that the two parts do not compete.
+//! Alone in its binary, as `scale.rs` is, and one test, so that its parts do not compete.
 
 use archiver_core::ArchiverApplication;
-use archiver_definition::ids::PARAM_ARCHIVE;
+use archiver_definition::ids::{GROUP_FOLDERS_FIRST, PARAM_ARCHIVE};
 use archiver_definition::{ARCHIVER, ArchiverOperation};
 use diogenes_store::StoreTuning;
-use diogenes_store::testing::{assert_one_call_costs_the_same_for_each_file, assert_one_gesture_costs_the_same_for_each_file, run_many_documents_session};
+use diogenes_store::testing::{assert_one_call_costs_the_same_for_each_file, assert_one_gesture_costs_the_same_for_each_file, run_many_documents_session, run_setting_flips_session};
 
 #[test]
 fn many_archives_cost_the_archiver_no_update_its_budget() {
     let report = run_many_documents_session(&ARCHIVER, ArchiverApplication::default, StoreTuning::default(), 100, 200);
     println!("{report:#?}");
     assert_one_gesture_costs_the_same_for_each_file(&ARCHIVER, ArchiverApplication::default);
+    // A setting that all of them are arranged by (0045 section 6).
+    let report = run_setting_flips_session(&ARCHIVER, ArchiverApplication::default, StoreTuning::default(), (500, 50), GROUP_FOLDERS_FIRST);
+    println!("{report:#?}");
     // A script's, which is answered file by file (0029).
     let open = (ArchiverOperation::Open.id(), PARAM_ARCHIVE);
     assert_one_call_costs_the_same_for_each_file(&ARCHIVER, ArchiverApplication::default, open);

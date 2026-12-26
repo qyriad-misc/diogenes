@@ -5,10 +5,10 @@ use std::hash::{BuildHasher as _, Hasher as _};
 use std::sync::Arc;
 
 use archiver_definition::ARCHIVER;
-use archiver_definition::ids::{COLUMN_MODIFIED, COLUMN_NAME, COLUMN_SIZE};
+use archiver_definition::ids::{CHOICE_EXTRACT_HERE, CHOICE_SHOW, COLUMN_MODIFIED, COLUMN_NAME, COLUMN_SIZE, WHEN_A_FILE_MANAGER_OPENS};
 use diogenes_job_host::JobHost;
 use diogenes_store::{
-    AppState, DerivationWorkers, EntryFact, EntryPresentation, NoSettingStorage, OpenDispositionPolicy, Store, StoreHandle, StoreInbox, StoreInstanceNonce, StoreState, StoreTuning,
+    AppState, DerivationWorkers, EntryFact, EntryPresentation, OpenDisposition, OpenDispositionPolicy, OpenDispositionSetting, SettingStorage, Store, StoreHandle, StoreInbox, StoreInstanceNonce, StoreState, StoreTuning,
     UiThreadWaker,
 };
 use diogenes_ui_model::Platform;
@@ -17,22 +17,26 @@ use crate::{ArchiverApplication, ArchiverBackendRules, ArchiverEffectExecutor, L
 
 /// Everything the running archiver is made of that a platform's program supplies or
 /// may want otherwise. It names no toolkit: what a platform has to give is a
-/// [`UiThreadWaker`] here, and a [`ChangeSink`](diogenes_store::ChangeSink) later.
+/// [`UiThreadWaker`] and a [`SettingStorage`] here, and a
+/// [`ChangeSink`](diogenes_store::ChangeSink) later.
 ///
 /// ```
 /// use std::sync::Arc;
 ///
 /// use archiver_core::ArchiverComposition;
 /// use diogenes_job_host::InProcessJobHost;
+/// use diogenes_store::NoSettingStorage;
 /// use diogenes_store::testing::{CountingWaker, RecordingSink};
 /// use diogenes_ui_model::Platform;
 ///
-/// // The platform's own two: how to have its loop call us, and what shows a turn.
+/// // The platform's own three: how to have its loop call us, where settings are remembered, and what
+/// // shows a turn.
 /// let waker = Arc::new(CountingWaker::default());
+/// let settings = NoSettingStorage::new("this is an example");
 /// let mut sink = RecordingSink::default();
 ///
 /// // On the UI thread.
-/// let store = ArchiverComposition::new(Platform::Gnome, waker, Arc::new(InProcessJobHost::new())).start();
+/// let store = ArchiverComposition::new(Platform::Gnome, waker, Arc::new(InProcessJobHost::new()), Box::new(settings)).start();
 ///
 /// // Whenever the loop calls, because the waker was told to have it call:
 /// store.run_turn(&mut sink);
@@ -55,11 +59,14 @@ pub struct ArchiverComposition {
     /// Where jobs run: in a process of their own, with `WorkerProcessJobHost`, unless a
     /// platform forbids it or this is a test.
     pub jobs: Arc<dyn JobHost>,
+    /// Where settings are remembered: the platform's own storage. If it has none, a
+    /// [`NoSettingStorage`](diogenes_store::NoSettingStorage), which says so.
+    pub settings: Box<dyn SettingStorage>,
     /// Which backend opens which archive.
     pub backends: ArchiverBackendRules,
     /// What "open this" means when a file manager says it and does not say more: to show it, or to
-    /// extract it.
-    pub open_policy: OpenDispositionPolicy,
+    /// extract it. `None`: as the person has set it. Whoever puts a policy here knows better.
+    pub open_policy: Option<OpenDispositionPolicy>,
     /// How entries become rows. A platform with an order of names of its own sets
     /// `collation`.
     pub presentation: EntryPresentation,
@@ -72,13 +79,14 @@ pub struct ArchiverComposition {
 impl ArchiverComposition {
     /// With the archiver's own choice for everything a platform need not say. Every
     /// field may be set afterwards.
-    pub fn new(platform: Platform, waker: Arc<dyn UiThreadWaker>, jobs: Arc<dyn JobHost>) -> Self {
+    pub fn new(platform: Platform, waker: Arc<dyn UiThreadWaker>, jobs: Arc<dyn JobHost>, settings: Box<dyn SettingStorage>) -> Self {
         Self {
             platform,
             waker,
             jobs,
+            settings,
             backends: ArchiverBackendRules::default(),
-            open_policy: OpenDispositionPolicy::STANDARD,
+            open_policy: None,
             presentation: archiver_presentation(),
             tuning: StoreTuning::default(),
             // `RandomState` is seeded from the system's randomness, and is the only
@@ -89,16 +97,29 @@ impl ArchiverComposition {
 
     /// Starts the store on this thread, which is from now on the UI thread.
     pub fn start(self) -> StoreHandle {
-        let Self { platform, waker, jobs, backends, open_policy, presentation, tuning, instance } = self;
+        let Self { platform, waker, jobs, settings, backends, open_policy, presentation, tuning, instance } = self;
         let inbox = StoreInbox::new(waker);
         let derivations = DerivationWorkers::new(&ARCHIVER, presentation, inbox.clone(), &tuning);
         let executor = ArchiverEffectExecutor::new(jobs, derivations, inbox.clone(), backends);
         let state = AppState {
-            store: StoreState::new(&ARCHIVER, platform, instance).with_open_disposition_policy(open_policy),
+            store: match open_policy {
+                Some(policy) => StoreState::new(&ARCHIVER, platform, instance).with_open_disposition_policy(policy),
+                None => archiver_state(platform, instance),
+            },
             application: ArchiverApplication::default(),
         };
-        StoreHandle::new(Store::new(state, Box::new(executor), Box::new(NoSettingStorage::new("this app declares no settings")), inbox, tuning))
+        StoreHandle::new(Store::new(state, Box::new(executor), settings, inbox, tuning))
     }
+}
+
+/// The store's half of a running archiver, with nothing open: how a file manager's open is taken is the
+/// person's to set.
+pub fn archiver_state(platform: Platform, instance: StoreInstanceNonce) -> StoreState {
+    let as_set = OpenDispositionSetting {
+        from_file_manager: WHEN_A_FILE_MANAGER_OPENS,
+        means: &[(CHOICE_SHOW, OpenDisposition::Browse), (CHOICE_EXTRACT_HERE, OpenDisposition::ExtractBeside)],
+    };
+    StoreState::new(&ARCHIVER, platform, instance).with_open_disposition_setting(as_set)
 }
 
 /// What each of the archiver's columns shows of an entry, with zone-less times read in

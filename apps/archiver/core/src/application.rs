@@ -13,12 +13,12 @@
 use std::path::{Path, PathBuf};
 
 use archiver_definition::ArchiverOperation;
-use archiver_definition::ids::{ARCHIVE_CAN_BE_OPENED_ANYWAY, ENTRIES, ENTRIES_ARE_SELECTED, ENTRY_CAN_BE_OPENED, PARAM_ARCHIVE, PARAM_DESTINATION, PARAM_ENTRIES};
+use archiver_definition::ids::{ARCHIVE_CAN_BE_OPENED_ANYWAY, ENTRIES, ENTRIES_ARE_SELECTED, ENTRY_CAN_BE_OPENED, GROUP_FOLDERS_FIRST, PARAM_ARCHIVE, PARAM_DESTINATION, PARAM_ENTRIES};
 use diogenes_archive_model::ArchiveReadingChoice;
 use diogenes_ui_model::CollectionId;
 use diogenes_store::job::{JobConflictPolicy, JobFailureWayPast, JobId, JobWireOsString, JobWirePath};
 use diogenes_store::{
-    CollectionArrangement, ComputedParamRequest, DocumentId, DocumentListing, DocumentLocation, DocumentReach, JobWork, JobWorkEntries, JobWorkKind, NoticeAnswer, ObservableWriter, OpenDisposition,
+    CollectionArrangement, ComputedParamRequest, DocumentId, DocumentListing, DocumentLocation, DocumentReach, JobWork, JobWorkEntries, JobWorkKind, NameOrder, NoticeAnswer, ObservableWriter, OpenDisposition,
     OpenResolution, OpenedDocument,
     OperationCall, OperationItemOutcome, OperationItemStep, OperationOrigin, OperationOutcome, OperationRefusal, OperationRefusalReason, ParamValue, StoreApplication, StoreNotice,
     StoreUpdateScope, StoreView,
@@ -118,9 +118,10 @@ impl StoreApplication for ArchiverApplication {
         }
     }
 
-    /// As every list is that nobody has set anything about.
-    fn arrangement(&self, _document: DocumentId, _collection: CollectionId, _view: StoreView<'_>) -> CollectionArrangement {
-        CollectionArrangement::default()
+    /// As the person has set it, for every archive alike. The order of names is the portable one until
+    /// roadmap package M3.A has others to choose from.
+    fn arrangement(&self, _document: DocumentId, _collection: CollectionId, view: StoreView<'_>) -> CollectionArrangement {
+        CollectionArrangement { folders_first: view.setting(GROUP_FOLDERS_FIRST), names: NameOrder::Portable }
     }
 
     fn derive_observables(&self, out: &mut ObservableWriter<'_>) {

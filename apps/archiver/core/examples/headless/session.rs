@@ -12,6 +12,7 @@ use archiver_definition::ArchiverOperation;
 use archiver_definition::ids::{COLUMN_MODIFIED, COLUMN_NAME, COLUMN_SIZE, ENTRIES};
 use diogenes_job_host::InProcessJobHost;
 use diogenes_store::job::JobTimestamp;
+use diogenes_store::testing::RecordingSettingStorage;
 use diogenes_store::{
     CellValue, ChangeSink, CollectionSnapshot, DocumentId, SnapshotRow, Store, StoreDiagnostic, StoreHandle, StoreJobEnding, StoreJobState, StorePlatformRequest,
     StoreRefusalReport, StoreTurn, UiThreadWaker,
@@ -78,7 +79,7 @@ impl HeadlessSession {
     /// together. It runs as on GNOME, which for what it does so far is as on any other.
     pub fn start(adjust: impl FnOnce(&mut ArchiverComposition)) -> Self {
         let (waker, wakes) = channel();
-        let mut composition = ArchiverComposition::new(Platform::Gnome, Arc::new(LoopWaker(waker)), Arc::new(InProcessJobHost::new()));
+        let mut composition = ArchiverComposition::new(Platform::Gnome, Arc::new(LoopWaker(waker)), Arc::new(InProcessJobHost::new()), Box::new(RecordingSettingStorage::default()));
         adjust(&mut composition);
         Self { store: composition.start(), shown: ShownLists::default(), wakes }
     }

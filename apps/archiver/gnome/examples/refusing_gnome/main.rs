@@ -22,6 +22,7 @@ fn main() -> ExitCode {
     use arranged::Arranged;
     use diogenes_job_host::{JobHostConfig, WorkerProcessJobHost};
     use diogenes_realise_gnome::{GnomeUiThreadWaker, realise_gnome};
+    use diogenes_store::NoSettingStorage;
     use diogenes_ui_model::Platform;
     use gtk::glib;
 
@@ -32,7 +33,7 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    let mut composition = ArchiverComposition::new(Platform::Gnome, Arc::new(GnomeUiThreadWaker), Arc::new(WorkerProcessJobHost::with(JobHostConfig::default())));
+    let mut composition = ArchiverComposition::new(Platform::Gnome, Arc::new(GnomeUiThreadWaker), Arc::new(WorkerProcessJobHost::with(JobHostConfig::default())), Box::new(NoSettingStorage::new("this is an example of something else")));
     arranged.arrange(&mut composition);
     let store = composition.start();
     let watched = store.clone();

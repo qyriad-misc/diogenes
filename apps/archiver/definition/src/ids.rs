@@ -6,8 +6,8 @@
 //! Rust name beside it changes nothing (0001 D2.1).
 
 use diogenes_ui_model::{
-    ActionGroupId, ActionId, CollectionId, ColumnId, DocumentKindId, MessageKey, Observable, ObservableId, OperationId, ParamId, PartId, PhraseKey,
-    SceneId, closed_keys,
+    ActionGroupId, ActionId, ChoiceId, CollectionId, ColumnId, DocumentKindId, MessageKey, Observable, ObservableId, OperationId, ParamId, PartId, PhraseKey,
+    SceneId, Setting, SettingId, SettingsPageId, closed_keys,
 };
 
 closed_keys! {
@@ -71,6 +71,20 @@ pub const PART_NOTHING_OPEN: PartId = PartId("nothing-open");
 pub const PART_UNREADABLE: PartId = PartId("unreadable");
 pub const PART_IN_DOUBT: PartId = PartId("in-doubt");
 
+// What a person has set is stored under these ids, so a new meaning or a narrower choice is a new
+// id, and none is ever renamed (0045, point 5).
+
+pub const SETTINGS_PAGE_GENERAL: SettingsPageId = SettingsPageId("general");
+/// Folders stand before everything else in a list, whatever it is sorted by.
+pub const GROUP_FOLDERS_FIRST: Setting<bool> = Setting::new(SettingId("group-folders-first"));
+/// What to do with an archive that a file manager hands over and that is not open yet: one of the two
+/// below (0013).
+pub const WHEN_A_FILE_MANAGER_OPENS: Setting<ChoiceId> = Setting::new(SettingId("when-a-file-manager-opens"));
+/// Show what is in it.
+pub const CHOICE_SHOW: ChoiceId = ChoiceId("show");
+/// Take everything out of it, to where the archive is, and show nothing of it.
+pub const CHOICE_EXTRACT_HERE: ChoiceId = ChoiceId("extract-here");
+
 /// Entries of this archive are selected, and something can be done to them. While the archive is
 /// being read, or if it could not be read to its end, nothing can: a job finds an entry by the
 /// complete listing it is from (0014 item 5).
@@ -101,7 +115,13 @@ pub const PHRASE_EXTRACT_TO: PhraseKey = PhraseKey("extract-to");
 pub const PHRASE_NO_ARCHIVE_OPEN: PhraseKey = PhraseKey("no-archive-open");
 pub const PHRASE_ARCHIVE_UNREADABLE: PhraseKey = PhraseKey("archive-unreadable");
 pub const PHRASE_ARCHIVE_INCOMPLETE: PhraseKey = PhraseKey("archive-incomplete");
+pub const PHRASE_GENERAL: PhraseKey = PhraseKey("general");
+pub const PHRASE_GROUP_FOLDERS_FIRST: PhraseKey = PhraseKey("group-folders-first");
+pub const PHRASE_WHEN_A_FILE_MANAGER_OPENS: PhraseKey = PhraseKey("when-a-file-manager-opens");
+pub const PHRASE_SHOW_ITS_FILES: PhraseKey = PhraseKey("show-its-files");
+pub const PHRASE_EXTRACT_IT_HERE: PhraseKey = PhraseKey("extract-it-here");
 
 pub const MESSAGE_NO_ARCHIVE_OPEN: MessageKey = MessageKey("no-archive-open");
 pub const MESSAGE_ARCHIVE_DESCRIBED_IN_MORE_THAN_ONE_WAY: MessageKey = MessageKey("archive-described-in-more-than-one-way");
 pub const MESSAGE_ARCHIVE_OPENED_THOUGH_DAMAGED: MessageKey = MessageKey("archive-opened-though-damaged");
+pub const MESSAGE_WHEN_A_FILE_MANAGER_OPENS: MessageKey = MessageKey("when-a-file-manager-opens");

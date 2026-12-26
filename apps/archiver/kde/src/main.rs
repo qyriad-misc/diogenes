@@ -24,6 +24,7 @@ fn main() -> ExitCode {
     use archiver_plans::{KDE_PLAN, KDE_XMLGUI_RC_DIGEST};
     use diogenes_job_host::{JobHostConfig, WorkerProcessJobHost, sweep_in_background};
     use diogenes_realise_kde::{realise_kde, start_kde};
+    use diogenes_store::NoSettingStorage;
     use diogenes_ui_model::Platform;
 
     // Before anything that has threads: if the app is running already, this ends here.
@@ -42,7 +43,9 @@ fn main() -> ExitCode {
             eprintln!("{}: {finding}", ARCHIVER.component);
         }
     });
-    let store = ArchiverComposition::new(Platform::Kde, Arc::new(application.waker()), Arc::new(WorkerProcessJobHost::with(jobs))).start();
+    // Until roadmap package M3.H writes the storage: every setting is at its default, and the log says so.
+    let settings = NoSettingStorage::new("this version of the app cannot remember them on KDE Plasma yet");
+    let store = ArchiverComposition::new(Platform::Kde, Arc::new(application.waker()), Arc::new(WorkerProcessJobHost::with(jobs)), Box::new(settings)).start();
     realise_kde(&KDE_PLAN, &ARCHIVER, store, application, &KDE_XMLGUI_RC_DIGEST).run()
 }
 

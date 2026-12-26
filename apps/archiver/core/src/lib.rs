@@ -29,6 +29,6 @@ mod wall_clock;
 
 pub use application::ArchiverApplication;
 pub use backends::ArchiverBackendRules;
-pub use composition::{ArchiverComposition, archiver_presentation};
+pub use composition::{ArchiverComposition, archiver_presentation, archiver_state};
 pub use effects::ArchiverEffectExecutor;
 pub use wall_clock::LocalWallClock;

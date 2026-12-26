@@ -20,6 +20,8 @@ archiver-definition = { workspace = true }
 archiver-core = { workspace = true }
 archiver-plans = { workspace = true }
 diogenes-job-host = { workspace = true }
+# For the storage that remembers no settings, until M3.H has a real one in the realiser.
+diogenes-store = { workspace = true }
 diogenes-ui-model = { workspace = true }
 diogenes-realise-kde = { workspace = true }
 # The KDE build carries the KDE backend in-process too, so that both job
@@ -27,5 +29,4 @@ diogenes-realise-kde = { workspace = true }
 diogenes-archive-candidates = { workspace = true, features = ["kde-kio-archive"] }
 
 [dev-dependencies]
-diogenes-store = { workspace = true }
 diogenes-kde-toolkit = { workspace = true }

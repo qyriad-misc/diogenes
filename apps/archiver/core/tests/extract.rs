@@ -119,7 +119,7 @@ impl Bench {
         let host = Arc::new(host);
         let session = HeadlessSession::start(|composition| {
             composition.jobs = host.clone();
-            composition.open_policy = policy;
+            composition.open_policy = Some(policy);
         });
         Self { session, host }
     }

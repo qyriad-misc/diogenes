@@ -20,11 +20,10 @@ archiver-definition = { workspace = true }
 archiver-core = { workspace = true }
 archiver-plans = { workspace = true }
 diogenes-job-host = { workspace = true }
+# For the storage that remembers no settings, until M3.G has a real one in the realiser.
+diogenes-store = { workspace = true }
 diogenes-ui-model = { workspace = true }
 diogenes-realise-gnome = { workspace = true }
-
-[dev-dependencies]
-diogenes-store = { workspace = true }
 
 # As in `diogenes-realise-gnome`, which has them for the app: the example wants GLib's timer.
 [target.'cfg(target_os = "linux")'.dev-dependencies]

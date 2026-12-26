@@ -23,13 +23,14 @@
 
 mod actions;
 mod content;
+mod settings;
 #[allow(missing_docs, reason = "an id's name is its documentation, where it has none")]
 pub mod ids;
 mod wording;
 
 pub use ids::{ArchiverAction, ArchiverOperation};
 
-use diogenes_ui_model::{AppDefinition, AppIdentityDeclaration, AutomationDeclaration, ObservableDeclaration, ObservableScope, SettingsDeclaration};
+use diogenes_ui_model::{AppDefinition, AppIdentityDeclaration, AutomationDeclaration, ObservableDeclaration, ObservableScope};
 
 /// The archive manager.
 pub static ARCHIVER: AppDefinition = AppDefinition {
@@ -51,7 +52,7 @@ pub static ARCHIVER: AppDefinition = AppDefinition {
     app_actions: actions::APP_ACTIONS,
     scenes: content::SCENES,
     questions: &[],
-    settings: SettingsDeclaration { pages: &[], without_page: &[] },
+    settings: settings::SETTINGS,
     automation: AutomationDeclaration { classes: content::AUTOMATION_CLASSES },
 };
 

@@ -24,6 +24,7 @@ fn main() -> ExitCode {
     use diogenes_job_host::{JobHostConfig, WorkerProcessJobHost};
     use diogenes_kde_toolkit::KdeUiThread;
     use diogenes_realise_kde::{realise_kde, start_kde};
+    use diogenes_store::NoSettingStorage;
     use diogenes_ui_model::Platform;
 
     let started = Arranged::from_environment().and_then(|arranged| Ok((arranged, start_kde(&ARCHIVER, std::env::args_os()).map_err(|problem| problem.to_string())?)));
@@ -34,7 +35,7 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    let mut composition = ArchiverComposition::new(Platform::Kde, Arc::new(application.waker()), Arc::new(WorkerProcessJobHost::with(JobHostConfig::default())));
+    let mut composition = ArchiverComposition::new(Platform::Kde, Arc::new(application.waker()), Arc::new(WorkerProcessJobHost::with(JobHostConfig::default())), Box::new(NoSettingStorage::new("this is an example of something else")));
     arranged.arrange(&mut composition);
     let store = composition.start();
     linux::watch(KdeUiThread::current().expect("this is the thread the application was made on"), arranged, store.clone());
