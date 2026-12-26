@@ -270,7 +270,7 @@ As of 2026-12-25; as in the section above, on an output of 1400 × 900. The stat
   not use, because the words may quote a file's name.
 - "Open" beside "Open Anyway" reads for a moment as if it were the same file. GNOME's "Open…" has the dots; KDE's standard action
   has none here.
-- `kde-failed-open.png` was taken again, because its words named our parts.
+- `kde-failed-open.png` was taken again, because its words named our parts, and once more on 2026-12-26 (0026 item 6).
 - **Not looked at:** Plasma, a dark scheme, "Configure Toolbars" and "Configure Keyboard Shortcuts", which must list the new action too.
 
 ## Quit with two windows (0019 D15), looked at

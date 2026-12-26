@@ -1,14 +1,14 @@
-# application "kwin" pid=18958 toolkit=Qt 6.11.3
+# application "kwin" pid=4761 toolkit=Qt 6.11.3
 application "kwin" desc='/nix/store/27nbq031dvl4qwvkfapj80586kq0q9sq-kwin-6.6.6/bin/.kwin_wayland-wrapped' {Application}
 
-# application "diogenes" pid=19019 toolkit=Qt 6.12.1
+# application "diogenes" pid=4812 toolkit=Qt 6.12.1
 application "diogenes" desc='/home/user/diogenes/target/stage/kde-nix-x86_64/bin/diogenes' {Application}
   frame "not-a-zip.zip — Diogenes" [active] @0,0 846x558
     filler @0,46 846x512
       panel "Error" @0,46 846x108
         label [not-showing] @0,0 0x0
         label "Could not open archive
-This does not look like an archive: nothing here recognises it.
+This does not look like an archive.
 Check that it is the file you meant. If it was downloaded or copied, get it again." [focusable] (Set Focus) @13,53 826x54
         button "Close" desc='Close message' [focusable,not-showing] (Press,Set Focus) @0,0 0x0
         button "Open" desc='Open an existing document' [focusable] (Press,Set Focus) @763,113 76x34

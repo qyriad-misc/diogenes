@@ -62,7 +62,9 @@ The three doubts of `gnome-idiom-rules.md`:
 >
 > ![Could not open](../milestones/m1/gnome-unreadable.png)
 >
-> The picture was taken again after the words lost the names of our parts (0024 item 3).
+> The picture was taken again after the words lost the names of our parts (0024 item 3), and again after they were read
+> as whoever opened the file (0026 item 6). A file that is not there says "A file could not be opened: No such file or
+> directory (os error 2)." and what to check: seen on both desktops, 2026-12-26.
 
 ![Not an archive](../milestones/m1/gnome-failed-open.png)
 

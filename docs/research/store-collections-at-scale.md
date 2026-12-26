@@ -262,3 +262,18 @@ about the first of them. The slowest `update` of each run, without what the mach
 | unoptimised | 0.94 ms | 0.87 ms |
 
 Nearly all of it is the application's `derive_observables`, and most of that the lookup and the comparison.
+
+## What the store's tests did not notice
+
+As of 2026-12-26. `cargo mutants` 27.1.0, one change at a time, over `diogenes-store` but for `testing/`, `legible.rs` and `collection/{derivation,free,listing,order,ranges,snapshot,table}.rs`,
+which were not run; `archiver-core`; and what 0021, 0024 and 0025 changed in `diogenes-ui-model`. The scale sessions were left out, since
+each takes 20 s. Some 120 changes went unnoticed. Those that mattered have tests now (`causes.rs`, `several_documents.rs`,
+`values.rs`, and in `flow.rs`, `invocations.rs`, `turns.rs`, `many_documents.rs`). Known to survive:
+
+- that an action which opens something *without asking anything first* opens it beside its window (`asked_beside`, `ActionInvoked`): it
+  needs an operation that costs nothing, and the store's tests may not name what makes one so. The archiver has none that opens;
+- how often a derivation looks whether it is still wanted, and other things that cost time and change no answer;
+- that a setting's declared default is read (no definition here has a setting; M3.B);
+- fields of the archiver's declarations. A change of those is a change of `plans/`, which `plan --check` finds.
+
+`cargo mutants` with two jobs needs some 8 GB for its copies of this workspace, and more with incremental builds: set `CARGO_INCREMENTAL=0`.
