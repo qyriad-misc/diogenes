@@ -2,7 +2,7 @@
 //!
 //! All else is `diogenes-job`'s own code: how it greets, listens, tells, dies and holds its
 //! children together. That code calls `diogenes_job_engine::run_job`, and here that name is this
-//! crate, which has a function of that name.
+//! crate, which has a function of that name and the rest from the real one.
 
 extern crate diogenes_job_engine as the_real_engine;
 extern crate self as diogenes_job_engine;
@@ -23,7 +23,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 pub use engine::run as run_job;
-pub use the_real_engine::JobLink;
+pub use the_real_engine::{JobLink, remove_staged};
 
 fn main() -> ExitCode {
     // `--journal <FILE>`, or nothing.

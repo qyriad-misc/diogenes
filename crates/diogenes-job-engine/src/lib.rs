@@ -9,10 +9,9 @@
 //! `run` starts a job. `pipeline::control` is the state machine that supervises it on
 //! the calling thread, `pipeline::stage` what its other threads work with, and `cancel`
 //! how they are stopped. The work itself is `list` for a `List` job and
-//! `pipeline::extract` for `Extract` and `Test`, shaped by `plan`. An `Extract` job is
-//! refused until there is something that makes its files (`pipeline::extract::places`),
-//! and whatever has no body yet says so when it is asked, naming the package that owns
-//! it: M5.A or M6.C (`docs/roadmap.md`).
+//! `pipeline::extract` for `Extract` and `Test`, shaped by `plan`; `commit` and
+//! `destination_root` make, move and remove the files. Whatever has no body yet says so
+//! when it is asked, naming the package that owns it: M5.A or M6.C (`docs/roadmap.md`).
 //!
 //! **"No ruling fixes this"** means here what it means in `diogenes-archive`.
 
@@ -30,7 +29,7 @@ mod run;
 mod sniff;
 
 pub use commit::{
-    JobArchiveCommit, JobArchiveCommitError, JobArchivePlace, JobDestination, JobDestinationFacts, JobDestinationTree,
+    JobArchiveCommit, JobArchiveCommitError, JobArchivePlace, JobDestination, JobDestinationFacts, JobDestinationTree, remove_staged,
 };
 pub use destination_name::{
     DestinationCharacterRules, DestinationName, DestinationNameClaims, DestinationNameCollision, DestinationNameRefusal, DestinationNamingRules,

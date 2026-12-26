@@ -194,6 +194,29 @@ fn an_extraction_that_was_killed_with_its_app_is_cleaned_up_by_the_next_one() {
     assert_whole_files_and_nothing_else(&destination);
 }
 
+/// An archive decides how deep its folders are, and a system how many of them one process may
+/// hold open: 1024 on most Linux desktops, 256 on macOS.
+#[cfg(unix)]
+#[test]
+fn a_staged_tree_deeper_than_a_process_may_hold_open_is_swept_too() {
+    let folder = Folder::new();
+    let (mut app, _) = extracting(&folder, Some(JobIsolation::InProcess));
+    let deep: PathBuf = std::iter::repeat_n("d", if cfg!(target_os = "macos") { 300 } else { 1500 }).collect();
+    std::fs::create_dir_all(app.staging.join(deep)).unwrap();
+    app.die();
+
+    let program = example("host_process");
+    let said = std::cell::RefCell::new(String::new());
+    until("nobody holds the journal", || {
+        let sweep = Command::new("sh").args(["-c", "ulimit -n 128 && exec \"$0\" sweep \"$1\""]).arg(&program).arg(folder.join("state")).output().unwrap();
+        *said.borrow_mut() = String::from_utf8(sweep.stdout).unwrap();
+        !said.borrow().contains("InUse")
+    });
+    let said = said.into_inner();
+    assert!(said.contains("Cleaned") && !app.staging.exists(), "{said}");
+    assert_eq!(folder.journals(), [""; 0]);
+}
+
 /// Once the system has let go of the locks of whoever is dead.
 fn assert_the_next_app_removes(folder: &Folder, removed: Vec<JobWirePath>) {
     let finding = std::cell::RefCell::new(Vec::new());

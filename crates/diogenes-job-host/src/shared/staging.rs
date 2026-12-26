@@ -79,69 +79,13 @@ pub(crate) fn remove_staged(places: Vec<JobWirePath>) -> StagingRemoval {
     let mut removal = StagingRemoval::default();
     for place in places {
         let Some(path) = place.os.to_os_string().map(PathBuf::from) else { continue };
-        match remove_whatever_it_is(&path) {
+        match diogenes_job_engine::remove_staged(&path) {
             Ok(true) => removal.removed.push(place),
             Ok(false) => {}
             Err(error) => removal.left.push(LeftInPlace { place, error }),
         }
     }
     removal
-}
-
-/// `Ok(false)`: there was nothing.
-fn remove_whatever_it_is(path: &Path) -> io::Result<bool> {
-    let is_directory = match path.symlink_metadata() {
-        Ok(metadata) => metadata.is_dir(),
-        Err(error) if is_absence(&error) => return Ok(false),
-        Err(error) => return Err(error),
-    };
-    let removed = if is_directory { remove_tree(path) } else { std::fs::remove_file(path) };
-    match removed {
-        // Somebody else, the job itself perhaps, was quicker.
-        Err(error) if !is_absence(&error) => Err(error),
-        _ => Ok(true),
-    }
-}
-
-/// `NotADirectory`: the folder it was in is a file by now.
-fn is_absence(error: &io::Error) -> bool {
-    matches!(error.kind(), io::ErrorKind::NotFound | io::ErrorKind::NotADirectory)
-}
-
-#[cfg(not(unix))]
-fn remove_tree(directory: &Path) -> io::Result<()> {
-    std::fs::remove_dir_all(directory)
-}
-
-/// An archive may hold folders that not even their owner may change, and then nothing in
-/// them can be removed before that is changed.
-#[cfg(unix)]
-fn remove_tree(directory: &Path) -> io::Result<()> {
-    match std::fs::remove_dir_all(directory) {
-        Err(error) if error.kind() == io::ErrorKind::PermissionDenied => {
-            let_the_owner_in(directory)?;
-            std::fs::remove_dir_all(directory)
-        }
-        other => other,
-    }
-}
-
-#[cfg(unix)]
-fn let_the_owner_in(directory: &Path) -> io::Result<()> {
-    use std::os::unix::fs::PermissionsExt as _;
-
-    let mut directories = vec![directory.to_owned()];
-    while let Some(directory) = directories.pop() {
-        std::fs::set_permissions(&directory, std::fs::Permissions::from_mode(0o700))?;
-        for entry in std::fs::read_dir(&directory)? {
-            let entry = entry?;
-            // Of the entry itself, not of what a link leads to.
-            if entry.file_type()?.is_dir() {
-                directories.push(entry.path());
-            }
-        }
-    }
-    Ok(())
 }
 
 #[cfg(test)]

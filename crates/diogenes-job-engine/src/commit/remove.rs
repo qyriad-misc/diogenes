@@ -3,11 +3,36 @@
 use std::collections::HashSet;
 use std::ffi::{OsStr, OsString};
 use std::io;
+use std::path::Path;
 
 use super::held::{FolderStep, HeldFolder, NamedKind};
 
 /// Names read at a time: what waits here does not grow with the tree.
 const AT_ONCE: usize = 4096;
+
+/// Removes what a job staged at `path`, a directory or a single file, and goes through no
+/// link. `Ok(false)`: there was nothing.
+///
+/// For whoever cleans up after a job that cannot any more: its host, and the next launch
+/// of the app (0008 §5 G2). It is the engine's own way of doing it, because a removal that
+/// calls itself for each folder, as the standard library's does, holds each of them open,
+/// and the archive says how many there are.
+pub fn remove_staged(path: &Path) -> io::Result<bool> {
+    let (Some(folder), Some(name)) = (path.parent(), path.file_name()) else { return Err(io::ErrorKind::InvalidInput.into()) };
+    // Of a path with one part, which is in the current folder.
+    let folder = if folder.as_os_str().is_empty() { Path::new(".") } else { folder };
+    let is_absence = |error: &io::Error| matches!(error.kind(), io::ErrorKind::NotFound | io::ErrorKind::NotADirectory);
+    let folder = match HeldFolder::open(folder) {
+        // Also if it is a file by now.
+        Err(error) if is_absence(&error) => return Ok(false),
+        folder => folder?,
+    };
+    if folder.look_at(name)?.is_none() {
+        return Ok(false);
+    }
+    remove_tree(&folder, name)?;
+    Ok(true)
+}
 
 /// Removes `name` in `parent` with all that is in it, as far as it can, and goes through
 /// no link. The first thing that went wrong, if anything is left.
@@ -119,7 +144,6 @@ fn heed(removed: io::Result<()>) -> io::Result<()> {
 #[cfg(all(test, unix))]
 mod tests {
     use std::os::unix::fs::PermissionsExt as _;
-    use std::path::Path;
 
     use super::*;
 

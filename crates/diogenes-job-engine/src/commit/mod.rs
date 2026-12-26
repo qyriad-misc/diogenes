@@ -24,3 +24,4 @@ mod remove;
 
 pub use archive_place::{JobArchiveCommit, JobArchiveCommitError, JobArchivePlace};
 pub use job_destination::{JobDestination, JobDestinationFacts, JobDestinationTree};
+pub use remove::remove_staged;
