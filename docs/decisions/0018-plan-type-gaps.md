@@ -224,3 +224,14 @@ All on 2026-12-25 in the Linux sandbox; Nix dev shell, KF 6.33.0, Qt 6.12.1.
    variant for that; until then `RenameDialog_NoRename`.
 3. **Beside the questions**, `KdePlan` says what is said when a job has ended (`job_endings`). 0013 C11 forbids showing a job that left something out as a plain success, and no ruling
    says how else.
+
+### 2026-12-26: by M2.I, on GNOME
+
+Appended by the package that wrote GNOME's questions. Each fills a gap.
+
+4. **Item 4, Escape.** On GNOME it is `JobPromptAnswer::Dismissed`, as 0002 D7.3 has it: a job's dialog has no response that Escape chooses, and libadwaita lets
+   `close-response` name none. So none of the three has a button "Cancel", since the guidelines want Escape to press one that is there. This departs from Files, where Escape in the same
+   dialog ends the whole operation.
+5. **Item 4, stopping the job from its question.** The guidelines allow three buttons. After a failure they are "Stop", "Skip" and "Try Again". For a name that is taken they are "Skip", "Keep Both"
+   and "Replace", so there one has to skip and then cancel in the list of jobs. "Apply to everything" makes that two steps and not one for each file.
+6. **Item 4, a password's reach is not asked.** It is `AllOfThisKind`: the engine finds out by trying which entries it opens.

@@ -139,6 +139,10 @@ The guidelines keep them apart: search narrows a list, find goes from match to m
 (`patterns/nav/search`). The role `Find` is defined as revealing the *filter* part,
 so on GNOME it is called "Search", with Find's key, Ctrl+F.
 
+**Since then** (2026-12-26, M2.I): New Window is offered, a context menu begins with "Open" whether or not the
+definition lists it, and the rules about jobs and their questions were added. What was read for those is in
+`gnome.md` §9. The window above is that of M1.
+
 ## 2026-12-25: independently reviewed
 
 By somebody who did not write the rules. Every cited page was fetched; every link is

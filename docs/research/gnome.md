@@ -1286,3 +1286,62 @@ chose. With a row clicked first, following it is what D4.5 is for, and looked ri
 
 The KDE adapter does not do this: a list at its top stays there (`KdeListPlace::top`,
 `crates/diogenes-realise-kde/src/collection/adapter.rs`). That is its author's and in no decision. What Files does was not looked up.
+
+## 9. What an archive manager's jobs are like on GNOME
+
+As of 2026-12-26. **Read, not run**, on the main branches: Files `7997534d38`, File Roller `b3b07cec1f`, Image Viewer (Loupe)
+`7f7283c7f8`, libadwaita `baa4dd086c`, and the source of the guidelines `97028eac`. What Diogenes makes of it is in `plans/gnome/outline.txt`.
+
+### 9.1 Offering to extract
+
+| | Header bar | Context menu | Dialog for the folder |
+|---|---|---|---|
+| File Roller | one button, an icon *with* the word "Extract", for everything (`win.extract-all-by-default`, `fr-window.c`) | "Extract…", for the selection (`ui/menus.ui`) | titled "Extract", its button "Extract" (`dlg-extract.c`) |
+| Files | none | "Extract" and "Extract to…" | titled "Select Extract Destination", its button "Select" (`nautilus-files-view.c`) |
+
+Neither has two buttons for extracting in a header bar, and File Roller does not repeat extracting in its main menu. The guidelines want "a small
+number of controls" there, and an affirmative button with "a specific imperative verb … clearer than a generic label"
+([dialogs](https://developer.gnome.org/hig/patterns/feedback/dialogs.html)). So Diogenes has "Extract All" in the header bar, with its word, and in the main
+menu, because the keyboard has to reach it (C3). "Extract Here" and "Extract To…" are in the context menu only, below "Open". File Roller's
+context menus begin with "Open" too.
+
+**A gap in the vocabulary.** The button of that dialog says "Extract All" or "Extract To", which are the names of the *actions*. "Extract", as in File
+Roller, is the name of the *operation*, and an operation has no phrase for itself; it has one for its activity, "Extracting".
+
+### 9.2 While there is no window
+
+Files (`nautilus-progress-persistence-handler.c`) holds the application for each operation, and on `last-window-closed` sends **one** notification for all
+of them: "File Operations", "2 file operations active", with the button "Show Details" and the same as its default action (`app.show-file-transfers`). It is not
+updated for progress. At the end it is withdrawn and another says that all are completed, unless a window is active. All of that only if the
+server has the capability `persistence`; otherwise nothing is said. The guidelines advise against a button that repeats the default action
+([notifications](https://developer.gnome.org/hig/patterns/feedback/notifications.html)); 0027 item 4.2 asks for it, as Files has it.
+
+Its row for an operation (`nautilus-progress-info-widget.blp`): what it does, a bar, a dimmed line of details, and a round button with a cross, "Cancel".
+Its `cancel-operation-symbolic` is its own; Adwaita 51 has `process-stop-symbolic`.
+
+Its Quit (`action_quit`, `nautilus-application.c`) closes each window and does not call `g_application_quit`.
+
+### 9.3 What is asked meanwhile
+
+| | Files | File Roller |
+|---|---|---|
+| A name is taken | a window of its own: Cancel, Skip, Replace (suggested; Rename in its place if a name is typed), size and time of both files, "Apply this action to all files and folders". Escape is Cancel, which ends the operation | five buttons: Cancel, Replace All, Replace Nothing, Skip, Replace |
+| A password | `AdwAlertDialog` "Password Required", a `GtkPasswordEntry`, Cancel and Extract (suggested, default) | a dialog, with "Wrong password." the second time |
+| A file failed | Cancel, Skip, Skip All, Retry | not looked at |
+
+- libadwaita's own example of an alert dialog is "Replace File?", with Replace *destructive* and Cancel the default. Files has it suggested and
+  focused. We follow the example: what is replaced is gone.
+- `AdwAlertDialog:close-response` "doesn't have to correspond to any of the responses in the dialog" (`adw-alert-dialog.c`). So Escape can be told from every button.
+- Files makes the buttons of its window for a taken name insensitive for a moment when it comes up while somebody may be typing. Our plan only puts the focus on the
+  least costly button.
+
+### 9.4 A new window
+
+Loupe has `app.new-window`, "New Window", Ctrl+N, first in its main menu together with "Open…" (`application.rs`, `widgets/image_window.ui`). The guidelines
+do not mention such an item.
+
+### Seen
+
+`cargo xtask verify gnome` on 2026-12-26 (GTK 4.24.1, libadwaita 1.10.0, sway): the menu reads New Window, Open…, Extract All…, Keyboard Shortcuts, About
+Diogenes. `extract-all` over the bus shows GTK's folder dialog titled "Extract All", with "Extract All" as its blue button (screenshot). **Not seen, because no realiser
+builds them yet:** the notification, the small window, the three questions, the context menu.

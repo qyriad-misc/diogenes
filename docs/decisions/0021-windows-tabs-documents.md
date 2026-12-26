@@ -512,3 +512,8 @@ Appended after 0027 (jobs that outlive their windows) was decided. Nothing above
 23. **Item 3.5**, one question for a whole `CloseRequested`, stands for whatever may one day be lost by closing. A running job is not that, so nothing
     asks today (0027 item 2).
 24. **Amendment 20**, `quit` on Qt's own object: it is to be intercepted, and closes every window without ending a job (0027 item 5, KDE).
+
+### 2026-12-26: by M2.I
+
+25. **Item 5, New Window on GNOME** is the catalog action `app.new-window`, first in the primary menu together with Open, as in Image Viewer. Its window is that of an empty
+    start. The plan has it; until M2.L the shell says in the log that it cannot do it yet.

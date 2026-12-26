@@ -341,7 +341,7 @@ then both Linux shells do as they did, and cannot put a job's question: they dis
   is put in a window without a parent if there is no other.
 - **The process lives** while `StoreView::jobs_that_outlive_windows` is not empty, and shows them where the plan's
   `without_window` or `without_frame` says. On GNOME that is a notification, or a small window where
-  notifications do not last. Conformance C15 will see that there is always a place (0027 items 3, 4).
+  notifications do not last. Conformance C15 sees that there is always a place (0027 items 3, 4).
 - **Quit** closes every window on GNOME and Windows and ends no job. On KDE it closes the window it was invoked in, as that
   window's close button does (`KdeActionEffect::CloseWindow`; 0019 D15, "for now"), and this is built. **Only macOS' Quit asks**,
   since there it must end the process: `Intent::QuitRequested`, answered by `StorePlatformRequest::QuitDecided` when each job that

@@ -349,3 +349,22 @@ Appended by the package that wrote the store's share. Each fills a gap; none cha
    cancel it, and ask again." At most three are named. The sentence is in the store, as every refusal of a request is; `diogenes-job-proto` has those about how a job ended (0026 item 6.4).
 9. **Until M2.L and M2.M** the shells of GNOME and KDE dismiss `JobsUnfinished`, as they do every question they cannot put, so their Quit does nothing
    while such a job runs. They end the app on `QuitDecided` and no longer when the last document has gone.
+
+### 2026-12-26: by M2.I, for GNOME
+
+Appended by the package that wrote GNOME's plan. Each fills a gap; none changes what was ruled.
+
+10. **Item 3, a job whose window has closed while others are open.** "Without a window" is the app's, by item 4.1. In between, the job is in the popover of
+    *every* window, as Files lists all operations everywhere: its own window is gone, and no notification is due.
+11. **Item 4.4, a job that ends badly in the `JobsWindow`.** Where notifications do not last, or there is no server at all, the notification of item 4.6 may reach
+    nobody, and the window would go with the failure in it. So if the end of a job has something to tell (it failed, left entries out, or left something
+    behind), the window stays with that row, and gets a close button once no job runs. The reason against that button, that its meaning is unclear, is
+    gone by then. The process ends when it is closed. In the popover such a row stays until the window closes, which 0013 C11 wants of an end that left something out.
+12. **Item 4.1, several jobs** have one notification, as in Files, titled with their number and with a line for each. When one ends it has a
+    notification of its own, so that a success does not take the place of a failure.
+13. **Item 4.2, where the notification leads** has to be an action of the application's, since the shell reaches no other. It is a catalog action,
+    `app.show-operations`, in no menu, there if the job of any operation serves the person.
+14. **Item 5, the rule's name.** `gnome.action.quit-closes-every-window` takes the place of `gnome.action.role-quit`, as on KDE: it is the row of the role, with the keys.
+    `quit_with_jobs` is `None` by the standard rules, and C15 fails if an action has the effect `QuitApplication` without it.
+15. **C15** is in each platform's `conformance.rs`, where the others are. On macOS and Windows it has the half about a visible place; the half about
+    `quit_with_jobs` comes with that field, in M2.K.
