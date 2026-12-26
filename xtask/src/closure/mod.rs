@@ -163,7 +163,6 @@ mod tests {
     /// printed past the harness, which keeps what a passing test prints: nobody here has the
     /// other two systems to look on.
     #[test]
-    #[expect(clippy::explicit_write, reason = "`eprintln!` is what the harness keeps")]
     fn the_worker_loads_no_gui_library() {
         let found = look_at_the_worker().unwrap_or_else(|failure| panic!("{failure}"));
         writeln!(std::io::stderr(), "observed: {found}").unwrap();
