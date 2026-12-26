@@ -296,6 +296,20 @@ fn the_default_tuning_is_the_ruling_s() {
     assert_eq!(tuning.max_staged_uncommitted, JobStagedLimit { bytes: 268_435_456, entries: 10_000 });
 }
 
+/// 0008 A26 writes the name. The host and the engine both take it from here.
+#[test]
+fn the_sibling_file_is_called_as_the_directory_with_part() {
+    let named = |os| JobWirePath { os, access_grant: None };
+    let staging = JobStagingPlan {
+        directories: vec![
+            named(JobWireOsString::Unix(b"/a\xff/.diogenes-staging-07".to_vec())),
+            named(JobWireOsString::Windows(vec![0xd800, u16::from(b'x')])),
+        ],
+    };
+    let files = [JobWireOsString::Unix(b"/a\xff/.diogenes-staging-07.part".to_vec()), JobWireOsString::Windows([&[0xd800], &"x.part".encode_utf16().collect::<Vec<_>>()[..]].concat())];
+    assert_eq!(staging.sibling_files(), files.map(named));
+}
+
 /// The hello is read before the two ends are known to be the same build, so
 /// its bytes may not change: a length, then the id in UTF-8. If this fails, a
 /// host and a worker of different builds can no longer tell each other so.

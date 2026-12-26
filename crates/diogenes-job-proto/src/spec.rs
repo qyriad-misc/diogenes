@@ -3,7 +3,7 @@
 use std::time::Duration;
 
 use diogenes_archive_model::{ArchiveCreateOptions, ArchiveFormat, ArchiveOpenOptions, BackendChoice, EntrySelection, JobArchiveFingerprint};
-use diogenes_job_model::{JobConflictPolicy, JobId, JobIsolation, JobPromptRoute, JobWirePath};
+use diogenes_job_model::{JobConflictPolicy, JobId, JobIsolation, JobPromptRoute, JobWireOsString, JobWirePath};
 use serde::{Deserialize, Serialize};
 
 use crate::JobPlanOverrides;
@@ -93,6 +93,27 @@ pub enum JobKind {
 #[serde(deny_unknown_fields)]
 pub struct JobStagingPlan {
     pub directories: Vec<JobWirePath>,
+}
+
+impl JobStagingPlan {
+    /// Where a `JobCommitUnit::WholeArchive` job stages instead if the directory
+    /// may not be made, as beside a single file that a document portal let us have
+    /// (0010 "Consequences"; 0008 A26): one file for each directory, beside it, of the
+    /// same name with `.part`.
+    ///
+    /// Worked out and not a field, so that the host, which journals these names
+    /// before the job starts, and the engine, which makes the file, cannot differ.
+    pub fn sibling_files(&self) -> Vec<JobWirePath> {
+        let sibling_of = |directory: &JobWirePath| JobWirePath {
+            os: match &directory.os {
+                JobWireOsString::Unix(name) => JobWireOsString::Unix([name, &b".part"[..]].concat()),
+                JobWireOsString::Windows(name) => JobWireOsString::Windows(name.iter().copied().chain(".part".encode_utf16()).collect()),
+            },
+            // What was granted was the directory.
+            access_grant: None,
+        };
+        self.directories.iter().map(sibling_of).collect()
+    }
 }
 
 /// What a worker does when the process that started it is gone (0008 §3).
