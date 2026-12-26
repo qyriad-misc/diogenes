@@ -9,7 +9,7 @@
 //! A `List` job is written: `run` starts it, `pipeline::control` is its state
 //! machine, `list` its work, on a thread of its own, and between them is
 //! `pipeline::stage`. Whatever has no body yet says so when it is asked, naming the
-//! package that owns it: M2.B to M2.D, M5.A or M6.C (`docs/roadmap.md`).
+//! package that owns it: M2.B, M2.C, M5.A or M6.C (`docs/roadmap.md`).
 //!
 //! **"No ruling fixes this"** means here what it means in `diogenes-archive`.
 
