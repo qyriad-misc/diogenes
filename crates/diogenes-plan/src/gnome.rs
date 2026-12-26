@@ -1266,7 +1266,8 @@ pub struct GnomeNameTakenPlan {
 /// which has the focus once a person opens it, as in Files.
 ///
 /// While it is open, the dialog's response [`Replace`](GnomeJobAnswer::Replace) has the words
-/// [`response`](Self::response), is not destructive, and answers so:
+/// [`response`](Self::response), is not destructive, is the dialog's default, which the entry activates (as in
+/// Files), and answers so:
 ///
 /// | The entry | The check button | `JobPromptAnswer` |
 /// |---|---|---|

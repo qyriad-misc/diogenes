@@ -124,7 +124,7 @@ impl GnomeJobQuestion<'_> {
 
     /// The expander and the entry in it. While it is open, the response that replaces is about keeping both.
     fn keep_both(&self, plan: &'static GnomeKeepBothPlan, alert: &GnomeAlert) -> (gtk::Expander, gtk::Entry) {
-        let name = gtk::Entry::builder().placeholder_text(self.wording.plain(&plan.placeholder)).margin_top(SPACING / 2).build();
+        let name = gtk::Entry::builder().placeholder_text(self.wording.plain(&plan.placeholder)).activates_default(true).margin_top(SPACING / 2).build();
         name.update_property(&[gtk::accessible::Property::Label(&self.wording.plain(&plan.name))]);
         let expander = gtk::Expander::builder().label(self.wording.with_mnemonic(&plan.expander)).use_underline(true).child(&name).build();
         let entry = name.clone();
@@ -136,11 +136,15 @@ impl GnomeJobQuestion<'_> {
 
         if let Some(replace) = alert.response(GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::Replace)) {
             let (wording, dialog) = (self.wording, alert.dialog.downgrade());
+            let button = alert.button(GnomeAlertAnswer::AnswerJob(GnomeJobAnswer::Replace)).map(|button| button.downgrade());
             expander.connect_expanded_notify(move |expander| {
                 let Some(dialog) = dialog.upgrade() else { return };
                 let (label, appearance) = if expander.is_expanded() { (&plan.response, GnomeResponseAppearance::Default) } else { (&replace.planned.label, replace.planned.appearance) };
                 dialog.set_response_label(&replace.id, &wording.with_mnemonic(label));
                 dialog.set_response_appearance(&replace.id, appearance_of(appearance));
+                // Not by `set_default_response`, which reads the id's letters also where there is no id (libadwaita 1.10, a crash).
+                let button = button.as_ref().and_then(|button| button.upgrade()).filter(|_| expander.is_expanded());
+                dialog.set_default_widget(button.as_ref());
             });
         }
         (expander, name)
@@ -459,8 +463,23 @@ mod tests {
         expander.set_expanded(false);
         asked.settle();
         assert!(asked.button("Replace").has_css_class("destructive-action"));
+        assert_eq!(asked.dialog().unwrap().default_widget(), None, "Return must never replace");
         asked.button("Replace").emit_clicked();
         assert_eq!(asked.replies.take(), [conflict(JobConflictChoice::Overwrite, JobPromptScope::ThisOne)]);
+    }
+
+    /// Return in the entry is as Files has it: it keeps both under what has been typed.
+    #[gtk::test]
+    fn return_in_the_entry_keeps_both() {
+        let asked = Asked::name_taken(None);
+        assert_eq!(asked.dialog().unwrap().default_widget(), None, "Return must never replace");
+        asked.all::<gtk::Expander>().remove(0).set_expanded(true);
+        let entry = asked.all::<gtk::Entry>().remove(0);
+        entry.set_text("b.txt");
+        asked.settle();
+        entry.delegate().and_downcast::<gtk::Text>().expect("an entry has a text in it").emit_activate();
+        asked.settle(); // A button that a key presses is seen to go down first.
+        assert_eq!(asked.replies.take(), [GnomeJobReply::Answer(JobPromptAnswer::KeepBothAs { name: JobTypedName("b.txt".to_owned()) })]);
     }
 
     #[gtk::test]
