@@ -7,8 +7,8 @@ use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use diogenes_archive::{ArchiveBackend, ArchiveError, ArchiveSecrets, ArchiveSource, ArchiveSourceReader, JobStageContext};
-use diogenes_archive_model::{ArchiveOpenOptions, ArchiveReported, EntryRef};
+use diogenes_archive::{ArchiveBackend, ArchiveError, ArchiveSecrets, ArchiveSource, ArchiveSourceReader, BackendAttemptError, JobStageContext};
+use diogenes_archive_model::{ArchiveOpenOptions, ArchiveReadingChoice, ArchiveReported, EntryRef};
 use diogenes_backend_rust_zip::RustZipBackend;
 use diogenes_job_model::{JobSyscall, JobSyscallSite, JobTimestamp, JobWireOsString, JobWirePath};
 
@@ -304,14 +304,9 @@ fn one_entry_of_an_archive_that_is_not_in_memory() {
     let zip = TemporaryZip(std::env::temp_dir().join(format!("diogenes-{}-cold.zip", std::process::id())));
     let contents = vec![b'x'; 64 << 10];
     write_zip_of(&zip.0, 0, (0..20_000).map(|_| &contents[..]));
-    let forget = || {
-        // dd(1): "nocache: Request to drop cache", for the whole file if there is no count.
-        let of = format!("of={}", zip.0.display());
-        assert!(std::process::Command::new("dd").args([&of, "oflag=nocache", "conv=notrunc,fdatasync", "count=0"]).status().unwrap().success());
-    };
     for what in ["not in memory", "not in memory", "in memory"] {
         if what == "not in memory" {
-            forget();
+            drop_from_the_page_cache(&zip.0);
         }
         let source = FileSource::new(&zip.0);
         let cx = JobStageContext::detached();
@@ -329,6 +324,88 @@ fn one_entry_of_an_archive_that_is_not_in_memory() {
         assert_eq!(read, contents.len() as u64);
         println!("20000 entries of 64 KiB, {what}: open {opened:.1?}, the contents of one {:.1?}", start.elapsed());
     }
+}
+
+/// dd(1): "nocache: Request to drop cache", for the whole file if there is no count. It is a
+/// request; whoever measures looks at whether it took longer.
+#[cfg(target_os = "linux")]
+fn drop_from_the_page_cache(path: &Path) {
+    let of = format!("of={}", path.display());
+    assert!(std::process::Command::new("dd").args([&of, "oflag=nocache", "conv=notrunc,fdatasync", "count=0", "status=none"]).status().unwrap().success());
+}
+
+/// What it costs that every reading of a disputed archive is tried before it is offered (0031
+/// item 1; its "Deferred", 2): the same archive as it is, with two readings, and with four.
+/// Each reading is nearly all of it. `TMPDIR` has to be on the disk that is meant.
+///
+/// ```text
+/// cargo test --release -p diogenes-backend-rust-zip --test scale the_readings -- --ignored --nocapture
+/// ```
+#[test]
+#[ignore = "writes 3.4 GB at a time and measures; run it by name, in a release build"]
+#[cfg(target_os = "linux")]
+fn the_readings_of_a_disputed_archive() {
+    let zip = TemporaryZip(std::env::temp_dir().join(format!("diogenes-{}-disputed.zip", std::process::id())));
+    // The second have their headers too far apart for reading ahead to serve several.
+    for (count, len) in [(100_000, 16), (20_000, 64 << 10), (100_000, 33 << 10)] {
+        let contents = vec![b'x'; len];
+        write_zip_of(&zip.0, 0, (0..count).map(|_| &contents[..]));
+        for readings in [1, 2, 4] {
+            if readings > 1 {
+                lead_elsewhere_too(&zip.0, readings);
+            }
+            for is_in_memory in [false, false, true, true] {
+                let mut took = Vec::new();
+                for reading in [ArchiveReadingChoice::Undisputed, ArchiveReadingChoice::Preferred] {
+                    if !is_in_memory {
+                        drop_from_the_page_cache(&zip.0);
+                    }
+                    let source = FileSource::new(&zip.0);
+                    let start = Instant::now();
+                    let opened = RustZipBackend.open(&source, &ArchiveOpenOptions { reading, ..Default::default() }, &JobStageContext::detached());
+                    took.push(start.elapsed());
+                    match opened {
+                        Err(BackendAttemptError::Disputed(dispute)) => assert_eq!((reading, dispute.readings.len()), (ArchiveReadingChoice::Undisputed, readings)),
+                        opened => assert!(opened.is_ok() && (readings == 1 || reading == ArchiveReadingChoice::Preferred)),
+                    }
+                }
+                println!("{count} entries of {len} bytes, readings: {readings}, in memory: {is_in_memory}: open {:.3?}, as preferred {:.3?}", took[0], took[1]);
+            }
+        }
+    }
+}
+
+/// Gives a zip of [`write_zip_of`] an end that leads to so many places in its directory, each at
+/// one of its first records and each whole from there on. By length it is always the
+/// earlier one, or what the two differ by would be taken for something in front of the archive.
+#[cfg(target_os = "linux")]
+fn lead_elsewhere_too(path: &Path, readings: usize) {
+    let bytes = |number: usize| u32::try_from(number).unwrap().to_le_bytes();
+    let mut file = File::options().read(true).write(true).open(path).unwrap();
+    let (mut header, mut end) = ([0; 30], [0; 22]);
+    file.read_exact(&mut header).unwrap();
+    file.seek(SeekFrom::End(-22)).unwrap();
+    file.read_exact(&mut end).unwrap();
+    // All names are of one length, and so are the records.
+    let record = 46 + usize::from(u16::from_le_bytes([header[26], header[27]]));
+    let stated = u32::from_le_bytes(end[16..20].try_into().unwrap()) as usize;
+    let end_at = file.metadata().unwrap().len() as usize - 22;
+    // An archive that has been given two by this says the second record's place.
+    let first = if readings == 4 { stated - record } else { stated };
+    let len = end_at - first;
+    let end = match readings {
+        2 => [b"PK\x05\x06", &[0; 8][..], &bytes(len), &bytes(first + record), &[0; 2]].concat(),
+        4 => {
+            let wide = |number: usize| (number as u64).to_le_bytes();
+            let zip64 = [b"PK\x06\x06", &44u64.to_le_bytes()[..], &[45, 0, 45, 0], &[0; 24], &wide(len), &wide(first + record)].concat();
+            let locator = [b"PK\x06\x07\0\0\0\0", &wide(end_at)[..], &[1, 0, 0, 0]].concat();
+            let old = [b"PK\x05\x06", &[0; 8][..], &bytes(len - 2 * record), &bytes(first + 3 * record), &[0; 2]].concat();
+            [zip64, locator, old].concat()
+        }
+        other => panic!("{other} readings are not to be had"),
+    };
+    file.seek(SeekFrom::Start(end_at as u64)).unwrap();
+    file.write_all(&end).unwrap();
 }
 
 fn write_zip_of<'a>(path: &Path, method: u16, contents: impl Iterator<Item = &'a [u8]>) {

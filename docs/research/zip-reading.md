@@ -27,6 +27,31 @@ The archive is dropped from the page cache by `dd oflag=nocache`.
   that opening works out need the place of every entry's data, which is behind its own header: `PrependedData`, and which entries share data. The
   second could take the header's place for it, at the price of not being exact.
 
+## What a disputed archive costs
+
+As of 2026-12-26, on the same machine, with decision 0031 built: every reading of a disputed archive is tried before it is offered. `/dev/vda` says that it does not rotate; ext4; load average 1.4 to 1.8.
+
+*Run:* `TMPDIR=… cargo test --release -p diogenes-backend-rust-zip --test scale the_readings -- --ignored --nocapture`. One archive, then the same one with an end that leads to two places in its directory, then to
+four. Each reading is all of the entries but at most the first three, so this is the dearest form for its size. "Refused" is `Undisputed`, "opened" is `Preferred`; both do the same reading. Two runs of the test, four values each:
+
+| | one reading | two | four |
+|---|---|---|---|
+| 100 000 entries of 16 bytes, in the page cache | 17–21 ms | 43–47 ms | 79–97 ms |
+| the same, dropped from it | 29–50 ms | 52–82 ms | 90–117 ms |
+| 20 000 of 64 KiB, in the page cache | 27–35 ms | 59–69 ms | 116–134 ms |
+| the same, dropped | 1.1–1.6 s | 1.3–1.5 s | 1.4–2.2 s |
+| 100 000 of 33 KiB, 3.4 GB, in the page cache | 138–167 ms | 303–361 ms | 581–631 ms |
+| the same, dropped | 6–9 s | 6–11 s | 7–14 s |
+
+The dropped rows of the second and third archive in the first of the two runs were printed to the second only.
+
+- **In memory each reading costs about one `open`**, as expected, and a little for walking the directory once to find its end.
+- **Out of memory, four cost hardly more than one if the entries are large.** What takes the time then is fetching each header, and these readings share their headers, so all but the first find them in the page cache. The spread between two runs
+  of one thing is wider than the difference. Two archives in one file with headers of their own share nothing, but then the headers together are no more than a file of that length can hold: the cost goes with
+  what is in the file, and not with four times that. (That second case is by reasoning and was not measured.)
+- That `dd oflag=nocache` did drop it: the same `open` takes 40 times as long after it.
+- **Not known:** a disk that seeks, and a share that nothing is cached of. There it would be the sum of the readings.
+
 ## How fast
 
 *Run:* `… --test scale reading_speed …`, on tmpfs, one thread, decoded and checked and thrown away. Text of random numbers, which packs to a
@@ -72,6 +97,9 @@ that share data.
   pass in pieces of 4096, and checks that no more comes out than was listed, that what ends well has the listed size and checksum, that an end stays one, that both ways agree, and that all of it
   together is within twice the bound. In the first minute it found that the text of an error depended on the size of the buffer. After that was mended: two processes, 20 minutes, 22.2 million inputs of up to
   6000 bytes, 2375 edges covered, and nothing. The target is not checked in, for the reason given there: where such a crate belongs is not ruled.
+
+- **Fuzzed again with 0031**, by `tools/fuzz`' target `zip`, which now accepts no refusal of a disputed zip and has every reading that is offered open: one process, 15 minutes, 3 764 435 inputs of up to 6000 bytes, 2492 edges covered,
+  and nothing. With `rust-zip` changed so that a reading that breaks the bound is a refusal, the seeds alone fail it (`two-ends-last-piled-up.zip`).
 
 - **Broken on purpose:** 31 changes, one at a time, in `contents.rs`, `sharing.rs`, `session.rs` and `record.rs`. One survived and has a test now
   (`what_comes_after_the_end_of_compressed_data_is_not_read`). Two more survive because they change no answer: they ask whether data that *touches* shares, and between the data of two
